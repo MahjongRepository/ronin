@@ -6,6 +6,7 @@ import {
     alignedKinds,
     discardNotation,
     drawNotation,
+    sameKind,
     sortedFaces,
     sortedHandNotation,
 } from "@/entities/analysis/model/hand-edits";
@@ -29,6 +30,7 @@ export interface AnalysisResultProps {
     readonly notation: string;
     readonly options: AnalysisOptions;
     readonly worseShown: boolean;
+    readonly yourDiscard: string | null;
     readonly onWorseShown: (shown: boolean) => void;
     readonly onOption: (option: AnalysisOption, on: boolean) => void;
     readonly onNavigate: (notation: string) => void;
@@ -38,6 +40,7 @@ interface RowsView {
     readonly hand: readonly AnalysisFace[];
     readonly aligns: boolean;
     readonly highlights: boolean;
+    readonly yourDiscard: string | null;
     readonly onNavigate: (notation: string) => void;
 }
 
@@ -154,26 +157,35 @@ function ImprovingTiles(
     </ul>`;
 }
 
-function Acceptance(kinds: number, tiles: number): TemplateResult {
+function Acceptance(kinds: number, tiles: number, yours = false): TemplateResult {
     return html`<span class="analysis-row__acceptance">
         <span class="analysis-row__figures">${kinds}/${tiles}</span>
         <span class="analysis-row__caption">${t("analysis.kinds_tiles")}</span>
+        ${
+            yours
+                ? html`<span class="analysis-row__yours">${t("analysis.your_discard")}</span>`
+                : nothing
+        }
     </span>`;
 }
 
 function EfficiencyRow(
     row: DiscardEfficiency,
     aligned: readonly AnalysisFace[] | null,
-    { hand, highlights, onNavigate }: RowsView,
+    { hand, highlights, onNavigate, yourDiscard }: RowsView,
 ): TemplateResult {
+    const yours = yourDiscard !== null && sameKind(row.discard, yourDiscard);
+    const discard = yours
+        ? (hand.find((face) => face === yourDiscard) ?? row.discard)
+        : row.discard;
     return html`<li class="analysis-row">
         <span class="analysis-row__discard">
-            ${TileButton(row.discard, () => onNavigate(discardNotation(hand, row.discard)))}
+            ${TileButton(discard, () => onNavigate(discardNotation(hand, discard)))}
         </span>
-        ${Acceptance(row.kinds, row.tiles)}
+        ${Acceptance(row.kinds, row.tiles, yours)}
         ${ImprovingTiles(row.improving, aligned, {
             highlights,
-            onDraw: (tile) => onNavigate(drawNotation(hand, row.discard, tile)),
+            onDraw: (tile) => onNavigate(drawNotation(hand, discard, tile)),
         })}
     </li>`;
 }
@@ -227,6 +239,7 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
         hand: analysis.hand,
         highlights: options.highlight && !options.onlyRegular,
         onNavigate,
+        yourDiscard: props.yourDiscard,
     };
     if (mode.kind === "draws") {
         return html`<section class="analysis-group">

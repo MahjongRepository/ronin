@@ -11,6 +11,7 @@ import {
     type RandomSource,
     analysisErrorOf,
     cleanNotation,
+    marksWorseRow,
     randomHandNotation,
 } from "@/entities/analysis";
 import {
@@ -43,6 +44,7 @@ type Outcome =
 interface PageState {
     readonly notation: string;
     readonly urlNotation: string;
+    readonly yourDiscard: string | null;
     readonly outcome: Outcome;
     readonly options: AnalysisOptions;
     readonly worseShown: boolean;
@@ -83,8 +85,23 @@ async function loadOutcome(
     }
 }
 
+function outcomeChanges(
+    state: PageState,
+    { notation, pushesUrl }: Calculation,
+    outcome: Outcome,
+): Partial<PageState> {
+    if (outcome.kind !== "shown") {
+        return { notation, outcome };
+    }
+    if (!pushesUrl) {
+        const mode = state.options.onlyRegular ? outcome.analysis.regular : outcome.analysis.all;
+        return { notation, outcome, worseShown: marksWorseRow(mode, state.yourDiscard) };
+    }
+    return { notation, outcome, urlNotation: notation, yourDiscard: null };
+}
+
 function OutcomeView(
-    { options, outcome, worseShown }: PageState,
+    { options, outcome, worseShown, yourDiscard }: PageState,
     handlers: PageHandlers,
 ): TemplateResult | typeof nothing {
     switch (outcome.kind) {
@@ -103,6 +120,7 @@ function OutcomeView(
                 onWorseShown: handlers.onWorseShown,
                 options,
                 worseShown,
+                yourDiscard,
             });
         }
     }
@@ -144,15 +162,20 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
     </main>`;
 }
 
-export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysisDeps): () => void {
+function initialState(url: URL): PageState {
     const urlNotation = cleanNotation(url.searchParams.get("q") ?? "");
-    let state: PageState = {
+    return {
         notation: urlNotation,
         options: DEFAULT_OPTIONS,
         outcome: { kind: "none" },
         urlNotation,
         worseShown: false,
+        yourDiscard: url.searchParams.get("d"),
     };
+}
+
+export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysisDeps): () => void {
+    let state = initialState(url);
     let request: AbortController | null = null;
 
     function update(next: Partial<PageState>): void {
@@ -160,22 +183,23 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         render(HandAnalysisPage(state, handlers), host);
     }
 
-    async function calculate({ notation, pushesUrl }: Calculation): Promise<void> {
+    function commit(next: PageState): void {
+        const path = handAnalysisPath(next.urlNotation, next.yourDiscard);
+        if (path !== handAnalysisPath(state.urlNotation, state.yourDiscard)) {
+            deps.pushUrl(path);
+        }
+        update(next);
+    }
+
+    async function calculate(calculation: Calculation): Promise<void> {
         request?.abort();
         const current = new AbortController();
         request = current;
-        const outcome = await loadOutcome(deps.loadAnalysis, notation, current.signal);
+        const outcome = await loadOutcome(deps.loadAnalysis, calculation.notation, current.signal);
         if (request !== current) {
             return;
         }
-        if (outcome.kind === "shown" && pushesUrl && notation !== state.urlNotation) {
-            deps.pushUrl(handAnalysisPath(notation, null));
-        }
-        update(
-            outcome.kind === "shown"
-                ? { notation, outcome, urlNotation: notation }
-                : { notation, outcome },
-        );
+        commit({ ...state, ...outcomeChanges(state, calculation, outcome) });
     }
 
     const handlers: PageHandlers = {
@@ -196,8 +220,8 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
     };
 
     update({});
-    if (urlNotation !== "") {
-        void calculate({ notation: urlNotation, pushesUrl: false });
+    if (state.urlNotation !== "") {
+        void calculate({ notation: state.urlNotation, pushesUrl: false });
     }
     return () => {
         request?.abort();

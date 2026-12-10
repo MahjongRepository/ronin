@@ -1,4 +1,5 @@
-import { type DiscardEfficiency } from "@/shared/api";
+import { sameKind } from "@/entities/analysis/model/hand-edits";
+import { type DiscardEfficiency, type HandEfficiency } from "@/shared/api";
 
 export interface ShantenGroups {
     readonly best: readonly DiscardEfficiency[];
@@ -15,4 +16,12 @@ export function shantenGroups(discards: readonly DiscardEfficiency[]): ShantenGr
 
 export function holdsDrawnTile(hand: readonly unknown[]): boolean {
     return hand.length % 3 === 2;
+}
+
+export function marksWorseRow(mode: HandEfficiency, yourDiscard: string | null): boolean {
+    return (
+        yourDiscard !== null &&
+        mode.kind === "discards" &&
+        shantenGroups(mode.discards).worse.some((row) => sameKind(row.discard, yourDiscard))
+    );
 }

@@ -232,6 +232,28 @@ describe("mountHandAnalysis", () => {
         expect(earlier.pushed).toEqual([]);
     });
 
+    it("marks the replay's discard in the worse group, opened with the red face, and drops the mark on resubmitting the hand", async () => {
+        const hand = "19m19p19s123456z50m";
+        const page = mountPage(`?q=${hand}&d=0m`);
+        await answer(page, 0, {
+            analysis: discardsAnalysis(
+                [...KOKUSHI_FACES.slice(0, -1), "5m", "0m"],
+                [row("6z", 1, ["7z"]), row("5m", 2, ["7z"])],
+            ),
+            ok: true,
+        });
+        const marked = page.host.querySelector(".analysis-group--worse .analysis-row__yours");
+
+        expect(marked?.textContent).toBe(t("analysis.your_discard"));
+        expect(shownRows(page)).toEqual(["green dragon 1/3", "red 5-man 1/3"]);
+
+        submit(page, hand);
+        await answer(page, 1, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        expect(page.pushed).toEqual([`/play/analysis?q=${hand}`]);
+        expect(page.host.querySelector(".analysis-row__yours")).toBeNull();
+    });
+
     it("swaps the rows for the regular mode's on Only regular without loading again", async () => {
         const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
         await answer(page, 0, { analysis: KOKUSHI_WITH_REGULAR_ROWS, ok: true });

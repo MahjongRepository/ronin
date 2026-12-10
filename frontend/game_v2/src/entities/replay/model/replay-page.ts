@@ -31,7 +31,13 @@ import {
 } from "@/entities/replay/model/replay-calls";
 import { type ReplayCursor, lastCursor, nextCursor } from "@/entities/replay/model/replay-cursor";
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
-import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table";
+import {
+    type PlayerState,
+    SEAT_POSITIONS,
+    type SeatPosition,
+    type TableState,
+} from "@/entities/table";
+import { type TileFace, tile136toString } from "@/entities/tile";
 import { type ObserveFetch, type ReplayFetch } from "@/shared/api";
 import { handAnalysisPageUrl } from "@/shared/config";
 import { type WheelGesture, assertNever, holdWheel, wheelStep } from "@/shared/lib";
@@ -840,15 +846,35 @@ function selectRound(screen: LoadedReplayScreen, cursor: ReplayCursor, at: numbe
  * The closed hand of the seat at the bottom, at the stop shown, as `handNotation` writes it; null under the seating or
  * for a seat holding no tile.
  */
-function shownHandNotation({ replay, seating, view }: LoadedReplayScreen): string | null {
+function shownHandNotation(screen: LoadedReplayScreen): string | null {
+    const shown = shownPlayer(screen);
+    return shown === null ? null : handNotation(shown.player, shown.table.hasAkadora);
+}
+
+function shownPlayer({
+    replay,
+    seating,
+    view,
+}: LoadedReplayScreen): { readonly player: PlayerState; readonly table: TableState } | null {
     if (seating) {
         return null;
     }
     const table = replay.tables[replay.navigation.stops[view.cursor.stop].stateIndex];
     const player = table.players.find(({ seat }) => seat === view.bottomSeat);
-    return player === undefined || player.tiles.length === 0
-        ? null
-        : handNotation(player, table.hasAkadora);
+    return player === undefined || player.tiles.length === 0 ? null : { player, table };
+}
+
+function shownHandDiscard(screen: LoadedReplayScreen): TileFace | null {
+    const shown = shownPlayer(screen);
+    const { navigation, events } = screen.replay;
+    const next = navigation.stops.at(screen.view.cursor.stop + 1);
+    if (shown === null || shown.player.tiles.length % 3 !== 2 || next === undefined) {
+        return null;
+    }
+    const event = events[next.moveEntry];
+    return event.type === "discard" && event.seat === screen.view.bottomSeat
+        ? tile136toString(event.tileId, shown.table.hasAkadora)
+        : null;
 }
 
 /** Whether the screen shows a hand to copy or to analyse: none under the seating. */
@@ -868,7 +894,7 @@ function sendHand(screen: LoadedReplayScreen, kind: "copy_hand" | "analyze_hand"
     const sent: ReplayPageEffect =
         kind === "copy_hand"
             ? { kind: "copy_text", text: notation }
-            : { kind: "open_url", url: handAnalysisPageUrl(notation, null) };
+            : { kind: "open_url", url: handAnalysisPageUrl(notation, shownHandDiscard(screen)) };
     return screen.toolsOpen
         ? { effects: [sent, focusOn("tools_toggle")], screen: { ...screen, toolsOpen: false } }
         : { effects: [sent], screen };

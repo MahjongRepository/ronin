@@ -27,6 +27,10 @@ export function drawNotation(
     return facesNotation(sortedFaces(held), tile);
 }
 
+export function sameKind(first: string, second: string): boolean {
+    return first.replace(/^0/u, "5") === second.replace(/^0/u, "5");
+}
+
 export function sortedHandNotation(hand: readonly TileFace[]): string {
     return facesNotation(sortedFaces(hand), null);
 }
