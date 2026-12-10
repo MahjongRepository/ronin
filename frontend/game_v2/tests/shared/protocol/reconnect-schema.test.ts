@@ -249,8 +249,20 @@ describe("gameReconnectedSchema", () => {
         const [human, , ai] = players;
 
         expect(players).toHaveLength(4);
-        expect(human).toEqual({ aiStandIn: null, isAiPlayer: false, name: "Alice", seat: 0 });
-        expect(ai).toEqual({ aiStandIn: null, isAiPlayer: true, name: "CPU-1", seat: 2 });
+        expect(human).toEqual({
+            aiStandIn: null,
+            character: "yuki",
+            isAiPlayer: false,
+            name: "Alice",
+            seat: 0,
+        });
+        expect(ai).toEqual({
+            aiStandIn: null,
+            character: "yuki",
+            isAiPlayer: true,
+            name: "CPU-1",
+            seat: 2,
+        });
     });
 
     it("parses player 0 state with discards (not riichi)", () => {

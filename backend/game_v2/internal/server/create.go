@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"unicode/utf8"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -154,7 +155,7 @@ func playersOf(raw json.RawMessage) ([]session.PlayerSpec, bool) {
 }
 
 func playerOf(raw json.RawMessage) (session.PlayerSpec, bool) {
-	fields, ok := objectOf(raw, "name", "user_id", "game_ticket")
+	fields, ok := objectOf(raw, "name", "user_id", "game_ticket", "character")
 	if !ok {
 		return session.PlayerSpec{}, false
 	}
@@ -162,11 +163,26 @@ func playerOf(raw json.RawMessage) (session.PlayerSpec, bool) {
 	name, nameOK := stringOf(fields["name"], 1, maxNameLength)
 	userID, userOK := stringOf(fields["user_id"], 1, maxUserIDLength)
 	ticket, ticketOK := stringOf(fields["game_ticket"], 1, maxTicketLength)
-	if !nameOK || !userOK || !ticketOK {
+	character, characterOK := characterOf(fields)
+	if !nameOK || !userOK || !ticketOK || !characterOK {
 		return session.PlayerSpec{}, false
 	}
 
-	return session.PlayerSpec{Name: name, UserID: userID, Ticket: ticket}, true
+	return session.PlayerSpec{Name: name, UserID: userID, Ticket: ticket, Character: character}, true
+}
+
+func characterOf(fields map[string]json.RawMessage) (play.Option[string], bool) {
+	raw, present := fields["character"]
+	if !present {
+		return play.Option[string]{}, true
+	}
+
+	id, ok := stringOf(raw, 0, 0)
+	if !ok || !session.IsKnownCharacter(id) {
+		return play.Option[string]{}, false
+	}
+
+	return play.Some(id), true
 }
 
 func unique(players []session.PlayerSpec) bool {

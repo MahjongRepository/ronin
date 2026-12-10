@@ -115,6 +115,7 @@ func (g *game) startGame() error {
 	for i, p := range g.participants {
 		p.seat, p.seated = seats[i], true
 		p.log = g.log.With("seat", p.seat.Index())
+		roster.Characters[p.seat.Index()] = p.spec.Character
 	}
 
 	g.roster = roster

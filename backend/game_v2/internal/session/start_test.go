@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -40,6 +42,43 @@ func TestSeatPlayers_WhenSeatingFixed_ShouldSeatThePlayersInWindOrderFromTheFirs
 	if want := [tile.SeatCount]string{"Bob", "Charlie", "Dave", "Alice"}; roster.Names != want || roster.AI != [tile.SeatCount]bool{} {
 		t.Errorf("SeatPlayers roster = %v %v, want %v and no AI seat", roster.Names, roster.AI, want)
 	}
+}
+
+func TestJoin_WhenAPlayerHasACharacter_ShouldCarryItOnTheirEngineSeatInTheStart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed, err := engine.ParseSeed(strings.Repeat("ee", engine.SeedBytes))
+		if err != nil {
+			t.Fatalf("ParseSeed error = %v", err)
+		}
+
+		h := newHarness(t, withSeed(seed))
+		players := specs("Alice", "Bob")
+		players[0].Character = play.Some(session.CharacterHiroshi)
+		err = h.m.CreatePendingGame(testGameID, players, session.SeatingFixed)
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		alice := h.join("Alice")
+		h.join("Bob")
+
+		started := ofEvent(alice.messages(), wire.EventGameStarted)
+		if len(started) != 1 {
+			t.Fatalf("alice got %d game starts, want 1", len(started))
+		}
+
+		raw, _ := started[0].Get(wire.KeyPlayers)
+		characters := map[int]wire.Value{}
+		for _, entry := range raw.(wire.Array) {
+			player := entry.(wire.Map)
+			if character, ok := player.Get(wire.KeyCharacter); ok {
+				characters[intOf(t, player, wire.KeySeat)] = character
+			}
+		}
+		if want := map[int]wire.Value{3: wire.Str("hiroshi")}; !maps.Equal(characters, want) {
+			t.Errorf("game start characters by seat = %v, want %v", characters, want)
+		}
+	})
 }
 
 func TestJoin_WhenTheLastPlayerJoins_ShouldSendTheStartAndTheDealOpeningTheStartConfirmation(t *testing.T) {

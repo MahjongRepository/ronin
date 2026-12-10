@@ -11,6 +11,7 @@ export const WIRE_KEY = {
     CALLER_SEAT: 81,
     CALL_OPTIONS: 96,
     CALL_TYPE: 79,
+    CHARACTER: 114,
     CLAIM_ID: 113,
     CLOSED_TILES: 5,
     CONFIRMATION_OWED: 95,
@@ -135,6 +136,7 @@ export const REPLAY_WIRE_KEYS: ReadonlySet<number> = new Set(
         (id) =>
             id <= WIRE_KEY.YAKU_YAKUMAN_COUNT ||
             id === WIRE_KEY.SHOWN_HANDS ||
-            id === WIRE_KEY.PLACE,
+            id === WIRE_KEY.PLACE ||
+            id === WIRE_KEY.CHARACTER,
     ),
 );

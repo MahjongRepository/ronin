@@ -10,9 +10,10 @@ import (
 )
 
 type Roster struct {
-	GameID string
-	Names  [tile.SeatCount]string
-	AI     [tile.SeatCount]bool
+	GameID     string
+	Names      [tile.SeatCount]string
+	AI         [tile.SeatCount]bool
+	Characters [tile.SeatCount]play.Option[string]
 }
 
 type Table struct {
@@ -93,6 +94,8 @@ func rosterPlayers(roster Roster, standIns [tile.SeatCount]play.Option[wire.Seat
 			{Key: wire.KeyName, Value: wire.Str(roster.Names[s.Index()])},
 			{Key: wire.KeyAIPlayer, Value: wire.Int(ai)},
 		}
+		player = optionField(player, wire.KeyCharacter, roster.Characters[s.Index()],
+			func(id string) wire.Value { return wire.Str(id) })
 		players = append(players, optionField(player, wire.KeyStandInReason, standIns[s.Index()],
 			func(r wire.SeatControlReason) wire.Value { return wire.Int(r) }))
 	}

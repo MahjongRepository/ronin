@@ -58,7 +58,12 @@ describe("gameStartedSchema", () => {
             [WIRE_KEY.GAME_TYPE]: GAME_TYPE.HANCHAN,
             [WIRE_KEY.PLAYERS]: [
                 { [WIRE_KEY.AI_PLAYER]: 0, [WIRE_KEY.NAME]: "Alice", [WIRE_KEY.SEAT]: 0 },
-                { [WIRE_KEY.AI_PLAYER]: 0, [WIRE_KEY.NAME]: "Bob", [WIRE_KEY.SEAT]: 1 },
+                {
+                    [WIRE_KEY.AI_PLAYER]: 0,
+                    [WIRE_KEY.CHARACTER]: "hiroshi",
+                    [WIRE_KEY.NAME]: "Bob",
+                    [WIRE_KEY.SEAT]: 1,
+                },
                 { [WIRE_KEY.AI_PLAYER]: 1, [WIRE_KEY.NAME]: "Charlie", [WIRE_KEY.SEAT]: 2 },
                 { [WIRE_KEY.AI_PLAYER]: 0, [WIRE_KEY.NAME]: "Diana", [WIRE_KEY.SEAT]: 3 },
             ],
@@ -74,9 +79,15 @@ describe("gameStartedSchema", () => {
             [3, 5],
             [2, 4],
         ]);
-        expect(result.players).toHaveLength(4);
+        expect(result.players.map((player) => player.character)).toEqual([
+            "yuki",
+            "hiroshi",
+            "yuki",
+            "yuki",
+        ]);
         expect(result.players[0]).toEqual({
             aiStandIn: null,
+            character: "yuki",
             isAiPlayer: false,
             name: "Alice",
             seat: 0,

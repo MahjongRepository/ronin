@@ -77,9 +77,19 @@ type Connection interface {
 // PlayerSpec is one expected human of a game: its name, its lobby user id, and the game ticket the
 // lobby signed for it, which keys its participant for the whole game.
 type PlayerSpec struct {
-	Name   string
-	UserID string
-	Ticket string
+	Name      string
+	UserID    string
+	Ticket    string
+	Character play.Option[string]
+}
+
+const (
+	CharacterYuki    = "yuki"
+	CharacterHiroshi = "hiroshi"
+)
+
+func IsKnownCharacter(id string) bool {
+	return id == CharacterYuki || id == CharacterHiroshi
 }
 
 type Seating int

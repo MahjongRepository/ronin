@@ -49,7 +49,7 @@ func RulesetOfProfile(id Value) (play.Ruleset, bool) {
 }
 
 var replayKeys = keySet(func(k Key) bool {
-	return k <= KeyYakuYakumanCount || k == KeyShownHands || k == KeyPlace
+	return k <= KeyYakuYakumanCount || k == KeyShownHands || k == KeyPlace || k == KeyCharacter
 })
 
 var replayProfile = profile{

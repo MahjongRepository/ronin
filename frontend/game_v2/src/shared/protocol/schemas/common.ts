@@ -1,3 +1,4 @@
+import { CHARACTER_IDS, DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { z } from "zod/mini";
 
 import {
@@ -115,12 +116,14 @@ export const wireScoreMapSchema = z.pipe(
 export const gamePlayerInfoSchema = z.pipe(
     z.object({
         [WIRE_KEY.AI_PLAYER]: z.int(),
+        [WIRE_KEY.CHARACTER]: z.optional(z.enum(CHARACTER_IDS)),
         [WIRE_KEY.NAME]: z.string(),
         [WIRE_KEY.SEAT]: seatSchema,
         [WIRE_KEY.STAND_IN_REASON]: z.optional(seatControlReasonSchema),
     }),
     z.transform((raw) => ({
         aiStandIn: raw[WIRE_KEY.STAND_IN_REASON] ?? null,
+        character: raw[WIRE_KEY.CHARACTER] ?? DEFAULT_CHARACTER,
         isAiPlayer: raw[WIRE_KEY.AI_PLAYER] !== 0,
         name: raw[WIRE_KEY.NAME],
         seat: raw[WIRE_KEY.SEAT],

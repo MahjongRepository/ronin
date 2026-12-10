@@ -120,6 +120,7 @@ const (
 	KeyPlace               Key = 111
 	KeySeatVersion         Key = 112
 	KeyClaimID             Key = 113
+	KeyCharacter           Key = 114
 )
 
 const (
@@ -128,7 +129,7 @@ const (
 	KeyPaysHonba          = KeyHonbaBonus
 )
 
-const keyCount = int(KeyClaimID) + 1
+const keyCount = int(KeyCharacter) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -245,6 +246,7 @@ var keyNames = [keyCount]string{
 	KeyPlace:               "PLACE",
 	KeySeatVersion:         "SEAT_VERSION",
 	KeyClaimID:             "CLAIM_ID",
+	KeyCharacter:           "CHARACTER",
 }
 
 func (k Key) String() string {

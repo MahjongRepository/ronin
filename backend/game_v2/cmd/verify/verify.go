@@ -47,7 +47,7 @@ func verifyGame(replays replayfile.Dir, gameID string) error {
 		return fmt.Errorf("run replay %s: %w", gameID, err)
 	}
 
-	roster := messaging.Roster{GameID: gameID, Names: loaded.Names, AI: loaded.AI}
+	roster := messaging.Roster{GameID: gameID, Names: loaded.Names, AI: loaded.AI, Characters: loaded.Characters}
 	replayed, err := replayedRecords(loaded.Seed, roster, steps)
 	if err != nil {
 		return fmt.Errorf("record replay %s: %w", gameID, err)

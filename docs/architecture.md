@@ -378,7 +378,7 @@ sequenceDiagram
     C->>T: start_game(players, num_ai_players)
     T->>T: game_id = uuid4 (fresh per attempt)
     T->>T: sign one ticket per player (room_id = game_id)
-    T->>GS: POST /games {game_id, players[name,user_id,game_ticket], num_ai_players}
+    T->>GS: POST /games {game_id, players[name,user_id,game_ticket,character?], num_ai_players}
     GS->>GS: verify tickets, refuse user already playing (409), capacity (503)
     GS->>SM: CreatePendingGame (pending timeout armed)
     GS-->>T: 201
