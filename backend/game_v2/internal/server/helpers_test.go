@@ -160,9 +160,10 @@ func ticketFor(gameID, name string) string {
 }
 
 type playerBody struct {
-	Name   string `json:"name"`
-	UserID string `json:"user_id"`
-	Ticket string `json:"game_ticket"`
+	Name      string `json:"name"`
+	UserID    string `json:"user_id"`
+	Ticket    string `json:"game_ticket"`
+	Character string `json:"character,omitempty"`
 }
 
 type createBody struct {

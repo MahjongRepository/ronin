@@ -1,3 +1,5 @@
+import { DEFAULT_CHARACTER } from "@ronin/shared/characters";
+
 import {
     type ClaimedMeldEvent,
     type DiscardEvent,
@@ -50,10 +52,34 @@ export function makeGameStartedEvent(overrides: Partial<GameStartedEvent> = {}):
         gameType: GAME_TYPE.HANCHAN,
         hasAkadora: true,
         players: [
-            { aiStandIn: null, character: "yuki", isAiPlayer: false, name: "Alice", seat: 0 },
-            { aiStandIn: null, character: "yuki", isAiPlayer: true, name: "Bot-1", seat: 1 },
-            { aiStandIn: null, character: "yuki", isAiPlayer: true, name: "Bot-2", seat: 2 },
-            { aiStandIn: null, character: "yuki", isAiPlayer: false, name: "Bob", seat: 3 },
+            {
+                aiStandIn: null,
+                character: DEFAULT_CHARACTER,
+                isAiPlayer: false,
+                name: "Alice",
+                seat: 0,
+            },
+            {
+                aiStandIn: null,
+                character: DEFAULT_CHARACTER,
+                isAiPlayer: true,
+                name: "Bot-1",
+                seat: 1,
+            },
+            {
+                aiStandIn: null,
+                character: DEFAULT_CHARACTER,
+                isAiPlayer: true,
+                name: "Bot-2",
+                seat: 2,
+            },
+            {
+                aiStandIn: null,
+                character: DEFAULT_CHARACTER,
+                isAiPlayer: false,
+                name: "Bob",
+                seat: 3,
+            },
         ],
         riichiStickValue: 1000,
         seat: null,

@@ -180,13 +180,33 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	}
 
 	h := newHarness(t, withSeed(seed))
-	fixed := map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": gameBody(testGameID, "alice").Players, "fixed_seats": true}
+	players := gameBody(testGameID, "alice").Players
+	players[0].Character = "hiroshi"
+	fixed := map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": players, "fixed_seats": true}
 	if got := h.postGame(fixed); got.status != http.StatusCreated {
 		t.Fatalf("POST /games with fixed seats = %d %v, want 201", got.status, got.body)
 	}
 
 	ws := h.joinAlice()
-	readUntil(t, ws, isGameStarted)
+	var started wire.Map
+	readUntil(t, ws, func(m wire.Map) bool {
+		started = m
+		return isGameStarted(m)
+	})
+
+	seated, _ := started.Get(wire.KeyPlayers)
+	characters := map[int]wire.Value{}
+	for _, entry := range seated.(wire.Array) {
+		player := entry.(wire.Map)
+		if character, ok := player.Get(wire.KeyCharacter); ok {
+			seat, _ := player.Int(wire.KeySeat)
+			characters[seat] = character
+		}
+	}
+	if want := map[int]wire.Value{3: wire.Str("hiroshi")}; !maps.Equal(characters, want) {
+		t.Errorf("game start characters by seat = %v, want %v", characters, want)
+	}
+
 	if got := h.postGame(gameBody("game-0002", "bob")); got.status != http.StatusCreated {
 		t.Fatalf("POST /games for the pending game = %d %v, want 201", got.status, got.body)
 	}
