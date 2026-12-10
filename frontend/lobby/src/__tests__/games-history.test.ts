@@ -4,10 +4,12 @@ import { copyReplayLink } from "@/games-history";
 
 function renderCard(): { button: HTMLButtonElement; status: HTMLElement } {
     document.body.innerHTML = `
-        <div class="games-card-actions">
-            <span class="games-copy-status" role="status"></span>
-            <button class="games-copy-btn" data-replay-url="/play/history/g1" type="button"></button>
-        </div>`;
+        <footer class="games-card-footer">
+            <div class="games-meta"><span class="games-copy-status" role="status"></span></div>
+            <div class="games-card-actions">
+                <button class="games-copy-btn" data-replay-url="/play/history/g1" type="button"></button>
+            </div>
+        </footer>`;
     const button = document.querySelector<HTMLButtonElement>(".games-copy-btn");
     const status = document.querySelector<HTMLElement>(".games-copy-status");
     if (!button || !status) {

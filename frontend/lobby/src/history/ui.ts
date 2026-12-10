@@ -61,6 +61,7 @@ function gameTypeLabel(game: HistoryGame, number: number): TemplateResult | type
 
 function metaTemplate(game: HistoryGame): TemplateResult {
     return html`<div class="games-meta">
+        <span class="games-copy-status" role="status"></span>
         ${
             game.durationSeconds === null
                 ? nothing
@@ -78,7 +79,6 @@ function metaTemplate(game: HistoryGame): TemplateResult {
 
 function actionsTemplate(game: HistoryGame, number: number): TemplateResult {
     return html`<div class="games-card-actions">
-        <span class="games-copy-status" role="status"></span>
         <button
             class="games-copy-btn"
             data-replay-url=${game.replayUrl}
@@ -105,6 +105,23 @@ function actionsTemplate(game: HistoryGame, number: number): TemplateResult {
                 />
             </svg>
         </button>
+        <a
+            class="games-download-btn"
+            href=${game.aiReviewUrl}
+            download
+            title=${t("history.download_ai_review")}
+            aria-label=${t("history.download_ai_review")}
+        >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                    d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5v1A1 1 0 0 0 3 14.5h10a1 1 0 0 0 1-1v-1"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+        </a>
         <a
             class="games-card-link"
             href=${game.viewerReplayUrl}

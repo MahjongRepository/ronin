@@ -103,6 +103,7 @@ class TestHistoryEntries:
         [entry] = history_entries([game], user_id="onlooker-user-id")
         assert [player["is_viewer"] for player in entry["players"]] == [False, False]
         assert entry["viewer_replay_url"] == "/play/history/game-1"
+        assert entry["ai_review_url"] == "/api/replays/game-1/tenhou.json"
 
     def test_history_entries__when_start_stored_without_offset__should_send_it_as_utc(self):
         game = PlayedGame(

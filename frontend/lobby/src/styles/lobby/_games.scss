@@ -198,6 +198,8 @@
 
 // Card footer: meta tags + copy button
 .games-card-footer {
+    flex-wrap: wrap;
+    row-gap: 0;
     padding-right: 0.5rem;
     border-top: 1px solid var(--ronin-border-subtle);
     margin-top: auto;
@@ -231,13 +233,6 @@
 }
 
 .games-copy-status {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3rem;
-    display: flex;
-    align-items: center;
-    padding-left: 1rem;
     font-size: 0.75rem;
     white-space: nowrap;
 
@@ -254,17 +249,17 @@
     }
 }
 
-.games-card:has(.games-copy-status:not(:empty)) .games-meta {
-    visibility: hidden;
+.games-meta:has(.games-copy-status:not(:empty)) .games-meta-tag {
+    display: none;
 }
 
 .games-meta {
     display: flex;
+    flex: 1 1 0;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.125rem 1.5rem;
-    min-width: 0;
-    overflow: hidden;
+    min-width: min-content;
     white-space: nowrap;
 }
 
@@ -276,7 +271,8 @@
 }
 
 // Copy replay link button
-.games-copy-btn {
+.games-copy-btn,
+.games-download-btn {
     position: relative;
     z-index: 1;
     display: flex;
@@ -292,6 +288,7 @@
     color: var(--ronin-text-muted);
     cursor: pointer;
     flex-shrink: 0;
+    text-decoration: none;
     transition:
         color 0.2s,
         border-color 0.2s,

@@ -13,6 +13,7 @@ export interface HistoryPlayer {
 }
 
 export interface HistoryGame {
+    readonly aiReviewUrl: string;
     readonly durationSeconds: number | null;
     readonly gameType: string;
     readonly numRoundsPlayed: number | null;
@@ -82,6 +83,7 @@ function parseGame(value: unknown): HistoryGame | null {
         return null;
     }
     const {
+        ai_review_url: aiReviewUrl,
         duration_seconds: durationSeconds,
         game_type: gameType,
         num_rounds_played: numRoundsPlayed,
@@ -99,11 +101,13 @@ function parseGame(value: unknown): HistoryGame | null {
         !isNumberOrNull(durationSeconds) ||
         typeof replayUrl !== "string" ||
         typeof viewerReplayUrl !== "string" ||
+        typeof aiReviewUrl !== "string" ||
         players.includes(null)
     ) {
         return null;
     }
     return {
+        aiReviewUrl,
         durationSeconds,
         gameType,
         numRoundsPlayed,

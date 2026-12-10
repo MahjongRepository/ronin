@@ -82,6 +82,7 @@
     "history.copy.copied": "Link copied",
     "history.copy.failed": "Couldn't copy",
     "history.copy_link": "Copy replay link",
+    "history.download_ai_review": "Download for AI review (JSON)",
     "history.empty_hint": "{quick_match} or join a {table} in the lobby. Finished games and their replays show up here.",
     "history.empty_quick_match": "Play with bots",
     "history.empty_table": "table",

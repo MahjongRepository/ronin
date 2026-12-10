@@ -38,6 +38,13 @@ def _build_replay_url(game_id: str, seat: int | None = None) -> str:
     return f"{replay_url}?seat={seat}"
 
 
+def _build_ai_review_url(game_id: str) -> str:
+    """
+    Build the download link of the game's tenhou.net/6 JSON log, the format AI review tools read.
+    """
+    return f"/api/replays/{game_id}/tenhou.json"
+
+
 def history_entries(games: list[PlayedGame], user_id: str) -> list[dict]:
     """
     Turn played games into the history view's JSON entries, standings in their stored order.
@@ -86,6 +93,7 @@ def history_entries(games: list[PlayedGame], user_id: str) -> list[dict]:
                 "players": players,
                 "replay_url": _build_replay_url(game.game_id),
                 "viewer_replay_url": _build_replay_url(game.game_id, viewer_seat),
+                "ai_review_url": _build_ai_review_url(game.game_id),
             },
         )
 

@@ -195,6 +195,7 @@ class TestLobbyHistoryRoute:
                     ],
                     "replay_url": "/play/history/name-reuse-game",
                     "viewer_replay_url": "/play/history/name-reuse-game?seat=2",
+                    "ai_review_url": "/api/replays/name-reuse-game/tenhou.json",
                 }
             ]
         }
