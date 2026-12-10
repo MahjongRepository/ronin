@@ -93,7 +93,7 @@ from app.views.lobby_api_handlers import (
     lobby_session,
 )
 from app.views.monitoring_handlers import monitoring_data
-from app.views.settings_handlers import lobby_api_token, lobby_issue_api_token
+from app.views.settings_handlers import lobby_api_token, lobby_issue_api_token, lobby_set_character
 from app.views.spa_handlers import spa_shell
 from app.views.tile_image_handlers import tile_image
 from app.views.tournament_api_handlers import start_tournament_games, tournament_api
@@ -313,6 +313,12 @@ def create_app(  # noqa: PLR0913
             protected_json(lobby_issue_api_token),
             methods=["POST"],
             name="lobby_issue_api_token",
+        ),
+        Route(
+            "/api/lobby/character",
+            protected_json(lobby_set_character),
+            methods=["POST"],
+            name="lobby_set_character",
         ),
         Route("/api/lobby/auth/login", public_route(api_login), methods=["POST"], name="api_login"),
         Route("/api/lobby/auth/register", public_route(api_register), methods=["POST"], name="api_register"),

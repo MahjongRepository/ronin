@@ -12,12 +12,12 @@ from app.views.error_pages import NO_STORE_HEADERS, json_csrf_rejection
 from app.views.handlers import find_live_game_page, lobby_websocket_url, open_new_room
 from app.views.history_handlers import HISTORY_PAGE_SIZE, history_filter, history_page
 from app.views.json_body import parse_json_body
+from app.views.settings_handlers import find_account
 
 if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
 
-    from app.auth.service import AuthService
     from app.dal.game_repository import GameRepository
     from app.rooms.manager import LobbyRoomManager
 
@@ -26,13 +26,18 @@ async def lobby_session(request: Request) -> JSONResponse:
     """
     GET /api/lobby/session - the signed-in user, if any, and the account limits the auth forms enforce.
 
-    The admin flag is read from the account on every request, as ``admin_html`` does, so a revoke applies at once.
+    The admin flag and the character are read from the account on every request, as ``admin_html`` does, so a revoke
+    applies at once; a guest has no account, so no admin flag and no character.
     """
     user = None
     if request.user.is_authenticated:
-        auth_service: AuthService = request.app.state.auth_service
-        is_admin = await auth_service.is_admin(user_id=request.user.user_id, username=request.user.username)
-        user = {"username": request.user.username, "is_guest": request.user.is_guest, "is_admin": is_admin}
+        account = await find_account(request)
+        user = {
+            "username": request.user.username,
+            "is_guest": request.user.is_guest,
+            "is_admin": account is not None and account.is_admin,
+            "character": account.character if account is not None else None,
+        }
 
     return JSONResponse({"user": user, "limits": ACCOUNT_RULES}, headers=NO_STORE_HEADERS)
 

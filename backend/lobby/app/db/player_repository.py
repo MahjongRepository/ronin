@@ -3,10 +3,12 @@ import sqlite3
 from functools import partial
 from typing import TYPE_CHECKING
 
-from app.dal.models import Player
+from app.dal.models import Character, Player
 from app.dal.player_repository import PlayerRepository
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from app.db.connection import Database
 
 
@@ -44,6 +46,20 @@ class SqlitePlayerRepository(PlayerRepository):
         Raises ValueError when no player has that id.
         """
         await self._db.submit_write(partial(_update_admin_flag, user_id=user_id, is_admin=is_admin))
+
+    async def set_character(self, user_id: str, character: Character) -> None:
+        """
+        Save the character of the player with this id.
+
+        Raises ValueError when no player has that id.
+        """
+        await self._db.submit_write(partial(_update_character, user_id=user_id, character=character))
+
+    async def get_characters(self, user_ids: Sequence[str]) -> dict[str, Character]:
+        """
+        Return the saved character of each of these players who has one, by user id.
+        """
+        return await self._db.submit_read(partial(_select_characters, user_ids=list(user_ids)))
 
     async def get_by_username(self, username: str) -> Player | None:
         """
@@ -86,6 +102,23 @@ def _update_admin_flag(conn: sqlite3.Connection, *, user_id: str, is_admin: bool
     )
     if cursor.rowcount == 0:
         raise ValueError(f"Player with id '{user_id}' does not exist")
+
+
+def _update_character(conn: sqlite3.Connection, *, user_id: str, character: Character) -> None:
+    cursor = conn.execute(
+        "UPDATE players SET data = json_set(data, '$.character', ?) WHERE id = ?",
+        (character.value, user_id),
+    )
+    if cursor.rowcount == 0:
+        raise ValueError(f"Player with id '{user_id}' does not exist")
+
+
+def _select_characters(conn: sqlite3.Connection, *, user_ids: list[str]) -> dict[str, Character]:
+    rows = conn.execute(
+        "SELECT id, json_extract(data, '$.character') FROM players WHERE id IN (SELECT value FROM json_each(?))",
+        (json.dumps(user_ids),),
+    ).fetchall()
+    return {user_id: Character(character) for user_id, character in rows if character is not None}
 
 
 def _duplicate_player_error(player: Player, exc: sqlite3.IntegrityError) -> ValueError:

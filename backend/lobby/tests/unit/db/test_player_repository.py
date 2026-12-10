@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from app.dal.models import AccountType, Player
+from app.dal.models import AccountType, Character, Player
 from app.db.connection import Database
 from app.db.player_repository import SqlitePlayerRepository
 
@@ -132,6 +132,33 @@ class TestSetAdmin:
     ):
         with pytest.raises(ValueError, match="does not exist"):
             await repo.set_admin("nobody", is_admin=True)
+
+
+class TestSetCharacter:
+    async def test_player_repository_set_character__when_row_predates_the_field__should_read_it_back_by_user_id(
+        self, tmp_path: Path
+    ):
+        db_path = tmp_path / "test.db"
+        db = Database(db_path)
+        await db.open()
+        repo = SqlitePlayerRepository(db)
+        with closing(sqlite3.connect(db_path, autocommit=True)) as other_server:
+            other_server.executemany(
+                "INSERT INTO players (id, username, data) VALUES (?, ?, ?)",
+                [
+                    ("u1", "alice", _human().model_dump_json(exclude={"character"})),
+                    ("u2", "bob", _human(user_id="u2", username="bob").model_dump_json(exclude={"character"})),
+                ],
+            )
+
+        await repo.set_character("u1", Character.HIROSHI)
+        saved = await repo.get_by_username("alice")
+        characters = await repo.get_characters(["u1", "u2", "guest-id"])
+        await db.close()
+
+        assert saved.character == Character.HIROSHI
+        assert saved.password_hash == FAKE_BCRYPT_HASH
+        assert characters == {"u1": Character.HIROSHI}
 
 
 class TestCaseInsensitiveUsername:

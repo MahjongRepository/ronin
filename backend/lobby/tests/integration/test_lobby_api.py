@@ -30,6 +30,7 @@ class TestLobbySessionRoute:
         assert payload["user"]["username"].startswith("Nanashi-")
         assert payload["user"]["is_guest"] is True
         assert payload["user"]["is_admin"] is False
+        assert payload["user"]["character"] is None
         assert payload["limits"] == {
             "username_min_length": 3,
             "username_max_length": 16,
@@ -45,7 +46,7 @@ class TestLobbySessionRoute:
         _revoke_admin(client, "opsuser")
         revoked = client.get("/api/lobby/session").json()["user"]
 
-        assert granted == {"username": "opsuser", "is_guest": False, "is_admin": True}
+        assert granted == {"username": "opsuser", "is_guest": False, "is_admin": True, "character": None}
         assert revoked["is_admin"] is False
 
 

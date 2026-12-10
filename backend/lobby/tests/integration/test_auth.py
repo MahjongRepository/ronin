@@ -443,6 +443,36 @@ class TestApiToken:
         assert client.get("/api/lobby/api-token").json()["has_account"] is False
 
 
+class TestCharacter:
+    def test_character_route__when_account_posts__should_save_it_for_the_session(self, client):
+        register_with_csrf(client, "owner")
+
+        before = client.get("/api/lobby/session").json()["user"]
+        saved = post_lobby_json(client, "/api/lobby/character", {"character": "hiroshi"})
+        after = client.get("/api/lobby/session").json()["user"]
+
+        assert before["character"] is None
+        assert (saved.status_code, saved.json()) == (200, {"character": "hiroshi"})
+        assert saved.headers["cache-control"] == "no-store"
+        assert after["character"] == "hiroshi"
+
+    def test_character_route__when_guest_posts__should_refuse_with_403(self, client):
+        client.get("/login")
+        client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})
+
+        refused = post_lobby_json(client, "/api/lobby/character", {"character": "hiroshi"})
+
+        assert (refused.status_code, refused.json()) == (403, {"error": "guest_account"})
+
+    def test_character_route__when_id_unknown__should_refuse_with_400(self, client):
+        register_with_csrf(client, "owner")
+
+        refused = post_lobby_json(client, "/api/lobby/character", {"character": "taro"})
+
+        assert (refused.status_code, refused.json()) == (400, {"error": "unknown_character"})
+        assert client.get("/api/lobby/session").json()["user"]["character"] is None
+
+
 class TestAdminMonitoringPage:
     def test_monitoring_page__when_admin_flag_granted_then_revoked__should_answer_only_while_granted(self, client):
         register_with_csrf(client, "opsuser")

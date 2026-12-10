@@ -151,6 +151,15 @@ class AccountType(StrEnum):
     BOT = "bot"
 
 
+class Character(StrEnum):
+    """
+    The character an account plays as, which voices its calls; an account without one plays the default, YUKI.
+    """
+
+    YUKI = "yuki"
+    HIROSHI = "hiroshi"
+
+
 class Player(BaseModel, frozen=True):
     """
     Player account stored in the player repository.
@@ -165,6 +174,7 @@ class Player(BaseModel, frozen=True):
     account_type: AccountType = AccountType.HUMAN
     api_key_hash: str | None = None
     is_admin: bool = False
+    character: Character | None = None
 
     @model_validator(mode="after")
     def _validate_account_fields(self) -> Self:

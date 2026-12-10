@@ -197,6 +197,8 @@ package joins a layer in the contract, or gets its own contract, in the same cha
 * A registered human gets an API token on the settings page: one per account, shown once, stored
   only as the same SHA-256 hash in the same field as a bot's key; generating again rotates it. A guest
   has no account and so no token. The token grants everything the account can do.
+* The character an account plays as is the one user setting stored server-side, on the player record; every
+  other setting lives in the browser. A guest has no account and so no character.
 
 ## Security requirements
 

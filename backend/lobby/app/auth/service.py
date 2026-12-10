@@ -12,9 +12,10 @@ from uuid import uuid4
 from app.dal.models import AccountType, AuthSession, Player
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Sequence
 
     from app.auth.password import PasswordHasher
+    from app.dal.models import Character
     from app.dal.player_repository import PlayerRepository
     from app.dal.session_repository import SessionRepository
 
@@ -158,6 +159,19 @@ class AuthService:
         """
         raw_api_key, _ = await self._replace_api_key(player)
         return raw_api_key
+
+    async def set_character(self, account: Player, character: Character) -> None:
+        """
+        Save the character the account plays as.
+        """
+        await self._player_repo.set_character(account.user_id, character)
+
+    async def find_characters(self, user_ids: Sequence[str]) -> dict[str, Character]:
+        """
+        Return the saved character of each of these users who has one, by user id; guests and bots without one are left
+        out.
+        """
+        return await self._player_repo.get_characters(user_ids)
 
     async def login(self, username: str, password: str, *, replacing: str | None = None) -> tuple[AuthSession, str]:
         """
