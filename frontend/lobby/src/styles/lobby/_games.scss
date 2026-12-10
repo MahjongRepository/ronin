@@ -244,10 +244,6 @@
     white-space: nowrap;
     transform: translateY(-50%);
 
-    &:empty {
-        display: none;
-    }
-
     &[data-outcome="copied"] {
         color: var(--ronin-success);
     }
