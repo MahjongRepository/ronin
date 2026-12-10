@@ -31,6 +31,18 @@ export function replayPageUrl(gameId: string, seat: number | null): string {
     );
 }
 
+export function handAnalysisPath(notation: string, d: string | null): string {
+    const params = new URLSearchParams([["q", notation]]);
+    if (d !== null) {
+        params.set("d", d);
+    }
+    return `/play/analysis?${params.toString()}`;
+}
+
+export function handAnalysisPageUrl(notation: string, d: string | null): string {
+    return lobbyPageUrl(handAnalysisPath(notation, d));
+}
+
 const DEBUG_OFF_VALUES: ReadonlySet<string> = new Set(["0", "false", "no", "off"]);
 
 /** Whether a page's query asks for its debug view: `?debug` alone or with any value but an off one (`0`, `false`). */

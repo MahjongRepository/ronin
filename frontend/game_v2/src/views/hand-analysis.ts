@@ -1,0 +1,165 @@
+import "@/styles/hand-analysis-page.scss";
+import { type TemplateResult, html, nothing, render } from "lit-html";
+
+import {
+    type AnalysisError,
+    AnalysisErrorMessage,
+    AnalysisResult,
+    analysisErrorOf,
+    cleanNotation,
+} from "@/entities/analysis";
+import {
+    type HandAnalysis,
+    type HandAnalysisFetch,
+    type LoadHandAnalysis,
+    isAbortError,
+} from "@/shared/api";
+import { handAnalysisPath } from "@/shared/config";
+import { t } from "@/shared/i18n";
+
+export interface HandAnalysisDeps {
+    readonly loadAnalysis: LoadHandAnalysis;
+    readonly pushUrl: (path: string) => void;
+}
+
+type Outcome =
+    | { readonly kind: "none" }
+    | { readonly kind: "shown"; readonly analysis: HandAnalysis; readonly notation: string }
+    | { readonly kind: "failed"; readonly error: AnalysisError };
+
+interface PageState {
+    readonly notation: string;
+    readonly outcome: Outcome;
+    readonly worseShown: boolean;
+}
+
+interface PageHandlers {
+    readonly onInput: (notation: string) => void;
+    readonly onSubmit: () => void;
+    readonly onWorseShown: (shown: boolean) => void;
+}
+
+interface Calculation {
+    readonly notation: string;
+    readonly pushesUrl: boolean;
+}
+
+function outcomeOf(fetched: HandAnalysisFetch, notation: string): Outcome {
+    return fetched.ok
+        ? { analysis: fetched.analysis, kind: "shown", notation }
+        : { error: analysisErrorOf(fetched.status, fetched.error), kind: "failed" };
+}
+
+async function loadOutcome(
+    load: LoadHandAnalysis,
+    notation: string,
+    signal: AbortSignal,
+): Promise<Outcome> {
+    try {
+        return outcomeOf(await load(notation, signal), notation);
+    } catch (error: unknown) {
+        if (!isAbortError(error)) {
+            console.warn("The hand analysis failed to load:", error);
+        }
+        return { error: "unavailable", kind: "failed" };
+    }
+}
+
+function OutcomeView(
+    { outcome, worseShown }: PageState,
+    handlers: PageHandlers,
+): TemplateResult | typeof nothing {
+    switch (outcome.kind) {
+        case "none": {
+            return nothing;
+        }
+        case "failed": {
+            return AnalysisErrorMessage(outcome.error);
+        }
+        case "shown": {
+            return AnalysisResult({
+                analysis: outcome.analysis,
+                notation: outcome.notation,
+                onWorseShown: handlers.onWorseShown,
+                worseShown,
+            });
+        }
+    }
+}
+
+function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateResult {
+    function submit(event: SubmitEvent): void {
+        event.preventDefault();
+        handlers.onSubmit();
+    }
+    function input(event: Event): void {
+        if (event.currentTarget instanceof HTMLInputElement) {
+            handlers.onInput(event.currentTarget.value);
+        }
+    }
+    return html`<main class="analysis-page">
+        <h1 class="analysis-page__title">${t("analysis.title")}</h1>
+        <form class="analysis-form" @submit=${submit}>
+            <label class="analysis-form__field">
+                <span class="analysis-form__label">${t("analysis.input.label")}</span>
+                <input
+                    class="analysis-form__input"
+                    name="q"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    placeholder="19m19p19s1234567z5m"
+                    .value=${state.notation}
+                    @input=${input}
+                />
+            </label>
+            <button class="analysis-form__submit" type="submit">${t("analysis.calculate")}</button>
+            <p class="analysis-form__hint">${t("analysis.input.hint")}</p>
+        </form>
+        ${OutcomeView(state, handlers)}
+    </main>`;
+}
+
+export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysisDeps): () => void {
+    const urlNotation = cleanNotation(url.searchParams.get("q") ?? "");
+    let state: PageState = { notation: urlNotation, outcome: { kind: "none" }, worseShown: false };
+    let request: AbortController | null = null;
+
+    function update(next: Partial<PageState>): void {
+        state = { ...state, ...next };
+        render(HandAnalysisPage(state, handlers), host);
+    }
+
+    async function calculate({ notation, pushesUrl }: Calculation): Promise<void> {
+        request?.abort();
+        const current = new AbortController();
+        request = current;
+        const outcome = await loadOutcome(deps.loadAnalysis, notation, current.signal);
+        if (request !== current) {
+            return;
+        }
+        if (outcome.kind === "shown" && pushesUrl) {
+            deps.pushUrl(handAnalysisPath(notation, null));
+        }
+        update(outcome.kind === "shown" ? { notation, outcome } : { outcome });
+    }
+
+    const handlers: PageHandlers = {
+        onInput: (notation) => {
+            state = { ...state, notation };
+        },
+        onSubmit: () => {
+            void calculate({ notation: cleanNotation(state.notation), pushesUrl: true });
+        },
+        onWorseShown: (worseShown) => update({ worseShown }),
+    };
+
+    update({});
+    if (urlNotation !== "") {
+        void calculate({ notation: urlNotation, pushesUrl: false });
+    }
+    return () => {
+        request?.abort();
+        request = null;
+    };
+}

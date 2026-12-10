@@ -1,4 +1,30 @@
 {
+    "analysis.calculate": "Рассчитать",
+    "analysis.complete": "Собранная рука",
+    "analysis.discard_count": {
+        "one": "{count} сброс",
+        "few": "{count} сброса",
+        "many": "{count} сбросов",
+        "other": "{count} сброса"
+    },
+    "analysis.error.invalid_notation": "Не удалось прочитать руку. Записывайте тайлы как 123m456p789s1234567z.",
+    "analysis.error.invalid_tile_count": "В руке должно быть 1, 2, 4, 5, 7, 8, 10, 11, 13 или 14 тайлов.",
+    "analysis.error.too_many_copies": "Один тайл встречается больше четырёх раз.",
+    "analysis.error.too_many_tiles": "В руке не больше 14 тайлов.",
+    "analysis.error.unavailable": "Анализ сейчас недоступен. Попробуйте позже.",
+    "analysis.input.hint": "Ман — m, пин — p, соу — s, ветры и драконы — z (1–7: от Востока до Чуна), красная пятёрка — 0, взятый тайл — последним.",
+    "analysis.input.label": "Рука",
+    "analysis.kinds_tiles": "видов/тайлов",
+    "analysis.legend": "Число под каждым улучшающим тайлом — сколько таких тайлов осталось, считая только по этой руке.",
+    "analysis.shanten": {
+        "one": "Шантен: {count}",
+        "few": "Шантен: {count}",
+        "many": "Шантен: {count}",
+        "other": "Шантен: {count}"
+    },
+    "analysis.tenhou": "Та же рука на {site}",
+    "analysis.tenpai": "Темпай",
+    "analysis.title": "Анализ руки",
     "common.back_to_lobby": "В лобби",
     "common.close": "Закрыть",
     "common.game_history": "История игр",

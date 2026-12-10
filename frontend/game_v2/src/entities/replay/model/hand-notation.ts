@@ -1,5 +1,5 @@
 import { type PlayerState } from "@/entities/table";
-import { tile136toString } from "@/entities/tile";
+import { compareFaces, facesNotation, tile136toString } from "@/entities/tile";
 
 /** Tenhou's hand analysis, which takes a hand in `handNotation`'s form as its query. */
 const HAND_ANALYSIS_URL = "https://tenhou.net/2/?q=";
@@ -12,17 +12,15 @@ export function handNotation(
     { drawnTileId, tiles }: Pick<PlayerState, "drawnTileId" | "tiles">,
     hasAkadora: boolean,
 ): string {
-    const drawn = drawnTileId !== null && tiles.includes(drawnTileId) ? [drawnTileId] : [];
+    const drawn =
+        drawnTileId !== null && tiles.includes(drawnTileId)
+            ? tile136toString(drawnTileId, hasAkadora)
+            : null;
     const held = tiles
         .filter((tile) => tile !== drawnTileId)
-        .toSorted((first, second) => first - second);
-    const faces = [...held, ...drawn].map((tile) => tile136toString(tile, hasAkadora));
-    return faces
-        .map((face, index) => {
-            const [digit, suit] = face;
-            return faces[index + 1]?.[1] === suit && index + 1 !== held.length ? digit : face;
-        })
-        .join("");
+        .map((tile) => tile136toString(tile, hasAkadora))
+        .toSorted(compareFaces);
+    return facesNotation(held, drawn);
 }
 
 /** Tenhou's analysis of a hand written as `handNotation` writes it. */

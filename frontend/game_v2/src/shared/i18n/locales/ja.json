@@ -1,4 +1,24 @@
 {
+    "analysis.calculate": "計算する",
+    "analysis.complete": "和了形",
+    "analysis.discard_count": {
+        "other": "打牌{count}通り"
+    },
+    "analysis.error.invalid_notation": "手牌を読み取れません。123m456p789s1234567z の形式で入力してください。",
+    "analysis.error.invalid_tile_count": "手牌は1、2、4、5、7、8、10、11、13、14枚のいずれかです。",
+    "analysis.error.too_many_copies": "同じ牌が5枚以上あります。",
+    "analysis.error.too_many_tiles": "手牌は14枚までです。",
+    "analysis.error.unavailable": "現在、牌効率を計算できません。しばらくしてからもう一度お試しください。",
+    "analysis.input.hint": "萬子はm、筒子はp、索子はs、字牌はz（1〜7：東〜中）、赤5は0で書き、ツモ牌は最後に置きます。",
+    "analysis.input.label": "手牌",
+    "analysis.kinds_tiles": "種/枚",
+    "analysis.legend": "各有効牌の下の数字は、この手牌だけから数えた残り枚数です。",
+    "analysis.shanten": {
+        "other": "{count}シャンテン"
+    },
+    "analysis.tenhou": "{site}で同じ手牌を見る",
+    "analysis.tenpai": "テンパイ",
+    "analysis.title": "牌効率",
     "common.back_to_lobby": "ロビーへ",
     "common.close": "閉じる",
     "common.game_history": "対局履歴",

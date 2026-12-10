@@ -216,6 +216,7 @@ def create_app(  # noqa: PLR0913
         Route("/play/storybook/decisions", public_route(play_page), methods=["GET"], name="storybook_decisions_page"),
         Route("/play/storybook/system", public_route(play_page), methods=["GET"], name="storybook_system_page"),
         Route("/play/storybook", public_route(play_page), methods=["GET"], name="storybook_page"),
+        Route("/play/analysis", public_route(play_page), methods=["GET"], name="hand_analysis_page"),
         Route("/play/{game_id}", protected_html(play_page), methods=["GET"], name="play_page"),
         Route("/games/{game_id}/exit", protected_html(game_exit_redirect), methods=["GET"], name="game_exit_redirect"),
         Route("/rooms/{room_id}", protected_html(spa_shell), methods=["GET"], name="room_page"),

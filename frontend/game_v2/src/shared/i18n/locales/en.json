@@ -1,4 +1,26 @@
 {
+    "analysis.calculate": "Calculate",
+    "analysis.complete": "Complete hand",
+    "analysis.discard_count": {
+        "one": "{count} discard",
+        "other": "{count} discards"
+    },
+    "analysis.error.invalid_notation": "This hand cannot be read. Write the tiles as 123m456p789s1234567z.",
+    "analysis.error.invalid_tile_count": "A hand holds 1, 2, 4, 5, 7, 8, 10, 11, 13 or 14 tiles.",
+    "analysis.error.too_many_copies": "A tile appears more than four times.",
+    "analysis.error.too_many_tiles": "A hand holds at most 14 tiles.",
+    "analysis.error.unavailable": "Analysis is unavailable. Try again later.",
+    "analysis.input.hint": "Man as m, pin as p, sou as s, winds and dragons as z (1–7: East to Chun), a red five as 0, the drawn tile last.",
+    "analysis.input.label": "Hand",
+    "analysis.kinds_tiles": "kinds/tiles",
+    "analysis.legend": "The number under each improving tile is how many of it are left, counted from this hand alone.",
+    "analysis.shanten": {
+        "one": "Shanten {count}",
+        "other": "Shanten {count}"
+    },
+    "analysis.tenhou": "Same hand on {site}",
+    "analysis.tenpai": "Tenpai",
+    "analysis.title": "Hand analysis",
     "common.back_to_lobby": "Back to lobby",
     "common.close": "Close",
     "common.game_history": "Game history",

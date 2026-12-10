@@ -1,0 +1,204 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+    type AnalysisFace,
+    type DiscardEfficiency,
+    type HandAnalysis,
+    type HandAnalysisFetch,
+} from "@/shared/api";
+import { t } from "@/shared/i18n";
+import { mountHandAnalysis } from "@/views/hand-analysis";
+
+const KOKUSHI_DRAWN_FIVE = "19m19p19s1234567z5m";
+const KOKUSHI_FACES: readonly AnalysisFace[] = [
+    "1m",
+    "9m",
+    "1p",
+    "9p",
+    "1s",
+    "9s",
+    "1z",
+    "2z",
+    "3z",
+    "4z",
+    "5z",
+    "6z",
+    "7z",
+];
+
+interface PendingLoad {
+    readonly notation: string;
+    readonly signal: AbortSignal;
+    readonly resolve: (fetched: HandAnalysisFetch) => void;
+    readonly reject: (error: unknown) => void;
+}
+
+interface MountedPage {
+    readonly host: HTMLElement;
+    readonly loads: PendingLoad[];
+    readonly pushed: string[];
+    readonly dispose: () => void;
+}
+
+const mounted: MountedPage[] = [];
+
+afterEach(() => {
+    for (const page of mounted.splice(0)) {
+        page.dispose();
+        page.host.remove();
+    }
+});
+
+function mountPage(search: string): MountedPage {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const loads: PendingLoad[] = [];
+    const pushed: string[] = [];
+    const dispose = mountHandAnalysis(host, new URL(`https://ronin.test/play/analysis${search}`), {
+        loadAnalysis: (notation, signal) =>
+            new Promise((resolve, reject) => loads.push({ notation, reject, resolve, signal })),
+        pushUrl: (path) => pushed.push(path),
+    });
+    const page = { dispose, host, loads, pushed };
+    mounted.push(page);
+    return page;
+}
+
+function settle(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function answer(page: MountedPage, index: number, fetched: HandAnalysisFetch): Promise<void> {
+    page.loads[index].resolve(fetched);
+    await settle();
+}
+
+function row(
+    discard: AnalysisFace,
+    shanten: number,
+    improving: readonly AnalysisFace[],
+): DiscardEfficiency {
+    return {
+        discard,
+        improving: improving.map((tile) => ({ irregular: false, left: 3, tile })),
+        kinds: improving.length,
+        shanten,
+        tiles: improving.length * 3,
+    };
+}
+
+function discardsAnalysis(
+    hand: readonly AnalysisFace[],
+    discards: readonly DiscardEfficiency[],
+): HandAnalysis {
+    const mode = {
+        discards: [...discards],
+        kind: "discards" as const,
+        shanten: discards[0].shanten,
+    };
+    return { all: mode, hand: [...hand], regular: mode };
+}
+
+const KOKUSHI_ANALYSIS = discardsAnalysis(
+    [...KOKUSHI_FACES, "5m"],
+    [row("5m", 0, KOKUSHI_FACES), row("1m", 1, ["1m"])],
+);
+
+const PAIR_ANALYSIS = discardsAnalysis(["1z", "1z"], [row("1z", 0, ["1z"])]);
+
+function submit(page: MountedPage, notation: string): void {
+    const input = page.host.querySelector<HTMLInputElement>(".analysis-form__input");
+    const form = page.host.querySelector("form");
+    if (input === null || form === null) {
+        throw new Error("The page shows no hand form");
+    }
+    input.value = notation;
+    input.dispatchEvent(new Event("input"));
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+}
+
+function shownRows(page: MountedPage): string[] {
+    return [...page.host.querySelectorAll(".analysis-row")].map((element) => {
+        const discard = element
+            .querySelector(".analysis-row__discard svg")
+            ?.getAttribute("aria-label");
+        const figures = element.querySelector(".analysis-row__figures")?.textContent;
+        return `${discard} ${figures}`;
+    });
+}
+
+function shownHand(page: MountedPage): string[] {
+    return [...page.host.querySelectorAll(".analysis-hand svg.tile__body")].map(
+        (tile) => tile.getAttribute("aria-label") ?? "",
+    );
+}
+
+describe("mountHandAnalysis", () => {
+    it("calculates the URL's hand without pushing it and shows the best discard first, the worse group collapsed", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ notation }) => notation)).toEqual([KOKUSHI_DRAWN_FIVE]);
+        expect(shownRows(page)).toEqual(["5-man 13/39"]);
+        expect(page.host.querySelector(".analysis-group__title")?.textContent).toBe(
+            t("analysis.tenpai"),
+        );
+        expect(page.host.querySelector(".analysis-group--worse")).not.toBeNull();
+        expect(page.pushed).toEqual([]);
+    });
+
+    it("shows the notation refusal's message and no rows", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        submit(page, "5x");
+        await answer(page, 1, { error: "invalid_notation", ok: false, status: 400 });
+
+        expect(page.host.querySelector(".analysis-error")?.textContent).toBe(
+            t("analysis.error.invalid_notation"),
+        );
+        expect(shownRows(page)).toEqual([]);
+        expect(page.pushed).toEqual([]);
+    });
+
+    it("says the analysis is unavailable when the request fails", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        page.loads[0].reject(new TypeError("Failed to fetch"));
+        await settle();
+
+        expect(page.host.querySelector(".analysis-error")?.textContent).toBe(
+            t("analysis.error.unavailable"),
+        );
+    });
+
+    it("ignores an older answer that arrives after a newer one: neither its rows nor its URL are committed", async () => {
+        const page = mountPage("");
+        submit(page, "19m19p19s 1234567z5m");
+        submit(page, "11z");
+        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
+        await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ notation, signal }) => [notation, signal.aborted])).toEqual([
+            [KOKUSHI_DRAWN_FIVE, true],
+            ["11z", false],
+        ]);
+        expect(shownRows(page)).toEqual(["east wind 1/3"]);
+        expect(page.pushed).toEqual(["/play/analysis?q=11z"]);
+    });
+
+    it("renders the earlier hand when back remounts the page with its URL", async () => {
+        const later = mountPage("?q=11z");
+        await answer(later, 0, { analysis: PAIR_ANALYSIS, ok: true });
+        later.dispose();
+
+        const earlier = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(earlier, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        expect(shownHand(earlier)).toHaveLength(14);
+        expect(shownHand(earlier).at(-1)).toBe("5-man");
+        expect(earlier.host.querySelector<HTMLInputElement>(".analysis-form__input")?.value).toBe(
+            KOKUSHI_DRAWN_FIVE,
+        );
+        expect(earlier.pushed).toEqual([]);
+    });
+});

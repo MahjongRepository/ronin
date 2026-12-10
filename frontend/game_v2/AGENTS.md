@@ -49,7 +49,7 @@ The board's look is `docs/game-client-look.md`; where it and any `AGENTS.md` or 
 ## Structure
 
 Imports use `@/` for `src/`. Layers depend downward only: `views/` → `entities/` → `shared/`. Slices import each
-other through their `index.ts`, downward only: `replay` → `client` → `session`, `table` → `tile`. `.oxlintrc.json`
+other through their `index.ts`, downward only: `replay` → `client` → `session`, `table` → `tile`, and `analysis` → `tile`. `.oxlintrc.json`
 enforces this with one `no-restricted-imports` override per layer and slice; a new slice needs its own override, and
 since an override replaces the rule's options, each repeats the zod and test bans. A `shared/` module's `index.ts` is
 a border too: code outside it imports `@/shared/<module>`, never its files (tests excepted, as for slices). Generic

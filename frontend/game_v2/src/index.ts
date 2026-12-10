@@ -42,7 +42,7 @@ import {
     injectTileSprite,
     loadTileSprite,
 } from "@/entities/tile";
-import { fetchGameHandoff } from "@/shared/api";
+import { fetchGameHandoff, fetchHandAnalysis } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
 import {
     gameExitUrl,
@@ -290,6 +290,21 @@ function replayRoute(pattern: RegExp, origin: ReplayOrigin): Route {
     );
 }
 
+function handAnalysisRoute(): Route {
+    return lazyRoute(
+        /^\/play\/analysis$/,
+        async () => {
+            const { mountHandAnalysis } = await import("@/views/hand-analysis");
+            return (host, _params, url) =>
+                mountHandAnalysis(host, url, {
+                    loadAnalysis: fetchHandAnalysis,
+                    pushUrl: (path) => history.pushState(null, "", path),
+                });
+        },
+        pageFailedView,
+    );
+}
+
 /** A storybook page, loaded with the rest of the storybook the first time one is opened. */
 function storybookRoute(
     pattern: RegExp,
@@ -348,6 +363,7 @@ if (app && !supportsBoardCss()) {
             ...(import.meta.env.DEV ? createStorybookRoutes() : []),
             replayRoute(/^\/play\/history\/(?<gameId>[^/]+)$/, "archive"),
             replayRoute(/^\/play\/observe\/(?<gameId>[^/]+)$/, "observe"),
+            handAnalysisRoute(),
             {
                 mount: (host, params) =>
                     mountGameView(host, params.gameId, liveGameDeps(params.gameId, tileSprite)),

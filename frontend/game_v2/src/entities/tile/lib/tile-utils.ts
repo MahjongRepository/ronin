@@ -78,6 +78,31 @@ function tile136toString(tileId: number, hasAkadora = true): TileFace {
     return (hasAkadora ? RED_FIVE_FACES.get(tileId) : undefined) ?? TYPE_FACES[tileType(tileId)];
 }
 
+const SUIT_ORDER = "mpsz";
+const RANKS_PER_SUIT = 10;
+const RED_FIVE_RANK = 4.5;
+
+function faceOrder(face: TileFace): number {
+    const [rank, suit] = face;
+    return (
+        SUIT_ORDER.indexOf(suit) * RANKS_PER_SUIT + (rank === "0" ? RED_FIVE_RANK : Number(rank))
+    );
+}
+
+function compareFaces(first: TileFace, second: TileFace): number {
+    return faceOrder(first) - faceOrder(second);
+}
+
+function facesNotation(held: readonly TileFace[], drawn: TileFace | null): string {
+    const faces = drawn === null ? held : [...held, drawn];
+    return faces
+        .map((face, index) => {
+            const [digit, suit] = face;
+            return faces[index + 1]?.[1] === suit && index + 1 !== held.length ? digit : face;
+        })
+        .join("");
+}
+
 function spokenTileName(face: TileFace): string {
     const [rank, suit] = face;
     const key = `tile.spoken.${suit}${rank}`;
@@ -89,6 +114,8 @@ function spokenTileName(face: TileFace): string {
 }
 
 export {
+    compareFaces,
+    facesNotation,
     tile136toString,
     spokenTileName,
     TILE_FACES,

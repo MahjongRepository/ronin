@@ -184,6 +184,12 @@ def test_legal_page__when_production__should_hand_the_chrome_the_release_and_no_
         assert '<meta name="ronin-dev-mode" content="false">' in response.text
 
 
+def test_hand_analysis_page__when_signed_out__should_serve_game_client_index(client: TestClient):
+    response = client.get("/play/analysis", params={"q": "1m"}, follow_redirects=False)
+    assert response.status_code == 200
+    assert response.text == _GAME_CLIENT_INDEX
+
+
 @pytest.mark.parametrize("path", ["/storybook", "/play/storybook", "/play/storybook/board"])
 def test_storybook_page__when_production__should_return_not_found(
     make_app: Callable[..., Starlette],
