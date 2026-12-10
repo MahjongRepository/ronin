@@ -21,19 +21,30 @@ raised-cosine rise and 1.8 ms decay, faded out by 18 ms; 24 ms long, 16-bit mono
 The call voices are one set per character, from thoughts/mahjong_calls.zip:
 female/Leda_*.mp3 became calls/yuki/ and male/Zubenelgenubi_*.mp3 became
 calls/hiroshi/, with chii renamed chi. Each clip was decoded, cut to its voice onset,
-given 60 ms of leading silence and its set's gain, and encoded as 48 kbps CBR mono
+given 14 ms of leading silence and its set's gain, and encoded as 48 kbps CBR mono
 24 kHz MP3 (re-encoding the lossy sources at 32 kbps added audible artifacts):
   ffmpeg -i source.mp3 \
-    -af "silenceremove=start_periods=1:start_threshold=-45dB,adelay=60:all=1,volume=<gain>dB" \
-    -ac 1 -ar 24000 -c:a libmp3lame -b:a 48k -map_metadata -1 output.mp3
+    -af "silenceremove=start_periods=1:start_threshold=-45dB,adelay=14:all=1,volume=<gain>dB" \
+    -ac 1 -ar 24000 -c:a libmp3lame -b:a 48k -write_xing 0 -id3v2_version 0 \
+    -map_metadata -1 output.mp3
 
-Every voice of both sets starts 60 ms into its clip (ffmpeg silencedetect at -45 dB,
-first silence_end 60.0-60.2 ms). The gain is baked into the clips so VOICE_VOLUME
-stays shared with the beep and decision effects: each set, its seven clips
-concatenated into one stream, matches the previous voice set's integrated loudness
-(ebur128) of -20.6 LUFS. Trimmed and padded before encoding, Yuki measured
--16.7 LUFS and Hiroshi -16.4 LUFS; the encoder takes off about 0.35 LU, so the
-applied gains are -3.5 dB (Yuki) and -3.9 dB (Hiroshi), and both encoded sets
-measure -20.6 LUFS. Retuning a voice's level means re-encoding its set.
+The clips carry no Xing/LAME gapless header and no ID3 tag: WebKit ignores the
+header's encoder delay, so with it a voice played about 46 ms later there than in
+Chromium and Firefox. Without it every engine decodes the codec's 1105-sample
+delay (46 ms at 24 kHz) as part of the lead-in, which the 14 ms pad tops up to
+about 60 ms. Lead-ins were measured by decoding each clip as the game does
+(OfflineAudioContext(1, 1, 44100).decodeAudioData) in Playwright's Chromium,
+Firefox and WebKit and taking the first sample above -45 dBFS: 60.0-60.1 ms, and
+53.2-54.0 ms for Yuki's pon, kan and yakuman and Hiroshi's pon, whose abrupt
+attacks put a little encoder pre-echo ahead of the voice. The engines agree within
+0.03 ms on every clip.
+
+The gain is baked into the clips so VOICE_VOLUME stays shared with the beep and
+decision effects: each set, its seven clips concatenated into one stream, matches
+the previous voice set's integrated loudness (ebur128) of -20.6 LUFS. Trimmed and
+padded before encoding, Yuki measured -16.7 LUFS and Hiroshi -16.4 LUFS; the
+encoder takes off about 0.35 LU, so the applied gains are -3.5 dB (Yuki) and
+-3.9 dB (Hiroshi), and the encoded sets measure -20.7 and -20.6 LUFS. Retuning
+a voice's level means re-encoding its set.
 Keep the lead-ins even: a voice with a longer one is heard after a call played
 just after it (a riichi discard dealt into a ron).
