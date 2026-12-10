@@ -43,17 +43,26 @@ func (e RecordError) Unwrap() error {
 }
 
 func Convert(content []byte) (string, error) {
-	records, err := wire.DecodeReplay(content)
+	events, err := finishedGameEvents(content)
 	if err != nil {
 		return "", err
 	}
 
-	events := records[1:]
-	if !slices.ContainsFunc(events, isGameEnd) {
-		return "", ErrNoGameEnd
+	return convertEvents(events)
+}
+
+func finishedGameEvents(content []byte) ([]wire.Map, error) {
+	records, err := wire.DecodeReplay(content)
+	if err != nil {
+		return nil, err
 	}
 
-	return convertEvents(events)
+	events := records[1:]
+	if !slices.ContainsFunc(events, isGameEnd) {
+		return nil, ErrNoGameEnd
+	}
+
+	return events, nil
 }
 
 func isGameEnd(record wire.Map) bool {
@@ -65,21 +74,33 @@ const firstEventRecord = 2
 
 func convertEvents(events []wire.Map) (string, error) {
 	var c converter
-	for i, event := range events {
-		c.convert(event)
-		if c.r.err != nil {
-			return "", RecordError{Record: i + firstEventRecord, Err: c.r.err}
-		}
+	if err := walkEvents(events, &c.r, c.convert); err != nil {
+		return "", err
 	}
 
 	return strings.Join(c.tags, ""), nil
 }
 
-type converter struct {
+func walkEvents(events []wire.Map, r *reader, convert func(wire.Map)) error {
+	for i, event := range events {
+		convert(event)
+		if r.err != nil {
+			return RecordError{Record: i + firstEventRecord, Err: r.err}
+		}
+	}
+
+	return nil
+}
+
+type seatedReader struct {
 	r           reader
-	started     bool
 	firstDealer tile.Seat
-	tags        []string
+}
+
+type converter struct {
+	seatedReader
+	started bool
+	tags    []string
 
 	scores      [tile.SeatCount]int
 	honba       int
@@ -88,11 +109,11 @@ type converter struct {
 	hands       [tile.SeatCount][]int
 }
 
-func (c *converter) seat(s tile.Seat) int {
+func (c *seatedReader) seat(s tile.Seat) int {
 	return s.DistanceFrom(c.firstDealer)
 }
 
-func (c *converter) readSeat(m wire.Map, k wire.Key) int {
+func (c *seatedReader) readSeat(m wire.Map, k wire.Key) int {
 	return c.seat(c.r.seat(m, k))
 }
 
@@ -163,7 +184,7 @@ func (c *converter) gameStarted(event wire.Map) {
 	c.add(`<TAIKYOKU oya="` + strconv.Itoa(c.seat(c.firstDealer)) + `"/>`)
 }
 
-func (c *converter) bySeat(entries []wire.Map) [tile.SeatCount]wire.Map {
+func (c *seatedReader) bySeat(entries []wire.Map) [tile.SeatCount]wire.Map {
 	var seated [tile.SeatCount]wire.Map
 	for _, entry := range entries {
 		s := c.readSeat(entry, wire.KeySeat)

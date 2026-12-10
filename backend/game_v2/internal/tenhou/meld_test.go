@@ -92,3 +92,52 @@ func TestMeldCode_WhenTheMeldIsAKan_ShouldWriteItsTileAndOnlyAnOpenKansSource(t 
 		t.Errorf("open kan code = %d, %v; want 27137", got, err)
 	}
 }
+
+func TestCallString_WhenGivenACallOfEachKindAndSource_ShouldWriteTenhouLetterAndTileOrder(t *testing.T) {
+	const caller, shimocha, toimen, kamicha = 0, 1, 2, 3
+	called := func(kind play.MeldKind, from int, calledID int, ids ...int) wire.Meld {
+		calledTile, _ := tile.NewTileID(calledID)
+		return wire.Meld{
+			Caller: seat(t, caller), Kind: kind, Tiles: tileIDs(t, ids...), Called: play.Some(calledTile),
+			From: play.Some(seat(t, from)),
+		}
+	}
+	addedKan := called(play.MeldAddedKan, shimocha, 89, 88, 89, 90, 91)
+	addedKan.Added = play.Some(tileIDs(t, 88)[0])
+	closedKan := wire.Meld{Caller: seat(t, caller), Kind: play.MeldClosedKan, Tiles: tileIDs(t, 88, 89, 90, 91)}
+
+	tests := []struct {
+		name string
+		meld wire.Meld
+		aka  tile.AkaDora
+		want string
+	}{
+		{name: "chi of the red 5p", meld: called(play.MeldChi, kamicha, 52, 52, 56, 60), aka: tile.AkaDoraEnabled, want: "c522627"},
+		{name: "pon from kamicha", meld: called(play.MeldPon, kamicha, 17, 16, 17, 18), aka: tile.AkaDoraEnabled, want: "p151551"},
+		{name: "pon from toimen", meld: called(play.MeldPon, toimen, 17, 16, 17, 18), aka: tile.AkaDoraEnabled, want: "15p1551"},
+		{name: "pon from shimocha", meld: called(play.MeldPon, shimocha, 17, 16, 17, 18), aka: tile.AkaDoraEnabled, want: "1551p15"},
+		{name: "pon of the red 5m", meld: called(play.MeldPon, toimen, 16, 16, 17, 18), aka: tile.AkaDoraEnabled, want: "15p5115"},
+		{name: "pon without aka", meld: called(play.MeldPon, toimen, 17, 16, 17, 18), aka: tile.AkaDoraDisabled, want: "15p1515"},
+		{
+			name: "open kan from kamicha", meld: called(play.MeldOpenKan, kamicha, 135, 132, 133, 134, 135),
+			aka: tile.AkaDoraEnabled, want: "m47474747",
+		},
+		{
+			name: "open kan from toimen", meld: called(play.MeldOpenKan, toimen, 135, 132, 133, 134, 135),
+			aka: tile.AkaDoraEnabled, want: "47m474747",
+		},
+		{
+			name: "open kan from shimocha", meld: called(play.MeldOpenKan, shimocha, 135, 132, 133, 134, 135),
+			aka: tile.AkaDoraEnabled, want: "474747m47",
+		},
+		{name: "added kan of the red 5s", meld: addedKan, aka: tile.AkaDoraEnabled, want: "3535k5335"},
+		{name: "closed kan of 5s with aka", meld: closedKan, aka: tile.AkaDoraEnabled, want: "353535a53"},
+		{name: "closed kan of 5s without aka", meld: closedKan, aka: tile.AkaDoraDisabled, want: "353535a35"},
+	}
+
+	for _, tc := range tests {
+		if got, err := callString(tc.meld, tc.aka); err != nil || got != tc.want {
+			t.Errorf("%s: callString = %q, %v; want %q", tc.name, got, err, tc.want)
+		}
+	}
+}

@@ -121,6 +121,22 @@ func YakuID(y play.YakuID) (int, bool) {
 	return 0, false
 }
 
+func YakuName(tenhouID int) (string, bool) {
+	names := [...]string{
+		"門前清自摸和", "立直", "一発", "槍槓", "嶺上開花", "海底摸月", "河底撈魚", "平和", "断幺九", "一盃口",
+		"自風 東", "自風 南", "自風 西", "自風 北", "場風 東", "場風 南", "場風 西", "場風 北",
+		"役牌 白", "役牌 發", "役牌 中", "両立直", "七対子", "混全帯幺九", "一気通貫", "三色同順", "三色同刻",
+		"三槓子", "対々和", "三暗刻", "小三元", "混老頭", "二盃口", "純全帯幺九", "混一色", "清一色", "人和",
+		"天和", "地和", "大三元", "四暗刻", "四暗刻単騎", "字一色", "緑一色", "清老頭", "九蓮宝燈", "純正九蓮宝燈",
+		"国士無双", "国士無双１３面", "大四喜", "小四喜", "四槓子", "ドラ", "裏ドラ", "赤ドラ",
+	}
+	if tenhouID < 0 || tenhouID >= len(names) {
+		return "", false
+	}
+
+	return names[tenhouID], true
+}
+
 // LimitCode returns the limit code of Tenhou's AGARI ten: 1 for mangan to 5 for yakuman. A win
 // below mangan has code 0, which no limit returns.
 func LimitCode(limit play.Limit) int {

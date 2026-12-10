@@ -1,9 +1,12 @@
 package tenhou
 
 import (
+	"encoding/json"
 	"regexp"
 	"slices"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
@@ -184,6 +187,55 @@ func converted(t *testing.T, content []byte) string {
 	}
 
 	return xml
+}
+
+type decodedLog struct {
+	Rule   any     `json:"rule"`
+	Scores any     `json:"sc"`
+	Name   any     `json:"name"`
+	Log    [][]any `json:"log"`
+}
+
+const (
+	uraSlot       = 3
+	firstSeatSlot = 4
+	slotsPerSeat  = 3
+	resultSlot    = 16
+)
+
+func convertedJSON(t *testing.T, content []byte) decodedLog {
+	t.Helper()
+	encoded, err := ConvertJSON(content)
+	if err != nil {
+		t.Fatalf("ConvertJSON error = %v", err)
+	}
+
+	var log decodedLog
+	if err := json.Unmarshal(encoded, &log); err != nil {
+		t.Fatalf("ConvertJSON wrote no JSON log: %v", err)
+	}
+
+	return log
+}
+
+func drawRow(kyoku []any, tenhouSeat int) any {
+	return kyoku[firstSeatSlot+tenhouSeat*slotsPerSeat+1]
+}
+
+func discardRow(kyoku []any, tenhouSeat int) any {
+	return kyoku[firstSeatSlot+tenhouSeat*slotsPerSeat+2]
+}
+
+func assertJSON(t *testing.T, what string, got any, want string) {
+	t.Helper()
+	var wanted any
+	if err := json.Unmarshal([]byte(want), &wanted); err != nil {
+		t.Fatalf("expected %s %q is no JSON: %v", what, want, err)
+	}
+
+	if diff := cmp.Diff(wanted, got); diff != "" {
+		t.Errorf("%s mismatch (-want +got):\n%s", what, diff)
+	}
 }
 
 var (

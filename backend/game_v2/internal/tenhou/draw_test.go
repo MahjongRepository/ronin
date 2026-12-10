@@ -86,11 +86,13 @@ func TestConvert_WhenARoundAborts_ShouldRevealTheHandsTenhouShows(t *testing.T) 
 		game    func(*testing.T) (stagedWall, []replay.SeatAction)
 		draw    string
 		riichis []string
+		result  string
 	}{
 		{
-			name: "kyuushu kyuuhai shows the declarer",
-			game: kyuushuGame,
-			draw: `<RYUUKYOKU type="yao9" ba="0,0" sc="250,0,250,0,250,0,250,0" hai0="0,4,8,12,16,32,36,68,72,104,108,112,116,124"`,
+			name:   "kyuushu kyuuhai shows the declarer",
+			game:   kyuushuGame,
+			result: `["九種九牌"]`,
+			draw:   `<RYUUKYOKU type="yao9" ba="0,0" sc="250,0,250,0,250,0,250,0" hai0="0,4,8,12,16,32,36,68,72,104,108,112,116,124"`,
 		},
 		{
 			name: "four riichi shows every hand",
@@ -104,19 +106,22 @@ func TestConvert_WhenARoundAborts_ShouldRevealTheHandsTenhouShows(t *testing.T) 
 				`<REACH who="2" ten="240,240,240,250" step="2"/>`,
 				`<REACH who="3" ten="240,240,240,240" step="2"/>`,
 			},
+			result: `["四家立直"]`,
 		},
 		{
 			name: "triple ron shows the declarers without their meld tiles",
 			game: tripleRonGame,
 			draw: `<RYUUKYOKU type="ron3" ba="0,0" sc="250,0,250,0,250,0,250,0" hai1="0,4,8,12,16,17,20,24,28,32"` +
 				` hai2="9,13,41,42,49,53,57,77,81,85,93,97,101" hai3="21,25,50,54,58,64,65,82,86,90,94,98,102"`,
+			result: `["三家和了"]`,
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			wall, actions := tc.game(t)
-			xml := converted(t, playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions))
+			content := playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions)
+			xml := converted(t, content)
 
 			if got := tags(xml, ryuukyokuTags); len(got) != 1 || !strings.HasPrefix(got[0], tc.draw+` owari="`) {
 				t.Errorf("RYUUKYOKU = %q, want %q and the owari", got, tc.draw)
@@ -124,6 +129,12 @@ func TestConvert_WhenARoundAborts_ShouldRevealTheHandsTenhouShows(t *testing.T) 
 
 			if got := tags(xml, reachDepositTags); !slices.Equal(got, tc.riichis) {
 				t.Errorf("riichi deposits = %q, want %q", got, tc.riichis)
+			}
+
+			kyoku := convertedJSON(t, content).Log[0]
+			assertJSON(t, "result row", kyoku[resultSlot], tc.result)
+			for s := range tc.riichis {
+				assertJSON(t, "riichi discard row", discardRow(kyoku, s), `["r60"]`)
 			}
 		})
 	}
@@ -176,7 +187,8 @@ func TestConvert_WhenTobiFollowsANagashiMangan_ShouldWriteAnNMRyuukyokuCarryingT
 	}
 
 	start := play.Some(play.StartPosition{Scores: [tile.SeatCount]int{1000, 97000, 1000, 1000}})
-	xml := converted(t, playedReplay(t, stagedSetup(t, wall, start), actions))
+	content := playedReplay(t, stagedSetup(t, wall, start), actions)
+	xml := converted(t, content)
 
 	want := `<RYUUKYOKU type="nm" ba="0,0" sc="10,-40,970,80,10,-20,10,-20"` +
 		` hai0="4,8,12,16,20,24,28,40,44,48,52,56,60" hai1="5,9,13,17,21,25,29,41,45,49,53,57,61"` +
@@ -185,4 +197,6 @@ func TestConvert_WhenTobiFollowsANagashiMangan_ShouldWriteAnNMRyuukyokuCarryingT
 	if got := tags(xml, ryuukyokuTags); !slices.Equal(got, []string{want}) {
 		t.Errorf("RYUUKYOKU = %q, want %q", got, want)
 	}
+
+	assertJSON(t, "result row", convertedJSON(t, content).Log[0][resultSlot], `["流し満貫",[-4000,8000,-2000,-2000]]`)
 }

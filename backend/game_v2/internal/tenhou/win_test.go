@@ -1,6 +1,7 @@
 package tenhou
 
 import (
+	"os"
 	"slices"
 	"testing"
 
@@ -67,6 +68,10 @@ func TestConvert_WhenADaisangenDoubleRonFollowsALiablePon_ShouldWriteEachWinFrom
 	if !slices.Equal(got, want) {
 		t.Errorf("AGARI tags =\n%q\nwant\n%q", got, want)
 	}
+
+	log := convertedJSON(t, daisangenRonReplay(t))
+	assertJSON(t, "result row", log.Log[0][resultSlot], `["和了",[5200,0,0,-4200],[0,3,0,"40符2飜3900点","一気通貫(2飜)"],`+
+		`[0,32000,-16000,-16000],[1,3,2,"役満32000点","大三元(役満)"]]`)
 }
 
 func TestConvert_WhenAnAddedKanCallerWinsOnTheRinshanTile_ShouldListOnlyTheKanAmongItsMelds(t *testing.T) {
@@ -94,7 +99,8 @@ func TestConvert_WhenAnAddedKanCallerWinsOnTheRinshanTile_ShouldListOnlyTheKanAm
 		act(t, kanCaller, play.TsumoAction()),
 	}
 
-	xml := converted(t, playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions))
+	content := playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions)
+	xml := converted(t, content)
 	if got := tags(xml, callTags); !slices.Equal(got, []string{`<N who="1" m="18027" />`, `<N who="1" m="18035" />`}) {
 		t.Errorf("N tags = %q, want the pon then its added kan", got)
 	}
@@ -103,6 +109,12 @@ func TestConvert_WhenAnAddedKanCallerWinsOnTheRinshanTile_ShouldListOnlyTheKanAm
 	if got := tags(xml, agariMachiTags); !slices.Equal(got, []string{agari}) {
 		t.Errorf("AGARI = %q, want %q", got, agari)
 	}
+
+	kyoku := convertedJSON(t, content).Log[0]
+	assertJSON(t, "caller's draw row", drawRow(kyoku, kanCaller), `["p232323",23,43]`)
+	assertJSON(t, "caller's discard row", discardRow(kyoku, kanCaller), `[44,"k23232323"]`)
+	assertJSON(t, "result row", kyoku[resultSlot], `["和了",[-2600,5200,-1300,-1300],`+
+		`[1,1,1,"40符3飜1300-2600点","嶺上開花(1飜)","一気通貫(1飜)","赤ドラ(1飜)"]]`)
 }
 
 func TestConvert_WhenARiichiPlayerIsTheSecondRonWinnerUnderRRC_ShouldGiveEachWinTheSticksItTook(t *testing.T) {
@@ -129,8 +141,105 @@ func TestConvert_WhenARiichiPlayerIsTheSecondRonWinnerUnderRRC_ShouldGiveEachWin
 	}))
 	setup.Ruleset = play.RulesetRRC
 
-	got := tags(converted(t, playedReplay(t, setup, actions)), agariBa)
+	content := playedReplay(t, setup, actions)
+	got := tags(converted(t, content), agariBa)
 	if want := []string{`<AGARI ba="1,1"`, `<AGARI ba="1,1"`}; !slices.Equal(got, want) {
 		t.Errorf("AGARI ba = %q, want %q", got, want)
+	}
+
+	assertJSON(t, "ura indicators", convertedJSON(t, content).Log[0][uraSlot], `[46]`)
+}
+
+const openKanCaller, openKanFeeder, rinshanRonWinner = 0, 1, 2
+
+func TestConvertJSON_WhenAnOpenKanCallerPlaysItsRinshanTile_ShouldKeepTheKanPlaceholderOnlyBeforeALaterDiscard(t *testing.T) {
+	tests := []struct {
+		name     string
+		rinshan  tile.TileID
+		ending   replay.SeatAction
+		draws    string
+		discards string
+	}{
+		{
+			name:     "a discarded rinshan tile dealt into a ron follows the placeholder",
+			rinshan:  copyOf(t, 0, "9s"),
+			ending:   act(t, rinshanRonWinner, play.RonAction()),
+			draws:    `[41,"474747m47",39]`,
+			discards: `[60,0,60]`,
+		},
+		{
+			name:     "a rinshan tsumo drops the placeholder",
+			rinshan:  copyOf(t, 1, "1p"),
+			ending:   act(t, openKanCaller, play.TsumoAction()),
+			draws:    `[41,"474747m47",21]`,
+			discards: `[60]`,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			east, chun := copyOf(t, 0, "1z"), copyOf(t, 3, "7z")
+			wall := stagedWall{
+				hands: [tile.SeatCount][]tile.TileID{
+					copies(t, 0, "777z123456789m1p"),
+					join(copies(t, 2, "2468m"), copies(t, 3, "1357m2468s1z")),
+					copies(t, 1, "123456789m999p9s"),
+					copies(t, 2, "2468p2468s1357s2z"),
+				},
+				draws:   []tile.TileID{east, chun},
+				rinshan: []tile.TileID{tc.rinshan},
+			}
+			actions := []replay.SeatAction{
+				act(t, openKanCaller, play.DiscardAction(east)),
+				act(t, openKanFeeder, play.DiscardAction(chun)),
+				act(t, openKanCaller, play.KanAction(play.KanOpen, chun)),
+			}
+			if tc.ending.Action.Kind() == play.ActionRon {
+				actions = append(actions, act(t, openKanCaller, play.DiscardAction(tc.rinshan)))
+			}
+
+			actions = append(actions, tc.ending)
+			kyoku := convertedJSON(t, playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions)).Log[0]
+			assertJSON(t, "caller's draw row", drawRow(kyoku, openKanCaller), tc.draws)
+			assertJSON(t, "caller's discard row", discardRow(kyoku, openKanCaller), tc.discards)
+		})
+	}
+}
+
+func TestConvertJSON_WhenARecordedDealerTsumoIsADoubleYakuman_ShouldWriteTheHandLevelAmount(t *testing.T) {
+	const path = "../wire/testdata/rewritten/double_yakuman.msgpack"
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+
+	assertJSON(t, "result row", convertedJSON(t, content).Log[0][resultSlot],
+		`["和了",[96000,-32000,-32000,-32000],[0,0,0,"役満32000点∀","国士無双１３面(役満)"]]`)
+}
+
+func TestPointString_WhenGivenEachPayment_ShouldWriteTenhouPaymentWithItsLimitOrFuAndHan(t *testing.T) {
+	tests := []struct {
+		hand handValue
+		paid payment
+		want string
+	}{
+		{hand: handValue{limit: "none", fu: 30, han: 2, points: 20}, paid: paidByRon, want: "30符2飜2000点"},
+		{hand: handValue{limit: "none", fu: 30, han: 4, points: 77}, paid: paidByRon, want: "30符4飜7700点"},
+		{hand: handValue{limit: "yakuman", points: 640}, paid: paidByRon, want: "役満64000点"},
+		{hand: handValue{limit: "none", fu: 30, han: 3, points: 60}, paid: paidByDealerTsumo, want: "30符3飜2000点∀"},
+		{hand: handValue{limit: "haneman", points: 180}, paid: paidByDealerTsumo, want: "跳満6000点∀"},
+		{hand: handValue{limit: "none", fu: 30, han: 1, points: 11}, paid: paidByNonDealerTsumo, want: "30符1飜300-500点"},
+		{hand: handValue{limit: "mangan", points: 80}, paid: paidByNonDealerTsumo, want: "満貫2000-4000点"},
+		{hand: handValue{limit: "kazoe_yakuman", points: 320}, paid: paidByNonDealerTsumo, want: "役満8000-16000点"},
+	}
+
+	for _, tc := range tests {
+		if got, ok := pointString(tc.hand, tc.paid); !ok || got != tc.want {
+			t.Errorf("pointString(%+v, %d) = %q, %t; want %q", tc.hand, tc.paid, got, ok, tc.want)
+		}
+	}
+
+	if _, ok := pointString(handValue{limit: "double_mangan", points: 80}, paidByRon); ok {
+		t.Error("pointString wrote a hand limit Tenhou has no name for")
 	}
 }

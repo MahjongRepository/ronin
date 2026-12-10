@@ -14,7 +14,7 @@ import (
 
 const nagashiManganType = "nm"
 
-func (c *converter) seatScores(m wire.Map, k wire.Key) [tile.SeatCount]int {
+func (c *seatedReader) seatScores(m wire.Map, k wire.Key) [tile.SeatCount]int {
 	var moved [tile.SeatCount]int
 	for i, score := range c.r.scoreMap(m, k) {
 		s, _ := tile.NewSeat(i)
@@ -94,7 +94,7 @@ func (c *converter) win(win wire.Map, table winTable, before [tile.SeatCount]int
 	return after
 }
 
-func (c *converter) optionalInts(m wire.Map, k wire.Key) []int {
+func (c *seatedReader) optionalInts(m wire.Map, k wire.Key) []int {
 	if _, ok := m.Get(k); !ok {
 		return nil
 	}

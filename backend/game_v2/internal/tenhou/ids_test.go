@@ -73,6 +73,16 @@ func TestYakuID_ShouldGiveEveryYakuItsTenhouID(t *testing.T) {
 		if got, ok := tenhou.YakuID(row.yaku); !ok || got != row.id {
 			t.Errorf("YakuID(%s) = %d, %t, want %d", row.yaku.Name(), got, ok, row.id)
 		}
+
+		if name, ok := tenhou.YakuName(row.id); !ok || name == "" {
+			t.Errorf("YakuName(%d) = %q, %t, want the name of %s", row.id, name, ok, row.yaku.Name())
+		}
+	}
+
+	for id, want := range map[int]string{tenhou.DoraID: "ドラ", tenhou.UraDoraID: "裏ドラ", tenhou.AkaDoraID: "赤ドラ"} {
+		if got, ok := tenhou.YakuName(id); !ok || got != want {
+			t.Errorf("YakuName(%d) = %q, %t, want %q", id, got, ok, want)
+		}
 	}
 
 	if _, ok := tenhou.YakuID(play.YakuID(99)); ok {

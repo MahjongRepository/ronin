@@ -60,7 +60,8 @@ func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCount
 		t.Fatalf("seed's first dealer = %d, want 1", firstDealer.Index())
 	}
 
-	xml := converted(t, recordedReplay(t, seed, defaultActionGame(t, seed)))
+	content := recordedReplay(t, seed, defaultActionGame(t, seed))
+	xml := converted(t, content)
 	if got := tags(xml, unTags); !slices.Equal(got, []string{`<UN n0="P1" n1="P2" n2="P3" n3="P0"`}) {
 		t.Errorf("UN = %q, want the players from the first dealer", got)
 	}
@@ -87,4 +88,33 @@ func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCount
 	if !strings.HasSuffix(xml, owari) {
 		t.Errorf("log ends %q, want %q", xml[max(0, len(xml)-len(owari)):], owari)
 	}
+
+	log := convertedJSON(t, content)
+	assertJSON(t, "name", log.Name, `["P1","P2","P3","P0"]`)
+	assertJSON(t, "sc", log.Scores, `[25000,35,25000,5,25000,-15,25000,-25]`)
+	assertJSON(t, "rule", log.Rule, `{"disp":"般南喰赤","aka53":1,"aka52":1,"aka51":1}`)
+	if len(log.Log) != 12 {
+		t.Fatalf("%d kyokus, want 12", len(log.Log))
+	}
+
+	sawTsumogiri := false
+	for round, kyoku := range log.Log {
+		if len(kyoku) != 17 {
+			t.Fatalf("kyoku %d has %d slots, want 17", round, len(kyoku))
+		}
+
+		assertJSON(t, "kyoku header", kyoku[0], "["+strconv.Itoa(round)+","+strconv.Itoa(round)+",0]")
+		assertJSON(t, "start scores", kyoku[1], `[25000,25000,25000,25000]`)
+		for s := range tile.SeatCount {
+			if discards, ok := discardRow(kyoku, s).([]any); ok && slices.Contains(discards, any(60.0)) {
+				sawTsumogiri = true
+			}
+		}
+	}
+
+	if !sawTsumogiri {
+		t.Error("no discard row holds a tsumogiri 60")
+	}
+
+	assertJSON(t, "final result", log.Log[11][resultSlot], `["全員不聴"]`)
 }
