@@ -602,8 +602,9 @@ honours this contract can replace it.
   its JSON cached for an hour, its 400 error codes passed through, 502 when the call failed.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP, draws a
   row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the game server's
-  internal `/tiles` with the internal API secret: cached for a day, its 400 error codes (`invalid_notation`,
-  `too_many_tiles`, `invalid_height`) passed through, 502 when the call failed. The notation is mpsz (`0` the red
+  internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last 1024 drawn in memory
+  until it restarts, its 400 error codes (`invalid_notation`, `too_many_tiles`, `invalid_height`) passed through, 502
+  when the call failed. The notation is mpsz (`0` the red
   five) plus `x` a face-down tile, `_` a gap, `-` after a tile laying it sideways as a called tile and `=` after a
   tile stacking it on the sideways tile before it as an added kan: `123m406p11z_x77zx_4-56s_33-3=3m`. `h` is an
   upright tile's height in pixels (16 to 256, default 64); a row is at most 40 tiles. The art is the game client's

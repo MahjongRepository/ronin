@@ -59,6 +59,7 @@ from app.server.middleware import (
 )
 from app.settings import LobbyServerSettings
 from app.standby.websocket import standby_websocket
+from app.tile_image_cache import TileImageCache
 from app.tournaments.game_end_poller import TournamentGameEndPoller
 from app.tournaments.hub import TournamentHub
 from app.tournaments.websocket import tournament_events_websocket, tournament_websocket
@@ -356,6 +357,7 @@ def create_app(  # noqa: PLR0913
     app.state.game_client = game_client
     app.state.translator = translator
     app.state.guest_login_limiter = KeyedRateLimiter(rate=GUEST_LOGIN_REFILL_PER_SECOND, burst=GUEST_LOGIN_BURST)
+    app.state.tile_image_cache = TileImageCache()
     _attach_state(
         app,
         settings=settings,

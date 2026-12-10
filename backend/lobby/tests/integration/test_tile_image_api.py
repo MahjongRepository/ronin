@@ -12,7 +12,7 @@ def _fail_with_500(request: httpx.Request) -> httpx.Response:
     return httpx.Response(500)
 
 
-def test_tile_image_route__when_game_server_draws__should_serve_its_svg_cached(client, game_server):
+def test_tile_image_route__when_game_server_draws__should_serve_its_svg_cached_drawing_each_once(client, game_server):
     asked: list[httpx.Request] = []
 
     def draw_for_the_internal_caller(request: httpx.Request) -> httpx.Response:
@@ -26,11 +26,14 @@ def test_tile_image_route__when_game_server_draws__should_serve_its_svg_cached(c
 
     response = client.get("/api/tiles/123m_33-3=3p.svg", params={"h": "32"})
     default_height = client.get("/api/tiles/1z.svg")
+    repeated = client.get("/api/tiles/123m_33-3=3p.svg", params={"h": "32"})
     assert response.status_code == 200
     assert response.content == _IMAGE
     assert response.headers["content-type"] == "image/svg+xml"
     assert response.headers["cache-control"] == "public, max-age=86400"
     assert default_height.status_code == 200
+    assert repeated.content == _IMAGE
+    assert repeated.headers["cache-control"] == "public, max-age=86400"
     assert [(r.url.path, dict(r.url.params)) for r in asked] == [
         ("/tiles", {"q": "123m_33-3=3p", "h": "32"}),
         ("/tiles", {"q": "1z"}),
