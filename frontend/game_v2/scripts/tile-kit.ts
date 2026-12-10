@@ -16,6 +16,7 @@ const TILE_KIT_OUTPUT = resolve(
 const BACK_SYMBOL = "back";
 const BACK_CARD_SUIT: FaceSuit = "p";
 const RIM_SHARE = 0.025;
+const ARTICLE_FACE_PAINT: CardPaint = { fill: "#ffffff", rim: "#cfcfcf" };
 
 interface CardPaint {
     readonly fill: string;
@@ -41,19 +42,15 @@ async function readKitSources(faceSet: string): Promise<KitSources> {
 
 /**
  * The flat tile kit the game server draws tile images from: one self-contained symbol per face and one for the back,
- * each a card in its suit's art frame painted in the theme's literal colours, so a standalone SVG needs no stylesheet.
+ * each a card in its suit's art frame: white faces for article pages, the back in the theme's literal colours.
  */
 function buildTileKit({ sprite, theme, tileStyles }: KitSources): string {
     const cornerShare = Number(scssVariable(tileStyles, "corner-share"));
-    const facePaint = {
-        fill: themeColour(theme, "tile-face"),
-        rim: themeColour(theme, "tile-face-rim"),
-    };
     const backPaint = { fill: themeColour(theme, "back"), rim: themeColour(theme, "back-shade") };
     const faces = spriteFaces(sprite).map(({ face, inner, viewBox }) => {
         const card = flatCardBox(suitOf(face));
         const art = `<svg x="0" y="0" width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}" viewBox="${viewBox}">${inner}</svg>`;
-        return kitSymbol(face, card, `${cardRect(card, facePaint, cornerShare)}${art}`);
+        return kitSymbol(face, card, `${cardRect(card, ARTICLE_FACE_PAINT, cornerShare)}${art}`);
     });
     const backCard = flatCardBox(BACK_CARD_SUIT);
     const back = kitSymbol(BACK_SYMBOL, backCard, cardRect(backCard, backPaint, cornerShare));
