@@ -159,8 +159,9 @@ function shownRows(page: MountedPage): string[] {
         const discard = element
             .querySelector(".analysis-row__discard svg")
             ?.getAttribute("aria-label");
-        const figures = element.querySelector(".analysis-row__figures")?.textContent;
-        return `${discard} ${figures}`;
+        const kinds = element.querySelector(".analysis-row__kinds")?.textContent;
+        const tiles = element.querySelector(".analysis-row__tiles")?.textContent;
+        return `${discard} ${kinds}/${tiles}`;
     });
 }
 
@@ -353,8 +354,8 @@ describe("mountHandAnalysis - options and clicks", () => {
         });
 
         expect(textAt(page, ".analysis-row__second-step")).toBe("5.5");
-        expect(textAt(page, ".analysis-group__hint")).toBe(t("analysis.ukeire2"));
-        expect(page.host.querySelector(".analysis-group__hint")?.getAttribute("title")).toBe(
+        expect(textAt(page, ".analysis-header__hint")).toBe(t("analysis.ukeire2"));
+        expect(page.host.querySelector(".analysis-header__hint")?.getAttribute("title")).toBe(
             t("analysis.ukeire2_hint"),
         );
 

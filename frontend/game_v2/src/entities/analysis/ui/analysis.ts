@@ -163,28 +163,34 @@ function secondStepFigure(secondStep: number, tiles: number, shanten: number): s
     return shanten === AVERAGE_WAIT_SHANTEN ? (secondStep / tiles).toFixed(1) : String(secondStep);
 }
 
-function Figures(acceptance: AcceptanceFigures, shanten: number): TemplateResult {
+function FigureCells(acceptance: AcceptanceFigures, shanten: number): TemplateResult {
     const { kinds, second_step: secondStep, tiles } = acceptance;
-    return html`<span class="analysis-row__figures">${kinds}/${tiles}</span>${
-        secondStep === undefined
-            ? nothing
-            : html`<span class="analysis-row__second-step" title=${t("analysis.ukeire2_hint")}
-                  >${secondStepFigure(secondStep, tiles, shanten)}</span
-              >`
-    }`;
+    return html`<span class="analysis-row__kinds">${kinds}</span>
+        <span class="analysis-row__tiles">${tiles}</span>
+        ${
+            secondStep === undefined
+                ? html`<span></span>`
+                : html`<span class="analysis-row__second-step" title=${t("analysis.ukeire2_hint")}
+                      >${secondStepFigure(secondStep, tiles, shanten)}</span
+                  >`
+        }`;
 }
 
-function FiguresCaption(acceptance: AcceptanceFigures): TemplateResult {
-    return html`<p class="analysis-group__caption">
-        ${t("analysis.kinds")} / ${t("analysis.ukeire")}${
+function FiguresHeader(acceptance: AcceptanceFigures): TemplateResult {
+    return html`<div class="analysis-header">
+        <span></span>
+        <span class="analysis-header__figure">${t("analysis.kinds")}</span>
+        <span class="analysis-header__figure">${t("analysis.ukeire")}</span>
+        ${
             acceptance.second_step === undefined
-                ? nothing
-                : html` /
-                      <span class="analysis-group__hint" title=${t("analysis.ukeire2_hint")}
-                          >${t("analysis.ukeire2")}</span
-                      >`
+                ? html`<span></span>`
+                : html`<span
+                      class="analysis-header__figure analysis-header__hint"
+                      title=${t("analysis.ukeire2_hint")}
+                      >${t("analysis.ukeire2")}</span
+                  >`
         }
-    </p>`;
+    </div>`;
 }
 
 function EfficiencyRow(
@@ -199,16 +205,16 @@ function EfficiencyRow(
     return html`<li class="analysis-row">
         <span class="analysis-row__discard">
             ${TileButton(discard, () => onDiscard(hand, discard))}
-            ${Figures(row, row.shanten)}
-            ${
-                yours
-                    ? html`<span class="analysis-row__yours">${t("analysis.your_discard")}</span>`
-                    : nothing
-            }
         </span>
+        ${FigureCells(row, row.shanten)}
         ${ImprovingTiles(row.improving, aligned, (tile) =>
             onNavigate(drawNotation(hand, discard, tile)),
         )}
+        ${
+            yours
+                ? html`<span class="analysis-row__yours">${t("analysis.your_discard")}</span>`
+                : nothing
+        }
     </li>`;
 }
 
@@ -216,7 +222,7 @@ function EfficiencyRows(rows: readonly DiscardEfficiency[], view: RowsView): Tem
     const aligned = view.aligns
         ? alignedKinds(rows.map((row) => row.improving.map(({ tile }) => tile)))
         : null;
-    return html`${FiguresCaption(rows[0])}
+    return html`${FiguresHeader(rows[0])}
         <ol class="analysis-group__rows">
             ${rows.map((row) => EfficiencyRow(row, aligned, view))}
         </ol>`;
@@ -238,20 +244,23 @@ function WorseGroup(
         return nothing;
     }
     function toggle(event: Event): void {
-        if (event.currentTarget instanceof HTMLInputElement) {
-            onWorseShown(event.currentTarget.checked);
+        if (event.currentTarget instanceof HTMLDetailsElement) {
+            onWorseShown(event.currentTarget.open);
         }
     }
-    return html`<section class="analysis-group analysis-group--worse">
-        <label class="analysis-group__toggle">
-            <input type="checkbox" .checked=${worseShown} @change=${toggle} />
+    return html`<details
+        class="analysis-group analysis-group--worse"
+        ?open=${worseShown}
+        @toggle=${toggle}
+    >
+        <summary class="analysis-group__toggle">
             <span class="analysis-group__title">${shantenLabel(rows[0].shanten)}</span>
             <span class="analysis-group__count">
                 ${t("analysis.discard_count", { count: rows.length })}
             </span>
-        </label>
+        </summary>
         ${worseShown ? EfficiencyRows(rows, view) : nothing}
-    </section>`;
+    </details>`;
 }
 
 function Efficiency(props: AnalysisResultProps): TemplateResult {
@@ -267,9 +276,10 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
     if (mode.kind === "draws") {
         return html`<section class="analysis-group">
             <h2 class="analysis-group__title">${shantenLabel(mode.shanten)}</h2>
-            ${FiguresCaption(mode)}
-            <div class="analysis-row analysis-row--draws">
-                <span class="analysis-row__discard">${Figures(mode, mode.shanten)}</span>
+            ${FiguresHeader(mode)}
+            <div class="analysis-row">
+                <span></span>
+                ${FigureCells(mode, mode.shanten)}
                 ${ImprovingTiles(mode.improving, null, (tile) =>
                     onNavigate(drawNotation(analysis.hand, null, tile)),
                 )}

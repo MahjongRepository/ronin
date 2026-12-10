@@ -1,7 +1,7 @@
 import { type PageCase, type PageRun, SELECTOR_TIMEOUT_MS, type Surface } from "../model.ts";
 import { LAPTOP_WINDOW, UPRIGHT_PHONE } from "../viewports.ts";
 
-const WORSE_TOGGLE = ".analysis-group--worse .analysis-group__toggle input";
+const WORSE_TOGGLE = ".analysis-group--worse .analysis-group__toggle";
 const WORSE_ROWS = ".analysis-group--worse .analysis-row";
 
 async function checkExpandedPage({ page, report }: PageRun): Promise<string> {
