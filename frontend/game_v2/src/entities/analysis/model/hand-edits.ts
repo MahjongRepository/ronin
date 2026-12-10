@@ -1,0 +1,46 @@
+import { type TileFace, compareFaces, facesNotation, tile136toString } from "@/entities/tile";
+
+export type RandomSource = () => number;
+
+const WALL_TILES = 136;
+const RANDOM_HAND_TILES = 14;
+
+export function sortedFaces(faces: readonly TileFace[]): TileFace[] {
+    return faces.toSorted(compareFaces);
+}
+
+function withoutFace(hand: readonly TileFace[], face: TileFace): TileFace[] {
+    const index = hand.indexOf(face);
+    return index === -1 ? [...hand] : hand.toSpliced(index, 1);
+}
+
+export function discardNotation(hand: readonly TileFace[], face: TileFace): string {
+    return facesNotation(sortedFaces(withoutFace(hand, face)), null);
+}
+
+export function drawNotation(
+    hand: readonly TileFace[],
+    discard: TileFace | null,
+    tile: TileFace,
+): string {
+    const held = discard === null ? hand : withoutFace(hand, discard);
+    return facesNotation(sortedFaces(held), tile);
+}
+
+export function sortedHandNotation(hand: readonly TileFace[]): string {
+    return facesNotation(sortedFaces(hand), null);
+}
+
+export function alignedKinds(improving: readonly (readonly TileFace[])[]): TileFace[] {
+    return sortedFaces([...new Set(improving.flat())]);
+}
+
+export function randomHandNotation(random: RandomSource): string {
+    const ids = Array.from({ length: WALL_TILES }, (_unused, id) => id);
+    for (let index = ids.length - 1; index > 0; index -= 1) {
+        const swap = Math.floor(random() * (index + 1));
+        [ids[index], ids[swap]] = [ids[swap], ids[index]];
+    }
+    const faces = ids.slice(0, RANDOM_HAND_TILES).map((id) => tile136toString(id, true));
+    return facesNotation(sortedFaces(faces.slice(0, -1)), faces[RANDOM_HAND_TILES - 1]);
+}

@@ -4,9 +4,13 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import {
     type AnalysisError,
     AnalysisErrorMessage,
+    type AnalysisOption,
+    type AnalysisOptions,
     AnalysisResult,
+    type RandomSource,
     analysisErrorOf,
     cleanNotation,
+    randomHandNotation,
 } from "@/entities/analysis";
 import {
     type HandAnalysis,
@@ -20,7 +24,15 @@ import { t } from "@/shared/i18n";
 export interface HandAnalysisDeps {
     readonly loadAnalysis: LoadHandAnalysis;
     readonly pushUrl: (path: string) => void;
+    readonly random: RandomSource;
 }
+
+const DEFAULT_OPTIONS: AnalysisOptions = {
+    alignment: true,
+    highlight: false,
+    onlyRegular: false,
+    sorted: false,
+};
 
 type Outcome =
     | { readonly kind: "none" }
@@ -30,13 +42,17 @@ type Outcome =
 interface PageState {
     readonly notation: string;
     readonly outcome: Outcome;
+    readonly options: AnalysisOptions;
     readonly worseShown: boolean;
 }
 
 interface PageHandlers {
     readonly onInput: (notation: string) => void;
     readonly onSubmit: () => void;
+    readonly onRandom: () => void;
     readonly onWorseShown: (shown: boolean) => void;
+    readonly onOption: (option: AnalysisOption, on: boolean) => void;
+    readonly onNavigate: (notation: string) => void;
 }
 
 interface Calculation {
@@ -66,7 +82,7 @@ async function loadOutcome(
 }
 
 function OutcomeView(
-    { outcome, worseShown }: PageState,
+    { options, outcome, worseShown }: PageState,
     handlers: PageHandlers,
 ): TemplateResult | typeof nothing {
     switch (outcome.kind) {
@@ -80,7 +96,10 @@ function OutcomeView(
             return AnalysisResult({
                 analysis: outcome.analysis,
                 notation: outcome.notation,
+                onNavigate: handlers.onNavigate,
+                onOption: handlers.onOption,
                 onWorseShown: handlers.onWorseShown,
+                options,
                 worseShown,
             });
         }
@@ -114,6 +133,9 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
                 />
             </label>
             <button class="analysis-form__submit" type="submit">${t("analysis.calculate")}</button>
+            <button class="secondary analysis-form__random" type="button" @click=${handlers.onRandom}>
+                ${t("analysis.random")}
+            </button>
             <p class="analysis-form__hint">${t("analysis.input.hint")}</p>
         </form>
         ${OutcomeView(state, handlers)}
@@ -122,7 +144,12 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
 
 export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysisDeps): () => void {
     const urlNotation = cleanNotation(url.searchParams.get("q") ?? "");
-    let state: PageState = { notation: urlNotation, outcome: { kind: "none" }, worseShown: false };
+    let state: PageState = {
+        notation: urlNotation,
+        options: DEFAULT_OPTIONS,
+        outcome: { kind: "none" },
+        worseShown: false,
+    };
     let request: AbortController | null = null;
 
     function update(next: Partial<PageState>): void {
@@ -147,6 +174,13 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
     const handlers: PageHandlers = {
         onInput: (notation) => {
             state = { ...state, notation };
+        },
+        onNavigate: (notation) => {
+            void calculate({ notation, pushesUrl: true });
+        },
+        onOption: (option, on) => update({ options: { ...state.options, [option]: on } }),
+        onRandom: () => {
+            void calculate({ notation: randomHandNotation(deps.random), pushesUrl: true });
         },
         onSubmit: () => {
             void calculate({ notation: cleanNotation(state.notation), pushesUrl: true });

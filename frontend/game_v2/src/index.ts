@@ -299,6 +299,7 @@ function handAnalysisRoute(): Route {
                 mountHandAnalysis(host, url, {
                     loadAnalysis: fetchHandAnalysis,
                     pushUrl: (path) => history.pushState(null, "", path),
+                    random: Math.random,
                 });
         },
         pageFailedView,

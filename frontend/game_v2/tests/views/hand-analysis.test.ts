@@ -58,6 +58,7 @@ function mountPage(search: string): MountedPage {
         loadAnalysis: (notation, signal) =>
             new Promise((resolve, reject) => loads.push({ notation, reject, resolve, signal })),
         pushUrl: (path) => pushed.push(path),
+        random: Math.random,
     });
     const page = { dispose, host, loads, pushed };
     mounted.push(page);
@@ -106,6 +107,11 @@ const KOKUSHI_ANALYSIS = discardsAnalysis(
 
 const PAIR_ANALYSIS = discardsAnalysis(["1z", "1z"], [row("1z", 0, ["1z"])]);
 
+const KOKUSHI_WITH_REGULAR_ROWS: HandAnalysis = {
+    ...KOKUSHI_ANALYSIS,
+    regular: { discards: [row("1z", 7, ["2m", "3m"])], kind: "discards", shanten: 7 },
+};
+
 function submit(page: MountedPage, notation: string): void {
     const input = page.host.querySelector<HTMLInputElement>(".analysis-form__input");
     const form = page.host.querySelector("form");
@@ -125,6 +131,16 @@ function shownRows(page: MountedPage): string[] {
         const figures = element.querySelector(".analysis-row__figures")?.textContent;
         return `${discard} ${figures}`;
     });
+}
+
+function press(page: MountedPage, selector: string, tileName: string): void {
+    const button = [...page.host.querySelectorAll<HTMLButtonElement>(selector)].find(
+        (element) => element.querySelector("svg")?.getAttribute("aria-label") === tileName,
+    );
+    if (button === undefined) {
+        throw new Error(`The page shows no ${tileName} button at ${selector}`);
+    }
+    button.click();
 }
 
 function shownHand(page: MountedPage): string[] {
@@ -200,5 +216,41 @@ describe("mountHandAnalysis", () => {
             KOKUSHI_DRAWN_FIVE,
         );
         expect(earlier.pushed).toEqual([]);
+    });
+
+    it("swaps the rows for the regular mode's on Only regular without loading again", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(page, 0, { analysis: KOKUSHI_WITH_REGULAR_ROWS, ok: true });
+
+        const onlyRegular = page.host.querySelector<HTMLInputElement>('input[name="onlyRegular"]');
+        onlyRegular?.click();
+
+        expect(shownRows(page)).toEqual(["east wind 2/6"]);
+        expect(page.loads).toHaveLength(1);
+    });
+
+    it("loads the hand without a clicked hand tile and pushes it once it is shown", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        press(page, ".analysis-hand button", "5-man");
+        expect(page.pushed).toEqual([]);
+        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ notation }) => notation)).toEqual([
+            KOKUSHI_DRAWN_FIVE,
+            "19m19p19s1234567z",
+        ]);
+        expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z"]);
+    });
+
+    it("draws a row's improving tile after that row's discard", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+
+        press(page, ".analysis-row__improving button", "1-man");
+        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
+
+        expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z1m"]);
     });
 });

@@ -52,7 +52,8 @@
     }
 }
 
-.analysis-form__submit {
+.analysis-form__submit,
+button.analysis-form__random {
     min-height: 2.75rem;
     margin: 0;
 }
@@ -81,6 +82,57 @@
 
     .tile {
         --tile-w: var(--analysis-hand-tile-w);
+    }
+}
+
+button.analysis-tile-button {
+    display: flex;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ronin-corner-label);
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:is(:hover, :active, :focus) {
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--ronin-accent);
+        outline-offset: 2px;
+    }
+}
+
+.analysis-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+}
+
+.analysis-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    cursor: pointer;
+
+    input {
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: 0;
+        accent-color: var(--ronin-accent);
+    }
+
+    &:has(input:disabled) {
+        color: var(--ronin-text-secondary);
+        cursor: default;
     }
 }
 
@@ -192,6 +244,15 @@
     gap: 0.125rem;
     margin: 0;
     list-style: none;
+}
+
+.analysis-tile--absent .tile {
+    opacity: 0.2;
+    filter: grayscale(1);
+}
+
+.analysis-tile--irregular .tile {
+    filter: drop-shadow(0 0 3px var(--ronin-accent)) drop-shadow(0 0 2px var(--ronin-accent));
 }
 
 .analysis-tile__left {
