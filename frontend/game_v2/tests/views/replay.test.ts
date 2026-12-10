@@ -1291,7 +1291,7 @@ describe("mountReplayView - tools", () => {
         expect(document.activeElement).toBe(toggle);
     });
 
-    it("opens the hand in Tenhou's analysis from its item and once per press of A, the draw last", async () => {
+    it("opens the hand in the hand analysis page from its item and once per press of A, the draw last", async () => {
         const { host, opened } = await mountLoadedReplay("riichi", "?round=0&step=2");
 
         button(host, ".replay-controls__option--tools").click();
@@ -1304,8 +1304,8 @@ describe("mountReplayView - tools", () => {
         expect(menuAfter).toBeNull();
         expect(prevented).toBe(true);
         expect(opened).toEqual([
-            "https://tenhou.net/2/?q=1308m268p168s234z",
-            "https://tenhou.net/2/?q=1308m268p168s234z2m",
+            "/play/analysis?q=1308m268p168s234z",
+            "/play/analysis?q=1308m268p168s234z2m",
         ]);
     });
 

@@ -5,7 +5,7 @@ import {
     stepSettingsMenu,
 } from "@/entities/client";
 import { type ReplayMoves, replayMoves } from "@/entities/replay/lib/replay-display";
-import { handAnalysisUrl, handNotation } from "@/entities/replay/model/hand-notation";
+import { handNotation } from "@/entities/replay/model/hand-notation";
 import {
     type LoadedReplay,
     type ReplayUnshowable,
@@ -33,6 +33,7 @@ import { type ReplayCursor, lastCursor, nextCursor } from "@/entities/replay/mod
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table";
 import { type ObserveFetch, type ReplayFetch } from "@/shared/api";
+import { handAnalysisPageUrl } from "@/shared/config";
 import { type WheelGesture, assertNever, holdWheel, wheelStep } from "@/shared/lib";
 import { type ObserveAnswer } from "@/shared/protocol";
 
@@ -163,7 +164,7 @@ export type ReplayScreen =
 
 /**
  * The key commands that act once per press however long the key is held: autoplay's switch, the next seat's view, the
- * other hands' switch and the hand opened in Tenhou's analysis.
+ * other hands' switch and the hand opened in the hand analysis page.
  */
 type ReplayToggle = "play" | "view" | "hands" | "analyze";
 
@@ -856,7 +857,7 @@ export function showsHand(screen: ReplayScreen): boolean {
 }
 
 /**
- * The hand shown sent out: put on the clipboard or opened in Tenhou's analysis. Sent from the tools' menu, the menu
+ * The hand shown sent out: put on the clipboard or opened in the hand analysis page. Sent from the tools' menu, the menu
  * closes with the focus on its toggle.
  */
 function sendHand(screen: LoadedReplayScreen, kind: "copy_hand" | "analyze_hand"): LoadedStep {
@@ -867,7 +868,7 @@ function sendHand(screen: LoadedReplayScreen, kind: "copy_hand" | "analyze_hand"
     const sent: ReplayPageEffect =
         kind === "copy_hand"
             ? { kind: "copy_text", text: notation }
-            : { kind: "open_url", url: handAnalysisUrl(notation) };
+            : { kind: "open_url", url: handAnalysisPageUrl(notation, null) };
     return screen.toolsOpen
         ? { effects: [sent, focusOn("tools_toggle")], screen: { ...screen, toolsOpen: false } }
         : { effects: [sent], screen };

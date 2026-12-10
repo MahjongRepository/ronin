@@ -368,7 +368,7 @@
     "replay.status.hand_copy_failed": "Could not copy the hand",
     "replay.step": "Step {step} of {steps}",
     "replay.tip": "{label} ({key})",
-    "replay.tools.analyze_hand": "Analyze on Tenhou",
+    "replay.tools.analyze_hand": "Analyze hand",
     "replay.tools.copy_hand": "Copy hand",
     "replay.tools.show_tsumogiri": "Mark tsumogiri",
     "replay.tools.title": "Tools",

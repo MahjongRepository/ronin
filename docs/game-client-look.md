@@ -841,7 +841,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   first row and its foot, Last step, always in view). The options are the round list and
   the tools, with the next seat's view before them off a phone. The tools open a small menu beside
   the controls, as the round list does: copy the hand (the viewpoint seat's closed tiles, also Ctrl+C or Cmd+C), open it in
-  Tenhou's hand analysis (also A), and
+  the hand analysis page (also A), and
   the switches hide hands and mark tsumogiri. Every control shows
   its name and key at once on hover and keyboard focus. Decision: autoplay has one pace, no speed
   control. Decision: the viewpoint changes three ways: the view control (off a phone), pressing

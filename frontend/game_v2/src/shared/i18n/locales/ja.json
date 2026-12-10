@@ -356,7 +356,7 @@
     "replay.status.hand_copy_failed": "手牌をコピーできませんでした",
     "replay.step": "{step} / {steps} 手目",
     "replay.tip": "{label}（{key}）",
-    "replay.tools.analyze_hand": "天鳳の牌理で見る",
+    "replay.tools.analyze_hand": "牌効率を見る",
     "replay.tools.copy_hand": "手牌をコピー",
     "replay.tools.show_tsumogiri": "ツモ切りを表示",
     "replay.tools.title": "ツール",

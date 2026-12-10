@@ -93,7 +93,7 @@ function ToolSwitch({
 
 /**
  * The replay's tools by the options, a menu that stays open while its switches turn: the bottom seat's closed hand
- * copied (Ctrl+C or Cmd+C on a keyboard) or opened in Tenhou's analysis (A), the other hands hidden (H) and
+ * copied (Ctrl+C or Cmd+C on a keyboard) or opened in the hand analysis page (A), the other hands hidden (H) and
  * the rivers' tsumogiri marked.
  */
 export function ReplayTools(props: ReplayToolsProps): TemplateResult {

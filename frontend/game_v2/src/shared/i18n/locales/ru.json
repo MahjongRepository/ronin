@@ -392,7 +392,7 @@
     "replay.status.hand_copy_failed": "Не удалось скопировать руку",
     "replay.step": "Шаг {step} из {steps}",
     "replay.tip": "{label} ({key})",
-    "replay.tools.analyze_hand": "Анализ на Tenhou",
+    "replay.tools.analyze_hand": "Анализ руки",
     "replay.tools.copy_hand": "Скопировать руку",
     "replay.tools.show_tsumogiri": "Отмечать цумогири",
     "replay.tools.title": "Инструменты",
