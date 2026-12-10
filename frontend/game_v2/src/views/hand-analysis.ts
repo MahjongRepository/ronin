@@ -23,7 +23,14 @@ import {
     isAbortError,
 } from "@/shared/api";
 import { handAnalysisPath } from "@/shared/config";
-import { t } from "@/shared/i18n";
+import {
+    LANGUAGE_NAMES,
+    LOCALES,
+    type Locale,
+    applyPageLocale,
+    pageLocale,
+    t,
+} from "@/shared/i18n";
 
 export interface HandAnalysisDeps {
     readonly loadAnalysis: LoadHandAnalysis;
@@ -52,6 +59,7 @@ interface PageState {
 }
 
 interface PageHandlers {
+    readonly onLanguage: (locale: Locale) => void;
     readonly onDiscard: (hand: readonly AnalysisFace[], face: AnalysisFace) => void;
     readonly onInput: (notation: string) => void;
     readonly onSubmit: () => void;
@@ -138,6 +146,23 @@ function OutcomeView(
     }
 }
 
+function LanguageLinks(onLanguage: (locale: Locale) => void): TemplateResult {
+    const current = pageLocale();
+    return html`<nav class="analysis-page__languages" aria-label=${t("analysis.language")}>
+        ${LOCALES.map(
+            (locale) =>
+                html`<button
+                    type="button"
+                    lang=${locale}
+                    aria-current=${locale === current ? "true" : nothing}
+                    @click=${() => onLanguage(locale)}
+                >
+                    ${LANGUAGE_NAMES[locale]}
+                </button>`,
+        )}
+    </nav>`;
+}
+
 function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateResult {
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -149,7 +174,10 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
         }
     }
     return html`<main class="analysis-page">
-        <h1 class="analysis-page__title">${t("analysis.title")}</h1>
+        <header class="analysis-page__header">
+            <h1 class="analysis-page__title">${t("analysis.title")}</h1>
+            ${LanguageLinks(handlers.onLanguage)}
+        </header>
         <form class="analysis-form" @submit=${submit}>
             <label class="analysis-form__field">
                 <span class="analysis-form__label">${t("analysis.input.label")}</span>
@@ -223,6 +251,10 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         },
         onInput: (notation) => {
             state = { ...state, notation };
+        },
+        onLanguage: (locale) => {
+            applyPageLocale(locale);
+            update({});
         },
         onNavigate: (notation) => {
             void calculate({ notation, pushesUrl: true });

@@ -12,6 +12,7 @@
     "analysis.input.hint": "萬子はm、筒子はp、索子はs、字牌はz（1〜7：東〜中）、赤5は0で書き、ツモ牌は最後に置きます。",
     "analysis.input.label": "手牌",
     "analysis.kinds": "種",
+    "analysis.language": "言語",
     "analysis.option.alignment": "有効牌を揃える",
     "analysis.option.only_regular": "七対子・国士無双を除く",
     "analysis.option.sorted": "理牌する",

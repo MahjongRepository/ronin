@@ -13,6 +13,7 @@
     "analysis.input.hint": "Man as m, pin as p, sou as s, winds and dragons as z (1–7: East to Chun), a red five as 0, the drawn tile last.",
     "analysis.input.label": "Hand",
     "analysis.kinds": "kinds",
+    "analysis.language": "Language",
     "analysis.option.alignment": "Align improving tiles",
     "analysis.option.only_regular": "Ignore Chiitoitsu and Kokushi Musou",
     "analysis.option.sorted": "Sort the hand",

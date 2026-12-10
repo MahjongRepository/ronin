@@ -14,9 +14,43 @@
     --analysis-ukeire2-w: 3.75rem;
 }
 
+.analysis-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
 .analysis-page__title {
     margin: 0;
     font-size: 1.5rem;
+}
+
+.analysis-page__languages {
+    display: flex;
+    gap: 0.25rem 1rem;
+
+    button {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--ronin-text-secondary);
+        font-size: 0.875rem;
+        cursor: pointer;
+
+        &:hover {
+            color: var(--ronin-text);
+        }
+
+        &[aria-current="true"] {
+            color: var(--ronin-text);
+            font-weight: 700;
+        }
+    }
 }
 
 .analysis-form {

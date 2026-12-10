@@ -44,6 +44,7 @@ interface MountedPage {
 const mounted: MountedPage[] = [];
 
 afterEach(() => {
+    document.documentElement.lang = "en";
     for (const page of mounted.splice(0)) {
         page.dispose();
         page.host.remove();
@@ -366,6 +367,19 @@ describe("mountHandAnalysis - options and clicks", () => {
         page.host.querySelector<HTMLInputElement>('input[name="onlyRegular"]')?.click();
 
         expect(textAt(page, ".analysis-row__second-step")).toBe("120");
+    });
+
+    it("switches the page's language from its language links and redraws it in that language", () => {
+        const page = mountPage("");
+
+        const japanese = page.host.querySelector<HTMLButtonElement>(
+            '.analysis-page__languages button[lang="ja"]',
+        );
+        japanese?.click();
+
+        expect(document.documentElement.lang).toBe("ja");
+        expect(textAt(page, ".analysis-page__title")).toBe("牌効率");
+        expect(japanese?.getAttribute("aria-current")).toBe("true");
     });
 
     it("deals a random hand from the shuffle, the first 13 sorted and the 14th apart", async () => {
