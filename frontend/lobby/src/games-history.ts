@@ -31,7 +31,9 @@ function clearStatusLater(status: HTMLElement): void {
 }
 
 function showCopyOutcome(btn: HTMLButtonElement, outcome: CopyOutcome): void {
-    const status = btn.closest(".games-card-footer")?.querySelector<HTMLElement>(".games-copy-status");
+    const status = btn
+        .closest(".games-card-footer")
+        ?.querySelector<HTMLElement>(".games-copy-status");
     if (!status) {
         return;
     }
