@@ -233,8 +233,16 @@
 }
 
 .games-copy-status {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    overflow: hidden;
     font-size: 0.75rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
     white-space: nowrap;
+    transform: translateY(-50%);
 
     &:empty {
         display: none;
@@ -250,10 +258,11 @@
 }
 
 .games-meta:has(.games-copy-status:not(:empty)) .games-meta-tag {
-    display: none;
+    visibility: hidden;
 }
 
 .games-meta {
+    position: relative;
     display: flex;
     flex: 1 1 0;
     flex-wrap: wrap;

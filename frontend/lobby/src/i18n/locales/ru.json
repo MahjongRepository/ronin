@@ -86,7 +86,7 @@
     "history.copy.copied": "Скопировано",
     "history.copy.failed": "Не удалось скопировать",
     "history.copy_link": "Скопировать ссылку на запись",
-    "history.download_ai_review": "Запись для ИИ-разбора (JSON)",
+    "history.download_ai_review": "Скачать запись для ИИ-разбора (JSON)",
     "history.empty_hint": "{quick_match} или сядьте за {table} в лобби. Здесь появятся завершённые игры и их записи.",
     "history.empty_quick_match": "Сыграйте с ботами",
     "history.empty_table": "стол",
