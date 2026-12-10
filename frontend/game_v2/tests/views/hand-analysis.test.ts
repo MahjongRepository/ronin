@@ -66,18 +66,30 @@ function mountPage(search: string, random: () => number = Math.random): MountedP
     return page;
 }
 
+const TWO_PIN_ID = 40;
 const RED_FIVE_MAN_ID = 16;
+const FIRST_DEALT_POSITION = 0;
 const FOURTEENTH_DEALT_POSITION = 13;
 const KEEPS_EVERY_TILE_IN_PLACE = 0.999;
 
-function shuffleDealingRedFiveManFourteenth(): () => number {
+function shuffleSwapping(swaps: ReadonlyMap<number, number>): () => number {
     let shuffledPosition = 136;
     return () => {
         shuffledPosition -= 1;
-        return shuffledPosition === RED_FIVE_MAN_ID
-            ? (FOURTEENTH_DEALT_POSITION + 0.5) / (RED_FIVE_MAN_ID + 1)
-            : KEEPS_EVERY_TILE_IN_PLACE;
+        const target = swaps.get(shuffledPosition);
+        return target === undefined
+            ? KEEPS_EVERY_TILE_IN_PLACE
+            : (target + 0.5) / (shuffledPosition + 1);
     };
+}
+
+function shuffleDealingTwoPinFirstAndRedFiveManFourteenth(): () => number {
+    return shuffleSwapping(
+        new Map([
+            [TWO_PIN_ID, FIRST_DEALT_POSITION],
+            [RED_FIVE_MAN_ID, FOURTEENTH_DEALT_POSITION],
+        ]),
+    );
 }
 
 function settle(): Promise<void> {
@@ -318,12 +330,12 @@ describe("mountHandAnalysis - options and clicks", () => {
     });
 
     it("deals a random hand from the shuffle, the first 13 sorted and the 14th apart", async () => {
-        const page = mountPage("", shuffleDealingRedFiveManFourteenth());
+        const page = mountPage("", shuffleDealingTwoPinFirstAndRedFiveManFourteenth());
 
         page.host.querySelector<HTMLButtonElement>(".analysis-form__random")?.click();
         await answer(page, 0, { analysis: PAIR_ANALYSIS, ok: true });
 
-        expect(page.loads.map(({ notation }) => notation)).toEqual(["1111222233334m0m"]);
-        expect(page.pushed).toEqual(["/play/analysis?q=1111222233334m0m"]);
+        expect(page.loads.map(({ notation }) => notation)).toEqual(["111222233334m2p0m"]);
+        expect(page.pushed).toEqual(["/play/analysis?q=111222233334m2p0m"]);
     });
 });
