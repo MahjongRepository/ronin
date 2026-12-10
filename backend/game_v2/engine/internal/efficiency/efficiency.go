@@ -30,7 +30,6 @@ func Analyze(hand []tile.Tile) (play.HandAnalysis, error) {
 		return play.HandAnalysis{}, err
 	}
 
-	markIrregularOfRowsInKindOrder(&all, regular)
 	sortRows(all.Discards)
 	sortRows(regular.Discards)
 	return play.HandAnalysis{Left: left, All: all, Regular: regular}, nil
@@ -155,28 +154,12 @@ func discardTile(hand []tile.Tile, kind tile.Kind) tile.Tile {
 	return plain
 }
 
-func markIrregularOfRowsInKindOrder(all *play.HandEfficiency, regular play.HandEfficiency) {
-	all.Draws.Irregular = irregularOf(all.Shanten, all.Draws, regular.Shanten, regular.Draws)
-	for i := range all.Discards {
-		row := &all.Discards[i]
-		regularRow := regular.Discards[i]
-		row.Irregular = irregularOf(row.Shanten, row.Acceptance, regularRow.Shanten, regularRow.Acceptance)
-	}
-}
-
-func irregularOf(allShanten int, all play.Acceptance, regularShanten int, regular play.Acceptance) tile.Kinds {
-	if regularShanten > allShanten {
-		return all.Improving
-	}
-
-	return all.Improving.Difference(regular.Improving)
-}
-
 func sortRows(rows []play.DiscardEfficiency) {
 	slices.SortFunc(rows, func(a, b play.DiscardEfficiency) int {
 		return cmp.Or(
 			cmp.Compare(a.Shanten, b.Shanten),
 			cmp.Compare(b.Tiles, a.Tiles),
+			cmp.Compare(b.SecondStep.Tiles, a.SecondStep.Tiles),
 			cmp.Compare(b.Improving.Len(), a.Improving.Len()),
 			cmp.Compare(a.Discard.Kind(), b.Discard.Kind()),
 		)

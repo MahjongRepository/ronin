@@ -11,9 +11,8 @@ import (
 const tilesPerSet = 3
 
 type improvingBody struct {
-	Tile      string `json:"tile"`
-	Left      uint8  `json:"left"`
-	Irregular bool   `json:"irregular"`
+	Tile string `json:"tile"`
+	Left uint8  `json:"left"`
 }
 
 type acceptanceBody struct {
@@ -105,11 +104,7 @@ func newAcceptanceBody(acceptance play.Acceptance, left [tile.KindCount]uint8) a
 	improving := make([]improvingBody, 0, acceptance.Improving.Len())
 	for kind := range acceptance.Improving.All() {
 		face, _ := tile.NewTile(kind)
-		improving = append(improving, improvingBody{
-			Tile:      face.String(),
-			Left:      left[kind],
-			Irregular: acceptance.Irregular.Contains(kind),
-		})
+		improving = append(improving, improvingBody{Tile: face.String(), Left: left[kind]})
 	}
 
 	body := acceptanceBody{Kinds: acceptance.Improving.Len(), Tiles: acceptance.Tiles, Improving: improving}

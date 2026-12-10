@@ -22,7 +22,6 @@ type DiscardEfficiency struct {
 
 type Acceptance struct {
 	Improving  tile.Kinds
-	Irregular  tile.Kinds
 	Tiles      int
 	SecondStep SecondStep
 }

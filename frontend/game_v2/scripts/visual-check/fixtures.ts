@@ -85,30 +85,27 @@ const KOKUSHI_KINDS = [
     "7z",
 ];
 
-function kokushiRow(discard: string, shanten: number, irregular: boolean): object {
+function kokushiRow(discard: string, shanten: number): object {
     return {
         discard,
-        improving: KOKUSHI_KINDS.map((tile) => ({ irregular, left: 3, tile })),
+        improving: KOKUSHI_KINDS.map((tile) => ({ left: 3, tile })),
         kinds: KOKUSHI_KINDS.length,
         shanten,
         tiles: KOKUSHI_KINDS.length * 3,
     };
 }
 
-function kokushiDiscards(irregular: boolean): object {
+function kokushiDiscards(): object {
     return {
-        discards: [
-            kokushiRow("5m", 0, irregular),
-            ...KOKUSHI_KINDS.map((discard) => kokushiRow(discard, 1, irregular)),
-        ],
+        discards: [kokushiRow("5m", 0), ...KOKUSHI_KINDS.map((discard) => kokushiRow(discard, 1))],
         shanten: 0,
     };
 }
 
 const KOKUSHI_ANSWER_WITH_REGULAR_MIRRORING_ALL = JSON.stringify({
-    all: kokushiDiscards(true),
+    all: kokushiDiscards(),
     hand: [...KOKUSHI_KINDS, "5m"],
-    regular: kokushiDiscards(false),
+    regular: kokushiDiscards(),
 });
 
 function assetPath(pathname: string): string | null {

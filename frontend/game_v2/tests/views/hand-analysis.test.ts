@@ -333,7 +333,7 @@ describe("mountHandAnalysis - options and clicks", () => {
         expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z1m"]);
     });
 
-    it("shows the average tenpai wait under a 1-shanten row and the two-step tiles under a 2-shanten one", async () => {
+    it("shows uke ire 2 with its explanation, per improving tile under a 1-shanten row and summed under a 2-shanten one", async () => {
         const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
         await answer(page, 0, {
             analysis: {
@@ -353,16 +353,14 @@ describe("mountHandAnalysis - options and clicks", () => {
         });
 
         expect(textAt(page, ".analysis-row__second-step")).toBe("5.5");
-        expect(textAt(page, ".analysis-group__caption")).toBe(
-            `${t("analysis.kinds_tiles")} · ${t("analysis.average_tenpai_wait")}`,
+        expect(textAt(page, ".analysis-group__hint")).toBe(t("analysis.ukeire2"));
+        expect(page.host.querySelector(".analysis-group__hint")?.getAttribute("title")).toBe(
+            t("analysis.ukeire2_hint"),
         );
 
         page.host.querySelector<HTMLInputElement>('input[name="onlyRegular"]')?.click();
 
         expect(textAt(page, ".analysis-row__second-step")).toBe("120");
-        expect(textAt(page, ".analysis-group__caption")).toBe(
-            `${t("analysis.kinds_tiles")} · ${t("analysis.two_step_tiles")}`,
-        );
     });
 
     it("deals a random hand from the shuffle, the first 13 sorted and the 14th apart", async () => {

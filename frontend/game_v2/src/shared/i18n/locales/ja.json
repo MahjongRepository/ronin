@@ -1,5 +1,4 @@
 {
-    "analysis.average_tenpai_wait": "テンパイ時の平均待ち枚数",
     "analysis.calculate": "計算する",
     "analysis.complete": "和了形",
     "analysis.discard_count": {
@@ -12,7 +11,7 @@
     "analysis.error.unavailable": "現在、牌効率を計算できません。しばらくしてからもう一度お試しください。",
     "analysis.input.hint": "萬子はm、筒子はp、索子はs、字牌はz（1〜7：東〜中）、赤5は0で書き、ツモ牌は最後に置きます。",
     "analysis.input.label": "手牌",
-    "analysis.kinds_tiles": "種/枚",
+    "analysis.kinds": "種",
     "analysis.option.alignment": "有効牌を揃える",
     "analysis.option.only_regular": "七対子・国士無双を除く",
     "analysis.option.sorted": "理牌する",
@@ -25,7 +24,9 @@
         "other": "残り{count}枚"
     },
     "analysis.title": "牌効率",
-    "analysis.two_step_tiles": "2段階の有効牌枚数",
+    "analysis.ukeire": "受け入れ",
+    "analysis.ukeire2": "受け入れ2",
+    "analysis.ukeire2_hint": "受け入れ2は一手先の受け入れです。各有効牌について、残り枚数 × それを引いて最善の打牌をした後の受け入れ枚数を合計します。1シャンテンでは有効牌1枚あたりの値、つまりテンパイ時の平均待ち枚数を表示します。",
     "analysis.your_discard": "あなたの打牌",
     "common.back_to_lobby": "ロビーへ",
     "common.close": "閉じる",

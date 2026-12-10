@@ -11,15 +11,15 @@ import (
 const (
 	singleTileAnalysis = `{
 		"hand": ["1z"],
-		"all": {"shanten": 0, "kinds": 1, "tiles": 3, "improving": [{"tile": "1z", "left": 3, "irregular": false}]},
-		"regular": {"shanten": 0, "kinds": 1, "tiles": 3, "improving": [{"tile": "1z", "left": 3, "irregular": false}]}
+		"all": {"shanten": 0, "kinds": 1, "tiles": 3, "improving": [{"tile": "1z", "left": 3}]},
+		"regular": {"shanten": 0, "kinds": 1, "tiles": 3, "improving": [{"tile": "1z", "left": 3}]}
 	}`
 	completePairAnalysis = `{
 		"hand": ["1z", "1z"],
 		"all": {"shanten": -1, "discards": [{"discard": "1z", "shanten": 0, "kinds": 1, "tiles": 2,
-			"improving": [{"tile": "1z", "left": 2, "irregular": false}]}]},
+			"improving": [{"tile": "1z", "left": 2}]}]},
 		"regular": {"shanten": -1, "discards": [{"discard": "1z", "shanten": 0, "kinds": 1, "tiles": 2,
-			"improving": [{"tile": "1z", "left": 2, "irregular": false}]}]}
+			"improving": [{"tile": "1z", "left": 2}]}]}
 	}`
 )
 

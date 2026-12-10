@@ -188,6 +188,12 @@ button.analysis-tile-button {
     color: var(--ronin-text-secondary);
 }
 
+.analysis-group__hint {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+    cursor: help;
+}
+
 .analysis-group__rows {
     display: flex;
     flex-direction: column;

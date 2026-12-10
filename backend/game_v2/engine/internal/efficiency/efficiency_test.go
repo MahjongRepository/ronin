@@ -18,7 +18,7 @@ type wantRow struct {
 	tiles     int
 }
 
-func TestAnalyze_WhenAKokushiHandDrewAFive_ShouldRankTheTenpaiDiscardFirstAndMarkKokushiOnlyDraws(t *testing.T) {
+func TestAnalyze_WhenAKokushiHandDrewAFive_ShouldRankTheTenpaiDiscardFirstAndCountKokushiDrawsInAllModeOnly(t *testing.T) {
 	got := mustAnalyze(t, "19m19p19s1234567z5m")
 
 	assertRow(t, "all row 0", got.All.Discards[0], wantRow{"5m", 0, "19m19p19s1234567z", 39})
@@ -28,8 +28,8 @@ func TestAnalyze_WhenAKokushiHandDrewAFive_ShouldRankTheTenpaiDiscardFirstAndMar
 	}
 
 	eastRow := rowOf(t, got.All, "1z")
-	if eastRow.Shanten != 1 || !eastRow.Improving.Contains(tile.KindEast) || !eastRow.Irregular.Contains(tile.KindEast) {
-		t.Errorf("all 1z row = %+v, want shanten 1 with 1z improving and irregular", eastRow)
+	if eastRow.Shanten != 1 || !eastRow.Improving.Contains(tile.KindEast) {
+		t.Errorf("all 1z row = %+v, want shanten 1 with 1z improving", eastRow)
 	}
 
 	if fiveRow := rowOf(t, got.Regular, "5m"); fiveRow.Shanten <= 0 {
@@ -37,24 +37,23 @@ func TestAnalyze_WhenAKokushiHandDrewAFive_ShouldRankTheTenpaiDiscardFirstAndMar
 	}
 }
 
-func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOnesMarkedAndTheSecondStepBelowTenpai(t *testing.T) {
+func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsAndTheSecondStepBelowTenpai(t *testing.T) {
 	tests := []struct {
 		hand           string
 		allShanten     int
 		improving      string
-		irregular      string
 		tiles          int
 		secondStep     play.SecondStep
 		regularShanten int
 	}{
-		{"19m19p19s1234567z", 0, "19m19p19s1234567z", "19m19p19s1234567z", 39, play.SecondStep{}, 8},
-		{"1133m5577p99s123z", 1, "123z", "123z", 9, play.SecondStep{Tiles: 27, Counted: true}, 3},
+		{"19m19p19s1234567z", 0, "19m19p19s1234567z", 39, play.SecondStep{}, 8},
+		{"1133m5577p99s123z", 1, "123z", 9, play.SecondStep{Tiles: 27, Counted: true}, 3},
 	}
 	for _, tc := range tests {
 		t.Run(tc.hand, func(t *testing.T) {
 			got := mustAnalyze(t, tc.hand)
 
-			want := play.Acceptance{Improving: kinds(t, tc.improving), Irregular: kinds(t, tc.irregular), Tiles: tc.tiles, SecondStep: tc.secondStep}
+			want := play.Acceptance{Improving: kinds(t, tc.improving), Tiles: tc.tiles, SecondStep: tc.secondStep}
 			if got.All.Shanten != tc.allShanten || got.All.Draws != want || got.All.Discards != nil {
 				t.Errorf("All = %+v, want shanten %d with draws %+v and no rows", got.All, tc.allShanten, want)
 			}
@@ -73,6 +72,19 @@ func TestAnalyze_WhenTheBestDiscardsKeepOneShanten_ShouldCountTheSecondStepOfTho
 	}
 	if step := rowOf(t, got.All, "1m").SecondStep; step.Counted {
 		t.Errorf("all 1m row second step = %+v, want none for a discard that falls behind the best shanten", step)
+	}
+}
+
+func TestAnalyze_WhenTwoBestDiscardsTieOnTilesAndKinds_ShouldRankTheLargerSecondStepFirst(t *testing.T) {
+	got := mustAnalyze(t, "1166889m567789p7z")
+
+	first, second := got.Regular.Discards[0], got.Regular.Discards[1]
+	if first.Discard != mustTile(t, "7z") || first.SecondStep.Tiles != 40 || second.Discard != mustTile(t, "9m") || second.SecondStep.Tiles != 36 {
+		t.Errorf("regular rows 0, 1 = %s second step %d, %s second step %d; want 7z 40 before 9m 36",
+			first.Discard, first.SecondStep.Tiles, second.Discard, second.SecondStep.Tiles)
+	}
+	if first.Tiles != second.Tiles || first.Improving.Len() != second.Improving.Len() {
+		t.Errorf("rows tie = %d/%d vs %d/%d, want the same kinds and tiles", first.Improving.Len(), first.Tiles, second.Improving.Len(), second.Tiles)
 	}
 }
 

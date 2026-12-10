@@ -1,5 +1,4 @@
 {
-    "analysis.average_tenpai_wait": "average wait at tenpai",
     "analysis.calculate": "Calculate",
     "analysis.complete": "Complete hand",
     "analysis.discard_count": {
@@ -13,7 +12,7 @@
     "analysis.error.unavailable": "Analysis is unavailable. Try again later.",
     "analysis.input.hint": "Man as m, pin as p, sou as s, winds and dragons as z (1–7: East to Chun), a red five as 0, the drawn tile last.",
     "analysis.input.label": "Hand",
-    "analysis.kinds_tiles": "kinds/tiles",
+    "analysis.kinds": "kinds",
     "analysis.option.alignment": "Align improving tiles",
     "analysis.option.only_regular": "Ignore Chiitoitsu and Kokushi Musou",
     "analysis.option.sorted": "Sort the hand",
@@ -28,7 +27,9 @@
         "other": "{count} left"
     },
     "analysis.title": "Hand analysis",
-    "analysis.two_step_tiles": "two-step improving tiles",
+    "analysis.ukeire": "uke ire",
+    "analysis.ukeire2": "uke ire 2",
+    "analysis.ukeire2_hint": "Uke ire 2 looks one draw further: for each improving tile, its tiles left times the uke ire after drawing it and making the best discard, all summed. At 1-shanten it is shown per improving tile, as the average wait you will have at tenpai.",
     "analysis.your_discard": "Your discard",
     "common.back_to_lobby": "Back to lobby",
     "common.close": "Close",
