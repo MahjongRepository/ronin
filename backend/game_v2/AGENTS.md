@@ -266,6 +266,9 @@ a contract.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
   root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every
   request, so it answers only the internal secret, and the lobby proxies it to the browser.
+* The tile image route (`internal/tileimage`) parses its own row notation, mpsz through `engine/tile` plus the
+  marks of a drawn row, and draws from `kit.svg`, which `npm run kit` in `frontend/game_v2` generates; never
+  hand-edit it. It answers only the internal secret like the hand analysis, and the lobby proxies and caches it.
 * A graceful stop runs on one deadline (`shutdownTimeout`, `cmd/gameserver/main.go`), which must fit
   compose's 15 s `stop_grace_period` (`deploy/docker-compose.yml`); `docs/architecture.md` gives its order.
 

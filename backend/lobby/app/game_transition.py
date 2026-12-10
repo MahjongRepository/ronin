@@ -87,6 +87,22 @@ class InvalidHandError(Exception):
         self.code = code
 
 
+class TileImageError(Exception):
+    """
+    The game server could not draw a tile image; ``str()`` is a fixed description without credentials.
+    """
+
+
+class InvalidTileNotationError(Exception):
+    """
+    The game server refused a tile notation or image height; ``code`` is its error code for the client.
+    """
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
 class ObserveError(Exception):
     """
     The game server could not answer an observe request; ``str()`` is a fixed description without credentials.
@@ -141,6 +157,7 @@ _GAME_LIST_TIMEOUT_SECONDS = 2.0
 _REPLAY_EXPORT_TIMEOUT_SECONDS = 10.0
 _OBSERVE_TIMEOUT_SECONDS = 2.0
 _HAND_ANALYSIS_TIMEOUT_SECONDS = 5.0
+_TILE_IMAGE_TIMEOUT_SECONDS = 5.0
 _START_REQUEST_TIMEOUT = httpx.Timeout(10.0)
 _KEEPALIVE_EXPIRY_SECONDS = 2.0
 _GAME_SERVER_LIMITS = httpx.Limits(
@@ -485,6 +502,46 @@ async def fetch_hand_analysis(
 
     if response.status_code != HTTPStatus.OK:
         raise HandAnalysisError(f"unexpected status {response.status_code}")
+
+    return response.content
+
+
+async def fetch_tile_image(
+    notation: str,
+    height: str | None,
+    *,
+    settings: LobbyServerSettings,
+    game_server: httpx.AsyncClient,
+) -> bytes:
+    """
+    Ask the game server to draw the tiles written ``notation`` as an SVG, upright tiles ``height`` pixels tall (its
+    default when None); the SVG as is.
+
+    The game server answers only the internal API secret and takes at most ``_TILE_IMAGE_TIMEOUT_SECONDS``. A notation
+    or height it refuses raises ``InvalidTileNotationError`` with its code, any other failure ``TileImageError``.
+    """
+    params = {"q": notation} if height is None else {"q": notation, "h": height}
+    try:
+        async with asyncio.timeout(_TILE_IMAGE_TIMEOUT_SECONDS):
+            response = await game_server.get(
+                "/tiles",
+                params=params,
+                headers={"Authorization": f"Bearer {settings.internal_api_secret}"},
+                timeout=None,
+            )
+    except (httpx.HTTPError, TimeoutError) as e:
+        raise TileImageError(f"request failed: {type(e).__name__}") from e
+
+    if response.status_code == HTTPStatus.BAD_REQUEST:
+        try:
+            refusal = _ErrorAnswer.model_validate_json(response.content)
+        except ValidationError:
+            raise TileImageError("malformed refusal") from None
+
+        raise InvalidTileNotationError(refusal.error)
+
+    if response.status_code != HTTPStatus.OK:
+        raise TileImageError(f"unexpected status {response.status_code}")
 
     return response.content
 

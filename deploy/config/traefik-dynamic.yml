@@ -58,6 +58,15 @@ http:
       middlewares: ["security-headers", "hand-analysis-ratelimit"]
       priority: 15
 
+    tile-image-api:
+      rule: "Host(`%%DOMAIN%%`) && PathPrefix(`/api/tiles/`)"
+      entryPoints: ["websecure"]
+      service: lobby
+      tls:
+        certResolver: letsencrypt
+      middlewares: ["security-headers", "tile-image-ratelimit", "compress-text"]
+      priority: 15
+
     hashed-assets:
       rule: "Host(`%%DOMAIN%%`) && (PathPrefix(`/lobby-assets/assets/`) || PathPrefix(`/game-assets/v2/assets/`))"
       entryPoints: ["websecure"]
@@ -120,6 +129,12 @@ http:
         average: 30
         period: 10s
         burst: 10
+
+    tile-image-ratelimit:
+      rateLimit:
+        average: 100
+        period: 10s
+        burst: 50
 
     hashed-assets-cache:
       headers:

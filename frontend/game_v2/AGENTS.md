@@ -83,6 +83,9 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. `index.ts` bundles it raw and injects it
   before the first render as a rendered zero-size `<svg>`: gradients, masks and clips inside `display: none` paint
   nothing through `<use>`.
+* `npm run kit` rewrites the game server's tile image kit (`backend/game_v2/internal/tileimage/kit.svg`) from the
+  tile sprite, `flatCardBox` and the theme's colours; rerun it after any of them changes, since
+  `tests/tile-kit.test.ts` fails while the committed kit differs.
 
 ## Tests
 

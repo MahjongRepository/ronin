@@ -12,6 +12,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/tileimage"
 )
 
 type SocketConfig struct {
@@ -76,6 +77,7 @@ type Server struct {
 	startedAt int64
 	stats     socketStats
 	router    *Router
+	tiles     tileimage.Kit
 	handler   http.Handler
 
 	mu      sync.Mutex
@@ -94,8 +96,14 @@ func New(cfg Config) (*Server, error) {
 		cfg.Now = time.Now
 	}
 
+	tiles, err := tileimage.LoadKit()
+	if err != nil {
+		return nil, err
+	}
+
 	s := &Server{
 		cfg:       cfg,
+		tiles:     tiles,
 		log:       cfg.Logger,
 		startedAt: cfg.Now().Unix(),
 		sockets:   map[*connection]struct{}{},
@@ -114,6 +122,7 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("GET /players/{user_id}/game-session", s.playerGameSession)
 	mux.HandleFunc("GET /replays/{game_id}/tenhou", s.tenhouReplay)
 	mux.HandleFunc("GET /analysis/hand", s.analyzeHand)
+	mux.HandleFunc("GET /tiles", s.tileImage)
 	mux.HandleFunc("GET /ws/{game_id}", s.serveSocket)
 	s.handler = newCORS(cfg.CORSOrigins, mux)
 	return s, nil

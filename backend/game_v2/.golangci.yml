@@ -177,6 +177,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/auth$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/tenhou$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/tileimage$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
               desc: server sits under the composition roots and over the session, and reads the engine only through its seam types
@@ -204,6 +205,16 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
               desc: auth, which the server and the fixture generator use, imports only the pyjson leaf of the module
+        tileimage-leaf:
+          list-mode: lax
+          files:
+            - "**/game_v2/internal/tileimage/**"
+            - "!$test"
+          allow:
+            - github.com/MahjongRepository/ronin/backend/game_v2/engine/tile$
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend/game_v2
+              desc: tileimage draws tile rows for the server and reads only the engine's tile notation
         pyjson-leaf:
           files:
             - "**/game_v2/internal/pyjson/**"

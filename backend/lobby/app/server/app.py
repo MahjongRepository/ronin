@@ -93,6 +93,7 @@ from app.views.lobby_api_handlers import (
 from app.views.monitoring_handlers import monitoring_data
 from app.views.settings_handlers import lobby_api_token, lobby_issue_api_token
 from app.views.spa_handlers import spa_shell
+from app.views.tile_image_handlers import tile_image
 from app.views.tournament_api_handlers import start_tournament_games, tournament_api
 from app.views.tournament_handlers import (
     game_exit_redirect,
@@ -246,6 +247,7 @@ def create_app(  # noqa: PLR0913
         Route("/api/replays/{game_id}/tenhou.xml", public_route(tenhou_replay), methods=["GET"], name="tenhou_replay"),
         Route("/api/observe/{game_id}", public_route(observe_stream), methods=["GET"], name="observe_stream"),
         Route("/api/hand-analysis", public_route(hand_analysis), methods=["GET"], name="hand_analysis"),
+        Route("/api/tiles/{notation}.svg", public_route(tile_image), methods=["GET"], name="tile_image"),
         Route("/api/game-session", protected_json(game_session), methods=["GET"], name="game_session"),
         Route(
             "/api/tournaments/{tournament_id}",

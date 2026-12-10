@@ -305,6 +305,21 @@ function faceArtViewBox(suit: FaceSuit): FaceBox {
     return { height, left: (FACE_ART_VIEW.width - width) / 2, top: inkCentreY - height / 2, width };
 }
 
+const FLAT_FACE_MARGIN_SHARE = 0.06;
+
+/** A flat tile's card in its suit's art frame: the art box with an even margin on every side. */
+function flatCardBox(suit: FaceSuit): FaceBox {
+    const view = faceArtViewBox(suit);
+    const marginAcross = view.width * FLAT_FACE_MARGIN_SHARE;
+    const marginDown = view.height * FLAT_FACE_MARGIN_SHARE;
+    return {
+        height: view.height + 2 * marginDown,
+        left: view.left - marginAcross,
+        top: view.top - marginDown,
+        width: view.width + 2 * marginAcross,
+    };
+}
+
 export {
     BODY_VIEW_WIDTH,
     FACE_ART_ASPECT,
@@ -321,6 +336,7 @@ export {
     TILE_BOX_ASPECT,
     UPRIGHT_BACK_EDGE,
     faceArtViewBox,
+    flatCardBox,
     lyingFaceBox,
     lyingSlot,
     standingBackSpan,
