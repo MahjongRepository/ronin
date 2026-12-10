@@ -18,7 +18,6 @@ export interface HistoryGame {
     readonly gameType: string;
     readonly numRoundsPlayed: number | null;
     readonly players: readonly HistoryPlayer[];
-    readonly replayUrl: string;
     readonly startedAt: Date;
     readonly viewerReplayUrl: string;
     readonly wind: string | null;
@@ -87,7 +86,6 @@ function parseGame(value: unknown): HistoryGame | null {
         duration_seconds: durationSeconds,
         game_type: gameType,
         num_rounds_played: numRoundsPlayed,
-        replay_url: replayUrl,
         viewer_replay_url: viewerReplayUrl,
         wind,
     } = value;
@@ -99,7 +97,6 @@ function parseGame(value: unknown): HistoryGame | null {
         !isStringOrNull(wind) ||
         !isNumberOrNull(numRoundsPlayed) ||
         !isNumberOrNull(durationSeconds) ||
-        typeof replayUrl !== "string" ||
         typeof viewerReplayUrl !== "string" ||
         typeof aiReviewUrl !== "string" ||
         players.includes(null)
@@ -112,7 +109,6 @@ function parseGame(value: unknown): HistoryGame | null {
         gameType,
         numRoundsPlayed,
         players: players.filter((player) => player !== null),
-        replayUrl,
         startedAt,
         viewerReplayUrl,
         wind,

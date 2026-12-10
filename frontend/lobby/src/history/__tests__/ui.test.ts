@@ -54,8 +54,8 @@ describe("renderHistory", () => {
                 host.querySelector(selector)?.getAttribute("href"),
             ),
         ).toEqual(["/play/history/g1?seat=1", "/api/replays/g1/tenhou.json"]);
-        expect(host.querySelector(".games-copy-btn")?.getAttribute("data-replay-url")).toBe(
-            "/play/history/g1",
+        expect(host.querySelector(".games-copy-btn")?.getAttribute("data-log-url")).toBe(
+            "/api/replays/g1/tenhou.json",
         );
         expect(host.querySelector(".games-standing--me .games-name")?.textContent).toBe("dev");
         expect(

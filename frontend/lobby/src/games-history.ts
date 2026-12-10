@@ -11,9 +11,17 @@ const COPY_STATUS_TEXT: Readonly<Record<CopyOutcome, MessageKey>> = {
 
 const clearStatusTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
-async function copyText(text: string): Promise<CopyOutcome> {
+async function fetchLogText(url: string): Promise<Blob> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`log export answered ${response.status}`);
+    }
+    return new Blob([await response.text()], { type: "text/plain" });
+}
+
+async function copyFetchedText(url: string): Promise<CopyOutcome> {
     try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": fetchLogText(url) })]);
         return "copied";
     } catch {
         return "failed";
@@ -42,14 +50,14 @@ function showCopyOutcome(btn: HTMLButtonElement, outcome: CopyOutcome): void {
     clearStatusLater(status);
 }
 
-export async function copyReplayLink(event: Event): Promise<void> {
+export async function copyAiReviewLog(event: Event): Promise<void> {
     const btn = event.currentTarget;
     if (!(btn instanceof HTMLButtonElement)) {
         return;
     }
-    const { replayUrl } = btn.dataset;
-    if (!replayUrl) {
+    const { logUrl } = btn.dataset;
+    if (!logUrl) {
         return;
     }
-    showCopyOutcome(btn, await copyText(window.location.origin + replayUrl));
+    showCopyOutcome(btn, await copyFetchedText(logUrl));
 }

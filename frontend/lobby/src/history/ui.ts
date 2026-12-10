@@ -3,7 +3,7 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { pageFailedView } from "@/app/page-failed";
 import { formatDuration } from "@/format-duration";
 import { gameTypeNameKey } from "@/game-types";
-import { copyReplayLink } from "@/games-history";
+import { copyAiReviewLog } from "@/games-history";
 import { type HistoryGame, type HistoryPlayer, type HistoryState } from "@/history/state";
 import { formatDateTime, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
@@ -81,11 +81,11 @@ function actionsTemplate(game: HistoryGame, number: number): TemplateResult {
     return html`<div class="games-card-actions">
         <button
             class="games-copy-btn"
-            data-replay-url=${game.replayUrl}
-            title=${t("history.copy_link")}
-            aria-label=${t("history.copy_link")}
+            data-log-url=${game.aiReviewUrl}
+            title=${t("history.copy_ai_review")}
+            aria-label=${t("history.copy_ai_review")}
             type="button"
-            @click=${copyReplayLink}
+            @click=${copyAiReviewLog}
         >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect
