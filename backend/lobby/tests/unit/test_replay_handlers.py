@@ -175,7 +175,7 @@ class TestReplayContent:
         self, client, game_server
     ):
         asked: list[str] = []
-        tenhou6_log = b'{"title":["",""],"name":["A","B","C","D"],"rule":{"disp":"","aka":1},"log":[]}'
+        tenhou6_log = b'{"ver":2.3,"ref":"game-123","log":[]}'
 
         def convert_for_the_internal_caller(request: httpx.Request) -> httpx.Response:
             asked.append(request.url.path)
