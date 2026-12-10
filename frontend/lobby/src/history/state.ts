@@ -12,6 +12,11 @@ export interface HistoryPlayer {
     readonly score: number | null;
 }
 
+export interface HistoryTournament {
+    readonly name: string;
+    readonly url: string;
+}
+
 export interface HistoryGame {
     readonly aiReviewUrl: string;
     readonly durationSeconds: number | null;
@@ -19,17 +24,94 @@ export interface HistoryGame {
     readonly numRoundsPlayed: number | null;
     readonly players: readonly HistoryPlayer[];
     readonly startedAt: Date;
+    readonly tournament: HistoryTournament | null;
     readonly viewerReplayUrl: string;
     readonly wind: string | null;
 }
 
-export interface HistoryState {
-    games: readonly HistoryGame[] | null;
-    loadFailed: boolean;
+export interface HistoryPage {
+    readonly games: readonly HistoryGame[];
+    /** The id the next page starts after; null on the last page. */
+    readonly nextBefore: string | null;
+    /** Every game the filters match, on all pages. */
+    readonly total: number;
 }
 
-export function createHistoryState(): HistoryState {
-    return { games: null, loadFailed: false };
+export type HistoryScope = "mine" | "all";
+
+export const HISTORY_GAME_TYPES = ["hanchan", "tonpusen"] as const;
+
+export type HistoryGameType = (typeof HISTORY_GAME_TYPES)[number];
+
+export interface HistoryFilters {
+    readonly gameType: HistoryGameType | null;
+    readonly player: string;
+    readonly scope: HistoryScope;
+    readonly tournamentOnly: boolean;
+}
+
+export type MoreGamesStatus = "idle" | "loading" | "failed";
+
+export interface HistoryState {
+    readonly filters: HistoryFilters;
+    loadFailed: boolean;
+    moreGames: MoreGamesStatus;
+    page: HistoryPage | null;
+}
+
+export function createHistoryState(filters: HistoryFilters): HistoryState {
+    return { filters, loadFailed: false, moreGames: "idle", page: null };
+}
+
+export function isHistoryGameType(value: string | null): value is HistoryGameType {
+    return HISTORY_GAME_TYPES.some((gameType) => gameType === value);
+}
+
+/** The filters a history address asks for; a value it cannot read filters nothing, and the scope is the viewer's own games unless it says all. */
+export function historyFilters(url: URL): HistoryFilters {
+    const gameType = url.searchParams.get("type");
+    return {
+        gameType: isHistoryGameType(gameType) ? gameType : null,
+        player: url.searchParams.get("player")?.trim() ?? "",
+        scope: url.searchParams.get("scope") === "all" ? "all" : "mine",
+        tournamentOnly: url.searchParams.get("tournament") === "1",
+    };
+}
+
+/** The query that asks for `filters`, the defaults left out, so the history's address and the API's share it. */
+export function historyQuery(filters: HistoryFilters): URLSearchParams {
+    const query = new URLSearchParams();
+    if (filters.scope === "all") {
+        query.set("scope", "all");
+    }
+    if (filters.gameType !== null) {
+        query.set("type", filters.gameType);
+    }
+    if (filters.tournamentOnly) {
+        query.set("tournament", "1");
+    }
+    if (filters.player !== "") {
+        query.set("player", filters.player);
+    }
+    return query;
+}
+
+export function historyUrl(filters: HistoryFilters): string {
+    const query = historyQuery(filters).toString();
+    return query === "" ? "/history" : `/history?${query}`;
+}
+
+export function hasNarrowingFilters(filters: HistoryFilters): boolean {
+    return filters.gameType !== null || filters.tournamentOnly || filters.player !== "";
+}
+
+/** The page after `page`: its games appended, the total and the cursor `next`'s. */
+export function appendHistoryPage(page: HistoryPage, next: HistoryPage): HistoryPage {
+    return {
+        games: [...page.games, ...next.games],
+        nextBefore: next.nextBefore,
+        total: next.total,
+    };
 }
 
 function isNumberOrNull(value: unknown): value is number | null {
@@ -77,6 +159,16 @@ function parseStartedAt(value: unknown): Date | null {
     return Number.isNaN(startedAt.getTime()) ? null : startedAt;
 }
 
+function parseTournament(value: unknown): HistoryTournament | null | undefined {
+    if (value === null) {
+        return null;
+    }
+    if (!isRecord(value) || typeof value.name !== "string" || typeof value.url !== "string") {
+        return undefined;
+    }
+    return { name: value.name, url: value.url };
+}
+
 function parseGame(value: unknown): HistoryGame | null {
     if (!isRecord(value) || !Array.isArray(value.players)) {
         return null;
@@ -90,9 +182,11 @@ function parseGame(value: unknown): HistoryGame | null {
         wind,
     } = value;
     const startedAt = parseStartedAt(value.started_at);
+    const tournament = parseTournament(value.tournament);
     const players = value.players.map(parsePlayer);
     if (
         startedAt === null ||
+        tournament === undefined ||
         typeof gameType !== "string" ||
         !isStringOrNull(wind) ||
         !isNumberOrNull(numRoundsPlayed) ||
@@ -110,15 +204,20 @@ function parseGame(value: unknown): HistoryGame | null {
         numRoundsPlayed,
         players: players.filter((player) => player !== null),
         startedAt,
+        tournament,
         viewerReplayUrl,
         wind,
     };
 }
 
-export function parseHistory(data: unknown): HistoryGame[] | null {
+export function parseHistory(data: unknown): HistoryPage | null {
     if (!isRecord(data) || !Array.isArray(data.games)) {
         return null;
     }
+    const { next_before: nextBefore, total } = data;
     const games = data.games.map(parseGame);
-    return games.includes(null) ? null : games.filter((game) => game !== null);
+    if (games.includes(null) || !isStringOrNull(nextBefore) || typeof total !== "number") {
+        return null;
+    }
+    return { games: games.filter((game) => game !== null), nextBefore, total };
 }

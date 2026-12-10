@@ -8,9 +8,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from app.dal.models import DurationStats, GameEndReason, GamesSummary, PlayedGame, PlayedGameStanding
+from app.dal.models import (
+    DurationStats,
+    GameEndReason,
+    GameHistoryFilter,
+    GamesSummary,
+    PlayedGame,
+    PlayedGameStanding,
+    Tournament,
+    TournamentGame,
+)
 from app.db.connection import Database
 from app.db.game_repository import SqliteGameRepository
+from app.db.tournament_repository import SqliteTournamentRepository
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -69,6 +79,23 @@ def repo(db: Database) -> SqliteGameRepository:
     return SqliteGameRepository(db)
 
 
+async def _completed_games(repo: SqliteGameRepository, history_filter: GameHistoryFilter | None = None) -> list[str]:
+    page = await repo.get_completed_games(history_filter or GameHistoryFilter(), before_game_id=None, limit=50)
+    return [entry.game.game_id for entry in page.games]
+
+
+def _game_with_players(game_id: str, players: list[tuple[str, str]], game_type: str = "hanchan") -> PlayedGame:
+    return _finish(game_id).model_copy(
+        update={
+            "game_type": game_type,
+            "standings": [
+                PlayedGameStanding(name=name, seat=seat, user_id=user_id, score=25000, final_score=0)
+                for seat, (name, user_id) in enumerate(players)
+            ],
+        },
+    )
+
+
 def _select_all_games(conn: sqlite3.Connection) -> list[PlayedGame]:
     rows = conn.execute("SELECT data FROM played_games").fetchall()
     return [PlayedGame.model_validate_json(row[0]) for row in rows]
@@ -99,7 +126,7 @@ class TestRecordGame:
         repo.create_game(_start())
         repo.finish_game(_finish())
 
-        assert await repo.get_recent_completed_games() == [_finish()]
+        assert await _completed_games(repo) == ["g1"]
         assert await repo.get_game(_finish().game_id) == _finish()
         assert await repo.get_game("unrecorded-game") is None
 
@@ -108,7 +135,8 @@ class TestRecordGame:
     ):
         repo.finish_game(_finish())
 
-        assert await repo.get_recent_completed_games() == [_finish()]
+        assert await repo.get_game(_finish().game_id) == _finish()
+        assert await _completed_games(repo) == ["g1"]
 
     async def test_game_repository__when_already_finished__should_keep_the_first_finish(
         self, repo: SqliteGameRepository, caplog: pytest.LogCaptureFixture
@@ -120,9 +148,9 @@ class TestRecordGame:
                 _finish(end_reason=GameEndReason.ABANDONED, ended_at=datetime(2025, 1, 15, 14, tzinfo=UTC))
             )
             repo.create_game(_start())
-            games = await repo.get_recent_completed_games()
+            game = await repo.get_game(_finish().game_id)
 
-        assert games == [_finish()]
+        assert game == _finish()
         assert [r.msg["event"] for r in caplog.records] == [
             "game already finished, keeping its first finish",
             "game already recorded, ignoring its start",
@@ -136,28 +164,18 @@ class TestRecordGame:
 
         repo.create_game(_start())
         repo.finish_game(_finish())
-        recent = asyncio.ensure_future(repo.get_recent_completed_games())
+        recent = asyncio.ensure_future(_completed_games(repo))
         for _ in range(5):
             await asyncio.sleep(0)
         assert not recent.done()
         other_server.execute("COMMIT")
 
-        assert await recent == [_finish()]
+        assert await recent == ["g1"]
         other_server.close()
 
 
-class TestGetRecentCompletedGames:
-    async def test_recent_completed_games__when_several_games__should_order_by_started_at_desc(
-        self, repo: SqliteGameRepository
-    ):
-        repo.finish_game(_finish("g1", started_at=datetime(2025, 1, 15, 10, 0, 0, tzinfo=UTC)))
-        repo.finish_game(_finish("g2", started_at=datetime(2025, 1, 15, 12, 0, 0, tzinfo=UTC)))
-        repo.finish_game(_finish("g3", started_at=datetime(2025, 1, 15, 11, 0, 0, tzinfo=UTC)))
-
-        result = await repo.get_recent_completed_games()
-        assert [g.game_id for g in result] == ["g2", "g3", "g1"]
-
-    async def test_recent_completed_games__when_newer_games_not_completed__should_skip_them_before_the_limit(
+class TestGetCompletedGames:
+    async def test_completed_games__when_newer_games_not_completed__should_skip_them_and_count_only_completed(
         self, repo: SqliteGameRepository
     ):
         for i in range(4):
@@ -173,8 +191,58 @@ class TestGetRecentCompletedGames:
                 )
             )
 
-        result = await repo.get_recent_completed_games(limit=3)
-        assert [g.game_id for g in result] == ["done3", "done2", "done1"]
+        page = await repo.get_completed_games(GameHistoryFilter(), before_game_id=None, limit=3)
+        assert [entry.game.game_id for entry in page.games] == ["done3", "done2", "done1"]
+        assert (page.total, page.has_more) == (4, True)
+
+    async def test_completed_games__when_paged_before_the_last_game__should_continue_through_tied_starts(
+        self, repo: SqliteGameRepository
+    ):
+        tied_start = datetime(2025, 1, 15, 11, 0, 0, tzinfo=UTC)
+        repo.finish_game(_finish("a-tied", started_at=tied_start))
+        repo.finish_game(_finish("b-tied", started_at=tied_start))
+        repo.finish_game(_finish("newest", started_at=tied_start + timedelta(hours=1)))
+        repo.finish_game(_finish("oldest", started_at=tied_start - timedelta(hours=1)))
+
+        first = await repo.get_completed_games(GameHistoryFilter(), before_game_id=None, limit=2)
+        second = await repo.get_completed_games(GameHistoryFilter(), before_game_id="b-tied", limit=2)
+        unknown = await repo.get_completed_games(GameHistoryFilter(), before_game_id="unrecorded-game", limit=2)
+        assert [entry.game.game_id for entry in first.games] == ["newest", "b-tied"]
+        assert first.has_more is True
+        assert [entry.game.game_id for entry in second.games] == ["a-tied", "oldest"]
+        assert (second.total, second.has_more) == (4, False)
+        assert unknown.games == []
+
+    async def test_completed_games__when_filtered_by_player__should_match_user_id_and_name_part_in_any_case(
+        self, repo: SqliteGameRepository
+    ):
+        repo.create_game(_start("viewer-game"))
+        repo.finish_game(_game_with_players("viewer-game", [("Alice", "u1"), ("Bob_1", "u2")]))
+        repo.finish_game(_game_with_players("wildcard-game", [("Carol", "u3"), ("Bobx1", "u4")]))
+
+        assert await _completed_games(repo, GameHistoryFilter(player_user_id="u1")) == ["viewer-game"]
+        assert await _completed_games(repo, GameHistoryFilter(player_name="b_1")) == ["viewer-game"]
+        assert await _completed_games(repo, GameHistoryFilter(player_user_id="u1", player_name="carol")) == []
+
+    async def test_completed_games__when_filtered_by_type_and_tournament__should_list_only_matching_games(
+        self, repo: SqliteGameRepository, db: Database
+    ):
+        tournament = Tournament(id="t1", name="Spring Cup", owner_user_id="owner", created_at=1.0)
+        tournaments = SqliteTournamentRepository(db)
+        await tournaments.create_tournament(tournament)
+        await tournaments.add_game(
+            TournamentGame(game_id="cup-game", tournament_id="t1", players=["Alice", "AI"], created_at=1.0)
+        )
+        repo.finish_game(_game_with_players("cup-game", [("Alice", "u1")], game_type="tonpusen"))
+        repo.finish_game(_game_with_players("casual-hanchan", [("Alice", "u1")]))
+        repo.finish_game(_game_with_players("casual-tonpusen", [("Alice", "u1")], game_type="tonpusen"))
+
+        page = await repo.get_completed_games(GameHistoryFilter(tournament_only=True), before_game_id=None, limit=5)
+        assert [(entry.game.game_id, entry.tournament) for entry in page.games] == [("cup-game", tournament)]
+        assert sorted(await _completed_games(repo, GameHistoryFilter(game_type="tonpusen"))) == [
+            "casual-tonpusen",
+            "cup-game",
+        ]
 
 
 class TestGamesSummary:

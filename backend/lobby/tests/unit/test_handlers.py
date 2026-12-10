@@ -2,10 +2,11 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from starlette.datastructures import QueryParams
 
-from app.dal.models import PlayedGame, PlayedGameStanding
+from app.dal.models import GameHistoryFilter, HistoryGame, PlayedGame, PlayedGameStanding
 from app.views.assets import load_vite_manifest, resolve_vite_asset_urls
-from app.views.history_handlers import history_entries
+from app.views.history_handlers import history_entries, history_filter
 
 _VIEWER_USER_ID = "viewer-user-id"
 
@@ -87,7 +88,7 @@ class TestHistoryEntries:
         ]
         game = PlayedGame(game_id="g", started_at=datetime.now(UTC), standings=standings)
 
-        [entry] = history_entries([game], user_id=_VIEWER_USER_ID)
+        [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
         assert [p["is_winner"] for p in entry["players"]] == [True, True, False, False]
 
     def test_history_entries__when_viewer_did_not_play__should_link_without_seat(self):
@@ -100,7 +101,7 @@ class TestHistoryEntries:
             ],
         )
 
-        [entry] = history_entries([game], user_id="onlooker-user-id")
+        [entry] = history_entries([HistoryGame(game=game)], user_id="onlooker-user-id")
         assert [player["is_viewer"] for player in entry["players"]] == [False, False]
         assert entry["viewer_replay_url"] == "/play/history/game-1"
         assert entry["ai_review_url"] == "/api/replays/game-1/tenhou.json"
@@ -112,24 +113,38 @@ class TestHistoryEntries:
             ended_at=datetime(2026, 10, 24, 3, 54, tzinfo=UTC),
         )
 
-        [entry] = history_entries([game], user_id=_VIEWER_USER_ID)
+        [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
         assert entry["started_at"] == "2026-10-24T03:09:00+00:00"
         assert entry["duration_seconds"] == 2700.0
 
     def test_history_entries__when_tonpusen__should_carry_the_east_wind(self):
         game = PlayedGame(game_id="g", started_at=datetime.now(UTC), game_type="tonpusen")
 
-        [entry] = history_entries([game], user_id=_VIEWER_USER_ID)
+        [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
         assert (entry["game_type"], entry["wind"]) == ("tonpusen", "東")
 
     def test_history_entries__when_game_type_unknown__should_have_no_wind(self):
         game = PlayedGame(game_id="g", started_at=datetime.now(UTC), game_type="")
 
-        [entry] = history_entries([game], user_id=_VIEWER_USER_ID)
+        [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
         assert entry["wind"] is None
 
     def test_history_entries__when_standings_empty__should_have_no_players(self):
         game = PlayedGame(game_id="g", started_at=datetime.now(UTC), standings=[])
 
-        [entry] = history_entries([game], user_id=_VIEWER_USER_ID)
+        [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
         assert entry["players"] == []
+
+
+class TestHistoryFilter:
+    def test_history_filter__when_query_unreadable__should_list_only_the_viewers_games_unfiltered(self):
+        query = QueryParams({"scope": "everyone", "type": "sanma", "player": "   ", "tournament": "yes"})
+
+        assert history_filter(query, _VIEWER_USER_ID) == GameHistoryFilter(player_user_id=_VIEWER_USER_ID)
+
+    def test_history_filter__when_every_filter_given__should_list_everyones_matching_games(self):
+        query = QueryParams({"scope": "all", "type": "tonpusen", "player": " bob ", "tournament": "1"})
+
+        assert history_filter(query, _VIEWER_USER_ID) == GameHistoryFilter(
+            player_name="bob", game_type="tonpusen", tournament_only=True
+        )

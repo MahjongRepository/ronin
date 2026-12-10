@@ -77,6 +77,7 @@
     "footer.terms": "利用規約",
     "game_type.hanchan": "半荘戦",
     "game_type.tonpusen": "東風戦",
+    "history.clear_filters": "絞り込みを解除",
     "history.copy.copied": "コピーしました",
     "history.copy.failed": "コピーできませんでした",
     "history.copy_ai_review": "AI検討用の牌譜をコピー（JSON）",
@@ -84,15 +85,30 @@
     "history.empty_quick_match": "ボットと対局",
     "history.empty_table": "カスタム卓",
     "history.empty_title": "まだ対局がありません",
+    "history.filter.all": "全ての対局",
+    "history.filter.any_type": "全種類",
+    "history.filter.mine": "自分の対局",
+    "history.filter.player": "プレイヤー名",
+    "history.filter.scope_label": "対象",
+    "history.filter.tournament": "大会のみ",
+    "history.filter.type_label": "対局の種類",
     "history.legend.points": "持ち点",
     "history.legend.result": "ポイント",
+    "history.more_failed": "対局を読み込めませんでした。もう一度お試しください。",
+    "history.more_games": "以前の対局を表示",
+    "history.no_matches_title": "条件に合う対局はありません",
     "history.recent_games": "最近の対局",
     "history.rounds": {
         "other": "{count}局"
     },
-    "history.shown_count": {
-        "other": "{count}件"
+    "history.shown_of_total": {
+        "other": "{count}局中{shown}局"
     },
+    "history.total_count": {
+        "other": "{count}局"
+    },
+    "history.tournament": "大会",
+    "history.tournament_title": "大会: {name}",
     "history.view_replay": "牌譜を見る",
     "history.you": "あなた",
     "lobby.action.custom_table": "カスタム卓",

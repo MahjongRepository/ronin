@@ -83,6 +83,7 @@
     "footer.terms": "Условия",
     "game_type.hanchan": "Ханчан",
     "game_type.tonpusen": "Тонпусен",
+    "history.clear_filters": "Сбросить фильтры",
     "history.copy.copied": "Скопировано",
     "history.copy.failed": "Не удалось скопировать",
     "history.copy_ai_review": "Скопировать запись для ИИ-разбора (JSON)",
@@ -90,8 +91,18 @@
     "history.empty_quick_match": "Сыграйте с ботами",
     "history.empty_table": "стол",
     "history.empty_title": "Сыгранных игр пока нет",
+    "history.filter.all": "Все игры",
+    "history.filter.any_type": "Любой тип",
+    "history.filter.mine": "Мои игры",
+    "history.filter.player": "Имя игрока",
+    "history.filter.scope_label": "Чьи игры",
+    "history.filter.tournament": "Только турниры",
+    "history.filter.type_label": "Тип игры",
     "history.legend.points": "Очки",
     "history.legend.result": "Итог",
+    "history.more_failed": "Не удалось загрузить игры. Попробуйте ещё раз.",
+    "history.more_games": "Показать более ранние игры",
+    "history.no_matches_title": "Нет игр по этим фильтрам",
     "history.recent_games": "Последние игры",
     "history.rounds": {
         "few": "{count} раздачи",
@@ -99,12 +110,20 @@
         "one": "{count} раздача",
         "other": "{count} раздачи"
     },
-    "history.shown_count": {
-        "few": "показано: {count}",
-        "many": "показано: {count}",
-        "one": "показано: {count}",
-        "other": "показано: {count}"
+    "history.shown_of_total": {
+        "few": "{shown} из {count} игр",
+        "many": "{shown} из {count} игр",
+        "one": "{shown} из {count} игры",
+        "other": "{shown} из {count} игры"
     },
+    "history.total_count": {
+        "few": "{count} игры",
+        "many": "{count} игр",
+        "one": "{count} игра",
+        "other": "{count} игры"
+    },
+    "history.tournament": "Турнир",
+    "history.tournament_title": "Турнир: {name}",
     "history.view_replay": "Запись игры",
     "history.you": "Вы",
     "lobby.action.custom_table": "Создать стол",

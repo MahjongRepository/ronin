@@ -6,11 +6,13 @@ import sqlite3
 import sys
 import threading
 from contextlib import closing
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
 
+from app.dal.models import PlayedGame, PlayedGameStanding
 from app.db.connection import Database
 
 if TYPE_CHECKING:
@@ -37,6 +39,7 @@ class TestOpen:
         await db.close()
 
         assert sorted(tables) == [
+            "played_game_players",
             "played_games",
             "players",
             "schema_migrations",
@@ -45,14 +48,27 @@ class TestOpen:
             "tournaments",
         ]
 
-    async def test_database_open__when_game_server_created_its_table_first__should_create_the_rest_of_the_schema(
+    async def test_database_open__when_game_server_wrote_rows_first__should_create_the_schema_and_index_readable_games(
         self, tmp_path: Path
     ):
         db_path = tmp_path / "test.db"
-        with closing(sqlite3.connect(db_path)) as conn:
+        readable_game = PlayedGame(
+            game_id="readable-game",
+            started_at=datetime(2026, 1, 1, tzinfo=UTC),
+            standings=[PlayedGameStanding(name="Alice", seat=0, user_id="u1"), PlayedGameStanding(name="AI", seat=1)],
+        )
+        with closing(sqlite3.connect(db_path)) as conn, conn:
             conn.execute(
                 "CREATE TABLE played_games (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT, "
                 "end_reason TEXT, data TEXT NOT NULL)"
+            )
+            conn.execute(
+                "INSERT INTO played_games (id, started_at, end_reason, data) VALUES (?, ?, 'completed', ?)",
+                ("readable-game", "2026-01-01T00:00:00+00:00", readable_game.model_dump_json()),
+            )
+            conn.execute(
+                "INSERT INTO played_games (id, started_at, end_reason, data) VALUES (?, ?, 'error', ?)",
+                ("unreadable-game", "2026-01-01T00:00:00+00:00", "{not json"),
             )
         db = Database(db_path)
         await db.open()
@@ -60,9 +76,17 @@ class TestOpen:
         tables = await db.submit_read(
             lambda conn: [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")],
         )
+        indexed = await db.submit_read(
+            lambda conn: conn.execute(
+                "SELECT game_id, user_id, name FROM played_game_players ORDER BY name"
+            ).fetchall(),
+        )
         await db.close()
 
+        assert indexed == [("readable-game", "", "AI"), ("readable-game", "u1", "Alice")]
+
         assert sorted(tables) == [
+            "played_game_players",
             "played_games",
             "players",
             "schema_migrations",

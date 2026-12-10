@@ -79,6 +79,7 @@
     "footer.terms": "Terms",
     "game_type.hanchan": "Hanchan",
     "game_type.tonpusen": "Tonpuu",
+    "history.clear_filters": "Clear filters",
     "history.copy.copied": "Copied",
     "history.copy.failed": "Couldn't copy",
     "history.copy_ai_review": "Copy for AI review (JSON)",
@@ -86,17 +87,33 @@
     "history.empty_quick_match": "Play with bots",
     "history.empty_table": "table",
     "history.empty_title": "No games played yet",
+    "history.filter.all": "All games",
+    "history.filter.any_type": "Any type",
+    "history.filter.mine": "My games",
+    "history.filter.player": "Player name",
+    "history.filter.scope_label": "Whose games",
+    "history.filter.tournament": "Tournaments only",
+    "history.filter.type_label": "Game type",
     "history.legend.points": "Points",
     "history.legend.result": "Result",
+    "history.more_failed": "Couldn't load more games. Try again.",
+    "history.more_games": "Show older games",
+    "history.no_matches_title": "No games match these filters",
     "history.recent_games": "Recent games",
     "history.rounds": {
         "one": "{count} round",
         "other": "{count} rounds"
     },
-    "history.shown_count": {
-        "one": "{count} shown",
-        "other": "{count} shown"
+    "history.shown_of_total": {
+        "one": "{shown} of {count} game",
+        "other": "{shown} of {count} games"
     },
+    "history.total_count": {
+        "one": "{count} game",
+        "other": "{count} games"
+    },
+    "history.tournament": "Tournament",
+    "history.tournament_title": "Tournament: {name}",
     "history.view_replay": "View replay",
     "history.you": "You",
     "lobby.action.custom_table": "Custom table",

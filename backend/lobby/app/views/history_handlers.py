@@ -1,14 +1,24 @@
 from __future__ import annotations
 
 from datetime import UTC
+from enum import StrEnum
 from typing import TYPE_CHECKING
+
+from app.dal.models import GameHistoryFilter
 
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from app.dal.models import PlayedGame
+    from starlette.datastructures import QueryParams
 
-HISTORY_GAMES_LIMIT = 20
+    from app.dal.models import HistoryGame, HistoryPage, Tournament
+
+HISTORY_PAGE_SIZE = 24
+
+
+class HistoryScope(StrEnum):
+    MINE = "mine"
+    ALL = "all"
 
 
 _GAME_TYPE_WINDS = {
@@ -45,9 +55,46 @@ def _build_ai_review_url(game_id: str) -> str:
     return f"/api/replays/{game_id}/tenhou.json"
 
 
-def history_entries(games: list[PlayedGame], user_id: str) -> list[dict]:
+def history_filter(query: QueryParams, user_id: str) -> GameHistoryFilter:
     """
-    Turn played games into the history view's JSON entries, standings in their stored order.
+    Read the history's filter from the query: ``scope=all`` lists everyone's games, any other scope only the viewer's;
+    ``type`` keeps one game type the history can name, ``tournament=1`` only tournament games, and ``player`` the games
+    with a player whose name holds it.
+
+    A filter it cannot read filters nothing.
+    """
+    game_type = query.get("type")
+    player_name = query.get("player", "").strip()
+    return GameHistoryFilter(
+        player_user_id=None if query.get("scope") == HistoryScope.ALL else user_id,
+        player_name=player_name or None,
+        game_type=game_type if game_type in _GAME_TYPE_WINDS else None,
+        tournament_only=query.get("tournament") == "1",
+    )
+
+
+def _tournament_entry(tournament: Tournament | None) -> dict | None:
+    if tournament is None:
+        return None
+
+    return {"name": tournament.name, "url": f"/tournaments/{tournament.id}"}
+
+
+def history_page(page: HistoryPage, user_id: str) -> dict:
+    """
+    Turn a history page into the history view's JSON: its entries, the count of every game the filter matches, and the
+    cursor of the next page, None on the last one.
+    """
+    return {
+        "games": history_entries(page.games, user_id),
+        "total": page.total,
+        "next_before": page.games[-1].game.game_id if page.has_more else None,
+    }
+
+
+def history_entries(entries: list[HistoryGame], user_id: str) -> list[dict]:
+    """
+    Turn history games into the history view's JSON entries, standings in their stored order.
 
     Every standing in first place is a winner, so tied leaders both are; a game stored without places has its first
     standing win.
@@ -56,7 +103,8 @@ def history_entries(games: list[PlayedGame], user_id: str) -> list[dict]:
     game type's glyph, or None for a type the history cannot name.
     """
     result = []
-    for game in games:
+    for entry in entries:
+        game = entry.game
         has_scores = game.standings and game.standings[0].final_score is not None
         viewer_seat = None
         players = []
@@ -94,6 +142,7 @@ def history_entries(games: list[PlayedGame], user_id: str) -> list[dict]:
                 "replay_url": _build_replay_url(game.game_id),
                 "viewer_replay_url": _build_replay_url(game.game_id, viewer_seat),
                 "ai_review_url": _build_ai_review_url(game.game_id),
+                "tournament": _tournament_entry(entry.tournament),
             },
         )
 

@@ -7,7 +7,7 @@ import pytest
 
 from app.auth.csrf import CSRF_COOKIE_NAME, CSRF_HEADER_NAME
 from app.dal.models import GameEndReason, PlayedGame, PlayedGameStanding
-from app.views.history_handlers import HISTORY_GAMES_LIMIT
+from app.views.history_handlers import HISTORY_PAGE_SIZE
 from tests.integration.conftest import grant_admin, register_with_csrf, session_user_id
 
 
@@ -196,16 +196,19 @@ class TestLobbyHistoryRoute:
                     "replay_url": "/play/history/name-reuse-game",
                     "viewer_replay_url": "/play/history/name-reuse-game?seat=2",
                     "ai_review_url": "/api/replays/name-reuse-game/tenhou.json",
+                    "tournament": None,
                 }
-            ]
+            ],
+            "total": 1,
+            "next_before": None,
         }
 
-    def test_lobby_history_route__when_more_games_than_the_limit__should_answer_the_most_recent_newest_first(
+    def test_lobby_history_route__when_others_played_more_than_a_page__should_page_them_only_for_scope_all(
         self, client
     ):
         register_with_csrf(client, "gamesuser")
         now = datetime.now(UTC)
-        game_ids = [f"ordered-game-{index:02}" for index in range(HISTORY_GAMES_LIMIT + 1)]
+        game_ids = [f"ordered-game-{index:02}" for index in range(HISTORY_PAGE_SIZE + 1)]
         for index, game_id in enumerate(game_ids):
             client.app.state.game_repo.create_game(
                 PlayedGame(
@@ -213,12 +216,18 @@ class TestLobbyHistoryRoute:
                     started_at=now - timedelta(hours=len(game_ids) - index),
                     end_reason=GameEndReason.COMPLETED,
                     game_type="hanchan",
+                    standings=[PlayedGameStanding(name="other", seat=0, user_id="other-user-id")],
                 ),
             )
 
-        response = client.get("/api/lobby/history")
+        own = client.get("/api/lobby/history").json()
+        first = client.get("/api/lobby/history", params={"scope": "all"}).json()
+        rest = client.get("/api/lobby/history", params={"scope": "all", "before": first["next_before"]}).json()
 
-        assert [game["game_id"] for game in response.json()["games"]] == game_ids[:0:-1]
+        assert (own["games"], own["total"]) == ([], 0)
+        assert [game["game_id"] for game in first["games"]] == game_ids[:0:-1]
+        assert (first["total"], first["next_before"]) == (HISTORY_PAGE_SIZE + 1, game_ids[1])
+        assert ([game["game_id"] for game in rest["games"]], rest["next_before"]) == ([game_ids[0]], None)
 
 
 class TestLobbyMatchmakingRoute:

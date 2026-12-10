@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from statistics import fmean
@@ -69,6 +70,21 @@ def nearest_rank_percentile(sorted_values: Sequence[float], percent: int) -> flo
     """
     rank = max(-(-percent * len(sorted_values) // 100), 1)
     return sorted_values[rank - 1]
+
+
+@dataclass(frozen=True)
+class GameHistoryFilter:
+    """
+    Which completed games a history page lists; a field left None does not filter.
+
+    `player_user_id` keeps the games that user played, `player_name` those with a player whose name holds it in any
+    case, and `tournament_only` the games started for a tournament.
+    """
+
+    player_user_id: str | None = None
+    player_name: str | None = None
+    game_type: str | None = None
+    tournament_only: bool = False
 
 
 class DurationStats(BaseModel, frozen=True):
@@ -213,3 +229,23 @@ class TournamentGame(BaseModel, frozen=True):
     ended_at: float | None = None
     end_reason: GameEndReason | None = None
     result: list[PlayedGameStanding] | None = None
+
+
+class HistoryGame(BaseModel, frozen=True):
+    """
+    A completed game as the history lists it, with the tournament it was played for, if any.
+    """
+
+    game: PlayedGame
+    tournament: Tournament | None = None
+
+
+class HistoryPage(BaseModel, frozen=True):
+    """
+    One page of the history, newest first: `total` counts every game the filter matches, `has_more` says whether any is
+    older than the page's last.
+    """
+
+    games: list[HistoryGame]
+    total: int
+    has_more: bool

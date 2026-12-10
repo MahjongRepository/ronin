@@ -10,7 +10,7 @@ from app.chat_messages import CHAT_MAX_LENGTH
 from app.views.auth_handlers import ACCOUNT_RULES
 from app.views.error_pages import NO_STORE_HEADERS, json_csrf_rejection
 from app.views.handlers import find_live_game_page, lobby_websocket_url, open_new_room
-from app.views.history_handlers import HISTORY_GAMES_LIMIT, history_entries
+from app.views.history_handlers import HISTORY_PAGE_SIZE, history_filter, history_page
 from app.views.json_body import parse_json_body
 
 if TYPE_CHECKING:
@@ -104,11 +104,14 @@ async def lobby_matchmaking(request: Request) -> JSONResponse:
 
 async def lobby_history(request: Request) -> JSONResponse:
     """
-    GET /api/lobby/history - the most recent completed games, newest first, as the user sees them.
+    GET /api/lobby/history - a page of the completed games the query's filter matches, newest first, as the user sees
+    them; ``before`` is the previous page's ``next_before``.
     """
     game_repo: GameRepository = request.app.state.game_repo
-    games = await game_repo.get_recent_completed_games(limit=HISTORY_GAMES_LIMIT)
-    return JSONResponse(
-        {"games": history_entries(games, request.user.user_id)},
-        headers=NO_STORE_HEADERS,
+    user_id = request.user.user_id
+    page = await game_repo.get_completed_games(
+        history_filter(request.query_params, user_id),
+        before_game_id=request.query_params.get("before"),
+        limit=HISTORY_PAGE_SIZE,
     )
+    return JSONResponse(history_page(page, user_id), headers=NO_STORE_HEADERS)

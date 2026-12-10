@@ -4,8 +4,20 @@ import { pageFailedView } from "@/app/page-failed";
 import { formatDuration } from "@/format-duration";
 import { gameTypeNameKey } from "@/game-types";
 import { copyAiReviewLog } from "@/games-history";
-import { type HistoryGame, type HistoryPlayer, type HistoryState } from "@/history/state";
-import { formatDateTime, formatNumber, t, tParts } from "@/i18n";
+import {
+    HISTORY_GAME_TYPES,
+    type HistoryFilters,
+    type HistoryGame,
+    type HistoryGameType,
+    type HistoryPage,
+    type HistoryPlayer,
+    type HistoryScope,
+    type HistoryState,
+    type HistoryTournament,
+    hasNarrowingFilters,
+    historyUrl,
+} from "@/history/state";
+import { type MessageKey, formatDateTime, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 
 function finalScoreClass(finalScore: number): string {
@@ -115,6 +127,33 @@ function actionsTemplate(game: HistoryGame, number: number): TemplateResult {
     </div>`;
 }
 
+export interface HistoryActions {
+    readonly loadMore: () => void;
+    readonly searchPlayer: (player: string) => void;
+    readonly selectGameType: (gameType: string) => void;
+    readonly toggleTournament: () => void;
+}
+
+const SCOPE_LABELS: Readonly<Record<HistoryScope, MessageKey>> = {
+    all: "history.filter.all",
+    mine: "history.filter.mine",
+};
+
+function tournamentTemplate(tournament: HistoryTournament | null): TemplateResult | typeof nothing {
+    if (tournament === null) {
+        return nothing;
+    }
+    return html`<p class="games-tournament">
+        <span class="lobby-visually-hidden">${t("history.tournament")}</span>
+        <a
+            class="games-tournament-link"
+            href=${tournament.url}
+            title=${t("history.tournament_title", { name: tournament.name })}
+            >${tournament.name}</a
+        >
+    </p>`;
+}
+
 function gameCard(game: HistoryGame, index: number): TemplateResult {
     const number = index + 1;
     return html`<article class="games-card">
@@ -129,9 +168,12 @@ function gameCard(game: HistoryGame, index: number): TemplateResult {
         </header>
 
         <div class="games-standings">
-            <div class="games-standings-legend" aria-hidden="true">
-                <span>${t("history.legend.points")}</span>
-                <span>${t("history.legend.result")}</span>
+            <div class="games-standings-head">
+                ${tournamentTemplate(game.tournament)}
+                <div class="games-standings-legend" aria-hidden="true">
+                    <span>${t("history.legend.points")}</span>
+                    <span>${t("history.legend.result")}</span>
+                </div>
             </div>
             ${game.players.map((player, rank) => standingTemplate(player, rank + 1))}
         </div>
@@ -150,37 +192,175 @@ function emptyHistoryHint(): TemplateResult {
     </p>`;
 }
 
-function gamesTemplate(games: readonly HistoryGame[]): TemplateResult {
-    return games.length > 0
-        ? html`<div class="games-list">${games.map((game, index) => gameCard(game, index))}</div>`
-        : html`<div class="lobby-empty lobby-empty--boxed">
-                  <p class="lobby-empty-title">${t("history.empty_title")}</p>
-                  ${emptyHistoryHint()}
-              </div>`;
+function scopeTabs(filters: HistoryFilters): TemplateResult {
+    const scopes: readonly HistoryScope[] = ["mine", "all"];
+    return html`<nav class="games-tabs" aria-label=${t("history.filter.scope_label")}>
+        ${scopes.map(
+            (scope) =>
+                html`<a
+                    class="games-tab"
+                    href=${historyUrl({ ...filters, scope })}
+                    aria-current=${filters.scope === scope ? "page" : nothing}
+                    >${t(SCOPE_LABELS[scope])}</a
+                >`,
+        )}
+    </nav>`;
 }
 
-function historyTemplate(state: HistoryState): TemplateResult {
+function typeOption(filters: HistoryFilters, gameType: HistoryGameType | null): TemplateResult {
+    const nameKey = gameType === null ? null : gameTypeNameKey(gameType);
+    return html`<option value=${gameType ?? ""} ?selected=${filters.gameType === gameType}>
+        ${nameKey === null ? t("history.filter.any_type") : t(nameKey)}
+    </option>`;
+}
+
+function typeSelect(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
+    function change(event: Event): void {
+        if (event.currentTarget instanceof HTMLSelectElement) {
+            actions.selectGameType(event.currentTarget.value);
+        }
+    }
+    return html`<span class="games-select" data-active=${filters.gameType !== null}>
+        <select aria-label=${t("history.filter.type_label")} @change=${change}>
+            ${typeOption(filters, null)} ${HISTORY_GAME_TYPES.map((gameType) => typeOption(filters, gameType))}
+        </select>
+    </span>`;
+}
+
+function tournamentSwitch(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
+    return html`<button
+        type="button"
+        class="games-switch"
+        role="switch"
+        aria-checked=${filters.tournamentOnly ? "true" : "false"}
+        @click=${actions.toggleTournament}
+    >
+        <span class="games-switch-track" aria-hidden="true"></span>${t("history.filter.tournament")}
+    </button>`;
+}
+
+function playerSearch(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
+    function submit(event: SubmitEvent): void {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const input = form instanceof HTMLFormElement ? form.elements.namedItem("player") : null;
+        if (input instanceof HTMLInputElement) {
+            actions.searchPlayer(input.value);
+        }
+    }
+    return html`<form class="games-search" role="search" @submit=${submit}>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <input
+            type="search"
+            name="player"
+            .value=${filters.player}
+            placeholder=${t("history.filter.player")}
+            aria-label=${t("history.filter.player")}
+            autocomplete="off"
+            enterkeyhint="search"
+        />
+    </form>`;
+}
+
+function filtersTemplate(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
+    return html`<div class="games-toolbar">
+        ${scopeTabs(filters)}
+        <div class="games-tools">
+            ${typeSelect(filters, actions)} ${tournamentSwitch(filters, actions)}
+            ${playerSearch(filters, actions)}
+        </div>
+    </div>`;
+}
+
+function emptyTemplate(filters: HistoryFilters): TemplateResult {
+    if (hasNarrowingFilters(filters)) {
+        return html`<div class="lobby-empty lobby-empty--boxed">
+            <p class="lobby-empty-title">${t("history.no_matches_title")}</p>
+            <p class="lobby-empty-hint">
+                <a href=${historyUrl({ gameType: null, player: "", scope: filters.scope, tournamentOnly: false })}
+                    >${t("history.clear_filters")}</a
+                >
+            </p>
+        </div>`;
+    }
+    return html`<div class="lobby-empty lobby-empty--boxed">
+        <p class="lobby-empty-title">${t("history.empty_title")}</p>
+        ${emptyHistoryHint()}
+    </div>`;
+}
+
+function moreGamesTemplate(
+    state: HistoryState,
+    page: HistoryPage,
+    actions: HistoryActions,
+): TemplateResult | typeof nothing {
+    if (page.nextBefore === null) {
+        return nothing;
+    }
+    const isLoading = state.moreGames === "loading";
+    return html`<div class="games-more">
+        <button
+            type="button"
+            class="secondary"
+            aria-busy=${isLoading ? "true" : "false"}
+            ?disabled=${isLoading}
+            @click=${actions.loadMore}
+        >
+            ${t("history.more_games")}
+        </button>
+        ${
+            state.moreGames === "failed"
+                ? html`<p class="games-more-failed" role="alert">${t("history.more_failed")}</p>`
+                : nothing
+        }
+    </div>`;
+}
+
+function gamesTemplate(
+    state: HistoryState,
+    page: HistoryPage,
+    actions: HistoryActions,
+): TemplateResult {
+    if (page.games.length === 0) {
+        return emptyTemplate(state.filters);
+    }
+    return html`<div class="games-list">${page.games.map((game, index) => gameCard(game, index))}</div>
+        ${moreGamesTemplate(state, page, actions)}`;
+}
+
+function countText(page: HistoryPage): string {
+    return page.nextBefore === null
+        ? t("history.total_count", { count: page.games.length })
+        : t("history.shown_of_total", { count: page.total, shown: page.games.length });
+}
+
+function historyTemplate(state: HistoryState, actions: HistoryActions): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
-    const { games } = state;
+    const { page } = state;
     return html`<section class="lobby-section">
         <div class="lobby-section-header">
             <h2>${t("history.recent_games")}</h2>
             ${
-                games && games.length > 0
-                    ? html`<small class="lobby-table-count"
-                          >${t("history.shown_count", { count: games.length })}</small
-                      >`
+                page && page.total > 0
+                    ? html`<small class="lobby-table-count">${countText(page)}</small>`
                     : nothing
             }
         </div>
-
-        ${games ? gamesTemplate(games) : listLoadingTemplate("cards", 3)}
+        ${filtersTemplate(state.filters, actions)}
+        ${page ? gamesTemplate(state, page, actions) : listLoadingTemplate("cards", 4)}
     </section>`;
 }
 
-export function renderHistory(host: HTMLElement, state: HistoryState): void {
+export function renderHistory(
+    host: HTMLElement,
+    state: HistoryState,
+    actions: HistoryActions,
+): void {
     document.title = t("page.title.with_page", { page: t("nav.history") });
-    render(historyTemplate(state), host);
+    render(historyTemplate(state, actions), host);
 }

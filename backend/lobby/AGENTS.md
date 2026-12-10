@@ -125,6 +125,8 @@ package joins a layer in the contract, or gets its own contract, in the same cha
 * The schema is the files of `db/migrations/NNNN_<name>.sql`, applied in one transaction (`db/schema.py`), so a
   migration holds no transaction control. An applied migration is never edited; a fix is a new one. `0000_initial`
   keeps `IF NOT EXISTS`: the game server creates `played_games` in the same file on its own and may start first.
+* `played_game_players` is the history's index of who played each game. Triggers on `played_games` keep it, because
+  the game server writes those rows: lobby code never writes it.
 * `live_games/` — the lobby page's list of the games being played (`/ws/games`); like "playing" (Occupancy), it comes
   only from the game server's in-memory sessions.
 * The one game server is two settings never derived from each other: the internal URL the lobby

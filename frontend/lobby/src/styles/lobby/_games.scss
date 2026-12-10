@@ -1,8 +1,216 @@
 // Games list (history page)
 
+.games-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--ronin-border-subtle);
+
+    @media (width <= 576px) {
+        border-bottom: none;
+    }
+}
+
+.games-tabs {
+    display: flex;
+    justify-content: flex-start;
+    gap: 1.5rem;
+
+    @media (width <= 576px) {
+        flex: 1 1 100%;
+        border-bottom: 1px solid var(--ronin-border-subtle);
+    }
+}
+
+.games-tab {
+    margin-bottom: -1px;
+    padding: 0.625rem 0;
+    border-bottom: 2px solid transparent;
+    color: var(--ronin-text-muted);
+    font-size: 0.95rem;
+    text-decoration: none;
+
+    &:hover {
+        color: var(--ronin-text-secondary);
+    }
+
+    &[aria-current="page"] {
+        border-bottom-color: var(--pico-primary);
+        color: var(--ronin-text);
+    }
+}
+
+.games-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    padding-block: 0.25rem;
+    color: var(--ronin-text-muted);
+    font-size: 0.85rem;
+
+    @media (width <= 576px) {
+        flex: 1 1 100%;
+        justify-content: space-between;
+    }
+}
+
+.games-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+
+    &::after {
+        content: "";
+        position: absolute;
+        right: 0.125rem;
+        width: 0.375rem;
+        height: 0.375rem;
+        border-right: 1.5px solid currentcolor;
+        border-bottom: 1.5px solid currentcolor;
+        transform: translateY(-0.15rem) rotate(45deg);
+        pointer-events: none;
+    }
+
+    &[data-active="true"] {
+        color: var(--pico-primary);
+    }
+
+    select {
+        min-height: var(--ronin-touch-target);
+        margin: 0;
+        padding: 0 1.125rem 0 0;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        appearance: none;
+        cursor: pointer;
+
+        option {
+            background: var(--ronin-surface);
+            color: var(--ronin-text);
+        }
+    }
+
+    &:hover {
+        color: var(--ronin-text-secondary);
+    }
+}
+
+.games-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    min-height: var(--ronin-touch-target);
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+
+    &:hover {
+        color: var(--ronin-text-secondary);
+    }
+
+    &[aria-checked="true"] {
+        color: var(--pico-primary);
+    }
+}
+
+.games-switch-track {
+    position: relative;
+    flex: none;
+    width: 1.75rem;
+    height: 1rem;
+    border: 1px solid var(--ronin-control-border);
+    border-radius: 0.5rem;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0.125rem;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: 50%;
+        background: var(--ronin-text-muted);
+        transform: translateY(-50%);
+        transition:
+            transform 0.15s ease,
+            background 0.15s ease;
+    }
+
+    [aria-checked="true"] > & {
+        border-color: var(--pico-primary);
+        background: color-mix(in srgb, var(--pico-primary) 25%, transparent);
+
+        &::after {
+            background: var(--pico-primary);
+            transform: translate(0.75rem, -50%);
+        }
+    }
+}
+
+.games-search {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+
+    svg {
+        flex: none;
+        width: 0.9rem;
+        height: 0.9rem;
+    }
+
+    input {
+        width: 11rem;
+        height: 2rem;
+        margin: 0;
+        padding: 0 0.25rem;
+        border: none;
+        border-bottom: 1px solid var(--ronin-border-subtle);
+        border-radius: 0;
+        background: transparent;
+        color: var(--ronin-text);
+        font-size: inherit;
+        transition: border-color 0.2s ease;
+
+        &:focus,
+        &:not(:placeholder-shown) {
+            border-bottom-color: var(--ronin-control-border);
+            box-shadow: none;
+        }
+    }
+
+    &:hover {
+        color: var(--ronin-text-secondary);
+    }
+
+    @media (width <= 576px) {
+        flex: 1 1 8rem;
+
+        input {
+            width: 100%;
+        }
+    }
+}
+
 .games-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(max(min(100%, 16rem), calc((100% - 3rem) / 4)), 1fr)
+    );
     gap: 1rem;
 
     @media (width <= 380px) {
@@ -58,6 +266,47 @@
     border-bottom: 1px solid var(--ronin-border-subtle);
 }
 
+.games-standings-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.25rem 1rem 0.125rem;
+}
+
+.games-tournament {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 0.375rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.75rem;
+}
+
+.games-tournament-link {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.games-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+
+    button {
+        margin: 0;
+    }
+}
+
+.games-more-failed {
+    margin: 0;
+    color: var(--ronin-danger-text);
+    font-size: 0.875rem;
+}
+
 .games-card-label {
     display: flex;
     align-items: center;
@@ -92,9 +341,10 @@
 
 .games-standings-legend {
     display: flex;
+    flex: none;
     justify-content: flex-end;
     gap: 0.5rem;
-    padding: 0.25rem 1rem 0.125rem;
+    margin-left: auto;
     font-size: 0.75rem;
     color: var(--ronin-text-muted);
 

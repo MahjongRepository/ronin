@@ -85,7 +85,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             pattern: /^\/matchmaking\/?$/,
         },
         {
-            mount: (host) => mountHistoryView(host),
+            mount: (host, _params, url) => mountHistoryView(host, url, { navigate: deps.navigate }),
             pattern: /^\/history\/?$/,
         },
         {

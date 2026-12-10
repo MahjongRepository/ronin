@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from app.dal.models import GamesSummary, PlayedGame
+    from app.dal.models import GameHistoryFilter, GamesSummary, HistoryPage, PlayedGame
 
 
 class GameRepository(ABC):
@@ -30,9 +30,12 @@ class GameRepository(ABC):
         """
 
     @abstractmethod
-    async def get_recent_completed_games(self, limit: int = 20) -> list[PlayedGame]:
+    async def get_completed_games(
+        self, history_filter: GameHistoryFilter, *, before_game_id: str | None, limit: int
+    ) -> HistoryPage:
         """
-        Return the most recently started completed games, newest first.
+        Return up to ``limit`` completed games the filter matches, newest first, started before ``before_game_id`` when
+        one is given; a game id that names no recorded game leaves the page empty.
         """
 
     @abstractmethod

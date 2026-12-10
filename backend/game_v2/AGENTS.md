@@ -409,6 +409,8 @@ The lobby reads what the game server writes, and signs what it verifies, so `sto
 
 * The SQLite file is shared. The game server creates only `played_games` and its index, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A row is the JSON the lobby's `PlayedGame` validates.
+  The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
+  on every insert and data update, so a write that changes those keys changes what the history finds.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
   `final_score_unit`: every row Go writes ends with that key (`store.FinalScoreUnit`), its final scores
   in tenths. A row without it holds the Python server's whole points until the migration converts it.

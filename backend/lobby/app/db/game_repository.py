@@ -1,4 +1,5 @@
 import json
+from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
 from typing import TYPE_CHECKING
@@ -6,7 +7,15 @@ from typing import TYPE_CHECKING
 import structlog
 
 from app.dal.game_repository import GameRepository
-from app.dal.models import GameEndReason, GamesSummary, PlayedGame
+from app.dal.models import (
+    GameEndReason,
+    GameHistoryFilter,
+    GamesSummary,
+    HistoryGame,
+    HistoryPage,
+    PlayedGame,
+    Tournament,
+)
 
 if TYPE_CHECKING:
     import sqlite3
@@ -32,11 +41,12 @@ class SqliteGameRepository(GameRepository):
     def finish_game(self, game: PlayedGame) -> None:
         self._db.post_write(partial(_upsert_game_finish, game=game), operation="finish_game", game_id=game.game_id)
 
-    async def get_recent_completed_games(self, limit: int = 20) -> list[PlayedGame]:
-        """
-        Retrieve the most recent completed games, ordered by started_at descending.
-        """
-        return await self._db.submit_read(partial(_select_recent_completed_games, limit=limit))
+    async def get_completed_games(
+        self, history_filter: GameHistoryFilter, *, before_game_id: str | None, limit: int
+    ) -> HistoryPage:
+        return await self._db.submit_read(
+            partial(_select_completed_games, history_filter=history_filter, before_game_id=before_game_id, limit=limit)
+        )
 
     async def get_game(self, game_id: str) -> PlayedGame | None:
         return await self._db.submit_read(partial(_select_game, game_id=game_id))
@@ -77,12 +87,94 @@ def _upsert_game_finish(conn: sqlite3.Connection, *, game: PlayedGame) -> None:
         logger.warning("game already finished, keeping its first finish", game_id=game.game_id)
 
 
-def _select_recent_completed_games(conn: sqlite3.Connection, *, limit: int) -> list[PlayedGame]:
+_HISTORY_SOURCE = (
+    "FROM played_games "
+    "LEFT JOIN tournament_games ON tournament_games.game_id = played_games.id "
+    "LEFT JOIN tournaments ON tournaments.id = tournament_games.tournament_id"
+)
+_PLAYED_BY_USER = "played_games.id IN (SELECT game_id FROM played_game_players WHERE user_id = ?)"
+_PLAYED_BY_NAME_LIKE = "played_games.id IN (SELECT game_id FROM played_game_players WHERE name LIKE ? ESCAPE '\\')"
+_PLAYED_IN_TOURNAMENT = (
+    "EXISTS (SELECT 1 FROM tournament_games JOIN tournaments ON tournaments.id = tournament_games.tournament_id "
+    "WHERE tournament_games.game_id = played_games.id)"
+)
+_STARTED_BEFORE_GAME = (
+    "(played_games.started_at, played_games.id) < (SELECT started_at, id FROM played_games WHERE id = ?)"
+)
+_LIKE_ESCAPE = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
+
+
+@dataclass(frozen=True)
+class _SqlCondition:
+    sql: str
+    params: tuple[str, ...]
+
+
+def _history_conditions(history_filter: GameHistoryFilter) -> list[_SqlCondition]:
+    conditions = [_SqlCondition("played_games.end_reason = ?", (GameEndReason.COMPLETED,))]
+    if history_filter.player_user_id is not None:
+        conditions.append(_SqlCondition(_PLAYED_BY_USER, (history_filter.player_user_id,)))
+
+    if history_filter.player_name is not None:
+        pattern = f"%{history_filter.player_name.translate(_LIKE_ESCAPE)}%"
+        conditions.append(_SqlCondition(_PLAYED_BY_NAME_LIKE, (pattern,)))
+
+    if history_filter.game_type is not None:
+        conditions.append(
+            _SqlCondition("json_extract(played_games.data, '$.game_type') = ?", (history_filter.game_type,))
+        )
+
+    if history_filter.tournament_only:
+        conditions.append(_SqlCondition(_PLAYED_IN_TOURNAMENT, ()))
+
+    return conditions
+
+
+def _where(conditions: list[_SqlCondition]) -> tuple[str, list[str]]:
+    sql = " AND ".join(condition.sql for condition in conditions)
+    return sql, [param for condition in conditions for param in condition.params]
+
+
+def _history_game(row: tuple[str, str | None, str | None, str | None, float | None, float | None]) -> HistoryGame:
+    data, tournament_id, name, owner_user_id, created_at, finished_at = row
+    game = PlayedGame.model_validate(json.loads(data))
+    if tournament_id is None or name is None or owner_user_id is None or created_at is None:
+        return HistoryGame(game=game)
+
+    tournament = Tournament(
+        id=tournament_id, name=name, owner_user_id=owner_user_id, created_at=created_at, finished_at=finished_at
+    )
+    return HistoryGame(game=game, tournament=tournament)
+
+
+def _select_completed_games(
+    conn: sqlite3.Connection, *, history_filter: GameHistoryFilter, before_game_id: str | None, limit: int
+) -> HistoryPage:
+    conn.execute("BEGIN")
+    try:
+        return _read_history_page(conn, history_filter=history_filter, before_game_id=before_game_id, limit=limit)
+    finally:
+        conn.execute("COMMIT")
+
+
+def _read_history_page(
+    conn: sqlite3.Connection, *, history_filter: GameHistoryFilter, before_game_id: str | None, limit: int
+) -> HistoryPage:
+    conditions = _history_conditions(history_filter)
+    where, params = _where(conditions)
+    total = conn.execute(f"SELECT count(*) FROM played_games WHERE {where}", params).fetchone()[0]  # noqa: S608
+
+    if before_game_id is not None:
+        conditions = [*conditions, _SqlCondition(_STARTED_BEFORE_GAME, (before_game_id,))]
+
+    where, params = _where(conditions)
     rows = conn.execute(
-        "SELECT data FROM played_games WHERE end_reason = ? ORDER BY started_at DESC LIMIT ?",
-        (GameEndReason.COMPLETED, limit),
+        "SELECT played_games.data, tournaments.id, tournaments.name, tournaments.owner_user_id, "
+        f"tournaments.created_at, tournaments.finished_at {_HISTORY_SOURCE} WHERE {where} "
+        "ORDER BY played_games.started_at DESC, played_games.id DESC LIMIT ?",
+        [*params, limit + 1],
     ).fetchall()
-    return [PlayedGame.model_validate(json.loads(row[0])) for row in rows]
+    return HistoryPage(games=[_history_game(row) for row in rows[:limit]], total=total, has_more=len(rows) > limit)
 
 
 def _select_game(conn: sqlite3.Connection, *, game_id: str) -> PlayedGame | None:
