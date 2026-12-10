@@ -227,11 +227,12 @@ async def start_game(  # noqa: PLR0913
     same id would collide with that orphan. So a failure without an answer withdraws the id before it is raised, or the
     orphan would hold the players as playing until its pending timeout. The same fresh id makes a 409 the occupancy
     backstop, never a duplicate game. The attempt hands the players to the game whatever its outcome, before the caller
-    releases their seats or queue places. Before the game server's 201 any failure (a cancellation, which only server
-    shutdown causes, aside) is logged and raised as ``GameStartError`` with a fixed reason; the game server's own text
-    goes only to the log. After it the game exists with every signed ticket, so delivery only enqueues: a slow player
-    delays nobody else, and one whose handler has ended gets nothing (the game server replaces a seat nobody joins with
-    AI).
+    releases their seats or queue places. The players' saved characters are read first, into the create request. Before
+    the game server's 201 any failure (a cancellation, which only server shutdown causes, aside), a failed character
+    read included, is logged and raised as ``GameStartError`` with a fixed reason (a failed read as ``internal_error``,
+    after the id is withdrawn); the game server's own text goes only to the log. After it the game exists with every
+    signed ticket, so delivery only enqueues: a slow player delays nobody else, and one whose handler has ended gets
+    nothing (the game server replaces a seat nobody joins with AI).
     """
     game_id = str(uuid.uuid4())
     log = logger.bind(game_id=game_id)
