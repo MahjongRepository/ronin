@@ -43,8 +43,9 @@ Moving through a recorded game: navigation, stops, cursor, address, autoplay, re
   Notices); it is not `moveEffects`' step-on test, which a held Next and the wheel pass.
 - The tools' menu is the spec's (`docs/game-client-look.md`, Replay): the hand copied (`copy_text`) or opened in
   the hand analysis page (`open_url`), the game's log downloaded for AI review on a saved game's replay read whole
-  (`offersAiReview`), and the reader's switches. It and the round list never stand open together, neither
-  acts under the seating, the copy key leaves selected text to the browser, and the live game has neither.
+  (`offersAiReview`), and the reader's switches. It and the round list never stand open together; under the seating
+  neither the round list nor the hand's copy and analysis acts, though the download is offered there; the copy key
+  leaves selected text to the browser, and the live game has neither.
 - `ReplayBoard` assembles the replay's `GameBoard` (panel, controls, status, menu) from `replayDisplay` and the
   loaded screen, as `PlayBoard` does the live one; it decides nothing. Its controls fill the live board's slots; none places itself.
 - What a page finds of the slice's UI by selector is exported beside the component that renders it (its `*_SELECTOR`
