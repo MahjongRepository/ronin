@@ -49,7 +49,7 @@ afterEach(() => {
     }
 });
 
-function mountPage(search: string): MountedPage {
+function mountPage(search: string, random: () => number = Math.random): MountedPage {
     const host = document.createElement("div");
     document.body.append(host);
     const loads: PendingLoad[] = [];
@@ -58,11 +58,25 @@ function mountPage(search: string): MountedPage {
         loadAnalysis: (notation, signal) =>
             new Promise((resolve, reject) => loads.push({ notation, reject, resolve, signal })),
         pushUrl: (path) => pushed.push(path),
-        random: Math.random,
+        random,
     });
     const page = { dispose, host, loads, pushed };
     mounted.push(page);
     return page;
+}
+
+const RED_FIVE_MAN_ID = 16;
+const FOURTEENTH_DEALT_POSITION = 13;
+const KEEPS_EVERY_TILE_IN_PLACE = 0.999;
+
+function shuffleDealingRedFiveManFourteenth(): () => number {
+    let shuffledPosition = 136;
+    return () => {
+        shuffledPosition -= 1;
+        return shuffledPosition === RED_FIVE_MAN_ID
+            ? (FOURTEENTH_DEALT_POSITION + 0.5) / (RED_FIVE_MAN_ID + 1)
+            : KEEPS_EVERY_TILE_IN_PLACE;
+    };
 }
 
 function settle(): Promise<void> {
@@ -252,5 +266,15 @@ describe("mountHandAnalysis", () => {
         await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
 
         expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z1m"]);
+    });
+
+    it("deals a random hand from the shuffle, the first 13 sorted and the 14th apart", async () => {
+        const page = mountPage("", shuffleDealingRedFiveManFourteenth());
+
+        page.host.querySelector<HTMLButtonElement>(".analysis-form__random")?.click();
+        await answer(page, 0, { analysis: PAIR_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ notation }) => notation)).toEqual(["1111222233334m0m"]);
+        expect(page.pushed).toEqual(["/play/analysis?q=1111222233334m0m"]);
     });
 });

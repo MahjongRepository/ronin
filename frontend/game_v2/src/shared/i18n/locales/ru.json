@@ -17,8 +17,8 @@
     "analysis.kinds_tiles": "видов/тайлов",
     "analysis.legend": "Число под каждым улучшающим тайлом — сколько таких тайлов осталось, считая только по этой руке.",
     "analysis.option.alignment": "Выравнивать улучшающие тайлы",
-    "analysis.option.highlight": "Выделять тайлы для чиитойцу и кокуши",
-    "analysis.option.only_regular": "Без чиитойцу и кокуши",
+    "analysis.option.highlight": "Выделять тайлы для Чиитойцу и Кокуши мусо",
+    "analysis.option.only_regular": "Без Чиитойцу и Кокуши мусо",
     "analysis.option.sorted": "Сортировать руку",
     "analysis.random": "Случайная рука",
     "analysis.shanten": {

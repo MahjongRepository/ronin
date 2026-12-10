@@ -11,7 +11,7 @@ export function sortedFaces(faces: readonly TileFace[]): TileFace[] {
 
 function withoutFace(hand: readonly TileFace[], face: TileFace): TileFace[] {
     const index = hand.indexOf(face);
-    return index === -1 ? [...hand] : hand.toSpliced(index, 1);
+    return hand.filter((_held, position) => position !== index);
 }
 
 export function discardNotation(hand: readonly TileFace[], face: TileFace): string {

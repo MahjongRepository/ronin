@@ -172,7 +172,9 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
             deps.pushUrl(handAnalysisPath(notation, null));
         }
         update(
-            outcome.kind === "shown" ? { notation, outcome, urlNotation: notation } : { outcome },
+            outcome.kind === "shown"
+                ? { notation, outcome, urlNotation: notation }
+                : { notation, outcome },
         );
     }
 
