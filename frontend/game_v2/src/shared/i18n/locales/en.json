@@ -1,4 +1,5 @@
 {
+    "analysis.average_tenpai_wait": "average wait at tenpai",
     "analysis.calculate": "Calculate",
     "analysis.complete": "Complete hand",
     "analysis.discard_count": {
@@ -27,6 +28,7 @@
         "other": "{count} left"
     },
     "analysis.title": "Hand analysis",
+    "analysis.two_step_tiles": "two-step improving tiles",
     "analysis.your_discard": "Your discard",
     "common.back_to_lobby": "Back to lobby",
     "common.close": "Close",

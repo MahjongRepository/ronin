@@ -51,8 +51,14 @@ func efficiencyOf(hand []tile.Tile, counts tile.Counts, left [tile.KindCount]uin
 		return play.HandEfficiency{}, err
 	}
 
+	steps := newSecondSteps(left, shantenOf)
 	if len(hand)%tilesPerSet == 1 {
-		draws, err := acceptanceOf(counts, handShanten, left, shantenOf)
+		draws, err := acceptanceOf(counts, handShanten, left, steps.shanten)
+		if err != nil || handShanten < 1 {
+			return play.HandEfficiency{Shanten: handShanten, Draws: draws}, err
+		}
+
+		draws.SecondStep, err = steps.of(counts, handShanten, draws.Improving)
 		return play.HandEfficiency{Shanten: handShanten, Draws: draws}, err
 	}
 
@@ -63,12 +69,12 @@ func efficiencyOf(hand []tile.Tile, counts tile.Counts, left [tile.KindCount]uin
 		}
 
 		rest, _ := counts.WithoutOne(tile.Kind(kind))
-		rowShanten, err := shantenOf(rest)
+		rowShanten, err := steps.shanten(rest)
 		if err != nil {
 			return play.HandEfficiency{}, err
 		}
 
-		acceptance, err := acceptanceOf(rest, rowShanten, left, shantenOf)
+		acceptance, err := acceptanceOf(rest, rowShanten, left, steps.shanten)
 		if err != nil {
 			return play.HandEfficiency{}, err
 		}
@@ -80,7 +86,35 @@ func efficiencyOf(hand []tile.Tile, counts tile.Counts, left [tile.KindCount]uin
 		})
 	}
 
+	if err := countBestRowsSecondSteps(discards, counts, steps); err != nil {
+		return play.HandEfficiency{}, err
+	}
+
 	return play.HandEfficiency{Shanten: handShanten, Discards: discards}, nil
+}
+
+func countBestRowsSecondSteps(rows []play.DiscardEfficiency, counts tile.Counts, steps *secondSteps) error {
+	best := slices.MinFunc(rows, func(a, b play.DiscardEfficiency) int { return cmp.Compare(a.Shanten, b.Shanten) }).Shanten
+	if best < 1 {
+		return nil
+	}
+
+	for i := range rows {
+		row := &rows[i]
+		if row.Shanten != best {
+			continue
+		}
+
+		rest, _ := counts.WithoutOne(row.Discard.Kind())
+		step, err := steps.of(rest, row.Shanten, row.Improving)
+		if err != nil {
+			return err
+		}
+
+		row.SecondStep = step
+	}
+
+	return nil
 }
 
 func acceptanceOf(counts tile.Counts, baseShanten int, left [tile.KindCount]uint8, shantenOf shantenFunc) (play.Acceptance, error) {

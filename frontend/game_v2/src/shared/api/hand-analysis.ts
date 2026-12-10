@@ -19,6 +19,7 @@ const improvingSchema = z.object({
 const acceptanceFields = {
     improving: z.array(improvingSchema),
     kinds: z.int(),
+    second_step: z.optional(z.int()),
     tiles: z.int(),
 };
 

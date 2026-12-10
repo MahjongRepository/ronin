@@ -17,9 +17,10 @@ type improvingBody struct {
 }
 
 type acceptanceBody struct {
-	Kinds     int             `json:"kinds"`
-	Tiles     int             `json:"tiles"`
-	Improving []improvingBody `json:"improving"`
+	Kinds      int             `json:"kinds"`
+	Tiles      int             `json:"tiles"`
+	SecondStep *int            `json:"second_step,omitempty"`
+	Improving  []improvingBody `json:"improving"`
 }
 
 type drawsBody struct {
@@ -111,5 +112,10 @@ func newAcceptanceBody(acceptance play.Acceptance, left [tile.KindCount]uint8) a
 		})
 	}
 
-	return acceptanceBody{Kinds: acceptance.Improving.Len(), Tiles: acceptance.Tiles, Improving: improving}
+	body := acceptanceBody{Kinds: acceptance.Improving.Len(), Tiles: acceptance.Tiles, Improving: improving}
+	if acceptance.SecondStep.Counted {
+		body.SecondStep = &acceptance.SecondStep.Tiles
+	}
+
+	return body
 }

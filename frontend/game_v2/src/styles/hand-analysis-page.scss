@@ -226,6 +226,14 @@ button.analysis-tile-button {
     line-height: 1.1;
 }
 
+.analysis-row__second-step {
+    @include type.figures;
+
+    font-size: 0.75rem;
+    line-height: 1.1;
+    color: var(--ronin-text-secondary);
+}
+
 .analysis-row__yours {
     padding: 0.0625rem 0.25rem;
     border-radius: var(--ronin-corner-label);

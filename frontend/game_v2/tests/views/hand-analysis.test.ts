@@ -164,6 +164,10 @@ function shownRows(page: MountedPage): string[] {
     });
 }
 
+function textAt(page: MountedPage, selector: string): string | undefined {
+    return page.host.querySelector(selector)?.textContent ?? undefined;
+}
+
 function press(page: MountedPage, selector: string, tileName: string): void {
     const button = [...page.host.querySelectorAll<HTMLButtonElement>(selector)].find(
         (element) => element.querySelector("svg")?.getAttribute("aria-label") === tileName,
@@ -327,6 +331,38 @@ describe("mountHandAnalysis - options and clicks", () => {
         await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
 
         expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z1m"]);
+    });
+
+    it("shows the average tenpai wait under a 1-shanten row and the two-step tiles under a 2-shanten one", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+        await answer(page, 0, {
+            analysis: {
+                ...KOKUSHI_ANALYSIS,
+                all: {
+                    discards: [{ ...row("1z", 1, ["2z", "3z"]), second_step: 33 }],
+                    kind: "discards",
+                    shanten: 1,
+                },
+                regular: {
+                    discards: [{ ...row("1z", 2, ["2z", "3z"]), second_step: 120 }],
+                    kind: "discards",
+                    shanten: 2,
+                },
+            },
+            ok: true,
+        });
+
+        expect(textAt(page, ".analysis-row__second-step")).toBe("5.5");
+        expect(textAt(page, ".analysis-group__caption")).toBe(
+            `${t("analysis.kinds_tiles")} · ${t("analysis.average_tenpai_wait")}`,
+        );
+
+        page.host.querySelector<HTMLInputElement>('input[name="onlyRegular"]')?.click();
+
+        expect(textAt(page, ".analysis-row__second-step")).toBe("120");
+        expect(textAt(page, ".analysis-group__caption")).toBe(
+            `${t("analysis.kinds_tiles")} · ${t("analysis.two_step_tiles")}`,
+        );
     });
 
     it("deals a random hand from the shuffle, the first 13 sorted and the 14th apart", async () => {

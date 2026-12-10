@@ -37,23 +37,24 @@ func TestAnalyze_WhenAKokushiHandDrewAFive_ShouldRankTheTenpaiDiscardFirstAndMar
 	}
 }
 
-func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOnesMarked(t *testing.T) {
+func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOnesMarkedAndTheSecondStepBelowTenpai(t *testing.T) {
 	tests := []struct {
 		hand           string
 		allShanten     int
 		improving      string
 		irregular      string
 		tiles          int
+		secondStep     play.SecondStep
 		regularShanten int
 	}{
-		{"19m19p19s1234567z", 0, "19m19p19s1234567z", "19m19p19s1234567z", 39, 8},
-		{"1133m5577p99s123z", 1, "123z", "123z", 9, 3},
+		{"19m19p19s1234567z", 0, "19m19p19s1234567z", "19m19p19s1234567z", 39, play.SecondStep{}, 8},
+		{"1133m5577p99s123z", 1, "123z", "123z", 9, play.SecondStep{Tiles: 27, Counted: true}, 3},
 	}
 	for _, tc := range tests {
 		t.Run(tc.hand, func(t *testing.T) {
 			got := mustAnalyze(t, tc.hand)
 
-			want := play.Acceptance{Improving: kinds(t, tc.improving), Irregular: kinds(t, tc.irregular), Tiles: tc.tiles}
+			want := play.Acceptance{Improving: kinds(t, tc.improving), Irregular: kinds(t, tc.irregular), Tiles: tc.tiles, SecondStep: tc.secondStep}
 			if got.All.Shanten != tc.allShanten || got.All.Draws != want || got.All.Discards != nil {
 				t.Errorf("All = %+v, want shanten %d with draws %+v and no rows", got.All, tc.allShanten, want)
 			}
@@ -61,6 +62,17 @@ func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOne
 				t.Errorf("Regular.Shanten = %d, want %d", got.Regular.Shanten, tc.regularShanten)
 			}
 		})
+	}
+}
+
+func TestAnalyze_WhenTheBestDiscardsKeepOneShanten_ShouldCountTheSecondStepOfThoseRowsOnly(t *testing.T) {
+	got := mustAnalyze(t, "1133m5577p99s1234z")
+
+	if step := rowOf(t, got.All, "4z").SecondStep; step != (play.SecondStep{Tiles: 27, Counted: true}) {
+		t.Errorf("all 4z row second step = %+v, want 27 counted: three singles left three times, each to a three-tile wait", step)
+	}
+	if step := rowOf(t, got.All, "1m").SecondStep; step.Counted {
+		t.Errorf("all 1m row second step = %+v, want none for a discard that falls behind the best shanten", step)
 	}
 }
 

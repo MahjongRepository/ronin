@@ -1,4 +1,5 @@
 {
+    "analysis.average_tenpai_wait": "среднее ожидание в темпае",
     "analysis.calculate": "Рассчитать",
     "analysis.complete": "Собранная рука",
     "analysis.discard_count": {
@@ -33,6 +34,7 @@
         "other": "осталось {count}"
     },
     "analysis.title": "Анализ руки",
+    "analysis.two_step_tiles": "улучшающих тайлов за два шага",
     "analysis.your_discard": "Ваш сброс",
     "common.back_to_lobby": "В лобби",
     "common.close": "Закрыть",

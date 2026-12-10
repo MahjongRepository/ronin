@@ -57,6 +57,20 @@ func TestAnalyzeHand_WhenTheHandIsValid_ShouldAnswerTheAnalysisOfItsShape(t *tes
 	}
 }
 
+func TestAnalyzeHand_WhenTheHandIsOneShantenOrMore_ShouldAnswerItsSecondStep(t *testing.T) {
+	h := newHarness(t)
+
+	got := h.internal(http.MethodGet, "/analysis/hand?q=1133m5577p99s123z")
+	if got.status != http.StatusOK {
+		t.Fatalf("GET analysis = %d %s, want 200", got.status, got.text)
+	}
+
+	all, _ := got.body["all"].(map[string]any)
+	if all["second_step"] != float64(27) {
+		t.Errorf("all second_step = %v, want 27", all["second_step"])
+	}
+}
+
 func TestAnalyzeHand_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testing.T) {
 	h := newHarness(t)
 

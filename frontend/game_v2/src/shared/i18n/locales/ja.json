@@ -1,4 +1,5 @@
 {
+    "analysis.average_tenpai_wait": "テンパイ時の平均待ち枚数",
     "analysis.calculate": "計算する",
     "analysis.complete": "和了形",
     "analysis.discard_count": {
@@ -24,6 +25,7 @@
         "other": "残り{count}枚"
     },
     "analysis.title": "牌効率",
+    "analysis.two_step_tiles": "2段階の有効牌枚数",
     "analysis.your_discard": "あなたの打牌",
     "common.back_to_lobby": "ロビーへ",
     "common.close": "閉じる",

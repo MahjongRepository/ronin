@@ -155,12 +155,40 @@ function ImprovingTiles(
     </ul>`;
 }
 
-function Figures(kinds: number, tiles: number): TemplateResult {
-    return html`<span class="analysis-row__figures">${kinds}/${tiles}</span>`;
+type AcceptanceFigures = Pick<DiscardEfficiency, "kinds" | "second_step" | "tiles">;
+
+const AVERAGE_WAIT_SHANTEN = 1;
+
+function secondStepLabel(shanten: number): string {
+    return t(
+        shanten === AVERAGE_WAIT_SHANTEN
+            ? "analysis.average_tenpai_wait"
+            : "analysis.two_step_tiles",
+    );
 }
 
-function FiguresCaption(): TemplateResult {
-    return html`<p class="analysis-group__caption">${t("analysis.kinds_tiles")}</p>`;
+function secondStepFigure(secondStep: number, tiles: number, shanten: number): string {
+    return shanten === AVERAGE_WAIT_SHANTEN ? (secondStep / tiles).toFixed(1) : String(secondStep);
+}
+
+function Figures(acceptance: AcceptanceFigures, shanten: number): TemplateResult {
+    const { kinds, second_step: secondStep, tiles } = acceptance;
+    return html`<span class="analysis-row__figures">${kinds}/${tiles}</span>${
+        secondStep === undefined
+            ? nothing
+            : html`<span class="analysis-row__second-step" title=${secondStepLabel(shanten)}
+                  >${secondStepFigure(secondStep, tiles, shanten)}</span
+              >`
+    }`;
+}
+
+function FiguresCaption(acceptance: AcceptanceFigures, shanten: number): TemplateResult {
+    const kindsTiles = t("analysis.kinds_tiles");
+    const caption =
+        acceptance.second_step === undefined
+            ? kindsTiles
+            : `${kindsTiles} · ${secondStepLabel(shanten)}`;
+    return html`<p class="analysis-group__caption">${caption}</p>`;
 }
 
 function EfficiencyRow(
@@ -175,7 +203,7 @@ function EfficiencyRow(
     return html`<li class="analysis-row">
         <span class="analysis-row__discard">
             ${TileButton(discard, () => onDiscard(hand, discard))}
-            ${Figures(row.kinds, row.tiles)}
+            ${Figures(row, row.shanten)}
             ${
                 yours
                     ? html`<span class="analysis-row__yours">${t("analysis.your_discard")}</span>`
@@ -192,7 +220,7 @@ function EfficiencyRows(rows: readonly DiscardEfficiency[], view: RowsView): Tem
     const aligned = view.aligns
         ? alignedKinds(rows.map((row) => row.improving.map(({ tile }) => tile)))
         : null;
-    return html`${FiguresCaption()}
+    return html`${FiguresCaption(rows[0], rows[0].shanten)}
         <ol class="analysis-group__rows">
             ${rows.map((row) => EfficiencyRow(row, aligned, view))}
         </ol>`;
@@ -243,9 +271,9 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
     if (mode.kind === "draws") {
         return html`<section class="analysis-group">
             <h2 class="analysis-group__title">${shantenLabel(mode.shanten)}</h2>
-            ${FiguresCaption()}
+            ${FiguresCaption(mode, mode.shanten)}
             <div class="analysis-row analysis-row--draws">
-                <span class="analysis-row__discard">${Figures(mode.kinds, mode.tiles)}</span>
+                <span class="analysis-row__discard">${Figures(mode, mode.shanten)}</span>
                 ${ImprovingTiles(mode.improving, null, (tile) =>
                     onNavigate(drawNotation(analysis.hand, null, tile)),
                 )}
