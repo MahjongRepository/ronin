@@ -310,17 +310,12 @@ function storybookTemplate(): TemplateResult {
                             <span class="games-meta-tag">9 rounds</span>
                         </div>
                         <div class="games-card-actions">
-                            <button class="games-copy-btn" title="Copy replay link" aria-label="Copy replay link" type="button">
+                            <button class="games-copy-btn" title="Copy for AI review (JSON)" aria-label="Copy for AI review (JSON)" type="button">
                                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                     <rect x="5.5" y="5.5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
                                     <path d="M11 1.5H3A1.5 1.5 0 0 0 1.5 3v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                                 </svg>
                             </button>
-                            <a class="games-download-btn" href="#" title="Download for AI review (JSON)" aria-label="Download for AI review (JSON)">
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                    <path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2 12.5v1A1 1 0 0 0 3 14.5h10a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </a>
                             <a class="games-card-link" href="#">View replay</a>
                         </div>
                     </footer>

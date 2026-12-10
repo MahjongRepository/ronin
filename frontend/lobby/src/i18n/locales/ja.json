@@ -80,7 +80,6 @@
     "history.copy.copied": "コピーしました",
     "history.copy.failed": "コピーできませんでした",
     "history.copy_ai_review": "AI検討用の牌譜をコピー（JSON）",
-    "history.download_ai_review": "AI検討用の牌譜をダウンロード（JSON）",
     "history.empty_hint": "{quick_match}するか、ロビーの{table}で対局しましょう。終わった対局とその牌譜がここに表示されます。",
     "history.empty_quick_match": "ボットと対局",
     "history.empty_table": "カスタム卓",

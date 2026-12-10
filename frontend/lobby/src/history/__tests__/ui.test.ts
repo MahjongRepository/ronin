@@ -39,7 +39,7 @@ afterAll(() => {
 });
 
 describe("renderHistory", () => {
-    it("shows a game's local start time, rounds, translated type, final scores from tenths, the viewer's replay link and the AI-review download", () => {
+    it("shows a game's local start time, rounds, translated type, final scores from tenths, the viewer's replay link and the AI-review log to copy", () => {
         const host = renderGames([VIEWER_GAME]);
 
         const time = host.querySelector("time.games-time");
@@ -49,11 +49,9 @@ describe("renderHistory", () => {
             ["45m 0s", "8 rounds"],
         );
         expect(host.querySelector(".games-type")?.textContent).toBe("Hanchan");
-        expect(
-            [".games-card-link", ".games-download-btn[download]"].map((selector) =>
-                host.querySelector(selector)?.getAttribute("href"),
-            ),
-        ).toEqual(["/play/history/g1?seat=1", "/api/replays/g1/tenhou.json"]);
+        expect(host.querySelector(".games-card-link")?.getAttribute("href")).toBe(
+            "/play/history/g1?seat=1",
+        );
         expect(host.querySelector(".games-copy-btn")?.getAttribute("data-log-url")).toBe(
             "/api/replays/g1/tenhou.json",
         );

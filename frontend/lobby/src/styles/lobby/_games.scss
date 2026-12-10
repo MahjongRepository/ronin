@@ -276,8 +276,7 @@
 }
 
 // Copy replay link button
-.games-copy-btn,
-.games-download-btn {
+.games-copy-btn {
     position: relative;
     z-index: 1;
     display: flex;
@@ -293,7 +292,6 @@
     color: var(--ronin-text-muted);
     cursor: pointer;
     flex-shrink: 0;
-    text-decoration: none;
     transition:
         color 0.2s,
         border-color 0.2s,
