@@ -1,4 +1,5 @@
 import { applyBoardAppearance, restoreBoardAppearance } from "@ronin/shared/board-appearance";
+import { CHARACTER_IDS, type CharacterId } from "@ronin/shared/characters";
 
 import "@/zod-setup";
 
@@ -7,13 +8,20 @@ import "@/zones-overlay";
 import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 
-import chiUrl from "@/assets/audio/calls/yuki/chi.mp3?no-inline";
-import kanUrl from "@/assets/audio/calls/yuki/kan.mp3?no-inline";
-import ponUrl from "@/assets/audio/calls/yuki/pon.mp3?no-inline";
-import riichiUrl from "@/assets/audio/calls/yuki/riichi.mp3?no-inline";
-import ronUrl from "@/assets/audio/calls/yuki/ron.mp3?no-inline";
-import tsumoUrl from "@/assets/audio/calls/yuki/tsumo.mp3?no-inline";
-import yakumanUrl from "@/assets/audio/calls/yuki/yakuman.mp3?no-inline";
+import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.mp3?no-inline";
+import hiroshiKanUrl from "@/assets/audio/calls/hiroshi/kan.mp3?no-inline";
+import hiroshiPonUrl from "@/assets/audio/calls/hiroshi/pon.mp3?no-inline";
+import hiroshiRiichiUrl from "@/assets/audio/calls/hiroshi/riichi.mp3?no-inline";
+import hiroshiRonUrl from "@/assets/audio/calls/hiroshi/ron.mp3?no-inline";
+import hiroshiTsumoUrl from "@/assets/audio/calls/hiroshi/tsumo.mp3?no-inline";
+import hiroshiYakumanUrl from "@/assets/audio/calls/hiroshi/yakuman.mp3?no-inline";
+import yukiChiUrl from "@/assets/audio/calls/yuki/chi.mp3?no-inline";
+import yukiKanUrl from "@/assets/audio/calls/yuki/kan.mp3?no-inline";
+import yukiPonUrl from "@/assets/audio/calls/yuki/pon.mp3?no-inline";
+import yukiRiichiUrl from "@/assets/audio/calls/yuki/riichi.mp3?no-inline";
+import yukiRonUrl from "@/assets/audio/calls/yuki/ron.mp3?no-inline";
+import yukiTsumoUrl from "@/assets/audio/calls/yuki/tsumo.mp3?no-inline";
+import yukiYakumanUrl from "@/assets/audio/calls/yuki/yakuman.mp3?no-inline";
 import countdownUrl from "@/assets/audio/countdown-soft-reply.flac?no-inline";
 import decisionUrl from "@/assets/audio/decision-radar-reply.flac?no-inline";
 import discardUrl from "@/assets/audio/discard-resin.flac?no-inline";
@@ -31,6 +39,9 @@ import {
     MOTION_SETTING_KEY,
     SOUND_SETTING_KEY,
     type SoundCue,
+    VOICE_KINDS,
+    type VoiceCue,
+    type VoiceKind,
     readAutoWinSetting,
     readInputSetting,
     readMotionSetting,
@@ -84,18 +95,40 @@ import { unsupportedBrowserTemplate } from "@/views/unsupported-browser";
 const VOICE_VOLUME = 0.2;
 const DISCARD_VOLUME = 0.1;
 const DRAW_VOLUME = 0.016;
+const CALL_VOICE_URLS: Readonly<Record<CharacterId, Readonly<Record<VoiceKind, string>>>> = {
+    hiroshi: {
+        chi: hiroshiChiUrl,
+        kan: hiroshiKanUrl,
+        pon: hiroshiPonUrl,
+        riichi: hiroshiRiichiUrl,
+        ron: hiroshiRonUrl,
+        tsumo: hiroshiTsumoUrl,
+        yakuman: hiroshiYakumanUrl,
+    },
+    yuki: {
+        chi: yukiChiUrl,
+        kan: yukiKanUrl,
+        pon: yukiPonUrl,
+        riichi: yukiRiichiUrl,
+        ron: yukiRonUrl,
+        tsumo: yukiTsumoUrl,
+        yakuman: yukiYakumanUrl,
+    },
+};
+const CALL_VOICES = Object.fromEntries(
+    CHARACTER_IDS.flatMap((character) =>
+        VOICE_KINDS.map((kind) => [
+            `${character}.${kind}`,
+            { kind: "file", url: CALL_VOICE_URLS[character][kind], volume: VOICE_VOLUME },
+        ]),
+    ),
+) as Readonly<Record<VoiceCue, SoundSource>>;
 const GAME_SOUNDS: Readonly<Record<SoundCue, SoundSource>> = {
+    ...CALL_VOICES,
     beep: { kind: "file", url: countdownUrl, volume: VOICE_VOLUME },
-    chi: { kind: "file", url: chiUrl, volume: VOICE_VOLUME },
     decision: { kind: "file", url: decisionUrl, volume: VOICE_VOLUME },
     discard: { kind: "file", url: discardUrl, volume: DISCARD_VOLUME },
     draw: { kind: "file", url: drawUrl, volume: DRAW_VOLUME },
-    kan: { kind: "file", url: kanUrl, volume: VOICE_VOLUME },
-    pon: { kind: "file", url: ponUrl, volume: VOICE_VOLUME },
-    riichi: { kind: "file", url: riichiUrl, volume: VOICE_VOLUME },
-    ron: { kind: "file", url: ronUrl, volume: VOICE_VOLUME },
-    tsumo: { kind: "file", url: tsumoUrl, volume: VOICE_VOLUME },
-    yakuman: { kind: "file", url: yakumanUrl, volume: VOICE_VOLUME },
 };
 
 /**

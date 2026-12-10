@@ -432,7 +432,7 @@ describe("stepReplayPage - sound", () => {
             [stepped, back, jumped, step(atStep(false), next)].map(({ effects }) =>
                 soundsOf(effects),
             ),
-        ).toEqual([["discard", "riichi"], [], [], []]);
+        ).toEqual([["discard", "yuki.riichi"], [], [], []]);
     });
 
     it("turns the sound off and on, asking the view to keep each turn", () => {

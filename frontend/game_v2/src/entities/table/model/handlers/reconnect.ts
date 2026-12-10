@@ -44,6 +44,7 @@ function snapshotPlayer(
     return {
         ...createInitialPlayerState({ ...info, score: seatState.score }),
         aiStandIn: info.aiStandIn,
+        character: info.character,
         concealedCount: isViewer ? 0 : seatState.tileCount,
         discards: snapshotDiscards(seatState, claimed),
         isRiichi: seatState.isRiichi,

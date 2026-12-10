@@ -32,18 +32,23 @@ import { GAME_END_CAUSE, ROUND_RESULT_TYPE, WIRE_KEY, parseServerMessage } from 
 import { type DecodedMeld } from "@/shared/protocol/decoders/meld";
 
 describe("applyEvent - game_started", () => {
-    test("seats the event's players at score 0 before the first deal, with its game id and dealer", () => {
+    test("seats the event's players at score 0 with their characters before the first deal, with its game id and dealer", () => {
+        const players = makeGameStartedEvent().players.map((player) =>
+            player.seat === 3 ? { ...player, character: "hiroshi" as const } : player,
+        );
         const next = applyEvent(
             createInitialTableState(),
-            makeGameStartedEvent({ dealerSeat: 2, gameId: "abc-123" }),
+            makeGameStartedEvent({ dealerSeat: 2, gameId: "abc-123", players }),
         );
 
         expect([next.phase, next.gameId, next.dealerSeat]).toEqual(["pre_game", "abc-123", 2]);
-        expect(next.players.map((p) => [p.seat, p.name, p.isAiPlayer, p.score])).toEqual([
-            [0, "Alice", false, 0],
-            [1, "Bot-1", true, 0],
-            [2, "Bot-2", true, 0],
-            [3, "Bob", false, 0],
+        expect(
+            next.players.map((p) => [p.seat, p.name, p.isAiPlayer, p.score, p.character]),
+        ).toEqual([
+            [0, "Alice", false, 0, "yuki"],
+            [1, "Bot-1", true, 0, "yuki"],
+            [2, "Bot-2", true, 0, "yuki"],
+            [3, "Bob", false, 0, "hiroshi"],
         ]);
     });
 });
@@ -418,11 +423,17 @@ describe("applyEvent - seat presence", () => {
 });
 
 describe("applyEvent - game_reconnected", () => {
-    test("rebuilds the seat's own hand by its tiles, every other by its count, and claimed river tiles", () => {
+    test("rebuilds the seat's own hand by its tiles, every other by its count, claimed river tiles and each seat's character", () => {
         const ownHand = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40];
         const [error, snapshot] = parseServerMessage({
             ...WIRE_GAME_RECONNECTED,
             [WIRE_KEY.MY_TILES]: ownHand,
+            [WIRE_KEY.PLAYERS]: wirePayloadList(WIRE_GAME_RECONNECTED, WIRE_KEY.PLAYERS).map(
+                (player) =>
+                    player[WIRE_KEY.SEAT] === 3
+                        ? { ...player, [WIRE_KEY.CHARACTER]: "hiroshi" }
+                        : player,
+            ),
             [WIRE_KEY.PLAYER_STATES]: [
                 {
                     [WIRE_KEY.DISCARDS]: [
@@ -465,11 +476,11 @@ describe("applyEvent - game_reconnected", () => {
         assert(error === null && snapshot.type === "game_reconnected");
         const next = applyEvent(createInitialTableState(), snapshot);
 
-        expect(next.players.map((p) => [p.name, p.tiles, p.concealedCount])).toEqual([
-            ["P1", [], 13],
-            ["P2", ownHand, 0],
-            ["B1", [], 13],
-            ["B2", [], 14],
+        expect(next.players.map((p) => [p.name, p.tiles, p.concealedCount, p.character])).toEqual([
+            ["P1", [], 13, "yuki"],
+            ["P2", ownHand, 0, "yuki"],
+            ["B1", [], 13, "yuki"],
+            ["B2", [], 14, "hiroshi"],
         ]);
         expect(next.players[0].discards).toEqual([
             { claimed: false, isRiichi: false, isTsumogiri: false, tileId: 100 },

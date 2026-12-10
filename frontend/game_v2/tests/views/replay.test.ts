@@ -1040,8 +1040,8 @@ describe("mountReplayView - view", () => {
 
         expect(held).toEqual([false, "East 1 Step 11 of 28", true]);
         expect([heard, sound.played, sound.setting, statusRows]).toEqual([
-            [["riichi"], ["riichi", "discard"]],
-            ["riichi", "discard"],
+            [["yuki.riichi"], ["yuki.riichi", "discard"]],
+            ["yuki.riichi", "discard"],
             { sound_on: false },
             0,
         ]);

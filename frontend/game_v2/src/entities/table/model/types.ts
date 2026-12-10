@@ -1,3 +1,5 @@
+import { type CharacterId } from "@ronin/shared/characters";
+
 import { type MeldInput } from "@/entities/tile";
 import {
     type AbortiveDrawType,
@@ -40,6 +42,8 @@ export interface PlayerState {
     readonly seat: number;
     readonly name: string;
     readonly isAiPlayer: boolean;
+    /** Whose voice calls the seat's calls: the seat's player's character as the game start or reconnect snapshot names it. */
+    readonly character: CharacterId;
     /**
      * Why an AI player holds the seat for its human, as the seat control lines, the live seat control messages and the
      * reconnect snapshot say; null while its own player does. Such a seat is never `isAiPlayer`.

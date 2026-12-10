@@ -623,8 +623,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   a win's word in the accent amber. It shows for about a second, so it may cover anything on the board for its
   moment, the decision controls, the timer and an action source included (decision: size over a clear source), but
   no face of the own hand, which takes the taps. A riichi announces on the declaration discard. A kan announces on its meld, before another seat can rob it.
-  A win announces on the round result. A double or triple ron shows all confirmed ron seats together and plays the
-  voice once. Head bump shows the winning seat. Kyuushu kyuuhai shows the declaring seat with the abort action’s
+  Each call is voiced in its caller's character's voice. A win announces on the round result. A double or triple ron
+  shows all confirmed ron seats together and plays each distinct character's ron voice once; a yakuman win's voice
+  plays once, in the voice of the first winner scoring a yakuman. Head bump shows the winning seat. Kyuushu kyuuhai shows the declaring seat with the abort action’s
   label at one river row’s type size to fit the longer words, and has no recorded voice. It shows for 1.2 seconds: a 240ms fade-in shrinking from 1.2 times its
   resting size, a 480ms hold, then a 480ms fade-out. In live play it remains until
   then or until a newer call replaces it; in a replay on its own clock too, kept as the reader moves

@@ -1,4 +1,5 @@
 import "@/styles/storybook-page.scss";
+import { CHARACTER_IDS, type CharacterId } from "@ronin/shared/characters";
 import { html, render } from "lit-html";
 
 import { type SoundCue } from "@/entities/client";
@@ -10,38 +11,43 @@ interface SoundGroup {
     readonly sounds: readonly { readonly cue: SoundCue; readonly label: string }[];
 }
 
-const SOUND_GROUPS = [
-    {
-        description:
-            "A tile discard, a tile draw, a new call, riichi or win opportunity, and the final seconds of a decision.",
-        sounds: [
-            { cue: "discard", label: "Tile clack" },
-            { cue: "draw", label: "Tile draw · Airy tick" },
-            { cue: "decision", label: "Call, riichi or win prompt · Radar reply + tile" },
-            { cue: "beep", label: "Soft countdown" },
-        ],
-        title: "Game cues",
-    },
-    {
-        description: "Voices for declared calls and riichi.",
-        sounds: [
-            { cue: "chi", label: "Chi" },
-            { cue: "pon", label: "Pon" },
-            { cue: "kan", label: "Kan" },
-            { cue: "riichi", label: "Riichi" },
-        ],
-        title: "Calls",
-    },
-    {
-        description: "Winning declarations and the additional yakuman announcement.",
-        sounds: [
-            { cue: "ron", label: "Ron" },
-            { cue: "tsumo", label: "Tsumo" },
-            { cue: "yakuman", label: "Yakuman" },
-        ],
-        title: "Wins",
-    },
-] as const satisfies readonly SoundGroup[];
+const GAME_CUES: SoundGroup = {
+    description:
+        "A tile discard, a tile draw, a new call, riichi or win opportunity, and the final seconds of a decision.",
+    sounds: [
+        { cue: "discard", label: "Tile clack" },
+        { cue: "draw", label: "Tile draw · Airy tick" },
+        { cue: "decision", label: "Call, riichi or win prompt · Radar reply + tile" },
+        { cue: "beep", label: "Soft countdown" },
+    ],
+    title: "Game cues",
+};
+
+function characterVoices(character: CharacterId): readonly SoundGroup[] {
+    return [
+        {
+            description: `${character}'s voices for declared calls and riichi.`,
+            sounds: [
+                { cue: `${character}.chi`, label: "Chi" },
+                { cue: `${character}.pon`, label: "Pon" },
+                { cue: `${character}.kan`, label: "Kan" },
+                { cue: `${character}.riichi`, label: "Riichi" },
+            ],
+            title: `Calls · ${character}`,
+        },
+        {
+            description: `${character}'s winning declarations and the additional yakuman announcement.`,
+            sounds: [
+                { cue: `${character}.ron`, label: "Ron" },
+                { cue: `${character}.tsumo`, label: "Tsumo" },
+                { cue: `${character}.yakuman`, label: "Yakuman" },
+            ],
+            title: `Wins · ${character}`,
+        },
+    ];
+}
+
+const SOUND_GROUPS: readonly SoundGroup[] = [GAME_CUES, ...CHARACTER_IDS.flatMap(characterVoices)];
 
 interface SoundPreviewDeps {
     readonly sounds: Readonly<Record<SoundCue, { readonly volume: number }>>;

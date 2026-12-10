@@ -1,3 +1,5 @@
+import { DEFAULT_CHARACTER } from "@ronin/shared/characters";
+
 import { type PlayerState, type TableState } from "./types";
 
 export function createInitialTableState(): TableState {
@@ -36,6 +38,7 @@ interface InitialPlayerParams {
 export function createInitialPlayerState(params: InitialPlayerParams): PlayerState {
     return {
         aiStandIn: null,
+        character: DEFAULT_CHARACTER,
         concealedCount: 0,
         discards: [],
         drawnConcealed: false,

@@ -152,7 +152,7 @@ describe("soundCues", () => {
             cuesAfter(scenario, "riichi chosen", "riichi accepted"),
             cuesAfter(scenario, "dropped", "ron prompt re-sent"),
             cuesAfter(scenario, "ron chosen", "round end"),
-        ]).toEqual([["discard", "riichi"], [], ["ron"]]);
+        ]).toEqual([["discard", "yuki.riichi"], [], ["yuki.ron"]]);
     });
 
     it("ticks for an opponent's draw after the discard it follows, but not for the round's opening draw, a reconnect's snapshot or its re-sent draw", () => {
@@ -168,8 +168,8 @@ describe("soundCues", () => {
     it("voices tsumo and plays the yakuman gong together on confirmation", () => {
         expect(cuesAfter("first_turn_win_seat_1", "tenhou draw", "tsumo chosen")).toEqual([]);
         expect(cuesAfter("first_turn_win_seat_1", "tsumo chosen", "round end")).toEqual([
-            "tsumo",
-            "yakuman",
+            "yuki.tsumo",
+            "yuki.yakuman",
         ]);
     });
 
@@ -199,20 +199,46 @@ describe("soundCues", () => {
         expect(confirmed.sync.kind).toBe("in_step");
         expect(confirmed.table.players[1].melds).toHaveLength(1);
         expect(confirmed.calls?.calls).toEqual([{ kind: "chi", seat: 1 }]);
-        expect(soundCues(expired, confirmed)).toEqual(["chi"]);
+        expect(soundCues(expired, confirmed)).toEqual(["yuki.chi"]);
     });
 });
 
 describe("contested calls", () => {
-    it("announces double ron once and shows both winners together at resolution", () => {
+    it("announces a same-voice double ron once and shows both winners together at resolution", () => {
         expect(checkpointState("double_ron_seat_1", "ron chosen").calls).toBeNull();
         expect(cuesAfter("double_ron_seat_1", "ron prompt", "ron chosen")).toEqual([]);
-        expect(cuesAfter("double_ron_seat_1", "ron chosen", "round end")).toEqual(["ron"]);
+        expect(cuesAfter("double_ron_seat_1", "ron chosen", "round end")).toEqual(["yuki.ron"]);
         const display = playDisplay(checkpointState("double_ron_seat_1", "round end"), NO_PLAY_UI);
         expect(display.callouts?.items.map(({ kind, position }) => [kind, position])).toEqual([
             ["ron", "bottom"],
             ["ron", "top"],
         ]);
+    });
+
+    it("voices each winner's character once and the yakuman in the first yakuman winner's voice", () => {
+        const before = checkpointState("double_ron_seat_1", "ron chosen");
+        const resolved = checkpointState("double_ron_seat_1", "round end");
+        const result = resolved.table.roundEndResult;
+        assert(result !== null);
+        expect(result.winners.map(({ seat }) => seat)).toEqual([1, 3]);
+        const after: LiveClient = {
+            ...resolved,
+            table: {
+                ...resolved.table,
+                players: resolved.table.players.map((player) =>
+                    player.seat === 3 ? { ...player, character: "hiroshi" } : player,
+                ),
+                roundEndResult: {
+                    ...result,
+                    winners: result.winners.map((winner) =>
+                        winner.seat === 3
+                            ? { ...winner, handResult: { ...winner.handResult, yakumanCount: 1 } }
+                            : winner,
+                    ),
+                },
+            },
+        };
+        expect(soundCues(before, after)).toEqual(["yuki.ron", "hiroshi.ron", "hiroshi.yakuman"]);
     });
 
     it("shows only the paid winner when head bump settles competing rons", () => {
@@ -233,7 +259,7 @@ describe("contested calls", () => {
         }).state;
         expect(after.table.roundEndResult?.headBumpedSeats).toEqual([3]);
         expect(after.calls?.calls).toEqual([{ kind: "ron", seat: 1 }]);
-        expect(soundCues(before, after)).toEqual(["ron"]);
+        expect(soundCues(before, after)).toEqual(["yuki.ron"]);
     });
 
     it("announces only the other seat's pon when it outranks the submitted chi", () => {
@@ -261,7 +287,7 @@ describe("contested calls", () => {
             sync: { kind: "in_step" },
         });
         expect(resolved.table.players[1].melds).toEqual([]);
-        expect(soundCues(submitted, resolved)).toEqual(["pon"]);
+        expect(soundCues(submitted, resolved)).toEqual(["yuki.pon"]);
     });
 
     it("announces the winning ron when it takes priority over the submitted pon", () => {
@@ -298,7 +324,7 @@ describe("contested calls", () => {
             calls: [{ kind: "ron", seat: 3 }],
             melds: [],
             phase: "round_ended",
-            sounds: ["ron"],
+            sounds: ["yuki.ron"],
             sync: "in_step",
         });
     });

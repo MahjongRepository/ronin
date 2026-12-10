@@ -256,7 +256,7 @@ describe("automatic answers", () => {
             const index = scenarioStateIndex(switched, label);
             return soundCues(states[index - 1], states[index]);
         });
-        expect(cues).toEqual([[], [], ["ron", "yakuman"]]);
+        expect(cues).toEqual([[], [], ["yuki.ron", "yuki.yakuman"]]);
     });
 
     it("Auto win turned off while it holds a ron sends nothing, leaving the ron to the player", () => {

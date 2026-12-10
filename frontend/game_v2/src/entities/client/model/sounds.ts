@@ -1,6 +1,7 @@
+import { type CharacterId, DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { type SoundSetting } from "@ronin/shared/sound-setting";
 
-import { type Call, type CalloutKind, type PlayerState, type TableState } from "@/entities/table";
+import { type Call, type PlayerState, type TableState } from "@/entities/table";
 import { type LocalStore } from "@/shared/lib";
 
 import { decisionCountdown } from "./countdown";
@@ -8,14 +9,16 @@ import { decisionOf } from "./pending";
 import { unseenWait } from "./play-switches";
 import { type LiveClient, type Offer } from "./types";
 
-/** A move's sound, a new decision's chime, or a countdown's beep. */
-export type SoundCue =
-    | Exclude<CalloutKind, "kyuushu">
-    | "discard"
-    | "draw"
-    | "yakuman"
-    | "beep"
-    | "decision";
+/** What a character's voice says: each call but kyuushu, which stays silent, and the yakuman announcement. */
+export const VOICE_KINDS = ["chi", "pon", "kan", "riichi", "ron", "tsumo", "yakuman"] as const;
+
+export type VoiceKind = (typeof VOICE_KINDS)[number];
+
+/** One character's voice saying one kind. */
+export type VoiceCue = `${CharacterId}.${VoiceKind}`;
+
+/** A move's sound, a call's voice, a new decision's chime, or a countdown's beep. */
+export type SoundCue = VoiceCue | "discard" | "draw" | "beep" | "decision";
 
 const DECISION_SOUND_OFFERS = new Set<Offer["kind"]>([
     "chi",
@@ -58,21 +61,30 @@ function drawsOneTile(before: TableState, after: TableState): boolean {
     );
 }
 
-/** Whether a round's result pays a winner at a yakuman limit. */
-function paysYakuman(table: TableState): boolean {
-    return (
-        table.roundEndResult?.winners.some((winner) => winner.handResult.yakumanCount !== null) ??
-        false
-    );
+function characterAt(table: TableState, seat: number): CharacterId {
+    return table.players.find((player) => player.seat === seat)?.character ?? DEFAULT_CHARACTER;
 }
 
-/** Each call's kind's voice once however many seats call it, and the gong when it wins at a yakuman limit. */
+/** The yakuman voice of the first winner the round's result pays at a yakuman limit, if any. */
+function yakumanCues(table: TableState): readonly SoundCue[] {
+    const winner = table.roundEndResult?.winners.find(
+        (candidate) => candidate.handResult.yakumanCount !== null,
+    );
+    return winner === undefined ? [] : [`${characterAt(table, winner.seat)}.yakuman`];
+}
+
+function callVoice(call: Call, table: TableState): readonly VoiceCue[] {
+    return call.kind === "kyuushu" ? [] : [`${characterAt(table, call.seat)}.${call.kind}`];
+}
+
+/**
+ * Each call in its caller's character's voice, each distinct voice once however many seats call it, and a win's
+ * yakuman announcement once, in the voice of the first winner scoring a yakuman.
+ */
 function callCues(calls: readonly Call[], table: TableState): readonly SoundCue[] {
-    const voices = [
-        ...new Set(calls.map((call) => call.kind).filter((kind) => kind !== "kyuushu")),
-    ];
-    const wins = voices.some((kind) => kind === "ron" || kind === "tsumo");
-    return wins && paysYakuman(table) ? [...voices, "yakuman"] : voices;
+    const voices = [...new Set(calls.flatMap((call) => callVoice(call, table)))];
+    const wins = calls.some((call) => call.kind === "ron" || call.kind === "tsumo");
+    return wins ? [...voices, ...yakumanCues(table)] : voices;
 }
 
 /**
@@ -80,7 +92,7 @@ function callCues(calls: readonly Call[], table: TableState): readonly SoundCue[
  * the calls it makes aloud: a discard's click when it adds exactly one discard to the table, so a deal or a
  * reconnect's snapshot, which replace the rivers whole, stays quiet; a draw's tick when it draws one tile after the
  * round's opening draw; then each
- * call's voice, a yakuman win's gong.
+ * call in its caller's voice, a yakuman win's announcement.
  */
 export function moveSoundCues(
     before: TableState,

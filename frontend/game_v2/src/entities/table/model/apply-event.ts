@@ -21,14 +21,15 @@ import { type GamePhase, type PlayerState, type TableEvent, type TableState } fr
 
 const DEALT_HAND_SIZE = 13;
 function applyGameStarted(state: TableState, event: GameStartedEvent): TableState {
-    const players = event.players.map((p) =>
-        createInitialPlayerState({
+    const players = event.players.map((p) => ({
+        ...createInitialPlayerState({
             isAiPlayer: p.isAiPlayer,
             name: p.name,
             score: 0,
             seat: p.seat,
         }),
-    );
+        character: p.character,
+    }));
     return {
         ...state,
         dealerSeat: event.dealerSeat,
