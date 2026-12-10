@@ -600,17 +600,17 @@ honours this contract can replace it.
 * **Hand analysis:** `GET /api/hand-analysis?q=<mpsz>`, public and rate-limited by Traefik per IP, asks the game
   server's internal `/analysis/hand` with the internal API secret, which runs the engine's hand efficiency analysis:
   its JSON cached for an hour, its 400 error codes passed through, 502 when the call failed.
-* **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP, draws a
-  row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the game server's
-  internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last 1024 drawn in memory
-  until it restarts, its 400 error codes (`invalid_notation`, `too_many_tiles`, `invalid_height`) passed through, 502
-  when the call failed. The notation is mpsz (`0` the red
-  five) plus `x` a face-down tile, `_` a gap, `-` after a tile laying it sideways as a called tile and `=` after a
-  tile stacking it on the sideways tile before it as an added kan: `123m406p11z_x77zx_4-56s_33-3=3m`. `h` is an
-  upright tile's height in pixels (16 to 256, default 64); a row is at most 40 tiles. The art is the game client's
-  own: `npm run kit` (`frontend/game_v2`) writes the flat tiles, colours resolved from its theme, into
-  `backend/game_v2/internal/tileimage/kit.svg`, which the game server embeds, and a game client test fails while
-  the committed kit differs from what it would write.
+* **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP, draws a row
+  of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the game server's internal
+  `/tiles` with the internal API secret: cached for a day, the lobby keeping the last 1024 drawn (64 MiB at most) in
+  memory until it restarts, its 400 error codes (`invalid_notation`, `too_many_tiles`, `invalid_height`) passed
+  through, 502 when the call failed. The notation is mpsz (`0` the red five) plus `x` a face-down tile, `_` a gap, `-`
+  after a tile laying it sideways as a called tile and `=` after a tile stacking it on the sideways tile before it as
+  an added kan: `123m406p11z_x77zx_4-56s_33-3=3m`. `h` is an upright tile's height in pixels (16 to 256, default 64);
+  a row is at most 40 tiles. The art is the game client's own: `npm run kit` (`frontend/game_v2`) writes the flat
+  tiles, white faces for article pages and the back in its theme's colours, into
+  `backend/game_v2/internal/tileimage/kit.svg`, which the game server embeds, and a game client test fails while the
+  committed kit differs from what it would write.
 * **Observing:** `GET /api/observe/{game_id}?from=N` is a live game's delayed observer stream, no login
   required, `Cache-Control: no-store`. The lobby answers 404 for an invalid id and 400 for a `from` that
   is not one to nine ASCII digits (default 0), forwards them to the game server's internal observe route with the internal API
