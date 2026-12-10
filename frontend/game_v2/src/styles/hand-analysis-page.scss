@@ -166,6 +166,12 @@ button.analysis-tile-button {
     color: var(--ronin-text);
 }
 
+.analysis-group__heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}
+
 .analysis-group__toggle {
     display: flex;
     align-items: baseline;

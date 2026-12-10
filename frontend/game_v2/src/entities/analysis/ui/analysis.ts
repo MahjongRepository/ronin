@@ -230,7 +230,12 @@ function EfficiencyRows(rows: readonly DiscardEfficiency[], view: RowsView): Tem
 
 function ShantenGroup(rows: readonly DiscardEfficiency[], view: RowsView): TemplateResult {
     return html`<section class="analysis-group">
-        <h2 class="analysis-group__title">${shantenLabel(rows[0].shanten)}</h2>
+        <div class="analysis-group__heading">
+            <h2 class="analysis-group__title">${shantenLabel(rows[0].shanten)}</h2>
+            <span class="analysis-group__count">
+                ${t("analysis.discard_count", { count: rows.length })}
+            </span>
+        </div>
         ${EfficiencyRows(rows, view)}
     </section>`;
 }
