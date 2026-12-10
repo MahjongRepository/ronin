@@ -108,7 +108,7 @@ function row(
 ): DiscardEfficiency {
     return {
         discard,
-        improving: improving.map((tile) => ({ irregular: false, left: 3, tile })),
+        improving: improving.map((tile) => ({ left: 3, tile })),
         kinds: improving.length,
         shanten,
         tiles: improving.length * 3,

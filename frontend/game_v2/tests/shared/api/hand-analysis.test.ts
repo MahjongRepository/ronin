@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchHandAnalysis } from "@/shared/api";
 
 const ONE_HONOR_ACCEPTANCE = {
-    improving: [{ irregular: false, left: 3, tile: "1z" }],
+    improving: [{ left: 3, tile: "1z" }],
     kinds: 1,
     shanten: 0,
     tiles: 3,
@@ -13,7 +13,7 @@ const COMPLETE_PAIR_DISCARDS = {
     discards: [
         {
             discard: "1z",
-            improving: [{ irregular: false, left: 2, tile: "1z" }],
+            improving: [{ left: 2, tile: "1z" }],
             kinds: 1,
             shanten: 0,
             tiles: 2,

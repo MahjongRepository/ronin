@@ -266,10 +266,6 @@ button.analysis-tile-button {
     filter: grayscale(1);
 }
 
-.analysis-tile--irregular .tile {
-    filter: drop-shadow(0 0 3px var(--ronin-accent)) drop-shadow(0 0 2px var(--ronin-accent));
-}
-
 .analysis-tile__left {
     @include type.figures;
 

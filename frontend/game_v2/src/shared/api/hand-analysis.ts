@@ -12,7 +12,6 @@ const faceSchema = z.custom<AnalysisFace>(
 );
 
 const improvingSchema = z.object({
-    irregular: z.boolean(),
     left: z.int(),
     tile: faceSchema,
 });

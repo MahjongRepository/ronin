@@ -20,7 +20,7 @@ import {
 } from "@/shared/api";
 import { type MessageKey, t, tParts } from "@/shared/i18n";
 
-const ANALYSIS_OPTIONS = ["alignment", "highlight", "onlyRegular", "sorted"] as const;
+const ANALYSIS_OPTIONS = ["alignment", "onlyRegular", "sorted"] as const;
 
 export type AnalysisOption = (typeof ANALYSIS_OPTIONS)[number];
 export type AnalysisOptions = Readonly<Record<AnalysisOption, boolean>>;
@@ -39,7 +39,6 @@ export interface AnalysisResultProps {
 interface RowsView {
     readonly hand: readonly AnalysisFace[];
     readonly aligns: boolean;
-    readonly highlights: boolean;
     readonly yourDiscard: string | null;
     readonly onNavigate: (notation: string) => void;
 }
@@ -54,7 +53,6 @@ const ERROR_MESSAGES: Readonly<Record<AnalysisError, MessageKey>> = {
 
 const OPTION_LABELS: Readonly<Record<AnalysisOption, MessageKey>> = {
     alignment: "analysis.option.alignment",
-    highlight: "analysis.option.highlight",
     onlyRegular: "analysis.option.only_regular",
     sorted: "analysis.option.sorted",
 };
@@ -110,7 +108,6 @@ function AnalysisOptionsBar({ onOption, options }: AnalysisResultProps): Templat
                 type="checkbox"
                 name=${option}
                 .checked=${options[option]}
-                ?disabled=${option === "highlight" && options.onlyRegular}
                 @change=${change}
             />
             <span>${t(OPTION_LABELS[option])}</span>
@@ -122,12 +119,10 @@ function AnalysisOptionsBar({ onOption, options }: AnalysisResultProps): Templat
 }
 
 function ImprovingSlot(
-    { irregular, left, tile }: ImprovingTile,
-    highlights: boolean,
+    { left, tile }: ImprovingTile,
     onDraw: (tile: AnalysisFace) => void,
 ): TemplateResult {
-    const glowClass = highlights && irregular ? " analysis-tile--irregular" : "";
-    return html`<li class="analysis-tile${glowClass}">
+    return html`<li class="analysis-tile">
         ${TileButton(tile, () => onDraw(tile))}<span class="analysis-tile__left">${left}</span>
     </li>`;
 }
@@ -141,16 +136,14 @@ function AbsentSlot(kind: AnalysisFace): TemplateResult {
 function ImprovingTiles(
     improving: readonly ImprovingTile[],
     aligned: readonly AnalysisFace[] | null,
-    { highlights, onDraw }: { highlights: boolean; onDraw: (tile: AnalysisFace) => void },
+    onDraw: (tile: AnalysisFace) => void,
 ): TemplateResult {
     const slots =
         aligned === null
-            ? improving.map((entry) => ImprovingSlot(entry, highlights, onDraw))
+            ? improving.map((entry) => ImprovingSlot(entry, onDraw))
             : aligned.map((kind) => {
                   const entry = improving.find(({ tile }) => tile === kind);
-                  return entry === undefined
-                      ? AbsentSlot(kind)
-                      : ImprovingSlot(entry, highlights, onDraw);
+                  return entry === undefined ? AbsentSlot(kind) : ImprovingSlot(entry, onDraw);
               });
     return html`<ul class="analysis-row__improving">
         ${slots}
@@ -172,7 +165,7 @@ function Acceptance(kinds: number, tiles: number, yours = false): TemplateResult
 function EfficiencyRow(
     row: DiscardEfficiency,
     aligned: readonly AnalysisFace[] | null,
-    { hand, highlights, onNavigate, yourDiscard }: RowsView,
+    { hand, onNavigate, yourDiscard }: RowsView,
 ): TemplateResult {
     const yours = yourDiscard !== null && sameKind(row.discard, yourDiscard);
     const discard = yours
@@ -183,10 +176,9 @@ function EfficiencyRow(
             ${TileButton(discard, () => onNavigate(discardNotation(hand, discard)))}
         </span>
         ${Acceptance(row.kinds, row.tiles, yours)}
-        ${ImprovingTiles(row.improving, aligned, {
-            highlights,
-            onDraw: (tile) => onNavigate(drawNotation(hand, discard, tile)),
-        })}
+        ${ImprovingTiles(row.improving, aligned, (tile) =>
+            onNavigate(drawNotation(hand, discard, tile)),
+        )}
     </li>`;
 }
 
@@ -237,7 +229,6 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
     const view: RowsView = {
         aligns: options.alignment,
         hand: analysis.hand,
-        highlights: options.highlight && !options.onlyRegular,
         onNavigate,
         yourDiscard: props.yourDiscard,
     };
@@ -246,10 +237,9 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
             <h2 class="analysis-group__title">${shantenLabel(mode.shanten)}</h2>
             <div class="analysis-row analysis-row--draws">
                 ${Acceptance(mode.kinds, mode.tiles)}
-                ${ImprovingTiles(mode.improving, null, {
-                    highlights: view.highlights,
-                    onDraw: (tile) => onNavigate(drawNotation(analysis.hand, null, tile)),
-                })}
+                ${ImprovingTiles(mode.improving, null, (tile) =>
+                    onNavigate(drawNotation(analysis.hand, null, tile)),
+                )}
             </div>
         </section>`;
     }

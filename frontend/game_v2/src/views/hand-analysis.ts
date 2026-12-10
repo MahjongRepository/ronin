@@ -31,7 +31,6 @@ export interface HandAnalysisDeps {
 
 const DEFAULT_OPTIONS: AnalysisOptions = {
     alignment: true,
-    highlight: false,
     onlyRegular: false,
     sorted: false,
 };

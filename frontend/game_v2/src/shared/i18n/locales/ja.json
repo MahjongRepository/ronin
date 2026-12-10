@@ -14,7 +14,6 @@
     "analysis.kinds_tiles": "種/枚",
     "analysis.legend": "各有効牌の下の数字は、この手牌だけから数えた残り枚数です。",
     "analysis.option.alignment": "有効牌を揃える",
-    "analysis.option.highlight": "七対子・国士無双の有効牌を強調する",
     "analysis.option.only_regular": "七対子・国士無双を除く",
     "analysis.option.sorted": "理牌する",
     "analysis.random": "ランダムな手牌",
