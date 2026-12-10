@@ -272,5 +272,33 @@ function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels
     return html`<span class="tile tile--standing">${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom })}</svg></svg>`}</span>`;
 }
 
-export { StandingTile, Tile, TileBack, injectTileBodies, injectTileSprite, lyingSlotStyle };
+const FLAT_FACE_MARGIN_SHARE = 0.06;
+
+/**
+ * Render a face-up tile as a flat card: the face art on the tile's face colour, with no body edge or cast shadow.
+ */
+function FlatTile(face: TileFace, labels: WindScript | null = pageTileLabels()) {
+    const view = faceArtViewBox(faceSuit(face));
+    const room = {
+        right: view.width * FLAT_FACE_MARGIN_SHARE,
+        top: view.height * FLAT_FACE_MARGIN_SHARE,
+    };
+    const card = {
+        height: view.height + 2 * room.top,
+        left: view.left - room.right,
+        top: view.top - room.top,
+        width: view.width + 2 * room.right,
+    };
+    return html`<span class="tile tile--flat">${svg`<svg viewBox="${viewBoxOf(card)}" aria-label="${spokenTileName(face)}">${FaceArt(face, view, { labels, room })}</svg>`}</span>`;
+}
+
+export {
+    FlatTile,
+    StandingTile,
+    Tile,
+    TileBack,
+    injectTileBodies,
+    injectTileSprite,
+    lyingSlotStyle,
+};
 export type { TileLayout, TileOptions };

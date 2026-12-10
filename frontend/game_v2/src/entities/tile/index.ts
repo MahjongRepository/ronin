@@ -1,4 +1,5 @@
 export {
+    FlatTile,
     StandingTile,
     Tile,
     TileBack,

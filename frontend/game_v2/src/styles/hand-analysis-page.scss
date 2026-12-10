@@ -269,7 +269,6 @@ button.analysis-tile-button {
 .analysis-tile__left {
     @include type.figures;
 
-    margin-top: calc(var(--analysis-tile-w) * 0.45);
     line-height: 1;
     font-size: 0.8125rem;
     color: var(--ronin-text-secondary);

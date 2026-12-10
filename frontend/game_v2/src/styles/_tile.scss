@@ -53,6 +53,18 @@ $max-strip-melds: 4;
     transform: rotate(var(--body-turn, 0deg));
 }
 
+.tile--flat {
+    border-radius: corner-radius(1, math.div(4, 3));
+    background: var(--ronin-tile-face);
+    box-shadow: inset 0 0 0 1px var(--ronin-tile-face-rim);
+
+    > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
 .tile__uncovered {
     display: none;
 

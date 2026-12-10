@@ -25,6 +25,7 @@
                     "Tile",
                     "TileBack",
                     "StandingTile",
+                    "FlatTile",
                     "FaceArt",
                     "FaceBody",
                     "StackedTile",

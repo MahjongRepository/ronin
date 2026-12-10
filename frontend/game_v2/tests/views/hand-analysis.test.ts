@@ -175,7 +175,7 @@ function press(page: MountedPage, selector: string, tileName: string): void {
 }
 
 function shownHand(page: MountedPage): string[] {
-    return [...page.host.querySelectorAll(".analysis-hand svg.tile__body")].map(
+    return [...page.host.querySelectorAll(".analysis-hand .tile > svg")].map(
         (tile) => tile.getAttribute("aria-label") ?? "",
     );
 }

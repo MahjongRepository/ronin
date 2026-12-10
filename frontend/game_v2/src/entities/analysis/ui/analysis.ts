@@ -11,7 +11,7 @@ import {
     sortedHandNotation,
 } from "@/entities/analysis/model/hand-edits";
 import { tenhouAnalysisUrl } from "@/entities/analysis/model/notation";
-import { Tile } from "@/entities/tile";
+import { FlatTile } from "@/entities/tile";
 import {
     type AnalysisFace,
     type DiscardEfficiency,
@@ -69,7 +69,7 @@ function shantenLabel(shanten: number): string {
 
 function TileButton(face: AnalysisFace, onPress: () => void): TemplateResult {
     return html`<button type="button" class="analysis-tile-button" @click=${onPress}>
-        ${Tile(face, "face")}
+        ${FlatTile(face)}
     </button>`;
 }
 
@@ -85,7 +85,7 @@ function AnalysisHand(
     function HandTile(face: AnalysisFace): TemplateResult {
         return discards
             ? TileButton(face, () => onNavigate(discardNotation(hand, face)))
-            : Tile(face, "face");
+            : FlatTile(face);
     }
     return html`<div class="analysis-hand">
         ${held.map((face) => HandTile(face))}${
@@ -129,7 +129,7 @@ function ImprovingSlot(
 
 function AbsentSlot(kind: AnalysisFace): TemplateResult {
     return html`<li class="analysis-tile analysis-tile--absent" aria-hidden="true">
-        ${Tile(kind, "face")}
+        ${FlatTile(kind)}
     </li>`;
 }
 
