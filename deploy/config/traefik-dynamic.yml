@@ -50,7 +50,7 @@ http:
       priority: 15
 
     hand-analysis-api:
-      rule: "Host(`%%DOMAIN%%`) && Path(`/api/hand-analysis`)"
+      rule: "Host(`%%DOMAIN%%`) && PathRegexp(`^/api/hand-analysis/*$`)"
       entryPoints: ["websecure"]
       service: lobby
       tls:
