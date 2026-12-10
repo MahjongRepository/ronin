@@ -71,6 +71,22 @@ class UnfinishedReplayError(ReplayExportError):
     """
 
 
+class HandAnalysisError(Exception):
+    """
+    The game server could not analyse a hand; ``str()`` is a fixed description without credentials.
+    """
+
+
+class InvalidHandError(Exception):
+    """
+    The game server refused a hand as not analysable; ``code`` is its error code for the client.
+    """
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
 class ObserveError(Exception):
     """
     The game server could not answer an observe request; ``str()`` is a fixed description without credentials.
@@ -104,6 +120,10 @@ class _LiveSeat(BaseModel):
     seat_version: int = Field(ge=0)
 
 
+class _ErrorAnswer(BaseModel):
+    error: str = Field(min_length=1)
+
+
 class GameServerStatus(BaseModel, frozen=True):
     """
     The game server's live game counts: games playing and games created but not yet started.
@@ -120,6 +140,7 @@ _HANDOFF_LOOKUP_TIMEOUT_SECONDS = 2.0
 _GAME_LIST_TIMEOUT_SECONDS = 2.0
 _REPLAY_EXPORT_TIMEOUT_SECONDS = 10.0
 _OBSERVE_TIMEOUT_SECONDS = 2.0
+_HAND_ANALYSIS_TIMEOUT_SECONDS = 5.0
 _START_REQUEST_TIMEOUT = httpx.Timeout(10.0)
 _KEEPALIVE_EXPIRY_SECONDS = 2.0
 _GAME_SERVER_LIMITS = httpx.Limits(
@@ -426,6 +447,44 @@ async def fetch_tenhou_replay(
 
     if response.status_code != HTTPStatus.OK:
         raise ReplayExportError(f"unexpected status {response.status_code}")
+
+    return response.content
+
+
+async def fetch_hand_analysis(
+    q: str,
+    *,
+    settings: LobbyServerSettings,
+    game_server: httpx.AsyncClient,
+) -> bytes:
+    """
+    Ask the game server to analyse the hand written ``q`` in mpsz notation; its JSON answer as is.
+
+    The engine lives with the game server, which answers only the internal API secret since the analysis spends CPU. It
+    takes at most ``_HAND_ANALYSIS_TIMEOUT_SECONDS``. A hand the game server refuses raises ``InvalidHandError`` with
+    its code, any other failure ``HandAnalysisError``.
+    """
+    try:
+        async with asyncio.timeout(_HAND_ANALYSIS_TIMEOUT_SECONDS):
+            response = await game_server.get(
+                "/analysis/hand",
+                params={"q": q},
+                headers={"Authorization": f"Bearer {settings.internal_api_secret}"},
+                timeout=None,
+            )
+    except (httpx.HTTPError, TimeoutError) as e:
+        raise HandAnalysisError(f"request failed: {type(e).__name__}") from e
+
+    if response.status_code == HTTPStatus.BAD_REQUEST:
+        try:
+            refusal = _ErrorAnswer.model_validate_json(response.content)
+        except ValidationError:
+            raise HandAnalysisError("malformed refusal") from None
+
+        raise InvalidHandError(refusal.error)
+
+    if response.status_code != HTTPStatus.OK:
+        raise HandAnalysisError(f"unexpected status {response.status_code}")
 
     return response.content
 

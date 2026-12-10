@@ -263,6 +263,9 @@ a contract.
 * `/status` carries no per-user data. The list of games playing (`GET /games`) names players, East
   to North from the first dealer as the lobby shows them, so it answers only the internal secret;
   so does the observe route, which names them too.
+* The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
+  root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every
+  request, so it answers only the internal secret, and the lobby proxies it to the browser.
 * A graceful stop runs on one deadline (`shutdownTimeout`, `cmd/gameserver/main.go`), which must fit
   compose's 15 s `stop_grace_period` (`deploy/docker-compose.yml`); `docs/architecture.md` gives its order.
 
@@ -367,7 +370,7 @@ Mandatory for all server-side code; review must catch violations.
   (`replayfile.IsValidGameID`) before the handshake. The socket has no Origin check: the ticket
   authenticates, and the dev hosts the client runs on would fail an origin pattern.
 * A REST route that returns a credential (the participant ticket lookup), spends real CPU on a
-  request (the Tenhou export) or ends a game on the lobby's word (the withdrawal) answers only the
+  request (the Tenhou export, the hand analysis) or ends a game on the lobby's word (the withdrawal) answers only the
   internal API secret as a bearer token, compared in constant time (`auth.IsInternalBearer`); a
   credential's answer is `Cache-Control: no-store`. In development the server's CORS lets the
   lobby origin's scripts read its GETs, so its bind address is no isolation.

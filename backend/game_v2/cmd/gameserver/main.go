@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -171,6 +172,7 @@ func newServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.
 		Commit:         cfg.commit,
 		Logger:         logger,
 		Socket:         cfg.socket,
+		AnalyzeHand:    engine.AnalyzeHand,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("start server: %w", err)

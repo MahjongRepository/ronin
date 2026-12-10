@@ -581,7 +581,10 @@ honours this contract can replace it.
   `GET /api/replays/{game_id}/tenhou.xml` downloads the same game as a tenhou.net XML log. The lobby
   cannot import the engine's converter, so it asks the game server, which converts the stored
   replay and answers only the internal API secret: 404 when no replay is stored, 422 for a failed
-  game's replay (no game end, so no Tenhou log), 502 when the conversion or the call failed. The
+  game's replay (no game end, so no Tenhou log), 502 when the conversion or the call failed.
+  `GET /api/hand-analysis?q=<mpsz>`, public and rate-limited by Traefik per IP, proxies the same way to the game
+  server's internal `/analysis/hand`, which runs the engine's hand efficiency analysis: its JSON cached for an
+  hour, its 400 error codes passed through, 502 when the call failed. The
   client's replay page renders it on the board and refuses a file whose version record is not the
   `REPLAY_VERSION` it was built for. The page's query names what it shows,
   `/play/history/{game_id}?seat=&round=&step=`, all zero-based whole numbers: `seat` the seat at the

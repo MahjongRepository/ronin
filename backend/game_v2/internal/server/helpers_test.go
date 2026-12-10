@@ -105,6 +105,7 @@ func newHarness(t *testing.T, options ...option) *harness {
 		Commit:         testCommit,
 		Logger:         logger,
 		Socket:         server.DefaultSocketConfig(),
+		AnalyzeHand:    engine.AnalyzeHand,
 	}
 	for _, apply := range options {
 		apply(&serverCfg, &sessionCfg)

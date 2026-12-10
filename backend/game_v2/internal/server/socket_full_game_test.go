@@ -100,6 +100,7 @@ func openSocketTable(tb testing.TB, script fullGameScript) *socketTable {
 		CORSOrigins:    []string{lobbyOrigin},
 		Logger:         logger,
 		Socket:         socket,
+		AnalyzeHand:    engine.AnalyzeHand,
 	})
 	if err != nil {
 		tb.Fatalf("server.New error = %v", err)

@@ -80,6 +80,7 @@ from app.views.auth_api_handlers import api_guest_login, api_login, api_register
 from app.views.auth_handlers import GUEST_LOGIN_BURST, GUEST_LOGIN_REFILL_PER_SECOND, logout
 from app.views.bot_api_handlers import bot_create_room
 from app.views.error_pages import http_error_page, server_error_page
+from app.views.hand_analysis_handlers import hand_analysis
 from app.views.legal_handlers import privacy_page, terms_page
 from app.views.lobby_api_handlers import (
     lobby_create_room,
@@ -243,6 +244,7 @@ def create_app(  # noqa: PLR0913
         Route("/api/replays/{game_id}", public_route(replay_content), methods=["GET"], name="replay_content"),
         Route("/api/replays/{game_id}/tenhou.xml", public_route(tenhou_replay), methods=["GET"], name="tenhou_replay"),
         Route("/api/observe/{game_id}", public_route(observe_stream), methods=["GET"], name="observe_stream"),
+        Route("/api/hand-analysis", public_route(hand_analysis), methods=["GET"], name="hand_analysis"),
         Route("/api/game-session", protected_json(game_session), methods=["GET"], name="game_session"),
         Route(
             "/api/tournaments/{tournament_id}",

@@ -49,6 +49,15 @@ http:
       middlewares: ["security-headers", "replay-ratelimit", "compress-text"]
       priority: 15
 
+    hand-analysis-api:
+      rule: "Host(`%%DOMAIN%%`) && Path(`/api/hand-analysis`)"
+      entryPoints: ["websecure"]
+      service: lobby
+      tls:
+        certResolver: letsencrypt
+      middlewares: ["security-headers", "hand-analysis-ratelimit"]
+      priority: 15
+
     hashed-assets:
       rule: "Host(`%%DOMAIN%%`) && (PathPrefix(`/lobby-assets/assets/`) || PathPrefix(`/game-assets/v2/assets/`))"
       entryPoints: ["websecure"]
@@ -101,6 +110,12 @@ http:
         burst: 10
 
     replay-ratelimit:
+      rateLimit:
+        average: 30
+        period: 10s
+        burst: 10
+
+    hand-analysis-ratelimit:
       rateLimit:
         average: 30
         period: 10s

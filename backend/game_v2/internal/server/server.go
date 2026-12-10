@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
 )
@@ -47,6 +49,7 @@ type Config struct {
 	Logger         *slog.Logger
 	Socket         SocketConfig
 	Now            func() time.Time
+	AnalyzeHand    func([]tile.Tile) (play.HandAnalysis, error)
 }
 
 var ErrConfig = errors.New("invalid server config")
@@ -54,7 +57,7 @@ var ErrConfig = errors.New("invalid server config")
 func (c Config) valid() bool {
 	k := c.Socket
 	switch {
-	case c.Session == nil || c.Logger == nil || c.TicketSecret == "" || c.InternalSecret == "":
+	case c.Session == nil || c.Logger == nil || c.AnalyzeHand == nil || c.TicketSecret == "" || c.InternalSecret == "":
 		return false
 	case k.PingInterval <= 0 || k.PingTimeout <= 0 || k.SendDeadline <= 0:
 		return false
@@ -110,6 +113,7 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("GET /players/{user_id}", s.playerGame)
 	mux.HandleFunc("GET /players/{user_id}/game-session", s.playerGameSession)
 	mux.HandleFunc("GET /replays/{game_id}/tenhou", s.tenhouReplay)
+	mux.HandleFunc("GET /analysis/hand", s.analyzeHand)
 	mux.HandleFunc("GET /ws/{game_id}", s.serveSocket)
 	s.handler = newCORS(cfg.CORSOrigins, mux)
 	return s, nil
