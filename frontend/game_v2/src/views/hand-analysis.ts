@@ -37,7 +37,7 @@ const DEFAULT_OPTIONS: AnalysisOptions = {
 
 type Outcome =
     | { readonly kind: "none" }
-    | { readonly kind: "shown"; readonly analysis: HandAnalysis; readonly notation: string }
+    | { readonly kind: "shown"; readonly analysis: HandAnalysis }
     | { readonly kind: "failed"; readonly error: AnalysisError };
 
 interface PageState {
@@ -63,9 +63,9 @@ interface Calculation {
     readonly pushesUrl: boolean;
 }
 
-function outcomeOf(fetched: HandAnalysisFetch, notation: string): Outcome {
+function outcomeOf(fetched: HandAnalysisFetch): Outcome {
     return fetched.ok
-        ? { analysis: fetched.analysis, kind: "shown", notation }
+        ? { analysis: fetched.analysis, kind: "shown" }
         : { error: analysisErrorOf(fetched.status, fetched.error), kind: "failed" };
 }
 
@@ -75,7 +75,7 @@ async function loadOutcome(
     signal: AbortSignal,
 ): Promise<Outcome> {
     try {
-        return outcomeOf(await load(notation, signal), notation);
+        return outcomeOf(await load(notation, signal));
     } catch (error: unknown) {
         if (!isAbortError(error)) {
             console.warn("The hand analysis failed to load:", error);
@@ -123,7 +123,6 @@ function OutcomeView(
         case "shown": {
             return AnalysisResult({
                 analysis: outcome.analysis,
-                notation: outcome.notation,
                 onNavigate: handlers.onNavigate,
                 onOption: handlers.onOption,
                 onWorseShown: handlers.onWorseShown,

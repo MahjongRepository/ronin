@@ -8,9 +8,7 @@ import {
     drawNotation,
     sameKind,
     sortedFaces,
-    sortedHandNotation,
 } from "@/entities/analysis/model/hand-edits";
-import { tenhouAnalysisUrl } from "@/entities/analysis/model/notation";
 import { FlatTile } from "@/entities/tile";
 import {
     type AnalysisFace,
@@ -18,7 +16,7 @@ import {
     type HandAnalysis,
     type ImprovingTile,
 } from "@/shared/api";
-import { type MessageKey, t, tParts } from "@/shared/i18n";
+import { type MessageKey, t } from "@/shared/i18n";
 
 const ANALYSIS_OPTIONS = ["alignment", "onlyRegular", "sorted"] as const;
 
@@ -27,7 +25,6 @@ export type AnalysisOptions = Readonly<Record<AnalysisOption, boolean>>;
 
 export interface AnalysisResultProps {
     readonly analysis: HandAnalysis;
-    readonly notation: string;
     readonly options: AnalysisOptions;
     readonly worseShown: boolean;
     readonly yourDiscard: string | null;
@@ -264,19 +261,10 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
     ${ShantenGroup(best, view)} ${WorseGroup(worse, view, props)}`;
 }
 
-function TenhouLink(notation: string): TemplateResult {
-    const site = html`<a href=${tenhouAnalysisUrl(notation)} target="_blank" rel="noopener"
-        >tenhou.net</a
-    >`;
-    return html`<p class="analysis-result__tenhou">${tParts("analysis.tenhou", { site })}</p>`;
-}
-
 export function AnalysisResult(props: AnalysisResultProps): TemplateResult {
-    const { analysis, notation, options } = props;
+    const { analysis } = props;
     return html`<section class="analysis-result">
         ${AnalysisHand(analysis.hand, props)} ${AnalysisOptionsBar(props)} ${Efficiency(props)}
-        <p class="analysis-result__legend">${t("analysis.legend")}</p>
-        ${TenhouLink(options.sorted ? sortedHandNotation(analysis.hand) : notation)}
     </section>`;
 }
 

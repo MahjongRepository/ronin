@@ -31,10 +31,6 @@ export function sameKind(first: string, second: string): boolean {
     return first.replace(/^0/u, "5") === second.replace(/^0/u, "5");
 }
 
-export function sortedHandNotation(hand: readonly TileFace[]): string {
-    return facesNotation(sortedFaces(hand), null);
-}
-
 export function alignedKinds(improving: readonly (readonly TileFace[])[]): TileFace[] {
     return sortedFaces([...new Set(improving.flat())]);
 }

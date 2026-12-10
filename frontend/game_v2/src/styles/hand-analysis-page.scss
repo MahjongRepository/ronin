@@ -198,7 +198,7 @@ button.analysis-tile-button {
 
 .analysis-row {
     display: grid;
-    grid-template-columns: calc(var(--analysis-tile-w) * 1.2 + 1.5rem) 1fr;
+    grid-template-columns: calc(var(--analysis-tile-w) + 1.5rem) 1fr;
     align-items: start;
     gap: 0.5rem;
     margin: 0;
@@ -216,10 +216,6 @@ button.analysis-tile-button {
     flex-direction: column;
     align-items: center;
     gap: 0.125rem;
-
-    .tile {
-        --tile-w: calc(var(--analysis-tile-w) * 1.2);
-    }
 }
 
 .analysis-row__figures {
@@ -260,15 +256,4 @@ button.analysis-tile-button {
 .analysis-tile--absent .tile {
     opacity: 0.2;
     filter: grayscale(1);
-}
-
-.analysis-result__legend,
-.analysis-result__tenhou {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--ronin-text-secondary);
-
-    a {
-        color: var(--ronin-accent);
-    }
 }

@@ -15,7 +15,6 @@
     "analysis.input.hint": "Ман — m, пин — p, соу — s, ветры и драконы — z (1–7: от Востока до Чуна), красная пятёрка — 0, взятый тайл — последним.",
     "analysis.input.label": "Рука",
     "analysis.kinds_tiles": "видов/тайлов",
-    "analysis.legend": "Наведите на улучшающий тайл, чтобы увидеть, сколько таких тайлов осталось, считая только по этой руке.",
     "analysis.option.alignment": "Выравнивать улучшающие тайлы",
     "analysis.option.only_regular": "Без Чиитойцу и Кокуши мусо",
     "analysis.option.sorted": "Сортировать руку",
@@ -26,7 +25,6 @@
         "many": "Шантен: {count}",
         "other": "Шантен: {count}"
     },
-    "analysis.tenhou": "Та же рука на {site}",
     "analysis.tenpai": "Темпай",
     "analysis.tiles_left": {
         "one": "осталось {count}",
