@@ -1,10 +1,6 @@
 package shanten
 
-import (
-	"strconv"
-
-	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
-)
+import "github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 
 const Complete = -1
 
@@ -15,47 +11,44 @@ const (
 	kokushiKinds = 13
 )
 
-// TooManyTilesError reports a hand of more than 14 tiles.
-type TooManyTilesError struct {
-	Count int
-}
-
-func (e TooManyTilesError) Error() string {
-	return "a hand of " + strconv.Itoa(e.Count) + " tiles, more than 14"
-}
-
-// InvalidTileCountError reports a hand of a multiple of 3 tiles: called melds take 3 each from 13
-// or 14.
-type InvalidTileCountError struct {
-	Count int
-}
-
-func (e InvalidTileCountError) Error() string {
-	return "a hand of " + strconv.Itoa(e.Count) + " tiles, a multiple of 3"
-}
-
 func Lowest(c tile.Counts) (int, error) {
-	counts := c.Array()
-	total := 0
-	for _, count := range counts {
-		total += int(count)
+	sets, err := setsOf(c)
+	if err != nil {
+		return 0, err
 	}
 
-	if total > tile.MaxConcealedTiles {
-		return 0, TooManyTilesError{Count: total}
-	}
-
-	if total%tilesPerSet == 0 {
-		return 0, InvalidTileCountError{Count: total}
-	}
-
-	sets := total / tilesPerSet
-	lowest := standardReplacementNumber(counts, sets) - 1
+	lowest := standardReplacementNumber(c.Array(), sets) - 1
 	if sets >= fullHandSets {
 		lowest = min(lowest, Chiitoitsu(c), Kokushi(c))
 	}
 
 	return lowest, nil
+}
+
+func Regular(c tile.Counts) (int, error) {
+	sets, err := setsOf(c)
+	if err != nil {
+		return 0, err
+	}
+
+	return standardReplacementNumber(c.Array(), sets) - 1, nil
+}
+
+func setsOf(c tile.Counts) (int, error) {
+	total := 0
+	for _, count := range c.Array() {
+		total += int(count)
+	}
+
+	if total > tile.MaxConcealedTiles {
+		return 0, tile.TooManyTilesError{Count: total}
+	}
+
+	if total%tilesPerSet == 0 {
+		return 0, tile.InvalidTileCountError{Count: total}
+	}
+
+	return total / tilesPerSet, nil
 }
 
 // Chiitoitsu returns the shanten of the chiitoitsu (seven pairs) shape, for a hand of any size.

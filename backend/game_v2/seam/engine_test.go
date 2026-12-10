@@ -457,3 +457,15 @@ func TestDisguised_ShouldPickAmongTheHeldCopiesThatLookTheSameAndLeaveEveryOther
 		t.Errorf("first event of the disguised kan = %+v, want the kan's meld", events[0].Event)
 	}
 }
+
+func TestAnalyzeHand_WhenGivenAPair_ShouldAnalyseItsDiscards(t *testing.T) {
+	hand, err := tile.ParseTiles("11z")
+	if err != nil {
+		t.Fatalf("ParseTiles error = %v", err)
+	}
+
+	got, err := engine.AnalyzeHand(hand)
+	if err != nil || got.All.Shanten != -1 || len(got.All.Discards) != 1 {
+		t.Errorf("AnalyzeHand(11z) = %+v, %v, want a complete hand with its one discard row", got, err)
+	}
+}

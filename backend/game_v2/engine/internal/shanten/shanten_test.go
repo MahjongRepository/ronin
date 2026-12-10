@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/shanten"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 )
 
 func TestLowest_WhenHandIsKnown_ShouldCountItsLowestShape(t *testing.T) {
@@ -68,11 +69,11 @@ func TestLowest_WhenNoHandHasTheTileCount_ShouldRefuseIt(t *testing.T) {
 		want    error
 		message string
 	}{
-		{"", shanten.InvalidTileCountError{Count: 0}, "a hand of 0 tiles, a multiple of 3"},
-		{"2p3s7z", shanten.InvalidTileCountError{Count: 3}, "a hand of 3 tiles, a multiple of 3"},
-		{"123456789m", shanten.InvalidTileCountError{Count: 9}, "a hand of 9 tiles, a multiple of 3"},
-		{"111222333444555m", shanten.TooManyTilesError{Count: 15}, "a hand of 15 tiles, more than 14"},
-		{"123456789m1234567p", shanten.TooManyTilesError{Count: 16}, "a hand of 16 tiles, more than 14"},
+		{"", tile.InvalidTileCountError{Count: 0}, "a hand of 0 tiles, a multiple of 3"},
+		{"2p3s7z", tile.InvalidTileCountError{Count: 3}, "a hand of 3 tiles, a multiple of 3"},
+		{"123456789m", tile.InvalidTileCountError{Count: 9}, "a hand of 9 tiles, a multiple of 3"},
+		{"111222333444555m", tile.TooManyTilesError{Count: 15}, "a hand of 15 tiles, more than 14"},
+		{"123456789m1234567p", tile.TooManyTilesError{Count: 16}, "a hand of 16 tiles, more than 14"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.hand, func(t *testing.T) {

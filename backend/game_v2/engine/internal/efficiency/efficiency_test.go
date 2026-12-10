@@ -1,0 +1,147 @@
+package efficiency_test
+
+import (
+	"testing"
+
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/efficiency"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/shanten"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
+)
+
+type wantRow struct {
+	discard   string
+	shanten   int
+	improving string
+	tiles     int
+}
+
+func TestAnalyze_WhenAKokushiHandDrewAFive_ShouldRankTheTenpaiDiscardFirstAndMarkKokushiOnlyDraws(t *testing.T) {
+	got := mustAnalyze(t, "19m19p19s1234567z5m")
+
+	assertRow(t, "all row 0", got.All.Discards[0], wantRow{"5m", 0, "19m19p19s1234567z", 39})
+	assertRow(t, "all row 1", got.All.Discards[1], wantRow{"1m", 1, "19m19p19s1234567z", 39})
+	if got.Left[mustTile(t, "1m").Kind()] != 3 {
+		t.Errorf("Left[1m] = %d, want 3", got.Left[mustTile(t, "1m").Kind()])
+	}
+
+	eastRow := rowOf(t, got.All, "1z")
+	if eastRow.Shanten != 1 || !eastRow.Improving.Contains(tile.KindEast) || !eastRow.Irregular.Contains(tile.KindEast) {
+		t.Errorf("all 1z row = %+v, want shanten 1 with 1z improving and irregular", eastRow)
+	}
+
+	if fiveRow := rowOf(t, got.Regular, "5m"); fiveRow.Shanten <= 0 {
+		t.Errorf("regular 5m row shanten = %d, want above 0", fiveRow.Shanten)
+	}
+}
+
+func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOnesMarked(t *testing.T) {
+	tests := []struct {
+		hand           string
+		allShanten     int
+		improving      string
+		irregular      string
+		tiles          int
+		regularShanten int
+	}{
+		{"19m19p19s1234567z", 0, "19m19p19s1234567z", "", 39, 8},
+		{"1133m5577p99s123z", 1, "123z", "123z", 9, 3},
+	}
+	for _, tc := range tests {
+		t.Run(tc.hand, func(t *testing.T) {
+			got := mustAnalyze(t, tc.hand)
+
+			want := play.Acceptance{Improving: kinds(t, tc.improving), Irregular: kinds(t, tc.irregular), Tiles: tc.tiles}
+			if got.All.Shanten != tc.allShanten || got.All.Draws != want || got.All.Discards != nil {
+				t.Errorf("All = %+v, want shanten %d with draws %+v and no rows", got.All, tc.allShanten, want)
+			}
+			if got.Regular.Shanten != tc.regularShanten {
+				t.Errorf("Regular.Shanten = %d, want %d", got.Regular.Shanten, tc.regularShanten)
+			}
+		})
+	}
+}
+
+func TestAnalyze_WhenAShortHandHasTwoKanchanDiscards_ShouldRankThemByTileOrder(t *testing.T) {
+	got := mustAnalyze(t, "123m456p59s11z7s")
+
+	assertRow(t, "all row 0", got.All.Discards[0], wantRow{"5s", 0, "8s", 4})
+	assertRow(t, "all row 1", got.All.Discards[1], wantRow{"9s", 0, "6s", 4})
+}
+
+func TestAnalyze_WhenTheHandIsComplete_ShouldGiveEveryDiscardTenpai(t *testing.T) {
+	got := mustAnalyze(t, "123m456p789s234s11z")
+
+	if got.All.Shanten != shanten.Complete {
+		t.Errorf("All.Shanten = %d, want %d", got.All.Shanten, shanten.Complete)
+	}
+	if len(got.All.Discards) != 13 {
+		t.Errorf("rows = %d, want one per distinct kind, 13", len(got.All.Discards))
+	}
+	for _, row := range got.All.Discards {
+		if row.Shanten != 0 {
+			t.Errorf("row %s shanten = %d, want 0", row.Discard, row.Shanten)
+		}
+	}
+}
+
+func mustAnalyze(t *testing.T, mpsz string) play.HandAnalysis {
+	t.Helper()
+	got, err := efficiency.Analyze(mustTiles(t, mpsz))
+	if err != nil {
+		t.Fatalf("Analyze(%q) error = %v", mpsz, err)
+	}
+
+	return got
+}
+
+func assertRow(t *testing.T, name string, got play.DiscardEfficiency, want wantRow) {
+	t.Helper()
+	if got.Discard != mustTile(t, want.discard) || got.Shanten != want.shanten ||
+		got.Improving != kinds(t, want.improving) || got.Tiles != want.tiles {
+		t.Errorf("%s = discard %s, shanten %d, %d kinds, %d tiles; want %+v",
+			name, got.Discard, got.Shanten, got.Improving.Len(), got.Tiles, want)
+	}
+}
+
+func rowOf(t *testing.T, efficiencyOfMode play.HandEfficiency, discard string) play.DiscardEfficiency {
+	t.Helper()
+	for _, row := range efficiencyOfMode.Discards {
+		if row.Discard == mustTile(t, discard) {
+			return row
+		}
+	}
+
+	t.Fatalf("no row discards %s", discard)
+	return play.DiscardEfficiency{}
+}
+
+func kinds(t *testing.T, mpsz string) tile.Kinds {
+	t.Helper()
+	var set tile.Kinds
+	for _, parsed := range mustTiles(t, mpsz) {
+		set = set.With(parsed.Kind())
+	}
+
+	return set
+}
+
+func mustTile(t *testing.T, mpsz string) tile.Tile {
+	t.Helper()
+	parsed, err := tile.ParseTile(mpsz)
+	if err != nil {
+		t.Fatalf("ParseTile(%q) error = %v", mpsz, err)
+	}
+
+	return parsed
+}
+
+func mustTiles(t *testing.T, mpsz string) []tile.Tile {
+	t.Helper()
+	parsed, err := tile.ParseTiles(mpsz)
+	if err != nil {
+		t.Fatalf("ParseTiles(%q) error = %v", mpsz, err)
+	}
+
+	return parsed
+}

@@ -67,3 +67,12 @@ func (c Counts) WithoutOne(kind Kind) (Counts, bool) {
 	c.counts[kind]--
 	return c, true
 }
+
+func (c Counts) WithOne(kind Kind) (Counts, bool) {
+	if int(kind) >= KindCount || c.counts[kind] >= CopiesPerKind {
+		return c, false
+	}
+
+	c.counts[kind]++
+	return c, true
+}

@@ -18,6 +18,7 @@ package engine
 import (
 	"slices"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/efficiency"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/game"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/record"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/rng"
@@ -276,4 +277,8 @@ func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
 // It returns an error for a tile count no hand holds: over 14, or a multiple of 3.
 func Shanten(hand tile.Counts) (int, error) {
 	return shanten.Lowest(hand)
+}
+
+func AnalyzeHand(hand []tile.Tile) (play.HandAnalysis, error) {
+	return efficiency.Analyze(hand)
 }
