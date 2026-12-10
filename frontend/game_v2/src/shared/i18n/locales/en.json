@@ -30,6 +30,7 @@
     "analysis.ukeire": "uke ire",
     "analysis.ukeire2": "uke ire 2",
     "analysis.ukeire2_hint": "Uke ire 2 looks one draw further: for each improving tile, its tiles left times the uke ire after drawing it and making the best discard, all summed. At 1-shanten it is shown per improving tile, as the average wait you will have at tenpai.",
+    "analysis.ukeire_hint": "Uke ire: how many of the tiles left would improve the hand, bringing it one step closer to tenpai, counted from this hand alone.",
     "analysis.your_discard": "Your discard",
     "common.back_to_lobby": "Back to lobby",
     "common.close": "Close",

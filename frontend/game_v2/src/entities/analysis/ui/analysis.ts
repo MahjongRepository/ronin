@@ -166,7 +166,7 @@ function secondStepFigure(secondStep: number, tiles: number, shanten: number): s
 function FigureCells(acceptance: AcceptanceFigures, shanten: number): TemplateResult {
     const { kinds, second_step: secondStep, tiles } = acceptance;
     return html`<span class="analysis-row__kinds">${kinds}</span>
-        <span class="analysis-row__tiles">${tiles}</span>
+        <span class="analysis-row__tiles" title=${t("analysis.ukeire_hint")}>${tiles}</span>
         ${
             secondStep === undefined
                 ? html`<span></span>`
@@ -180,7 +180,9 @@ function FiguresHeader(acceptance: AcceptanceFigures): TemplateResult {
     return html`<div class="analysis-header">
         <span></span>
         <span class="analysis-header__figure">${t("analysis.kinds")}</span>
-        <span class="analysis-header__figure">${t("analysis.ukeire")}</span>
+        <span class="analysis-header__figure analysis-header__hint" title=${t("analysis.ukeire_hint")}
+            >${t("analysis.ukeire")}</span
+        >
         ${
             acceptance.second_step === undefined
                 ? html`<span></span>`

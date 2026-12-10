@@ -354,10 +354,14 @@ describe("mountHandAnalysis - options and clicks", () => {
         });
 
         expect(textAt(page, ".analysis-row__second-step")).toBe("5.5");
-        expect(textAt(page, ".analysis-header__hint")).toBe(t("analysis.ukeire2"));
-        expect(page.host.querySelector(".analysis-header__hint")?.getAttribute("title")).toBe(
-            t("analysis.ukeire2_hint"),
-        );
+        const hints = [...page.host.querySelectorAll(".analysis-header__hint")].map((hint) => [
+            hint.textContent,
+            hint.getAttribute("title"),
+        ]);
+        expect(hints).toEqual([
+            [t("analysis.ukeire"), t("analysis.ukeire_hint")],
+            [t("analysis.ukeire2"), t("analysis.ukeire2_hint")],
+        ]);
 
         page.host.querySelector<HTMLInputElement>('input[name="onlyRegular"]')?.click();
 
