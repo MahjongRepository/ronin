@@ -40,11 +40,13 @@ attacks put a little encoder pre-echo ahead of the voice. The engines agree with
 0.03 ms on every clip.
 
 The gain is baked into the clips so VOICE_VOLUME stays shared with the beep and
-decision effects: each set, its seven clips concatenated into one stream, matches
-the previous voice set's integrated loudness (ebur128) of -20.6 LUFS. Trimmed and
-padded before encoding, Yuki measured -16.7 LUFS and Hiroshi -16.4 LUFS; the
-encoder takes off about 0.35 LU, so the applied gains are -3.5 dB (Yuki) and
--3.9 dB (Hiroshi), and the encoded sets measure -20.7 and -20.6 LUFS. Retuning
-a voice's level means re-encoding its set.
+decision effects: each set, its seven clips concatenated into one stream in the
+order chi, pon, kan, riichi, ron, tsumo, yakuman, matches the previous voice set's
+integrated loudness (ebur128) of -20.6 LUFS, concatenated in the same order. The
+figure shifts by about 0.1 LU with the order, so measure in this one. Trimmed and
+padded before encoding (0 dB gain), Yuki and Hiroshi both measure -16.2 LUFS; the
+applied gains, -3.5 dB (Yuki) and -3.9 dB (Hiroshi), were tuned on the encoded
+sets, which measure -20.7 and -20.6 LUFS. Retuning a voice's level means
+re-encoding its set.
 Keep the lead-ins even: a voice with a longer one is heard after a call played
 just after it (a riichi discard dealt into a ron).
