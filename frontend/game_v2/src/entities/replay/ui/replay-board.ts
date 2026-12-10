@@ -36,6 +36,8 @@ export interface ReplayLinks {
     readonly history: string;
     /** This game's saved replay, where an observed game the server no longer holds sends the viewer. */
     readonly replay: string;
+    /** This game's log as a download for AI review. */
+    readonly aiReview: string;
 }
 
 /** What the board's controls, panel, nameplates and menu ask of the page. */
@@ -76,12 +78,17 @@ export interface ReplayBoardProps {
 }
 
 function toolsTemplate({
+    display,
     handlers,
+    links,
     screen,
     shortcuts,
-}: Pick<ReplayBoardProps, "handlers" | "screen" | "shortcuts">): TemplateResult | typeof nothing {
+}: Pick<ReplayBoardProps, "display" | "handlers" | "links" | "screen" | "shortcuts">):
+    | TemplateResult
+    | typeof nothing {
     return screen.toolsOpen
         ? ReplayTools({
+              aiReviewUrl: display.offersAiReview ? links.aiReview : null,
               hideHands: screen.hideHands,
               onAnalyzeHand: handlers.analyzeHand,
               onClose: handlers.closeTools,

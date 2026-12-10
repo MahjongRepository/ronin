@@ -31,6 +31,10 @@ export function replayPageUrl(gameId: string, seat: number | null): string {
     );
 }
 
+export function aiReviewDownloadUrl(gameId: string): string {
+    return lobbyPageUrl(`/api/replays/${encodeURIComponent(gameId)}/tenhou.json`);
+}
+
 export function handAnalysisPath(notation: string, d: string | null): string {
     const params = new URLSearchParams([["q", notation]]);
     if (d !== null) {

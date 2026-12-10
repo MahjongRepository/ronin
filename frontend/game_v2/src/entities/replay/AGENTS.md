@@ -42,7 +42,8 @@ Moving through a recorded game: navigation, stops, cursor, address, autoplay, re
 - Which moves announce the calls they show (`ShownReplayCall.announce`) is the spec's (`docs/game-client-look.md`,
   Notices); it is not `moveEffects`' step-on test, which a held Next and the wheel pass.
 - The tools' menu is the spec's (`docs/game-client-look.md`, Replay): the hand copied (`copy_text`) or opened in
-  the hand analysis page (`open_url`), and the reader's switches. It and the round list never stand open together, neither
+  the hand analysis page (`open_url`), the game's log downloaded for AI review on a saved game's replay read whole
+  (`offersAiReview`), and the reader's switches. It and the round list never stand open together, neither
   acts under the seating, the copy key leaves selected text to the browser, and the live game has neither.
 - `ReplayBoard` assembles the replay's `GameBoard` (panel, controls, status, menu) from `replayDisplay` and the
   loaded screen, as `PlayBoard` does the live one; it decides nothing. Its controls fill the live board's slots; none places itself.

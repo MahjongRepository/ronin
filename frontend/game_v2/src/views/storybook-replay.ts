@@ -5,7 +5,12 @@ import { DEFAULT_MOTION_SETTING, type GameSound } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
 import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Clock, browserClock } from "@/shared/clock";
-import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
+import {
+    aiReviewDownloadUrl,
+    getLobbyHistoryUrl,
+    getLobbyUrl,
+    replayPageUrl,
+} from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { shortcutKeysOf } from "@/shared/lib";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
@@ -190,6 +195,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             clock: story.clock ?? browserClock,
             copyText: (text) => navigator.clipboard.writeText(text),
             links: {
+                aiReview: aiReviewDownloadUrl("story"),
                 history: getLobbyHistoryUrl(),
                 lobby: getLobbyUrl(),
                 replay: replayPageUrl("story", null),

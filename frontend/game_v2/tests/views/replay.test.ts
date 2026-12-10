@@ -7,7 +7,7 @@ import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vit
 
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import { fakeLanguageSwitch, resetPageLanguage } from "#tests/fixtures/language";
-import { encodeReplayLines } from "#tests/fixtures/replay-records";
+import { encodeReplayLines, encodeReplayRecords } from "#tests/fixtures/replay-records";
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import {
     DEFAULT_MOTION_SETTING,
@@ -65,7 +65,12 @@ interface MountedReplay {
 }
 
 const mounts: MountedReplay[] = [];
-const LINKS = { history: "/history", lobby: "/", replay: "/play/history/g1" };
+const LINKS = {
+    aiReview: "/api/replays/g1/tenhou.json",
+    history: "/history",
+    lobby: "/",
+    replay: "/play/history/g1",
+};
 
 /**
  * The page's links, which each draw of the board reads for the game end's panel: counting those reads, throwing on
@@ -78,6 +83,7 @@ function drawnLinks(): {
     const reads = { count: 0, throwing: 0 };
     return {
         links: {
+            aiReview: LINKS.aiReview,
             history: LINKS.history,
             get lobby(): string {
                 reads.count += 1;
@@ -1338,6 +1344,49 @@ describe("mountReplayView - tools", () => {
         expect(listOpened).toEqual([null, true]);
         expect(host.querySelector(".round-list")).toBeNull();
         expect(host.querySelector(".replay-tools")).not.toBeNull();
+    });
+
+    it("offers a finished archive's AI-review download from the seating on", async () => {
+        const { host } = await mountLoadedReplay("full_game");
+
+        button(host, ".replay-controls__option--tools").click();
+        const link = host.querySelector(".replay-tools__ai-review");
+
+        expect(host.querySelector(".seating__action")).not.toBeNull();
+        expect(link?.getAttribute("href")).toBe(LINKS.aiReview);
+        expect(link?.hasAttribute("download")).toBe(true);
+    });
+
+    it("offers no AI-review download on a damaged archive", async () => {
+        const read = readReplayFile(engineReplayBytes("pao"));
+        assert(read.ok);
+        const { answer, host } = mountReplay();
+        await answer({
+            content: encodeReplayRecords([
+                { [WIRE_KEY.REPLAY_VERSION]: REPLAY_VERSION },
+                ...read.lines.slice(0, 9).map((line) => line.raw),
+                "broken",
+            ]),
+            ok: true,
+        });
+
+        button(host, ".replay-controls__option--tools").click();
+
+        expect(host.querySelector(".replay-status__incomplete")).not.toBeNull();
+        expect(host.querySelector(".replay-tools")).not.toBeNull();
+        expect(host.querySelector(".replay-tools__ai-review")).toBeNull();
+    });
+
+    it("offers no AI-review download on a live observe page", async () => {
+        const stream = fakeObserve();
+        const { host } = mountReplay("", { fetchObserve: stream.fetchObserve });
+        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
+
+        button(host, ".replay-controls__option--tools").click();
+
+        expect(textOf(host, ".board-center__live")).toBe("Live");
+        expect(host.querySelector(".replay-tools")).not.toBeNull();
+        expect(host.querySelector(".replay-tools__ai-review")).toBeNull();
     });
 });
 

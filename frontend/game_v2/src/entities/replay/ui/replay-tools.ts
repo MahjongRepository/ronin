@@ -12,6 +12,8 @@ export interface ReplayToolsProps {
     /** Whose shortcut names the menu shows: Apple's ⌘ or the others' Ctrl. */
     readonly shortcuts: ShortcutKeys;
     readonly showTsumogiri: boolean;
+    /** The game's log to download for AI review; null where the menu offers none. */
+    readonly aiReviewUrl: string | null;
     readonly onCopyHand: () => void;
     readonly onAnalyzeHand: () => void;
     readonly onToggleHands: () => void;
@@ -91,10 +93,18 @@ function ToolSwitch({
     </button>`;
 }
 
+function AiReviewLink(url: string | null): TemplateResult | typeof nothing {
+    return url === null
+        ? nothing
+        : html`<a class="secondary replay-tools__item replay-tools__ai-review" href=${url} download>
+              <span>${t("replay.tools.ai_review")}</span>
+          </a>`;
+}
+
 /**
  * The replay's tools by the options, a menu that stays open while its switches turn: the bottom seat's closed hand
- * copied (Ctrl+C or Cmd+C on a keyboard) or opened in the hand analysis page (A), the other hands hidden (H) and
- * the rivers' tsumogiri marked.
+ * copied (Ctrl+C or Cmd+C on a keyboard) or opened in the hand analysis page (A), the game's log downloaded for AI
+ * review, the other hands hidden (H) and the rivers' tsumogiri marked.
  */
 export function ReplayTools(props: ReplayToolsProps): TemplateResult {
     const copyKeys = COPY_KEYS[props.shortcuts];
@@ -124,6 +134,7 @@ export function ReplayTools(props: ReplayToolsProps): TemplateResult {
         >
             <span>${t("replay.tools.analyze_hand")}</span>${KeyHint(ANALYZE_KEYS)}
         </button>
+        ${AiReviewLink(props.aiReviewUrl)}
         ${ToolSwitch({
             focusKey: props.showsHand ? null : TOOLS_FIRST_FOCUS_KEY,
             keys: HANDS_KEYS,

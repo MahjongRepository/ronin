@@ -94,6 +94,8 @@ export interface ReplayDisplay {
     readonly endNotice: string | null;
     /** An observed game still live, or gone from the server before its end; null for a recording read whole. */
     readonly stream: ReplayStreamState | null;
+    /** Whether the tools offer the game's log for AI review: a saved game's replay read whole. */
+    readonly offersAiReview: boolean;
 }
 
 /** How an observed game's stream stands while it still matters to the page: live, or gone before its end. */
@@ -265,15 +267,17 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
     const round = cursorRound(nav, cursor);
     const position = roundPosition(nav, cursor);
     const stream = streamState(place.observe);
+    const incomplete = incompleteness(source, stream);
     return {
         ...stopBoard(source, place),
         endNotice: endNotice(source, cursor, stream),
-        incomplete: incompleteness(source, stream),
+        incomplete,
         motion: {
             mode: place.observe === null ? "replay" : "observe",
             sequence: place.seating ? -1 : cursor.stop,
         },
         moves: replayMoves(nav, cursor, place.perspective.bottomSeat),
+        offersAiReview: place.observe === null && incomplete === null,
         roundName: formatRoundName(round.wind, round.roundInWind, round.honba),
         rounds: roundRows(nav, stop.round),
         step: { count: round.stopCount, index: position.step + 1 },

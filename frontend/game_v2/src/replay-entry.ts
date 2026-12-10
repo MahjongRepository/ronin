@@ -9,7 +9,12 @@ import {
 import { DEFAULT_REPLAY_PREFS, readReplayPrefs } from "@/entities/replay";
 import { fetchObserve, fetchReplay } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
-import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
+import {
+    aiReviewDownloadUrl,
+    getLobbyHistoryUrl,
+    getLobbyUrl,
+    replayPageUrl,
+} from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { localStore, shortcutKeysOf } from "@/shared/lib";
 import { type ReplayOrigin } from "@/shared/protocol";
@@ -57,6 +62,7 @@ export function mountReplay(host: HTMLElement, gameId: string, page: ReplayPage)
         clock: browserClock,
         copyText: (text) => navigator.clipboard.writeText(text),
         links: {
+            aiReview: aiReviewDownloadUrl(gameId),
             history: getLobbyHistoryUrl(),
             lobby: getLobbyUrl(),
             replay: replayPageUrl(gameId, null),
