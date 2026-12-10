@@ -197,6 +197,7 @@ type decodedLog struct {
 }
 
 const (
+	doraSlot      = 2
 	uraSlot       = 3
 	firstSeatSlot = 4
 	slotsPerSeat  = 3

@@ -159,6 +159,7 @@ func TestConvertJSON_WhenAnOpenKanCallerPlaysItsRinshanTile_ShouldKeepTheKanPlac
 		ending   replay.SeatAction
 		draws    string
 		discards string
+		dora     string
 	}{
 		{
 			name:     "a discarded rinshan tile dealt into a ron follows the placeholder",
@@ -166,6 +167,7 @@ func TestConvertJSON_WhenAnOpenKanCallerPlaysItsRinshanTile_ShouldKeepTheKanPlac
 			ending:   act(t, rinshanRonWinner, play.RonAction()),
 			draws:    `[41,"474747m47",39]`,
 			discards: `[60,0,60]`,
+			dora:     `[44,44]`,
 		},
 		{
 			name:     "a rinshan tsumo drops the placeholder",
@@ -173,6 +175,7 @@ func TestConvertJSON_WhenAnOpenKanCallerPlaysItsRinshanTile_ShouldKeepTheKanPlac
 			ending:   act(t, openKanCaller, play.TsumoAction()),
 			draws:    `[41,"474747m47",21]`,
 			discards: `[60]`,
+			dora:     `[44]`,
 		},
 	}
 
@@ -202,6 +205,7 @@ func TestConvertJSON_WhenAnOpenKanCallerPlaysItsRinshanTile_ShouldKeepTheKanPlac
 			kyoku := convertedJSON(t, playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions)).Log[0]
 			assertJSON(t, "caller's draw row", drawRow(kyoku, openKanCaller), tc.draws)
 			assertJSON(t, "caller's discard row", discardRow(kyoku, openKanCaller), tc.discards)
+			assertJSON(t, "dora indicators", kyoku[doraSlot], tc.dora)
 		})
 	}
 }
