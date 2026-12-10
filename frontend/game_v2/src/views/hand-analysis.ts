@@ -100,6 +100,16 @@ function outcomeChanges(
     return { notation, outcome, urlNotation: notation, yourDiscard: null };
 }
 
+function optionChanges(state: PageState, option: AnalysisOption, on: boolean): Partial<PageState> {
+    const options = { ...state.options, [option]: on };
+    if (state.outcome.kind !== "shown") {
+        return { options };
+    }
+    const { all, regular } = state.outcome.analysis;
+    const mode = options.onlyRegular ? regular : all;
+    return { options, worseShown: state.worseShown || marksWorseRow(mode, state.yourDiscard) };
+}
+
 function OutcomeView(
     { options, outcome, worseShown, yourDiscard }: PageState,
     handlers: PageHandlers,
@@ -209,7 +219,7 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         onNavigate: (notation) => {
             void calculate({ notation, pushesUrl: true });
         },
-        onOption: (option, on) => update({ options: { ...state.options, [option]: on } }),
+        onOption: (option, on) => update(optionChanges(state, option, on)),
         onRandom: () => {
             void calculate({ notation: randomHandNotation(deps.random), pushesUrl: true });
         },

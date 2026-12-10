@@ -10,6 +10,7 @@ import { t } from "@/shared/i18n";
 import { mountHandAnalysis } from "@/views/hand-analysis";
 
 const KOKUSHI_DRAWN_FIVE = "19m19p19s1234567z5m";
+const RED_AND_PLAIN_FIVE = "19m19p19s123456z50m";
 const KOKUSHI_FACES: readonly AnalysisFace[] = [
     "1m",
     "9m",
@@ -123,7 +124,11 @@ const PAIR_ANALYSIS = discardsAnalysis(["1z", "1z"], [row("1z", 0, ["1z"])]);
 
 const KOKUSHI_WITH_REGULAR_ROWS: HandAnalysis = {
     ...KOKUSHI_ANALYSIS,
-    regular: { discards: [row("1z", 7, ["2m", "3m"])], kind: "discards", shanten: 7 },
+    regular: {
+        discards: [row("1z", 7, ["2m", "3m"]), row("5m", 8, ["1m"])],
+        kind: "discards",
+        shanten: 7,
+    },
 };
 
 function submit(page: MountedPage, notation: string): void {
@@ -246,9 +251,8 @@ describe("mountHandAnalysis - loading and address", () => {
         expect(page.pushed).toEqual([]);
     });
 
-    it("marks the replay's discard in the worse group, opened with the red face, and drops the mark on resubmitting the hand", async () => {
-        const hand = "19m19p19s123456z50m";
-        const page = mountPage(`?q=${hand}&d=0m`);
+    it("marks the replay's discard in the worse group, opened with the red face its click removes, and drops the mark on resubmitting the hand", async () => {
+        const page = mountPage(`?q=${RED_AND_PLAIN_FIVE}&d=0m`);
         await answer(page, 0, {
             analysis: discardsAnalysis(
                 [...KOKUSHI_FACES.slice(0, -1), "5m", "0m"],
@@ -256,28 +260,35 @@ describe("mountHandAnalysis - loading and address", () => {
             ),
             ok: true,
         });
-        const marked = page.host.querySelector(".analysis-group--worse .analysis-row__yours");
 
-        expect(marked?.textContent).toBe(t("analysis.your_discard"));
+        expect(
+            page.host.querySelector(".analysis-group--worse .analysis-row__yours")?.textContent,
+        ).toBe(t("analysis.your_discard"));
         expect(shownRows(page)).toEqual(["green dragon 1/3", "red 5-man 1/3"]);
 
-        submit(page, hand);
-        await answer(page, 1, { analysis: KOKUSHI_ANALYSIS, ok: true });
+        press(page, ".analysis-row__discard button", "red 5-man");
+        submit(page, RED_AND_PLAIN_FIVE);
+        await answer(page, 2, { analysis: KOKUSHI_ANALYSIS, ok: true });
 
-        expect(page.pushed).toEqual([`/play/analysis?q=${hand}`]);
+        expect(page.loads.map(({ notation }) => notation)).toEqual([
+            RED_AND_PLAIN_FIVE,
+            "159m19p19s123456z",
+            RED_AND_PLAIN_FIVE,
+        ]);
+        expect(page.pushed).toEqual([`/play/analysis?q=${RED_AND_PLAIN_FIVE}`]);
         expect(page.host.querySelector(".analysis-row__yours")).toBeNull();
     });
 });
 
 describe("mountHandAnalysis - options and clicks", () => {
-    it("swaps the rows for the regular mode's on Only regular without loading again", async () => {
-        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+    it("swaps the rows for the regular mode's on Only regular without loading again, opening the worse group the marked discard falls to", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}&d=5m`);
         await answer(page, 0, { analysis: KOKUSHI_WITH_REGULAR_ROWS, ok: true });
 
         const onlyRegular = page.host.querySelector<HTMLInputElement>('input[name="onlyRegular"]');
         onlyRegular?.click();
 
-        expect(shownRows(page)).toEqual(["east wind 2/6"]);
+        expect(shownRows(page)).toEqual(["east wind 2/6", "5-man 1/3"]);
         expect(page.loads).toHaveLength(1);
     });
 
