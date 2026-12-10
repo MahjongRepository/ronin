@@ -183,8 +183,8 @@ def create_app(  # noqa: PLR0913
     ``is_playing`` replaces the game-server lookup of a user already playing, ``game_server_transport`` the network
     under the game server client, and ``game_client_dev_transport`` the network under the game client's dev-server proxy
     (tests only). ``strict_i18n`` makes a bad catalog lookup raise instead of falling back to English (development and
-    tests). The game server client is closed in the lifespan, but works without it, so a test that drives a handler
-    directly can still start games.
+    tests). Starting a game reads account data, so it needs the database the lifespan opens: a test that drives a
+    handler directly and starts a game runs inside the lifespan.
     """
     if settings is None:  # pragma: no cover (entrypoint)
         settings = LobbyServerSettings()

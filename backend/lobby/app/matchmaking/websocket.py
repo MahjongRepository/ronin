@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     import httpx
     from starlette.websockets import WebSocket
 
+    from app.auth.service import AuthService
     from app.auth.settings import AuthSettings
     from app.matchmaking.manager import MatchmakingManager, QueuePlace
     from app.occupancy import Occupancy, RejectionMessage
@@ -30,6 +31,7 @@ class _MatchmakingContext:
     """
 
     __slots__ = (
+        "auth_service",
         "auth_settings",
         "game_server",
         "matchmaking_manager",
@@ -40,6 +42,7 @@ class _MatchmakingContext:
     def __init__(self, websocket: WebSocket) -> None:
         self.settings: LobbyServerSettings = websocket.app.state.settings
         self.auth_settings: AuthSettings = websocket.app.state.auth_settings
+        self.auth_service: AuthService = websocket.app.state.auth_service
         self.game_server: httpx.AsyncClient = websocket.app.state.game_server
         self.matchmaking_manager: MatchmakingManager = websocket.app.state.matchmaking_manager
         self.occupancy: Occupancy = websocket.app.state.occupancy
@@ -159,6 +162,7 @@ async def _handle_match(matched: list[LobbyPlayer], ctx: _MatchmakingContext) ->
             ticket_secret=ctx.auth_settings.game_ticket_secret,
             occupancy=ctx.occupancy,
             game_server=ctx.game_server,
+            auth_service=ctx.auth_service,
         )
     except GameStartError:
         for player in matched:

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from starlette.types import Message
     from starlette.websockets import WebSocket
 
+    from app.auth.service import AuthService
     from app.auth.settings import AuthSettings
     from app.bot_pool import BotPool
     from app.occupancy import Occupancy
@@ -50,6 +51,7 @@ class _RoomContext:
     """
 
     __slots__ = (
+        "auth_service",
         "auth_settings",
         "bot_pool",
         "game_server",
@@ -63,6 +65,7 @@ class _RoomContext:
         self.room_id: str = websocket.path_params["room_id"]
         self.settings: LobbyServerSettings = websocket.app.state.settings
         self.auth_settings: AuthSettings = websocket.app.state.auth_settings
+        self.auth_service: AuthService = websocket.app.state.auth_service
         self.game_server: httpx.AsyncClient = websocket.app.state.game_server
         self.room_manager: LobbyRoomManager = websocket.app.state.room_manager
         self.occupancy: Occupancy = websocket.app.state.occupancy
@@ -302,6 +305,7 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
             ticket_secret=ctx.auth_settings.game_ticket_secret,
             occupancy=ctx.occupancy,
             game_server=ctx.game_server,
+            auth_service=ctx.auth_service,
         )
     except GameStartError as e:
         _recover_failed_start(room, ctx, reason=e.reason)

@@ -16,6 +16,8 @@ from app.auth.game_ticket import create_signed_ticket
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from app.auth.service import AuthService
+    from app.dal.models import Character
     from app.occupancy import Occupancy
     from app.players import LobbyPlayer
     from app.settings import LobbyServerSettings
@@ -212,6 +214,7 @@ async def start_game(  # noqa: PLR0913
     ticket_secret: str,
     occupancy: Occupancy,
     game_server: httpx.AsyncClient,
+    auth_service: AuthService,
     fixed_seats: bool = False,
 ) -> str:
     """
@@ -241,10 +244,11 @@ async def start_game(  # noqa: PLR0913
             )
             for player in players
         ]
+        characters = await auth_service.find_characters([player.user_id for player in players])
         body: dict[str, object] = {
             "game_id": game_id,
             "players": [
-                {"name": player.username, "user_id": player.user_id, "game_ticket": ticket}
+                _build_player_entry(player, ticket=ticket, character=characters.get(player.user_id))
                 for player, ticket in zip(players, tickets, strict=True)
             ],
             "num_ai_players": num_ai_players,
@@ -275,6 +279,14 @@ async def start_game(  # noqa: PLR0913
 
     log.info("game transition complete")
     return game_id
+
+
+def _build_player_entry(player: LobbyPlayer, *, ticket: str, character: Character | None) -> dict[str, str]:
+    entry = {"name": player.username, "user_id": player.user_id, "game_ticket": ticket}
+    if character is not None:
+        entry["character"] = character
+
+    return entry
 
 
 async def _withdraw_game(game_id: str, *, settings: LobbyServerSettings, game_server: httpx.AsyncClient) -> None:

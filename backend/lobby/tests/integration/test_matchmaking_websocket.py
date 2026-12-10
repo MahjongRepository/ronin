@@ -153,66 +153,68 @@ class TestMatchmakingGameTransition:
     async def test_matchmaking_websocket__when_a_matched_peer_is_held__should_start_the_game_for_the_rest(
         self, app, game_server
     ):
-        created_game_ids: list[str] = []
+        async with app.router.lifespan_context(app):
+            created_game_ids: list[str] = []
 
-        def create_game(request: httpx.Request) -> httpx.Response:
-            created_game_ids.append(json.loads(request.content)["game_id"])
-            return httpx.Response(201)
+            def create_game(request: httpx.Request) -> httpx.Response:
+                created_game_ids.append(json.loads(request.content)["game_id"])
+                return httpx.Response(201)
 
-        game_server.respond = create_game
-        queued = [await _queue_player(app, f"queued-{i}") for i in range(3)]
-        held_peer, held_handler = queued[0]
-        held_peer.send_gate = asyncio.Event()
-        fourth_peer = AsgiPeer()
+            game_server.respond = create_game
+            queued = [await _queue_player(app, f"queued-{i}") for i in range(3)]
+            held_peer, held_handler = queued[0]
+            held_peer.send_gate = asyncio.Event()
+            fourth_peer = AsgiPeer()
 
-        await matchmaking_websocket(_matchmaking_socket(app, fourth_peer, username="fourth"))
-        for _peer, handler in queued[1:]:
-            await handler
-        healthy_peers = {"queued-1": queued[1][0], "queued-2": queued[2][0], "fourth": fourth_peer}
-        for username, peer in healthy_peers.items():
-            game_starting = peer.received_json()[-1]
-            ticket = verify_game_ticket(game_starting["game_ticket"], "test-secret")
-            assert game_starting["type"] == "game_starting"
-            assert [game_starting["game_id"]] == created_game_ids
-            assert ticket is not None
-            assert ticket.username == username
-            assert peer.close_codes() == [1000]
-        assert "game_starting" not in [message["type"] for message in held_peer.received_json()]
+            await matchmaking_websocket(_matchmaking_socket(app, fourth_peer, username="fourth"))
+            for _peer, handler in queued[1:]:
+                await handler
+            healthy_peers = {"queued-1": queued[1][0], "queued-2": queued[2][0], "fourth": fourth_peer}
+            for username, peer in healthy_peers.items():
+                game_starting = peer.received_json()[-1]
+                ticket = verify_game_ticket(game_starting["game_ticket"], "test-secret")
+                assert game_starting["type"] == "game_starting"
+                assert [game_starting["game_id"]] == created_game_ids
+                assert ticket is not None
+                assert ticket.username == username
+                assert peer.close_codes() == [1000]
+            assert "game_starting" not in [message["type"] for message in held_peer.received_json()]
 
-        held_peer.send_gate.set()
-        await held_handler
-        assert held_peer.received_json()[-1]["type"] == "game_starting"
-        assert held_peer.close_codes() == [1000]
-        assert app.state.matchmaking_manager.queue_size == 0
+            held_peer.send_gate.set()
+            await held_handler
+            assert held_peer.received_json()[-1]["type"] == "game_starting"
+            assert held_peer.close_codes() == [1000]
+            assert app.state.matchmaking_manager.queue_size == 0
 
     async def test_matchmaking_websocket__when_a_matched_user_connects_again__should_reject_with_match_starting(
         self, app, game_server
     ):
-        creation_requested = asyncio.Event()
-        creation_released = asyncio.Event()
+        async with app.router.lifespan_context(app):
+            creation_requested = asyncio.Event()
+            creation_released = asyncio.Event()
 
-        async def held_creation(_request: httpx.Request) -> httpx.Response:
-            creation_requested.set()
-            await creation_released.wait()
-            return httpx.Response(201)
+            async def held_creation(_request: httpx.Request) -> httpx.Response:
+                creation_requested.set()
+                await creation_released.wait()
+                return httpx.Response(201)
 
-        game_server.respond = held_creation
-        queued = [await _queue_player(app, username) for username in ("alice", "bob", "carol")]
-        completing_join = asyncio.create_task(
-            matchmaking_websocket(_matchmaking_socket(app, AsgiPeer(), username="dave"))
-        )
-        await creation_requested.wait()
+            game_server.respond = held_creation
+            queued = [await _queue_player(app, username) for username in ("alice", "bob", "carol")]
+            completing_join = asyncio.create_task(
+                matchmaking_websocket(_matchmaking_socket(app, AsgiPeer(), username="dave"))
+            )
+            await creation_requested.wait()
 
-        rejoining_peer = AsgiPeer()
-        await matchmaking_websocket(_matchmaking_socket(app, rejoining_peer, username="alice"))
-        assert rejoining_peer.received_json() == [{"type": "error", "message": "match_starting"}]
-        assert rejoining_peer.close_codes() == [4000]
+            rejoining_peer = AsgiPeer()
+            await matchmaking_websocket(_matchmaking_socket(app, rejoining_peer, username="alice"))
+            assert rejoining_peer.received_json() == [{"type": "error", "message": "match_starting"}]
+            assert rejoining_peer.close_codes() == [4000]
 
-        creation_released.set()
-        await completing_join
-        for peer, handler in queued:
-            await handler
-            assert peer.received_json()[-1]["type"] == "game_starting"
+            creation_released.set()
+            await completing_join
+            for peer, handler in queued:
+                await handler
+                assert peer.received_json()[-1]["type"] == "game_starting"
 
     @pytest.mark.parametrize(
         ("create_game", "first_player_last_message"),
@@ -227,20 +229,23 @@ class TestMatchmakingGameTransition:
     ):
         held_lookup = HeldLookup()
         app = make_app(is_playing=held_lookup)
-        game_server.respond = create_game
-        queued = [await _queue_player(app, username) for username in ("alice", "bob", "carol")]
+        async with app.router.lifespan_context(app):
+            game_server.respond = create_game
+            queued = [await _queue_player(app, username) for username in ("alice", "bob", "carol")]
 
-        held_lookup.held_user_id = "alice-id"
-        late_peer = AsgiPeer()
-        late_peer.disconnect()
-        late_join = asyncio.create_task(matchmaking_websocket(_matchmaking_socket(app, late_peer, username="alice")))
-        await held_lookup.started.wait()
-        await matchmaking_websocket(_matchmaking_socket(app, AsgiPeer(), username="dave"))
-        for _peer, handler in queued:
-            await handler
-        assert queued[0][0].received_json()[-1]["type"] == first_player_last_message
+            held_lookup.held_user_id = "alice-id"
+            late_peer = AsgiPeer()
+            late_peer.disconnect()
+            late_join = asyncio.create_task(
+                matchmaking_websocket(_matchmaking_socket(app, late_peer, username="alice"))
+            )
+            await held_lookup.started.wait()
+            await matchmaking_websocket(_matchmaking_socket(app, AsgiPeer(), username="dave"))
+            for _peer, handler in queued:
+                await handler
+            assert queued[0][0].received_json()[-1]["type"] == first_player_last_message
 
-        held_lookup.release.set()
-        await late_join
-        assert late_peer.received_json() == [{"type": "error", "message": "already_in_game"}]
-        assert app.state.matchmaking_manager.queue_size == 0
+            held_lookup.release.set()
+            await late_join
+            assert late_peer.received_json() == [{"type": "error", "message": "already_in_game"}]
+            assert app.state.matchmaking_manager.queue_size == 0
