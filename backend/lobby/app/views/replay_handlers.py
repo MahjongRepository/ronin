@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     import httpx
     from starlette.requests import Request
 
+    from app.game_transition import TenhouExport
     from app.settings import LobbyServerSettings
 
 logger = structlog.get_logger()
@@ -55,6 +56,20 @@ async def replay_content(request: Request) -> Response:
 async def tenhou_replay(request: Request) -> Response:
     """
     GET /api/replays/{game_id}/tenhou.xml — download a replay as a tenhou.net XML log, converted by the game server.
+    """
+    return await _tenhou_download(request, export="tenhou", media_type="application/xml", extension="xml")
+
+
+async def tenhou_json_replay(request: Request) -> Response:
+    """
+    GET /api/replays/{game_id}/tenhou.json — download a replay as a tenhou.net/6 JSON log for AI review tools.
+    """
+    return await _tenhou_download(request, export="tenhou6", media_type="application/json", extension="json")
+
+
+async def _tenhou_download(request: Request, *, export: TenhouExport, media_type: str, extension: str) -> Response:
+    """
+    Answer a Tenhou log download converted by the game server.
 
     The answer is cached for a limited time only, since a converter fix changes it.
     """
@@ -65,21 +80,21 @@ async def tenhou_replay(request: Request) -> Response:
     settings: LobbyServerSettings = request.app.state.settings
     game_server: httpx.AsyncClient = request.app.state.game_server
     try:
-        xml = await fetch_tenhou_replay(game_id, settings=settings, game_server=game_server)
+        log = await fetch_tenhou_replay(game_id, export=export, settings=settings, game_server=game_server)
     except UnfinishedReplayError:
         return Response("Tenhou export needs a finished game", status_code=422, media_type="text/plain")
     except ReplayExportError as e:
-        logger.warning("tenhou replay export failed", game_id=game_id, error=str(e))
+        logger.warning("tenhou replay export failed", game_id=game_id, export=export, error=str(e))
         return Response("Tenhou export failed", status_code=502, media_type="text/plain")
 
-    if xml is None:
+    if log is None:
         return _NOT_FOUND
 
     return Response(
-        content=xml,
-        media_type="application/xml",
+        content=log,
+        media_type=media_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{game_id}.xml"',
+            "Content-Disposition": f'attachment; filename="{game_id}.{extension}"',
             "Cache-Control": f"public, max-age={_TENHOU_CACHE_SECONDS}",
         },
     )

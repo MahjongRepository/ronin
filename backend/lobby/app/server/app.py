@@ -75,6 +75,7 @@ from app.views import (
     replay_content,
     replay_page,
     resolve_vite_asset_urls,
+    tenhou_json_replay,
     tenhou_replay,
 )
 from app.views.auth_api_handlers import api_guest_login, api_login, api_register
@@ -246,6 +247,12 @@ def create_app(  # noqa: PLR0913
         Route("/api/rooms", bot_only(bot_create_room), methods=["POST"], name="bot_create_room"),
         Route("/api/replays/{game_id}", public_route(replay_content), methods=["GET"], name="replay_content"),
         Route("/api/replays/{game_id}/tenhou.xml", public_route(tenhou_replay), methods=["GET"], name="tenhou_replay"),
+        Route(
+            "/api/replays/{game_id}/tenhou.json",
+            public_route(tenhou_json_replay),
+            methods=["GET"],
+            name="tenhou_json_replay",
+        ),
         Route("/api/observe/{game_id}", public_route(observe_stream), methods=["GET"], name="observe_stream"),
         Route("/api/hand-analysis", public_route(hand_analysis), methods=["GET"], name="hand_analysis"),
         Route("/api/tiles/{notation}.svg", public_route(tile_image), methods=["GET"], name="tile_image"),

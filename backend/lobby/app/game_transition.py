@@ -4,7 +4,7 @@ import asyncio
 import uuid
 from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import quote
 
 import httpx
@@ -57,6 +57,9 @@ class GameHandoff:
 
     def to_game_starting(self) -> dict[str, str | int]:
         return {"type": "game_starting", **asdict(self)}
+
+
+type TenhouExport = Literal["tenhou", "tenhou6"]
 
 
 class ReplayExportError(Exception):
@@ -435,11 +438,15 @@ async def find_game_handoff(
 async def fetch_tenhou_replay(
     game_id: str,
     *,
+    export: TenhouExport,
     settings: LobbyServerSettings,
     game_server: httpx.AsyncClient,
 ) -> bytes | None:
     """
-    Ask the game server to convert a stored replay to tenhou.net XML; None when no such replay is stored.
+    Ask the game server to convert a stored replay to a Tenhou log; None when no such replay is stored.
+
+    ``export`` names the game server's converter: ``tenhou`` for the tenhou.net XML log, ``tenhou6`` for the
+    tenhou.net/6 JSON log.
 
     The lobby cannot import the converter (it lives with the engine), so the game server converts and answers only the
     internal API secret. It takes at most ``_REPLAY_EXPORT_TIMEOUT_SECONDS`` in all, so the client's shorter per-request
@@ -449,7 +456,7 @@ async def fetch_tenhou_replay(
     try:
         async with asyncio.timeout(_REPLAY_EXPORT_TIMEOUT_SECONDS):
             response = await game_server.get(
-                f"/replays/{quote(game_id, safe='')}/tenhou",
+                f"/replays/{quote(game_id, safe='')}/{export}",
                 headers={"Authorization": f"Bearer {settings.internal_api_secret}"},
                 timeout=None,
             )

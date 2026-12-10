@@ -509,7 +509,7 @@ sequenceDiagram
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute; 90 days, Traefik 30 | Lobby admin monitoring page, read-only |
-| Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou export, behind the lobby's `/api/replays/{game_id}/tenhou.xml` |
+| Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
 A replay file holds the game's recorded events plus replay-only annotation records the replay loader
 skips: each seat's replacement with an AI player (left, or absent at the game's start, recorded after
@@ -578,10 +578,12 @@ honours this contract can replace it.
 * **Replays:** `GET /api/replays/{game_id}` returns `application/msgpack` with `Content-Encoding: gzip`,
   no login required, cached `immutable`. The client asks for `?v=<REPLAY_VERSION>`, which the lobby
   ignores, so a client built for a new replay version misses the cache once. The browser fetches binary content and decodes it inside the lazy replay route;
-  `GET /api/replays/{game_id}/tenhou.xml` downloads the same game as a tenhou.net XML log. The lobby
-  cannot import the engine's converter, so it asks the game server, which converts the stored
-  replay and answers only the internal API secret: 404 when no replay is stored, 422 for a failed
-  game's replay (no game end, so no Tenhou log), 502 when the conversion or the call failed. The
+  `GET /api/replays/{game_id}/tenhou.xml` downloads the same game as a tenhou.net XML log, and
+  `GET /api/replays/{game_id}/tenhou.json` as a tenhou.net/6 JSON log, the input AI review tools read.
+  The lobby cannot import the engine's converters, so it asks the game server, which converts the stored
+  replay and answers only the internal API secret; both routes map its answer alike: 404 when no replay
+  is stored, 422 for a failed game's replay (no game end, so no Tenhou log), 502 when the conversion or
+  the call failed. The
   client's replay page renders it on the board and refuses a file whose version record is not the
   `REPLAY_VERSION` it was built for. The page's query names what it shows,
   `/play/history/{game_id}?seat=&round=&step=`, all zero-based whole numbers: `seat` the seat at the

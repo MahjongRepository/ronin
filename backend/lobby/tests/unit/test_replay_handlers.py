@@ -171,6 +171,29 @@ class TestReplayContent:
         assert response.headers["content-disposition"] == 'attachment; filename="game-123.xml"'
         assert asked == ["/replays/game-123/tenhou"]
 
+    def test_tenhou_json_replay_route__when_game_server_converts__should_serve_its_json_as_a_download(
+        self, client, game_server
+    ):
+        asked: list[str] = []
+        tenhou6_log = b'{"title":["",""],"name":["A","B","C","D"],"rule":{"disp":"","aka":1},"log":[]}'
+
+        def convert_for_the_internal_caller(request: httpx.Request) -> httpx.Response:
+            asked.append(request.url.path)
+            if request.headers.get("authorization") != f"Bearer {client.app.state.settings.internal_api_secret}":
+                return httpx.Response(401)
+
+            return httpx.Response(200, content=tenhou6_log)
+
+        game_server.respond = convert_for_the_internal_caller
+
+        response = client.get("/api/replays/game-123/tenhou.json")
+        assert response.status_code == 200
+        assert response.content == tenhou6_log
+        assert response.headers["content-type"] == "application/json"
+        assert response.headers["content-disposition"] == 'attachment; filename="game-123.json"'
+        assert response.headers["cache-control"] == "public, max-age=3600"
+        assert asked == ["/replays/game-123/tenhou6"]
+
     def test_tenhou_replay_route__when_missing_invalid_or_failed__should_tell_them_apart(self, client, game_server):
         asked: list[str] = []
 
