@@ -12,7 +12,7 @@
     "analysis.input.hint": "萬子はm、筒子はp、索子はs、字牌はz（1〜7：東〜中）、赤5は0で書き、ツモ牌は最後に置きます。",
     "analysis.input.label": "手牌",
     "analysis.kinds_tiles": "種/枚",
-    "analysis.legend": "各有効牌の下の数字は、この手牌だけから数えた残り枚数です。",
+    "analysis.legend": "有効牌にカーソルを合わせると、この手牌だけから数えた残り枚数が表示されます。",
     "analysis.option.alignment": "有効牌を揃える",
     "analysis.option.only_regular": "七対子・国士無双を除く",
     "analysis.option.sorted": "理牌する",
@@ -22,6 +22,9 @@
     },
     "analysis.tenhou": "{site}で同じ手牌を見る",
     "analysis.tenpai": "テンパイ",
+    "analysis.tiles_left": {
+        "other": "残り{count}枚"
+    },
     "analysis.title": "牌効率",
     "analysis.your_discard": "あなたの打牌",
     "common.back_to_lobby": "ロビーへ",

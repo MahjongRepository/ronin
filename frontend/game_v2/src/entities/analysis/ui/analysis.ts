@@ -67,8 +67,17 @@ function shantenLabel(shanten: number): string {
     return t("analysis.shanten", { count: shanten });
 }
 
-function TileButton(face: AnalysisFace, onPress: () => void): TemplateResult {
-    return html`<button type="button" class="analysis-tile-button" @click=${onPress}>
+function TileButton(
+    face: AnalysisFace,
+    onPress: () => void,
+    hint: string | null = null,
+): TemplateResult {
+    return html`<button
+        type="button"
+        class="analysis-tile-button"
+        title=${hint ?? nothing}
+        @click=${onPress}
+    >
         ${FlatTile(face)}
     </button>`;
 }
@@ -123,7 +132,7 @@ function ImprovingSlot(
     onDraw: (tile: AnalysisFace) => void,
 ): TemplateResult {
     return html`<li class="analysis-tile">
-        ${TileButton(tile, () => onDraw(tile))}<span class="analysis-tile__left">${left}</span>
+        ${TileButton(tile, () => onDraw(tile), t("analysis.tiles_left", { count: left }))}
     </li>`;
 }
 
@@ -150,16 +159,12 @@ function ImprovingTiles(
     </ul>`;
 }
 
-function Acceptance(kinds: number, tiles: number, yours = false): TemplateResult {
-    return html`<span class="analysis-row__acceptance">
-        <span class="analysis-row__figures">${kinds}/${tiles}</span>
-        <span class="analysis-row__caption">${t("analysis.kinds_tiles")}</span>
-        ${
-            yours
-                ? html`<span class="analysis-row__yours">${t("analysis.your_discard")}</span>`
-                : nothing
-        }
-    </span>`;
+function Figures(kinds: number, tiles: number): TemplateResult {
+    return html`<span class="analysis-row__figures">${kinds}/${tiles}</span>`;
+}
+
+function FiguresCaption(): TemplateResult {
+    return html`<p class="analysis-group__caption">${t("analysis.kinds_tiles")}</p>`;
 }
 
 function EfficiencyRow(
@@ -174,8 +179,13 @@ function EfficiencyRow(
     return html`<li class="analysis-row">
         <span class="analysis-row__discard">
             ${TileButton(discard, () => onNavigate(discardNotation(hand, discard)))}
+            ${Figures(row.kinds, row.tiles)}
+            ${
+                yours
+                    ? html`<span class="analysis-row__yours">${t("analysis.your_discard")}</span>`
+                    : nothing
+            }
         </span>
-        ${Acceptance(row.kinds, row.tiles, yours)}
         ${ImprovingTiles(row.improving, aligned, (tile) =>
             onNavigate(drawNotation(hand, discard, tile)),
         )}
@@ -186,9 +196,10 @@ function EfficiencyRows(rows: readonly DiscardEfficiency[], view: RowsView): Tem
     const aligned = view.aligns
         ? alignedKinds(rows.map((row) => row.improving.map(({ tile }) => tile)))
         : null;
-    return html`<ol class="analysis-group__rows">
-        ${rows.map((row) => EfficiencyRow(row, aligned, view))}
-    </ol>`;
+    return html`${FiguresCaption()}
+        <ol class="analysis-group__rows">
+            ${rows.map((row) => EfficiencyRow(row, aligned, view))}
+        </ol>`;
 }
 
 function ShantenGroup(rows: readonly DiscardEfficiency[], view: RowsView): TemplateResult {
@@ -235,8 +246,9 @@ function Efficiency(props: AnalysisResultProps): TemplateResult {
     if (mode.kind === "draws") {
         return html`<section class="analysis-group">
             <h2 class="analysis-group__title">${shantenLabel(mode.shanten)}</h2>
+            ${FiguresCaption()}
             <div class="analysis-row analysis-row--draws">
-                ${Acceptance(mode.kinds, mode.tiles)}
+                <span class="analysis-row__discard">${Figures(mode.kinds, mode.tiles)}</span>
                 ${ImprovingTiles(mode.improving, null, (tile) =>
                     onNavigate(drawNotation(analysis.hand, null, tile)),
                 )}

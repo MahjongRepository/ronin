@@ -13,7 +13,7 @@
     "analysis.input.hint": "Man as m, pin as p, sou as s, winds and dragons as z (1–7: East to Chun), a red five as 0, the drawn tile last.",
     "analysis.input.label": "Hand",
     "analysis.kinds_tiles": "kinds/tiles",
-    "analysis.legend": "The number under each improving tile is how many of it are left, counted from this hand alone.",
+    "analysis.legend": "Hover an improving tile to see how many of it are left, counted from this hand alone.",
     "analysis.option.alignment": "Align improving tiles",
     "analysis.option.only_regular": "Ignore Chiitoitsu and Kokushi Musou",
     "analysis.option.sorted": "Sort the hand",
@@ -24,6 +24,10 @@
     },
     "analysis.tenhou": "Same hand on {site}",
     "analysis.tenpai": "Tenpai",
+    "analysis.tiles_left": {
+        "one": "{count} left",
+        "other": "{count} left"
+    },
     "analysis.title": "Hand analysis",
     "analysis.your_discard": "Your discard",
     "common.back_to_lobby": "Back to lobby",
