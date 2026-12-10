@@ -705,7 +705,12 @@
                                 "message": "An entity imports no view and not the app's entry or router: layers depend downward only."
                             },
                             {
-                                "group": ["@/entities/session", "@/entities/session/**"],
+                                "group": [
+                                    "@/entities/session",
+                                    "@/entities/session/**",
+                                    "@/entities/analysis",
+                                    "@/entities/analysis/**"
+                                ],
                                 "message": "The replay slice uses only client, table and tile: slices depend downward only."
                             },
                             {

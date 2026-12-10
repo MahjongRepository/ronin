@@ -163,7 +163,7 @@ function shownHand(page: MountedPage): string[] {
     );
 }
 
-describe("mountHandAnalysis", () => {
+describe("mountHandAnalysis - loading and address", () => {
     it("calculates the URL's hand without pushing it and shows the best discard first, the worse group collapsed", async () => {
         const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
         await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
@@ -232,6 +232,20 @@ describe("mountHandAnalysis", () => {
         expect(earlier.pushed).toEqual([]);
     });
 
+    it("shows the cleaned hand in the input and pushes nothing when the shown hand is resubmitted with spaces", async () => {
+        const page = mountPage("?q=11z");
+        await answer(page, 0, { analysis: PAIR_ANALYSIS, ok: true });
+
+        submit(page, "1 1z");
+        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ notation }) => notation)).toEqual(["11z", "11z"]);
+        expect(page.host.querySelector<HTMLInputElement>(".analysis-form__input")?.value).toBe(
+            "11z",
+        );
+        expect(page.pushed).toEqual([]);
+    });
+
     it("marks the replay's discard in the worse group, opened with the red face, and drops the mark on resubmitting the hand", async () => {
         const hand = "19m19p19s123456z50m";
         const page = mountPage(`?q=${hand}&d=0m`);
@@ -253,7 +267,9 @@ describe("mountHandAnalysis", () => {
         expect(page.pushed).toEqual([`/play/analysis?q=${hand}`]);
         expect(page.host.querySelector(".analysis-row__yours")).toBeNull();
     });
+});
 
+describe("mountHandAnalysis - options and clicks", () => {
     it("swaps the rows for the regular mode's on Only regular without loading again", async () => {
         const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
         await answer(page, 0, { analysis: KOKUSHI_WITH_REGULAR_ROWS, ok: true });
