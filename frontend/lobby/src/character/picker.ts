@@ -24,7 +24,7 @@ export async function saveCharacter(character: CharacterId): Promise<CharacterId
 }
 
 export function characterPickerTemplate(props: CharacterPickerProps): TemplateResult {
-    return html`<div class="character-picker" role="group">
+    return html`<div class="character-picker" role="group" aria-label=${t("character.prompt.title")}>
         ${CHARACTER_IDS.map((character) => {
             const pressed = character === props.selected;
             return html`<button

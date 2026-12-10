@@ -1,3 +1,4 @@
+import { DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { type Router, startRouter } from "@ronin/shared/router";
 import { claimGameSession, getGameSession, storeGameSession } from "@ronin/shared/session-storage";
 import { afterEach, describe, expect, it } from "vitest";
@@ -90,11 +91,11 @@ describe("startChrome", () => {
         const { chrome, nav } = chromeOnPage();
 
         chrome.showSession({
-            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
         });
         const playerLinks = navHrefs(nav);
         chrome.showSession({
-            user: { character: "yuki", isAdmin: true, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isAdmin: true, isGuest: false, username: "dev" },
         });
         const postedToken = postedTokenAfterRotation(nav, "rotated-token");
 
@@ -117,14 +118,14 @@ describe("startChrome", () => {
         const { chrome, nav } = chromeOnPage();
 
         chrome.showSession({
-            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
         });
         const onTournament = [...nav.querySelectorAll('a[href="/tournaments"]')].map((link) =>
             link.getAttribute("aria-current"),
         );
         window.history.replaceState(null, "", "/tournaments-archive");
         chrome.showSession({
-            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
         });
 
         expect(onTournament).toEqual(["true", "true"]);
@@ -137,7 +138,7 @@ describe("startChrome", () => {
     it("forgets every game handoff of the tab on logout", () => {
         const { chrome, nav } = chromeOnPage();
         chrome.showSession({
-            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
         });
         storeGameSession("game-1", claimGameSession("ws://game", "ticket-of-dev", 0));
 
