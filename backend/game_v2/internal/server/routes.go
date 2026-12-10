@@ -291,6 +291,14 @@ func (s *Server) withdrawGame(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) tenhouReplay(w http.ResponseWriter, r *http.Request) {
+	s.serveTenhouExport(w, r, "application/xml", convertTenhouXML)
+}
+
+func (s *Server) tenhou6Replay(w http.ResponseWriter, r *http.Request) {
+	s.serveTenhouExport(w, r, "application/json", tenhou.ConvertJSON)
+}
+
+func (s *Server) serveTenhouExport(w http.ResponseWriter, r *http.Request, contentType string, convert func([]byte) ([]byte, error)) {
 	if !s.isInternalCaller(r) {
 		s.writeError(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -307,7 +315,7 @@ func (s *Server) tenhouReplay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	xml, err := exportTenhou(compressed)
+	exported, err := exportTenhou(compressed, convert)
 	if errors.Is(err, tenhou.ErrNoGameEnd) {
 		s.writeError(w, http.StatusUnprocessableEntity, "Replay has no game end")
 		return
@@ -319,21 +327,26 @@ func (s *Server) tenhouReplay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/xml")
+	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(http.StatusOK)
-	_, err = io.WriteString(w, xml)
+	_, err = w.Write(exported)
 	if err != nil {
 		s.log.Debug(logWriteFailed, "error", err)
 	}
 }
 
-func exportTenhou(compressed []byte) (string, error) {
+func convertTenhouXML(content []byte) ([]byte, error) {
+	xml, err := tenhou.Convert(content)
+	return []byte(xml), err
+}
+
+func exportTenhou(compressed []byte, convert func([]byte) ([]byte, error)) ([]byte, error) {
 	content, err := replayfile.Decompress(compressed, wire.MaxReplayBytes)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	return tenhou.Convert(content)
+	return convert(content)
 }
 
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {

@@ -88,6 +88,21 @@ func TestTenhouReplay_WhenTheReplayIsStored_ShouldAnswerItsTenhouXMLAndOtherwise
 	}
 }
 
+func TestTenhou6Replay_WhenTheReplayIsStored_ShouldAnswerItsTenhou6JSON(t *testing.T) {
+	h := newHarness(t)
+	content := finishedReplay(t)
+	h.storeReplay(storedGameID, content)
+	want, err := tenhou.ConvertJSON(content)
+	if err != nil {
+		t.Fatalf("ConvertJSON error = %v", err)
+	}
+
+	got := h.internal(http.MethodGet, "/replays/"+storedGameID+"/tenhou6")
+	if got.status != http.StatusOK || got.header.Get("Content-Type") != "application/json" || got.text != string(want) {
+		t.Errorf("GET tenhou6 = %d %q %q, want 200 application/json %q", got.status, got.header.Get("Content-Type"), got.text, want)
+	}
+}
+
 func TestTenhouReplay_WhenTheReplayIsAFailedGame_ShouldAnswer422NotATruncatedLog(t *testing.T) {
 	h := newHarness(t)
 	h.storeReplay(failedGameID, unfinishedReplay(t))

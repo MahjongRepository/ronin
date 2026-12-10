@@ -121,6 +121,7 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("GET /players/{user_id}", s.playerGame)
 	mux.HandleFunc("GET /players/{user_id}/game-session", s.playerGameSession)
 	mux.HandleFunc("GET /replays/{game_id}/tenhou", s.tenhouReplay)
+	mux.HandleFunc("GET /replays/{game_id}/tenhou6", s.tenhou6Replay)
 	mux.HandleFunc("GET /analysis/hand", s.analyzeHand)
 	mux.HandleFunc("GET /tiles", s.tileImage)
 	mux.HandleFunc("GET /ws/{game_id}", s.serveSocket)
