@@ -607,6 +607,11 @@ describe("mountReplayView - moving", () => {
         expect(wheel(element(host, ".replay-status"), 100)).toBe(false);
         expect(wheel(element(host, ".game-board"), -100)).toBe(false);
         expect(position(host)).toBe("East 1 Step 1 of 28");
+
+        button(host, ".replay-controls__move--next").click();
+        button(host, ".replay-controls__option--tools").click();
+        expect(wheel(element(host, ".replay-tools"), 100)).toBe(false);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
     });
 
     it("jumps to either end, with no way on from the last step", async () => {
@@ -1355,6 +1360,7 @@ describe("mountReplayView - tools", () => {
         expect(host.querySelector(".seating__action")).not.toBeNull();
         expect(link?.getAttribute("href")).toBe(LINKS.aiReview);
         expect(link?.hasAttribute("download")).toBe(true);
+        expect(document.activeElement).toBe(link);
     });
 
     it("offers no AI-review download on a damaged archive", async () => {

@@ -44,8 +44,8 @@ const ACTIVATED_SELECTOR = "button, a[href], summary, [role='button']";
 const ROUND_LIST_KEEPER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${ROUND_LIST_TOGGLE_SELECTOR}`;
 /** Where a click leaves the tools' menu open: the menu itself and its toggle. */
 const TOOLS_KEEPER_SELECTOR = `${TOOLS_SELECTOR}, ${TOOLS_TOGGLE_SELECTOR}`;
-/** Where the wheel is not the page's over the board: the round list and the notices' place. */
-const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${BOARD_NOTICES_SELECTOR}`;
+/** Where the wheel is not the page's over the board: the round list, the tools' menu and the notices' place. */
+const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${BOARD_NOTICES_SELECTOR}`;
 
 /** A primary button's bit in a pointer event's `buttons`. */
 const PRIMARY_BUTTON = 1;
@@ -159,7 +159,7 @@ export function keyCommand(event: KeyboardEvent): ReplayKeyCommand | null {
 }
 
 /**
- * A wheel turned up or down over the board, outside the round list, the notices' place (the
+ * A wheel turned up or down over the board, outside the round list, the tools' menu, the notices' place (the
  * position) and a round's result scrolling in its panel, and not a pinch: its distance in pixels, the
  * step it asks for, or null where the wheel is not the page's.
  */

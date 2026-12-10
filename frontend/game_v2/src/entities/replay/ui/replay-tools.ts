@@ -93,10 +93,15 @@ function ToolSwitch({
     </button>`;
 }
 
-function AiReviewLink(url: string | null): TemplateResult | typeof nothing {
+function AiReviewLink(url: string | null, first: boolean): TemplateResult | typeof nothing {
     return url === null
         ? nothing
-        : html`<a class="secondary replay-tools__item replay-tools__ai-review" href=${url} download>
+        : html`<a
+              class="secondary replay-tools__item replay-tools__ai-review"
+              href=${url}
+              download
+              data-focus-key=${first ? TOOLS_FIRST_FOCUS_KEY : nothing}
+          >
               <span>${t("replay.tools.ai_review")}</span>
           </a>`;
 }
@@ -108,6 +113,7 @@ function AiReviewLink(url: string | null): TemplateResult | typeof nothing {
  */
 export function ReplayTools(props: ReplayToolsProps): TemplateResult {
     const copyKeys = COPY_KEYS[props.shortcuts];
+    const aiReviewFirst = !props.showsHand && props.aiReviewUrl !== null;
     return html`<section
         class="replay-tools"
         data-replay-tools
@@ -134,9 +140,9 @@ export function ReplayTools(props: ReplayToolsProps): TemplateResult {
         >
             <span>${t("replay.tools.analyze_hand")}</span>${KeyHint(ANALYZE_KEYS)}
         </button>
-        ${AiReviewLink(props.aiReviewUrl)}
+        ${AiReviewLink(props.aiReviewUrl, aiReviewFirst)}
         ${ToolSwitch({
-            focusKey: props.showsHand ? null : TOOLS_FIRST_FOCUS_KEY,
+            focusKey: props.showsHand || aiReviewFirst ? null : TOOLS_FIRST_FOCUS_KEY,
             keys: HANDS_KEYS,
             kind: "hands",
             label: t("replay.options.hide_hands"),

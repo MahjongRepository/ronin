@@ -451,8 +451,10 @@ $round-list-clear: 8px;
     gap: 0.15rem;
     width: max-content;
     max-width: min(20rem, var(--actions-left) - var(--m));
+    max-height: calc(var(--actions-bottom) - var(--m));
     margin: 0;
     padding: 0.25rem;
+    overflow-y: auto;
     background: var(--ronin-surface);
     border: 1px solid var(--ronin-border);
     border-radius: var(--ronin-corner-panel);
@@ -462,6 +464,7 @@ $round-list-clear: 8px;
         right: 0;
         bottom: calc(100% + var(--rgap));
         max-width: min(20rem, var(--actions-left) + var(--geo-replay-w));
+        max-height: calc(var(--actions-bottom) - 100% - var(--rgap) - #{$round-list-clear});
     }
 }
 
