@@ -1,6 +1,8 @@
 package efficiency_test
 
 import (
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/efficiency"
@@ -44,7 +46,7 @@ func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOne
 		tiles          int
 		regularShanten int
 	}{
-		{"19m19p19s1234567z", 0, "19m19p19s1234567z", "", 39, 8},
+		{"19m19p19s1234567z", 0, "19m19p19s1234567z", "19m19p19s1234567z", 39, 8},
 		{"1133m5577p99s123z", 1, "123z", "123z", 9, 3},
 	}
 	for _, tc := range tests {
@@ -62,21 +64,39 @@ func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsWithIrregularOne
 	}
 }
 
-func TestAnalyze_WhenAShortHandHasTwoKanchanDiscards_ShouldRankThemByTileOrder(t *testing.T) {
-	got := mustAnalyze(t, "123m456p59s11z7s")
+func TestAnalyze_WhenAShortHandHasSeveralTenpaiDiscards_ShouldRankThemByTilesThenKindsThenTileOrder(t *testing.T) {
+	tests := []struct {
+		hand string
+		rows []wantRow
+	}{
+		{"123m456p59s11z7s", []wantRow{{"5s", 0, "8s", 4}, {"9s", 0, "6s", 4}}},
+		{"05788m", []wantRow{{"8m", 0, "69m", 8}, {"7m", 0, "58m", 4}, {"5m", 0, "6m", 4}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.hand, func(t *testing.T) {
+			got := mustAnalyze(t, tc.hand)
 
-	assertRow(t, "all row 0", got.All.Discards[0], wantRow{"5s", 0, "8s", 4})
-	assertRow(t, "all row 1", got.All.Discards[1], wantRow{"9s", 0, "6s", 4})
+			for mode, rows := range map[string][]play.DiscardEfficiency{"all": got.All.Discards, "regular": got.Regular.Discards} {
+				for i, want := range tc.rows {
+					assertRow(t, mode+" row "+strconv.Itoa(i), rows[i], want)
+				}
+			}
+		})
+	}
 }
 
 func TestAnalyze_WhenTheHandIsComplete_ShouldGiveEveryDiscardTenpai(t *testing.T) {
-	got := mustAnalyze(t, "123m456p789s234s11z")
+	got := mustAnalyze(t, "340m456p789s234s11z")
 
 	if got.All.Shanten != shanten.Complete {
 		t.Errorf("All.Shanten = %d, want %d", got.All.Shanten, shanten.Complete)
 	}
 	if len(got.All.Discards) != 13 {
 		t.Errorf("rows = %d, want one per distinct kind, 13", len(got.All.Discards))
+	}
+	redFive := mustTile(t, "0m")
+	if !slices.ContainsFunc(got.All.Discards, func(row play.DiscardEfficiency) bool { return row.Discard == redFive }) {
+		t.Errorf("rows = %+v, want one discarding 0m", got.All.Discards)
 	}
 	for _, row := range got.All.Discards {
 		if row.Shanten != 0 {

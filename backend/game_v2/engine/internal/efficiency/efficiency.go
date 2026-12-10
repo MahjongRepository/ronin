@@ -122,11 +122,20 @@ func discardTile(hand []tile.Tile, kind tile.Kind) tile.Tile {
 }
 
 func markIrregularOfRowsInKindOrder(all *play.HandEfficiency, regular play.HandEfficiency) {
-	all.Draws.Irregular = all.Draws.Improving.Difference(regular.Draws.Improving)
+	all.Draws.Irregular = irregularOf(all.Shanten, all.Draws, regular.Shanten, regular.Draws)
 	for i := range all.Discards {
 		row := &all.Discards[i]
-		row.Irregular = row.Improving.Difference(regular.Discards[i].Improving)
+		regularRow := regular.Discards[i]
+		row.Irregular = irregularOf(row.Shanten, row.Acceptance, regularRow.Shanten, regularRow.Acceptance)
 	}
+}
+
+func irregularOf(allShanten int, all play.Acceptance, regularShanten int, regular play.Acceptance) tile.Kinds {
+	if regularShanten > allShanten {
+		return all.Improving
+	}
+
+	return all.Improving.Difference(regular.Improving)
 }
 
 func sortRows(rows []play.DiscardEfficiency) {
