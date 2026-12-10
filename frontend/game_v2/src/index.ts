@@ -292,7 +292,7 @@ function replayRoute(pattern: RegExp, origin: ReplayOrigin): Route {
 
 function handAnalysisRoute(): Route {
     return lazyRoute(
-        /^\/play\/analysis$/,
+        /^\/play\/analysis\/{0,}$/,
         async () => {
             const { mountHandAnalysis } = await import("@/views/hand-analysis");
             return (host, _params, url) =>

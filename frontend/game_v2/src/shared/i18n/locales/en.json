@@ -5,7 +5,7 @@
         "one": "{count} discard",
         "other": "{count} discards"
     },
-    "analysis.error.invalid_notation": "This hand cannot be read. Write the tiles as 123m456p789s1234567z.",
+    "analysis.error.invalid_notation": "This hand cannot be read. Write the tiles as 19m19p19s1234567z5m.",
     "analysis.error.invalid_tile_count": "A hand holds 1, 2, 4, 5, 7, 8, 10, 11, 13 or 14 tiles.",
     "analysis.error.too_many_copies": "A tile appears more than four times.",
     "analysis.error.too_many_tiles": "A hand holds at most 14 tiles.",

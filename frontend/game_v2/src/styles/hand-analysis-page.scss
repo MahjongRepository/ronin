@@ -71,6 +71,8 @@ button.analysis-form__random {
 }
 
 .analysis-result {
+    display: flex;
+    flex-direction: column;
     gap: 1.5rem;
 }
 
@@ -149,6 +151,8 @@ button.analysis-tile-button {
 }
 
 .analysis-group {
+    display: flex;
+    flex-direction: column;
     gap: 0.5rem;
 }
 

@@ -4,7 +4,7 @@
     "analysis.discard_count": {
         "other": "打牌{count}通り"
     },
-    "analysis.error.invalid_notation": "手牌を読み取れません。123m456p789s1234567z の形式で入力してください。",
+    "analysis.error.invalid_notation": "手牌を読み取れません。19m19p19s1234567z5m の形式で入力してください。",
     "analysis.error.invalid_tile_count": "手牌は1、2、4、5、7、8、10、11、13、14枚のいずれかです。",
     "analysis.error.too_many_copies": "同じ牌が5枚以上あります。",
     "analysis.error.too_many_tiles": "手牌は14枚までです。",

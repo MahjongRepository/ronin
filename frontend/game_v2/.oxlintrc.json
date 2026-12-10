@@ -461,7 +461,9 @@
                                     "@/entities/client",
                                     "@/entities/client/**",
                                     "@/entities/replay",
-                                    "@/entities/replay/**"
+                                    "@/entities/replay/**",
+                                    "@/entities/analysis",
+                                    "@/entities/analysis/**"
                                 ],
                                 "message": "The tile slice uses no other slice: slices depend downward only."
                             },
@@ -522,7 +524,9 @@
                                     "@/entities/client",
                                     "@/entities/client/**",
                                     "@/entities/replay",
-                                    "@/entities/replay/**"
+                                    "@/entities/replay/**",
+                                    "@/entities/analysis",
+                                    "@/entities/analysis/**"
                                 ],
                                 "message": "The table slice uses only tile: slices depend downward only."
                             },
@@ -585,7 +589,9 @@
                                     "@/entities/client",
                                     "@/entities/client/**",
                                     "@/entities/replay",
-                                    "@/entities/replay/**"
+                                    "@/entities/replay/**",
+                                    "@/entities/analysis",
+                                    "@/entities/analysis/**"
                                 ],
                                 "message": "The session slice uses no other slice: slices depend downward only."
                             },
@@ -640,7 +646,12 @@
                                 "message": "An entity imports no view and not the app's entry or router: layers depend downward only."
                             },
                             {
-                                "group": ["@/entities/replay", "@/entities/replay/**"],
+                                "group": [
+                                    "@/entities/replay",
+                                    "@/entities/replay/**",
+                                    "@/entities/analysis",
+                                    "@/entities/analysis/**"
+                                ],
                                 "message": "The client slice uses only session and table: slices depend downward only."
                             },
                             {
@@ -749,6 +760,8 @@
                             },
                             {
                                 "group": [
+                                    "@/entities/table",
+                                    "@/entities/table/**",
                                     "@/entities/replay",
                                     "@/entities/replay/**",
                                     "@/entities/client",
@@ -756,7 +769,7 @@
                                     "@/entities/session",
                                     "@/entities/session/**"
                                 ],
-                                "message": "The analysis slice uses only table and tile: slices depend downward only."
+                                "message": "The analysis slice uses only tile: slices depend downward only."
                             },
                             {
                                 "group": ["@/entities/*/**", "!@/entities/analysis/**"],

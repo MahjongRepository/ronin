@@ -82,6 +82,7 @@ export async function fetchHandAnalysis(
     }
     const parsed = handAnalysisSchema.safeParse(await response.json());
     if (!parsed.success) {
+        console.warn("The hand analysis answer is malformed:", parsed.error);
         return { error: null, ok: false, status: response.status };
     }
     return { analysis: parsed.data, ok: true };

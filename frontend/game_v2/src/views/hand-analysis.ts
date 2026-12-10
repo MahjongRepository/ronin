@@ -1,5 +1,6 @@
 import "@/styles/hand-analysis-page.scss";
 import { type TemplateResult, html, nothing, render } from "lit-html";
+import { live } from "lit-html/directives/live.js";
 
 import {
     type AnalysisError,
@@ -41,6 +42,7 @@ type Outcome =
 
 interface PageState {
     readonly notation: string;
+    readonly urlNotation: string;
     readonly outcome: Outcome;
     readonly options: AnalysisOptions;
     readonly worseShown: boolean;
@@ -128,7 +130,7 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
                     autocapitalize="off"
                     spellcheck="false"
                     placeholder="19m19p19s1234567z5m"
-                    .value=${state.notation}
+                    .value=${live(state.notation)}
                     @input=${input}
                 />
             </label>
@@ -148,6 +150,7 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         notation: urlNotation,
         options: DEFAULT_OPTIONS,
         outcome: { kind: "none" },
+        urlNotation,
         worseShown: false,
     };
     let request: AbortController | null = null;
@@ -165,10 +168,12 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         if (request !== current) {
             return;
         }
-        if (outcome.kind === "shown" && pushesUrl) {
+        if (outcome.kind === "shown" && pushesUrl && notation !== state.urlNotation) {
             deps.pushUrl(handAnalysisPath(notation, null));
         }
-        update(outcome.kind === "shown" ? { notation, outcome } : { outcome });
+        update(
+            outcome.kind === "shown" ? { notation, outcome, urlNotation: notation } : { outcome },
+        );
     }
 
     const handlers: PageHandlers = {

@@ -7,7 +7,7 @@
         "many": "{count} сбросов",
         "other": "{count} сброса"
     },
-    "analysis.error.invalid_notation": "Не удалось прочитать руку. Записывайте тайлы как 123m456p789s1234567z.",
+    "analysis.error.invalid_notation": "Не удалось прочитать руку. Записывайте тайлы как 19m19p19s1234567z5m.",
     "analysis.error.invalid_tile_count": "В руке должно быть 1, 2, 4, 5, 7, 8, 10, 11, 13 или 14 тайлов.",
     "analysis.error.too_many_copies": "Один тайл встречается больше четырёх раз.",
     "analysis.error.too_many_tiles": "В руке не больше 14 тайлов.",
