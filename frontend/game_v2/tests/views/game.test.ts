@@ -1560,7 +1560,7 @@ describe("mountGameView board", () => {
         expect(host.querySelector(".decision-controls")).toBeNull();
         expect([
             host.querySelector(".board-callout"),
-            sound.played.filter((cue) => cue === "yuki.chi"),
+            sound.played.filter((cue) => cue.endsWith(".chi")),
         ]).toEqual([null, []]);
 
         expect(connections[0].sent).toEqual([JOIN, buildChiAction(8, [4, 12], PROMPT_WAIT_ID)]);

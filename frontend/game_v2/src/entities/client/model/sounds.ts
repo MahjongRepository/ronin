@@ -160,8 +160,9 @@ function decisionCues(before: LiveClient, after: LiveClient): readonly SoundCue[
 
 /**
  * The sounds one step of the live client makes, from the state it found (`before`) to the one it left (`after`):
- * a discard's click, the voice of each call the board starts showing (a riichi's with its discard's click) with the
- * gong for a yakuman win, a new call, riichi or win decision's chime, and a beep at the bank's start and each last second.
+ * a discard's click, the voice of each call the board starts showing in its caller's character's voice (a riichi's
+ * with its discard's click) with a yakuman win's voice once, in the first yakuman winner's character's voice, a new
+ * call, riichi or win decision's chime, and a beep at the bank's start and each last second.
  */
 export function soundCues(before: LiveClient, after: LiveClient): readonly SoundCue[] {
     const calls = after.calls !== before.calls ? (after.calls?.calls ?? []) : [];

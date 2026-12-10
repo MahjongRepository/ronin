@@ -165,7 +165,7 @@ describe("soundCues", () => {
         ]).toEqual([["discard", "decision"], ["discard", "draw"], []]);
     });
 
-    it("voices tsumo and plays the yakuman gong together on confirmation", () => {
+    it("voices tsumo and the yakuman announcement together on confirmation", () => {
         expect(cuesAfter("first_turn_win_seat_1", "tenhou draw", "tsumo chosen")).toEqual([]);
         expect(cuesAfter("first_turn_win_seat_1", "tsumo chosen", "round end")).toEqual([
             "yuki.tsumo",
