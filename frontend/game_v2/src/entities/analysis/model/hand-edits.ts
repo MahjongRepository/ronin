@@ -14,8 +14,22 @@ function withoutFace(hand: readonly TileFace[], face: TileFace): TileFace[] {
     return hand.filter((_held, position) => position !== index);
 }
 
-export function discardNotation(hand: readonly TileFace[], face: TileFace): string {
-    return facesNotation(sortedFaces(withoutFace(hand, face)), null);
+function wallBeyond(hand: readonly TileFace[]): TileFace[] {
+    const wall = Array.from({ length: WALL_TILES }, (_unused, id) => tile136toString(id, true));
+    return hand.reduce<TileFace[]>(
+        (left, face) => (left.includes(face) ? withoutFace(left, face) : left),
+        wall,
+    );
+}
+
+export function discardNotation(
+    hand: readonly TileFace[],
+    face: TileFace,
+    random: RandomSource,
+): string {
+    const wall = wallBeyond(hand);
+    const drawn = wall[Math.floor(random() * wall.length)];
+    return facesNotation(sortedFaces(withoutFace(hand, face)), drawn);
 }
 
 export function drawNotation(

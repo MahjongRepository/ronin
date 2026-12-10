@@ -264,7 +264,7 @@ describe("mountHandAnalysis - loading and address", () => {
     });
 
     it("marks the replay's discard in the worse group, opened with the red face its click removes, and drops the mark on resubmitting the hand", async () => {
-        const page = mountPage(`?q=${RED_AND_PLAIN_FIVE}&d=0m`);
+        const page = mountPage(`?q=${RED_AND_PLAIN_FIVE}&d=0m`, () => 0);
         await answer(page, 0, {
             analysis: discardsAnalysis(
                 [...KOKUSHI_FACES.slice(0, -1), "5m", "0m"],
@@ -284,7 +284,7 @@ describe("mountHandAnalysis - loading and address", () => {
 
         expect(page.loads.map(({ notation }) => notation)).toEqual([
             RED_AND_PLAIN_FIVE,
-            "159m19p19s123456z",
+            "159m19p19s123456z1m",
             RED_AND_PLAIN_FIVE,
         ]);
         expect(page.pushed).toEqual([`/play/analysis?q=${RED_AND_PLAIN_FIVE}`]);
@@ -304,8 +304,8 @@ describe("mountHandAnalysis - options and clicks", () => {
         expect(page.loads).toHaveLength(1);
     });
 
-    it("loads the hand without a clicked hand tile and pushes it once it is shown", async () => {
-        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`);
+    it("loads the hand without a clicked hand tile plus a draw from the tiles it leaves, and pushes it once it is shown", async () => {
+        const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}`, () => 0.999);
         await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
 
         press(page, ".analysis-hand button", "5-man");
@@ -314,9 +314,9 @@ describe("mountHandAnalysis - options and clicks", () => {
 
         expect(page.loads.map(({ notation }) => notation)).toEqual([
             KOKUSHI_DRAWN_FIVE,
-            "19m19p19s1234567z",
+            "19m19p19s1234567z7z",
         ]);
-        expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z"]);
+        expect(page.pushed).toEqual(["/play/analysis?q=19m19p19s1234567z7z"]);
     });
 
     it("draws a row's improving tile after that row's discard", async () => {

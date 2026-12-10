@@ -11,10 +11,12 @@ import {
     type RandomSource,
     analysisErrorOf,
     cleanNotation,
+    discardNotation,
     marksWorseRow,
     randomHandNotation,
 } from "@/entities/analysis";
 import {
+    type AnalysisFace,
     type HandAnalysis,
     type HandAnalysisFetch,
     type LoadHandAnalysis,
@@ -50,6 +52,7 @@ interface PageState {
 }
 
 interface PageHandlers {
+    readonly onDiscard: (hand: readonly AnalysisFace[], face: AnalysisFace) => void;
     readonly onInput: (notation: string) => void;
     readonly onSubmit: () => void;
     readonly onRandom: () => void;
@@ -123,6 +126,7 @@ function OutcomeView(
         case "shown": {
             return AnalysisResult({
                 analysis: outcome.analysis,
+                onDiscard: handlers.onDiscard,
                 onNavigate: handlers.onNavigate,
                 onOption: handlers.onOption,
                 onWorseShown: handlers.onWorseShown,
@@ -211,6 +215,12 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
     }
 
     const handlers: PageHandlers = {
+        onDiscard: (hand, face) => {
+            void calculate({
+                notation: discardNotation(hand, face, deps.random),
+                pushesUrl: true,
+            });
+        },
         onInput: (notation) => {
             state = { ...state, notation };
         },
