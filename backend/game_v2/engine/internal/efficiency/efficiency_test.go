@@ -64,14 +64,14 @@ func TestAnalyze_WhenTheHandHasThirteenTiles_ShouldCountItsDrawsAndTheSecondStep
 	}
 }
 
-func TestAnalyze_WhenTheBestDiscardsKeepOneShanten_ShouldCountTheSecondStepOfThoseRowsOnly(t *testing.T) {
+func TestAnalyze_WhenDiscardsKeepOneShantenOrFallBehind_ShouldCountTheSecondStepOfEveryRowBelowTenpai(t *testing.T) {
 	got := mustAnalyze(t, "1133m5577p99s1234z")
 
 	if step := rowOf(t, got.All, "4z").SecondStep; step != (play.SecondStep{Tiles: 27, Counted: true}) {
 		t.Errorf("all 4z row second step = %+v, want 27 counted: three singles left three times, each to a three-tile wait", step)
 	}
-	if step := rowOf(t, got.All, "1m").SecondStep; step.Counted {
-		t.Errorf("all 1m row second step = %+v, want none for a discard that falls behind the best shanten", step)
+	if step := rowOf(t, got.All, "1m").SecondStep; !step.Counted || step.Tiles <= 0 {
+		t.Errorf("all 1m row second step = %+v, want one counted for a discard that falls behind to two shanten", step)
 	}
 }
 

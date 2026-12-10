@@ -85,22 +85,17 @@ func efficiencyOf(hand []tile.Tile, counts tile.Counts, left [tile.KindCount]uin
 		})
 	}
 
-	if err := countBestRowsSecondSteps(discards, counts, steps); err != nil {
+	if err := countSecondSteps(discards, counts, steps); err != nil {
 		return play.HandEfficiency{}, err
 	}
 
 	return play.HandEfficiency{Shanten: handShanten, Discards: discards}, nil
 }
 
-func countBestRowsSecondSteps(rows []play.DiscardEfficiency, counts tile.Counts, steps *secondSteps) error {
-	best := slices.MinFunc(rows, func(a, b play.DiscardEfficiency) int { return cmp.Compare(a.Shanten, b.Shanten) }).Shanten
-	if best < 1 {
-		return nil
-	}
-
+func countSecondSteps(rows []play.DiscardEfficiency, counts tile.Counts, steps *secondSteps) error {
 	for i := range rows {
 		row := &rows[i]
-		if row.Shanten != best {
+		if row.Shanten < 1 {
 			continue
 		}
 

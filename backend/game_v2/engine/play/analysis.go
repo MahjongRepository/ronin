@@ -26,9 +26,9 @@ type Acceptance struct {
 	SecondStep SecondStep
 }
 
-// SecondStep is the two-step acceptance of a hand that keeps the lowest shanten, one shanten or
-// more: for each improving kind, its tiles left times the acceptance of the best discard after
-// drawing it that lowers the shanten again. Counted is false where the hand has none.
+// SecondStep is the two-step acceptance of a hand at one shanten or more: for each improving
+// kind, its tiles left times the acceptance of the best discard after drawing it that lowers the
+// shanten again. Counted is false where the hand has none.
 type SecondStep struct {
 	Tiles   int
 	Counted bool
