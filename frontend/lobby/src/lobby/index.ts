@@ -1,8 +1,15 @@
+import { type CharacterId } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
 
 import { redrawElapsedTimes } from "@/current-games";
 import { watchCurrentGames } from "@/lobby/games-feed";
-import { type LobbyViewContext, createRoom, loadRooms } from "@/lobby/handlers";
+import {
+    type LobbyViewContext,
+    createRoom,
+    loadAccount,
+    loadRooms,
+    pickCharacter,
+} from "@/lobby/handlers";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { checkLiveGame, returnToGame } from "@/session";
@@ -21,6 +28,7 @@ function dropNoticeFromUrl(url: URL): void {
 }
 
 function loadLobby(state: LobbyState, context: LobbyViewContext): () => void {
+    void loadAccount(state, context);
     void checkLiveGame(state.liveGame, context);
     let stop: (() => void) | null = null;
     let stopped = false;
@@ -49,6 +57,8 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
     };
     const actions = {
         createRoom: () => void createRoom(state, context),
+        pickCharacter: (character: CharacterId) => void pickCharacter(state, context, character),
+        reloadAccount: () => void loadAccount(state, context),
         returnToGame: () => void returnToGame(state.liveGame, context),
     };
 

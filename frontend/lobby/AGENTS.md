@@ -21,7 +21,9 @@ navigation.
   page (name, owner tabs, folds) and never the fallback name or a lone *Connecting…*.
 * **Data** comes from `api.ts` only, never a raw `fetch`, and is validated before use.
 * **Settings** (`settings/`) writes the same localStorage keys the game client reads, only through the
-  shared settings modules and rows. The API token (`settings/api-token.ts`) is shown once, from the
+  shared settings modules and rows, except the Dorm tab's character, which is saved on the account
+  through the API. The same picker (`character/picker.ts`) is the lobby's landing prompt, shown in place
+  of its content to an account that has not chosen one yet. The API token (`settings/api-token.ts`) is shown once, from the
   POST's answer, and never fetched again.
 * **Retained pages** (`retained/`): `error-view.ts` words an error page from its meta tags. The lobby
   storybook is a development-only route; production ships none of it.

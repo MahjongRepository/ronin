@@ -1,9 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { type LobbyRooms, createLobbyState } from "@/lobby/state";
+import { type SessionUser } from "@/app/session";
+import { type LobbyRooms, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 
-const NO_ACTIONS = { createRoom: () => {}, returnToGame: () => {} };
+const NO_ACTIONS = {
+    createRoom: () => {},
+    pickCharacter: () => {},
+    reloadAccount: () => {},
+    returnToGame: () => {},
+};
+
+const ACCOUNT: SessionUser = { character: "yuki", isAdmin: false, isGuest: false, username: "dev" };
+
+function lobbyStateOf(user: SessionUser): LobbyState {
+    const state = createLobbyState(null);
+    state.account = { kind: "loaded", user };
+    return state;
+}
 
 const LISTED_ROOMS: LobbyRooms["rooms"] = [
     {
@@ -20,8 +34,17 @@ const LISTED_ROOMS: LobbyRooms["rooms"] = [
     },
 ];
 
+function renderListedFor(user: SessionUser): HTMLElement {
+    const state = lobbyStateOf(user);
+    state.rooms = { myRoomId: null, rooms: LISTED_ROOMS };
+    const host = document.createElement("main");
+    document.body.append(host);
+    renderLobby(host, state, NO_ACTIONS);
+    return host;
+}
+
 function renderSeatedAt(myRoomId: string): HTMLElement {
-    const state = createLobbyState(null);
+    const state = lobbyStateOf(ACCOUNT);
     state.rooms = { myRoomId, rooms: LISTED_ROOMS };
     const host = document.createElement("main");
     document.body.append(host);
@@ -30,12 +53,12 @@ function renderSeatedAt(myRoomId: string): HTMLElement {
 }
 
 function renderPlaying(returnToGame: () => void): HTMLElement {
-    const state = createLobbyState(null);
+    const state = lobbyStateOf(ACCOUNT);
     state.liveGame.playing = true;
     state.rooms = { myRoomId: "r1", rooms: LISTED_ROOMS };
     const host = document.createElement("main");
     document.body.append(host);
-    renderLobby(host, state, { createRoom: () => {}, returnToGame });
+    renderLobby(host, state, { ...NO_ACTIONS, returnToGame });
     return host;
 }
 
@@ -75,7 +98,7 @@ describe("renderLobby", () => {
     it("lists each game being played with its wind, time played, one column per seat, East to North, and a link to watch it", () => {
         const now = new Date("2026-11-19T18:00:00Z");
         vi.useFakeTimers({ now });
-        const state = createLobbyState(null);
+        const state = lobbyStateOf(ACCOUNT);
         state.games = [
             {
                 gameId: "g1",
@@ -125,5 +148,21 @@ describe("renderLobby", () => {
         expect(host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.disabled).toBe(true);
         expect(host.querySelector(".lobby-room-row .lobby-join-btn")).toBeNull();
         expect(host.querySelector(".lobby-seated-hint")).toBeNull();
+    });
+
+    it("shows an account without a character only the picker, and a guest without one the lobby", () => {
+        const accountHost = renderListedFor({ ...ACCOUNT, character: null });
+        const guestHost = renderListedFor({ ...ACCOUNT, character: null, isGuest: true });
+
+        expect(
+            [...accountHost.querySelectorAll(".character-picker__option")].map((option) =>
+                option.textContent?.trim(),
+            ),
+        ).toEqual(["Sato Yuki", "Suzuki Hiroshi"]);
+        expect(accountHost.querySelector(".lobby-actions")).toBeNull();
+        expect(accountHost.querySelector(".lobby-room-list")).toBeNull();
+        expect(guestHost.querySelector(".character-picker")).toBeNull();
+        expect(guestHost.querySelector(".lobby-actions")).not.toBeNull();
+        expect(guestHost.querySelector(".lobby-room-list")).not.toBeNull();
     });
 });

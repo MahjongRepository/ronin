@@ -66,9 +66,11 @@ APPS = (
         catalog_dir="frontend/lobby/src/i18n/locales",
         source_roots=("frontend/lobby/src",),
         source_suffixes=frozenset({".ts"}),
-        dynamic_prefixes=("occupancy.", "room.error.", "tournament.error."),
+        dynamic_prefixes=("character.name.", "occupancy.", "room.error.", "tournament.error."),
         identical_keys=frozenset(
             {
+                "character.name.hiroshi",
+                "character.name.yuki",
                 "monitoring.group.traefik",
                 "monitoring.unit.cores",
                 "monitoring.unit.count",

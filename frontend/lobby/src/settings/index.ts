@@ -24,11 +24,48 @@ import {
 } from "@ronin/shared/sound-setting";
 import { applyWindScript } from "@ronin/shared/winds";
 
-import { startApiTokenSection } from "@/settings/api-token";
-import { type SettingsTab, renderSettings } from "@/settings/ui";
+import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
+import { type DormSection, startDormSection } from "@/settings/dorm";
+import { type SettingsTab, type SettingsTabs, renderSettings } from "@/settings/ui";
 
 export interface SettingsViewDeps {
     readonly setLanguage: (locale: Locale) => void;
+}
+
+interface AccountSections {
+    readonly apiToken: ApiTokenSection;
+    readonly dispose: () => void;
+    readonly dorm: DormSection;
+}
+
+function startAccountSections(render: () => void): AccountSections {
+    const apiToken = startApiTokenSection(render);
+    const dorm = startDormSection(render);
+    return {
+        apiToken,
+        dispose: () => {
+            apiToken.dispose();
+            dorm.dispose();
+        },
+        dorm,
+    };
+}
+
+function accountTabs(
+    sections: AccountSections,
+    current: SettingsTab,
+    onSelect: (tab: SettingsTab) => void,
+): SettingsTabs | null {
+    const { apiToken, dorm } = sections;
+    if (!apiToken.available() && !dorm.available()) {
+        return null;
+    }
+    return {
+        api: apiToken.available() ? apiToken.template() : null,
+        current,
+        dorm: dorm.available() ? dorm.template() : null,
+        onSelect,
+    };
 }
 
 export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): MountedView {
@@ -87,21 +124,15 @@ export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): Mo
                 on: sound.sound_on,
                 onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
             },
-            tabs: apiToken.available()
-                ? {
-                      api: apiToken.template(),
-                      current: tab,
-                      onSelect: (next) => {
-                          tab = next;
-                          render();
-                      },
-                  }
-                : null,
+            tabs: accountTabs(sections, tab, (next) => {
+                tab = next;
+                render();
+            }),
         });
     }
 
     let tab: SettingsTab = "game";
-    const apiToken = startApiTokenSection(render);
+    const sections = startAccountSections(render);
     render();
-    return { rerender: render, unmount: apiToken.dispose };
+    return { rerender: render, unmount: sections.dispose };
 }

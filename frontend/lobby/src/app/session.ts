@@ -1,6 +1,9 @@
+import { type CharacterId, isCharacterId } from "@ronin/shared/characters";
+
 import { apiGet, isRecord } from "@/api";
 
 export interface SessionUser {
+    readonly character: CharacterId | null;
     readonly isAdmin: boolean;
     readonly isGuest: boolean;
     readonly username: string;
@@ -14,15 +17,16 @@ function parseUser(value: unknown): SessionUser | undefined {
     if (!isRecord(value)) {
         return undefined;
     }
-    const { is_admin: isAdmin, is_guest: isGuest, username } = value;
+    const { character, is_admin: isAdmin, is_guest: isGuest, username } = value;
     if (
         typeof username !== "string" ||
         typeof isAdmin !== "boolean" ||
-        typeof isGuest !== "boolean"
+        typeof isGuest !== "boolean" ||
+        (character !== null && !isCharacterId(character))
     ) {
         return undefined;
     }
-    return { isAdmin, isGuest, username };
+    return { character, isAdmin, isGuest, username };
 }
 
 export function parseSession(data: unknown): Session | null {

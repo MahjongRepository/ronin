@@ -1,0 +1,20 @@
+.character-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.character-picker__option {
+    width: auto;
+    min-width: 12rem;
+    margin: 0;
+
+    @media (width <= 576px) {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.character-prompt .lobby-alert {
+    margin-block: 0 1rem;
+}

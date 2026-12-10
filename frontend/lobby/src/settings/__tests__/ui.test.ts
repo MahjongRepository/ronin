@@ -1,6 +1,6 @@
 import { SOUND_SETTING_KEY, readSoundSetting } from "@ronin/shared/sound-setting";
 import { WIND_SCRIPT_KEY, pageWindScript } from "@ronin/shared/winds";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startChrome } from "@/app/chrome";
 import { mountSettingsView } from "@/settings";
@@ -20,12 +20,19 @@ function click(host: HTMLElement, selector: string): void {
     host.querySelector<HTMLButtonElement>(selector)?.click();
 }
 
-function answerApiToken(...bodies: unknown[]): void {
-    const fetchMock = vi.fn();
-    for (const body of bodies) {
-        fetchMock.mockResolvedValueOnce(Response.json(body));
-    }
+type FetchMock = Mock<(path: string, init?: RequestInit) => Promise<Response>>;
+
+function answerByPath(answers: Readonly<Record<string, readonly unknown[]>>): FetchMock {
+    const queues = new Map(Object.entries(answers).map(([path, bodies]) => [path, [...bodies]]));
+    const fetchMock: FetchMock = vi.fn((path: string) => {
+        const queue = queues.get(path) ?? [];
+        const body = queue.length > 1 ? queue.shift() : queue[0];
+        return body === undefined
+            ? new Promise<Response>(() => {})
+            : Promise.resolve(Response.json(body));
+    });
     vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
 }
 
 function settled(): Promise<void> {
@@ -34,10 +41,27 @@ function settled(): Promise<void> {
     });
 }
 
+const SESSION_PATH = "/api/lobby/session";
+const API_TOKEN_PATH = "/api/lobby/api-token";
+const CHARACTER_PATH = "/api/lobby/character";
+
+const GUEST_SESSION = {
+    user: { character: null, is_admin: false, is_guest: true, username: "Nanashi-1234" },
+};
+const ACCOUNT_SESSION = {
+    user: { character: "yuki", is_admin: false, is_guest: false, username: "dev" },
+};
 const GUEST_TOKEN_STATUS = { has_account: false, has_token: false, header: "X-API-Key" };
+const ACCOUNT_TOKEN_STATUS = { has_account: true, has_token: false, header: "X-API-Key" };
+
+function pressedCharacters(host: HTMLElement): (string | null)[] {
+    return [...host.querySelectorAll(".character-picker__option")].map((option) =>
+        option.getAttribute("aria-pressed"),
+    );
+}
 
 beforeEach(() => {
-    answerApiToken(GUEST_TOKEN_STATUS);
+    answerByPath({ [API_TOKEN_PATH]: [GUEST_TOKEN_STATUS], [SESSION_PATH]: [GUEST_SESSION] });
 });
 
 afterEach(() => {
@@ -80,10 +104,10 @@ describe("mountSettingsView", () => {
     });
 
     it("shows an issued API token once and offers to rotate it from then on", async () => {
-        answerApiToken(
-            { has_account: true, has_token: false, header: "X-API-Key" },
-            { token: "tok-1" },
-        );
+        answerByPath({
+            [API_TOKEN_PATH]: [ACCOUNT_TOKEN_STATUS, { token: "tok-1" }],
+            [SESSION_PATH]: [ACCOUNT_SESSION],
+        });
         const host = settingsPage();
         await settled();
 
@@ -98,11 +122,36 @@ describe("mountSettingsView", () => {
         );
     });
 
-    it("shows a guest the game settings with no API tab", async () => {
+    it("shows a guest the game settings with no API or Dorm tab", async () => {
         const host = settingsPage();
         await settled();
 
         expect(host.querySelector('[role="tablist"]')).toBeNull();
+        expect(host.querySelector("#settings-tab-dorm")).toBeNull();
+        expect(host.querySelector(".character-picker")).toBeNull();
         expect(host.querySelector(".settings-page__sound")).not.toBeNull();
+    });
+
+    it("marks an account's saved character in the Dorm tab and saves the other one on click", async () => {
+        const fetchMock = answerByPath({
+            [API_TOKEN_PATH]: [ACCOUNT_TOKEN_STATUS],
+            [CHARACTER_PATH]: [{ character: "hiroshi" }],
+            [SESSION_PATH]: [ACCOUNT_SESSION],
+        });
+        const host = settingsPage();
+        await settled();
+
+        click(host, "#settings-tab-dorm");
+        const savedBefore = pressedCharacters(host);
+        click(host, '.character-picker__option[data-character="hiroshi"]');
+        await settled();
+
+        expect(savedBefore).toEqual(["true", "false"]);
+        expect(pressedCharacters(host)).toEqual(["false", "true"]);
+        expect(
+            fetchMock.mock.calls
+                .filter(([path]) => path === CHARACTER_PATH)
+                .map(([, init]) => init?.body),
+        ).toEqual([JSON.stringify({ character: "hiroshi" })]);
     });
 });

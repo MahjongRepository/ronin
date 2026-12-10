@@ -1,4 +1,8 @@
+import { type CharacterId } from "@ronin/shared/characters";
+
 import { type ApiResult, apiGet, apiPost } from "@/api";
+import { type SessionUser, fetchSession } from "@/app/session";
+import { saveCharacter } from "@/character/picker";
 import {
     type LobbyRooms,
     type LobbyState,
@@ -79,5 +83,48 @@ export async function createRoom(state: LobbyState, context: LobbyViewContext): 
     const roomId = await postNewRoom();
     if (!context.isDisposed()) {
         enterCreatedRoom(state, context, roomId);
+    }
+}
+
+export async function loadAccount(state: LobbyState, context: LobbyViewContext): Promise<void> {
+    state.account = { kind: "loading" };
+    context.render();
+    const session = await fetchSession();
+    if (context.isDisposed()) {
+        return;
+    }
+    state.account = session === null ? { kind: "failed" } : { kind: "loaded", user: session.user };
+    context.render();
+}
+
+function savingUser(state: LobbyState): SessionUser | null {
+    const { account } = state;
+    return state.characterSaving || account.kind !== "loaded" ? null : account.user;
+}
+
+function showSavedCharacter(state: LobbyState, user: SessionUser, saved: CharacterId | null): void {
+    state.characterSaving = false;
+    state.characterSaveFailed = saved === null;
+    if (saved !== null) {
+        state.account = { kind: "loaded", user: { ...user, character: saved } };
+    }
+}
+
+export async function pickCharacter(
+    state: LobbyState,
+    context: LobbyViewContext,
+    character: CharacterId,
+): Promise<void> {
+    const user = savingUser(state);
+    if (user === null) {
+        return;
+    }
+    state.characterSaving = true;
+    state.characterSaveFailed = false;
+    context.render();
+    const saved = await saveCharacter(character);
+    if (!context.isDisposed()) {
+        showSavedCharacter(state, user, saved);
+        context.render();
     }
 }

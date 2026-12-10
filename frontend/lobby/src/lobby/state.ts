@@ -1,3 +1,4 @@
+import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
@@ -20,7 +21,15 @@ export interface LobbyRooms {
     readonly rooms: readonly LobbyRoom[];
 }
 
+export type LobbyAccount =
+    | { readonly kind: "loading" }
+    | { readonly kind: "failed" }
+    | { readonly kind: "loaded"; readonly user: SessionUser | null };
+
 export interface LobbyState {
+    account: LobbyAccount;
+    characterSaveFailed: boolean;
+    characterSaving: boolean;
     creating: boolean;
     createFailed: boolean;
     games: CurrentGame[] | null;
@@ -36,6 +45,9 @@ const LOBBY_NOTICES: ReadonlyMap<string, MessageKey> = new Map([
 
 export function createLobbyState(notice: MessageKey | null): LobbyState {
     return {
+        account: { kind: "loading" },
+        characterSaveFailed: false,
+        characterSaving: false,
         createFailed: false,
         creating: false,
         games: null,
@@ -44,6 +56,15 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         notice,
         rooms: null,
     };
+}
+
+export function needsCharacter(account: LobbyAccount): boolean {
+    return (
+        account.kind === "loaded" &&
+        account.user !== null &&
+        !account.user.isGuest &&
+        account.user.character === null
+    );
 }
 
 export function noticeFromUrl(url: URL): MessageKey | null {

@@ -41,6 +41,10 @@
     }
 }
 
+.lobby-actions--held {
+    visibility: hidden;
+}
+
 .lobby-actions--seated .lobby-action-tile:not(:focus-visible) {
     opacity: 0.6;
 

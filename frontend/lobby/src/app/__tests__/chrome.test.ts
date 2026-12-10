@@ -89,9 +89,13 @@ describe("startChrome", () => {
     it("links Tournaments for everyone, the Admin section only for an admin and logs out with the current token", () => {
         const { chrome, nav } = chromeOnPage();
 
-        chrome.showSession({ user: { isAdmin: false, isGuest: false, username: "dev" } });
+        chrome.showSession({
+            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+        });
         const playerLinks = navHrefs(nav);
-        chrome.showSession({ user: { isAdmin: true, isGuest: false, username: "dev" } });
+        chrome.showSession({
+            user: { character: "yuki", isAdmin: true, isGuest: false, username: "dev" },
+        });
         const postedToken = postedTokenAfterRotation(nav, "rotated-token");
 
         expect(playerLinks).toEqual(["/", "/history", "/tournaments", "/tournaments", "/settings"]);
@@ -112,12 +116,16 @@ describe("startChrome", () => {
         window.history.replaceState(null, "", "/tournaments/cup");
         const { chrome, nav } = chromeOnPage();
 
-        chrome.showSession({ user: { isAdmin: false, isGuest: false, username: "dev" } });
+        chrome.showSession({
+            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+        });
         const onTournament = [...nav.querySelectorAll('a[href="/tournaments"]')].map((link) =>
             link.getAttribute("aria-current"),
         );
         window.history.replaceState(null, "", "/tournaments-archive");
-        chrome.showSession({ user: { isAdmin: false, isGuest: false, username: "dev" } });
+        chrome.showSession({
+            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+        });
 
         expect(onTournament).toEqual(["true", "true"]);
         expect(
@@ -128,7 +136,9 @@ describe("startChrome", () => {
 
     it("forgets every game handoff of the tab on logout", () => {
         const { chrome, nav } = chromeOnPage();
-        chrome.showSession({ user: { isAdmin: false, isGuest: false, username: "dev" } });
+        chrome.showSession({
+            user: { character: "yuki", isAdmin: false, isGuest: false, username: "dev" },
+        });
         storeGameSession("game-1", claimGameSession("ws://game", "ticket-of-dev", 0));
 
         postedTokenAfterRotation(nav, "first-token");
@@ -138,7 +148,9 @@ describe("startChrome", () => {
 
     it("opens the account panel with Tournaments, Settings and Log out, and Escape closes it onto its button", () => {
         const { chrome, nav } = chromeOnPage();
-        chrome.showSession({ user: { isAdmin: false, isGuest: true, username: "Nanashi-1234" } });
+        chrome.showSession({
+            user: { character: null, isAdmin: false, isGuest: true, username: "Nanashi-1234" },
+        });
         const toggle = nav.querySelector<HTMLButtonElement>(".lobby-account-toggle");
 
         const opened = openAccountMenu(nav);

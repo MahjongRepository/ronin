@@ -1,6 +1,8 @@
+import { type CharacterId } from "@ronin/shared/characters";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { pageFailedView } from "@/app/page-failed";
+import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
 import { type MessageKey, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
@@ -9,6 +11,7 @@ import {
     type LobbyRooms,
     type LobbyState,
     type SeatedTable,
+    needsCharacter,
     roomPath,
     seatedTable,
 } from "@/lobby/state";
@@ -17,10 +20,13 @@ import { seatNamesTemplate } from "@/seat-names";
 
 export interface LobbyActions {
     readonly createRoom: () => void;
+    readonly pickCharacter: (character: CharacterId) => void;
+    readonly reloadAccount: () => void;
     readonly returnToGame: () => void;
 }
 
 interface ActionsView {
+    readonly held: boolean;
     readonly playing: boolean;
     readonly returning: boolean;
     readonly seated: boolean;
@@ -79,7 +85,10 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
         event.preventDefault();
         actions.createRoom();
     }
-    return html`<div class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}">
+    return html`<div
+        class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
+        ?inert=${view.held}
+    >
         ${view.playing ? returnToGameTile(view.returning, actions) : quickMatchTile()}
 
         <form class="lobby-action-form" @submit=${submitCreate}>
@@ -172,25 +181,58 @@ function tablesTemplate(
     </section>`;
 }
 
+function characterPromptTemplate(state: LobbyState, actions: LobbyActions): TemplateResult {
+    return html`<section class="lobby-section character-prompt">
+        <div class="lobby-section-header">
+            <h2>${t("character.prompt.title")}</h2>
+        </div>
+        <p class="lobby-muted">${t("character.prompt.hint")}</p>
+        ${state.characterSaveFailed ? alertTemplate("error", "character.save_failed") : nothing}
+        ${characterPickerTemplate({
+            busy: state.characterSaving,
+            onPick: actions.pickCharacter,
+            selected: null,
+        })}
+    </section>`;
+}
+
+function accountFailedAlert(actions: LobbyActions): TemplateResult {
+    return html`<div class="lobby-alert" role="alert">
+        <p>${t("character.load_failed")}</p>
+        <p>
+            <button type="button" class="outline" @click=${actions.reloadAccount}>
+                ${t("common.reload")}
+            </button>
+        </p>
+    </div>`;
+}
+
 function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
-    const seated = state.rooms && !state.liveGame.playing ? seatedTable(state.rooms) : null;
-    return html`${state.notice ? alertTemplate("warning", state.notice) : nothing}
+    if (needsCharacter(state.account)) {
+        return characterPromptTemplate(state, actions);
+    }
+    const held = state.account.kind !== "loaded";
+    const rooms = held ? null : state.rooms;
+    const seated = rooms && !state.liveGame.playing ? seatedTable(rooms) : null;
+    return html`${state.account.kind === "failed" ? accountFailedAlert(actions) : nothing}
+        ${state.notice ? alertTemplate("warning", state.notice) : nothing}
         ${state.createFailed ? alertTemplate("error", "lobby.error.create_failed") : nothing}
         ${state.liveGame.returnFailed ? alertTemplate("error", "common.return_failed") : nothing}
         ${seated ? seatedHint(seated) : nothing}
         ${actionsTemplate(
             {
+                held,
                 playing: state.liveGame.playing,
                 returning: state.liveGame.returning,
                 seated: seated !== null,
             },
             actions,
         )}
-        ${tablesTemplate(state.rooms, state.liveGame.playing, actions)}
-        ${currentGamesTemplate(state.games, "lobby-games-title")}`;
+        ${tablesTemplate(rooms, state.liveGame.playing, actions)}
+        ${currentGamesTemplate(held ? null : state.games, "lobby-games-title")}`;
 }
 
 export function renderLobby(host: HTMLElement, state: LobbyState, actions: LobbyActions): void {

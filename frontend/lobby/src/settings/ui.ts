@@ -16,13 +16,14 @@ import { type TemplateResult, html, type nothing, render } from "lit-html";
 
 import { type MessageKey, t } from "@/i18n";
 
-export const SETTINGS_TABS = ["game", "api"] as const;
+export const SETTINGS_TABS = ["game", "dorm", "api"] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export interface SettingsTabs {
-    readonly api: TemplateResult | typeof nothing;
+    readonly api: TemplateResult | typeof nothing | null;
     readonly current: SettingsTab;
+    readonly dorm: TemplateResult | null;
     readonly onSelect: (tab: SettingsTab) => void;
 }
 
@@ -41,6 +42,7 @@ const BLOCK = "settings-page";
 
 const TAB_LABELS: Record<SettingsTab, MessageKey> = {
     api: "settings.tab.api",
+    dorm: "settings.tab.dorm",
     game: "settings.tab.game",
 };
 
@@ -55,7 +57,7 @@ function gameSettingsTemplate(props: SettingsProps): TemplateResult {
 
 function tabsTemplate(tabs: SettingsTabs): TemplateResult {
     return html`<div class="lobby-tabs ${BLOCK}__tabs" role="tablist">
-        ${SETTINGS_TABS.map(
+        ${SETTINGS_TABS.filter((tab) => tab === "game" || tabs[tab] !== null).map(
             (tab) =>
                 html`<button
                     type="button"
@@ -78,7 +80,7 @@ function panelTemplate(props: SettingsProps, tabs: SettingsTabs): TemplateResult
         role="tabpanel"
         aria-labelledby="settings-tab-${tabs.current}"
     >
-        ${tabs.current === "api" ? tabs.api : gameSettingsTemplate(props)}
+        ${(tabs.current === "game" ? null : tabs[tabs.current]) ?? gameSettingsTemplate(props)}
     </div>`;
 }
 
