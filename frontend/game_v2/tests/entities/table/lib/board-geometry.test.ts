@@ -1733,31 +1733,50 @@ function barlessControls(
         : fixed;
 }
 
-function squareUnderCog(slot: BoardRect, cog: BoardRect): boolean {
-    const gap = slot.top - cog.bottom;
-    return (
-        Math.abs(slot.left - cog.left) <= 0.001 &&
-        Math.abs(slot.right - cog.right) <= 0.001 &&
-        Math.abs(slot.bottom - slot.top - (cog.bottom - cog.top)) <= 0.001 &&
-        gap >= 0 &&
-        gap <= 6
+function stickersSquare({ lengths }: BoardGeometry): BoardRect | undefined {
+    const side = lengths["menu-size"] ?? Number.NaN;
+    const { "stickers-left": left, "stickers-top": top } = lengths;
+    return left === undefined || top === undefined
+        ? undefined
+        : { bottom: top + side, left, right: left + side, top };
+}
+
+function withoutStickers({ lengths }: BoardGeometry): Readonly<Record<string, number>> {
+    return Object.fromEntries(
+        Object.entries(lengths).filter(([name]) => !name.startsWith("stickers-")),
     );
 }
 
-function squareLeftOfCog(slot: BoardRect, cog: BoardRect): boolean {
-    const gap = cog.left - slot.right;
+function inWindow(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    const tableTop = lengths["table-top"] ?? 0;
     return (
-        Math.abs(slot.top - cog.top) <= 0.001 &&
-        Math.abs(slot.bottom - cog.bottom) <= 0.001 &&
-        Math.abs(slot.right - slot.left - (cog.right - cog.left)) <= 0.001 &&
-        gap >= 0 &&
-        gap <= 6
+        rect.left >= 0 &&
+        rect.right <= box.width &&
+        rect.top + tableTop >= 0 &&
+        rect.bottom + tableTop <= box.height + PAGE_GUTTER
     );
+}
+
+function levelWithOwnTiles(rect: BoardRect, { areas, lengths }: BoardGeometry): boolean {
+    const drawnFoot =
+        (areas["hand"]?.top ?? Number.NaN) + STANDING_BODY.height * (lengths["ow"] ?? Number.NaN);
+    return Math.abs(rect.bottom - drawnFoot) <= 0.001;
+}
+
+function centredUnderFelt(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    const tableHeight = lengths["table-h"] ?? box.height;
+    const over = rect.top - (tableHeight + PAGE_GUTTER);
+    const under = box.height + PAGE_GUTTER - (lengths["table-top"] ?? 0) - rect.bottom;
+    return over > 0 && Math.abs(over - under) <= 0.001;
+}
+
+function underFelt(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    return rect.top >= (lengths["table-h"] ?? box.height) + PAGE_GUTTER;
 }
 
 function barlessContent(geometry: BoardGeometry): readonly (readonly [string, BoardRect])[] {
     const controls = [...Object.entries(geometry.areas), ...barlessControls(geometry)].filter(
-        ([name]) => !["corner", "stickers", "cog"].includes(name),
+        ([name]) => !["corner", "cog"].includes(name),
     );
     return [
         ...controls.flatMap(([name, rect]) => (rect === undefined ? [] : [[name, rect] as const])),
@@ -1783,7 +1802,44 @@ function inTable(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
     );
 }
 
-const CONTROL_SLOTS = ["switches", "furiten", "field", "corner", "stickers", "actions"] as const;
+function displacesNothing(seated: BoardGeometry, spectator: BoardGeometry | undefined): boolean {
+    return (
+        JSON.stringify([seated.areas, withoutStickers(seated), seated.strips]) ===
+        JSON.stringify([spectator?.areas, spectator?.lengths, spectator?.strips])
+    );
+}
+
+function fitsUnderFelt({ arrangement, lengths }: BoardGeometry): boolean {
+    const spare = (lengths["table-below"] ?? 0) - (lengths["menu-size"] ?? Number.NaN);
+    return arrangement !== "bars" && spare >= 12;
+}
+
+function stickersPlaceFaults(geometry: BoardGeometry): string[] {
+    const slot = stickersSquare(geometry) ?? UNPLACED;
+    const cog = cogSquare(geometry) ?? UNPLACED;
+    const covered = [
+        ["cog", cog] as const,
+        ["hand", geometry.areas["hand"] ?? UNPLACED] as const,
+        ...(geometry.arrangement === "bars" ? tileReserves(geometry) : barlessContent(geometry)),
+    ];
+    const placed = {
+        "centred under the felt where it fits, else level with the own tiles": fitsUnderFelt(
+            geometry,
+        )
+            ? centredUnderFelt(slot, geometry)
+            : levelWithOwnTiles(slot, geometry),
+        "in the cog's column": Math.abs(slot.left - cog.left) <= 0.001,
+        "in the window": inWindow(slot, geometry),
+    };
+    return [
+        ...Object.entries(placed).flatMap(([place, held]) => (held ? [] : [`not ${place}`])),
+        ...covered
+            .filter(([, rect]) => overlaps(slot, rect))
+            .map(([content]) => `stickers on ${content}`),
+    ];
+}
+
+const CONTROL_SLOTS = ["switches", "furiten", "field", "corner", "actions"] as const;
 
 function controlAreaFaults(geometry: BoardGeometry): string[] {
     const tracked = slotAreas(geometry.tracks);
@@ -1866,35 +1922,25 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         expect(covered).toStrictEqual([]);
     });
 
-    it("stands a seated desktop's stickers slot, a cog's square, under its cog in the bars and left of it on a barless board's lane, off every tile's reserve and control, without displacing the layout", () => {
+    it("stands a seated desktop's stickers button under its cog at the own row's foot, or under a barless board's felt where the window holds it, off every tile's reserve and control, without displacing the layout", () => {
         const boards = new Map(auditedBoards());
         const seated = [...boards].filter(([size]) => size.endsWith("(seated)"));
-        const faults = seated.flatMap(([size, geometry]) => {
-            const cog = cogSquare(geometry);
-            const { stickers: slot, ...others } = geometry.areas;
-            const { "stickers-room": _room, ...lengths } = geometry.lengths;
-            if (cog === undefined || slot === undefined) {
-                return [`stickers missing at ${size}`];
-            }
-            const spectator = boards.get(size.replace("(seated)", "(play)"));
-            const displaced =
-                JSON.stringify({ areas: others, lengths }) !==
-                JSON.stringify({ areas: spectator?.areas, lengths: spectator?.lengths });
-            const barred = geometry.arrangement === "bars";
-            const covered = barred ? tileReserves(geometry) : barlessContent(geometry);
-            return [
-                ...((barred ? squareUnderCog : squareLeftOfCog)(slot, cog)
-                    ? []
-                    : [`stickers off the cog at ${size}`]),
-                ...(displaced ? [`layout displaced at ${size}`] : []),
-                ...covered
-                    .filter(([, rect]) => overlaps(slot, rect))
-                    .map(([content]) => `stickers on ${content} at ${size}`),
-            ];
+        const places = seated.map(([, geometry]) => {
+            const slot = stickersSquare(geometry) ?? UNPLACED;
+            const bars = geometry.arrangement === "bars" ? "bars" : "barless";
+            return `${bars}, ${underFelt(slot, geometry) ? "under the felt" : "own row"}`;
         });
+        const faults = seated.flatMap(([size, geometry]) =>
+            [
+                ...stickersPlaceFaults(geometry),
+                ...(displacesNothing(geometry, boards.get(size.replace("(seated)", "(play)")))
+                    ? []
+                    : ["layout displaced"]),
+            ].map((fault) => `${fault} at ${size}`),
+        );
 
-        expect(new Set(seated.map(([, geometry]) => geometry.arrangement))).toStrictEqual(
-            new Set(["bars", "corner", "pocket"]),
+        expect(new Set(places)).toStrictEqual(
+            new Set(["bars, own row", "barless, own row", "barless, under the felt"]),
         );
         expect(faults).toStrictEqual([]);
     });
@@ -1989,54 +2035,48 @@ describe("boardGeometry's shell tracks", () => {
     });
 });
 
-function phoneCog({ areas, lengths }: BoardGeometry): BoardRect {
-    const side = lengths["menu-size"] ?? Number.NaN;
-    const { right = Number.NaN, top = Number.NaN } = areas["corner"] ?? {};
-    return { bottom: top + side, left: right - side, right, top };
-}
-
-describe("boardGeometry's stickers slot", () => {
+describe("boardGeometry's stickers button", () => {
     it.each([
-        { height: 375, insets: NO_INSETS, over: "the right rail", width: 667 },
+        { foot: 371, height: 375, insets: NO_INSETS, over: "the right rail", width: 667 },
         {
+            foot: 386,
             height: 390,
             insets: { bottom: 21, left: 47, right: 47, top: 0 },
             over: "the right rail",
             width: 844,
         },
         {
+            foot: 271,
             height: 275,
             insets: { bottom: 0, left: 44, right: 44, top: 0 },
             over: "the right rail",
             width: 808,
         },
-        { height: 320, insets: NO_INSETS, over: "the felt", width: 568 },
+        { foot: 257, height: 320, insets: NO_INSETS, over: "the felt", width: 568 },
     ])(
-        "stands a seated $width x $height phone's stickers slot, a cog's square, directly under the cog over $over with the room below it to the table's foot, everything else laid as on a spectator's board, which holds no slot, nor does a replay's",
-        ({ height, insets, over, width }) => {
-            const spectatorInput = windowInput({ height, width }, 0, insets);
-            const seated = boardGeometry({ ...spectatorInput, slots: SEATED_SLOTS });
-            const spectator = boardGeometry(spectatorInput);
-            const replay = boardGeometry({ ...spectatorInput, slots: REPLAY_SLOTS });
-            const { stickers: slot, ...others } = seated.areas;
-            const { "stickers-room": room, ...lengths } = seated.lengths;
-            assert(slot !== undefined);
+        "stands a seated $width x $height phone's stickers button over $over in the bottom right corner, off the own row, the room over it its popup's, everything else laid as on a spectator's board, which holds no button, nor does a replay's",
+        ({ foot, height, insets, over, width }) => {
+            const input = windowInput({ height, width }, 0, insets);
+            const seated = boardGeometry({ ...input, slots: SEATED_SLOTS });
+            const spectator = boardGeometry(input);
+            const replay = boardGeometry({ ...input, slots: REPLAY_SLOTS });
+            const slot = stickersSquare(seated) ?? UNPLACED;
 
             expect({
+                foot: Math.round(slot.bottom),
+                onOwnRow: overlaps(slot, seated.areas["hand"] ?? UNPLACED),
                 overRail: slot.left >= (seated.lengths["felt-right"] ?? Number.NaN),
-                room,
-                underCog: squareUnderCog(slot, phoneCog(seated)),
+                right: seated.box.width - slot.right,
+                room: seated.lengths["stickers-room"],
             }).toEqual({
+                foot,
+                onOwnRow: false,
                 overRail: over === "the right rail",
-                room: (seated.lengths["table-h"] ?? seated.box.height) - slot.bottom,
-                underCog: true,
+                right: seated.lengths["m"],
+                room: slot.top,
             });
-            expect({ areas: others, lengths, strips: seated.strips }).toEqual({
-                areas: spectator.areas,
-                lengths: spectator.lengths,
-                strips: spectator.strips,
-            });
-            expect([spectator.areas["stickers"], replay.areas["stickers"]]).toStrictEqual([
+            expect(displacesNothing(seated, spectator)).toBe(true);
+            expect([stickersSquare(spectator), stickersSquare(replay)]).toStrictEqual([
                 undefined,
                 undefined,
             ]);

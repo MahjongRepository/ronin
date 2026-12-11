@@ -269,7 +269,3 @@ $max-melds: 4;
         --board-tile-h: calc(var(--board-tile-w) * 4 / 3);
     }
 }
-
-.board-sticker-picker {
-    grid-area: stickers;
-}

@@ -116,6 +116,7 @@ section {
 .game-menu {
     position: relative;
     display: flex;
+    justify-content: flex-end;
     align-items: center;
     gap: 0.35rem;
     min-width: 0;

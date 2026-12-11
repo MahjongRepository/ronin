@@ -82,7 +82,7 @@ interface GameBoardProps {
     readonly stickers?: BoardStickers;
     /** The opponents' plates' buttons that hide or show their stickers, a live seat's; none on other boards. */
     readonly stickerMutes?: StickerMutesProps;
-    /** A seated player's sticker button, in its slot by the cog; given, the board's geometry makes the slot. */
+    /** A seated player's sticker button, in its slot in the bottom right corner; given, the board's geometry makes the slot. */
     readonly stickerPicker?: TemplateResult;
     /**
      * The overlay's panel opens after a pause (a round's result, so the move that ended the round is seen first); else

@@ -84,7 +84,7 @@ interface BoardEdges {
 
 /**
  * The slots the board's page fills: whose controls hold the band (live play's or a replay's), and whether a seated
- * player's stickers' button stands by the cog (under it in a rail or bar, left of it on a barless row).
+ * player's stickers' button stands in the board's bottom right corner.
  */
 interface BoardSlots {
     readonly band: "play" | "replay";
@@ -516,30 +516,48 @@ function cornerLengths(rw: number, growth = 1): [string, number][] {
 }
 
 /**
- * The stickers' button's slot, where the board has one: the cog's square (its top left corner, side `cog`) a gap under
- * it or, `left`, beside it on its row; it reserves no room, standing over whatever lies there as the cog does.
+ * The stickers' button's place, where the board has one: the cog's square at its top left corner, and the room over it
+ * up to the board's top, which its picker's popup may take; it reserves no room, standing over whatever lies there (px).
  */
-function stickersBesideCog(
-    { stickers }: BoardSlots,
-    { cog, gap, left, top }: Readonly<Record<"cog" | "gap" | "left" | "top", number>>,
-    place: "under" | "left",
-): Partial<Record<"stickers", BoardRect>> {
-    if (stickers !== true) {
-        return {};
-    }
-    const slot =
-        place === "under"
-            ? { bottom: top + 2 * cog + gap, left, right: left + cog, top: top + cog + gap }
-            : { bottom: top + cog, left: left - gap - cog, right: left - gap, top };
-    return { stickers: slot };
+function stickersLengths(
+    { at, frame }: ShellRoom,
+    { left, top }: Readonly<Record<"left" | "top", number>>,
+): [string, number][] {
+    return frame.slots.stickers === true
+        ? [
+              ["stickers-left", left],
+              ["stickers-room", top + at("table-top")],
+              ["stickers-top", top],
+          ]
+        : [];
 }
 
-/** The room under the stickers' button's slot down to the table's foot (px), which its picker's popup may take. */
-function stickersRoom(
-    { stickers }: Partial<Record<"stickers", BoardRect>>,
-    table: BoardFrame,
-): [string, number][] {
-    return stickers === undefined ? [] : [["stickers-room", table.box.height - stickers.bottom]];
+/** A desktop's stickers' button's top beside the own row: its foot level with the own standing tiles' drawn foot (px). */
+function ownRowStickersTop({ at }: ShellRoom): number {
+    return at("hand-top") + at("oh") + STANDING_OVERHANG * at("ow") - at("menu-size");
+}
+
+/**
+ * A barless desktop's stickers' button's top: centred between the felt's foot and the window's where that holds it with
+ * a gap over and under it, else beside the own row (px).
+ */
+function barlessStickersTop(room: ShellRoom): number {
+    const { at, frame } = room;
+    const cog = at("menu-size");
+    const below = at("table-below");
+    return below >= cog + 2 * BAR_GAP
+        ? frame.box.height + PAGE_GUTTER + (below - cog) / 2
+        : ownRowStickersTop(room);
+}
+
+/**
+ * A phone's stickers' button's top: at the right rail's foot where the rail holds it, else at the right bar's foot
+ * above the own row (px).
+ */
+function phoneStickersTop({ at, frame }: ShellRoom, left: number): number {
+    const foot = frame.box.height - at("m");
+    const inRail = left >= at("felt-right") - 0.001;
+    return (inRail ? foot : Math.min(foot, at("lines-end"))) - at("menu-size");
 }
 
 /** The panel's free box, as the overlay's insets from the board's edges. */
@@ -1615,7 +1633,7 @@ interface BoardRect {
     readonly bottom: number;
 }
 
-/** The slots GameBoard places on the shell's grid, by their areas' names; the stickers' and the toasts' where a board has them. */
+/** The slots GameBoard places on the shell's grid, by their areas' names; the toasts' where a board has them. */
 type ShellSlot =
     | "actions"
     | "corner"
@@ -1639,9 +1657,7 @@ interface BoardTracks {
  */
 interface BoardShell {
     readonly sideNameRail: BoardRect | null;
-    readonly areas: Readonly<
-        Record<ShellSlot, BoardRect> & Partial<Record<"stickers" | "toasts", BoardRect>>
-    >;
+    readonly areas: Readonly<Record<ShellSlot, BoardRect> & Partial<Record<"toasts", BoardRect>>>;
     readonly lengths: readonly [string, number][];
     readonly strips: StripRooms;
     readonly switches: SwitchesForm;
@@ -1943,8 +1959,7 @@ function barReplayForm(columns: number): ReplayForm {
 interface ControlSlots {
     readonly sideNameRail: BoardRect | null;
     readonly areas: Readonly<
-        Record<"actions" | "corner" | "field" | "furiten" | "switches", BoardRect> &
-            Partial<Record<"stickers", BoardRect>>
+        Record<"actions" | "corner" | "field" | "furiten" | "switches", BoardRect>
     >;
     readonly lengths: readonly [string, number][];
     readonly switches: SwitchesForm;
@@ -2152,7 +2167,7 @@ function barlessStack(
 
 /**
  * A barless desktop's controls, standing over the table: the cog at the right lane's
- * top; in the stack (`barlessStack`, the left lane's foot or the pocket) the play switches (`barlessSwitches`) at its
+ * top, its right edge the strip's; in the stack (`barlessStack`, the left lane's foot or the pocket) the play switches (`barlessSwitches`) at its
  * foot and the furiten mark over them, a replay's status in the field above, the side lines ending above the lane's
  * stack (`laneFootTop`) or at the own row; a replay's controls in the band's row (the layout keeps a board barless only
  * where a replay's band holds one), else in the right lane's foot under its line; and the felt edge to edge.
@@ -2202,19 +2217,14 @@ function desktopLaneControls(
         replaying && row !== null
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
-    const corner = { ...rightLane, bottom: height, top: BAR_GAP };
-    const cogLeft = (corner.left + corner.right - at("menu-size")) / 2;
+    const cogLeft = colRight - at("menu-size");
+    const corner = { bottom: height, left: cogLeft, right: colRight, top: BAR_GAP };
     return {
         areas: {
             actions,
             corner,
             field,
             furiten,
-            ...stickersBesideCog(
-                frame.slots,
-                { cog: at("menu-size"), gap: BAR_GAP, left: cogLeft, top: corner.top },
-                "left",
-            ),
             switches: {
                 bottom: switchesFoot,
                 left: switchesLeft,
@@ -2234,6 +2244,7 @@ function desktopLaneControls(
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],
             ...replayPanel,
+            ...stickersLengths(room, { left: cogLeft, top: barlessStickersTop(room) }),
         ],
         replay: replay.form,
         sideNameRail: null,
@@ -2242,11 +2253,22 @@ function desktopLaneControls(
 }
 
 /**
+ * Where the cog stands in a desktop's right bar (its left): centred between the felt's edge (`feltRight`) and the
+ * screen's, no farther than `BAR_REACH_RIVER_TILES` allows, on the board (px).
+ */
+function barCogLeft({ at, frame }: ShellRoom, feltRight: number): number {
+    const cog = at("menu-size");
+    const { width } = frame.box;
+    const barRight = Math.min(width + PAGE_GUTTER, feltRight + BAR_REACH_RIVER_TILES * at("rw"));
+    return Math.min(width - cog, (feltRight + barRight - cog) / 2);
+}
+
+/**
  * A desktop's controls: in the left bar the field under the counters (`fieldTop`) a clear gap off the left strip, where
  * a replay's status stands, reserving nothing (the notices stand as toasts, `desktopToasts`), the
  * furiten mark, and the play switches' column ending at `switchesFoot`
  * (a pill's height over the own tiles' foot), each switch named where the bar holds a named one at its label's floor; in the right bar the
- * cog at its top, centred on the bar's part next to the column, and where it stands (its left); over the own row live
+ * cog at its top (`barCogLeft`), and where it stands (its left); over the own row live
  * play's decisions' cluster (`desktopActions`) or a replay's controls along that band's foot (`replayRow`), a replay's
  * panel standing above them, where the band holds them at the control floor, else at the right bar's foot
  * (`replayColumn`); and the felt, which meets both bars' inner edges, so every bar's control stands on the surround.
@@ -2317,18 +2339,18 @@ function desktopBars(
                   ["switch-label-w", named.width],
                   ["switch-name-text", named.text],
               ];
-    const cogLeft = (rightBar.left + nearRight - at("menu-size")) / 2;
+    const cogLeft = barCogLeft(room, rightBar.left);
     return {
         areas: {
             actions,
-            corner: { ...rightBar, bottom: height, right: nearRight },
+            corner: {
+                ...rightBar,
+                bottom: height,
+                left: cogLeft,
+                right: cogLeft + at("menu-size"),
+            },
             field,
             furiten,
-            ...stickersBesideCog(
-                frame.slots,
-                { cog: at("menu-size"), gap: BAR_GAP, left: cogLeft, top: rightBar.top },
-                "under",
-            ),
             switches: {
                 ...leftBar,
                 left: switchesLeft,
@@ -2349,6 +2371,7 @@ function desktopBars(
             ["replay-w", replay.width],
             ...replayPanel,
             ...namedLengths,
+            ...stickersLengths(room, { left: cogLeft, top: ownRowStickersTop(room) }),
         ],
         replay: replay.form,
         sideNameRail: {
@@ -2541,21 +2564,12 @@ function phoneControls(room: ShellRoom): ControlSlots {
     const panelRight = replaying
         ? width - Math.min(feltRight, replay.rect.left) + PANEL_GAP
         : at("overlay-right");
+    const stickersLeft = rightRail.right - at("menu-size");
     return {
         areas: {
             actions,
             corner: { bottom: height, left: rightRail.left, right: rightRail.right, top: m },
             field,
-            ...stickersBesideCog(
-                frame.slots,
-                {
-                    cog: at("menu-size"),
-                    gap: RAIL_GAP,
-                    left: rightRail.right - at("menu-size"),
-                    top: m,
-                },
-                "under",
-            ),
             furiten: {
                 bottom: furitenBottom,
                 left: furitenLeft,
@@ -2583,6 +2597,10 @@ function phoneControls(room: ShellRoom): ControlSlots {
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["overlay-right", panelRight],
             ["replay-w", replay.width],
+            ...stickersLengths(room, {
+                left: stickersLeft,
+                top: phoneStickersTop(room, stickersLeft),
+            }),
         ],
         replay: replay.form,
         sideNameRail: {
@@ -3280,7 +3298,6 @@ function solveFrame(frame: BoardFrame, lay: (frame: BoardFrame) => LaidBoard): B
     const tableHeight = sizes["table-h"];
     const table = tableHeight === undefined ? frame : frameAtHeight(frame, tableHeight);
     const shell = laid === null ? null : boardShell(table, laid);
-    const room = shell === null ? [] : stickersRoom(shell.areas, table);
     return Object.freeze({
         areas: Object.freeze({ ...shell?.areas }),
         arrangement: laid?.arrangement ?? null,
@@ -3291,7 +3308,6 @@ function solveFrame(frame: BoardFrame, lay: (frame: BoardFrame) => LaidBoard): B
         lengths: Object.freeze({
             ...sizes,
             ...Object.fromEntries(shell?.lengths ?? []),
-            ...Object.fromEntries(room),
         }),
         replay: shell?.replay ?? "column",
         strips: shell === null ? null : Object.freeze(shell.strips),

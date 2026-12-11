@@ -164,8 +164,4 @@ $plate-seats: bottom, right, top, left;
     &:has(.game-menu__panel) {
         z-index: layer(open);
     }
-
-    @include desktop-board {
-        place-self: start center;
-    }
 }

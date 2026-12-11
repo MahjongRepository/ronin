@@ -36,7 +36,7 @@ function StickerButton(
 }
 
 /**
- * The seated player's sticker button by the cog: a smiley that opens a grid of the player's own character's stickers,
+ * The seated player's sticker button: a smiley that opens a grid of the player's own character's stickers,
  * each a small square of its card as the board shows it, a click on one sending it; after a send it stays disabled
  * while a ring fills over the cooldown, each send drawing its ring afresh.
  */

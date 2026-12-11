@@ -7,10 +7,11 @@ $panel-gap: 0.35rem;
 $ring-length: 2 * math.$pi * $ring-radius;
 
 .board-sticker-picker {
-    position: relative;
+    position: absolute;
+    top: var(--stickers-top);
+    left: var(--stickers-left);
     z-index: layer(controls);
     display: none;
-    min-width: 0;
 
     &:has(.sticker-picker__panel) {
         z-index: layer(open);
@@ -80,7 +81,7 @@ $ring-length: 2 * math.$pi * $ring-radius;
 
 .sticker-picker__panel {
     position: absolute;
-    top: calc(100% + #{$panel-gap});
+    bottom: calc(100% + #{$panel-gap});
     right: 0;
     display: grid;
     grid-template-columns: repeat(3, $sticker-side);

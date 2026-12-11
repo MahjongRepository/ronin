@@ -246,7 +246,7 @@ class SizeBoard extends AsyncDirective {
             boardChrome: chrome,
             boardFamily: family,
             boardReplay: replay,
-            boardStickers: geometry.areas.stickers === undefined ? null : "",
+            boardStickers: lengths["stickers-top"] === undefined ? null : "",
             boardSwitches: switches,
         });
         writeValues(

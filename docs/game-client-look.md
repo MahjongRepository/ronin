@@ -184,7 +184,7 @@ larger river tile than they do.
 Where the width binds the river tile and the table holds the controls over it, the board has no bars, as Mahjong
 Soul's controls stand over its table rather than beside it: the felt runs edge to edge, the table as wide as the board.
 The counters stand in the table's top-left corner over the left lane and the top line's far end, the top strip
-starting 12px past them, and the cog at the right lane's top, a seated player's sticker button left of it on its row.
+starting 12px past them, and the cog at the right lane's top, its right edge the right strip's.
 The play switches, the furiten mark and a replay's
 status stand in one of two places:
 
@@ -215,7 +215,7 @@ holds, stands its lanes beside the row instead: its own tile is then the column'
 as wide as rails that hold its controls leave it, never narrower than the column, whose air gives way to the rails
 before the column narrows, so the felt holds still as the browser's bars come and go. The decisions and the timer
 stand in a band along the own row's top between the side lanes, inside the felt, as on a desktop (Decisions). The
-right rail holds the cog at its top, a seated player's sticker button under it, and the replay's moves at its foot, down beside the own row, in one column where
+right rail holds the cog at its top and, at its foot, a seated player's sticker button or the replay's moves, down beside the own row, in one column where
 its height holds one, else in two (each move back beside its move on and autoplay spanning both under them), which a rail a
 control wide holds only at the right bar's foot above the own row, at the felt's edge. A replay's panel stands clear
 of its controls. The dora card stands at the felt's top-left corner, inside it or straddling its
@@ -252,8 +252,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   over it: the bottom river's longest reach stands right over the own melds' rise.
 - **Side bars**: the left one holds a replay's status under the dora, which stand at the table's top-left
   corner (Dora indicators), and the furiten mark over the play switches, which end a band's height over the own tiles' foot; the right one
-  the page's cog at its top, a seated player's sticker button under it. Nothing in a bar is a tile, and a desktop's panel, which stands in the table, leaves both
-  usable. On a very wide window the cog stands near the table's edge, not centred in the whole bar.
+  the page's cog at its top and a seated player's sticker button at its foot. Nothing in a bar is a tile, and a desktop's panel, which stands in the table, leaves both
+  usable. The cog stands centred between the felt and the screen's edge; on a very wide window, near the table's edge instead.
 - **Replay controls**: off a phone a replay's moves and options stand in one row over the own hand:
   along the decisions' band's foot from the bottom river's start, at the control floor or larger, clear of the own
   plate's pill; the row may cover the bottom river's last row, which the reader steps past, and a panel stands above
@@ -634,10 +634,13 @@ as a number, not seen, so the count turns red from ten tiles left.
   then or until a newer call replaces it; in a replay on its own clock too, kept as the reader moves
   on through its round, gone on stepping back past it or into another round. Reduced motion keeps only the fade.
 - **Stickers.** Decision: a seated player sends a sticker, a placeholder kaomoji card from their own character's
-  set, from a smiley button by the cog, the cog's size and on the controls' layer like it: under the cog in a phone's
-  right rail and a desktop's right bar, left of it on its row in a barless corner or pocket, over whatever lies there
-  with no room reserved and nothing displaced. The button opens a popup grid of the set, anchored at the button's
-  right edge and opening down and left, no taller than the room under the button, its tiles 84px square copies of the
+  set, from a smiley button in the board's bottom right corner, in the cog's column, the cog's size and on the controls'
+  layer like it, with no room reserved and nothing displaced: at the foot of a phone's right rail (above the own row
+  where no rail holds it) and of a desktop's right bar, level with the own tiles' drawn foot; on a barless board
+  centred between the felt's foot and the window's, or, where the window leaves no room there, in the right lane's
+  foot, level with the own tiles. The button opens a
+  popup grid of the set, anchored at the button's right edge and opening up and left, no taller than the room over the
+  button, its tiles 84px square copies of the
   board's card (the character's colour, the face at 0.14 of the side); a sticker's click sends it and closes the popup. The popup and the settings
   menu close each other, a tap outside closes it and still does what it tapped, and Escape closes it back to the
   button, before any pass or discard. A send keeps an armed tile. One sticker per 10 seconds: after a send the button
@@ -699,9 +702,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   target and a gap (a narrow window), in the board's top-right corner instead.
   The icon is smaller than its control-floor tap target.
   It reserves no room in the strips, hands or badges, which keep their places; a
-  panel may cover it. A seated player's sticker button (Stickers) is its neighbour, the cog's size: under it in a
-  phone's rail and a desktop's right bar, left of it on its row in a barless corner or pocket, reserving no room
-  either. Decision: its menu holds the sound switch, a language row (one compact strip of the
+  panel may cover it. Decision: its menu holds the sound switch, a language row (one compact strip of the
   three languages by their native names, the current one marked), then the
   connection status (a dot and its whole label). The menu holds nothing on the board back: a tap or right-click
   outside it closes it and still does what it would with the menu closed, the keys keep working while it is open, and
