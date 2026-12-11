@@ -141,17 +141,41 @@ describe("storybookStickersView", () => {
 
 const CALL_PROMPT = loadSeatScenario("call_prompt_seat_1").transcript;
 
+/** The board storybook mounted on the page's query `query`. */
+function mountBoardStory(query: string): HTMLElement {
+    history.replaceState(null, "", `/play/storybook/board${query}`);
+    const host = document.createElement("div");
+    mountStorybookBoard(host);
+    return host;
+}
+
 describe("mountStorybookBoard", () => {
-    test("opens the linked dora layout and switches back at the same board position", () => {
-        history.replaceState(null, "", "/play/storybook/board?state=worst&dora=compass");
-        const host = document.createElement("div");
-        mountStorybookBoard(host);
+    test("opens the linked dora layout and switches back at the same board position, a seated player's cog and sticker button in the corner, and shows a sticker at every seat on its stickers story", () => {
+        const host = mountBoardStory("?state=worst&dora=compass");
         expect(host.querySelector("[data-compass-dora]")).not.toBeNull();
 
         host.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.click();
         expect(location.search).toBe("?state=worst");
         expect(host.querySelector("[data-compass-dora]")).toBeNull();
         expect(host.querySelectorAll(".board-dora__tile")).toHaveLength(5);
+        expect([
+            host.querySelectorAll(".board-menu .game-menu__toggle").length,
+            host.querySelectorAll(".board-sticker-picker .sticker-picker__toggle").length,
+            host.querySelector(".board-sticker"),
+        ]).toEqual([1, 1, null]);
+        const stickers = mountBoardStory("?state=stickers");
+        expect(
+            [...stickers.querySelectorAll(".board-sticker")].map((card) =>
+                [...card.classList].find((name) =>
+                    /^board-sticker--(?:bottom|right|top|left)$/u.test(name),
+                ),
+            ),
+        ).toEqual([
+            "board-sticker--bottom",
+            "board-sticker--right",
+            "board-sticker--top",
+            "board-sticker--left",
+        ]);
     });
 });
 

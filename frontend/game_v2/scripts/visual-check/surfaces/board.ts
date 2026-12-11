@@ -199,6 +199,13 @@ const PAGES: readonly PageCase[] = [
         ]),
         at: [FLOOR, LAPTOP_WINDOW],
     },
+    {
+        ...boardCase("board-stickers", "?state=stickers", [
+            ".board-sticker",
+            ".board-sticker-picker .sticker-picker__toggle",
+        ]),
+        at: [FLOOR, MID_DESKTOP],
+    },
     boardCase("board-mixed-hands-a", "?state=mixed_hands_a", [".board-strip .meld"]),
     boardCase("board-mixed-hands-b", "?state=mixed_hands_b", [".board-strip .meld"]),
     boardCase("board-mixed-hands-c", "?state=mixed_hands_c", [".board-strip .meld"]),

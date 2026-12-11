@@ -7,8 +7,10 @@ import {
     type DecisionAction,
     DecisionControls,
     type DecisionView,
+    GameMenu,
     type Offer,
     type PlayCommand,
+    StickerPicker,
 } from "@/entities/client";
 import {
     type BoardCallouts,
@@ -16,6 +18,7 @@ import {
     type BoardDisplayState,
     type BoardNotice,
     type BoardPlayerDisplay,
+    type BoardStickers,
     type CalloutKind,
     GameBoard,
     NoticeSheet,
@@ -28,6 +31,8 @@ import {
     TablePanelDisplay,
     type TableState,
     boardCallouts,
+    boardStickers,
+    characterStickerFaces,
     createInitialPlayerState,
     createInitialTableState,
     roundEndDisplay,
@@ -63,11 +68,12 @@ const OVERLAY_MODES: readonly OverlayMode[] = ["none", "round_end", "game_end"];
  * at once (every seat with four melds, long rivers, five dora, away seats), the strips' capacity: every opponent's
  * full hand (fourteen faces with the drawn tile apart, or thirteen backs) and legal mixed hands, each seat at one,
  * two and three melds across the three mixed stories, four kans a seat, every kind, whose open and added kans
- * between two kan stories come from every feeder, and four open kans a seat, the longest strip. A board the
- * scenarios reach is a decisions story instead.
+ * between two kan stories come from every feeder, and four open kans a seat, the longest strip, and a sticker at every
+ * seat at once. A board the scenarios reach is a decisions story instead.
  */
 const BOARD_STORIES = [
     "full_rivers",
+    "stickers",
     "worst",
     "riichi_latest",
     "full_hands",
@@ -93,6 +99,7 @@ const BOARD_STORY_LABELS: Readonly<Record<BoardStory, string>> = {
     mixed_hands_b: "Mixed hands B",
     mixed_hands_c: "Mixed hands C",
     riichi_latest: "Riichi just discarded",
+    stickers: "Stickers at every seat",
     worst: "Worst case",
 };
 
@@ -883,6 +890,17 @@ function kanStory(
     };
 }
 
+const FULL_RIVERS: BoardDisplayState = {
+    center: { ...mockCenter, tilesRemaining: 2, wallRunningOut: true },
+    nameplates: riverPlates,
+    players: [
+        withRiver(bottomPlayer, thirteenFaces),
+        withRiver(rightPlayer, thirteenFaces),
+        withRiver(topPlayer, thirteenFaces),
+        withRiver(leftPlayer, thirteenFaces),
+    ],
+};
+
 const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
     concealed_hands: {
         center: mockCenter,
@@ -924,16 +942,7 @@ const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
             capacitySeat(13, { discards: latestRiver, drawn: true, melds: [], show: "face" }),
         ],
     },
-    full_rivers: {
-        center: { ...mockCenter, tilesRemaining: 2, wallRunningOut: true },
-        nameplates: riverPlates,
-        players: [
-            withRiver(bottomPlayer, thirteenFaces),
-            withRiver(rightPlayer, thirteenFaces),
-            withRiver(topPlayer, thirteenFaces),
-            withRiver(leftPlayer, thirteenFaces),
-        ],
-    },
+    full_rivers: FULL_RIVERS,
     kans_a: kanStory(KANS_A_FEEDS, { latest: 2, show: "back" }),
     kans_b: kanStory(KANS_B_FEEDS, { latest: 1, show: "face" }),
     kans_c: kanStory(KANS_C_FEEDS, { latest: 3, show: "back" }),
@@ -950,6 +959,7 @@ const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
             { ...leftPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
         ],
     },
+    stickers: FULL_RIVERS,
     worst: {
         center: {
             ...mockCenter,
@@ -962,6 +972,49 @@ const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
         players: [worstSeat(0), worstSeat(1), worstSeat(2), worstSeat(3, latestRiver)],
     },
 };
+
+/** A sticker at every seat at once, the viewer's own included, from both characters' sets, the widest face among them. */
+const STORY_STICKERS: BoardStickers = boardStickers(
+    [
+        { at: 0, character: 1, lateMs: 0, seat: 0, sticker: 2 },
+        { at: 0, character: 2, lateMs: 0, seat: 1, sticker: 6 },
+        { at: 0, character: 1, lateMs: 0, seat: 2, sticker: 5 },
+        { at: 0, character: 2, lateMs: 0, seat: 3, sticker: 5 },
+    ],
+    0,
+);
+
+/** The page's corner as a seated player's: the settings cog and the sticker button, both closed, doing nothing. */
+function storyMenu(): TemplateResult {
+    return GameMenu({
+        animationsOn: true,
+        backdrop: false,
+        onBoardAppearance: () => {},
+        onClose: () => {},
+        onLanguage: () => {},
+        onToggleAnimations: () => {},
+        onToggleOpen: () => {},
+        onToggleSound: () => {},
+        onWinds: () => {},
+        open: false,
+        soundOn: true,
+        status: null,
+    });
+}
+
+function storyStickerPicker(): TemplateResult {
+    return StickerPicker({
+        display: {
+            character: "yuki",
+            cooldownUntil: null,
+            open: false,
+            ready: true,
+            stickers: characterStickerFaces(1),
+        },
+        onSend: () => {},
+        onToggleOpen: () => {},
+    });
+}
 
 const END_PLAYERS: readonly PlayerState[] = [
     createInitialPlayerState({ isAiPlayer: false, name: "You", score: 39_500, seat: 0 }),
@@ -1234,9 +1287,12 @@ function storybookBoardTemplate(
                         offers !== null || PLAYED_ROW_STORIES.has(story.story)
                             ? PLAYED_HAND
                             : undefined,
+                    menu: storyMenu(),
                     notices,
                     overlay: sheet ?? buildOverlay(story, handlers),
                     state,
+                    stickerPicker: storyStickerPicker(),
+                    stickers: story.story === "stickers" ? STORY_STICKERS : undefined,
                 })}
             </div>
             <div class="board-page__aside">
