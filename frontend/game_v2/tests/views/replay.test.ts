@@ -241,6 +241,7 @@ function observeAnswer(
             records,
             stamps: stampsOf(records, stamp),
             startedAt: 0,
+            stickers: [],
         },
         ok: true,
     };

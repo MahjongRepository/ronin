@@ -38,6 +38,7 @@ function displayAt(
             from: null,
             to: cursor,
         }),
+        stickers: [],
     });
 }
 
@@ -92,7 +93,7 @@ describe("replayDisplay", () => {
         const [{ resultStop }] = replay.navigation.rounds;
         assert(resultStop !== null);
         const cursor = { page: 0, stop: resultStop };
-        const place = { cursor, perspective: ALL, seating: false, shownCall: null };
+        const place = { cursor, perspective: ALL, seating: false, shownCall: null, stickers: [] };
         const archived = replayDisplay(replay, { ...place, observe: null });
         const watched = replayDisplay(replay, { ...place, observe: { ended: false, gone: false } });
 
@@ -120,6 +121,7 @@ describe("replayDisplay", () => {
                 from: null,
                 to: { page: 0, stop: result },
             }),
+            stickers: [],
         });
         const shown = displayAt(replay, { page: 1, stop: result });
 

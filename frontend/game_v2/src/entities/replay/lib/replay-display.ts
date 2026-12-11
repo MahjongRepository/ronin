@@ -19,11 +19,14 @@ import {
     type BoardDisplayState,
     type BoardMotionCue,
     type BoardPerspective,
+    type BoardStickers,
     type Call,
     type ReplayLineError,
+    type SeatSticker,
     type TablePanel,
     type TableState,
     boardCallouts,
+    boardStickers,
     formatRoundName,
     replaySeatingPanel,
     roundResultSummary,
@@ -84,6 +87,8 @@ export interface ReplayDisplay {
     readonly overlay: TablePanel | null;
     /** The calls the stop's own move made, by their seats from the perspective's; null for a move that made none. */
     readonly callouts: BoardCallouts | null;
+    /** The stickers an observed game's seats sent, shown by their senders' plates on the page's own clock. */
+    readonly stickers: BoardStickers;
     readonly roundName: string;
     readonly step: { readonly index: number; readonly count: number };
     readonly moves: ReplayMoves;
@@ -224,6 +229,8 @@ export interface ReplayPlace {
     /** The seating shows, while the replay waits for its reader at its start. */
     readonly seating: boolean;
     readonly shownCall: ShownReplayCall | null;
+    /** The stickers an observed game shows now, none for a saved game's replay. */
+    readonly stickers: readonly SeatSticker[];
     /** The observe stream an observed game grows from, null for a saved game's replay. */
     readonly observe: { readonly ended: boolean; readonly gone: boolean } | null;
 }
@@ -281,6 +288,7 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
         roundName: formatRoundName(round.wind, round.roundInWind, round.honba),
         rounds: roundRows(nav, stop.round),
         step: { count: round.stopCount, index: position.step + 1 },
+        stickers: boardStickers(place.stickers, place.perspective.bottomSeat),
         stream,
     };
 }

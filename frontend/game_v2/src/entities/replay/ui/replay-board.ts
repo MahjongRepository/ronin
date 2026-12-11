@@ -226,6 +226,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             }),
         },
         state: display.board,
+        stickers: display.stickers,
     });
 }
 

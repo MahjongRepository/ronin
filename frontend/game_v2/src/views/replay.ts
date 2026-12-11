@@ -252,8 +252,8 @@ function sameFields(first: object, second: object): boolean {
 
 /**
  * Whether two screens draw the same page: they differ in nothing but what a screen keeps and never draws (the hold,
- * the click a press drops, the wheel's gesture, autoplay's next move and the observe stream's cursor and next
- * request), so a change to those alone draws nothing.
+ * the click a press drops, the wheel's gesture, autoplay's next move and the observe stream's cursor, next request
+ * and stickers still to show), so a change to those alone draws nothing.
  */
 function drawsAlike(shown: ReplayScreen, next: ReplayScreen): boolean {
     if (shown === next) {
@@ -269,8 +269,8 @@ function drawsAlike(shown: ReplayScreen, next: ReplayScreen): boolean {
         ) &&
         sameFields({ ...shown.autoplay, dueAt: null }, { ...next.autoplay, dueAt: null }) &&
         sameFields(
-            { ...shown.observe, next: null, pollAt: null },
-            { ...next.observe, next: null, pollAt: null },
+            { ...shown.observe, next: null, pendingStickers: null, pollAt: null },
+            { ...next.observe, next: null, pendingStickers: null, pollAt: null },
         )
     );
 }
@@ -294,6 +294,7 @@ function loadedTemplate(
         perspective,
         seating,
         shownCall,
+        stickers: observe?.shownStickers ?? [],
     });
     return html`
         <div class="board-page__board">

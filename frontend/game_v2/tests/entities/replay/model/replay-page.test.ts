@@ -21,9 +21,9 @@ import {
     roundPosition,
     stepReplayPage,
 } from "@/entities/replay";
-import { CALLOUT_MS, HELD_PANEL_DELAY_MS, readReplayFile } from "@/entities/table";
+import { CALLOUT_MS, HELD_PANEL_DELAY_MS, STICKER_MS, readReplayFile } from "@/entities/table";
 import { type ObserveFetch } from "@/shared/api";
-import { EVENT_TYPE, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
+import { EVENT_TYPE, type ObserveAnswer, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 
 const LOADING: ReplayScreen = { kind: "loading", waiting: false };
 
@@ -640,6 +640,7 @@ interface AnswerOptions {
     readonly ended?: boolean;
     readonly stamp?: (index: number) => number;
     readonly cutoffMs?: number;
+    readonly stickers?: ObserveAnswer["stickers"];
 }
 
 /**
@@ -650,7 +651,13 @@ interface AnswerOptions {
 function answer(
     records: readonly Uint8Array[],
     [from, to]: readonly [number, number],
-    { availableInMs = 0, ended = false, stamp = evenStamp, cutoffMs }: AnswerOptions = {},
+    {
+        availableInMs = 0,
+        ended = false,
+        stamp = evenStamp,
+        cutoffMs,
+        stickers = [],
+    }: AnswerOptions = {},
 ): ReplayPageInput {
     const carried = records.slice(from, to);
     const bytes = joinBytes(
@@ -667,6 +674,7 @@ function answer(
             records: bytes,
             stamps: carried.map((_record, index) => stamp(from + index)),
             startedAt: 0,
+            stickers,
         },
         ok: true,
     };
@@ -847,6 +855,27 @@ function pacedScenario(): { readonly firstDue: number; readonly screens: readonl
     return { firstDue, screens: [shown, grown, ...screens] };
 }
 
+/**
+ * A late viewer opened at 0 on the first round up to its result, its pace fixed by that answer's cutoff, played to the
+ * newest stop, with the stream's next request in flight.
+ */
+function waitingAtNewest(stickers: ObserveAnswer["stickers"] = []): {
+    readonly records: readonly Uint8Array[];
+    readonly roundEnd: number;
+    readonly cutoffMs: number;
+    readonly first: ReplayScreen;
+    readonly waiting: ReplayScreen;
+} {
+    const records = observeRecords("pao");
+    const roundEnd = recordIndex("pao", EVENT_TYPE.ROUND_END);
+    const { screen: first } = step(
+        step(LOADING, { kind: "observe_started" }).screen,
+        answer(records, [0, roundEnd], { stickers }),
+    );
+    const { screen: waiting } = tickAll(first);
+    return { cutoffMs: evenStamp(roundEnd - 1), first, records, roundEnd, waiting };
+}
+
 function polls(effects: readonly ReplayPageEffect[]): readonly ReplayPageEffect[] {
     return effects.filter((effect) => effect.kind === "fetch_observe");
 }
@@ -953,6 +982,45 @@ describe("stepReplayPage - observe", () => {
             false,
         ]);
         expect(polls(ended.effects)).toEqual([]);
+    });
+
+    it("shows a sticker-only answer's sticker from its due time for its time, the cursor kept, with no answer between", () => {
+        const { cutoffMs, records, roundEnd, waiting } = waitingAtNewest();
+        const sent = { character: 2, seat: 2, stampMs: cutoffMs + 1500, sticker: 3 } as const;
+        const dueAt = 1500 + OBSERVE_PACE_BUFFER_MS;
+        const received = step(
+            waiting,
+            answer(records, [roundEnd, roundEnd], { stickers: [sent] }),
+            3000,
+        );
+        const tick: ReplayPageInput = { kind: "tick" };
+        const { screens } = script(received.screen, [
+            [tick, dueAt - 1],
+            [tick, dueAt],
+            [tick, dueAt + STICKER_MS - 1],
+            [tick, dueAt + STICKER_MS],
+        ]);
+        const shown = { at: dueAt, character: 2, seat: 2, sticker: 3 };
+
+        expect(replayPageDeadline(received.screen)).toBe(dueAt);
+        expect(
+            [received.screen, ...screens].map((screen) => observeOf(screen).shownStickers),
+        ).toEqual([[], [], [shown], [shown], []]);
+        expect([received.screen, ...screens].map((screen) => loaded(screen).view.cursor)).toEqual(
+            Array.from({ length: 5 }, () => loaded(waiting).view.cursor),
+        );
+    });
+
+    it("never shows a sticker a first answer brings past its time, older than the pace's buffer and its showing", () => {
+        const roundEnd = recordIndex("pao", EVENT_TYPE.ROUND_END);
+        const stampMs = evenStamp(roundEnd - 1) - OBSERVE_PACE_BUFFER_MS - STICKER_MS;
+        assert(stampMs >= 0);
+        const { first } = waitingAtNewest([{ character: 1, seat: 1, stampMs, sticker: 1 }]);
+
+        expect([observeOf(first).pendingStickers, observeOf(first).shownStickers]).toEqual([
+            [],
+            [],
+        ]);
     });
 
     it("stops asking once the stream has ended and plays on from what it holds, and keeps the board on a late 404", () => {

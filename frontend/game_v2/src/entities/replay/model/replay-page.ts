@@ -34,7 +34,9 @@ import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
 import {
     type PlayerState,
     SEAT_POSITIONS,
+    STICKER_MS,
     type SeatPosition,
+    type SeatSticker,
     type TableState,
 } from "@/entities/table";
 import { type TileFace, tile136toString } from "@/entities/tile";
@@ -95,13 +97,16 @@ export interface ReplayHandCopy {
 /**
  * The observe stream a page follows: every record received so far, the version record first; when each record after
  * the version record is due to play on the page's clock; the offset that turns a record's stamp into that due time,
- * fixed by the first answer (its receipt less its cutoff, plus `OBSERVE_PACE_BUFFER_MS`), null before it; the cursor its next request asks from; whether the stream has ended or the server no longer holds the
+ * fixed by the first answer (its receipt less its cutoff, plus `OBSERVE_PACE_BUFFER_MS`), null before it; the stickers
+ * received, each at its due time on the same pace, those still to show and those the board shows (one per seat); the cursor its next request asks from; whether the stream has ended or the server no longer holds the
  * game; and when the next request is due, null while one is in flight and once the stream is done.
  */
 export interface ObserveStream {
     readonly content: Uint8Array;
     readonly dueAts: readonly number[];
     readonly paceOffset: number | null;
+    readonly pendingStickers: readonly SeatSticker[];
+    readonly shownStickers: readonly SeatSticker[];
     readonly next: number;
     readonly ended: boolean;
     readonly gone: boolean;
@@ -365,10 +370,41 @@ function earliest(dues: readonly (number | null)[]): number | null {
     return set.length === 0 ? null : Math.min(...set);
 }
 
+/** When the stream's stickers next change: the next one due to show, or the end of one shown; null with none. */
+function stickersChangeAt({ pendingStickers, shownStickers }: ObserveStream): number | null {
+    return earliest([
+        ...pendingStickers.map((sticker) => sticker.at),
+        ...shownStickers.map((sticker) => sticker.at + STICKER_MS),
+    ]);
+}
+
+/**
+ * The stream's stickers at logical time `at`: those due shown, each replacing its seat's, and those whose time is past
+ * gone; the same stream when none changes.
+ */
+function stickersAt(stream: ObserveStream, at: number): ObserveStream {
+    const { pendingStickers, shownStickers } = stream;
+    const due = pendingStickers.filter((sticker) => sticker.at <= at);
+    const shown = due
+        .reduce<readonly SeatSticker[]>(
+            (kept, sticker) => [...kept.filter((other) => other.seat !== sticker.seat), sticker],
+            shownStickers,
+        )
+        .filter((sticker) => at < sticker.at + STICKER_MS);
+    if (due.length === 0 && shown.length === shownStickers.length) {
+        return stream;
+    }
+    return {
+        ...stream,
+        pendingStickers: pendingStickers.filter((sticker) => sticker.at > at),
+        shownStickers: shown,
+    };
+}
+
 /**
  * The earliest logical time the page must be ticked at: autoplay's next move, a held button's next repeat, the hand
- * copy's notice ending, the observe stream's next request or the countdown's next second. The view keeps one timer
- * armed to it, as the live driver does to the client's deadlines.
+ * copy's notice ending, the observe stream's next request, its stickers' next change or the countdown's next second.
+ * The view keeps one timer armed to it, as the live driver does to the client's deadlines.
  */
 export function replayPageDeadline(screen: ReplayScreen): number | null {
     if (screen.kind === "observe_waiting") {
@@ -382,6 +418,7 @@ export function replayPageDeadline(screen: ReplayScreen): number | null {
         screen.hold?.repeatAt ?? null,
         screen.handCopy?.until ?? null,
         screen.observe?.pollAt ?? null,
+        screen.observe === null ? null : stickersChangeAt(screen.observe),
     ]);
 }
 
@@ -752,15 +789,15 @@ function polled(
 }
 
 /**
- * A tick ends the hand copy's notice, asks the observe stream's next records, and moves autoplay or repeats a held
- * button, once each one's time has come; one before all of them does nothing.
+ * A tick ends the hand copy's notice, shows or ends the observe stream's stickers, asks its next records, and moves
+ * autoplay or repeats a held button, once each one's time has come; one before all of them does nothing.
  */
 function onTick(shown: LoadedReplayScreen, at: number): LoadedStep {
     const notified = withoutPastHandCopy(shown, at);
     if (notified.observe === null) {
         return onPlaybackTick(notified, at);
     }
-    const poll = polled(notified.observe, at);
+    const poll = polled(stickersAt(notified.observe, at), at);
     const stepped = onPlaybackTick(
         poll.stream === notified.observe ? notified : { ...notified, observe: poll.stream },
         at,
@@ -1100,7 +1137,9 @@ const STREAM_START: ObserveStream = {
     gone: false,
     next: 0,
     paceOffset: null,
+    pendingStickers: [],
     pollAt: null,
+    shownStickers: [],
 };
 
 function appendBytes(head: Uint8Array, tail: Uint8Array): Uint8Array {
@@ -1111,26 +1150,37 @@ function appendBytes(head: Uint8Array, tail: Uint8Array): Uint8Array {
 }
 
 /**
- * The stream after an answer received at `at`: its records appended with their due times, the pace fixed by the first
- * answer, its cursor moved on, the next request due unless it ended.
+ * The stream after an answer received at `at`: its records appended with their due times, its stickers with theirs and
+ * shown or gone at `at`, the pace fixed by the first answer, its cursor moved on, the next request due unless it ended.
  */
 function answeredStream(stream: ObserveStream, answer: ObserveAnswer, at: number): ObserveStream {
     const paceOffset = stream.paceOffset ?? at - answer.cutoffMs + OBSERVE_PACE_BUFFER_MS;
-    return {
-        content:
-            answer.records.length === 0
-                ? stream.content
-                : appendBytes(stream.content, answer.records),
-        dueAts:
-            answer.stamps.length === 0
-                ? stream.dueAts
-                : [...stream.dueAts, ...answer.stamps.map((stamp) => stamp + paceOffset)],
-        ended: answer.ended,
-        gone: false,
-        next: answer.next,
-        paceOffset,
-        pollAt: answer.ended ? null : at + OBSERVE_POLL_MS,
-    };
+    const received = answer.stickers.map(({ character, seat, stampMs, sticker }) => ({
+        at: stampMs + paceOffset,
+        character,
+        seat,
+        sticker,
+    }));
+    return stickersAt(
+        {
+            content:
+                answer.records.length === 0
+                    ? stream.content
+                    : appendBytes(stream.content, answer.records),
+            dueAts:
+                answer.stamps.length === 0
+                    ? stream.dueAts
+                    : [...stream.dueAts, ...answer.stamps.map((stamp) => stamp + paceOffset)],
+            ended: answer.ended,
+            gone: false,
+            next: answer.next,
+            paceOffset,
+            pendingStickers: [...stream.pendingStickers, ...received],
+            pollAt: answer.ended ? null : at + OBSERVE_POLL_MS,
+            shownStickers: stream.shownStickers,
+        },
+        at,
+    );
 }
 
 /** The stream after a request that failed: what it holds kept, asked again after the poll's wait, or gone on a 404. */

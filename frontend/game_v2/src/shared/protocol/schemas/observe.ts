@@ -1,7 +1,25 @@
 import { decode } from "@msgpack/msgpack";
+import { CHARACTER_IDS } from "@ronin/shared/characters";
 import { z } from "zod/mini";
 
 import { NUM_PLAYERS } from "@/shared/protocol/constants";
+
+import { seatSchema } from "./common";
+
+const observedStickerSchema = z.pipe(
+    z.object({
+        character: z.literal(CHARACTER_IDS),
+        seat: seatSchema,
+        stamp: z.int().check(z.minimum(0)),
+        sticker: z.int().check(z.minimum(1)),
+    }),
+    z.transform((raw) => ({
+        character: raw.character,
+        seat: raw.seat,
+        stampMs: raw.stamp,
+        sticker: raw.sticker,
+    })),
+);
 
 const observeAnswerSchema = z.pipe(
     z.object({
@@ -14,6 +32,7 @@ const observeAnswerSchema = z.pipe(
         records: z.custom<Uint8Array>((value) => value instanceof Uint8Array),
         stamps: z.array(z.int().check(z.minimum(0))),
         started_at: z.int(),
+        stickers: z.optional(z.array(observedStickerSchema)),
     }),
     z.transform((raw) => ({
         availableInMs: raw.available_in_ms,
@@ -25,6 +44,7 @@ const observeAnswerSchema = z.pipe(
         records: raw.records,
         stamps: raw.stamps,
         startedAt: raw.started_at,
+        stickers: raw.stickers ?? [],
     })),
 );
 
@@ -32,7 +52,8 @@ const observeAnswerSchema = z.pipe(
  * One answer of a game's observe stream (`docs/architecture.md`, Game client contract): the game's start, type and
  * players East to North, the time left before its first records may be watched, the cursor after the records it
  * carries, whether the stream has ended, those records as replay bytes, when the game server collected each of them
- * (`stamps`, milliseconds since the start, the version record excepted) and the delay's cutoff on that scale.
+ * (`stamps`, milliseconds since the start, the version record excepted), the stickers seats sent in the same range,
+ * each stamped on that scale (none from a server that sends none), and the delay's cutoff on that scale.
  */
 export type ObserveAnswer = z.output<typeof observeAnswerSchema>;
 
