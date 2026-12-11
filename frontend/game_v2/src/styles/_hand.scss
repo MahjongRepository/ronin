@@ -59,7 +59,8 @@ button.hand-tile {
 .hand-tile--selectable,
 .hand-tile--armed,
 .hand-tile--declaring,
-.hand-tile--selected {
+.hand-tile--selected,
+.game-board--replay .board-local .hand-tile {
     transition: transform 0.12s ease;
 
     @include reduced-motion {
@@ -68,7 +69,8 @@ button.hand-tile {
 }
 
 .hand-tile--selectable,
-.hand-tile--waiting {
+.hand-tile--waiting,
+.game-board--replay .board-local .hand-tile {
     @media (hover: hover) {
         &:hover {
             transform: translateY(-5px);

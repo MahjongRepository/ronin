@@ -469,6 +469,7 @@ class ReplayViewController {
         stepPress: (direction, event) => this.onStepPress(direction, event),
         toggleAnimations: () => this.dispatch({ kind: "toggle_animations" }),
         toggleHands: () => this.dispatch({ kind: "toggle_hands" }),
+        toggleHints: () => this.dispatch({ kind: "toggle_hints" }),
         togglePlay: () => this.dispatch({ kind: "toggle_play" }),
         toggleRoundList: () => this.dispatch({ kind: "toggle_round_list" }),
         toggleSettings: () => this.dispatch({ kind: "toggle_settings" }),

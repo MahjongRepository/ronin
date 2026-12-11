@@ -19,7 +19,7 @@ import {
     tileBody,
 } from "@/entities/tile/lib/tile-body";
 import { tileLabel } from "@/entities/tile/lib/tile-labels";
-import { type TileFace, spokenTileName } from "@/entities/tile/lib/tile-utils";
+import { type TileFace, plainFace, spokenTileName } from "@/entities/tile/lib/tile-utils";
 import { type WindScript, t } from "@/shared/i18n";
 
 const HONOR_FACES = ["東", "南", "西", "北", "白", "發", "中"] as const;
@@ -92,7 +92,7 @@ function Tile(face: TileFace, show: "face" | "back", options: TileOptions = {}) 
     }
     const body = bodyOf("face", options);
     const labels = options.labels === undefined ? pageTileLabels() : options.labels;
-    return html`<span class="tile" style=${bodyStyle(body, options)}>${FaceBody(face, body, labels)}</span>`;
+    return html`<span class="tile" style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)}>${FaceBody(face, body, labels)}</span>`;
 }
 
 function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
@@ -270,7 +270,7 @@ function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels
         },
         turn: 0,
     });
-    return html`<span class="tile tile--standing">${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom })}</svg></svg>`}</span>`;
+    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom })}</svg></svg>`}</span>`;
 }
 
 /**

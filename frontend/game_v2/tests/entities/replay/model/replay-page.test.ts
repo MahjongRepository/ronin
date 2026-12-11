@@ -380,7 +380,10 @@ describe("stepReplayPage - autoplay", () => {
             (start.view.bottomSeat + 1) % start.replay.seatCount,
         ]);
         expect(effects).toEqual([
-            { kind: "save_prefs", prefs: { hideHands: true, showTsumogiri: true } },
+            {
+                kind: "save_prefs",
+                prefs: { hideHands: true, showHints: true, showTsumogiri: true },
+            },
             WRITE_ADDRESS,
         ]);
     });

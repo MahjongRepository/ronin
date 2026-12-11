@@ -1,0 +1,29 @@
+$suit-sizes: (
+    m: 9,
+    p: 9,
+    s: 9,
+    z: 7,
+);
+
+@mixin tint-matches($pointed) {
+    @each $suit, $size in $suit-sizes {
+        @for $rank from 1 through $size {
+            $kind: '[data-tile-kind="#{$rank}#{$suit}"]';
+
+            .game-board--hints
+                .board-table:has(+ .board-local #{$pointed} > #{$kind})
+                :is(.discards, .meld, .board-strips .hand)
+                #{$kind},
+            .game-board--hints .board-local:has(#{$pointed} > #{$kind}) .meld #{$kind} {
+                --tile-tint: var(--ronin-tile-match);
+                --tile-tint-blend: multiply;
+            }
+        }
+    }
+}
+
+@include tint-matches(".hand-tile--armed");
+
+@media (hover: hover) {
+    @include tint-matches(".hand-tile:hover");
+}

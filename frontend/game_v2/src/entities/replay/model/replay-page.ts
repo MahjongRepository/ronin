@@ -142,6 +142,8 @@ export interface LoadedReplayScreen {
     readonly autoplay: ReplayAutoplay;
     /** Whether the other seats' hands hide, as a seat would see the table. */
     readonly hideHands: boolean;
+    /** Whether pointing at a tile of the bottom hand shows its hints. */
+    readonly showHints: boolean;
     /** Whether the rivers mark the discards of the tile just drawn. */
     readonly showTsumogiri: boolean;
     /** Whether the tools' menu by the options is open. */
@@ -253,11 +255,12 @@ type RoundListInput =
     | { readonly kind: "close_round_list" }
     | { readonly kind: "dismiss_round_list" };
 
-/** The tools' menu opened, closed (Escape) or dismissed (a click outside it), and its tsumogiri switch. */
+/** The tools' menu opened, closed (Escape) or dismissed (a click outside it), and its hints and tsumogiri switches. */
 type ToolsInput =
     | { readonly kind: "toggle_tools" }
     | { readonly kind: "close_tools" }
     | { readonly kind: "dismiss_tools" }
+    | { readonly kind: "toggle_hints" }
     | { readonly kind: "toggle_tsumogiri" };
 
 /**
@@ -530,7 +533,8 @@ function moveTo(screen: LoadedReplayScreen, move: CursorMove): LoadedStep {
 }
 
 function savingPrefs(screen: LoadedReplayScreen): LoadedStep {
-    const prefs = { hideHands: screen.hideHands, showTsumogiri: screen.showTsumogiri };
+    const { hideHands, showHints, showTsumogiri } = screen;
+    const prefs = { hideHands, showHints, showTsumogiri };
     return { effects: [{ kind: "save_prefs", prefs }], screen };
 }
 
@@ -554,6 +558,7 @@ function loadedScreen(
         roundListOpen: opening.roundListOpen,
         seating: shown.seating,
         settingsOpen: false,
+        showHints: opening.prefs.showHints,
         showTsumogiri: opening.prefs.showTsumogiri,
         shownCall: shownReplayCall(replay, null, {
             announce: false,
@@ -877,6 +882,9 @@ function stepTools(screen: LoadedReplayScreen, event: ToolsInput): LoadedStep {
         case "dismiss_tools": {
             return quiet(screen.toolsOpen ? { ...screen, toolsOpen: false } : screen);
         }
+        case "toggle_hints": {
+            return savingPrefs({ ...screen, showHints: !screen.showHints });
+        }
         case "toggle_tsumogiri": {
             return savingPrefs({ ...screen, showTsumogiri: !screen.showTsumogiri });
         }
@@ -1147,6 +1155,7 @@ function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>):
         case "toggle_tools":
         case "close_tools":
         case "dismiss_tools":
+        case "toggle_hints":
         case "toggle_tsumogiri": {
             return stepTools(screen, event);
         }

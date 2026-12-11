@@ -91,6 +91,8 @@ interface GameBoardProps {
     readonly overlayHeld?: boolean;
     /** The bottom seat is furiten: a played board labels its hand with the mark. */
     readonly furiten?: boolean;
+    /** Whether pointing at a tile of the bottom hand tints the table's other tiles of its kind. */
+    readonly hints?: boolean;
     /** The play switches, in their slot on the foreground band's side away from the decisions. */
     readonly switches?: TemplateResult;
     /**
@@ -462,6 +464,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
     const boardClass = [
         "game-board",
         props.localHand ? "game-board--play" : "",
+        props.hints ? "game-board--hints" : "",
         props.replay ? "game-board--replay" : "",
         props.replay?.observed ? "game-board--observe" : "",
         props.replay?.marksTsumogiri ? "game-board--marks-tsumogiri" : "",

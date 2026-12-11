@@ -950,3 +950,18 @@ describe("playDisplay callouts", () => {
         );
     });
 });
+
+describe("playDisplay - hints", () => {
+    it.each([
+        ["from its start", "own_turn_seat_1", "rinshan"],
+        ["from a reconnect's snapshot", "seat_left_seat_3", "reconnected"],
+    ] as const)("shows hints only in a game that gives them, %s", (_source, scenario, label) => {
+        const state = checkpointState(scenario, label);
+        const withheld = { ...state, table: { ...state.table, options: { hints: false } } };
+
+        expect([state, withheld].map((shown) => playDisplay(shown, NO_PLAY_UI).hints)).toEqual([
+            true,
+            false,
+        ]);
+    });
+});

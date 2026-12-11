@@ -1326,6 +1326,7 @@ function storybookBoardTemplate(
                     compassDora: story.compassDora,
                     debug: story.debug,
                     decisionCapacity: offers?.actions.length ?? 0,
+                    hints: true,
                     inert: sheet !== undefined,
                     localHand:
                         offers !== null || PLAYED_ROW_STORIES.has(story.story)

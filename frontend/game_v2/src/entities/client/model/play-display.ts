@@ -151,6 +151,8 @@ export interface PlayDisplay {
     readonly owedCountdown: DecisionCountdown | null;
     /** The seat is furiten, shown only while a round plays, never under its result or the game's end. */
     readonly furiten: boolean;
+    /** The game gives its players hints. */
+    readonly hints: boolean;
     /** The play switches, while the player may turn them (a live seat in a round); else none. */
     readonly switches: readonly SwitchControl[];
     /** The play switches' names show beside their letters. */
@@ -455,6 +457,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         decisionStanding: decisionStanding(state),
         failure,
         furiten: furiten && viewer !== undefined && table.phase === "in_round",
+        hints: table.options?.hints === true,
         keepAutoWin: state.keepAutoWin,
         keyHints: ui.keyHints,
         lastResult: lastResultAction(state),

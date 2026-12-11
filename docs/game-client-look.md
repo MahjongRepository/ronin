@@ -479,7 +479,13 @@ as a number, not seen, so the count turns red from ten tiles left.
   contrast against its face; selectable tiles keep their normal position too. A riichi-declaring
   tile is lifted (on a phone, whose decisions stand just over the own row, it keeps its place, the greyed tiles
   marking the rest), and so is the tile an answer played; neither is outlined, the accent ring on a
-  tile being the keyboard focus alone.
+  tile being the keyboard focus alone. Decision: pointing at a tile of the own hand (hovering it, or a finger's
+  first tap lifting it) tints every face-up tile of its kind blue (`--ronin-tile-match`) in all four rivers and
+  melds and in the opponents' hands shown face up, a red five matching an ordinary one. The tint multiplies the whole
+  body, face, edge and back alike, under the glyph; transient, it alone may take a glyph below 4.5:1. The own hand's
+  tiles and the dora indicators never tint, and pointing anywhere else tints nothing. A live game
+  tints only while it gives its players hints, a setting of the game the server sends; a replay follows its reader's
+  Show hints switch (on by default). A hovered tile of the bottom hand lifts in a replay as in live play, hints or not.
 - **Action source.** A discard offer's source is the latest discard, marked by the latest-discard
   mark, which the next draw ends. A chankan offer's kan (an added kan, or a closed kan robbed for
   kokushi musou) is not marked: it is the meld just declared. No animation or automatic notice covers the
@@ -877,7 +883,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   the tools, with the next seat's view before them off a phone. The tools open a small menu beside
   the controls, as the round list does: copy the hand (the viewpoint seat's closed tiles, also Ctrl+C or Cmd+C), open it in
   the hand analysis page (also A), download the game's log for AI review (a saved game's replay read
-  whole only), and the switches hide hands and mark tsumogiri. Every control shows
+  whole only), and the switches hide hands, mark tsumogiri and show hints. Every control shows
   its name and key at once on hover and keyboard focus. Decision: autoplay has one pace, no speed
   control. Decision: the viewpoint changes three ways: the view control (off a phone), pressing
   another seat's badge or its score in the centre, and pressing a seat's name on the seating, which

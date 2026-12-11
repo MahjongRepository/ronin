@@ -368,6 +368,7 @@
     "replay.tools.ai_review": "AI検討用の牌譜をダウンロード（JSON）",
     "replay.tools.analyze_hand": "牌効率を見る",
     "replay.tools.copy_hand": "手牌をコピー",
+    "replay.tools.show_hints": "ヒントを表示",
     "replay.tools.show_tsumogiri": "ツモ切りを表示",
     "replay.tools.title": "ツール",
     "round.east_1": "東一局",

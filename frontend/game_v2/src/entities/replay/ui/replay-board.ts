@@ -54,6 +54,7 @@ export interface ReplayBoardHandlers {
     readonly copyHand: () => void;
     readonly analyzeHand: () => void;
     readonly toggleTsumogiri: () => void;
+    readonly toggleHints: () => void;
     readonly start: () => void;
     readonly stepPress: (direction: StepDirection, event: PointerEvent) => void;
     readonly stepClick: (direction: StepDirection) => void;
@@ -95,8 +96,10 @@ function toolsTemplate({
               onClose: handlers.closeTools,
               onCopyHand: handlers.copyHand,
               onToggleHands: handlers.toggleHands,
+              onToggleHints: handlers.toggleHints,
               onToggleTsumogiri: handlers.toggleTsumogiri,
               shortcuts,
+              showHints: screen.showHints,
               showTsumogiri: screen.showTsumogiri,
               showsHand: showsHand(screen),
           })
@@ -195,6 +198,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         animationsOn: screen.animationsOn,
         callouts: display.callouts,
         debug: false,
+        hints: screen.showHints,
         matchResult: display.matchResult,
         menu: GameMenu({
             animationsOn: screen.animationsOn,

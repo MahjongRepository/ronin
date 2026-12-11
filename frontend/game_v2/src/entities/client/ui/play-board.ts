@@ -534,6 +534,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         debug: false,
         decisionCapacity: display.decisionCapacity,
         furiten: display.furiten,
+        hints: display.hints,
         inert,
         input: playInput(display, onCommand, clock),
         localHand: { onTile, tileAction: display.tileAction },

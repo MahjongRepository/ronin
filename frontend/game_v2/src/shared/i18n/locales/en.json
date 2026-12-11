@@ -381,6 +381,7 @@
     "replay.tools.ai_review": "Download for AI review (JSON)",
     "replay.tools.analyze_hand": "Analyze hand",
     "replay.tools.copy_hand": "Copy hand",
+    "replay.tools.show_hints": "Show hints",
     "replay.tools.show_tsumogiri": "Mark tsumogiri",
     "replay.tools.title": "Tools",
     "round.east_1": "East 1",

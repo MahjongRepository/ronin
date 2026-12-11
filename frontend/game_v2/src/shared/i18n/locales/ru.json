@@ -407,6 +407,7 @@
     "replay.tools.ai_review": "Скачать запись для ИИ-разбора (JSON)",
     "replay.tools.analyze_hand": "Анализ руки",
     "replay.tools.copy_hand": "Скопировать руку",
+    "replay.tools.show_hints": "Показывать подсказки",
     "replay.tools.show_tsumogiri": "Отмечать цумогири",
     "replay.tools.title": "Инструменты",
     "round.east_1": "Восток 1",

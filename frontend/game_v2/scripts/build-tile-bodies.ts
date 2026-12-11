@@ -136,10 +136,15 @@ interface BodySymbol {
     readonly outline?: Outline;
     readonly size: Size;
     readonly squareTop?: boolean;
+    readonly tinted?: boolean;
+}
+
+function renderTint({ width, height }: Size): string {
+    return `<rect width="${formatNumber(width)}" height="${formatNumber(height)}" style="fill: var(--tile-tint, none); mix-blend-mode: var(--tile-tint-blend, normal);"/>`;
 }
 
 function renderSymbol(symbol: BodySymbol): string {
-    const { id, size, gradients, masks, layers } = symbol;
+    const { id, size, gradients, masks, layers, tinted } = symbol;
     const width = formatNumber(size.width);
     const height = formatNumber(size.height);
     return [
@@ -151,6 +156,7 @@ function renderSymbol(symbol: BodySymbol): string {
         "</defs>",
         `<g clip-path="url(#${id}-outline)">`,
         ...layers.map((layer) => renderLayer(size, layer)),
+        tinted === true ? renderTint(size) : "",
         "</g>",
         "</symbol>",
     ].join("");
@@ -343,6 +349,7 @@ function renderLyingBody(id: string, shape: LyingBodyShape): string {
         masks: [[`${id}-rim-contour`, `${id}-rim-contour-fade`]],
         size: sizeOf(shape.across, shape.top + shape.edge),
         squareTop: shape.joined,
+        tinted: shape.material === "face",
     });
 }
 

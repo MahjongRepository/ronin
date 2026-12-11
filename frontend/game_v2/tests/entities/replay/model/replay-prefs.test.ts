@@ -6,11 +6,11 @@ describe("readReplayPrefs", () => {
     it("keeps only the readable fields of what was stored, the defaults for the rest", () => {
         expect([
             readReplayPrefs({ hideHands: true, speed: 2 }),
-            readReplayPrefs({ hideHands: "yes", showTsumogiri: false }),
+            readReplayPrefs({ hideHands: "yes", showHints: false, showTsumogiri: false }),
             readReplayPrefs("not settings"),
         ]).toEqual([
-            { hideHands: true, showTsumogiri: true },
-            { hideHands: false, showTsumogiri: false },
+            { hideHands: true, showHints: true, showTsumogiri: true },
+            { hideHands: false, showHints: false, showTsumogiri: false },
             DEFAULT_REPLAY_PREFS,
         ]);
     });

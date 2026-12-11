@@ -104,6 +104,9 @@ How the board's stylesheets (`game-board/`, the partials beside it) meet `docs/g
   on the slot and turned back by `--body-turn`; the edge is never part of the slot. A sideways tile (a called meld
   tile, a riichi discard) is an unturned box as long as a tile is tall: a turned box of a fractional size paints off
   its layout box, below its row's baseline.
+- **A face-up body's tint is `--tile-tint`**, read by the body sprite through its `<use>`; a filter on the body would
+  recolour the glyphs too. `_tile-match.scss` scopes its `:has()` to the own row: one on the whole board re-evaluates
+  on every tile move, at twice the style cost.
 - **Paint order replaces masks; nothing masks a seam** (the order is the spec's, Principles). Where DOM order runs
   up the screen the components set the slots' `z-index` from the seat's turn; the right strip's order is
   `_tile.scss`'s. A side strip's covered back takes the body that draws no end and holds the end-drawing one hidden,

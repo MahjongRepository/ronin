@@ -136,6 +136,17 @@ describe("Tile", () => {
         expect(labelX).toBeLessThan(left + width);
     });
 
+    test("names its kind for the hand's hover to match, a red five with the ordinary one and a back none", () => {
+        const kinds = [
+            Tile("0p", "face"),
+            StandingTile("5p"),
+            Tile("7z", "face"),
+            Tile("5p", "back"),
+        ].map((tile) => renderTo(tile).querySelector<HTMLElement>(".tile")?.dataset.tileKind);
+
+        expect(kinds).toEqual(["5p", "5p", "7z", undefined]);
+    });
+
     test("face tile references the correct sprite symbol", () => {
         const el = renderTo(Tile("1m", "face"));
         const use = el.querySelector('use[href^="#tile-"]');

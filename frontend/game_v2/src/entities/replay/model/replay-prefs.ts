@@ -1,6 +1,7 @@
-/** A reader's own replay settings, kept across replays: whether the other hands hide and tsumogiri is marked. */
+/** A reader's own replay settings, kept across replays: whether the other hands hide, hints show and tsumogiri is marked. */
 export interface ReplayPrefs {
     readonly hideHands: boolean;
+    readonly showHints: boolean;
     readonly showTsumogiri: boolean;
 }
 
@@ -10,16 +11,21 @@ export interface ReplayPrefsStore {
     readonly save: (prefs: ReplayPrefs) => void;
 }
 
-export const DEFAULT_REPLAY_PREFS: ReplayPrefs = { hideHands: false, showTsumogiri: true };
+export const DEFAULT_REPLAY_PREFS: ReplayPrefs = {
+    hideHands: false,
+    showHints: true,
+    showTsumogiri: true,
+};
 
 /** The reader's settings from whatever was kept for them: each readable field, the default for any other. */
 export function readReplayPrefs(stored: unknown): ReplayPrefs {
     if (typeof stored !== "object" || stored === null) {
         return DEFAULT_REPLAY_PREFS;
     }
-    const { hideHands, showTsumogiri } = { ...DEFAULT_REPLAY_PREFS, ...stored };
+    const { hideHands, showHints, showTsumogiri } = { ...DEFAULT_REPLAY_PREFS, ...stored };
     return {
         hideHands: typeof hideHands === "boolean" ? hideHands : DEFAULT_REPLAY_PREFS.hideHands,
+        showHints: typeof showHints === "boolean" ? showHints : DEFAULT_REPLAY_PREFS.showHints,
         showTsumogiri:
             typeof showTsumogiri === "boolean" ? showTsumogiri : DEFAULT_REPLAY_PREFS.showTsumogiri,
     };

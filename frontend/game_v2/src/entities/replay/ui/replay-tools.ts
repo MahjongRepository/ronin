@@ -11,12 +11,14 @@ export interface ReplayToolsProps {
     readonly hideHands: boolean;
     /** Whose shortcut names the menu shows: Apple's ⌘ or the others' Ctrl. */
     readonly shortcuts: ShortcutKeys;
+    readonly showHints: boolean;
     readonly showTsumogiri: boolean;
     /** The game's log to download for AI review; null where the menu offers none. */
     readonly aiReviewUrl: string | null;
     readonly onCopyHand: () => void;
     readonly onAnalyzeHand: () => void;
     readonly onToggleHands: () => void;
+    readonly onToggleHints: () => void;
     readonly onToggleTsumogiri: () => void;
     readonly onClose: () => void;
 }
@@ -109,7 +111,7 @@ function AiReviewLink(url: string | null, first: boolean): TemplateResult | type
 /**
  * The replay's tools by the options, a menu that stays open while its switches turn: the bottom seat's closed hand
  * copied (Ctrl+C or Cmd+C on a keyboard) or opened in the hand analysis page (A), the game's log downloaded for AI
- * review, the other hands hidden (H) and the rivers' tsumogiri marked.
+ * review, the other hands hidden (H), the rivers' tsumogiri marked and the hand's hints shown.
  */
 export function ReplayTools(props: ReplayToolsProps): TemplateResult {
     const copyKeys = COPY_KEYS[props.shortcuts];
@@ -156,6 +158,14 @@ export function ReplayTools(props: ReplayToolsProps): TemplateResult {
             label: t("replay.tools.show_tsumogiri"),
             on: props.showTsumogiri,
             onToggle: props.onToggleTsumogiri,
+        })}
+        ${ToolSwitch({
+            focusKey: null,
+            keys: null,
+            kind: "hints",
+            label: t("replay.tools.show_hints"),
+            on: props.showHints,
+            onToggle: props.onToggleHints,
         })}
     </section>`;
 }

@@ -1013,20 +1013,31 @@ describe("mountReplayView - view", () => {
         expect(savedPrefs).toEqual([{ ...DEFAULT_REPLAY_PREFS, hideHands: true }]);
     });
 
-    it("stops marking tsumogiri while its switch is off, the tools left open and the choice kept", async () => {
-        const { host, savedPrefs } = await mountLoadedReplay("riichi", "?round=0&step=2");
-        const marked = element(host, ".game-board").classList.contains(
-            "game-board--marks-tsumogiri",
-        );
+    it.each([
+        {
+            boardClass: "game-board--marks-tsumogiri",
+            saved: { showTsumogiri: false },
+            tool: "tsumogiri",
+        },
+        { boardClass: "game-board--hints", saved: { showHints: false }, tool: "hints" },
+    ])(
+        "drops $boardClass while the $tool switch is off, the tools left open and the choice kept",
+        async ({ boardClass, saved, tool }) => {
+            const { host, savedPrefs } = await mountLoadedReplay("riichi", "?round=0&step=2");
+            const shownBefore = element(host, ".game-board").classList.contains(boardClass);
 
-        button(host, ".replay-controls__option--tools").click();
-        button(host, ".replay-tools__tsumogiri").click();
+            button(host, ".replay-controls__option--tools").click();
+            button(host, `.replay-tools__${tool}`).click();
 
-        expect(marked).toBe(true);
-        expect(host.querySelector(".game-board--marks-tsumogiri")).toBeNull();
-        expect(button(host, ".replay-tools__tsumogiri").getAttribute("aria-checked")).toBe("false");
-        expect(savedPrefs).toEqual([{ ...DEFAULT_REPLAY_PREFS, showTsumogiri: false }]);
-    });
+            expect(shownBefore).toBe(true);
+            expect(host.querySelector(`.${boardClass}`)).toBeNull();
+            expect(button(host, `.replay-tools__${tool}`).getAttribute("aria-checked")).toBe(
+                "false",
+            );
+            expect(savedPrefs).toEqual([{ ...DEFAULT_REPLAY_PREFS, ...saved }]);
+        },
+    );
+
     it("holds a deep link on the seating while the sound is on, the wheel moving nothing, then plays a step on's sounds until the reader turns them off from the cog", async () => {
         const { clock, host, sound } = await mountLoadedReplay("riichi", "?round=0&step=10", {
             soundOn: true,

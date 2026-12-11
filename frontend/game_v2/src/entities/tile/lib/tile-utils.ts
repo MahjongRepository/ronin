@@ -103,6 +103,23 @@ function facesNotation(held: readonly TileFace[], drawn: TileFace | null): strin
         .join("");
 }
 
+function plainFace(face: TileFace): TileFace {
+    switch (face) {
+        case "0m": {
+            return "5m";
+        }
+        case "0p": {
+            return "5p";
+        }
+        case "0s": {
+            return "5s";
+        }
+        default: {
+            return face;
+        }
+    }
+}
+
 function spokenTileName(face: TileFace): string {
     const [rank, suit] = face;
     const key = `tile.spoken.${suit}${rank}`;
@@ -116,6 +133,7 @@ function spokenTileName(face: TileFace): string {
 export {
     compareFaces,
     facesNotation,
+    plainFace,
     tile136toString,
     spokenTileName,
     TILE_FACES,
