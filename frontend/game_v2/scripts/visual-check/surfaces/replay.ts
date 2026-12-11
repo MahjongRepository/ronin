@@ -238,6 +238,11 @@ async function expectFourKans(page: Page): Promise<void> {
     }
 }
 
+async function goToReplayEnd(page: Page): Promise<void> {
+    await page.waitForSelector(".replay-controls", { timeout: SELECTOR_TIMEOUT_MS });
+    await page.keyboard.press("End");
+}
+
 async function stepReplayToLocalMelds(page: Page): Promise<void> {
     await page.waitForSelector(".replay-controls", { timeout: SELECTOR_TIMEOUT_MS });
     await checkStepButton(page);
@@ -321,9 +326,14 @@ const PAGES: readonly PageCase[] = [
             ".round-end-result__settle",
             ".replay-status__incomplete--end",
         ]),
+        prepare: goToReplayEnd,
     },
     { ...replayCase("four_kans", []), at: [FLOOR, MID_DESKTOP], prepare: expectFourKans },
-    { ...replayCase("damaged", [".replay-status__incomplete--end"]), at: [FLOOR, MID_DESKTOP] },
+    {
+        ...replayCase("damaged", [".replay-status__incomplete--end"]),
+        at: [FLOOR, MID_DESKTOP],
+        prepare: goToReplayEnd,
+    },
     { ...replayCase("double_ron", [".round-end-result__next"]), at: [FLOOR, SHORT_TABLET] },
     {
         ...replayCase("result_hidden", [".round-end-result__settle"]),

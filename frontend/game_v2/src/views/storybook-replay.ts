@@ -65,6 +65,10 @@ function paoReplay(): Promise<{ readonly default: string }> {
     return import("@/fixtures/replays/pao.msgpack?inline");
 }
 
+function midRoundReplay(): Promise<{ readonly default: string }> {
+    return import("@/fixtures/replays/truncated_mid_round.msgpack?inline");
+}
+
 /** A load answered with a generated replay, which its story's own chunk carries, rewritten by `edit`. */
 function servesFixture(
     fixture: FixtureImport,
@@ -83,9 +87,11 @@ function serves(content: Uint8Array): LoadReplay {
     return () => Promise.resolve({ content, ok: true });
 }
 
-/** A replay with a line broken past its first moves: a damaged replay that still opens. */
+const NEVER_VALID_MSGPACK_BYTE = 193;
+
+/** A replay whose next record is broken: a damaged replay that still opens, every move of `content` in it. */
 function withBrokenLine(content: Uint8Array): Uint8Array {
-    return content.slice(0, Math.floor(content.length / 2));
+    return new Uint8Array([...content, NEVER_VALID_MSGPACK_BYTE]);
 }
 
 function versionRecord(version: string): Uint8Array {
@@ -120,7 +126,10 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
         prefs: { ...DEFAULT_REPLAY_PREFS, hideHands: false },
         search: "?round=0&step=14",
     },
-    damaged: { load: servesFixture(paoReplay, withBrokenLine), search: "?round=0&step=8" },
+    damaged: {
+        load: servesFixture(midRoundReplay, withBrokenLine),
+        search: "?round=0&step=23",
+    },
     double_ron: {
         load: servesFixture(() => import("@/fixtures/replays/double_ron.msgpack?inline")),
         search: "?round=0&step=10",
@@ -137,7 +146,7 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
     },
     game_end: { load: servesFixture(paoReplay), search: "?round=0&step=24" },
     incomplete: {
-        load: servesFixture(() => import("@/fixtures/replays/truncated_mid_round.msgpack?inline")),
+        load: servesFixture(midRoundReplay),
         search: "?round=0&step=23",
     },
     loading: { load: () => NEVER, search: "" },
