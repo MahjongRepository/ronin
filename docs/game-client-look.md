@@ -642,7 +642,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.
 - **Sticker card.** A sent sticker shows to every seat as a card on its sender's plate for 3 seconds, centred on it,
   at most about two river tiles tall, as wide as its kaomoji, a newer one from the same seat replacing it and
-  different seats' showing at once. It stands over every tile (hands, melds, rivers) and under the controls and the
+  different seats' showing at once. It stands over every settled tile (hands, melds, rivers) and under the controls and the
   open popup, so for its 3 seconds it may cover the play area; it takes no input. Spectators see
   stickers paced like the moves, on the watched game's delay, and their board has no button.
 - **Tile motion.** A draw appears in its separated hand slot without travelling, after the preceding discard lands:

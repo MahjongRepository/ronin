@@ -77,7 +77,7 @@ interface GameBoardProps {
      * Each new announced showing is read out once, by its seats' names.
      */
     readonly callouts?: BoardCallouts | null;
-    /** The stickers shown by their senders' plates, under every tile and control; they take no input. */
+    /** The stickers shown by their senders' plates, over the settled tiles and under the controls and popups; they take no input. */
     readonly stickers?: BoardStickers;
     /** A seated player's sticker button, in its slot by the cog; given, the board's geometry makes the slot. */
     readonly stickerPicker?: TemplateResult;
