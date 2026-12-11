@@ -90,9 +90,11 @@ func (e RewriteError) Unwrap() error {
 }
 
 type Rewritten struct {
-	Content    []byte
-	Transforms []Transform
-	GameEnded  bool
+	Content      []byte
+	Transforms   []Transform
+	GameEnded    bool
+	FuritenLines int
+	NotReplayed  error
 }
 
 func Rewrite(content []byte) (Rewritten, error) {
@@ -131,7 +133,19 @@ func Rewrite(content []byte) (Rewritten, error) {
 		}
 	}
 
-	return Rewritten{Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded}, nil
+	furiten, notReplayed := withFuriten(r.out)
+	if notReplayed != nil {
+		return Rewritten{Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded, NotReplayed: notReplayed}, nil
+	}
+
+	rewritten, err = wire.EncodeReplay(furiten)
+	if err != nil {
+		return Rewritten{}, RewriteError{Kind: FailureEncode, Err: err}
+	}
+
+	return Rewritten{
+		Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded, FuritenLines: len(furiten) - len(r.out),
+	}, nil
 }
 
 type rewriter struct {

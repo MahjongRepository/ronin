@@ -38,8 +38,9 @@ Inside the engine, `engine/internal/*` packages import `engine/tile`, `engine/pl
 never `engine`.
 
 `internal/store`, `internal/replayfile` and `internal/pyjson` are leaves beside that line;
-`internal/replay`, `internal/tenhou` and `internal/migrate` sit beside `messaging` over the wire,
-and the live path never imports `replay` or `migrate`. No lint rule covers `cmd/`: keep
+`internal/replay` and `internal/tenhou` sit beside `messaging` over the wire and `internal/migrate` over all
+three, since it plays a stored game again to record its furiten; the live path never imports `replay` or
+`migrate`. No lint rule covers `cmd/`: keep
 `cmd/verify` off `store` so it links no database driver. `internal/tenhou/tenhoulog` settles
 Tenhou's rounds through the facade, so the engine holds no Tenhou format of its own.
 
@@ -380,6 +381,22 @@ scores to tenths. A new replay version adds its step there, so one run brings a 
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice (`internal/migrate`); a change to it keeps both properties.
+* A replay from before `0.7-dev` gains its furiten lines by playing the game again (`internal/migrate/furiten.go`), one
+  of profile 1 under Tenhou's rules. Its own records stay as they are, and it must match them: a draw, discard or
+  meld byte for byte, any other record by its event type, since older files word those differently. A replay that
+  cannot be played again or does not match is saved without the lines, which the report counts apart and which fails
+  nothing.
+
+The deploy that brings `0.7-dev` to production makes every stored replay unreadable until the migration has run, so these
+steps are part of it:
+
+1. Back up (`make -C deploy spot-backup`), then deploy (`make -C deploy spot-deploy`). A rollback needs this
+   backup restored, since the older server reads no `0.7-dev` replay.
+2. With no live games, stop both servers on the box, in `/opt/ronin`: `docker compose stop lobby game`.
+3. Run `/app/migrate -dry-run` in the game container and read its counts, then `/app/migrate`:
+   `docker compose run --rm game /app/migrate -dry-run`, `docker compose run --rm game /app/migrate`. This form is
+   untested.
+4. Start them again: `docker compose start lobby game`.
 
 ## Security requirements
 

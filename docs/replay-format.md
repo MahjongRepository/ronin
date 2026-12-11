@@ -56,8 +56,10 @@ Against `0.4-dev`, the records also differ in these shapes:
   catalogue (`internal/wire/character.go`); a replay written before it existed has none, and readers play
   the default character.
 
-`backend/game_v2/cmd/migrate` rewrites every stored replay of an older version into this one. A `0.6-dev` replay only
-changes its version, and gains no furiten line. A `0.5-dev` one also has those two fields moved to their keys, under
+`backend/game_v2/cmd/migrate` rewrites every stored replay of an older version into this one. A `0.6-dev` replay
+changes its version and gains its furiten lines, which the migration gets by playing the game again from its seed, one
+of profile 1 under Tenhou's rules. A game that cannot be played again, or whose draws, discards, melds or order of
+events come out differently, gains none. A `0.5-dev` one also has those two fields moved to their keys, under
 the profile it names. A `0.4-dev` one keeps
 profile 1 and the game as it was scored: the old whole-point `FINAL_SCORE` times ten, no `SHOWN_HANDS` on
 an abort, a robbed kan's meld (a pon raised by the robbed tile, or the four copies of a robbed closed kan)

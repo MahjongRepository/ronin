@@ -188,6 +188,8 @@ func TestRun_WhenItRewritesTheOldReplays_ShouldStoreEachAsItsCommittedRewrite(t 
 
 	ok, out := f.run(t, f.cfg)
 	if !ok || !strings.HasPrefix(out, "replays in "+f.cfg.ReplayDir+": 27 rewritten, 0 already current, 0 failed, 0 ignored\n") ||
+		!strings.Contains(out, "  with furiten lines added: 2\n") ||
+		!strings.Contains(out, "  not replayable, saved without furiten lines: 23\n") ||
 		!strings.Contains(out, ": 1 converted to tenths, 0 already in tenths, 3 without final scores, 0 failed\n") {
 		t.Errorf("Run = %v, report:\n%s", ok, out)
 	}
