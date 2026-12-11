@@ -513,6 +513,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   no room, so it may cover the rivers and the centre, on any screen, and no control or tile moves for it. It
   goes as the pointing ends or the tile is played. A discard that leaves the seat in furiten, the pointed tile itself a
   wait included, has the Furiten label (Plate furiten) centred over the waits, at the counts' size.
+  The panel alone on the board is ornamented: a thin gilt frame with cut corners, gold cherry blossoms breaking out of
+  two opposite ones, sized with the counts' text, reserving no room and clear of its tiles, its words and the decisions.
 - **Pointed tile's uke ire.** Decision: in a replay with Show hints on, pointing at any tile of the bottom hand shows, in
   that panel and its place, every kind that brings the hand closer to a win after that tile is discarded, at any
   distance from tenpai and also where the discard sets the hand back; a hand with no tile to discard shows its own,

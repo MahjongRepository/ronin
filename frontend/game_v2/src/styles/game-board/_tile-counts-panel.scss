@@ -1,3 +1,4 @@
+@use "sass:math";
 @use "@/styles/game-board/grid" as *;
 @use "@/styles/type";
 
@@ -6,9 +7,12 @@ $tile-counts-phone-tile-scale: 0.6;
 $tile-counts-text-min: 12px;
 $tile-counts-text-scale: 0.4;
 $tile-counts-over-controls: 0.24;
+$tile-counts-corner: 0.5em;
+$tile-counts-corner-inset-share: 2 - math.sqrt(2);
 
 .board-tile-counts {
     --board-tile-w: calc(var(--ow) * #{$tile-counts-tile-scale});
+    --tile-counts-line: max(2px, 0.15em);
     --tile-counts-bottom: calc(
         var(--geo-decision-bottom) - var(--geo-decision-h) * #{1 + $tile-counts-over-controls}
     );
@@ -28,11 +32,8 @@ $tile-counts-over-controls: 0.24;
     line-height: 1.1;
     white-space: nowrap;
     color: var(--ronin-text);
-    background: var(--ronin-surface);
     border-radius: var(--ronin-corner-panel);
-    box-shadow:
-        inset 0 0 0 1px var(--ronin-border),
-        var(--ronin-panel-shadow);
+    box-shadow: var(--ronin-panel-shadow);
     pointer-events: none;
 
     @include type.figures;
@@ -62,4 +63,143 @@ $tile-counts-over-controls: 0.24;
     flex-direction: column;
     align-items: center;
     gap: 0.25em;
+}
+
+@mixin chamfered($inset) {
+    --tile-counts-cut: calc(
+        #{$tile-counts-corner} - #{$inset} * #{$tile-counts-corner-inset-share}
+    );
+
+    position: absolute;
+    inset: $inset;
+    z-index: layer(below);
+    clip-path: polygon(
+        var(--tile-counts-cut) 0,
+        calc(100% - var(--tile-counts-cut)) 0,
+        100% var(--tile-counts-cut),
+        100% calc(100% - var(--tile-counts-cut)),
+        calc(100% - var(--tile-counts-cut)) 100%,
+        var(--tile-counts-cut) 100%,
+        0 calc(100% - var(--tile-counts-cut)),
+        0 var(--tile-counts-cut)
+    );
+    content: "";
+}
+
+.board-tile-counts::before {
+    background: var(--ronin-gilt-ink);
+
+    @include chamfered(calc(-1px - var(--tile-counts-line) * 0.7));
+}
+
+.board-tile-counts__frame::before {
+    background: linear-gradient(
+        150deg,
+        var(--ronin-gilt-light),
+        var(--ronin-gilt) 28%,
+        var(--ronin-gilt-light) 46%,
+        var(--ronin-gilt) 64%,
+        var(--ronin-gilt-shade)
+    );
+
+    @include chamfered(calc(var(--tile-counts-line) * -0.7));
+}
+
+.board-tile-counts__frame::after {
+    background: linear-gradient(
+        150deg,
+        var(--ronin-gilt-shade),
+        var(--ronin-gilt) 45%,
+        var(--ronin-gilt-shade) 60%,
+        var(--ronin-gilt-light)
+    );
+
+    @include chamfered(calc(var(--tile-counts-line) * -0.15));
+}
+
+.board-tile-counts::after {
+    background: var(--ronin-surface);
+
+    @include chamfered(calc(var(--tile-counts-line) * 0.3));
+}
+
+.board-tile-counts__frame > .board-tile-counts__spray {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1em;
+    height: 1em;
+    overflow: visible;
+}
+
+.board-tile-counts__frame > .board-tile-counts__spray--trail {
+    top: 100%;
+    left: 100%;
+}
+
+.board-tile-counts__gilt-light {
+    stop-color: var(--ronin-gilt-light);
+}
+
+.board-tile-counts__gilt-mid {
+    stop-color: var(--ronin-gilt);
+}
+
+.board-tile-counts__gilt-shade {
+    stop-color: var(--ronin-gilt-shade);
+}
+
+.board-tile-counts__petal,
+.board-tile-counts__calyx {
+    stroke: var(--ronin-gilt-ink);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.board-tile-counts__rim {
+    fill: var(--ronin-gilt-ink);
+    stroke: var(--ronin-gilt-ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+}
+
+.board-tile-counts__vein,
+.board-tile-counts__stamen,
+.board-tile-counts__twig,
+.board-tile-counts__twig-rim {
+    fill: none;
+    stroke-linecap: round;
+}
+
+.board-tile-counts__vein {
+    stroke: var(--ronin-gilt-shade);
+    stroke-width: 1.4;
+}
+
+.board-tile-counts__stamen {
+    stroke: var(--ronin-gilt-ink);
+    stroke-width: 1.4;
+}
+
+.board-tile-counts__twig {
+    stroke: var(--ronin-gilt);
+    stroke-width: 9;
+}
+
+.board-tile-counts__twig-rim {
+    stroke: var(--ronin-gilt-ink);
+    stroke-width: 18;
+}
+
+.board-tile-counts__anther {
+    fill: var(--ronin-gilt-ink);
+}
+
+.board-tile-counts__calyx,
+.board-tile-counts__cup {
+    fill: var(--ronin-gilt-shade);
+}
+
+.board-tile-counts__heart {
+    fill: var(--ronin-gilt-light);
 }
