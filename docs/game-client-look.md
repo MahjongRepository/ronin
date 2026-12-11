@@ -510,7 +510,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   left under it ("2 left", 0.4 of the panel's tile and never under 12px), counted from what the player sees before the discard. A wait
   with none left still shows. It stands in one place per viewport, centred over the own hand and over one row of
   decision controls, its bottom fixed there; a wait wider than the own row wraps upward. It takes no input and reserves
-  no room, so it may cover the rivers and, on a short phone, the centre, and no control or tile moves for it. It
+  no room, so it may cover the rivers and the centre, on any screen, and no control or tile moves for it. It
   goes as the pointing ends or the tile is played. A discard that leaves the seat in furiten, the pointed tile itself a
   wait included, has the Furiten label (Plate furiten) centred over the waits, at the counts' size.
 - **Pointed tile's uke ire.** Decision: in a replay with Show hints on, pointing at any tile of the bottom hand shows, in
