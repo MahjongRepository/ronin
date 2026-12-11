@@ -22,6 +22,7 @@ const TRAILING_TYPES: ReadonlySet<StepEvent["type"]> = new Set([
     "dora_revealed",
     "pao_assigned",
     "riichi_declared",
+    "seat_furiten",
 ]);
 
 /** Annotations, which a move's stop tells but never stop on: the game start, a seat changing hands. */

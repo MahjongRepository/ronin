@@ -163,7 +163,7 @@ func (r *rewriter) carrierOf(versionRecord wire.Map) (func(wire.Map) (FailureKin
 	switch version {
 	case wire.Str(legacyVersion):
 		return r.add, true
-	case wire.Str(sharedKeysVersion):
+	case wire.Str(sharedKeysVersion), wire.Str(beforeFuritenVersion):
 		return r.keep, true
 	}
 

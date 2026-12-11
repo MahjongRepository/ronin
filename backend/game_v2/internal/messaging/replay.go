@@ -10,10 +10,11 @@ import (
 )
 
 type ReplayLog struct {
-	seed      engine.Seed
-	roster    Roster
-	records   []wire.Map
-	liveTiles int
+	seed             engine.Seed
+	roster           Roster
+	records          []wire.Map
+	liveTiles        int
+	unsettledFuriten [tile.SeatCount]play.Option[play.FuritenChanged]
 }
 
 func NewReplayLog(seed engine.Seed, roster Roster) *ReplayLog {
@@ -21,6 +22,20 @@ func NewReplayLog(seed engine.Seed, roster Roster) *ReplayLog {
 }
 
 func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
+	settled := r.holdFuriten(events)
+	if len(settled) == 0 {
+		return nil
+	}
+
+	if slices.ContainsFunc(settled, isEvent[play.RoundEnded]) {
+		r.dropFuriten()
+	}
+
+	discardAt := slices.IndexFunc(settled, isEvent[play.Discarded])
+	if discardAt < 0 {
+		r.writeFuriten()
+	}
+
 	var dealt []play.RoundStarted
 	flush := func() {
 		if len(dealt) > 0 {
@@ -30,7 +45,7 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 		}
 	}
 
-	for _, emitted := range events {
+	for i, emitted := range settled {
 		if e, isDeal := emitted.Event.(play.RoundStarted); isDeal {
 			dealt = append(dealt, e)
 			continue
@@ -46,10 +61,46 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 		if kept {
 			r.records = append(r.records, record)
 		}
+
+		if i == discardAt {
+			r.writeFuriten()
+		}
 	}
 
 	flush()
 	return nil
+}
+
+func (r *ReplayLog) holdFuriten(events []play.Emitted) []play.Emitted {
+	others := make([]play.Emitted, 0, len(events))
+	for _, emitted := range events {
+		if change, isFuriten := emitted.Event.(play.FuritenChanged); isFuriten {
+			r.unsettledFuriten[change.Seat.Index()] = play.Some(change)
+		} else {
+			others = append(others, emitted)
+		}
+	}
+
+	return others
+}
+
+func (r *ReplayLog) writeFuriten() {
+	for _, change := range r.unsettledFuriten {
+		if change.OK {
+			r.records = append(r.records, ReplayFuritenPayload(change.Value))
+		}
+	}
+
+	r.dropFuriten()
+}
+
+func (r *ReplayLog) dropFuriten() {
+	r.unsettledFuriten = [tile.SeatCount]play.Option[play.FuritenChanged]{}
+}
+
+func isEvent[E play.Event](emitted play.Emitted) bool {
+	_, is := emitted.Event.(E)
+	return is
 }
 
 func (r *ReplayLog) AddSeatControl(seat tile.Seat, reason play.Option[wire.SeatControlReason]) {

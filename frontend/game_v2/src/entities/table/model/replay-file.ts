@@ -14,6 +14,7 @@ const REPLAY_EVENT_TYPES: Record<ReplayEvent["type"], true> = {
     riichi_declared: true,
     round_end: true,
     round_started: true,
+    seat_furiten: true,
 };
 
 const SEAT_CONTROL_LINE_TYPES: Record<SeatControlLine["type"], true> = {

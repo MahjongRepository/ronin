@@ -6,7 +6,7 @@
   then run `go test ./internal/wire -update` to rewrite the bytes and the named keys, and review the
   diff. The frames derive from the Python game server's golden, whose bytes every shared frame keeps;
   only the snapshot differs, its double ron now a ron of two wins. The replay golden adds the
-  record shapes the Python one lacked: a pao assigned, a ron holding its win under `WINNERS`, an
+  record shapes the Python one lacked: a pao assigned, a seat in furiten, a ron holding its win under `WINNERS`, an
   abort showing a hand, an exhaustive draw paying a nagashi mangan. The live golden also carries
   the character catalogue (`characters`), rewritten by `-update` from `character.go`. The game client's codec and
   replay reader tests import both goldens, and the lobby's model test reads the catalogue.
@@ -22,6 +22,8 @@
 - `legacy-0.5/`: two replays of replay version `0.5-dev`, as the migration of their `legacy/` namesakes left them
   then: seat controls in `ai_replacements.msgpack`, a pao in `pao.msgpack`. Rewritten, each must match its namesake
   in `rewritten/`.
+- `legacy-0.6/`: the same two replays of replay version `0.6-dev`, as the migration left them then. Rewritten, each
+  must match its namesake in `rewritten/`.
 - `rewritten/`: what rewriting each legacy replay into the current version must produce, byte for
   byte, written by `internal/migrate`'s tests (`go test ./internal/migrate -update`; review the diff).
   `rewritten/chankan_added.msgpack` came first, and the full migration reproduces it unchanged. Its

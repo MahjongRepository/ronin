@@ -45,6 +45,7 @@ export function createInitialPlayerState(params: InitialPlayerParams): PlayerSta
         drawnConcealed: false,
         drawnTileId: null,
         isAiPlayer: params.isAiPlayer,
+        isFuriten: false,
         isRiichi: false,
         melds: [],
         name: params.name,

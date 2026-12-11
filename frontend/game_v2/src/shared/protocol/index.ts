@@ -56,6 +56,7 @@ export type {
     ReplayOrigin,
     RecordedDrawEvent,
     SeatControlLine,
+    SeatFuritenEvent,
 } from "./schemas/replay";
 export { decodeObserveAnswer } from "./schemas/observe";
 export type { ObserveAnswer } from "./schemas/observe";

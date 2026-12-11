@@ -142,6 +142,7 @@ func everyShapeRecords() []Map {
 		gameStartedRecord(),
 		record(field(KeyEventType, Int(EventMeld)), field(KeyPackedMeld, Int(18285))),
 		record(field(KeyEventType, Int(EventPaoAssigned)), field(KeySeat, Int(2)), field(KeyPaoSeat, Int(1))),
+		record(field(KeyEventType, Int(EventFuriten)), field(KeySeat, Int(2)), field(KeyFuriten, Bool(true))),
 		ronRecord(ronWin(2), ronWin(3)),
 		ronRecord(ronWin(2), ronWin(3), ronWin(0)),
 		roundEndRecord(ResultTsumo,

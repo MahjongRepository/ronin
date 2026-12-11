@@ -513,8 +513,8 @@ sequenceDiagram
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute; 90 days, Traefik 30 | Lobby admin monitoring page, read-only |
 | Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
-A replay file holds the game's recorded events plus replay-only annotation records the replay loader
-skips: each seat's replacement with an AI player (left, or absent at the game's start, recorded after
+A replay file holds the game's recorded events, each seat's furiten changes among them, plus replay-only annotation
+records the replay loader skips: each seat's replacement with an AI player (left, or absent at the game's start, recorded after
 the first deal and ahead of the dealer's first draw) and its human's return. A seat the game started with an AI player in has none.
 
 Storage concatenates independent MessagePack records, then compresses the stream once with gzip

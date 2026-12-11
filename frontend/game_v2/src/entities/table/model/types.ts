@@ -22,6 +22,7 @@ import {
     type RoundStartedEvent,
     type SeatControlLine,
     type SeatControlReason,
+    type SeatFuritenEvent,
 } from "@/shared/protocol";
 
 export interface DiscardRecord {
@@ -58,6 +59,7 @@ export interface PlayerState {
     readonly drawnConcealed: boolean;
     readonly discards: readonly DiscardRecord[];
     readonly melds: readonly MeldRecord[];
+    readonly isFuriten: boolean;
     readonly isRiichi: boolean;
 }
 
@@ -228,6 +230,7 @@ export type ReplayEvent =
     | RiichiDeclaredEvent
     | DoraRevealedEvent
     | PaoAssignedEvent
+    | SeatFuritenEvent
     | RoundEndEvent
     | GameEndEvent;
 

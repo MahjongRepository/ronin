@@ -200,18 +200,21 @@ func TestRun_WhenItRewritesTheOldReplays_ShouldStoreEachAsItsCommittedRewrite(t 
 	}
 }
 
-func TestRun_WhenAReplayOfTheVersionBeforeIsStored_ShouldStoreItRewrittenToo(t *testing.T) {
+func TestRun_WhenAReplayOfALaterOldVersionIsStored_ShouldStoreItRewrittenToo(t *testing.T) {
 	f := newFixture(t)
 	storeFile(t, f.cfg.ReplayDir, "before_pao", readFile(t, filepath.Join(sharedKeysDir, "pao.msgpack")))
+	storeFile(t, f.cfg.ReplayDir, "before_furiten", readFile(t, filepath.Join(beforeFuritenDir, "pao.msgpack")))
 
 	ok, out := f.run(t, f.cfg)
-	if !ok || !strings.Contains(out, ": 28 rewritten, 0 already current, 0 failed, 0 ignored\n") {
+	if !ok || !strings.Contains(out, ": 29 rewritten, 0 already current, 0 failed, 0 ignored\n") {
 		t.Errorf("Run = %v, report:\n%s", ok, out)
 	}
 
 	want := readFile(t, filepath.Join(rewrittenDir, "pao.msgpack"))
-	if got := storedContent(t, f.cfg.ReplayDir, "before_pao"); !bytes.Equal(got, want) {
-		t.Errorf("stored before_pao = %x, want the rewrite %x", got, want)
+	for _, gameID := range []string{"before_pao", "before_furiten"} {
+		if got := storedContent(t, f.cfg.ReplayDir, gameID); !bytes.Equal(got, want) {
+			t.Errorf("stored %s = %x, want the rewrite %x", gameID, got, want)
+		}
 	}
 }
 

@@ -72,7 +72,8 @@ a contract.
   change, one every replay already written at that version still passes, without a bump.
 * `internal/wire/testdata/` holds the goldens a Go test owns (`go test ./internal/wire -update`
   rewrites their bytes and key names from their payloads; review the diff), the old replays
-  that are the one home of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`), and the expected output of rewriting
+  that are the one home of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`, `legacy-0.6/` of
+  `0.6-dev`), and the expected output of rewriting
   them (`rewritten/`), which `internal/migrate` produces byte for byte (its tests' `-update` writes
   them; review the diff).
 
@@ -98,7 +99,9 @@ a contract.
   opening follows every event of its call, a seat's furiten change included.
 * `ReplayLog` is the one collector of a game's replay records, kept by the session and used alike by
   the fixture generator and the replay and Tenhou tests, so what they record is what the server
-  saves.
+  saves. It writes a seat's furiten changes once the open call has settled, after the batch's discard or ahead of the
+  batch, and drops them when the call ends the round: the order the callers answered in shows in no record, so a
+  re-run, which plays the passes first, records the same bytes.
 
 ## Session
 
@@ -233,8 +236,8 @@ a contract.
 * The finish row is built whole from the start row, never from engine or connection state at the
   end, and the first finish wins; a game that never started, or whose start row was refused,
   records none and saves no replay, so it never touches another game's row or replay file. The
-  replay holds the engine's events only, each draw once and no opening or notice, plus the seat
-  control records: a seat with no connection at the start is `absent` between the deal and the
+  replay holds the engine's events only, each draw once and no opening or notice, a furiten change
+  naming its seat, plus the seat control records: a seat with no connection at the start is `absent` between the deal and the
   dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
   and a replacement or an AI player seated from the start writes none. An abandoned game's replay
   is discarded; a failed replay save or a finish write failing every attempt turns the end into a
@@ -297,7 +300,7 @@ and the fixture tools.
   the seats a prompt still awaits. A recorded event the engine refuses to reproduce fails the run;
   there is no lenient mode. A closed kan's record holds no copy its declarer named, which only a
   robbing ron's winning tile shows, so the loader names that copy for a robbed closed kan and the
-  lowest one for any other.
+  lowest one for any other. A furiten line is no action: the loader skips it, as the Tenhou writers do.
 * A replay loads only under a ruleset's rules profile (`wire.RulesetOfProfile`): a replay rewritten from
   `0.4-dev` was scored under older rules and does not reproduce. A replay holds its seed and no wall, so a game staged on fixed
   walls runs again only from its own setup.
@@ -372,7 +375,7 @@ run writes or checks both sets: `make generate-fixtures` and the `make fixtures-
 ## Migration
 
 `cmd/migrate` is run by hand, with both servers stopped, when a release changes the stored formats: it rewrites
-every stored `0.4-dev` and `0.5-dev` replay into the current version and converts every `played_games` row's final
+every stored `0.4-dev`, `0.5-dev` and `0.6-dev` replay into the current version and converts every `played_games` row's final
 scores to tenths. A new replay version adds its step there, so one run brings a replay of any older version up.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing

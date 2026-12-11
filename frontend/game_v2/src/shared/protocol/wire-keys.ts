@@ -142,6 +142,7 @@ export const REPLAY_WIRE_KEYS: ReadonlySet<number> = new Set(
             id === WIRE_KEY.PLACE ||
             id === WIRE_KEY.CHARACTER ||
             id === WIRE_KEY.SEAT_CONTROL_REASON ||
-            id === WIRE_KEY.PAYS_HONBA,
+            id === WIRE_KEY.PAYS_HONBA ||
+            id === WIRE_KEY.FURITEN,
     ),
 );

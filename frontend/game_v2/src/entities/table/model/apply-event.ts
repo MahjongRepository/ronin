@@ -9,6 +9,7 @@ import {
     type RiichiDeclaredEvent,
     type RoundStartedEvent,
     type SeatControlLine,
+    type SeatFuritenEvent,
 } from "@/shared/protocol";
 
 import { DesyncError } from "./desync-error";
@@ -78,6 +79,7 @@ function applyRoundStarted(state: TableState, event: RoundStartedEvent): TableSt
         discards: [],
         drawnConcealed: false,
         drawnTileId: null,
+        isFuriten: false,
         isRiichi: false,
         melds: [],
         score: dealtScore(event, p.seat),
@@ -190,6 +192,14 @@ function applyRiichiDeclared(state: TableState, event: RiichiDeclaredEvent): Tab
     };
 }
 
+function applySeatFuriten(state: TableState, event: SeatFuritenEvent): TableState {
+    requirePlayer(state, event.seat);
+    return {
+        ...state,
+        players: updatePlayer(state.players, event.seat, { isFuriten: event.isFuriten }),
+    };
+}
+
 function applyDoraRevealed(state: TableState, event: DoraRevealedEvent): TableState {
     return {
         ...state,
@@ -266,6 +276,7 @@ const PHASES_TAKING: Readonly<Record<TableEvent["type"], readonly OrderPhase[]>>
     riichi_declared: IN_ROUND,
     round_end: ["in_round", "out_of_step"],
     round_started: ["pre_game", "round_ended"],
+    seat_furiten: IN_ROUND,
 };
 
 function orderPhase(state: TableState): OrderPhase {
@@ -309,6 +320,9 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
         }
         case "riichi_declared": {
             return applyRiichiDeclared(state, event);
+        }
+        case "seat_furiten": {
+            return applySeatFuriten(state, event);
         }
         case "dora_revealed": {
             return applyDoraRevealed(state, event);

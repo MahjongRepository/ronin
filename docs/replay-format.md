@@ -1,8 +1,8 @@
 # Replay storage format
 
-Storage version `0.6-dev` is a sequence of independent MessagePack maps, compressed together with gzip
+Storage version `0.7-dev` is a sequence of independent MessagePack maps, compressed together with gzip
 level 9 and no modification time. Stored files use `.msgpack.gz`; HTTP serves `application/msgpack` with
-`Content-Encoding: gzip`, at a URL carrying the version (`?v=0.6-dev`) so a browser's cached copy of an
+`Content-Encoding: gzip`, at a URL carrying the version (`?v=0.7-dev`) so a browser's cached copy of an
 older version is never read as this one. The browser receives the decompressed record stream. Storage
 keeps atomic replacement and owner-only file and directory permissions.
 
@@ -18,7 +18,7 @@ read from the start (`from=0`); an empty answer and every answer to a later curs
 answers' records joined in order read as a replay without its seed.
 
 `backend/game_v2/internal/wire` declares the named key IDs shared with the live protocol, the replay key
-set (every key through `YAKU_YAKUMAN_COUNT`, plus `SHOWN_HANDS`, `PLACE`,
+set (every key through `YAKU_YAKUMAN_COUNT`, plus `FURITEN`, `SHOWN_HANDS`, `PLACE`,
 `CHARACTER`, `SEAT_CONTROL_REASON` and `PAYS_HONBA`) and the replay schema: the fields each
 record and result type requires and each field's type, checked on encode and decode alike. The TypeScript
 decoder uses the same assignments, pinned together by
@@ -27,6 +27,13 @@ never renumbered or reused. Unknown metadata keys are errors. Metadata conversio
 except inside `gs` and score maps: settings reference keys and setting names stay strings, and score maps
 retain their string seat keys. Every list remains a MessagePack array. The sole binary value is `sd`,
 exactly 96 seed bytes; the browser's read boundary restores its hexadecimal string.
+
+A furiten line (event 11) says a seat went into or out of furiten: its `SEAT` and a boolean `FURITEN`. The live
+event of the same code goes to that seat alone and names no seat. The lines stand right after the discard that
+brought them, or, once a call has settled, ahead of what its settlement brought, in seat order; a call that ends the
+round records none. A new deal clears every seat's furiten with no line saying so.
+
+Against `0.6-dev`, the records add the furiten lines.
 
 Against `0.5-dev`, two fields have keys of their own: a seat control's `SEAT_CONTROL_REASON` (119), which shared
 `RIICHI_STICKS`' number, and a pao liability's `PAYS_HONBA` (120), which shared `HONBA_BONUS`'.
@@ -49,8 +56,9 @@ Against `0.4-dev`, the records also differ in these shapes:
   catalogue (`internal/wire/character.go`); a replay written before it existed has none, and readers play
   the default character.
 
-`backend/game_v2/cmd/migrate` rewrites every stored replay of either older version into this one. A `0.5-dev` replay
-only has those two fields moved to their keys, under the profile it names. A `0.4-dev` one keeps
+`backend/game_v2/cmd/migrate` rewrites every stored replay of an older version into this one. A `0.6-dev` replay only
+changes its version, and gains no furiten line. A `0.5-dev` one also has those two fields moved to their keys, under
+the profile it names. A `0.4-dev` one keeps
 profile 1 and the game as it was scored: the old whole-point `FINAL_SCORE` times ten, no `SHOWN_HANDS` on
 an abort, a robbed kan's meld (a pon raised by the robbed tile, or the four copies of a robbed closed kan)
 right after the declarer's last record, and `PAO_ASSIGNED` after the pon or open kan that completed a

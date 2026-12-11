@@ -15,9 +15,10 @@ import (
 )
 
 const (
-	legacyDir     = "../wire/testdata/legacy"
-	sharedKeysDir = "../wire/testdata/legacy-0.5"
-	rewrittenDir  = "../wire/testdata/rewritten"
+	legacyDir        = "../wire/testdata/legacy"
+	sharedKeysDir    = "../wire/testdata/legacy-0.5"
+	beforeFuritenDir = "../wire/testdata/legacy-0.6"
+	rewrittenDir     = "../wire/testdata/rewritten"
 )
 
 var update = flag.Bool("update", false, "rewrite the expected rewritten replays from the legacy ones")
