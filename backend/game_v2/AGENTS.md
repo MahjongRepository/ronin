@@ -387,16 +387,22 @@ scores to tenths. A new replay version adds its step there, so one run brings a 
   cannot be played again or does not match is saved without the lines, which the report counts apart and which fails
   nothing.
 
-The deploy that brings `0.7-dev` to production makes every stored replay unreadable until the migration has run, so these
-steps are part of it:
+The deploy that brings `0.7-dev` to production migrates while the site is closed: a `0.6-dev` replay the new client
+fetches stays in that browser's cache for a year. Every command but `make` runs on the box, in `/opt/ronin`:
 
-1. Back up (`make -C deploy spot-backup`), then deploy (`make -C deploy spot-deploy`). A rollback needs this
-   backup restored, since the older server reads no `0.7-dev` replay.
-2. With no live games, stop both servers on the box, in `/opt/ronin`: `docker compose stop lobby game`.
-3. Run `/app/migrate -dry-run` in the game container and read its counts, then `/app/migrate`:
-   `docker compose run --rm game /app/migrate -dry-run`, `docker compose run --rm game /app/migrate`. This form is
-   untested.
-4. Start them again: `docker compose start lobby game`.
+1. `curl -s http://localhost:8711/status` must show 0 `active_games` and 0 `pending_games`.
+2. Right after, `docker compose stop lobby game`.
+3. `make -C deploy spot-backup`, and note the id of the snapshot it saves. A day keeps only its last snapshot, so start
+   after the 04:00 backup and make no other that day.
+4. `docker compose pull lobby game`, which starts nothing.
+5. `docker compose run --rm game /app/migrate -dry-run`, then `docker compose run --rm game /app/migrate`; this form is
+   untested. If the dry run fails, nothing has been written: start the old containers again with
+   `docker compose start lobby game`. If the migration fails, leave the site closed and roll back.
+6. `make -C deploy spot-deploy`.
+
+A rollback loses everything after the snapshot. The restore starts the box's `:latest` image, so first put the old one
+there (`docker pull ghcr.io/mahjongrepository/ronin:<old version>`, then `docker tag` it `:latest`); then
+`make -C deploy spot-restore SNAPSHOT=<id>`, never without the id.
 
 ## Security requirements
 
