@@ -66,6 +66,7 @@ const DECISION_AFTER: Readonly<Record<ParsedServerMessage["type"], "close" | "ke
     round_end: "close",
     round_started: "close",
     session_error: "keep",
+    sticker: "keep",
     turn: "close",
 };
 

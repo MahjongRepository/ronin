@@ -30,6 +30,7 @@ const (
 	gameJoinedType      = "game_joined"
 	gameReconnectedType = "game_reconnected"
 	seatControlType     = "seat_control"
+	stickerType         = "sticker"
 	callClosedType      = "call_closed"
 	pongType            = "pong"
 )
@@ -79,6 +80,15 @@ func SeatControl(seat tile.Seat, reason play.Option[wire.SeatControlReason]) wir
 	return optionField(m, wire.KeySeatControlReason, reason, func(r wire.SeatControlReason) wire.Value {
 		return wire.Int(r)
 	})
+}
+
+func Sticker(seat tile.Seat, character wire.CharacterID, sticker int) wire.Map {
+	return wire.Map{
+		{Key: wire.KeySessionType, Value: wire.Str(stickerType)},
+		{Key: wire.KeySeat, Value: seatValue(seat)},
+		{Key: wire.KeyCharacter, Value: wire.Int(character)},
+		{Key: wire.KeySticker, Value: wire.Int(sticker)},
+	}
 }
 
 func CallClosed() wire.Map {

@@ -25,9 +25,14 @@ function goldenHex(name: string): string {
 
 describe("live protocol codec", () => {
     it("knows every character of the game server's catalogue by its id", () => {
-        expect(Object.fromEntries(CHARACTER_IDS.map((id) => [String(id), CHARACTERS[id]]))).toEqual(
-            golden.characters,
-        );
+        expect(
+            Object.fromEntries(
+                CHARACTER_IDS.map((id) => [
+                    String(id),
+                    { name: CHARACTERS[id].name, stickers: CHARACTERS[id].stickers.length },
+                ]),
+            ),
+        ).toEqual(golden.characters);
     });
 
     it("uses the Python field IDs and restores all golden messages, nested metadata and score-seat keys", () => {

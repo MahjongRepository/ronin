@@ -41,6 +41,14 @@ export function buildPingMessage() {
     return { [WIRE_KEY.EVENT_TYPE]: CLIENT_MESSAGE_TYPE.PING } as const;
 }
 
+/** Show one of the seat's own character's stickers to every seated player; it answers no decision. */
+export function buildStickerMessage(sticker: number) {
+    return {
+        [WIRE_KEY.EVENT_TYPE]: CLIENT_MESSAGE_TYPE.STICKER,
+        [WIRE_KEY.STICKER]: sticker,
+    } as const;
+}
+
 // --- Game action messages ---
 
 export function buildDiscardAction(tileId: number, waitId: number) {
@@ -141,6 +149,7 @@ export type ClientMessage = ReturnType<
     | typeof buildReconnectMessage
     | typeof buildResyncMessage
     | typeof buildPingMessage
+    | typeof buildStickerMessage
     | typeof buildDiscardAction
     | typeof buildRiichiAction
     | typeof buildTsumoAction

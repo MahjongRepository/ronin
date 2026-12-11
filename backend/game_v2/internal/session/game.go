@@ -5,6 +5,7 @@ import (
 	"iter"
 	"log/slog"
 	"runtime/debug"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
@@ -40,16 +41,17 @@ const (
 )
 
 type participant struct {
-	game        *game
-	spec        PlayerSpec
-	seat        tile.Seat
-	seated      bool
-	log         *slog.Logger
-	conn        Connection
-	standIn     play.Option[wire.SeatControlReason]
-	decisionID  int
-	closedCalls []int
-	timer       turnTimer
+	game           *game
+	spec           PlayerSpec
+	seat           tile.Seat
+	seated         bool
+	log            *slog.Logger
+	conn           Connection
+	standIn        play.Option[wire.SeatControlReason]
+	decisionID     int
+	closedCalls    []int
+	timer          turnTimer
+	stickerReadyAt time.Time
 }
 
 type pause struct {

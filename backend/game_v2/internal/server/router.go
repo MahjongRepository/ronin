@@ -66,6 +66,8 @@ func (r *Router) Route(conn session.Connection, m wire.Map) {
 		}
 	case messaging.ResyncMessage:
 		r.session.Resync(conn)
+	case messaging.StickerMessage:
+		r.session.Sticker(conn, msg.Sticker)
 	}
 }
 

@@ -64,6 +64,7 @@ export const CLIENT_MESSAGE_TYPE = {
     PING: 9,
     RECONNECT: 6,
     RESYNC: 8,
+    STICKER: 10,
 } as const;
 
 export type ClientMessageType = (typeof CLIENT_MESSAGE_TYPE)[keyof typeof CLIENT_MESSAGE_TYPE];
@@ -94,6 +95,7 @@ export const SESSION_MESSAGE_TYPE = {
     GAME_RECONNECTED: "game_reconnected",
     PONG: "pong",
     SEAT_CONTROL: "seat_control",
+    STICKER: "sticker",
 } as const;
 
 export type SessionMessageType = (typeof SESSION_MESSAGE_TYPE)[keyof typeof SESSION_MESSAGE_TYPE];

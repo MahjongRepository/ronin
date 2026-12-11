@@ -65,6 +65,7 @@ export {
     buildReconnectMessage,
     buildPingMessage,
     buildResyncMessage,
+    buildStickerMessage,
     buildDiscardAction,
     buildRiichiAction,
     buildTsumoAction,

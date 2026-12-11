@@ -98,6 +98,7 @@ export const WIRE_KEY = {
     SHOWN_HANDS: 110,
     STANDINGS: 56,
     STAND_IN_REASON: 104,
+    STICKER: 69,
     TENPAI_HANDS: 58,
     TENPAI_SEATS: 62,
     TILES: 60,

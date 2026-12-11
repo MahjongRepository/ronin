@@ -326,6 +326,14 @@ export const WIRE_CALL_CLOSED: WirePayload = {
     [WIRE_KEY.SESSION_TYPE]: "call_closed",
 };
 
+/** Seat 2's Hiroshi showing his third sticker to every seated player. */
+export const WIRE_STICKER: WirePayload = {
+    [WIRE_KEY.CHARACTER]: 2,
+    [WIRE_KEY.SEAT]: 2,
+    [WIRE_KEY.SESSION_TYPE]: "sticker",
+    [WIRE_KEY.STICKER]: 3,
+};
+
 function isWirePayload(value: unknown): value is WirePayload {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }

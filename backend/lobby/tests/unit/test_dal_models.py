@@ -38,4 +38,4 @@ GAME_SERVER_LIVE_GOLDEN = (
 def test_character__should_match_the_game_server_catalogue():
     catalogue = json.loads(GAME_SERVER_LIVE_GOLDEN.read_text())["characters"]
 
-    assert {str(c.value): {"name": c.name.lower()} for c in Character} == catalogue
+    assert {str(c.value): c.name.lower() for c in Character} == {k: v["name"] for k, v in catalogue.items()}

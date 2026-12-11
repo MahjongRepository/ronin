@@ -392,6 +392,24 @@
         "36": 0
       },
       "hex": "83010e32022400"
+    },
+    {
+      "name": "sticker",
+      "payload": {
+        "1": 10,
+        "69": 3
+      },
+      "hex": "82010a4503"
+    },
+    {
+      "name": "sticker_shown",
+      "payload": {
+        "108": "sticker",
+        "50": 2,
+        "114": 2,
+        "69": 3
+      },
+      "hex": "846ca7737469636b6572320272024503"
     }
   ],
   "named_keys": {
@@ -507,14 +525,17 @@
     "CHARACTER": 114,
     "PENDING_GAME_TIMEOUT": 37,
     "SEAT_CONTROL_REASON": 40,
-    "PAYS_HONBA": 20
+    "PAYS_HONBA": 20,
+    "STICKER": 69
   },
   "characters": {
     "1": {
-      "name": "yuki"
+      "name": "yuki",
+      "stickers": 6
     },
     "2": {
-      "name": "hiroshi"
+      "name": "hiroshi",
+      "stickers": 6
     }
   }
 }

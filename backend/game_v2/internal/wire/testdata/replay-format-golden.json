@@ -440,6 +440,7 @@
     "CHARACTER": 114,
     "PENDING_GAME_TIMEOUT": 37,
     "SEAT_CONTROL_REASON": 40,
-    "PAYS_HONBA": 20
+    "PAYS_HONBA": 20,
+    "STICKER": 69
   }
 }

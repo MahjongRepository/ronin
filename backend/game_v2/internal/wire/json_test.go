@@ -252,6 +252,7 @@ var keyAliases = [...]struct {
 	{"PENDING_GAME_TIMEOUT", KeyPendingGameTimeout},
 	{"SEAT_CONTROL_REASON", KeySeatControlReason},
 	{"PAYS_HONBA", KeyPaysHonba},
+	{"STICKER", KeySticker},
 }
 
 func namedKeys(includes *[keyCount]bool) jsonObject {
@@ -272,7 +273,10 @@ func namedKeys(includes *[keyCount]bool) jsonObject {
 func characterCatalogue() jsonObject {
 	var catalogue jsonObject
 	for _, c := range Characters() {
-		catalogue = append(catalogue, jsonEntry{Key: strconv.Itoa(int(c.ID)), Value: jsonObject{{Key: "name", Value: c.Name}}})
+		catalogue = append(catalogue, jsonEntry{Key: strconv.Itoa(int(c.ID)), Value: jsonObject{
+			{Key: "name", Value: c.Name},
+			{Key: "stickers", Value: json.Number(strconv.Itoa(c.Stickers))},
+		}})
 	}
 
 	return catalogue

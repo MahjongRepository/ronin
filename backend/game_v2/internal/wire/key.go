@@ -127,6 +127,7 @@ const (
 	KeyPendingGameTimeout = KeyPoints
 	KeySeatControlReason  = KeyRiichiSticks
 	KeyPaysHonba          = KeyHonbaBonus
+	KeySticker            = KeyYakuID
 )
 
 const keyCount = int(KeyCharacter) + 1

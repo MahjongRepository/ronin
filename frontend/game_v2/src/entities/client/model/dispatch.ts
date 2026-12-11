@@ -124,6 +124,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
             return message;
         }
         case "call_closed":
+        case "sticker":
         case "call_prompt":
         case "turn":
         case "furiten":

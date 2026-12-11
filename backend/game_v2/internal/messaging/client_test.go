@@ -142,6 +142,7 @@ func TestParseClientMessage_WhenASessionMessageIsWellFormed_ShouldCarryItsTicket
 			},
 		},
 		{"resync", wire.Map{{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientResync)}}, messaging.ResyncMessage{}},
+		{"sticker", stickerMessage(wire.Int(3)), messaging.StickerMessage{Sticker: 3}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := messaging.ParseClientMessage(c.message)
@@ -171,6 +172,8 @@ func TestParseClientMessage_WhenASessionMessageIsMalformedOrUnknown_ShouldRefuse
 		{"join with a negative seat version", claimMessage(messaging.ClientJoinGame, wire.Int(-1), wire.Str("claim-a"))},
 		{"reconnect with an empty claim id", claimMessage(messaging.ClientReconnect, wire.Int(0), wire.Str(""))},
 		{"join with a mistyped seat claim", claimMessage(messaging.ClientJoinGame, wire.Str("0"), wire.Int(7))},
+		{"sticker with a string id", stickerMessage(wire.Str("3"))},
+		{"sticker with a zero id", stickerMessage(wire.Int(0))},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := messaging.ParseClientMessage(c.message)
@@ -178,6 +181,13 @@ func TestParseClientMessage_WhenASessionMessageIsMalformedOrUnknown_ShouldRefuse
 				t.Errorf("%s: ParseClientMessage = %v, %v; want an InvalidMessageError", c.name, got, err)
 			}
 		})
+	}
+}
+
+func stickerMessage(id wire.Value) wire.Map {
+	return wire.Map{
+		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientSticker)},
+		{Key: wire.KeySticker, Value: id},
 	}
 }
 

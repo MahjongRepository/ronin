@@ -1,3 +1,4 @@
+import { CHARACTER_IDS } from "@ronin/shared/characters";
 import { z } from "zod/mini";
 
 import { SESSION_MESSAGE_TYPE } from "@/shared/protocol/constants";
@@ -67,18 +68,39 @@ const callClosedSchema = z.pipe(
     z.transform(() => ({ type: "call_closed" as const })),
 );
 
+/**
+ * A seated player's sticker, shown to every seat. A sticker id this client does not know still parses and shows as
+ * nothing, so a newer server's sticker never costs the client its step.
+ */
+const stickerSchema = z.pipe(
+    z.object({
+        [WIRE_KEY.CHARACTER]: z.literal(CHARACTER_IDS),
+        [WIRE_KEY.SEAT]: seatSchema,
+        [WIRE_KEY.SESSION_TYPE]: z.literal(SESSION_MESSAGE_TYPE.STICKER),
+        [WIRE_KEY.STICKER]: z.int().check(z.gte(1)),
+    }),
+    z.transform((raw) => ({
+        character: raw[WIRE_KEY.CHARACTER],
+        seat: raw[WIRE_KEY.SEAT],
+        sticker: raw[WIRE_KEY.STICKER],
+        type: "sticker" as const,
+    })),
+);
+
 // --- Dispatch ---
 
 export type SessionErrorMessage = z.output<typeof sessionErrorSchema>;
 export type GameJoinedMessage = z.output<typeof gameJoinedSchema>;
 export type SeatControlMessage = z.output<typeof seatControlSchema>;
 export type CallClosedMessage = z.output<typeof callClosedSchema>;
+export type StickerMessage = z.output<typeof stickerSchema>;
 
 export type SessionMessage =
     | SessionErrorMessage
     | GameJoinedMessage
     | SeatControlMessage
-    | CallClosedMessage;
+    | CallClosedMessage
+    | StickerMessage;
 
 export function parseSessionMessage(raw: Record<string, unknown>): SessionMessage {
     const { [WIRE_KEY.SESSION_TYPE]: type } = raw;
@@ -94,6 +116,9 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
         }
         case SESSION_MESSAGE_TYPE.CALL_CLOSED: {
             return callClosedSchema.parse(raw);
+        }
+        case SESSION_MESSAGE_TYPE.STICKER: {
+            return stickerSchema.parse(raw);
         }
         default: {
             throw new Error(`Unknown session message type: SESSION_TYPE=${String(type)}`);

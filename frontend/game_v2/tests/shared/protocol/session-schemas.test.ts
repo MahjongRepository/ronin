@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { WIRE_STICKER } from "#tests/fixtures/wire";
 import { WIRE_KEY } from "@/shared/protocol";
 import { SESSION_MESSAGE_TYPE } from "@/shared/protocol/constants";
 import { parseSessionMessage } from "@/shared/protocol/schemas/session";
@@ -62,6 +63,21 @@ describe("parseSessionMessage", () => {
             expect(parseSessionMessage({ [WIRE_KEY.SESSION_TYPE]: "call_closed" })).toEqual({
                 type: "call_closed",
             });
+        });
+    });
+
+    describe("sticker", () => {
+        it("reads the sender's seat, character and sticker, an id past the catalogue's included, and refuses id 0", () => {
+            expect(parseSessionMessage(WIRE_STICKER)).toEqual({
+                character: 2,
+                seat: 2,
+                sticker: 3,
+                type: "sticker",
+            });
+            expect(parseSessionMessage({ ...WIRE_STICKER, [WIRE_KEY.STICKER]: 99 })).toMatchObject({
+                sticker: 99,
+            });
+            expect(() => parseSessionMessage({ ...WIRE_STICKER, [WIRE_KEY.STICKER]: 0 })).toThrow();
         });
     });
 

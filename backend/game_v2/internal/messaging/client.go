@@ -17,6 +17,7 @@ const (
 	ClientJoinGame   ClientMessageType = 7
 	ClientResync     ClientMessageType = 8
 	ClientPing       ClientMessageType = 9
+	ClientSticker    ClientMessageType = 10
 )
 
 // A code is never renumbered or reused.
@@ -71,10 +72,15 @@ type JoinGameMessage struct {
 
 type ResyncMessage struct{}
 
+type StickerMessage struct {
+	Sticker int
+}
+
 func (GameActionMessage) isClientMessage() {}
 func (ReconnectMessage) isClientMessage()  {}
 func (JoinGameMessage) isClientMessage()   {}
 func (ResyncMessage) isClientMessage()     {}
+func (StickerMessage) isClientMessage()    {}
 
 type InvalidMessageError struct {
 	Reason string
@@ -99,6 +105,8 @@ func ParseClientMessage(m wire.Map) (ClientMessage, error) {
 		return JoinGameMessage{Ticket: ticket, Claim: claim}, err
 	case typ == int(ClientResync):
 		return ResyncMessage{}, nil
+	case typ == int(ClientSticker):
+		return parseSticker(m)
 	}
 
 	return nil, InvalidMessageError{Reason: "unknown message type"}
@@ -108,6 +116,15 @@ func RefusedWaitID(m wire.Map) (int, bool) {
 	typ, isInt := m.Int(wire.KeyEventType)
 	waitID, ok := m.Int(wire.KeyWaitID)
 	return waitID, isInt && typ == int(ClientGameAction) && ok && waitID >= 0
+}
+
+func parseSticker(m wire.Map) (ClientMessage, error) {
+	sticker, ok := m.Int(wire.KeySticker)
+	if !ok || sticker < 1 {
+		return nil, InvalidMessageError{Reason: "no sticker id"}
+	}
+
+	return StickerMessage{Sticker: sticker}, nil
 }
 
 func parseIdentity(m wire.Map) (string, play.Option[Claim], error) {
