@@ -85,7 +85,7 @@ button.hand-tile {
 .hand-tile--waiting,
 .game-board--replay .board-local .hand-tile {
     @media (hover: hover) {
-        &:hover {
+        &:hover:not(.hand-tile--armed) {
             transform: translateY(-5px);
         }
     }

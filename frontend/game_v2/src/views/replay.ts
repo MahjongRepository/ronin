@@ -249,7 +249,7 @@ function isShown(element: HTMLElement): boolean {
 }
 
 /** What a loaded screen keeps but never draws: the hold, the click a press drops and the wheel's gesture. */
-const UNDRAWN = { hold: null, pressedStep: null, wheel: null } as const;
+const UNDRAWN = { hold: null, hoveredTile: null, pressedStep: null, wheel: null } as const;
 
 /** Whether two objects hold the same fields, each the same value. */
 function sameFields(first: object, second: object): boolean {
@@ -278,6 +278,7 @@ function drawsAlike(shown: ReplayScreen, next: ReplayScreen): boolean {
             { ...shown, ...UNDRAWN, autoplay: null, observe: null },
             { ...next, ...UNDRAWN, autoplay: null, observe: null },
         ) &&
+        (!next.showHints || shown.hoveredTile === next.hoveredTile) &&
         sameFields({ ...shown.autoplay, dueAt: null }, { ...next.autoplay, dueAt: null }) &&
         sameFields(
             { ...shown.observe, next: null, pendingStickers: null, pollAt: null },

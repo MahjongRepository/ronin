@@ -964,6 +964,27 @@ describe("mountReplayView - wheel and hold", () => {
     });
 });
 
+describe("mountReplayView - pointed tile", () => {
+    it("draws nothing for a hovered tile while the hints are off, and its panel once they are on", async () => {
+        const { links, reads } = drawnLinks();
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=0", {
+            links,
+            prefs: { ...DEFAULT_REPLAY_PREFS, showHints: false },
+        });
+        reads.count = 0;
+
+        element(host, '[data-area="bottom-hand"] [data-tile-id]').dispatchEvent(
+            pointer("pointerover", { pointerType: "mouse" }),
+        );
+        const drawn = reads.count;
+        button(host, ".replay-controls__option--tools").click();
+        button(host, ".replay-tools__hints").click();
+
+        expect(drawn).toBe(0);
+        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
+    });
+});
+
 describe("mountReplayView - view", () => {
     it("draws the seat whose plate or centre score is pressed at the bottom and writes it into the address", async () => {
         const { clock, host, written } = await mountLoadedReplay("double_ron", "?round=0&step=10");
