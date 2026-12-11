@@ -26,7 +26,7 @@ func stickerShown(seat int, character wire.CharacterID, sticker int) wire.Map {
 	}
 }
 
-func TestSticker_WhenSentAgainBeforeTheCooldown_ShouldReachEverySeatOnceThenAgainAtNineSeconds(t *testing.T) {
+func TestSticker_WhenSeatsSendKnownUnknownAndEarlyIDs_ShouldBroadcastEachSendersCharacterRefuseTheUnknownAndHoldNineSeconds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		seed := seedSeating(t, 0, 1)
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noStartPause))
