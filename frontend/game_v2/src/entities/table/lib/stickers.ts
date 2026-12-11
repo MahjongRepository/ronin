@@ -1,10 +1,6 @@
 import { type CharacterId, characterName, characterStickers } from "@ronin/shared/characters";
 
-import {
-    type BoardSticker,
-    SEAT_POSITIONS,
-    type SeatPosition,
-} from "@/entities/table/model/board-types";
+import { type BoardSticker, SEAT_POSITIONS } from "@/entities/table/model/board-types";
 import { isMessageKey, t } from "@/shared/i18n";
 import { seatDistance } from "@/shared/protocol";
 
@@ -21,19 +17,11 @@ export interface SeatSticker {
     readonly lateMs: number;
 }
 
-/** How long a sticker shows by its sender's plate: the card plays its whole animation, a fade last, in this time. */
+/** How long a sticker shows beside its sender's plate: the card plays its whole animation, a fade last, in this time. */
 export const STICKER_MS = 3000;
 
-/**
- * Where a sticker's card stands from its sender's plate's centre, in river tiles: along the plate's line, and out
- * from it toward the seat's hand (negative toward the centre), in the plate's turned frame.
- */
-export const STICKER_SPOTS: Readonly<Record<SeatPosition, readonly [number, number]>> = {
-    bottom: [0, 0],
-    left: [0, 0],
-    right: [0, 0],
-    top: [0, 0],
-};
+/** How far a sticker's card stands off its sender's plate's pill, on the field side (px). */
+export const STICKER_PLATE_GAP = 6;
 
 /** A sticker's card's side, in river tiles: one square for every sticker, the widest kaomoji on one line inside it. */
 export const STICKER_SIDE_TILES = 5;
@@ -77,7 +65,7 @@ function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | nul
     };
 }
 
-/** The stickers as the board shows them, each by its sender's plate from the seat at the bottom; an unknown id shows none. */
+/** The stickers as the board shows them, each beside its sender's plate on the field side, from the seat at the bottom; an unknown id shows none. */
 export function boardStickers(
     stickers: readonly SeatSticker[],
     bottomSeat: number,

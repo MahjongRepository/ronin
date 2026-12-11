@@ -207,7 +207,7 @@ describe("sizeBoard", () => {
         expect(element.style.getPropertyValue("--geo-rw")).toBe("50px");
     });
 
-    it("writes a change keeping the gutter at once and one moving it in the next frame, dropping sizes it lost", async () => {
+    it("writes a change keeping the gutter at once and one moving it in the next frame, dropping sizes it lost, the own sticker card above the own plate's pill", async () => {
         box = { height: 880, width: 1420 };
         const { element } = await renderBoard();
 
@@ -220,21 +220,28 @@ describe("sizeBoard", () => {
 
         nextFrame();
 
+        const [ownEnd, side, cardY, plateY, plateH, pillH] = [
+            "--geo-own-end",
+            "--geo-sticker-side",
+            "--geo-sticker-bottom-y",
+            "--geo-plate-bottom-y",
+            "--geo-badge-h",
+            "--geo-plate-pill-h",
+        ].map((name) => Number.parseFloat(element.style.getPropertyValue(name)));
+
         expect(written(element)).toEqual({ chrome: "small", family: "phone", rw: "19px" });
-        expect(
-            ["--geo-own-end", "--geo-sticker-side"].map((name) =>
-                element.style.getPropertyValue(name),
-            ),
-        ).toEqual(["609px", "95px"]);
+        expect([ownEnd, side, cardY + side / 2 < plateY + (plateH - pillH) / 2]).toEqual([
+            609,
+            95,
+            true,
+        ]);
 
         latestObserver().resize(1420, 700);
 
-        expect(written(element)).toEqual({
-            chrome: "regular",
-            family: "desktop",
-            rw: "39px",
-        });
-        expect(element.style.getPropertyValue("--geo-own-end")).toBe("");
+        expect({
+            ...written(element),
+            ownEnd: element.style.getPropertyValue("--geo-own-end"),
+        }).toEqual({ chrome: "regular", family: "desktop", ownEnd: "", rw: "39px" });
     });
 
     it("keeps a notched phone's family and sizes through the page baring the board's bottom edge", async () => {

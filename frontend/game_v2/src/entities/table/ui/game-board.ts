@@ -451,7 +451,7 @@ function EmptyCenterArea(): TemplateResult {
  * when given, beside it; a board the viewer plays (`localHand`) also shows its furiten mark while it is. On a replay, pressing a badge, or another seat's
  * score, views from its seat. Calls show over their seats' rivers for a
  * moment, clear of the latest discard, and a win's call shows before the panel over the board does. A seat's sticker
- * shows by its plate, under the tiles.
+ * shows beside its plate on the field side, over the settled tiles.
  */
 function GameBoard(props: GameBoardProps): TemplateResult {
     const { state } = props;

@@ -3,7 +3,7 @@ import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-
 import { LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry, type BoardRect } from "./board-geometry";
 import { CALLOUT_SPOTS } from "./callouts";
-import { STICKER_SIDE_MAX, STICKER_SIDE_TILES, STICKER_SPOTS } from "./stickers";
+import { STICKER_PLATE_GAP, STICKER_SIDE_MAX, STICKER_SIDE_TILES } from "./stickers";
 
 const CAMERA_WIDTHS = 2;
 
@@ -164,17 +164,22 @@ const PLATE_AXES: Readonly<Record<SeatPosition, readonly [PlanePoint, PlanePoint
     ],
 };
 
+function stickerSide(plane: BoardGeometry): number {
+    return Math.min(STICKER_SIDE_TILES * (plane.lengths["rw"] ?? 0), STICKER_SIDE_MAX);
+}
+
 /**
- * Where a seat's sticker card stands: its plate's centre, from the corner its turned box starts at
- * (`plate-<seat>-x/y`) half its width along and half its height down, less the rise that lifts it, then moved by the
- * seat's sticker spot in river tiles.
+ * Where a seat's sticker card's centre stands: beside its plate on the field side, centred along the plate's length.
+ * From the corner the plate's turned box starts at (`plate-<seat>-x/y`), half its width along, and half its height
+ * down less the rise that lifts it to its pill's centre; then back toward the centre past half the pill, a gap and
+ * half the card's side, so the card leaves the name in view.
  */
 function stickerSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const at = lengthOf(plane);
     const [along, down] = PLATE_AXES[seat];
-    const [spotAlong, spotOut] = STICKER_SPOTS[seat];
-    const alongBy = at(`plate-${seat}-along`) + at(`plate-${seat}-w`) / 2 + spotAlong * at("rw");
-    const downBy = at("badge-h") / 2 - at(`plate-${seat}-rise`) + spotOut * at("rw");
+    const alongBy = at(`plate-${seat}-along`) + at(`plate-${seat}-w`) / 2;
+    const fieldward = at("plate-pill-h") / 2 + STICKER_PLATE_GAP + stickerSide(plane) / 2;
+    const downBy = at("badge-h") / 2 - at(`plate-${seat}-rise`) - fieldward;
     return {
         left: at(`plate-${seat}-x`) + alongBy * along.left + downBy * down.left,
         top: at(`plate-${seat}-y`) + alongBy * along.top + downBy * down.top,
@@ -236,10 +241,7 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
         ),
-        [
-            "--geo-sticker-side",
-            px(Math.min(STICKER_SIDE_TILES * (view.plane.lengths["rw"] ?? 0), STICKER_SIDE_MAX)),
-        ],
+        ["--geo-sticker-side", px(stickerSide(view.plane))],
     ];
 }
 

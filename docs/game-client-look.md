@@ -641,7 +641,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   menu close each other, a tap outside closes it and still does what it tapped, and Escape closes it back to the
   button, before any pass or discard. A send keeps an armed tile. One sticker per 10 seconds: after a send the button
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.
-- **Sticker card.** A sent sticker shows to every seat as a card on its sender's plate for 3 seconds, centred on it,
+- **Sticker card.** A sent sticker shows to every seat for 3 seconds as a card beside its sender's plate on the field
+  side, centred along the plate's length and a small gap past its pill toward the table's centre, so the name stays
+  in view (the viewer's own included),
   one square for every sticker, five river tiles a side but never over 160px (the cap sets it on desktop boards,
   five river tiles only on phones), its type 0.14 of the side so the widest kaomoji fits on one line in every
   locale, its face centred even where it overflows, a newer one from the same seat replacing it and
