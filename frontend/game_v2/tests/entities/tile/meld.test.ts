@@ -250,7 +250,7 @@ describe("Meld - added kan", () => {
             stack.map(
                 (part) =>
                     part
-                        .querySelector(".tile__body > use")
+                        .querySelector('.tile__body use[href^="#body-"]')
                         ?.getAttribute("href")
                         ?.endsWith("-joined") === true,
             ),
@@ -306,7 +306,7 @@ describe("Meld - added kan", () => {
 
         expect(
             [...laidTiles(el)].map((tile) =>
-                tile.querySelector(".tile__body > use")?.getAttribute("href"),
+                tile.querySelector('.tile__body use[href^="#body-"]')?.getAttribute("href"),
             ),
         ).toEqual(["#body-lying-sideways", "#body-lying", "#body-lying"]);
     });

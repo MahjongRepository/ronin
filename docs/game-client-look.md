@@ -494,13 +494,13 @@ as a number, not seen, so the count turns red from ten tiles left.
   tile being the keyboard focus alone. Decision: pointing at a tile of the own hand (hovering it, or a finger's
   first tap lifting it) tints every face-up tile of its kind blue (`--ronin-tile-match`) in all four rivers and
   melds and in the opponents' hands shown face up, a red five matching an ordinary one. The tint multiplies the whole
-  body, face, edge and back alike, under the glyph; being transient, it may take a glyph below 4.5:1, as only a
+  tile, its body and its glyph alike; being transient, it may take a glyph below 4.5:1, as only a
   replay's red (below) also may. The own hand's
   tiles and the dora indicators never turn blue, and pointing anywhere else tints nothing. A live game
   tints only while it gives its players hints, a setting of the game the server sends; a replay follows its reader's
   Show hints switch (on by default). A hovered tile of the bottom hand lifts in a replay as in live play, hints or not,
   and so does a tapped one, until its second tap, a tap elsewhere or a step; a replay's lift drops at once.
-  Decision: a replay tints red (`--ronin-tile-ronpai`), the whole body as the blue does, every tile of a hand shown face up,
+  Decision: a replay tints red (`--ronin-tile-ronpai`), the whole tile as the blue does, every tile of a hand shown face up,
   its drawn tile included, that another tenpai hand shown face up waits on, in furiten or not. The red holds while the
   tile is hovered and beats the blue; it follows its own switch, Show deal-in tiles (on by default), whatever Show hints
   says, and live play never shows it.

@@ -901,7 +901,7 @@ describe("tile flight material", () => {
         expect(host.querySelectorAll(".board-motion__tile > .tile--standing")).toHaveLength(0);
         expect(
             host
-                .querySelector(".board-motion__tile > .tile > .tile__body > use")
+                .querySelector('.board-motion__tile > .tile > .tile__body use[href^="#body-"]')
                 ?.getAttribute("href"),
         ).toBe("#body-lying-sideways");
         const [first, middle] = animations;
@@ -1122,9 +1122,9 @@ describe("own call flight", () => {
     it("flies a claimed tile from its shown gap and the hand's pair as the meld's own bodies and lands each at its slot's screen size", () => {
         const player = startOwnPon();
 
-        const bodies = [...host.querySelectorAll(".board-motion__tile .tile__body > use")].map(
-            (use) => use.getAttribute("href"),
-        );
+        const bodies = [
+            ...host.querySelectorAll('.board-motion__tile .tile__body use[href^="#body-"]'),
+        ].map((use) => use.getAttribute("href"));
         const lyingWidth = LYING_Y_SHARE * OWN_MELD_TILE_W;
         expect(animations).toHaveLength(3 * BOARD_MOTION.ghosts.length);
         expect(new Set(bodies)).toEqual(new Set(["#body-lying-sideways", "#body-lying"]));

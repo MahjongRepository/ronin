@@ -136,15 +136,11 @@ interface BodySymbol {
     readonly outline?: Outline;
     readonly size: Size;
     readonly squareTop?: boolean;
-    readonly tinted?: boolean;
-}
-
-function renderTint({ width, height }: Size): string {
-    return `<rect width="${formatNumber(width)}" height="${formatNumber(height)}" style="fill: var(--tile-tint, none); mix-blend-mode: var(--tile-tint-blend, normal);"/>`;
+    readonly clippedByTile?: boolean;
 }
 
 function renderSymbol(symbol: BodySymbol): string {
-    const { id, size, gradients, masks, layers, tinted } = symbol;
+    const { clippedByTile, id, size, gradients, masks, layers } = symbol;
     const width = formatNumber(size.width);
     const height = formatNumber(size.height);
     return [
@@ -154,9 +150,8 @@ function renderSymbol(symbol: BodySymbol): string {
         ...gradients,
         ...masks.map(([mask, gradient]) => renderMask(size, mask, gradient)),
         "</defs>",
-        `<g clip-path="url(#${id}-outline)">`,
+        clippedByTile === true ? "<g>" : `<g clip-path="url(#${id}-outline)">`,
         ...layers.map((layer) => renderLayer(size, layer)),
-        tinted === true ? renderTint(size) : "",
         "</g>",
         "</symbol>",
     ].join("");
@@ -254,6 +249,7 @@ function renderStandingBody(): string {
     const id = "body-standing";
     const size = sizeOf(1, STANDING_BODY.height);
     return renderSymbol({
+        clippedByTile: true,
         cornerRadius: STANDING_BODY.cornerRadius,
         gradients: [
             renderGradient(`${id}-depth`, "down", standingDepthStops()),
@@ -279,7 +275,6 @@ function renderStandingBody(): string {
             [`${id}-rim-contour`, `${id}-rim-contour-fade`],
         ],
         size,
-        tinted: true,
     });
 }
 
@@ -332,6 +327,7 @@ function lyingRimContourStops(shape: LyingBodyShape): readonly Stop[] {
 function renderLyingBody(id: string, shape: LyingBodyShape): string {
     const palette = shape.material === "face" ? FACE_UP_PALETTE : FACE_DOWN_PALETTE;
     return renderSymbol({
+        clippedByTile: shape.material === "face",
         cornerRadius: LYING_BODY.cornerRadius,
         gradients: [
             renderGradient(`${id}-depth`, "down", lyingDepthStops(shape, palette)),
@@ -350,7 +346,6 @@ function renderLyingBody(id: string, shape: LyingBodyShape): string {
         masks: [[`${id}-rim-contour`, `${id}-rim-contour-fade`]],
         size: sizeOf(shape.across, shape.top + shape.edge),
         squareTop: shape.joined,
-        tinted: shape.material === "face",
     });
 }
 

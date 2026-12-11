@@ -120,6 +120,23 @@ describe("StandingTile", () => {
 });
 
 describe("Tile", () => {
+    test("draws the tint over the body and the face, all three clipped together to the body's outline", () => {
+        for (const [tile, body] of [
+            [StandingTile("5s", null), "body-standing"],
+            [Tile("5s", "face"), "body-lying"],
+        ] as const) {
+            const tint = renderTo(tile).querySelector(".tile__tint");
+            const group = tint?.parentElement;
+
+            expect(group?.getAttribute("clip-path")).toBe(`url(#${body}-outline)`);
+            expect(
+                [...(group?.children ?? [])].map(
+                    (part) => part.getAttribute("href") ?? part.getAttribute("class"),
+                ),
+            ).toEqual([`#${body}`, "tile__face", "tile__tint"]);
+        }
+    });
+
     test("spans a face's viewport over the whole body, so a corner label past the art box stays whole", () => {
         const el = renderTo(Tile("9m", "face", { labels: "latin" }));
         const body = el.querySelector("svg.tile__body");

@@ -154,7 +154,7 @@ describe("Discards paint order", () => {
 
     function joined(el: HTMLElement): boolean[][] {
         return [...el.querySelectorAll(".discard-row")].map((row) =>
-            [...row.querySelectorAll(".tile__body > use")].map(
+            [...row.querySelectorAll('.tile__body use[href^="#body-"]')].map(
                 (use) => use.getAttribute("href")?.endsWith("-joined") === true,
             ),
         );
@@ -212,7 +212,9 @@ describe("Discards paint order", () => {
         );
 
         expect(
-            [...el.querySelectorAll(".tile__body > use")].map((use) => use.getAttribute("href")),
+            [...el.querySelectorAll('.tile__body use[href^="#body-"]')].map((use) =>
+                use.getAttribute("href"),
+            ),
         ).toEqual(["#body-lying-sideways", "#body-lying-joined"]);
     });
 });

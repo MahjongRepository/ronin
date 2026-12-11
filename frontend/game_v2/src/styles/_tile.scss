@@ -53,6 +53,11 @@ $max-strip-melds: 4;
     transform: rotate(var(--body-turn, 0deg));
 }
 
+.tile__tint {
+    fill: var(--tile-tint, none);
+    mix-blend-mode: var(--tile-tint-blend, normal);
+}
+
 .tile--flat {
     border-radius: corner-radius(1, math.div(4, 3));
     background: var(--ronin-tile-face);

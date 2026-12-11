@@ -109,7 +109,7 @@ function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
         surface: { height: body.top, left: 0, top: 0, width: body.across },
         turn: body.artTurn,
     });
-    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom })}</g></svg></svg>`;
+    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g clip-path="url(#${body.id}-outline)"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom })}</g></svg><rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
 }
 
 const BODY_VIEW_HEIGHT = BODY_VIEW_WIDTH * STANDING_BODY.height;
@@ -270,7 +270,7 @@ function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels
         },
         turn: 0,
     });
-    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom })}</svg></svg>`}</span>`;
+    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><g clip-path="url(#body-standing-outline)"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom })}</svg><rect class="tile__tint" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/></g></svg>`}</span>`;
 }
 
 /**

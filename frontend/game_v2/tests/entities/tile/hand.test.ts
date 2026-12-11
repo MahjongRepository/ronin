@@ -111,7 +111,9 @@ describe("Hand", () => {
         const drawnTile: HandTile = { face: "4m", show: "face" };
         const joined = ([90, 270] as const).map((turn) =>
             [
-                ...renderTo(Hand({ drawnTile, tiles, turn })).querySelectorAll(".tile__body > use"),
+                ...renderTo(Hand({ drawnTile, tiles, turn })).querySelectorAll(
+                    '.tile__body use[href^="#body-"]',
+                ),
             ].map((use) => use.getAttribute("href")?.endsWith("-joined") === true),
         );
 
