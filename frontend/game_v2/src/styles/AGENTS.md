@@ -128,7 +128,8 @@ How the board's stylesheets (`game-board/`, the partials beside it) meet `docs/g
   `.board-table`, so every tile area after them, positioned, paints over them; a task element takes a layer over
   every table piece it may stand on. Never raise a furniture or table element's layer to keep it in view. The
   sticker card and a replay's waits rows take `stickers`, over every table piece and under the controls; neither goes
-  back to `furniture`.
+  back to `furniture`. The tile counts panel takes `controls`, over the sticker buttons, and stands before
+  `.board-actions` so the decisions paint over it.
   `.game-board` isolates its layers from the page's. `.board-layout` and `.board-table` form no stacking context, so
   the notices and a replay's controls stand over the overlay's dim by their layers in the board's own context; an
   `isolation`, `transform`, `filter`, `opacity` or `z-index` on either would drop them under it. A callout stands

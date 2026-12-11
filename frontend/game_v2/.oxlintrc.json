@@ -95,6 +95,7 @@
                     "Callouts",
                     "Stickers",
                     "WaitsRow",
+                    "TileCountsPanel",
                     "StickerMutes",
                     "StickerMuteButton",
                     "StickerPicker",

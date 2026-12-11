@@ -104,9 +104,10 @@ The derived proportions are the three reference viewports' values under the sizi
     the notices, a result or the game end's panel. It stands whole over the tiers below, which never cover it.
 
   The test for a new element: if a tile lay over it, could the player make a wrong move or miss what happened? No
-  makes it furniture. Two stated exceptions, the sticker card, a transient card shown for 3 seconds, and a replay's
-  waits rows and furiten labels (Plate waits, Plate furiten), which stay up, stand over the table tier and under every
-  task element (the controls, the popups).
+  makes it furniture. Three stated exceptions, the sticker card, a transient card shown for 3 seconds, a replay's
+  waits rows and furiten labels (Plate waits, Plate furiten), which stay up, and the pointed tile's waits (Pointed
+  tile's waits), up while the player points, stand over the table tier and under every task element (the controls,
+  the popups).
 - **Two corners.** Everything drawn on the board but the tiles takes one of two radii: 3px for a small label (a
   badge, the dealer's chip, a key hint, the timer, the furiten mark) and 6px for a panel or a control (the centre,
   the dora card, the decisions, the play switches, the callouts, the notices). No element picks its own. The
@@ -502,6 +503,14 @@ as a number, not seen, so the count turns red from ten tiles left.
   its drawn tile included, that another tenpai hand shown face up waits on, in furiten or not. The red holds while the
   tile is hovered and beats the blue; it follows its own switch, Show deal-in tiles (on by default), whatever Show hints
   says, and live play never shows it.
+- **Pointed tile's waits.** Decision: in a live game that gives its players hints, pointing at a tile of the own hand
+  (hovering it, or a finger's first tap lifting it) that may be discarded now and leaves the hand tenpai shows the waits
+  it leaves: a small panel of upright flat tiles in tile order, each 0.75 of a river tile wide and never under 16px,
+  its copies left under it ("2 left", never under 10px), counted from what the player sees before the discard. A wait
+  with none left still shows. It stands in one place per viewport, centred over the own hand and over one row of
+  decision controls, its bottom fixed there; a wait wider than the own row wraps upward. It takes no input and reserves
+  no room, so it may cover the rivers and, on a short phone, the centre, and no control or tile moves for it. It
+  goes as the pointing ends or the tile is played.
 - **Action source.** A discard offer's source is the latest discard, marked by the latest-discard
   mark, which the next draw ends. A chankan offer's kan (an added kan, or a closed kan robbed for
   kokushi musou) is not marked: it is the meld just declared. No animation or automatic notice covers the

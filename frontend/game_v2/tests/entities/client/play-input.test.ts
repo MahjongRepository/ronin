@@ -31,6 +31,7 @@ import {
     buildPassAction,
 } from "@/shared/protocol";
 
+const NINE_PIN = 68;
 const manualClock = new ManualClock();
 const inputClock = steadyClockOn(manualClock);
 const SETTINGS_OPEN: PlayUi = { ...NO_PLAY_UI, settingsOpen: true };
@@ -355,6 +356,48 @@ describe("live board input", () => {
             [buildPassAction(waitId(state))],
             { kind: "close_stickers" },
         ]);
+    });
+});
+
+describe("live board pointed tile", () => {
+    it("points at the tile under the mouse, once per tile, and at none under a finger or off the board", () => {
+        const { board, commands, host } = mountInput(
+            checkpointState("full_turn_seat_1", "win offer"),
+        );
+        const tile = tileButton(host, NINE_PIN);
+        pointer(tile, "pointerover", { pointerType: "touch" });
+        expect(commands).toEqual([]);
+
+        pointer(tile, "pointerover");
+        pointer(tile, "pointermove");
+        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
+
+        pointer(board, "pointerleave");
+        expect(commands).toEqual([
+            { kind: "hover_tile", tileId: NINE_PIN },
+            { kind: "hover_tile", tileId: null },
+        ]);
+        expect(host.querySelector(".board-tile-counts")).toBeNull();
+    });
+
+    it("shows a resting mouse's tile's waits once the turn opens", () => {
+        const { host, show } = mountInput(checkpointState("full_turn_seat_1", "discarded"));
+        pointer(tileButton(host, NINE_PIN), "pointerover");
+        expect(host.querySelector(".board-tile-counts")).toBeNull();
+
+        show(checkpointState("full_turn_seat_1", "win offer"));
+        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
+    });
+
+    it("shows a tile's waits on a finger's first tap and discards it on the second", () => {
+        const state = checkpointState("full_turn_seat_1", "win offer");
+        const { effects, host } = mountInput(state);
+        fingerTap(tileButton(host, NINE_PIN));
+        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
+        expect(messages(effects)).toEqual([]);
+
+        fingerTap(tileButton(host, NINE_PIN));
+        expect(messages(effects)).toEqual([buildDiscardAction(NINE_PIN, waitId(state))]);
     });
 });
 

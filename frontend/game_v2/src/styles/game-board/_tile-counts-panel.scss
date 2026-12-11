@@ -1,0 +1,58 @@
+@use "@/styles/game-board/grid" as *;
+@use "@/styles/type";
+
+$tile-counts-tile-min: 16px;
+$tile-counts-tile-scale: 0.75;
+$tile-counts-text-min: 10px;
+$tile-counts-text-scale: 0.36;
+$tile-counts-over-controls: 0.18;
+
+.board-tile-counts {
+    --board-tile-w: max(#{$tile-counts-tile-min}, calc(var(--rw) * #{$tile-counts-tile-scale}));
+    --tile-counts-bottom: calc(
+        var(--geo-decision-bottom) - var(--decision-h) * #{1 + $tile-counts-over-controls}
+    );
+
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(100% - var(--tile-counts-bottom));
+    z-index: layer(controls);
+    width: fit-content;
+    max-width: var(--geo-own-row-w);
+    margin-inline: auto;
+    padding: 0.4em 0.6em;
+    font-size: max(
+        #{$tile-counts-text-min},
+        calc(var(--board-tile-w) * #{$tile-counts-text-scale})
+    );
+    line-height: 1.1;
+    white-space: nowrap;
+    color: var(--ronin-text);
+    background: var(--ronin-surface);
+    border-radius: var(--ronin-corner-panel);
+    box-shadow:
+        inset 0 0 0 1px var(--ronin-border),
+        var(--ronin-panel-shadow);
+    pointer-events: none;
+
+    @include type.figures;
+}
+
+.board-tile-counts__heading {
+    margin-bottom: 0.3em;
+    text-align: center;
+}
+
+.board-tile-counts__tiles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em 0.6em;
+}
+
+.board-tile-counts__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25em;
+}

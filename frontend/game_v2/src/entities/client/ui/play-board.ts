@@ -596,5 +596,6 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
                   }),
         stickers: display.stickers,
         switches: PlaySwitches(display.switches, display.switchNames, onCommand),
+        tileCounts: display.tileCounts,
     });
 }

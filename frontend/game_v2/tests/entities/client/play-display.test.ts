@@ -29,7 +29,7 @@ import {
     stepPlayUi,
 } from "@/entities/client";
 import { CALLOUT_MS } from "@/entities/table";
-import { type HandTile } from "@/entities/tile";
+import { type HandTile, tile136toString } from "@/entities/tile";
 import { WIRE_KEY, buildChiAction } from "@/shared/protocol";
 
 const KUIKAE_BLOCKED = [9, 10, 11];
@@ -963,5 +963,33 @@ describe("playDisplay - hints", () => {
             true,
             false,
         ]);
+    });
+});
+
+function pointedWaits(state: LiveClient, face: string): string[] | null {
+    const hoveredTileId = viewerTiles(state).find((tileId) => tile136toString(tileId) === face);
+    assert(hoveredTileId !== undefined);
+    const { tileCounts } = playDisplay(state, { ...NO_PLAY_UI, hoveredTileId });
+    return tileCounts?.tiles.map((tile) => `${tile.face} ${tile.left}`) ?? null;
+}
+
+describe("playDisplay - pointed tile", () => {
+    it("shows the waits its discard leaves with the copies the seat does not see, a drawn tile kept in the hand", () => {
+        const state = checkpointState("full_turn_seat_1", "win offer");
+
+        expect(pointedWaits(state, "9p")).toEqual(["3p 4", "6p 3", "9p 3"]);
+    });
+
+    it("shows none for a discard that leaves no tenpai, a tile that cannot be discarded or a game without hints", () => {
+        const turn = checkpointState("own_turn_seat_1", "rinshan");
+        const riichiTurn = checkpointState("own_turn_seat_1", "tsumo draw");
+        const withheld = { ...turn, table: { ...turn.table, options: { hints: false } } };
+
+        expect(pointedWaits(turn, "4z")).toEqual(["6s 4", "9s 4"]);
+        expect([
+            pointedWaits(turn, "2p"),
+            pointedWaits(riichiTurn, "5s"),
+            pointedWaits(withheld, "4z"),
+        ]).toEqual([null, null, null]);
     });
 });

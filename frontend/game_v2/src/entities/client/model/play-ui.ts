@@ -37,6 +37,7 @@ export type PlayCommand =
     | { readonly kind: "step_back" }
     | { readonly kind: "show_result_page"; readonly page: number }
     | { readonly kind: "arm_tile"; readonly tileId: number | null }
+    | { readonly kind: "hover_tile"; readonly tileId: number | null }
     | { readonly kind: "toggle_switch_names" }
     | { readonly kind: "ask_leave" }
     | { readonly kind: "cancel_leave" }
@@ -93,6 +94,7 @@ export interface PlayUi {
     readonly meldPick: MeldPick | null;
     readonly riichiPickWaitId: number | null;
     readonly armedTile: { readonly waitId: number; readonly tileId: number } | null;
+    readonly hoveredTileId: number | null;
     readonly resultPage: { readonly round: string; readonly page: number } | null;
     readonly switchNames: boolean;
     readonly confirmingLeave: boolean;
@@ -124,6 +126,7 @@ export const NO_PLAY_UI: PlayUi = {
     canEnterFullscreen: false,
     confirmingLeave: false,
     controlsHelp: false,
+    hoveredTileId: null,
     keyHints: DEFAULT_INPUT_SETTING.keyHints,
     meldPick: null,
     noticeSheet: null,

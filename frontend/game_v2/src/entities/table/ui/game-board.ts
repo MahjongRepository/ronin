@@ -23,6 +23,7 @@ import {
     SEAT_POSITIONS,
     SEAT_TURNS,
     type SeatPosition,
+    type TileCounts,
 } from "@/entities/table/model/board-types";
 import {
     Discards,
@@ -47,6 +48,7 @@ import { Nameplates, type SeatView } from "./nameplate";
 import { fadeMatchResult, holdPanel } from "./panel-motion-directive";
 import { RiichiStickIcon } from "./riichi-stick-icon";
 import { StickerMutes, type StickerMutesProps } from "./sticker-mutes";
+import { TileCountsPanel } from "./tile-counts-panel";
 
 /** How the bottom seat's hand is played: what a selectable tile does and where its tap goes. */
 interface LocalHandInput {
@@ -83,6 +85,7 @@ interface GameBoardProps {
     /** The stickers shown beside their plate on the field side, over the settled tiles and under the controls and popups; they take no input. */
     readonly stickers?: BoardStickers;
     readonly waits?: readonly BoardWaits[];
+    readonly tileCounts?: TileCounts | null;
     /** The opponents' plates' buttons that hide or show their stickers, a live seat's; none on other boards. */
     readonly stickerMutes?: StickerMutesProps;
     /** A seated player's sticker button, in its slot in the bottom right corner; given, the board's geometry makes the slot. */
@@ -529,6 +532,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
                     ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}
                     ${state && props.stickerMutes ? StickerMutes(props.stickerMutes, state.nameplates) : ""}
+                    ${props.tileCounts ? TileCountsPanel(props.tileCounts) : ""}
                     ${bandEnd ? html`<div class="board-actions" data-area="actions">${bandEnd}</div>` : ""}
                     ${props.switches ?? ""}
                     ${props.localHand !== undefined && props.furiten === true ? FuritenMark() : ""}

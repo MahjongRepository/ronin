@@ -81,10 +81,10 @@ function isPlayControl(target: EventTarget | null): boolean {
     );
 }
 
-function playableTileId(target: EventTarget | null): number | null {
+function tileIdAt(target: EventTarget | null, focusKey: string): number | null {
     const tile =
         target instanceof Element
-            ? target.closest<HTMLElement>(`[data-focus-key~="${PLAYABLE_TILE_FOCUS_KEY}"]`)
+            ? target.closest<HTMLElement>(`[data-focus-key~="${focusKey}"]`)
             : null;
     return tile === null ? null : Number(tile.dataset.tileId);
 }
@@ -134,6 +134,7 @@ class PlayInput extends AsyncDirective {
     private activation: KeyPress | null = null;
     private blockClick = false;
     private fingerTap = false;
+    private hoveredTileId: number | null = null;
     private lastRightClickAt = Number.NEGATIVE_INFINITY;
     private lastEscapeAt = Number.NEGATIVE_INFINITY;
     private lastDigit: DigitPress | null = null;
@@ -187,6 +188,8 @@ class PlayInput extends AsyncDirective {
         this.board?.addEventListener("pointerup", this.onPointerup, options);
         this.board?.addEventListener("pointercancel", this.cancelPointer, options);
         this.board?.addEventListener("pointerleave", this.cancelPointer, options);
+        this.board?.addEventListener("pointerover", this.onMouseOver, options);
+        this.board?.addEventListener("pointermove", this.onMouseOver, options);
         this.board?.addEventListener("contextmenu", this.onContextmenu, options);
         this.board?.addEventListener("click", this.onClick, options);
     }
@@ -206,7 +209,21 @@ class PlayInput extends AsyncDirective {
         }
         this.blockClick ||= this.pointer !== null;
         this.pointer = null;
+        this.hover(null);
     };
+
+    private readonly onMouseOver = (event: PointerEvent): void => {
+        if (event.pointerType === "mouse") {
+            this.hover(tileIdAt(event.target, HAND_TILE_FOCUS_KEY));
+        }
+    };
+
+    private hover(tileId: number | null): void {
+        if (tileId !== this.hoveredTileId) {
+            this.hoveredTileId = tileId;
+            this.onCommand?.({ kind: "hover_tile", tileId });
+        }
+    }
 
     private readonly onFocusout = (event: FocusEvent): void => {
         if (event.relatedTarget instanceof Node && !this.board?.contains(event.relatedTarget)) {
@@ -554,7 +571,7 @@ class PlayInput extends AsyncDirective {
      */
     private armByFinger(event: MouseEvent): void {
         const armed = this.display?.armedTile ?? null;
-        const tileId = playableTileId(event.target);
+        const tileId = tileIdAt(event.target, PLAYABLE_TILE_FOCUS_KEY);
         if (tileId === null) {
             if (armed !== null && !inStickerPicker(event.target)) {
                 this.onCommand?.({ kind: "arm_tile", tileId: null });

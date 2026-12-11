@@ -70,6 +70,7 @@ export type {
     BoardStickers,
     BoardWaits,
     SeatPosition,
+    TileCounts,
 } from "./model/board-types";
 export { isFaceUp, tableStateToDisplayState } from "./lib/board-mapper";
 export { copiesLeft, seenTiles, settledWaits } from "./lib/seat-waits";

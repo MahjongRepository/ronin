@@ -1678,6 +1678,26 @@ describe("mountGameView board", () => {
         ).toHaveLength(0);
     });
 
+    it("shows the waits a discard would leave while the mouse points at its tile", () => {
+        const { connections, host } = mountWithFakes();
+        const { transcript } = loadSeatScenario("full_turn_seat_1");
+        connections[0].handlers.onOpen();
+        for (const payload of receivedThrough(transcript, "win offer")) {
+            connections[0].handlers.onMessage(payload);
+        }
+
+        const ninePin = host.querySelector('.game__play [data-tile-id="68"]');
+        ninePin?.dispatchEvent(
+            new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }),
+        );
+
+        expect(
+            [...host.querySelectorAll(".game__play .board-tile-counts__left")].map(
+                (count) => count.textContent,
+            ),
+        ).toEqual(["4 left", "3 left", "3 left"]);
+    });
+
     it("pages a double ron by the next winner's name, its button focused for Enter or Space, sends one confirm on OK, then waits for the others, counting down", async () => {
         const { connections, host } = mountInDocument();
         openDoubleRonEnd(connections[0]);

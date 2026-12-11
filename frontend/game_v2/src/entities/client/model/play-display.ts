@@ -12,15 +12,19 @@ import {
     type StickerFace,
     type TablePanel,
     type TableState,
+    type TileCounts,
     boardCallouts,
     boardStickers,
     characterStickerFaces,
+    copiesLeft,
     seatEntry,
+    seenTiles,
+    settledWaits,
     tablePanel,
     tableSeatingPanel,
     tableStateToDisplayState,
 } from "@/entities/table";
-import { type HandTile, type TileAction } from "@/entities/tile";
+import { type HandTile, type TileAction, kindFace } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
 import { seatDistance } from "@/shared/protocol";
 
@@ -140,6 +144,7 @@ export interface PlayDisplay {
     readonly armedTile: number | null;
     readonly tileAction: TileAction;
     readonly tileIntents: ReadonlyMap<number, LocalIntent>;
+    readonly tileCounts: TileCounts | null;
     /** The answerable decision's controls, ranked; none once answered. */
     readonly actions: readonly DecisionAction[];
     readonly decisionCapacity: number;
@@ -407,6 +412,37 @@ function playOverlay(state: LiveClient, ui: PlayUi, source: OverlaySource): Play
     return opened === null ? tableOverlay(state, source) : { blocksBoard: true, panel: opened };
 }
 
+function pointedTile(
+    state: LiveClient,
+    ui: PlayUi,
+    plays: ReadonlyMap<number, TilePlay>,
+): number | null {
+    const pointed = armedTileId(state, ui) ?? ui.hoveredTileId;
+    return pointed !== null && intentsOf(plays).has(pointed) ? pointed : null;
+}
+
+function waitsAfterDiscard(
+    { table, viewerSeat }: LiveClient,
+    discarded: number | null,
+): TileCounts | null {
+    const viewer = table.players.find((player) => player.seat === viewerSeat);
+    if (viewer === undefined || discarded === null || table.options?.hints !== true) {
+        return null;
+    }
+    const kinds = settledWaits({
+        drawnTileId: null,
+        melds: viewer.melds,
+        tiles: viewer.tiles.filter((tileId) => tileId !== discarded),
+    });
+    if (kinds.length === 0) {
+        return null;
+    }
+    const seen = seenTiles(table, viewer.seat);
+    return {
+        tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
+    };
+}
+
 /** The open decision's controls and the shortcuts that reach them and the page's own controls. */
 function decisionKeys(
     state: LiveClient,
@@ -479,6 +515,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         switchNames: ui.switchNames,
         switches: switchControls(state),
         tileAction: picking ? "riichi_discard" : "discard",
+        tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
         tileIntents: intentsOf(plays),
         ...connectionDisplay(describePlayerClientStatus(state), ui.roundTripMs),
     };

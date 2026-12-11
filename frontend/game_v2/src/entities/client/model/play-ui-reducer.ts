@@ -44,10 +44,16 @@ function toggledRiichiPick(state: LiveClient, ui: PlayUi): PlayUi {
 function steppedDecision(
     state: LiveClient,
     ui: PlayUi,
-    command: Extract<PlayCommand, { kind: "arm_tile" | "toggle_riichi_pick" | "step_back" }>,
+    command: Extract<
+        PlayCommand,
+        { kind: "arm_tile" | "hover_tile" | "toggle_riichi_pick" | "step_back" }
+    >,
 ): PlayUi {
     if (command.kind === "arm_tile") {
         return armedTileUi(state, ui, command.tileId);
+    }
+    if (command.kind === "hover_tile") {
+        return { ...ui, hoveredTileId: command.tileId };
     }
     if (command.kind === "toggle_riichi_pick") {
         return toggledRiichiPick(state, ui);
@@ -213,6 +219,7 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
             };
         }
         case "arm_tile":
+        case "hover_tile":
         case "toggle_riichi_pick":
         case "step_back": {
             return steppedDecision(state, ui, command);

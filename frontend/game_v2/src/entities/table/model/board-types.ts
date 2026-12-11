@@ -103,6 +103,11 @@ interface BoardWaits {
     readonly tiles: readonly TileFace[];
 }
 
+interface TileCounts {
+    readonly heading?: string;
+    readonly tiles: readonly { readonly face: TileFace; readonly left: number }[];
+}
+
 interface BoardPlayerDisplay {
     readonly hand: readonly HandTile[];
     readonly drawnTile?: HandTile;
@@ -159,4 +164,5 @@ export type {
     BoardStickers,
     BoardWaits,
     SeatPosition,
+    TileCounts,
 };
