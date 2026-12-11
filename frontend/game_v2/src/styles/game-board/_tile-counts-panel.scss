@@ -5,12 +5,12 @@ $tile-counts-tile-min: 16px;
 $tile-counts-tile-scale: 0.75;
 $tile-counts-text-min: 10px;
 $tile-counts-text-scale: 0.36;
-$tile-counts-over-controls: 0.18;
+$tile-counts-over-controls: 0.24;
 
 .board-tile-counts {
     --board-tile-w: max(#{$tile-counts-tile-min}, calc(var(--rw) * #{$tile-counts-tile-scale}));
     --tile-counts-bottom: calc(
-        var(--geo-decision-bottom) - var(--decision-h) * #{1 + $tile-counts-over-controls}
+        var(--geo-decision-bottom) - var(--geo-decision-h) * #{1 + $tile-counts-over-controls}
     );
 
     position: absolute;

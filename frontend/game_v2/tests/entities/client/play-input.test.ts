@@ -31,6 +31,9 @@ import {
     buildPassAction,
 } from "@/shared/protocol";
 
+const FOUR_PIN = 48;
+const SIX_PIN = 56;
+const SEVEN_PIN = 60;
 const NINE_PIN = 68;
 const manualClock = new ManualClock();
 const inputClock = steadyClockOn(manualClock);
@@ -359,6 +362,21 @@ describe("live board input", () => {
     });
 });
 
+function handChanged(
+    state: LiveClient,
+    change: (tiles: readonly number[]) => readonly number[],
+): LiveClient {
+    const players = state.table.players.map((player) =>
+        player.seat === state.viewerSeat ? { ...player, tiles: change(player.tiles) } : player,
+    );
+    return { ...state, table: { ...state.table, players } };
+}
+
+async function showSettled(input: InputBoard, state: LiveClient): Promise<void> {
+    input.show(state);
+    await Promise.resolve();
+}
+
 describe("live board pointed tile", () => {
     it("points at the tile under the mouse, once per tile, and at none under a finger or off the board", () => {
         const { board, commands, host } = mountInput(
@@ -387,6 +405,34 @@ describe("live board pointed tile", () => {
 
         show(checkpointState("full_turn_seat_1", "win offer"));
         expect(host.querySelector(".board-tile-counts")).not.toBeNull();
+    });
+
+    it("follows the tile that comes under a resting mouse as the hand changes, or none once its place is gone", async () => {
+        const state = checkpointState("full_turn_seat_1", "win offer");
+        const input = mountInput(state);
+        pointer(tileButton(input.host, SIX_PIN), "pointerover");
+
+        const played = handChanged(state, (tiles) => tiles.filter((id) => id !== FOUR_PIN));
+        await showSettled(input, played);
+        await showSettled(input, played);
+        await showSettled(
+            input,
+            handChanged(state, (tiles) => tiles.slice(0, 1)),
+        );
+
+        expect(input.commands).toEqual(
+            [SIX_PIN, SEVEN_PIN, null].map((tileId) => ({ kind: "hover_tile", tileId })),
+        );
+    });
+
+    it("points at nothing in a game without hints", () => {
+        const state = checkpointState("full_turn_seat_1", "win offer");
+        const { commands, host } = mountInput({
+            ...state,
+            table: { ...state.table, options: { hints: false } },
+        });
+        pointer(tileButton(host, NINE_PIN), "pointerover");
+        expect(commands).toEqual([]);
     });
 
     it("shows a tile's waits on a finger's first tap and discards it on the second", () => {
