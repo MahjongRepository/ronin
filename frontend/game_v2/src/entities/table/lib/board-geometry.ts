@@ -84,7 +84,7 @@ interface BoardEdges {
 
 /**
  * The slots the board's page fills: whose controls hold the band (live play's or a replay's), and whether a seated
- * player's stickers' button stands under the cog.
+ * player's stickers' button stands by the cog (under it in a rail or bar, left of it on a barless row).
  */
 interface BoardSlots {
     readonly band: "play" | "replay";
