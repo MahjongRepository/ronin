@@ -1872,12 +1872,13 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         const faults = seated.flatMap(([size, geometry]) => {
             const cog = cogSquare(geometry);
             const { stickers: slot, ...others } = geometry.areas;
+            const { "stickers-room": _room, ...lengths } = geometry.lengths;
             if (cog === undefined || slot === undefined) {
                 return [`stickers missing at ${size}`];
             }
             const spectator = boards.get(size.replace("(seated)", "(play)"));
             const displaced =
-                JSON.stringify({ areas: others, lengths: geometry.lengths }) !==
+                JSON.stringify({ areas: others, lengths }) !==
                 JSON.stringify({ areas: spectator?.areas, lengths: spectator?.lengths });
             const barred = geometry.arrangement === "bars";
             const covered = barred ? tileReserves(geometry) : barlessContent(geometry);
@@ -2018,13 +2019,14 @@ describe("boardGeometry's stickers slot", () => {
             const spectator = boardGeometry(spectatorInput);
             const replay = boardGeometry({ ...spectatorInput, slots: REPLAY_SLOTS });
             const { stickers: slot, ...others } = seated.areas;
+            const { "stickers-room": _room, ...lengths } = seated.lengths;
             assert(slot !== undefined);
 
             expect({
                 overRail: slot.left >= (seated.lengths["felt-right"] ?? Number.NaN),
                 underCog: squareUnderCog(slot, phoneCog(seated)),
             }).toEqual({ overRail: over === "the right rail", underCog: true });
-            expect({ areas: others, lengths: seated.lengths, strips: seated.strips }).toEqual({
+            expect({ areas: others, lengths, strips: seated.strips }).toEqual({
                 areas: spectator.areas,
                 lengths: spectator.lengths,
                 strips: spectator.strips,

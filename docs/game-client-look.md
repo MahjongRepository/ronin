@@ -636,7 +636,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   set, from a smiley button by the cog, the cog's size and on the controls' layer like it: under the cog in a phone's
   right rail and a desktop's right bar, left of it on its row in a barless corner or pocket, over whatever lies there
   with no room reserved and nothing displaced. The button opens a popup grid of the set, anchored at the button's
-  right edge and opening down and left; a sticker's click sends it and closes the popup. The popup and the settings
+  right edge and opening down and left, no taller than the room under the button, its tiles 84px square copies of the
+  board's card (the character's colour, the face at 0.14 of the side); a sticker's click sends it and closes the popup. The popup and the settings
   menu close each other, a tap outside closes it and still does what it tapped, and Escape closes it back to the
   button, before any pass or discard. A send keeps an armed tile. One sticker per 10 seconds: after a send the button
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.

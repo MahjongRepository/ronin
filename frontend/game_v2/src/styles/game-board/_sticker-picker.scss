@@ -3,6 +3,7 @@
 
 $ring-radius: 10.5;
 $sticker-side: 84px;
+$panel-gap: 0.35rem;
 $ring-length: 2 * math.$pi * $ring-radius;
 
 .board-sticker-picker {
@@ -79,14 +80,14 @@ $ring-length: 2 * math.$pi * $ring-radius;
 
 .sticker-picker__panel {
     position: absolute;
-    top: calc(100% + 0.35rem);
+    top: calc(100% + #{$panel-gap});
     right: 0;
     display: grid;
     grid-template-columns: repeat(3, $sticker-side);
     gap: 0.4rem;
     width: max-content;
     max-width: 90cqw;
-    max-height: 75cqh;
+    max-height: min(75cqh, var(--stickers-room) - #{$panel-gap} - 4px);
     overflow-y: auto;
     padding: 0.4rem;
     background: var(--ronin-surface);
@@ -101,6 +102,18 @@ $ring-length: 2 * math.$pi * $ring-radius;
     margin: 0;
     padding: 0;
     border: 0;
+
+    &:is(:hover, :active, :focus) {
+        box-shadow: none;
+    }
+
+    &:hover {
+        box-shadow: inset 0 0 0 2px var(--ronin-sticker-ink);
+    }
+
+    &:active {
+        box-shadow: inset 0 0 0 3px var(--ronin-sticker-ink);
+    }
 
     &:focus-visible {
         outline: 2px solid var(--ronin-accent);

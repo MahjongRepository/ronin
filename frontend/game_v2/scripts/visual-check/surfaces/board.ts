@@ -127,12 +127,13 @@ const PAGES: readonly PageCase[] = [
         ...DOCUMENT_AT,
     },
     {
-        ...documentCase(
-            "storybook-stickers",
-            "/play/storybook/stickers",
-            ".storybook .sticker-picker__sticker",
-        ),
         ...DOCUMENT_AT,
+        kind: "document",
+        name: "storybook-stickers",
+        path: "/play/storybook/stickers",
+        required: {
+            visible: [".storybook-sticker .sticker-card", ".storybook .sticker-picker__sticker"],
+        },
     },
     {
         ...boardCase("board-callouts-riichi", "?state=worst&callout=riichi", [".board-callout"]),

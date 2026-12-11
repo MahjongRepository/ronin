@@ -1,7 +1,9 @@
+import { CHARACTER_IDS, characterName, characterStickers } from "@ronin/shared/characters";
 import { type TemplateResult, render } from "lit-html";
 import { describe, expect, test } from "vitest";
 
 import { loadSeatScenario, receivedPayload } from "#tests/fixtures/seat-transcripts";
+import { characterStickerFaces } from "@/entities/table";
 import { CLIENT_MESSAGE_TYPE, GAME_ACTION, WIRE_KEY, buildRiichiAction } from "@/shared/protocol";
 import { mountStorybookBoard } from "@/views/storybook-board";
 import { mountStorybookDecisions } from "@/views/storybook-decisions";
@@ -9,6 +11,7 @@ import { storybookDiscardsView } from "@/views/storybook-discards";
 import { storybookHandView } from "@/views/storybook-hand";
 import { storybookMeldsView } from "@/views/storybook-melds";
 import { storybookNav } from "@/views/storybook-nav";
+import { storybookStickersView } from "@/views/storybook-stickers";
 
 function renderTo(template: TemplateResult): HTMLElement {
     const el = document.createElement("div");
@@ -104,6 +107,35 @@ describe("storybookHandView", () => {
         const el = renderTo(storybookHandView());
         const indexLink = el.querySelector('a[href="/play/storybook"]');
         expect(indexLink).not.toBeNull();
+    });
+});
+
+describe("storybookStickersView", () => {
+    test("shows every character's own set as cards with their ids and labels, and in its open picker", () => {
+        const el = renderTo(storybookStickersView());
+        const sections = [...el.querySelectorAll(".storybook section")].map((section) => ({
+            cards: [...section.querySelectorAll(".storybook-sticker")].map((card) => [
+                card.querySelector(".storybook-sticker__id")?.textContent,
+                card.querySelector(".sticker-card")?.textContent,
+                card.querySelector(".sticker-card")?.getAttribute("aria-label"),
+            ]),
+            name: section.querySelector("h2")?.textContent,
+            picker: [...section.querySelectorAll(".sticker-picker__sticker")].map(
+                (button) => button.textContent,
+            ),
+        }));
+
+        expect(sections).toEqual(
+            CHARACTER_IDS.map((character) => ({
+                cards: characterStickerFaces(character).map(({ face, label, sticker }) => [
+                    String(sticker),
+                    face,
+                    label,
+                ]),
+                name: characterName(character),
+                picker: [...characterStickers(character)],
+            })),
+        );
     });
 });
 

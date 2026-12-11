@@ -534,6 +534,14 @@ function stickersBesideCog(
     return { stickers: slot };
 }
 
+/** The room under the stickers' button's slot down to the table's foot (px), which its picker's popup may take. */
+function stickersRoom(
+    { stickers }: Partial<Record<"stickers", BoardRect>>,
+    table: BoardFrame,
+): [string, number][] {
+    return stickers === undefined ? [] : [["stickers-room", table.box.height - stickers.bottom]];
+}
+
 /** The panel's free box, as the overlay's insets from the board's edges. */
 function panelLengths({ bottom, left, right, top }: BoardEdges): [string, number][] {
     return [
@@ -3272,6 +3280,7 @@ function solveFrame(frame: BoardFrame, lay: (frame: BoardFrame) => LaidBoard): B
     const tableHeight = sizes["table-h"];
     const table = tableHeight === undefined ? frame : frameAtHeight(frame, tableHeight);
     const shell = laid === null ? null : boardShell(table, laid);
+    const room = shell === null ? [] : stickersRoom(shell.areas, table);
     return Object.freeze({
         areas: Object.freeze({ ...shell?.areas }),
         arrangement: laid?.arrangement ?? null,
@@ -3282,6 +3291,7 @@ function solveFrame(frame: BoardFrame, lay: (frame: BoardFrame) => LaidBoard): B
         lengths: Object.freeze({
             ...sizes,
             ...Object.fromEntries(shell?.lengths ?? []),
+            ...Object.fromEntries(room),
         }),
         replay: shell?.replay ?? "column",
         strips: shell === null ? null : Object.freeze(shell.strips),
