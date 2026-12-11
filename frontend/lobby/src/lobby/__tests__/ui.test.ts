@@ -155,7 +155,7 @@ describe("renderLobby", () => {
         const guestHost = renderListedFor({ ...ACCOUNT, character: null, isGuest: true });
 
         expect(
-            [...accountHost.querySelectorAll(".character-picker__option")].map((option) =>
+            [...accountHost.querySelectorAll(".character-picker__name")].map((option) =>
                 option.textContent?.trim(),
             ),
         ).toEqual(["Sato Yuki", "Suzuki Hiroshi"]);

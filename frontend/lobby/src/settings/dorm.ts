@@ -60,6 +60,7 @@ export interface DormSection {
 
 function dormTemplate(state: DormState, onPick: (character: CharacterId) => void): TemplateResult {
     return html`<div class="settings-dorm">
+        <p class="lobby-muted">${t("character.dorm.hint")}</p>
         ${
             state.saveFailed
                 ? html`<div class="lobby-alert" role="alert">

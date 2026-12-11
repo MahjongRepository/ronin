@@ -10,6 +10,16 @@ export interface CharacterPickerProps {
     readonly selected: CharacterId | null;
 }
 
+const CHARACTER_SEALS: Readonly<Record<CharacterId, string>> = {
+    hiroshi: "博",
+    yuki: "由紀",
+};
+
+const CHARACTER_GENDER_KEYS = {
+    hiroshi: "character.gender.male",
+    yuki: "character.gender.female",
+} as const satisfies Record<CharacterId, string>;
+
 function parseSavedCharacter(data: unknown): CharacterId | null {
     return isRecord(data) && isCharacterId(data.character) ? data.character : null;
 }
@@ -29,13 +39,15 @@ export function characterPickerTemplate(props: CharacterPickerProps): TemplateRe
             const pressed = character === props.selected;
             return html`<button
                     type="button"
-                    class="character-picker__option${pressed ? "" : " outline"}"
+                    class="character-picker__option"
                     data-character=${character}
                     aria-pressed=${pressed ? "true" : "false"}
                     ?disabled=${props.busy}
                     @click=${() => props.onPick(character)}
                 >
-                    ${t(`character.name.${character}` as const)}
+                    <span class="character-picker__seal" aria-hidden="true">${CHARACTER_SEALS[character]}</span>
+                    <span class="character-picker__name">${t(`character.name.${character}` as const)}</span>
+                    <span class="character-picker__gender">${t(CHARACTER_GENDER_KEYS[character])}</span>
                 </button>`;
         })}
     </div>`;
