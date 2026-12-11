@@ -203,21 +203,30 @@ function pillBox(plane: BoardGeometry, seat: SeatPosition): BoardRect {
     };
 }
 
+interface PlacedSquare {
+    readonly half: number;
+    readonly spot: PlanePoint;
+}
+
+function covers({ half, spot }: PlacedSquare, box: BoardRect): boolean {
+    return (
+        spot.left - half < box.right &&
+        box.left < spot.left + half &&
+        spot.top - half < box.bottom &&
+        box.top < spot.top + half
+    );
+}
+
 /**
  * A card's centre (`spot`, `half` its side either way) moved along its own plate's line (`along`) just far enough to
  * stand a gap clear of another seat's pill it would cover, whichever way is shorter; where it covers none, as it is.
  */
 function clearedAlong(
-    { half, spot }: { readonly half: number; readonly spot: PlanePoint },
+    { half, spot }: PlacedSquare,
     pill: BoardRect,
     along: PlanePoint,
 ): PlanePoint {
-    const covers =
-        spot.left - half < pill.right &&
-        pill.left < spot.left + half &&
-        spot.top - half < pill.bottom &&
-        pill.top < spot.top + half;
-    if (!covers) {
+    if (!covers({ half, spot }, pill)) {
         return spot;
     }
     if (along.left !== 0) {
@@ -230,14 +239,45 @@ function clearedAlong(
     return { ...spot, top: spot.top + (-back < forth ? back : forth) };
 }
 
+function offPocketControls(
+    { half, spot }: PlacedSquare,
+    {
+        furiten,
+        pillTop,
+        switches,
+    }: { readonly furiten: BoardRect; readonly pillTop: number; readonly switches: BoardRect },
+): PlanePoint {
+    if (!covers({ half, spot }, furiten) && !covers({ half, spot }, switches)) {
+        return spot;
+    }
+    const top = furiten.top - STICKER_PLATE_GAP - half;
+    return top - half >= pillTop
+        ? { ...spot, top }
+        : { ...spot, left: switches.right + STICKER_PLATE_GAP + half };
+}
+
 /**
  * Where the button that hides a seat's stickers stands: beside its plate on the field side, a gap off the pill, its far
- * edge level with the pill's far end, so it leaves the name whole and stands clear of the lanes' other controls.
+ * edge level with the pill's far end, so it leaves the name whole. Where a pocket board's furiten mark or play switches
+ * would cover it, it stands over them along the pill, or past the switches where the pill leaves no room over them.
  */
 function stickerMuteSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const at = lengthOf(plane);
     const fieldward = at("plate-pill-h") / 2 + STICKER_PLATE_GAP + STICKER_MUTE_SIZE / 2;
-    return platePoint(plane, seat, [at(`plate-${seat}-w`) - STICKER_MUTE_SIZE / 2, -fieldward]);
+    const half = STICKER_MUTE_SIZE / 2;
+    const spot = platePoint(plane, seat, [at(`plate-${seat}-w`) - half, -fieldward]);
+    const { furiten, switches } = plane.areas;
+    if (plane.arrangement !== "pocket" || furiten === undefined || switches === undefined) {
+        return spot;
+    }
+    return offPocketControls(
+        { half, spot },
+        {
+            furiten,
+            pillTop: platePoint(plane, seat, [0, 0]).top,
+            switches,
+        },
+    );
 }
 
 /**

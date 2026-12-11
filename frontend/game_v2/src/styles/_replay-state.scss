@@ -72,7 +72,6 @@ $round-list-clear: 8px;
 /* Over the panel's layer, which never covers the replay's controls. */
 .game-board--replay .board-actions {
     z-index: layer(band-end);
-    pointer-events: none;
 }
 
 .replay-controls {

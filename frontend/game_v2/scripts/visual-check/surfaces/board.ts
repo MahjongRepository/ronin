@@ -68,6 +68,10 @@ const MIN_FACE: Size = { height: 17, width: 13 };
  */
 const MIN_RIVER_GAP = 3;
 
+/** What may stand over a hide-stickers button for a moment: what the player opened, or a decision's own control. */
+const OVER_STICKER_MUTE =
+    ".board-overlay, .game-menu__panel, .sticker-picker__panel, .play-switches__names, .decision-controls__action, .board-notice";
+
 /** A badge's pill keeps at least this far off any tile on the table (px). */
 const PLATE_TILE_GAP = 4;
 
@@ -768,6 +772,35 @@ function checkStripsApart(board: BoardMeasure, report: PageReport): void {
     );
 }
 
+async function checkStickerMutes(page: Page, report: PageReport): Promise<void> {
+    const covered = await page.evaluate(
+        (allowedOver) =>
+            [...document.querySelectorAll(".game-board .board-sticker-mute")].flatMap((mute) => {
+                const { height, left, top, width } = mute.getBoundingClientRect();
+                const blockers = [0.15, 0.5, 0.85].flatMap((across) =>
+                    [0.15, 0.5, 0.85].flatMap((down) => {
+                        const hit = document.elementFromPoint(
+                            left + width * across,
+                            top + height * down,
+                        );
+                        return hit !== null &&
+                            (mute.contains(hit) || hit.closest(allowedOver) !== null)
+                            ? []
+                            : [hit?.getAttribute("class") ?? "nothing"];
+                    }),
+                );
+                return blockers.length === 0
+                    ? []
+                    : [`${mute.className} under ${[...new Set(blockers)].join(", ")}`];
+            }),
+        OVER_STICKER_MUTE,
+    );
+    report.expect(
+        covered.length === 0,
+        `hide-stickers button(s) that take no press: ${covered.join("; ")}`,
+    );
+}
+
 function badgeAnchors(board: BoardMeasure): Readonly<Record<string, number>> {
     return Object.fromEntries(
         board.badges.flatMap(({ box, group }) => [
@@ -1256,6 +1289,7 @@ async function checkBoard({
     checkTurnCue(await measureTurnCues(page), board, report);
     if (viewport.supported) {
         checkBadgeTaps(board, report);
+        await checkStickerMutes(page, report);
     }
     if (!viewport.supported) {
         return;

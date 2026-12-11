@@ -657,7 +657,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   stickers paced like the moves, on the watched game's delay, and their board has no button.
 - **Hiding a seat's stickers.** On the live board each opponent's plate has a small button, the sticker button's
   smiley, on the field side at the plate's far end, a gap off the pill so the name stays whole, a 28px tap target on
-  the controls' layer. Pressing it crosses the smiley out and hides that seat's stickers for the rest of the game, its
+  the controls' layer, moved along the plate over the pocket's controls where those would cover it, or past them
+  where the plate leaves no room. Pressing it crosses the smiley out and hides that seat's stickers for the rest of the game, its
   card showing gone at once and the later ones dropped as they arrive; pressing it again shows the seat's later ones.
   Nothing is sent and nothing is kept past the page. The own plate, the replay and the spectator board have none.
 - **Stickers off.** The settings menu's Stickers switch, kept in the browser and on the lobby's settings page too,

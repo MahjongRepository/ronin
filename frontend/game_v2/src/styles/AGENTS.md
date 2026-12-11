@@ -37,7 +37,8 @@ How the board's stylesheets (`game-board/`, the partials beside it) meet `docs/g
   page's 10px gutter, which the page holds before the board is measured.
 - **Live decisions stand in one cluster; the bars hold the rest** (where each stands is the spec's Decisions, Notices
   and Replay). The cluster (`.board-actions`) stands over the own river, the plates and a short window's right-river
-  tiles on its layer, with solid controls and `--action-lift`; no table width or stack row is reserved for it. Its
+  tiles on its layer, with solid controls and `--action-lift`; only its controls and timer take the pointer, so what its
+  empty room covers stays pressable; no table width or stack row is reserved for it. Its
   sizes (`--decision-h`, `--action-text`, widths and gaps) and the replay controls' form (`data-board-replay`) are the
   geometry's, never a CSS query. Nothing but live's decisions or a replay's row stands between the bottom river and
   the own row. `_replay-state.scss` places no slot.

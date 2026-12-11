@@ -1,12 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "@/entities/table/lib/board-constants";
 import {
     type BoardBox,
+    type BoardRect,
     boardGeometry,
     phonePromptHeight,
 } from "@/entities/table/lib/board-geometry";
-import { type TableView, surfaceViewValues, tableView } from "@/entities/table/lib/table-view";
+import {
+    type TableView,
+    boardViewValues,
+    surfaceViewValues,
+    tableView,
+} from "@/entities/table/lib/table-view";
 
 const NO_EDGES = { bottom: 0, left: 0, right: 0, top: 0 };
 
@@ -147,4 +153,43 @@ describe("tableView between the grid's windows", () => {
 
         expect(cliffs).toStrictEqual([]);
     });
+});
+
+describe("a pocket board's hide-stickers button", () => {
+    it.each([
+        { height: 580, width: 780 },
+        { height: 580, width: 880 },
+        { height: 700, width: 940 },
+        { height: 748, width: 1004 },
+        { height: 880, width: 1180 },
+        { height: 940, width: 1260 },
+        { height: 1030, width: 1380 },
+        { height: 1180, width: 1580 },
+    ])(
+        "stands clear of the play switches and the furiten mark over them on the left at $width x $height",
+        (box) => {
+            const { screen, view } = viewOf(box);
+            const values = new Map(boardViewValues(view));
+            function px(name: string): number {
+                return Number.parseFloat(values.get(`--geo-sticker-mute-${name}`) ?? "");
+            }
+            const half = px("size") / 2;
+            const { furiten, switches } = screen.areas;
+            assert(furiten !== undefined && switches !== undefined);
+            function clearOf(rect: BoardRect): boolean {
+                return (
+                    px("left-x") - half >= rect.right ||
+                    px("left-x") + half <= rect.left ||
+                    px("left-y") - half >= rect.bottom ||
+                    px("left-y") + half <= rect.top
+                );
+            }
+
+            expect(screen.arrangement).toBe("pocket");
+            expect({ furiten: clearOf(furiten), switches: clearOf(switches) }).toEqual({
+                furiten: true,
+                switches: true,
+            });
+        },
+    );
 });
