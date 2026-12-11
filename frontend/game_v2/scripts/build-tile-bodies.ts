@@ -279,6 +279,7 @@ function renderStandingBody(): string {
             [`${id}-rim-contour`, `${id}-rim-contour-fade`],
         ],
         size,
+        tinted: true,
     });
 }
 

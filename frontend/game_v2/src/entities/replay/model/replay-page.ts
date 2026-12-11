@@ -143,6 +143,7 @@ export interface LoadedReplayScreen {
     /** Whether the other seats' hands hide, as a seat would see the table. */
     readonly hideHands: boolean;
     readonly showHints: boolean;
+    readonly showRonpai: boolean;
     /** Whether the rivers mark the discards of the tile just drawn. */
     readonly showTsumogiri: boolean;
     /** Whether the tools' menu by the options is open. */
@@ -260,6 +261,7 @@ type ToolsInput =
     | { readonly kind: "close_tools" }
     | { readonly kind: "dismiss_tools" }
     | { readonly kind: "toggle_hints" }
+    | { readonly kind: "toggle_ronpai" }
     | { readonly kind: "toggle_tsumogiri" };
 
 /**
@@ -532,8 +534,8 @@ function moveTo(screen: LoadedReplayScreen, move: CursorMove): LoadedStep {
 }
 
 function savingPrefs(screen: LoadedReplayScreen): LoadedStep {
-    const { hideHands, showHints, showTsumogiri } = screen;
-    const prefs = { hideHands, showHints, showTsumogiri };
+    const { hideHands, showHints, showRonpai, showTsumogiri } = screen;
+    const prefs = { hideHands, showHints, showRonpai, showTsumogiri };
     return { effects: [{ kind: "save_prefs", prefs }], screen };
 }
 
@@ -558,6 +560,7 @@ function loadedScreen(
         seating: shown.seating,
         settingsOpen: false,
         showHints: opening.prefs.showHints,
+        showRonpai: opening.prefs.showRonpai,
         showTsumogiri: opening.prefs.showTsumogiri,
         shownCall: shownReplayCall(replay, null, {
             announce: false,
@@ -884,6 +887,9 @@ function stepTools(screen: LoadedReplayScreen, event: ToolsInput): LoadedStep {
         case "toggle_hints": {
             return savingPrefs({ ...screen, showHints: !screen.showHints });
         }
+        case "toggle_ronpai": {
+            return savingPrefs({ ...screen, showRonpai: !screen.showRonpai });
+        }
         case "toggle_tsumogiri": {
             return savingPrefs({ ...screen, showTsumogiri: !screen.showTsumogiri });
         }
@@ -1155,6 +1161,7 @@ function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>):
         case "close_tools":
         case "dismiss_tools":
         case "toggle_hints":
+        case "toggle_ronpai":
         case "toggle_tsumogiri": {
             return stepTools(screen, event);
         }

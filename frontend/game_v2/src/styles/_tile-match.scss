@@ -12,7 +12,7 @@ $suit-sizes: (
 
             .game-board--hints
                 .board-table:has(+ .board-local #{$pointed} > #{$kind})
-                :is(.discards, .meld, .board-strips .hand)
+                :is(.discards, .meld, .board-strips .hand-tile:not(.hand-tile--ronpai))
                 #{$kind},
             .game-board--hints .board-local:has(#{$pointed} > #{$kind}) .meld #{$kind} {
                 --tile-tint: var(--ronin-tile-match);
@@ -20,6 +20,11 @@ $suit-sizes: (
             }
         }
     }
+}
+
+.hand-tile--ronpai > .tile {
+    --tile-tint: var(--ronin-tile-ronpai);
+    --tile-tint-blend: multiply;
 }
 
 @include tint-matches(".hand-tile--armed");

@@ -382,7 +382,7 @@ describe("stepReplayPage - autoplay", () => {
         expect(effects).toEqual([
             {
                 kind: "save_prefs",
-                prefs: { hideHands: true, showHints: true, showTsumogiri: true },
+                prefs: { hideHands: true, showHints: true, showRonpai: true, showTsumogiri: true },
             },
             WRITE_ADDRESS,
         ]);

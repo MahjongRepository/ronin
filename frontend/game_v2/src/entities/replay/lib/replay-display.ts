@@ -19,9 +19,11 @@ import {
     type BoardDisplayState,
     type BoardMotionCue,
     type BoardPerspective,
+    type BoardPlayerDisplay,
     type BoardStickers,
     type BoardWaits,
     type Call,
+    type PlayerState,
     type ReplayLineError,
     SEAT_POSITIONS,
     type SeatSticker,
@@ -37,9 +39,9 @@ import {
     tablePanel,
     tableStateToDisplayState,
 } from "@/entities/table";
-import { kindFace } from "@/entities/tile";
+import { type HandTile, kindFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
-import { seatDistance } from "@/shared/protocol";
+import { seatDistance, tileType } from "@/shared/protocol";
 
 /** A replay that is not the whole game: a short label, and why. */
 export interface ReplayIncompleteness {
@@ -236,6 +238,7 @@ export interface ReplayPlace {
     /** The seating shows, while the replay waits for its reader at its start. */
     readonly seating: boolean;
     readonly showHints: boolean;
+    readonly showRonpai: boolean;
     readonly shownCall: ShownReplayCall | null;
     /** The stickers an observed game shows now, none for a saved game's replay. */
     readonly stickers: readonly SeatSticker[];
@@ -243,21 +246,65 @@ export interface ReplayPlace {
     readonly observe: { readonly ended: boolean; readonly gone: boolean } | null;
 }
 
-function plateWaits(table: TableState, perspective: BoardPerspective): BoardWaits[] {
+interface FaceUpSeat {
+    readonly player: PlayerState;
+    readonly waits: readonly number[];
+}
+
+function faceUpSeats(table: TableState, perspective: BoardPerspective): FaceUpSeat[] {
     return table.players
         .filter(({ seat }) => isFaceUp(table, seat, perspective))
-        .map((player) => ({
+        .map((player) => ({ player, waits: settledWaits(player) }));
+}
+
+function plateWaits(seats: readonly FaceUpSeat[], bottomSeat: number): BoardWaits[] {
+    return seats
+        .map(({ player, waits }) => ({
             isFuriten: player.isFuriten,
-            position: SEAT_POSITIONS[seatDistance(perspective.bottomSeat, player.seat)],
-            tiles: settledWaits(player).map(kindFace),
+            position: SEAT_POSITIONS[seatDistance(bottomSeat, player.seat)],
+            tiles: waits.map(kindFace),
         }))
         .filter(({ isFuriten, tiles }) => isFuriten || tiles.length > 0);
+}
+
+function ronpaiTileIds(seats: readonly FaceUpSeat[]): ReadonlySet<number> {
+    return new Set(
+        seats.flatMap((holder) => {
+            const dealIns = new Set(
+                seats.flatMap((waiter) => (waiter === holder ? [] : waiter.waits)),
+            );
+            return holder.player.tiles.filter((tileId) => dealIns.has(tileType(tileId)));
+        }),
+    );
+}
+
+function markRonpai(board: BoardDisplayState, tileIds: ReadonlySet<number>): BoardDisplayState {
+    function markTile(tile: HandTile): HandTile {
+        return tile.show === "concealed" ||
+            tile.state !== undefined ||
+            tile.tileId === undefined ||
+            !tileIds.has(tile.tileId)
+            ? tile
+            : { ...tile, ronpai: true };
+    }
+    function markHand(player: BoardPlayerDisplay): BoardPlayerDisplay {
+        return {
+            ...player,
+            drawnTile: player.drawnTile && markTile(player.drawnTile),
+            hand: player.hand.map(markTile),
+        };
+    }
+    const [bottom, right, top, left] = board.players;
+    return {
+        ...board,
+        players: [markHand(bottom), markHand(right), markHand(top), markHand(left)],
+    };
 }
 
 /** The stop's board and panel, or the seating over the table as the game started, which shows no call. */
 function stopBoard(
     source: ReplaySource,
-    { cursor, observe, perspective, seating, showHints, shownCall }: ReplayPlace,
+    { cursor, observe, perspective, seating, showHints, showRonpai, shownCall }: ReplayPlace,
 ): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult" | "waits"> {
     if (seating) {
         return {
@@ -278,12 +325,14 @@ function stopBoard(
         page: cursor.page,
         viewerSeat: null,
     });
+    const seats = showHints || showRonpai ? faceUpSeats(table, perspective) : [];
+    const board = tableStateToDisplayState(table, perspective);
     return {
-        board: tableStateToDisplayState(table, perspective),
+        board: board !== null && showRonpai ? markRonpai(board, ronpaiTileIds(seats)) : board,
         callouts,
         matchResult: overlay?.kind === "game_end",
         overlay,
-        waits: showHints ? plateWaits(table, perspective) : [],
+        waits: showHints ? plateWaits(seats, perspective.bottomSeat) : [],
     };
 }
 

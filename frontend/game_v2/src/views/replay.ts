@@ -289,7 +289,7 @@ function loadedTemplate(
     { links, shortcuts }: ReplayChrome,
     handlers: ReplayHandlers,
 ): TemplateResult {
-    const { hideHands, observe, replay, seating, showHints, shownCall, view } = screen;
+    const { hideHands, observe, replay, seating, showHints, showRonpai, shownCall, view } = screen;
     const perspective = {
         bottomSeat: view.bottomSeat,
         reveal: hideHands ? "bottom" : "all",
@@ -300,6 +300,7 @@ function loadedTemplate(
         perspective,
         seating,
         showHints,
+        showRonpai,
         shownCall,
         stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
     });
@@ -472,6 +473,7 @@ class ReplayViewController {
         toggleHands: () => this.dispatch({ kind: "toggle_hands" }),
         toggleHints: () => this.dispatch({ kind: "toggle_hints" }),
         togglePlay: () => this.dispatch({ kind: "toggle_play" }),
+        toggleRonpai: () => this.dispatch({ kind: "toggle_ronpai" }),
         toggleRoundList: () => this.dispatch({ kind: "toggle_round_list" }),
         toggleSettings: () => this.dispatch({ kind: "toggle_settings" }),
         toggleSound: () => this.dispatch({ kind: "toggle_sound" }),

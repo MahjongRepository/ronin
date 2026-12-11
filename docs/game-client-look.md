@@ -493,10 +493,15 @@ as a number, not seen, so the count turns red from ten tiles left.
   tile being the keyboard focus alone. Decision: pointing at a tile of the own hand (hovering it, or a finger's
   first tap lifting it) tints every face-up tile of its kind blue (`--ronin-tile-match`) in all four rivers and
   melds and in the opponents' hands shown face up, a red five matching an ordinary one. The tint multiplies the whole
-  body, face, edge and back alike, under the glyph; transient, it alone may take a glyph below 4.5:1. The own hand's
-  tiles and the dora indicators never tint, and pointing anywhere else tints nothing. A live game
+  body, face, edge and back alike, under the glyph; being transient, it may take a glyph below 4.5:1, as only a
+  replay's red (below) also may. The own hand's
+  tiles and the dora indicators never turn blue, and pointing anywhere else tints nothing. A live game
   tints only while it gives its players hints, a setting of the game the server sends; a replay follows its reader's
   Show hints switch (on by default). A hovered tile of the bottom hand lifts in a replay as in live play, hints or not.
+  Decision: a replay tints red (`--ronin-tile-ronpai`), the whole body as the blue does, every tile of a hand shown face up,
+  its drawn tile included, that another tenpai hand shown face up waits on, in furiten or not. The red holds while the
+  tile is hovered and beats the blue; it follows its own switch, Show deal-in tiles (on by default), whatever Show hints
+  says, and live play never shows it.
 - **Action source.** A discard offer's source is the latest discard, marked by the latest-discard
   mark, which the next draw ends. A chankan offer's kan (an added kan, or a closed kan robbed for
   kokushi musou) is not marked: it is the meld just declared. No animation or automatic notice covers the
@@ -896,7 +901,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   the tools, with the next seat's view before them off a phone. The tools open a small menu beside
   the controls, as the round list does: copy the hand (the viewpoint seat's closed tiles, also Ctrl+C or Cmd+C), open it in
   the hand analysis page (also A), download the game's log for AI review (a saved game's replay read
-  whole only), and the switches hide hands, mark tsumogiri and show hints. Every control shows
+  whole only), and the switches hide hands, mark tsumogiri, show hints and show deal-in tiles. Every control shows
   its name and key at once on hover and keyboard focus. Decision: autoplay has one pace, no speed
   control. Decision: the viewpoint changes three ways: the view control (off a phone), pressing
   another seat's badge or its score in the centre, and pressing a seat's name on the seating, which
@@ -930,8 +935,8 @@ as a number, not seen, so the count turns red from ten tiles left.
 ## Out of scope
 
 Decided earlier and not reopened by this document: player avatars, titles and other identity
-decoration beyond the badge; and hints that judge the hand for the player: shanten counts, safe
-tiles. The client is localized (ja, en, ru) under `docs/i18n.md`; this document names its English text.
+decoration beyond the badge; and hints that judge the hand for the player: shanten counts and, in a live
+game, safe tiles. The client is localized (ja, en, ru) under `docs/i18n.md`; this document names its English text.
 
 ## Proportions
 

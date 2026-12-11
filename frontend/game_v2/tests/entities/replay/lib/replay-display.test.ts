@@ -1,5 +1,6 @@
 import { assert, describe, expect, test } from "vitest";
 
+import { handTiles } from "#tests/fixtures/hands";
 import { encodeReplayRecords } from "#tests/fixtures/replay-records";
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import {
@@ -10,8 +11,9 @@ import {
     replayDisplay,
 } from "@/entities/replay";
 import { shownReplayCall } from "@/entities/replay/model/replay-calls";
-import { type BoardPerspective, readReplayFile } from "@/entities/table";
+import { type BoardPerspective, type PlayerState, readReplayFile } from "@/entities/table";
 import { decodeReplayRecords } from "@/entities/table/model/replay-codec";
+import { type TileFace, tile136toString } from "@/entities/tile";
 import { EVENT_TYPE, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 
 const ALL: BoardPerspective = { bottomSeat: 0, reveal: "all" };
@@ -28,7 +30,12 @@ function displayAt(
     {
         perspective = ALL,
         showHints = true,
-    }: { readonly perspective?: BoardPerspective; readonly showHints?: boolean } = {},
+        showRonpai = true,
+    }: {
+        readonly perspective?: BoardPerspective;
+        readonly showHints?: boolean;
+        readonly showRonpai?: boolean;
+    } = {},
 ): ReplayDisplay {
     return replayDisplay(replay, {
         cursor,
@@ -36,6 +43,7 @@ function displayAt(
         perspective,
         seating: false,
         showHints,
+        showRonpai,
         shownCall: shownReplayCall(replay, null, {
             announce: true,
             at: 0,
@@ -44,6 +52,25 @@ function displayAt(
         }),
         stickers: [],
     });
+}
+
+function withPlayers(
+    replay: LoadedReplay,
+    change: (player: PlayerState) => PlayerState,
+): LoadedReplay {
+    return {
+        ...replay,
+        tables: replay.tables.map((table) => ({ ...table, players: table.players.map(change) })),
+    };
+}
+
+function ronpaiFaces({ board }: ReplayDisplay): TileFace[][] {
+    assert(board);
+    return board.players.map(({ drawnTile, hand }) =>
+        [...hand, ...(drawnTile ? [drawnTile] : [])].flatMap((tile) =>
+            tile.ronpai === true ? [tile.face] : [],
+        ),
+    );
 }
 
 function withViewingSettings(
@@ -102,6 +129,7 @@ describe("replayDisplay", () => {
             perspective: ALL,
             seating: false,
             showHints: true,
+            showRonpai: true,
             shownCall: null,
             stickers: [],
         };
@@ -127,6 +155,7 @@ describe("replayDisplay", () => {
             perspective: ALL,
             seating: true,
             showHints: true,
+            showRonpai: true,
             shownCall: shownReplayCall(replay, null, {
                 announce: false,
                 at: 0,
@@ -319,16 +348,10 @@ describe("replayDisplay waits", () => {
     test("marks a seat in furiten with or without waits, never a hidden hand nor with hints off", () => {
         const tenpaiDraw = { page: 0, stop: 2 };
         const replay = replayOf(engineReplayBytes("double_ron"));
-        const inFuriten = {
-            ...replay,
-            tables: replay.tables.map((table) => ({
-                ...table,
-                players: table.players.map((player) => ({
-                    ...player,
-                    isFuriten: player.seat !== 2,
-                })),
-            })),
-        };
+        const inFuriten = withPlayers(replay, (player) => ({
+            ...player,
+            isFuriten: player.seat !== 2,
+        }));
         const hidden: BoardPerspective = { bottomSeat: 2, reveal: "bottom" };
 
         expect(displayAt(inFuriten, tenpaiDraw).waits).toEqual([
@@ -341,6 +364,51 @@ describe("replayDisplay waits", () => {
             { isFuriten: false, position: "bottom", tiles: ["4p", "7p"] },
         ]);
         expect(displayAt(inFuriten, tenpaiDraw, { showHints: false }).waits).toEqual([]);
+    });
+});
+
+describe("replayDisplay ronpai", () => {
+    const dealInDraw = { page: 0, stop: 8 };
+    const marked = [["1p", "4p"], [], [], ["1p"]];
+    const unmarked = [[], [], [], []];
+
+    test("marks the tiles another tenpai seat waits on, furiten or not, never by a hidden hand's waits", () => {
+        const replay = replayOf(engineReplayBytes("double_ron"));
+        const inFuriten = withPlayers(replay, (player) => ({ ...player, isFuriten: true }));
+        const holdsOwnWait = withPlayers(replay, (player) =>
+            player.seat === 1
+                ? {
+                      ...player,
+                      tiles: [
+                          ...player.tiles.filter((tileId) => tile136toString(tileId) !== "1s"),
+                          ...handTiles("11p"),
+                      ],
+                  }
+                : player,
+        );
+        const hidden: BoardPerspective = { bottomSeat: 0, reveal: "bottom" };
+
+        expect(ronpaiFaces(displayAt(replay, dealInDraw))).toEqual(marked);
+        expect(ronpaiFaces(displayAt(inFuriten, dealInDraw))).toEqual(marked);
+        const own = displayAt(holdsOwnWait, dealInDraw);
+        expect(own.waits[0]).toEqual({
+            isFuriten: false,
+            position: "right",
+            tiles: ["1p", "4p"],
+        });
+        expect(ronpaiFaces(own)).toEqual(marked);
+        expect(ronpaiFaces(displayAt(replay, dealInDraw, { perspective: hidden }))).toEqual(
+            unmarked,
+        );
+    });
+
+    test("follows its own switch alone, as the waits follow the hints'", () => {
+        const replay = replayOf(engineReplayBytes("double_ron"));
+        const onlyRonpai = displayAt(replay, dealInDraw, { showHints: false });
+        const onlyHints = displayAt(replay, dealInDraw, { showRonpai: false });
+
+        expect([ronpaiFaces(onlyRonpai), onlyRonpai.waits]).toEqual([marked, []]);
+        expect([ronpaiFaces(onlyHints), onlyHints.waits.length]).toEqual([unmarked, 2]);
     });
 });
 

@@ -12,6 +12,7 @@ export interface ReplayToolsProps {
     /** Whose shortcut names the menu shows: Apple's ⌘ or the others' Ctrl. */
     readonly shortcuts: ShortcutKeys;
     readonly showHints: boolean;
+    readonly showRonpai: boolean;
     readonly showTsumogiri: boolean;
     /** The game's log to download for AI review; null where the menu offers none. */
     readonly aiReviewUrl: string | null;
@@ -19,6 +20,7 @@ export interface ReplayToolsProps {
     readonly onAnalyzeHand: () => void;
     readonly onToggleHands: () => void;
     readonly onToggleHints: () => void;
+    readonly onToggleRonpai: () => void;
     readonly onToggleTsumogiri: () => void;
     readonly onClose: () => void;
 }
@@ -166,6 +168,14 @@ export function ReplayTools(props: ReplayToolsProps): TemplateResult {
             label: t("replay.tools.show_hints"),
             on: props.showHints,
             onToggle: props.onToggleHints,
+        })}
+        ${ToolSwitch({
+            focusKey: null,
+            keys: null,
+            kind: "ronpai",
+            label: t("replay.tools.show_ronpai"),
+            on: props.showRonpai,
+            onToggle: props.onToggleRonpai,
         })}
     </section>`;
 }

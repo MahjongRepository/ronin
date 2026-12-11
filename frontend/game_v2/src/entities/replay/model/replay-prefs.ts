@@ -2,6 +2,7 @@
 export interface ReplayPrefs {
     readonly hideHands: boolean;
     readonly showHints: boolean;
+    readonly showRonpai: boolean;
     readonly showTsumogiri: boolean;
 }
 
@@ -14,6 +15,7 @@ export interface ReplayPrefsStore {
 export const DEFAULT_REPLAY_PREFS: ReplayPrefs = {
     hideHands: false,
     showHints: true,
+    showRonpai: true,
     showTsumogiri: true,
 };
 
@@ -22,10 +24,14 @@ export function readReplayPrefs(stored: unknown): ReplayPrefs {
     if (typeof stored !== "object" || stored === null) {
         return DEFAULT_REPLAY_PREFS;
     }
-    const { hideHands, showHints, showTsumogiri } = { ...DEFAULT_REPLAY_PREFS, ...stored };
+    const { hideHands, showHints, showRonpai, showTsumogiri } = {
+        ...DEFAULT_REPLAY_PREFS,
+        ...stored,
+    };
     return {
         hideHands: typeof hideHands === "boolean" ? hideHands : DEFAULT_REPLAY_PREFS.hideHands,
         showHints: typeof showHints === "boolean" ? showHints : DEFAULT_REPLAY_PREFS.showHints,
+        showRonpai: typeof showRonpai === "boolean" ? showRonpai : DEFAULT_REPLAY_PREFS.showRonpai,
         showTsumogiri:
             typeof showTsumogiri === "boolean" ? showTsumogiri : DEFAULT_REPLAY_PREFS.showTsumogiri,
     };
