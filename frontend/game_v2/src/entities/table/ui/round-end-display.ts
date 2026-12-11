@@ -13,7 +13,7 @@ import {
     formatDelta,
     formatPoints,
 } from "@/entities/table/lib/round-end-display";
-import { Hand, Meld, Tile, TileBack, type TileFace } from "@/entities/tile";
+import { FlatTile, Hand, Meld, Tile, TileBack, type TileFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
 import { assertNever } from "@/shared/lib";
 
@@ -397,7 +397,16 @@ function DrawResult(props: RoundEndDisplayProps, page: DrawPageDisplay): Templat
                 : html`<ul class="round-end-result__tenpai">
                       ${page.hands.map(
                           (shown) => html`<li class="round-end-result__tenpai-hand">
-                              <span class="round-end-result__label">${shown.name}</span>
+                              <span class="round-end-result__tenpai-name">
+                                  <span class="round-end-result__label">${shown.name}</span>
+                                  ${
+                                      shown.waits.length === 0
+                                          ? nothing
+                                          : html`<span class="round-end-result__waits"
+                                                >${shown.waits.map((face) => FlatTile(face))}</span
+                                            >`
+                                  }
+                              </span>
                               <span class="round-end-result__tenpai-tiles"
                                   >${Hand({ tiles: shown.hand.tiles })}${Melds(shown.hand.melds)}</span
                               >

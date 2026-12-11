@@ -946,6 +946,25 @@ $result-large-panel-width: 47rem;
     list-style: none;
 }
 
+.round-end-result__tenpai-name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    contain: inline-size;
+
+    .round-end-result__label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.round-end-result__waits {
+    flex: none;
+    display: flex;
+    gap: 1px;
+}
+
 .round-end-result__tenpai-tiles {
     display: flex;
     flex-wrap: wrap;

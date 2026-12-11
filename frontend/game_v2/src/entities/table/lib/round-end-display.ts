@@ -1,6 +1,7 @@
 import { drawName, isAbortiveDraw } from "@/entities/table/lib/draw-name";
 import { handLimitName, isYakumanHand, yakumanName } from "@/entities/table/lib/hand-limit";
 import { formatRoundName } from "@/entities/table/lib/round-name";
+import { settledWaits } from "@/entities/table/lib/seat-waits";
 import { windLetter, windName } from "@/entities/table/lib/wind-name";
 import { yakuName } from "@/entities/table/lib/yaku-names";
 import { yakumanKanji, yakumanSeal } from "@/entities/table/lib/yakuman-seal";
@@ -32,6 +33,7 @@ import {
     type PaoShare,
     ROUND_RESULT_TYPE,
     seatDistance,
+    tileTypeCopies,
 } from "@/shared/protocol";
 
 const DORA_YAKU_IDS = new Set<number>(Object.values(DORA_YAKU_ID));
@@ -136,7 +138,11 @@ export interface DrawPageDisplay {
     readonly title: string;
     readonly subtitle: string | null;
     /** The hands the draw shows under their players' names: the tenpai hands, or the hands an abort shows. */
-    readonly hands: readonly { readonly name: string; readonly hand: ResultHandDisplay }[];
+    readonly hands: readonly {
+        readonly name: string;
+        readonly hand: ResultHandDisplay;
+        readonly waits: readonly TileFace[];
+    }[];
 }
 
 /**
@@ -421,6 +427,11 @@ function shownHand(
     return {
         hand: resultHand(hand.closedTiles, hand.melds, hasAkadora),
         name: names.name(hand.seat),
+        waits: settledWaits({
+            drawnTileId: null,
+            melds: hand.melds,
+            tiles: hand.closedTiles,
+        }).map((kind) => tile136toString(tileTypeCopies(kind)[0], false)),
     };
 }
 

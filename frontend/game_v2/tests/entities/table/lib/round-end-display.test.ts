@@ -361,6 +361,13 @@ describe("roundEndDisplay - a draw", () => {
             ["Alice", 13],
             ["Charlie", 13],
         ]);
+        expect(page.hands.map((hand) => hand.waits)).toEqual([["7z"], ["6z"]]);
+        expect(
+            drawPage(lastRoundEndTable("kyuushu")).hands.map((hand) => [
+                handFaces(hand.hand).length,
+                hand.waits,
+            ]),
+        ).toEqual([[14, []]]);
         expect(displayAt(table).seats.map((seat) => [seat.delta, seat.tag])).toEqual([
             [-1500, null],
             [1500, null],

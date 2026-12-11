@@ -840,7 +840,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   pages turn. Once confirmed, the seat waits for the others (after a reconnect too). A triple ron shows three
   claims and then an abortive result with no payouts. An exhaustive draw shows who was tenpai with
   their hands, noten seats unrevealed, and the payments, an all-tenpai or all-noten outcome said
-  rather than left blank (a draw with no hands to show centres the seats); a nagashi mangan shows as a win's value,
+  rather than left blank (a draw with no hands to show centres the seats). Every tenpai hand a draw
+  shows, an abortive one's too, has its waits as small flat tiles after its player's name, on the name's
+  own line and within the hand's width (a long name is cut short first); a nagashi mangan shows as a win's value,
   plainly (its name, Mangan and the points, no seal and no river), beside the seats;
   an abortive draw says why (four winds, four riichi, four kans, triple ron, kyuushu kyuuhai with
   its declarer). A first-turn win is an ordinary result over the board as it stands: empty rivers
@@ -917,10 +919,8 @@ as a number, not seen, so the count turns red from ten tiles left.
 ## Out of scope
 
 Decided earlier and not reopened by this document: player avatars, titles and other identity
-decoration beyond the badge; a tenpai mark (the hand's waits and their remaining counts, live or in a replay); and hints that
-judge the hand for the player: what each discard would wait on, which discard reaches tenpai,
-shanten counts, safe tiles. The board gives no help beyond the state the server supplied. The
-client is localized (ja, en, ru) under `docs/i18n.md`; this document names its English text.
+decoration beyond the badge; and hints that judge the hand for the player: shanten counts, safe
+tiles. The client is localized (ja, en, ru) under `docs/i18n.md`; this document names its English text.
 
 ## Proportions
 

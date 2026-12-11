@@ -5,6 +5,8 @@
 
 $tenpai-scale: 0.55;
 $short-tenpai-scale: 0.7;
+$waits-scale: 0.4;
+$waits-tile-min: 13px;
 $indicator-scale: 0.6;
 $short-indicator-scale: 0.62;
 $overlay-unit-min: 0.25px;
@@ -120,6 +122,10 @@ $result-unit-max: 1.15px;
 .board-overlay .round-end-result__tenpai {
     --board-tile-w: calc(#{$tile-w} * #{$tenpai-scale} * var(--board-unit));
     --board-tile-h: calc(#{$tile-h} * #{$tenpai-scale} * var(--board-unit));
+}
+
+.board-overlay .round-end-result__waits {
+    --board-tile-w: max(#{$waits-tile-min}, calc(#{$tile-w} * #{$waits-scale} * var(--board-unit)));
 }
 
 @container game-board (height < #{$result-compact-height}) {
