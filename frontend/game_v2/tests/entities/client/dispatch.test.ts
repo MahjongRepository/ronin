@@ -394,12 +394,27 @@ describe("stepGameClient", () => {
         ]);
     });
 
-    it("shows a seat's sticker by its plate from the viewer's seat until its time is past, ticking then", () => {
+    it("shows each seat's sticker by its plate from the viewer's seat until its own time is past, a seat's next replacing its last", () => {
         const scenario = playingScenario();
         scenario.step(message(1000, WIRE_STICKER));
         const shown = playDisplay(scenario.state, NO_PLAY_UI).stickers;
         const due = nextDeadline(scenario.state);
-        scenario.step(tick(1000 + STICKER_MS));
+        const later: LiveEvent[] = [
+            message(2000, {
+                ...WIRE_STICKER,
+                [WIRE_KEY.CHARACTER]: 1,
+                [WIRE_KEY.SEAT]: 1,
+                [WIRE_KEY.STICKER]: 1,
+            }),
+            message(2500, { ...WIRE_STICKER, [WIRE_KEY.STICKER]: 2 }),
+            tick(1000 + STICKER_MS),
+            tick(2000 + STICKER_MS),
+            tick(2500 + STICKER_MS),
+        ];
+        const faces = later.map((event) => {
+            scenario.step(event);
+            return playDisplay(scenario.state, NO_PLAY_UI).stickers.map(({ face }) => face);
+        });
 
         expect(shown).toEqual([
             {
@@ -411,7 +426,13 @@ describe("stepGameClient", () => {
             },
         ]);
         expect(due).toBe(1000 + STICKER_MS);
-        expect(playDisplay(scenario.state, NO_PLAY_UI).stickers).toEqual([]);
+        expect(faces).toEqual([
+            [String.raw`\(^o^)/`, "(＾▽＾)ノ"],
+            ["(＾▽＾)ノ", "(⌐■_■)"],
+            ["(＾▽＾)ノ", "(⌐■_■)"],
+            ["(⌐■_■)"],
+            [],
+        ]);
     });
 
     it("never runs its logical time back for an event stamped before it, as after a wall clock stepped back an hour", () => {
