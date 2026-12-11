@@ -2,9 +2,11 @@ import { pageCompassDora } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { type DirectiveResult } from "lit-html/directive.js";
 import { keyed } from "lit-html/directives/keyed.js";
+import { repeat } from "lit-html/directives/repeat.js";
 
 import { SIDEWAYS_UNITS, STACKED_DEPTH, UPRIGHT_DEPTH } from "@/entities/table/lib/board-constants";
 import { CALLOUT_MS, CALLOUT_SPOTS } from "@/entities/table/lib/callouts";
+import { STICKER_MS } from "@/entities/table/lib/stickers";
 import { type MeldShape, type StripContent } from "@/entities/table/lib/strip-layout";
 import { HELD_PANEL_DELAY_MS } from "@/entities/table/lib/table-panel";
 import {
@@ -15,6 +17,8 @@ import {
     type BoardMotionCue,
     type BoardNameplate,
     type BoardPlayerDisplay,
+    type BoardSticker,
+    type BoardStickers,
     SEAT_POSITIONS,
     SEAT_TURNS,
     type SeatPosition,
@@ -73,6 +77,8 @@ interface GameBoardProps {
      * Each new announced showing is read out once, by its seats' names.
      */
     readonly callouts?: BoardCallouts | null;
+    /** The stickers shown by their senders' plates, under every tile and control; they take no input. */
+    readonly stickers?: BoardStickers;
     /**
      * The overlay's panel opens after a pause (a round's result, so the move that ended the round is seen first); else
      * it shows at once. Only its first showing counts: a panel already open never hides again.
@@ -399,6 +405,27 @@ function CalloutAnnouncements(
     }</div>`;
 }
 
+function Sticker({ character, face, label, position }: BoardSticker): TemplateResult {
+    return html`<div
+        class="board-sticker board-sticker--${position} board-sticker--${character}"
+        role="img"
+        aria-label=${label}
+        dir="ltr"
+    >${face}</div>`;
+}
+
+/**
+ * The stickers by their senders' plates; each showing is drawn afresh by its own key, so a seat's next sticker plays
+ * its animation from the start while a redraw or another seat's sticker leaves it running.
+ */
+function Stickers(stickers: BoardStickers): TemplateResult {
+    return html`<div class="board-stickers" style="--sticker-ms: ${STICKER_MS}ms">${repeat(
+        stickers,
+        (sticker) => sticker.key,
+        Sticker,
+    )}</div>`;
+}
+
 /** The furiten mark, a small label in its own slot over the play switches: a dot and the word. */
 function FuritenMark(): TemplateResult {
     return html`<span class="board-furiten" title=${t("game.board.furiten_title")}
@@ -420,7 +447,8 @@ function EmptyCenterArea(): TemplateResult {
  * and over the foreground band the bottom seat's hand and melds with the decision's controls and the play switches,
  * when given, beside it; a board the viewer plays (`localHand`) also shows its furiten mark while it is. On a replay, pressing a badge, or another seat's
  * score, views from its seat. Calls show over their seats' rivers for a
- * moment, clear of the latest discard, and a win's call shows before the panel over the board does.
+ * moment, clear of the latest discard, and a win's call shows before the panel over the board does. A seat's sticker
+ * shows by its plate, under the tiles.
  */
 function GameBoard(props: GameBoardProps): TemplateResult {
     const { state } = props;
@@ -466,6 +494,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 ${Zones()}
                 <div class="board-table">
                     ${plates ? html`${plates.right}${plates.top}${plates.left}${plates.bottom}` : ""}
+                    ${props.stickers?.length ? Stickers(props.stickers) : ""}
                     <div class="board-surface">
                         <div class="board-rivers">
                             ${SEAT_POSITIONS.map((seat, i) => River(seat, state?.players[i] ?? null))}

@@ -63,11 +63,15 @@ export type {
     BoardPerspective,
     BoardNameplate,
     BoardPlayerDisplay,
+    BoardSticker,
+    BoardStickers,
     SeatPosition,
 } from "./model/board-types";
 export { tableStateToDisplayState } from "./lib/board-mapper";
 export type { Call } from "./lib/callouts";
 export { CALLOUT_MS, boardCallouts, eventCalls } from "./lib/callouts";
+export type { SeatSticker } from "./lib/stickers";
+export { STICKER_MS, boardStickers } from "./lib/stickers";
 export { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "./lib/board-motion";
 export { RoundEndDisplay } from "./ui/round-end-display";
 export type { RoundEndDisplayProps } from "./ui/round-end-display";

@@ -1,5 +1,10 @@
 import { type SessionEffect, type SessionState } from "@/entities/session";
-import { type BoardMotionCue, type Call, type TableState } from "@/entities/table";
+import {
+    type BoardMotionCue,
+    type Call,
+    type SeatSticker,
+    type TableState,
+} from "@/entities/table";
 import { type HandoffRecovery } from "@/shared/api";
 import {
     type CallType,
@@ -273,6 +278,11 @@ export interface ShownCalls {
     readonly until: number;
 }
 
+/** A seat's sticker the board shows by its plate until `until`. */
+export interface ShownSticker extends SeatSticker {
+    readonly until: number;
+}
+
 /**
  * What every client holds at logical time `now`, the `at` of the last event it took, so a state kept at a historical
  * cursor keeps the time it was taken at: the table as its source showed it, and the calls its board shows by their
@@ -325,6 +335,8 @@ export interface LiveClient extends ClientBase {
     readonly showsLastResult: boolean;
     /** The latest short-lived notice, until it expires or a newer one replaces it. */
     readonly notice: TimedNotice | null;
+    /** The stickers the board shows, at most one a seat, each until it expires or its seat's next replaces it. */
+    readonly stickers: readonly ShownSticker[];
     /** The screen that opens play on this page, and whether it shows or showed. */
     readonly opening: OpeningScreen;
     /**

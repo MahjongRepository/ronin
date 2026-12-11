@@ -65,6 +65,7 @@ import {
     reopenResultStep,
     showsLastResultAfter,
 } from "./round-confirm";
+import { liveStickers, stickersAt } from "./stickers";
 import {
     type ClientEvent,
     type ClientStep,
@@ -259,7 +260,7 @@ function applyMessageTable(state: LiveClient, message: ParsedServerMessage): Liv
 
 /**
  * The client after a server message the session took (`stepped`, from `before`): the table event it carries and its
- * calls, the viewer's facts, the play switches, what the seat owes, the game's last result, the notices and the
+ * calls, a seat's sticker, the viewer's facts, the play switches, what the seat owes, the game's last result, the notices and the
  * opening screen, then the automatic answer to a decision it opened on an unseen wait.
  */
 function takeMessage(
@@ -267,7 +268,11 @@ function takeMessage(
     stepped: LiveClient,
     message: ParsedServerMessage,
 ): ClientStep<LiveClient> {
-    const tabled = applyMessageTable(stepped, message);
+    const applied = applyMessageTable(stepped, message);
+    const tabled =
+        message.type === "sticker"
+            ? { ...applied, stickers: liveStickers(applied, message) }
+            : applied;
     const viewed = withSwitches(withViewer(tabled, message), before.table, message);
     const owed = withPendingAfter(viewed, message);
     const shown = { ...owed, showsLastResult: showsLastResultAfter(owed, message) };
@@ -476,6 +481,7 @@ export function startGameClient(
         resyncRequests: 0,
         session: step.state,
         showsLastResult: false,
+        stickers: [],
         switches: SWITCHES_OFF,
         sync: { kind: "in_step", pending: null },
         table: createInitialTableState(),
@@ -487,11 +493,11 @@ export function startGameClient(
 
 /**
  * When the client next needs a tick: the earliest of its session's deadline, its open decision's, its notice's, its
- * calls' and its resume screen's expiry, and when its resync request counts as unanswered, or null. A round confirm's
+ * calls', its stickers' and its resume screen's expiry, and when its resync request counts as unanswered, or null. A round confirm's
  * deadline needs none: the client never confirms on its own, and its countdown reads `now`.
  */
 export function nextDeadline(state: LiveClient): number | null {
-    const { calls, notice, session } = state;
+    const { calls, notice, session, stickers } = state;
     const decision = decisionOf(state);
     const decisionDue = decision?.status.kind === "open" ? decision.deadline : null;
     const deadlines = [
@@ -501,27 +507,34 @@ export function nextDeadline(state: LiveClient): number | null {
         state.automaticAnswer?.due ?? null,
         notice?.until ?? null,
         calls?.until ?? null,
+        ...stickers.map((sticker) => sticker.until),
         openingDeadline(state),
     ].filter((deadline) => deadline !== null);
     return deadlines.length === 0 ? null : Math.min(...deadlines);
 }
 
-/**
- * The state at logical time `at`: an open decision past its deadline expired, a notice, calls or the resume screen
- * past their time gone.
- */
-function expireAt(state: LiveClient, at: number): LiveClient {
-    const { calls, notice, opening } = state;
-    const decision = decisionOf(state);
-    const current = decision === null ? null : expireDecision(decision, at);
+/** The state at logical time `at` with a notice, calls, stickers or the resume screen past their time gone. */
+function expireTimed(state: LiveClient, at: number): LiveClient {
+    const { calls, notice, opening, stickers } = state;
     const shown = notice !== null && at >= notice.until ? null : notice;
     const called = callsAt(calls, at);
     const opened = openingAt(opening, at);
-    if (current === decision && shown === notice && called === calls && opened === opening) {
+    const showing = stickersAt(stickers, at);
+    if (shown === notice && called === calls && opened === opening && showing === stickers) {
         return state;
     }
-    const expired = { ...state, calls: called, notice: shown, opening: opened };
-    return current === decision ? expired : replaceDecision(expired, current);
+    return { ...state, calls: called, notice: shown, opening: opened, stickers: showing };
+}
+
+/**
+ * The state at logical time `at`: an open decision past its deadline expired, a notice, calls, stickers or the resume
+ * screen past their time gone.
+ */
+function expireAt(state: LiveClient, at: number): LiveClient {
+    const decision = decisionOf(state);
+    const current = decision === null ? null : expireDecision(decision, at);
+    const timed = expireTimed(state, at);
+    return current === decision ? timed : replaceDecision(timed, current);
 }
 
 /**

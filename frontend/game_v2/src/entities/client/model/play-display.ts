@@ -4,9 +4,11 @@ import {
     type BoardDisplayState,
     type BoardMotionCue,
     type BoardPlayerDisplay,
+    type BoardStickers,
     type TablePanel,
     type TableState,
     boardCallouts,
+    boardStickers,
     seatEntry,
     tablePanel,
     tableSeatingPanel,
@@ -112,6 +114,8 @@ export interface PlayDisplay {
     readonly board: BoardDisplayState | null;
     /** The calls the board shows by their seats, from the viewer's seat; null with none. */
     readonly callouts: BoardCallouts | null;
+    /** The stickers the board shows by their senders' plates, from the viewer's seat. */
+    readonly stickers: BoardStickers;
     readonly armedTile: number | null;
     readonly tileAction: TileAction;
     readonly tileIntents: ReadonlyMap<number, LocalIntent>;
@@ -277,6 +281,12 @@ function liveCallouts(state: LiveClient): BoardCallouts | null {
     };
 }
 
+/** The live stickers as the viewer's board shows them; none before the server names the viewer's seat. */
+function liveStickers(state: LiveClient): BoardStickers {
+    const { stickers, viewerSeat } = state;
+    return viewerSeat === null ? [] : boardStickers(stickers, viewerSeat);
+}
+
 /** What the overlay is chosen from, mapped once for the display beside it. */
 interface OverlaySource {
     readonly failure: FailureDisplay | null;
@@ -396,6 +406,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         shortcuts,
         soundOn: ui.soundOn,
+        stickers: liveStickers(state),
         switchNames: ui.switchNames,
         switches: switchControls(state),
         tileAction: picking ? "riichi_discard" : "discard",

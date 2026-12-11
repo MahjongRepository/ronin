@@ -9,6 +9,7 @@ import {
     WIRE_GAME_RECONNECTED,
     WIRE_GAME_STARTED,
     WIRE_ROUND_STARTED,
+    WIRE_STICKER,
     type WirePayload,
     wirePayloadList,
     wireRoundAdvanceSnapshot,
@@ -31,7 +32,7 @@ import {
     stepGameClient,
     takesIntent,
 } from "@/entities/client";
-import { CALLOUT_MS } from "@/entities/table";
+import { CALLOUT_MS, STICKER_MS } from "@/entities/table";
 import {
     SESSION_ERROR_CODE,
     WIRE_KEY,
@@ -391,6 +392,26 @@ describe("stepGameClient", () => {
             [],
             [{ message: buildResyncMessage(), type: "send" }],
         ]);
+    });
+
+    it("shows a seat's sticker by its plate from the viewer's seat until its time is past, ticking then", () => {
+        const scenario = playingScenario();
+        scenario.step(message(1000, WIRE_STICKER));
+        const shown = playDisplay(scenario.state, NO_PLAY_UI).stickers;
+        const due = nextDeadline(scenario.state);
+        scenario.step(tick(1000 + STICKER_MS));
+
+        expect(shown).toEqual([
+            {
+                character: "hiroshi",
+                face: String.raw`\(^o^)/`,
+                key: "2-1000",
+                label: "Hooray!",
+                position: "top",
+            },
+        ]);
+        expect(due).toBe(1000 + STICKER_MS);
+        expect(playDisplay(scenario.state, NO_PLAY_UI).stickers).toEqual([]);
     });
 
     it("never runs its logical time back for an event stamped before it, as after a wall clock stepped back an hour", () => {

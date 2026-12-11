@@ -3,6 +3,7 @@ import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-
 import { LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry, type BoardRect } from "./board-geometry";
 import { CALLOUT_SPOTS } from "./callouts";
+import { STICKER_CAP_TILES, STICKER_SPOTS } from "./stickers";
 
 const CAMERA_WIDTHS = 2;
 
@@ -143,6 +144,43 @@ function calloutSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     return spots[seat];
 }
 
+/** Each plate's frame on the screen as its seat turns it: along its line, and down its box toward the seat's hand. */
+const PLATE_AXES: Readonly<Record<SeatPosition, readonly [PlanePoint, PlanePoint]>> = {
+    bottom: [
+        { left: 1, top: 0 },
+        { left: 0, top: 1 },
+    ],
+    left: [
+        { left: 0, top: 1 },
+        { left: -1, top: 0 },
+    ],
+    right: [
+        { left: 0, top: -1 },
+        { left: 1, top: 0 },
+    ],
+    top: [
+        { left: -1, top: 0 },
+        { left: 0, top: -1 },
+    ],
+};
+
+/**
+ * Where a seat's sticker card stands: its plate's centre, from the corner its turned box starts at
+ * (`plate-<seat>-x/y`) half its width along and half its height down, less the rise that lifts it, then moved by the
+ * seat's sticker spot in river tiles.
+ */
+function stickerSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
+    const at = lengthOf(plane);
+    const [along, down] = PLATE_AXES[seat];
+    const [spotAlong, spotOut] = STICKER_SPOTS[seat];
+    const alongBy = at(`plate-${seat}-along`) + at(`plate-${seat}-w`) / 2 + spotAlong * at("rw");
+    const downBy = at("badge-h") / 2 - at(`plate-${seat}-rise`) + spotOut * at("rw");
+    return {
+        left: at(`plate-${seat}-x`) + alongBy * along.left + downBy * down.left,
+        top: at(`plate-${seat}-y`) + alongBy * along.top + downBy * down.top,
+    };
+}
+
 function px(value: number): string {
     return `${value}px`;
 }
@@ -195,6 +233,10 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-shown-callout-${seat}`, calloutSpot(view.plane, seat)),
         ),
+        ...SEAT_POSITIONS.flatMap((seat) =>
+            pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
+        ),
+        ["--geo-sticker-cap", px(STICKER_CAP_TILES * (view.plane.lengths["rw"] ?? 0))],
     ];
 }
 

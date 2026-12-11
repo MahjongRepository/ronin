@@ -1,0 +1,73 @@
+@use "@/styles/game-board/grid" as *;
+
+$sticker-seats: bottom, right, top, left;
+
+.board-stickers {
+    display: contents;
+}
+
+.board-sticker {
+    position: absolute;
+    z-index: layer(furniture);
+    max-height: var(--geo-sticker-cap);
+    padding: 0.2em 0.3em;
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-sticker-yuki);
+    box-shadow: var(--ronin-panel-shadow);
+    font-size: calc(var(--geo-sticker-cap) * 0.4);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ronin-sticker-ink);
+    unicode-bidi: isolate;
+    pointer-events: none;
+    translate: -50% -50%;
+    animation: sticker-show var(--sticker-ms) linear both;
+
+    &--hiroshi {
+        background: var(--ronin-sticker-hiroshi);
+    }
+
+    @include reduced-motion {
+        animation-name: sticker-fade;
+        animation-duration: var(--sticker-ms) !important;
+        animation-delay: 0s !important;
+    }
+}
+
+@each $seat in $sticker-seats {
+    .board-sticker--#{$seat} {
+        left: var(--geo-sticker-#{$seat}-x);
+        top: var(--geo-sticker-#{$seat}-y);
+    }
+}
+
+@keyframes sticker-show {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+
+    8% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    85% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes sticker-fade {
+    85% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}

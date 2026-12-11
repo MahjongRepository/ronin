@@ -572,6 +572,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         overlay: overlay === null ? undefined : OverlayPanel(overlay.panel, props),
         overlayHeld: overlay?.panel.kind === "result" && overlay.panel.held,
         state: display.board,
+        stickers: display.stickers,
         switches: PlaySwitches(display.switches, display.switchNames, onCommand),
     });
 }

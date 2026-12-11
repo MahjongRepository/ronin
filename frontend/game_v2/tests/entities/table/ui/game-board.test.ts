@@ -2,7 +2,7 @@ import { html, render } from "lit-html";
 import { describe, expect, it } from "vitest";
 
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
-import { type BoardCallouts } from "@/entities/table/model/board-types";
+import { type BoardCallouts, type BoardStickers } from "@/entities/table/model/board-types";
 import {
     createInitialPlayerState,
     createInitialTableState,
@@ -177,6 +177,10 @@ describe("GameBoard announcements", () => {
 });
 
 describe("GameBoard callouts", () => {
+    const STICKERS: BoardStickers = [
+        { character: "yuki", face: "٩(◕‿◕)۶", key: "1-500", label: "Yay!", position: "right" },
+    ];
+
     function renderCallouts(
         callouts: BoardCallouts,
         host: HTMLElement = document.createElement("div"),
@@ -187,6 +191,7 @@ describe("GameBoard callouts", () => {
                 debug: false,
                 overlay: html`<p>Result</p>`,
                 state: null,
+                stickers: STICKERS,
             }),
             host,
         );
@@ -202,14 +207,27 @@ describe("GameBoard callouts", () => {
     it("draws a new showing afresh, so its animation replays, and keeps the element through a redraw", () => {
         const host = renderCallouts(PON);
         const first = host.querySelector(".board-callout");
+        const sticker = host.querySelector(".board-sticker");
         renderCallouts(PON, host);
         const redrawn = host.querySelector(".board-callout");
         renderCallouts({ ...PON, key: "call-3" }, host);
 
-        expect(first?.textContent?.trim()).toBe("Pon");
-        expect(first?.classList.contains("board-callout--top")).toBe(true);
+        expect([
+            first?.textContent?.trim(),
+            first?.classList.contains("board-callout--top"),
+        ]).toEqual(["Pon", true]);
         expect(redrawn).toBe(first);
         expect(host.querySelector(".board-callout")).not.toBe(first);
+        expect([
+            ...["role", "aria-label", "dir", "class"].map((name) => sticker?.getAttribute(name)),
+            host.querySelector(".board-sticker") === sticker,
+        ]).toEqual([
+            "img",
+            "Yay!",
+            "ltr",
+            "board-sticker board-sticker--right board-sticker--yuki",
+            true,
+        ]);
     });
 
     it("decides a panel's opening delay on its first showing alone, never restarting or adding it later", () => {

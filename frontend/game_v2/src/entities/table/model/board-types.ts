@@ -1,3 +1,5 @@
+import { type CharacterName } from "@ronin/shared/characters";
+
 import {
     type DiscardTile,
     type HandTile,
@@ -71,6 +73,21 @@ interface BoardCallouts {
     readonly announced: boolean;
 }
 
+/**
+ * A sticker shown by its sender's plate: the key that tells this showing from the sender's next, its kaomoji, its
+ * spoken label, the position of the seat that sent it and the character whose set it is from.
+ */
+interface BoardSticker {
+    readonly key: string;
+    readonly face: string;
+    readonly label: string;
+    readonly position: SeatPosition;
+    readonly character: CharacterName;
+}
+
+/** The stickers a board shows at once, at most one a seat. */
+type BoardStickers = readonly BoardSticker[];
+
 interface BoardPlayerDisplay {
     readonly hand: readonly HandTile[];
     readonly drawnTile?: HandTile;
@@ -122,5 +139,7 @@ export type {
     BoardMotionCue,
     BoardNameplate,
     BoardPlayerDisplay,
+    BoardSticker,
+    BoardStickers,
     SeatPosition,
 };
