@@ -50,17 +50,26 @@ const SIZES = ["rw", "ow", "core-top", "col-left"] as const;
 
 const NO_INSETS: BoardEdges = { bottom: 0, left: 0, right: 0, top: 0 };
 const LIVE_SLOTS: BoardSlots = { band: "play" };
+const SEATED_SLOTS: BoardSlots = { band: "play", stickers: true };
 const REPLAY_SLOTS: BoardSlots = { band: "replay" };
+
+function slotsName(slots: BoardSlots): string {
+    return slots.stickers === true ? "seated" : slots.band;
+}
 
 /**
  * A window's board under the padding its page holds: with a gutter applied each edge pads the larger of its safe inset
  * and the gutter, without one (a phone's board) the side and top insets alone and the bottom nothing.
  */
 function windowGeometry(
-    { height, width }: BoardBox,
+    window: BoardBox,
     applied = 0,
     insets: BoardEdges = NO_INSETS,
 ): BoardGeometry {
+    return boardGeometry(windowInput(window, applied, insets));
+}
+
+function windowInput({ height, width }: BoardBox, applied: number, insets: BoardEdges): BoardInput {
     function pad(inset: number): number {
         return Math.max(inset, applied);
     }
@@ -74,7 +83,7 @@ function windowGeometry(
         height: height - appliedEdges.top - appliedEdges.bottom,
         width: width - appliedEdges.left - appliedEdges.right,
     };
-    return boardGeometry({ appliedEdges, box, safeInsets: insets, slots: LIVE_SLOTS });
+    return { appliedEdges, box, safeInsets: insets, slots: LIVE_SLOTS };
 }
 
 function ownRowDepth(lengths: Readonly<Record<string, number>>): number {
@@ -1597,7 +1606,7 @@ const AUDIT_WIDTHS = Array.from({ length: 56 }, (_unused, step) => 800 + 32 * st
 
 const AUDIT_HEIGHTS = Array.from({ length: 34 }, (_unused, step) => 544 + 32 * step);
 
-const AUDIT_SLOTS = [LIVE_SLOTS, REPLAY_SLOTS] as const;
+const AUDIT_SLOTS = [LIVE_SLOTS, SEATED_SLOTS, REPLAY_SLOTS] as const;
 
 const FAMILY_EDGE = [PHONE_HEIGHT + 2 * PAGE_GUTTER - 1, PHONE_HEIGHT + 2 * PAGE_GUTTER] as const;
 
@@ -1625,7 +1634,7 @@ function auditInput(window: BoardBox, slots: BoardSlots): BoardInput {
 const auditSolved = new Map<string, BoardGeometry>();
 
 function audited(window: BoardBox, slots: BoardSlots): BoardGeometry {
-    const key = `${window.width}x${window.height} ${slots.band}`;
+    const key = `${window.width}x${window.height} ${slotsName(slots)}`;
     const solved = auditSolved.get(key) ?? boardGeometry(auditInput(window, slots));
     auditSolved.set(key, solved);
     return solved;
@@ -1640,7 +1649,7 @@ function auditedBoards(): readonly (readonly [string, BoardGeometry])[] {
     );
     return AUDIT_SLOTS.flatMap((slots) =>
         [...windows].map(
-            ([size, window]) => [`${size} (${slots.band})`, audited(window, slots)] as const,
+            ([size, window]) => [`${size} (${slotsName(slots)})`, audited(window, slots)] as const,
         ),
     );
 }
@@ -1724,6 +1733,38 @@ function barlessControls(
         : fixed;
 }
 
+function squareUnderCog(slot: BoardRect, cog: BoardRect): boolean {
+    const gap = slot.top - cog.bottom;
+    return (
+        Math.abs(slot.left - cog.left) <= 0.001 &&
+        Math.abs(slot.right - cog.right) <= 0.001 &&
+        Math.abs(slot.bottom - slot.top - (cog.bottom - cog.top)) <= 0.001 &&
+        gap >= 0 &&
+        gap <= 6
+    );
+}
+
+function squareLeftOfCog(slot: BoardRect, cog: BoardRect): boolean {
+    const gap = cog.left - slot.right;
+    return (
+        Math.abs(slot.top - cog.top) <= 0.001 &&
+        Math.abs(slot.bottom - cog.bottom) <= 0.001 &&
+        Math.abs(slot.right - slot.left - (cog.right - cog.left)) <= 0.001 &&
+        gap >= 0 &&
+        gap <= 6
+    );
+}
+
+function barlessContent(geometry: BoardGeometry): readonly (readonly [string, BoardRect])[] {
+    const controls = [...Object.entries(geometry.areas), ...barlessControls(geometry)].filter(
+        ([name]) => !["corner", "stickers", "cog"].includes(name),
+    );
+    return [
+        ...controls.flatMap(([name, rect]) => (rect === undefined ? [] : [[name, rect] as const])),
+        ...tileReserves(geometry),
+    ];
+}
+
 function overlaps(first: BoardRect, second: BoardRect): boolean {
     return (
         first.left < second.right &&
@@ -1742,7 +1783,7 @@ function inTable(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
     );
 }
 
-const CONTROL_SLOTS = ["switches", "furiten", "field", "corner", "actions"] as const;
+const CONTROL_SLOTS = ["switches", "furiten", "field", "corner", "stickers", "actions"] as const;
 
 function controlAreaFaults(geometry: BoardGeometry): string[] {
     const tracked = slotAreas(geometry.tracks);
@@ -1785,7 +1826,7 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
                             `${order + 1}. ${plan.arrangement}/${plan.counters}/${plan.bar}: ${why.join(",") || "none"}`,
                     );
                     return [
-                        `rw ${smaller} at ${before.width}x${before.height} -> ${larger} at ${window.width}x${window.height} (${slots.band}); full-height misfits at rw ${smaller}: ${misfits.join("; ")}`,
+                        `rw ${smaller} at ${before.width}x${before.height} -> ${larger} at ${window.width}x${window.height} (${slotsName(slots)}); full-height misfits at rw ${smaller}: ${misfits.join("; ")}`,
                     ];
                 }),
             ),
@@ -1825,12 +1866,44 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         expect(covered).toStrictEqual([]);
     });
 
+    it("stands a seated desktop's stickers slot, a cog's square, under its cog in the bars and left of it on a barless board's lane, off every tile's reserve and control, without displacing the layout", () => {
+        const boards = new Map(auditedBoards());
+        const seated = [...boards].filter(([size]) => size.endsWith("(seated)"));
+        const faults = seated.flatMap(([size, geometry]) => {
+            const cog = cogSquare(geometry);
+            const { stickers: slot, ...others } = geometry.areas;
+            if (cog === undefined || slot === undefined) {
+                return [`stickers missing at ${size}`];
+            }
+            const spectator = boards.get(size.replace("(seated)", "(play)"));
+            const displaced =
+                JSON.stringify({ areas: others, lengths: geometry.lengths }) !==
+                JSON.stringify({ areas: spectator?.areas, lengths: spectator?.lengths });
+            const barred = geometry.arrangement === "bars";
+            const covered = barred ? tileReserves(geometry) : barlessContent(geometry);
+            return [
+                ...((barred ? squareUnderCog : squareLeftOfCog)(slot, cog)
+                    ? []
+                    : [`stickers off the cog at ${size}`]),
+                ...(displaced ? [`layout displaced at ${size}`] : []),
+                ...covered
+                    .filter(([, rect]) => overlaps(slot, rect))
+                    .map(([content]) => `stickers on ${content} at ${size}`),
+            ];
+        });
+
+        expect(new Set(seated.map(([, geometry]) => geometry.arrangement))).toStrictEqual(
+            new Set(["bars", "corner", "pocket"]),
+        );
+        expect(faults).toStrictEqual([]);
+    });
+
     it("lays every occupied control area as a box inside the table on the tracks' lines, either side of the family switch", () => {
         const phoneSide = AUDIT_SLOTS.flatMap((slots) =>
             AUDIT_WIDTHS.map(
                 (width) =>
                     [
-                        `${width}x${FAMILY_EDGE[0]} (${slots.band})`,
+                        `${width}x${FAMILY_EDGE[0]} (${slotsName(slots)})`,
                         audited({ height: FAMILY_EDGE[0], width }, slots),
                     ] as const,
             ),
@@ -1913,4 +1986,53 @@ describe("boardGeometry's shell tracks", () => {
             rows: "20px [kept-start] 30px [inverted-start] 0px [inverted-end] 10px [kept-end] 40px",
         });
     });
+});
+
+function phoneCog({ areas, lengths }: BoardGeometry): BoardRect {
+    const side = lengths["menu-size"] ?? Number.NaN;
+    const { right = Number.NaN, top = Number.NaN } = areas["corner"] ?? {};
+    return { bottom: top + side, left: right - side, right, top };
+}
+
+describe("boardGeometry's stickers slot", () => {
+    it.each([
+        { height: 375, insets: NO_INSETS, over: "the right rail", width: 667 },
+        {
+            height: 390,
+            insets: { bottom: 21, left: 47, right: 47, top: 0 },
+            over: "the right rail",
+            width: 844,
+        },
+        {
+            height: 275,
+            insets: { bottom: 0, left: 44, right: 44, top: 0 },
+            over: "the right rail",
+            width: 808,
+        },
+        { height: 320, insets: NO_INSETS, over: "the felt", width: 568 },
+    ])(
+        "stands a seated $width x $height phone's stickers slot, a cog's square, directly under the cog over $over, everything else laid as on a spectator's board, which holds no slot, nor does a replay's",
+        ({ height, insets, over, width }) => {
+            const spectatorInput = windowInput({ height, width }, 0, insets);
+            const seated = boardGeometry({ ...spectatorInput, slots: SEATED_SLOTS });
+            const spectator = boardGeometry(spectatorInput);
+            const replay = boardGeometry({ ...spectatorInput, slots: REPLAY_SLOTS });
+            const { stickers: slot, ...others } = seated.areas;
+            assert(slot !== undefined);
+
+            expect({
+                overRail: slot.left >= (seated.lengths["felt-right"] ?? Number.NaN),
+                underCog: squareUnderCog(slot, phoneCog(seated)),
+            }).toEqual({ overRail: over === "the right rail", underCog: true });
+            expect({ areas: others, lengths: seated.lengths, strips: seated.strips }).toEqual({
+                areas: spectator.areas,
+                lengths: spectator.lengths,
+                strips: spectator.strips,
+            });
+            expect([spectator.areas["stickers"], replay.areas["stickers"]]).toStrictEqual([
+                undefined,
+                undefined,
+            ]);
+        },
+    );
 });
