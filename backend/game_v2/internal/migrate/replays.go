@@ -14,14 +14,12 @@ import (
 )
 
 type replayReport struct {
-	Rewritten      int
-	Transforms     [transformCount]int
-	Unfinished     int
-	WithFuriten    int
-	WithoutFuriten []replayFailure
-	Current        int
-	Ignored        []string
-	Failed         []replayFailure
+	Rewritten  int
+	Transforms [transformCount]int
+	Unfinished int
+	Current    int
+	Ignored    []string
+	Failed     []replayFailure
 }
 
 type replayFailure struct {
@@ -102,13 +100,6 @@ func (r *replayReport) add(gameID string, outcome replayOutcome) {
 
 		if !outcome.rewritten.GameEnded {
 			r.Unfinished++
-		}
-
-		switch {
-		case outcome.rewritten.NotReplayed != nil:
-			r.WithoutFuriten = append(r.WithoutFuriten, replayFailure{GameID: gameID, Err: outcome.rewritten.NotReplayed})
-		case outcome.rewritten.FuritenLines > 0:
-			r.WithFuriten++
 		}
 	}
 }

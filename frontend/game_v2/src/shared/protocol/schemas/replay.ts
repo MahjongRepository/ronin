@@ -18,21 +18,6 @@ const recordedDrawSchema = z.pipe(
 
 export type RecordedDrawEvent = z.output<typeof recordedDrawSchema>;
 
-const seatFuritenSchema = z.pipe(
-    z.object({
-        [WIRE_KEY.EVENT_TYPE]: z.literal(EVENT_TYPE.FURITEN),
-        [WIRE_KEY.FURITEN]: z.boolean(),
-        [WIRE_KEY.SEAT]: seatSchema,
-    }),
-    z.transform((raw) => ({
-        isFuriten: raw[WIRE_KEY.FURITEN],
-        seat: raw[WIRE_KEY.SEAT],
-        type: "seat_furiten" as const,
-    })),
-);
-
-export type SeatFuritenEvent = z.output<typeof seatFuritenSchema>;
-
 const aiReplacementSchema = z.pipe(
     z.object({
         [WIRE_KEY.AI_PLAYER]: z.literal(1),
@@ -85,11 +70,7 @@ export type AiReplacementLine = z.output<typeof aiReplacementSchema>;
 export type HumanReturnLine = z.output<typeof humanReturnSchema>;
 export type SeatControlLine = AiReplacementLine | HumanReturnLine;
 
-export type ReplayLine =
-    | ParsedServerMessage
-    | RecordedDrawEvent
-    | SeatFuritenEvent
-    | SeatControlLine;
+export type ReplayLine = ParsedServerMessage | RecordedDrawEvent | SeatControlLine;
 
 export type ReplayLineParseResult = [Error, null] | [null, ReplayLine];
 
@@ -134,9 +115,6 @@ export function parseReplayLine(
         switch (raw[WIRE_KEY.EVENT_TYPE]) {
             case EVENT_TYPE.DRAW: {
                 return [null, recordedDrawSchema.parse(raw)];
-            }
-            case EVENT_TYPE.FURITEN: {
-                return [null, seatFuritenSchema.parse(raw)];
             }
             case REPLAY_LINE_TYPE.SEAT_CONTROL: {
                 return [null, parseSeatControl(raw)];

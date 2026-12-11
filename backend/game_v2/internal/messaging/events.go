@@ -66,11 +66,6 @@ func ReplayDrawPayload(drew play.Drew, liveTiles int) wire.Map {
 	}
 }
 
-func ReplayFuritenPayload(change play.FuritenChanged) wire.Map {
-	return append(eventMap(wire.EventFuriten, wire.KeySeat, seatValue(change.Seat)),
-		wire.Field{Key: wire.KeyFuriten, Value: wire.Bool(change.Furiten)})
-}
-
 func ReplaySeatControlPayload(seat tile.Seat, reason play.Option[wire.SeatControlReason]) wire.Map {
 	record := eventMap(wire.EventSeatControl, wire.KeySeat, seatValue(seat))
 	if !reason.OK {

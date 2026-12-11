@@ -38,9 +38,8 @@ Inside the engine, `engine/internal/*` packages import `engine/tile`, `engine/pl
 never `engine`.
 
 `internal/store`, `internal/replayfile` and `internal/pyjson` are leaves beside that line;
-`internal/replay` and `internal/tenhou` sit beside `messaging` over the wire and `internal/migrate` over all
-three, since it plays a stored game again to record its furiten; the live path never imports `replay` or
-`migrate`. No lint rule covers `cmd/`: keep
+`internal/replay`, `internal/tenhou` and `internal/migrate` sit beside `messaging` over the wire,
+and the live path never imports `replay` or `migrate`. No lint rule covers `cmd/`: keep
 `cmd/verify` off `store` so it links no database driver. `internal/tenhou/tenhoulog` settles
 Tenhou's rounds through the facade, so the engine holds no Tenhou format of its own.
 
@@ -73,8 +72,7 @@ a contract.
   change, one every replay already written at that version still passes, without a bump.
 * `internal/wire/testdata/` holds the goldens a Go test owns (`go test ./internal/wire -update`
   rewrites their bytes and key names from their payloads; review the diff), the old replays
-  that are the one home of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`, `legacy-0.6/` of
-  `0.6-dev`), and the expected output of rewriting
+  that are the one home of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`), and the expected output of rewriting
   them (`rewritten/`), which `internal/migrate` produces byte for byte (its tests' `-update` writes
   them; review the diff).
 
@@ -100,9 +98,7 @@ a contract.
   opening follows every event of its call, a seat's furiten change included.
 * `ReplayLog` is the one collector of a game's replay records, kept by the session and used alike by
   the fixture generator and the replay and Tenhou tests, so what they record is what the server
-  saves. It writes a seat's furiten changes once the open call has settled, after the batch's discard or ahead of the
-  batch, and drops them when the call ends the round: the order the callers answered in shows in no record, so a
-  re-run, which plays the passes first, records the same bytes.
+  saves.
 
 ## Session
 
@@ -237,8 +233,8 @@ a contract.
 * The finish row is built whole from the start row, never from engine or connection state at the
   end, and the first finish wins; a game that never started, or whose start row was refused,
   records none and saves no replay, so it never touches another game's row or replay file. The
-  replay holds the engine's events only, each draw once and no opening or notice, a furiten change
-  naming its seat, plus the seat control records: a seat with no connection at the start is `absent` between the deal and the
+  replay holds the engine's events only, each draw once and no opening or notice, plus the seat
+  control records: a seat with no connection at the start is `absent` between the deal and the
   dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
   and a replacement or an AI player seated from the start writes none. An abandoned game's replay
   is discarded; a failed replay save or a finish write failing every attempt turns the end into a
@@ -301,7 +297,7 @@ and the fixture tools.
   the seats a prompt still awaits. A recorded event the engine refuses to reproduce fails the run;
   there is no lenient mode. A closed kan's record holds no copy its declarer named, which only a
   robbing ron's winning tile shows, so the loader names that copy for a robbed closed kan and the
-  lowest one for any other. A furiten line is no action: the loader skips it, as the Tenhou writers do.
+  lowest one for any other.
 * A replay loads only under a ruleset's rules profile (`wire.RulesetOfProfile`): a replay rewritten from
   `0.4-dev` was scored under older rules and does not reproduce. A replay holds its seed and no wall, so a game staged on fixed
   walls runs again only from its own setup.
@@ -376,34 +372,11 @@ run writes or checks both sets: `make generate-fixtures` and the `make fixtures-
 ## Migration
 
 `cmd/migrate` is run by hand, with both servers stopped, when a release changes the stored formats: it rewrites
-every stored `0.4-dev`, `0.5-dev` and `0.6-dev` replay into the current version and converts every `played_games` row's final
+every stored `0.4-dev` and `0.5-dev` replay into the current version and converts every `played_games` row's final
 scores to tenths. A new replay version adds its step there, so one run brings a replay of any older version up.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice (`internal/migrate`); a change to it keeps both properties.
-* A replay from before `0.7-dev` gains its furiten lines by playing the game again (`internal/migrate/furiten.go`), one
-  of profile 1 under Tenhou's rules. Its own records stay as they are, and it must match them: a draw, discard or
-  meld byte for byte, any other record by its event type, since older files word those differently. A replay that
-  cannot be played again or does not match is saved without the lines, which the report counts apart and which fails
-  nothing.
-
-The deploy that brings `0.7-dev` to production migrates while the site is closed: a `0.6-dev` replay the new client
-fetches stays in that browser's cache for a year. Every command but `make` runs on the box, in `/opt/ronin`:
-
-1. `curl -s http://localhost:8711/status` must show 0 `active_games` and 0 `pending_games`.
-2. `docker compose stop lobby`, so no game can start, and read the status again: if both are still 0,
-   `docker compose stop game`, otherwise `docker compose start lobby` and try later.
-3. `make -C deploy spot-backup`, and note the id of the snapshot it saves. A day keeps only its last snapshot, so start
-   after the 04:00 backup and make no other that day.
-4. `docker compose pull lobby game`, which starts nothing.
-5. `docker compose run --rm game /app/migrate -dry-run`, then `docker compose run --rm game /app/migrate`; this form is
-   untested. If the dry run fails, nothing has been written: start the old containers again with
-   `docker compose start lobby game`. If the migration fails, leave the site closed and roll back.
-6. `make -C deploy spot-deploy`.
-
-A rollback loses everything after the snapshot. The restore starts the box's `:latest` image, so first put the old one
-there (`docker pull ghcr.io/mahjongrepository/ronin:<old version>`, then `docker tag` it `:latest`); then
-`make -C deploy spot-restore SNAPSHOT=<id>`, never without the id.
 
 ## Security requirements
 

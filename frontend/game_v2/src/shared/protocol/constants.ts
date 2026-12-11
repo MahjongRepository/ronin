@@ -29,7 +29,7 @@ export const EVENT_TYPE = {
 
 export type EventType = (typeof EVENT_TYPE)[keyof typeof EVENT_TYPE];
 
-export const REPLAY_VERSION = "0.7-dev";
+export const REPLAY_VERSION = "0.6-dev";
 
 export const REPLAY_LINE_TYPE = {
     SEAT_CONTROL: 101,

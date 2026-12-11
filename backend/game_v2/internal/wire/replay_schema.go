@@ -39,7 +39,7 @@ var fieldKinds = func() [keyCount]fieldKind {
 
 	set(fieldStr, KeyGameID, KeyName, KeyRNGVersion, KeyEndCause, KeyHandLimit, KeyKanType, KeyPaoShare,
 		KeyAbortiveReason)
-	set(fieldBool, KeyHasAkadora, KeyRiichiDiscard, KeyTsumogiri, KeyPaysHonba, KeyFuriten)
+	set(fieldBool, KeyHasAkadora, KeyRiichiDiscard, KeyTsumogiri, KeyPaysHonba)
 	set(fieldIntArray, KeyClosedTiles, KeyDice, KeyDoraIndicators, KeyHeadBumpedSeats, KeyMelds,
 		KeyNotenSeats, KeyQualifyingSeats, KeyRonCallers, KeyTiles, KeyTenpaiSeats, KeyUraDora)
 	set(fieldObjectArray, KeyDiscards, KeyPlayers, KeyQualifyingRivers, KeyStandings, KeyTenpaiHands,
@@ -71,7 +71,6 @@ var eventFields = map[EventType][]Key{
 		KeyEventType, KeyWinnerSeat, KeyStandings, KeyLeftoverBonus, KeyLeftoverRiichi, KeyRoundCount,
 		KeyEndCause,
 	},
-	EventFuriten:     {KeyEventType, KeySeat, KeyFuriten},
 	EventPaoAssigned: {KeyEventType, KeySeat, KeyPaoSeat},
 	EventSeatControl: {KeyEventType, KeySeat, KeyAIPlayer},
 }

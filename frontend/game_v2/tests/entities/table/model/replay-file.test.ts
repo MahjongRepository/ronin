@@ -9,7 +9,6 @@ import {
     type ParsedServerMessage,
     REPLAY_VERSION,
     REPLAY_WIRE_KEYS,
-    type ReplayLine,
     WIRE_KEY,
     parseReplayLine,
     parseServerMessage,
@@ -118,14 +117,8 @@ function parsedMessage(wirePayload: Record<string, unknown>): ParsedServerMessag
     return msg;
 }
 
-function recordedLine(raw: Record<string, unknown>): ReplayLine {
-    const [, line] = parseReplayLine(raw, "archive");
-    assert(line !== null);
-    return line;
-}
-
 describe("isReplayEvent", () => {
-    test("accepts all 11 replay event types", () => {
+    test("accepts all 10 replay event types", () => {
         const replayLines: Record<ReplayEvent["type"], Record<string, unknown>> = {
             discard: { [WIRE_KEY.PACKED_MOVE]: 0, [WIRE_KEY.EVENT_TYPE]: 2 },
             dora_revealed: { [WIRE_KEY.EVENT_TYPE]: 6, [WIRE_KEY.TILE_ID]: 0 },
@@ -157,15 +150,10 @@ describe("isReplayEvent", () => {
                 [WIRE_KEY.EVENT_TYPE]: 4,
             },
             round_started: WIRE_ROUND_STARTED,
-            seat_furiten: {
-                [WIRE_KEY.EVENT_TYPE]: 11,
-                [WIRE_KEY.FURITEN]: true,
-                [WIRE_KEY.SEAT]: 2,
-            },
         };
 
         for (const [type, wire] of Object.entries(replayLines)) {
-            const msg = type === "seat_furiten" ? recordedLine(wire) : parsedMessage(wire);
+            const msg = parsedMessage(wire);
             expect([msg.type, isReplayEvent(msg)]).toEqual([type, true]);
         }
     });
@@ -179,7 +167,7 @@ describe("isReplayEvent", () => {
         expect(isReplayEvent(msg)).toBe(false);
     });
 
-    test("rejects the live furiten notice", () => {
+    test("rejects furiten event", () => {
         const msg = parsedMessage({ [WIRE_KEY.FURITEN]: true, [WIRE_KEY.EVENT_TYPE]: 11 });
         expect(isReplayEvent(msg)).toBe(false);
     });

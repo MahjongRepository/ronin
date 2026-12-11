@@ -166,9 +166,10 @@ func recordActions(record wire.Map) ([]SeatAction, error) {
 	case wire.EventRoundEnd:
 		return roundEndActions(record)
 	case wire.EventDraw, wire.EventRiichiDeclared, wire.EventDoraRevealed, wire.EventRoundStarted,
-		wire.EventGameEnd, wire.EventPaoAssigned, wire.EventFuriten, wire.EventSeatControl:
+		wire.EventGameEnd, wire.EventPaoAssigned, wire.EventSeatControl:
 		return nil, nil
-	case wire.EventGameStarted, wire.EventCallPrompt, wire.EventError, wire.EventTurn, wire.EventDrawNotice:
+	case wire.EventGameStarted, wire.EventCallPrompt, wire.EventError, wire.EventFuriten, wire.EventTurn,
+		wire.EventDrawNotice:
 	}
 
 	return nil, errors.New("no replay of this server holds this record after its game start")

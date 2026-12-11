@@ -83,13 +83,6 @@ func report(cfg Config, replays replayReport, scores store.ScoreMigration) strin
 	}
 
 	fmt.Fprintf(&b, "  without a game end: %d\n", replays.Unfinished)
-	fmt.Fprintf(&b, "  with furiten lines added: %d\n", replays.WithFuriten)
-	fmt.Fprintf(&b, "  never in furiten: %d\n", replays.Rewritten-replays.WithFuriten-len(replays.WithoutFuriten))
-	fmt.Fprintf(&b, "  not replayable, saved without furiten lines: %d\n", len(replays.WithoutFuriten))
-	for _, f := range replays.WithoutFuriten {
-		fmt.Fprintf(&b, "  without furiten lines %s\n", f.Error())
-	}
-
 	for kind, n := range replays.Kinds() {
 		if n > 0 {
 			fmt.Fprintf(&b, "  failed as %s: %d\n", FailureKind(kind), n)

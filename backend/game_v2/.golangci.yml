@@ -137,18 +137,15 @@ linters:
             - "**/game_v2/internal/migrate/**"
             - "!$test"
           allow:
-            - github.com/MahjongRepository/ronin/backend/game_v2/engine$
             - github.com/MahjongRepository/ronin/backend/game_v2/engine/play$
             - github.com/MahjongRepository/ronin/backend/game_v2/engine/tile$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/wire$
-            - github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging$
-            - github.com/MahjongRepository/ronin/backend/game_v2/internal/replay$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/tenhou$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/store$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
-              desc: migrate is the one-off tool's logic over the replay tools, so it reads the old data through the wire, the store and the replay files, plays a game again through replay, the engine and messaging, and checks it with the Tenhou export, never the session or the server
+              desc: migrate is the one-off tool's logic beside the replay tools over the wire, so it reads the old data through the wire, the store and the replay files and checks it with the Tenhou export, never the engine, messaging, the session or the server
         session-layer:
           list-mode: lax
           files:

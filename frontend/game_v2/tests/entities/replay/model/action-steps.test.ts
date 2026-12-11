@@ -10,7 +10,6 @@ import {
     makeGameStartedEvent,
     makeRiichiDeclaredEvent,
     makeRoundStartedEvent,
-    makeSeatFuritenEvent,
     makeTsumoRoundEnd,
 } from "#tests/fixtures/events";
 import {
@@ -49,22 +48,6 @@ describe("buildActionSteps", () => {
             makeClosedKanEvent(),
             makeDoraRevealedEvent(),
             makeDrawEvent(),
-        ];
-
-        expect(ranges(events)).toEqual([
-            [0, 0, 2],
-            [2, 2, 4],
-            [4, 4, 5],
-        ]);
-    });
-
-    test("folds a seat's furiten into the stop of the move before it", () => {
-        const events = [
-            makeRoundStartedEvent(),
-            makeDrawEvent(),
-            makeDiscardEvent(),
-            makeSeatFuritenEvent(),
-            makeDrawEvent({ seat: 1 }),
         ];
 
         expect(ranges(events)).toEqual([

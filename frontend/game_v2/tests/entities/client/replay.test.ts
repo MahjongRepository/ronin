@@ -596,8 +596,7 @@ function projectLine(raw: WireLine, line: ReplayLine, seat: number): WireLine | 
                   };
         }
         case "ai_replacement":
-        case "human_return":
-        case "seat_furiten": {
+        case "human_return": {
             return null;
         }
         default: {

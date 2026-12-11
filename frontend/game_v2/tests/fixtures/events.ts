@@ -19,7 +19,6 @@ import {
     type RiichiDeclaredEvent,
     type RoundStartedEvent,
     SEAT_CONTROL_REASON,
-    type SeatFuritenEvent,
 } from "@/shared/protocol";
 import { type AiReplacementLine } from "@/shared/protocol/schemas/replay";
 import {
@@ -205,15 +204,6 @@ export function makeRiichiDeclaredEvent(
         score: 24_000,
         seat: 0,
         type: "riichi_declared",
-        ...overrides,
-    };
-}
-
-export function makeSeatFuritenEvent(overrides: Partial<SeatFuritenEvent> = {}): SeatFuritenEvent {
-    return {
-        isFuriten: true,
-        seat: 0,
-        type: "seat_furiten",
         ...overrides,
     };
 }

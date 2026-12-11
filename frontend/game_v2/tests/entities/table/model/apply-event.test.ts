@@ -19,7 +19,6 @@ import {
     makeRonRoundEnd,
     makeRonWin,
     makeRoundStartedEvent,
-    makeSeatFuritenEvent,
     makeTsumoRoundEnd,
 } from "#tests/fixtures/events";
 import { WIRE_GAME_RECONNECTED, WIRE_ROUND_RECORD, wirePayloadList } from "#tests/fixtures/wire";
@@ -385,25 +384,6 @@ describe("applyEvent - riichi_declared", () => {
         );
 
         expect([next.players[1].score, next.riichiSticks]).toEqual([23_000, 3]);
-    });
-});
-
-describe("applyEvent - seat_furiten", () => {
-    test("sets and clears the named seat's furiten, which the next deal clears too", () => {
-        const on = applyEvent(stateAfterRoundStarted(), makeSeatFuritenEvent({ seat: 2 }));
-        const off = applyEvent(on, makeSeatFuritenEvent({ isFuriten: false, seat: 2 }));
-        const dealt = applyEvent(
-            applyEvent(on, makeExhaustiveDrawRoundEnd()),
-            makeRoundStartedEvent(),
-        );
-
-        expect(
-            [on, off, dealt].map((state) => state.players.map(({ isFuriten }) => isFuriten)),
-        ).toEqual([
-            [false, false, true, false],
-            [false, false, false, false],
-            [false, false, false, false],
-        ]);
     });
 });
 
