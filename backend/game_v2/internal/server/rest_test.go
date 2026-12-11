@@ -146,7 +146,7 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"duplicate names", twoAlices, "Invalid request body"},
 		{"player with an unknown key", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "seat": 0}}}, "Invalid request body"},
 		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
-		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": "mallory"}}}, "Invalid request body"},
+		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
 		{"name too long", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 		{"expired ticket", map[string]any{"game_id": testGameID, "players": []any{expired}}, "Invalid or expired game ticket"},
 		{"ticket of another game", map[string]any{"game_id": testGameID, "players": []any{otherGame}}, "Ticket game_id mismatch"},
@@ -181,7 +181,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 
 	h := newHarness(t, withSeed(seed))
 	players := gameBody(testGameID, "alice").Players
-	players[0].Character = "hiroshi"
+	players[0].Character = 2
 	fixed := map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": players, "fixed_seats": true}
 	if got := h.postGame(fixed); got.status != http.StatusCreated {
 		t.Fatalf("POST /games with fixed seats = %d %v, want 201", got.status, got.body)
@@ -203,7 +203,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 			characters[seat] = character
 		}
 	}
-	if want := map[int]wire.Value{3: wire.Str("hiroshi")}; !maps.Equal(characters, want) {
+	if want := map[int]wire.Value{3: wire.Int(2)}; !maps.Equal(characters, want) {
 		t.Errorf("game start characters by seat = %v, want %v", characters, want)
 	}
 

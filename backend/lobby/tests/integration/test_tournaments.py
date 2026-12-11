@@ -131,7 +131,7 @@ def test_start_games__when_tables_have_absent_busy_and_miscased_players__should_
             sockets[name] = stack.enter_context(client.websocket_connect(f"/ws/tournaments/{tournament_id}"))
             sockets[name].receive_json()
             if name == "gina":
-                assert post_lobby_json(client, "/api/lobby/character", {"character": "hiroshi"}).status_code == 200
+                assert post_lobby_json(client, "/api/lobby/character", {"character": 2}).status_code == 200
 
         busy_user_ids.add(session_user_id(client))
         client.cookies.delete("session_id")
@@ -162,7 +162,7 @@ def test_start_games__when_tables_have_absent_busy_and_miscased_players__should_
         assert create_body["fixed_seats"] is True
         assert [player["name"] for player in create_body["players"]] == ["hank", "gina", "frank", "erin"]
         assert ["character" in player for player in create_body["players"]] == [False, True, False, False]
-        assert create_body["players"][1]["character"] == "hiroshi"
+        assert create_body["players"][1]["character"] == 2
         for name in ["erin", "frank", "gina", "hank"]:
             assert _receive_until(sockets[name], "game_starting")["game_id"] == game_id
         assert _receive_until(sockets["dave"], "game_started") == {

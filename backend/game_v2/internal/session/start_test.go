@@ -53,7 +53,7 @@ func TestJoin_WhenAPlayerHasACharacter_ShouldCarryItOnTheirEngineSeatInTheStart(
 
 		h := newHarness(t, withSeed(seed))
 		players := specs("Alice", "Bob")
-		players[0].Character = play.Some(session.CharacterHiroshi)
+		players[0].Character = play.Some(wire.CharacterHiroshi)
 		err = h.m.CreatePendingGame(testGameID, players, session.SeatingFixed)
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
@@ -75,7 +75,7 @@ func TestJoin_WhenAPlayerHasACharacter_ShouldCarryItOnTheirEngineSeatInTheStart(
 				characters[intOf(t, player, wire.KeySeat)] = character
 			}
 		}
-		if want := map[int]wire.Value{3: wire.Str("hiroshi")}; !maps.Equal(characters, want) {
+		if want := map[int]wire.Value{3: wire.Int(2)}; !maps.Equal(characters, want) {
 			t.Errorf("game start characters by seat = %v, want %v", characters, want)
 		}
 	})

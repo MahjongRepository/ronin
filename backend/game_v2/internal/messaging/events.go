@@ -13,7 +13,7 @@ type Roster struct {
 	GameID     string
 	Names      [tile.SeatCount]string
 	AI         [tile.SeatCount]bool
-	Characters [tile.SeatCount]play.Option[string]
+	Characters [tile.SeatCount]play.Option[wire.CharacterID]
 }
 
 type Table struct {
@@ -95,7 +95,7 @@ func rosterPlayers(roster Roster, standIns [tile.SeatCount]play.Option[wire.Seat
 			{Key: wire.KeyAIPlayer, Value: wire.Int(ai)},
 		}
 		player = optionField(player, wire.KeyCharacter, roster.Characters[s.Index()],
-			func(id string) wire.Value { return wire.Str(id) })
+			func(id wire.CharacterID) wire.Value { return wire.Int(id) })
 		players = append(players, optionField(player, wire.KeyStandInReason, standIns[s.Index()],
 			func(r wire.SeatControlReason) wire.Value { return wire.Int(r) }))
 	}

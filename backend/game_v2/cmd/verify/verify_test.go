@@ -73,7 +73,7 @@ func playSeededGame(t *testing.T) string {
 		}
 
 		err = m.CreatePendingGame(playedGameID, []session.PlayerSpec{{
-			Name: "Alice", UserID: "user-1", Ticket: "ticket-1", Character: play.Some(session.CharacterHiroshi),
+			Name: "Alice", UserID: "user-1", Ticket: "ticket-1", Character: play.Some(wire.CharacterHiroshi),
 		}}, session.SeatingShuffled)
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
@@ -159,7 +159,7 @@ func TestRun_WhenGivenAGameTheSessionPlayedToTheEnd_ShouldReproduceItsReplay(t *
 	players, _ := records[firstRecordOf(t, records, wire.EventGameStarted)].Get(wire.KeyPlayers)
 	characters := 0
 	for _, entry := range players.(wire.Array) {
-		if character, ok := entry.(wire.Map).Get(wire.KeyCharacter); ok && character == wire.Str("hiroshi") {
+		if character, ok := entry.(wire.Map).Get(wire.KeyCharacter); ok && character == wire.Int(2) {
 			characters++
 		}
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
 
 const (
@@ -171,18 +172,22 @@ func playerOf(raw json.RawMessage) (session.PlayerSpec, bool) {
 	return session.PlayerSpec{Name: name, UserID: userID, Ticket: ticket, Character: character}, true
 }
 
-func characterOf(fields map[string]json.RawMessage) (play.Option[string], bool) {
+func characterOf(fields map[string]json.RawMessage) (play.Option[wire.CharacterID], bool) {
 	raw, present := fields["character"]
 	if !present {
-		return play.Option[string]{}, true
+		return play.Option[wire.CharacterID]{}, true
 	}
 
-	id, ok := stringOf(raw, 0, 0)
-	if !ok || !session.IsKnownCharacter(id) {
-		return play.Option[string]{}, false
+	if !strictInteger.Match(raw) {
+		return play.Option[wire.CharacterID]{}, false
 	}
 
-	return play.Some(id), true
+	id, err := strconv.Atoi(string(raw))
+	if err != nil || !wire.IsKnownCharacter(id) {
+		return play.Option[wire.CharacterID]{}, false
+	}
+
+	return play.Some(wire.CharacterID(id)), true
 }
 
 func unique(players []session.PlayerSpec) bool {

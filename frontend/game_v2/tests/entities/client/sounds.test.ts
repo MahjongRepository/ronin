@@ -226,7 +226,7 @@ describe("contested calls", () => {
             table: {
                 ...resolved.table,
                 players: resolved.table.players.map((player) =>
-                    player.seat === 3 ? { ...player, character: "hiroshi" } : player,
+                    player.seat === 3 ? { ...player, character: 2 } : player,
                 ),
                 roundEndResult: {
                     ...result,

@@ -71,7 +71,8 @@ func TestLiveGolden_ShouldEncodeAndDecodeEveryFrameByteForByte(t *testing.T) {
 			updated = append(updated, frame.with("hex", hex.EncodeToString(content)))
 		}
 
-		golden = golden.with("frames", updated).with("named_keys", namedKeys(&liveKeys))
+		golden = golden.with("frames", updated).with("named_keys", namedKeys(&liveKeys)).
+			with("characters", characterCatalogue())
 		writeJSONFile(t, liveGoldenPath, golden)
 		frames = goldenFrames(t, golden)
 	}
@@ -92,6 +93,10 @@ func TestLiveGolden_ShouldEncodeAndDecodeEveryFrameByteForByte(t *testing.T) {
 
 	if names := golden.get("named_keys"); !reflect.DeepEqual(names, namedKeys(&liveKeys)) {
 		t.Errorf("named_keys = %v, want %v", names, namedKeys(&liveKeys))
+	}
+
+	if characters := golden.get("characters"); !reflect.DeepEqual(characters, characterCatalogue()) {
+		t.Errorf("characters = %v, want %v", characters, characterCatalogue())
 	}
 }
 

@@ -68,8 +68,8 @@ async def lobby_set_character(request: Request) -> Response:
     """
     POST /api/lobby/character - save the character the account plays as and answer it.
 
-    A guest has no account to hold one and gets a 403 ``guest_account``; an id that names no character gets a 400
-    ``unknown_character``.
+    A guest has no account to hold one and gets a 403 ``guest_account``; anything but the integer id of a character
+    gets a 400 ``unknown_character``.
     """
     body = await parse_json_body(request)
     if body is None:
@@ -83,7 +83,7 @@ async def lobby_set_character(request: Request) -> Response:
         return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
 
     requested = body.get("character")
-    if requested not in Character:
+    if type(requested) is not int or requested not in Character:
         return JSONResponse(
             {"error": "unknown_character"}, status_code=HTTPStatus.BAD_REQUEST, headers=NO_STORE_HEADERS
         )

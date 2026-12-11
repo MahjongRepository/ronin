@@ -7,8 +7,9 @@
   diff. The frames derive from the Python game server's golden, whose bytes every shared frame keeps;
   only the snapshot differs, its double ron now a ron of two wins. The replay golden adds the
   record shapes the Python one lacked: a pao assigned, a ron holding its win under `WINNERS`, an
-  abort showing a hand, an exhaustive draw paying a nagashi mangan. The game client's codec and
-  replay reader tests import both goldens.
+  abort showing a hand, an exhaustive draw paying a nagashi mangan. The live golden also carries
+  the character catalogue (`characters`), rewritten by `-update` from `character.go`. The game client's codec and
+  replay reader tests import both goldens, and the lobby's model test reads the catalogue.
 - `python-live-protocol-golden.json`, `python-replay-format-golden.json`: the Python game server's
   goldens, frozen as it left them. `golden_test.go` encodes every frame and record they share with the
   current shapes to the same bytes, past the replay version, and the fuzz tests seed from them; never

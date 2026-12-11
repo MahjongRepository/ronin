@@ -1,4 +1,4 @@
-import { type CharacterId, DEFAULT_CHARACTER } from "@ronin/shared/characters";
+import { type CharacterName, DEFAULT_CHARACTER, characterName } from "@ronin/shared/characters";
 import { type SoundSetting } from "@ronin/shared/sound-setting";
 
 import { type Call, type PlayerState, type TableState } from "@/entities/table";
@@ -15,7 +15,7 @@ export const VOICE_KINDS = ["chi", "pon", "kan", "riichi", "ron", "tsumo", "yaku
 export type VoiceKind = (typeof VOICE_KINDS)[number];
 
 /** One character's voice saying one kind. */
-export type VoiceCue = `${CharacterId}.${VoiceKind}`;
+export type VoiceCue = `${CharacterName}.${VoiceKind}`;
 
 /** A move's sound, a call's voice, a new decision's chime, or a countdown's beep. */
 export type SoundCue = VoiceCue | "discard" | "draw" | "beep" | "decision";
@@ -61,8 +61,10 @@ function drawsOneTile(before: TableState, after: TableState): boolean {
     );
 }
 
-function characterAt(table: TableState, seat: number): CharacterId {
-    return table.players.find((player) => player.seat === seat)?.character ?? DEFAULT_CHARACTER;
+function characterAt(table: TableState, seat: number): CharacterName {
+    return characterName(
+        table.players.find((player) => player.seat === seat)?.character ?? DEFAULT_CHARACTER,
+    );
 }
 
 /** The yakuman voice of the first winner the round's result pays at a yakuman limit, if any. */

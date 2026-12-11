@@ -116,7 +116,7 @@ export const wireScoreMapSchema = z.pipe(
 export const gamePlayerInfoSchema = z.pipe(
     z.object({
         [WIRE_KEY.AI_PLAYER]: z.int(),
-        [WIRE_KEY.CHARACTER]: z.optional(z.enum(CHARACTER_IDS)),
+        [WIRE_KEY.CHARACTER]: z.optional(z.literal(CHARACTER_IDS)),
         [WIRE_KEY.NAME]: z.string(),
         [WIRE_KEY.SEAT]: seatSchema,
         [WIRE_KEY.STAND_IN_REASON]: z.optional(seatControlReasonSchema),

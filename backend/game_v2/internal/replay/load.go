@@ -19,7 +19,7 @@ type Replay struct {
 	Ruleset    play.Ruleset
 	Names      [tile.SeatCount]string
 	AI         [tile.SeatCount]bool
-	Characters [tile.SeatCount]play.Option[string]
+	Characters [tile.SeatCount]play.Option[wire.CharacterID]
 	Actions    []SeatAction
 }
 
@@ -148,8 +148,8 @@ func readPlayers(r *Replay, record wire.Map) error {
 
 		ai, _ := player.Int(wire.KeyAIPlayer)
 		r.Names[s.Index()], r.AI[s.Index()] = name, ai == 1
-		if character, ok := player.Str(wire.KeyCharacter); ok {
-			r.Characters[s.Index()] = play.Some(character)
+		if character, ok := player.Int(wire.KeyCharacter); ok {
+			r.Characters[s.Index()] = play.Some(wire.CharacterID(character))
 		}
 	}
 

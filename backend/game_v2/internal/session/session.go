@@ -12,6 +12,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
 
 type Timing struct {
@@ -80,16 +81,7 @@ type PlayerSpec struct {
 	Name      string
 	UserID    string
 	Ticket    string
-	Character play.Option[string]
-}
-
-const (
-	CharacterYuki    = "yuki"
-	CharacterHiroshi = "hiroshi"
-)
-
-func IsKnownCharacter(id string) bool {
-	return id == CharacterYuki || id == CharacterHiroshi
+	Character play.Option[wire.CharacterID]
 }
 
 type Seating int

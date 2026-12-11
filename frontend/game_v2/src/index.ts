@@ -1,5 +1,5 @@
 import { applyBoardAppearance, restoreBoardAppearance } from "@ronin/shared/board-appearance";
-import { CHARACTER_IDS, type CharacterId } from "@ronin/shared/characters";
+import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
 
 import "@/zod-setup";
 
@@ -95,7 +95,7 @@ import { unsupportedBrowserTemplate } from "@/views/unsupported-browser";
 const VOICE_VOLUME = 0.2;
 const DISCARD_VOLUME = 0.1;
 const DRAW_VOLUME = 0.016;
-const CALL_VOICE_URLS: Readonly<Record<CharacterId, Readonly<Record<VoiceKind, string>>>> = {
+const CALL_VOICE_URLS: Readonly<Record<CharacterName, Readonly<Record<VoiceKind, string>>>> = {
     hiroshi: {
         chi: hiroshiChiUrl,
         kan: hiroshiKanUrl,
@@ -116,7 +116,7 @@ const CALL_VOICE_URLS: Readonly<Record<CharacterId, Readonly<Record<VoiceKind, s
     },
 };
 const CALL_VOICES = Object.fromEntries(
-    CHARACTER_IDS.flatMap((character) =>
+    CHARACTER_IDS.map(characterName).flatMap((character) =>
         VOICE_KINDS.map((kind) => [
             `${character}.${kind}`,
             { kind: "file", url: CALL_VOICE_URLS[character][kind], volume: VOICE_VOLUME },

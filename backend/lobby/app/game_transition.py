@@ -282,10 +282,10 @@ async def start_game(  # noqa: PLR0913
     return game_id
 
 
-def _build_player_entry(player: LobbyPlayer, *, ticket: str, character: Character | None) -> dict[str, str]:
-    entry = {"name": player.username, "user_id": player.user_id, "game_ticket": ticket}
+def _build_player_entry(player: LobbyPlayer, *, ticket: str, character: Character | None) -> dict[str, str | int]:
+    entry: dict[str, str | int] = {"name": player.username, "user_id": player.user_id, "game_ticket": ticket}
     if character is not None:
-        entry["character"] = character
+        entry["character"] = int(character)
 
     return entry
 

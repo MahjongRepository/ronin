@@ -39,7 +39,7 @@ var fieldKinds = func() [keyCount]fieldKind {
 	}
 
 	set(fieldStr, KeyGameID, KeyName, KeyRNGVersion, KeyEndCause, KeyHandLimit, KeyKanType, KeyPaoShare,
-		KeyAbortiveReason, KeyCharacter)
+		KeyAbortiveReason)
 	set(fieldBool, KeyHasAkadora, KeyRiichiDiscard, KeyTsumogiri)
 	set(fieldIntArray, KeyClosedTiles, KeyDice, KeyDoraIndicators, KeyHeadBumpedSeats, KeyMelds,
 		KeyNotenSeats, KeyQualifyingSeats, KeyRonCallers, KeyTiles, KeyTenpaiSeats, KeyUraDora)

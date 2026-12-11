@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from statistics import fmean
 from typing import TYPE_CHECKING, Self
 
@@ -151,13 +151,16 @@ class AccountType(StrEnum):
     BOT = "bot"
 
 
-class Character(StrEnum):
+class Character(IntEnum):
     """
     The character an account plays as, which voices its calls; an account without one plays the default, YUKI.
+
+    The ids are the game server's character catalogue (``CHARACTER`` on the wire), each member named for its catalogue
+    name; they are stored on accounts, so an id is never reused.
     """
 
-    YUKI = "yuki"
-    HIROSHI = "hiroshi"
+    YUKI = 1
+    HIROSHI = 2
 
 
 class Player(BaseModel, frozen=True):

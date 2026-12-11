@@ -268,3 +268,12 @@ func namedKeys(includes *[keyCount]bool) jsonObject {
 
 	return names
 }
+
+func characterCatalogue() jsonObject {
+	var catalogue jsonObject
+	for _, c := range Characters() {
+		catalogue = append(catalogue, jsonEntry{Key: strconv.Itoa(int(c.ID)), Value: jsonObject{{Key: "name", Value: c.Name}}})
+	}
+
+	return catalogue
+}

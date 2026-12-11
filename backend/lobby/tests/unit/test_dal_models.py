@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
-from app.dal.models import AccountType, Player
+from app.dal.models import AccountType, Character, Player
 
 
 class TestPlayerValidation:
@@ -25,3 +28,14 @@ class TestPlayerValidation:
                 account_type=AccountType.BOT,
                 api_key_hash=None,
             )
+
+
+GAME_SERVER_LIVE_GOLDEN = (
+    Path(__file__).resolve().parents[3] / "game_v2" / "internal" / "wire" / "testdata" / "live-protocol-golden.json"
+)
+
+
+def test_character__should_match_the_game_server_catalogue():
+    catalogue = json.loads(GAME_SERVER_LIVE_GOLDEN.read_text())["characters"]
+
+    assert {str(c.value): {"name": c.name.lower()} for c in Character} == catalogue

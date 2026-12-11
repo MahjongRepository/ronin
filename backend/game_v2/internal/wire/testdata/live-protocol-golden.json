@@ -508,5 +508,13 @@
     "PENDING_GAME_TIMEOUT": 37,
     "SEAT_CONTROL_REASON": 40,
     "PAYS_HONBA": 20
+  },
+  "characters": {
+    "1": {
+      "name": "yuki"
+    },
+    "2": {
+      "name": "hiroshi"
+    }
   }
 }

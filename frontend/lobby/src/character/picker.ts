@@ -1,4 +1,10 @@
-import { CHARACTER_IDS, type CharacterId, isCharacterId } from "@ronin/shared/characters";
+import {
+    CHARACTER_IDS,
+    type CharacterId,
+    type CharacterName,
+    characterName,
+    isCharacterId,
+} from "@ronin/shared/characters";
 import { type TemplateResult, html } from "lit-html";
 
 import { apiPost, isRecord } from "@/api";
@@ -10,7 +16,7 @@ export interface CharacterPickerProps {
     readonly selected: CharacterId | null;
 }
 
-const CHARACTER_SEALS: Readonly<Record<CharacterId, string>> = {
+const CHARACTER_SEALS: Readonly<Record<CharacterName, string>> = {
     hiroshi: "博",
     yuki: "由紀",
 };
@@ -18,7 +24,7 @@ const CHARACTER_SEALS: Readonly<Record<CharacterId, string>> = {
 const CHARACTER_GENDER_KEYS = {
     hiroshi: "character.gender.male",
     yuki: "character.gender.female",
-} as const satisfies Record<CharacterId, string>;
+} as const satisfies Record<CharacterName, string>;
 
 function parseSavedCharacter(data: unknown): CharacterId | null {
     return isRecord(data) && isCharacterId(data.character) ? data.character : null;
@@ -37,6 +43,7 @@ export function characterPickerTemplate(props: CharacterPickerProps): TemplateRe
     return html`<div class="character-picker" role="group" aria-label=${t("character.prompt.title")}>
         ${CHARACTER_IDS.map((character) => {
             const pressed = character === props.selected;
+            const name = characterName(character);
             return html`<button
                     type="button"
                     class="character-picker__option"
@@ -45,9 +52,9 @@ export function characterPickerTemplate(props: CharacterPickerProps): TemplateRe
                     ?disabled=${props.busy}
                     @click=${() => props.onPick(character)}
                 >
-                    <span class="character-picker__seal" aria-hidden="true">${CHARACTER_SEALS[character]}</span>
-                    <span class="character-picker__name">${t(`character.name.${character}` as const)}</span>
-                    <span class="character-picker__gender">${t(CHARACTER_GENDER_KEYS[character])}</span>
+                    <span class="character-picker__seal" aria-hidden="true">${CHARACTER_SEALS[name]}</span>
+                    <span class="character-picker__name">${t(`character.name.${name}` as const)}</span>
+                    <span class="character-picker__gender">${t(CHARACTER_GENDER_KEYS[name])}</span>
                 </button>`;
         })}
     </div>`;

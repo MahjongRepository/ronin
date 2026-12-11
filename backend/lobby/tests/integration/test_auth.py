@@ -448,28 +448,30 @@ class TestCharacter:
         register_with_csrf(client, "owner")
 
         before = client.get("/api/lobby/session").json()["user"]
-        saved = post_lobby_json(client, "/api/lobby/character", {"character": "hiroshi"})
+        saved = post_lobby_json(client, "/api/lobby/character", {"character": 2})
         after = client.get("/api/lobby/session").json()["user"]
 
         assert before["character"] is None
-        assert (saved.status_code, saved.json()) == (200, {"character": "hiroshi"})
+        assert (saved.status_code, saved.json()) == (200, {"character": 2})
         assert saved.headers["cache-control"] == "no-store"
-        assert after["character"] == "hiroshi"
+        assert after["character"] == 2
 
     def test_character_route__when_guest_posts__should_refuse_with_403(self, client):
         client.get("/login")
         client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})
 
-        refused = post_lobby_json(client, "/api/lobby/character", {"character": "hiroshi"})
+        refused = post_lobby_json(client, "/api/lobby/character", {"character": 2})
 
         assert (refused.status_code, refused.json()) == (403, {"error": "guest_account"})
 
-    def test_character_route__when_id_unknown__should_refuse_with_400(self, client):
+    def test_character_route__when_id_unknown_or_not_an_integer__should_refuse_with_400(self, client):
         register_with_csrf(client, "owner")
 
-        refused = post_lobby_json(client, "/api/lobby/character", {"character": "taro"})
+        unknown = post_lobby_json(client, "/api/lobby/character", {"character": 3})
+        named = post_lobby_json(client, "/api/lobby/character", {"character": "hiroshi"})
 
-        assert (refused.status_code, refused.json()) == (400, {"error": "unknown_character"})
+        assert (unknown.status_code, unknown.json()) == (400, {"error": "unknown_character"})
+        assert (named.status_code, named.json()) == (400, {"error": "unknown_character"})
         assert client.get("/api/lobby/session").json()["user"]["character"] is None
 
 

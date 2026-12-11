@@ -49,7 +49,7 @@ const GUEST_SESSION = {
     user: { character: null, is_admin: false, is_guest: true, username: "Nanashi-1234" },
 };
 const ACCOUNT_SESSION = {
-    user: { character: "yuki", is_admin: false, is_guest: false, username: "dev" },
+    user: { character: 1, is_admin: false, is_guest: false, username: "dev" },
 };
 const GUEST_TOKEN_STATUS = { has_account: false, has_token: false, header: "X-API-Key" };
 const ACCOUNT_TOKEN_STATUS = { has_account: true, has_token: false, header: "X-API-Key" };
@@ -135,7 +135,7 @@ describe("mountSettingsView", () => {
     it("marks an account's saved character in the Dorm tab and saves the other one on click", async () => {
         const fetchMock = answerByPath({
             [API_TOKEN_PATH]: [ACCOUNT_TOKEN_STATUS],
-            [CHARACTER_PATH]: [{ character: "hiroshi" }],
+            [CHARACTER_PATH]: [{ character: 2 }],
             [SESSION_PATH]: [ACCOUNT_SESSION],
         });
         const host = settingsPage();
@@ -143,7 +143,7 @@ describe("mountSettingsView", () => {
 
         click(host, "#settings-tab-dorm");
         const savedBefore = pressedCharacters(host);
-        click(host, '.character-picker__option[data-character="hiroshi"]');
+        click(host, '.character-picker__option[data-character="2"]');
         await settled();
 
         expect(savedBefore).toEqual(["true", "false"]);
@@ -152,6 +152,6 @@ describe("mountSettingsView", () => {
             fetchMock.mock.calls
                 .filter(([path]) => path === CHARACTER_PATH)
                 .map(([, init]) => init?.body),
-        ).toEqual([JSON.stringify({ character: "hiroshi" })]);
+        ).toEqual([JSON.stringify({ character: 2 })]);
     });
 });

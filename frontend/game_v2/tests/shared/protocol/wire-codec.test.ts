@@ -1,4 +1,5 @@
 import { encode } from "@msgpack/msgpack";
+import { CHARACTERS, CHARACTER_IDS } from "@ronin/shared/characters";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { joinBytes } from "#tests/fixtures/replay-records";
@@ -23,6 +24,12 @@ function goldenHex(name: string): string {
 }
 
 describe("live protocol codec", () => {
+    it("knows every character of the game server's catalogue by its id", () => {
+        expect(Object.fromEntries(CHARACTER_IDS.map((id) => [String(id), CHARACTERS[id]]))).toEqual(
+            golden.characters,
+        );
+    });
+
     it("uses the Python field IDs and restores all golden messages, nested metadata and score-seat keys", () => {
         expect(WIRE_KEY).toMatchObject(golden.named_keys);
         for (const frame of golden.frames) {

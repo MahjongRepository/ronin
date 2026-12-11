@@ -34,7 +34,7 @@ import { type DecodedMeld } from "@/shared/protocol/decoders/meld";
 describe("applyEvent - game_started", () => {
     test("seats the event's players at score 0 with their characters before the first deal, with its game id and dealer", () => {
         const players = makeGameStartedEvent().players.map((player) =>
-            player.seat === 3 ? { ...player, character: "hiroshi" as const } : player,
+            player.seat === 3 ? { ...player, character: 2 as const } : player,
         );
         const next = applyEvent(
             createInitialTableState(),
@@ -45,10 +45,10 @@ describe("applyEvent - game_started", () => {
         expect(
             next.players.map((p) => [p.seat, p.name, p.isAiPlayer, p.score, p.character]),
         ).toEqual([
-            [0, "Alice", false, 0, "yuki"],
-            [1, "Bot-1", true, 0, "yuki"],
-            [2, "Bot-2", true, 0, "yuki"],
-            [3, "Bob", false, 0, "hiroshi"],
+            [0, "Alice", false, 0, 1],
+            [1, "Bot-1", true, 0, 1],
+            [2, "Bot-2", true, 0, 1],
+            [3, "Bob", false, 0, 2],
         ]);
     });
 });
@@ -430,9 +430,7 @@ describe("applyEvent - game_reconnected", () => {
             [WIRE_KEY.MY_TILES]: ownHand,
             [WIRE_KEY.PLAYERS]: wirePayloadList(WIRE_GAME_RECONNECTED, WIRE_KEY.PLAYERS).map(
                 (player) =>
-                    player[WIRE_KEY.SEAT] === 3
-                        ? { ...player, [WIRE_KEY.CHARACTER]: "hiroshi" }
-                        : player,
+                    player[WIRE_KEY.SEAT] === 3 ? { ...player, [WIRE_KEY.CHARACTER]: 2 } : player,
             ),
             [WIRE_KEY.PLAYER_STATES]: [
                 {
@@ -477,10 +475,10 @@ describe("applyEvent - game_reconnected", () => {
         const next = applyEvent(createInitialTableState(), snapshot);
 
         expect(next.players.map((p) => [p.name, p.tiles, p.concealedCount, p.character])).toEqual([
-            ["P1", [], 13, "yuki"],
-            ["P2", ownHand, 0, "yuki"],
-            ["B1", [], 13, "yuki"],
-            ["B2", [], 14, "hiroshi"],
+            ["P1", [], 13, 1],
+            ["P2", ownHand, 0, 1],
+            ["B1", [], 13, 1],
+            ["B2", [], 14, 2],
         ]);
         expect(next.players[0].discards).toEqual([
             { claimed: false, isRiichi: false, isTsumogiri: false, tileId: 100 },

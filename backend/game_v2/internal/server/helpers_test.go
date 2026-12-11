@@ -163,7 +163,7 @@ type playerBody struct {
 	Name      string `json:"name"`
 	UserID    string `json:"user_id"`
 	Ticket    string `json:"game_ticket"`
-	Character string `json:"character,omitempty"`
+	Character int    `json:"character,omitempty"`
 }
 
 type createBody struct {

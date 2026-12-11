@@ -11,7 +11,7 @@ const NO_ACTIONS = {
     returnToGame: () => {},
 };
 
-const ACCOUNT: SessionUser = { character: "yuki", isAdmin: false, isGuest: false, username: "dev" };
+const ACCOUNT: SessionUser = { character: 1, isAdmin: false, isGuest: false, username: "dev" };
 
 function lobbyStateOf(user: SessionUser): LobbyState {
     const state = createLobbyState(null);

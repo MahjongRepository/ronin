@@ -41,8 +41,9 @@ Against `0.4-dev`, the records differ in these shapes:
 * a standing's `FINAL_SCORE` is the uma/oka-adjusted result in whole tenths of a point, unrounded;
 * a standing may carry its `PLACE` from 1, which tied seats share under a ruleset that splits ties; a
   replay written before it existed has none, and its standings rank by their order;
-* a game start's player may carry its `CHARACTER`, the id of its voice set; a replay written before it
-  existed has none, and readers play the default character.
+* a game start's player may carry its `CHARACTER`, the integer id of its character in the game server's
+  catalogue (`internal/wire/character.go`); a replay written before it existed has none, and readers play
+  the default character.
 
 `backend/game_v2/cmd/migrate` rewrites every stored `0.4-dev` replay into this version once, keeping
 profile 1 and the game as it was scored: the old whole-point `FINAL_SCORE` times ten, no `SHOWN_HANDS` on

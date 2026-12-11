@@ -251,14 +251,14 @@ describe("gameReconnectedSchema", () => {
         expect(players).toHaveLength(4);
         expect(human).toEqual({
             aiStandIn: null,
-            character: "yuki",
+            character: 1,
             isAiPlayer: false,
             name: "Alice",
             seat: 0,
         });
         expect(ai).toEqual({
             aiStandIn: null,
-            character: "yuki",
+            character: 1,
             isAiPlayer: true,
             name: "CPU-1",
             seat: 2,

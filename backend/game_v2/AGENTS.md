@@ -60,6 +60,10 @@ a contract.
   the bots), so the forms `encode.go` writes and what `validate.go` admits change only together with them.
 * Keys, event codes and result codes are only ever added: a retired one leaves its gap, never a
   reused number. The key sets and the replay schema are `key.go` and `replay_schema.go`.
+* `character.go` is the character catalogue: each character's integer id, the `CHARACTER` value, and its
+  name, the key the clients name its voice files and texts by. Ids are stored on lobby accounts and in
+  replays, so they too are only ever added, never renumbered. The live golden carries the catalogue, and
+  the lobby's `Character` and `frontend/shared/src/characters.ts` are tested against it.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
 * `internal/wire/testdata/` holds the goldens a Go test owns (`go test ./internal/wire -update`

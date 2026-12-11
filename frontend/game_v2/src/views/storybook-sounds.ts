@@ -1,5 +1,5 @@
 import "@/styles/storybook-page.scss";
-import { CHARACTER_IDS, type CharacterId } from "@ronin/shared/characters";
+import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
 import { html, render } from "lit-html";
 
 import { type SoundCue } from "@/entities/client";
@@ -23,7 +23,7 @@ const GAME_CUES: SoundGroup = {
     title: "Game cues",
 };
 
-function characterVoices(character: CharacterId): readonly SoundGroup[] {
+function characterVoices(character: CharacterName): readonly SoundGroup[] {
     return [
         {
             description: `${character}'s voices for declared calls and riichi.`,
@@ -47,7 +47,10 @@ function characterVoices(character: CharacterId): readonly SoundGroup[] {
     ];
 }
 
-const SOUND_GROUPS: readonly SoundGroup[] = [GAME_CUES, ...CHARACTER_IDS.flatMap(characterVoices)];
+const SOUND_GROUPS: readonly SoundGroup[] = [
+    GAME_CUES,
+    ...CHARACTER_IDS.map(characterName).flatMap(characterVoices),
+];
 
 interface SoundPreviewDeps {
     readonly sounds: Readonly<Record<SoundCue, { readonly volume: number }>>;

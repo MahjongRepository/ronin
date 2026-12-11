@@ -60,7 +60,7 @@ describe("gameStartedSchema", () => {
                 { [WIRE_KEY.AI_PLAYER]: 0, [WIRE_KEY.NAME]: "Alice", [WIRE_KEY.SEAT]: 0 },
                 {
                     [WIRE_KEY.AI_PLAYER]: 0,
-                    [WIRE_KEY.CHARACTER]: "hiroshi",
+                    [WIRE_KEY.CHARACTER]: 2,
                     [WIRE_KEY.NAME]: "Bob",
                     [WIRE_KEY.SEAT]: 1,
                 },
@@ -79,15 +79,10 @@ describe("gameStartedSchema", () => {
             [3, 5],
             [2, 4],
         ]);
-        expect(result.players.map((player) => player.character)).toEqual([
-            "yuki",
-            "hiroshi",
-            "yuki",
-            "yuki",
-        ]);
+        expect(result.players.map((player) => player.character)).toEqual([1, 2, 1, 1]);
         expect(result.players[0]).toEqual({
             aiStandIn: null,
-            character: "yuki",
+            character: 1,
             isAiPlayer: false,
             name: "Alice",
             seat: 0,
