@@ -237,7 +237,9 @@ a contract.
   nothing an observer reads can hold the seed. Each value has one lock owner: the timeline's mutex
   guards its records and its seal, the Manager's guards the registry of timelines and their
   expiry, and neither is taken under the other. The end claim seals it for every reason, the release sets its expiry, and a read serves only
-  the records older than the delay, off the game's goroutine.
+  the records older than the delay, off the game's goroutine. Stickers are session messages only, never
+  in `ReplayLog`: they reach spectators only as the timeline's own sticker entries, which keep their
+  place among the records and are served apart from them as `stickers`.
 * Each step logs as its own subject: every line of a game carries `game_id`, and a line about a
   seated participant its `seat`. The messages the log gates match are named constants with fixed
   text and level. Concealed hand tiles are logged at DEBUG only, and game tickets

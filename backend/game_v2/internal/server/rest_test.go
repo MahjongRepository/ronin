@@ -242,19 +242,24 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	}
 }
 
-type shiftedClock struct {
+type steppedClock struct {
+	base  time.Time
 	shift atomic.Int64
 }
 
-func (c *shiftedClock) Now() time.Time {
-	return time.Now().Add(time.Duration(c.shift.Load()))
+func newSteppedClock() *steppedClock {
+	return &steppedClock{base: time.Now()}
 }
 
-func (c *shiftedClock) AfterFunc(d time.Duration, f func()) func() bool {
+func (c *steppedClock) Now() time.Time {
+	return c.base.Add(time.Duration(c.shift.Load()))
+}
+
+func (c *steppedClock) AfterFunc(d time.Duration, f func()) func() bool {
 	return time.AfterFunc(d, f).Stop
 }
 
-func (c *shiftedClock) advance(d time.Duration) {
+func (c *steppedClock) advance(d time.Duration) {
 	c.shift.Add(int64(d))
 }
 
@@ -328,6 +333,27 @@ func (o observed) stamps(t *testing.T) []int {
 	return stamps
 }
 
+func (o observed) stickers(t *testing.T) []wire.StrMap {
+	t.Helper()
+	v, _ := o.fields.Get("stickers")
+	values, ok := v.(wire.Array)
+	if !ok {
+		t.Fatalf("observe answer stickers = %v, want an array", v)
+	}
+
+	stickers := make([]wire.StrMap, 0, len(values))
+	for _, value := range values {
+		sticker, ok := value.(wire.StrMap)
+		if !ok {
+			t.Fatalf("observe answer sticker = %v, want a map", value)
+		}
+
+		stickers = append(stickers, sticker)
+	}
+
+	return stickers
+}
+
 func checkStamps(t *testing.T, poll observed, records int) {
 	t.Helper()
 	stamps, cutoff := poll.stamps(t), poll.number(t, "cutoff_ms")
@@ -355,8 +381,13 @@ func seeded(records []wire.Map) bool {
 }
 
 func TestObserveGame_WhenPolledAcrossTheDelay_ShouldServeOldRecordsOnceVersionedAndSeedFree(t *testing.T) {
-	clock := &shiftedClock{}
-	h := newHarness(t, withObserving(clock, time.Minute))
+	seed, err := engine.ParseSeed(strings.Repeat("ee", engine.SeedBytes))
+	if err != nil {
+		t.Fatalf("ParseSeed error = %v", err)
+	}
+
+	clock := newSteppedClock()
+	h := newHarness(t, withSeed(seed), withObserving(clock, time.Minute))
 	h.create("alice", "bob")
 	alice := h.joinAlice()
 	bob := h.dial(testGameID, nil)
@@ -380,6 +411,11 @@ func TestObserveGame_WhenPolledAcrossTheDelay_ShouldServeOldRecordsOnceVersioned
 
 	_ = bob.Close(websocket.StatusNormalClosure, "")
 	readUntil(t, alice, func(m wire.Map) bool { return sessionType(m) == "seat_control" })
+	send(t, alice, wire.Map{
+		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientSticker)},
+		{Key: wire.KeySticker, Value: wire.Int(2)},
+	})
+	readUntil(t, alice, func(m wire.Map) bool { return sessionType(m) == "sticker" })
 	clock.advance(31 * time.Second)
 	first := h.observe(0)
 	clock.advance(30 * time.Second)
@@ -395,6 +431,22 @@ func TestObserveGame_WhenPolledAcrossTheDelay_ShouldServeOldRecordsOnceVersioned
 	if len(delta.records) == 0 || versionRecords(delta.records) != 0 {
 		t.Fatalf("observed delta = %v, want bob's leave and no version record", delta.records)
 	}
+	if got := len(first.stickers(t)); got != 0 {
+		t.Errorf("first observed batch has %d stickers, want none", got)
+	}
+
+	wantSticker := []wire.StrMap{{
+		{Key: "stamp", Value: wire.Int(30_000)},
+		{Key: "seat", Value: wire.Int(engine.SeatPermutation(seed)[0].Index())},
+		{Key: "character", Value: wire.Int(wire.CharacterYuki)},
+		{Key: "sticker", Value: wire.Int(2)},
+	}}
+	if diff := cmp.Diff(wantSticker, delta.stickers(t)); diff != "" {
+		t.Errorf("observed delta stickers differ (-want +got):\n%s", diff)
+	}
+	if want := first.number(t, "next") + len(delta.records) + 1; delta.number(t, "next") != want {
+		t.Errorf("observed delta next = %d, want %d past its records and the sticker", delta.number(t, "next"), want)
+	}
 
 	checkStamps(t, first, len(first.records)-1)
 	checkStamps(t, delta, len(delta.records))
@@ -408,7 +460,7 @@ func TestObserveGame_WhenPolledAcrossTheDelay_ShouldServeOldRecordsOnceVersioned
 }
 
 func TestObserveGame_WhenTheRequestIsRefused_ShouldAnswerNotFoundUnauthorizedOrBadRequest(t *testing.T) {
-	h := newHarness(t, withObserving(&shiftedClock{}, time.Minute))
+	h := newHarness(t, withObserving(newSteppedClock(), time.Minute))
 	h.create("alice")
 
 	if gone := h.internal(http.MethodGet, "/games/game-9999/observe"); gone.status != http.StatusNotFound {

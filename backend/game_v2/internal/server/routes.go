@@ -251,6 +251,16 @@ func (s *Server) observeGame(w http.ResponseWriter, r *http.Request) {
 		stamps = append(stamps, wire.Int(stamp.Milliseconds()))
 	}
 
+	stickers := make(wire.Array, 0, len(seen.Stickers))
+	for _, sticker := range seen.Stickers {
+		stickers = append(stickers, wire.StrMap{
+			{Key: "stamp", Value: wire.Int(sticker.Stamp.Milliseconds())},
+			{Key: "seat", Value: wire.Int(sticker.Seat.Index())},
+			{Key: "character", Value: wire.Int(sticker.Character)},
+			{Key: "sticker", Value: wire.Int(sticker.Sticker)},
+		})
+	}
+
 	body := wire.EncodeStrMap(wire.StrMap{
 		{Key: "started_at", Value: wire.Int(seen.Game.StartedAt.UnixMilli())},
 		{Key: "game_type", Value: wire.Str(seen.Game.GameType)},
@@ -260,6 +270,7 @@ func (s *Server) observeGame(w http.ResponseWriter, r *http.Request) {
 		{Key: "ended", Value: wire.Bool(seen.Ended)},
 		{Key: "records", Value: wire.Bin(records)},
 		{Key: "stamps", Value: stamps},
+		{Key: "stickers", Value: stickers},
 		{Key: "cutoff_ms", Value: wire.Int(seen.Cutoff.Milliseconds())},
 	})
 	w.Header().Set("Content-Type", "application/msgpack")

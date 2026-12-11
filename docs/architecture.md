@@ -619,12 +619,14 @@ honours this contract can replace it.
   is not one to nine ASCII digits (default 0), forwards them to the game server's internal observe route with the internal API
   secret and passes its answer through unchanged: one MessagePack map with string keys, `started_at` (Unix
   milliseconds), `game_type`, `players` (four names, East to North), `available_in_ms` (the wait until the
-  first records may be seen, 0 once passed), `next` (the cursor after the returned records), `ended` (the
+  first records may be seen, 0 once passed), `next` (the cursor after the returned records and stickers), `ended` (the
   stream is complete: nothing follows), `records`, the records from cursor `N` as
   concatenated MessagePack bytes in the replay encoding, without the seed (`docs/replay-format.md`),
   `stamps` (one per returned record, the version record excepted, in their order: when the game server
-  collected it, in milliseconds since `started_at`) and `cutoff_ms` (the delay's cutoff in milliseconds
-  since `started_at`, negative before the start is that old; no returned record is stamped after it). 404
+  collected it, in milliseconds since `started_at`), `stickers` (one per sticker a player sent in the
+  served range, always present: `stamp` in milliseconds since `started_at`, `seat`, `character` and
+  `sticker`; stickers are never replay records) and `cutoff_ms` (the delay's cutoff in milliseconds
+  since `started_at`, negative before the start is that old; no returned record or sticker is stamped after it). 404
   means the game server observes no such game: it never started, or it ended longer ago than the delay
   plus a minute. 503 means the game server could not be asked; the
   client polls again. The observe page `/play/observe/{game_id}` plays that stream in the replay viewer:

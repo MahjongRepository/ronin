@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
@@ -19,22 +20,32 @@ type Observation struct {
 	AvailableIn time.Duration
 	Records     []wire.Map
 	Stamps      []time.Duration
+	Stickers    []ObservedSticker
 	Next        int
 	Cutoff      time.Duration
 	Ended       bool
 }
 
+type ObservedSticker struct {
+	Stamp     time.Duration
+	Seat      tile.Seat
+	Character wire.CharacterID
+	Sticker   int
+}
+
 type observerTimeline struct {
 	started StartedGame
 
-	mu      sync.Mutex
-	entries []stampedRecord
-	endedAt play.Option[time.Time]
+	mu       sync.Mutex
+	entries  []stampedRecord
+	followed int
+	endedAt  play.Option[time.Time]
 }
 
 type stampedRecord struct {
-	stamp  time.Time
-	record wire.Map
+	stamp   time.Time
+	record  wire.Map
+	sticker play.Option[ObservedSticker]
 }
 
 type observerEntry struct {
@@ -50,9 +61,20 @@ func (t *observerTimeline) follow(log *messaging.ReplayLog, stamp time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	for _, record := range log.RecordsSince(len(t.entries)) {
+	records := log.RecordsSince(t.followed)
+	for _, record := range records {
 		t.entries = append(t.entries, stampedRecord{stamp: stamp, record: seedless(record)})
 	}
+
+	t.followed += len(records)
+}
+
+func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	sticker.Stamp = stamp.Sub(t.started.StartedAt)
+	t.entries = append(t.entries, stampedRecord{stamp: stamp, sticker: play.Some(sticker)})
 }
 
 func seedless(record wire.Map) wire.Map {
@@ -83,7 +105,13 @@ func (t *observerTimeline) observe(from int, now time.Time, delay time.Duration)
 
 	var records []wire.Map
 	var stamps []time.Duration
+	var stickers []ObservedSticker
 	for _, entry := range t.entries[first:last] {
+		if entry.sticker.OK {
+			stickers = append(stickers, entry.sticker.Value)
+			continue
+		}
+
 		records = append(records, entry.record)
 		stamps = append(stamps, entry.stamp.Sub(t.started.StartedAt))
 	}
@@ -95,6 +123,7 @@ func (t *observerTimeline) observe(from int, now time.Time, delay time.Duration)
 		AvailableIn: max(0, -sinceStart),
 		Records:     records,
 		Stamps:      stamps,
+		Stickers:    stickers,
 		Next:        next,
 		Cutoff:      sinceStart,
 		Ended:       t.endedAt.OK && !t.endedAt.Value.After(cutoff) && next == len(t.entries),
