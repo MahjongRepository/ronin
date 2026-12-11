@@ -141,6 +141,7 @@
     "game.move.turn": "あなたの番です",
     "game.nameplate.away_title": "{name}（{reason}）",
     "game.nameplate.dealer": "{wind}、親",
+    "game.nameplate.hide_stickers": "{name}のスタンプを非表示",
     "game.nameplate.riichi": "リーチ",
     "game.nameplate.to_play": "手番",
     "game.nameplate.view": "この席の視点で見る",

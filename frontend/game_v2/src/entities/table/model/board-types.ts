@@ -87,6 +87,13 @@ interface BoardSticker {
     readonly character: CharacterName;
 }
 
+/** An opponent's plate's button that hides its stickers for the game: the seat, its position, and whether hidden. */
+interface BoardStickerMute {
+    readonly seat: number;
+    readonly position: SeatPosition;
+    readonly muted: boolean;
+}
+
 /** The stickers a board shows at once, at most one a seat. */
 type BoardStickers = readonly BoardSticker[];
 
@@ -142,6 +149,7 @@ export type {
     BoardNameplate,
     BoardPlayerDisplay,
     BoardSticker,
+    BoardStickerMute,
     BoardStickers,
     SeatPosition,
 };

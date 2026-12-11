@@ -426,7 +426,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   cover a name. Decision: the badge carries no wind or score; the
   centre holds every seat's score, and hovering a badge shows the other seats' scores in the centre as differences
   from it (kept from the current board); hovering the centre does the same for the bottom seat's badge.
-  In a live game the badge takes no press, no pointer cursor and no text selection; a replay's badge is a control
+  In a live game the badge takes no press, no pointer cursor and no text selection, an opponent's carrying the
+  stickers' hide button beside it (Hiding a seat's stickers); a replay's badge is a control
   that views the table from its seat, its tap area meeting the control floor whatever the drawn badge's size, and a
   focused one shows the accent's outline. The name shows on every board, shortened rather than dropped.
 - **Dora indicators.** The settings cog can move the five indicators into the compass. In that layout
@@ -643,13 +644,19 @@ as a number, not seen, so the count turns red from ten tiles left.
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.
 - **Sticker card.** A sent sticker shows to every seat for 3 seconds as a card beside its sender's plate on the field
   side, centred along the plate's length and a small gap past its pill toward the table's centre, so the name stays
-  in view (the viewer's own included),
+  in view (the viewer's own included); where that box would cover another seat's pill (a compact board's corner), the
+  card moves along its plate just far enough to clear it. It is
   one square for every sticker, five river tiles a side but never over 160px (the cap sets it on desktop boards,
   five river tiles only on phones), its type 0.14 of the side so the widest kaomoji fits on one line in every
   locale, its face centred even where it overflows, a newer one from the same seat replacing it and
   different seats' showing at once. It stands over every settled tile (hands, melds, rivers) and under the controls and the
   open popup, so for its 3 seconds it may cover the play area; it takes no input. Spectators see
   stickers paced like the moves, on the watched game's delay, and their board has no button.
+- **Hiding a seat's stickers.** On the live board each opponent's plate has a small button, the sticker button's
+  smiley, on the field side at the plate's far end, a gap off the pill so the name stays whole, a 28px tap target on
+  the controls' layer. Pressing it crosses the smiley out and hides that seat's stickers for the rest of the game, its
+  card showing gone at once and the later ones dropped as they arrive; pressing it again shows the seat's later ones.
+  Nothing is sent and nothing is kept past the page. The own plate, the replay and the spectator board have none.
 - **Tile motion.** A draw appears in its separated hand slot without travelling, after the preceding discard lands:
   450ms after it, the viewer's and an opponent's alike in live play, as in a watched live game even face up,
   and at once with no discard still landing (at once in a replay). The dealer's opening draw, the viewer's included, appears 300ms after it reaches the board, so the

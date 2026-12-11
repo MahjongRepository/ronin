@@ -79,3 +79,43 @@ $sticker-seats: bottom, right, top, left;
         opacity: 0;
     }
 }
+
+.board-sticker-mutes {
+    display: contents;
+}
+
+.board-sticker-mute {
+    position: absolute;
+    z-index: layer(controls);
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: var(--geo-sticker-mute-size);
+    height: var(--geo-sticker-mute-size);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-plate);
+    box-shadow: none;
+    color: var(--ronin-plate-ink);
+    translate: -50% -50%;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--ronin-plate);
+        color: var(--ronin-badge-ink);
+    }
+}
+
+.board-sticker-mute__icon {
+    width: 65%;
+    height: 65%;
+}
+
+@each $seat in $sticker-seats {
+    .board-sticker-mute--#{$seat} {
+        left: var(--geo-sticker-mute-#{$seat}-x);
+        top: var(--geo-sticker-mute-#{$seat}-y);
+    }
+}

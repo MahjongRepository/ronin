@@ -2,7 +2,7 @@ import { holdsSeat } from "@/entities/session";
 import { STICKER_MS } from "@/entities/table";
 import { type ParsedServerMessage, buildStickerMessage } from "@/shared/protocol";
 
-import { type ClientStep, type LiveClient, type ShownSticker } from "./types";
+import { type ClientStep, type LiveClient, type LocalIntent, type ShownSticker } from "./types";
 
 type StickerMessage = Extract<ParsedServerMessage, { type: "sticker" }>;
 
@@ -13,7 +13,7 @@ export const STICKERS_FOCUS_KEY = "stickers";
 export const STICKER_COOLDOWN_MS = 10_000;
 
 /** The stickers after a seat's sticker arrives: it replaces the seat's shown one and shows for its time from now. */
-export function liveStickers(state: LiveClient, message: StickerMessage): readonly ShownSticker[] {
+function liveStickers(state: LiveClient, message: StickerMessage): readonly ShownSticker[] {
     const { character, seat, sticker } = message;
     const shown = {
         at: state.now,
@@ -24,6 +24,37 @@ export function liveStickers(state: LiveClient, message: StickerMessage): readon
         until: state.now + STICKER_MS,
     };
     return [...state.stickers.filter((kept) => kept.seat !== seat), shown];
+}
+
+/** The client after a server message, for its stickers: a sticker from a seat the player hid is dropped, any other shows. */
+export function withStickerMessage(state: LiveClient, message: ParsedServerMessage): LiveClient {
+    if (message.type !== "sticker" || state.stickerMutedSeats.includes(message.seat)) {
+        return state;
+    }
+    return { ...state, stickers: liveStickers(state, message) };
+}
+
+/** A sticker intent's step: send one of the seat's own, or hide or show again another seat's, which sends nothing. */
+export function stickerIntentStep(
+    state: LiveClient,
+    intent: Extract<LocalIntent, { readonly type: "send_sticker" | "toggle_sticker_mute" }>,
+): ClientStep<LiveClient> {
+    return intent.type === "send_sticker"
+        ? sendStickerStep(state, intent.sticker)
+        : { effects: [], state: toggleStickerMute(state, intent.seat) };
+}
+
+/** Hide a seat's stickers for the rest of the game, its card showing gone at once, or show its later ones again. */
+function toggleStickerMute(state: LiveClient, seat: number): LiveClient {
+    const muted = state.stickerMutedSeats;
+    if (muted.includes(seat)) {
+        return { ...state, stickerMutedSeats: muted.filter((kept) => kept !== seat) };
+    }
+    return {
+        ...state,
+        stickerMutedSeats: [...muted, seat],
+        stickers: state.stickers.filter((sticker) => sticker.seat !== seat),
+    };
 }
 
 /** The stickers shown at logical time `at`: those whose time is past gone, the same list when none is. */
@@ -50,7 +81,7 @@ export function takesSticker(state: LiveClient): boolean {
 }
 
 /** Send a sticker of the seat's set and start its cooldown, or change nothing while the seat may not. */
-export function sendStickerStep(state: LiveClient, sticker: number): ClientStep<LiveClient> {
+function sendStickerStep(state: LiveClient, sticker: number): ClientStep<LiveClient> {
     if (!takesSticker(state)) {
         return { effects: [], state };
     }

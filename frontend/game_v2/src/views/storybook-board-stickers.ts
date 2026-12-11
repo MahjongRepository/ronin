@@ -4,8 +4,10 @@ import { type TemplateResult } from "lit-html";
 import { STICKER_COOLDOWN_MS, StickerPicker } from "@/entities/client";
 import {
     type BoardStickers,
+    SEAT_POSITIONS,
     STICKER_MS,
     type SeatSticker,
+    type StickerMutesProps,
     boardStickers,
     characterStickerFaces,
 } from "@/entities/table";
@@ -24,21 +26,25 @@ const HELD_STICKERS: readonly SeatSticker[] = [
 
 /**
  * The viewer's sticker button as the storybook plays it: whether its picker is open, the sticker it last sent while
- * that card shows, and when its cooldown ends; null for none.
+ * that card shows, and when its cooldown ends; null for none. `muted`: the opponents whose stickers the viewer hid.
  */
 interface StoryStickers {
     readonly open: boolean;
     readonly sent: { readonly sticker: number; readonly at: number } | null;
     readonly readyAt: number | null;
+    readonly muted: readonly number[];
 }
 
-const NO_STORY_STICKERS: StoryStickers = { open: false, readyAt: null, sent: null };
+const NO_STORY_STICKERS: StoryStickers = { muted: [], open: false, readyAt: null, sent: null };
+
+/** The opponents the viewer at the bottom (seat 0) faces, whose plates carry the sticker buttons. */
+const OPPONENT_SEATS: readonly number[] = [1, 2, 3];
 
 /**
  * The cards the board shows: the held sticker at every seat when the story asks for them, the viewer's sent one in
  * place of its own while it shows.
  */
-function storyBoardStickers(held: boolean, { sent }: StoryStickers): BoardStickers {
+function storyBoardStickers(held: boolean, { muted, sent }: StoryStickers): BoardStickers {
     const own: readonly SeatSticker[] =
         sent === null
             ? []
@@ -51,7 +57,9 @@ function storyBoardStickers(held: boolean, { sent }: StoryStickers): BoardSticke
                       sticker: sent.sticker,
                   },
               ];
-    const kept = (held ? HELD_STICKERS : []).filter((card) => own.length === 0 || card.seat !== 0);
+    const kept = (held ? HELD_STICKERS : []).filter(
+        (card) => (own.length === 0 || card.seat !== 0) && !muted.includes(card.seat),
+    );
     return boardStickers([...kept, ...own], 0);
 }
 
@@ -86,7 +94,7 @@ function sentStoryStickers(
     sticker: number,
     clock: Clock,
     later: (delayMs: number, settle: (current: StoryStickers) => StoryStickers) => void,
-): StoryStickers {
+): Omit<StoryStickers, "muted"> {
     const at = clock.now();
     const readyAt = at + STICKER_COOLDOWN_MS;
     later(STICKER_MS, (current) =>
@@ -98,5 +106,36 @@ function sentStoryStickers(
     return { open: false, readyAt, sent: { at, sticker } };
 }
 
-export { NO_STORY_STICKERS, sentStoryStickers, storyBoardStickers, storyStickerPicker };
+/** The opponents' sticker buttons, each pressed while the storybook hides that seat's cards. */
+function storyStickerMutes(
+    { muted }: StoryStickers,
+    onToggle: (seat: number) => void,
+): StickerMutesProps {
+    return {
+        onToggle,
+        seats: OPPONENT_SEATS.map((seat) => ({
+            muted: muted.includes(seat),
+            position: SEAT_POSITIONS[seat],
+            seat,
+        })),
+    };
+}
+
+/** The sticker state with `seat`'s cards hidden, or shown again. */
+function toggledStoryMute(stickers: StoryStickers, seat: number): StoryStickers {
+    const { muted } = stickers;
+    return {
+        ...stickers,
+        muted: muted.includes(seat) ? muted.filter((kept) => kept !== seat) : [...muted, seat],
+    };
+}
+
+export {
+    NO_STORY_STICKERS,
+    sentStoryStickers,
+    storyBoardStickers,
+    storyStickerMutes,
+    storyStickerPicker,
+    toggledStoryMute,
+};
 export type { StoryStickers };

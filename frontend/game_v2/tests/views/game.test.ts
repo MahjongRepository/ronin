@@ -1198,6 +1198,43 @@ describe("mountGameView stickers", () => {
     });
 });
 
+describe("mountGameView sticker mutes", () => {
+    it("puts a sticker button on each opponent's plate and none on the own, a tap pressing it and crossing its smiley out and another releasing it, sending nothing", () => {
+        const { connections, host } = mountAtFirstDrawAsSeatedCharacter();
+        const [{ sent }] = connections;
+        const before = sent.length;
+        function pressed(): readonly (readonly (string | number | null)[])[] {
+            return [...host.querySelectorAll(".game__play .board-sticker-mute")].map((button) => [
+                button.classList[1] ?? null,
+                button.getAttribute("aria-pressed"),
+                [...button.querySelectorAll("path")].filter(
+                    (line) => line instanceof SVGPathElement,
+                ).length,
+            ]);
+        }
+
+        const shown = pressed();
+        fingerTap(host, ".board-sticker-mute--right");
+        const hidden = pressed();
+        fingerTap(host, ".board-sticker-mute--right");
+
+        function plates(right: string, rightLines: number): readonly (readonly unknown[])[] {
+            return [
+                ["board-sticker-mute--left", "false", 1],
+                ["board-sticker-mute--right", right, rightLines],
+                ["board-sticker-mute--top", "false", 1],
+            ];
+        }
+
+        expect([shown, hidden, pressed(), sent.slice(before)]).toEqual([
+            plates("false", 1),
+            plates("true", 2),
+            plates("false", 1),
+            [],
+        ]);
+    });
+});
+
 describe("mountGameView controls help", () => {
     it("opens over an inert board from the settings menu, and Escape closes it and focuses the cog back", async () => {
         const { host } = mountInDocumentAtCallPrompt();

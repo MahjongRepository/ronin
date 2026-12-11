@@ -3,7 +3,12 @@ import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-
 import { LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry, type BoardRect } from "./board-geometry";
 import { CALLOUT_SPOTS } from "./callouts";
-import { STICKER_PLATE_GAP, STICKER_SIDE_MAX, STICKER_SIDE_TILES } from "./stickers";
+import {
+    STICKER_MUTE_SIZE,
+    STICKER_PLATE_GAP,
+    STICKER_SIDE_MAX,
+    STICKER_SIDE_TILES,
+} from "./stickers";
 
 const CAMERA_WIDTHS = 2;
 
@@ -169,20 +174,90 @@ function stickerSide(plane: BoardGeometry): number {
 }
 
 /**
- * Where a seat's sticker card's centre stands: beside its plate on the field side, centred along the plate's length.
- * From the corner the plate's turned box starts at (`plate-<seat>-x/y`), half its width along, and half its height
- * down less the rise that lifts it to its pill's centre; then back toward the centre past half the pill, a gap and
- * half the card's side, so the card leaves the name in view.
+ * Where a seat's sticker card's centre stands: beside its plate on the field side, centred along the plate's length,
+ * past half the pill, a gap and half the card's side toward the table's centre, so the card leaves the name in view.
  */
 function stickerSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const at = lengthOf(plane);
-    const [along, down] = PLATE_AXES[seat];
-    const alongBy = at(`plate-${seat}-along`) + at(`plate-${seat}-w`) / 2;
     const fieldward = at("plate-pill-h") / 2 + STICKER_PLATE_GAP + stickerSide(plane) / 2;
-    const downBy = at("badge-h") / 2 - at(`plate-${seat}-rise`) - fieldward;
+    const placed = platePoint(plane, seat, [at(`plate-${seat}-w`) / 2, -fieldward]);
+    const [along] = PLATE_AXES[seat];
+    const half = stickerSide(plane) / 2;
+    return SEAT_POSITIONS.filter((other) => other !== seat).reduce(
+        (spot, other) => clearedAlong({ half, spot }, pillBox(plane, other), along),
+        placed,
+    );
+}
+
+/** A seat's pill on the board: its plate's line from its start to its far end, as tall as the pill around its centre. */
+function pillBox(plane: BoardGeometry, seat: SeatPosition): BoardRect {
+    const at = lengthOf(plane);
+    const half = at("plate-pill-h") / 2;
+    const start = platePoint(plane, seat, [0, -half]);
+    const end = platePoint(plane, seat, [at(`plate-${seat}-w`), half]);
     return {
-        left: at(`plate-${seat}-x`) + alongBy * along.left + downBy * down.left,
-        top: at(`plate-${seat}-y`) + alongBy * along.top + downBy * down.top,
+        bottom: Math.max(start.top, end.top),
+        left: Math.min(start.left, end.left),
+        right: Math.max(start.left, end.left),
+        top: Math.min(start.top, end.top),
+    };
+}
+
+/**
+ * A card's centre (`spot`, `half` its side either way) moved along its own plate's line (`along`) just far enough to
+ * stand a gap clear of another seat's pill it would cover, whichever way is shorter; where it covers none, as it is.
+ */
+function clearedAlong(
+    { half, spot }: { readonly half: number; readonly spot: PlanePoint },
+    pill: BoardRect,
+    along: PlanePoint,
+): PlanePoint {
+    const covers =
+        spot.left - half < pill.right &&
+        pill.left < spot.left + half &&
+        spot.top - half < pill.bottom &&
+        pill.top < spot.top + half;
+    if (!covers) {
+        return spot;
+    }
+    if (along.left !== 0) {
+        const back = pill.left - STICKER_PLATE_GAP - (spot.left + half);
+        const forth = pill.right + STICKER_PLATE_GAP - (spot.left - half);
+        return { ...spot, left: spot.left + (-back < forth ? back : forth) };
+    }
+    const back = pill.top - STICKER_PLATE_GAP - (spot.top + half);
+    const forth = pill.bottom + STICKER_PLATE_GAP - (spot.top - half);
+    return { ...spot, top: spot.top + (-back < forth ? back : forth) };
+}
+
+/**
+ * Where the button that hides a seat's stickers stands: beside its plate on the field side, a gap off the pill, its far
+ * edge level with the pill's far end, so it leaves the name whole and stands clear of the lanes' other controls.
+ */
+function stickerMuteSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
+    const at = lengthOf(plane);
+    const fieldward = at("plate-pill-h") / 2 + STICKER_PLATE_GAP + STICKER_MUTE_SIZE / 2;
+    return platePoint(plane, seat, [at(`plate-${seat}-w`) - STICKER_MUTE_SIZE / 2, -fieldward]);
+}
+
+/**
+ * A point in a seat's plate's turned frame: `alongBy` along its line from where its pill starts, and `outBy` from the
+ * pill's centre line toward the seat's hand (negative toward the table's centre). From the corner the plate's turned
+ * box starts at (`plate-<seat>-x/y`), the pill starts `plate-<seat>-along` along, its centre line half the box down
+ * less the rise that lifts it.
+ */
+function platePoint(
+    plane: BoardGeometry,
+    seat: SeatPosition,
+    [alongBy, outBy]: readonly [number, number],
+): PlanePoint {
+    const at = lengthOf(plane);
+    const [along, down] = PLATE_AXES[seat];
+    const alongAt = at(`plate-${seat}-along`) + alongBy;
+    const downAt = at("badge-h") / 2 - at(`plate-${seat}-rise`) + outBy;
+    return {
+        left: at(`plate-${seat}-x`) + alongAt * along.left + downAt * down.left,
+        top: at(`plate-${seat}-y`) + alongAt * along.top + downAt * down.top,
     };
 }
 
@@ -242,6 +317,10 @@ function boardViewValues(view: TableView): [string, string][] {
             pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
         ),
         ["--geo-sticker-side", px(stickerSide(view.plane))],
+        ...SEAT_POSITIONS.flatMap((seat) =>
+            pointValues(`--geo-sticker-mute-${seat}`, stickerMuteSpot(view.plane, seat)),
+        ),
+        ["--geo-sticker-mute-size", px(STICKER_MUTE_SIZE)],
     ];
 }
 

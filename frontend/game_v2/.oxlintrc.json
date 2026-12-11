@@ -93,6 +93,8 @@
                     "OwnHead",
                     "Callouts",
                     "Stickers",
+                    "StickerMutes",
+                    "StickerMuteButton",
                     "StickerPicker",
                     "PlaySwitchBar",
                     "StickerCard",

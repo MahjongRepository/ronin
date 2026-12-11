@@ -135,11 +135,14 @@ function steppedBack(state: LiveClient, ui: PlayUi): PlayUi {
 
 /**
  * An intent ends an armed tile, so a refused answer asks for both taps again, but a sticker, which answers nothing,
- * only closes its picker; the game's last result reopens on its first page.
+ * only closes its picker, and hiding a seat's stickers changes nothing here; the game's last result reopens on its first page.
  */
 function uiAfterIntent(ui: PlayUi, intent: LocalIntent): PlayUi {
     if (intent.type === "send_sticker") {
         return { ...ui, stickersOpen: false };
+    }
+    if (intent.type === "toggle_sticker_mute") {
+        return ui;
     }
     const unarmed = { ...ui, armedTile: null };
     return intent.type === "show_last_result" ? { ...unarmed, resultPage: null } : unarmed;

@@ -575,6 +575,10 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         overlay: overlay === null ? undefined : OverlayPanel(overlay.panel, props),
         overlayHeld: overlay?.panel.kind === "result" && overlay.panel.held,
         state: display.board,
+        stickerMutes: {
+            onToggle: (seat) => onCommand(intentCommand({ seat, type: "toggle_sticker_mute" })),
+            seats: display.stickerMutes,
+        },
         stickerPicker:
             display.stickerPicker === null
                 ? undefined

@@ -44,6 +44,7 @@ import { HonbaStickIcon } from "./honba-stick-icon";
 import { Nameplates, type SeatView } from "./nameplate";
 import { fadeMatchResult, holdPanel } from "./panel-motion-directive";
 import { RiichiStickIcon } from "./riichi-stick-icon";
+import { StickerMutes, type StickerMutesProps } from "./sticker-mutes";
 
 /** How the bottom seat's hand is played: what a selectable tile does and where its tap goes. */
 interface LocalHandInput {
@@ -77,8 +78,10 @@ interface GameBoardProps {
      * Each new announced showing is read out once, by its seats' names.
      */
     readonly callouts?: BoardCallouts | null;
-    /** The stickers shown by their senders' plates, over the settled tiles and under the controls and popups; they take no input. */
+    /** The stickers shown beside their plate on the field side, over the settled tiles and under the controls and popups; they take no input. */
     readonly stickers?: BoardStickers;
+    /** The opponents' plates' buttons that hide or show their stickers, a live seat's; none on other boards. */
+    readonly stickerMutes?: StickerMutesProps;
     /** A seated player's sticker button, in its slot by the cog; given, the board's geometry makes the slot. */
     readonly stickerPicker?: TemplateResult;
     /**
@@ -418,7 +421,7 @@ function Sticker({ character, face, label, lateMs, position }: BoardSticker): Te
 }
 
 /**
- * The stickers by their senders' plates; each showing is drawn afresh by its own key, so a seat's next sticker plays
+ * The stickers beside their plate on the field side; each showing is drawn afresh by its own key, so a seat's next sticker plays
  * its animation from the start while a redraw or another seat's sticker leaves it running.
  */
 function Stickers(stickers: BoardStickers): TemplateResult {
@@ -511,6 +514,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                     </div>
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
                     ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}
+                    ${state && props.stickerMutes ? StickerMutes(props.stickerMutes, state.nameplates) : ""}
                     ${bandEnd ? html`<div class="board-actions" data-area="actions">${bandEnd}</div>` : ""}
                     ${props.switches ?? ""}
                     ${props.localHand !== undefined && props.furiten === true ? FuritenMark() : ""}

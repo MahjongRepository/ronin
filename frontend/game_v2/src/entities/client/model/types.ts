@@ -108,7 +108,8 @@ export type LocalIntent =
     | { readonly type: "show_last_result" }
     | { readonly type: "toggle_switch"; readonly playSwitch: PlaySwitch }
     | { readonly type: "toggle_keep_auto_win" }
-    | { readonly type: "send_sticker"; readonly sticker: number };
+    | { readonly type: "send_sticker"; readonly sticker: number }
+    | { readonly type: "toggle_sticker_mute"; readonly seat: number };
 
 /** An intent that answers the open decision. */
 export type DecisionIntent = Exclude<
@@ -121,12 +122,16 @@ export type DecisionIntent = Exclude<
             | "show_last_result"
             | "toggle_switch"
             | "toggle_keep_auto_win"
-            | "send_sticker";
+            | "send_sticker"
+            | "toggle_sticker_mute";
     }
 >;
 
 /** An intent the board offers: an answer to the open decision, the round result's confirm, or a play switch. */
-export type PlayIntent = Exclude<LocalIntent, { readonly type: "leave" | "toggle_keep_auto_win" }>;
+export type PlayIntent = Exclude<
+    LocalIntent,
+    { readonly type: "leave" | "toggle_keep_auto_win" | "toggle_sticker_mute" }
+>;
 
 /**
  * The one input of the game client's dispatcher, from any source: the live socket, a scripted scenario, or a
@@ -340,6 +345,11 @@ export interface LiveClient extends ClientBase {
     readonly notice: TimedNotice | null;
     /** The stickers the board shows, at most one a seat, each until it expires or its seat's next replaces it. */
     readonly stickers: readonly ShownSticker[];
+    /**
+     * The seats whose stickers the player hid: none of theirs shows until shown again. A game's page starts its own
+     * client with none, so a new game shows every seat's.
+     */
+    readonly stickerMutedSeats: readonly number[];
     /** When the seat may send its next sticker, in logical time; null while it may now. */
     readonly stickerReadyAt: number | null;
     /** The screen that opens play on this page, and whether it shows or showed. */

@@ -65,7 +65,7 @@ import {
     reopenResultStep,
     showsLastResultAfter,
 } from "./round-confirm";
-import { liveStickers, sendStickerStep, stickerReadyAtAfter, stickersAt } from "./stickers";
+import { stickerIntentStep, stickerReadyAtAfter, stickersAt, withStickerMessage } from "./stickers";
 import {
     type ClientEvent,
     type ClientStep,
@@ -268,11 +268,7 @@ function takeMessage(
     stepped: LiveClient,
     message: ParsedServerMessage,
 ): ClientStep<LiveClient> {
-    const applied = applyMessageTable(stepped, message);
-    const tabled =
-        message.type === "sticker"
-            ? { ...applied, stickers: liveStickers(applied, message) }
-            : applied;
+    const tabled = withStickerMessage(applyMessageTable(stepped, message), message);
     const viewed = withSwitches(withViewer(tabled, message), before.table, message);
     const owed = withPendingAfter(viewed, message);
     const shown = { ...owed, showsLastResult: showsLastResultAfter(owed, message) };
@@ -385,8 +381,9 @@ function onIntent(state: LiveClient, intent: LocalIntent): ClientStep<LiveClient
         case "toggle_keep_auto_win": {
             return toggleKeepAutoWinStep(state);
         }
-        case "send_sticker": {
-            return sendStickerStep(state, intent.sticker);
+        case "send_sticker":
+        case "toggle_sticker_mute": {
+            return stickerIntentStep(state, intent);
         }
         case "confirm_result": {
             return confirmStep(state, canAnswer(state)) ?? { effects: [], state };
@@ -484,6 +481,7 @@ export function startGameClient(
         resyncRequests: 0,
         session: step.state,
         showsLastResult: false,
+        stickerMutedSeats: [],
         stickerReadyAt: null,
         stickers: [],
         switches: SWITCHES_OFF,

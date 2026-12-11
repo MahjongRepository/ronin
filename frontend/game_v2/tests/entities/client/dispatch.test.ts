@@ -440,6 +440,38 @@ describe("stepGameClient", () => {
         ]);
     });
 
+    it("drops a hidden seat's stickers, its showing card at once, others unaffected, and shows its later ones once shown again", () => {
+        const scenario = playingScenario();
+        function hideTop(at: number): LiveEvent {
+            return { at, intent: { seat: 2, type: "toggle_sticker_mute" }, kind: "intent" };
+        }
+        const steps: LiveEvent[] = [
+            message(1000, WIRE_STICKER),
+            message(1100, { ...WIRE_STICKER, [WIRE_KEY.CHARACTER]: 1, [WIRE_KEY.SEAT]: 1 }),
+            hideTop(1200),
+            message(1300, { ...WIRE_STICKER, [WIRE_KEY.STICKER]: 2 }),
+            hideTop(1400),
+            message(1500, { ...WIRE_STICKER, [WIRE_KEY.STICKER]: 4 }),
+        ];
+        const shown = steps.map((event) => {
+            scenario.step(event);
+            const display = playDisplay(scenario.state, NO_PLAY_UI);
+            return [
+                display.stickers.map(({ face, position }) => `${position} ${face}`),
+                display.stickerMutes.filter(({ muted }) => muted).map(({ position }) => position),
+            ];
+        });
+
+        expect(shown).toEqual([
+            [[String.raw`top \(^o^)/`], []],
+            [[String.raw`top \(^o^)/`, "right (´∀｀)♡"], []],
+            [["right (´∀｀)♡"], ["top"]],
+            [["right (´∀｀)♡"], ["top"]],
+            [["right (´∀｀)♡"], []],
+            [["right (´∀｀)♡", "top d(・∀・)b"], []],
+        ]);
+    });
+
     it("sends the player's sticker once per cooldown, which ends on the client's own deadline", () => {
         const scenario = playingScenario();
         function send(at: number): readonly ClientEffect[] {

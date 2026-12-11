@@ -57,7 +57,9 @@ import {
     type StoryStickers,
     sentStoryStickers,
     storyBoardStickers,
+    storyStickerMutes,
     storyStickerPicker,
+    toggledStoryMute,
 } from "./storybook-board-stickers";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { realisticDoubleRon, withMaxIndicators } from "./storybook-result-mocks";
@@ -1136,6 +1138,7 @@ interface BoardStoryHandlers {
     readonly toggleStickers: () => void;
     readonly closeStickers: () => void;
     readonly sendSticker: (sticker: number) => void;
+    readonly toggleStickerMute: (seat: number) => void;
     readonly playSwitchCommand: (command: PlayCommand) => void;
 }
 
@@ -1331,6 +1334,7 @@ function storybookBoardTemplate(
                     notices,
                     overlay: sheet ?? buildOverlay(story, handlers),
                     state,
+                    stickerMutes: storyStickerMutes(story.stickers, handlers.toggleStickerMute),
                     stickerPicker: storyStickerPicker(story.stickers, {
                         send: handlers.sendSticker,
                         toggle: handlers.toggleStickers,
@@ -1465,7 +1469,10 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             }
         },
         sendSticker: (sticker) =>
-            show({ ...story, stickers: sentStoryStickers(sticker, clock, later) }),
+            show({
+                ...story,
+                stickers: { ...story.stickers, ...sentStoryStickers(sticker, clock, later) },
+            }),
         showCallout(value) {
             const callout = parseStoryCall(value);
             syncQueryParam("callout", callout ?? "", "");
@@ -1513,6 +1520,8 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             syncQueryParam("overlay", overlay, "none");
             show({ ...story, overlay });
         },
+        toggleStickerMute: (seat) =>
+            show({ ...story, stickers: toggledStoryMute(story.stickers, seat) }),
         toggleStickers: () =>
             show({ ...story, stickers: { ...story.stickers, open: !story.stickers.open } }),
     };

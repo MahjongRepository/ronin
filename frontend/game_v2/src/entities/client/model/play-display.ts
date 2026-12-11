@@ -6,7 +6,9 @@ import {
     type BoardDisplayState,
     type BoardMotionCue,
     type BoardPlayerDisplay,
+    type BoardStickerMute,
     type BoardStickers,
+    SEAT_POSITIONS,
     type StickerFace,
     type TablePanel,
     type TableState,
@@ -20,6 +22,7 @@ import {
 } from "@/entities/table";
 import { type HandTile, type TileAction } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
+import { seatDistance } from "@/shared/protocol";
 
 import {
     type NoticeSheetDisplay,
@@ -132,6 +135,8 @@ export interface PlayDisplay {
     readonly callouts: BoardCallouts | null;
     /** The stickers the board shows by their senders' plates, from the viewer's seat. */
     readonly stickers: BoardStickers;
+    /** The opponents' plates' buttons that hide their stickers, from the viewer's seat; none before it is named. */
+    readonly stickerMutes: readonly BoardStickerMute[];
     readonly armedTile: number | null;
     readonly tileAction: TileAction;
     readonly tileIntents: ReadonlyMap<number, LocalIntent>;
@@ -304,6 +309,21 @@ function liveStickers(state: LiveClient): BoardStickers {
     return viewerSeat === null ? [] : boardStickers(stickers, viewerSeat);
 }
 
+/** Each opponent's sticker button, pressed while the player hides that seat's stickers. */
+function stickerMutes(state: LiveClient): readonly BoardStickerMute[] {
+    const { stickerMutedSeats, table, viewerSeat } = state;
+    if (viewerSeat === null) {
+        return [];
+    }
+    return table.players
+        .filter(({ seat }) => seat !== viewerSeat)
+        .map(({ seat }) => ({
+            muted: stickerMutedSeats.includes(seat),
+            position: SEAT_POSITIONS[seatDistance(viewerSeat, seat)],
+            seat,
+        }));
+}
+
 /**
  * The sticker button for the viewer's seat, its picker open only while no panel blocks the board, offering what the
  * dispatcher takes (`takesIntent`).
@@ -445,6 +465,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         shortcuts,
         soundOn: ui.soundOn,
+        stickerMutes: stickerMutes(state),
         stickerPicker: stickerPicker(state, ui, overlay),
         stickers: liveStickers(state),
         switchNames: ui.switchNames,

@@ -1,6 +1,7 @@
 import { type RootPart, type TemplateResult, html, render } from "lit-html";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EVERY_CARD_PLACED, stickerCardPlacement } from "#tests/fixtures/sticker-placement";
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
 import { type BoardDisplayState } from "@/entities/table/model/board-types";
 import {
@@ -112,6 +113,11 @@ function written(element: HTMLElement): Record<string, string | undefined> {
     };
 }
 
+/** The board's written lengths by their geometry names, a length it does not write read as none. */
+function lengthOn(element: HTMLElement): (name: string) => number {
+    return (name) => Number.parseFloat(element.style.getPropertyValue(`--geo-${name}`)) || 0;
+}
+
 function nextFrame(): void {
     const due = [...frames.values()];
     frames.clear();
@@ -207,7 +213,7 @@ describe("sizeBoard", () => {
         expect(element.style.getPropertyValue("--geo-rw")).toBe("50px");
     });
 
-    it("writes a change keeping the gutter at once and one moving it in the next frame, dropping sizes it lost, the own sticker card above the own plate's pill", async () => {
+    it("writes a change keeping the gutter at once and one moving it in the next frame, dropping sizes it lost, every sticker card on its plate's field side clear of every pill", async () => {
         box = { height: 880, width: 1420 };
         const { element } = await renderBoard();
 
@@ -216,32 +222,44 @@ describe("sizeBoard", () => {
         expect({
             ...written(element),
             stickerSide: element.style.getPropertyValue("--geo-sticker-side"),
-        }).toEqual({ chrome: "regular", family: "desktop", rw: "50px", stickerSide: "160px" });
+            stickers: stickerCardPlacement(lengthOn(element)),
+        }).toEqual({
+            chrome: "regular",
+            family: "desktop",
+            rw: "50px",
+            stickerSide: "160px",
+            stickers: EVERY_CARD_PLACED,
+        });
 
         nextFrame();
-
-        const [ownEnd, side, cardY, plateY, plateH, pillH] = [
-            "--geo-own-end",
-            "--geo-sticker-side",
-            "--geo-sticker-bottom-y",
-            "--geo-plate-bottom-y",
-            "--geo-badge-h",
-            "--geo-plate-pill-h",
-        ].map((name) => Number.parseFloat(element.style.getPropertyValue(name)));
-
-        expect(written(element)).toEqual({ chrome: "small", family: "phone", rw: "19px" });
-        expect([ownEnd, side, cardY + side / 2 < plateY + (plateH - pillH) / 2]).toEqual([
-            609,
-            95,
-            true,
-        ]);
-
-        latestObserver().resize(1420, 700);
 
         expect({
             ...written(element),
             ownEnd: element.style.getPropertyValue("--geo-own-end"),
-        }).toEqual({ chrome: "regular", family: "desktop", ownEnd: "", rw: "39px" });
+            stickerSide: element.style.getPropertyValue("--geo-sticker-side"),
+            stickers: stickerCardPlacement(lengthOn(element)),
+        }).toEqual({
+            chrome: "small",
+            family: "phone",
+            ownEnd: "609px",
+            rw: "19px",
+            stickerSide: "95px",
+            stickers: EVERY_CARD_PLACED,
+        });
+
+        latestObserver().resize(526, 520);
+
+        expect({
+            ...written(element),
+            ownEnd: element.style.getPropertyValue("--geo-own-end"),
+            stickers: stickerCardPlacement(lengthOn(element)),
+        }).toEqual({
+            chrome: "small",
+            family: "desktop",
+            ownEnd: "",
+            rw: "14px",
+            stickers: EVERY_CARD_PLACED,
+        });
     });
 
     it("keeps a notched phone's family and sizes through the page baring the board's bottom edge", async () => {

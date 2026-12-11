@@ -208,7 +208,7 @@ describe("mountStorybookBoard", () => {
         expect([location.search, cardSeats(host)]).toEqual(["", []]);
     });
 
-    test("opens the smiley's picker on a click, and a picked sticker shows as the viewer's own card for its time while the button cools down", () => {
+    test("opens the smiley's picker on a click, and a picked sticker shows as the viewer's own card for exactly its time while the button cools down for exactly its cooldown", () => {
         const host = mountBoardStory("");
         stickerToggle(host)?.click();
         const opened = host.querySelectorAll(".sticker-picker__sticker").length;
@@ -219,15 +219,27 @@ describe("mountStorybookBoard", () => {
             host.querySelector(".sticker-picker__panel"),
             stickerToggle(host)?.disabled,
         ];
-        storyClock.advanceTo(storyClock.elapsedNow() + STICKER_MS);
-        const shownFor = [cardSeats(host), stickerToggle(host)?.disabled];
-        storyClock.advanceTo(storyClock.elapsedNow() + STICKER_COOLDOWN_MS - STICKER_MS);
+        const sentAt = storyClock.elapsedNow();
+        function at(sinceSent: number): readonly unknown[] {
+            storyClock.advanceTo(sentAt + sinceSent);
+            return [cardSeats(host), stickerToggle(host)?.disabled];
+        }
+        const timeline = [
+            STICKER_MS - 1,
+            STICKER_MS,
+            STICKER_COOLDOWN_MS - 1,
+            STICKER_COOLDOWN_MS,
+        ].map(at);
 
-        expect([opened, sent, shownFor, stickerToggle(host)?.disabled]).toEqual([
+        expect([opened, sent, timeline]).toEqual([
             characterStickers(1).length,
             [["bottom"], null, true],
-            [[], true],
-            false,
+            [
+                [["bottom"], true],
+                [[], true],
+                [[], true],
+                [[], false],
+            ],
         ]);
     });
 
