@@ -8,11 +8,12 @@ $tile-counts-text-min: 12px;
 $tile-counts-text-scale: 0.4;
 $tile-counts-over-controls: 0.24;
 $tile-counts-corner: 0.5em;
+$tile-counts-phone-spray: 0.7em;
 $tile-counts-corner-inset-share: 2 - math.sqrt(2);
 
 .board-tile-counts {
     --board-tile-w: calc(var(--ow) * #{$tile-counts-tile-scale});
-    --tile-counts-line: max(2px, 0.15em);
+    --tile-counts-line: max(1.4px, 0.105em);
     --tile-counts-bottom: calc(
         var(--geo-decision-bottom) - var(--geo-decision-h) * #{1 + $tile-counts-over-controls}
     );
@@ -24,7 +25,7 @@ $tile-counts-corner-inset-share: 2 - math.sqrt(2);
     width: fit-content;
     max-width: var(--geo-own-row-w);
     margin-inline: auto;
-    padding: 0.4em 0.6em;
+    padding: 0.54em 0.8em;
     font-size: max(
         #{$tile-counts-text-min},
         calc(var(--board-tile-w) * #{$tile-counts-text-scale})
@@ -55,7 +56,7 @@ $tile-counts-corner-inset-share: 2 - math.sqrt(2);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.4em 0.6em;
+    gap: 0.4em 0.68em;
 }
 
 .board-tile-counts__tile {
@@ -130,6 +131,11 @@ $tile-counts-corner-inset-share: 2 - math.sqrt(2);
     width: 1em;
     height: 1em;
     overflow: visible;
+
+    @include phone-board {
+        width: $tile-counts-phone-spray;
+        height: $tile-counts-phone-spray;
+    }
 }
 
 .board-tile-counts__frame > .board-tile-counts__spray--trail {
