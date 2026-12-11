@@ -104,7 +104,8 @@ The derived proportions are the three reference viewports' values under the sizi
     the notices, a result or the game end's panel. It stands whole over the tiers below, which never cover it.
 
   The test for a new element: if a tile lay over it, could the player make a wrong move or miss what happened? No
-  makes it furniture.
+  makes it furniture. One stated exception: the sticker card, a transient card shown for 3 seconds, stands over
+  the table tier and under every task element (the controls, the popups).
 - **Two corners.** Everything drawn on the board but the tiles takes one of two radii: 3px for a small label (a
   badge, the dealer's chip, a key hint, the timer, the furiten mark) and 6px for a panel or a control (the centre,
   the dora card, the decisions, the play switches, the callouts, the notices). No element picks its own. The
