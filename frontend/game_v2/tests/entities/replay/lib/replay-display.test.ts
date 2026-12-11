@@ -68,6 +68,17 @@ function withPlayers(
     };
 }
 
+function withDiscard(replay: LoadedReplay, notation: string): LoadedReplay {
+    return withPlayers(replay, (player) => ({
+        ...player,
+        discards: handTiles(notation).map((tileId) => ({
+            isRiichi: false,
+            isTsumogiri: false,
+            tileId,
+        })),
+    }));
+}
+
 function ronpaiFaces({ board }: ReplayDisplay): TileFace[][] {
     assert(board);
     return board.players.map(({ drawnTile, hand }) =>
@@ -353,20 +364,14 @@ describe("replayDisplay waits", () => {
         expect(displayAt(replay, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
 
-    test("marks a seat in furiten with or without waits, never a hidden hand nor with hints off", () => {
+    test("marks a tenpai seat in furiten, never a hidden hand nor with hints off", () => {
         const tenpaiDraw = { page: 0, stop: 2 };
-        const replay = replayOf(engineReplayBytes("double_ron"));
-        const inFuriten = withPlayers(replay, (player) => ({
-            ...player,
-            isFuriten: player.seat !== 2,
-        }));
+        const inFuriten = withDiscard(replayOf(engineReplayBytes("double_ron")), "1p");
         const hidden: BoardPerspective = { bottomSeat: 2, reveal: "bottom" };
 
         expect(displayAt(inFuriten, tenpaiDraw).waits).toEqual([
-            { isFuriten: true, position: "bottom", tiles: [] },
             { isFuriten: true, position: "right", tiles: ["1p", "4p"] },
             { isFuriten: false, position: "top", tiles: ["4p", "7p"] },
-            { isFuriten: true, position: "left", tiles: [] },
         ]);
         expect(displayAt(inFuriten, tenpaiDraw, { perspective: hidden }).waits).toEqual([
             { isFuriten: false, position: "bottom", tiles: ["4p", "7p"] },
@@ -382,7 +387,7 @@ describe("replayDisplay ronpai", () => {
 
     test("marks the tiles another tenpai seat waits on, furiten or not, never by a hidden hand's waits", () => {
         const replay = replayOf(engineReplayBytes("double_ron"));
-        const inFuriten = withPlayers(replay, (player) => ({ ...player, isFuriten: true }));
+        const inFuriten = withDiscard(replay, "14p");
         const holdsOwnWait = withPlayers(replay, (player) =>
             player.seat === 1
                 ? {
@@ -458,6 +463,7 @@ describe("replayDisplay ukeire", () => {
 
     const panel = {
         heading: "3 kinds, 7 tiles",
+        isFuriten: false,
         tiles: [
             { face: "5s", left: 2 },
             { face: "7s", left: 2 },
@@ -483,6 +489,25 @@ describe("replayDisplay ukeire", () => {
                 .slice(0, 2)
                 .map((hoveredTile) => displayAt(replay, draw, { hoveredTile }).tileCounts),
         ).toEqual([panel, panel]);
+    });
+});
+
+describe("replayDisplay pointed furiten", () => {
+    test("marks the furiten the pointed tile's discard leaves at tenpai", () => {
+        const draw = { page: 0, stop: 2 };
+        const replay = replayOf(engineReplayBytes("double_ron"));
+        const inFuriten = withDiscard(replay, "1p");
+        const table = replay.tables[replay.navigation.stops[draw.stop].stateIndex];
+        const [, { drawnTileId, tiles }] = table.players;
+        const perspective: BoardPerspective = { bottomSeat: 1, reveal: "all" };
+
+        expect(
+            [
+                displayAt(replay, draw, { hoveredTile: drawnTileId, perspective }),
+                displayAt(inFuriten, draw, { hoveredTile: drawnTileId, perspective }),
+                displayAt(inFuriten, draw, { hoveredTile: tiles[0], perspective }),
+            ].map(({ tileCounts }) => tileCounts?.isFuriten),
+        ).toEqual([false, true, false]);
     });
 });
 

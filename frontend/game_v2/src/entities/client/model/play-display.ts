@@ -17,6 +17,8 @@ import {
     boardStickers,
     characterStickerFaces,
     copiesLeft,
+    handAfterDiscard,
+    isFuriten,
     seatEntry,
     seenTiles,
     settledWaits,
@@ -422,23 +424,21 @@ function pointedTile(
 }
 
 function waitsAfterDiscard(
-    { table, viewerSeat }: LiveClient,
+    { furiten, table, viewerSeat }: LiveClient,
     discarded: number | null,
 ): TileCounts | null {
     const viewer = table.players.find((player) => player.seat === viewerSeat);
     if (viewer === undefined || discarded === null || table.options?.hints !== true) {
         return null;
     }
-    const kinds = settledWaits({
-        drawnTileId: null,
-        melds: viewer.melds,
-        tiles: viewer.tiles.filter((tileId) => tileId !== discarded),
-    });
+    const left = handAfterDiscard(viewer, discarded);
+    const kinds = settledWaits(left);
     if (kinds.length === 0) {
         return null;
     }
     const seen = seenTiles(table, viewer.seat);
     return {
+        isFuriten: (viewer.isRiichi && furiten) || isFuriten(kinds, left),
         tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
     };
 }

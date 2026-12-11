@@ -1,5 +1,10 @@
 import { DesyncError } from "@/entities/table/model/desync-error";
-import { ponOfType, takeFromHand, updatePlayer } from "@/entities/table/model/helpers";
+import {
+    passTileOpenToRon,
+    ponOfType,
+    takeFromHand,
+    updatePlayer,
+} from "@/entities/table/model/helpers";
 import {
     type DiscardRecord,
     type MeldRecord,
@@ -151,10 +156,11 @@ function claimsDiscard(meldType: MeldEvent["meldType"]): boolean {
 
 /** A meld; the latest discard stays marked unless the meld claimed it. */
 export function applyMeld(state: TableState, event: MeldEvent): TableState {
-    const nextState = applyMeldByType(state, event);
+    const nextState = applyMeldByType(passTileOpenToRon(state), event);
     return {
         ...nextState,
         currentPlayerSeat: event.callerSeat,
         lastDiscardSeat: claimsDiscard(event.meldType) ? null : state.lastDiscardSeat,
+        tileOpenToRon: event.meldType === "added_kan" ? event.addedTileId : null,
     };
 }

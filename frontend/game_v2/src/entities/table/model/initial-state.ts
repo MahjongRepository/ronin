@@ -25,6 +25,7 @@ export function createInitialTableState(): TableState {
         roundInWind: 1,
         roundNumber: 0,
         roundWind: 0,
+        tileOpenToRon: null,
         tilesRemaining: 0,
     };
 }
@@ -48,6 +49,7 @@ export function createInitialPlayerState(params: InitialPlayerParams): PlayerSta
         isRiichi: false,
         melds: [],
         name: params.name,
+        passedKinds: [],
         score: params.score,
         seat: params.seat,
         tiles: [],

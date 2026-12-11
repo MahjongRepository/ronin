@@ -438,10 +438,10 @@ as a number, not seen, so the count turns red from ten tiles left.
   right from their pills, the top and right ones left, lining up at the pill. The waits are those of the hand without
   its drawn tile; a hand that has just called shows none until its discard. The rows take no input and reserve no room,
   so a many-sided wait may cover the edge of a river or a hand. A hidden hand shows none, and the live game shows none.
-- **Plate furiten.** Decision: in a replay with Show hints on, a seat in furiten of any kind whose hand is face up has
-  the word Furiten by its plate: a small upright label with the live mark's dot and colours, at three quarters of the
-  name's size and never under 10px, past the seat's waits row, or in its place at the pill where it has none. It takes
-  no input and reserves no room, and the waits show beside it all the same.
+- **Plate furiten.** Decision: in a replay with Show hints on, a seat whose waits show and which is in furiten of any
+  kind has the word Furiten past them: a small upright label with the live mark's dot and colours, at three quarters of
+  the name's size and never under 10px. It takes no input and reserves no room. A tile the seat does not win on counts
+  once the game moves past it, so a seat about to win is never marked.
 - **Dora indicators.** The settings cog can move the five indicators into the compass. In that layout
   the row stands inside the compass, centred above the round, with no card or shadow, as large as the room
   between the side score rows and the round's line holds (never past a river tile). The compass takes the row's
@@ -511,13 +511,15 @@ as a number, not seen, so the count turns red from ten tiles left.
   with none left still shows. It stands in one place per viewport, centred over the own hand and over one row of
   decision controls, its bottom fixed there; a wait wider than the own row wraps upward. It takes no input and reserves
   no room, so it may cover the rivers and, on a short phone, the centre, and no control or tile moves for it. It
-  goes as the pointing ends or the tile is played.
+  goes as the pointing ends or the tile is played. A discard that leaves the seat in furiten, the pointed tile itself a
+  wait included, has the Furiten label (Plate furiten) centred over the waits, at the counts' size.
 - **Pointed tile's uke ire.** Decision: in a replay with Show hints on, pointing at any tile of the bottom hand shows, in
   that panel and its place, every kind that brings the hand closer to a win after that tile is discarded, at any
   distance from tenpai and also where the discard sets the hand back; a hand with no tile to discard shows its own,
   whichever tile is pointed. Over the kinds stands how many there are and the copies left in all ("13 kinds, 38
   tiles"), and under each its copies left, the number alone, counted from what the bottom seat sees even where the other
-  hands show. A step or a turn of the view takes it away until the next pointing.
+  hands show. Where the hand left is tenpai and in furiten, the Furiten label follows the heading. A step or a turn of
+  the view takes it away until the next pointing.
 - **Action source.** A discard offer's source is the latest discard, marked by the latest-discard
   mark, which the next draw ends. A chankan offer's kan (an added kan, or a closed kan robbed for
   kokushi musou) is not marked: it is the meld just declared. No animation or automatic notice covers the

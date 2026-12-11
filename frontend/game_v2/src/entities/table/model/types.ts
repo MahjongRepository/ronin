@@ -59,6 +59,7 @@ export interface PlayerState {
     readonly discards: readonly DiscardRecord[];
     readonly melds: readonly MeldRecord[];
     readonly isRiichi: boolean;
+    readonly passedKinds: readonly number[];
 }
 
 /** A yaku of a winning hand: its id, its han, and how many yakuman the server scored it as (0 for an ordinary yaku). */
@@ -203,6 +204,7 @@ export interface TableState {
      * reconnect takes it from the snapshot's `ld`, which the server leaves out when there is none or a call claimed it.
      */
     readonly lastDiscardSeat: number | null;
+    readonly tileOpenToRon: number | null;
     readonly phase: GamePhase;
     /** The ended round's result, kept through the game end that follows the last round's, until a new deal. */
     readonly roundEndResult: RoundEndResult | null;

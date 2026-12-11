@@ -34,6 +34,7 @@ import { WIRE_KEY, buildChiAction } from "@/shared/protocol";
 
 const KUIKAE_BLOCKED = [9, 10, 11];
 const CLOSED_KAN_OFFSET = 6888;
+const NORTH = 120;
 
 function resultPage(display: PlayDisplay): number | null {
     const panel = display.overlay?.panel;
@@ -966,11 +967,14 @@ describe("playDisplay - hints", () => {
     });
 });
 
-function pointedWaits(state: LiveClient, face: string): string[] | null {
+function pointedCounts(state: LiveClient, face: string): PlayDisplay["tileCounts"] {
     const hoveredTileId = viewerTiles(state).find((tileId) => tile136toString(tileId) === face);
     assert(hoveredTileId !== undefined);
-    const { tileCounts } = playDisplay(state, { ...NO_PLAY_UI, hoveredTileId });
-    return tileCounts?.tiles.map((tile) => `${tile.face} ${tile.left}`) ?? null;
+    return playDisplay(state, { ...NO_PLAY_UI, hoveredTileId }).tileCounts;
+}
+
+function pointedWaits(state: LiveClient, face: string): string[] | null {
+    return pointedCounts(state, face)?.tiles.map((tile) => `${tile.face} ${tile.left}`) ?? null;
 }
 
 describe("playDisplay - pointed tile", () => {
@@ -991,5 +995,36 @@ describe("playDisplay - pointed tile", () => {
             pointedWaits(riichiTurn, "5s"),
             pointedWaits(withheld, "4z"),
         ]).toEqual([null, null, null]);
+    });
+
+    it("marks a discard that leaves furiten: the tile itself a wait, or riichi's furiten as the server says it", () => {
+        const turn = checkpointState("full_turn_seat_1", "win offer");
+        const rinshan = checkpointState("own_turn_seat_1", "rinshan");
+        const riichiTurn = checkpointState("own_turn_seat_1", "tsumo draw");
+        const reconnected = {
+            ...riichiTurn,
+            table: {
+                ...riichiTurn.table,
+                players: riichiTurn.table.players.map((player) =>
+                    player.seat === riichiTurn.viewerSeat
+                        ? {
+                              ...player,
+                              drawnTileId: NORTH,
+                              passedKinds: [],
+                              tiles: [...player.tiles.slice(0, -1), NORTH],
+                          }
+                        : player,
+                ),
+            },
+        };
+
+        expect(
+            [
+                pointedCounts(turn, "9p"),
+                pointedCounts(rinshan, "4z"),
+                pointedCounts(reconnected, "4z"),
+                pointedCounts({ ...reconnected, furiten: false }, "4z"),
+            ].map((counts) => counts?.isFuriten),
+        ).toEqual([true, false, true, false]);
     });
 });

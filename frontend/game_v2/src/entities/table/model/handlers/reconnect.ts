@@ -91,6 +91,7 @@ export function applyGameReconnected(
         roundInWind: snapshot.roundInWind,
         roundNumber: snapshot.roundNumber,
         roundWind: snapshot.wind,
+        tileOpenToRon: null,
         tilesRemaining: snapshot.tilesRemaining,
     };
     if (roundResult === null) {

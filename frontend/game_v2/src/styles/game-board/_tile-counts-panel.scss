@@ -39,8 +39,11 @@ $tile-counts-over-controls: 0.24;
 }
 
 .board-tile-counts__heading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
     margin-bottom: 0.3em;
-    text-align: center;
 }
 
 .board-tile-counts__tiles {

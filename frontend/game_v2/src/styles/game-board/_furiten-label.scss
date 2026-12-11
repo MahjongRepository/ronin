@@ -1,0 +1,20 @@
+.board-furiten-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.25em 0.55em;
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ronin-badge-ink);
+    background: var(--ronin-badge);
+    border-radius: var(--ronin-corner-label);
+
+    &::before {
+        width: 0.55em;
+        height: 0.55em;
+        content: "";
+        border-radius: 50%;
+        background: var(--ronin-text-secondary);
+    }
+}

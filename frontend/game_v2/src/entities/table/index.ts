@@ -78,6 +78,7 @@ export type {
     TileCounts,
 } from "./model/board-types";
 export { isFaceUp, tableStateToDisplayState } from "./lib/board-mapper";
+export { handAfterDiscard, isFuriten } from "./lib/furiten";
 export { copiesLeft, seenTiles, settledWaits } from "./lib/seat-waits";
 export type { Call } from "./lib/callouts";
 export { CALLOUT_MS, boardCallouts, eventCalls } from "./lib/callouts";

@@ -15,7 +15,7 @@ import { DesyncError } from "./desync-error";
 import { applyMeld } from "./handlers/meld";
 import { applyGameReconnected } from "./handlers/reconnect";
 import { applyRoundEnd } from "./handlers/round-end";
-import { requirePlayer, takeFromHand, updatePlayer } from "./helpers";
+import { passTileOpenToRon, requirePlayer, takeFromHand, updatePlayer } from "./helpers";
 import { createInitialPlayerState } from "./initial-state";
 import { type GamePhase, type PlayerState, type TableEvent, type TableState } from "./types";
 
@@ -80,6 +80,7 @@ function applyRoundStarted(state: TableState, event: RoundStartedEvent): TableSt
         drawnTileId: null,
         isRiichi: false,
         melds: [],
+        passedKinds: [],
         score: dealtScore(event, p.seat),
     }));
     return {
@@ -97,6 +98,7 @@ function applyRoundStarted(state: TableState, event: RoundStartedEvent): TableSt
         roundInWind: event.roundInWind,
         roundNumber: event.roundNumber,
         roundWind: event.wind,
+        tileOpenToRon: null,
         tilesRemaining: event.tilesRemaining,
     };
 }
@@ -171,8 +173,10 @@ function applyDiscard(state: TableState, event: DiscardEvent): TableState {
             ],
             drawnConcealed: false,
             drawnTileId: null,
+            passedKinds: player.isRiichi ? player.passedKinds : [],
             tiles: hand.tiles,
         }),
+        tileOpenToRon: event.tileId,
     };
 }
 
@@ -293,10 +297,10 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
             return applyRoundStarted(state, event);
         }
         case "draw": {
-            return applyDraw(state, event);
+            return applyDraw(passTileOpenToRon(state), event);
         }
         case "draw_notice": {
-            return applyDrawNotice(state, event);
+            return applyDrawNotice(passTileOpenToRon(state), event);
         }
         case "discard": {
             return applyDiscard(state, event);
@@ -308,7 +312,7 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
             return state;
         }
         case "riichi_declared": {
-            return applyRiichiDeclared(state, event);
+            return applyRiichiDeclared(passTileOpenToRon(state), event);
         }
         case "dora_revealed": {
             return applyDoraRevealed(state, event);

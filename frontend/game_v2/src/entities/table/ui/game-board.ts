@@ -43,6 +43,7 @@ import { sizeBoard } from "./board-geometry-directive";
 import { animateBoard } from "./board-motion-directive";
 import { type BoardNotice, BoardNotices, NoticeAnnouncements } from "./board-notices";
 import { WallTileIcon } from "./center-count-icons";
+import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
 import { Nameplates, type SeatView } from "./nameplate";
 import { fadeMatchResult, holdPanel } from "./panel-motion-directive";
@@ -442,8 +443,8 @@ function Stickers(stickers: BoardStickers): TemplateResult {
 
 function WaitsRow({ isFuriten, position, tiles }: BoardWaits): TemplateResult {
     return html`<div class="board-waits board-waits--${position}">
-        ${tiles.length > 0 ? html`<div class="board-waits__tiles">${tiles.map((face) => FlatTile(face))}</div>` : nothing}
-        ${isFuriten ? html`<span class="board-waits__furiten">${t("game.board.furiten")}</span>` : nothing}
+        <div class="board-waits__tiles">${tiles.map((face) => FlatTile(face))}</div>
+        ${isFuriten ? FuritenLabel() : nothing}
     </div>`;
 }
 

@@ -105,6 +105,7 @@ interface BoardWaits {
 
 interface TileCounts {
     readonly heading?: string;
+    readonly isFuriten: boolean;
     readonly tiles: readonly { readonly face: TileFace; readonly left: number }[];
 }
 

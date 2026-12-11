@@ -16,6 +16,22 @@ export function updatePlayer(
     return players.map((p) => (p.seat === seat ? { ...p, ...update } : p));
 }
 
+export function passTileOpenToRon(state: TableState): TableState {
+    const { tileOpenToRon } = state;
+    if (tileOpenToRon === null) {
+        return state;
+    }
+    const passed = tileType(tileOpenToRon);
+    return {
+        ...state,
+        players: state.players.map((player) => ({
+            ...player,
+            passedKinds: [...player.passedKinds, passed],
+        })),
+        tileOpenToRon: null,
+    };
+}
+
 /** The player at `seat`; a table event naming a seat the table does not hold is an impossible state. */
 export function requirePlayer(state: TableState, seat: number): PlayerState {
     const player = state.players.find((p) => p.seat === seat);

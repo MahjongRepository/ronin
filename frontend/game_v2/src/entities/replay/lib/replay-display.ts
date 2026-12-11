@@ -34,7 +34,9 @@ import {
     boardStickers,
     copiesLeft,
     formatRoundName,
+    handAfterDiscard,
     isFaceUp,
+    isFuriten,
     replaySeatingPanel,
     roundResultSummary,
     seenTiles,
@@ -266,11 +268,11 @@ function faceUpSeats(table: TableState, perspective: BoardPerspective): FaceUpSe
 function plateWaits(seats: readonly FaceUpSeat[], bottomSeat: number): BoardWaits[] {
     return seats
         .map(({ player, waits }) => ({
-            isFuriten: player.isFuriten,
+            isFuriten: isFuriten(waits, player),
             position: SEAT_POSITIONS[seatDistance(bottomSeat, player.seat)],
             tiles: waits.map(kindFace),
         }))
-        .filter(({ isFuriten, tiles }) => isFuriten || tiles.length > 0);
+        .filter(({ tiles }) => tiles.length > 0);
 }
 
 function ronpaiTileIds(seats: readonly FaceUpSeat[]): ReadonlySet<number> {
@@ -326,14 +328,14 @@ function liftTile(board: BoardDisplayState, tileId: number): BoardDisplayState {
     return { ...board, players: [lifted, right, top, left] };
 }
 
-function ukeire(table: TableState, player: PlayerState, pointed: number): TileCounts["tiles"] {
-    const held =
-        player.tiles.length % 3 === 2
-            ? player.tiles.filter((tileId) => tileId !== pointed)
-            : player.tiles;
-    const melded = player.melds.flatMap((meld) => meld.tileIds);
-    const seen = seenTiles(table, player.seat);
-    return acceptedKinds(countKinds(held), countKinds(melded)).map((kind) => ({
+function ukeire(
+    table: TableState,
+    seat: number,
+    { melds, tiles }: Pick<PlayerState, "melds" | "tiles">,
+): TileCounts["tiles"] {
+    const melded = melds.flatMap((meld) => meld.tileIds);
+    const seen = seenTiles(table, seat);
+    return acceptedKinds(countKinds(tiles), countKinds(melded)).map((kind) => ({
         face: kindFace(kind),
         left: copiesLeft(kind, seen),
     }));
@@ -359,8 +361,13 @@ function ukeirePanel(
     if (player === undefined || pointed === null) {
         return null;
     }
-    const tiles = ukeire(table, player, pointed);
-    return { heading: ukeireHeading(tiles), tiles };
+    const hand = player.tiles.length % 3 === 2 ? handAfterDiscard(player, pointed) : player;
+    const tiles = ukeire(table, bottomSeat, hand);
+    return {
+        heading: ukeireHeading(tiles),
+        isFuriten: isFuriten(settledWaits(hand), hand),
+        tiles,
+    };
 }
 
 /** The stop's board and panel, or the seating over the table as the game started, which shows no call. */
