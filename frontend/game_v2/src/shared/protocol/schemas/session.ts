@@ -70,7 +70,7 @@ const callClosedSchema = z.pipe(
 
 /**
  * A seated player's sticker, shown to every seat. A sticker id this client does not know still parses and shows as
- * nothing, so a newer server's sticker never costs the client its step.
+ * nothing, so a newer server's added sticker of a known character never costs the client its step.
  */
 const stickerSchema = z.pipe(
     z.object({

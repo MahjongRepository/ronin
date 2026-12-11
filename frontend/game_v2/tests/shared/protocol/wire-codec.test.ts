@@ -7,6 +7,7 @@ import {
     SESSION_MESSAGE_TYPE,
     WIRE_KEY,
     buildPingMessage,
+    buildStickerMessage,
     decodeWireMessage,
     encodeWireMessage,
 } from "@/shared/protocol";
@@ -46,6 +47,7 @@ describe("live protocol codec", () => {
             expectTypeOf(decoded).toEqualTypeOf<Record<string, unknown>>();
         }
         expect(encodeWireMessage(buildPingMessage())).toEqual(fromHex(goldenHex("ping")));
+        expect(encodeWireMessage(buildStickerMessage(3))).toEqual(fromHex(goldenHex("sticker")));
         const pong = fromHex(goldenHex("pong"));
         expect(decodeWireMessage(pong)).toEqual({
             [WIRE_KEY.SESSION_TYPE]: SESSION_MESSAGE_TYPE.PONG,
