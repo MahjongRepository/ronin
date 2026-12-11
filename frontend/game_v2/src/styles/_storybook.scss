@@ -122,7 +122,9 @@
     overflow-wrap: anywhere;
 }
 
-.board-storybook :is(.board-callout, .board-sticker) {
+.board-storybook .board-callout,
+.board-storybook--held-stickers .board-sticker:not(.board-sticker--bottom),
+.board-storybook--held-stickers:not(.board-storybook--sent-sticker) .board-sticker--bottom {
     animation: none;
 }
 

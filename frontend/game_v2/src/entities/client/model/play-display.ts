@@ -240,24 +240,23 @@ function viewerBoard(
     return { ...board, players };
 }
 
+/** A play switch as the board shows it, on or off, turned by its intent. */
+export function switchControl(playSwitch: PlaySwitch, on: boolean): SwitchControl {
+    const { label, letter } = SWITCH_LABELS[playSwitch];
+    return {
+        command: intentCommand({ playSwitch, type: "toggle_switch" }),
+        label: t(label),
+        letter: t(letter),
+        on,
+        playSwitch,
+    };
+}
+
 /** The play switches as the board shows them, each turned by its intent, while the dispatcher takes that. */
 function switchControls(state: LiveClient): SwitchControl[] {
-    return PLAY_SWITCHES.flatMap((playSwitch): SwitchControl[] => {
-        const intent: PlayIntent = { playSwitch, type: "toggle_switch" };
-        if (!takesIntent(state, intent)) {
-            return [];
-        }
-        const { label, letter } = SWITCH_LABELS[playSwitch];
-        return [
-            {
-                command: intentCommand(intent),
-                label: t(label),
-                letter: t(letter),
-                on: state.switches[playSwitch],
-                playSwitch,
-            },
-        ];
-    });
+    return PLAY_SWITCHES.filter((playSwitch) =>
+        takesIntent(state, { playSwitch, type: "toggle_switch" }),
+    ).map((playSwitch) => switchControl(playSwitch, state.switches[playSwitch]));
 }
 
 const CONFIRM_OPENING: PlayIntent = { type: "confirm_opening" };

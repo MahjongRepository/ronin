@@ -2012,20 +2012,25 @@ describe("boardGeometry's stickers slot", () => {
         },
         { height: 320, insets: NO_INSETS, over: "the felt", width: 568 },
     ])(
-        "stands a seated $width x $height phone's stickers slot, a cog's square, directly under the cog over $over, everything else laid as on a spectator's board, which holds no slot, nor does a replay's",
+        "stands a seated $width x $height phone's stickers slot, a cog's square, directly under the cog over $over with the room below it to the table's foot, everything else laid as on a spectator's board, which holds no slot, nor does a replay's",
         ({ height, insets, over, width }) => {
             const spectatorInput = windowInput({ height, width }, 0, insets);
             const seated = boardGeometry({ ...spectatorInput, slots: SEATED_SLOTS });
             const spectator = boardGeometry(spectatorInput);
             const replay = boardGeometry({ ...spectatorInput, slots: REPLAY_SLOTS });
             const { stickers: slot, ...others } = seated.areas;
-            const { "stickers-room": _room, ...lengths } = seated.lengths;
+            const { "stickers-room": room, ...lengths } = seated.lengths;
             assert(slot !== undefined);
 
             expect({
                 overRail: slot.left >= (seated.lengths["felt-right"] ?? Number.NaN),
+                room,
                 underCog: squareUnderCog(slot, phoneCog(seated)),
-            }).toEqual({ overRail: over === "the right rail", underCog: true });
+            }).toEqual({
+                overRail: over === "the right rail",
+                room: (seated.lengths["table-h"] ?? seated.box.height) - slot.bottom,
+                underCog: true,
+            });
             expect({ areas: others, lengths, strips: seated.strips }).toEqual({
                 areas: spectator.areas,
                 lengths: spectator.lengths,

@@ -87,7 +87,7 @@ $ring-length: 2 * math.$pi * $ring-radius;
     gap: 0.4rem;
     width: max-content;
     max-width: 90cqw;
-    max-height: min(75cqh, var(--stickers-room) - #{$panel-gap} - 4px);
+    max-height: min(75cqh, var(--stickers-room, 100cqh) - #{$panel-gap} - 4px);
     overflow-y: auto;
     padding: 0.4rem;
     background: var(--ronin-surface);

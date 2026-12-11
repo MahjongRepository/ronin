@@ -32,7 +32,7 @@ export { AUTO_WIN_RON_HOLD_MS, AUTO_WIN_TSUMO_HOLD_MS, takesIntent } from "./mod
 export { serverSilenceLimitMs } from "./model/silence";
 export { decisionOf, roundConfirmOf } from "./model/pending";
 export { MAX_RESYNC_REQUESTS, RESYNC_ANSWER_MS, desyncOf, failGameClient } from "./model/desync";
-export { PLAY_SWITCHES } from "./model/play-switches";
+export { PLAY_SWITCHES, SWITCHES_OFF } from "./model/play-switches";
 export type { DecisionCountdown, DecisionClock } from "./model/countdown";
 export {
     decisionCountdown,
@@ -54,7 +54,7 @@ export type { NoticeSheetDisplay, PlayNotice } from "./model/board-notices";
 export type { LeaveControls } from "./model/session-end";
 export { failureDisplay } from "./model/session-end";
 export type { PlayDisplay, StickerPickerDisplay, SwitchControl } from "./model/play-display";
-export { playDisplay } from "./model/play-display";
+export { playDisplay, switchControl } from "./model/play-display";
 export { stepPlayUi } from "./model/play-ui-reducer";
 export type { SettingsMenuCommand } from "./model/settings-menu";
 export { SETTINGS_FOCUS_KEY, stepSettingsMenu } from "./model/settings-menu";
@@ -68,7 +68,7 @@ export {
     readSoundSetting,
 } from "@ronin/shared/sound-setting";
 export type { DecisionView, GameEndLinks, PlayBoardProps } from "./ui/play-board";
-export { DecisionControls, PlayBoard } from "./ui/play-board";
+export { DecisionControls, PlayBoard, PlaySwitches as PlaySwitchBar } from "./ui/play-board";
 export type { GameMenuProps } from "./ui/game-menu";
 export { GameMenu } from "./ui/game-menu";
 export { StickerPicker } from "./ui/sticker-picker";

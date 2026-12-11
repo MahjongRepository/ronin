@@ -9,8 +9,12 @@ import {
     type DecisionView,
     GameMenu,
     type Offer,
+    PLAY_SWITCHES,
     type PlayCommand,
-    StickerPicker,
+    PlaySwitchBar,
+    type PlaySwitches,
+    SWITCHES_OFF,
+    switchControl,
 } from "@/entities/client";
 import {
     type BoardCallouts,
@@ -18,7 +22,6 @@ import {
     type BoardDisplayState,
     type BoardNotice,
     type BoardPlayerDisplay,
-    type BoardStickers,
     type CalloutKind,
     GameBoard,
     NoticeSheet,
@@ -31,8 +34,6 @@ import {
     TablePanelDisplay,
     type TableState,
     boardCallouts,
-    boardStickers,
-    characterStickerFaces,
     createInitialPlayerState,
     createInitialTableState,
     roundEndDisplay,
@@ -47,9 +48,17 @@ import {
     type TileFace,
     meldTiles,
 } from "@/entities/tile";
+import { type Clock, browserClock } from "@/shared/clock";
 import { assertNever } from "@/shared/lib";
 import { GAME_END_CAUSE, SEAT_CONTROL_REASON } from "@/shared/protocol";
 
+import {
+    NO_STORY_STICKERS,
+    type StoryStickers,
+    sentStoryStickers,
+    storyBoardStickers,
+    storyStickerPicker,
+} from "./storybook-board-stickers";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { realisticDoubleRon, withMaxIndicators } from "./storybook-result-mocks";
 import {
@@ -182,6 +191,11 @@ interface BoardStoryState {
      * riichi toggle (the widest control the band takes beside the timer); none by default.
      */
     readonly offers: StoryOffers;
+    /** The viewer's sticker button: its picker, the card it sent and its cooldown. */
+    readonly stickers: StoryStickers;
+    /** The play switches as the reader turned them, and whether their names show. */
+    readonly switches: PlaySwitches;
+    readonly switchNames: boolean;
 }
 
 const DEFAULT_RESULT: ResultStory = "tsumo";
@@ -973,17 +987,6 @@ const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
     },
 };
 
-/** A sticker at every seat at once, the viewer's own included, from both characters' sets, the widest face among them. */
-const STORY_STICKERS: BoardStickers = boardStickers(
-    [
-        { at: 0, character: 1, lateMs: 0, seat: 0, sticker: 2 },
-        { at: 0, character: 2, lateMs: 0, seat: 1, sticker: 6 },
-        { at: 0, character: 1, lateMs: 0, seat: 2, sticker: 5 },
-        { at: 0, character: 2, lateMs: 0, seat: 3, sticker: 5 },
-    ],
-    0,
-);
-
 /** The page's corner as a seated player's: the settings cog and the sticker button, both closed, doing nothing. */
 function storyMenu(): TemplateResult {
     return GameMenu({
@@ -999,20 +1002,6 @@ function storyMenu(): TemplateResult {
         open: false,
         soundOn: true,
         status: null,
-    });
-}
-
-function storyStickerPicker(): TemplateResult {
-    return StickerPicker({
-        display: {
-            character: "yuki",
-            cooldownUntil: null,
-            open: false,
-            ready: true,
-            stickers: characterStickerFaces(1),
-        },
-        onSend: () => {},
-        onToggleOpen: () => {},
     });
 }
 
@@ -1144,6 +1133,10 @@ interface BoardStoryHandlers {
     readonly toggleDebug: () => void;
     readonly toggleOverlay: (mode: OverlayMode) => void;
     readonly openNotice: (open: boolean) => void;
+    readonly toggleStickers: () => void;
+    readonly closeStickers: () => void;
+    readonly sendSticker: (sticker: number) => void;
+    readonly playSwitchCommand: (command: PlayCommand) => void;
 }
 
 function activeClass(active: boolean): string {
@@ -1265,6 +1258,49 @@ function noticeSheetOverlay(
     });
 }
 
+/** The class holding the stickers story's cards still, all but the viewer's own while a card it sent shows. */
+function heldStickersClass(story: BoardStoryState): string {
+    if (story.story !== "stickers") {
+        return "";
+    }
+    return story.stickers.sent === null
+        ? "board-storybook--held-stickers"
+        : "board-storybook--held-stickers board-storybook--sent-sticker";
+}
+
+/** Escape closes the open picker and focuses its button back, as on the live board. */
+function closeStickersOnEscape(
+    event: KeyboardEvent,
+    story: BoardStoryState,
+    handlers: BoardStoryHandlers,
+): void {
+    if (
+        event.key !== "Escape" ||
+        !story.stickers.open ||
+        !(event.currentTarget instanceof HTMLElement)
+    ) {
+        return;
+    }
+    const page = event.currentTarget;
+    handlers.closeStickers();
+    page.querySelector<HTMLElement>(".sticker-picker__toggle")?.focus();
+}
+
+/** A click outside the open picker closes it and still does what it clicked, as on the live board. */
+function closeStickersOutside(
+    event: Event,
+    story: BoardStoryState,
+    handlers: BoardStoryHandlers,
+): void {
+    const { target } = event;
+    if (
+        story.stickers.open &&
+        !(target instanceof Element && target.closest(".board-sticker-picker") !== null)
+    ) {
+        handlers.closeStickers();
+    }
+}
+
 function storybookBoardTemplate(
     story: BoardStoryState,
     handlers: BoardStoryHandlers,
@@ -1274,7 +1310,11 @@ function storybookBoardTemplate(
     const notices = storyNotices(story, handlers);
     const sheet = story.noticeOpen ? noticeSheetOverlay(notices, handlers) : undefined;
     return html`
-        <div class="board-page board-storybook">
+        <div
+            class="board-page board-storybook ${heldStickersClass(story)}"
+            @keydown=${(event: KeyboardEvent) => closeStickersOnEscape(event, story, handlers)}
+            @click=${{ capture: true, handleEvent: (event: Event) => closeStickersOutside(event, story, handlers) }}
+        >
             <div class="board-page__board">
                 ${GameBoard({
                     actions: offers === null ? undefined : DecisionControls(offers, () => {}),
@@ -1291,8 +1331,18 @@ function storybookBoardTemplate(
                     notices,
                     overlay: sheet ?? buildOverlay(story, handlers),
                     state,
-                    stickerPicker: storyStickerPicker(),
-                    stickers: story.story === "stickers" ? STORY_STICKERS : undefined,
+                    stickerPicker: storyStickerPicker(story.stickers, {
+                        send: handlers.sendSticker,
+                        toggle: handlers.toggleStickers,
+                    }),
+                    stickers: storyBoardStickers(story.story === "stickers", story.stickers),
+                    switches: PlaySwitchBar(
+                        PLAY_SWITCHES.map((playSwitch) =>
+                            switchControl(playSwitch, story.switches[playSwitch]),
+                        ),
+                        story.switchNames,
+                        handlers.playSwitchCommand,
+                    ),
                 })}
             </div>
             <div class="board-page__aside">
@@ -1360,8 +1410,11 @@ function storybookBoardTemplate(
     `;
 }
 
-/** Mount the board storybook into `host`; its story and overlay are kept in the page's `?state=` and `?overlay=`. */
-export function mountStorybookBoard(host: HTMLElement): () => void {
+/**
+ * Mount the board storybook into `host` on `clock`, which times a sent sticker's card and cooldown; its story and
+ * overlay are kept in the page's `?state=` and `?overlay=`.
+ */
+export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => void {
     const query = new URLSearchParams(window.location.search);
     const defaultDora = pageCompassDora() ? "compass" : "corner";
     let story: BoardStoryState = {
@@ -1376,18 +1429,43 @@ export function mountStorybookBoard(host: HTMLElement): () => void {
         page: parsePageParam(window.location.search),
         result: parseResultParam(window.location.search),
         resultConfirmed: false,
+        stickers: NO_STORY_STICKERS,
         story: parseStoryParam(window.location.search),
+        switchNames: false,
+        switches: SWITCHES_OFF,
         viewerSeat: parseViewerParam(query.get("viewer")),
     };
+
+    const timers: (() => void)[] = [];
 
     function show(next: BoardStoryState): void {
         story = next;
         render(storybookBoardTemplate(story, handlers), host);
     }
 
+    function later(delayMs: number, settle: (current: StoryStickers) => StoryStickers): void {
+        timers.push(
+            clock.setTimer(delayMs, () => show({ ...story, stickers: settle(story.stickers) })),
+        );
+    }
+
     const handlers: BoardStoryHandlers = {
+        closeStickers: () => show({ ...story, stickers: { ...story.stickers, open: false } }),
         confirmResult: () => show({ ...story, resultConfirmed: true }),
         openNotice: (open) => show({ ...story, noticeOpen: open }),
+        playSwitchCommand(command) {
+            if (command.kind === "toggle_switch_names") {
+                show({ ...story, switchNames: !story.switchNames });
+            } else if (command.kind === "intent" && command.intent.type === "toggle_switch") {
+                const { playSwitch } = command.intent;
+                show({
+                    ...story,
+                    switches: { ...story.switches, [playSwitch]: !story.switches[playSwitch] },
+                });
+            }
+        },
+        sendSticker: (sticker) =>
+            show({ ...story, stickers: sentStoryStickers(sticker, clock, later) }),
         showCallout(value) {
             const callout = parseStoryCall(value);
             syncQueryParam("callout", callout ?? "", "");
@@ -1435,8 +1513,19 @@ export function mountStorybookBoard(host: HTMLElement): () => void {
             syncQueryParam("overlay", overlay, "none");
             show({ ...story, overlay });
         },
+        toggleStickers: () =>
+            show({ ...story, stickers: { ...story.stickers, open: !story.stickers.open } }),
     };
 
     show(story);
-    return () => {};
+    return () => {
+        for (const cancel of timers) {
+            cancel();
+        }
+    };
+}
+
+/** Mount the board storybook into `host` on the browser's clock. */
+export function mountStorybookBoard(host: HTMLElement): () => void {
+    return mountStorybookBoardOn(host, browserClock);
 }
