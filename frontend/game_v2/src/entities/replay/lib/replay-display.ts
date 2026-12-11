@@ -247,10 +247,11 @@ function plateWaits(table: TableState, perspective: BoardPerspective): BoardWait
     return table.players
         .filter(({ seat }) => isFaceUp(table, seat, perspective))
         .map((player) => ({
+            isFuriten: player.isFuriten,
             position: SEAT_POSITIONS[seatDistance(perspective.bottomSeat, player.seat)],
             tiles: settledWaits(player).map(kindFace),
         }))
-        .filter(({ tiles }) => tiles.length > 0);
+        .filter(({ isFuriten, tiles }) => isFuriten || tiles.length > 0);
 }
 
 /** The stop's board and panel, or the seating over the table as the game started, which shows no call. */

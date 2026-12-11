@@ -307,13 +307,40 @@ describe("replayDisplay waits", () => {
 
         expect(displayAt(replay, tenpaiDraw).board?.players[1].drawnTile).toBeDefined();
         expect(displayAt(replay, tenpaiDraw).waits).toEqual([
-            { position: "right", tiles: ["1p", "4p"] },
-            { position: "top", tiles: ["4p", "7p"] },
+            { isFuriten: false, position: "right", tiles: ["1p", "4p"] },
+            { isFuriten: false, position: "top", tiles: ["4p", "7p"] },
         ]);
         expect(displayAt(replay, tenpaiDraw, { perspective: hidden }).waits).toEqual([
-            { position: "bottom", tiles: ["1p", "4p"] },
+            { isFuriten: false, position: "bottom", tiles: ["1p", "4p"] },
         ]);
         expect(displayAt(replay, tenpaiDraw, { showHints: false }).waits).toEqual([]);
+    });
+
+    test("marks a seat in furiten with or without waits, never a hidden hand nor with hints off", () => {
+        const tenpaiDraw = { page: 0, stop: 2 };
+        const replay = replayOf(engineReplayBytes("double_ron"));
+        const inFuriten = {
+            ...replay,
+            tables: replay.tables.map((table) => ({
+                ...table,
+                players: table.players.map((player) => ({
+                    ...player,
+                    isFuriten: player.seat !== 2,
+                })),
+            })),
+        };
+        const hidden: BoardPerspective = { bottomSeat: 2, reveal: "bottom" };
+
+        expect(displayAt(inFuriten, tenpaiDraw).waits).toEqual([
+            { isFuriten: true, position: "bottom", tiles: [] },
+            { isFuriten: true, position: "right", tiles: ["1p", "4p"] },
+            { isFuriten: false, position: "top", tiles: ["4p", "7p"] },
+            { isFuriten: true, position: "left", tiles: [] },
+        ]);
+        expect(displayAt(inFuriten, tenpaiDraw, { perspective: hidden }).waits).toEqual([
+            { isFuriten: false, position: "bottom", tiles: ["4p", "7p"] },
+        ]);
+        expect(displayAt(inFuriten, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
 });
 

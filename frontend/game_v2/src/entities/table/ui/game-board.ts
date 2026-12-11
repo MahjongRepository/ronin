@@ -437,8 +437,11 @@ function Stickers(stickers: BoardStickers): TemplateResult {
     )}</div>`;
 }
 
-function WaitsRow({ position, tiles }: BoardWaits): TemplateResult {
-    return html`<div class="board-waits board-waits--${position}">${tiles.map((face) => FlatTile(face))}</div>`;
+function WaitsRow({ isFuriten, position, tiles }: BoardWaits): TemplateResult {
+    return html`<div class="board-waits board-waits--${position}">
+        ${tiles.length > 0 ? html`<div class="board-waits__tiles">${tiles.map((face) => FlatTile(face))}</div>` : nothing}
+        ${isFuriten ? html`<span class="board-waits__furiten">${t("game.board.furiten")}</span>` : nothing}
+    </div>`;
 }
 
 /** The furiten mark, a small label in its own slot over the play switches: a dot and the word. */

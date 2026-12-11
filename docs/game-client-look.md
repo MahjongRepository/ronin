@@ -105,8 +105,8 @@ The derived proportions are the three reference viewports' values under the sizi
 
   The test for a new element: if a tile lay over it, could the player make a wrong move or miss what happened? No
   makes it furniture. Two stated exceptions, the sticker card, a transient card shown for 3 seconds, and a replay's
-  waits rows (Plate waits), which stay up, stand over the table tier and under every task element (the controls, the
-  popups).
+  waits rows and furiten labels (Plate waits, Plate furiten), which stay up, stand over the table tier and under every
+  task element (the controls, the popups).
 - **Two corners.** Everything drawn on the board but the tiles takes one of two radii: 3px for a small label (a
   badge, the dealer's chip, a key hint, the timer, the furiten mark) and 6px for a panel or a control (the centre,
   the dora card, the decisions, the play switches, the callouts, the notices). No element picks its own. The
@@ -437,6 +437,10 @@ as a number, not seen, so the count turns red from ten tiles left.
   right from their pills, the top and right ones left, lining up at the pill. The waits are those of the hand without
   its drawn tile; a hand that has just called shows none until its discard. The rows take no input and reserve no room,
   so a many-sided wait may cover the edge of a river or a hand. A hidden hand shows none, and the live game shows none.
+- **Plate furiten.** Decision: in a replay with Show hints on, a seat in furiten of any kind whose hand is face up has
+  the word Furiten by its plate: a small upright label with the live mark's dot and colours, at three quarters of the
+  name's size and never under 10px, past the seat's waits row, or in its place at the pill where it has none. It takes
+  no input and reserves no room, and the waits show beside it all the same.
 - **Dora indicators.** The settings cog can move the five indicators into the compass. In that layout
   the row stands inside the compass, centred above the round, with no card or shadow, as large as the room
   between the side score rows and the round's line holds (never past a river tile). The compass takes the row's

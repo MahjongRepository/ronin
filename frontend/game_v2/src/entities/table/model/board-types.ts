@@ -98,6 +98,7 @@ interface BoardStickerMute {
 type BoardStickers = readonly BoardSticker[];
 
 interface BoardWaits {
+    readonly isFuriten: boolean;
     readonly position: SeatPosition;
     readonly tiles: readonly TileFace[];
 }

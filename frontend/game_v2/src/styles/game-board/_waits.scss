@@ -4,6 +4,9 @@ $plate-waits-scale: 0.6;
 $plate-waits-tile-min: 13px;
 $plate-waits-a-row: 7;
 $plate-waits-gap: 1px;
+$plate-waits-furiten-gap: 4px;
+$plate-waits-furiten-text-min: 10px;
+$plate-waits-furiten-text-scale: 0.75;
 
 .board-waits {
     --board-tile-w: max(#{$plate-waits-tile-min}, calc(var(--rw) * #{$plate-waits-scale}));
@@ -11,18 +14,53 @@ $plate-waits-gap: 1px;
     position: absolute;
     z-index: layer(stickers);
     display: flex;
-    flex-wrap: wrap;
-    gap: $plate-waits-gap;
+    align-items: center;
+    gap: $plate-waits-furiten-gap;
     width: max-content;
-    max-width: calc((var(--board-tile-w) + #{$plate-waits-gap}) * #{$plate-waits-a-row});
     pointer-events: none;
     translate: 0 -50%;
 }
 
+.board-waits__tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $plate-waits-gap;
+    max-width: calc((var(--board-tile-w) + #{$plate-waits-gap}) * #{$plate-waits-a-row});
+}
+
+.board-waits__furiten {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.25em 0.55em;
+    font-size: max(
+        #{$plate-waits-furiten-text-min},
+        calc(var(--geo-plate-text) * #{$plate-waits-furiten-text-scale})
+    );
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ronin-badge-ink);
+    background: var(--ronin-badge);
+    border-radius: var(--ronin-corner-label);
+
+    &::before {
+        width: 0.55em;
+        height: 0.55em;
+        content: "";
+        border-radius: 50%;
+        background: var(--ronin-text-secondary);
+    }
+}
+
 .board-waits--right,
 .board-waits--top {
-    justify-content: flex-end;
+    flex-direction: row-reverse;
     translate: -100% -50%;
+
+    .board-waits__tiles {
+        justify-content: flex-end;
+    }
 }
 
 @each $seat in (bottom, right, top, left) {
