@@ -407,12 +407,13 @@ function CalloutAnnouncements(
     }</div>`;
 }
 
-function Sticker({ character, face, label, position }: BoardSticker): TemplateResult {
+function Sticker({ character, face, label, lateMs, position }: BoardSticker): TemplateResult {
     return html`<div
         class="board-sticker board-sticker--${position} board-sticker--${character}"
         role="img"
         aria-label=${label}
         dir="ltr"
+        style="--sticker-delay: ${-lateMs}ms"
     >${face}</div>`;
 }
 

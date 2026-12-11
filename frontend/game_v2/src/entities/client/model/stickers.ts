@@ -15,7 +15,14 @@ export const STICKER_COOLDOWN_MS = 10_000;
 /** The stickers after a seat's sticker arrives: it replaces the seat's shown one and shows for its time from now. */
 export function liveStickers(state: LiveClient, message: StickerMessage): readonly ShownSticker[] {
     const { character, seat, sticker } = message;
-    const shown = { at: state.now, character, seat, sticker, until: state.now + STICKER_MS };
+    const shown = {
+        at: state.now,
+        character,
+        lateMs: 0,
+        seat,
+        sticker,
+        until: state.now + STICKER_MS,
+    };
     return [...state.stickers.filter((kept) => kept.seat !== seat), shown];
 }
 

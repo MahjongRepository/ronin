@@ -424,6 +424,7 @@ describe("stepGameClient", () => {
                 face: String.raw`\(^o^)/`,
                 key: "2-1000",
                 label: "Hooray!",
+                lateMs: 0,
                 position: "top",
             },
         ]);

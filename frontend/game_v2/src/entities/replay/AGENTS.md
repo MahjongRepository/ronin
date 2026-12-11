@@ -25,15 +25,17 @@ Moving through a recorded game: navigation, stops, cursor, address, autoplay, re
   play does: the `observe` motion cue (live play's `step`, an opponent's face-up draw held too) and held results, no move of the cursor taken from the viewer (keys, wheel, round
   list, result pages), its controls only the next seat's view in live play's band. A badge under the centre's wall
   count says it is live while the stream is, and once the server no longer holds the game it keeps the board and its
-  status links the saved replay.
+  status links the saved replay. Its seats' stickers live on the `ObserveStream`, each due on the moves' pace, and run
+  on the page's clock apart from the cursor and autoplay, so one may show over a held result page, by design.
 - Replay tile motion settles the previous stop before measuring the next, so rapid navigation never queues behind
   movement or carries old tile effects into the new stop. The replay cue (an archive's) omits the live discard pause; backward
   steps, jumps and round changes show their destination immediately.
 - A replay that stops short of the game's end, or was cut at a damaged record, says so on every stop.
 - The replay page's screen (loading, failed, an observed game's countdown or its gone notice, loaded) moves only
   through `stepReplayPage`: stamped input in, screen and requested IO (address write, settings save, focus, the
-  observe stream's next request) out. It reads no DOM or clock and arms no timer; autoplay and a
-  held button's repeat are deadlines in the screen (`replayPageDeadline`) that come back as ticks.
+  observe stream's next request) out. It reads no DOM or clock and arms no timer; autoplay, a
+  held button's repeat and an observed game's next sticker change are deadlines in the screen (`replayPageDeadline`)
+  that come back as ticks.
 - The reader's own input closes the settings menu, as live's page controls do; what keeps it open is
   `KEEPS_SETTINGS` (`model/replay-page.ts`).
 - A step on to the next stop (Next, autoplay, a held Next, the wheel) asks the view to play that move's sounds

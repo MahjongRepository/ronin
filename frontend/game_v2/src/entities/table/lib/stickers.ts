@@ -8,12 +8,17 @@ import {
 import { isMessageKey, t } from "@/shared/i18n";
 import { seatDistance } from "@/shared/protocol";
 
-/** A sticker a seat sent: the seat, its character, the sticker's id in that character's set, and when it arrived. */
+/**
+ * A sticker a seat sent: the seat, its character, the sticker's id in that character's set, when its showing starts
+ * (arrival in live play, the paced due time when observed), and how far past that start the board first drew it, which
+ * its card's animation skips so it still ends its fade on time.
+ */
 export interface SeatSticker {
     readonly seat: number;
     readonly character: CharacterId;
     readonly sticker: number;
     readonly at: number;
+    readonly lateMs: number;
 }
 
 /** How long a sticker shows by its sender's plate: the card plays its whole animation, a fade last, in this time. */
@@ -54,7 +59,7 @@ export function characterStickerFaces(character: CharacterId): StickerFace[] {
 }
 
 function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | null {
-    const { at, character, seat, sticker } = sent;
+    const { at, character, lateMs, seat, sticker } = sent;
     const shown = stickerFace(character, sticker);
     if (shown === null) {
         return null;
@@ -64,6 +69,7 @@ function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | nul
         face: shown.face,
         key: `${seat}-${at}`,
         label: shown.label,
+        lateMs,
         position: SEAT_POSITIONS[seatDistance(bottomSeat, seat)],
     };
 }

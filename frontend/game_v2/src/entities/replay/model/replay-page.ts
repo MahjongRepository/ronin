@@ -379,12 +379,20 @@ function stickersChangeAt({ pendingStickers, shownStickers }: ObserveStream): nu
 }
 
 /**
- * The stream's stickers at logical time `at`: those due shown, each replacing its seat's, and those whose time is past
- * gone; the same stream when none changes.
+ * The stream's stickers at logical time `at`: those due shown, each replacing its seat's and drawn as late as `at` is
+ * past its due time, and those whose time is past gone; the same stream when none changes.
  */
 function stickersAt(stream: ObserveStream, at: number): ObserveStream {
     const { pendingStickers, shownStickers } = stream;
-    const due = pendingStickers.filter((sticker) => sticker.at <= at);
+    const due = pendingStickers
+        .filter((sticker) => sticker.at <= at)
+        .map(({ at: dueAt, character, seat, sticker }) => ({
+            at: dueAt,
+            character,
+            lateMs: at - dueAt,
+            seat,
+            sticker,
+        }));
     const shown = due
         .reduce<readonly SeatSticker[]>(
             (kept, sticker) => [...kept.filter((other) => other.seat !== sticker.seat), sticker],
@@ -1158,6 +1166,7 @@ function answeredStream(stream: ObserveStream, answer: ObserveAnswer, at: number
     const received = answer.stickers.map(({ character, seat, stampMs, sticker }) => ({
         at: stampMs + paceOffset,
         character,
+        lateMs: 0,
         seat,
         sticker,
     }));

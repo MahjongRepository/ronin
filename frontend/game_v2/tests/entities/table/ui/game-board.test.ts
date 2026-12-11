@@ -178,7 +178,14 @@ describe("GameBoard announcements", () => {
 
 describe("GameBoard callouts", () => {
     const STICKERS: BoardStickers = [
-        { character: "yuki", face: "٩(◕‿◕)۶", key: "1-500", label: "Yay!", position: "right" },
+        {
+            character: "yuki",
+            face: "٩(◕‿◕)۶",
+            key: "1-500",
+            label: "Yay!",
+            lateMs: 1200,
+            position: "right",
+        },
     ];
 
     function renderCallouts(
@@ -219,13 +226,16 @@ describe("GameBoard callouts", () => {
         expect(redrawn).toBe(first);
         expect(host.querySelector(".board-callout")).not.toBe(first);
         expect([
-            ...["role", "aria-label", "dir", "class"].map((name) => sticker?.getAttribute(name)),
+            ...["role", "aria-label", "dir", "class", "style"].map((name) =>
+                sticker?.getAttribute(name),
+            ),
             host.querySelector(".board-sticker") === sticker,
         ]).toEqual([
             "img",
             "Yay!",
             "ltr",
             "board-sticker board-sticker--right board-sticker--yuki",
+            "--sticker-delay: -1200ms",
             true,
         ]);
     });

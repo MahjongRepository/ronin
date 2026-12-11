@@ -990,7 +990,7 @@ describe("stepReplayPage - observe", () => {
         const dueAt = 1500 + OBSERVE_PACE_BUFFER_MS;
         const received = step(
             waiting,
-            answer(records, [roundEnd, roundEnd], { stickers: [sent] }),
+            answer(records, [roundEnd, roundEnd], { cutoffMs: sent.stampMs, stickers: [sent] }),
             3000,
         );
         const tick: ReplayPageInput = { kind: "tick" };
@@ -1000,7 +1000,7 @@ describe("stepReplayPage - observe", () => {
             [tick, dueAt + STICKER_MS - 1],
             [tick, dueAt + STICKER_MS],
         ]);
-        const shown = { at: dueAt, character: 2, seat: 2, sticker: 3 };
+        const shown = { at: dueAt, character: 2, lateMs: 0, seat: 2, sticker: 3 };
 
         expect(replayPageDeadline(received.screen)).toBe(dueAt);
         expect(
@@ -1011,15 +1011,19 @@ describe("stepReplayPage - observe", () => {
         );
     });
 
-    it("never shows a sticker a first answer brings past its time, older than the pace's buffer and its showing", () => {
+    it("never shows a sticker a first answer brings past its time, and shows one already due as late as it is", () => {
         const roundEnd = recordIndex("pao", EVENT_TYPE.ROUND_END);
-        const stampMs = evenStamp(roundEnd - 1) - OBSERVE_PACE_BUFFER_MS - STICKER_MS;
-        assert(stampMs >= 0);
-        const { first } = waitingAtNewest([{ character: 1, seat: 1, stampMs, sticker: 1 }]);
+        const cutoffMs = evenStamp(roundEnd - 1);
+        const expired = cutoffMs - OBSERVE_PACE_BUFFER_MS - STICKER_MS;
+        assert(expired >= 0);
+        const { first } = waitingAtNewest([
+            { character: 1, seat: 1, stampMs: expired, sticker: 1 },
+            { character: 2, seat: 2, stampMs: cutoffMs - OBSERVE_PACE_BUFFER_MS - 500, sticker: 5 },
+        ]);
 
         expect([observeOf(first).pendingStickers, observeOf(first).shownStickers]).toEqual([
             [],
-            [],
+            [{ at: -500, character: 2, lateMs: 500, seat: 2, sticker: 5 }],
         ]);
     });
 

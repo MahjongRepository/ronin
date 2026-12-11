@@ -75,12 +75,14 @@ interface BoardCallouts {
 
 /**
  * A sticker shown by its sender's plate: the key that tells this showing from the sender's next, its kaomoji, its
- * spoken label, the position of the seat that sent it and the character whose set it is from.
+ * spoken label, how far into its showing it is first drawn, the position of the seat that sent it and the character
+ * whose set it is from.
  */
 interface BoardSticker {
     readonly key: string;
     readonly face: string;
     readonly label: string;
+    readonly lateMs: number;
     readonly position: SeatPosition;
     readonly character: CharacterName;
 }

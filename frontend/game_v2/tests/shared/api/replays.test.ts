@@ -116,6 +116,7 @@ describe("fetchObserve", () => {
             records: new Uint8Array([129, 1, 2]),
             stamps: [60_100],
             started_at: 1_790_000_000_123,
+            stickers: [{ character: 2, seat: 3, stamp: 60_900, sticker: 4 }],
         });
         const fetched = vi.fn(() => Promise.resolve(new Response(body)));
         vi.stubGlobal("fetch", fetched);
@@ -131,6 +132,7 @@ describe("fetchObserve", () => {
                 records: new Uint8Array([129, 1, 2]),
                 stamps: [60_100],
                 startedAt: 1_790_000_000_123,
+                stickers: [{ character: 2, seat: 3, stampMs: 60_900, sticker: 4 }],
             },
             ok: true,
         });

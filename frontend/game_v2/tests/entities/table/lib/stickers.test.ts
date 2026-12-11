@@ -28,6 +28,7 @@ describe("boardStickers", () => {
             CATALOGUE_STICKERS.map(({ character, sticker }) => ({
                 at: 0,
                 character,
+                lateMs: 0,
                 seat: 0,
                 sticker,
             })),
