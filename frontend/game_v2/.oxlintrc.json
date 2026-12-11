@@ -846,6 +846,7 @@
         {
             "files": ["tests/**"],
             "rules": {
+                "import/no-nodejs-modules": "off",
                 "unicorn/consistent-function-scoping": "off",
                 "unicorn/no-unreadable-array-destructuring": "off",
                 "typescript/parameter-properties": "off",
