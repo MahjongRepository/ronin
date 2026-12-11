@@ -414,12 +414,12 @@ as a number, not seen, so the count turns red from ten tiles left.
   states; the seat in turn, the green bar along the band's whole bottom edge (Turn cue). A seated AI player is unmarked on the board (its
   name, the seating and the game end tell it). The band is one height per tier, its box at least the control floor
   tall around it. Phone bands are a single line of 10px text, up to 80px wide; larger boards' at the board text,
-  eight of it wide. The replay tap target is at least 40px in both dimensions. Every name stands over its own hand,
+  eight of it wide. The replay tap target is at least 40px in both dimensions. Every name stands by its own hand,
   on the hand's inner side toward the centre, the badge turned with its seat as the seat's tiles are: the side names
   read along their strips, the top name stays upright. The local name is centred on the own hand's first tile, moved
-  right only as far as clears the left strip's reach; the top name ends where the top hand starts (the hand's right
-  end on screen) and starts no nearer the top river than 6px, running on past the hand's start, short of the right
-  strip's lane, where that room is narrower than the band; a side name starts a 6px gap along from where its hand
+  right only as far as clears the left strip's reach; the top name ends level with the right name's outer
+  edge, past the top hand's right end on screen, so the two meet at one corner as the local and left names do, and
+  starts no nearer the top river than 6px; a side name starts a 6px gap along from where its hand
   starts, further along where the top strip (the left name) or the own row (the right name) would cover it. A side
   band keeps 6px off its lane's inner edge, where a stacked added kan reaches, so a seat's melds never touch it; the local and top bands keep more air, a fifth of a river tile and at least 6px more.
   Anchors stay fixed as hands shorten or offers open. A crowded prompt or notice may briefly

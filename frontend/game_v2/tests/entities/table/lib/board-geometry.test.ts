@@ -1457,6 +1457,8 @@ function platePlaces(board: BoardGeometry): Readonly<Record<string, boolean>> {
     const laneDepth = lengthOf(board, "strip-depth");
     const own = shownPlate(board, "bottom");
     const far = shownPlate(board, "top");
+    const rightPillEdge =
+        right.right - laneDepth - pillGap(board, "right", right.right - laneDepth);
     const centred =
         lengthOf(board, "own-start") + (lengthOf(board, "ow") - (own.right - own.left)) / 2;
     return {
@@ -1474,11 +1476,11 @@ function platePlaces(board: BoardGeometry): Readonly<Record<string, boolean>> {
                 "top",
                 top.top + (UPRIGHT_DEPTH + TOP_HAND_EDGE_SHARE) * lengthOf(board, "rw"),
             ) >= 12,
-        topAtHandEndOrWhole:
+        topInLineWithRight:
+            Math.abs(far.right - rightPillEdge) < 0.01 &&
             Math.abs(far.right - far.left - (own.right - own.left)) < 0.01 &&
             far.left >= lengthOf(board, "cx") + lengthOf(board, "hx") &&
-            far.right <= right.left &&
-            (Math.abs(far.right - top.right) < 0.01 || far.right > top.right),
+            far.right <= right.left,
     };
 }
 
@@ -1505,7 +1507,7 @@ describe("boardGeometry's plates", () => {
         [808, 275],
         [844, 251],
     ])(
-        "stands a %ix%i board's every name over its own hand, the own and top ones with more air, none under another seat's tiles",
+        "stands a %ix%i board's every name by its own hand, the own and top ones with more air, the top one's end level with the right one's outer edge, none under another seat's tiles",
         (width, height) => {
             expect(platePlaces(windowGeometry({ height, width }))).toEqual({
                 ownAiry: true,
@@ -1513,7 +1515,7 @@ describe("boardGeometry's plates", () => {
                 sidesOffStackedMelds: true,
                 sidesUncovered: true,
                 topAiry: true,
-                topAtHandEndOrWhole: true,
+                topInLineWithRight: true,
             });
         },
     );

@@ -88,7 +88,7 @@ function boxGap(first: Box, second: Box): number {
     );
 }
 
-/** Each badge's fixed coordinates by seat and top-hand pose, where a page measured a board in landscape (`checkBadgePlaces`). */
+/** Each badge's fixed coordinates by seat, where a page measured a board in landscape (`checkBadgePlaces`). */
 const BADGE_ANCHORS = new PageRecord<Readonly<Record<string, number>>>();
 
 const DOCUMENT_AT = { at: [UPRIGHT_PHONE] } as const;
@@ -770,28 +770,24 @@ function checkStripsApart(board: BoardMeasure, report: PageReport): void {
 
 function badgeAnchors(board: BoardMeasure): Readonly<Record<string, number>> {
     return Object.fromEntries(
-        board.badges.flatMap(({ box, group }) => {
-            const seat =
-                group === "top" && board.handBesideTopBadge?.revealed ? "revealed top" : group;
-            return [
-                [`${group} badge's left edge`, box.left],
-                [`${seat} badge's top edge`, box.top],
-            ];
-        }),
+        board.badges.flatMap(({ box, group }) => [
+            [`${group} badge's left edge`, box.left],
+            [`${group} badge's top edge`, box.top],
+        ]),
     );
 }
 
 function checkTopBadgeAlignment(board: BoardMeasure, report: PageReport): void {
-    const pill = board.platePills.find(({ group }) => group === "top")?.box;
-    const hand = board.handBesideTopBadge;
-    if (!pill || !hand) {
+    const top = board.platePills.find(({ group }) => group === "top")?.box;
+    const right = board.platePills.find(({ group }) => group === "right")?.box;
+    if (!top || !right) {
         return;
     }
-    const pillBottom = pill.top + pill.height;
-    const tileBottom = hand.bodyBottom;
+    const topEnd = top.left + top.width;
+    const rightEdge = right.left + right.width;
     report.expect(
-        Math.abs(pillBottom - tileBottom) <= EPSILON,
-        `the top badge's pill ends at ${pillBottom.toFixed(1)}px beside a hand ending at ${tileBottom.toFixed(1)}px`,
+        Math.abs(topEnd - rightEdge) <= EPSILON,
+        `the top badge's pill ends at ${topEnd.toFixed(1)}px, the right one's at ${rightEdge.toFixed(1)}px`,
     );
 }
 
