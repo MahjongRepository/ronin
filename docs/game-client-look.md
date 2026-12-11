@@ -105,8 +105,8 @@ The derived proportions are the three reference viewports' values under the sizi
 
   The test for a new element: if a tile lay over it, could the player make a wrong move or miss what happened? No
   makes it furniture. Three stated exceptions, the sticker card, a transient card shown for 3 seconds, a replay's
-  waits rows and furiten labels (Plate waits, Plate furiten), which stay up, and the pointed tile's waits (Pointed
-  tile's waits), up while the player points, stand over the table tier and under every task element (the controls,
+  waits rows and furiten labels (Plate waits, Plate furiten), which stay up, and the pointed tile's waits or uke ire
+  (Pointed tile's waits, Pointed tile's uke ire), up while the player points, stand over the table tier and under every task element (the controls,
   the popups).
 - **Two corners.** Everything drawn on the board but the tiles takes one of two radii: 3px for a small label (a
   badge, the dealer's chip, a key hint, the timer, the furiten mark) and 6px for a panel or a control (the centre,
@@ -498,7 +498,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   replay's red (below) also may. The own hand's
   tiles and the dora indicators never turn blue, and pointing anywhere else tints nothing. A live game
   tints only while it gives its players hints, a setting of the game the server sends; a replay follows its reader's
-  Show hints switch (on by default). A hovered tile of the bottom hand lifts in a replay as in live play, hints or not.
+  Show hints switch (on by default). A hovered tile of the bottom hand lifts in a replay as in live play, hints or not,
+  and so does a tapped one, until its second tap, a tap elsewhere or a step; a replay's lift drops at once.
   Decision: a replay tints red (`--ronin-tile-ronpai`), the whole body as the blue does, every tile of a hand shown face up,
   its drawn tile included, that another tenpai hand shown face up waits on, in furiten or not. The red holds while the
   tile is hovered and beats the blue; it follows its own switch, Show deal-in tiles (on by default), whatever Show hints
@@ -511,6 +512,12 @@ as a number, not seen, so the count turns red from ten tiles left.
   decision controls, its bottom fixed there; a wait wider than the own row wraps upward. It takes no input and reserves
   no room, so it may cover the rivers and, on a short phone, the centre, and no control or tile moves for it. It
   goes as the pointing ends or the tile is played.
+- **Pointed tile's uke ire.** Decision: in a replay with Show hints on, pointing at any tile of the bottom hand shows, in
+  that panel and its place, every kind that brings the hand closer to a win after that tile is discarded, at any
+  distance from tenpai and also where the discard sets the hand back; a hand with no tile to discard shows its own,
+  whichever tile is pointed. Over the kinds stands how many there are and the copies left in all ("13 kinds, 38
+  tiles"), and under each its copies left, the number alone, counted from what the bottom seat sees even where the other
+  hands show. A step or a turn of the view takes it away until the next pointing.
 - **Action source.** A discard offer's source is the latest discard, marked by the latest-discard
   mark, which the next draw ends. A chankan offer's kan (an added kan, or a closed kan robbed for
   kokushi musou) is not marked: it is the meld just declared. No animation or automatic notice covers the

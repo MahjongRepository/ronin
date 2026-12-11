@@ -7,7 +7,11 @@ import {
     TOOLS_SELECTOR,
     TOOLS_TOGGLE_SELECTOR,
 } from "@/entities/replay";
-import { BOARD_NOTICES_SELECTOR, BOARD_PANEL_SELECTOR } from "@/entities/table";
+import {
+    BOARD_NOTICES_SELECTOR,
+    BOARD_PANEL_SELECTOR,
+    BOTTOM_HAND_TILE_SELECTOR,
+} from "@/entities/table";
 import { wheelPixels } from "@/shared/lib";
 
 /** The moves a scrolling round result keeps for itself: they would scroll it. */
@@ -177,6 +181,11 @@ export function boardWheel(
     return taken
         ? { deltaPx: wheelPixels(event), direction: event.deltaY > 0 ? "next" : "prev" }
         : null;
+}
+
+export function bottomHandTileId(event: Event): number | null {
+    const tile = elementOf(event.target)?.closest<HTMLElement>(BOTTOM_HAND_TILE_SELECTOR);
+    return tile ? Number(tile.dataset.tileId) : null;
 }
 
 /** The step button a primary pointer pressed with its main button, else null. */

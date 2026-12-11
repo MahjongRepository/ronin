@@ -32,6 +32,7 @@ type HandTile =
           readonly tileId?: number;
           readonly state?: undefined;
           readonly ronpai?: boolean;
+          readonly armed?: boolean;
       }
     | {
           readonly face: TileFace;
@@ -39,6 +40,7 @@ type HandTile =
           readonly tileId: number;
           readonly state: PlayableState;
           readonly ronpai?: undefined;
+          readonly armed?: undefined;
       }
     | {
           readonly face?: undefined;
@@ -46,6 +48,7 @@ type HandTile =
           readonly tileId?: undefined;
           readonly state?: undefined;
           readonly ronpai?: undefined;
+          readonly armed?: undefined;
       };
 
 interface HandProps {
@@ -127,7 +130,8 @@ function HandSlot(tile: HandTile, place: SlotPlace, props: HandProps): TemplateR
     const slotClass = `hand-tile${extraClass}`;
     if (tile.state === undefined) {
         const ronpai = tile.ronpai === true ? " hand-tile--ronpai" : "";
-        return html`<span class="${slotClass}${ronpai}" style=${paint} data-tile-id=${tile.tileId ?? ""}>${TileFaceView(tile, place, props)}</span>`;
+        const armed = tile.armed === true ? " hand-tile--armed" : "";
+        return html`<span class="${slotClass}${ronpai}${armed}" style=${paint} data-tile-id=${tile.tileId ?? ""}>${TileFaceView(tile, place, props)}</span>`;
     }
     const { state, tileId } = tile;
     const acts = state === "selectable" || state === "armed" || state === "declaring";

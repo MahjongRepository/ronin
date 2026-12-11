@@ -66,6 +66,7 @@ import { LandingClacks } from "@/views/landing-clacks";
 import {
     HOLD_EVENTS,
     boardWheel,
+    bottomHandTileId,
     holdInput,
     isCopyKey,
     isOutsideRoundList,
@@ -144,6 +145,10 @@ const FOCUS_KEYS: Readonly<Record<Exclude<ReplayFocusTarget, "root">, string>> =
 
 interface ReplayHandlers extends ReplayBoardHandlers {
     readonly root: Ref<HTMLElement>;
+    readonly hover: (event: PointerEvent) => void;
+    readonly unhover: () => void;
+    readonly pointerup: (event: PointerEvent) => void;
+    readonly tap: (event: MouseEvent) => void;
     readonly keydown: (event: KeyboardEvent) => void;
     readonly keyup: (event: KeyboardEvent) => void;
     readonly retry: () => void;
@@ -289,19 +294,21 @@ function loadedTemplate(
     { links, shortcuts }: ReplayChrome,
     handlers: ReplayHandlers,
 ): TemplateResult {
-    const { hideHands, observe, replay, seating, showHints, showRonpai, shownCall, view } = screen;
+    const { hideHands, observe, replay, view } = screen;
     const perspective = {
         bottomSeat: view.bottomSeat,
         reveal: hideHands ? "bottom" : "all",
     } as const;
     const display = replayDisplay(replay, {
+        armedTile: screen.armedTile,
         cursor: view.cursor,
+        hoveredTile: screen.hoveredTile,
         observe,
         perspective,
-        seating,
-        showHints,
-        showRonpai,
-        shownCall,
+        seating: screen.seating,
+        showHints: screen.showHints,
+        showRonpai: screen.showRonpai,
+        shownCall: screen.shownCall,
         stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
     });
     return html`
@@ -412,8 +419,13 @@ function replayTemplate(
             class="board-page replay-board-mode"
             tabindex="0"
             ${ref(handlers.root)}
+            @click=${handlers.tap}
             @keydown=${handlers.keydown}
             @keyup=${handlers.keyup}
+            @pointerleave=${handlers.unhover}
+            @pointermove=${handlers.hover}
+            @pointerover=${handlers.hover}
+            @pointerup=${handlers.pointerup}
             @wheel=${handlers.wheel}
         >
             ${screenTemplate(screen, chrome, handlers)}
@@ -448,6 +460,7 @@ class ReplayViewController {
     private readonly clacks: LandingClacks;
     /** The step button a hold follows, whose pointer events the view listens to while the screen holds it. */
     private held: HTMLElement | null = null;
+    private touched = false;
 
     private readonly handlers: ReplayHandlers = {
         analyzeHand: () => this.dispatch({ kind: "analyze_hand" }),
@@ -455,10 +468,14 @@ class ReplayViewController {
         closeSettings: () => this.dispatch({ kind: "close_settings" }),
         closeTools: () => this.dispatch({ kind: "close_tools" }),
         copyHand: () => this.dispatch({ kind: "copy_hand" }),
+        hover: (event) => this.onHover(event),
         keydown: (event) => this.onKeydown(event),
         keyup: (event) => this.onKeyup(event),
         move: (cursor) => this.dispatch({ cursor, kind: "move" }),
         nextView: () => this.dispatch({ command: "view", kind: "key", repeat: false }),
+        pointerup: (event) => {
+            this.touched = event.pointerType === "touch";
+        },
         retry: () => this.startLoad(),
         root: createRef<HTMLElement>(),
         selectRound: (cursor) => this.dispatch({ cursor, kind: "select_round" }),
@@ -469,6 +486,7 @@ class ReplayViewController {
         start: () => this.dispatch({ kind: "start" }),
         stepClick: (direction) => this.dispatch({ direction, kind: "step_click" }),
         stepPress: (direction, event) => this.onStepPress(direction, event),
+        tap: (event) => this.onTap(event),
         toggleAnimations: () => this.dispatch({ kind: "toggle_animations" }),
         toggleHands: () => this.dispatch({ kind: "toggle_hands" }),
         toggleHints: () => this.dispatch({ kind: "toggle_hints" }),
@@ -480,6 +498,7 @@ class ReplayViewController {
         toggleStickers: () => this.dispatch({ kind: "toggle_stickers_on" }),
         toggleTools: () => this.dispatch({ kind: "toggle_tools" }),
         toggleTsumogiri: () => this.dispatch({ kind: "toggle_tsumogiri" }),
+        unhover: () => this.dispatch({ kind: "hover_tile", tileId: null }),
         viewSeat: (seat) => this.dispatch({ kind: "view_seat", seat }),
         wheel: { handleEvent: (event) => this.onWheel(event), passive: false },
     };
@@ -544,6 +563,18 @@ class ReplayViewController {
             this.dispatch({ kind: "dismiss_tools" });
         }
     };
+
+    private onHover(event: PointerEvent): void {
+        if (event.pointerType === "mouse") {
+            this.dispatch({ kind: "hover_tile", tileId: bottomHandTileId(event) });
+        }
+    }
+
+    private onTap(event: MouseEvent): void {
+        if (this.touched) {
+            this.dispatch({ kind: "tap_tile", tileId: bottomHandTileId(event) });
+        }
+    }
 
     private readonly onHoldEvent = (event: Event): void => {
         const input = this.held === null ? null : holdInput(event, this.held);

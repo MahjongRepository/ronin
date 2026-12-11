@@ -601,18 +601,46 @@ describe("stepReplayPage - round list", () => {
     });
 });
 
+describe("stepReplayPage - pointed tile", () => {
+    it("keeps a tapped tile until its second tap, and no pointed tile past a step or a turn of the view", () => {
+        const start = opened("riichi", "?round=0&step=10");
+        const tap: ReplayPageInput = { kind: "tap_tile", tileId: 8 };
+        const tapped = step(start, tap).screen;
+        const pointed = step(tapped, { kind: "hover_tile", tileId: 4 }).screen;
+        const shown = [
+            tapped,
+            step(tapped, tap).screen,
+            pointed,
+            step(pointed, { command: "next", kind: "key", repeat: false }).screen,
+            step(pointed, { kind: "view_seat", seat: "right" }).screen,
+        ].map((screen) => [loaded(screen).armedTile, loaded(screen).hoveredTile]);
+
+        expect(shown).toEqual([
+            [8, null],
+            [null, null],
+            [8, 4],
+            [null, null],
+            [null, null],
+        ]);
+    });
+});
+
 describe("stepReplayPage - settings", () => {
-    it("closes the settings menu when the reader moves", () => {
+    it("closes the settings menu when the reader moves, not as a tile is pointed at", () => {
         const open = step(opened("riichi", "?round=0&step=10"), { kind: "toggle_settings" }).screen;
         const inputs: readonly ReplayPageInput[] = [
             { command: "next", kind: "key", repeat: false },
             { kind: "toggle_round_list" },
             { kind: "toggle_sound" },
+            { kind: "hover_tile", tileId: 0 },
+            { kind: "tap_tile", tileId: 0 },
         ];
 
         expect(inputs.map((input) => loaded(step(open, input).screen).settingsOpen)).toEqual([
             false,
             false,
+            true,
+            true,
             true,
         ]);
     });

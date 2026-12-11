@@ -107,6 +107,7 @@ APPS = (
                 "replay.outcome.win_separator",
                 "replay.step_count",
                 "replay.tip",
+                "replay.ukeire.heading",
                 "round.unknown",
                 "wind.short.unknown",
             }

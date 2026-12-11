@@ -29,17 +29,20 @@ import {
     type SeatSticker,
     type TablePanel,
     type TableState,
+    type TileCounts,
     boardCallouts,
     boardStickers,
+    copiesLeft,
     formatRoundName,
     isFaceUp,
     replaySeatingPanel,
     roundResultSummary,
+    seenTiles,
     settledWaits,
     tablePanel,
     tableStateToDisplayState,
 } from "@/entities/table";
-import { type HandTile, kindFace } from "@/entities/tile";
+import { type HandTile, acceptedKinds, countKinds, kindFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
 import { seatDistance, tileType } from "@/shared/protocol";
 
@@ -98,6 +101,7 @@ export interface ReplayDisplay {
     /** The stickers an observed game's seats sent, shown by their senders' plates on the page's own clock. */
     readonly stickers: BoardStickers;
     readonly waits: readonly BoardWaits[];
+    readonly tileCounts: TileCounts | null;
     readonly roundName: string;
     readonly step: { readonly index: number; readonly count: number };
     readonly moves: ReplayMoves;
@@ -239,6 +243,8 @@ export interface ReplayPlace {
     readonly seating: boolean;
     readonly showHints: boolean;
     readonly showRonpai: boolean;
+    readonly hoveredTile: number | null;
+    readonly armedTile: number | null;
     readonly shownCall: ShownReplayCall | null;
     /** The stickers an observed game shows now, none for a saved game's replay. */
     readonly stickers: readonly SeatSticker[];
@@ -278,6 +284,17 @@ function ronpaiTileIds(seats: readonly FaceUpSeat[]): ReadonlySet<number> {
     );
 }
 
+function markHand(
+    player: BoardPlayerDisplay,
+    markTile: (tile: HandTile) => HandTile,
+): BoardPlayerDisplay {
+    return {
+        ...player,
+        drawnTile: player.drawnTile && markTile(player.drawnTile),
+        hand: player.hand.map(markTile),
+    };
+}
+
 function markRonpai(board: BoardDisplayState, tileIds: ReadonlySet<number>): BoardDisplayState {
     function markTile(tile: HandTile): HandTile {
         return tile.show === "concealed" ||
@@ -287,31 +304,87 @@ function markRonpai(board: BoardDisplayState, tileIds: ReadonlySet<number>): Boa
             ? tile
             : { ...tile, ronpai: true };
     }
-    function markHand(player: BoardPlayerDisplay): BoardPlayerDisplay {
-        return {
-            ...player,
-            drawnTile: player.drawnTile && markTile(player.drawnTile),
-            hand: player.hand.map(markTile),
-        };
-    }
     const [bottom, right, top, left] = board.players;
     return {
         ...board,
-        players: [markHand(bottom), markHand(right), markHand(top), markHand(left)],
+        players: [
+            markHand(bottom, markTile),
+            markHand(right, markTile),
+            markHand(top, markTile),
+            markHand(left, markTile),
+        ],
     };
+}
+
+function liftTile(board: BoardDisplayState, tileId: number): BoardDisplayState {
+    const [bottom, right, top, left] = board.players;
+    const lifted = markHand(bottom, (tile) =>
+        tile.show !== "concealed" && tile.state === undefined && tile.tileId === tileId
+            ? { ...tile, armed: true }
+            : tile,
+    );
+    return { ...board, players: [lifted, right, top, left] };
+}
+
+function ukeire(table: TableState, player: PlayerState, pointed: number): TileCounts["tiles"] {
+    const held =
+        player.tiles.length % 3 === 2
+            ? player.tiles.filter((tileId) => tileId !== pointed)
+            : player.tiles;
+    const melded = player.melds.flatMap((meld) => meld.tileIds);
+    const seen = seenTiles(table, player.seat);
+    return acceptedKinds(countKinds(held), countKinds(melded)).map((kind) => ({
+        face: kindFace(kind),
+        left: copiesLeft(kind, seen),
+    }));
+}
+
+function ukeireHeading(tiles: TileCounts["tiles"]): string {
+    let left = 0;
+    for (const tile of tiles) {
+        left += tile.left;
+    }
+    return t("replay.ukeire.heading", {
+        kinds: t("replay.ukeire.kinds", { count: tiles.length }),
+        tiles: t("replay.ukeire.tiles", { count: left }),
+    });
+}
+
+function ukeirePanel(
+    table: TableState,
+    bottomSeat: number,
+    pointed: number | null,
+): TileCounts | null {
+    const player = table.players.find(({ seat }) => seat === bottomSeat);
+    if (player === undefined || pointed === null) {
+        return null;
+    }
+    const tiles = ukeire(table, player, pointed);
+    return { heading: ukeireHeading(tiles), tiles };
 }
 
 /** The stop's board and panel, or the seating over the table as the game started, which shows no call. */
 function stopBoard(
     source: ReplaySource,
-    { cursor, observe, perspective, seating, showHints, showRonpai, shownCall }: ReplayPlace,
-): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult" | "waits"> {
+    {
+        armedTile,
+        cursor,
+        hoveredTile,
+        observe,
+        perspective,
+        seating,
+        showHints,
+        showRonpai,
+        shownCall,
+    }: ReplayPlace,
+): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult" | "tileCounts" | "waits"> {
     if (seating) {
         return {
             board: tableStateToDisplayState(source.startTable, perspective),
             callouts: null,
             matchResult: false,
             overlay: replaySeatingPanel(source.startTable, perspective.bottomSeat),
+            tileCounts: null,
             waits: [],
         };
     }
@@ -327,11 +400,15 @@ function stopBoard(
     });
     const seats = showHints || showRonpai ? faceUpSeats(table, perspective) : [];
     const board = tableStateToDisplayState(table, perspective);
+    const marked = board !== null && showRonpai ? markRonpai(board, ronpaiTileIds(seats)) : board;
     return {
-        board: board !== null && showRonpai ? markRonpai(board, ronpaiTileIds(seats)) : board,
+        board: marked !== null && armedTile !== null ? liftTile(marked, armedTile) : marked,
         callouts,
         matchResult: overlay?.kind === "game_end",
         overlay,
+        tileCounts: showHints
+            ? ukeirePanel(table, perspective.bottomSeat, armedTile ?? hoveredTile)
+            : null,
         waits: showHints ? plateWaits(seats, perspective.bottomSeat) : [],
     };
 }

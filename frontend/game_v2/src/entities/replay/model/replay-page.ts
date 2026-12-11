@@ -168,6 +168,8 @@ export interface LoadedReplayScreen {
     /** The calls the board shows, which fade on their own time as the reader moves on. */
     readonly shownCall: ShownReplayCall | null;
     readonly handCopy: ReplayHandCopy | null;
+    readonly hoveredTile: number | null;
+    readonly armedTile: number | null;
 }
 
 export type ReplayScreen =
@@ -283,7 +285,12 @@ type OptionInput =
     | { readonly kind: "toggle_animations" }
     | { readonly kind: "toggle_stickers_on" };
 
-type LoadedInput = StepInput | MoveInput | RoundListInput | ToolsInput | OptionInput;
+interface PointInput {
+    readonly kind: "hover_tile" | "tap_tile";
+    readonly tileId: number | null;
+}
+
+type LoadedInput = StepInput | MoveInput | RoundListInput | ToolsInput | OptionInput | PointInput;
 
 type Timed<Input> = { readonly at: number } & Input;
 
@@ -442,10 +449,13 @@ export function replayPageDeadline(screen: ReplayScreen): number | null {
 /** A move from the cursor shown: where to, when, and whether calls it shows are announced (a single step's). */
 type CursorMove = Omit<CallMove, "from">;
 
+const NO_POINTED_TILE = { armedTile: null, hoveredTile: null } as const;
+
 function withCursor(screen: LoadedReplayScreen, move: CursorMove): LoadedReplayScreen {
     const { replay, shownCall, view } = screen;
     return {
         ...screen,
+        ...NO_POINTED_TILE,
         shownCall: shownReplayCall(replay, shownCall, { ...move, from: view.cursor }),
         view: { ...view, cursor: move.to },
     };
@@ -547,6 +557,7 @@ function loadedScreen(
 ): LoadedReplayScreen {
     const { view } = shown;
     return {
+        ...NO_POINTED_TILE,
         animationsOn: opening.animationsOn,
         autoplay: { dueAt: null, heldUntil: null, playing: false },
         handCopy: null,
@@ -642,7 +653,7 @@ function switchView(screen: LoadedReplayScreen, turns: number): LoadedStep {
     const bottomSeat = (screen.view.bottomSeat + turns) % screen.replay.seatCount;
     return {
         effects: [WRITE_ADDRESS],
-        screen: { ...screen, view: { ...screen.view, bottomSeat } },
+        screen: { ...screen, ...NO_POINTED_TILE, view: { ...screen.view, bottomSeat } },
     };
 }
 
@@ -1084,6 +1095,8 @@ const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "page_hide",
     "dismiss_round_list",
     "dismiss_tools",
+    "hover_tile",
+    "tap_tile",
 ]);
 
 /** Whether the input is the reader's own, a key the page takes included, which closes the settings menu. */
@@ -1130,6 +1143,14 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
     }
 }
 
+function stepPointedTile(screen: LoadedReplayScreen, { kind, tileId }: PointInput): LoadedStep {
+    return quiet(
+        kind === "hover_tile"
+            ? { ...screen, hoveredTile: tileId }
+            : { ...screen, armedTile: tileId === screen.armedTile ? null : tileId },
+    );
+}
+
 /** One input of a loaded replay; the reader's own input closes the settings menu, as live's page controls do. */
 function stepLoaded(screen: LoadedReplayScreen, event: Timed<LoadedInput>): LoadedStep {
     const stepped = stepLoadedInput(screen, event);
@@ -1164,6 +1185,10 @@ function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>):
         case "toggle_ronpai":
         case "toggle_tsumogiri": {
             return stepTools(screen, event);
+        }
+        case "hover_tile":
+        case "tap_tile": {
+            return stepPointedTile(screen, event);
         }
         default: {
             return stepOption(screen, event);

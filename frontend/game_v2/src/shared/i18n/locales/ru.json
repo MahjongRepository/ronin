@@ -411,6 +411,19 @@
     "replay.tools.show_ronpai": "Показывать тайлы наброса",
     "replay.tools.show_tsumogiri": "Отмечать цумогири",
     "replay.tools.title": "Инструменты",
+    "replay.ukeire.heading": "{kinds}, {tiles}",
+    "replay.ukeire.kinds": {
+        "one": "{count} вид",
+        "few": "{count} вида",
+        "many": "{count} видов",
+        "other": "{count} вида"
+    },
+    "replay.ukeire.tiles": {
+        "one": "{count} тайл",
+        "few": "{count} тайла",
+        "many": "{count} тайлов",
+        "other": "{count} тайла"
+    },
     "round.east_1": "Восток 1",
     "round.east_2": "Восток 2",
     "round.east_3": "Восток 3",

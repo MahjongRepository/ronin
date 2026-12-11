@@ -372,6 +372,13 @@
     "replay.tools.show_ronpai": "放銃牌を表示",
     "replay.tools.show_tsumogiri": "ツモ切りを表示",
     "replay.tools.title": "ツール",
+    "replay.ukeire.heading": "{kinds}{tiles}",
+    "replay.ukeire.kinds": {
+        "other": "{count}種"
+    },
+    "replay.ukeire.tiles": {
+        "other": "{count}枚"
+    },
     "round.east_1": "東一局",
     "round.east_2": "東二局",
     "round.east_3": "東三局",

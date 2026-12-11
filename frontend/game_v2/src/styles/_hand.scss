@@ -18,6 +18,10 @@
     margin-left: 8px;
 }
 
+.game-board--replay .board-local .hand-tile {
+    touch-action: manipulation;
+}
+
 /* A playable tile is a native button holding the tile: no box of its own, so it sizes and taps as the tile. */
 button.hand-tile {
     width: auto;
@@ -54,17 +58,26 @@ button.hand-tile {
     }
 }
 
+@mixin lift-motion {
+    transition: transform 0.12s ease;
+
+    @include reduced-motion {
+        transition: none;
+    }
+}
+
 /* Only a state that lifts animates: when a tile leaves the hand its lifted button goes to the next tile, which must
    not slide down from that lift, or the hand's reflow measures it lifted and leaves it below the row. */
 .hand-tile--selectable,
 .hand-tile--armed,
 .hand-tile--declaring,
-.hand-tile--selected,
-.game-board--replay .board-local .hand-tile {
-    transition: transform 0.12s ease;
+.hand-tile--selected {
+    @include lift-motion;
+}
 
-    @include reduced-motion {
-        transition: none;
+@media (hover: hover) {
+    .game-board--replay .board-local .hand-tile:hover {
+        @include lift-motion;
     }
 }
 

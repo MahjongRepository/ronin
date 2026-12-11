@@ -385,6 +385,15 @@
     "replay.tools.show_ronpai": "Show deal-in tiles",
     "replay.tools.show_tsumogiri": "Mark tsumogiri",
     "replay.tools.title": "Tools",
+    "replay.ukeire.heading": "{kinds}, {tiles}",
+    "replay.ukeire.kinds": {
+        "one": "{count} kind",
+        "other": "{count} kinds"
+    },
+    "replay.ukeire.tiles": {
+        "one": "{count} tile",
+        "other": "{count} tiles"
+    },
     "round.east_1": "East 1",
     "round.east_2": "East 2",
     "round.east_3": "East 3",

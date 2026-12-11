@@ -28,17 +28,21 @@ function displayAt(
     replay: LoadedReplay,
     cursor: ReplayCursor,
     {
+        hoveredTile = null,
         perspective = ALL,
         showHints = true,
         showRonpai = true,
     }: {
+        readonly hoveredTile?: number | null;
         readonly perspective?: BoardPerspective;
         readonly showHints?: boolean;
         readonly showRonpai?: boolean;
     } = {},
 ): ReplayDisplay {
     return replayDisplay(replay, {
+        armedTile: null,
         cursor,
+        hoveredTile,
         observe: null,
         perspective,
         seating: false,
@@ -125,7 +129,9 @@ describe("replayDisplay", () => {
         assert(resultStop !== null);
         const cursor = { page: 0, stop: resultStop };
         const place = {
+            armedTile: null,
             cursor,
+            hoveredTile: null,
             perspective: ALL,
             seating: false,
             showHints: true,
@@ -150,7 +156,9 @@ describe("replayDisplay", () => {
         const replay = replayOf(engineReplayBytes("double_ron"));
         const result = replay.navigation.stops.findIndex((stop) => stop.pages > 1);
         const seating = replayDisplay(replay, {
+            armedTile: null,
             cursor: { page: 0, stop: result },
+            hoveredTile: null,
             observe: null,
             perspective: ALL,
             seating: true,
@@ -409,6 +417,72 @@ describe("replayDisplay ronpai", () => {
 
         expect([ronpaiFaces(onlyRonpai), onlyRonpai.waits]).toEqual([marked, []]);
         expect([ronpaiFaces(onlyHints), onlyHints.waits.length]).toEqual([unmarked, 2]);
+    });
+});
+
+describe("replayDisplay ukeire", () => {
+    const draw = { page: 0, stop: 2 };
+    const tileIds = handTiles("123m456p589s12z567s7s");
+    const closed = tileIds.slice(0, 11);
+    const meld = tileIds.slice(11, 14);
+    const [east] = closed.slice(9);
+    const [called] = meld.slice(2);
+
+    function afterChi(tiles: readonly number[]): LoadedReplay {
+        const replay = withPlayers(replayOf(engineReplayBytes("double_ron")), (player) => ({
+            ...player,
+            discards:
+                player.seat === 3
+                    ? [{ claimed: true, isRiichi: false, isTsumogiri: false, tileId: called }]
+                    : [],
+            drawnTileId: null,
+            melds:
+                player.seat === 0
+                    ? [
+                          {
+                              calledTileId: called,
+                              callerSeat: 0,
+                              fromSeat: 3,
+                              meldType: "chi",
+                              tileIds: meld,
+                          },
+                      ]
+                    : [],
+            tiles: player.seat === 0 ? tiles : player.tiles,
+        }));
+        return {
+            ...replay,
+            tables: replay.tables.map((table) => ({ ...table, doraIndicators: tileIds.slice(14) })),
+        };
+    }
+
+    const panel = {
+        heading: "3 kinds, 7 tiles",
+        tiles: [
+            { face: "5s", left: 2 },
+            { face: "7s", left: 2 },
+            { face: "2z", left: 3 },
+        ],
+    };
+
+    test("counts what a hand accepts after discarding the pointed tile, a claimed discard once, with hints on", () => {
+        const replay = afterChi(closed);
+
+        expect(displayAt(replay, draw, { hoveredTile: east }).tileCounts).toEqual(panel);
+        expect(
+            displayAt(replay, draw, { hoveredTile: east, showHints: false }).tileCounts,
+        ).toBeNull();
+        expect(displayAt(replay, draw).tileCounts).toBeNull();
+    });
+
+    test("counts what a hand with no tile to discard accepts, whichever tile is pointed", () => {
+        const replay = afterChi(closed.filter((tileId) => tileId !== east));
+
+        expect(
+            closed
+                .slice(0, 2)
+                .map((hoveredTile) => displayAt(replay, draw, { hoveredTile }).tileCounts),
+        ).toEqual([panel, panel]);
     });
 });
 
