@@ -32,6 +32,7 @@ export { TILE_FACES_SET } from "./lib/tile-config";
 export {
     compareFaces,
     facesNotation,
+    kindFace,
     tile136toString,
     spokenTileName,
     TILE_FACES,

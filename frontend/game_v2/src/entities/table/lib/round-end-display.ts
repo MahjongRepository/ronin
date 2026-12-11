@@ -23,6 +23,7 @@ import {
     type HandTile,
     type MeldTile,
     type TileFace,
+    kindFace,
     meldTiles,
     tile136toString,
 } from "@/entities/tile";
@@ -33,7 +34,6 @@ import {
     type PaoShare,
     ROUND_RESULT_TYPE,
     seatDistance,
-    tileTypeCopies,
 } from "@/shared/protocol";
 
 const DORA_YAKU_IDS = new Set<number>(Object.values(DORA_YAKU_ID));
@@ -431,7 +431,7 @@ function shownHand(
             drawnTileId: null,
             melds: hand.melds,
             tiles: hand.closedTiles,
-        }).map((kind) => tile136toString(tileTypeCopies(kind)[0], false)),
+        }).map(kindFace),
     };
 }
 

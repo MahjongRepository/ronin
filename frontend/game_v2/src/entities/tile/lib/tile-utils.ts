@@ -78,6 +78,10 @@ function tile136toString(tileId: number, hasAkadora = true): TileFace {
     return (hasAkadora ? RED_FIVE_FACES.get(tileId) : undefined) ?? TYPE_FACES[tileType(tileId)];
 }
 
+function kindFace(kind: number): TileFace {
+    return TYPE_FACES[kind];
+}
+
 const SUIT_ORDER = "mpsz";
 const RANKS_PER_SUIT = 10;
 const RED_FIVE_RANK = 4.5;
@@ -133,6 +137,7 @@ function spokenTileName(face: TileFace): string {
 export {
     compareFaces,
     facesNotation,
+    kindFace,
     plainFace,
     tile136toString,
     spokenTileName,

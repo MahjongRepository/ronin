@@ -203,6 +203,17 @@ function pillBox(plane: BoardGeometry, seat: SeatPosition): BoardRect {
     };
 }
 
+const WAITS_PLATE_GAP = 6;
+
+function waitsSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
+    const pill = pillBox(plane, seat);
+    const growsRight = seat === "bottom" || seat === "left";
+    return {
+        left: growsRight ? pill.right + WAITS_PLATE_GAP : pill.left - WAITS_PLATE_GAP,
+        top: (pill.top + pill.bottom) / 2,
+    };
+}
+
 interface PlacedSquare {
     readonly half: number;
     readonly spot: PlanePoint;
@@ -361,6 +372,9 @@ function boardViewValues(view: TableView): [string, string][] {
             pointValues(`--geo-sticker-mute-${seat}`, stickerMuteSpot(view.plane, seat)),
         ),
         ["--geo-sticker-mute-size", px(STICKER_MUTE_SIZE)],
+        ...SEAT_POSITIONS.flatMap((seat) =>
+            pointValues(`--geo-waits-${seat}`, waitsSpot(view.plane, seat)),
+        ),
     ];
 }
 

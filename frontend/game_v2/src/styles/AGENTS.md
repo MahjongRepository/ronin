@@ -127,8 +127,8 @@ How the board's stylesheets (`game-board/`, the partials beside it) meet `docs/g
   The scale follows the spec's tiers (Principles, *Three tiers*): the plates take `furniture` and stand first in
   `.board-table`, so every tile area after them, positioned, paints over them; a task element takes a layer over
   every table piece it may stand on. Never raise a furniture or table element's layer to keep it in view. The
-  sticker card, transient, takes `stickers`, over every table piece and under the controls; it never goes back to
-  `furniture`.
+  sticker card and a replay's waits rows take `stickers`, over every table piece and under the controls; neither goes
+  back to `furniture`.
   `.game-board` isolates its layers from the page's. `.board-layout` and `.board-table` form no stacking context, so
   the notices and a replay's controls stand over the overlay's dim by their layers in the board's own context; an
   `isolation`, `transform`, `filter`, `opacity` or `z-index` on either would drop them under it. A callout stands

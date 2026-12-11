@@ -25,13 +25,17 @@ function replayOf(text: Uint8Array): LoadedReplay {
 function displayAt(
     replay: LoadedReplay,
     cursor: ReplayCursor,
-    perspective: BoardPerspective = ALL,
+    {
+        perspective = ALL,
+        showHints = true,
+    }: { readonly perspective?: BoardPerspective; readonly showHints?: boolean } = {},
 ): ReplayDisplay {
     return replayDisplay(replay, {
         cursor,
         observe: null,
         perspective,
         seating: false,
+        showHints,
         shownCall: shownReplayCall(replay, null, {
             announce: true,
             at: 0,
@@ -93,7 +97,14 @@ describe("replayDisplay", () => {
         const [{ resultStop }] = replay.navigation.rounds;
         assert(resultStop !== null);
         const cursor = { page: 0, stop: resultStop };
-        const place = { cursor, perspective: ALL, seating: false, shownCall: null, stickers: [] };
+        const place = {
+            cursor,
+            perspective: ALL,
+            seating: false,
+            showHints: true,
+            shownCall: null,
+            stickers: [],
+        };
         const archived = replayDisplay(replay, { ...place, observe: null });
         const watched = replayDisplay(replay, { ...place, observe: { ended: false, gone: false } });
 
@@ -115,6 +126,7 @@ describe("replayDisplay", () => {
             observe: null,
             perspective: ALL,
             seating: true,
+            showHints: true,
             shownCall: shownReplayCall(replay, null, {
                 announce: false,
                 at: 0,
@@ -238,9 +250,9 @@ describe("replayDisplay callouts", () => {
             items: [{ kind: "kan", label: "Kan", position: "top" }],
             key: `call-${kan}-0`,
         });
-        expect(displayAt(replay, { page: 0, stop: kan }, fromKanSeat).callouts?.items).toEqual([
-            { kind: "kan", label: "Kan", position: "bottom" },
-        ]);
+        expect(
+            displayAt(replay, { page: 0, stop: kan }, { perspective: fromKanSeat }).callouts?.items,
+        ).toEqual([{ kind: "kan", label: "Kan", position: "bottom" }]);
         expect(displayAt(replay, { page: 0, stop: kan + 1 }).callouts).toBeNull();
     });
 
@@ -284,6 +296,24 @@ describe("replayDisplay callouts", () => {
         expect(displayAt(chankan, { page: 0, stop: declared + 1 }).callouts?.items).toEqual([
             { kind: "ron", label: "Ron", position: "top" },
         ]);
+    });
+});
+
+describe("replayDisplay waits", () => {
+    test("shows a tenpai seat's waits without its drawn tile, never a hidden hand's nor with hints off", () => {
+        const replay = replayOf(engineReplayBytes("double_ron"));
+        const tenpaiDraw = { page: 0, stop: 2 };
+        const hidden: BoardPerspective = { bottomSeat: 1, reveal: "bottom" };
+
+        expect(displayAt(replay, tenpaiDraw).board?.players[1].drawnTile).toBeDefined();
+        expect(displayAt(replay, tenpaiDraw).waits).toEqual([
+            { position: "right", tiles: ["1p", "4p"] },
+            { position: "top", tiles: ["4p", "7p"] },
+        ]);
+        expect(displayAt(replay, tenpaiDraw, { perspective: hidden }).waits).toEqual([
+            { position: "bottom", tiles: ["1p", "4p"] },
+        ]);
+        expect(displayAt(replay, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
 });
 

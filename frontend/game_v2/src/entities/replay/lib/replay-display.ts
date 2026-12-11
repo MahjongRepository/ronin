@@ -20,20 +20,26 @@ import {
     type BoardMotionCue,
     type BoardPerspective,
     type BoardStickers,
+    type BoardWaits,
     type Call,
     type ReplayLineError,
+    SEAT_POSITIONS,
     type SeatSticker,
     type TablePanel,
     type TableState,
     boardCallouts,
     boardStickers,
     formatRoundName,
+    isFaceUp,
     replaySeatingPanel,
     roundResultSummary,
+    settledWaits,
     tablePanel,
     tableStateToDisplayState,
 } from "@/entities/table";
+import { kindFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
+import { seatDistance } from "@/shared/protocol";
 
 /** A replay that is not the whole game: a short label, and why. */
 export interface ReplayIncompleteness {
@@ -89,6 +95,7 @@ export interface ReplayDisplay {
     readonly callouts: BoardCallouts | null;
     /** The stickers an observed game's seats sent, shown by their senders' plates on the page's own clock. */
     readonly stickers: BoardStickers;
+    readonly waits: readonly BoardWaits[];
     readonly roundName: string;
     readonly step: { readonly index: number; readonly count: number };
     readonly moves: ReplayMoves;
@@ -228,6 +235,7 @@ export interface ReplayPlace {
     readonly perspective: BoardPerspective;
     /** The seating shows, while the replay waits for its reader at its start. */
     readonly seating: boolean;
+    readonly showHints: boolean;
     readonly shownCall: ShownReplayCall | null;
     /** The stickers an observed game shows now, none for a saved game's replay. */
     readonly stickers: readonly SeatSticker[];
@@ -235,17 +243,28 @@ export interface ReplayPlace {
     readonly observe: { readonly ended: boolean; readonly gone: boolean } | null;
 }
 
+function plateWaits(table: TableState, perspective: BoardPerspective): BoardWaits[] {
+    return table.players
+        .filter(({ seat }) => isFaceUp(table, seat, perspective))
+        .map((player) => ({
+            position: SEAT_POSITIONS[seatDistance(perspective.bottomSeat, player.seat)],
+            tiles: settledWaits(player).map(kindFace),
+        }))
+        .filter(({ tiles }) => tiles.length > 0);
+}
+
 /** The stop's board and panel, or the seating over the table as the game started, which shows no call. */
 function stopBoard(
     source: ReplaySource,
-    { cursor, observe, perspective, seating, shownCall }: ReplayPlace,
-): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult"> {
+    { cursor, observe, perspective, seating, showHints, shownCall }: ReplayPlace,
+): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult" | "waits"> {
     if (seating) {
         return {
             board: tableStateToDisplayState(source.startTable, perspective),
             callouts: null,
             matchResult: false,
             overlay: replaySeatingPanel(source.startTable, perspective.bottomSeat),
+            waits: [],
         };
     }
     const { stateIndex } = source.navigation.stops[cursor.stop];
@@ -263,6 +282,7 @@ function stopBoard(
         callouts,
         matchResult: overlay?.kind === "game_end",
         overlay,
+        waits: showHints ? plateWaits(table, perspective) : [],
     };
 }
 

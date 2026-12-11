@@ -104,8 +104,9 @@ The derived proportions are the three reference viewports' values under the sizi
     the notices, a result or the game end's panel. It stands whole over the tiers below, which never cover it.
 
   The test for a new element: if a tile lay over it, could the player make a wrong move or miss what happened? No
-  makes it furniture. One stated exception: the sticker card, a transient card shown for 3 seconds, stands over
-  the table tier and under every task element (the controls, the popups).
+  makes it furniture. Two stated exceptions, the sticker card, a transient card shown for 3 seconds, and a replay's
+  waits rows (Plate waits), which stay up, stand over the table tier and under every task element (the controls, the
+  popups).
 - **Two corners.** Everything drawn on the board but the tiles takes one of two radii: 3px for a small label (a
   badge, the dealer's chip, a key hint, the timer, the furiten mark) and 6px for a panel or a control (the centre,
   the dora card, the decisions, the play switches, the callouts, the notices). No element picks its own. The
@@ -430,6 +431,12 @@ as a number, not seen, so the count turns red from ten tiles left.
   stickers' hide button beside it (Hiding a seat's stickers); a replay's badge is a control
   that views the table from its seat, its tap area meeting the control floor whatever the drawn badge's size, and a
   focused one shows the accent's outline. The name shows on every board, shortened rather than dropped.
+- **Plate waits.** Decision: in a replay with Show hints on, each tenpai seat whose hand is face up has its waits by
+  its plate: upright flat tiles in tile order, no counts, each 0.6 of a river tile wide and never under 13px, seven to
+  a line, level with the pill's middle and 6px off it, so the name stays whole. The bottom and left rows run
+  right from their pills, the top and right ones left, lining up at the pill. The waits are those of the hand without
+  its drawn tile; a hand that has just called shows none until its discard. The rows take no input and reserve no room,
+  so a many-sided wait may cover the edge of a river. A hidden hand shows none, and the live game shows none.
 - **Dora indicators.** The settings cog can move the five indicators into the compass. In that layout
   the row stands inside the compass, centred above the round, with no card or shadow, as large as the room
   between the side score rows and the round's line holds (never past a river tile). The compass takes the row's

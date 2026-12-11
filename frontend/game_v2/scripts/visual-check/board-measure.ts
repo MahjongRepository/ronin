@@ -91,6 +91,7 @@ export interface BoardMeasure {
     readonly badges: readonly GroupedBox[];
     /** Each badge's pill, by seat. */
     readonly platePills: readonly GroupedBox[];
+    readonly waitsRows: readonly GroupedBox[];
     /** Each badge's riichi stick under its pill while one stands, by seat. */
     /** The rivers' tiles by seat, and every opponent strip's tiles (hand and melds) by seat. */
     readonly riverTiles: readonly GroupedBox[];
@@ -162,7 +163,8 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
         const tableTiles = [...board.querySelectorAll(".tile")].filter(
             (tile) =>
                 tile.closest(".board-overlay") === null &&
-                tile.closest(".decision-controls__tiles") === null,
+                tile.closest(".decision-controls__tiles") === null &&
+                tile.closest(".board-waits") === null,
         );
         const tilesByArea = tableTiles.map((tile) => {
             const area = tile.closest("[data-area], .board-dora:not(.board-dora--compass)");
@@ -499,6 +501,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             timer: timer === null ? null : box(timer),
             timerDigits: timerDigits ? box(timerDigits) : null,
             toggle: toggle === null ? null : box(toggle),
+            waitsRows: bySeat(board, ".board-waits", ".board-waits"),
             wrappedNames,
             zones: zones === null ? null : box(zones),
         };

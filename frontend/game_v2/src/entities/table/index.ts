@@ -68,9 +68,11 @@ export type {
     BoardSticker,
     BoardStickerMute,
     BoardStickers,
+    BoardWaits,
     SeatPosition,
 } from "./model/board-types";
-export { tableStateToDisplayState } from "./lib/board-mapper";
+export { isFaceUp, tableStateToDisplayState } from "./lib/board-mapper";
+export { copiesLeft, seenTiles, settledWaits } from "./lib/seat-waits";
 export type { Call } from "./lib/callouts";
 export { CALLOUT_MS, boardCallouts, eventCalls } from "./lib/callouts";
 export type { SeatSticker, StickerFace } from "./lib/stickers";

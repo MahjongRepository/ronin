@@ -19,12 +19,14 @@ import {
     type BoardPlayerDisplay,
     type BoardSticker,
     type BoardStickers,
+    type BoardWaits,
     SEAT_POSITIONS,
     SEAT_TURNS,
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import {
     Discards,
+    FlatTile,
     Hand,
     Meld,
     type MeldTile,
@@ -80,6 +82,7 @@ interface GameBoardProps {
     readonly callouts?: BoardCallouts | null;
     /** The stickers shown beside their plate on the field side, over the settled tiles and under the controls and popups; they take no input. */
     readonly stickers?: BoardStickers;
+    readonly waits?: readonly BoardWaits[];
     /** The opponents' plates' buttons that hide or show their stickers, a live seat's; none on other boards. */
     readonly stickerMutes?: StickerMutesProps;
     /** A seated player's sticker button, in its slot in the bottom right corner; given, the board's geometry makes the slot. */
@@ -434,6 +437,10 @@ function Stickers(stickers: BoardStickers): TemplateResult {
     )}</div>`;
 }
 
+function WaitsRow({ position, tiles }: BoardWaits): TemplateResult {
+    return html`<div class="board-waits board-waits--${position}">${tiles.map((face) => FlatTile(face))}</div>`;
+}
+
 /** The furiten mark, a small label in its own slot over the play switches: a dot and the word. */
 function FuritenMark(): TemplateResult {
     return html`<span class="board-furiten" title=${t("game.board.furiten_title")}
@@ -504,6 +511,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 ${Zones()}
                 <div class="board-table">
                     ${plates ? html`${plates.right}${plates.top}${plates.left}${plates.bottom}` : ""}
+                    ${props.waits?.map((row) => WaitsRow(row))}
                     ${props.stickers?.length ? Stickers(props.stickers) : ""}
                     <div class="board-surface">
                         <div class="board-rivers">

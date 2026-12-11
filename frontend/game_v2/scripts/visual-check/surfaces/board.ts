@@ -74,6 +74,7 @@ const OVER_STICKER_MUTE =
 
 /** A badge's pill keeps at least this far off any tile on the table (px). */
 const PLATE_TILE_GAP = 4;
+const PLATE_WAITS_GAP = 6;
 
 /** How far under its floor a face the camera shows may measure: sub-pixel rounding of its box, never the camera's. */
 const SHOWN_FACE_SLACK = 0.25;
@@ -751,6 +752,18 @@ function checkPlatesClear(board: BoardMeasure, report: PageReport): void {
     );
 }
 
+function checkWaitsClear(board: BoardMeasure, report: PageReport): void {
+    const touching = board.waitsRows.filter(({ box: row, group }) =>
+        board.platePills.some(
+            (pill) => pill.group === group && near(row, pill.box, PLATE_WAITS_GAP - EPSILON),
+        ),
+    );
+    report.expect(
+        touching.length === 0,
+        `waits within ${PLATE_WAITS_GAP}px of their plate: ${touching.map(({ group }) => group).join(", ")}`,
+    );
+}
+
 /**
  * An opponent's strip stands apart from the rivers, so its backs or faces never read as a river's row (look spec); the
  * latest discard counts at rest, the gap it lies apart by gone with the next discard.
@@ -1297,6 +1310,7 @@ async function checkBoard({
     checkLocalHand(board, { floor: viewport.ownTileFloor, screen }, report);
     checkRiverGaps(board, report);
     checkPlatesClear(board, report);
+    checkWaitsClear(board, report);
     checkStripsApart(board, report);
     checkTopBadgeAlignment(board, report);
     BADGE_ANCHORS.keep(report, badgeAnchors(board));

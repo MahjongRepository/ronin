@@ -289,7 +289,7 @@ function loadedTemplate(
     { links, shortcuts }: ReplayChrome,
     handlers: ReplayHandlers,
 ): TemplateResult {
-    const { hideHands, observe, replay, seating, shownCall, view } = screen;
+    const { hideHands, observe, replay, seating, showHints, shownCall, view } = screen;
     const perspective = {
         bottomSeat: view.bottomSeat,
         reveal: hideHands ? "bottom" : "all",
@@ -299,6 +299,7 @@ function loadedTemplate(
         observe,
         perspective,
         seating,
+        showHints,
         shownCall,
         stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
     });

@@ -97,6 +97,11 @@ interface BoardStickerMute {
 /** The stickers a board shows at once, at most one a seat. */
 type BoardStickers = readonly BoardSticker[];
 
+interface BoardWaits {
+    readonly position: SeatPosition;
+    readonly tiles: readonly TileFace[];
+}
+
 interface BoardPlayerDisplay {
     readonly hand: readonly HandTile[];
     readonly drawnTile?: HandTile;
@@ -151,5 +156,6 @@ export type {
     BoardSticker,
     BoardStickerMute,
     BoardStickers,
+    BoardWaits,
     SeatPosition,
 };

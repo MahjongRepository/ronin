@@ -1,0 +1,33 @@
+@use "@/styles/game-board/grid" as *;
+
+$plate-waits-scale: 0.6;
+$plate-waits-tile-min: 13px;
+$plate-waits-a-row: 7;
+$plate-waits-gap: 1px;
+
+.board-waits {
+    --board-tile-w: max(#{$plate-waits-tile-min}, calc(var(--rw) * #{$plate-waits-scale}));
+
+    position: absolute;
+    z-index: layer(stickers);
+    display: flex;
+    flex-wrap: wrap;
+    gap: $plate-waits-gap;
+    width: max-content;
+    max-width: calc((var(--board-tile-w) + #{$plate-waits-gap}) * #{$plate-waits-a-row});
+    pointer-events: none;
+    translate: 0 -50%;
+}
+
+.board-waits--right,
+.board-waits--top {
+    justify-content: flex-end;
+    translate: -100% -50%;
+}
+
+@each $seat in (bottom, right, top, left) {
+    .board-waits--#{$seat} {
+        left: var(--geo-waits-#{$seat}-x);
+        top: var(--geo-waits-#{$seat}-y);
+    }
+}

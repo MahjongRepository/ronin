@@ -103,14 +103,19 @@ const EMPTY_PLAYER: BoardPlayerDisplay = {
     melds: [],
 };
 
+function isFaceUp(
+    { revealedSeats }: Pick<TableState, "revealedSeats">,
+    seat: number,
+    { bottomSeat, reveal }: BoardPerspective,
+): boolean {
+    return reveal === "all" || seat === bottomSeat || revealedSeats.includes(seat);
+}
+
 function mapPlayerDisplay(
     player: PlayerState,
-    atBottom: boolean,
     { perspective, state }: { perspective: BoardPerspective; state: TableState },
 ): BoardPlayerDisplay {
-    const shown =
-        perspective.reveal === "all" || atBottom || state.revealedSeats.includes(player.seat);
-    const show = shown ? "face" : "back";
+    const show = isFaceUp(state, player.seat, perspective) ? "face" : "back";
     const { baseTiles, drawnTile } = buildHandTiles(player, show, state.hasAkadora);
 
     return {
@@ -207,8 +212,8 @@ function tableStateToDisplayState(
 
     const slots = slotsFrom(state.players, perspective.bottomSeat);
     const [bottom, right, top, left] = slots;
-    function display(player: PlayerState | undefined, atBottom: boolean): BoardPlayerDisplay {
-        return player ? mapPlayerDisplay(player, atBottom, { perspective, state }) : EMPTY_PLAYER;
+    function display(player: PlayerState | undefined): BoardPlayerDisplay {
+        return player ? mapPlayerDisplay(player, { perspective, state }) : EMPTY_PLAYER;
     }
     function nameplate(player: PlayerState | undefined): BoardNameplate {
         return player ? mapNameplate(player, slots, state) : EMPTY_NAMEPLATE;
@@ -226,13 +231,8 @@ function tableStateToDisplayState(
         motionContext: JSON.stringify([state.gameId, perspective.bottomSeat, perspective.reveal]),
         motionRound: state.roundNumber,
         nameplates: [nameplate(bottom), nameplate(right), nameplate(top), nameplate(left)],
-        players: [
-            display(bottom, true),
-            display(right, false),
-            display(top, false),
-            display(left, false),
-        ],
+        players: [display(bottom), display(right), display(top), display(left)],
     };
 }
 
-export { tableStateToDisplayState };
+export { isFaceUp, tableStateToDisplayState };
