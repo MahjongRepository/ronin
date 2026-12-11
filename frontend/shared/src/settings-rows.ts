@@ -86,6 +86,17 @@ export function AnimationsRow(block: string, animations: SwitchRowProps): Templa
             </button>`;
 }
 
+export function StickersRow(block: string, stickers: SwitchRowProps): TemplateResult {
+    return html`<button
+        type="button"
+        class="secondary ${block}__item ${block}__stickers"
+        role="switch"
+        aria-checked=${String(stickers.on)}
+        @click=${stickers.onToggle}
+    ><span class="${block}__item-name">${t("settings.stickers")}</span
+        >${SwitchValue(block, stickers.on)}</button>`;
+}
+
 export function BoardAppearanceRows(block: string, onChange: SetBoardAppearance): TemplateResult {
     const labels = pageTileLabels() !== null;
     const compass = pageCompassDora();

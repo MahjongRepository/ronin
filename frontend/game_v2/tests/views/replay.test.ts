@@ -11,11 +11,14 @@ import { encodeReplayLines, encodeReplayRecords } from "#tests/fixtures/replay-r
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import {
     DEFAULT_MOTION_SETTING,
+    DEFAULT_STICKER_SETTING,
     type GameSound,
     MOTION_SETTING_KEY,
+    STICKER_SETTING_KEY,
     type SoundCue,
     type SoundSetting,
     readMotionSetting,
+    readStickerSetting,
 } from "@/entities/client";
 import {
     DEFAULT_REPLAY_PREFS,
@@ -364,6 +367,11 @@ function mountReplay(
             fetchObserve === undefined
                 ? { kind: "archive", loadReplay }
                 : { fetchObserve, kind: "observe" },
+        stickerSetting: localStore(
+            STICKER_SETTING_KEY,
+            readStickerSetting,
+            DEFAULT_STICKER_SETTING,
+        ),
     });
     return remembered({
         answer,
@@ -1083,7 +1091,7 @@ describe("mountReplayView - view", () => {
         ]);
     });
 
-    it("turns the board's animations off from the cog and keeps the setting the live game shares", async () => {
+    it("turns the board's animations off from the cog, which holds no stickers switch, and keeps the setting the live game shares", async () => {
         onTestFinished(() => localStorage.removeItem(MOTION_SETTING_KEY));
         const { host } = await mountLoadedReplay("riichi", "?round=0&step=10");
 
@@ -1093,7 +1101,8 @@ describe("mountReplayView - view", () => {
         expect([
             JSON.parse(localStorage.getItem(MOTION_SETTING_KEY) ?? "null"),
             host.querySelector(".game-board")?.getAttribute("data-motion"),
-        ]).toEqual([{ animations: false }, "off"]);
+            host.querySelector(".game-menu__stickers"),
+        ]).toEqual([{ animations: false }, "off", null]);
     });
 
     it("switches the page to Russian in place from the cog, its menu open, the position and address kept", async () => {
@@ -1382,6 +1391,33 @@ describe("mountReplayView - tools", () => {
         expect(host.querySelector(".replay-status__incomplete")).not.toBeNull();
         expect(host.querySelector(".replay-tools")).not.toBeNull();
         expect(host.querySelector(".replay-tools__ai-review")).toBeNull();
+    });
+
+    it("takes an observed game's sticker cards off the board from the cog, keeping the setting the live game shares", async () => {
+        onTestFinished(() => localStorage.removeItem(STICKER_SETTING_KEY));
+        const stream = fakeObserve();
+        const { host } = mountReplay("", { fetchObserve: stream.fetchObserve });
+        const fetched = observeAnswer(engineReplayBytes("full_game"), 7, {
+            cutoffMs: OBSERVE_PACE_BUFFER_MS,
+        });
+        assert(fetched.ok);
+        await stream.answer({
+            ...fetched,
+            answer: {
+                ...fetched.answer,
+                stickers: [{ character: 2, seat: 2, stampMs: 0, sticker: 3 }],
+            },
+        });
+        const before = host.querySelectorAll(".board-sticker").length;
+
+        button(host, ".game-menu__toggle").click();
+        button(host, ".game-menu__stickers").click();
+
+        expect([
+            before,
+            host.querySelectorAll(".board-sticker").length,
+            JSON.parse(localStorage.getItem(STICKER_SETTING_KEY) ?? "null"),
+        ]).toEqual([1, 0, { stickers: false }]);
     });
 
     it("offers no AI-review download on a live observe page", async () => {

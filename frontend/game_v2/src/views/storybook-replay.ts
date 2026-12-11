@@ -1,7 +1,7 @@
 import { encode } from "@msgpack/msgpack";
 import { applyBoardAppearance } from "@ronin/shared/board-appearance";
 
-import { DEFAULT_MOTION_SETTING, type GameSound } from "@/entities/client";
+import { DEFAULT_MOTION_SETTING, DEFAULT_STICKER_SETTING, type GameSound } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
 import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Clock, browserClock } from "@/shared/clock";
@@ -209,6 +209,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             shortcuts: shortcutKeysOf(navigator.userAgent),
             sound: SILENT,
             source: { kind: "archive", loadReplay: story.load },
+            stickerSetting: { load: () => DEFAULT_STICKER_SETTING, save: () => {} },
         });
     }
     void mount();

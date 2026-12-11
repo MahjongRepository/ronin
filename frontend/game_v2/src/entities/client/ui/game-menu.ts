@@ -7,6 +7,7 @@ import {
     KeepAutoWinRow,
     LanguageRow,
     SoundRow,
+    StickersRow,
     type SwitchRowProps,
     WindsRow,
 } from "@ronin/shared/settings-rows";
@@ -41,6 +42,8 @@ interface GameMenuProps {
     readonly input?: InputRowsProps & { readonly onShowControls: () => void };
     /** Whether Auto win carries into the next round; a live game's alone. */
     readonly keepAutoWin?: SwitchRowProps;
+    /** Whether stickers show; none on a page that never shows one (a saved replay). */
+    readonly stickers?: SwitchRowProps;
     /** The way back to the lobby: a live game's leave, asking first when `asks`, or a replay's link. */
     readonly leave?:
         | { readonly kind: "leave"; readonly asks: boolean; readonly onLeave: () => void }
@@ -123,6 +126,7 @@ function SettingsPanel(props: GameMenuProps): TemplateResult {
         <div class="game-menu__panel" role="group" aria-label=${t("game.settings.title")}>
             ${SoundRow(MENU_BLOCK, { on: soundOn, onToggle: onToggleSound })}
             ${AnimationsRow(MENU_BLOCK, { on: animationsOn, onToggle: onToggleAnimations })}
+            ${props.stickers === undefined ? nothing : StickersRow(MENU_BLOCK, props.stickers)}
             ${BoardAppearanceRows(MENU_BLOCK, onBoardAppearance)}
             ${props.keepAutoWin === undefined ? nothing : KeepAutoWinRow(MENU_BLOCK, props.keepAutoWin)}
             ${props.input === undefined ? nothing : InputRows(MENU_BLOCK, props.input)}

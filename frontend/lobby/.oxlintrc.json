@@ -27,6 +27,7 @@
                     "KeepAutoWinRow",
                     "LanguageRow",
                     "SoundRow",
+                    "StickersRow",
                     "BoardAppearanceRows",
                     "WindsRow"
                 ]

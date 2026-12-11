@@ -108,3 +108,9 @@ export {
     readMotionSetting,
 } from "@ronin/shared/motion-setting";
 export type { MotionSetting } from "@ronin/shared/motion-setting";
+export {
+    DEFAULT_STICKER_SETTING,
+    STICKER_SETTING_KEY,
+    readStickerSetting,
+} from "@ronin/shared/sticker-setting";
+export type { StickerSetting } from "@ronin/shared/sticker-setting";

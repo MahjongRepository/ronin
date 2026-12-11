@@ -18,6 +18,7 @@ import {
     type PlayUi,
     RotatePanel,
     SETTINGS_FOCUS_KEY,
+    type StickerSetting,
     decisionOf,
     describeClientStatus,
     failGameClient,
@@ -81,6 +82,7 @@ export interface GameViewDeps {
     readonly sound: GameSound;
     readonly inputSetting: LocalStore<InputSetting>;
     readonly motionSetting: LocalStore<MotionSetting>;
+    readonly stickerSetting: LocalStore<StickerSetting>;
     readonly prefersReducedMotion: () => boolean;
     readonly autoWinSetting: LocalStore<AutoWinSetting>;
     readonly setLanguage: (locale: Locale) => void;
@@ -370,6 +372,7 @@ class GameViewController {
             canEnterFullscreen: deps.browserBars.canEnterFullscreen(),
             ...deps.inputSetting.load(),
             soundOn: deps.sound.setting.load().sound_on,
+            stickersOn: deps.stickerSetting.load().stickers,
             tileSprite: deps.tileSprite.status(),
         };
         this.stopTileSprite = this.followTileSprite();
@@ -513,6 +516,9 @@ class GameViewController {
         }
         if (command.kind === "toggle_animations") {
             this.deps.motionSetting.save({ animations: this.ui.animationsOn });
+        }
+        if (command.kind === "toggle_stickers_on") {
+            this.deps.stickerSetting.save({ stickers: this.ui.stickersOn });
         }
         if (command.kind === "toggle_right_click" || command.kind === "toggle_key_hints") {
             this.deps.inputSetting.save({

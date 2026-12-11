@@ -93,6 +93,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             roundTrip: display.roundTrip,
             soundOn: true,
             status: display.status,
+            stickers: { on: true, onToggle: ignore },
         })}
     </div>`;
 }

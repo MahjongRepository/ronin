@@ -1,4 +1,5 @@
 import { SOUND_SETTING_KEY, readSoundSetting } from "@ronin/shared/sound-setting";
+import { STICKER_SETTING_KEY, readStickerSetting } from "@ronin/shared/sticker-setting";
 import { WIND_SCRIPT_KEY, pageWindScript } from "@ronin/shared/winds";
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -82,6 +83,18 @@ describe("mountSettingsView", () => {
         const stored: unknown = JSON.parse(localStorage.getItem(SOUND_SETTING_KEY) ?? "null");
         expect(readSoundSetting(stored)).toEqual({ sound_on: false });
         expect(host.querySelector(".settings-page__sound")?.getAttribute("aria-checked")).toBe(
+            "false",
+        );
+    });
+
+    it("turns stickers off in the setting the game reads", () => {
+        const host = settingsPage();
+
+        click(host, ".settings-page__stickers");
+
+        const stored: unknown = JSON.parse(localStorage.getItem(STICKER_SETTING_KEY) ?? "null");
+        expect(readStickerSetting(stored)).toEqual({ stickers: false });
+        expect(host.querySelector(".settings-page__stickers")?.getAttribute("aria-checked")).toBe(
             "false",
         );
     });

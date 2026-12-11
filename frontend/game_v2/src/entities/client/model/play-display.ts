@@ -135,7 +135,7 @@ export interface PlayDisplay {
     readonly callouts: BoardCallouts | null;
     /** The stickers the board shows by their senders' plates, from the viewer's seat. */
     readonly stickers: BoardStickers;
-    /** The opponents' plates' buttons that hide their stickers, from the viewer's seat; none before it is named. */
+    /** The opponents' plates' buttons that hide their stickers, from the viewer's seat; none before it is named or with stickers off. */
     readonly stickerMutes: readonly BoardStickerMute[];
     readonly armedTile: number | null;
     readonly tileAction: TileAction;
@@ -176,11 +176,12 @@ export interface PlayDisplay {
     readonly cogAlert: CogAlert | null;
     /** The settings menu in the board's corner is open; never under a panel that blocks the board. */
     readonly settingsOpen: boolean;
-    /** The sticker button by the cog, for a seated player; null before the server names the viewer's seat. */
+    /** The sticker button, for a seated player; null before the server names the viewer's seat or with stickers off. */
     readonly stickerPicker: StickerPickerDisplay | null;
     /** The game plays its sounds, as the settings menu's switch shows. */
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
+    readonly stickersOn: boolean;
     readonly keepAutoWin: boolean;
     /** The decision controls show their digit keys, as the settings menu's switch shows. */
     readonly keyHints: boolean;
@@ -303,16 +304,19 @@ function liveCallouts(state: LiveClient): BoardCallouts | null {
     };
 }
 
-/** The live stickers as the viewer's board shows them; none before the server names the viewer's seat. */
-function liveStickers(state: LiveClient): BoardStickers {
+/**
+ * The live stickers as the viewer's board shows them; none before the server names the viewer's seat or while the
+ * player keeps stickers off.
+ */
+function liveStickers(state: LiveClient, { stickersOn }: PlayUi): BoardStickers {
     const { stickers, viewerSeat } = state;
-    return viewerSeat === null ? [] : boardStickers(stickers, viewerSeat);
+    return viewerSeat === null || !stickersOn ? [] : boardStickers(stickers, viewerSeat);
 }
 
-/** Each opponent's sticker button, pressed while the player hides that seat's stickers. */
-function stickerMutes(state: LiveClient): readonly BoardStickerMute[] {
+/** Each opponent's sticker button, pressed while the player hides that seat's stickers; none with stickers off. */
+function stickerMutes(state: LiveClient, { stickersOn }: PlayUi): readonly BoardStickerMute[] {
     const { stickerMutedSeats, table, viewerSeat } = state;
-    if (viewerSeat === null) {
+    if (viewerSeat === null || !stickersOn) {
         return [];
     }
     return table.players
@@ -326,7 +330,7 @@ function stickerMutes(state: LiveClient): readonly BoardStickerMute[] {
 
 /**
  * The sticker button for the viewer's seat, its picker open only while no panel blocks the board, offering what the
- * dispatcher takes (`takesIntent`).
+ * dispatcher takes (`takesIntent`); none while the player keeps stickers off.
  */
 function stickerPicker(
     state: LiveClient,
@@ -334,7 +338,7 @@ function stickerPicker(
     overlay: PlayOverlay | null,
 ): StickerPickerDisplay | null {
     const viewer = state.table.players.find((player) => player.seat === state.viewerSeat);
-    if (viewer === undefined) {
+    if (viewer === undefined || !ui.stickersOn) {
         return null;
     }
     return {
@@ -465,9 +469,10 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         shortcuts,
         soundOn: ui.soundOn,
-        stickerMutes: stickerMutes(state),
+        stickerMutes: stickerMutes(state, ui),
         stickerPicker: stickerPicker(state, ui, overlay),
-        stickers: liveStickers(state),
+        stickers: liveStickers(state, ui),
+        stickersOn: ui.stickersOn,
         switchNames: ui.switchNames,
         switches: switchControls(state),
         tileAction: picking ? "riichi_discard" : "discard",

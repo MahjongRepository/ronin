@@ -48,7 +48,15 @@ function opened(
         at: 0,
         fetched: { content: engineReplayBytes(name), ok: true },
         kind: "fetched",
-        opening: { animationsOn, autoplay, prefs, roundListOpen: false, search, soundOn },
+        opening: {
+            animationsOn,
+            autoplay,
+            prefs,
+            roundListOpen: false,
+            search,
+            soundOn,
+            stickersOn: true,
+        },
     });
     assert(screen.kind === "loaded");
     return screen;
@@ -131,6 +139,7 @@ describe("stepReplayPage - loading", () => {
                             roundListOpen: false,
                             search: "",
                             soundOn: false,
+                            stickersOn: true,
                         },
                     }).screen,
             ),
@@ -152,6 +161,7 @@ describe("stepReplayPage - loading", () => {
                 roundListOpen: false,
                 search: "",
                 soundOn: false,
+                stickersOn: true,
             },
         };
 
@@ -181,6 +191,7 @@ describe("stepReplayPage - loading", () => {
                 roundListOpen: false,
                 search: "",
                 soundOn: false,
+                stickersOn: true,
             },
         });
 
@@ -446,6 +457,17 @@ describe("stepReplayPage - sound", () => {
         ]);
     });
 
+    it("turns the stickers off, the menu left open, asking the view to keep the turn", () => {
+        const { screen: menu } = step(opened("riichi"), { kind: "toggle_settings" });
+        const { effects, screen } = step(menu, { kind: "toggle_stickers_on" });
+
+        expect([loaded(screen).stickersOn, loaded(screen).settingsOpen, effects]).toEqual([
+            false,
+            true,
+            [{ kind: "save_stickers", stickersOn: false }],
+        ]);
+    });
+
     it("turns the animations off, asking the view to keep the turn and leaving the sound alone", () => {
         const { effects, screen } = step(opened("riichi", "", { soundOn: true }), {
             kind: "toggle_animations",
@@ -598,6 +620,7 @@ const OBSERVE_OPENING: ObserveOpening = {
     prefs: DEFAULT_REPLAY_PREFS,
     roundListOpen: false,
     soundOn: false,
+    stickersOn: true,
 };
 
 const PLAYERS = ["Akagi", "Washizu", "Ten", "Hiro"];

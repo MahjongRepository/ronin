@@ -1004,6 +1004,7 @@ function storyMenu(): TemplateResult {
         open: false,
         soundOn: true,
         status: null,
+        stickers: { on: true, onToggle: () => {} },
     });
 }
 

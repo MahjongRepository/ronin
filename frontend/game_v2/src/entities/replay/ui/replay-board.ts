@@ -63,6 +63,7 @@ export interface ReplayBoardHandlers {
     readonly closeSettings: () => void;
     readonly toggleSound: () => void;
     readonly toggleAnimations: () => void;
+    readonly toggleStickers: () => void;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
     readonly setBoardAppearance: SetBoardAppearance;
@@ -209,6 +210,9 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             open: screen.settingsOpen,
             soundOn: screen.soundOn,
             status: null,
+            stickers: observing
+                ? { on: screen.stickersOn, onToggle: handlers.toggleStickers }
+                : undefined,
         }),
         motion: display.motion,
         onViewSeat: handlers.viewSeat,

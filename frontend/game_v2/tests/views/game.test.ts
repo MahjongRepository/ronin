@@ -15,6 +15,7 @@ import {
     WIRE_GAME_JOINED,
     WIRE_GAME_STARTED,
     WIRE_ROUND_STARTED,
+    WIRE_STICKER,
     wirePayloadList,
     wireRoundEnd,
     wireSessionError,
@@ -24,14 +25,17 @@ import {
     DEFAULT_AUTO_WIN_SETTING,
     DEFAULT_INPUT_SETTING,
     DEFAULT_MOTION_SETTING,
+    DEFAULT_STICKER_SETTING,
     INPUT_SETTING_KEY,
     MOTION_SETTING_KEY,
     STICKER_COOLDOWN_MS,
+    STICKER_SETTING_KEY,
     type SoundCue,
     type SoundSetting,
     readAutoWinSetting,
     readInputSetting,
     readMotionSetting,
+    readStickerSetting,
 } from "@/entities/client";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
 import { DISCARD_LANDING_MS } from "@/entities/table";
@@ -132,6 +136,7 @@ interface FakeOverrides {
     readonly soundSetting?: SoundSetting;
     readonly inputSetting?: GameViewDeps["inputSetting"];
     readonly motionSetting?: GameViewDeps["motionSetting"];
+    readonly stickerSetting?: GameViewDeps["stickerSetting"];
     readonly prefersReducedMotion?: boolean;
     readonly autoWinSetting?: GameViewDeps["autoWinSetting"];
     readonly setLanguage?: GameViewDeps["setLanguage"];
@@ -227,6 +232,10 @@ function mountWithFakes(overrides: FakeOverrides = {}): {
                     sound.setting = setting;
                 },
             },
+        },
+        stickerSetting: overrides.stickerSetting ?? {
+            load: () => DEFAULT_STICKER_SETTING,
+            save: () => {},
         },
         tileSprite,
     });
@@ -1097,8 +1106,10 @@ const SEATED_CHARACTER: CharacterId = 2;
  * Mount into the document and play the own turn scenario to its first draw, its game's start naming the viewer's seat
  * `SEATED_CHARACTER`'s, not the default.
  */
-function mountAtFirstDrawAsSeatedCharacter(): ReturnType<typeof mountInDocument> {
-    const mounted = mountInDocument();
+function mountAtFirstDrawAsSeatedCharacter(
+    overrides: FakeOverrides = {},
+): ReturnType<typeof mountInDocument> {
+    const mounted = mountInDocument(overrides);
     const { transcript } = loadSeatScenario("own_turn_seat_1");
     const started = receivedPayload(transcript, "game started");
     const players = wirePayloadList(started, WIRE_KEY.PLAYERS).map((player) =>
@@ -1194,6 +1205,50 @@ describe("mountGameView stickers", () => {
             [characterStickers(SEATED_CHARACTER), false, true, []],
             [true, false, true, [buildStickerMessage(1)]],
             false,
+        ]);
+    });
+});
+
+/** The seated player's game as another seat's sticker shows, its setting kept in this browser. */
+function mountAtSticker(): HTMLElement {
+    const { connections, host } = mountAtFirstDrawAsSeatedCharacter({
+        stickerSetting: localStore(
+            STICKER_SETTING_KEY,
+            readStickerSetting,
+            DEFAULT_STICKER_SETTING,
+        ),
+    });
+    connections[0].handlers.onMessage(WIRE_STICKER);
+    return host;
+}
+
+/** How many sticker buttons, plates' sticker buttons and sticker cards the board shows. */
+function stickerParts(host: HTMLElement): readonly number[] {
+    return [".sticker-picker__toggle", ".board-sticker-mute", ".board-sticker"].map(
+        (part) => host.querySelectorAll(`.game__play ${part}`).length,
+    );
+}
+
+function turnStickers(host: HTMLElement): readonly number[] {
+    press(host, ".game-menu__toggle");
+    press(host, ".game-menu__stickers");
+    return stickerParts(host);
+}
+
+describe("mountGameView sticker switch", () => {
+    it("takes the smiley, the plates' sticker buttons and the cards off the board from the cog, keeps them off across mounts and brings them back", () => {
+        onTestFinished(() => localStorage.removeItem(STICKER_SETTING_KEY));
+        const first = mountAtSticker();
+        const before = stickerParts(first);
+        const off = turnStickers(first);
+        const next = mountAtSticker();
+        const offNext = stickerParts(next);
+
+        expect([before, off, offNext, turnStickers(next)]).toEqual([
+            [1, 3, 1],
+            [0, 0, 0],
+            [0, 0, 0],
+            [1, 3, 1],
         ]);
     });
 });

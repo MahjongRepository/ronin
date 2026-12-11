@@ -70,14 +70,15 @@ type PageControlCommand = Extract<
             | "toggle_stickers"
             | "close_stickers"
             | "toggle_sound"
-            | "toggle_animations";
+            | "toggle_animations"
+            | "toggle_stickers_on";
     }
 >;
 
 /**
  * The page's own controls: the leave question asked or taken back, a notice opened whole in its sheet or the sheet
  * closed, the controls' help opened or closed, any of which closes the settings menu and the sticker picker; the settings menu or the sticker
- * picker opened or closed, either opening closing the other; the sound or animations turned on or off.
+ * picker opened or closed, either opening closing the other; the sound, animations or stickers turned on or off.
  */
 function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
     switch (command.kind) {
@@ -111,7 +112,12 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
         }
         default: {
             const { menu } = stepSettingsMenu(
-                { animationsOn: ui.animationsOn, open: ui.settingsOpen, soundOn: ui.soundOn },
+                {
+                    animationsOn: ui.animationsOn,
+                    open: ui.settingsOpen,
+                    soundOn: ui.soundOn,
+                    stickersOn: ui.stickersOn,
+                },
                 command.kind,
             );
             return {
@@ -119,6 +125,7 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
                 animationsOn: menu.animationsOn,
                 settingsOpen: menu.open,
                 soundOn: menu.soundOn,
+                stickersOn: menu.stickersOn,
                 stickersOpen: ui.stickersOpen && !menu.open,
             };
         }
@@ -193,7 +200,8 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "toggle_stickers":
         case "close_stickers":
         case "toggle_sound":
-        case "toggle_animations": {
+        case "toggle_animations":
+        case "toggle_stickers_on": {
             return pageControlsUi(ui, command);
         }
         case "pick_meld": {

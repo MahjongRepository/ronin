@@ -1,5 +1,6 @@
 import { DEFAULT_INPUT_SETTING } from "@ronin/shared/input-setting";
 import { DEFAULT_MOTION_SETTING } from "@ronin/shared/motion-setting";
+import { DEFAULT_STICKER_SETTING } from "@ronin/shared/sticker-setting";
 
 import { type TileFace, type TileSpriteStatus } from "@/entities/tile";
 
@@ -49,6 +50,7 @@ export type PlayCommand =
     | { readonly kind: "close_stickers" }
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
+    | { readonly kind: "toggle_stickers_on" }
     | { readonly kind: "toggle_right_click" }
     | { readonly kind: "toggle_key_hints" }
     | { readonly kind: "reload" }
@@ -99,10 +101,12 @@ export interface PlayUi {
     /** The player opened the controls' help over the board from the settings menu. */
     readonly controlsHelp: boolean;
     readonly settingsOpen: boolean;
-    /** The sticker picker by the cog is open; it and the settings menu close each other. */
+    /** The sticker picker is open; it and the settings menu close each other. */
     readonly stickersOpen: boolean;
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
+    /** The board shows stickers and their buttons, a setting the page keeps in this browser. */
+    readonly stickersOn: boolean;
     readonly rightClick: boolean;
     /** The decision controls show their digit keys, a setting the page keeps in this browser. */
     readonly keyHints: boolean;
@@ -129,6 +133,7 @@ export const NO_PLAY_UI: PlayUi = {
     roundTripMs: null,
     settingsOpen: false,
     soundOn: true,
+    stickersOn: DEFAULT_STICKER_SETTING.stickers,
     stickersOpen: false,
     switchNames: false,
     tileSprite: "loading",

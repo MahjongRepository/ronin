@@ -7,7 +7,12 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import "@/styles/replay-page.scss";
 import { type Ref, createRef, ref } from "lit-html/directives/ref.js";
 
-import { type GameSound, type MotionSetting, ReplayRotatePanel } from "@/entities/client";
+import {
+    type GameSound,
+    type MotionSetting,
+    ReplayRotatePanel,
+    type StickerSetting,
+} from "@/entities/client";
 import {
     CURRENT_ROUND_FOCUS_KEY,
     type LoadedReplayScreen,
@@ -107,6 +112,7 @@ export interface ReplayViewDeps {
     readonly sound: GameSound;
     /** Whether the board animates, a setting the live game shares. */
     readonly motionSetting: LocalStore<MotionSetting>;
+    readonly stickerSetting: LocalStore<StickerSetting>;
     readonly prefersReducedMotion: () => boolean;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
@@ -294,7 +300,7 @@ function loadedTemplate(
         perspective,
         seating,
         shownCall,
-        stickers: observe?.shownStickers ?? [],
+        stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
     });
     return html`
         <div class="board-page__board">
@@ -467,6 +473,7 @@ class ReplayViewController {
         toggleRoundList: () => this.dispatch({ kind: "toggle_round_list" }),
         toggleSettings: () => this.dispatch({ kind: "toggle_settings" }),
         toggleSound: () => this.dispatch({ kind: "toggle_sound" }),
+        toggleStickers: () => this.dispatch({ kind: "toggle_stickers_on" }),
         toggleTools: () => this.dispatch({ kind: "toggle_tools" }),
         toggleTsumogiri: () => this.dispatch({ kind: "toggle_tsumogiri" }),
         viewSeat: (seat) => this.dispatch({ kind: "view_seat", seat }),
@@ -634,7 +641,8 @@ class ReplayViewController {
             }
             case "save_prefs":
             case "save_sound":
-            case "save_animations": {
+            case "save_animations":
+            case "save_stickers": {
                 this.saveSetting(effect);
                 return;
             }
@@ -668,11 +676,11 @@ class ReplayViewController {
         this.dispatch({ kind: "hand_copy", outcome: "copied" });
     }
 
-    /** Keep the reader's settings, or the sound's or the animations', which the live game shares. */
+    /** Keep the reader's settings, or the sound's, the animations' or the stickers', which the live game shares. */
     private saveSetting(
         effect: Extract<
             ReplayPageEffect,
-            { kind: "save_prefs" | "save_sound" | "save_animations" }
+            { kind: "save_prefs" | "save_sound" | "save_animations" | "save_stickers" }
         >,
     ): void {
         if (effect.kind === "save_prefs") {
@@ -681,6 +689,10 @@ class ReplayViewController {
         }
         if (effect.kind === "save_sound") {
             this.deps.sound.setting.save({ sound_on: effect.soundOn });
+            return;
+        }
+        if (effect.kind === "save_stickers") {
+            this.deps.stickerSetting.save({ stickers: effect.stickersOn });
             return;
         }
         this.deps.motionSetting.save({ animations: effect.animationsOn });
@@ -872,6 +884,7 @@ class ReplayViewController {
             prefs: this.deps.prefs.load(),
             roundListOpen: this.deps.roundListOpen ?? false,
             soundOn: this.deps.sound.setting.load().sound_on,
+            stickersOn: this.deps.stickerSetting.load().stickers,
         };
     }
 
@@ -903,6 +916,7 @@ class ReplayViewController {
             roundListOpen: this.deps.roundListOpen ?? false,
             search: this.deps.location.search,
             soundOn: this.deps.sound.setting.load().sound_on,
+            stickersOn: this.deps.stickerSetting.load().stickers,
         };
         const step = stepReplayPage(this.screen, {
             at: this.deps.clock.now(),

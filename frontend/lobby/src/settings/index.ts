@@ -22,6 +22,11 @@ import {
     SOUND_SETTING_KEY,
     readSoundSetting,
 } from "@ronin/shared/sound-setting";
+import {
+    DEFAULT_STICKER_SETTING,
+    STICKER_SETTING_KEY,
+    readStickerSetting,
+} from "@ronin/shared/sticker-setting";
 import { applyWindScript } from "@ronin/shared/winds";
 
 import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
@@ -68,16 +73,13 @@ function accountTabs(
     };
 }
 
-export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): MountedView {
-    const soundStore = localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING);
-    const motionStore = localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING);
-    const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
-    const autoWinStore = localStore(
-        AUTO_WIN_SETTING_KEY,
-        readAutoWinSetting,
-        DEFAULT_AUTO_WIN_SETTING,
-    );
+const soundStore = localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING);
+const motionStore = localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING);
+const stickerStore = localStore(STICKER_SETTING_KEY, readStickerSetting, DEFAULT_STICKER_SETTING);
+const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
+const autoWinStore = localStore(AUTO_WIN_SETTING_KEY, readAutoWinSetting, DEFAULT_AUTO_WIN_SETTING);
 
+export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): MountedView {
     function saveAndRender(save: () => void): () => void {
         return () => {
             save();
@@ -88,6 +90,7 @@ export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): Mo
     function render(): void {
         const sound = soundStore.load();
         const motion = motionStore.load();
+        const stickers = stickerStore.load();
         const input = inputStore.load();
         const autoWin = autoWinStore.load();
         renderSettings(host, {
@@ -123,6 +126,10 @@ export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): Mo
             sound: {
                 on: sound.sound_on,
                 onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
+            },
+            stickers: {
+                on: stickers.stickers,
+                onToggle: saveAndRender(() => stickerStore.save({ stickers: !stickers.stickers })),
             },
             tabs: accountTabs(sections, tab, (next) => {
                 tab = next;

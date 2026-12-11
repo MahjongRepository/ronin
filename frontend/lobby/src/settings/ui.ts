@@ -8,6 +8,7 @@ import {
     KeepAutoWinRow,
     LanguageRow,
     SoundRow,
+    StickersRow,
     type SwitchRowProps,
     WindsRow,
 } from "@ronin/shared/settings-rows";
@@ -36,6 +37,7 @@ export interface SettingsProps {
     readonly onBoardAppearance: SetBoardAppearance;
     readonly onWinds: (script: WindScript) => void;
     readonly sound: SwitchRowProps;
+    readonly stickers: SwitchRowProps;
 }
 
 const BLOCK = "settings-page";
@@ -49,6 +51,7 @@ const TAB_LABELS: Record<SettingsTab, MessageKey> = {
 function gameSettingsTemplate(props: SettingsProps): TemplateResult {
     return html`<div class="${BLOCK}__list">
         ${SoundRow(BLOCK, props.sound)} ${AnimationsRow(BLOCK, props.animations)}
+        ${StickersRow(BLOCK, props.stickers)}
         ${BoardAppearanceRows(BLOCK, props.onBoardAppearance)} ${KeepAutoWinRow(BLOCK, props.keepAutoWin)}
         ${InputRows(BLOCK, props.input)} ${LanguageRow(BLOCK, props.onLanguage)}
         ${WindsRow(BLOCK, props.onWinds)}

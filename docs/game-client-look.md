@@ -660,6 +660,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   the controls' layer. Pressing it crosses the smiley out and hides that seat's stickers for the rest of the game, its
   card showing gone at once and the later ones dropped as they arrive; pressing it again shows the seat's later ones.
   Nothing is sent and nothing is kept past the page. The own plate, the replay and the spectator board have none.
+- **Stickers off.** The settings menu's Stickers switch, kept in the browser and on the lobby's settings page too,
+  takes every sticker off: the smiley button, the plates' buttons and every seat's cards, at once, on the live board
+  and a spectator's alike. The other seats see no sign of it. A saved replay shows no sticker, so its menu has no switch.
 - **Tile motion.** A draw appears in its separated hand slot without travelling, after the preceding discard lands:
   450ms after it, the viewer's and an opponent's alike in live play, as in a watched live game even face up,
   and at once with no discard still landing (at once in a replay). The dealer's opening draw, the viewer's included, appears 300ms after it reaches the board, so the

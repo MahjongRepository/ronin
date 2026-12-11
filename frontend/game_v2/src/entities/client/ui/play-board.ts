@@ -429,6 +429,7 @@ const TOGGLE_SETTINGS: PlayCommand = { kind: "toggle_settings" };
 const CLOSE_SETTINGS: PlayCommand = { kind: "close_settings" };
 const TOGGLE_SOUND: PlayCommand = { kind: "toggle_sound" };
 const TOGGLE_ANIMATIONS: PlayCommand = { kind: "toggle_animations" };
+const TOGGLE_STICKERS_ON: PlayCommand = { kind: "toggle_stickers_on" };
 const SHOW_CONTROLS: PlayCommand = { kind: "show_controls" };
 const TOGGLE_STICKERS: PlayCommand = { kind: "toggle_stickers" };
 
@@ -514,7 +515,7 @@ function boardNotice(notice: PlayNotice, onCommand: PlayBoardProps["onCommand"])
  * dismisses it. A press on one of the viewer's tiles sends the intent the display gives it (`playInput` holds a
  * finger's first tap on a discard back to lift the tile), and a tile with none sends nothing; turning the result's page is a command too. While an end, the leave question or a notice's sheet blocks
  * the board, the board under it is inert. Each new showing of calls is read out once. A seated player's sticker
- * button stands by the cog.
+ * button stands in its corner.
  */
 export function PlayBoard(props: PlayBoardProps): TemplateResult {
     const { clock, display, menuExtra, onCommand, onLanguage, onBoardAppearance, onWinds } = props;
@@ -569,6 +570,10 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             roundTrip: display.roundTrip,
             soundOn: display.soundOn,
             status: display.status,
+            stickers: {
+                on: display.stickersOn,
+                onToggle: () => onCommand(TOGGLE_STICKERS_ON),
+            },
         }),
         motion: display.motion,
         notices: display.notices.map((notice) => boardNotice(notice, onCommand)),

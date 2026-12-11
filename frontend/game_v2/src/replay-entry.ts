@@ -2,9 +2,12 @@ import { applyBoardAppearance } from "@ronin/shared/board-appearance";
 
 import {
     DEFAULT_MOTION_SETTING,
+    DEFAULT_STICKER_SETTING,
     type GameSound,
     MOTION_SETTING_KEY,
+    STICKER_SETTING_KEY,
     readMotionSetting,
+    readStickerSetting,
 } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, readReplayPrefs } from "@/entities/replay";
 import { fetchObserve, fetchReplay } from "@/shared/api";
@@ -80,6 +83,11 @@ export function mountReplay(host: HTMLElement, gameId: string, page: ReplayPage)
         shortcuts: shortcutKeysOf(navigator.userAgent),
         sound: page.sound,
         source: SOURCES[page.origin],
+        stickerSetting: localStore(
+            STICKER_SETTING_KEY,
+            readStickerSetting,
+            DEFAULT_STICKER_SETTING,
+        ),
     });
     return () => {
         dispose();

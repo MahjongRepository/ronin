@@ -150,6 +150,8 @@ export interface LoadedReplayScreen {
     readonly soundOn: boolean;
     /** Whether the board animates, a setting the live game shares. */
     readonly animationsOn: boolean;
+    /** Whether the board shows stickers, a setting the live game shares. */
+    readonly stickersOn: boolean;
     /** Whether the settings menu in the board's corner is open. */
     readonly settingsOpen: boolean;
     readonly hold: ReplayHold | null;
@@ -191,6 +193,7 @@ export interface ReplayOpening {
     readonly prefs: ReplayPrefs;
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
+    readonly stickersOn: boolean;
     readonly roundListOpen: boolean;
     readonly autoplay: boolean;
 }
@@ -273,7 +276,8 @@ type OptionInput =
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
     | { readonly kind: "toggle_sound" }
-    | { readonly kind: "toggle_animations" };
+    | { readonly kind: "toggle_animations" }
+    | { readonly kind: "toggle_stickers_on" };
 
 type LoadedInput = StepInput | MoveInput | RoundListInput | ToolsInput | OptionInput;
 
@@ -305,6 +309,7 @@ export type ReplayPageEffect =
     | { readonly kind: "open_url"; readonly url: string }
     | { readonly kind: "save_sound"; readonly soundOn: boolean }
     | { readonly kind: "save_animations"; readonly animationsOn: boolean }
+    | { readonly kind: "save_stickers"; readonly stickersOn: boolean }
     | { readonly kind: "save_prefs"; readonly prefs: ReplayPrefs }
     | { readonly kind: "focus"; readonly target: ReplayFocusTarget }
     | { readonly kind: "fetch_observe"; readonly from: number };
@@ -557,6 +562,7 @@ function loadedScreen(
             to: view.cursor,
         }),
         soundOn: opening.soundOn,
+        stickersOn: opening.stickersOn,
         toolsOpen: false,
         view,
         wheel: null,
@@ -1019,7 +1025,12 @@ function stepRoundList(screen: LoadedReplayScreen, event: Timed<RoundListInput>)
 /** The settings menu opened or closed, or one of its switches turned, which the view keeps in this browser. */
 function stepSettings(screen: LoadedReplayScreen, command: SettingsMenuCommand): LoadedStep {
     const { menu, saved } = stepSettingsMenu(
-        { animationsOn: screen.animationsOn, open: screen.settingsOpen, soundOn: screen.soundOn },
+        {
+            animationsOn: screen.animationsOn,
+            open: screen.settingsOpen,
+            soundOn: screen.soundOn,
+            stickersOn: screen.stickersOn,
+        },
         command,
     );
     if (saved === "sound") {
@@ -1032,6 +1043,12 @@ function stepSettings(screen: LoadedReplayScreen, command: SettingsMenuCommand):
         return {
             effects: [{ animationsOn: menu.animationsOn, kind: "save_animations" }],
             screen: { ...screen, animationsOn: menu.animationsOn },
+        };
+    }
+    if (saved === "stickers") {
+        return {
+            effects: [{ kind: "save_stickers", stickersOn: menu.stickersOn }],
+            screen: { ...screen, stickersOn: menu.stickersOn },
         };
     }
     return quiet(
@@ -1048,6 +1065,7 @@ const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "close_settings",
     "toggle_sound",
     "toggle_animations",
+    "toggle_stickers_on",
     "tick",
     "hand_copy",
     "page_hide",

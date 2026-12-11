@@ -34,10 +34,12 @@ import {
     DEFAULT_INPUT_SETTING,
     DEFAULT_MOTION_SETTING,
     DEFAULT_SOUND_SETTING,
+    DEFAULT_STICKER_SETTING,
     type GameSound,
     INPUT_SETTING_KEY,
     MOTION_SETTING_KEY,
     SOUND_SETTING_KEY,
+    STICKER_SETTING_KEY,
     type SoundCue,
     VOICE_KINDS,
     type VoiceCue,
@@ -46,6 +48,7 @@ import {
     readInputSetting,
     readMotionSetting,
     readSoundSetting,
+    readStickerSetting,
 } from "@/entities/client";
 import {
     type TileSprite,
@@ -298,6 +301,11 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
             storeHandoff,
         },
         sound: gameSound(),
+        stickerSetting: localStore(
+            STICKER_SETTING_KEY,
+            readStickerSetting,
+            DEFAULT_STICKER_SETTING,
+        ),
         tileSprite,
     };
 }
