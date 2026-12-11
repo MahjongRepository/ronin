@@ -391,7 +391,8 @@ The deploy that brings `0.7-dev` to production migrates while the site is closed
 fetches stays in that browser's cache for a year. Every command but `make` runs on the box, in `/opt/ronin`:
 
 1. `curl -s http://localhost:8711/status` must show 0 `active_games` and 0 `pending_games`.
-2. Right after, `docker compose stop lobby game`.
+2. `docker compose stop lobby`, so no game can start, and read the status again: if both are still 0,
+   `docker compose stop game`, otherwise `docker compose start lobby` and try later.
 3. `make -C deploy spot-backup`, and note the id of the snapshot it saves. A day keeps only its last snapshot, so start
    after the 04:00 backup and make no other that day.
 4. `docker compose pull lobby game`, which starts nothing.
