@@ -436,7 +436,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   a line, level with the pill's middle and 6px off it, so the name stays whole. The bottom and left rows run
   right from their pills, the top and right ones left, lining up at the pill. The waits are those of the hand without
   its drawn tile; a hand that has just called shows none until its discard. The rows take no input and reserve no room,
-  so a many-sided wait may cover the edge of a river. A hidden hand shows none, and the live game shows none.
+  so a many-sided wait may cover the edge of a river or a hand. A hidden hand shows none, and the live game shows none.
 - **Dora indicators.** The settings cog can move the five indicators into the compass. In that layout
   the row stands inside the compass, centred above the round, with no card or shadow, as large as the room
   between the side score rows and the round's line holds (never past a river tile). The compass takes the row's

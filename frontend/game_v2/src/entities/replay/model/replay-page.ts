@@ -142,7 +142,6 @@ export interface LoadedReplayScreen {
     readonly autoplay: ReplayAutoplay;
     /** Whether the other seats' hands hide, as a seat would see the table. */
     readonly hideHands: boolean;
-    /** Whether pointing at a tile of the bottom hand shows its hints. */
     readonly showHints: boolean;
     /** Whether the rivers mark the discards of the tile just drawn. */
     readonly showTsumogiri: boolean;
