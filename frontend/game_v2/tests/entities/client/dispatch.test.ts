@@ -396,7 +396,7 @@ describe("stepGameClient", () => {
         ]);
     });
 
-    it("shows each seat's sticker by its plate from the viewer's seat until its own time is past, a seat's next replacing its last", () => {
+    it("shows each seat's sticker by its plate from the viewer's seat, the viewer's own at the bottom, until its own time is past, a seat's next replacing its last", () => {
         const scenario = playingScenario();
         scenario.step(message(1000, WIRE_STICKER));
         const shown = playDisplay(scenario.state, NO_PLAY_UI).stickers;
@@ -405,7 +405,7 @@ describe("stepGameClient", () => {
             message(2000, {
                 ...WIRE_STICKER,
                 [WIRE_KEY.CHARACTER]: 1,
-                [WIRE_KEY.SEAT]: 1,
+                [WIRE_KEY.SEAT]: 0,
                 [WIRE_KEY.STICKER]: 1,
             }),
             message(2500, { ...WIRE_STICKER, [WIRE_KEY.STICKER]: 2 }),
@@ -413,9 +413,11 @@ describe("stepGameClient", () => {
             tick(2000 + STICKER_MS),
             tick(2500 + STICKER_MS),
         ];
-        const faces = later.map((event) => {
+        const cards = later.map((event) => {
             scenario.step(event);
-            return playDisplay(scenario.state, NO_PLAY_UI).stickers.map(({ face }) => face);
+            return playDisplay(scenario.state, NO_PLAY_UI).stickers.map(
+                ({ face, position }) => `${position} ${face}`,
+            );
         });
 
         expect(shown).toEqual([
@@ -429,11 +431,11 @@ describe("stepGameClient", () => {
             },
         ]);
         expect(due).toBe(1000 + STICKER_MS);
-        expect(faces).toEqual([
-            [String.raw`\(^o^)/`, "(＾▽＾)ノ"],
-            ["(＾▽＾)ノ", "(⌐■_■)"],
-            ["(＾▽＾)ノ", "(⌐■_■)"],
-            ["(⌐■_■)"],
+        expect(cards).toEqual([
+            [String.raw`top \(^o^)/`, "bottom (＾▽＾)ノ"],
+            ["bottom (＾▽＾)ノ", "top (⌐■_■)"],
+            ["bottom (＾▽＾)ノ", "top (⌐■_■)"],
+            ["top (⌐■_■)"],
             [],
         ]);
     });

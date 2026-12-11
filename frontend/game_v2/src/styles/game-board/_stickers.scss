@@ -9,12 +9,14 @@ $sticker-seats: bottom, right, top, left;
 .board-sticker {
     position: absolute;
     z-index: layer(stickers);
-    max-height: var(--geo-sticker-cap);
-    padding: 0.2em 0.3em;
+    display: grid;
+    place-items: center;
+    width: var(--geo-sticker-side);
+    height: var(--geo-sticker-side);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-sticker-yuki);
     box-shadow: var(--ronin-panel-shadow);
-    font-size: calc(var(--geo-sticker-cap) * 0.4);
+    font-size: calc(var(--geo-sticker-side) * 0.15);
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;

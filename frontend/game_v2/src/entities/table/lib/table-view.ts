@@ -3,7 +3,7 @@ import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-
 import { LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry, type BoardRect } from "./board-geometry";
 import { CALLOUT_SPOTS } from "./callouts";
-import { STICKER_CAP_TILES, STICKER_SPOTS } from "./stickers";
+import { STICKER_SIDE_MAX, STICKER_SIDE_TILES, STICKER_SPOTS } from "./stickers";
 
 const CAMERA_WIDTHS = 2;
 
@@ -236,7 +236,10 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
         ),
-        ["--geo-sticker-cap", px(STICKER_CAP_TILES * (view.plane.lengths["rw"] ?? 0))],
+        [
+            "--geo-sticker-side",
+            px(Math.min(STICKER_SIDE_TILES * (view.plane.lengths["rw"] ?? 0), STICKER_SIDE_MAX)),
+        ],
     ];
 }
 

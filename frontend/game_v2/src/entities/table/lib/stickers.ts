@@ -35,8 +35,11 @@ export const STICKER_SPOTS: Readonly<Record<SeatPosition, readonly [number, numb
     top: [0, 0],
 };
 
-/** The tallest a sticker's card stands, in river tiles; its width follows its kaomoji. */
-export const STICKER_CAP_TILES = 2;
+/** A sticker's card's side, in river tiles: one square for every sticker, the widest kaomoji on one line inside it. */
+export const STICKER_SIDE_TILES = 5;
+
+/** The largest a sticker's card's side grows on a large board (px). */
+export const STICKER_SIDE_MAX = 160;
 
 /** A sticker of a character's set as it is drawn: its id, its kaomoji and its spoken label. */
 export interface StickerFace {
