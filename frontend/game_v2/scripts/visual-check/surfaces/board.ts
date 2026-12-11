@@ -127,6 +127,14 @@ const PAGES: readonly PageCase[] = [
         ...DOCUMENT_AT,
     },
     {
+        ...documentCase(
+            "storybook-stickers",
+            "/play/storybook/stickers",
+            ".storybook .sticker-picker__sticker",
+        ),
+        ...DOCUMENT_AT,
+    },
+    {
         ...boardCase("board-callouts-riichi", "?state=worst&callout=riichi", [".board-callout"]),
         at: [FLOOR, MID_DESKTOP, NARROW_DESKTOP],
         longNames: true,

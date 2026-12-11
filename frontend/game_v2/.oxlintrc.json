@@ -94,6 +94,8 @@
                     "Callouts",
                     "Stickers",
                     "StickerPicker",
+                    "StickerCard",
+                    "CharacterStickers",
                     "StickerButton",
                     "SmileyIcon",
                     "CooldownRing",

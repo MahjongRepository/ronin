@@ -409,7 +409,7 @@ function CalloutAnnouncements(
 
 function Sticker({ character, face, label, lateMs, position }: BoardSticker): TemplateResult {
     return html`<div
-        class="board-sticker board-sticker--${position} board-sticker--${character}"
+        class="sticker-card sticker-card--${character} board-sticker board-sticker--${position}"
         role="img"
         aria-label=${label}
         dir="ltr"

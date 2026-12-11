@@ -2,6 +2,7 @@
 @use "@/styles/game-board/grid" as *;
 
 $ring-radius: 10.5;
+$sticker-side: 84px;
 $ring-length: 2 * math.$pi * $ring-radius;
 
 .board-sticker-picker {
@@ -81,8 +82,8 @@ $ring-length: 2 * math.$pi * $ring-radius;
     top: calc(100% + 0.35rem);
     right: 0;
     display: grid;
-    grid-template-columns: repeat(3, auto);
-    gap: 0.25rem;
+    grid-template-columns: repeat(3, $sticker-side);
+    gap: 0.4rem;
     width: max-content;
     max-width: 90cqw;
     max-height: 75cqh;
@@ -95,11 +96,14 @@ $ring-length: 2 * math.$pi * $ring-radius;
 }
 
 .sticker-picker__sticker {
-    min-height: 40px;
+    --sticker-card-side: #{$sticker-side};
+
     margin: 0;
-    padding: 0.35rem 0.6rem;
-    font-size: 1rem;
-    line-height: 1;
-    white-space: nowrap;
-    unicode-bidi: isolate;
+    padding: 0;
+    border: 0;
+
+    &:focus-visible {
+        outline: 2px solid var(--ronin-accent);
+        outline-offset: 2px;
+    }
 }

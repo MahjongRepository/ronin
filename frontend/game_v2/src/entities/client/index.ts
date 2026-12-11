@@ -53,7 +53,7 @@ export type { ResultControls } from "./model/result-controls";
 export type { NoticeSheetDisplay, PlayNotice } from "./model/board-notices";
 export type { LeaveControls } from "./model/session-end";
 export { failureDisplay } from "./model/session-end";
-export type { PlayDisplay, SwitchControl } from "./model/play-display";
+export type { PlayDisplay, StickerPickerDisplay, SwitchControl } from "./model/play-display";
 export { playDisplay } from "./model/play-display";
 export { stepPlayUi } from "./model/play-ui-reducer";
 export type { SettingsMenuCommand } from "./model/settings-menu";
@@ -71,6 +71,7 @@ export type { DecisionView, GameEndLinks, PlayBoardProps } from "./ui/play-board
 export { DecisionControls, PlayBoard } from "./ui/play-board";
 export type { GameMenuProps } from "./ui/game-menu";
 export { GameMenu } from "./ui/game-menu";
+export { StickerPicker } from "./ui/sticker-picker";
 export { connectionDisplay } from "./model/round-trip";
 export type { RotatePanelView } from "./ui/rotate-panel";
 export { ReplayRotatePanel, RotatePanel } from "./ui/rotate-panel";

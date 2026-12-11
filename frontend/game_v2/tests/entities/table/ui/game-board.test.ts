@@ -234,7 +234,7 @@ describe("GameBoard callouts", () => {
             "img",
             "Yay!",
             "ltr",
-            "board-sticker board-sticker--right board-sticker--yuki",
+            "sticker-card sticker-card--yuki board-sticker board-sticker--right",
             "--sticker-delay: -1200ms",
             true,
         ]);

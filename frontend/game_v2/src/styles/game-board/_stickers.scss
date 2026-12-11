@@ -6,30 +6,35 @@ $sticker-seats: bottom, right, top, left;
     display: contents;
 }
 
-.board-sticker {
-    position: absolute;
-    z-index: layer(stickers);
+.sticker-card {
     display: grid;
     grid-template-columns: 100%;
     place-items: center;
-    width: var(--geo-sticker-side);
-    height: var(--geo-sticker-side);
+    width: var(--sticker-card-side);
+    height: var(--sticker-card-side);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-sticker-yuki);
-    box-shadow: var(--ronin-panel-shadow);
-    font-size: calc(var(--geo-sticker-side) * 0.14);
+    font-size: calc(var(--sticker-card-side) * 0.14);
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;
     color: var(--ronin-sticker-ink);
     unicode-bidi: isolate;
-    pointer-events: none;
-    translate: -50% -50%;
-    animation: sticker-show var(--sticker-ms) linear var(--sticker-delay) both;
 
     &--hiroshi {
         background: var(--ronin-sticker-hiroshi);
     }
+}
+
+.board-sticker {
+    --sticker-card-side: var(--geo-sticker-side);
+
+    position: absolute;
+    z-index: layer(stickers);
+    box-shadow: var(--ronin-panel-shadow);
+    pointer-events: none;
+    translate: -50% -50%;
+    animation: sticker-show var(--sticker-ms) linear var(--sticker-delay) both;
 
     @include reduced-motion {
         animation-name: sticker-fade;

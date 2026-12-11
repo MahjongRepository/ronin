@@ -259,3 +259,40 @@
     width: 100%;
     aspect-ratio: 16 / 9;
 }
+
+.storybook-stickers {
+    --sticker-card-side: 160px;
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding-block: 1rem;
+}
+
+.storybook-sticker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: var(--sticker-card-side);
+    margin: 0;
+
+    > figcaption {
+        color: var(--ronin-text-secondary);
+        font-size: 0.85rem;
+    }
+}
+
+.storybook-sticker__id {
+    color: var(--ronin-text);
+    font-weight: 700;
+}
+
+.storybook-sticker-picker {
+    --menu-size: 56px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    width: 18rem;
+    height: 17rem;
+}

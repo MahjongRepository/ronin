@@ -29,6 +29,7 @@ describe("storybookNav", () => {
             "Melds",
             "Rotate",
             "Sounds",
+            "Stickers",
             "System",
         ]);
     });

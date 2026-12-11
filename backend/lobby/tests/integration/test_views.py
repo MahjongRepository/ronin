@@ -131,7 +131,9 @@ class TestLobbyViews:
         assert "text/html" in response.headers["content-type"]
         assert response.text == _GAME_CLIENT_INDEX
 
-    @pytest.mark.parametrize("page", ["board", "discards", "hand", "melds", "rotate", "decisions", "replay", "sounds"])
+    @pytest.mark.parametrize(
+        "page", ["board", "discards", "hand", "melds", "rotate", "decisions", "replay", "sounds", "stickers"]
+    )
     def test_storybook_page__when_visited__should_serve_game_client_index(self, client, page):
         response = client.get(f"/play/storybook/{page}")
         assert response.status_code == 200

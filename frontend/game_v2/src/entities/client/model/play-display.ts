@@ -1,3 +1,5 @@
+import { type CharacterName, characterName } from "@ronin/shared/characters";
+
 import { type SessionStatusDisplay } from "@/entities/session";
 import {
     type BoardCallouts,
@@ -101,10 +103,11 @@ export interface OpeningControls {
 }
 
 /**
- * The seated player's sticker button and its picker: whether the picker is open, whether a sticker may be sent now,
- * when the last one's cooldown ends (null while none runs), and the player's own character's set.
+ * The seated player's sticker button and its picker: the player's own character, whether the picker is open, whether a
+ * sticker may be sent now, when the last one's cooldown ends (null while none runs), and the character's set.
  */
 export interface StickerPickerDisplay {
+    readonly character: CharacterName;
     readonly open: boolean;
     readonly ready: boolean;
     readonly cooldownUntil: number | null;
@@ -316,6 +319,7 @@ function stickerPicker(
         return null;
     }
     return {
+        character: characterName(viewer.character),
         cooldownUntil: state.stickerReadyAt,
         open: stickerPickerOpen(ui, overlay),
         ready: takesIntent(state, { sticker: 1, type: "send_sticker" }),

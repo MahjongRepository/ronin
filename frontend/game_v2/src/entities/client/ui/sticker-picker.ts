@@ -37,12 +37,12 @@ function CooldownRing(): TemplateResult {
 
 function StickerButton(
     { face, label, sticker }: StickerFace,
-    ready: boolean,
+    { character, ready }: StickerPickerDisplay,
     onSend: StickerPickerProps["onSend"],
 ): TemplateResult {
     return html`<button
         type="button"
-        class="secondary sticker-picker__sticker"
+        class="sticker-card sticker-card--${character} sticker-picker__sticker"
         dir="ltr"
         title=${label}
         aria-label=${label}
@@ -53,7 +53,7 @@ function StickerButton(
 
 /**
  * The seated player's sticker button by the cog: a smiley that opens a grid of the player's own character's stickers,
- * a click on one sending it; after a send it stays disabled while a ring fills over the cooldown, each send drawing
+ * each a small square of its card as the board shows it, a click on one sending it; after a send it stays disabled while a ring fills over the cooldown, each send drawing
  * its ring afresh.
  */
 function StickerPicker({ display, onSend, onToggleOpen }: StickerPickerProps): TemplateResult {
@@ -75,7 +75,7 @@ function StickerPicker({ display, onSend, onToggleOpen }: StickerPickerProps): T
         ${
             open
                 ? html`<div class="sticker-picker__panel" role="group" aria-label=${t("game.stickers.label")}>
-                      ${stickers.map((sticker) => StickerButton(sticker, ready, onSend))}
+                      ${stickers.map((sticker) => StickerButton(sticker, display, onSend))}
                   </div>`
                 : nothing
         }

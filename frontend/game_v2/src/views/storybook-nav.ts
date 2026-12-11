@@ -16,6 +16,7 @@ const STORYBOOK_PAGES: StorybookPage[] = [
     { path: "/play/storybook/melds", title: "Melds" },
     { path: "/play/storybook/rotate", title: "Rotate" },
     { path: "/play/storybook/sounds", title: "Sounds" },
+    { path: "/play/storybook/stickers", title: "Stickers" },
     { path: "/play/storybook/system", title: "System" },
 ];
 
