@@ -12,7 +12,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
 
-// Transform is a kind of change the rewrite makes to a replay of version 0.4-dev, beyond its
+// Transform is a kind of change the rewrite makes to a replay of an older version, beyond its
 // version record, which every rewrite replaces.
 type Transform uint8
 
@@ -23,6 +23,7 @@ const (
 	TransformRobbedKan
 	TransformPao
 	TransformFinalScores
+	TransformOwnKeys
 	transformCount
 )
 
@@ -33,6 +34,7 @@ var transformNames = [transformCount]string{
 	TransformRobbedKan:   "robbed kan declared before the ron",
 	TransformPao:         "pao assigned after its call",
 	TransformFinalScores: "final scores in tenths",
+	TransformOwnKeys:     "seat control reason and pao honba under their own keys",
 }
 
 func (t Transform) String() string {
@@ -91,28 +93,30 @@ type Rewritten struct {
 	Content    []byte
 	Transforms []Transform
 	GameEnded  bool
-	Cut        bool
 }
 
 func Rewrite(content []byte) (Rewritten, error) {
 	records, err := wire.DecodeRecords(content)
-	replayErr, isReplayErr := errors.AsType[wire.ReplayError](err)
-	cut := isReplayErr && replayErr.Incomplete && len(records) > 0
-	if err != nil && !cut {
+	if err != nil {
 		return Rewritten{}, RewriteError{Kind: FailureUnreadable, Err: err}
 	}
 
-	version, _ := records[0].Get(wire.KeyReplayVersion)
-	if len(records[0]) != 1 || version != wire.Str(legacyVersion) {
-		return Rewritten{}, RewriteError{Kind: FailureVersion, Record: 1, Err: errors.New("not a 0.4-dev version record")}
+	r := rewriter{out: []wire.Map{wire.VersionRecord()}}
+	carry, ok := r.carrierOf(records[0])
+	if !ok {
+		return Rewritten{}, RewriteError{Kind: FailureVersion, Record: 1, Err: errors.New("not the version record of an older replay")}
 	}
 
-	r := rewriter{out: []wire.Map{wire.VersionRecord()}}
 	for i, record := range records[1:] {
-		kind, recordErr := r.add(record)
+		kind, recordErr := carry(record)
 		if recordErr != nil {
 			return Rewritten{}, RewriteError{Kind: kind, Record: i + 2, Err: recordErr}
 		}
+	}
+
+	err = r.giveOwnKeys()
+	if err != nil {
+		return Rewritten{}, RewriteError{Kind: FailureShape, Err: err}
 	}
 
 	rewritten, err := wire.EncodeReplay(r.out)
@@ -127,7 +131,7 @@ func Rewrite(content []byte) (Rewritten, error) {
 		}
 	}
 
-	return Rewritten{Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded, Cut: cut}, nil
+	return Rewritten{Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded}, nil
 }
 
 type rewriter struct {
@@ -148,6 +152,22 @@ func (r *rewriter) transforms() []Transform {
 	}
 
 	return applied
+}
+
+func (r *rewriter) carrierOf(versionRecord wire.Map) (func(wire.Map) (FailureKind, error), bool) {
+	if len(versionRecord) != 1 {
+		return nil, false
+	}
+
+	version, _ := versionRecord.Get(wire.KeyReplayVersion)
+	switch version {
+	case wire.Str(legacyVersion):
+		return r.add, true
+	case wire.Str(sharedKeysVersion):
+		return r.keep, true
+	}
+
+	return nil, false
 }
 
 func (r *rewriter) add(record wire.Map) (FailureKind, error) {

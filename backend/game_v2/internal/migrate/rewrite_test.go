@@ -182,22 +182,6 @@ func TestRewrittenDoubleRon_ShouldBeARonOfTheTwoWins(t *testing.T) {
 	}
 }
 
-func TestRewrite_WhenTheOldReplayIsCutInsideARecord_ShouldRewriteTheRecordsBeforeIt(t *testing.T) {
-	content := legacyContent(t, "kans")
-	whole := rewriteRecords(t, content)
-
-	rewritten, err := migrate.Rewrite(content[:len(content)-3])
-	if err != nil {
-		t.Fatalf("Rewrite(cut kans): %v", err)
-	}
-
-	records, err := wire.DecodeReplay(rewritten.Content)
-	if err != nil || !rewritten.Cut || rewritten.GameEnded || !reflect.DeepEqual(records, whole[:len(whole)-1]) {
-		t.Errorf("Rewrite(cut kans) = %d records, cut %v, ended %v, %v; want the whole rewrite but its last record",
-			len(records), rewritten.Cut, rewritten.GameEnded, err)
-	}
-}
-
 func TestRewrite_WhenTheOldReplayCannotBeCarriedOverWhole_ShouldRefuseItWithTheKind(t *testing.T) {
 	roundEndEdit := func(edit func(wire.Map) wire.Map) func([]wire.Map) []wire.Map {
 		return func(events []wire.Map) []wire.Map {
@@ -211,11 +195,15 @@ func TestRewrite_WhenTheOldReplayCannotBeCarriedOverWhole_ShouldRefuseItWithTheK
 		}
 	}
 
+	kans := legacyContent(t, "kans")
+	sharedPao := readFile(t, filepath.Join(sharedKeysDir, "pao.msgpack"))
 	tests := []struct {
 		name    string
 		content []byte
 		kind    migrate.FailureKind
 	}{
+		{name: "cut inside a record", content: kans[:len(kans)-3], kind: migrate.FailureUnreadable},
+		{name: "cut inside a record, of the version before", content: sharedPao[:len(sharedPao)-1], kind: migrate.FailureUnreadable},
 		{name: "not MessagePack", content: []byte{0xc1}, kind: migrate.FailureUnreadable},
 		{name: "current version", content: readFile(t, filepath.Join(rewrittenDir, "kans.msgpack")), kind: migrate.FailureVersion},
 		{name: "a pao event", content: legacyEdited(t, "kans", func(events []wire.Map) []wire.Map {

@@ -20,7 +20,6 @@ const (
 	fieldYaku
 	fieldObject
 	fieldScoreMap
-	fieldIntOrBool
 	fieldCheckedApart
 )
 
@@ -40,7 +39,7 @@ var fieldKinds = func() [keyCount]fieldKind {
 
 	set(fieldStr, KeyGameID, KeyName, KeyRNGVersion, KeyEndCause, KeyHandLimit, KeyKanType, KeyPaoShare,
 		KeyAbortiveReason)
-	set(fieldBool, KeyHasAkadora, KeyRiichiDiscard, KeyTsumogiri)
+	set(fieldBool, KeyHasAkadora, KeyRiichiDiscard, KeyTsumogiri, KeyPaysHonba)
 	set(fieldIntArray, KeyClosedTiles, KeyDice, KeyDoraIndicators, KeyHeadBumpedSeats, KeyMelds,
 		KeyNotenSeats, KeyQualifyingSeats, KeyRonCallers, KeyTiles, KeyTenpaiSeats, KeyUraDora)
 	set(fieldObjectArray, KeyDiscards, KeyPlayers, KeyQualifyingRivers, KeyStandings, KeyTenpaiHands,
@@ -49,7 +48,6 @@ var fieldKinds = func() [keyCount]fieldKind {
 	set(fieldYaku, KeyYaku)
 	set(fieldObject, KeyHandResult, KeyPaoLiability, KeyRobbedKan)
 	set(fieldScoreMap, KeyScores, KeyScoreChanges)
-	set(fieldIntOrBool, KeyHonbaBonus)
 	set(fieldCheckedApart, KeySeed, KeyGameSettings)
 	return kinds
 }()
@@ -217,12 +215,6 @@ func validateField(f Field, ctx schemaContext) error {
 		return expect[Str](f.Value, "a string")
 	case fieldBool:
 		return expect[Bool](f.Value, "a boolean")
-	case fieldIntOrBool:
-		if _, ok := f.Value.(Bool); ok {
-			return nil
-		}
-
-		return expect[Int](f.Value, "an integer or a boolean")
 	case fieldIntArray:
 		return validateIntArray(f.Value)
 	case fieldYaku:

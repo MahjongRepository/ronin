@@ -17,6 +17,7 @@ import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 import {
     compactMeldSchema,
     coversEverySeat,
+    gameOptionsSchema,
     gamePlayerInfoSchema,
     gameTypeSchema,
     namesDistinctSeats,
@@ -162,6 +163,7 @@ export const gameStartedSchema = z.pipe(
             [WIRE_KEY.DEALER]: seatSchema,
             [WIRE_KEY.GAME_ID]: z.string(),
             [WIRE_KEY.GAME_TYPE]: gameTypeSchema,
+            [WIRE_KEY.GAME_OPTIONS]: z.optional(gameOptionsSchema),
             [WIRE_KEY.PLAYERS]: z.array(gamePlayerInfoSchema),
             [WIRE_KEY.RIICHI_STICK_VALUE]: wireSettingAmountSchema,
             [WIRE_KEY.SEAT]: z.optional(seatSchema),
@@ -179,6 +181,7 @@ export const gameStartedSchema = z.pipe(
         gameId: raw[WIRE_KEY.GAME_ID],
         gameType: raw[WIRE_KEY.GAME_TYPE],
         hasAkadora: true,
+        options: raw[WIRE_KEY.GAME_OPTIONS] ?? null,
         players: raw[WIRE_KEY.PLAYERS],
         riichiStickValue: raw[WIRE_KEY.RIICHI_STICK_VALUE],
         seat: raw[WIRE_KEY.SEAT] ?? null,

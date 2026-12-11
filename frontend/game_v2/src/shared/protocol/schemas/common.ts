@@ -130,6 +130,11 @@ export const gamePlayerInfoSchema = z.pipe(
     })),
 );
 
+export const gameOptionsSchema = z.pipe(
+    z.object({ [WIRE_KEY.HINTS]: z.boolean() }),
+    z.transform((raw) => ({ hints: raw[WIRE_KEY.HINTS] })),
+);
+
 export const timerSettingsSchema = z.pipe(
     z.object({
         [WIRE_KEY.BANK_SECONDS]: secondsSchema,

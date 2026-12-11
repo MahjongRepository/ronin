@@ -81,6 +81,7 @@ export function applyGameReconnected(
         honbaSticks: snapshot.honbaSticks,
         inStep: true,
         lastDiscardSeat: snapshot.latestDiscardSeat,
+        options: snapshot.options,
         phase: roundResult === null ? "in_round" : "round_ended",
         players: snapshot.players.map((info) => snapshotPlayer(snapshot, info.seat, claimed)),
         revealedSeats: [],

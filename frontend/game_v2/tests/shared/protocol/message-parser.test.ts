@@ -20,6 +20,7 @@ const LIVE_GAME_STARTED = {
     [WIRE_KEY.RIICHI_STICK_VALUE]: 10,
     [WIRE_KEY.SEAT]: 0,
     [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.GAME_STARTED,
+    [WIRE_KEY.GAME_OPTIONS]: { [WIRE_KEY.HINTS]: true },
     [WIRE_KEY.TIMER_SETTINGS]: {
         [WIRE_KEY.BANK_SECONDS]: 20,
         [WIRE_KEY.GAME_START_CONFIRM]: 3,
@@ -130,6 +131,7 @@ describe("parseServerMessage", () => {
                 [WIRE_KEY.RIICHI_STICK_VALUE]: 10,
                 [WIRE_KEY.ROUND_IN_WIND]: 1,
                 [WIRE_KEY.SEAT]: 0,
+                [WIRE_KEY.GAME_OPTIONS]: { [WIRE_KEY.HINTS]: true },
                 [WIRE_KEY.TIMER_SETTINGS]: {
                     [WIRE_KEY.BANK_SECONDS]: 20,
                     [WIRE_KEY.GAME_START_CONFIRM]: 3,
@@ -215,6 +217,7 @@ describe("parseServerMessage", () => {
                 [WIRE_KEY.RIICHI_STICK_VALUE]: 10,
                 [WIRE_KEY.SEAT]: 0,
                 [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.GAME_STARTED,
+                [WIRE_KEY.GAME_OPTIONS]: { [WIRE_KEY.HINTS]: true },
                 [WIRE_KEY.TIMER_SETTINGS]: {
                     [WIRE_KEY.BANK_SECONDS]: 20,
                     [WIRE_KEY.GAME_START_CONFIRM]: 3,
@@ -347,14 +350,6 @@ describe("parseServerMessage", () => {
             expect(parsed).toBeNull();
         });
 
-        it("returns error with descriptive message for unknown string type", () => {
-            const raw = { [WIRE_KEY.SESSION_TYPE]: "nonexistent_type" };
-            const [err, parsed] = parseServerMessage(raw);
-            expect(err).toBeInstanceOf(Error);
-            expect(err!.message).toContain("SESSION_TYPE=nonexistent_type");
-            expect(parsed).toBeNull();
-        });
-
         it("returns error with descriptive message for unknown integer t", () => {
             const raw = { [WIRE_KEY.EVENT_TYPE]: 99 };
             const [err, parsed] = parseServerMessage(raw);
@@ -383,6 +378,11 @@ describe("parseServerMessage", () => {
                 "game start without its timer settings",
                 { ...LIVE_GAME_STARTED, [WIRE_KEY.TIMER_SETTINGS]: undefined },
                 WIRE_KEY.TIMER_SETTINGS,
+            ],
+            [
+                "game start without its options",
+                { ...LIVE_GAME_STARTED, [WIRE_KEY.GAME_OPTIONS]: undefined },
+                WIRE_KEY.GAME_OPTIONS,
             ],
             [
                 "deal without the viewer's hand",

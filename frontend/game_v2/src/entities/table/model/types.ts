@@ -9,6 +9,7 @@ import {
     type DrawNoticeEvent,
     type GameEndCause,
     type GameEndEvent,
+    type GameOptions,
     type GameReconnectedEvent,
     type GameStartedEvent,
     type GameType,
@@ -191,6 +192,8 @@ export interface TableState {
      */
     readonly riichiStickValue: number | null;
     readonly hasAkadora: boolean;
+    /** The game's options, from its start or a reconnect's snapshot; null where neither names them, as in a replay. */
+    readonly options: GameOptions | null;
     readonly doraIndicators: readonly number[];
     readonly currentPlayerSeat: number;
     readonly tilesRemaining: number;

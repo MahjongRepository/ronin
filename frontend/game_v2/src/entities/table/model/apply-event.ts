@@ -37,6 +37,7 @@ function applyGameStarted(state: TableState, event: GameStartedEvent): TableStat
         gameId: event.gameId,
         gameType: event.gameType,
         hasAkadora: event.hasAkadora,
+        options: event.options,
         phase: "pre_game",
         players,
         riichiStickValue: event.riichiStickValue,

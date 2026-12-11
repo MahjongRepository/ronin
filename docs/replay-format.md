@@ -1,8 +1,8 @@
 # Replay storage format
 
-Storage version `0.5-dev` is a sequence of independent MessagePack maps, compressed together with gzip
+Storage version `0.6-dev` is a sequence of independent MessagePack maps, compressed together with gzip
 level 9 and no modification time. Stored files use `.msgpack.gz`; HTTP serves `application/msgpack` with
-`Content-Encoding: gzip`, at a URL carrying the version (`?v=0.5-dev`) so a browser's cached copy of an
+`Content-Encoding: gzip`, at a URL carrying the version (`?v=0.6-dev`) so a browser's cached copy of an
 older version is never read as this one. The browser receives the decompressed record stream. Storage
 keeps atomic replacement and owner-only file and directory permissions.
 
@@ -18,7 +18,8 @@ read from the start (`from=0`); an empty answer and every answer to a later curs
 answers' records joined in order read as a replay without its seed.
 
 `backend/game_v2/internal/wire` declares the named key IDs shared with the live protocol, the replay key
-set (every key through `YAKU_YAKUMAN_COUNT`, plus `SHOWN_HANDS`, `PLACE` and `CHARACTER`) and the replay schema: the fields each
+set (every key through `YAKU_YAKUMAN_COUNT`, plus `SHOWN_HANDS`, `PLACE`,
+`CHARACTER`, `SEAT_CONTROL_REASON` and `PAYS_HONBA`) and the replay schema: the fields each
 record and result type requires and each field's type, checked on encode and decode alike. The TypeScript
 decoder uses the same assignments, pinned together by
 `backend/game_v2/internal/wire/testdata/replay-format-golden.json`. IDs, event codes and result codes are
@@ -27,7 +28,10 @@ except inside `gs` and score maps: settings reference keys and setting names sta
 retain their string seat keys. Every list remains a MessagePack array. The sole binary value is `sd`,
 exactly 96 seed bytes; the browser's read boundary restores its hexadecimal string.
 
-Against `0.4-dev`, the records differ in these shapes:
+Against `0.5-dev`, two fields have keys of their own: a seat control's `SEAT_CONTROL_REASON` (119), which shared
+`RIICHI_STICKS`' number, and a pao liability's `PAYS_HONBA` (120), which shared `HONBA_BONUS`'.
+
+Against `0.4-dev`, the records also differ in these shapes:
 
 * a ron is result type 1 holding one to three wins under `WINNERS`, each with its hand, payments and pao;
   type 2 (double ron) is retired;
@@ -45,7 +49,8 @@ Against `0.4-dev`, the records differ in these shapes:
   catalogue (`internal/wire/character.go`); a replay written before it existed has none, and readers play
   the default character.
 
-`backend/game_v2/cmd/migrate` rewrites every stored `0.4-dev` replay into this version once, keeping
+`backend/game_v2/cmd/migrate` rewrites every stored replay of either older version into this one. A `0.5-dev` replay
+only has those two fields moved to their keys, under the profile it names. A `0.4-dev` one keeps
 profile 1 and the game as it was scored: the old whole-point `FINAL_SCORE` times ten, no `SHOWN_HANDS` on
 an abort, a robbed kan's meld (a pon raised by the robbed tile, or the four copies of a robbed closed kan)
 right after the declarer's last record, and `PAO_ASSIGNED` after the pon or open kan that completed a

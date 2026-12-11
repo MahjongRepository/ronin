@@ -39,7 +39,7 @@ var legacyEventKeys = map[wire.EventType][]wire.Key{
 		wire.KeyEventType, wire.KeyWinnerSeat, wire.KeyStandings, wire.KeyLeftoverBonus, wire.KeyLeftoverRiichi,
 		wire.KeyRoundCount, wire.KeyEndCause,
 	},
-	wire.EventSeatControl: {wire.KeyEventType, wire.KeySeat, wire.KeyAIPlayer, wire.KeySeatControlReason},
+	wire.EventSeatControl: {wire.KeyEventType, wire.KeySeat, wire.KeyAIPlayer, sharedSeatControlReason},
 }
 
 var legacyWinKeys = []wire.Key{
@@ -77,7 +77,7 @@ var legacyNestedKeys = map[wire.Key][]wire.Key{
 		wire.KeyHan, wire.KeyFu, wire.KeyYaku, wire.KeyPoints, wire.KeyHandLimit, wire.KeyYakumanCount,
 	},
 	wire.KeyYaku:             {wire.KeyYakuID, wire.KeyHan, wire.KeyYakuYakumanCount},
-	wire.KeyPaoLiability:     {wire.KeyYaku, wire.KeyPaoShare, wire.KeyPaysHonba},
+	wire.KeyPaoLiability:     {wire.KeyYaku, wire.KeyPaoShare, sharedPaysHonba},
 	wire.KeyRobbedKan:        {wire.KeySeat, wire.KeyTileID, wire.KeyKanType},
 	wire.KeyWinners:          legacyWinKeys,
 	wire.KeyStandings:        {wire.KeySeat, wire.KeyScore, wire.KeyFinalScore},

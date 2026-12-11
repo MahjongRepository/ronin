@@ -131,6 +131,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         case "furiten":
         case "error":
         case "session_error":
+        case "unknown_session":
         case "game_joined": {
             return null;
         }

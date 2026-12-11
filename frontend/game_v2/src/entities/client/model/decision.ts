@@ -68,6 +68,7 @@ const DECISION_AFTER: Readonly<Record<ParsedServerMessage["type"], "close" | "ke
     session_error: "keep",
     sticker: "keep",
     turn: "close",
+    unknown_session: "keep",
 };
 
 /**

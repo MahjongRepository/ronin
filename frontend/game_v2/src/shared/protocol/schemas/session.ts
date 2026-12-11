@@ -100,7 +100,14 @@ export type SessionMessage =
     | GameJoinedMessage
     | SeatControlMessage
     | CallClosedMessage
-    | StickerMessage;
+    | StickerMessage
+    | UnknownSessionMessage;
+
+/** A session message of a type this client does not know, which it skips. */
+export interface UnknownSessionMessage {
+    readonly type: "unknown_session";
+    readonly sessionType: string;
+}
 
 export function parseSessionMessage(raw: Record<string, unknown>): SessionMessage {
     const { [WIRE_KEY.SESSION_TYPE]: type } = raw;
@@ -121,7 +128,10 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
             return stickerSchema.parse(raw);
         }
         default: {
-            throw new Error(`Unknown session message type: SESSION_TYPE=${String(type)}`);
+            if (typeof type !== "string") {
+                throw new Error(`Unknown session message type: SESSION_TYPE=${String(type)}`);
+            }
+            return { sessionType: type, type: "unknown_session" };
         }
     }
 }

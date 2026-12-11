@@ -8,7 +8,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 )
 
-const ReplayVersion = "0.5-dev"
+const ReplayVersion = "0.6-dev"
 
 const ReplaySeedBytes = 96
 
@@ -49,7 +49,8 @@ func RulesetOfProfile(id Value) (play.Ruleset, bool) {
 }
 
 var replayKeys = keySet(func(k Key) bool {
-	return k <= KeyYakuYakumanCount || k == KeyShownHands || k == KeyPlace || k == KeyCharacter
+	return k <= KeyYakuYakumanCount || k == KeyShownHands || k == KeyPlace || k == KeyCharacter ||
+		k == KeySeatControlReason || k == KeyPaysHonba
 })
 
 var replayProfile = profile{

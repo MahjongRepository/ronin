@@ -81,6 +81,19 @@ func TestJoin_WhenAPlayerHasACharacter_ShouldCarryItOnTheirEngineSeatInTheStart(
 	})
 }
 
+func assertHintsOn(t *testing.T, message wire.Map) {
+	t.Helper()
+
+	raw, _ := message.Get(wire.KeyGameOptions)
+	options, ok := raw.(wire.Map)
+	if !ok {
+		t.Fatalf("game options = %v, want a map", raw)
+	}
+	if hints, _ := options.Get(wire.KeyHints); hints != wire.Bool(true) {
+		t.Errorf("hints = %v, want true", hints)
+	}
+}
+
 func TestJoin_WhenTheLastPlayerJoins_ShouldSendTheStartAndTheDealOpeningTheStartConfirmation(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		_, alice, bob := twoHumans(t)
@@ -100,6 +113,7 @@ func TestJoin_WhenTheLastPlayerJoins_ShouldSendTheStartAndTheDealOpeningTheStart
 			if _, ok := started[0].Get(wire.KeyTimerSettings); !ok {
 				t.Errorf("%s game_started carries no timer settings", tc.conn.id)
 			}
+			assertHintsOn(t, started[0])
 
 			dealt := ofEvent(messages, wire.EventRoundStarted)
 			if len(dealt) != 1 {

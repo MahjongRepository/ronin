@@ -82,7 +82,7 @@ func report(cfg Config, replays replayReport, scores store.ScoreMigration) strin
 		fmt.Fprintf(&b, "  %s: %d\n", Transform(t), n)
 	}
 
-	fmt.Fprintf(&b, "  without a game end: %d, of them cut inside a record: %d\n", replays.Unfinished, replays.Cut)
+	fmt.Fprintf(&b, "  without a game end: %d\n", replays.Unfinished)
 	for kind, n := range replays.Kinds() {
 		if n > 0 {
 			fmt.Fprintf(&b, "  failed as %s: %d\n", FailureKind(kind), n)

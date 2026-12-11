@@ -565,6 +565,7 @@ function projectLine(raw: WireLine, line: ReplayLine, seat: number): WireLine | 
                 ...raw,
                 [WIRE_KEY.RIICHI_STICK_VALUE]: line.riichiStickValue / WIRE_SCORE_DIVISOR,
                 [WIRE_KEY.SEAT]: seat,
+                [WIRE_KEY.GAME_OPTIONS]: { [WIRE_KEY.HINTS]: true },
                 [WIRE_KEY.TIMER_SETTINGS]: PROJECTED_TIMER,
             };
         }

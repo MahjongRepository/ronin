@@ -31,6 +31,7 @@ export const WIRE_KEY = {
     GAME_ERROR_CODE: 77,
     GAME_ERROR_MESSAGE: 93,
     GAME_ID: 15,
+    GAME_OPTIONS: 115,
     GAME_SETTINGS: 16,
     GAME_START_CONFIRM: 87,
     GAME_TICKET: 86,
@@ -40,6 +41,7 @@ export const WIRE_KEY = {
     HAND_RESULT: 22,
     HAS_AKADORA: 3,
     HEAD_BUMPED_SEATS: 21,
+    HINTS: 116,
     HONBA: 18,
     HONBA_BONUS: 20,
     IS_RIICHI: 101,
@@ -59,8 +61,8 @@ export const WIRE_KEY = {
     PAO_LIABILITY: 35,
     PAO_SEAT: 36,
     PAO_SHARE: 55,
-    PAYS_HONBA: 20,
-    PENDING_GAME_TIMEOUT: 37,
+    PAYS_HONBA: 120,
+    PENDING_GAME_TIMEOUT: 118,
     PLACE: 111,
     PLAYERS: 34,
     PLAYER_STATES: 97,
@@ -88,7 +90,7 @@ export const WIRE_KEY = {
     SCORES: 53,
     SCORE_CHANGES: 52,
     SEAT: 50,
-    SEAT_CONTROL_REASON: 40,
+    SEAT_CONTROL_REASON: 119,
     SEAT_VERSION: 112,
     SEED: 54,
     SEQUENCE_TILES: 103,
@@ -98,7 +100,7 @@ export const WIRE_KEY = {
     SHOWN_HANDS: 110,
     STANDINGS: 56,
     STAND_IN_REASON: 104,
-    STICKER: 69,
+    STICKER: 117,
     TENPAI_HANDS: 58,
     TENPAI_SEATS: 62,
     TILES: 60,
@@ -138,6 +140,8 @@ export const REPLAY_WIRE_KEYS: ReadonlySet<number> = new Set(
             id <= WIRE_KEY.YAKU_YAKUMAN_COUNT ||
             id === WIRE_KEY.SHOWN_HANDS ||
             id === WIRE_KEY.PLACE ||
-            id === WIRE_KEY.CHARACTER,
+            id === WIRE_KEY.CHARACTER ||
+            id === WIRE_KEY.SEAT_CONTROL_REASON ||
+            id === WIRE_KEY.PAYS_HONBA,
     ),
 );

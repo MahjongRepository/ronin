@@ -427,7 +427,8 @@ func (g *game) sendGameStarted(started play.GameStarted) error {
 
 	for p := range g.connected() {
 		stamped := messaging.StampViewerSeat(payload, p.seat)
-		err = send(p.conn, messaging.StampTimerSettings(stamped, g.timerSettings(p)))
+		stamped = messaging.StampTimerSettings(stamped, g.timerSettings(p))
+		err = send(p.conn, messaging.StampGameOptions(stamped, g.options))
 		if err != nil {
 			return err
 		}

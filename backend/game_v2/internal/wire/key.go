@@ -2,7 +2,7 @@ package wire
 
 import "strconv"
 
-// A number is never renumbered or reused; a few aliases share one with another key.
+// Key names a field by its number, which no other field shares and none ever reuses.
 type Key uint8
 
 const (
@@ -121,16 +121,15 @@ const (
 	KeySeatVersion         Key = 112
 	KeyClaimID             Key = 113
 	KeyCharacter           Key = 114
+	KeyGameOptions         Key = 115
+	KeyHints               Key = 116
+	KeySticker             Key = 117
+	KeyPendingGameTimeout  Key = 118
+	KeySeatControlReason   Key = 119
+	KeyPaysHonba           Key = 120
 )
 
-const (
-	KeyPendingGameTimeout = KeyPoints
-	KeySeatControlReason  = KeyRiichiSticks
-	KeyPaysHonba          = KeyHonbaBonus
-	KeySticker            = KeyYakuID
-)
-
-const keyCount = int(KeyCharacter) + 1
+const keyCount = int(KeyPaysHonba) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -248,6 +247,12 @@ var keyNames = [keyCount]string{
 	KeySeatVersion:         "SEAT_VERSION",
 	KeyClaimID:             "CLAIM_ID",
 	KeyCharacter:           "CHARACTER",
+	KeyGameOptions:         "GAME_OPTIONS",
+	KeyHints:               "HINTS",
+	KeySticker:             "STICKER",
+	KeyPendingGameTimeout:  "PENDING_GAME_TIMEOUT",
+	KeySeatControlReason:   "SEAT_CONTROL_REASON",
+	KeyPaysHonba:           "PAYS_HONBA",
 }
 
 func (k Key) String() string {

@@ -142,7 +142,7 @@ function wrapParseError(raw: Record<string, unknown>, err: unknown): Error {
 
 /**
  * The fields the live socket stamps on a message for its recipient alone, by wire key, as parsed: a game start's
- * viewer seat and timer settings, a deal's viewer seat and private hand, and the wait id of a turn or call prompt
+ * viewer seat, timer settings and game options, a deal's viewer seat and private hand, and the wait id of a turn or call prompt
  * opening, each with its bank. A replay records none of them.
  */
 function liveStamps(message: ParsedServerMessage): readonly (readonly [number, unknown])[] {
@@ -151,6 +151,7 @@ function liveStamps(message: ParsedServerMessage): readonly (readonly [number, u
             return [
                 [WIRE_KEY.SEAT, message.seat],
                 [WIRE_KEY.TIMER_SETTINGS, message.timer],
+                [WIRE_KEY.GAME_OPTIONS, message.options],
             ];
         }
         case "round_started": {

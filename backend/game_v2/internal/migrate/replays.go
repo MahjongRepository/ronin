@@ -17,7 +17,6 @@ type replayReport struct {
 	Rewritten  int
 	Transforms [transformCount]int
 	Unfinished int
-	Cut        int
 	Current    int
 	Ignored    []string
 	Failed     []replayFailure
@@ -101,10 +100,6 @@ func (r *replayReport) add(gameID string, outcome replayOutcome) {
 
 		if !outcome.rewritten.GameEnded {
 			r.Unfinished++
-		}
-
-		if outcome.rewritten.Cut {
-			r.Cut++
 		}
 	}
 }

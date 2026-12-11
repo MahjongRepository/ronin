@@ -98,6 +98,7 @@ function makeReconnectPayload(overrides?: Record<string, unknown>): Record<strin
         [WIRE_KEY.RIICHI_STICK_VALUE]: 15,
         [WIRE_KEY.ROUND_IN_WIND]: 2,
         [WIRE_KEY.SEAT]: 0,
+        [WIRE_KEY.GAME_OPTIONS]: { [WIRE_KEY.HINTS]: true },
         [WIRE_KEY.TIMER_SETTINGS]: {
             [WIRE_KEY.BANK_SECONDS]: 20,
             [WIRE_KEY.GAME_START_CONFIRM]: 3,

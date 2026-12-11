@@ -84,6 +84,7 @@ type game struct {
 	ended         chan struct{}
 	lifecycle     lifecycle
 	seating       Seating
+	options       messaging.GameOptions
 	participants  []*participant
 	engine        engine.Game
 	published     engine.Game
@@ -114,6 +115,7 @@ func newGame(m *Manager, id string, players []PlayerSpec, seating Seating) *game
 		inbox:   make(chan func()),
 		ended:   make(chan struct{}),
 		seating: seating,
+		options: messaging.GameOptions{Hints: true},
 	}
 	for _, spec := range players {
 		g.participants = append(g.participants, &participant{

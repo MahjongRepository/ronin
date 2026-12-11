@@ -716,7 +716,7 @@ describe("mountGameView connection", () => {
         const [socket] = connections;
         socket.handlers.onOpen();
         const identifying = socket.silenceLimitMs;
-        socket.handlers.onMessage({ ...WIRE_GAME_JOINED, [WIRE_KEY.POINTS]: 300 });
+        socket.handlers.onMessage({ ...WIRE_GAME_JOINED, [WIRE_KEY.PENDING_GAME_TIMEOUT]: 300 });
         const joined = socket.silenceLimitMs;
         const timer = {
             [WIRE_KEY.BANK_SECONDS]: 120,

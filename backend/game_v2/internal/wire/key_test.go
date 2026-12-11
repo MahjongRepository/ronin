@@ -2,15 +2,14 @@ package wire
 
 import "testing"
 
-func TestKeyString_ShouldNameTheKeyAndAnAliasAsTheKeyItSharesANumberWith(t *testing.T) {
+func TestKeyString_ShouldNameTheKeyOrGiveItsNumber(t *testing.T) {
 	tests := []struct {
 		key  Key
 		want string
 	}{
 		{KeyEventType, "EVENT_TYPE"},
 		{KeyShownHands, "SHOWN_HANDS"},
-		{KeyPaysHonba, "HONBA_BONUS"},
-		{Key(keyCount), "Key(115)"},
+		{Key(keyCount), "Key(121)"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.want, func(t *testing.T) {

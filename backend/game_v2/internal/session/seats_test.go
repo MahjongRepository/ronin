@@ -121,7 +121,10 @@ func TestReconnect_WhenTheAIPlayedTheTurnTheSeatLeft_ShouldShowTheBankChargedOnl
 
 		back := h.reconnect("ticket-Alice")
 
-		settings, _ := reconnected(t, back).Get(wire.KeyTimerSettings)
+		snapshot := reconnected(t, back)
+		assertHintsOn(t, snapshot)
+
+		settings, _ := snapshot.Get(wire.KeyTimerSettings)
 		timer, ok := settings.(wire.Map)
 		if !ok {
 			t.Fatalf("game_reconnected timer settings = %v, want a map", settings)

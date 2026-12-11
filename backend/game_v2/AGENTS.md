@@ -59,7 +59,11 @@ a contract.
   lists them. Decoders outside this module read these bytes (`frontend/game_v2/src/shared/protocol/wire-codec.ts`,
   the bots), so the forms `encode.go` writes and what `validate.go` admits change only together with them.
 * Keys, event codes and result codes are only ever added: a retired one leaves its gap, never a
-  reused number. The key sets and the replay schema are `key.go` and `replay_schema.go`.
+  reused number. The key sets and the replay schema are `key.go` and `replay_schema.go`. A new field takes its own
+  key, never another's.
+* The live protocol grows by addition. A client (the browser's, the bots') skips a key or a session message it does
+  not know. The browser's fails on a game event it does not know, since its table would be wrong without it, so what
+  a client must not miss is a game event. This server reads what clients send strictly.
 * `character.go` is the character catalogue: each character's integer id, the `CHARACTER` value, and its
   name, the key the clients name its voice files and texts by. Ids are stored on lobby accounts and in
   replays, so they too are only ever added, never renumbered. The live golden carries the catalogue, and
@@ -67,8 +71,8 @@ a contract.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
 * `internal/wire/testdata/` holds the goldens a Go test owns (`go test ./internal/wire -update`
-  rewrites their bytes and key names from their payloads; review the diff), the `0.4-dev` replays
-  that are the one home of the old-format inputs (`legacy/`), and the expected output of rewriting
+  rewrites their bytes and key names from their payloads; review the diff), the old replays
+  that are the one home of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`), and the expected output of rewriting
   them (`rewritten/`), which `internal/migrate` produces byte for byte (its tests' `-update` writes
   them; review the diff).
 
@@ -141,6 +145,10 @@ a contract.
   dealer, by input order either way, never by name (`docs/rng.md`); the engine gets only the seed. A
   participant is keyed by its ticket for the whole game and seated once, at the start, and its turn
   timer lives as long as it does, so its bank survives a disconnect.
+* The session owns the game's options (`messaging.GameOptions`), what the table's players are given that no rule of the
+  game reads: the engine never sees them, the game start and the reconnect snapshot carry them whole under
+  `GAME_OPTIONS`, and a replay records none. A new option is a field there and a key inside that map. Every game has
+  `hints` on.
 * A seat with no connected participant is an AI player's, answered through the engine like a
   participant's answer, by `Config.Agent` (by default its decision's default: it never wins, calls
   or declares). The game waits for one AI answer at a time, a call's AI callers in seat order and an
@@ -363,8 +371,9 @@ run writes or checks both sets: `make generate-fixtures` and the `make fixtures-
 
 ## Migration
 
-`cmd/migrate` is run once, by hand, with both servers stopped: it rewrites every stored `0.4-dev`
-replay into the current version and converts every `played_games` row's final scores to tenths.
+`cmd/migrate` is run by hand, with both servers stopped, when a release changes the stored formats: it rewrites
+every stored `0.4-dev` and `0.5-dev` replay into the current version and converts every `played_games` row's final
+scores to tenths. A new replay version adds its step there, so one run brings a replay of any older version up.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice (`internal/migrate`); a change to it keeps both properties.

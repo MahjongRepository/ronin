@@ -245,26 +245,12 @@ func wireRecordOf(t *testing.T, node any) Map {
 	return m
 }
 
-var keyAliases = [...]struct {
-	name string
-	key  Key
-}{
-	{"PENDING_GAME_TIMEOUT", KeyPendingGameTimeout},
-	{"SEAT_CONTROL_REASON", KeySeatControlReason},
-	{"PAYS_HONBA", KeyPaysHonba},
-	{"STICKER", KeySticker},
-}
-
 func namedKeys(includes *[keyCount]bool) jsonObject {
 	var names jsonObject
 	for k, name := range keyNames {
 		if includes[k] {
 			names = append(names, jsonEntry{Key: name, Value: json.Number(strconv.Itoa(k))})
 		}
-	}
-
-	for _, alias := range keyAliases {
-		names = append(names, jsonEntry{Key: alias.name, Value: json.Number(strconv.Itoa(int(alias.key)))})
 	}
 
 	return names

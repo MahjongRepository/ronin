@@ -125,6 +125,18 @@ func StampTimerSettings(m wire.Map, timer TimerSettings) wire.Map {
 	return with(m, wire.KeyTimerSettings, timer.Payload())
 }
 
+type GameOptions struct {
+	Hints bool
+}
+
+func (o GameOptions) Payload() wire.Map {
+	return wire.Map{{Key: wire.KeyHints, Value: wire.Bool(o.Hints)}}
+}
+
+func StampGameOptions(m wire.Map, options GameOptions) wire.Map {
+	return with(m, wire.KeyGameOptions, options.Payload())
+}
+
 func StampPause(m wire.Map, waitID int, timeout Seconds) wire.Map {
 	return withAll(m,
 		wire.Field{Key: wire.KeyWaitID, Value: wire.Int(waitID)},

@@ -8,12 +8,13 @@ protocol change lands here and in the backend in the same change.
   used by replay storage never change when live fields are added. The shared Go/TypeScript
   golden pins the live contract.
 - `encodeWireMessage` and `decodeWireMessage` own the live boundary. Parsed domain models,
-  handlers and UI keep readable field names. Unknown, duplicate and incorrectly typed keys fail decoding before
-  a message reaches its consumer. Replay-only fields are not live metadata.
+  handlers and UI keep readable field names. Duplicate and incorrectly typed keys, and a replay-only one, fail
+  decoding before a message reaches its consumer; a key this client does not know is skipped with all it holds.
 - `parseServerMessage` is the single inbound entry; the per-message parsers
   under it throw. `parseReplayLine` is the replay file's entry.
 - A schema requires what its consumer needs rather than defaulting it, so an incomplete message fails to parse. This
   includes the reconnect snapshot, which parses only whole.
+- A session message of an unknown type is skipped (`unknown_session`); a game event of one fails, a loss of step.
 - An offer parses only as an action or call the client knows, in the server's shape: an unknown one fails its whole
   message (a loss of step), never a turn offering less than the server's.
 - Live and recorded parsing stay distinct: a field the live socket always stamps (seat, timers, wait id, bank) is

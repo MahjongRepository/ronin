@@ -82,11 +82,13 @@ describe("parseSessionMessage", () => {
     });
 
     describe("unknown type", () => {
-        it("throws on unknown session message type", () => {
-            const wire = { [WIRE_KEY.SESSION_TYPE]: "nonexistent_type" };
-            expect(() => parseSessionMessage(wire)).toThrow(
-                "Unknown session message type: SESSION_TYPE=nonexistent_type",
-            );
+        it("reads a type it does not know as one to skip", () => {
+            const wire = { [WIRE_KEY.SEAT]: 2, [WIRE_KEY.SESSION_TYPE]: "nonexistent_type" };
+
+            expect(parseSessionMessage(wire)).toEqual({
+                sessionType: "nonexistent_type",
+                type: "unknown_session",
+            });
         });
 
         it("throws on numeric type (not a session message)", () => {

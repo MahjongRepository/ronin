@@ -173,7 +173,10 @@ func TestReplayGolden_WhenPythonRecordsKeepTheirShape_ShouldEncodeToThePythonByt
 	records := goldenRecords(t, python)
 	pythonBytes := goldenBytes(t, python.get("hex"))
 	pythonVersion := appendValue(nil, records[0])
+	seatControl := records[len(records)-1]
+	pythonShared := bytes.TrimSuffix(pythonBytes[len(pythonVersion):], appendValue(nil, seatControl))
 
+	records = records[:len(records)-1]
 	records[0] = VersionRecord()
 	content, err := EncodeReplay(records)
 	if err != nil {
@@ -181,8 +184,7 @@ func TestReplayGolden_WhenPythonRecordsKeepTheirShape_ShouldEncodeToThePythonByt
 	}
 
 	goVersion := appendValue(nil, VersionRecord())
-	if !bytes.Equal(content[len(goVersion):], pythonBytes[len(pythonVersion):]) {
-		t.Errorf("records past the version = %x, want the python bytes %x", content[len(goVersion):],
-			pythonBytes[len(pythonVersion):])
+	if !bytes.Equal(content[len(goVersion):], pythonShared) {
+		t.Errorf("records past the version = %x, want the python bytes %x", content[len(goVersion):], pythonShared)
 	}
 }

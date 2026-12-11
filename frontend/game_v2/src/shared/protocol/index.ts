@@ -92,6 +92,7 @@ export type {
     DoraRevealedEvent,
     PaoAssignedEvent,
     GameEndEvent,
+    GameOptions,
     TimerSettings,
     TurnEvent,
     ChankanPromptEvent,

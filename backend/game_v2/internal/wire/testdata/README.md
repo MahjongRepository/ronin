@@ -19,6 +19,9 @@
   were; `double_yakuman.msgpack` (a dealer's 13-sided kokushi tsumo, scored as a double yakuman, that
   ends the game) and `calls_red_fives.msgpack` (a chi taking a red 5p and a pon holding a red 5m, then a
   ron) were played once through the Python game server's staged fixture games for the migration's tests.
+- `legacy-0.5/`: two replays of replay version `0.5-dev`, as the migration of their `legacy/` namesakes left them
+  then: seat controls in `ai_replacements.msgpack`, a pao in `pao.msgpack`. Rewritten, each must match its namesake
+  in `rewritten/`.
 - `rewritten/`: what rewriting each legacy replay into the current version must produce, byte for
   byte, written by `internal/migrate`'s tests (`go test ./internal/migrate -update`; review the diff).
   `rewritten/chankan_added.msgpack` came first, and the full migration reproduces it unchanged. Its

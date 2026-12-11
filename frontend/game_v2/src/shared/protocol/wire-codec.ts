@@ -1,6 +1,6 @@
 import { Decoder, encode } from "@msgpack/msgpack";
 
-import { LIVE_WIRE_KEYS, WIRE_KEY } from "./wire-keys.ts";
+import { LIVE_WIRE_KEYS, REPLAY_WIRE_KEYS, WIRE_KEY } from "./wire-keys.ts";
 
 export const MAX_WIRE_BYTES = 256 * 1024;
 const MAX_STRING_BYTES = 64 * 1024;
@@ -106,6 +106,20 @@ function validateMapKey(key: number | string, scoreMap: boolean): number | strin
     throw new Error("Unknown or invalid protocol map key");
 }
 
+/** A key this client does not know, which a newer server may add: skipped with all it holds. */
+function isUnknownKey(key: number | string): boolean {
+    return typeof key === "number" && !LIVE_WIRE_KEYS.has(key) && !REPLAY_WIRE_KEYS.has(key);
+}
+
+function knownEntries(
+    value: Record<string, unknown>,
+    { keys, scoreMap }: DecodeContext,
+): readonly (readonly [number | string, unknown])[] {
+    return Object.entries(value)
+        .map(([placeholder, entry]) => [keys[Number(placeholder)], entry] as const)
+        .filter(([key]) => scoreMap || !isUnknownKey(key));
+}
+
 function validateScore(value: unknown): void {
     if (!Number.isSafeInteger(value)) {
         throw new Error("Protocol score maps require integer scores");
@@ -117,8 +131,7 @@ function restoreMap(
     context: DecodeContext,
 ): Record<string, unknown> {
     const restored: Record<string, unknown> = {};
-    for (const [placeholder, entry] of Object.entries(value)) {
-        const key = context.keys[Number(placeholder)];
+    for (const [key, entry] of knownEntries(value, context)) {
         const name = validateMapKey(key, context.scoreMap);
         if (Object.hasOwn(restored, name)) {
             throw new Error(`Duplicate protocol field: ${name}`);

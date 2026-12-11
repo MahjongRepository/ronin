@@ -124,7 +124,7 @@ export function recoveryFailedStep(
  * while the pending game waits for its players) answers the request: the client waits for the server's next game
  * message instead of asking on a timer, which would spend the page's requests however long the game waits to start.
  * Waiting so, a game message says the game started, so the client asks at once; a session message (the join's
- * answer, an error) says nothing of the game.
+ * answer, an error, one of a type the client does not know) says nothing of the game.
  */
 export function requestAfterDropped(
     state: LiveClient,
@@ -137,7 +137,8 @@ export function requestAfterDropped(
     const gameMoved =
         message.type !== "session_error" &&
         message.type !== "error" &&
-        message.type !== "game_joined";
+        message.type !== "game_joined" &&
+        message.type !== "unknown_session";
     return sync.request.kind === "on_game_message" && gameMoved
         ? withRequest(state, sync, GAME_MOVED)
         : state;

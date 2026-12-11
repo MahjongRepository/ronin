@@ -56,7 +56,6 @@ describe("live protocol codec", () => {
 
     it.each([
         ["string metadata key", encode({ t: 1 })],
-        ["unknown metadata key", new Uint8Array([129, 127, 1])],
         [
             "duplicate metadata",
             new Uint8Array([130, WIRE_KEY.EVENT_TYPE, 1, WIRE_KEY.EVENT_TYPE, 2]),
@@ -79,6 +78,27 @@ describe("live protocol codec", () => {
         ["replay-only key", new Uint8Array([129, WIRE_KEY.REPLAY_VERSION, 1])],
     ])("rejects %s before exposing a message", (_name, content) => {
         expect(() => decodeWireMessage(content)).toThrow();
+    });
+
+    it("skips a key it does not know, at any depth and whatever it holds", () => {
+        const content = new Uint8Array([
+            130,
+            WIRE_KEY.TIMER_SETTINGS,
+            130,
+            127,
+            1,
+            WIRE_KEY.BANK_SECONDS,
+            20,
+            126,
+            129,
+            161,
+            120,
+            1,
+        ]);
+
+        expect(decodeWireMessage(content)).toEqual({
+            [WIRE_KEY.TIMER_SETTINGS]: { [WIRE_KEY.BANK_SECONDS]: 20 },
+        });
     });
 
     it("rejects excessive frame size and nesting", () => {

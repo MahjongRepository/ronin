@@ -15,6 +15,7 @@ export function createInitialTableState(): TableState {
         honbaSticks: 0,
         inStep: true,
         lastDiscardSeat: null,
+        options: null,
         phase: "pre_game",
         players: [],
         revealedSeats: [],

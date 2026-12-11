@@ -326,6 +326,17 @@ describe("stepGameClient - desync", () => {
         },
     );
 
+    it("stays in step past a session message of a type it does not know, its turn still open", () => {
+        const turn = onTurn();
+        const { effects, state } = stepGameClient(
+            turn,
+            message(AT, { [WIRE_KEY.SESSION_TYPE]: "a_newer_servers_type" }),
+        );
+
+        expect(effects).toEqual([]);
+        expect([state.sync, decisionOf(state)]).toEqual([turn.sync, decisionOf(turn)]);
+    });
+
     it("drops a delta while out of step, leaving the table it lost step on", () => {
         const desynced = run(onTurn(), [message(AT, { [WIRE_KEY.EVENT_TYPE]: 999 })]).state;
 
@@ -619,6 +630,14 @@ describe("stepGameClient - desync before the game starts", () => {
         expect(sends(refused.effects).slice(1)).toEqual([RESYNC]);
         expect([waited.effects, nextDeadline(waited.state)]).toEqual([[], null]);
         expect([sends(started.effects), started.state.resyncRequests]).toEqual([[RESYNC], 2]);
+    });
+
+    it("asks nothing after a session message of a newer server's type, which says nothing of the game", () => {
+        const noticed = run(refusedBeforeStart().state, [
+            message(200, { [WIRE_KEY.SESSION_TYPE]: "a_newer_servers_type" }),
+        ]);
+
+        expect([noticed.effects, noticed.state.resyncRequests]).toEqual([[], 1]);
     });
 
     it("keeps a game start's timer settings while out of step, so the socket waits through a long start confirm", () => {
