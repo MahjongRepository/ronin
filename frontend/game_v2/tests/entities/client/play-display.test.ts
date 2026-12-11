@@ -720,6 +720,20 @@ describe("stepPlayUi", () => {
             }),
         ).toEqual({ ...closed, tileSprite: "failed" });
     });
+
+    it("closes the sticker picker in the client step that leaves the seat unable to send, Escape then no longer closing it", () => {
+        const scenario = playingScenario();
+        const open = stepPlayUi(scenario.state, NO_PLAY_UI, { kind: "toggle_stickers" });
+        const before = playDisplay(scenario.state, open);
+        scenario.step(clientEvent.closed(100, 1006));
+        const after = playDisplay(scenario.state, stepPlayUi(scenario.state, open, CLIENT_STEPPED));
+
+        expect([before.stickerPicker?.open, before.shortcuts.escape?.command]).toEqual([
+            true,
+            { kind: "close_stickers" },
+        ]);
+        expect([after.stickerPicker?.open, after.shortcuts.escape]).toEqual([false, null]);
+    });
 });
 
 describe("playDisplay nameplates", () => {

@@ -44,8 +44,13 @@ function settingsCloseShortcut(ui: PlayUi, overlay: PlayOverlay | null): PlaySho
         : null;
 }
 
+/** Whether the sticker picker shows open: the player opened it, and no panel blocks the board. */
+export function stickerPickerOpen(ui: PlayUi, overlay: PlayOverlay | null): boolean {
+    return ui.stickersOpen && overlay?.blocksBoard !== true;
+}
+
 function stickersCloseShortcut(ui: PlayUi, overlay: PlayOverlay | null): PlayShortcut | null {
-    return ui.stickersOpen && overlay?.blocksBoard !== true
+    return stickerPickerOpen(ui, overlay)
         ? shortcut({ kind: "close_stickers" }, STICKERS_FOCUS_KEY)
         : null;
 }

@@ -6,16 +6,23 @@ import { decisionOf } from "./pending";
 import { type PlayCommand, type PlayUi, type PlayUiInput } from "./play-ui";
 import { resultRound } from "./result-controls";
 import { stepSettingsMenu } from "./settings-menu";
+import { takesSticker } from "./stickers";
 import { type LiveClient, type LocalIntent } from "./types";
 
-/** The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens. */
+/**
+ * The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens, and the
+ * sticker picker closes once the seat may send none.
+ */
 function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
     const meldPick = pickedMeld(state, ui);
     const noticeSheet =
         ui.noticeSheet !== null && boardNotices(state, ui).length === 0 ? null : ui.noticeSheet;
-    return meldPick === ui.meldPick && noticeSheet === ui.noticeSheet
+    const stickersOpen = ui.stickersOpen && takesSticker(state);
+    return meldPick === ui.meldPick &&
+        noticeSheet === ui.noticeSheet &&
+        stickersOpen === ui.stickersOpen
         ? ui
-        : { ...ui, meldPick, noticeSheet };
+        : { ...ui, meldPick, noticeSheet, stickersOpen };
 }
 
 /** Whether the open decision was answered, so its steps stay as they were while the server answers. */

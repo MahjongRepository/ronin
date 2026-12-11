@@ -402,7 +402,8 @@ class PlayInput extends AsyncDirective {
             command === "close_controls";
         return (
             closing ||
-            target.closest("button, nav, .play-switches, summary") === null ||
+            target.closest("button, nav, .play-switches, summary, .board-sticker-picker") ===
+                null ||
             isPlayControl(target)
         );
     }

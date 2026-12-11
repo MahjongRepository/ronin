@@ -337,13 +337,24 @@ describe("live board input", () => {
         });
     });
 
-    it("passes a call by right-click under open settings, closing them with the same click", () => {
+    it("passes a call by right-click under open settings or the sticker picker, closing it with the same click, and does nothing on one inside the picker", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const { board, commands, effects, host } = mountInput(state, SETTINGS_OPEN);
         rightClick(board);
-        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
-        expect(commands.at(-1)).toEqual({ kind: "close_settings" });
-        expect(host.querySelector(".game-menu__panel")).toBeNull();
+        const picker = mountInput(state, { ...NO_PLAY_UI, stickersOpen: true });
+        rightClick(element(picker.host, ".sticker-picker__panel"));
+        const inside = messages(picker.effects);
+        rightClick(picker.board);
+        expect([
+            messages(effects),
+            commands.at(-1),
+            host.querySelector(".game-menu__panel"),
+        ]).toEqual([[buildPassAction(waitId(state))], { kind: "close_settings" }, null]);
+        expect([inside, messages(picker.effects), picker.commands.at(-1)]).toEqual([
+            [],
+            [buildPassAction(waitId(state))],
+            { kind: "close_stickers" },
+        ]);
     });
 });
 

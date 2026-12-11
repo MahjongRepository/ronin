@@ -47,7 +47,7 @@ import {
 } from "./decision-controls";
 import { takesIntent } from "./intents";
 import { startConfirmOf } from "./pending";
-import { type PlayShortcuts, playShortcuts } from "./play-shortcuts";
+import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
 import { type PlayAction, type PlayCommand, type PlayUi, intentCommand } from "./play-ui";
 import {
@@ -317,7 +317,7 @@ function stickerPicker(
     }
     return {
         cooldownUntil: state.stickerReadyAt,
-        open: ui.stickersOpen && overlay?.blocksBoard !== true,
+        open: stickerPickerOpen(ui, overlay),
         ready: takesIntent(state, { sticker: 1, type: "send_sticker" }),
         stickers: characterStickerFaces(viewer.character),
     };
