@@ -641,8 +641,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   button, before any pass or discard. A send keeps an armed tile. One sticker per 10 seconds: after a send the button
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.
 - **Sticker card.** A sent sticker shows to every seat as a card on its sender's plate for 3 seconds, centred on it,
-  one square for every sticker, five river tiles a side but never over 160px, its type 0.15 of the side so the
-  widest kaomoji fits on one line, its face centred, a newer one from the same seat replacing it and
+  one square for every sticker, five river tiles a side but never over 160px (the cap sets it on desktop boards,
+  five river tiles only on phones), its type 0.14 of the side so the widest kaomoji fits on one line in every
+  locale, its face centred even where it overflows, a newer one from the same seat replacing it and
   different seats' showing at once. It stands over every settled tile (hands, melds, rivers) and under the controls and the
   open popup, so for its 3 seconds it may cover the play area; it takes no input. Spectators see
   stickers paced like the moves, on the watched game's delay, and their board has no button.

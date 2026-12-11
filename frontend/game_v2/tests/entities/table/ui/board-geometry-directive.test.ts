@@ -213,12 +213,19 @@ describe("sizeBoard", () => {
 
         latestObserver().resize(647, 355);
 
-        expect(written(element)).toEqual({ chrome: "regular", family: "desktop", rw: "50px" });
+        expect({
+            ...written(element),
+            stickerSide: element.style.getPropertyValue("--geo-sticker-side"),
+        }).toEqual({ chrome: "regular", family: "desktop", rw: "50px", stickerSide: "160px" });
 
         nextFrame();
 
         expect(written(element)).toEqual({ chrome: "small", family: "phone", rw: "19px" });
-        expect(element.style.getPropertyValue("--geo-own-end")).toBe("609px");
+        expect(
+            ["--geo-own-end", "--geo-sticker-side"].map((name) =>
+                element.style.getPropertyValue(name),
+            ),
+        ).toEqual(["609px", "95px"]);
 
         latestObserver().resize(1420, 700);
 
