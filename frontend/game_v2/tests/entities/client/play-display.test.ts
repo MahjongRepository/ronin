@@ -1010,6 +1010,7 @@ describe("playDisplay - pointed tile", () => {
                         ? {
                               ...player,
                               drawnTileId: NORTH,
+                              hasMissedWin: false,
                               passedKinds: [],
                               tiles: [...player.tiles.slice(0, -1), NORTH],
                           }

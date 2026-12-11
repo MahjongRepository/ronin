@@ -509,6 +509,20 @@ describe("replayDisplay pointed furiten", () => {
             ].map(({ tileCounts }) => tileCounts?.isFuriten),
         ).toEqual([false, true, false]);
     });
+
+    test("marks no furiten for a riichi hand's what-if wait that passed without completing the hand", () => {
+        const replay = replayOf(engineReplayBytes("exhaustive_tenpai"));
+        const table = replay.tables[replay.navigation.stops[18].stateIndex];
+        const redDragon = table.players[1].tiles.find((tileId) => tile136toString(tileId) === "7z");
+
+        expect(
+            displayAt(
+                replay,
+                { page: 0, stop: 18 },
+                { hoveredTile: redDragon, perspective: { bottomSeat: 1, reveal: "all" } },
+            ).tileCounts,
+        ).toMatchObject({ isFuriten: false, tiles: [{ face: "4m" }] });
+    });
 });
 
 describe("replayDisplay - explicit viewing settings", () => {

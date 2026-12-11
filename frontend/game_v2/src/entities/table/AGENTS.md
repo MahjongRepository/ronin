@@ -25,8 +25,10 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   server's; the client words them and never works them back from points, han or yaku ids; a draw's waits
   alone are the client's, computed from the round end's own hands. A score map missing a seat is a desync.
 - The live furiten mark is the server's. A replay's and a pointed discard's are `isFuriten`'s, which must agree with the
-  engine: a tile a seat might win on joins its `passedKinds` only once the game moves past it (a draw, a call or an
-  accepted riichi), never at its own discard or added kan, so a seat about to win is not furiten.
+  engine: a tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted
+  riichi), never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand
+  they passed, so the seat's own kan first turns a wait among them into `hasMissedWin` and empties them, and a pointed
+  discard never judges them by the hand it leaves. Passing a tile computes no waits: a replay's load pays for every tile.
 - The live wall starts at the round-start or reconnect snapshot's authoritative count. Each genuine private draw or
   public draw notice subtracts one, including kan replacements and AI draws; a re-sent private tile already in the
   hand subtracts nothing.

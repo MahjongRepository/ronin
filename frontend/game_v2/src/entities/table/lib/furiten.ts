@@ -1,17 +1,27 @@
+import { settledWaits } from "@/entities/table/lib/seat-waits";
 import { type DiscardRecord, type PlayerState } from "@/entities/table/model/types";
 import { tileType } from "@/shared/protocol";
 
-type FuritenHand = Pick<PlayerState, "drawnTileId" | "melds" | "passedKinds" | "tiles"> & {
-    readonly discards: readonly Pick<DiscardRecord, "tileId">[];
-};
+type MissedWin = Pick<PlayerState, "hasMissedWin" | "passedKinds">;
+
+type FuritenHand = Pick<PlayerState, "drawnTileId" | "melds" | "tiles"> &
+    MissedWin & { readonly discards: readonly Pick<DiscardRecord, "tileId">[] };
+
+export function missedWin(
+    waits: readonly number[],
+    { hasMissedWin, passedKinds }: MissedWin,
+): boolean {
+    return hasMissedWin || waits.some((kind) => passedKinds.includes(kind));
+}
 
 export function isFuriten(
     waits: readonly number[],
-    { discards, passedKinds }: Pick<FuritenHand, "discards" | "passedKinds">,
+    hand: Pick<FuritenHand, "discards" | keyof MissedWin>,
 ): boolean {
-    return waits.some(
-        (kind) =>
-            passedKinds.includes(kind) || discards.some(({ tileId }) => tileType(tileId) === kind),
+    return (
+        waits.length > 0 &&
+        (missedWin(waits, hand) ||
+            hand.discards.some(({ tileId }) => waits.includes(tileType(tileId))))
     );
 }
 
@@ -19,8 +29,9 @@ export function handAfterDiscard(player: PlayerState, discarded: number): Furite
     return {
         discards: [...player.discards, { tileId: discarded }],
         drawnTileId: null,
+        hasMissedWin: player.isRiichi && missedWin(settledWaits(player), player),
         melds: player.melds,
-        passedKinds: player.isRiichi ? player.passedKinds : [],
+        passedKinds: [],
         tiles: player.tiles.filter((tileId) => tileId !== discarded),
     };
 }

@@ -59,6 +59,7 @@ export interface PlayerState {
     readonly discards: readonly DiscardRecord[];
     readonly melds: readonly MeldRecord[];
     readonly isRiichi: boolean;
+    readonly hasMissedWin: boolean;
     readonly passedKinds: readonly number[];
 }
 

@@ -17,19 +17,16 @@ export function updatePlayer(
 }
 
 export function passTileOpenToRon(state: TableState): TableState {
-    const { tileOpenToRon } = state;
+    const { currentPlayerSeat, tileOpenToRon } = state;
     if (tileOpenToRon === null) {
         return state;
     }
-    const passed = tileType(tileOpenToRon);
-    return {
-        ...state,
-        players: state.players.map((player) => ({
-            ...player,
-            passedKinds: [...player.passedKinds, passed],
-        })),
-        tileOpenToRon: null,
-    };
+    const players = state.players.map((player) =>
+        player.seat === currentPlayerSeat
+            ? player
+            : { ...player, passedKinds: [...player.passedKinds, tileType(tileOpenToRon)] },
+    );
+    return { ...state, players, tileOpenToRon: null };
 }
 
 /** The player at `seat`; a table event naming a seat the table does not hold is an impossible state. */

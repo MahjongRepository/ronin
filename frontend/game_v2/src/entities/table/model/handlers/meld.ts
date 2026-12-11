@@ -1,3 +1,5 @@
+import { missedWin } from "@/entities/table/lib/furiten";
+import { settledWaits } from "@/entities/table/lib/seat-waits";
 import { DesyncError } from "@/entities/table/model/desync-error";
 import {
     passTileOpenToRon,
@@ -154,9 +156,23 @@ function claimsDiscard(meldType: MeldEvent["meldType"]): boolean {
     return meldType === "chi" || meldType === "pon" || meldType === "open_kan";
 }
 
+function keepMissedWin(state: TableState, event: MeldEvent): TableState {
+    if (event.meldType === "chi" || event.meldType === "pon") {
+        return state;
+    }
+    const caller = findCaller(state, event);
+    return {
+        ...state,
+        players: updatePlayer(state.players, event.callerSeat, {
+            hasMissedWin: missedWin(settledWaits(caller), caller),
+            passedKinds: [],
+        }),
+    };
+}
+
 /** A meld; the latest discard stays marked unless the meld claimed it. */
 export function applyMeld(state: TableState, event: MeldEvent): TableState {
-    const nextState = applyMeldByType(passTileOpenToRon(state), event);
+    const nextState = applyMeldByType(keepMissedWin(passTileOpenToRon(state), event), event);
     return {
         ...nextState,
         currentPlayerSeat: event.callerSeat,
