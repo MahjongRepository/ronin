@@ -1980,10 +1980,12 @@ function wantedReplaySide(at: (name: string) => number): number {
 
 /**
  * A desktop replay's controls in the decisions' band, over the own hand: the moves and then the
- * options in one row along the band's foot from its start (the bottom river's), each at its wanted side where the band
+ * options in one row along the band's foot from its start (the bottom river's), moved left where it would meet the right
+ * plate, which ends a gap over the side lines' end (`linesEnd`), each at its wanted side where the band
  * holds them so large; null where the band holds no row at the control floor. The row stands over the bottom river's last row, which a replay's reader steps past.
  */
-function replayRow({ at, tier }: ShellRoom, band: BoardRect): ReplayBlock | null {
+function replayRow(room: ShellRoom, band: BoardRect, linesEnd: number): ReplayBlock | null {
+    const { at, tier } = room;
     const count = REPLAY_MOVES + REPLAY_OPTIONS;
     const gaps = replayRowGaps(tier.replayGap);
     const side = Math.floor(
@@ -1994,12 +1996,12 @@ function replayRow({ at, tier }: ShellRoom, band: BoardRect): ReplayBlock | null
         ),
     );
     const width = count * side + gaps;
-    const rect = {
-        bottom: band.bottom,
-        left: band.left,
-        right: band.left + width,
-        top: band.bottom - side,
-    };
+    const top = band.bottom - side;
+    const besidePlate = linesEnd - PLATE_GAP > top;
+    const left = besidePlate
+        ? Math.min(band.left, sidePlateReach(room) - PLATE_GAP - width)
+        : band.left;
+    const rect = { bottom: band.bottom, left, right: left + width, top };
     return side >= REPLAY_CONTROL_FLOOR ? { rect, side, width } : null;
 }
 
@@ -2203,7 +2205,7 @@ function desktopLaneControls(
     };
     const field = { ...across, bottom: furiten.top - FURITEN_GAP, top: rect.top };
     const replaying = frame.slots.band === "replay";
-    const row = replayRow(room, decisions.rect);
+    const row = replayRow(room, decisions.rect, linesEnd);
     const replay =
         row === null
             ? replayColumn(room, {
@@ -2276,7 +2278,11 @@ function barCogLeft({ at, frame }: ShellRoom, feltRight: number): number {
 function desktopBars(
     room: ShellRoom,
     decisions: ReturnType<typeof desktopActions>,
-    { fieldTop, switchesFoot }: { readonly fieldTop: number; readonly switchesFoot: number },
+    {
+        fieldTop,
+        linesEnd,
+        switchesFoot,
+    }: Readonly<Record<"fieldTop" | "linesEnd" | "switchesFoot", number>>,
 ): ControlSlots & {
     readonly cogLeft: number;
     readonly felt: Readonly<Record<"left" | "right", number>>;
@@ -2317,7 +2323,7 @@ function desktopBars(
     };
     const nearRight = Math.min(rightBar.right, rightBar.left + BAR_REACH_RIVER_TILES * at("rw"));
     const replaying = frame.slots.band === "replay";
-    const row = replayRow(room, decisions.rect);
+    const row = replayRow(room, decisions.rect, linesEnd);
     const inRow = row !== null;
     const replay =
         row === null
@@ -2917,7 +2923,7 @@ function desktopShell(room: ShellRoom, arrangement: DesktopArrangement): BoardSh
     };
     const controls =
         arrangement === "bars"
-            ? desktopBars(room, decisions, placed)
+            ? desktopBars(room, decisions, { ...placed, linesEnd: lines.end })
             : desktopLaneControls(room, decisions, {
                   linesEnd: lines.end,
                   stack: barlessStack(room, arrangement, placed),
@@ -3007,6 +3013,23 @@ const PHONE_PLATE_TEXT = 10;
 const PLATE_EMS = 8;
 const HAND_PLATE_AIR = 0.2;
 
+/** A plate's pill's height, its foot under its box's top, and how far over its hand that box starts (px). */
+function plateHeights({
+    frame,
+    tier,
+}: Pick<ShellRoom, "frame" | "tier">): Readonly<
+    Record<"clearance" | "pillFoot" | "pillHeight", number>
+> {
+    const pillHeight = frame.family === "phone" ? tier.pillH * 0.7 * 0.7 : tier.pillH;
+    const pillFoot = (plateBoxHeight(tier) + pillHeight) / 2;
+    return { clearance: Math.ceil(pillFoot + PLATE_GAP), pillFoot, pillHeight };
+}
+
+/** The right plate's box's edge toward the centre (px). */
+function sidePlateReach({ at, frame, tier }: ShellRoom): number {
+    return at("col-right") - STACKED_DEPTH * at("rw") - plateHeights({ frame, tier }).clearance;
+}
+
 /**
  * Every seat's plate stands by its own hand: a side seat's a plate's gap along from the hand's start and a gap short
  * of its lane's inner edge, where a stacked added kan reaches, the own one centred on the hand's first tile, moved off it
@@ -3024,11 +3047,7 @@ function handPlateLengths(
     const phone = frame.family === "phone";
     const text = phone ? PHONE_PLATE_TEXT : tier.text;
     const wanted = PLATE_EMS * text;
-    const height = plateBoxHeight(tier);
-    const reservedPillHeight = phone ? tier.pillH * 0.7 : tier.pillH;
-    const pillHeight = phone ? reservedPillHeight * 0.7 : reservedPillHeight;
-    const pillFoot = (height + pillHeight) / 2;
-    const clearance = Math.ceil(pillFoot + PLATE_GAP);
+    const { clearance, pillFoot, pillHeight } = plateHeights({ frame, tier });
 
     const air = Math.max(PLATE_GAP, Math.round(HAND_PLATE_AIR * at("rw")));
     const ownRowTop = Math.floor(hand.top - at("own-meld-rise"));
@@ -3043,7 +3062,7 @@ function handPlateLengths(
     const leftReach = left.left + sideDepth + clearance;
     const leftAlong =
         leftReach > top.left ? Math.max(PLATE_GAP, top.bottom + PLATE_GAP - left.top) : PLATE_GAP;
-    const rightReach = right.right - sideDepth - clearance;
+    const rightReach = sidePlateReach({ at, frame, tier });
     const rightAlong =
         rightReach < hand.right
             ? Math.max(PLATE_GAP, right.bottom + PLATE_GAP - ownRowTop)

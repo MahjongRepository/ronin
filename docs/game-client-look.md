@@ -255,8 +255,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   the page's cog at its top and a seated player's sticker button at its foot. Nothing in a bar is a tile, and a desktop's panel, which stands in the table, leaves both
   usable. The cog stands centred between the felt and the screen's edge; on a very wide window, near the table's edge instead.
 - **Replay controls**: off a phone a replay's moves and options stand in one row over the own hand:
-  along the decisions' band's foot from the bottom river's start, at the control floor or larger, clear of the own
-  plate's pill; the row may cover the bottom river's last row, which the reader steps past, and a panel stands above
+  along the decisions' band's foot from the bottom river's start, or as far left of it as keeps clear of the right
+  plate, at the control floor or larger, clear of the own plate's pill; the row may cover the bottom river's last row, which the reader steps past, and a panel stands above
   it so it stays usable. A window whose band holds no such row (a small one) stands them at the right bar's foot, by
   the own row, paired as a phone's are.
 

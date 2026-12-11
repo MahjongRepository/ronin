@@ -345,8 +345,8 @@ function replayOf({ box }: BoardGeometry, gutter = PAGE_GUTTER): BoardGeometry {
 }
 
 /**
- * Whether a desktop replay's controls stand in one row along the live decisions' band's foot from its start, clear of
- * the own pill but for a 2px graze, the panel above them.
+ * Whether a desktop replay's controls stand in one row along the live decisions' band's foot from its start, or as far left
+ * of it as keeps off the right plate, clear of the own pill but for a 2px graze, the panel above them.
  */
 function replayInRow(live: BoardGeometry, replay: BoardGeometry): boolean {
     const [bandLeft = 0, , bandRight = 0, bandBottom = 0] = slotAreas(live.tracks)["actions"] ?? [];
@@ -354,10 +354,11 @@ function replayInRow(live: BoardGeometry, replay: BoardGeometry): boolean {
     function length(name: string): number {
         return replay.lengths[name] ?? 0;
     }
+    const rightPlate = shownPlate(replay, "right");
     const pillRight = length("plate-bottom-x") + length("plate-bottom-w");
     return (
         Math.abs(bottom - bandBottom) <= 0.1 &&
-        Math.abs(left - bandLeft) <= 0.1 &&
+        Math.abs(left - Math.min(bandLeft, rightPlate.left - 6 - (right - left))) <= 0.1 &&
         right <= bandRight + 0.1 &&
         Math.abs(bottom - top - length("replay-b")) <= 0.1 &&
         left >= pillRight &&
@@ -1921,6 +1922,23 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         expect(new Set(barless.map(([, geometry]) => geometry.arrangement))).toStrictEqual(
             new Set(["corner", "pocket"]),
         );
+        expect(covered).toStrictEqual([]);
+    });
+
+    it("keeps a desktop replay's row of controls off both plates beside it", () => {
+        const rows = auditedBoards().filter(
+            ([size, { family, replay }]) =>
+                size.endsWith("(replay)") && family === "desktop" && replay === "row",
+        );
+        const covered = rows.flatMap(([size, geometry]) =>
+            (["bottom", "right"] as const)
+                .filter((seat) =>
+                    overlaps(geometry.areas["actions"] ?? UNPLACED, shownPlate(geometry, seat)),
+                )
+                .map((seat) => `the ${seat} plate at ${size}`),
+        );
+
+        expect(rows.length).toBeGreaterThan(0);
         expect(covered).toStrictEqual([]);
     });
 
