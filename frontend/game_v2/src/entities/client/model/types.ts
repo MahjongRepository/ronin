@@ -95,7 +95,8 @@ export type Decision = TurnDecision | CallDecision;
  * A local user intent: leave for the lobby, answer the open decision, confirm the round result read, reopen the
  * game's last result from the game's end, press the opening screen's OK (the start confirm the seat owes, else a close
  * that sends nothing), turn a play switch on or off, or change whether Auto win carries into the next round, either
- * of which answers the open decision only when it turns a switch on that answers it.
+ * of which answers the open decision only when it turns a switch on that answers it, or send a sticker of the seat's
+ * character's set, which answers nothing.
  */
 export type LocalIntent =
     | { readonly type: "leave" }
@@ -106,7 +107,8 @@ export type LocalIntent =
     | { readonly type: "confirm_result" }
     | { readonly type: "show_last_result" }
     | { readonly type: "toggle_switch"; readonly playSwitch: PlaySwitch }
-    | { readonly type: "toggle_keep_auto_win" };
+    | { readonly type: "toggle_keep_auto_win" }
+    | { readonly type: "send_sticker"; readonly sticker: number };
 
 /** An intent that answers the open decision. */
 export type DecisionIntent = Exclude<
@@ -118,7 +120,8 @@ export type DecisionIntent = Exclude<
             | "confirm_result"
             | "show_last_result"
             | "toggle_switch"
-            | "toggle_keep_auto_win";
+            | "toggle_keep_auto_win"
+            | "send_sticker";
     }
 >;
 
@@ -337,6 +340,8 @@ export interface LiveClient extends ClientBase {
     readonly notice: TimedNotice | null;
     /** The stickers the board shows, at most one a seat, each until it expires or its seat's next replaces it. */
     readonly stickers: readonly ShownSticker[];
+    /** When the seat may send its next sticker, in logical time; null while it may now. */
+    readonly stickerReadyAt: number | null;
     /** The screen that opens play on this page, and whether it shows or showed. */
     readonly opening: OpeningScreen;
     /**

@@ -1,5 +1,6 @@
 import { hasEnded, holdsSeat } from "@/entities/session";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS, type PlayerState } from "@/entities/table";
+import { assertNever } from "@/shared/lib";
 import { type ClientMessage } from "@/shared/protocol";
 
 import { answerDecision } from "./decision";
@@ -7,6 +8,7 @@ import { confirmOpeningStep } from "./opening";
 import { decisionOf, replaceDecision } from "./pending";
 import { type SwitchAnswer, switchAnswer, unseenWait } from "./play-switches";
 import { confirmStep, reopenResultStep } from "./round-confirm";
+import { takesSticker } from "./stickers";
 import {
     type AutomaticAnswer,
     type ClientStep,
@@ -50,25 +52,40 @@ function takesSwitch(state: LiveClient): boolean {
     return !hasEnded(session) && viewerSeat !== null && table.phase === "in_round";
 }
 
+/** Whether stepping an intent that answers no decision now would do anything. */
+function takesPageIntent(state: LiveClient, intent: Exclude<PlayIntent, DecisionIntent>): boolean {
+    switch (intent.type) {
+        case "confirm_result": {
+            return confirmStep(state, canAnswer(state)) !== null;
+        }
+        case "show_last_result": {
+            return reopenResultStep(state) !== null;
+        }
+        case "toggle_switch": {
+            return takesSwitch(state);
+        }
+        case "send_sticker": {
+            return takesSticker(state);
+        }
+        case "confirm_opening": {
+            return confirmOpeningStep(state, canAnswer(state)) !== null;
+        }
+        default: {
+            return assertNever(intent);
+        }
+    }
+}
+
 /**
  * Whether stepping `intent` now would answer the open decision, confirm the round result, reopen the game's last
- * one, press the opening screen's OK or turn a play switch: the one test of what the client may play, so the board
- * offers exactly the intents the dispatcher takes.
+ * one, press the opening screen's OK, turn a play switch or send a sticker: the one test of what the client may play,
+ * so the board offers exactly the intents the dispatcher takes.
  */
 export function takesIntent(state: LiveClient, intent: PlayIntent): boolean {
-    if (intent.type === "confirm_result") {
-        return confirmStep(state, canAnswer(state)) !== null;
+    if (intent.type === "discard" || intent.type === "choose" || intent.type === "pass") {
+        return decisionAnswer(state, intent) !== null;
     }
-    if (intent.type === "show_last_result") {
-        return reopenResultStep(state) !== null;
-    }
-    if (intent.type === "toggle_switch") {
-        return takesSwitch(state);
-    }
-    if (intent.type === "confirm_opening") {
-        return confirmOpeningStep(state, canAnswer(state)) !== null;
-    }
-    return decisionAnswer(state, intent) !== null;
+    return takesPageIntent(state, intent);
 }
 
 /**

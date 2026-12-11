@@ -99,7 +99,8 @@ function writeData(board: HTMLElement, data: Readonly<Record<string, string | nu
 /**
  * Size the board from its own box and the slots its page fills (`boardGeometry`): its family, chrome and play switches'
  * form, a replay's controls' and a desktop's arrangement as `data-board-family` / `data-board-chrome` /
- * `data-board-switches` / `data-board-replay` / `data-board-arrangement` (none on a phone) and its sizes as
+ * `data-board-switches` / `data-board-replay` / `data-board-arrangement` (none on a phone), whether it has the sticker
+ * button's slot as `data-board-stickers`, and its sizes as
  * `--geo-<name>` on the board, measured once its first render is in the document and again as its box or its slots change, until it leaves; and
  * lay out the opponents' strips in the rooms it leaves them (`stripLayout`) as `--<seat>-meld-<n>-*` lengths and the
  * own melds in their row (`ownMeldTile`) as `--own-meld-w`, again as what they hold changes. An empty box (a hidden board) changes nothing and the board stays watched.
@@ -135,7 +136,8 @@ class SizeBoard extends AsyncDirective {
         }
         const moved =
             this.slots?.band !== slots.band ||
-            this.slots?.decisionCapacity !== slots.decisionCapacity;
+            this.slots?.decisionCapacity !== slots.decisionCapacity ||
+            this.slots?.stickers !== slots.stickers;
         const changed = JSON.stringify(this.strips) !== JSON.stringify(strips);
         this.slots = slots;
         this.strips = strips;
@@ -244,6 +246,7 @@ class SizeBoard extends AsyncDirective {
             boardChrome: chrome,
             boardFamily: family,
             boardReplay: replay,
+            boardStickers: geometry.areas.stickers === undefined ? null : "",
             boardSwitches: switches,
         });
         writeValues(

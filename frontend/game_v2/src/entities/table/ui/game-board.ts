@@ -79,6 +79,8 @@ interface GameBoardProps {
     readonly callouts?: BoardCallouts | null;
     /** The stickers shown by their senders' plates, under every tile and control; they take no input. */
     readonly stickers?: BoardStickers;
+    /** A seated player's sticker button, in its slot by the cog; given, the board's geometry makes the slot. */
+    readonly stickerPicker?: TemplateResult;
     /**
      * The overlay's panel opens after a pause (a round's result, so the move that ended the round is seen first); else
      * it shows at once. Only its first showing counts: a panel already open never hides again.
@@ -479,6 +481,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 {
                     band: props.replay && props.replay.observed !== true ? "replay" : "play",
                     decisionCapacity: props.decisionCapacity ?? 0,
+                    stickers: props.stickerPicker !== undefined,
                 },
                 {
                     left: stripContent(seatPlayer(state, "left")),
@@ -506,6 +509,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         ${state && !compassDora ? DoraDisplay(state.center, false) : ""}
                     </div>
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
+                    ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}
                     ${bandEnd ? html`<div class="board-actions" data-area="actions">${bandEnd}</div>` : ""}
                     ${props.switches ?? ""}
                     ${props.localHand !== undefined && props.furiten === true ? FuritenMark() : ""}

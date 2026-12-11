@@ -65,7 +65,7 @@ import {
     reopenResultStep,
     showsLastResultAfter,
 } from "./round-confirm";
-import { liveStickers, stickersAt } from "./stickers";
+import { liveStickers, sendStickerStep, stickerReadyAtAfter, stickersAt } from "./stickers";
 import {
     type ClientEvent,
     type ClientStep,
@@ -385,6 +385,9 @@ function onIntent(state: LiveClient, intent: LocalIntent): ClientStep<LiveClient
         case "toggle_keep_auto_win": {
             return toggleKeepAutoWinStep(state);
         }
+        case "send_sticker": {
+            return sendStickerStep(state, intent.sticker);
+        }
         case "confirm_result": {
             return confirmStep(state, canAnswer(state)) ?? { effects: [], state };
         }
@@ -481,6 +484,7 @@ export function startGameClient(
         resyncRequests: 0,
         session: step.state,
         showsLastResult: false,
+        stickerReadyAt: null,
         stickers: [],
         switches: SWITCHES_OFF,
         sync: { kind: "in_step", pending: null },
@@ -493,7 +497,7 @@ export function startGameClient(
 
 /**
  * When the client next needs a tick: the earliest of its session's deadline, its open decision's, its notice's, its
- * calls', its stickers' and its resume screen's expiry, and when its resync request counts as unanswered, or null. A round confirm's
+ * calls', its stickers' and its resume screen's expiry, its next sticker's cooldown's end, and when its resync request counts as unanswered, or null. A round confirm's
  * deadline needs none: the client never confirms on its own, and its countdown reads `now`.
  */
 export function nextDeadline(state: LiveClient): number | null {
@@ -508,22 +512,40 @@ export function nextDeadline(state: LiveClient): number | null {
         notice?.until ?? null,
         calls?.until ?? null,
         ...stickers.map((sticker) => sticker.until),
+        state.stickerReadyAt,
         openingDeadline(state),
     ].filter((deadline) => deadline !== null);
     return deadlines.length === 0 ? null : Math.min(...deadlines);
 }
 
-/** The state at logical time `at` with a notice, calls, stickers or the resume screen past their time gone. */
+/**
+ * The state at logical time `at` with a notice, calls, stickers, the sticker cooldown or the resume screen past their
+ * time gone.
+ */
 function expireTimed(state: LiveClient, at: number): LiveClient {
-    const { calls, notice, opening, stickers } = state;
+    const { calls, notice, opening, stickerReadyAt, stickers } = state;
     const shown = notice !== null && at >= notice.until ? null : notice;
     const called = callsAt(calls, at);
     const opened = openingAt(opening, at);
     const showing = stickersAt(stickers, at);
-    if (shown === notice && called === calls && opened === opening && showing === stickers) {
+    const readyAt = stickerReadyAtAfter(stickerReadyAt, at);
+    if (
+        shown === notice &&
+        called === calls &&
+        opened === opening &&
+        showing === stickers &&
+        readyAt === stickerReadyAt
+    ) {
         return state;
     }
-    return { ...state, calls: called, notice: shown, opening: opened, stickers: showing };
+    return {
+        ...state,
+        calls: called,
+        notice: shown,
+        opening: opened,
+        stickerReadyAt: readyAt,
+        stickers: showing,
+    };
 }
 
 /**

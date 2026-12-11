@@ -60,6 +60,8 @@ type PageControlCommand = Extract<
             | "close_controls"
             | "toggle_settings"
             | "close_settings"
+            | "toggle_stickers"
+            | "close_stickers"
             | "toggle_sound"
             | "toggle_animations";
     }
@@ -67,22 +69,38 @@ type PageControlCommand = Extract<
 
 /**
  * The page's own controls: the leave question asked or taken back, a notice opened whole in its sheet or the sheet
- * closed, the controls' help opened or closed, any of which closes the settings menu; the settings menu opened or closed; the sound or animations turned on or off.
+ * closed, the controls' help opened or closed, any of which closes the settings menu and the sticker picker; the settings menu or the sticker
+ * picker opened or closed, either opening closing the other; the sound or animations turned on or off.
  */
 function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
     switch (command.kind) {
+        case "toggle_stickers":
+        case "close_stickers": {
+            const stickersOpen = command.kind === "toggle_stickers" && !ui.stickersOpen;
+            return { ...ui, settingsOpen: ui.settingsOpen && !stickersOpen, stickersOpen };
+        }
         case "ask_leave":
         case "cancel_leave": {
-            return { ...ui, confirmingLeave: command.kind === "ask_leave", settingsOpen: false };
+            return {
+                ...ui,
+                confirmingLeave: command.kind === "ask_leave",
+                settingsOpen: false,
+                stickersOpen: false,
+            };
         }
         case "show_notice":
         case "close_notice": {
             const noticeSheet = command.kind === "show_notice" ? command.notice : null;
-            return { ...ui, noticeSheet, settingsOpen: false };
+            return { ...ui, noticeSheet, settingsOpen: false, stickersOpen: false };
         }
         case "show_controls":
         case "close_controls": {
-            return { ...ui, controlsHelp: command.kind === "show_controls", settingsOpen: false };
+            return {
+                ...ui,
+                controlsHelp: command.kind === "show_controls",
+                settingsOpen: false,
+                stickersOpen: false,
+            };
         }
         default: {
             const { menu } = stepSettingsMenu(
@@ -94,6 +112,7 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
                 animationsOn: menu.animationsOn,
                 settingsOpen: menu.open,
                 soundOn: menu.soundOn,
+                stickersOpen: ui.stickersOpen && !menu.open,
             };
         }
     }
@@ -107,8 +126,14 @@ function steppedBack(state: LiveClient, ui: PlayUi): PlayUi {
     return { ...ui, meldPick: null, riichiPickWaitId: null };
 }
 
-/** An intent ends an armed tile, so a refused answer asks for both taps again; the game's last result reopens on its first page. */
+/**
+ * An intent ends an armed tile, so a refused answer asks for both taps again, but a sticker, which answers nothing,
+ * only closes its picker; the game's last result reopens on its first page.
+ */
 function uiAfterIntent(ui: PlayUi, intent: LocalIntent): PlayUi {
+    if (intent.type === "send_sticker") {
+        return { ...ui, stickersOpen: false };
+    }
     const unarmed = { ...ui, armedTile: null };
     return intent.type === "show_last_result" ? { ...unarmed, resultPage: null } : unarmed;
 }
@@ -133,8 +158,8 @@ function toggledInputSetting(ui: PlayUi, kind: "toggle_right_click" | "toggle_ke
  * The view's `ui` after a command, before it settles: picking riichi's discard turns on or off for the open
  * decision, and an answered decision keeps it as it was; stepping back turns the riichi pick off; the result's panel turns to a page of the result showing, and the game's last
  * result reopens on its first; the play switches' names show or hide; a notice opens whole in its sheet, or the sheet closes;
- * the settings menu opens or closes, and closes as the leave question or a notice's sheet opens; the sound turns on
- * or off.
+ * the settings menu or the sticker picker opens or closes, the settings menu closing as the leave question or a notice's
+ * sheet opens; a sent sticker closes its picker; the sound turns on or off.
  */
 function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): PlayUi {
     switch (command.kind) {
@@ -155,6 +180,8 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "close_controls":
         case "toggle_settings":
         case "close_settings":
+        case "toggle_stickers":
+        case "close_stickers":
         case "toggle_sound":
         case "toggle_animations": {
             return pageControlsUi(ui, command);

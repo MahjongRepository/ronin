@@ -27,7 +27,7 @@ export interface MeldPick {
  * What a control of the page does: send the client an intent, turn picking riichi's discard on or off, step back
  * from it (Escape), arm a tile for a second finger tap (or none), turn the round result's panel to a page, show or hide the play switches' names, ask to leave mid-game
  * or take that back, open a notice whole in its sheet or close it, open or close the controls' help, open or close the
- * settings menu, turn the sound on or off, or reload the page after a failure.
+ * settings menu or the sticker picker, turn the sound on or off, or reload the page after a failure.
  */
 export type PlayCommand =
     | { readonly kind: "intent"; readonly intent: LocalIntent }
@@ -45,6 +45,8 @@ export type PlayCommand =
     | { readonly kind: "close_controls" }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
+    | { readonly kind: "toggle_stickers" }
+    | { readonly kind: "close_stickers" }
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
     | { readonly kind: "toggle_right_click" }
@@ -97,6 +99,8 @@ export interface PlayUi {
     /** The player opened the controls' help over the board from the settings menu. */
     readonly controlsHelp: boolean;
     readonly settingsOpen: boolean;
+    /** The sticker picker by the cog is open; it and the settings menu close each other. */
+    readonly stickersOpen: boolean;
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
     readonly rightClick: boolean;
@@ -125,6 +129,7 @@ export const NO_PLAY_UI: PlayUi = {
     roundTripMs: null,
     settingsOpen: false,
     soundOn: true,
+    stickersOpen: false,
     switchNames: false,
     tileSprite: "loading",
 };

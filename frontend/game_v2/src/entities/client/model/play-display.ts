@@ -5,10 +5,12 @@ import {
     type BoardMotionCue,
     type BoardPlayerDisplay,
     type BoardStickers,
+    type StickerFace,
     type TablePanel,
     type TableState,
     boardCallouts,
     boardStickers,
+    characterStickerFaces,
     seatEntry,
     tablePanel,
     tableSeatingPanel,
@@ -98,6 +100,17 @@ export interface OpeningControls {
     readonly secondsLeft: number | null;
 }
 
+/**
+ * The seated player's sticker button and its picker: whether the picker is open, whether a sticker may be sent now,
+ * when the last one's cooldown ends (null while none runs), and the player's own character's set.
+ */
+export interface StickerPickerDisplay {
+    readonly open: boolean;
+    readonly ready: boolean;
+    readonly cooldownUntil: number | null;
+    readonly stickers: readonly StickerFace[];
+}
+
 /** The panel over the live board, and whether it blocks the board: everything under it then takes no input. */
 export interface PlayOverlay {
     readonly panel: PlayPanel;
@@ -155,6 +168,8 @@ export interface PlayDisplay {
     readonly cogAlert: CogAlert | null;
     /** The settings menu in the board's corner is open; never under a panel that blocks the board. */
     readonly settingsOpen: boolean;
+    /** The sticker button by the cog, for a seated player; null before the server names the viewer's seat. */
+    readonly stickerPicker: StickerPickerDisplay | null;
     /** The game plays its sounds, as the settings menu's switch shows. */
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
@@ -287,6 +302,27 @@ function liveStickers(state: LiveClient): BoardStickers {
     return viewerSeat === null ? [] : boardStickers(stickers, viewerSeat);
 }
 
+/**
+ * The sticker button for the viewer's seat, its picker open only while no panel blocks the board, offering what the
+ * dispatcher takes (`takesIntent`).
+ */
+function stickerPicker(
+    state: LiveClient,
+    ui: PlayUi,
+    overlay: PlayOverlay | null,
+): StickerPickerDisplay | null {
+    const viewer = state.table.players.find((player) => player.seat === state.viewerSeat);
+    if (viewer === undefined) {
+        return null;
+    }
+    return {
+        cooldownUntil: state.stickerReadyAt,
+        open: ui.stickersOpen && overlay?.blocksBoard !== true,
+        ready: takesIntent(state, { sticker: 1, type: "send_sticker" }),
+        stickers: characterStickerFaces(viewer.character),
+    };
+}
+
 /** What the overlay is chosen from, mapped once for the display beside it. */
 interface OverlaySource {
     readonly failure: FailureDisplay | null;
@@ -406,6 +442,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         shortcuts,
         soundOn: ui.soundOn,
+        stickerPicker: stickerPicker(state, ui, overlay),
         stickers: liveStickers(state),
         switchNames: ui.switchNames,
         switches: switchControls(state),

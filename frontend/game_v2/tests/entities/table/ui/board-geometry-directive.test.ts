@@ -76,19 +76,25 @@ function rightMelds(count: number): BoardDisplayState {
     };
 }
 
-function board(overlay?: TemplateResult, state: BoardDisplayState | null = null): TemplateResult {
+function board(
+    overlay?: TemplateResult,
+    state: BoardDisplayState | null = null,
+    stickerPicker?: TemplateResult,
+): TemplateResult {
     return GameBoard({
         debug: false,
         overlay,
         state,
+        stickerPicker,
     });
 }
 
 async function renderBoard(
     overlay?: TemplateResult,
     state: BoardDisplayState | null = null,
+    stickerPicker?: TemplateResult,
 ): Promise<{ element: HTMLElement; part: RootPart }> {
-    const part = render(board(overlay, state), host);
+    const part = render(board(overlay, state, stickerPicker), host);
     const element = host.querySelector<HTMLElement>(".game-board");
     if (element === null) {
         throw new Error("no board rendered");
@@ -240,16 +246,18 @@ describe("sizeBoard", () => {
         expect(frames.size).toBe(0);
     });
 
-    it("keeps the written sizes through a re-render that adds the overlay", async () => {
+    it("keeps the written sizes through a re-render that adds the overlay, and makes the sticker slot as one adds the button", async () => {
         box = { height: 880, width: 1420 };
         const { element } = await renderBoard();
+        const slotBefore = element.dataset.boardStickers;
 
-        await renderBoard(html`<p>Panel</p>`);
+        await renderBoard(html`<p>Panel</p>`, null, html`<button>Stickers</button>`);
 
         expect(host.querySelector(".board-overlay")).not.toBeNull();
         expect(host.querySelector(".game-board")).toBe(element);
         expect(element.dataset.boardFamily).toBe("desktop");
         expect(element.style.getPropertyValue("--geo-rw")).toBe("50px");
+        expect([slotBefore, element.dataset.boardStickers]).toEqual([undefined, ""]);
     });
 
     it("lays a strip's melds out again when what it holds changes, without a resize", async () => {

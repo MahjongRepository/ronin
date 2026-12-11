@@ -118,6 +118,11 @@ function moveTileFocus(board: HTMLElement, target: EventTarget | null, key: stri
     return stops.length > 0;
 }
 
+/** Whether a click landed on the sticker button or its picker, which leave an armed tile and the picker as they are. */
+function inStickerPicker(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest(".board-sticker-picker") !== null;
+}
+
 class PlayInput extends AsyncDirective {
     private board: HTMLElement | null = null;
     private display: PlayDisplay | null = null;
@@ -222,6 +227,7 @@ class PlayInput extends AsyncDirective {
         }
         const restore =
             shortcut.command.kind === "close_settings" ||
+            shortcut.command.kind === "close_stickers" ||
             isPlayControl(board.ownerDocument.activeElement);
         this.onCommand?.(shortcut.command);
         if (restore && shortcut.focusKey !== null) {
@@ -390,6 +396,7 @@ class PlayInput extends AsyncDirective {
         const command = display.shortcuts.rightClick?.command.kind;
         const closing =
             command === "close_settings" ||
+            command === "close_stickers" ||
             command === "cancel_leave" ||
             command === "close_notice" ||
             command === "close_controls";
@@ -480,13 +487,22 @@ class PlayInput extends AsyncDirective {
         }
     }
 
-    /** Run a pointer's shortcut as if the settings menu were closed, then close the menu if it is still open. */
+    /**
+     * Run a pointer's shortcut as if the settings menu and the sticker picker were closed, then close whichever is
+     * still open.
+     */
     private runClosingSettings(shortcut: PlayShortcut): void {
         const closesSettingsToo =
             this.display?.settingsOpen === true && shortcut.command.kind !== "close_settings";
+        const closesStickersToo =
+            this.display?.stickerPicker?.open === true &&
+            shortcut.command.kind !== "close_stickers";
         this.run(shortcut);
         if (closesSettingsToo) {
             this.onCommand?.({ kind: "close_settings" });
+        }
+        if (closesStickersToo) {
+            this.onCommand?.({ kind: "close_stickers" });
         }
     }
 
@@ -514,29 +530,32 @@ class PlayInput extends AsyncDirective {
     };
 
     /**
-     * A pointer's click outside the open settings menu closes it and goes on to what it clicked, as if the menu were
-     * closed. A keyboard's or assistive technology's activation (no click count) leaves the menu alone.
+     * A pointer's click outside the open settings menu or sticker picker closes it and goes on to what it clicked, as if
+     * it were closed. A keyboard's or assistive technology's activation (no click count) leaves either alone.
      */
     private closeSettingsOutside(event: MouseEvent): void {
         const { target } = event;
-        if (
-            this.display?.settingsOpen === true &&
-            event.detail !== 0 &&
-            !(target instanceof Element && target.closest(".game-menu") !== null)
-        ) {
+        if (event.detail === 0 || !(target instanceof Element)) {
+            return;
+        }
+        if (this.display?.settingsOpen === true && target.closest(".game-menu") === null) {
             this.onCommand?.({ kind: "close_settings" });
+        }
+        if (this.display?.stickerPicker?.open === true && !inStickerPicker(target)) {
+            this.onCommand?.({ kind: "close_stickers" });
         }
     }
 
     /**
      * A finger has no hover, so its first tap on a playable tile (a discard, or riichi's while it is picked) only lifts
-     * it; the tap that follows on that tile is left to play it, a tap on another moves the lift there, and one anywhere else drops it.
+     * it; the tap that follows on that tile is left to play it, a tap on another moves the lift there, and one anywhere
+     * else but the sticker button and its picker drops it.
      */
     private armByFinger(event: MouseEvent): void {
         const armed = this.display?.armedTile ?? null;
         const tileId = playableTileId(event.target);
         if (tileId === null) {
-            if (armed !== null) {
+            if (armed !== null && !inStickerPicker(event.target)) {
                 this.onCommand?.({ kind: "arm_tile", tileId: null });
             }
             return;

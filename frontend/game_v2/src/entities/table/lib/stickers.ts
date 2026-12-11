@@ -33,19 +33,37 @@ export const STICKER_SPOTS: Readonly<Record<SeatPosition, readonly [number, numb
 /** The tallest a sticker's card stands, in river tiles; its width follows its kaomoji. */
 export const STICKER_CAP_TILES = 2;
 
+/** A sticker of a character's set as it is drawn: its id, its kaomoji and its spoken label. */
+export interface StickerFace {
+    readonly sticker: number;
+    readonly face: string;
+    readonly label: string;
+}
+
+function stickerFace(character: CharacterId, sticker: number): StickerFace | null {
+    const face = characterStickers(character)[sticker - 1];
+    const key = `sticker.${characterName(character)}.${sticker}`;
+    return face === undefined || !isMessageKey(key) ? null : { face, label: t(key), sticker };
+}
+
+/** A character's whole set of stickers, in their ids' order. */
+export function characterStickerFaces(character: CharacterId): StickerFace[] {
+    return characterStickers(character)
+        .map((_face, index) => stickerFace(character, index + 1))
+        .filter((shown) => shown !== null);
+}
+
 function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | null {
     const { at, character, seat, sticker } = sent;
-    const face = characterStickers(character)[sticker - 1];
-    const name = characterName(character);
-    const key = `sticker.${name}.${sticker}`;
-    if (face === undefined || !isMessageKey(key)) {
+    const shown = stickerFace(character, sticker);
+    if (shown === null) {
         return null;
     }
     return {
-        character: name,
-        face,
+        character: characterName(character),
+        face: shown.face,
         key: `${seat}-${at}`,
-        label: t(key),
+        label: shown.label,
         position: SEAT_POSITIONS[seatDistance(bottomSeat, seat)],
     };
 }

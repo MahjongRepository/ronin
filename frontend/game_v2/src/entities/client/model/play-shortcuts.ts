@@ -4,6 +4,7 @@ import { decisionOf, roundConfirmOf } from "./pending";
 import { type PlayOverlay, type PlayPanel } from "./play-display";
 import { type EscapeStep, type PlayCommand, type PlayUi, intentCommand } from "./play-ui";
 import { SETTINGS_FOCUS_KEY } from "./settings-menu";
+import { STICKERS_FOCUS_KEY } from "./stickers";
 import { type LiveClient, type LocalIntent, type PlayIntent } from "./types";
 
 export interface PlayShortcut {
@@ -40,6 +41,12 @@ function panelCloseShortcut(overlay: PlayOverlay | null): PlayShortcut | null {
 function settingsCloseShortcut(ui: PlayUi, overlay: PlayOverlay | null): PlayShortcut | null {
     return ui.settingsOpen && overlay?.blocksBoard !== true
         ? shortcut({ kind: "close_settings" }, SETTINGS_FOCUS_KEY)
+        : null;
+}
+
+function stickersCloseShortcut(ui: PlayUi, overlay: PlayOverlay | null): PlayShortcut | null {
+    return ui.stickersOpen && overlay?.blocksBoard !== true
+        ? shortcut({ kind: "close_stickers" }, STICKERS_FOCUS_KEY)
         : null;
 }
 
@@ -118,10 +125,10 @@ export function playShortcuts(
     },
 ): PlayShortcuts {
     const panelClose = panelCloseShortcut(overlay);
-    const settingsClose = settingsCloseShortcut(ui, overlay);
+    const popupClose = settingsCloseShortcut(ui, overlay) ?? stickersCloseShortcut(ui, overlay);
     const boardAction = boardShortcut(state, overlay, step);
-    const escape = panelClose ?? settingsClose ?? boardAction;
-    const rightClick = panelClose ?? boardAction ?? settingsClose;
+    const escape = panelClose ?? popupClose ?? boardAction;
+    const rightClick = panelClose ?? boardAction ?? popupClose;
     const confirm = openingShortcut(state, overlay);
     const digits = digitShortcuts(overlay, actions);
     const decision = decisionOf(state);

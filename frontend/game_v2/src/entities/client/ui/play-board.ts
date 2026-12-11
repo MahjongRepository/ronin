@@ -44,6 +44,7 @@ import { GameMenu } from "./game-menu";
 import { playInput } from "./play-input";
 import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
+import { StickerPicker } from "./sticker-picker";
 
 /** Where the game's end leads the player: this game's replay and the game history. */
 export interface GameEndLinks {
@@ -429,6 +430,7 @@ const CLOSE_SETTINGS: PlayCommand = { kind: "close_settings" };
 const TOGGLE_SOUND: PlayCommand = { kind: "toggle_sound" };
 const TOGGLE_ANIMATIONS: PlayCommand = { kind: "toggle_animations" };
 const SHOW_CONTROLS: PlayCommand = { kind: "show_controls" };
+const TOGGLE_STICKERS: PlayCommand = { kind: "toggle_stickers" };
 
 /** What goes on beneath a notice's sheet: play, and the decision or round confirm the player owes with its seconds. */
 function sheetNoteText(countdown: NoticeSheetDisplay["countdown"]): TemplateResult | string {
@@ -511,7 +513,8 @@ function boardNotice(notice: PlayNotice, onCommand: PlayBoardProps["onCommand"])
  * at the page the display picked with its controls, or the game's last result over the game's end until the player
  * dismisses it. A press on one of the viewer's tiles sends the intent the display gives it (`playInput` holds a
  * finger's first tap on a discard back to lift the tile), and a tile with none sends nothing; turning the result's page is a command too. While an end, the leave question or a notice's sheet blocks
- * the board, the board under it is inert. Each new showing of calls is read out once.
+ * the board, the board under it is inert. Each new showing of calls is read out once. A seated player's sticker
+ * button stands by the cog.
  */
 export function PlayBoard(props: PlayBoardProps): TemplateResult {
     const { clock, display, menuExtra, onCommand, onLanguage, onBoardAppearance, onWinds } = props;
@@ -572,6 +575,15 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         overlay: overlay === null ? undefined : OverlayPanel(overlay.panel, props),
         overlayHeld: overlay?.panel.kind === "result" && overlay.panel.held,
         state: display.board,
+        stickerPicker:
+            display.stickerPicker === null
+                ? undefined
+                : StickerPicker({
+                      display: display.stickerPicker,
+                      onSend: (sticker) =>
+                          onCommand(intentCommand({ sticker, type: "send_sticker" })),
+                      onToggleOpen: () => onCommand(TOGGLE_STICKERS),
+                  }),
         stickers: display.stickers,
         switches: PlaySwitches(display.switches, display.switchNames, onCommand),
     });

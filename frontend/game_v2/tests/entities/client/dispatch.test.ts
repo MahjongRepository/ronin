@@ -24,6 +24,7 @@ import {
     type LiveEvent,
     NO_PLAY_UI,
     RESYNC_ANSWER_MS,
+    STICKER_COOLDOWN_MS,
     decisionOf,
     desyncOf,
     nextDeadline,
@@ -38,6 +39,7 @@ import {
     WIRE_KEY,
     buildConfirmRoundAction,
     buildResyncMessage,
+    buildStickerMessage,
 } from "@/shared/protocol";
 
 const { closed, confirm, confirmOpening, message, opened, tick } = clientEvent;
@@ -433,6 +435,23 @@ describe("stepGameClient", () => {
             ["(⌐■_■)"],
             [],
         ]);
+    });
+
+    it("sends the player's sticker once per cooldown, which ends on the client's own deadline", () => {
+        const scenario = playingScenario();
+        function send(at: number): readonly ClientEffect[] {
+            return scenario.step({
+                at,
+                intent: { sticker: 3, type: "send_sticker" },
+                kind: "intent",
+            });
+        }
+        const sent = { message: buildStickerMessage(3), type: "send" } as const;
+
+        expect(send(1000)).toEqual([sent]);
+        expect(nextDeadline(scenario.state)).toBe(1000 + STICKER_COOLDOWN_MS);
+        expect(send(1000 + STICKER_COOLDOWN_MS - 1)).toEqual([]);
+        expect(send(1000 + STICKER_COOLDOWN_MS)).toEqual([sent]);
     });
 
     it("never runs its logical time back for an event stamped before it, as after a wall clock stepped back an hour", () => {

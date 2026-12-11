@@ -24,6 +24,7 @@ import {
     DEFAULT_MOTION_SETTING,
     INPUT_SETTING_KEY,
     MOTION_SETTING_KEY,
+    STICKER_COOLDOWN_MS,
     type SoundCue,
     type SoundSetting,
     readAutoWinSetting,
@@ -47,6 +48,7 @@ import {
     buildPassAction,
     buildReconnectMessage,
     buildResyncMessage,
+    buildStickerMessage,
 } from "@/shared/protocol";
 import { type GameConnection, type SocketHandlers } from "@/shared/websocket";
 import { type BrowserBars, type GameViewDeps, mountGameView } from "@/views/game";
@@ -1046,10 +1048,12 @@ describe("mountGameView leaving", () => {
  * the focus before the draw closed it.
  */
 async function mountInDocumentThroughFirstDraw(): Promise<{
+    clock: ManualClock;
+    connections: FakeConnection[];
     host: HTMLElement;
     openingFocused: boolean;
 }> {
-    const { connections, host } = mountInDocument();
+    const { clock, connections, host } = mountInDocument();
     const { transcript } = loadSeatScenario("own_turn_seat_1");
     const toOpening = receivedThrough(transcript, "game started").length + 1;
     const toDraw = receivedThrough(transcript, "first draw");
@@ -1058,7 +1062,7 @@ async function mountInDocumentThroughFirstDraw(): Promise<{
     await Promise.resolve();
     const openingFocused = document.activeElement?.closest(".seating") != null;
     toDraw.slice(toOpening).forEach((payload) => connections[0].handlers.onMessage(payload));
-    return { host, openingFocused };
+    return { clock, connections, host, openingFocused };
 }
 
 /** Press ArrowRight on the focused element, and say whether it moved the focus to a playable tile. */
@@ -1083,6 +1087,73 @@ describe("mountGameView keyboard focus", () => {
             true,
             true,
             true,
+        ]);
+    });
+});
+
+/** A finger's tap: its press and release, then the click they make. */
+function fingerTap(host: HTMLElement, selector: string): void {
+    const target = host.querySelector<HTMLElement>(`.game__play ${selector}`);
+    if (target === null) {
+        throw new Error(`nothing matches ${selector}`);
+    }
+    const finger = {
+        bubbles: true,
+        button: 0,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: "touch",
+    };
+    target.dispatchEvent(new PointerEvent("pointerdown", finger));
+    target.dispatchEvent(new PointerEvent("pointerup", finger));
+    target.click();
+}
+
+function stickerToggle(host: HTMLElement): HTMLButtonElement | null {
+    return host.querySelector<HTMLButtonElement>(".game__play .sticker-picker__toggle");
+}
+
+/**
+ * Open the smiley's picker with a finger and press Escape in it: how many stickers it offered, whether it closed, and
+ * whether the smiley has the focus back.
+ */
+function escapeStickerPicker(host: HTMLElement): readonly unknown[] {
+    fingerTap(host, ".sticker-picker__toggle");
+    const offered = host.querySelectorAll(".game__play .sticker-picker__sticker").length;
+    pressKey(host, ".sticker-picker__sticker", "Escape");
+    return [
+        offered,
+        host.querySelector(".game__play .sticker-picker__panel") === null,
+        document.activeElement === stickerToggle(host),
+    ];
+}
+
+/** Send the picker's first sticker with a finger: whether a tile stays armed, the picker closed and the smiley is disabled. */
+function sendFirstSticker(host: HTMLElement): readonly unknown[] {
+    fingerTap(host, ".sticker-picker__toggle");
+    fingerTap(host, ".sticker-picker__sticker");
+    return [
+        host.querySelector(".game__play .hand-tile--armed") !== null,
+        host.querySelector(".game__play .sticker-picker__panel") === null,
+        stickerToggle(host)?.disabled,
+    ];
+}
+
+describe("mountGameView stickers", () => {
+    it("closes the smiley's picker on Escape answering nothing, then sends a sticker from it keeping the armed tile and waits out the cooldown", async () => {
+        const { clock, connections, host } = await mountInDocumentThroughFirstDraw();
+        const [{ sent }] = connections;
+        const before = sent.length;
+        fingerTap(host, ".hand-tile--selectable");
+
+        const escaped = [...escapeStickerPicker(host), sent.slice(before)];
+        const sending = [...sendFirstSticker(host), sent.slice(before)];
+        clock.advanceTo(clock.elapsedNow() + STICKER_COOLDOWN_MS);
+
+        expect([escaped, sending, stickerToggle(host)?.disabled]).toEqual([
+            [6, true, true, []],
+            [true, true, true, [buildStickerMessage(1)]],
+            false,
         ]);
     });
 });
