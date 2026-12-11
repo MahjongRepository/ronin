@@ -1,14 +1,14 @@
 @use "@/styles/game-board/grid" as *;
 @use "@/styles/type";
 
-$tile-counts-tile-min: 16px;
 $tile-counts-tile-scale: 0.75;
-$tile-counts-text-min: 10px;
-$tile-counts-text-scale: 0.36;
+$tile-counts-phone-tile-scale: 0.6;
+$tile-counts-text-min: 12px;
+$tile-counts-text-scale: 0.4;
 $tile-counts-over-controls: 0.24;
 
 .board-tile-counts {
-    --board-tile-w: max(#{$tile-counts-tile-min}, calc(var(--rw) * #{$tile-counts-tile-scale}));
+    --board-tile-w: calc(var(--ow) * #{$tile-counts-tile-scale});
     --tile-counts-bottom: calc(
         var(--geo-decision-bottom) - var(--geo-decision-h) * #{1 + $tile-counts-over-controls}
     );
@@ -36,6 +36,10 @@ $tile-counts-over-controls: 0.24;
     pointer-events: none;
 
     @include type.figures;
+
+    @include phone-board {
+        --board-tile-w: calc(var(--ow) * #{$tile-counts-phone-tile-scale});
+    }
 }
 
 .board-tile-counts__heading {

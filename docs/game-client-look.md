@@ -506,8 +506,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   says, and live play never shows it.
 - **Pointed tile's waits.** Decision: in a live game that gives its players hints, pointing at a tile of the own hand
   (hovering it, or a finger's first tap lifting it) that may be discarded now and leaves the hand tenpai shows the waits
-  it leaves: a small panel of upright flat tiles in tile order, each 0.75 of a river tile wide and never under 16px,
-  its copies left under it ("2 left", never under 10px), counted from what the player sees before the discard. A wait
+  it leaves: a panel of upright flat tiles in tile order, each 0.75 of an own tile wide (0.6 on a phone), its copies
+  left under it ("2 left", 0.4 of the panel's tile and never under 12px), counted from what the player sees before the discard. A wait
   with none left still shows. It stands in one place per viewport, centred over the own hand and over one row of
   decision controls, its bottom fixed there; a wait wider than the own row wraps upward. It takes no input and reserves
   no room, so it may cover the rivers and, on a short phone, the centre, and no control or tile moves for it. It
