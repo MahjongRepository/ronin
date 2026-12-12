@@ -15,6 +15,10 @@ export interface TileScales {
     readonly down: number;
 }
 
+export type TileSite = Pick<MotionTile, "concealed" | "key" | "region" | "seat"> & {
+    readonly element: HTMLElement;
+};
+
 export interface TileSnapshot extends MotionTile {
     readonly pose: TilePose;
     readonly scales: TileScales;
@@ -115,6 +119,31 @@ function measurePlace(slot: HTMLElement, tile: HTMLElement): TilePlace {
 
 type TileLocation = Pick<MotionTile, "seat" | "region" | "index">;
 
+function nameTile(
+    element: HTMLElement,
+    location: TileLocation,
+): Pick<MotionTile, "drawn" | "id" | "key"> {
+    const id = element.dataset.tileId ?? "";
+    const drawn = element.classList.contains("hand-drawn-gap");
+    const slot = drawn ? "drawn" : `slot-${location.index}`;
+    return { drawn, id, key: `${location.seat}-${location.region}-${id === "" ? slot : id}` };
+}
+
+function locateTile(element: HTMLElement, location: TileLocation): TileSite[] {
+    const tile = element.querySelector<HTMLElement>(":scope > .tile");
+    return tile === null
+        ? []
+        : [
+              {
+                  concealed: tile.classList.contains("tile-back"),
+                  element: tile,
+                  key: nameTile(element, location).key,
+                  region: location.region,
+                  seat: location.seat,
+              },
+          ];
+}
+
 function captureTile(
     element: HTMLElement,
     location: TileLocation,
@@ -124,9 +153,7 @@ function captureTile(
     if (tile === null) {
         return [];
     }
-    const id = element.dataset.tileId ?? "";
-    const drawn = element.classList.contains("hand-drawn-gap");
-    const slot = drawn ? "drawn" : `slot-${location.index}`;
+    const { drawn, id, key } = nameTile(element, location);
     const place = measurePlace(element, tile);
     const pose = capturePose(tile, place.rect, location.seat);
     const concealed = tile.classList.contains("tile-back");
@@ -138,7 +165,7 @@ function captureTile(
             drawn,
             element: tile,
             id,
-            key: `${location.seat}-${location.region}-${id === "" ? slot : id}`,
+            key,
             ...place,
             pose,
             scales: measureScales(tile, place.rect, location.seat),
@@ -147,25 +174,34 @@ function captureTile(
     ];
 }
 
-function captureSeat(board: HTMLElement, seat: SeatPosition, withBacks: boolean): TileSnapshot[] {
+type TileReader<Tile> = (element: HTMLElement, location: TileLocation) => readonly Tile[];
+
+function readSeat<Tile>(board: HTMLElement, seat: SeatPosition, read: TileReader<Tile>): Tile[] {
     return (["hand", "discards", "melds"] as const).flatMap((region) => {
         const area = board.querySelector(`[data-area="${seat}-${region}"]`);
         if (area === null) {
             return [];
         }
         return [...area.querySelectorAll<HTMLElement>("[data-tile-id]")].flatMap((element, index) =>
-            captureTile(element, { index, region, seat }, withBacks),
+            read(element, { index, region, seat }),
         );
     });
 }
 
-function capture(board: HTMLElement, withBacks: boolean): readonly TileSnapshot[] {
-    const tiles = SEAT_POSITIONS.flatMap((seat) => captureSeat(board, seat, withBacks));
+function readBoard<Tile>(board: HTMLElement, read: TileReader<Tile>): readonly Tile[] {
+    const tiles = SEAT_POSITIONS.flatMap((seat) => readSeat(board, seat, read));
     const dora = [...board.querySelectorAll<HTMLElement>(".board-dora__tile")].flatMap(
-        (element, index) =>
-            captureTile(element, { index, region: "dora", seat: "bottom" }, withBacks),
+        (element, index) => read(element, { index, region: "dora", seat: "bottom" }),
     );
     return [...tiles, ...dora];
+}
+
+function capture(board: HTMLElement, withBacks: boolean): readonly TileSnapshot[] {
+    return readBoard(board, (element, location) => captureTile(element, location, withBacks));
+}
+
+export function locateTiles(board: HTMLElement): readonly TileSite[] {
+    return readBoard(board, locateTile);
 }
 
 export function snapshotTiles(board: HTMLElement): readonly TileSnapshot[] {

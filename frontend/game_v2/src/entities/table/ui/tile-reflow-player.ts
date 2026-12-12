@@ -8,7 +8,7 @@ import {
 } from "@/entities/table/lib/board-motion";
 import { SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
 
-import { type TileSnapshot } from "./board-motion-snapshot";
+import { type TileSite, type TileSnapshot } from "./board-motion-snapshot";
 
 const PARTED_SLOT = "hand-tile--parted";
 
@@ -27,7 +27,7 @@ interface TileReflow {
     readonly effect: KeyframeEffect;
     readonly shift: SlotShift;
     hand: HTMLElement | null;
-    target: TileSnapshot;
+    target: TileSite;
     visible: MotionRect;
 }
 
@@ -80,7 +80,7 @@ function reflowFrames(
     return [{ translate: `${localX}px ${localY}px` }, { translate: "0px 0px" }];
 }
 
-function handOf(tile: TileSnapshot): HTMLElement | null {
+function handOf(tile: TileSite): HTMLElement | null {
     return tile.element.parentElement?.closest<HTMLElement>(".hand") ?? null;
 }
 
@@ -125,14 +125,11 @@ function findPartedSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
     return new Set([...hands].flatMap(([hand, turn]) => partedSlots(hand, turn, shifts)));
 }
 
-function isConcealedHandTile(tile: TileSnapshot): boolean {
+function isConcealedHandTile(tile: TileSite): boolean {
     return tile.region === "hand" && tile.concealed;
 }
 
-function handKeysOf(
-    after: ReadonlyMap<string, TileSnapshot>,
-    seat: SeatPosition,
-): ReadonlySet<string> {
+function handKeysOf(after: ReadonlyMap<string, TileSite>, seat: SeatPosition): ReadonlySet<string> {
     return new Set(
         [...after.values()]
             .filter((tile) => tile.seat === seat && tile.region === "hand")
@@ -222,7 +219,7 @@ export class TileReflowPlayer {
         };
     }
 
-    reconcile(after: ReadonlyMap<string, TileSnapshot>, plan: readonly TileMotion[]): void {
+    reconcile(after: ReadonlyMap<string, TileSite>, plan: readonly TileMotion[]): void {
         this.endChangedHoles(after);
         const changing = new Set(plan.map((motion) => motion.target));
         for (const [key, active] of this.running) {
@@ -231,7 +228,7 @@ export class TileReflowPlayer {
         this.markPartedSlots();
     }
 
-    private endChangedHoles(after: ReadonlyMap<string, TileSnapshot>): void {
+    private endChangedHoles(after: ReadonlyMap<string, TileSite>): void {
         for (const [seat, keys] of this.holeHands) {
             if (!sameKeys(keys, handKeysOf(after, seat))) {
                 for (const [key, active] of this.running) {
@@ -244,7 +241,7 @@ export class TileReflowPlayer {
         }
     }
 
-    private rebind(key: string, active: TileReflow, next: TileSnapshot | undefined): void {
+    private rebind(key: string, active: TileReflow, next: TileSite | undefined): void {
         if (next === undefined) {
             this.stop(key);
             return;

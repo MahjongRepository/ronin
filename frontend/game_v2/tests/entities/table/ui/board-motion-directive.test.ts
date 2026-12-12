@@ -527,7 +527,7 @@ describe("shared tile depth", () => {
         expect(animations.every((animation) => animation.playState === "idle")).toBe(true);
     });
 
-    it("stages a revealed hand inside its native slots and keeps its timing through redraws", async () => {
+    it("stages a revealed hand inside its native slots and keeps its timing through redraws, which measure no tile", async () => {
         const { state, view } = await startRevealingHand();
         expect([
             animations.length,
@@ -536,12 +536,14 @@ describe("shared tile depth", () => {
         ]).toEqual([13, 13, null]);
         animations[0].finish();
         animations[5].currentTime = 90;
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
         await show(state, { mode: "step", sequence: 1 }, { view });
         expect([
             animations.length,
             animations[5].currentTime,
             host.querySelectorAll(".hand-tile > .board-reveal-back").length,
-        ]).toEqual([13, 90, 12]);
+            tileBoxReads(),
+        ]).toEqual([13, 90, 12, 0]);
         render(nothing, host);
         expect(animations.map((animation) => animation.playState)).toEqual(Array(13).fill("idle"));
     });

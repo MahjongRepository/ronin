@@ -1,6 +1,6 @@
 import { type TileMotion } from "@/entities/table/lib/board-motion";
 
-import { type TileSnapshot } from "./board-motion-snapshot";
+import { type TileSite, type TileSnapshot } from "./board-motion-snapshot";
 
 interface TileReveal {
     readonly animation: Animation;
@@ -32,14 +32,14 @@ export class TileRevealPlayer {
         }
     }
 
-    reconcile(after: ReadonlyMap<string, TileSnapshot>, plan: readonly TileMotion[]): void {
+    reconcile(after: ReadonlyMap<string, TileSite>, plan: readonly TileMotion[]): void {
         const changing = new Set(plan.map((motion) => motion.target));
         for (const [key, active] of this.running) {
             this.rebind(key, active, changing.has(key) ? undefined : after.get(key));
         }
     }
 
-    private rebind(key: string, active: TileReveal, next: TileSnapshot | undefined): void {
+    private rebind(key: string, active: TileReveal, next: TileSite | undefined): void {
         if (next === undefined) {
             this.stop(key);
             return;

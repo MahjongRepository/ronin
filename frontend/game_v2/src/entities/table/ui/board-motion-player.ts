@@ -10,7 +10,7 @@ import {
     type TilePose,
     type TileSnapshot,
     flightImage,
-    snapshotPlaces,
+    locateTiles,
 } from "./board-motion-snapshot";
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
@@ -334,7 +334,7 @@ export class BoardMotionPlayer {
 
     finishRender(): void {
         if (this.reflow.suspended || this.reveal.suspended || this.hold.suspended) {
-            const after = new Map(snapshotPlaces(this.board).map((tile) => [tile.key, tile]));
+            const after = new Map(locateTiles(this.board).map((tile) => [tile.key, tile]));
             this.reflow.reconcile(after, []);
             this.reveal.reconcile(after, []);
             this.hold.reconcile(after);

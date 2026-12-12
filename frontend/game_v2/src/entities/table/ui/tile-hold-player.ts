@@ -1,6 +1,6 @@
 import { BOARD_MOTION, drawCueCourse } from "@/entities/table/lib/board-motion";
 
-import { type TileSnapshot } from "./board-motion-snapshot";
+import { type TileSite } from "./board-motion-snapshot";
 
 interface TileHold {
     readonly animation: Animation;
@@ -40,7 +40,7 @@ export class TileHoldPlayer {
         }
     }
 
-    reconcile(after: ReadonlyMap<string, TileSnapshot>): void {
+    reconcile(after: ReadonlyMap<string, TileSite>): void {
         for (const [key, active] of this.running) {
             const next = after.get(key);
             if (next === undefined) {
