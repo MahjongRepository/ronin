@@ -723,7 +723,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   resizes or turns in flight; only its place moves. The slot's own tile takes over in the frame the copy lands, and
   a replay's tsumogiri shade stays on the copy. The body
   flies upright on the screen in its slot's orientation, so the light and the edge stay fixed to the screen. A
-  flight a later update touches lands at once and any further move starts from its slot. Rearranging hands, settling
+  flight a later update touches lands at once and any further move starts from its slot. A flight whose first frame
+  comes more than 40ms after it began, the page having been busy, starts again from its source in that frame and
+  lands that much later, so it is never first seen halfway across. Rearranging hands, settling
   discards and moving or resizing laid melds animate their actual tile wrappers inside their group, retaining its
   shared edge and shadow and native button feedback. Meld resizing keeps its tiles moving and scaling together
   under that shared shadow. A settling discard whose size or turn changes, or a laid meld tile whose turn changes,

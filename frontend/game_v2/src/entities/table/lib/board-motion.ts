@@ -13,6 +13,7 @@ export const BOARD_MOTION = {
     handReflow: 300,
     holeHold: 330,
     landing: FLIGHT,
+    lateStart: 40,
     leadIn: 50,
     maxTravel: 300,
     meldShift: 200,

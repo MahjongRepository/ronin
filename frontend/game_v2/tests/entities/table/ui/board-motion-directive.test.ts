@@ -967,6 +967,30 @@ describe("tile flight material", () => {
     });
 });
 
+describe("late flight start", () => {
+    it.each([
+        { elapsed: BOARD_MOTION.lateStart + 60, restarted: true },
+        { elapsed: BOARD_MOTION.lateStart, restarted: false },
+    ])(
+        "restarts a flight from its source when its first frame comes $elapsed ms after it began: $restarted",
+        ({ elapsed, restarted }) => {
+            const frames: FrameRequestCallback[] = [];
+            vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+                frames.push(frame),
+            );
+            const player = startRiichiFlight();
+            const [flight] = animations;
+            flight!.currentTime = elapsed;
+            for (const frame of frames) {
+                frame(0);
+            }
+            expect(Number(flight!.currentTime) < elapsed).toBe(restarted);
+            player.cancel();
+            vi.unstubAllGlobals();
+        },
+    );
+});
+
 function flightCentres(): readonly (readonly string[])[] {
     return [...host.querySelectorAll<HTMLElement>(".board-motion__tile")].map((image) => [
         image.style.left,

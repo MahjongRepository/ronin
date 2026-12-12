@@ -323,7 +323,19 @@ export class BoardMotionPlayer {
         const sprite = { animation, image, key: motion.target };
         this.sprites.add(sprite);
         animation.onfinish = () => this.finish(sprite);
+        requestAnimationFrame(() => this.restartLateFlight(sprite));
         return animation;
+    }
+
+    private restartLateFlight(sprite: RunningSprite): void {
+        const elapsed = Number(sprite.animation.currentTime ?? 0);
+        if (!this.sprites.has(sprite) || elapsed <= BOARD_MOTION.lateStart) {
+            return;
+        }
+        sprite.animation.startTime = document.timeline.currentTime;
+        if (this.discardLandingAt !== null) {
+            this.discardLandingAt += elapsed;
+        }
     }
 
     prepareRender(): void {
