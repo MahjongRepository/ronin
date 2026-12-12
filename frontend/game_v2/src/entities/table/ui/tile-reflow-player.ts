@@ -141,15 +141,32 @@ function settles(kind: TileMotion["kind"]): boolean {
     return kind === "return" || kind === "close";
 }
 
+function leadOf(kind: TileMotion["kind"]): number {
+    return settles(kind) ? BOARD_MOTION.leadIn : 0;
+}
+
+function withLeadIn(frames: Keyframe[], duration: number, lead: number): Keyframe[] {
+    const [start, end] = frames;
+    if (lead === 0 || start === undefined || end === undefined) {
+        return frames;
+    }
+    return [
+        { ...start, easing: "linear", offset: 0 },
+        { ...start, easing: BOARD_MOTION.settleEasing, offset: lead / (duration + lead) },
+        { ...end, offset: 1 },
+    ];
+}
+
 function animateSlot(
     slot: HTMLElement,
     frames: Keyframe[],
     { delay, duration, kind }: TileMotion,
 ): { readonly animation: Animation; readonly effect: KeyframeEffect } {
-    const animation = slot.animate(frames, {
+    const lead = leadOf(kind);
+    const animation = slot.animate(withLeadIn(frames, duration, lead), {
         delay: 0,
-        duration,
-        easing: settles(kind) ? BOARD_MOTION.settleEasing : BOARD_MOTION.slotEasing,
+        duration: duration + lead,
+        easing: settles(kind) ? "linear" : BOARD_MOTION.slotEasing,
         fill: "both",
     });
     if (!(animation.effect instanceof KeyframeEffect)) {
@@ -253,6 +270,7 @@ export class TileReflowPlayer {
         const offset = localOffset(from, target);
         const { animation, effect } = animateSlot(slot, reflowFrames(offset, from, target), motion);
         this.track(
+            motion.kind,
             {
                 animation,
                 effect,
@@ -270,11 +288,11 @@ export class TileReflowPlayer {
         );
     }
 
-    private track(active: TileReflow, releases: SlotReleases): void {
+    private track(kind: TileMotion["kind"], active: TileReflow, releases: SlotReleases): void {
         const { key } = active.target;
         this.running.set(key, active);
         if (active.shift.delay > 0) {
-            this.releaseGroup(releases, active.shift.delay).members.add(active);
+            this.releaseGroup(releases, active.shift.delay, kind).members.add(active);
         }
         this.markPartedSlots();
         active.animation.onfinish = () => {
@@ -283,14 +301,18 @@ export class TileReflowPlayer {
         };
     }
 
-    private releaseGroup(releases: SlotReleases, delay: number): ReleaseGroup {
+    private releaseGroup(
+        releases: SlotReleases,
+        delay: number,
+        kind: TileMotion["kind"],
+    ): ReleaseGroup {
         const pending = releases.get(delay);
         if (pending !== undefined) {
             return pending;
         }
         const group: ReleaseGroup = {
             members: new Set(),
-            timer: setTimeout(() => this.release(group), delay),
+            timer: setTimeout(() => this.release(group), Math.max(0, delay - leadOf(kind))),
         };
         releases.set(delay, group);
         this.releases.add(group);

@@ -1,23 +1,17 @@
 import { type BoardMotionCue, type SeatPosition } from "@/entities/table/model/board-types";
 
 const FLIGHT = 200;
-const GHOSTS = [
-    { alpha: 0.07, delay: 0 },
-    { alpha: 0.2, delay: 8 },
-    { alpha: 0.07, delay: 16 },
-] as const;
 
 export const BOARD_MOTION = {
     dealHold: 300,
-    discardEasing: "linear",
     drawHold: 450,
     flight: FLIGHT,
     gapReturn: 120,
-    ghosts: GHOSTS,
     handClose: 240,
     handReflow: 300,
-    holeHold: 700,
-    landing: GHOSTS[1].delay + FLIGHT,
+    holeHold: 330,
+    landing: FLIGHT,
+    leadIn: 50,
     maxTravel: 300,
     meldShift: 200,
     meldSpeed: 0.055,

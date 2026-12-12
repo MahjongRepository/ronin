@@ -20,8 +20,6 @@ interface Scene extends ReflowScene {
     readonly box: MotionRect;
 }
 
-const [, MAIN_GHOST] = BOARD_MOTION.ghosts;
-
 function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): Flight | null {
     const source = motion.source === null ? undefined : scene.before.get(motion.source);
     if (source === undefined) {
@@ -38,15 +36,34 @@ function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): F
     };
 }
 
-function flightFrames({ from, to }: Flight): Keyframe[] {
+const FLIGHT_ACCELERATION = 0.35;
+const FLIGHT_BRAKE = 0.15;
+const FLIGHT_CRUISE = 1 - FLIGHT_ACCELERATION - FLIGHT_BRAKE;
+const FLIGHT_SPEED = 1 / (FLIGHT_ACCELERATION / 2 + FLIGHT_CRUISE + FLIGHT_BRAKE / 2);
+
+function flightPose({ from, to }: Flight, travelled: number): Keyframe {
     const deltaX = from.left + from.width / 2 - to.left - to.width / 2;
     const deltaY = from.top + from.height / 2 - to.top - to.height / 2;
-    return [{ translate: `${deltaX}px ${deltaY}px` }, { translate: "0px 0px" }];
+    return { translate: `${deltaX * (1 - travelled)}px ${deltaY * (1 - travelled)}px` };
 }
 
-function ghostFrames(flight: Flight, intoRiver: boolean): Keyframe[] {
-    const [start, end] = flightFrames(flight);
-    return intoRiver ? [{ ...start, easing: BOARD_MOTION.discardEasing }, end] : [start, end];
+function riverFrames(flight: Flight): Keyframe[] {
+    const accelerated = (FLIGHT_SPEED * FLIGHT_ACCELERATION) / 2;
+    const cruised = accelerated + FLIGHT_SPEED * FLIGHT_CRUISE;
+    return [
+        { ...flightPose(flight, 0), easing: "cubic-bezier(0.333, 0, 0.667, 0.333)", offset: 0 },
+        { ...flightPose(flight, accelerated), easing: "linear", offset: FLIGHT_ACCELERATION },
+        {
+            ...flightPose(flight, cruised),
+            easing: "cubic-bezier(0.333, 0.667, 0.667, 1)",
+            offset: 1 - FLIGHT_BRAKE,
+        },
+        { ...flightPose(flight, 1), offset: 1 },
+    ];
+}
+
+function flightFrames(flight: Flight, intoRiver: boolean): Keyframe[] {
+    return intoRiver ? riverFrames(flight) : [flightPose(flight, 0), flightPose(flight, 1)];
 }
 
 function placeImage({ board, image, to }: Flight): void {
@@ -283,31 +300,21 @@ export class BoardMotionPlayer {
         hideDestination(target.element);
         placeImage(flight);
         const intoRiver = target.region === "discards";
-        for (const ghost of BOARD_MOTION.ghosts) {
-            const animation = this.playGhost(flight, ghost, ghostFrames(flight, intoRiver));
-            if (ghost === MAIN_GHOST) {
-                this.running.set(motion.target, {
-                    animation,
-                    rect: target.rect,
-                    target: target.element,
-                });
-            }
-        }
+        this.running.set(motion.target, {
+            animation: this.playSprite(flight, flightFrames(flight, intoRiver)),
+            rect: target.rect,
+            target: target.element,
+        });
         if (intoRiver) {
             this.discardLandingAt = performance.now() + motion.delay + BOARD_MOTION.landing;
         }
     }
 
-    private playGhost(
-        { image: source, motion }: Flight,
-        ghost: (typeof BOARD_MOTION.ghosts)[number],
-        frames: Keyframe[],
-    ): Animation {
+    private playSprite({ image: source, motion }: Flight, frames: Keyframe[]): Animation {
         const image = copyImage(source);
-        image.style.opacity = String(ghost.alpha);
         this.createLayer().append(image);
         const animation = image.animate(frames, {
-            delay: motion.delay + ghost.delay,
+            delay: motion.delay,
             duration: motion.duration,
             easing: "linear",
             fill: "both",

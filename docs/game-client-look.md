@@ -77,7 +77,7 @@ The derived proportions are the three reference viewports' values under the sizi
   pixels, so on a phone the foot may be clipped by up to 1px at the board's bottom edge. It throws only the cast shadow, the hand's
   shared one, or each tile's own where the hand takes input; a held-back tile greys the whole body.
   The own melds lie on the table beside it in the common lying body (a kan's stack 2 x 0.85 of a tile's width
-  deep), lifted on a phone by what their edge runs past the hand's foot. A flying tile is three faint shadowless copies of its destination's body,
+  deep), lifted on a phone by what their edge runs past the hand's foot. A flying tile is one solid shadowless copy of its destination's body,
   size and turn from take-off. The own row reserves
   the deeper of the hand's overhang and the melds' edge.
 - **Composed for ordinary play.** The design anchor is a mid-round state with real decisions on
@@ -710,14 +710,15 @@ as a number, not seen, so the count turns red from ten tiles left.
   450ms after it, the viewer's and an opponent's alike in live play, as in a watched live game even face up,
   and at once with no discard still landing (at once in a replay). The dealer's opening draw, the viewer's included, appears 300ms after it reaches the board, so the
   13 dealt tiles show alone first (at once in a replay). Discards travel from hand
-  to river in 200ms at a constant speed, stopping in their slot, the latest in its gap; it stays there until 330ms after landing or the
+  to river in 200ms, speeding up from rest over the first 70ms and braking over the last 30ms into their slot, the latest in its gap; it stays there until 330ms after landing or the
   next draw's arrival, whichever is later, or while a call on it is being decided, then slides back into line over 120ms, starting and stopping gently.
-  A travelling tile is three faint shadowless copies, 8ms apart, in its destination's look from take-off: its body
+  The slide back and a hand closing after a discard run as one animation that rests for its first 50ms, started 50ms ahead
+  of their beat, so a phone that shows a new animation a few frames late skips rest, not travel; a slide back due at once starts its travel 50ms late.
+  A travelling tile is one solid shadowless copy in its destination's look from take-off: its body
   (a discard leaves the hand as the lying river tile, a riichi discard already sideways, a call into the own melds as
   the lying own meld tile), its size and its turn. Nothing
-  resizes or turns in flight; only its place moves. The copies stay faint to the end, and the solid tile appears in its slot in one
-  frame when the middle copy lands, and
-  a replay's tsumogiri shade stays on the copies. The body
+  resizes or turns in flight; only its place moves. The slot's own tile takes over in the frame the copy lands, and
+  a replay's tsumogiri shade stays on the copy. The body
   flies upright on the screen in its slot's orientation, so the light and the edge stay fixed to the screen. A
   flight a later update touches lands at once and any further move starts from its slot. Rearranging hands, settling
   discards and moving or resizing laid melds animate their actual tile wrappers inside their group, retaining its
@@ -725,8 +726,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   under that shared shadow. A settling discard whose size or turn changes, or a laid meld tile whose turn changes,
   shows in its new slot at once.
   In live play an opponent's tedashi leaves from the middle of their concealed hand and leaves a hole there, which
-  closes 700ms after the landing as the tiles to its right and the drawn tile slide over, over 240ms, starting and
-  stopping gently. The hole is visual only: the next seat's draw and everything else keep their time. A tsumogiri
+  closes 330ms after the landing, on the latest discard's return beat, as the tiles to its right and the drawn tile
+  slide over, over 240ms, starting and stopping gently. The hole is visual only: the next seat's draw and everything else keep their time. A tsumogiri
   leaves no hole, and that seat's next draw or call settles its concealed hand at once, closing a hole still open. A
   hand shown face up, in live play or in a replay, closes its gap and sorts over 240ms from 330ms after the discard's
   landing, on the latest discard's return beat, starting and stopping gently; its tiles stay playable where they

@@ -117,7 +117,7 @@ How the board's stylesheets (`game-board/`, the partials beside it) meet `docs/g
   from `.board-rivers`, the opponents' from `.board-strips`, never from a turned frame (Firefox on macOS draws a
   filter inside one unturned and clipped to its box) nor from a piece the view seam transforms (Chrome rasterizes a
   filtered 3D-transformed piece at 1x, blurring it on a 2x screen). A tile alone casts its own; a hand that takes input
-  casts one per button. Flying tiles are shadowless ghost copies of their destination, its body, size and
+  casts one per button. Flying tiles are shadowless solid copies of their destination, its body, size and
   turn set once on the image (`--motion-*`), upright on the screen; only their `translate` animates. Native reflow
   stays inside its original group; a hand slot's reflow animates `translate` alone, never `transform`, because the own
   hand's lifts use `transform`, and no `z-index` or `filter`; reveal backs stay inside the native hand slots,

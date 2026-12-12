@@ -596,7 +596,7 @@ describe("board motion", () => {
             hiddenTiles(),
             animations.length,
             animations.every((animation) => animation.playState === "idle"),
-        ]).toEqual([0, 3, true]);
+        ]).toEqual([0, 1, true]);
     });
 
     it.each([
@@ -609,7 +609,7 @@ describe("board motion", () => {
             await show(drawn(dealt), { mode, sequence: 0 });
             const after = discardDraw(dealt);
             await show(after, { mode, sequence: 1 });
-            expect(animations.length).toBe(3);
+            expect(animations.length).toBe(1);
             await show(after, { mode, sequence: 1 });
             expect(animations.every((animation) => animation.playState === "paused")).toBe(true);
             await show({ ...after, doraIndicators: [24] }, { mode, sequence: 2 });
@@ -617,7 +617,7 @@ describe("board motion", () => {
                 animations.length,
                 animations.every((animation) => animation.playState === nextState),
                 hiddenTiles(),
-            ]).toEqual([3, true, mode === "replay" ? 0 : 1]);
+            ]).toEqual([1, true, mode === "replay" ? 0 : 1]);
         },
     );
 
@@ -631,27 +631,27 @@ describe("board motion", () => {
             animations.length,
             hiddenTiles(),
             animations.every((animation) => animation.playState === "idle"),
-        ]).toEqual([3, 0, true]);
+        ]).toEqual([1, 0, true]);
     });
 
     it("cancels a flight on replay jumps or viewpoint changes and starts no new flights", async () => {
         const dealt = table(true);
         await show(drawn(dealt), { mode: "step", sequence: 0 });
         await show(discardDraw(dealt), { mode: "step", sequence: 1 });
-        expect(animations.length).toBe(3);
+        expect(animations.length).toBe(1);
         draw(drawn(dealt), { mode: "step", sequence: 8 });
         await show(
             discardDraw(dealt),
             { mode: "step", sequence: 9 },
             { view: { bottomSeat: 1, reveal: "all" } },
         );
-        expect([animations.length, hiddenTiles()]).toEqual([3, 0]);
+        expect([animations.length, hiddenTiles()]).toEqual([1, 0]);
     });
 
     it("cancels every flight when its board unmounts", async () => {
         await show(drawn(table(true)), { mode: "reset", sequence: 0 });
         await show(discardDraw(table(true)), { mode: "step", sequence: 1 });
-        expect(animations.length).toBe(3);
+        expect(animations.length).toBe(1);
         render(nothing, host);
         expect(animations.every((animation) => animation.playState === "idle")).toBe(true);
         expect(host.querySelector(".board-motion")).toBeNull();
@@ -717,7 +717,7 @@ describe("opponent draw hold", () => {
         );
         const after = await showHeldDraw();
         const hold = animations.at(-1);
-        expect([animations.length, targetOf(hold)]).toEqual([5, heldTile()]);
+        expect([animations.length, targetOf(hold)]).toEqual([3, heldTile()]);
         await show(after, { mode: "step", sequence: 2 }, { view: bottomOnly });
         expect([hold?.playState, targetOf(hold)]).toEqual(["paused", heldTile()]);
         await show(
@@ -725,7 +725,7 @@ describe("opponent draw hold", () => {
             { mode: "step", sequence: 3 },
             { view: bottomOnly },
         );
-        expect([animations.length, hold?.playState]).toEqual([6, "idle"]);
+        expect([animations.length, hold?.playState]).toEqual([4, "idle"]);
         expect(indicatorShift(animations.at(-1))).toEqual([
             host.querySelector(".board-dora__tile"),
             undefined,
@@ -744,7 +744,7 @@ describe("opponent draw hold", () => {
         await show(opponentDrew(discardDraw(dealt)), { mode: "step", sequence: 2 }, view);
         const hold = animations.at(-1);
         expect([animations.length, hold?.effect?.getTiming().duration]).toEqual([
-            4,
+            2,
             BOARD_MOTION.landing + BOARD_MOTION.drawHold,
         ]);
     });
@@ -806,9 +806,9 @@ describe("opponent tedashi hole", () => {
         const closes = animations.filter(movesOpponentHandSlot);
         expect([
             closes.length > 1,
-            closes[0]?.effect?.getTiming().easing,
+            closes[0] && getAnimationFrames(closes[0]).map((frame) => frame.easing),
             vi.getTimerCount(),
-        ]).toEqual([true, BOARD_MOTION.settleEasing, 1]);
+        ]).toEqual([true, ["linear", BOARD_MOTION.settleEasing, "linear"], 1]);
         const nextDrew = opponentDrew(discarded, 2);
         await show(nextDrew, { mode: "step", sequence: 3 }, view);
         expect([
@@ -871,46 +871,47 @@ describe("animations switch", () => {
             hiddenTiles(),
             host.querySelector(".game-board")?.getAttribute("data-motion"),
             tileBoxReads(),
-        ]).toEqual([3, true, 0, "off", 0]);
+        ]).toEqual([1, true, 0, "off", 0]);
     });
 });
 
-function finishGhost(animation: Animation | undefined): number {
+function finishFlight(animation: Animation | undefined): number {
     animation?.finish();
     return hiddenTiles();
 }
 
 describe("tile flight material", () => {
-    it("flies a riichi discard as ghosts already in the sideways river slot's pose, its middle copy turning solid before it lands", () => {
+    it("flies a riichi discard as one solid tile already in the sideways river slot's pose, speeding up from rest and braking into its slot", () => {
         const player = startRiichiFlight();
-        expect(animations).toHaveLength(BOARD_MOTION.ghosts.length);
-        expect(flightPoses()).toEqual(
-            BOARD_MOTION.ghosts.map(() => ({
+        expect(flightPoses()).toEqual([
+            {
                 "--motion-across": "48px",
                 "--motion-angle": "90deg",
                 "--motion-down": `${36 * LYING_Y_SHARE}px`,
                 "--motion-height": "48px",
                 "--motion-width": "36px",
-            })),
-        );
-        const trail = [
-            [0, ["translate"], BOARD_MOTION.discardEasing, undefined],
-            [1, ["translate"], "linear", undefined],
-        ];
-        expect(animations.map(riverCourse)).toEqual([trail, trail, trail]);
+            },
+        ]);
+        expect(animations.map(riverCourse)).toEqual([
+            [
+                [0, ["translate"], "cubic-bezier(0.333, 0, 0.667, 0.333)", undefined],
+                [0.35, ["translate"], "linear", undefined],
+                [0.85, ["translate"], "cubic-bezier(0.333, 0.667, 0.667, 1)", undefined],
+                [1, ["translate"], "linear", undefined],
+            ],
+        ]);
         expect(host.querySelectorAll(".board-motion__tile > .tile--standing")).toHaveLength(0);
         expect(
             host
                 .querySelector('.board-motion__tile > .tile > .tile__body use[href^="#body-"]')
                 ?.getAttribute("href"),
         ).toBe("#body-lying-sideways");
-        const [first, middle] = animations;
-        expect([finishGhost(first), finishGhost(middle)]).toEqual([1, 0]);
+        expect([hiddenTiles(), finishFlight(animations[0])]).toEqual([1, 0]);
         player.cancel();
     });
 });
 
-function ghostCentres(): readonly (readonly string[])[] {
+function flightCentres(): readonly (readonly string[])[] {
     return [...host.querySelectorAll<HTMLElement>(".board-motion__tile")].map((image) => [
         image.style.left,
         image.style.top,
@@ -930,24 +931,27 @@ function renderLatestRiver(tileIds: readonly number[]): void {
 }
 
 function returnOf(animation: Animation | undefined): readonly unknown[] {
-    const [start, end] = animation ? getAnimationFrames(animation) : [];
+    const frames = animation ? getAnimationFrames(animation) : [];
     const timing = animation?.effect?.getTiming();
     return [
-        translationOf(start?.transform),
-        end?.transform,
+        frames.slice(0, -1).map((frame) => translationOf(frame.transform)),
+        frames.at(-1)?.transform,
         timing?.delay,
         timing?.duration,
-        timing?.easing,
+        frames.map((frame) => frame.easing),
     ];
 }
 
 function gapReturn(): readonly unknown[] {
     return [
-        [LATEST_GAP, LATEST_GAP],
+        [
+            [LATEST_GAP, LATEST_GAP],
+            [LATEST_GAP, LATEST_GAP],
+        ],
         "translate(0px, 0px)",
         0,
-        BOARD_MOTION.gapReturn,
-        BOARD_MOTION.settleEasing,
+        BOARD_MOTION.leadIn + BOARD_MOTION.gapReturn,
+        ["linear", BOARD_MOTION.settleEasing, "linear"],
     ];
 }
 
@@ -982,20 +986,20 @@ describe("latest discard gap", () => {
             flight.map((animation) => animation.playState),
             returnOf(animations[flight.length]),
             animations.at(-1)?.effect?.getTiming().duration,
-            ghostCentres(),
+            flightCentres(),
             hiddenTiles(),
         ]).toEqual([
             flight.length + 2,
             flight.map(() => "paused"),
             gapReturn(),
             BOARD_MOTION.landing + BOARD_MOTION.drawHold - 50,
-            BOARD_MOTION.ghosts.map(() => [`${115 + LATEST_GAP}px`, `${320 + LATEST_GAP}px`]),
+            [[`${115 + LATEST_GAP}px`, `${320 + LATEST_GAP}px`]],
             1,
         ]);
     });
 });
 
-const PENDING_RETURN_MS = BOARD_MOTION.landing + BOARD_MOTION.returnHold - 50;
+const PENDING_RETURN_MS = BOARD_MOTION.landing + BOARD_MOTION.returnHold - BOARD_MOTION.leadIn - 50;
 
 function inBottomRiver(element: HTMLElement): boolean {
     return element.closest("[data-area='bottom-discards']") !== null;
@@ -1126,7 +1130,7 @@ describe("own call flight", () => {
             ...host.querySelectorAll('.board-motion__tile .tile__body use[href^="#body-"]'),
         ].map((use) => use.getAttribute("href"));
         const lyingWidth = LYING_Y_SHARE * OWN_MELD_TILE_W;
-        expect(animations).toHaveLength(3 * BOARD_MOTION.ghosts.length);
+        expect(animations).toHaveLength(3);
         expect(new Set(bodies)).toEqual(new Set(["#body-lying-sideways", "#body-lying"]));
         expect(flightPoses()).toEqual(
             expect.arrayContaining([
@@ -1164,14 +1168,12 @@ describe("side river flight", () => {
         const player = new BoardMotionPlayer(host);
         player.play(planTileMotion(before, after), before, after);
 
-        expect(flightPoses()).toEqual(
-            BOARD_MOTION.ghosts.map(() =>
-                expect.objectContaining({
-                    "--motion-across": "60px",
-                    "--motion-down": "31px",
-                }),
-            ),
-        );
+        expect(flightPoses()).toEqual([
+            expect.objectContaining({
+                "--motion-across": "60px",
+                "--motion-down": "31px",
+            }),
+        ]);
         player.cancel();
     });
 });
