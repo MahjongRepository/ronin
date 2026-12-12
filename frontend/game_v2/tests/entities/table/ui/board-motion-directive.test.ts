@@ -981,10 +981,11 @@ describe("late flight start", () => {
             const player = startRiichiFlight();
             const [flight] = animations;
             flight!.currentTime = elapsed;
+            vi.spyOn(document.timeline, "currentTime", "get").mockReturnValue(9000);
             for (const frame of frames) {
                 frame(0);
             }
-            expect(Number(flight!.currentTime) < elapsed).toBe(restarted);
+            expect(flight!.startTime === 9000).toBe(restarted);
             player.cancel();
             vi.unstubAllGlobals();
         },
