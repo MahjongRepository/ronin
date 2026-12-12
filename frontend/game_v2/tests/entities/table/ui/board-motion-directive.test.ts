@@ -863,14 +863,15 @@ function cueOf(animation: Animation | undefined): readonly unknown[] {
     return [
         targetOf(animation),
         animation?.effect?.getTiming().duration,
-        frames.map((frame) => [frame.visibility, frame.translate]),
+        frames.map((frame) => [frame.visibility, frame.translate, frame.easing]),
     ];
 }
 
 describe("own draw hold", () => {
+    const QUADRATIC_OUT = "cubic-bezier(0.333, 0.667, 0.667, 1)";
     const raised = `0 ${-100 * BOARD_MOTION.drawCueDrop}%`;
 
-    it("hides the viewer's draw committed with the left seat's discard until it lands and the draw hold passes, then settles it from just above its slot", async () => {
+    it("hides the viewer's draw committed with the left seat's discard until it lands and the draw hold passes, a step and never a blend into view, then settles it from just above its slot", async () => {
         vi.spyOn(performance, "now").mockReturnValue(1000);
         const view = { view: bottomOnly };
         const discarded = leftSeatDiscarded(table(true));
@@ -881,9 +882,9 @@ describe("own draw hold", () => {
             host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
             BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
             [
-                ["hidden", raised],
-                ["visible", raised],
-                ["visible", "0 0"],
+                ["hidden", raised, "step-end"],
+                ["visible", raised, QUADRATIC_OUT],
+                ["visible", "0 0", "linear"],
             ],
         ]);
     });
@@ -900,9 +901,9 @@ describe("own draw hold", () => {
             host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
             BOARD_MOTION.leadIn + BOARD_MOTION.drawCue,
             [
-                ["visible", raised],
-                ["visible", raised],
-                ["visible", "0 0"],
+                ["visible", raised, "linear"],
+                ["visible", raised, QUADRATIC_OUT],
+                ["visible", "0 0", "linear"],
             ],
         ]);
     });

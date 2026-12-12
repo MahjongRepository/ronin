@@ -128,7 +128,7 @@ export function releaseWait(motion: Pick<TileMotion, "delay" | "kind">): number 
 export function drawCueCourse(hold: number, cue: number): readonly CourseStep[] {
     const rest = hold > 0 ? 0 : BOARD_MOTION.leadIn;
     return [
-        { easing: "linear", offset: 0, travelled: 0 },
+        { easing: hold > 0 ? "step-end" : "linear", offset: 0, travelled: 0 },
         { easing: QUADRATIC_OUT, offset: (hold + rest) / (hold + rest + cue), travelled: 0 },
         { easing: "linear", offset: 1, travelled: 1 },
     ];
