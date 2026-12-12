@@ -247,7 +247,7 @@ function logEntryFor(event: LiveEvent): LogEntry | null {
 function logEntryTemplate(entry: LogEntry): TemplateResult {
     return html`
         <div class="log-entry log-${entry.kind}">
-            <span class="log-time">[${new Date(entry.at).toLocaleTimeString()}]</span>
+            <span class="log-time">[${new Date(entry.at).toISOString().slice(11, 23)}]</span>
             <span class="log-type">${entry.kind}</span>
             <pre class="log-raw">${entry.text}</pre>
         </div>
