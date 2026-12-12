@@ -112,7 +112,9 @@ How the board's stylesheets (`game-board/`, the partials beside it) meet `docs/g
   up the screen the components set the slots' `z-index` from the seat's turn; the right strip's order is
   `_tile.scss`'s. A side strip's covered back takes the body that draws no end and holds the end-drawing one hidden,
   shown while the reflow player marks that slot `hand-tile--parted`; mark only the parted slot, since marking the
-  whole hand would draw every covered end for the slide.
+  whole hand would draw every covered end for the slide. The own row's slot that travels past its
+  neighbours (a drawn tile sorting in) is marked `hand-tile--crossing` and painted over them for the slide; unmarked it
+  passes behind every later slot and vanishes.
 - **One cast shadow per group.** Tiles lying together cast one drop shadow from an unturned ancestor: the rivers'
   from `.board-rivers`, the opponents' from `.board-strips`, never from a turned frame (Firefox on macOS draws a
   filter inside one unturned and clipped to its box) nor from a piece the view seam transforms (Chrome rasterizes a

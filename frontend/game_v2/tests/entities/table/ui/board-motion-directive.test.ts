@@ -193,20 +193,28 @@ function movingHand(seat: SeatPosition = "bottom") {
     return { onTile, player, target: after[1] };
 }
 
-function discardSecondOfFour(seat: SeatPosition): BoardMotionPlayer {
-    const tiles: HandTile[] = [0, 4, 8, 12].map((tileId) => ({
-        face: "1m",
-        show: "face",
-        state: "selectable",
-        tileId,
-    }));
-    renderHand(tiles, vi.fn(), seat);
+function reorderFour(seat: SeatPosition, order: readonly number[]): BoardMotionPlayer {
+    const tiles = new Map<number, HandTile>(
+        [0, 4, 8, 12].map((tileId) => [
+            tileId,
+            { face: "1m", show: "face", state: "selectable", tileId },
+        ]),
+    );
+    renderHand([...tiles.values()], vi.fn(), seat);
     const before = snapshotTiles(host);
-    renderHand(tiles.toSpliced(1, 1), vi.fn(), seat);
+    renderHand(
+        order.map((tileId) => tiles.get(tileId)!),
+        vi.fn(),
+        seat,
+    );
     const after = snapshotTiles(host);
     const player = new BoardMotionPlayer(host);
     player.play(planTileMotion(before, after), before, after);
     return player;
+}
+
+function discardSecondOfFour(seat: SeatPosition): BoardMotionPlayer {
+    return reorderFour(seat, [0, 8, 12]);
 }
 
 async function showMovingHand(
@@ -1282,6 +1290,17 @@ describe("side hand depth", () => {
             player.cancel();
         },
     );
+});
+
+describe("own hand sort", () => {
+    it("paints the tile sorting past its neighbours over them until the slide ends", () => {
+        const player = reorderFour("bottom", [0, 12, 4, 8]);
+        const raised = [...host.querySelectorAll<HTMLElement>(".hand-tile--crossing")];
+        expect(raised.map((slot) => slot.dataset.tileId)).toEqual(["12"]);
+        finishAll();
+        expect(host.querySelectorAll(".hand-tile--crossing")).toHaveLength(0);
+        player.cancel();
+    });
 });
 
 describe("side hand ends", () => {

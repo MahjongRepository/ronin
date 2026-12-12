@@ -12,6 +12,8 @@ import { type TileSite, type TileSnapshot } from "./board-motion-snapshot";
 
 const PARTED_SLOT = "hand-tile--parted";
 
+const CROSSING_SLOT = "hand-tile--crossing";
+
 const SHIFT_TOLERANCE = 0.5;
 
 /** How a reflowing slot moves: its start offset in its frame (px) and its timing. */
@@ -125,6 +127,37 @@ function findPartedSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
     return new Set([...hands].flatMap(([hand, turn]) => partedSlots(hand, turn, shifts)));
 }
 
+/**
+ * The viewer's hand slot that travels farther than every other moving one, so it passes its neighbours: a drawn tile
+ * sorting into the row, which the later slots would otherwise paint over.
+ */
+function findCrossingSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
+    const [first, second] = [...running]
+        .filter(({ target }) => target.seat === "bottom" && target.region === "hand")
+        .map(({ shift, target }) => ({
+            slot: target.element.parentElement,
+            travel: Math.abs(shift.across),
+        }))
+        .toSorted((one, other) => other.travel - one.travel);
+    if (first === undefined || first.travel - (second?.travel ?? 0) < SHIFT_TOLERANCE) {
+        return new Set();
+    }
+    return new Set(first.slot === null ? [] : [first.slot]);
+}
+
+function remark(marked: Set<HTMLElement>, wanted: ReadonlySet<HTMLElement>, mark: string): void {
+    for (const slot of marked) {
+        if (!wanted.has(slot)) {
+            slot.classList.remove(mark);
+            marked.delete(slot);
+        }
+    }
+    for (const slot of wanted) {
+        slot.classList.add(mark);
+        marked.add(slot);
+    }
+}
+
 function isConcealedHandTile(tile: TileSite): boolean {
     return tile.region === "hand" && tile.concealed;
 }
@@ -184,6 +217,8 @@ export class TileReflowPlayer {
 
     private readonly parted = new Set<HTMLElement>();
 
+    private readonly crossing = new Set<HTMLElement>();
+
     private readonly holeHands = new Map<SeatPosition, ReadonlySet<string>>();
 
     private readonly releases = new Set<ReleaseGroup>();
@@ -226,7 +261,7 @@ export class TileReflowPlayer {
         for (const [key, active] of this.running) {
             this.rebind(key, active, changing.has(key) ? undefined : after.get(key));
         }
-        this.markPartedSlots();
+        this.markSlots();
     }
 
     private endChangedHoles(after: ReadonlyMap<string, TileSite>): void {
@@ -290,10 +325,10 @@ export class TileReflowPlayer {
         if (active.shift.delay > 0) {
             this.releaseGroup(releases, releaseWait(motion)).members.add(active);
         }
-        this.markPartedSlots();
+        this.markSlots();
         active.animation.onfinish = () => {
             this.stop(key);
-            this.markPartedSlots();
+            this.markSlots();
         };
     }
 
@@ -356,20 +391,11 @@ export class TileReflowPlayer {
         }
         this.releases.clear();
         this.holeHands.clear();
-        this.markPartedSlots();
+        this.markSlots();
     }
 
-    private markPartedSlots(): void {
-        const parted = findPartedSlots(this.running.values());
-        for (const slot of this.parted) {
-            if (!parted.has(slot)) {
-                slot.classList.remove(PARTED_SLOT);
-                this.parted.delete(slot);
-            }
-        }
-        for (const slot of parted) {
-            slot.classList.add(PARTED_SLOT);
-            this.parted.add(slot);
-        }
+    private markSlots(): void {
+        remark(this.parted, findPartedSlots(this.running.values()), PARTED_SLOT);
+        remark(this.crossing, findCrossingSlots(this.running.values()), CROSSING_SLOT);
     }
 }
