@@ -647,6 +647,18 @@ describe("board motion", () => {
         },
     );
 
+    it("plays a queued discard once when a redraw with no cue change follows it in the same task", async () => {
+        const dealt = table(true);
+        await show(drawn(dealt), { mode: "reset", sequence: 0 });
+        draw(discardDraw(dealt), { mode: "step", sequence: 1 });
+        await show(discardDraw(dealt), { mode: "step", sequence: 1 });
+        expect([
+            animations.length,
+            hiddenTiles(),
+            animations.every((animation) => animation.playState === "paused"),
+        ]).toEqual([1, 1, true]);
+    });
+
     it("snaps a reconnect without replaying it and restores every hidden tile", async () => {
         const dealt = table(true);
         await show(drawn(dealt), { mode: "reset", sequence: 0 });

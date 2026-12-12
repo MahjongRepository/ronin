@@ -65,15 +65,23 @@ class AnimateBoard extends AsyncDirective {
 
     private finishRender(): void {
         const version = ++this.renderVersion;
-        queueMicrotask(() => {
-            if (
-                version === this.renderVersion &&
-                this.isConnected &&
-                this.board?.isConnected === true
-            ) {
-                this.player?.finishRender();
-            }
-        });
+        queueMicrotask(() => this.flush(version));
+    }
+
+    private flush(version: number): void {
+        if (
+            version !== this.renderVersion ||
+            !this.isConnected ||
+            this.board?.isConnected !== true
+        ) {
+            return;
+        }
+        const frame = this.queued;
+        this.queued = null;
+        if (frame !== null) {
+            this.animate(frame);
+        }
+        this.player?.finishRender();
     }
 
     private updateState(state: BoardDisplayState | null, cue: BoardMotionCue | undefined): void {
@@ -108,9 +116,7 @@ class AnimateBoard extends AsyncDirective {
         if (!continuesRound || cue?.mode === "replay") {
             this.cancel();
         }
-        const frame = { before: this.motionSources(board, continuesRound, cue), enabled };
-        this.queued = frame;
-        queueMicrotask(() => this.commit(frame));
+        this.queued = { before: this.motionSources(board, continuesRound, cue), enabled };
     }
 
     private motionSources(
@@ -124,14 +130,6 @@ class AnimateBoard extends AsyncDirective {
         const priorFrame =
             cue?.mode !== "replay" && this.queued?.enabled === true ? this.queued : null;
         return priorFrame?.before ?? snapshotTiles(board);
-    }
-
-    private commit(frame: PendingMotion): void {
-        if (frame !== this.queued || !this.isConnected || this.board?.isConnected !== true) {
-            return;
-        }
-        this.queued = null;
-        this.animate(frame);
     }
 
     private animate({ before, enabled }: PendingMotion): void {
