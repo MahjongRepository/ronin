@@ -47,10 +47,10 @@ const API_TOKEN_PATH = "/api/lobby/api-token";
 const CHARACTER_PATH = "/api/lobby/character";
 
 const GUEST_SESSION = {
-    user: { character: null, is_admin: false, is_guest: true, username: "Nanashi-1234" },
+    user: { character: null, is_guest: true, username: "Nanashi-1234" },
 };
 const ACCOUNT_SESSION = {
-    user: { character: 1, is_admin: false, is_guest: false, username: "dev" },
+    user: { character: 1, is_guest: false, username: "dev" },
 };
 const GUEST_TOKEN_STATUS = { has_account: false, has_token: false, header: "X-API-Key" };
 const ACCOUNT_TOKEN_STATUS = { has_account: true, has_token: false, header: "X-API-Key" };

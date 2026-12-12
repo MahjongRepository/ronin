@@ -65,9 +65,24 @@ function openAccountMenu(nav: HTMLElement): { expanded: string | null; items: st
     const panel = nav.querySelector<HTMLElement>(".lobby-account-panel:not([hidden])");
     return {
         expanded: toggle?.getAttribute("aria-expanded") ?? null,
-        items: [...(panel?.querySelectorAll(".lobby-account-item") ?? [])].map(
+        items: [...(panel?.querySelectorAll(".lobby-menu-item") ?? [])].map(
             (item) => item.textContent?.trim() ?? "",
         ),
+    };
+}
+
+function openToolsMenu(nav: HTMLElement): {
+    hidden: HTMLElement["hidden"] | undefined;
+    links: string[][];
+} {
+    nav.querySelector<HTMLButtonElement>(".lobby-tools-toggle")?.click();
+    const panel = nav.querySelector<HTMLElement>(".lobby-tools-panel");
+    return {
+        hidden: panel?.hidden,
+        links: [...(panel?.querySelectorAll("a") ?? [])].map((link) => [
+            link.getAttribute("href") ?? "",
+            link.textContent?.trim() ?? "",
+        ]),
     };
 }
 
@@ -87,26 +102,24 @@ afterEach(() => {
 });
 
 describe("startChrome", () => {
-    it("links Tournaments for everyone, the Admin section only for an admin and logs out with the current token", () => {
+    it("links the Tools' hand analysis for everyone, Tournaments and the folded account panel once signed in, and logs out with the current token", () => {
         const { chrome, nav } = chromeOnPage();
 
+        chrome.showSession({ user: null });
+        const visitorLinks = navHrefs(nav);
         chrome.showSession({
-            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
-        });
-        const playerLinks = navHrefs(nav);
-        chrome.showSession({
-            user: { character: DEFAULT_CHARACTER, isAdmin: true, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" },
         });
         const postedToken = postedTokenAfterRotation(nav, "rotated-token");
 
-        expect(playerLinks).toEqual(["/", "/history", "/tournaments", "/tournaments", "/settings"]);
+        expect(visitorLinks).toEqual(["/", "/play/analysis", "/login", "/register"]);
         expect(navHrefs(nav)).toEqual([
             "/",
             "/history",
             "/tournaments",
-            "/admin/monitoring",
+            "/play/analysis",
             "/tournaments",
-            "/admin/monitoring",
+            "/play/analysis",
             "/settings",
         ]);
         expect(nav.querySelector(".lobby-username")?.textContent).toBe("dev");
@@ -118,14 +131,14 @@ describe("startChrome", () => {
         const { chrome, nav } = chromeOnPage();
 
         chrome.showSession({
-            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" },
         });
         const onTournament = [...nav.querySelectorAll('a[href="/tournaments"]')].map((link) =>
             link.getAttribute("aria-current"),
         );
         window.history.replaceState(null, "", "/tournaments-archive");
         chrome.showSession({
-            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" },
         });
 
         expect(onTournament).toEqual(["true", "true"]);
@@ -138,7 +151,7 @@ describe("startChrome", () => {
     it("forgets every game handoff of the tab on logout", () => {
         const { chrome, nav } = chromeOnPage();
         chrome.showSession({
-            user: { character: DEFAULT_CHARACTER, isAdmin: false, isGuest: false, username: "dev" },
+            user: { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" },
         });
         storeGameSession("game-1", claimGameSession("ws://game", "ticket-of-dev", 0));
 
@@ -150,7 +163,7 @@ describe("startChrome", () => {
     it("opens the account panel with Tournaments, Settings and Log out, and Escape closes it onto its button", () => {
         const { chrome, nav } = chromeOnPage();
         chrome.showSession({
-            user: { character: null, isAdmin: false, isGuest: true, username: "Nanashi-1234" },
+            user: { character: null, isGuest: true, username: "Nanashi-1234" },
         });
         const toggle = nav.querySelector<HTMLButtonElement>(".lobby-account-toggle");
 
@@ -160,11 +173,25 @@ describe("startChrome", () => {
         expect(toggle?.getAttribute("aria-label")).toBe("Nanashi-1234, account menu");
         expect(opened).toEqual({
             expanded: "true",
-            items: ["Tournaments", "Game settings", "Log out"],
+            items: ["Tournaments", "Hand analysis", "Game settings", "Log out"],
         });
         expect(nav.querySelector<HTMLElement>(".lobby-account-panel")?.hidden).toBe(true);
         expect(toggle?.getAttribute("aria-expanded")).toBe("false");
         expect(document.activeElement).toBe(toggle);
+    });
+
+    it("opens the Tools panel from its button and closes it when the account menu opens", () => {
+        const { chrome, nav } = chromeOnPage();
+        chrome.showSession({
+            user: { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" },
+        });
+
+        const opened = openToolsMenu(nav);
+        const accountMenu = openAccountMenu(nav);
+
+        expect(opened).toEqual({ hidden: false, links: [["/play/analysis", "Hand analysis"]] });
+        expect(accountMenu.expanded).toBe("true");
+        expect(nav.querySelector<HTMLElement>(".lobby-tools-panel")?.hidden).toBe(true);
     });
 
     it("switches language by cookie and page lang, re-rendering the view without a remount, once", () => {

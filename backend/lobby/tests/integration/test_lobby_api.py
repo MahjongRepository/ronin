@@ -1,5 +1,3 @@
-import sqlite3
-from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -8,18 +6,11 @@ import pytest
 from app.auth.csrf import CSRF_COOKIE_NAME, CSRF_HEADER_NAME
 from app.dal.models import GameEndReason, PlayedGame, PlayedGameStanding
 from app.views.history_handlers import HISTORY_PAGE_SIZE
-from tests.integration.conftest import grant_admin, register_with_csrf, session_user_id
-
-
-def _revoke_admin(client, username: str) -> None:
-    with closing(sqlite3.connect(client.app.state.auth_settings.database_path)) as conn, conn:
-        conn.execute(
-            "UPDATE players SET data = json_set(data, '$.is_admin', json('false')) WHERE username = ?", (username,)
-        )
+from tests.integration.conftest import register_with_csrf, session_user_id
 
 
 class TestLobbySessionRoute:
-    def test_lobby_session_route__when_guest__should_report_a_guest_who_is_not_admin(self, client):
+    def test_lobby_session_route__when_guest__should_report_a_guest_without_character(self, client):
         client.get("/login")
         client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})
 
@@ -29,7 +20,6 @@ class TestLobbySessionRoute:
         payload = response.json()
         assert payload["user"]["username"].startswith("Nanashi-")
         assert payload["user"]["is_guest"] is True
-        assert payload["user"]["is_admin"] is False
         assert payload["user"]["character"] is None
         assert payload["limits"] == {
             "username_min_length": 3,
@@ -37,17 +27,6 @@ class TestLobbySessionRoute:
             "password_min_length": 8,
             "password_max_length": 72,
         }
-
-    def test_lobby_session_route__when_admin_flag_revoked__should_report_not_admin_at_the_next_request(self, client):
-        register_with_csrf(client, "opsuser")
-        grant_admin(client, "opsuser")
-
-        granted = client.get("/api/lobby/session").json()["user"]
-        _revoke_admin(client, "opsuser")
-        revoked = client.get("/api/lobby/session").json()["user"]
-
-        assert granted == {"username": "opsuser", "is_guest": False, "is_admin": True, "character": None}
-        assert revoked["is_admin"] is False
 
 
 class TestLobbyRoomsRoute:

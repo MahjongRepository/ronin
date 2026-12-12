@@ -38,6 +38,7 @@ interface MountedPage {
     readonly host: HTMLElement;
     readonly loads: PendingLoad[];
     readonly pushed: string[];
+    readonly replaced: string[];
     readonly dispose: () => void;
 }
 
@@ -56,13 +57,15 @@ function mountPage(search: string, random: () => number = Math.random): MountedP
     document.body.append(host);
     const loads: PendingLoad[] = [];
     const pushed: string[] = [];
+    const replaced: string[] = [];
     const dispose = mountHandAnalysis(host, new URL(`https://ronin.test/play/analysis${search}`), {
         loadAnalysis: (notation, signal) =>
             new Promise((resolve, reject) => loads.push({ notation, reject, resolve, signal })),
         pushUrl: (path) => pushed.push(path),
         random,
+        replaceUrl: (path) => replaced.push(path),
     });
-    const page = { dispose, host, loads, pushed };
+    const page = { dispose, host, loads, pushed, replaced };
     mounted.push(page);
     return page;
 }
@@ -225,13 +228,14 @@ describe("mountHandAnalysis - loading and address", () => {
     });
 
     it("ignores an older answer that arrives after a newer one: neither its rows nor its URL are committed", async () => {
-        const page = mountPage("");
+        const page = mountPage("?q=1z");
         submit(page, "19m19p19s 1234567z5m");
         submit(page, "11z");
-        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
-        await answer(page, 0, { analysis: KOKUSHI_ANALYSIS, ok: true });
+        await answer(page, 2, { analysis: PAIR_ANALYSIS, ok: true });
+        await answer(page, 1, { analysis: KOKUSHI_ANALYSIS, ok: true });
 
         expect(page.loads.map(({ notation, signal }) => [notation, signal.aborted])).toEqual([
+            ["1z", true],
             [KOKUSHI_DRAWN_FIVE, true],
             ["11z", false],
         ]);
@@ -370,7 +374,7 @@ describe("mountHandAnalysis - options and clicks", () => {
     });
 
     it("switches the page's language from its language links and redraws it in that language", () => {
-        const page = mountPage("");
+        const page = mountPage("?q=11z");
 
         const japanese = page.host.querySelector<HTMLButtonElement>(
             '.analysis-page__languages button[lang="ja"]',
@@ -383,12 +387,24 @@ describe("mountHandAnalysis - options and clicks", () => {
     });
 
     it("deals a random hand from the shuffle, the first 13 sorted and the 14th apart", async () => {
-        const page = mountPage("", shuffleDealingTwoPinFirstAndRedFiveManFourteenth());
+        const page = mountPage("?q=11z", shuffleDealingTwoPinFirstAndRedFiveManFourteenth());
 
         page.host.querySelector<HTMLButtonElement>(".analysis-form__random")?.click();
+        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ notation }) => notation)).toEqual(["11z", "111222233334m2p0m"]);
+        expect(page.pushed).toEqual(["/play/analysis?q=111222233334m2p0m"]);
+    });
+
+    it("opens a random hand in place of the empty address, replacing the address instead of pushing it", async () => {
+        const page = mountPage("", shuffleDealingTwoPinFirstAndRedFiveManFourteenth());
         await answer(page, 0, { analysis: PAIR_ANALYSIS, ok: true });
 
         expect(page.loads.map(({ notation }) => notation)).toEqual(["111222233334m2p0m"]);
-        expect(page.pushed).toEqual(["/play/analysis?q=111222233334m2p0m"]);
+        expect(page.host.querySelector<HTMLInputElement>(".analysis-form__input")?.value).toBe(
+            "111222233334m2p0m",
+        );
+        expect(page.replaced).toEqual(["/play/analysis?q=111222233334m2p0m"]);
+        expect(page.pushed).toEqual([]);
     });
 });

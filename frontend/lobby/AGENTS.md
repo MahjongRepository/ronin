@@ -43,7 +43,8 @@ Matchmaking does not reconnect.
 
 `current-games.ts` reads and draws the games lists of the lobby view (`lobby/games-feed.ts`) and the tournament page.
 
-On phones the nav's Tournaments and Admin links sit in the account menu, so the bar never outgrows the narrowest screen.
+On phones the nav's Tournaments link and the Tools menu's items sit in the account menu, so the bar never outgrows the narrowest screen.
+A signed-out visitor has no account menu, so on phones Tools shrinks to its icon and the brand to its logo instead.
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
 stays online. Every join hands it the whole game history (`joined`) and chat (`history`), so a reload or

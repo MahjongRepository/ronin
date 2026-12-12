@@ -20,7 +20,7 @@ export interface Chrome {
     readonly switchLanguage: (locale: Locale) => void;
 }
 
-const MONITORING_PATH = "/admin/monitoring";
+const HAND_ANALYSIS_PATH = "/play/analysis";
 const TOURNAMENTS_PATH = "/tournaments";
 const SETTINGS_PATH = "/settings";
 
@@ -45,43 +45,32 @@ function nextQuery(url: URL): string {
     return next ? `?${new URLSearchParams({ next }).toString()}` : "";
 }
 
-interface NavLink {
-    readonly href: string;
-    readonly label: "nav.tournaments" | "nav.admin";
-}
-
-const TOURNAMENTS_LINK: NavLink = { href: TOURNAMENTS_PATH, label: "nav.tournaments" };
-const ADMIN_LINK: NavLink = { href: MONITORING_PATH, label: "nav.admin" };
-
-function foldingLinks(user: SessionUser): readonly NavLink[] {
-    return user.isAdmin ? [TOURNAMENTS_LINK, ADMIN_LINK] : [TOURNAMENTS_LINK];
-}
-
-function userLinks(user: SessionUser, path: string): TemplateResult {
+function userLinks(path: string): TemplateResult {
     return html`<li>
             <a href="/history" class="lobby-nav-link" aria-current=${currentPage(path, "/history")}
                 >${t("nav.history")}</a
             >
         </li>
-        ${foldingLinks(user).map(
-            ({ href, label }) =>
-                html`<li class="lobby-nav-folding">
-                    <a href=${href} class="lobby-nav-link" aria-current=${currentSection(path, href)}
-                        >${t(label)}</a
-                    >
-                </li>`,
-        )}`;
+        <li class="lobby-nav-folding">
+            <a
+                href=${TOURNAMENTS_PATH}
+                class="lobby-nav-link"
+                aria-current=${currentSection(path, TOURNAMENTS_PATH)}
+                >${t("nav.tournaments")}</a
+            >
+        </li>`;
 }
 
-function foldedPanelItems(user: SessionUser, path: string): TemplateResult {
+function foldedPanelItems(path: string): TemplateResult {
     return html`<div class="lobby-account-folded">
-        ${foldingLinks(user).map(
-            ({ href, label }) =>
-                html`<a href=${href} class="lobby-account-item" aria-current=${currentSection(path, href)}
-                    ><span>${t(label)}</span></a
-                >`,
-        )}
-        <hr class="lobby-account-divider" />
+        <a
+            href=${TOURNAMENTS_PATH}
+            class="lobby-menu-item"
+            aria-current=${currentSection(path, TOURNAMENTS_PATH)}
+            ><span>${t("nav.tournaments")}</span></a
+        >
+        <a href=${HAND_ANALYSIS_PATH} class="lobby-menu-item"><span>${t("nav.hand_analysis")}</span></a>
+        <hr class="lobby-menu-divider" />
     </div>`;
 }
 
@@ -127,7 +116,7 @@ function personIcon(): TemplateResult {
 
 function chevronIcon(): TemplateResult {
     return html`<svg
-        class="lobby-account-chevron"
+        class="lobby-menu-chevron"
         viewBox="0 0 16 16"
         aria-hidden="true"
         fill="none"
@@ -140,9 +129,26 @@ function chevronIcon(): TemplateResult {
     </svg>`;
 }
 
+function wrenchIcon(): TemplateResult {
+    return html`<svg
+        class="lobby-tools-icon"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path
+            d="M10.75 2.25a3 3 0 0 0-3 3.9l-5 5a1.4 1.4 0 0 0 2 2l5-5a3 3 0 0 0 3.9-3.9l-1.9 1.9-1.75-.25-.25-1.75z"
+        />
+    </svg>`;
+}
+
 function logoutIcon(): TemplateResult {
     return html`<svg
-        class="lobby-account-item-icon"
+        class="lobby-menu-item-icon"
         viewBox="0 0 16 16"
         aria-hidden="true"
         fill="none"
@@ -156,16 +162,29 @@ function logoutIcon(): TemplateResult {
     </svg>`;
 }
 
-interface AccountMenu {
+interface Menu {
     readonly open: boolean;
     readonly close: () => void;
     readonly closeAndFocusToggle: () => void;
     readonly toggle: () => void;
 }
 
-const ACCOUNT_PANEL_ID = "lobby-account-panel";
+interface Menus {
+    readonly account: Menu;
+    readonly tools: Menu;
+}
 
-function closeOnEscape(menu: AccountMenu): (event: KeyboardEvent) => void {
+type MenuName = keyof Menus;
+
+const MENU_PARTS: Readonly<Record<MenuName, { readonly root: string; readonly toggle: string }>> = {
+    account: { root: ".lobby-account-menu", toggle: ".lobby-account-toggle" },
+    tools: { root: ".lobby-tools-menu", toggle: ".lobby-tools-toggle" },
+};
+
+const ACCOUNT_PANEL_ID = "lobby-account-panel";
+const TOOLS_PANEL_ID = "lobby-tools-panel";
+
+function closeOnEscape(menu: Menu): (event: KeyboardEvent) => void {
     return (event) => {
         if (event.key !== "Escape" || !menu.open) {
             return;
@@ -175,7 +194,7 @@ function closeOnEscape(menu: AccountMenu): (event: KeyboardEvent) => void {
     };
 }
 
-function closeOnItemChoice(menu: AccountMenu): (event: MouseEvent) => void {
+function closeOnItemChoice(menu: Menu): (event: MouseEvent) => void {
     return (event) => {
         if (event.target instanceof Element && event.target.closest("a, button")) {
             menu.close();
@@ -183,32 +202,60 @@ function closeOnItemChoice(menu: AccountMenu): (event: MouseEvent) => void {
     };
 }
 
-function accountPanel(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
+function toolsItems(menu: Menu, folding: boolean): TemplateResult {
+    return html`<li
+        class=${folding ? "lobby-nav-folding lobby-tools-menu" : "lobby-tools-menu"}
+        @keydown=${closeOnEscape(menu)}
+    >
+        <button
+            type="button"
+            class="lobby-nav-link lobby-tools-toggle"
+            aria-expanded=${menu.open ? "true" : "false"}
+            aria-controls=${TOOLS_PANEL_ID}
+            aria-label=${t("nav.tools")}
+            @click=${menu.toggle}
+        >
+            ${wrenchIcon()}<span class="lobby-tools-label">${t("nav.tools")}</span>${chevronIcon()}
+        </button>
+        <div
+            id=${TOOLS_PANEL_ID}
+            class="lobby-menu-panel lobby-tools-panel"
+            ?hidden=${!menu.open}
+            @click=${closeOnItemChoice(menu)}
+        >
+            <a href=${HAND_ANALYSIS_PATH} class="lobby-menu-item"
+                ><span>${t("nav.hand_analysis")}</span></a
+            >
+        </div>
+    </li>`;
+}
+
+function accountPanel(user: SessionUser, path: string, menu: Menu): TemplateResult {
     return html`<div
         id=${ACCOUNT_PANEL_ID}
-        class="lobby-account-panel"
+        class="lobby-menu-panel lobby-account-panel"
         ?hidden=${!menu.open}
         @click=${closeOnItemChoice(menu)}
     >
         <p class="lobby-account-name">${user.username}</p>
-        ${foldedPanelItems(user, path)}
+        ${foldedPanelItems(path)}
         <a
             href=${SETTINGS_PATH}
-            class="lobby-account-item"
+            class="lobby-menu-item"
             aria-current=${currentPage(path, SETTINGS_PATH)}
             >${cogIcon()}<span>${t("nav.settings")}</span></a
         >
-        <hr class="lobby-account-divider" />
+        <hr class="lobby-menu-divider" />
         <form method="POST" action="/logout" @submit=${prepareLogout}>
             <input type="hidden" name="csrf_token" value=${readCsrfToken()} />
-            <button type="submit" class="lobby-account-item">
+            <button type="submit" class="lobby-menu-item">
                 ${logoutIcon()}<span>${t("nav.log_out")}</span>
             </button>
         </form>
     </div>`;
 }
 
-function accountItems(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
+function accountItems(user: SessionUser, path: string, menu: Menu): TemplateResult {
     return html`<li class="lobby-account-menu" @keydown=${closeOnEscape(menu)}>
         <button
             type="button"
@@ -246,7 +293,7 @@ function signInItems(url: URL): TemplateResult {
 function rightItems(
     session: Session | undefined,
     url: URL,
-    menu: AccountMenu,
+    menu: Menu,
 ): TemplateResult | typeof nothing {
     if (session === undefined) {
         return nothing;
@@ -254,19 +301,20 @@ function rightItems(
     return session.user ? accountItems(session.user, url.pathname, menu) : signInItems(url);
 }
 
-function navTemplate(session: Session | undefined, url: URL, menu: AccountMenu): TemplateResult {
+function navTemplate(session: Session | undefined, url: URL, menus: Menus): TemplateResult {
     const user = session?.user ?? null;
-    return html`<ul>
+    return html`<ul class=${session?.user === null ? "lobby-nav-visitor" : nothing}>
             <li>
-                <a href="/" class="lobby-brand"
+                <a href="/" class="lobby-brand" aria-label="Ronin"
                     ><span class="lobby-logo" aria-hidden="true"></span
                     ><span class="lobby-wordmark">Ronin <span class="lobby-beta">${t("nav.beta")}</span></span></a
                 >
             </li>
-            ${user ? userLinks(user, url.pathname) : nothing}
+            ${user ? userLinks(url.pathname) : nothing}
+            ${session === undefined ? nothing : toolsItems(menus.tools, user !== null)}
         </ul>
         <ul class=${user ? "lobby-account" : nothing}>
-            ${rightItems(session, url, menu)}
+            ${rightItems(session, url, menus.account)}
         </ul>`;
 }
 
@@ -328,41 +376,47 @@ export function startChrome(
     onLanguageSwitched: () => void,
 ): Chrome {
     let session: Session | undefined = undefined;
-    let accountOpen = false;
+    let openMenu: MenuName | null = null;
 
-    function setAccountOpen(open: boolean): void {
-        accountOpen = open;
+    function setOpenMenu(name: MenuName | null): void {
+        openMenu = name;
         drawChrome();
     }
 
-    function accountMenu(): AccountMenu {
+    function menuOf(name: MenuName): Menu {
         return {
-            close: () => setAccountOpen(false),
+            close: () => setOpenMenu(null),
             closeAndFocusToggle: () => {
-                setAccountOpen(false);
-                mounts.nav.querySelector<HTMLButtonElement>(".lobby-account-toggle")?.focus();
+                setOpenMenu(null);
+                mounts.nav.querySelector<HTMLButtonElement>(MENU_PARTS[name].toggle)?.focus();
             },
-            open: accountOpen,
-            toggle: () => setAccountOpen(!accountOpen),
+            open: openMenu === name,
+            toggle: () => setOpenMenu(openMenu === name ? null : name),
         };
     }
 
     function closeOnOutsideClick(event: MouseEvent): void {
-        const menu = mounts.nav.querySelector(".lobby-account-menu");
-        if (accountOpen && !(event.target instanceof Node && menu?.contains(event.target))) {
-            setAccountOpen(false);
+        if (openMenu === null) {
+            return;
+        }
+        const menu = mounts.nav.querySelector(MENU_PARTS[openMenu].root);
+        if (!(event.target instanceof Node && menu?.contains(event.target))) {
+            setOpenMenu(null);
         }
     }
 
     function renderChrome(): void {
-        accountOpen = false;
+        openMenu = null;
         drawChrome();
     }
 
     function drawChrome(): void {
         const url = new URL(window.location.href);
         mounts.nav.setAttribute("aria-label", t("nav.aria_label"));
-        render(navTemplate(session, url, accountMenu()), mounts.nav);
+        render(
+            navTemplate(session, url, { account: menuOf("account"), tools: menuOf("tools") }),
+            mounts.nav,
+        );
         render(footerTemplate(meta, url.pathname, switchLanguage), mounts.footer);
         if (mounts.notice) {
             renderNotice(mounts.notice);

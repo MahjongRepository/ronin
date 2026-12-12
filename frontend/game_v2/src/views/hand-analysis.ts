@@ -35,6 +35,7 @@ import {
 export interface HandAnalysisDeps {
     readonly loadAnalysis: LoadHandAnalysis;
     readonly pushUrl: (path: string) => void;
+    readonly replaceUrl: (path: string) => void;
     readonly random: RandomSource;
 }
 
@@ -69,9 +70,11 @@ interface PageHandlers {
     readonly onNavigate: (notation: string) => void;
 }
 
+type UrlChange = "push" | "replace" | "keep";
+
 interface Calculation {
     readonly notation: string;
-    readonly pushesUrl: boolean;
+    readonly urlChange: UrlChange;
 }
 
 function outcomeOf(fetched: HandAnalysisFetch): Outcome {
@@ -97,13 +100,13 @@ async function loadOutcome(
 
 function outcomeChanges(
     state: PageState,
-    { notation, pushesUrl }: Calculation,
+    { notation, urlChange }: Calculation,
     outcome: Outcome,
 ): Partial<PageState> {
     if (outcome.kind !== "shown") {
         return { notation, outcome };
     }
-    if (!pushesUrl) {
+    if (urlChange === "keep") {
         const mode = state.options.onlyRegular ? outcome.analysis.regular : outcome.analysis.all;
         return { notation, outcome, worseShown: marksWorseRow(mode, state.yourDiscard) };
     }
@@ -223,12 +226,20 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         render(HandAnalysisPage(state, handlers), host);
     }
 
-    function commit(next: PageState): void {
+    function commit(next: PageState, urlChange: UrlChange): void {
         const path = handAnalysisPath(next.urlNotation, next.yourDiscard);
         if (path !== handAnalysisPath(state.urlNotation, state.yourDiscard)) {
-            deps.pushUrl(path);
+            changeUrl(path, urlChange);
         }
         update(next);
+    }
+
+    function changeUrl(path: string, urlChange: UrlChange): void {
+        if (urlChange === "push") {
+            deps.pushUrl(path);
+        } else if (urlChange === "replace") {
+            deps.replaceUrl(path);
+        }
     }
 
     async function calculate(calculation: Calculation): Promise<void> {
@@ -239,14 +250,14 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         if (request !== current) {
             return;
         }
-        commit({ ...state, ...outcomeChanges(state, calculation, outcome) });
+        commit({ ...state, ...outcomeChanges(state, calculation, outcome) }, calculation.urlChange);
     }
 
     const handlers: PageHandlers = {
         onDiscard: (hand, face) => {
             void calculate({
                 notation: discardNotation(hand, face, deps.random),
-                pushesUrl: true,
+                urlChange: "push",
             });
         },
         onInput: (notation) => {
@@ -257,22 +268,24 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
             update({});
         },
         onNavigate: (notation) => {
-            void calculate({ notation, pushesUrl: true });
+            void calculate({ notation, urlChange: "push" });
         },
         onOption: (option, on) => update(optionChanges(state, option, on)),
         onRandom: () => {
-            void calculate({ notation: randomHandNotation(deps.random), pushesUrl: true });
+            void calculate({ notation: randomHandNotation(deps.random), urlChange: "push" });
         },
         onSubmit: () => {
-            void calculate({ notation: cleanNotation(state.notation), pushesUrl: true });
+            void calculate({ notation: cleanNotation(state.notation), urlChange: "push" });
         },
         onWorseShown: (worseShown) => update({ worseShown }),
     };
 
     update({});
-    if (state.urlNotation !== "") {
-        void calculate({ notation: state.urlNotation, pushesUrl: false });
-    }
+    void calculate(
+        state.urlNotation === ""
+            ? { notation: randomHandNotation(deps.random), urlChange: "replace" }
+            : { notation: state.urlNotation, urlChange: "keep" },
+    );
     return () => {
         request?.abort();
         request = null;

@@ -349,6 +349,7 @@ function handAnalysisRoute(): Route {
                     loadAnalysis: fetchHandAnalysis,
                     pushUrl: (path) => history.pushState(null, "", path),
                     random: Math.random,
+                    replaceUrl: (path) => history.replaceState(null, "", path),
                 });
         },
         pageFailedView,

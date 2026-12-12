@@ -4,7 +4,6 @@ import { apiGet, isRecord } from "@/api";
 
 export interface SessionUser {
     readonly character: CharacterId | null;
-    readonly isAdmin: boolean;
     readonly isGuest: boolean;
     readonly username: string;
 }
@@ -17,16 +16,15 @@ function parseUser(value: unknown): SessionUser | undefined {
     if (!isRecord(value)) {
         return undefined;
     }
-    const { character, is_admin: isAdmin, is_guest: isGuest, username } = value;
+    const { character, is_guest: isGuest, username } = value;
     if (
         typeof username !== "string" ||
-        typeof isAdmin !== "boolean" ||
         typeof isGuest !== "boolean" ||
         (character !== null && !isCharacterId(character))
     ) {
         return undefined;
     }
-    return { character, isAdmin, isGuest, username };
+    return { character, isGuest, username };
 }
 
 export function parseSession(data: unknown): Session | null {

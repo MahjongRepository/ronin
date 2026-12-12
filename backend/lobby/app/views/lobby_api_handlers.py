@@ -26,8 +26,8 @@ async def lobby_session(request: Request) -> JSONResponse:
     """
     GET /api/lobby/session - the signed-in user, if any, and the account limits the auth forms enforce.
 
-    The admin flag and the character are read from the account on every request, as ``admin_html`` does, so a revoke
-    applies at once; a guest has no account, so no admin flag and no character.
+    The character is read from the account on every request, so a change applies at once; a guest has no account,
+    so no character.
     """
     user = None
     if request.user.is_authenticated:
@@ -35,7 +35,6 @@ async def lobby_session(request: Request) -> JSONResponse:
         user = {
             "username": request.user.username,
             "is_guest": request.user.is_guest,
-            "is_admin": account is not None and account.is_admin,
             "character": account.character if account is not None else None,
         }
 
