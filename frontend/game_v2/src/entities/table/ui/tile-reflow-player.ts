@@ -1,4 +1,11 @@
-import { BOARD_MOTION, type MotionRect, type TileMotion } from "@/entities/table/lib/board-motion";
+import {
+    type CourseStep,
+    type MotionRect,
+    type TileMotion,
+    motionCourse,
+    motionLength,
+    releaseWait,
+} from "@/entities/table/lib/board-motion";
 import { SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
 
 import { type TileSnapshot } from "./board-motion-snapshot";
@@ -29,7 +36,7 @@ interface ReleaseGroup {
     readonly timer: ReturnType<typeof setTimeout>;
 }
 
-/** One played plan's pending releases, a group per planned delay, so the slots sharing a delay start together. */
+/** One played plan's pending releases, a group per wait before release, so the slots sharing one start together. */
 export type SlotReleases = Map<number, ReleaseGroup>;
 
 export interface ReflowScene {
@@ -137,43 +144,30 @@ function sameKeys(first: ReadonlySet<string>, second: ReadonlySet<string>): bool
     return first.size === second.size && [...first].every((key) => second.has(key));
 }
 
-function settles(kind: TileMotion["kind"]): boolean {
-    return kind === "return" || kind === "close";
-}
-
-function leadOf(kind: TileMotion["kind"]): number {
-    return settles(kind) ? BOARD_MOTION.leadIn : 0;
-}
-
-function withLeadIn(frames: Keyframe[], duration: number, lead: number): Keyframe[] {
-    const [start, end] = frames;
-    if (lead === 0 || start === undefined || end === undefined) {
-        return frames;
-    }
-    return [
-        { ...start, easing: "linear", offset: 0 },
-        { ...start, easing: BOARD_MOTION.settleEasing, offset: lead / (duration + lead) },
-        { ...end, offset: 1 },
-    ];
+function courseFrames(course: readonly CourseStep[], [start, end]: Keyframe[]): Keyframe[] {
+    return course.map(({ easing, offset, travelled }) => ({
+        ...(travelled === 0 ? start : end),
+        easing,
+        offset,
+    }));
 }
 
 function animateSlot(
     slot: HTMLElement,
     frames: Keyframe[],
-    { delay, duration, kind }: TileMotion,
+    motion: TileMotion,
 ): { readonly animation: Animation; readonly effect: KeyframeEffect } {
-    const lead = leadOf(kind);
-    const animation = slot.animate(withLeadIn(frames, duration, lead), {
+    const animation = slot.animate(frames, {
         delay: 0,
-        duration: duration + lead,
-        easing: settles(kind) ? "linear" : BOARD_MOTION.slotEasing,
+        duration: motionLength(motion),
+        easing: "linear",
         fill: "both",
     });
     if (!(animation.effect instanceof KeyframeEffect)) {
         animation.cancel();
         throw new Error("Tile reflow requires a keyframe effect");
     }
-    if (delay > 0) {
+    if (motion.delay > 0) {
         animation.pause();
         animation.currentTime = 0;
     }
@@ -268,9 +262,13 @@ export class TileReflowPlayer {
         }
         this.keepHoleHand(target, after);
         const offset = localOffset(from, target);
-        const { animation, effect } = animateSlot(slot, reflowFrames(offset, from, target), motion);
+        const frames = courseFrames(
+            motionCourse(motion, target.region),
+            reflowFrames(offset, from, target),
+        );
+        const { animation, effect } = animateSlot(slot, frames, motion);
         this.track(
-            motion.kind,
+            motion,
             {
                 animation,
                 effect,
@@ -288,11 +286,11 @@ export class TileReflowPlayer {
         );
     }
 
-    private track(kind: TileMotion["kind"], active: TileReflow, releases: SlotReleases): void {
+    private track(motion: TileMotion, active: TileReflow, releases: SlotReleases): void {
         const { key } = active.target;
         this.running.set(key, active);
         if (active.shift.delay > 0) {
-            this.releaseGroup(releases, active.shift.delay, kind).members.add(active);
+            this.releaseGroup(releases, releaseWait(motion)).members.add(active);
         }
         this.markPartedSlots();
         active.animation.onfinish = () => {
@@ -301,20 +299,16 @@ export class TileReflowPlayer {
         };
     }
 
-    private releaseGroup(
-        releases: SlotReleases,
-        delay: number,
-        kind: TileMotion["kind"],
-    ): ReleaseGroup {
-        const pending = releases.get(delay);
+    private releaseGroup(releases: SlotReleases, wait: number): ReleaseGroup {
+        const pending = releases.get(wait);
         if (pending !== undefined) {
             return pending;
         }
         const group: ReleaseGroup = {
             members: new Set(),
-            timer: setTimeout(() => this.release(group), Math.max(0, delay - leadOf(kind))),
+            timer: setTimeout(() => this.release(group), wait),
         };
-        releases.set(delay, group);
+        releases.set(wait, group);
         this.releases.add(group);
         return group;
     }

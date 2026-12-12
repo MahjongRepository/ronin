@@ -1,4 +1,10 @@
-import { BOARD_MOTION, type MotionRect, type TileMotion } from "@/entities/table/lib/board-motion";
+import {
+    BOARD_MOTION,
+    type MotionRect,
+    type TileMotion,
+    holdLeft,
+    motionCourse,
+} from "@/entities/table/lib/board-motion";
 
 import {
     type TilePose,
@@ -40,34 +46,15 @@ function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): F
     };
 }
 
-const FLIGHT_ACCELERATION = 0.35;
-const FLIGHT_BRAKE = 0.15;
-const FLIGHT_CRUISE = 1 - FLIGHT_ACCELERATION - FLIGHT_BRAKE;
-const FLIGHT_SPEED = 1 / (FLIGHT_ACCELERATION / 2 + FLIGHT_CRUISE + FLIGHT_BRAKE / 2);
-
-function flightPose({ from, to }: Flight, travelled: number): Keyframe {
+function flightFrames(flight: Flight, region: TileSnapshot["region"]): Keyframe[] {
+    const { from, to } = flight;
     const deltaX = from.left + from.width / 2 - to.left - to.width / 2;
     const deltaY = from.top + from.height / 2 - to.top - to.height / 2;
-    return { translate: `${deltaX * (1 - travelled)}px ${deltaY * (1 - travelled)}px` };
-}
-
-function riverFrames(flight: Flight): Keyframe[] {
-    const accelerated = (FLIGHT_SPEED * FLIGHT_ACCELERATION) / 2;
-    const cruised = accelerated + FLIGHT_SPEED * FLIGHT_CRUISE;
-    return [
-        { ...flightPose(flight, 0), easing: "cubic-bezier(0.333, 0, 0.667, 0.333)", offset: 0 },
-        { ...flightPose(flight, accelerated), easing: "linear", offset: FLIGHT_ACCELERATION },
-        {
-            ...flightPose(flight, cruised),
-            easing: "cubic-bezier(0.333, 0.667, 0.667, 1)",
-            offset: 1 - FLIGHT_BRAKE,
-        },
-        { ...flightPose(flight, 1), offset: 1 },
-    ];
-}
-
-function flightFrames(flight: Flight, intoRiver: boolean): Keyframe[] {
-    return intoRiver ? riverFrames(flight) : [flightPose(flight, 0), flightPose(flight, 1)];
+    return motionCourse(flight.motion, region).map(({ easing, offset, travelled }) => ({
+        easing,
+        offset,
+        translate: `${deltaX * (1 - travelled)}px ${deltaY * (1 - travelled)}px`,
+    }));
 }
 
 function flightImages(
@@ -200,9 +187,7 @@ export class BoardMotionPlayer {
     }
 
     private remainingHold(afterLanding: number): number {
-        return this.discardLandingAt === null
-            ? 0
-            : Math.max(0, this.discardLandingAt + afterLanding - performance.now());
+        return holdLeft(this.discardLandingAt, afterLanding, performance.now());
     }
 
     private currentSources(before: readonly TileSnapshot[]): ReadonlyMap<string, TileSnapshot> {
@@ -317,13 +302,12 @@ export class BoardMotionPlayer {
         const { motion } = flight;
         hideDestination(target.element);
         placeImage(flight, image);
-        const intoRiver = target.region === "discards";
         this.running.set(motion.target, {
-            animation: this.playSprite(motion, image, flightFrames(flight, intoRiver)),
+            animation: this.playSprite(motion, image, flightFrames(flight, target.region)),
             rect: target.rect,
             target: target.element,
         });
-        if (intoRiver) {
+        if (target.region === "discards") {
             this.discardLandingAt = performance.now() + motion.delay + BOARD_MOTION.landing;
         }
     }

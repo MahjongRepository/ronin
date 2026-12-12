@@ -4,7 +4,11 @@ import {
     BOARD_MOTION,
     type MotionTile,
     type TileMotion,
+    holdLeft,
+    motionCourse,
+    motionLength,
     planTileMotion,
+    releaseWait,
 } from "@/entities/table/lib/board-motion";
 
 function tile(key: string, overrides: Partial<MotionTile> = {}): MotionTile {
@@ -242,5 +246,63 @@ describe("planTileMotion", () => {
             { delay: BOARD_MOTION.revealTile, kind: "reveal", source: "slot-1" },
         ]);
         expect(planTileMotion(before, before)).toEqual([]);
+    });
+});
+
+describe("motionCourse", () => {
+    it("carries a river flight from rest to its cruising speed and back to rest without a jump in speed", () => {
+        const [start, cruise, brake, end] = motionCourse(
+            { duration: BOARD_MOTION.flight, kind: "flight" },
+            "discards",
+        );
+        const cruiseSpeed =
+            (brake!.travelled - cruise!.travelled) / (brake!.offset - cruise!.offset);
+        expect([start!.travelled, end!.travelled, end!.offset]).toEqual([0, 1, 1]);
+        expect((2 * cruise!.travelled) / cruise!.offset).toBeCloseTo(cruiseSpeed);
+        expect((2 * (1 - brake!.travelled)) / (1 - brake!.offset)).toBeCloseTo(cruiseSpeed);
+    });
+
+    it("keeps a flight into a meld at one speed", () => {
+        expect(
+            motionCourse({ duration: BOARD_MOTION.flight, kind: "flight" }, "melds").map(
+                ({ easing }) => easing,
+            ),
+        ).toEqual(["linear", "linear"]);
+    });
+
+    it.each(["return", "close"] as const)(
+        "rests a %s at its start for the lead-in and releases it that much early, never before now",
+        (kind) => {
+            const motion = { delay: 20, duration: 120, kind };
+            const [, moving] = motionCourse(motion, "hand");
+            expect([
+                moving?.travelled,
+                moving?.offset,
+                motionLength(motion),
+                releaseWait(motion),
+                releaseWait({ ...motion, delay: 400 }),
+            ]).toEqual([
+                0,
+                BOARD_MOTION.leadIn / (120 + BOARD_MOTION.leadIn),
+                120 + BOARD_MOTION.leadIn,
+                0,
+                400 - BOARD_MOTION.leadIn,
+            ]);
+        },
+    );
+
+    it("gives a rearranged hand no rest and its whole delay", () => {
+        const motion = { delay: 300, duration: BOARD_MOTION.handReflow, kind: "reflow" } as const;
+        expect([motionLength(motion), releaseWait(motion)]).toEqual([BOARD_MOTION.handReflow, 300]);
+    });
+});
+
+describe("holdLeft", () => {
+    it("counts down from the landing and is over once the hold has passed or nothing is landing", () => {
+        expect([
+            holdLeft(1000, 330, 1100),
+            holdLeft(1000, 330, 1400),
+            holdLeft(null, 330, 1100),
+        ]).toEqual([230, 0, 0]);
     });
 });

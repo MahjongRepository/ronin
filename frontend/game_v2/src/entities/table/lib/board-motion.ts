@@ -54,6 +54,79 @@ export interface TileMotion {
     readonly delay: number;
 }
 
+export interface CourseStep {
+    readonly offset: number;
+    readonly travelled: number;
+    readonly easing: string;
+}
+
+const LAUNCH = { accelerate: 0.35, brake: 0.15 } as const;
+const QUADRATIC_IN = "cubic-bezier(0.333, 0, 0.667, 0.333)";
+const QUADRATIC_OUT = "cubic-bezier(0.333, 0.667, 0.667, 1)";
+
+function launchCourse(): readonly CourseStep[] {
+    const cruise = 1 - LAUNCH.accelerate - LAUNCH.brake;
+    const speed = 1 / (LAUNCH.accelerate / 2 + cruise + LAUNCH.brake / 2);
+    const accelerated = (speed * LAUNCH.accelerate) / 2;
+    return [
+        { easing: QUADRATIC_IN, offset: 0, travelled: 0 },
+        { easing: "linear", offset: LAUNCH.accelerate, travelled: accelerated },
+        {
+            easing: QUADRATIC_OUT,
+            offset: 1 - LAUNCH.brake,
+            travelled: accelerated + speed * cruise,
+        },
+        { easing: "linear", offset: 1, travelled: 1 },
+    ];
+}
+
+function restingCourse(duration: number, rest: number): readonly CourseStep[] {
+    return [
+        { easing: "linear", offset: 0, travelled: 0 },
+        { easing: BOARD_MOTION.settleEasing, offset: rest / (duration + rest), travelled: 0 },
+        { easing: "linear", offset: 1, travelled: 1 },
+    ];
+}
+
+function straightCourse(easing: string): readonly CourseStep[] {
+    return [
+        { easing, offset: 0, travelled: 0 },
+        { easing: "linear", offset: 1, travelled: 1 },
+    ];
+}
+
+type MotionShape = Pick<TileMotion, "duration" | "kind">;
+
+export function motionRest({ kind }: Pick<TileMotion, "kind">): number {
+    return kind === "return" || kind === "close" ? BOARD_MOTION.leadIn : 0;
+}
+
+export function motionLength(motion: MotionShape): number {
+    return motion.duration + motionRest(motion);
+}
+
+export function motionCourse(
+    motion: MotionShape,
+    region: MotionTile["region"],
+): readonly CourseStep[] {
+    const rest = motionRest(motion);
+    if (rest > 0) {
+        return restingCourse(motion.duration, rest);
+    }
+    if (motion.kind === "flight") {
+        return region === "discards" ? launchCourse() : straightCourse("linear");
+    }
+    return straightCourse(BOARD_MOTION.slotEasing);
+}
+
+export function releaseWait(motion: Pick<TileMotion, "delay" | "kind">): number {
+    return Math.max(0, motion.delay - motionRest(motion));
+}
+
+export function holdLeft(landingAt: number | null, hold: number, now: number): number {
+    return landingAt === null ? 0 : Math.max(0, landingAt + hold - now);
+}
+
 export function travelDuration(from: MotionRect, to: MotionRect, speed: number): number {
     const distance = Math.hypot(to.left - from.left, to.top - from.top);
     const tileWidth = Math.max(1, Math.min(to.width, to.height));

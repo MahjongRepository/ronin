@@ -49,9 +49,16 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   measures destinations after the geometry is written. Native effects detach before lit changes the DOM and rebind
   by physical tile key with their timing preserved; a concealed hand's pending close ends at once when that seat's
   hand changes. A delayed slot motion is never a WAAPI `delay`: it waits paused at its start and a cancellable timer
-  releases it, one timer per distinct delay of a played plan, so a hand's slots start together. The release sets its
+  releases it, one timer per distinct wait of a played plan, so a hand's slots start together. The release sets its
   start time to the timeline's current time and never uses `play()`: WebKit keeps the creation start on `play()` while
   another animation runs, so the slide would finish at once. Its release timing runs on the `performance.now` timeline, never `browserClock`.
+  A motion's curve and timing are the planner module's (`motionCourse`, `motionLength`, `releaseWait`, `holdLeft` in
+  `lib/board-motion.ts`); a player only turns a course into keyframes. A settling motion (a return, a close) rests
+  for its first 50ms inside its own keyframes and is released that much early: iOS Safari shows a newly started
+  transform animation about three frames in, and a wait before the start (a `delay`, a timer) does not shrink that
+  first step, only stillness inside the running animation does. A snapshot measures places and copies no tile,
+  except the concealed hands' backs in the one taken before an update, which a reveal shows after lit reuses their
+  nodes; a flight copies its destination tile once the plan is known, before any player changes the board.
 - The board's geometry is the slice's: `lib/board-geometry.ts`'s `boardGeometry`, a pure function from the board's
   box and the slots its page fills to a frozen result, its facts once in `lib/board-constants.ts` (the river's rows in
   the tile slice's `river-shape.ts`), and `ui/board-geometry-directive.ts`'s `sizeBoard` on GameBoard's root, the one
