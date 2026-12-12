@@ -1,4 +1,4 @@
-import { type GameSound, type SoundCue } from "@/entities/client";
+import { type GameSound, type PreviewOutcome, type SoundCue } from "@/entities/client";
 import { DRAW_HOLD_MS, discardLanding, drawTickWait, landingWait } from "@/entities/table";
 import { type CancelTimer, type Clock } from "@/shared/clock";
 
@@ -6,6 +6,38 @@ interface PendingCues {
     readonly cancel: CancelTimer;
     readonly lead: SoundCue;
     readonly cues: Set<SoundCue>;
+}
+
+export type DiscardLanding =
+    | { readonly kind: "motionless" }
+    | { readonly kind: "flight" }
+    | { readonly kind: "adopted"; readonly sentAt: number }
+    | { readonly kind: "replaced" };
+
+export function discardLandingOf(
+    motion: boolean,
+    outcome: PreviewOutcome = "none",
+    sentAt: number | null = null,
+): DiscardLanding {
+    if (!motion) {
+        return { kind: "motionless" };
+    }
+    if (outcome === "replaced") {
+        return { kind: "replaced" };
+    }
+    return outcome === "adopted" && sentAt !== null
+        ? { kind: "adopted", sentAt }
+        : { kind: "flight" };
+}
+
+function clackAnchor(landing: DiscardLanding, now: number): number | null {
+    if (landing.kind === "adopted") {
+        return discardLanding(landing.sentAt);
+    }
+    if (landing.kind === "replaced") {
+        return null;
+    }
+    return landing.kind === "flight" ? discardLanding(now) : now;
 }
 
 export class LandingClacks {
@@ -20,15 +52,15 @@ export class LandingClacks {
     }
 
     /** Play a step's cues, its draw's tick as its tile shows: the draw hold after the latest clack. */
-    play(cues: readonly SoundCue[], clackAtLanding: boolean): void {
+    play(cues: readonly SoundCue[], landing: DiscardLanding): void {
         for (const cue of cues) {
-            const landing = this.pending.findLast((pending) => pending.lead === "discard");
+            const landingClack = this.pending.findLast((pending) => pending.lead === "discard");
             if (cue === "discard") {
-                this.clack(clackAtLanding);
+                this.clack(landing);
             } else if (cue === "draw") {
                 this.drawAfterClack();
-            } else if (cue === "decision" && landing !== undefined) {
-                landing.cues.add(cue);
+            } else if (cue === "decision" && landingClack !== undefined) {
+                landingClack.cues.add(cue);
             } else {
                 this.sound.play(cue);
             }
@@ -65,10 +97,10 @@ export class LandingClacks {
         this.clackAt = null;
     }
 
-    private clack(atLanding: boolean): void {
+    private clack(landing: DiscardLanding): void {
         const now = this.clock.now();
-        this.clackAt = atLanding ? discardLanding(now) : now;
-        this.playAfter(landingWait(this.clackAt, now), "discard");
+        this.clackAt = clackAnchor(landing, now);
+        this.playAfter(landingWait(this.clackAt ?? now, now), "discard");
     }
 
     private drawAfterClack(): void {

@@ -53,7 +53,7 @@ import {
 } from "@/shared/protocol";
 import { type GameSessionData } from "@/shared/session";
 import { type ConnectSocket, type GameConnection, type SocketHandlers } from "@/shared/websocket";
-import { LandingClacks } from "@/views/landing-clacks";
+import { type DiscardLanding, LandingClacks, discardLandingOf } from "@/views/landing-clacks";
 
 /** Where the game view's effects outside the socket land: the lobby's handoff storage and the page's location. */
 export interface GameViewSink {
@@ -600,6 +600,7 @@ class GameViewController {
     private drainQueue(): void {
         for (let next = this.queue.shift(); next !== undefined; next = this.queue.shift()) {
             const before = this.state;
+            const sentAt = this.ui.discardPreview?.at ?? null;
             const { effects, preview, state } = stepPreviewedClient(before, next);
             const motion = this.ui.animationsOn && !this.deps.prefersReducedMotion();
             this.state = state;
@@ -609,13 +610,17 @@ class GameViewController {
                 this.ui,
                 next.kind === "intent" ? intentCommand(next.intent) : CLIENT_STEPPED,
             );
-            this.playSounds(before, state, motion);
+            this.playSounds(
+                before,
+                state,
+                discardLandingOf(motion, this.ui.previewOutcome, sentAt),
+            );
             this.runEffects(effects);
         }
     }
 
     /** Play the sounds a step made, while the player keeps the sound on. */
-    private playSounds(before: LiveClient, after: LiveClient, motion: boolean): void {
+    private playSounds(before: LiveClient, after: LiveClient, landing: DiscardLanding): void {
         if (after.boardMotion !== before.boardMotion && after.boardMotion.mode === "reset") {
             this.clacks.cancel();
         }
@@ -626,7 +631,7 @@ class GameViewController {
         if (!this.ui.soundOn) {
             return;
         }
-        this.clacks.play(soundCues(before, after), motion);
+        this.clacks.play(soundCues(before, after), landing);
     }
 
     /**

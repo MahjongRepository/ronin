@@ -62,7 +62,7 @@ import {
     createThrottledWriter,
     focusByKey,
 } from "@/shared/lib";
-import { LandingClacks } from "@/views/landing-clacks";
+import { LandingClacks, discardLandingOf } from "@/views/landing-clacks";
 import {
     HOLD_EVENTS,
     boardWheel,
@@ -673,7 +673,7 @@ class ReplayViewController {
                 return this.writeAddress();
             }
             case "play_sounds": {
-                return this.clacks.play(effect.cues, this.motionEffective());
+                return this.clacks.play(effect.cues, discardLandingOf(this.motionEffective()));
             }
             case "save_prefs":
             case "save_sound":

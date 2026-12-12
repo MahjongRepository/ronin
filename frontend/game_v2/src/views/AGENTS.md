@@ -11,6 +11,10 @@ The route views: the live game's driver, the replay page and the storybook.
   every key goes dead once the opening screen's OK, a discarded drawn tile or a result's buttons leave the page.
 - Each live step samples the motion gate (Animations on, no system reduced motion) once and gives that one sample to
   the discard preview's step and the clacks, so projection and sound never disagree.
+- The clack stays confirmed-only: it is scheduled when the real discard arrives. An adopted preview's clack sounds at
+  its predicted landing (send time + landing, on the driver's clock), or at once if the answer is later, and the next
+  draw's tick waits the draw hold after that landing; a replaced one sounds at once with no hold after it. Sound never
+  follows the board's late-flight restart.
 
 ## The replay page (`replay.ts`, `replay-input.ts`)
 

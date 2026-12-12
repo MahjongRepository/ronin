@@ -38,7 +38,7 @@ import {
     readStickerSetting,
 } from "@/entities/client";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
-import { DISCARD_LANDING_MS } from "@/entities/table";
+import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
 import { TILE_LABELS_KEY, type TileSprite, type TileSpriteStatus } from "@/entities/tile";
 import { type HandoffRecovery } from "@/shared/api";
 import { WIND_SCRIPT_KEY, applyWindScript } from "@/shared/i18n";
@@ -341,6 +341,7 @@ const JOIN = buildJoinGameMessage(HANDOFF);
 const FIRST_FREE_TILE = 12;
 const TURN_WAIT_ID = 3;
 const FULL_TURN_TILE = 128;
+const FULL_TURN_FREE_TILE = 8;
 const PROMPT_WAIT_ID = 2;
 const ROUND_END_WAIT_ID = 3;
 const RECONNECT = buildReconnectMessage(HANDOFF);
@@ -1580,6 +1581,44 @@ describe("mountGameView sounds", () => {
 
         expect(sound.played).toEqual(["discard", "decision"]);
     });
+
+    it.each([
+        {
+            case: "a mismatched answer at once",
+            heard: [[1100, ["discard", "draw"]]],
+            tileId: FULL_TURN_FREE_TILE,
+        },
+        {
+            case: "an adopted answer at its predicted landing",
+            heard: [
+                [1000 + DISCARD_LANDING_MS - 1, []],
+                [1000 + DISCARD_LANDING_MS, ["discard"]],
+                [1000 + DISCARD_LANDING_MS + DRAW_HOLD_MS - 1, ["discard"]],
+                [1000 + DISCARD_LANDING_MS + DRAW_HOLD_MS, ["discard", "draw"]],
+            ],
+            tileId: FULL_TURN_TILE,
+        },
+    ] as const)(
+        "plays a tapped discard's clack and the next draw's tick after $case",
+        ({ heard, tileId }) => {
+            const { clock, connections, host, sound } = mountWithFakes();
+            const [connection] = connections;
+            const [answer, draw] = openFullTurn(connection);
+            clock.advanceTo(1000);
+            press(host, `.board-local [data-tile-id="${tileId}"]`);
+            const heardBefore = sound.played.length;
+            clock.advanceTo(1100);
+            connection.handlers.onMessage(answer);
+            connection.handlers.onMessage(draw);
+
+            expect(
+                heard.map(([at]) => {
+                    clock.advanceTo(at);
+                    return sound.played.slice(heardBefore);
+                }),
+            ).toEqual(heard.map(([, cues]) => cues));
+        },
+    );
 });
 
 describe("mountGameView decision controls", () => {
@@ -1652,20 +1691,20 @@ function measureByArea(this: HTMLElement): DOMRect {
     return new DOMRect(0, area.endsWith("hand") ? 600 : 300, 30, 40);
 }
 
-function openFullTurn(connection: FakeConnection): Readonly<Record<string, unknown>> {
+function openFullTurn(connection: FakeConnection): readonly Readonly<Record<string, unknown>>[] {
     const { transcript } = loadSeatScenario("full_turn_seat_1");
     const sentAt = transcript.events.findIndex((event) => event.label === "discarded");
-    const answer = transcript.events.slice(sentAt).find((event) => event.kind === "received");
+    const [before, after] = [
+        transcript.events.slice(0, sentAt),
+        transcript.events.slice(sentAt),
+    ].map((events) =>
+        events.filter((event) => event.kind === "received").map((event) => event.payload),
+    );
     connection.handlers.onOpen();
-    for (const event of transcript.events.slice(0, sentAt)) {
-        if (event.kind === "received") {
-            connection.handlers.onMessage(event.payload);
-        }
+    for (const payload of before) {
+        connection.handlers.onMessage(payload);
     }
-    if (answer?.kind !== "received") {
-        throw new Error("full_turn_seat_1 has no answer to its discard");
-    }
-    return answer.payload;
+    return after.slice(0, 2);
 }
 
 function recordTileMotion(): MockInstance<HTMLElement["animate"]> {
@@ -1747,7 +1786,7 @@ describe("mountGameView board", () => {
     it("flies a tapped discard at once and keeps that one flight through the server's matching answer", async () => {
         const animate = recordTileMotion();
         const { connections, host } = mountInDocument();
-        const answer = openFullTurn(connections[0]);
+        const [answer] = openFullTurn(connections[0]);
         await Promise.resolve();
         press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
         const launched = await flightShows(host, animate);
