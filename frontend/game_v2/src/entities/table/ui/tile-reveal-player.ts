@@ -9,7 +9,7 @@ interface TileReveal {
 }
 
 function copyBack(source: TileSnapshot): HTMLElement {
-    const back = source.image.querySelector(".tile")?.cloneNode(true);
+    const back = source.back?.cloneNode(true);
     if (!(back instanceof HTMLElement)) {
         throw new Error("A reveal requires a tile back");
     }

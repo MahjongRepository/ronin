@@ -1,6 +1,11 @@
 import { BOARD_MOTION, type MotionRect, type TileMotion } from "@/entities/table/lib/board-motion";
 
-import { type TilePose, type TileSnapshot, snapshotTiles } from "./board-motion-snapshot";
+import {
+    type TilePose,
+    type TileSnapshot,
+    flightImage,
+    snapshotPlaces,
+} from "./board-motion-snapshot";
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
 import { TileRevealPlayer } from "./tile-reveal-player";
@@ -8,7 +13,6 @@ import { TileRevealPlayer } from "./tile-reveal-player";
 interface Flight {
     readonly fromPose: TilePose;
     readonly toPose: TilePose;
-    readonly image: HTMLElement;
     readonly from: MotionRect;
     readonly to: MotionRect;
     readonly board: MotionRect;
@@ -18,6 +22,7 @@ interface Flight {
 interface Scene extends ReflowScene {
     readonly before: ReadonlyMap<string, TileSnapshot>;
     readonly box: MotionRect;
+    readonly images: ReadonlyMap<string, HTMLElement>;
 }
 
 function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): Flight | null {
@@ -29,7 +34,6 @@ function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): F
         board: scene.box,
         from: target.latest ? source.rect : source.painted,
         fromPose: source.pose,
-        image: target.image,
         motion,
         to: target.painted,
         toPose: target.pose,
@@ -66,21 +70,25 @@ function flightFrames(flight: Flight, intoRiver: boolean): Keyframe[] {
     return intoRiver ? riverFrames(flight) : [flightPose(flight, 0), flightPose(flight, 1)];
 }
 
-function placeImage({ board, image, to }: Flight): void {
+function flightImages(
+    plan: readonly TileMotion[],
+    targets: ReadonlyMap<string, TileSnapshot>,
+): ReadonlyMap<string, HTMLElement> {
+    return new Map(
+        plan.flatMap(({ kind, target }) => {
+            const tile = kind === "flight" ? targets.get(target) : undefined;
+            return tile === undefined ? [] : [[target, flightImage(tile)] as const];
+        }),
+    );
+}
+
+function placeImage({ board, to }: Flight, image: HTMLElement): void {
     Object.assign(image.style, {
         left: `${to.left + to.width / 2 - board.left}px`,
         top: `${to.top + to.height / 2 - board.top}px`,
     });
     image.style.setProperty("--motion-across", `${to.width}px`);
     image.style.setProperty("--motion-down", `${to.height}px`);
-}
-
-function copyImage(image: HTMLElement): HTMLElement {
-    const copy = image.cloneNode(true);
-    if (!(copy instanceof HTMLElement)) {
-        throw new Error("A flight image must be an HTML element");
-    }
-    return copy;
 }
 
 function hasSamePose(from: TilePose, to: TilePose): boolean {
@@ -156,17 +164,26 @@ export class BoardMotionPlayer {
             this.cancel();
             return;
         }
-        const scene: Scene = {
-            after: new Map(after.map((tile) => [tile.key, tile])),
-            before: this.currentSources(before),
-            box,
-            releases: new Map(),
-        };
+        const scene = { ...this.sceneOf(plan, before, after), box };
         this.hold.cancel();
         this.reconcile(scene.after, plan);
         this.reflow.reconcile(scene.after, plan);
         this.reveal.reconcile(scene.after, plan);
         this.playPlan(plan, scene);
+    }
+
+    private sceneOf(
+        plan: readonly TileMotion[],
+        before: readonly TileSnapshot[],
+        after: readonly TileSnapshot[],
+    ): Omit<Scene, "box"> {
+        const targets = new Map(after.map((tile) => [tile.key, tile]));
+        return {
+            after: targets,
+            before: this.currentSources(before),
+            images: flightImages(plan, targets),
+            releases: new Map(),
+        };
     }
 
     private playPlan(plan: readonly TileMotion[], scene: Scene): void {
@@ -273,9 +290,10 @@ export class BoardMotionPlayer {
         }
     }
 
-    private playMove(flight: Flight, target: TileSnapshot, scene: ReflowScene): void {
-        if (flight.motion.kind === "flight") {
-            this.playFlight(flight, target);
+    private playMove(flight: Flight, target: TileSnapshot, scene: Scene): void {
+        const image = scene.images.get(flight.motion.target);
+        if (image !== undefined) {
+            this.playFlight(flight, target, image);
             return;
         }
         if (
@@ -295,13 +313,13 @@ export class BoardMotionPlayer {
         }
     }
 
-    private playFlight(flight: Flight, target: TileSnapshot): void {
+    private playFlight(flight: Flight, target: TileSnapshot, image: HTMLElement): void {
         const { motion } = flight;
         hideDestination(target.element);
-        placeImage(flight);
+        placeImage(flight, image);
         const intoRiver = target.region === "discards";
         this.running.set(motion.target, {
-            animation: this.playSprite(flight, flightFrames(flight, intoRiver)),
+            animation: this.playSprite(motion, image, flightFrames(flight, intoRiver)),
             rect: target.rect,
             target: target.element,
         });
@@ -310,8 +328,7 @@ export class BoardMotionPlayer {
         }
     }
 
-    private playSprite({ image: source, motion }: Flight, frames: Keyframe[]): Animation {
-        const image = copyImage(source);
+    private playSprite(motion: TileMotion, image: HTMLElement, frames: Keyframe[]): Animation {
         this.createLayer().append(image);
         const animation = image.animate(frames, {
             delay: motion.delay,
@@ -333,7 +350,7 @@ export class BoardMotionPlayer {
 
     finishRender(): void {
         if (this.reflow.suspended || this.reveal.suspended || this.hold.suspended) {
-            const after = new Map(snapshotTiles(this.board).map((tile) => [tile.key, tile]));
+            const after = new Map(snapshotPlaces(this.board).map((tile) => [tile.key, tile]));
             this.reflow.reconcile(after, []);
             this.reveal.reconcile(after, []);
             this.hold.reconcile(after);

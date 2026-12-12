@@ -6,7 +6,7 @@ import { planTileMotion } from "@/entities/table/lib/board-motion";
 import { type BoardDisplayState, type BoardMotionCue } from "@/entities/table/model/board-types";
 
 import { BoardMotionPlayer } from "./board-motion-player";
-import { type TileSnapshot, snapshotTiles } from "./board-motion-snapshot";
+import { type TileSnapshot, snapshotPlaces, snapshotTiles } from "./board-motion-snapshot";
 
 interface PendingMotion {
     readonly before: readonly TileSnapshot[];
@@ -139,7 +139,7 @@ class AnimateBoard extends AsyncDirective {
         if (!enabled || this.state === null || !this.motionAllowed(board)) {
             return;
         }
-        const after = snapshotTiles(board);
+        const after = snapshotPlaces(board);
         this.player?.play(planTileMotion(before, after, this.cue?.mode), before, after);
     }
 

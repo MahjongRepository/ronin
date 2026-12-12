@@ -545,6 +545,22 @@ describe("shared tile depth", () => {
         render(nothing, host);
         expect(animations.map((animation) => animation.playState)).toEqual(Array(13).fill("idle"));
     });
+
+    it("covers a hand revealed in the same task as an earlier update with the backs it showed before both", async () => {
+        const view = { bottomSeat: 0, reveal: "bottom" } as const;
+        const dealt = table(true);
+        await show(dealt, { mode: "reset", sequence: 0 }, { view });
+        draw(drawn(dealt), { mode: "step", sequence: 1 }, { view });
+        await show(
+            { ...drawn(dealt), revealedSeats: [1] },
+            { mode: "step", sequence: 2 },
+            { view },
+        );
+        const backs = [...host.querySelectorAll(".hand-tile > .board-reveal-back")];
+        expect([backs.length, backs.every((back) => back.classList.contains("tile-back"))]).toEqual(
+            [13, true],
+        );
+    });
 });
 
 describe("board motion", () => {

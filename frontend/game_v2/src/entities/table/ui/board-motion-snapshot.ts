@@ -19,7 +19,7 @@ export interface TileSnapshot extends MotionTile {
     readonly pose: TilePose;
     readonly scales: TileScales;
     readonly element: HTMLElement;
-    readonly image: HTMLElement;
+    readonly back: HTMLElement | null;
 }
 
 const TILE_STYLE = ["filter", "outline", "outline-offset", "color", "font-size", "box-sizing"];
@@ -51,7 +51,7 @@ function capturePose(tile: HTMLElement, rect: MotionRect, seat: SeatPosition): T
     };
 }
 
-function copyTile(tile: HTMLElement, pose: TilePose): HTMLElement {
+function copyFace(tile: HTMLElement): HTMLElement {
     const face = tile.cloneNode(true);
     if (!(face instanceof HTMLElement)) {
         throw new Error("A board tile must be an HTML element");
@@ -61,8 +61,12 @@ function copyTile(tile: HTMLElement, pose: TilePose): HTMLElement {
         face.style.setProperty(name, style.getPropertyValue(name));
     }
     face.style.visibility = "visible";
-    const image = createImage(tile, pose);
-    image.append(face);
+    return face;
+}
+
+export function flightImage({ element, pose }: TileSnapshot): HTMLElement {
+    const image = createImage(element, pose);
+    image.append(copyFace(element));
     return image;
 }
 
@@ -109,9 +113,12 @@ function measurePlace(slot: HTMLElement, tile: HTMLElement): TilePlace {
     return { latest, painted, rect };
 }
 
+type TileLocation = Pick<MotionTile, "seat" | "region" | "index">;
+
 function captureTile(
     element: HTMLElement,
-    location: Pick<MotionTile, "seat" | "region" | "index">,
+    location: TileLocation,
+    withBacks: boolean,
 ): TileSnapshot[] {
     const tile = element.querySelector<HTMLElement>(":scope > .tile");
     if (tile === null) {
@@ -122,14 +129,15 @@ function captureTile(
     const slot = drawn ? "drawn" : `slot-${location.index}`;
     const place = measurePlace(element, tile);
     const pose = capturePose(tile, place.rect, location.seat);
+    const concealed = tile.classList.contains("tile-back");
     return [
         {
             ...location,
-            concealed: tile.classList.contains("tile-back"),
+            back: withBacks && concealed && location.region === "hand" ? copyFace(tile) : null,
+            concealed,
             drawn,
             element: tile,
             id,
-            image: copyTile(tile, pose),
             key: `${location.seat}-${location.region}-${id === "" ? slot : id}`,
             ...place,
             pose,
@@ -139,22 +147,31 @@ function captureTile(
     ];
 }
 
-function captureSeat(board: HTMLElement, seat: SeatPosition): TileSnapshot[] {
+function captureSeat(board: HTMLElement, seat: SeatPosition, withBacks: boolean): TileSnapshot[] {
     return (["hand", "discards", "melds"] as const).flatMap((region) => {
         const area = board.querySelector(`[data-area="${seat}-${region}"]`);
         if (area === null) {
             return [];
         }
         return [...area.querySelectorAll<HTMLElement>("[data-tile-id]")].flatMap((element, index) =>
-            captureTile(element, { index, region, seat }),
+            captureTile(element, { index, region, seat }, withBacks),
         );
     });
 }
 
-export function snapshotTiles(board: HTMLElement): readonly TileSnapshot[] {
-    const tiles = SEAT_POSITIONS.flatMap((seat) => captureSeat(board, seat));
+function capture(board: HTMLElement, withBacks: boolean): readonly TileSnapshot[] {
+    const tiles = SEAT_POSITIONS.flatMap((seat) => captureSeat(board, seat, withBacks));
     const dora = [...board.querySelectorAll<HTMLElement>(".board-dora__tile")].flatMap(
-        (element, index) => captureTile(element, { index, region: "dora", seat: "bottom" }),
+        (element, index) =>
+            captureTile(element, { index, region: "dora", seat: "bottom" }, withBacks),
     );
     return [...tiles, ...dora];
+}
+
+export function snapshotTiles(board: HTMLElement): readonly TileSnapshot[] {
+    return capture(board, true);
+}
+
+export function snapshotPlaces(board: HTMLElement): readonly TileSnapshot[] {
+    return capture(board, false);
 }
