@@ -103,9 +103,11 @@ button.hand-tile {
 .hand-tile--declaring,
 .hand-tile--selected {
     transform: translateY(-16%);
+}
 
+.hand-tile--selected {
     @include phone-board {
-        transform: translateY(-8%);
+        transform: translateY(-20px);
     }
 }
 
