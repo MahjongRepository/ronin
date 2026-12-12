@@ -4,7 +4,9 @@ import {
     BOARD_MOTION,
     type MotionTile,
     type TileMotion,
+    drawTickWait,
     holdLeft,
+    landingWait,
     motionCourse,
     motionLength,
     planTileMotion,
@@ -308,5 +310,16 @@ describe("holdLeft", () => {
             holdLeft(1000, 330, 1400),
             holdLeft(null, 330, 1100),
         ]).toEqual([230, 0, 0]);
+    });
+});
+
+describe("landingWait and drawTickWait", () => {
+    it("clicks at once on an answer after the landing and holds the draw tick from the landing, not the answer", () => {
+        expect([
+            landingWait(BOARD_MOTION.landing, 500),
+            drawTickWait(BOARD_MOTION.landing, 500),
+            landingWait(BOARD_MOTION.landing, 50),
+            drawTickWait(BOARD_MOTION.landing, 50),
+        ]).toEqual([0, 150, 150, 600]);
     });
 });

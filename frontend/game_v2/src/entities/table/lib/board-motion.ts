@@ -139,6 +139,18 @@ export function holdLeft(landingAt: number | null, hold: number, now: number): n
     return landingAt === null ? 0 : Math.max(0, landingAt + hold - now);
 }
 
+export function discardLanding(startedAt: number): number {
+    return startedAt + DISCARD_LANDING_MS;
+}
+
+export function landingWait(landingAt: number, now: number): number {
+    return holdLeft(landingAt, 0, now);
+}
+
+export function drawTickWait(landingAt: number | null, now: number): number {
+    return holdLeft(landingAt, DRAW_HOLD_MS, now);
+}
+
 export function travelDuration(from: MotionRect, to: MotionRect, speed: number): number {
     const distance = Math.hypot(to.left - from.left, to.top - from.top);
     const tileWidth = Math.max(1, Math.min(to.width, to.height));

@@ -1,5 +1,5 @@
 import { type GameSound, type SoundCue } from "@/entities/client";
-import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
+import { DRAW_HOLD_MS, discardLanding, drawTickWait, landingWait } from "@/entities/table";
 import { type CancelTimer, type Clock } from "@/shared/clock";
 
 interface PendingCues {
@@ -66,21 +66,20 @@ export class LandingClacks {
     }
 
     private clack(atLanding: boolean): void {
-        if (!atLanding) {
-            this.clackAt = this.clock.now();
-            this.sound.play("discard");
-            return;
-        }
-        this.clackAt = this.clock.now() + DISCARD_LANDING_MS;
-        this.playLater(DISCARD_LANDING_MS, "discard");
+        const now = this.clock.now();
+        this.clackAt = atLanding ? discardLanding(now) : now;
+        this.playAfter(landingWait(this.clackAt, now), "discard");
     }
 
     private drawAfterClack(): void {
-        const wait = this.clackAt === null ? 0 : this.clackAt + DRAW_HOLD_MS - this.clock.now();
-        if (wait > 0) {
-            this.playLater(wait, "draw");
+        this.playAfter(drawTickWait(this.clackAt, this.clock.now()), "draw");
+    }
+
+    private playAfter(waitMs: number, cue: SoundCue): void {
+        if (waitMs > 0) {
+            this.playLater(waitMs, cue);
         } else {
-            this.sound.play("draw");
+            this.sound.play(cue);
         }
     }
 
