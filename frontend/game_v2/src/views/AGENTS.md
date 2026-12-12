@@ -9,6 +9,8 @@ The route views: the live game's driver, the replay page and the storybook.
 - The game's keys listen on the board's root alone, so a render that removes or disables the focused control, or
   finds the focus on the page's body, gives it to the board; a panel's own focus takes it from there. Without this,
   every key goes dead once the opening screen's OK, a discarded drawn tile or a result's buttons leave the page.
+- Each live step samples the motion gate (Animations on, no system reduced motion) once and gives that one sample to
+  the discard preview's step and the clacks, so projection and sound never disagree.
 
 ## The replay page (`replay.ts`, `replay-input.ts`)
 

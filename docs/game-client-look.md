@@ -589,7 +589,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   while the wait goes on reopens the decision as answerable, with the refusal as a notice. Decision:
   a finger discards in two taps, since a phone's tiles sit close enough for a wrong one to be
   tapped and a discard cannot be taken back. The first tap lifts the tile 15px;
-  a second on it sends it and lifts it to 20px, so the sent tile rises while the server answers and never sinks,
+  a second on it sends it and lifts it to 20px, so a sent tile waiting for the server's answer (motion off) rises and never sinks,
   one on another selectable tile moves the lift there, and one anywhere
   else drops it. A riichi declaration's pick takes the same two taps after the riichi toggle.
 - **Timer.** The countdown beside the decision controls (right of the pass, in the cluster) as large digits, the base time and the bank
@@ -715,6 +715,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   opponent's draw, a watched game's and a replay's appear in place. Discards travel from hand
   to river in 200ms, speeding up from rest over the first 70ms and braking over the last 30ms into their slot, the latest in its gap; it stays there until 330ms after landing or the
   next draw's arrival, whichever is later, or while a call on it is being decided, then slides back into line over 120ms, starting and stopping gently.
+  The viewer's own discard flies as it is sent, before the server answers; an answer that discards another tile or
+  refuses it snaps the board to the truth.
   The slide back and a hand closing after a discard run as one animation that rests for its first 50ms, started 50ms ahead
   of their beat, so a phone that shows a new animation a few frames late skips rest, not travel; a slide back due at once starts its travel 50ms late.
   A travelling tile is one solid shadowless copy in its destination's look from take-off: its body

@@ -140,6 +140,11 @@ interface BoardMotionCue {
     readonly mode: "step" | "observe" | "replay" | "reset";
 }
 
+interface BoardMotionPreview {
+    readonly id: number | null;
+    readonly outcome: "adopted" | "replaced" | "none";
+}
+
 /**
  * How a board is seen: which seat sits at the bottom, whoever deals, and whose known tiles show face up. A replay
  * may show every hand it knows (`all`); a seat sees only its own (`bottom`). Concealed tiles are backs either way.
@@ -158,6 +163,7 @@ export type {
     BoardPerspective,
     BoardDisplayState,
     BoardMotionCue,
+    BoardMotionPreview,
     BoardNameplate,
     BoardPlayerDisplay,
     BoardSticker,

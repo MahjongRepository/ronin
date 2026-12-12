@@ -29,8 +29,8 @@ import {
     serverSilenceLimitMs,
     soundCues,
     startGameClient,
-    stepGameClient,
     stepPlayUi,
+    stepPreviewedClient,
 } from "@/entities/client";
 import { BOARD_SELECTOR, DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
 import { type TileSprite } from "@/entities/tile";
@@ -600,20 +600,22 @@ class GameViewController {
     private drainQueue(): void {
         for (let next = this.queue.shift(); next !== undefined; next = this.queue.shift()) {
             const before = this.state;
-            const { effects, state } = stepGameClient(before, next);
+            const { effects, preview, state } = stepPreviewedClient(before, next);
+            const motion = this.ui.animationsOn && !this.deps.prefersReducedMotion();
             this.state = state;
+            this.ui = stepPlayUi(state, this.ui, { ...preview, kind: "discard_preview", motion });
             this.ui = stepPlayUi(
                 state,
                 this.ui,
                 next.kind === "intent" ? intentCommand(next.intent) : CLIENT_STEPPED,
             );
-            this.playSounds(before, state);
+            this.playSounds(before, state, motion);
             this.runEffects(effects);
         }
     }
 
     /** Play the sounds a step made, while the player keeps the sound on. */
-    private playSounds(before: LiveClient, after: LiveClient): void {
+    private playSounds(before: LiveClient, after: LiveClient, motion: boolean): void {
         if (after.boardMotion !== before.boardMotion && after.boardMotion.mode === "reset") {
             this.clacks.cancel();
         }
@@ -624,7 +626,6 @@ class GameViewController {
         if (!this.ui.soundOn) {
             return;
         }
-        const motion = this.ui.animationsOn && !this.deps.prefersReducedMotion();
         this.clacks.play(soundCues(before, after), motion);
     }
 

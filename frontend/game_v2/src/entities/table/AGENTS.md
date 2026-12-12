@@ -46,7 +46,10 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   round's opening one. The mapper preserves physical tile ids across hands, rivers and both tiles of an
   added-kan stack; concealed hands keep anonymous slots, never invented ids, and an id reused in a new round never
   animates from its place in the previous round. `animateBoard` follows `sizeBoard` on GameBoard's root, so it
-  measures destinations after the geometry is written. Native effects detach before lit changes the DOM and rebind
+  measures destinations after the geometry is written. A live board's own-discard preview (its id and step outcome,
+  beside the cue) schedules a motion-enabled step when it appears at an unchanged cue, even after a reset; its
+  adoption needs no special path (the matching +1 diff plans nothing and keeps the running flight and close), and any
+  other exit drops the queued frame and cancels every running motion. Native effects detach before lit changes the DOM and rebind
   by physical tile key with their timing preserved; a concealed hand's pending close ends at once when that seat's
   hand changes. A delayed slot motion is never a WAAPI `delay`: it waits paused at its start and a cancellable timer
   releases it, one timer per distinct wait of a played plan, so a hand's slots start together. The release sets its

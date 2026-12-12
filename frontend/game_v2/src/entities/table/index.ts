@@ -66,6 +66,7 @@ export type {
     BoardCenterInfo,
     BoardDisplayState,
     BoardMotionCue,
+    BoardMotionPreview,
     CalloutKind,
     BoardPerspective,
     BoardNameplate,

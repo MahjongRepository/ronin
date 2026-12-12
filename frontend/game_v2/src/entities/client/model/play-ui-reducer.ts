@@ -2,6 +2,7 @@ import { assertNever } from "@/shared/lib";
 
 import { boardNotices } from "./board-notices";
 import { pickedMeld, pickingRiichi } from "./decision-controls";
+import { stepDiscardPreview } from "./discard-preview";
 import { decisionOf } from "./pending";
 import { type PlayCommand, type PlayUi, type PlayUiInput } from "./play-ui";
 import { resultRound } from "./result-controls";
@@ -247,6 +248,14 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
     switch (input.kind) {
         case "client_stepped": {
             return settledPlayUi(state, ui);
+        }
+        case "discard_preview": {
+            const { outcome, preview } = stepDiscardPreview(state, ui.discardPreview, input);
+            return settledPlayUi(state, {
+                ...ui,
+                discardPreview: preview,
+                previewOutcome: outcome,
+            });
         }
         case "tile_sprite": {
             return settledPlayUi(state, { ...ui, tileSprite: input.status });

@@ -112,6 +112,14 @@ board.
   (`entities/table/ui/notice-clamp.ts`), which writes attributes only, plus its presentation-only motion snapshots.
   The dispatcher advances the board's motion cue only when the table changes, marking reconnect snapshots and
   loss of step as resets. A countdown or UI redraw cannot restart a tile's animation.
+- The viewer's own sent discard is a presentation-only preview in `PlayUi` (`model/discard-preview.ts`), started by
+  `stepPlayUi` from the facts `stepPreviewedClient` adds to a live step, only while the view's motion gate (Animations
+  on, no reduced motion) is on, never from the submitted status alone (it survives a resend). `playDisplay` shows the
+  table with that discard applied; `LiveClient.table` never holds it. It lives only while its wait stays submitted and
+  the table unchanged, since the projection throws on a tile not in the hand. Its step's outcome travels beside the
+  motion cue: `adopted` when the server's discard matches it in seat, tile and riichi flag, `replaced` on any other
+  exit (a different discard, a refusal or rate limit or stale answer naming its wait, any other table change, a
+  dropped socket), else `none`.
 - Live regions announce each notice and call once, never each second or redraw; never `role="status"` (atomic).
   Every `GameBoard` keeps the calls' region; a showing's `announced` decides whether it is read (always on live, per
   move in a replay).

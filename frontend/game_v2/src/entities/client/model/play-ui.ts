@@ -4,6 +4,7 @@ import { DEFAULT_STICKER_SETTING } from "@ronin/shared/sticker-setting";
 
 import { type TileFace, type TileSpriteStatus } from "@/entities/tile";
 
+import { type DiscardPreview, type PreviewInput, type PreviewOutcome } from "./discard-preview";
 import { type LocalIntent } from "./types";
 
 /**
@@ -65,6 +66,7 @@ export type PlayCommand =
 export type PlayUiInput =
     | PlayCommand
     | { readonly kind: "client_stepped" }
+    | ({ readonly kind: "discard_preview" } & PreviewInput)
     | { readonly kind: "tile_sprite"; readonly status: TileSpriteStatus }
     | { readonly kind: "browser_bars"; readonly shown: boolean }
     | { readonly kind: "round_trip"; readonly roundTripMs: number | null };
@@ -117,6 +119,8 @@ export interface PlayUi {
     readonly canEnterFullscreen: boolean;
     /** The current socket's round trip in milliseconds; null until its first pong. */
     readonly roundTripMs: number | null;
+    readonly discardPreview: DiscardPreview | null;
+    readonly previewOutcome: PreviewOutcome;
 }
 
 export const NO_PLAY_UI: PlayUi = {
@@ -126,10 +130,12 @@ export const NO_PLAY_UI: PlayUi = {
     canEnterFullscreen: false,
     confirmingLeave: false,
     controlsHelp: false,
+    discardPreview: null,
     hoveredTileId: null,
     keyHints: DEFAULT_INPUT_SETTING.keyHints,
     meldPick: null,
     noticeSheet: null,
+    previewOutcome: "none",
     resultPage: null,
     rightClick: DEFAULT_INPUT_SETTING.rightClick,
     riichiPickWaitId: null,

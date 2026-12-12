@@ -38,6 +38,7 @@ import {
     takesWhileDesynced,
     withPacing,
 } from "./desync";
+import { type PreviewFacts, previewFacts } from "./discard-preview";
 import {
     automaticStep,
     canAnswer,
@@ -592,4 +593,13 @@ export function traceLiveClient(state: LiveClient, stamped: LiveEvent): TracedSt
 export function stepGameClient(state: LiveClient, event: LiveEvent): ClientStep<LiveClient> {
     const { effects, state: next } = traceLiveClient(state, event);
     return { effects, state: next };
+}
+
+export interface PreviewedStep extends ClientStep<LiveClient> {
+    readonly preview: PreviewFacts;
+}
+
+export function stepPreviewedClient(state: LiveClient, event: LiveEvent): PreviewedStep {
+    const { effects, parsed, state: next } = traceLiveClient(state, event);
+    return { effects, preview: previewFacts(state, next, parsed), state: next };
 }

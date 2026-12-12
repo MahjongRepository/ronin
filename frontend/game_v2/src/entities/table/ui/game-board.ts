@@ -15,6 +15,7 @@ import {
     type BoardCenterInfo,
     type BoardDisplayState,
     type BoardMotionCue,
+    type BoardMotionPreview,
     type BoardNameplate,
     type BoardPlayerDisplay,
     type BoardSticker,
@@ -61,6 +62,7 @@ interface GameBoardProps {
     readonly compassDora?: boolean;
     readonly matchResult?: boolean;
     readonly motion?: BoardMotionCue;
+    readonly motionPreview?: BoardMotionPreview;
     /** Whether the player leaves the board's animations on; on when omitted. */
     readonly animationsOn?: boolean;
     readonly debug: boolean;
@@ -511,7 +513,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                     top: stripContent(seatPlayer(state, "top")),
                 },
             )}
-            ${animateBoard(state, props.motion, animationsOn)}
+            ${animateBoard(state, { cue: props.motion, preview: props.motionPreview }, animationsOn)}
             ${fadeMatchResult(props.matchResult === true, animationsOn)}
         >
             <div class="board-layout" ?inert=${props.inert ?? false}>

@@ -27,6 +27,7 @@ import {
     playDisplay,
     stepGameClient,
     stepPlayUi,
+    stepPreviewedClient,
 } from "@/entities/client";
 import { CALLOUT_MS } from "@/entities/table";
 import { type HandTile, tile136toString } from "@/entities/tile";
@@ -328,6 +329,35 @@ describe("playDisplay", () => {
             [],
             null,
         ]);
+    });
+});
+
+function sentTurnDiscard(motion: boolean): PlayDisplay {
+    const turn = checkpointState("call_prompt_seat_1", "turn re-sent");
+    const intent = { tileId: 116, type: "discard" } as const;
+    const { preview, state } = stepPreviewedClient(turn, { at: turn.now, intent, kind: "intent" });
+    const input = { ...preview, kind: "discard_preview", motion } as const;
+    return playDisplay(state, stepPlayUi(state, NO_PLAY_UI, input));
+}
+
+function bottomRiver(display: PlayDisplay): readonly (number | undefined)[] {
+    return display.board?.players[0].discards.map((tile) => tile.tileId) ?? [];
+}
+
+describe("playDisplay discard preview", () => {
+    it("shows the sent discard in the river and out of the hand, naming the preview beside the cue, but never once motion is off", () => {
+        const [previewed, still] = [sentTurnDiscard(true), sentTurnDiscard(false)];
+
+        expect([
+            bottomRiver(previewed).at(-1),
+            handMarks(previewed).some(([tileId]) => tileId === 116),
+            previewed.motionPreview,
+        ]).toEqual([116, false, { id: 3, outcome: "none" }]);
+        expect([
+            bottomRiver(still).includes(116),
+            still.motionPreview,
+            handMarks(still).filter(([, mark]) => mark !== "waiting"),
+        ]).toEqual([false, { id: null, outcome: "none" }, [[116, "selected"]]]);
     });
 });
 

@@ -3,7 +3,11 @@ import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
 import { planTileMotion } from "@/entities/table/lib/board-motion";
-import { type BoardDisplayState, type BoardMotionCue } from "@/entities/table/model/board-types";
+import {
+    type BoardDisplayState,
+    type BoardMotionCue,
+    type BoardMotionPreview,
+} from "@/entities/table/model/board-types";
 
 import { BoardMotionPlayer } from "./board-motion-player";
 import { type TileSnapshot, snapshotPlaces, snapshotTiles } from "./board-motion-snapshot";
@@ -11,12 +15,24 @@ import { type TileSnapshot, snapshotPlaces, snapshotTiles } from "./board-motion
 interface PendingMotion {
     readonly before: readonly TileSnapshot[];
     readonly enabled: boolean;
+    readonly mode: BoardMotionCue["mode"] | undefined;
+}
+
+interface BoardMotion {
+    readonly cue: BoardMotionCue | undefined;
+    readonly preview: BoardMotionPreview | undefined;
+}
+
+interface PriorRender {
+    readonly cue: BoardMotionCue | undefined;
+    readonly state: BoardDisplayState | null;
 }
 
 class AnimateBoard extends AsyncDirective {
     private board: HTMLElement | null = null;
     private state: BoardDisplayState | null = null;
     private cue: BoardMotionCue | undefined;
+    private previewId: number | null = null;
     private queued: PendingMotion | null = null;
     private player: BoardMotionPlayer | null = null;
     private media: MediaQueryList | null = null;
@@ -34,7 +50,7 @@ class AnimateBoard extends AsyncDirective {
 
     render(
         _state: BoardDisplayState | null,
-        _cue: BoardMotionCue | undefined,
+        _motion: BoardMotion,
         _animationsOn: boolean,
     ): typeof nothing {
         return nothing;
@@ -42,7 +58,7 @@ class AnimateBoard extends AsyncDirective {
 
     override update(
         part: ElementPart,
-        [state, cue, animationsOn]: [BoardDisplayState | null, BoardMotionCue | undefined, boolean],
+        [state, motion, animationsOn]: [BoardDisplayState | null, BoardMotion, boolean],
     ): typeof nothing {
         if (!(part.element instanceof HTMLElement)) {
             return nothing;
@@ -51,7 +67,7 @@ class AnimateBoard extends AsyncDirective {
         this.player ??= new BoardMotionPlayer(part.element);
         this.followSwitch(animationsOn);
         this.player.prepareRender();
-        this.updateState(state, cue);
+        this.updateState(state, motion);
         this.finishRender();
         return nothing;
     }
@@ -84,39 +100,67 @@ class AnimateBoard extends AsyncDirective {
         this.player?.finishRender();
     }
 
-    private updateState(state: BoardDisplayState | null, cue: BoardMotionCue | undefined): void {
-        const previous = { cue: this.cue, state: this.state };
+    private updateState(state: BoardDisplayState | null, { cue, preview }: BoardMotion): void {
+        const prior: PriorRender = { cue: this.cue, state: this.state };
+        const priorPreview = this.previewId;
         this.state = state;
         this.cue = cue;
+        this.previewId = preview?.id ?? null;
+        if (priorPreview !== this.previewId) {
+            this.followPreview(prior, priorPreview, preview?.outcome);
+            return;
+        }
         if (
-            previous.state?.motionContext !== state?.motionContext ||
-            previous.cue?.sequence !== cue?.sequence ||
-            previous.cue?.mode !== cue?.mode
+            prior.state?.motionContext !== state?.motionContext ||
+            prior.cue?.sequence !== cue?.sequence ||
+            prior.cue?.mode !== cue?.mode
         ) {
-            this.schedule(previous.state, previous.cue);
+            this.schedule(prior, false);
         }
     }
 
-    private schedule(
-        previous: BoardDisplayState | null,
-        priorCue: BoardMotionCue | undefined,
+    private followPreview(
+        prior: PriorRender,
+        priorPreview: number | null,
+        outcome: BoardMotionPreview["outcome"] | undefined,
     ): void {
+        if (priorPreview !== null && outcome !== "adopted") {
+            this.queued = null;
+            this.cancel();
+            return;
+        }
+        this.schedule(prior, this.previewId !== null);
+    }
+
+    private advances(prior: PriorRender, entering: boolean): boolean {
+        const { cue } = this;
+        if (entering) {
+            return true;
+        }
+        return (
+            cue !== undefined &&
+            cue.mode !== "reset" &&
+            prior.cue !== undefined &&
+            cue.sequence === prior.cue.sequence + 1
+        );
+    }
+
+    private schedule(prior: PriorRender, entering: boolean): void {
         const { board, cue, state } = this;
+        const previous = prior.state;
         this.observe();
         const enabled =
             state !== null &&
             previous !== null &&
-            cue !== undefined &&
-            cue.mode !== "reset" &&
-            priorCue !== undefined &&
-            cue.sequence === priorCue.sequence + 1 &&
+            this.advances(prior, entering) &&
             previous.motionContext === state.motionContext &&
             this.motionAllowed(board);
         const continuesRound = enabled && previous.motionRound === state.motionRound;
         if (!continuesRound || cue?.mode === "replay") {
             this.cancel();
         }
-        this.queued = { before: this.motionSources(board, continuesRound, cue), enabled };
+        const before = this.motionSources(board, continuesRound, cue);
+        this.queued = { before, enabled, mode: entering ? "step" : cue?.mode };
     }
 
     private motionSources(
@@ -132,13 +176,13 @@ class AnimateBoard extends AsyncDirective {
         return priorFrame?.before ?? snapshotTiles(board);
     }
 
-    private animate({ before, enabled }: PendingMotion): void {
+    private animate({ before, enabled, mode }: PendingMotion): void {
         const { board } = this;
         if (!enabled || this.state === null || !this.motionAllowed(board)) {
             return;
         }
         const after = snapshotPlaces(board);
-        this.player?.play(planTileMotion(before, after, this.cue?.mode), before, after);
+        this.player?.play(planTileMotion(before, after, mode), before, after);
     }
 
     private motionAllowed(board: HTMLElement | null): board is HTMLElement {
@@ -190,6 +234,7 @@ class AnimateBoard extends AsyncDirective {
         this.media?.removeEventListener("change", this.cancel);
         this.media = null;
         this.cue = undefined;
+        this.previewId = null;
     }
 }
 

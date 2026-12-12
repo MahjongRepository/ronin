@@ -5,6 +5,7 @@ import {
     type BoardCallouts,
     type BoardDisplayState,
     type BoardMotionCue,
+    type BoardMotionPreview,
     type BoardPlayerDisplay,
     type BoardStickerMute,
     type BoardStickers,
@@ -56,6 +57,7 @@ import {
     pickingRiichi,
     tilePlays,
 } from "./decision-controls";
+import { type DiscardPreview, projectedTable } from "./discard-preview";
 import { takesIntent } from "./intents";
 import { startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
@@ -136,6 +138,7 @@ export interface PlayOverlay {
 export interface PlayDisplay {
     readonly matchResult: boolean;
     readonly motion: BoardMotionCue;
+    readonly motionPreview: BoardMotionPreview;
     readonly board: BoardDisplayState | null;
     /** The calls the board shows by their seats, from the viewer's seat; null with none. */
     readonly callouts: BoardCallouts | null;
@@ -238,11 +241,13 @@ function tableForCompass(table: TableState): TableState {
 function viewerBoard(
     state: LiveClient,
     plays: ReadonlyMap<number, TilePlay>,
+    preview: DiscardPreview | null,
 ): BoardDisplayState | null {
-    const { table, viewerSeat } = state;
+    const { viewerSeat } = state;
     if (viewerSeat === null) {
         return null;
     }
+    const table = preview === null ? state.table : projectedTable(state.table, preview);
     const board = tableStateToDisplayState(tableForCompass(table), {
         bottomSeat: viewerSeat,
         reveal: "bottom",
@@ -486,7 +491,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         actions,
         animationsOn: ui.animationsOn,
         armedTile,
-        board: viewerBoard(state, plays),
+        board: viewerBoard(state, plays, ui.discardPreview),
         callouts: liveCallouts(state),
         countdown: decisionCountdown(state),
         decisionCapacity,
@@ -500,6 +505,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         leave,
         matchResult: overlay?.panel.kind === "game_end",
         motion: state.boardMotion,
+        motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
         notices,
         opening: openingControls(state),
         overlay,
