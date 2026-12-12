@@ -193,11 +193,12 @@ export class TileReflowPlayer {
     }
 
     prepareRender(): void {
-        for (const active of this.running.values()) {
-            if (active.effect.target !== null) {
-                active.visible = active.target.element.getBoundingClientRect();
-                active.effect.target = null;
-            }
+        const attached = [...this.running.values()].filter(({ effect }) => effect.target !== null);
+        for (const active of attached) {
+            active.visible = active.target.element.getBoundingClientRect();
+        }
+        for (const active of attached) {
+            active.effect.target = null;
         }
     }
 
