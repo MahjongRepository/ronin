@@ -974,23 +974,24 @@ describe("late flight start", () => {
     ])(
         "restarts a flight from its source when its first frame comes $elapsed ms after it began: $restarted",
         ({ elapsed, restarted }) => {
-            const frames: FrameRequestCallback[] = [];
-            vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
-                frames.push(frame),
-            );
+            const frames = queuedFrames();
             const player = startRiichiFlight();
             const [flight] = animations;
             flight!.currentTime = elapsed;
             vi.spyOn(document.timeline, "currentTime", "get").mockReturnValue(9000);
-            for (const frame of frames) {
-                frame(0);
-            }
+            frames.forEach((frame) => frame(0));
             expect(flight!.startTime === 9000).toBe(restarted);
             player.cancel();
             vi.unstubAllGlobals();
         },
     );
 });
+
+function queuedFrames(): FrameRequestCallback[] {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
+    return frames;
+}
 
 function flightCentres(): readonly (readonly string[])[] {
     return [...host.querySelectorAll<HTMLElement>(".board-motion__tile")].map((image) => [
