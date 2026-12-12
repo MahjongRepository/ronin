@@ -630,10 +630,12 @@ describe("mountGameView failure boundary", () => {
         expect(consoleError.mock.calls.map(([text]) => text)).toEqual(["The game page failed:"]);
     });
 
-    it("ends as failed, with its socket closed, when drawing a page command's view change throws", () => {
+    it("ends as failed, with its socket closed and an unanswered sent discard back in the hand, when drawing a page command's view change throws", () => {
         silenceConsoleErrors();
         const { connections, host, throwOnDraws } = mountWithFakes();
-        openCallPrompt(connections[0]);
+        openFullTurn(connections[0]);
+        press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
+        const sentInRiver = riverTile(host, FULL_TURN_TILE);
         throwOnDraws(1);
 
         press(host, ".game-menu__toggle");
@@ -643,6 +645,11 @@ describe("mountGameView failure boundary", () => {
             true,
         ]);
         expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
+        expect([
+            sentInRiver,
+            riverTile(host, FULL_TURN_TILE),
+            host.querySelectorAll(`.board-local [data-tile-id="${FULL_TURN_TILE}"]`).length,
+        ]).toEqual([1, 0, 1]);
     });
 
     it("shows a bare notice with a reload, and nothing of the board, when even the failed state cannot be drawn", () => {

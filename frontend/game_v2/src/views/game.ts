@@ -16,6 +16,7 @@ import {
     type PlayCommand,
     type PlayDisplay,
     type PlayUi,
+    type PlayUiInput,
     RotatePanel,
     SETTINGS_FOCUS_KEY,
     type StickerSetting,
@@ -110,6 +111,12 @@ export interface GameLinks {
 }
 
 const MAX_LOG_ENTRIES = 500;
+const FAILED_PREVIEW: PlayUiInput = {
+    kind: "discard_preview",
+    motion: false,
+    parsed: null,
+    sent: null,
+};
 const LOG_TYPE_ERROR = "error";
 const LOG_TYPE_SENT = "sent";
 
@@ -651,7 +658,7 @@ class GameViewController {
         });
         this.closeSocket();
         try {
-            this.ui = stepPlayUi(this.state, this.ui, CLIENT_STEPPED);
+            this.ui = stepPlayUi(this.state, this.ui, FAILED_PREVIEW);
             this.show();
         } catch (drawError: unknown) {
             this.showBroken(drawError);

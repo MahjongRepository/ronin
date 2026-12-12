@@ -26,14 +26,13 @@ export type {
     Sync,
     TurnDecision,
 } from "./model/types";
-export type { PreviewedStep } from "./model/dispatch";
 export {
     nextDeadline,
     startGameClient,
     stepGameClient,
     stepPreviewedClient,
 } from "./model/dispatch";
-export type { DiscardPreview, PreviewFacts, PreviewOutcome } from "./model/discard-preview";
+export type { PreviewOutcome } from "./model/discard-preview";
 export { startReplayClient } from "./model/replay-dispatch";
 export { AUTO_WIN_RON_HOLD_MS, AUTO_WIN_TSUMO_HOLD_MS, takesIntent } from "./model/intents";
 export { serverSilenceLimitMs } from "./model/silence";
