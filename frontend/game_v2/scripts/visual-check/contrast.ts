@@ -113,8 +113,11 @@ const CONTRAST_MARKS: readonly ContrastMark[] = [
     },
 ];
 
-/** The paints the tile artwork authors as highlights (white sheen on a pinzu, a souzu), never inks a glyph is read by. */
-const SPRITE_HIGHLIGHTS: readonly string[] = ["#fff", "#ffffff", "white"];
+/**
+ * The paints the tile artwork authors as highlights or cut-outs, by their six-digit hex: white sheen and the face's
+ * cream drawn over a pin's disc or a stick's body to show the face through it. Never inks a glyph is read by.
+ */
+const SPRITE_HIGHLIGHTS: readonly string[] = ["#ffffff", "#ecebe4"];
 
 /** Hides every text's fill (a pseudo-element's too, which inherits it) and every face's glyph, nothing else. */
 const HIDE_INK = `
@@ -240,6 +243,22 @@ function collectContrastTargets(page: Page): Promise<ContrastTargets> {
     return page.evaluate(
         ({ coverAttribute, highlights, least, marks }) => {
             const HIGHLIGHTS = new Set(highlights);
+            const OPACITY_TOLERANCE = 0.001;
+            // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
+            function hexOf(paint: string | null, colour: PaintedColour | null): string | null {
+                const short = /^#(?<red>[0-9a-f])(?<green>[0-9a-f])(?<blue>[0-9a-f])$/i.exec(
+                    paint ?? "",
+                )?.groups;
+                const authoredHex =
+                    short === undefined
+                        ? (paint ?? "").toLowerCase()
+                        : `#${short.red}${short.red}${short.green}${short.green}${short.blue}${short.blue}`.toLowerCase();
+                const paintedHex =
+                    colour === null
+                        ? null
+                        : `#${colour.rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+                return authoredHex === paintedHex ? authoredHex : null;
+            }
             const unreadable: string[] = [];
             // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
             function clipOf(rect: DOMRect | Box, element: Element): Box | null {
@@ -478,10 +497,25 @@ function collectContrastTargets(page: Page): Promise<ContrastTargets> {
                 }
                 return null;
             }
+            /** The opacity the artwork authors for a node's paint: its paint opacity, inherited, times every opacity up to the symbol. */
+            // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
+            function authoredOpacity(node: Element, paintOpacity: string, symbol: Element): number {
+                let opacity = Number(authored(node, paintOpacity, symbol) ?? 1);
+                for (
+                    let at: Element | null = node;
+                    at !== null && at !== symbol;
+                    at = at.parentElement
+                ) {
+                    opacity *= Number(at.getAttribute("opacity") ?? 1);
+                }
+                return opacity;
+            }
             /**
              * A symbol's inks: each fill and stroke, with the symbol's own opacities and filters and the rendered
              * instance's (`instance`), inks no pixel could tell apart (navy and black greyed) as one, but the artwork's
-             * own highlights: a paint the sprite authors white and that still paints white.
+             * own highlights: a paint the sprite authors white and that still paints white, and its finish: a paint the
+             * artwork itself authors translucent (a gloss's shade, sheen and catches over the opaque inks) and that still
+             * paints at that opacity, so a style fading an opaque ink keeps it expected.
              * A paint is never dropped for being pale, so a real ink turned pale stays expected and fails.
              */
             function inksOf(symbol: Element, instance: Paint): GlyphInk[] {
@@ -497,12 +531,17 @@ function collectContrastTargets(page: Page): Promise<ContrastTargets> {
                         [style.stroke, style.strokeOpacity, "stroke"],
                     ] as const) {
                         const colour = parsed(paint);
-                        const highlight =
-                            HIGHLIGHTS.has(
-                                (authored(node, attribute, symbol) ?? "").toLowerCase(),
-                            ) && colour?.rgb.every((channel) => channel === 255) === true;
+                        const highlight = HIGHLIGHTS.has(
+                            hexOf(authored(node, attribute, symbol), colour) ?? "",
+                        );
+                        const finishOpacity = authoredOpacity(node, `${attribute}-opacity`, symbol);
+                        const finish =
+                            own !== null &&
+                            finishOpacity < 1 &&
+                            Math.abs(Number(share) * own.opacity - finishOpacity) <
+                                OPACITY_TOLERANCE;
                         const ink =
-                            colour === null || own === null || highlight
+                            colour === null || own === null || highlight || finish
                                 ? null
                                 : {
                                       alpha:

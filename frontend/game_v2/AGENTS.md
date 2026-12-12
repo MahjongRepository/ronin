@@ -76,15 +76,23 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   media query's choice alone; the session runs on under it. The board cannot lay out without `:has()`, container
   queries, `dvh` and `@property`: `supportsBoardCss` checks them, and a browser lacking one gets a notice instead of
   any page (the lobby shows a banner). A new CSS feature the layout depends on joins that check.
-* `npm run sprite` rebuilds the committed tile sprite after a tile SVG changes; never hand-edit it. It centres each face across by ink weight
-  (`scripts/tile-ink-centre.ts`), so runtime code adds no horizontal centring of its own; `FACE_ART_SUIT_SCALE` sets
-  only a suit's scale and vertical ink centre. The active tile set is
-  `entities/tile/lib/tile-config.ts`'s alone. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
+* `npm run sprite` rebuilds the committed tile sprites, one per tile set, after a tile SVG changes; never hand-edit
+  them. Each face keeps its art box as drawn: the faces are centred across by their outline when they are made, and
+  centring them by ink weight pushed calligraphic faces (西, 南, the man numerals) visibly off centre. Its symbols
+  draw past their 300 x 400 art box, so a wide glyph is cut only by the tile's outline; it orders the faces suit by
+  suit, which keeps similar paths together and compresses better. `FACE_ART_SUIT_SCALE`
+  sets only a suit's scale and vertical ink centre. `entities/tile/lib/tile-config.ts` names the two sets: the board
+  set (glossy) for the live game, replays and the storybook, and the flat set for the hand analysis page, the game
+  server's tile images and the surround's wallpaper (`npm run motif`). `index.ts` fetches and injects one of them per
+  page load, by path; `index.html` preloads the board set, the analysis page too. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. `index.ts` bundles it raw and injects it
   before the first render as a rendered zero-size `<svg>`: gradients, masks and clips inside `display: none` paint
   nothing through `<use>`.
 * `npm run kit` rewrites the game server's tile image kit (`backend/game_v2/internal/tileimage/kit.svg`) from the
-  tile sprite, `flatCardBox` and the theme's colours; rerun it after any of them changes, since
+  flat set's sprite, `flatCardBox` and the theme's colours (each face still draws past its art box there, cut only
+  by its card). It refuses a sprite that lacks a face, a painted face that draws nothing, and art whose painted bounds
+  cross the straight inner edge of a card's rim (`scripts/tile-kit-clearance.ts`); rerun it after
+  any of them changes, since
   `tests/tile-kit.test.ts` fails while the committed kit differs.
 
 ## Tests

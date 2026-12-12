@@ -940,9 +940,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   from the screen's top-left, a small consistent ivory-over-ochre edge and shadow; a red five reads as red at every scale, in a river, a meld, a revealed hand and a result;
   backs in one colour, the canonical yellow-orange: an ochre plastic, darker and less luminous than
   the accent so a strip of backs never reads as a control, its darker shade the back's layer under
-  every tile's ivory body. Decision: the face artwork (the committed SVG set) stays, its ordinary red
-  darkened from #b93c3c to #9a2424 (fill and stroke) so its thinnest strokes keep 4.5:1 on the face
-  once a small, foreshortened face resamples them, the red fives' brighter #c61c1c (darkened from #d71e1e to keep 4.5:1 on the ivory face) the clearer for it; the room
+  every tile's ivory body. Decision: the face artwork is Ronin's own committed SVG sets, the glossy one on the board
+  and the flat one off it, inked in near-black, navy, a dark green, a deep red (#6c0a10) and the red fives' brighter
+  #9c0c12, each keeping 4.5:1 on the ivory face once a small, foreshortened face resamples it; the room
   around the glyph comes from the tile box, not from new drawings, and a glyph that is still
   unreadable at river scale with that room is reported, not redrawn in a ticket. Decision: the lobby's
   system sans-serif stack, with tabular digits wherever numbers align; no downloaded fonts or

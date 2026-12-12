@@ -2,12 +2,10 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 
 import { loadConfig, optimize } from "svgo";
 
-import { TILE_FACES_SET } from "../src/entities/tile/lib/tile-config.ts";
-import { faceViewBox, measureInkCentresX } from "./tile-ink-centre.ts";
+import { TILE_SETS } from "../src/entities/tile/lib/tile-config.ts";
 
-const name = process.argv[2] ?? TILE_FACES_SET;
-const TILES_DIR = new URL(`../src/assets/tiles/faces/${name}/`, import.meta.url);
-const OUTPUT = new URL(`../src/assets/tiles/sprites/${name}.svg`, import.meta.url);
+const SUIT_ORDER = "mpsz";
+const FACE_VIEW_BOX = "0 0 300 400";
 
 /**
  * Extract the inner content from an SVG string (everything between the root
@@ -30,26 +28,34 @@ function extractSvgInner(svgString: string): string {
     return svgString.slice(openTagEnd, closeTagStart);
 }
 
-async function main(): Promise<void> {
+/** Suit by suit, so each suit's faces sit together inside a compressor's window. */
+function bySuitThenNumber(first: string, second: string): number {
+    return (
+        SUIT_ORDER.indexOf(first[1]) - SUIT_ORDER.indexOf(second[1]) || first.localeCompare(second)
+    );
+}
+
+async function buildSprite(name: string): Promise<void> {
+    const tilesDir = new URL(`../src/assets/tiles/faces/${name}/`, import.meta.url);
+    const output = new URL(`../src/assets/tiles/sprites/${name}.svg`, import.meta.url);
     const config = await loadConfig();
-    const entries = await readdir(TILES_DIR);
-    const files = entries.filter((f) => f.endsWith(".svg")).toSorted();
+    const entries = await readdir(tilesDir);
+    const files = entries.filter((f) => f.endsWith(".svg")).toSorted(bySuitThenNumber);
 
     let totalRawBytes = 0;
     const inners: string[] = [];
 
     for (const file of files) {
-        const raw = await readFile(new URL(file, TILES_DIR), "utf8");
+        const raw = await readFile(new URL(file, tilesDir), "utf8");
         totalRawBytes += Buffer.byteLength(raw);
 
         const result = optimize(raw, { ...config, path: file });
         inners.push(extractSvgInner(result.data));
     }
 
-    const inkCentres = await measureInkCentresX(inners);
     const symbols = files.map((file, index) => {
         const id = `tile-${file.replace(".svg", "")}`;
-        return `<symbol id="${id}" viewBox="${faceViewBox(inkCentres[index])}">${inners[index]}</symbol>`;
+        return `<symbol id="${id}" viewBox="${FACE_VIEW_BOX}" overflow="visible">${inners[index]}</symbol>`;
     });
 
     const sprite = [
@@ -59,13 +65,20 @@ async function main(): Promise<void> {
         "",
     ].join("\n");
 
-    await writeFile(OUTPUT, sprite);
+    await writeFile(output, sprite);
 
     const spriteBytes = Buffer.byteLength(sprite);
     const pct = ((1 - spriteBytes / totalRawBytes) * 100).toFixed(1);
     console.log(
-        `Sprite: ${files.length} tiles, ${totalRawBytes} -> ${spriteBytes} bytes (${pct}% reduction)`,
+        `Sprite ${name}: ${files.length} tiles, ${totalRawBytes} -> ${spriteBytes} bytes (${pct}% reduction)`,
     );
+}
+
+async function main(): Promise<void> {
+    const names = process.argv[2] ? [process.argv[2]] : TILE_SETS;
+    for (const name of names) {
+        await buildSprite(name);
+    }
 }
 
 main().catch((error) => {

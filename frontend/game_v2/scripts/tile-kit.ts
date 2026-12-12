@@ -14,6 +14,13 @@ const TILE_KIT_OUTPUT = resolve(
 );
 
 const BACK_SYMBOL = "back";
+/** Every face the kit holds, once each: the game server refuses a kit that lacks one. */
+const KIT_FACES: readonly string[] = [
+    ..."mps"
+        .split("")
+        .flatMap((suit) => Array.from({ length: 10 }, (_unused, rank) => `${rank}${suit}`)),
+    ...Array.from({ length: 7 }, (_unused, rank) => `${rank + 1}z`),
+];
 const BACK_CARD_SUIT: FaceSuit = "p";
 const RIM_SHARE = 0.025;
 const ARTICLE_FACE_PAINT: CardPaint = { fill: "#ffffff", rim: "#cfcfcf" };
@@ -49,7 +56,7 @@ function buildTileKit({ sprite, theme, tileStyles }: KitSources): string {
     const backPaint = { fill: themeColour(theme, "back"), rim: themeColour(theme, "back-shade") };
     const faces = spriteFaces(sprite).map(({ face, inner, viewBox }) => {
         const card = flatCardBox(suitOf(face));
-        const art = `<svg x="0" y="0" width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}" viewBox="${viewBox}">${inner}</svg>`;
+        const art = `<svg x="0" y="0" width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}" viewBox="${viewBox}" overflow="visible">${inner}</svg>`;
         return kitSymbol(face, card, `${cardRect(card, ARTICLE_FACE_PAINT, cornerShare)}${art}`);
     });
     const backCard = flatCardBox(BACK_CARD_SUIT);
@@ -71,15 +78,22 @@ interface SpriteFace {
 
 function spriteFaces(sprite: string): readonly SpriteFace[] {
     const symbols = sprite.matchAll(
-        /<symbol id="tile-(?<face>[0-9][mpsz])" viewBox="(?<viewBox>[^"]+)">(?<inner>.*?)<\/symbol>/gs,
+        /<symbol id="tile-(?<face>[0-9][mpsz])" viewBox="(?<viewBox>[^"]+)"[^>]*>(?<inner>.*?)<\/symbol>/gs,
     );
     const faces = [...symbols].map(({ groups }) => ({
         face: groups?.face ?? "",
         inner: groups?.inner ?? "",
         viewBox: groups?.viewBox ?? "",
     }));
-    if (faces.length === 0) {
-        throw new Error("the tile sprite holds no tile symbol");
+    const held = faces.map(({ face }) => face);
+    const missing = KIT_FACES.filter((face) => !held.includes(face));
+    const extra = held.filter(
+        (face, index) => !KIT_FACES.includes(face) || held.indexOf(face) !== index,
+    );
+    if (missing.length > 0 || extra.length > 0) {
+        throw new Error(
+            `the tile sprite must hold each face once; missing: ${missing.join(", ") || "none"}, extra: ${extra.join(", ") || "none"}`,
+        );
     }
     return faces;
 }
@@ -134,4 +148,4 @@ async function readCommittedKit(): Promise<string> {
     return readFile(TILE_KIT_OUTPUT, "utf8");
 }
 
-export { TILE_KIT_OUTPUT, buildTileKit, readCommittedKit, readKitSources };
+export { KIT_FACES, RIM_SHARE, TILE_KIT_OUTPUT, buildTileKit, readCommittedKit, readKitSources };

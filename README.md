@@ -22,6 +22,6 @@ Below is a third-party library related to mahjong that Ronin draws on:
 
 ## Assets
 
-Tiles sets:
+Tiles:
 
-- https://github.com/FluffyStuff/riichi-mahjong-tiles
+- Ronin's man, honor and 1s glyphs are adapted from https://github.com/lietxia/mahjong_graphic

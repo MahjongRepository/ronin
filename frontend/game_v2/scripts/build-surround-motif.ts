@@ -1,8 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-import { TILE_FACES_SET } from "../src/entities/tile/lib/tile-config.ts";
+import { FLAT_TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
 
-const SPRITE = new URL(`../src/assets/tiles/sprites/${TILE_FACES_SET}.svg`, import.meta.url);
+const SPRITE = new URL(`../src/assets/tiles/sprites/${FLAT_TILE_SET}.svg`, import.meta.url);
 const OUTPUT = new URL("../src/assets/table/surround-motif.svg", import.meta.url);
 
 const REPEAT = 600;
@@ -10,7 +10,8 @@ const INK_OPACITY = 0.03;
 const FACE_W = 72;
 const FACE_H = 96;
 const TILE_REACH = 90;
-const INK_COLOURS = ["#000", "#000037", "#004900", "#9a2424", "#c61c1c"];
+const INK_COLOURS = ["#0a0a0f", "#0a0a1c", "#08180d", "#6c0a10", "#9c0c12"];
+const CUT_COLOUR = "#ecebe4";
 
 interface Placement {
     readonly face: string;
@@ -37,7 +38,7 @@ function faceSymbolAsMask(sprite: string, face: string): string {
     }
     const inkPattern = INK_COLOURS.map((colour) => colour.slice(1)).join("|");
     return symbol
-        .replaceAll(/(?<paint>fill|stroke)="#fff"/g, '$<paint>="HOLE"')
+        .replaceAll(new RegExp(`(?<paint>fill|stroke)="${CUT_COLOUR}"`, "g"), '$<paint>="HOLE"')
         .replaceAll(
             new RegExp(`(?<paint>fill|stroke)="#(?:${inkPattern})"`, "g"),
             '$<paint>="#fff"',

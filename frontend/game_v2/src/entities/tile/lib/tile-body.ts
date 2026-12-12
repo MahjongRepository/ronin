@@ -305,7 +305,7 @@ function faceArtViewBox(suit: FaceSuit): FaceBox {
     return { height, left: (FACE_ART_VIEW.width - width) / 2, top: inkCentreY - height / 2, width };
 }
 
-const FLAT_FACE_MARGIN_SHARE = 0.06;
+const FLAT_FACE_MARGIN_SHARE = 0.125;
 
 /** A flat tile's card in its suit's art frame: the art box with an even margin on every side. */
 function flatCardBox(suit: FaceSuit): FaceBox {
