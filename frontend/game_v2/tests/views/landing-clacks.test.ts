@@ -24,6 +24,7 @@ describe("LandingClacks", () => {
         readonly case: string;
         readonly landing: DiscardLanding;
         readonly answerAt: number;
+        readonly drawAt?: number;
         readonly heard: readonly (readonly [number, readonly SoundCue[]])[];
     }>([
         {
@@ -69,6 +70,17 @@ describe("LandingClacks", () => {
             landing: { kind: "adopted", sentAt: 0 },
         },
         {
+            answerAt: LANDING + 100,
+            case: "an adopted discard whose draw arrives after its late answer",
+            drawAt: LANDING + 200,
+            heard: [
+                [LANDING + 200, ["discard"]],
+                [TICK - 1, ["discard"]],
+                [TICK, ["discard", "draw"]],
+            ],
+            landing: { kind: "adopted", sentAt: 0 },
+        },
+        {
             answerAt: 100,
             case: "a replaced discard",
             heard: [[100, ["discard", "draw"]]],
@@ -76,7 +88,7 @@ describe("LandingClacks", () => {
         },
     ])(
         "clacks a discard on its landing and ticks the draw that follows once the hold after it passes ($case)",
-        ({ answerAt, heard, landing }) => {
+        ({ answerAt, drawAt, heard, landing }) => {
             const clock = new ManualClock();
             const played: SoundCue[] = [];
             const clacks = new LandingClacks(steadyClockOn(clock), {
@@ -86,6 +98,7 @@ describe("LandingClacks", () => {
 
             clock.advanceTo(answerAt);
             clacks.play(["discard"], landing);
+            clock.advanceTo(drawAt ?? answerAt);
             clacks.play(["draw"], landing);
 
             expect(

@@ -51,7 +51,7 @@ export class LandingClacks {
         this.sound = sound;
     }
 
-    /** Play a step's cues, its draw's tick as its tile shows: the draw hold after the latest clack. */
+    /** Play a step's cues, its draw's tick as its tile shows: the draw hold after the latest landing. */
     play(cues: readonly SoundCue[], landing: DiscardLanding): void {
         for (const cue of cues) {
             const landingClack = this.pending.findLast((pending) => pending.lead === "discard");

@@ -1609,21 +1609,22 @@ describe("mountGameView sounds", () => {
         "plays a tapped discard's clack and the next draw's tick after $case",
         ({ heard, tileId }) => {
             const { clock, connections, host, sound } = mountWithFakes();
-            const [connection] = connections;
-            const [answer, draw] = openFullTurn(connection);
+            const [answer, draw] = openFullTurn(connections[0]);
             clock.advanceTo(1000);
-            press(host, `.board-local [data-tile-id="${tileId}"]`);
             const heardBefore = sound.played.length;
+            press(host, `.board-local [data-tile-id="${tileId}"]`);
             clock.advanceTo(1100);
-            connection.handlers.onMessage(answer);
-            connection.handlers.onMessage(draw);
+            const unconfirmed = sound.played.slice(heardBefore);
+            connections[0].handlers.onMessage(answer);
+            connections[0].handlers.onMessage(draw);
 
-            expect(
+            expect([
+                unconfirmed,
                 heard.map(([at]) => {
                     clock.advanceTo(at);
                     return sound.played.slice(heardBefore);
                 }),
-            ).toEqual(heard.map(([, cues]) => cues));
+            ]).toEqual([[], heard.map(([, cues]) => cues)]);
         },
     );
 });
