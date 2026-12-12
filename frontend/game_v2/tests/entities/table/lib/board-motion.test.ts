@@ -37,6 +37,10 @@ function openingHold(target: string): TileMotion {
     return { ...heldDraw(target), delay: BOARD_MOTION.dealHold };
 }
 
+function cued(hold: TileMotion): TileMotion {
+    return { ...hold, duration: BOARD_MOTION.drawCue };
+}
+
 describe("planTileMotion", () => {
     it("resizes a laid meld tile even when its corner stays fixed", () => {
         const hand = tile("hand");
@@ -165,7 +169,7 @@ describe("planTileMotion", () => {
         ).toEqual([{ ...flight, source: "drawn" }]);
     });
 
-    it("holds the viewer's and an opponent's concealed draw in step and observe mode, and nothing in a replay", () => {
+    it("holds the viewer's and an opponent's concealed draw in step and observe mode, the viewer's own with a cue in live play alone, and nothing in a replay", () => {
         const own = tile("own");
         const ownDrawn = tile("own-drawn", { drawn: true, id: "9" });
         const opponent = tile("right-slot", {
@@ -187,7 +191,7 @@ describe("planTileMotion", () => {
                 planTileMotion(before, after, mode),
             ),
         ).toEqual([
-            [heldDraw("own-drawn"), heldDraw("right-drawn")],
+            [cued(heldDraw("own-drawn")), heldDraw("right-drawn")],
             [heldDraw("own-drawn"), heldDraw("right-drawn")],
             [],
         ]);
@@ -225,7 +229,7 @@ describe("planTileMotion", () => {
             seat: "right",
         });
         expect(planTileMotion([], [own, dealerDrawn, opponent], "step")).toEqual([
-            openingHold("own-drawn"),
+            cued(openingHold("own-drawn")),
         ]);
         expect(planTileMotion([own, opponent], [own, opponent, opponentDrawn], "observe")).toEqual([
             openingHold("right-drawn"),

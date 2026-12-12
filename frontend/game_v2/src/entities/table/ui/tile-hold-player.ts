@@ -1,8 +1,30 @@
+import { BOARD_MOTION, drawCueCourse } from "@/entities/table/lib/board-motion";
+
 import { type TileSnapshot } from "./board-motion-snapshot";
 
 interface TileHold {
     readonly animation: Animation;
     readonly effect: KeyframeEffect;
+}
+
+interface HoldTiming {
+    readonly ms: number;
+    readonly cue: number;
+}
+
+const RAISED = `0 ${-100 * BOARD_MOTION.drawCueDrop}%`;
+
+function holdLength(hold: number, cue: number): number {
+    return (hold > 0 ? hold : BOARD_MOTION.leadIn) + cue;
+}
+
+function cueFrames(hold: number, cue: number): Keyframe[] {
+    const [start, settle, end] = drawCueCourse(hold, cue);
+    return [
+        { ...start, translate: RAISED, visibility: hold > 0 ? "hidden" : "visible" },
+        { ...settle, translate: RAISED, visibility: "visible" },
+        { ...end, translate: "0 0", visibility: "visible" },
+    ].map(({ travelled: _travelled, ...frame }) => frame);
 }
 
 export class TileHoldPlayer {
@@ -29,12 +51,18 @@ export class TileHoldPlayer {
         }
     }
 
-    play(key: string, target: HTMLElement, ms: number): void {
+    play(key: string, target: HTMLElement, { cue, ms }: HoldTiming): void {
         this.stop(key);
-        const animation = target.animate([{ visibility: "hidden" }, { visibility: "hidden" }], {
-            duration: ms,
-            fill: "both",
-        });
+        const animation =
+            cue > 0
+                ? target.animate(cueFrames(ms, cue), {
+                      duration: holdLength(ms, cue),
+                      fill: "backwards",
+                  })
+                : target.animate([{ visibility: "hidden" }, { visibility: "hidden" }], {
+                      duration: ms,
+                      fill: "both",
+                  });
         if (!(animation.effect instanceof KeyframeEffect)) {
             animation.cancel();
             throw new Error("Tile hold requires a keyframe effect");

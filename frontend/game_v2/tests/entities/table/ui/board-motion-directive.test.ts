@@ -596,7 +596,7 @@ describe("board motion", () => {
                 [
                     1,
                     host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
-                    BOARD_MOTION.dealHold,
+                    BOARD_MOTION.dealHold + BOARD_MOTION.drawCue,
                 ],
             );
         },
@@ -842,31 +842,68 @@ describe("opponent tedashi hole", () => {
     });
 });
 
+function leftSeatDiscarded(dealt: TableState): TableState {
+    return {
+        ...dealt,
+        lastDiscardSeat: 3,
+        players: dealt.players.map((player) =>
+            player.seat === 3
+                ? {
+                      ...player,
+                      discards: [{ isRiichi: false, isTsumogiri: false, tileId: 100 }],
+                      tiles: player.tiles.filter((tileId) => tileId !== 100),
+                  }
+                : player,
+        ),
+    };
+}
+
+function cueOf(animation: Animation | undefined): readonly unknown[] {
+    const frames = animation ? getAnimationFrames(animation) : [];
+    return [
+        targetOf(animation),
+        animation?.effect?.getTiming().duration,
+        frames.map((frame) => [frame.visibility, frame.translate]),
+    ];
+}
+
 describe("own draw hold", () => {
-    it("holds the viewer's draw committed with the left seat's discard until it lands and the draw hold passes", async () => {
+    const raised = `0 ${-100 * BOARD_MOTION.drawCueDrop}%`;
+
+    it("hides the viewer's draw committed with the left seat's discard until it lands and the draw hold passes, then settles it from just above its slot", async () => {
         vi.spyOn(performance, "now").mockReturnValue(1000);
         const view = { view: bottomOnly };
-        const dealt = table(true);
-        const discarded: TableState = {
-            ...dealt,
-            lastDiscardSeat: 3,
-            players: dealt.players.map((player) =>
-                player.seat === 3
-                    ? {
-                          ...player,
-                          discards: [{ isRiichi: false, isTsumogiri: false, tileId: 100 }],
-                          tiles: player.tiles.filter((tileId) => tileId !== 100),
-                      }
-                    : player,
-            ),
-        };
-        await show(dealt, { mode: "reset", sequence: 0 }, view);
+        const discarded = leftSeatDiscarded(table(true));
+        await show(table(true), { mode: "reset", sequence: 0 }, view);
         draw(discarded, { mode: "step", sequence: 1 }, view);
         await show(drawn(discarded), { mode: "step", sequence: 2 }, view);
-        const hold = animations.at(-1);
-        expect([targetOf(hold), hold?.effect?.getTiming().duration]).toEqual([
+        expect(cueOf(animations.at(-1))).toEqual([
             host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
-            BOARD_MOTION.landing + BOARD_MOTION.drawHold,
+            BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
+            [
+                ["hidden", raised],
+                ["visible", raised],
+                ["visible", "0 0"],
+            ],
+        ]);
+    });
+
+    it("shows the viewer's draw at once when it comes after the draw hold has passed, resting raised before it settles", async () => {
+        const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+        const view = { view: bottomOnly };
+        const discarded = leftSeatDiscarded(table(true));
+        await show(table(true), { mode: "reset", sequence: 0 }, view);
+        await show(discarded, { mode: "step", sequence: 1 }, view);
+        now.mockReturnValue(1000 + BOARD_MOTION.landing + BOARD_MOTION.drawHold + 1);
+        await show(drawn(discarded), { mode: "step", sequence: 2 }, view);
+        expect(cueOf(animations.at(-1))).toEqual([
+            host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
+            BOARD_MOTION.leadIn + BOARD_MOTION.drawCue,
+            [
+                ["visible", raised],
+                ["visible", raised],
+                ["visible", "0 0"],
+            ],
         ]);
     });
 });

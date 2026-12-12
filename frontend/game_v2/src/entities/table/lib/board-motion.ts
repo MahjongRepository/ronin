@@ -4,6 +4,8 @@ const FLIGHT = 200;
 
 export const BOARD_MOTION = {
     dealHold: 300,
+    drawCue: 140,
+    drawCueDrop: 0.12,
     drawHold: 450,
     flight: FLIGHT,
     gapReturn: 120,
@@ -121,6 +123,15 @@ export function motionCourse(
 
 export function releaseWait(motion: Pick<TileMotion, "delay" | "kind">): number {
     return Math.max(0, motion.delay - motionRest(motion));
+}
+
+export function drawCueCourse(hold: number, cue: number): readonly CourseStep[] {
+    const rest = hold > 0 ? 0 : BOARD_MOTION.leadIn;
+    return [
+        { easing: "linear", offset: 0, travelled: 0 },
+        { easing: QUADRATIC_OUT, offset: (hold + rest) / (hold + rest + cue), travelled: 0 },
+        { easing: "linear", offset: 1, travelled: 1 },
+    ];
 }
 
 export function holdLeft(landingAt: number | null, hold: number, now: number): number {
@@ -285,15 +296,27 @@ function opensRound(after: readonly MotionTile[]): boolean {
     return after.every((tile) => tile.region !== "discards" && tile.region !== "melds");
 }
 
-function planHold(target: MotionTile, delay: number): TileMotion {
-    return { delay, duration: 0, kind: "hold", source: null, target: target.key };
+function drawCue(target: MotionTile, mode: BoardMotionCue["mode"]): number {
+    return mode === "step" && target.seat === "bottom" && !target.concealed
+        ? BOARD_MOTION.drawCue
+        : 0;
+}
+
+function planHold(target: MotionTile, delay: number, mode: BoardMotionCue["mode"]): TileMotion {
+    return {
+        delay,
+        duration: drawCue(target, mode),
+        kind: "hold",
+        source: null,
+        target: target.key,
+    };
 }
 
 function planUnsourcedDraw(target: MotionTile, context: MoveContext): TileMotion | null {
     if (context.opensRound && isOpeningDraw(target, context.mode)) {
-        return planHold(target, BOARD_MOTION.dealHold);
+        return planHold(target, BOARD_MOTION.dealHold, context.mode);
     }
-    return isHeldDraw(target, context.mode) ? planHold(target, 0) : null;
+    return isHeldDraw(target, context.mode) ? planHold(target, 0, context.mode) : null;
 }
 
 function isConcealedSettle(flight: boolean, target: MotionTile): boolean {
@@ -355,7 +378,7 @@ function planDeal(
     }
     return after
         .filter((tile) => isOpeningDraw(tile, mode))
-        .map((tile) => planHold(tile, BOARD_MOTION.dealHold));
+        .map((tile) => planHold(tile, BOARD_MOTION.dealHold, mode));
 }
 
 export function planTileMotion(

@@ -270,8 +270,8 @@ export class BoardMotionPlayer {
             return;
         }
         const ms = Math.max(motion.delay, this.remainingHold(BOARD_MOTION.drawHold));
-        if (ms > 0) {
-            this.hold.play(motion.target, target.element, ms);
+        if (ms > 0 || motion.duration > 0) {
+            this.hold.play(motion.target, target.element, { cue: motion.duration, ms });
         }
     }
 

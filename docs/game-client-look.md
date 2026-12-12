@@ -710,7 +710,9 @@ as a number, not seen, so the count turns red from ten tiles left.
 - **Tile motion.** A draw appears in its separated hand slot without travelling, after the preceding discard lands:
   450ms after it, the viewer's and an opponent's alike in live play, as in a watched live game even face up,
   and at once with no discard still landing (at once in a replay). The dealer's opening draw, the viewer's included, appears 300ms after it reaches the board, so the
-  13 dealt tiles show alone first (at once in a replay). Discards travel from hand
+  13 dealt tiles show alone first (at once in a replay). In live play the viewer's own draw appears 12% of its height
+  above its slot and settles into it over 140ms, slowing to a stop, playable from the moment it appears; an
+  opponent's draw, a watched game's and a replay's appear in place. Discards travel from hand
   to river in 200ms, speeding up from rest over the first 70ms and braking over the last 30ms into their slot, the latest in its gap; it stays there until 330ms after landing or the
   next draw's arrival, whichever is later, or while a call on it is being decided, then slides back into line over 120ms, starting and stopping gently.
   The slide back and a hand closing after a discard run as one animation that rests for its first 50ms, started 50ms ahead
