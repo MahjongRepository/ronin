@@ -96,7 +96,7 @@ import type * as StorybookRoutes from "@/views/storybook-routes";
 import { unsupportedBrowserTemplate } from "@/views/unsupported-browser";
 
 const VOICE_VOLUME = 0.2;
-const DISCARD_VOLUME = 0.1;
+const DISCARD_VOLUME = 0.25;
 const DRAW_VOLUME = 0.016;
 const CALL_VOICE_URLS: Readonly<Record<CharacterName, Readonly<Record<VoiceKind, string>>>> = {
     hiroshi: {
