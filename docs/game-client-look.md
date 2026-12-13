@@ -670,8 +670,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   one word on a flat dark chip with a thin light rim (a win's and a riichi's slanted behind upright type) over the caller's own river, upright, three river rows' worth of type,
   a win's word in light gilt on a plate wider and taller than the word's (a double or triple ron's on a phone barely
   wider, fading in at rest size so the winners keep a channel between them, on a desktop entering from a slight
-  growth), a riichi's in ivory over a vermilion underline with one ivory centre dot (the stick in
-  reverse). It shows for about a second, so it may cover anything on the board for its
+  growth), a riichi's in ivory. It shows for about a second, so it may cover anything on the board for its
   moment, the decision controls, the timer and an action source included (decision: size over a clear source), but
   no face of the own hand, which takes the taps. A riichi announces on the declaration discard. A kan announces on its meld, before another seat can rob it.
   Each call is voiced in its caller's character's voice. A win announces on the round result. A double or triple ron

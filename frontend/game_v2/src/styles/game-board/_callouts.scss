@@ -9,7 +9,7 @@
 .board-callout {
     position: absolute;
     z-index: layer(callouts);
-    padding: 0 0.15em;
+    padding: 0.1em 0.4em;
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-surface);
     box-shadow:
@@ -66,7 +66,7 @@
             z-index: layer(below);
             inset: 0 0.055em;
             border-radius: var(--ronin-corner-panel);
-            background: var(--plate-marks, none), var(--ronin-surface);
+            background: var(--ronin-surface);
             box-shadow:
                 inset 0 0 0 1px var(--ronin-callout-rim),
                 var(--ronin-panel-shadow);
@@ -85,11 +85,6 @@
     }
 
     &--riichi {
-        --plate-marks:
-            radial-gradient(closest-side, var(--ronin-callout-ivory) 75%, transparent) center bottom
-                0.039em / 0.046em 0.046em no-repeat,
-            linear-gradient(var(--ronin-seal) 0 0) center bottom 0.032em / 70% 0.06em no-repeat;
-
         color: var(--ronin-callout-ivory);
     }
 }
