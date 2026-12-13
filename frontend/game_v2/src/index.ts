@@ -8,13 +8,13 @@ import "@/zones-overlay";
 import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 
-import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.mp3?no-inline";
-import hiroshiKanUrl from "@/assets/audio/calls/hiroshi/kan.mp3?no-inline";
+import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.flac?no-inline";
+import hiroshiKanUrl from "@/assets/audio/calls/hiroshi/kan.flac?no-inline";
 import hiroshiPonUrl from "@/assets/audio/calls/hiroshi/pon.mp3?no-inline";
 import hiroshiRiichiUrl from "@/assets/audio/calls/hiroshi/riichi.mp3?no-inline";
-import hiroshiRonUrl from "@/assets/audio/calls/hiroshi/ron.mp3?no-inline";
-import hiroshiTsumoUrl from "@/assets/audio/calls/hiroshi/tsumo.mp3?no-inline";
-import hiroshiYakumanUrl from "@/assets/audio/calls/hiroshi/yakuman.mp3?no-inline";
+import hiroshiRonUrl from "@/assets/audio/calls/hiroshi/ron.flac?no-inline";
+import hiroshiTsumoUrl from "@/assets/audio/calls/hiroshi/tsumo.flac?no-inline";
+import hiroshiYakumanUrl from "@/assets/audio/calls/hiroshi/yakuman.flac?no-inline";
 import yukiChiUrl from "@/assets/audio/calls/yuki/chi.mp3?no-inline";
 import yukiKanUrl from "@/assets/audio/calls/yuki/kan.mp3?no-inline";
 import yukiPonUrl from "@/assets/audio/calls/yuki/pon.mp3?no-inline";
@@ -96,8 +96,8 @@ import type * as StorybookRoutes from "@/views/storybook-routes";
 import { unsupportedBrowserTemplate } from "@/views/unsupported-browser";
 
 const VOICE_VOLUME = 0.2;
-const DISCARD_VOLUME = 0.25;
-const DRAW_VOLUME = 0.016;
+const DISCARD_VOLUME = 0.25 * 10 ** (-3 / 20);
+const DRAW_VOLUME = 0.016 * 10 ** (8 / 20);
 const CALL_VOICE_URLS: Readonly<Record<CharacterName, Readonly<Record<VoiceKind, string>>>> = {
     hiroshi: {
         chi: hiroshiChiUrl,

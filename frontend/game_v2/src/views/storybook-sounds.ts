@@ -17,7 +17,7 @@ const GAME_CUES: SoundGroup = {
     sounds: [
         { cue: "discard", label: "Tile clack" },
         { cue: "draw", label: "Tile draw · Airy tick" },
-        { cue: "decision", label: "Call, riichi or win prompt · Radar reply + tile" },
+        { cue: "decision", label: "Call, riichi or win prompt · Radar reply" },
         { cue: "beep", label: "Soft countdown" },
     ],
     title: "Game cues",

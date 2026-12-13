@@ -1,12 +1,17 @@
-The countdown, decision and discard effects are FLAC encodings of the WAV files at
+The countdown and discard effects are FLAC encodings of the WAV files at
 commit 9670029a2dae985cfff6de7f28db17276ab8c0c9, in this directory.
 
 Encoding command, once per source:
   ffmpeg -i source.wav -map_metadata -1 -codec:a flac -compression_level 12 \
     -metadata_header_padding 0 output.flac
 
-The countdown's floating-point samples become 24-bit PCM; the other effects retain
-their 16-bit PCM samples. Sample rates and channel counts are unchanged.
+The countdown's floating-point samples become 24-bit PCM; the discard retains
+its 16-bit PCM samples. Sample rates and channel counts are unchanged.
+
+For decision-radar-reply.flac, subtract half of discard-resin.wav from
+decision-radar-reply.wav at the same commit, sample for sample, rounding
+to nearest even in 16-bit PCM before encoding. This leaves the two radar
+tones so only an actual discard plays a tile impact.
 
 Use FLAC for these short effects: a 64 kbps MP3 trial added about 25 ms of leading
 decoder padding in WebKit. Chromium and WebKit decode the FLAC files with the
@@ -16,7 +21,7 @@ The draw tick (draw-airy-tick.flac) is original and synthesized: one tick of whi
 noise through a 6.8 kHz band-pass (Q 1.1) and a 9 kHz low-pass, under a 1.2 ms
 raised-cosine rise and 1.8 ms decay, faded out by 18 ms; 24 ms long, 16-bit mono
 44.1 kHz, peak normalized to -1 dBFS and played at a volume that sets it about
-14 dB under the discard clack.
+15 dB below the discard clack in total signal energy.
 
 The call voices are one set per character, from thoughts/mahjong_calls.zip:
 female/Leda_*.mp3 became calls/yuki/ and male/Zubenelgenubi_*.mp3 became
@@ -28,7 +33,7 @@ given 14 ms of leading silence and its set's gain, and encoded as 48 kbps CBR mo
     -ac 1 -ar 24000 -c:a libmp3lame -b:a 48k -write_xing 0 -id3v2_version 0 \
     -map_metadata -1 output.mp3
 
-The clips carry no Xing/LAME gapless header and no ID3 tag: WebKit ignores the
+The original MP3 clips carry no Xing/LAME gapless header and no ID3 tag: WebKit ignores the
 header's encoder delay, so with it a voice played about 46 ms later there than in
 Chromium and Firefox. Without it every engine decodes the codec's 1105-sample
 delay (46 ms at 24 kHz) as part of the lead-in, which the 14 ms pad tops up to
@@ -39,9 +44,9 @@ Firefox and WebKit and taking the first sample above -45 dBFS: 60.0-60.1 ms, and
 attacks put a little encoder pre-echo ahead of the voice. The engines agree within
 0.03 ms on every clip.
 
-The gain is baked into the clips so VOICE_VOLUME stays shared with the beep and
-decision effects: each set, its seven clips concatenated into one stream in the
-order chi, pon, kan, riichi, ron, tsumo, yakuman, matches the previous voice set's
+The original gain was baked into the clips so VOICE_VOLUME stays shared with the beep and
+decision effects: before the edits below, each set, its seven clips concatenated into one stream in the
+order chi, pon, kan, riichi, ron, tsumo, yakuman, matched the previous voice set's
 integrated loudness (ebur128) of -20.6 LUFS, concatenated in the same order. The
 figure shifts by about 0.1 LU with the order, so measure in this one. Trimmed and
 padded before encoding (0 dB gain), Yuki and Hiroshi both measure -16.2 LUFS; the
@@ -50,3 +55,13 @@ sets, which measure -20.7 and -20.6 LUFS. Retuning a voice's level means
 re-encoding its set.
 Keep the lead-ins even: a voice with a longer one is heard after a call played
 just after it (a riichi discard dealt into a ron).
+
+Five Hiroshi MP3s had a pop around 60 ms followed by a pause before speech.
+The edited clips use the MP3s from commit 50bc2a46578286b3a322c12ecaa0ba7648161116.
+Cut 302, 260, 325, 313 and 292 ms from chi, kan, ron, tsumo and yakuman
+respectively at 24 kHz. Keep the original gain and use FLAC to avoid another
+lossy encode. The resulting voice onsets fall between 63 and 71 ms.
+
+  ffmpeg -i source.mp3 \
+    -af "atrim=start_sample=$((ms*24)),asetpts=PTS-STARTPTS,afade=t=in:d=0.005,adelay=40:all=1" \
+    -sample_fmt s16 -map_metadata -1 -compression_level 12 -metadata_header_padding 0 output.flac

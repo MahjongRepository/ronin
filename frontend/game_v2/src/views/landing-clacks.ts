@@ -6,6 +6,10 @@ import { type CancelTimer, type Clock } from "@/shared/clock";
 export const TILE_SOUND_MERGE_MS = 80;
 
 const TILE_CUES: ReadonlySet<SoundCue> = new Set(["discard", "draw"]);
+const YAKUMAN_DELAY_MS = new Map<SoundCue, number>([
+    ["hiroshi.yakuman", 520],
+    ["yuki.yakuman", 440],
+]);
 
 function near(at: number, other: number): boolean {
     return Math.abs(at - other) < TILE_SOUND_MERGE_MS;
@@ -65,8 +69,11 @@ export class LandingClacks {
     /** Play a step's cues, its draw's tick as its tile shows: the draw hold after the latest landing. */
     play(cues: readonly SoundCue[], landing: DiscardLanding): void {
         for (const cue of cues) {
+            const delay = YAKUMAN_DELAY_MS.get(cue);
             const landingClack = this.pending.findLast((pending) => pending.lead === "discard");
-            if (cue === "discard") {
+            if (delay !== undefined) {
+                this.playAfter(delay, cue);
+            } else if (cue === "discard") {
                 this.clack(landing);
             } else if (cue === "draw") {
                 this.drawAfterClack();

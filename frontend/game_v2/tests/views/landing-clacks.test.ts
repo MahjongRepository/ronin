@@ -16,10 +16,43 @@ function heardBy(
     });
 }
 
+function setupPlayback() {
+    const clock = new ManualClock();
+    const played: SoundCue[] = [];
+    const clacks = new LandingClacks(steadyClockOn(clock), {
+        play: (cue) => played.push(cue),
+        setting: { load: () => ({ sound_on: true }), save: () => {} },
+    });
+    return { clacks, clock, played };
+}
+
 const LANDING = DISCARD_LANDING_MS;
 const TICK = DISCARD_LANDING_MS + DRAW_HOLD_MS;
 
 describe("LandingClacks", () => {
+    it.each([
+        { announcement: "hiroshi.yakuman", delay: 520, win: "hiroshi.ron" },
+        { announcement: "yuki.yakuman", delay: 440, win: "yuki.tsumo" },
+    ] as const)("lets $win finish before $announcement", ({ delay, win, announcement }) => {
+        const { clock, clacks, played } = setupPlayback();
+
+        clacks.play([win, announcement], { kind: "motionless" });
+        expect(heardBy(clock, played, [0, delay - 1, delay])).toEqual([
+            [win],
+            [win],
+            [win, announcement],
+        ]);
+    });
+
+    it("drops a pending yakuman when the replay steps past the win", () => {
+        const { clock, clacks, played } = setupPlayback();
+
+        clacks.play(["hiroshi.tsumo", "hiroshi.yakuman"], { kind: "flight" });
+        clacks.landNow();
+        clock.advanceTo(1000);
+        expect(played).toEqual(["hiroshi.tsumo"]);
+    });
+
     it.each<{
         readonly case: string;
         readonly landing: DiscardLanding;
@@ -89,12 +122,7 @@ describe("LandingClacks", () => {
     ])(
         "clacks a discard on its landing and ticks the draw that follows once the hold after it passes ($case)",
         ({ answerAt, drawAt, heard, landing }) => {
-            const clock = new ManualClock();
-            const played: SoundCue[] = [];
-            const clacks = new LandingClacks(steadyClockOn(clock), {
-                play: (cue) => played.push(cue),
-                setting: { load: () => ({ sound_on: true }), save: () => {} },
-            });
+            const { clock, clacks, played } = setupPlayback();
 
             clock.advanceTo(answerAt);
             clacks.play(["discard"], landing);
@@ -148,12 +176,7 @@ describe("LandingClacks", () => {
             ],
         },
     ])("steps a replay on: $case", ({ heard, stops }) => {
-        const clock = new ManualClock();
-        const played: SoundCue[] = [];
-        const clacks = new LandingClacks(steadyClockOn(clock), {
-            play: (cue) => played.push(cue),
-            setting: { load: () => ({ sound_on: true }), save: () => {} },
-        });
+        const { clock, clacks, played } = setupPlayback();
 
         for (const [at, cue] of stops) {
             clock.advanceTo(at);
@@ -215,16 +238,11 @@ describe("LandingClacks", () => {
     ])(
         "hears $heard.0 clack(s) and $heard.1 tick(s) for $case",
         ({ gapMs, heard, landing, stallUntil }) => {
-            const clock = new ManualClock();
-            const played: SoundCue[] = [];
-            const lands = new LandingClacks(steadyClockOn(clock), {
-                play: (cue) => played.push(cue),
-                setting: { load: () => ({ sound_on: true }), save: () => {} },
-            });
+            const { clock, clacks, played } = setupPlayback();
 
-            lands.play(["discard", "draw"], landing);
+            clacks.play(["discard", "draw"], landing);
             clock.advanceTo(gapMs);
-            lands.play(["discard", "draw"], landing);
+            clacks.play(["discard", "draw"], landing);
             clock.advanceTo(stallUntil);
             for (let at = Math.max(gapMs, stallUntil); at <= 2000; at += 1) {
                 clock.advanceTo(at);

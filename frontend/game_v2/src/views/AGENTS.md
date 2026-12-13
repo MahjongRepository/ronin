@@ -16,6 +16,8 @@ The route views: the live game's driver, the replay page and the storybook.
   draw's tick waits the draw hold after that landing; a replaced one sounds at once with no hold after it. Sound never
   follows the board's late-flight restart. Clacks (or ticks) due within
   `TILE_SOUND_MERGE_MS` of each other sound once, so a burst of moves never stacks into one loud hit.
+- Live and replay both schedule the yakuman announcement after the winning voice through `LandingClacks`.
+  Muting, leaving or stepping past the win cancels the pending announcement.
 
 ## The replay page (`replay.ts`, `replay-input.ts`)
 
