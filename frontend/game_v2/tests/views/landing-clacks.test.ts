@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import { type SoundCue } from "@/entities/client";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
-import { type DiscardLanding, LandingClacks } from "@/views/landing-clacks";
+import { type DiscardLanding, LandingClacks, TILE_SOUND_MERGE_MS } from "@/views/landing-clacks";
 
 function heardBy(
     clock: ManualClock,
@@ -108,6 +108,132 @@ describe("LandingClacks", () => {
                     heard.map(([at]) => at),
                 ),
             ).toEqual(heard.map(([, cues]) => cues));
+        },
+    );
+
+    it.each<{
+        readonly case: string;
+        readonly stops: readonly (readonly [number, SoundCue])[];
+        readonly heard: readonly (readonly [number, readonly SoundCue[]])[];
+    }>([
+        {
+            case: "a fast scroll's draws tick once, after its last landing, never as a burst",
+            heard: [
+                [480 + DRAW_HOLD_MS - 1, ["draw", "discard", "discard", "discard"]],
+                [480 + DRAW_HOLD_MS, ["draw", "discard", "discard", "discard", "draw"]],
+                [5000, ["draw", "discard", "discard", "discard", "draw"]],
+            ],
+            stops: [
+                [0, "draw"],
+                [80, "discard"],
+                [160, "draw"],
+                [240, "discard"],
+                [320, "draw"],
+                [400, "discard"],
+                [480, "draw"],
+            ],
+        },
+        {
+            case: "a draw stepped past for a discard never ticks after that discard's clack",
+            heard: [
+                [100 + DRAW_HOLD_MS + 50, ["discard", "discard"]],
+                [200 + LANDING + DRAW_HOLD_MS - 1, ["discard", "discard"]],
+                [200 + LANDING + DRAW_HOLD_MS, ["discard", "discard", "draw"]],
+            ],
+            stops: [
+                [0, "discard"],
+                [100, "draw"],
+                [200, "discard"],
+                [450, "draw"],
+            ],
+        },
+    ])("steps a replay on: $case", ({ heard, stops }) => {
+        const clock = new ManualClock();
+        const played: SoundCue[] = [];
+        const clacks = new LandingClacks(steadyClockOn(clock), {
+            play: (cue) => played.push(cue),
+            setting: { load: () => ({ sound_on: true }), save: () => {} },
+        });
+
+        for (const [at, cue] of stops) {
+            clock.advanceTo(at);
+            clacks.landNow();
+            clacks.play([cue], { kind: "flight" });
+        }
+
+        expect(
+            heardBy(
+                clock,
+                played,
+                heard.map(([at]) => at),
+            ),
+        ).toEqual(heard.map(([, cues]) => cues));
+    });
+
+    it.each<{
+        readonly case: string;
+        readonly landing: DiscardLanding;
+        readonly gapMs: number;
+        readonly stallUntil: number;
+        readonly heard: readonly [number, number];
+    }>([
+        {
+            case: "flying discards handled at once",
+            gapMs: 0,
+            heard: [1, 1],
+            landing: { kind: "flight" },
+            stallUntil: 0,
+        },
+        {
+            case: "motionless discards handled at once",
+            gapMs: 0,
+            heard: [1, 1],
+            landing: { kind: "motionless" },
+            stallUntil: 0,
+        },
+        {
+            case: "flying discards just inside the window",
+            gapMs: TILE_SOUND_MERGE_MS - 1,
+            heard: [1, 1],
+            landing: { kind: "flight" },
+            stallUntil: 0,
+        },
+        {
+            case: "flying discards a window apart",
+            gapMs: TILE_SOUND_MERGE_MS,
+            heard: [2, 2],
+            landing: { kind: "flight" },
+            stallUntil: 0,
+        },
+        {
+            case: "two landings a page stall releases together",
+            gapMs: 100,
+            heard: [1, 2],
+            landing: { kind: "flight" },
+            stallUntil: 100 + LANDING + 50,
+        },
+    ])(
+        "hears $heard.0 clack(s) and $heard.1 tick(s) for $case",
+        ({ gapMs, heard, landing, stallUntil }) => {
+            const clock = new ManualClock();
+            const played: SoundCue[] = [];
+            const lands = new LandingClacks(steadyClockOn(clock), {
+                play: (cue) => played.push(cue),
+                setting: { load: () => ({ sound_on: true }), save: () => {} },
+            });
+
+            lands.play(["discard", "draw"], landing);
+            clock.advanceTo(gapMs);
+            lands.play(["discard", "draw"], landing);
+            clock.advanceTo(stallUntil);
+            for (let at = Math.max(gapMs, stallUntil); at <= 2000; at += 1) {
+                clock.advanceTo(at);
+            }
+
+            expect([
+                played.filter((cue) => cue === "discard").length,
+                played.filter((cue) => cue === "draw").length,
+            ]).toEqual(heard);
         },
     );
 });

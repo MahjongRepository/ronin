@@ -14,7 +14,8 @@ The route views: the live game's driver, the replay page and the storybook.
 - The clack stays confirmed-only: it is scheduled when the real discard arrives. An adopted preview's clack sounds at
   its predicted landing (send time + landing, on the driver's clock), or at once if the answer is later, and the next
   draw's tick waits the draw hold after that landing; a replaced one sounds at once with no hold after it. Sound never
-  follows the board's late-flight restart.
+  follows the board's late-flight restart. Clacks (or ticks) due within
+  `TILE_SOUND_MERGE_MS` of each other sound once, so a burst of moves never stacks into one loud hit.
 
 ## The replay page (`replay.ts`, `replay-input.ts`)
 

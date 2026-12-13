@@ -1,9 +1,19 @@
 import { type GameSound, type PreviewOutcome, type SoundCue } from "@/entities/client";
-import { DRAW_HOLD_MS, discardLanding, drawTickWait, landingWait } from "@/entities/table";
+import { discardLanding, drawTickWait, landingWait } from "@/entities/table";
 import { type CancelTimer, type Clock } from "@/shared/clock";
+
+/** Tile sounds due closer together than this sound as one: a burst of moves handled at once clacks once, not stacked. */
+export const TILE_SOUND_MERGE_MS = 80;
+
+const TILE_CUES: ReadonlySet<SoundCue> = new Set(["discard", "draw"]);
+
+function near(at: number, other: number): boolean {
+    return Math.abs(at - other) < TILE_SOUND_MERGE_MS;
+}
 
 interface PendingCues {
     readonly cancel: CancelTimer;
+    readonly dueAt: number;
     readonly lead: SoundCue;
     readonly cues: Set<SoundCue>;
 }
@@ -45,6 +55,7 @@ export class LandingClacks {
     private readonly sound: GameSound;
     private pending: readonly PendingCues[] = [];
     private clackAt: number | null = null;
+    private readonly heardAt = new Map<SoundCue, number>();
 
     constructor(clock: Clock, sound: GameSound) {
         this.clock = clock;
@@ -73,20 +84,17 @@ export class LandingClacks {
         }
     }
 
+    /** A replay's step on: the clacks still landing sound now, and a tick still waiting from before the step is dropped. */
     landNow(): void {
         const landings = this.pending.filter((pending) => pending.lead === "discard");
-        if (landings.length === 0) {
-            return;
-        }
-        const waiting = this.pending.filter((pending) => pending.lead !== "discard");
+        const clackAt = landings.length === 0 ? this.clackAt : this.clock.now();
         this.cancel();
-        this.clackAt = this.clock.now();
+        this.clackAt = clackAt;
+        const cues = new Set<SoundCue>();
         for (const landing of landings) {
-            landing.cues.forEach(this.sound.play);
+            landing.cues.forEach((cue) => cues.add(cue));
         }
-        for (const pending of waiting) {
-            pending.cues.forEach((cue) => this.playLater(DRAW_HOLD_MS, cue));
-        }
+        this.hear(cues);
     }
 
     cancel(): void {
@@ -108,21 +116,48 @@ export class LandingClacks {
     }
 
     private playAfter(waitMs: number, cue: SoundCue): void {
+        const dueAt = this.clock.now() + Math.max(0, waitMs);
+        if (this.pending.some((pending) => pending.lead === cue && near(pending.dueAt, dueAt))) {
+            return;
+        }
         if (waitMs > 0) {
-            this.playLater(waitMs, cue);
+            this.playLater(waitMs, dueAt, cue);
         } else {
-            this.sound.play(cue);
+            this.hear(new Set([cue]));
         }
     }
 
-    private playLater(delayMs: number, cue: SoundCue): void {
+    private hear(cues: ReadonlySet<SoundCue>): void {
+        const now = this.clock.now();
+        for (const cue of cues) {
+            if (this.claimSound(cue, now)) {
+                this.sound.play(cue);
+            }
+        }
+    }
+
+    /** Claim the cue's turn to sound at `now`; refused to a tile sound already heard within the merge window. */
+    private claimSound(cue: SoundCue, now: number): boolean {
+        if (!TILE_CUES.has(cue)) {
+            return true;
+        }
+        const heardAt = this.heardAt.get(cue);
+        if (heardAt !== undefined && near(heardAt, now)) {
+            return false;
+        }
+        this.heardAt.set(cue, now);
+        return true;
+    }
+
+    private playLater(delayMs: number, dueAt: number, cue: SoundCue): void {
         const cues = new Set([cue]);
         const pending: PendingCues = {
             cancel: this.clock.setTimer(delayMs, () => {
                 this.pending = this.pending.filter((other) => other !== pending);
-                cues.forEach(this.sound.play);
+                this.hear(cues);
             }),
             cues,
+            dueAt,
             lead: cue,
         };
         this.pending = [...this.pending, pending];

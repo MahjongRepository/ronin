@@ -779,7 +779,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   step back, while a step on plays it at once. A decision chime that comes while a clack waits sounds with that clack while the same offer is still open,
   since the chime opens on a clack-like tap that would otherwise read as a second clack. A draw tick never sounds before
   or over a clack: one that comes while a clack waits, or within the draw hold (450ms) after
-  one, waits until that hold after the clack, when the held draw shows; a step on in a replay lands the clack and keeps that wait. A deal, the
+  one, waits until that hold after the clack, when the held draw shows; a step on in a replay lands the clack and drops any tick still waiting from before it, so a fast scroll never
+  ends in a burst of the ticks it stepped past. Clacks, or ticks, due within 80ms of each other (moves handled in one burst, after a stall
+  or a resumed tab) sound once, never stacked into one loud hit. A deal, the
   round's opening draw (before any discard or call) and a re-sent draw tick nothing. Every other sound plays with
   its move. A reconnect's snapshot plays nothing. A replay plays a move's sounds (no beep) on a step on to the
   next stop (Next, autoplay, a held Next, the wheel), never on a jump, a step back or a result's page. A browser
