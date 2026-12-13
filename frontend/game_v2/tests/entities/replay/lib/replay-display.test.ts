@@ -273,6 +273,7 @@ describe("replayDisplay", () => {
 
         expect(replay.navigation.complete).toBe(false);
         expect(end.incomplete).toEqual({
+            compactLabel: "Damaged",
             detail: "Record 11 could not be read, so the replay stops before it.",
             label: "Damaged",
         });

@@ -966,8 +966,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   recording's "Ends here" stands between them, compact (before the group where they share a row), and the panel's
   tiles keep their size, its content scrolling with its pager and action in reach. The options return
   as the panel closes. On a phone an incomplete or damaged recording's note keeps its short label (and "Ends here" at
-  the last stop) with a disclosure mark on the label's line, the whole note a button at least 40px tall named Details
-  that opens the round list on the full reason, which leads the list's one scroll above its rounds. Loading, not found, incomplete
+  the last stop, its shortest wording) with a disclosure mark on the label's line, the note showing only the whole
+  lines its field holds and the whole note a button named Details inside them, which opens the round list on the full
+  reason, leading the list's one scroll above its rounds. Loading, not found, incomplete
   and damaged replays each say so, as does a replay that cannot be drawn at a later stop (the failure
   screen); an incomplete one shows no result for its unfinished round.
 - **Material and type.** Warm grey ivory tile faces (not cream, not white) with room around the glyph, rolled rims lit

@@ -297,7 +297,9 @@ function IncompleteNote(
         title=${incomplete.detail}
     >
         <span class="replay-status__incomplete-head"
-            ><strong class="replay-status__incomplete-label">${incomplete.label}</strong
+            ><strong class="replay-status__incomplete-label"
+                ><span class="replay-status__incomplete-full">${incomplete.label}</span
+                ><span class="replay-status__incomplete-compact" aria-hidden="true">${incomplete.compactLabel}</span></strong
             >${details === null ? nothing : html`<span class="replay-status__details-glyph" aria-hidden="true">›</span>`}</span
         >
         <span class="replay-status__incomplete-detail">${endNotice ?? incomplete.detail}</span>

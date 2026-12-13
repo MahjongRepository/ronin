@@ -356,7 +356,11 @@ $round-list-clear: 8px;
     }
 
     @include phone-board {
-        padding-inline: 0.3em;
+        --note-edge: calc(0.15em + 2px);
+
+        max-height: calc(var(--note-edge) + round(down, var(--geo-field-height) - var(--note-edge), 1lh));
+        overflow: hidden;
+        padding: 0.15em 0.3em 0;
     }
 
     &--end {
@@ -417,6 +421,20 @@ $round-list-clear: 8px;
     }
 }
 
+.replay-status__incomplete-compact {
+    display: none;
+
+    @include phone-board {
+        display: inline;
+    }
+}
+
+.replay-status__incomplete-full {
+    @include phone-board {
+        @include visually-hidden;
+    }
+}
+
 .replay-status__incomplete:has(.replay-status__details) .replay-status__incomplete-label {
     @include phone-board {
         text-decoration: underline dotted 1px;
@@ -440,12 +458,10 @@ $round-list-clear: 8px;
 
     @include phone-board {
         position: absolute;
-        right: 0;
-        bottom: 0;
-        left: 0;
+        inset: 0;
         display: block;
         width: auto;
-        height: max(100%, 40px);
+        height: auto;
         min-height: 0;
         margin: 0;
         padding: 0;

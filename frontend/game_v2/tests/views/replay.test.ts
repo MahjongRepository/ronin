@@ -1589,7 +1589,9 @@ describe("mountReplayView - loading", () => {
         const note = textOf(host, ".replay-status__incomplete--end");
         host.querySelector<HTMLElement>(".replay-status__details")?.click();
 
-        expect(note).toBe("Incomplete› The recording ends here, before the game's end Ends here");
+        expect(note).toBe(
+            "IncompleteIncomplete› The recording ends here, before the game's end Ends here",
+        );
         expect(document.activeElement?.classList.contains("round-list__incomplete")).toBe(true);
         expect(textOf(host, ".round-list__incomplete")).toBe(
             "Incomplete. The recording stops before the game's end.",

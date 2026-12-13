@@ -48,9 +48,10 @@ import { type HandTile, acceptedKinds, countKinds, kindFace } from "@/entities/t
 import { t } from "@/shared/i18n";
 import { seatDistance, tileType } from "@/shared/protocol";
 
-/** A replay that is not the whole game: a short label, and why. */
+/** A replay that is not the whole game: a short label, the shortest that a phone's narrow status holds, and why. */
 export interface ReplayIncompleteness {
     readonly label: string;
+    readonly compactLabel: string;
     readonly detail: string;
 }
 
@@ -140,10 +141,12 @@ function incompleteness(
         return null;
     }
     if (stream === "gone") {
-        return { detail: t("replay.observe.gone_detail"), label: t("replay.observe.gone") };
+        const label = t("replay.observe.gone");
+        return { compactLabel: label, detail: t("replay.observe.gone_detail"), label };
     }
     if (source.damage !== null) {
         return {
+            compactLabel: t("replay.incomplete.damaged_compact"),
             detail: t("replay.incomplete.damaged_detail", { record: source.damage.lineNumber }),
             label: t("replay.incomplete.damaged"),
         };
@@ -151,7 +154,11 @@ function incompleteness(
     if (source.navigation.complete) {
         return null;
     }
-    return { detail: t("replay.incomplete.detail"), label: t("replay.incomplete.label") };
+    return {
+        compactLabel: t("replay.incomplete.label_compact"),
+        detail: t("replay.incomplete.detail"),
+        label: t("replay.incomplete.label"),
+    };
 }
 
 function endNotice(
