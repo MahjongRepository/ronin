@@ -209,9 +209,7 @@ section {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    width: max-content;
-    min-width: 13rem;
-    max-width: min(22rem, 90cqw);
+    width: min(22rem, 90cqw);
     max-height: 75cqh;
     overflow-y: auto;
     isolation: isolate;
@@ -231,7 +229,7 @@ section {
 
 .game-menu__tabs .game-menu__tab {
     flex: 1;
-    min-height: 36px;
+    min-height: 40px;
     margin: 0;
     padding: 0.2rem 0.6rem;
     font-size: 0.85rem;

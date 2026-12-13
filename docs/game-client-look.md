@@ -779,7 +779,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   The menu holds nothing on the board back: a tap or right-click
   outside it closes it and still does what it would with the menu closed, the keys keep working while it is open, and
   Escape closes it back to the cog. While the status has a word to say (a drop, an end), the cog carries a dot in the status's tone, so a drop
-  shows without opening the menu. A replay has the same corner and cog, its menu the sound switch and the language row alone. The live
+  shows without opening the menu. A replay has the same corner and cog, and its menu the same Game and Board tabs: Game holds the sound, animations and language rows (and Stickers for an observed game) and a link back to the lobby, Board the same rows as live. The live
   board has no way back of its own; the rotate panel in a narrow portrait viewport keeps
   one, which asks the leave question, and an end's panel offers the lobby.
 - **Sound.** The live game plays an original synthesized resin tile clack, a fainter single airy tick for every seat's

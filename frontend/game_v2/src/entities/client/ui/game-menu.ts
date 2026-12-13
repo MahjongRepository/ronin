@@ -58,6 +58,8 @@ interface GameMenuProps {
 
 const MENU_BLOCK = "game-menu";
 
+const SETTINGS_PANEL_SELECTOR = ".game-menu__panel";
+
 const TAB_LABELS: Readonly<Record<SettingsTab, MessageKey>> = {
     board: "game.settings.tab.board",
     game: "game.settings.tab.game",
@@ -245,5 +247,5 @@ function GameMenu(props: GameMenuProps): TemplateResult {
     </nav>`;
 }
 
-export { GameMenu };
+export { GameMenu, SETTINGS_PANEL_SELECTOR };
 export type { GameMenuProps };

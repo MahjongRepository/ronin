@@ -1,3 +1,4 @@
+import { SETTINGS_PANEL_SELECTOR } from "@/entities/client";
 import {
     ROUND_LIST_SELECTOR,
     ROUND_LIST_TOGGLE_SELECTOR,
@@ -49,7 +50,7 @@ const ROUND_LIST_KEEPER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${ROUND_LIST_TOGGLE_
 /** Where a click leaves the tools' menu open: the menu itself and its toggle. */
 const TOOLS_KEEPER_SELECTOR = `${TOOLS_SELECTOR}, ${TOOLS_TOGGLE_SELECTOR}`;
 /** Where the wheel is not the page's over the board: the round list, the tools' menu and the notices' place. */
-const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${BOARD_NOTICES_SELECTOR}`;
+const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${BOARD_NOTICES_SELECTOR}, ${SETTINGS_PANEL_SELECTOR}`;
 
 /** A primary button's bit in a pointer event's `buttons`. */
 const PRIMARY_BUTTON = 1;

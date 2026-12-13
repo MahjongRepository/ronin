@@ -1203,8 +1203,11 @@ describe("mountReplayView - dora placement", () => {
         const next = await openSettings();
         expect(next.placement()).toEqual(["false", false, "board"]);
         next.toggle.click();
-        expect(next.placement()).toEqual(["true", true, "board"]);
-        expect(next.position()).toBe("East 1 Step 11 of 28");
+        expect([wheel(next.toggle, 100), next.placement(), next.position()]).toEqual([
+            false,
+            ["true", true, "board"],
+            "East 1 Step 11 of 28",
+        ]);
     });
 });
 

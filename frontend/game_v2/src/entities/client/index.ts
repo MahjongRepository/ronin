@@ -76,7 +76,7 @@ export {
 export type { DecisionView, GameEndLinks, PlayBoardProps } from "./ui/play-board";
 export { DecisionControls, PlayBoard, PlaySwitches as PlaySwitchBar } from "./ui/play-board";
 export type { GameMenuProps } from "./ui/game-menu";
-export { GameMenu } from "./ui/game-menu";
+export { GameMenu, SETTINGS_PANEL_SELECTOR } from "./ui/game-menu";
 export { StickerPicker } from "./ui/sticker-picker";
 export { connectionDisplay } from "./model/round-trip";
 export type { RotatePanelView } from "./ui/rotate-panel";
