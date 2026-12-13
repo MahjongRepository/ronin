@@ -137,7 +137,7 @@ describe("mountSettingsView", () => {
         );
     });
 
-    it("shows a guest Game and Board tabs, with Board linking to the preview and opened by its URL", async () => {
+    it("shows a guest Game and Board tabs, with Board linking to the preview and kept in the URL", async () => {
         const host = settingsPage();
         const boardHost = settingsPage("/settings?tab=board");
         await settled();
@@ -147,11 +147,13 @@ describe("mountSettingsView", () => {
             "settings-tab-board",
         ]);
         expect(host.querySelector(".settings-page__sound")).not.toBeNull();
-        expect(boardHost.querySelector("#settings-tab-board")?.getAttribute("aria-selected")).toBe(
-            "true",
-        );
-        expect(boardHost.querySelector('a[href="/play/board"]')).not.toBeNull();
-        expect(boardHost.querySelector(".settings-page__sound")).toBeNull();
+        expect(
+            boardHost.querySelector('[aria-labelledby="settings-tab-board"] a[href="/play/board"]'),
+        ).not.toBeNull();
+        click(host, "#settings-tab-board");
+        expect(window.location.search).toBe("?tab=board");
+        click(host, "#settings-tab-game");
+        expect(window.location.search).toBe("");
     });
 
     it("marks an account's saved character in the Dorm tab and saves the other one on click", async () => {

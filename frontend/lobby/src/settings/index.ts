@@ -74,6 +74,16 @@ const stickerStore = localStore(STICKER_SETTING_KEY, readStickerSetting, DEFAULT
 const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
 const autoWinStore = localStore(AUTO_WIN_SETTING_KEY, readAutoWinSetting, DEFAULT_AUTO_WIN_SETTING);
 
+function showTabInUrl(tab: SettingsTab): void {
+    const url = new URL(window.location.href);
+    if (tab === "board") {
+        url.searchParams.set("tab", "board");
+    } else {
+        url.searchParams.delete("tab");
+    }
+    window.history.replaceState(window.history.state, "", url);
+}
+
 function initialTab(url: URL): SettingsTab {
     return url.searchParams.get("tab") === "board" ? "board" : "game";
 }
@@ -128,6 +138,7 @@ export function mountSettingsView(
             },
             tabs: accountTabs(sections, tab, (next) => {
                 tab = next;
+                showTabInUrl(next);
                 render();
             }),
         });

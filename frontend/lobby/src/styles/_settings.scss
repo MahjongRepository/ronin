@@ -134,6 +134,8 @@ button.settings-page__item:active {
 }
 
 .settings-page__tabs {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
     max-width: 34rem;
 }
 
