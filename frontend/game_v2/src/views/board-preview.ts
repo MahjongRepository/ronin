@@ -4,7 +4,7 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { GameBoard, sampleBoardState } from "@/entities/table";
 import { getLobbySettingsUrl } from "@/shared/config";
 import { type WindScript, t } from "@/shared/i18n";
-import { type SetBoardAppearance } from "@/shared/lib";
+import { type SetBoardAppearance, cancelTableImageLoads } from "@/shared/lib";
 import { BoardSettingsRows, focusOnFirstRender, keepTabInside } from "@/shared/ui";
 
 export interface BoardPreviewDeps {
@@ -139,6 +139,7 @@ export function mountBoardPreview(host: HTMLElement, deps: BoardPreviewDeps): ()
 
     draw();
     return () => {
+        cancelTableImageLoads();
         render(nothing, host);
     };
 }

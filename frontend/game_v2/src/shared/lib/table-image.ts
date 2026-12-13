@@ -14,7 +14,7 @@ function parsedUrl(value: string): URL | null {
 export function normalizeTableImage(value: string): string | null {
     const parsed = parsedUrl(value);
     return parsed?.protocol === "https:" && parsed.username === "" && parsed.password === ""
-        ? parsed.href
+        ? parsed.href.replaceAll("\\", "%5C").replaceAll('"', "%22")
         : null;
 }
 
@@ -24,6 +24,7 @@ export type TableImageLoad =
     | { readonly kind: "superseded" };
 
 const attempts = { latest: 0 };
+const shown: { href: string | null } = { href: null };
 
 const store = localStore<string | null>(
     IMAGE_KEY,
@@ -32,16 +33,21 @@ const store = localStore<string | null>(
 );
 
 export function pageTableImage(): string | null {
-    return store.load();
+    return shown.href;
+}
+
+export function cancelTableImageLoads(): void {
+    attempts.latest += 1;
 }
 
 function showTableImage(href: string | null): void {
+    shown.href = href;
     const { style } = document.documentElement;
     if (href === null) {
         style.removeProperty(IMAGE_PROPERTY);
         return;
     }
-    style.setProperty(IMAGE_PROPERTY, `url("${href.replaceAll("\\", "%5C")}")`);
+    style.setProperty(IMAGE_PROPERTY, `url("${href}")`);
 }
 
 function forgetTableImage(): void {
@@ -53,7 +59,7 @@ function forgetTableImage(): void {
 }
 
 export function applyTableImage(value: string | null): void {
-    attempts.latest += 1;
+    cancelTableImageLoads();
     if (value === null) {
         showTableImage(null);
         forgetTableImage();
@@ -74,7 +80,7 @@ export function preloadTableImage(
     value: string,
     createImage: () => HTMLImageElement = () => new Image(),
 ): Promise<TableImageLoad> {
-    attempts.latest += 1;
+    cancelTableImageLoads();
     const attempt = attempts.latest;
     const href = normalizeTableImage(value);
     if (href === null) {

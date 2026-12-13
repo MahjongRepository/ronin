@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
     applyTableImage,
     normalizeTableImage,
+    pageTableImage,
     preloadTableImage,
     restoreTableImage,
 } from "@/shared/lib";
@@ -30,6 +31,8 @@ function shown(): string {
 
 describe("table image", () => {
     afterEach(() => {
+        vi.restoreAllMocks();
+        applyTableImage(null);
         document.documentElement.removeAttribute("style");
         localStorage.clear();
     });
@@ -68,10 +71,35 @@ describe("table image", () => {
         expect([shown(), localStorage.getItem(KEY)]).toEqual(["", null]);
     });
 
-    it("shows an address with a backslash or a quote as one closed CSS string", () => {
-        applyTableImage(String.raw`https://example.com/a.jpg?x=\"#y"`);
+    it("loads, stores and shows one escaped address when a backslash or a quote reaches it, the host's included", async () => {
+        const images = pendingImages();
+        const raw = String.raw`https://exa"mple.com/a.jpg?x=\"#y"`;
+        const safe = "https://exa%22mple.com/a.jpg?x=%5C%22#y%22";
 
-        expect(shown()).toBe('url("https://example.com/a.jpg?x=%5C%22#y%22")');
+        const loading = preloadTableImage(raw, images.create);
+        images.made[0]?.dispatchEvent(new Event("load"));
+        const outcome = await loading;
+        applyTableImage(raw);
+
+        expect([
+            images.made[0]?.getAttribute("src"),
+            outcome,
+            JSON.parse(localStorage.getItem(KEY) ?? "null"),
+            shown(),
+        ]).toEqual([safe, { href: safe, kind: "loaded" }, safe, `url("${safe}")`]);
+    });
+
+    it("reports the image shown even when storage refuses to keep it", () => {
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+            throw new DOMException("full", "QuotaExceededError");
+        });
+
+        applyTableImage("https://example.com/felt.jpg");
+
+        expect([pageTableImage(), shown()]).toEqual([
+            "https://example.com/felt.jpg",
+            'url("https://example.com/felt.jpg")',
+        ]);
     });
 
     it("reports a load that a newer load or a removal overtook as superseded", async () => {

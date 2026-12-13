@@ -49,8 +49,7 @@ function stubPendingImages(): void {
     vi.stubGlobal("Image", PendingImage);
     onTestFinished(() => {
         vi.unstubAllGlobals();
-        document.documentElement.style.removeProperty("--ronin-table-image");
-        localStorage.removeItem("ronin.v2.table-image");
+        applyBoardAppearanceChange({ setting: "tableImage", value: null });
     });
 }
 
@@ -65,6 +64,18 @@ function submitImage(host: HTMLElement, url: string): void {
         throw new Error("no table image field");
     }
     input.value = url;
+    input.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }),
+    );
+}
+
+function editImage(host: HTMLElement, url: string): void {
+    const input = host.querySelector<HTMLInputElement>(".board-image__url");
+    if (input === null) {
+        throw new Error("no table image field");
+    }
+    input.value = url;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }),
     );
@@ -154,5 +165,48 @@ describe("board preview", () => {
                 true,
             ],
         ]);
+    });
+
+    it("drops a slow load once the address is edited and loads the edited one on Enter", async () => {
+        stubPendingImages();
+        const host = mountPage();
+
+        submitImage(host, "https://example.com/slow.jpg");
+        editImage(host, "https://example.com/edited.jpg");
+        const editing = imageState(host);
+        await settle(PendingImage.made[0], "load");
+        const afterSlow = imageState(host);
+        await settle(PendingImage.made[1], "load");
+
+        expect([editing, afterSlow]).toEqual([
+            ["", null, true, true, false],
+            ["", null, true, true, false],
+        ]);
+        expect([
+            ...imageState(host),
+            host.querySelector<HTMLInputElement>(".board-image__url")?.value,
+        ]).toEqual([
+            'url("https://example.com/edited.jpg")',
+            '"https://example.com/edited.jpg"',
+            false,
+            true,
+            true,
+            "https://example.com/edited.jpg",
+        ]);
+    });
+
+    it("applies nothing from a load that finishes after the page is gone", async () => {
+        stubPendingImages();
+        const host = mountPage();
+
+        submitImage(host, "https://example.com/late.jpg");
+        mounted.at(-1)?.dispose();
+        await settle(PendingImage.made[0], "load");
+
+        expect([
+            document.documentElement.style.getPropertyValue("--ronin-table-image"),
+            localStorage.getItem("ronin.v2.table-image"),
+            host.childElementCount,
+        ]).toEqual(["", null, 0]);
     });
 });

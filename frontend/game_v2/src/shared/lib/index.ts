@@ -40,6 +40,7 @@ export {
 export type { TablePattern } from "./table-pattern";
 export {
     applyTableImage,
+    cancelTableImageLoads,
     normalizeTableImage,
     pageTableImage,
     preloadTableImage,

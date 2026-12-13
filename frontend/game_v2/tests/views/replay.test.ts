@@ -714,22 +714,27 @@ describe("mountReplayView - keys", () => {
     });
 
     it("leaves the keys typed into the board settings' image address to the field, keeping the draft through a redraw", async () => {
+        onTestFinished(() => {
+            document.documentElement.removeAttribute("data-table-pattern");
+            localStorage.removeItem("ronin.v2.table-pattern");
+        });
         const { host } = await mountLoadedReplay();
         const field = openTableImageField(host);
         field.value = "https://example.com/dra";
 
         const prevented = ["ArrowRight", "End", " ", "n"].map((key) => pressKey(field, key));
-        const shown = [position(host), playing(host)];
-        button(host, ".replay-controls__move--next").click();
+        button(host, '.board-pattern [data-pattern="frame"]').click();
 
-        expect([prevented, shown]).toEqual([
+        expect([prevented, position(host), playing(host)]).toEqual([
             [false, false, false, false],
-            ["East 1 Step 1 of 28", false],
+            "East 1 Step 1 of 28",
+            false,
         ]);
-        expect([position(host), field.value]).toEqual([
-            "East 1 Step 2 of 28",
-            "https://example.com/dra",
-        ]);
+        expect([
+            element(host, '.board-pattern [aria-pressed="true"]').getAttribute("data-pattern"),
+            element(host, ".board-image__url") === field,
+            (element(host, ".board-image__url") as HTMLInputElement).value,
+        ]).toEqual(["frame", true, "https://example.com/dra"]);
     });
 
     it("leaves Space to a focused button, which activates itself, and takes it as autoplay's switch elsewhere", async () => {

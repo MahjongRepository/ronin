@@ -11,6 +11,7 @@ import {
     type SetBoardAppearance,
     TABLE_PATTERNS,
     type TablePattern,
+    cancelTableImageLoads,
     pageBoardColour,
     pageTableImage,
     pageTablePattern,
@@ -103,6 +104,14 @@ async function loadTableImage(event: Event, onChange: SetBoardAppearance): Promi
     }
 }
 
+function editTableImage(event: Event): void {
+    const parts = tableImageParts(event.currentTarget);
+    cancelTableImageLoads();
+    if (parts !== null) {
+        showTableImageLoading(parts, false);
+    }
+}
+
 function removeTableImage(event: Event, onChange: SetBoardAppearance): void {
     const parts = tableImageParts(event.currentTarget);
     if (parts !== null) {
@@ -129,6 +138,7 @@ function TableImageRow(block: string, onChange: SetBoardAppearance): TemplateRes
                 placeholder=${t("game.settings.image.placeholder")}
                 aria-label=${t("game.settings.table_image")}
                 .value=${current ?? ""}
+                @input=${editTableImage}
                 @keydown=${(event: KeyboardEvent) => {
                     if (event.key === "Enter" && !event.isComposing) {
                         event.preventDefault();
