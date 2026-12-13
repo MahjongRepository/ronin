@@ -139,12 +139,6 @@ $round-list-clear: 8px;
         inset 0 1px var(--ronin-key-light), inset 0 -3px var(--ronin-key-shade);
     --pico-button-hover-box-shadow: var(--pico-button-box-shadow);
 
-    background-image: var(--ronin-amber-face);
-
-    &:hover {
-        background-image: var(--ronin-amber-face-hover);
-    }
-
     &:active {
         --pico-button-hover-box-shadow:
             inset 0 1px var(--ronin-key-light), inset 0 -1px var(--ronin-key-shade);

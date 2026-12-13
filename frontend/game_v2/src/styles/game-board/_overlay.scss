@@ -108,36 +108,7 @@ $result-unit-max: 1.15px;
 }
 
 .board-overlay__panel:has(> :is(.round-end-result, .seating)) {
-    background: var(--ronin-panel-face);
     border-color: var(--ronin-panel-edge);
-    box-shadow:
-        inset 0 1px var(--ronin-surface-glint),
-        0 10px 32px var(--ronin-surface-shade);
-}
-
-.board-overlay__panel:has(> .seating:not(.seating--end)) {
-    background:
-        var(--ronin-jade-rule) top left / 100% 2px no-repeat,
-        var(--ronin-jade-light),
-        var(--ronin-panel-face);
-}
-
-.board-overlay__panel:has(> .round-end-result--draw) {
-    background: var(--ronin-draw-light), var(--ronin-panel-face);
-}
-
-.board-overlay__panel:has(> :is(.round-end-result--win, .seating--end)) {
-    --gilt-strip: 3px;
-    --gilt-frame:
-        var(--ronin-gilt-rule) top center / 100% var(--gilt-strip) no-repeat,
-        var(--ronin-gilt-return) left top / 2px 1.2rem no-repeat,
-        var(--ronin-gilt-return) right top / 2px 1.2rem no-repeat;
-
-    background: var(--gilt-frame), var(--ronin-panel-face);
-}
-
-.board-overlay__panel:has(> .round-end-result--win) {
-    background: var(--gilt-frame), var(--ronin-panel-win-light), var(--ronin-panel-face);
 }
 
 .board-overlay__panel:has(> .round-end-result) {
@@ -175,10 +146,6 @@ $result-unit-max: 1.15px;
 
     .board-overlay__panel:has(> .round-end-result) {
         padding: 0.45rem 0.65rem;
-    }
-
-    .board-overlay__panel:has(> :is(.round-end-result--win, .seating--end)) {
-        --gilt-strip: 2px;
     }
 
     .board-overlay .round-end-result__wall {

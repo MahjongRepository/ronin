@@ -54,12 +54,12 @@ $radius: var(--ronin-corner-panel);
     margin: 0;
     padding: 0;
 
-    --key-face: var(--ronin-rail-key);
+    --key-face: var(--ronin-rail-key-base);
     --key-drop: 0 2px 3px var(--ronin-rail-key-drop);
 
     border: 1px solid var(--ronin-rail-key-rim);
     border-radius: $radius;
-    background: var(--key-face), var(--ronin-rail-key-base);
+    background: var(--key-face);
     color: var(--ronin-rail-key-ink);
     font-size: inherit;
     font-weight: 700;
@@ -72,7 +72,7 @@ $radius: var(--ronin-corner-panel);
 
     &:is(:hover, :active, :focus) {
         border-color: var(--ronin-rail-key-rim);
-        background: var(--key-face), var(--ronin-rail-key-base);
+        background: var(--key-face);
         color: var(--ronin-rail-key-ink);
         box-shadow:
             inset 0 1px var(--ronin-rail-key-glint),
@@ -94,18 +94,6 @@ $radius: var(--ronin-corner-panel);
     &:focus-visible {
         outline: 3px solid var(--ronin-text);
         outline-offset: 3px;
-    }
-}
-
-.play-switches {
-    @include pocket-board {
-        :is(.play-switch, .play-switches__names-toggle) {
-            &,
-            &:is(:hover, :active, :focus) {
-                background-color: var(--ronin-rail-key-base);
-                background-image: var(--key-face);
-            }
-        }
     }
 }
 
@@ -137,7 +125,6 @@ $radius: var(--ronin-corner-panel);
         display: block;
         height: var(--cue-w);
         background: var(--ronin-switch-on);
-        box-shadow: 0 0 4px var(--ronin-switch-on);
     }
 }
 

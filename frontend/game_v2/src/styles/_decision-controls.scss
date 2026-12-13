@@ -149,41 +149,6 @@
     --action-ink: var(--ronin-accent-ink);
 }
 
-/* A win's face catches the light: a soft sheen crosses it, then rests, so it draws the eye without pulsing. */
-.decision-controls .decision-controls__action--ron,
-.decision-controls .decision-controls__action--tsumo {
-    background-image:
-        linear-gradient(105deg, transparent 42%, var(--ronin-action-sheen) 50%, transparent 58%),
-        var(--ronin-amber-face);
-    background-repeat: no-repeat;
-    background-size:
-        300% 100%,
-        100% 100%;
-    background-position:
-        150% 0,
-        0 0;
-    animation: win-sheen 2s ease-in-out infinite;
-
-    @include reduced-motion {
-        animation: none;
-    }
-}
-
-@keyframes win-sheen {
-    0%,
-    30% {
-        background-position:
-            150% 0,
-            0 0;
-    }
-
-    100% {
-        background-position:
-            -50% 0,
-            0 0;
-    }
-}
-
 .decision-controls .decision-controls__action--riichi {
     --action-ink: var(--ronin-action-riichi-ink);
 }
@@ -200,25 +165,9 @@
     --action-face: var(--ronin-action-kan);
 }
 
-.decision-controls
-    :is(
-        .decision-controls__action--pon,
-        .decision-controls__action--chi,
-        .decision-controls__action--kan,
-        .decision-controls__action--riichi
-    ):not(:has(.decision-controls__tiles)) {
-    background-image: var(--ronin-action-shading);
-
-    &:active {
-        background-image: var(--ronin-action-shading-pressed);
-    }
-}
-
 .decision-controls .decision-controls__action--riichi[aria-pressed="true"] {
     --action-rim: inset 0 0 0 2px var(--ronin-action-latch);
     --action-bevel: inset 0 2px var(--ronin-key-shade), inset 0 -1px var(--ronin-key-shade);
-
-    background-image: var(--ronin-action-shading-pressed);
 }
 
 .decision-controls .decision-controls__action--back,
@@ -337,21 +286,15 @@
     display: flex;
     align-items: baseline;
     gap: 0.2em;
-    text-shadow: 0 1px 1px var(--ronin-surface-shade);
 
     &::before {
         content: "";
         position: absolute;
         z-index: layer(below);
-        inset: -0.35em -0.6em;
-        background: var(--ronin-timer-scrim);
+        inset: -0.15em;
+        background: var(--ronin-surface);
+        border-radius: var(--ronin-corner-label);
         pointer-events: none;
-
-        @include desktop-board {
-            inset: -0.15em;
-            background: var(--ronin-surface);
-            border-radius: var(--ronin-corner-label);
-        }
     }
 
     font-size: min(calc(var(--decision-row) * 0.55), calc(var(--action-min-w) / 3.3));
