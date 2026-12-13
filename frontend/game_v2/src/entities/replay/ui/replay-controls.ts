@@ -72,12 +72,10 @@ type MoveName = Exclude<keyof ReplayMoves, "first" | "last">;
 const MOVE_ICONS: Readonly<Record<MoveName, string>> = {
     next: "M9 5l7 7-7 7",
     nextRound: "M17 5v14M6 5l7 7-7 7",
-    nextTurn:
-        "M3 4l6 6-6 6M9 4l6 6-6 6M17.05 15.2a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0M15.5 22a3.25 3.25 0 0 1 6.5 0",
+    nextTurn: "M6 6l6 6-6 6M12 6l6 6-6 6",
     prev: "M15 5l-7 7 7 7",
     prevRound: "M7 5v14M18 5l-7 7 7 7",
-    prevTurn:
-        "M15 4l-6 6 6 6M21 4l-6 6 6 6M3.55 15.2a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0M2 22a3.25 3.25 0 0 1 6.5 0",
+    prevTurn: "M12 6l-6 6 6 6M18 6l-6 6 6 6",
 };
 
 const MOVE_LABELS: Readonly<Record<MoveName, MessageKey>> = {
@@ -150,8 +148,8 @@ function StepButton(direction: StepDirection, props: ReplayControlsProps): Templ
 }
 
 /**
- * A jump's button: to a round's deal, or to the bottom seat's turn, its double chevron marked with a player and its
- * name and tip naming whose turn.
+ * A jump's button: to a round's deal, or to the bottom seat's turn, its double chevron's name and tip naming whose
+ * turn.
  */
 function JumpButton(name: MoveName, props: ReplayControlsProps): TemplateResult {
     const target = props.moves[name];
