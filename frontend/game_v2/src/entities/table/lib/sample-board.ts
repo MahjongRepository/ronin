@@ -16,7 +16,7 @@ import {
     meldTiles,
 } from "@/entities/tile";
 
-const PLAIN_FIVE_MAN_ID = 17;
+const DORA_INDICATOR_IDS: readonly number[] = [17, 60, 76];
 const CONCEALED: HandTile = { show: "concealed" };
 
 function faces(list: readonly TileFace[]): HandTile[] {
@@ -27,8 +27,8 @@ function concealed(count: number): HandTile[] {
     return Array.from({ length: count }, () => CONCEALED);
 }
 
-function discards(list: readonly TileFace[], riichiAt?: number): DiscardTile[] {
-    return list.map((face, index) => (index === riichiAt ? { face, riichi: true } : { face }));
+function discards(list: readonly TileFace[]): DiscardTile[] {
+    return list.map((face) => ({ face }));
 }
 
 function laid(melds: readonly MeldInput[]): BoardPlayerDisplay["melds"] {
@@ -52,7 +52,7 @@ const BOTTOM: BoardPlayerDisplay = {
 };
 
 const RIGHT: BoardPlayerDisplay = {
-    discards: discards(["7z", "6z", "1m", "9s", "8p", "2m"]),
+    discards: discards(["3s", "6z", "1m", "9s", "8p", "2m"]),
     hand: concealed(7),
     melds: laid([
         { calledTileId: 73, callerSeat: 1, fromSeat: 2, meldType: "pon", tileIds: [72, 73, 74] },
@@ -67,7 +67,7 @@ const RIGHT: BoardPlayerDisplay = {
 };
 
 const TOP: BoardPlayerDisplay = {
-    discards: discards(["1z", "2z", "3z", "4z", "9m", "8m", "7m", "1p", "2p", "3p"]),
+    discards: discards(["4s", "1s", "3z", "4z", "9m", "8m", "7m", "1p", "2p", "3p"]),
     hand: concealed(7),
     melds: laid([
         { calledTileId: 84, callerSeat: 2, fromSeat: 1, meldType: "chi", tileIds: [84, 88, 92] },
@@ -82,7 +82,7 @@ const TOP: BoardPlayerDisplay = {
 };
 
 const LEFT: BoardPlayerDisplay = {
-    discards: discards(["5m", "6m", "7z", "6z", "5z", "9p", "3m"], 5),
+    discards: discards(["5m", "6m", "3p", "6z", "5z", "9p", "3m"]),
     hand: concealed(7),
     melds: laid([
         {
@@ -93,11 +93,11 @@ const LEFT: BoardPlayerDisplay = {
             tileIds: [112, 113, 114],
         },
         {
-            calledTileId: 106,
+            calledTileId: 102,
             callerSeat: 3,
             fromSeat: 2,
             meldType: "pon",
-            tileIds: [105, 106, 107],
+            tileIds: [101, 102, 103],
         },
     ]),
 };
@@ -110,15 +110,14 @@ function sampleTable(): TableState {
     return {
         ...createInitialTableState(),
         currentPlayerSeat: 0,
-        doraIndicators: [PLAIN_FIVE_MAN_ID],
+        doraIndicators: DORA_INDICATOR_IDS,
         phase: "in_round",
         players: [
             player(0, "Alice", 25_000),
             player(1, "Bob", 32_300),
             player(2, "Charlie", 18_700),
-            { ...player(3, "Diana", 23_000), isRiichi: true },
+            player(3, "Diana", 24_000),
         ],
-        riichiSticks: 1,
         tilesRemaining: 42,
     };
 }

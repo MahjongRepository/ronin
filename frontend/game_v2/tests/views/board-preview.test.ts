@@ -64,4 +64,19 @@ describe("board preview", () => {
 
         expect([whileHeld, modalHidden(host)]).toEqual([[true, true], false]);
     });
+
+    it("sends Shift+Tab from the dialog as it opens to Done", async () => {
+        const host = mountPage();
+        await Promise.resolve();
+        const openedOnDialog = document.activeElement?.getAttribute("role") === "dialog";
+
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", { bubbles: true, key: "Tab", shiftKey: true }),
+        );
+
+        expect([openedOnDialog, document.activeElement]).toEqual([
+            true,
+            host.querySelector(".board-preview__done"),
+        ]);
+    });
 });

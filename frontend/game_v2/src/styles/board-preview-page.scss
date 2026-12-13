@@ -23,7 +23,8 @@ $hold-fade: 150ms;
         margin: 0;
     }
 
-    > * {
+    > *,
+    .board-preview__done {
         transition: opacity $hold-fade;
 
         @include queries.reduced-motion {
@@ -79,6 +80,7 @@ $hold-fade: 150ms;
     > :not(.board-preview__actions),
     .board-preview__done {
         opacity: 0;
+        pointer-events: none;
     }
 }
 
