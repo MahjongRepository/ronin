@@ -1,11 +1,14 @@
 import { type BoardAppearanceSetting, applyBoardAppearance } from "@ronin/shared/board-appearance";
 import { type LocalStore, localStore } from "@ronin/shared/local-store";
 
+import { type TablePattern, applyTablePattern } from "./table-pattern";
+
 export const BOARD_COLOUR_SETTINGS = ["tableColour", "backColour"] as const;
 export type BoardColourSetting = (typeof BOARD_COLOUR_SETTINGS)[number];
 export type BoardAppearanceChange =
     | { readonly setting: BoardAppearanceSetting; readonly on: boolean }
-    | { readonly setting: BoardColourSetting; readonly value: string };
+    | { readonly setting: BoardColourSetting; readonly value: string }
+    | { readonly setting: "tablePattern"; readonly value: TablePattern };
 export type SetBoardAppearance = (change: BoardAppearanceChange) => void;
 
 export type BoardColourPresetName =
@@ -81,6 +84,12 @@ const VERY_DARK_BACK_MIXES: BackShadeMixes = {
 };
 
 const TABLE_PROPERTY = "--ronin-table-fill";
+const PATTERN_INK_PROPERTIES = [
+    "--ronin-table-pattern-ink",
+    "--ronin-table-pattern-ink-strong",
+] as const;
+const LIGHT_TABLE_LUMA = 0.5;
+const PATTERN_INK_ON_LIGHT = "rgb(0 0 0 / 4.5%)";
 const BACK_PROPERTY = "--ronin-back";
 const BACK_LIGHT_PROPERTY = "--ronin-back-light";
 const BACK_SHADE_PROPERTY = "--ronin-back-shade";
@@ -118,9 +127,13 @@ function mixToward(hex: string, { target, weight }: ShadeMix): string {
     return `#${mixed.join("")}`;
 }
 
+function lumaOf(hex: string): number {
+    const [red = 0, green = 0, blue = 0] = channelsOf(hex);
+    return (0.299 * red + 0.587 * green + 0.114 * blue) / WHITE;
+}
+
 function backMixesFor(base: string): BackShadeMixes {
-    const [red = 0, green = 0, blue = 0] = channelsOf(base);
-    const luma = (0.299 * red + 0.587 * green + 0.114 * blue) / WHITE;
+    const luma = lumaOf(base);
     if (luma > VERY_LIGHT_LUMA) {
         return VERY_LIGHT_BACK_MIXES;
     }
@@ -164,9 +177,18 @@ function previewTableColour(colour: string, isDefault: boolean): void {
     const { style } = document.documentElement;
     if (isDefault) {
         style.removeProperty(TABLE_PROPERTY);
+        PATTERN_INK_PROPERTIES.forEach((property) => style.removeProperty(property));
         return;
     }
     style.setProperty(TABLE_PROPERTY, colour);
+    const light = lumaOf(colour) > LIGHT_TABLE_LUMA;
+    PATTERN_INK_PROPERTIES.forEach((property) => {
+        if (light) {
+            style.setProperty(property, PATTERN_INK_ON_LIGHT);
+        } else {
+            style.removeProperty(property);
+        }
+    });
 }
 
 function previewBackColour(colour: string, isDefault: boolean): void {
@@ -216,6 +238,10 @@ export function restoreBoardColours(): void {
 export function applyBoardAppearanceChange(change: BoardAppearanceChange): void {
     if ("on" in change) {
         applyBoardAppearance(change.setting, change.on);
+        return;
+    }
+    if (change.setting === "tablePattern") {
+        applyTablePattern(change.value);
         return;
     }
     applyBoardColour(change.setting, change.value);

@@ -1,10 +1,18 @@
-.board-colour {
+.board-colour,
+.board-pattern {
     flex-wrap: wrap;
     row-gap: 0.35rem;
 }
 
-.board-colour > :not(.board-colour__choices) {
+.board-colour > :not(.board-colour__choices),
+.board-pattern > :not(.board-pattern__choices) {
     flex: 1 0 8rem;
+}
+
+.board-pattern .board-pattern__choices {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
 }
 
 .board-colour__choices {
@@ -68,7 +76,12 @@
 
     &[data-custom="true"] {
         background:
-            radial-gradient(circle, var(--swatch) 0 58%, var(--ronin-surface) 58% 66%, transparent 66%),
+            radial-gradient(
+                circle,
+                var(--swatch) 0 58%,
+                var(--ronin-surface) 58% 66%,
+                transparent 66%
+            ),
             conic-gradient(#e0483e, #e8c547, #4caf6a, #3f8fd8, #9a5bd0, #e0483e);
         box-shadow: 0 0 0 2px var(--ronin-accent);
 

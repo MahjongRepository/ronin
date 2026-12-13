@@ -9,7 +9,10 @@ import {
     type BoardColourPresetName,
     type BoardColourSetting,
     type SetBoardAppearance,
+    TABLE_PATTERNS,
+    type TablePattern,
     pageBoardColour,
+    pageTablePattern,
     previewBoardColour,
 } from "@/shared/lib";
 
@@ -33,6 +36,32 @@ const PRESET_NAMES: Readonly<Record<BoardColourPresetName, MessageKey>> = {
     plum: "game.settings.colour.plum",
     red: "game.settings.colour.red",
 };
+
+const PATTERN_NAMES: Readonly<Record<TablePattern, MessageKey>> = {
+    frame: "game.settings.pattern.frame",
+    plain: "game.settings.pattern.plain",
+    waves: "game.settings.pattern.waves",
+};
+
+function TablePatternRow(block: string, onChange: SetBoardAppearance): TemplateResult {
+    const current = pageTablePattern();
+    return html`<div
+        class="${block}__item board-pattern"
+        role="group"
+        aria-label=${t("game.settings.table_pattern")}
+    >
+        <span class="${block}__item-name" aria-hidden="true">${t("game.settings.table_pattern")}</span>
+        <span class="${block}__languages board-pattern__choices">${TABLE_PATTERNS.map(
+            (pattern) => html`<button
+                type="button"
+                class="secondary ${block}__language-option"
+                data-pattern=${pattern}
+                aria-pressed=${String(pattern === current)}
+                @click=${() => onChange({ setting: "tablePattern", value: pattern })}
+            >${t(PATTERN_NAMES[pattern])}</button>`,
+        )}</span>
+    </div>`;
+}
 
 function valueOfInput(event: Event): string | null {
     return event.target instanceof HTMLInputElement ? event.target.value : null;
@@ -96,5 +125,5 @@ export function BoardSettingsRows(block: string, props: BoardSettingsRowsProps):
     return html`${BoardAppearanceRows(block, (setting, on) => onBoardAppearance({ on, setting }))}${WindsRow(
         block,
         props.onWinds,
-    )}${BoardColourRows(block, onBoardAppearance)}`;
+    )}${BoardColourRows(block, onBoardAppearance)}${TablePatternRow(block, onBoardAppearance)}`;
 }

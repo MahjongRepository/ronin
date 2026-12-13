@@ -30,6 +30,14 @@ export {
     previewBoardColour,
     restoreBoardColours,
 } from "./board-colours";
+export {
+    DEFAULT_TABLE_PATTERN,
+    TABLE_PATTERNS,
+    applyTablePattern,
+    pageTablePattern,
+    restoreTablePattern,
+} from "./table-pattern";
+export type { TablePattern } from "./table-pattern";
 export type {
     BoardAppearanceChange,
     BoardColourPreset,

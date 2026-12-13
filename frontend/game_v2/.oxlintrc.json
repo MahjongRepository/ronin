@@ -73,6 +73,7 @@
                     "BoardAppearanceRows",
                     "BoardColourRow",
                     "BoardColourRows",
+                    "TablePatternRow",
                     "BoardSettingsRows",
                     "LeaveRow",
                     "LeaveIcon",
