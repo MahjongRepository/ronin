@@ -196,7 +196,10 @@ function Seat(seat: ResultSeat, mark: SeatMark | null): TemplateResult {
             >
             ${PlayerName(seat.name, "round-end-result__score-name")}
             ${seat.tag === null ? nothing : html`<span class="round-end-result__score-tag">${seat.tag}</span>`}
-            <span class="round-end-result__rank">${seat.rank}</span>
+            <span class="round-end-result__rank"
+                ><span aria-hidden="true">${seat.rankShort}</span
+                ><span class="round-end-result__rank-name">${seat.rank}</span></span
+            >
         </div>
         <div class="round-end-result__seat-figures">
             ${seat.delta === 0 ? nothing : html`<span class="round-end-result__delta">${formatDelta(seat.delta)}</span>`}

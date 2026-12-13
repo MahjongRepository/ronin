@@ -54,6 +54,18 @@
     --ronin-panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
     --ronin-surface-glint: rgb(242 255 244 / 16%);
     --ronin-surface-shade: rgb(0 8 6 / 44%);
+    --ronin-pewter: rgb(211 227 204 / 35%);
+    --ronin-pewter-shade: rgb(0 4 3 / 60%);
+    --ronin-pewter-side: rgb(211 227 204 / 12%);
+    --ronin-pewter-edge:
+        inset 0 1px var(--ronin-pewter), inset 1px 0 var(--ronin-pewter-side),
+        inset -1px 0 var(--ronin-pewter-side), inset 0 -2px var(--ronin-pewter-shade);
+    --ronin-compass-pool: radial-gradient(
+        closest-side,
+        rgb(114 161 135 / 15%),
+        transparent 65%
+    );
+    --ronin-timer-scrim: radial-gradient(closest-side, rgb(6 14 12 / 58%) 40%, transparent);
     --ronin-centre-face: linear-gradient(160deg, #29352f 0%, #182320 54%, #101816 100%);
     --ronin-panel-face: linear-gradient(150deg, #172826 0%, #0a1619 68%, #091315 100%);
     --ronin-panel-win-light: radial-gradient(
@@ -85,21 +97,24 @@
     --ronin-gilt-return: linear-gradient(#e3ad59, transparent);
     --ronin-dim: rgb(8 15 17 / 62%);
     --ronin-table-fill: radial-gradient(
-        ellipse 78% 82% at 50% 43%,
-        #326247 0%,
-        #28533b 36%,
-        #1c402e 68%,
-        #10271d 100%
+        ellipse 67% 72% at 50% 45%,
+        #2d6650 0%,
+        #327055 31%,
+        #24563f 55%,
+        #143927 82%,
+        #0c241c 100%
     );
     --ronin-table-grain: url("@/assets/table/felt-grain.webp");
     --ronin-table-edge: #16271e;
     --ronin-table-surround: radial-gradient(
         ellipse 90% 80% at 50% 42%,
-        #202d28 0%,
-        #131e1a 55%,
-        #090e0c 100%
+        #1b2d2d 0%,
+        #101d20 55%,
+        #070e11 100%
     );
-    --ronin-rail-light: rgb(204 230 206 / 16%);
+    --ronin-rail-inlay: #8c8860;
+    --ronin-rail-recess: #081410;
+    --ronin-rail-drop: rgb(0 5 4 / 48%);
     --ronin-rail-shade: rgb(1 12 8 / 48%);
     --ronin-table-surround-motif: url("@/assets/table/surround-motif.svg?no-inline");
     --ronin-table-field-side: rgb(214 232 210 / 1.5%);
@@ -136,10 +151,12 @@
     --ronin-badge: rgb(11 21 23 / 78%);
     --ronin-badge-rim: #344b50;
     --ronin-badge-ink: #eef3ef;
-    --ronin-plate-away: #d6958c;
+    --ronin-plate-away: #eaaea5;
     --ronin-plate: rgb(8 24 20 / 76%);
     --ronin-plate-ink: #d9e7dd;
-    --ronin-plate-light: radial-gradient(ellipse at center, rgb(201 233 218 / 7%), transparent 80%);
+    --ronin-plate-light: linear-gradient(90deg, #102020, #253b35 48%, #102020);
+    --ronin-plate-light-current: linear-gradient(90deg, #123b30, #20513e 48%, #123b30);
+    --ronin-plate-end: linear-gradient(transparent, rgb(198 222 207 / 42%) 50%, transparent);
     --ronin-plate-rim: rgb(184 220 199 / 22%);
     --ronin-chip: rgb(11 21 23 / 62%);
     --ronin-notice: rgb(11 21 23 / 88%);
@@ -199,8 +216,15 @@
         transparent 50%
     );
     --ronin-sticker-mute: rgb(8 24 20 / 76%);
-    --ronin-switch-face: rgb(11 21 23 / 35%);
-    --ronin-switch-rim: #56707a;
+    --ronin-rail-key-base: #182628;
+    --ronin-rail-key: linear-gradient(165deg, #304141, #182628 68%, #111d1f);
+    --ronin-rail-key-hover: linear-gradient(165deg, #3b5150, #182628 68%, #111d1f);
+    --ronin-rail-key-on: linear-gradient(165deg, #245244, #10322a);
+    --ronin-rail-key-rim: #516865;
+    --ronin-rail-key-ink: #dbe7e1;
+    --ronin-rail-key-glint: rgb(236 255 244 / 14%);
+    --ronin-rail-key-shade: rgb(0 9 8 / 42%);
+    --ronin-rail-key-drop: rgb(0 8 6 / 32%);
     --ronin-switch-track: #8ea39e;
     --ronin-switch-on: #86dfc0;
     --ronin-corner-label: 3px;

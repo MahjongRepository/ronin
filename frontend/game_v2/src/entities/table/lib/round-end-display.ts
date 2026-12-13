@@ -47,6 +47,13 @@ const RANK_NAMES: readonly MessageKey[] = [
     "game.summary.rank_4",
 ];
 
+const SHORT_RANK_NAMES: readonly MessageKey[] = [
+    "game.result.rank_short_1",
+    "game.result.rank_short_2",
+    "game.result.rank_short_3",
+    "game.result.rank_short_4",
+];
+
 /** A hand a result reveals, as faces: its closed tiles sorted, then each meld laid out. */
 export interface ResultHandDisplay {
     readonly tiles: readonly HandTile[];
@@ -92,6 +99,7 @@ export interface ResultSeat {
     readonly after: number;
     /** The seat's placement at that score. */
     readonly rank: string;
+    readonly rankShort: string;
 }
 
 /**
@@ -580,6 +588,7 @@ function resultSeats(
             name: names.name(seat),
             position: listed(SEAT_POSITIONS, seatDistance(bottomSeat, seat)),
             rank: t(listed(RANK_NAMES, placed[seat] ?? -1)),
+            rankShort: t(listed(SHORT_RANK_NAMES, placed[seat] ?? -1)),
             role: role(delta),
             seat,
             tag: tags[seat] ?? null,

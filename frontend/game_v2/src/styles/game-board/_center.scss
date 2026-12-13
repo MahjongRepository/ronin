@@ -35,15 +35,32 @@
     top: calc(var(--cy) - var(--h));
     width: var(--w);
     height: var(--c);
-    background: var(--ronin-centre-face);
+
+    --tick: calc(var(--shorter-side) * 0.06);
+    --tick-ink: linear-gradient(var(--ronin-pewter) 0 0);
+
+    background:
+        var(--tick-ink) left 3px top 3px / var(--tick) 1px no-repeat,
+        var(--tick-ink) left 3px top 3px / 1px var(--tick) no-repeat,
+        var(--tick-ink) right 3px top 3px / var(--tick) 1px no-repeat,
+        var(--tick-ink) right 3px top 3px / 1px var(--tick) no-repeat,
+        var(--tick-ink) left 3px bottom 3px / var(--tick) 1px no-repeat,
+        var(--tick-ink) left 3px bottom 3px / 1px var(--tick) no-repeat,
+        var(--tick-ink) right 3px bottom 3px / var(--tick) 1px no-repeat,
+        var(--tick-ink) right 3px bottom 3px / 1px var(--tick) no-repeat,
+        var(--ronin-compass-pool) center / 70% 70% no-repeat,
+        var(--ronin-centre-face);
     border-radius: var(--ronin-corner-panel);
     box-shadow:
-        inset 0 1px var(--ronin-surface-glint),
-        inset 0 -2px var(--ronin-surface-shade),
+        var(--ronin-pewter-edge),
         0 2px 4px var(--ronin-surface-shade);
     cursor: default;
     -webkit-user-select: none;
     user-select: none;
+
+    @include small-chrome {
+        --tick: 0px;
+    }
 }
 
 /* A seat's frame is the panel turned to face it: a side seat's is as long as the panel is tall. */

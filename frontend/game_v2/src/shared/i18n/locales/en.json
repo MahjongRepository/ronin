@@ -204,6 +204,10 @@
         "one": "{count} point",
         "other": "{count} points"
     },
+    "game.result.rank_short_1": "1st",
+    "game.result.rank_short_2": "2nd",
+    "game.result.rank_short_3": "3rd",
+    "game.result.rank_short_4": "4th",
     "game.result.robbed_kan": "robbing {name}'s kan",
     "game.result.robbed_kan_note": "Robbed {name}'s kan",
     "game.result.ron_called_by": "ron called by {names}",

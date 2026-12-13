@@ -15,7 +15,7 @@
     border-radius: var(--ronin-corner-panel);
     box-shadow:
         inset 0 0 0 1px var(--ronin-action-rim),
-        inset 0 1px var(--ronin-surface-glint),
+        var(--ronin-pewter-edge),
         var(--ronin-card-contact);
 }
 

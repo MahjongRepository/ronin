@@ -51,6 +51,10 @@ $plate-seats: bottom, right, top, left;
 }
 
 .nameplate__pill {
+    --plate-end-w: 2px;
+    --plate-end-x: 2px;
+    --plate-face: var(--ronin-plate-light);
+
     position: relative;
     display: inline-flex;
     flex-shrink: 0;
@@ -62,18 +66,27 @@ $plate-seats: bottom, right, top, left;
     font-weight: 500;
     white-space: nowrap;
     color: var(--ronin-plate-ink);
-    background: var(--ronin-plate-light), var(--ronin-plate);
+    background:
+        var(--ronin-plate-end) left var(--plate-end-x) center / var(--plate-end-w) 55%
+            no-repeat,
+        var(--ronin-plate-end) right var(--plate-end-x) center / var(--plate-end-w) 55%
+            no-repeat,
+        var(--plate-face),
+        var(--ronin-plate);
     border-radius: var(--ronin-corner-label);
     box-shadow:
         inset 0 0 0 1px var(--ronin-plate-rim),
         0 0 3px var(--ronin-surface-shade);
 
     @include small-chrome {
+        --plate-end-w: 1px;
+
         padding-inline: 4px;
     }
 
     @include phone-board {
         --cue-w: 1px;
+        --plate-end-w: 0px;
 
         padding: 0 2px var(--cue-w);
         line-height: 1;
@@ -88,6 +101,10 @@ $plate-seats: bottom, right, top, left;
         background: var(--ronin-table-turn);
         border-radius: 0 0 var(--ronin-corner-label) var(--ronin-corner-label);
         visibility: hidden;
+    }
+
+    .nameplate--current & {
+        --plate-face: var(--ronin-plate-light-current);
     }
 
     .nameplate--current &::after {

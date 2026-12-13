@@ -222,6 +222,10 @@
         "many": "{count} очков",
         "other": "{count} очка"
     },
+    "game.result.rank_short_1": "1-е",
+    "game.result.rank_short_2": "2-е",
+    "game.result.rank_short_3": "3-е",
+    "game.result.rank_short_4": "4-е",
     "game.result.robbed_kan": "ограбив кан игрока {name}",
     "game.result.robbed_kan_note": "Ограблен кан игрока {name}",
     "game.result.ron_called_by": "рон объявили: {names}",

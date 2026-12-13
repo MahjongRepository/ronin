@@ -122,6 +122,31 @@ section {
     min-width: 0;
 }
 
+.secondary:is(.game-menu__toggle, .sticker-picker__toggle) {
+    --key-face: var(--ronin-rail-key);
+    --pico-button-box-shadow: inset 0 1px var(--ronin-rail-key-glint), inset 0 -2px var(--ronin-rail-key-shade),
+        0 2px 3px var(--ronin-rail-key-drop);
+    --pico-button-hover-box-shadow: var(--pico-button-box-shadow);
+
+    background-image: var(--key-face);
+
+    &,
+    &:is(:hover, :active, :focus) {
+        --pico-background-color: var(--ronin-rail-key-base);
+        --pico-border-color: var(--ronin-rail-key-rim);
+        --pico-color: var(--ronin-rail-key-ink);
+    }
+
+    &:hover {
+        --key-face: var(--ronin-rail-key-hover);
+    }
+
+    &:active {
+        --pico-button-hover-box-shadow: inset 0 2px var(--ronin-rail-key-shade), inset 0 -1px var(--ronin-rail-key-glint),
+            0 2px 3px var(--ronin-rail-key-drop);
+    }
+}
+
 .game-menu__toggle {
     position: relative;
     display: inline-flex;

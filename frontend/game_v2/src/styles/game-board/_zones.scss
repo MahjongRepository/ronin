@@ -20,7 +20,7 @@
     --field-left: 0px;
     --field-right: var(--zone-w);
     --surround-motif-size: 600px;
-    --rail-seam: 0px;
+    --rail-edge: 0 0 transparent;
     --rail-shade-blur: 22px;
 
     inset: calc(-1 * (var(--oy) + var(--tt))) calc(-1 * var(--or))
@@ -30,14 +30,17 @@
         var(--ronin-table-surround-motif) center / var(--surround-motif-size) repeat,
         var(--ronin-table-surround);
 
-    @include phone-board {
-        --surround-motif-size: 375px;
-        --rail-seam: 1px;
-        --rail-shade-blur: 10px;
+    @include board-where('[data-board-arrangement="bars"]') {
+        --rail-edge:
+            1px 0 var(--ronin-rail-inlay), -1px 0 var(--ronin-rail-inlay),
+            3px 0 var(--ronin-rail-recess), -3px 0 var(--ronin-rail-recess),
+            6px 0 10px var(--ronin-rail-drop), -6px 0 10px var(--ronin-rail-drop);
     }
 
-    @include board-where('[data-board-arrangement="bars"]') {
-        --rail-seam: 1px;
+    @include phone-board {
+        --surround-motif-size: 375px;
+        --rail-edge: 1px 0 var(--ronin-rail-inlay), -1px 0 var(--ronin-rail-inlay);
+        --rail-shade-blur: 10px;
     }
 
     @include board-where("[data-board-family]") {
@@ -62,8 +65,7 @@
             var(--ronin-table-grain) 0 0 / 128px 128px repeat,
             var(--ronin-table-fill);
         box-shadow:
-            inset var(--rail-seam) 0 var(--ronin-rail-light),
-            inset calc(-1 * var(--rail-seam)) 0 var(--ronin-rail-light),
+            var(--rail-edge),
             inset 0 0 var(--rail-shade-blur) var(--ronin-rail-shade);
     }
 }

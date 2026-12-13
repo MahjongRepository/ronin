@@ -195,6 +195,10 @@
     "game.result.points": {
         "other": "{count}点"
     },
+    "game.result.rank_short_1": "1位",
+    "game.result.rank_short_2": "2位",
+    "game.result.rank_short_3": "3位",
+    "game.result.rank_short_4": "4位",
     "game.result.robbed_kan": "{name}のカンを槍槓",
     "game.result.robbed_kan_note": "{name}のカンを槍槓",
     "game.result.ron_called_by": "{names}がロン",

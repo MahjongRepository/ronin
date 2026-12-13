@@ -268,17 +268,20 @@ as a number, not seen, so the count turns red from ten tiles left.
 - **Surface.** Fills the viewport, under the safe-area insets too, while the content keeps to the
   play area. Off a phone the felt covers only the table's width, meeting the bars' inner edges (a bar's gap beside each side strip), and on a window taller than its table only its height and a page gutter above and below; the bars beside it and the spare height past it are the surround, and a desktop without bars has its felt edge to edge (Composition)
   (`--ronin-table-surround`); a phone's felt is its bounded table (Composition), the rails beside it the surround too.
-  The surround is a dark gradient with a hint of the felt's green under a sparse repeating wallpaper of faint tiles
+  The surround is a cool blue-black gradient under a sparse repeating wallpaper of faint tiles
   (`--ronin-table-surround-motif`): seven in a 600px repeat, 375px on a phone, at mixed sizes and tilts, each the
   tile set's own face inside an outline, at 3% white so it stays background. Decision: a deep,
-  slightly warm table green, calm rather than saturated, lit softly over the core and falling off slowly toward the
-  edges, with a fine static grain as its only texture (felt at full size, gone in a thumbnail: no weave, motif,
-  marbling or wear) and the zone device; nothing else is drawn on it but its edge, a soft inner shade and, where it
-  meets the surround's rails (a phone, a desktop's bars), a 1px light seam. Ivory faces separate from it by value, the ochre
+  slightly warm table green, calm rather than saturated, lit as one broad pool over the rivers around the core (no ring, the core under the
+  compass a little darker) and falling off slowly toward the edges, with a fine static grain as its only texture (felt at full size, gone in a thumbnail: no weave, motif,
+  marbling or wear) and the zone device; nothing else is drawn on it but a soft inner shade at its edge and, where it
+  meets the surround's rails (a phone, a desktop's bars), a 1px muted brass filament outside it, on a desktop with a
+  dark recess and a soft drop onto the rail beyond; an edge-to-edge felt has none. Ivory faces separate from it by value, the ochre
   backs by hue. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
 - **Centre.** Decision: one dark charcoal panel with a hint of the felt's green, lit from the top left
-  (`--ronin-centre-face`), a faint light top lip, a darker foot and a short contact shadow, near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
+  (`--ronin-centre-face`) with a restrained pool behind the round and counts, a pewter top edge, faint pewter sides,
+  a dark foot and a short contact shadow, short pewter corner ticks off a compact chrome (the dora card shares the
+  edges), near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
   rivers (six tiles with a sideways one) running past its corners into the core's corners;
   on a phone six river tiles and at least 100px wide and the height left, at least 68px. Each seat's wind and
   score on the side facing it, turned to that seat and close to its edge, and in the middle the
@@ -410,8 +413,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   the left lane. Its melds stay above the core, scaling where the line cannot hold them at the river tile, and
   an added kan's stack shrinks into the room above the top river.
 - **Badges.** One shape for every seat, state and size: the name alone in a band sized to the space beside the hand,
-  a dark, mostly opaque inlay with a faint light rim and a soft central highlight (symmetric, since the side bands
-  turn) and light ink, so a name holds on a phone's felt yet stays quiet table furniture that never draws the eye
+  a dark, opaque inlay with a faint light rim, a brushed light band along its length and soft glints at both ends
+  (none on a phone; symmetric, since the side bands turn) and light ink, so a name holds on a phone's felt yet stays quiet table furniture that never draws the eye
   from the tiles. A plate is furniture (Three tiers): every tile, meld, river and control may stand over it, a
   replay's badge then pressable only where it shows. The bands shorten long names in the middle so their ends, which tell AI players apart, stay visible. Its states each take a channel of their own and never change the band's outline or ink: away (an AI stands
   in for a human who left or never came, the human identity kept, cleared when they return) turns the name's ink
@@ -596,7 +599,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   one on another selectable tile moves the lift there, and one anywhere
   else drops it. A riichi declaration's pick takes the same two taps after the riichi toggle.
 - **Timer.** The countdown beside the decision controls (right of the pass, in the cluster) as large digits, the base time and the bank
-  apart (`5 +20`), its digits and any caption centred directly on the board in a button-sized slot, the bank marked while it alone is draining, so a player always knows which time
+  apart (`5 +20`), its digits and any caption directly on the board in a button-sized slot over a soft dark scrim, centred on a phone and from the slot's start on a desktop, where the right plate reaches into the slot, the bank marked while it alone is draining, so a player always knows which time
   is being spent. Decision: a slot of fixed size and place, a caption line over the digits once time is up
   (the draining bank needs none), so expiry and the bank never move it or the controls. Answering dismisses the timer with
   the controls; there is no submitted caption or checkmark. It is the viewer's
@@ -604,7 +607,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   seat's time, and none is drawn.
 - **Turn cue.** One primary cue for the seat in turn, a green bar along its side of the
   centre's edge with a tight soft glow, and one quiet reinforcement on its badge, a bar in the same green along the band's
-  bottom edge on every seat, neither in the accent; no further turn decoration: the
+  bottom edge on every seat over a band turned deep green, neither in the accent; no further turn decoration: the
   current board's "Your turn" and "Your call" labels and the line under the hand are decoration and
   go. Selectable tiles, the latest discard and the decision controls keep their own states, which
   are information, not decoration.
@@ -613,7 +616,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   taking no room in the row so the hand never moves, not a button-shaped object and no prohibition sign, shown while the supplied
   state says the seat is furiten of any kind and cleared when it says so no longer; it gives no
   reason the state did not supply and never implies tsumo is unavailable.
-- **Play switches.** Three toggles with one fixed place in the left bar, away from the decisions and outside
+- **Play switches.** Three toggles, opaque dark keys with a light lip and a dark foot (the cog and the sticker
+  button the same keys), one turned on a deep jade face over a mint lamp, with one fixed place in the left bar, away from the decisions and outside
   the table, answering for the player while on:
   *Auto win* takes a tsumo offer at once and a ron offer at once (decision: no pause, since the callout and the result show the claim and its
   feeder); *No calls* passes a call prompt that offers chi, pon or open kan and no ron, before its
