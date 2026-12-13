@@ -67,10 +67,8 @@ $plate-seats: bottom, right, top, left;
     white-space: nowrap;
     color: var(--ronin-plate-ink);
     background:
-        var(--ronin-plate-end) left var(--plate-end-x) center / var(--plate-end-w) 55%
-            no-repeat,
-        var(--ronin-plate-end) right var(--plate-end-x) center / var(--plate-end-w) 55%
-            no-repeat,
+        var(--ronin-plate-end) left var(--plate-end-x) center / var(--plate-end-w) 55% no-repeat,
+        var(--ronin-plate-end) right var(--plate-end-x) center / var(--plate-end-w) 55% no-repeat,
         var(--plate-face),
         var(--ronin-plate);
     border-radius: var(--ronin-corner-label);

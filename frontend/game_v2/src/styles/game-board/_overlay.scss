@@ -137,10 +137,7 @@ $result-unit-max: 1.15px;
 }
 
 .board-overlay__panel:has(> .round-end-result--win) {
-    background:
-        var(--gilt-frame),
-        var(--ronin-panel-win-light),
-        var(--ronin-panel-face);
+    background: var(--gilt-frame), var(--ronin-panel-win-light), var(--ronin-panel-face);
 }
 
 .board-overlay__panel:has(> .round-end-result) {

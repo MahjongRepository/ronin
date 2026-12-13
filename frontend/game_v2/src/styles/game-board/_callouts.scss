@@ -86,8 +86,8 @@
     &--riichi {
         --plate-face: var(--ronin-callout-riichi);
         --plate-marks:
-            radial-gradient(closest-side, var(--ronin-callout-ivory) 75%, transparent) center bottom 0.039em /
-                0.046em 0.046em no-repeat,
+            radial-gradient(closest-side, var(--ronin-callout-ivory) 75%, transparent) center bottom
+                0.039em / 0.046em 0.046em no-repeat,
             linear-gradient(var(--ronin-seal) 0 0) center bottom 0.032em / 70% 0.06em no-repeat;
 
         color: var(--ronin-callout-ivory);

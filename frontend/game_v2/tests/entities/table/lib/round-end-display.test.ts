@@ -304,7 +304,9 @@ describe("roundEndDisplay - the server's facts, never the table's or arithmetic"
         const table = lastRoundEndTable("full_game");
 
         expect([table.firstDealerSeat, table.roundEndResult?.dealerSeat]).toEqual([3, 2]);
-        expect(displayAt(table).seats.map((seat) => [seat.after, seat.rank, seat.rankShort])).toEqual([
+        expect(
+            displayAt(table).seats.map((seat) => [seat.after, seat.rank, seat.rankShort]),
+        ).toEqual([
             [25_000, "2nd", "2nd"],
             [25_000, "3rd", "3rd"],
             [25_000, "4th", "4th"],
