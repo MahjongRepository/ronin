@@ -62,25 +62,28 @@ function BoardColourRow(
                 aria-pressed=${String(preset.value === current)}
                 @click=${() => onColour({ setting, value: preset.value })}
             ></button>`,
-        )}<input
-                type="color"
+        )}<label
                 class="board-colour__custom"
-                aria-label=${t("game.settings.colour.custom")}
                 data-custom=${String(custom)}
-                .value=${current}
-                @input=${(event: Event) => {
-                    const value = valueOfInput(event);
-                    if (value !== null) {
-                        previewBoardColour(setting, value);
-                    }
-                }}
-                @change=${(event: Event) => {
-                    const value = valueOfInput(event);
-                    if (value !== null) {
-                        onColour({ setting, value });
-                    }
-                }}
-        /></span>
+                style=${styleMap({ "--swatch": current })}
+                title=${t("game.settings.colour.custom")}
+                ><input
+                    type="color"
+                    aria-label=${t("game.settings.colour.custom")}
+                    .value=${current}
+                    @input=${(event: Event) => {
+                        const value = valueOfInput(event);
+                        if (value !== null) {
+                            previewBoardColour(setting, value);
+                        }
+                    }}
+                    @change=${(event: Event) => {
+                        const value = valueOfInput(event);
+                        if (value !== null) {
+                            onColour({ setting, value });
+                        }
+                    }}
+            /></label></span>
     </div>`;
 }
 
