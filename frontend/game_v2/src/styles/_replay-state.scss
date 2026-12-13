@@ -358,7 +358,9 @@ $round-list-clear: 8px;
     @include phone-board {
         --note-edge: calc(0.15em + 2px);
 
-        max-height: calc(var(--note-edge) + round(down, var(--geo-field-height) - var(--note-edge), 1lh));
+        max-height: calc(
+            var(--note-edge) + round(down, var(--geo-field-height) - var(--note-edge), 1lh)
+        );
         overflow: hidden;
         padding: 0.15em 0.3em 0;
     }
