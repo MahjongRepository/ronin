@@ -39,9 +39,11 @@ describe("board colours", () => {
 
     it("keeps a white or black back's derived shades distinct from the base", () => {
         applyBoardColour("backColour", "#ffffff");
+        expect(inline("--ronin-back")).toBe("#ffffff");
         expect(new Set(BACK_PROPERTIES.map(inline)).size).toBe(BACK_PROPERTIES.length);
 
         applyBoardColour("backColour", "#000000");
+        expect(inline("--ronin-back")).toBe("#000000");
         expect(new Set(BACK_PROPERTIES.map(inline)).size).toBe(BACK_PROPERTIES.length);
     });
 
