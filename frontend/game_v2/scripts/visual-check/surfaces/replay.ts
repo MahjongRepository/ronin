@@ -255,7 +255,15 @@ async function stepReplayToLocalMelds(page: Page): Promise<void> {
     throw new Error(`the replay never showed ${REPLAY_LOCAL_MELDS} local melds`);
 }
 
-async function enableCompassDora(page: Page): Promise<void> {
+async function toggleCompassDora(page: Page, from: boolean): Promise<void> {
+    await page.getByRole("button", { exact: true, name: "Settings" }).click();
+    await page.getByRole("switch", { checked: from, name: /Dora inside compass/u }).click();
+    await page
+        .getByRole("switch", { checked: !from, name: /Dora inside compass/u })
+        .press("Escape");
+}
+
+async function reenableCompassDora(page: Page): Promise<void> {
     const score = page.locator(".board-center__score-line").first();
     async function scorePx(): Promise<number> {
         return Number.parseFloat(
@@ -263,10 +271,9 @@ async function enableCompassDora(page: Page): Promise<void> {
         );
     }
     await page.locator(".game-board[data-board-family]").waitFor();
+    await toggleCompassDora(page, true);
     const cornerPx = await scorePx();
-    await page.getByRole("button", { exact: true, name: "Settings" }).click();
-    await page.getByRole("switch", { checked: false, name: /Dora inside compass/u }).click();
-    await page.getByRole("switch", { checked: true, name: /Dora inside compass/u }).press("Escape");
+    await toggleCompassDora(page, false);
     const insidePx = await scorePx();
     if (insidePx >= cornerPx) {
         throw new Error(
@@ -286,7 +293,7 @@ const PAGES: readonly PageCase[] = [
         ...replayCase("mid", [".board-center .board-dora--compass .tile__body"]),
         at: [MID_DESKTOP, SAFARI_PHONE],
         name: "replay-compass-dora",
-        prepare: enableCompassDora,
+        prepare: reenableCompassDora,
     },
     {
         at: [UPRIGHT_PHONE],

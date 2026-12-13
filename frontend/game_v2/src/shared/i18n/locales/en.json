@@ -345,7 +345,7 @@
     "replay.incomplete.detail": "The recording stops before the game's end.",
     "replay.incomplete.ends_here": "The recording ends here, before the game's end",
     "replay.incomplete.label": "Incomplete",
-    "replay.incomplete.label_compact": "Incomplete",
+    "replay.incomplete.label_compact": "Partial",
     "replay.jump.last": "Last step",
     "replay.jump.next": "Next step",
     "replay.jump.next_round": "Next round",

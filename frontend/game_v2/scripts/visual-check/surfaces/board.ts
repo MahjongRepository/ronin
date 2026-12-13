@@ -595,12 +595,12 @@ function checkBadgeTaps(board: BoardMeasure, report: PageReport): void {
 
 /**
  * The seats the board cues as in turn, as painted, never by their state's class: the centre's edge lit on their side
- * (shown, its edge's line opaque and of some width), and their badge's pill underlined (an opaque inset shadow, the pill shown).
+ * (shown, its edge's line opaque and of some width), and any badge whose pill is underlined (an opaque cue, the pill
+ * shown), which the look spec no longer draws.
  */
 interface TurnCues {
     readonly bars: readonly string[];
     readonly badges: readonly string[];
-    readonly ownBadgeShown: boolean;
     /** A panel says no round plays: a replay's seating, a round's result or the game's end, never the opening screen. */
     readonly roundOver: boolean;
 }
@@ -655,11 +655,9 @@ function measureTurnCues(page: Page): Promise<TurnCues> {
                 opaque(cue.backgroundColor)
             );
         });
-        const ownPlate = board?.querySelector(".nameplate--bottom");
         return {
             badges: underlined.map((plate) => seatOf(plate, "nameplate")),
             bars: bars.map((seat) => seatOf(seat, "board-center__seat")),
-            ownBadgeShown: ownPlate?.checkVisibility() === true,
             roundOver:
                 board?.querySelector(
                     ".board-overlay :is(.round-end-result, .seating:not(:has(.seating__confirm)))",
@@ -669,16 +667,14 @@ function measureTurnCues(page: Page): Promise<TurnCues> {
 }
 
 /**
- * One cue for the seat in turn: at most one seat's bar drawn on the centre, the same seat's badge underlined and no
- * other's, exactly one while a decision is open on the board with no panel over it (a round plays), and none under
+ * One cue for the seat in turn: at most one seat's bar drawn on the centre and no badge underlined, exactly one while a decision is open on the board with no panel over it (a round plays), and none under
  * a replay's seating, a round's result or the game's end (no round plays); the live opening screen stands over a
  * round in play, its dealer cued.
  */
 function checkTurnCue(cues: TurnCues, board: BoardMeasure, report: PageReport): void {
-    const cuedByBadge = cues.bars.filter((seat) => seat !== "bottom" || cues.ownBadgeShown);
     report.expect(
-        cues.bars.length <= 1 && cuedByBadge.join(", ") === cues.badges.join(", "),
-        `turn cues on more than one seat or apart: bars ${cues.bars.join(", ") || "none"}, badges ${cues.badges.join(", ") || "none"}`,
+        cues.bars.length <= 1 && cues.badges.length === 0,
+        `turn cues on more than one seat or on a badge: bars ${cues.bars.join(", ") || "none"}, badges ${cues.badges.join(", ") || "none"}`,
     );
     if (cues.roundOver) {
         report.expect(

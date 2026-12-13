@@ -1590,7 +1590,7 @@ describe("mountReplayView - loading", () => {
         host.querySelector<HTMLElement>(".replay-status__details")?.click();
 
         expect(note).toBe(
-            "IncompleteIncomplete› The recording ends here, before the game's end Ends here",
+            "IncompletePartial› The recording ends here, before the game's end Ends here",
         );
         expect(document.activeElement?.classList.contains("round-list__incomplete")).toBe(true);
         expect(textOf(host, ".round-list__incomplete")).toBe(
