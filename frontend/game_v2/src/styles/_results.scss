@@ -142,6 +142,50 @@ $result-large-panel-width: 47rem;
     }
 }
 
+.seating:not(.seating--end) {
+    .seating__title {
+        font-weight: 700;
+        color: var(--ronin-tile-face-light);
+    }
+
+    .seating__wind {
+        border-color: transparent;
+        background: var(--ronin-wind-enamel);
+        color: var(--ronin-wind-enamel-ink);
+        box-shadow:
+            inset 0 1px var(--ronin-wind-enamel-glint),
+            inset 0 -2px var(--ronin-wind-enamel-lip);
+    }
+
+    .seating__seat--dealer .seating__wind {
+        background: var(--ronin-dealer-enamel);
+        color: var(--ronin-dealer-ink);
+        box-shadow: inset 0 0 0 1px var(--ronin-dealer-enamel-rim);
+    }
+
+    .seating__seat--viewer {
+        border-color: transparent;
+        background: var(--ronin-viewer-wash);
+        box-shadow: inset 3px 0 var(--ronin-switch-on);
+    }
+
+    .seating__mark {
+        border-color: transparent;
+        background: none;
+    }
+
+    .seating__mark--dealer {
+        padding-inline: 0;
+        font-weight: 650;
+    }
+
+    .seating__mark--viewer {
+        background: var(--ronin-viewer-mark);
+        color: var(--ronin-viewer-mark-ink);
+        font-weight: 650;
+    }
+}
+
 .seating__ending {
     margin: 0;
     font-size: s(0.85);
@@ -1027,6 +1071,28 @@ $result-large-panel-width: 47rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        font-weight: 650;
+        color: var(--ronin-text);
+    }
+
+    &::after {
+        content: "";
+        flex: 1 1 0;
+        min-width: 0;
+        height: 1px;
+        background: var(--ronin-draw-rule);
+    }
+}
+
+.round-end-result--draw .round-end-result__head:not(.round-end-result__head--hidden) {
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -0.4rem;
+        height: 1px;
+        background: var(--ronin-draw-rule);
     }
 }
 

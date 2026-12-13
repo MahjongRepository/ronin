@@ -288,7 +288,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   round name large (East 1, South 4, a West round when the game runs on) over one line of the wall
   count, the honba and the riichi sticks on the table (two lines where a phone's centre leaves under the
   48px its counts need between the side rows). Each side reads wind then score, all four at
-  the same emphasis, tabular digits: the wind a quiet letter, the dealer's (East) on a muted red chip;
+  the same emphasis, tabular digits: the wind a quiet letter, the dealer's (East) on a red enamel chip with a faint warm rim, the same chip as the opening seating's;
   the score in hundreds with its last two digits smaller and quieter (`250` `00`). Every layout keeps the panel's width at least
   as long as a normal six-tile discard row, fitting the centre and tiles together.
   The rivers keep its corners. Score rows sit centred along their seat’s edge. The counts keep one line, a narrow centre's at a smaller size, down to a 10px floor
@@ -540,7 +540,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   are presented as equals. Decision: every control is the same box (one height, equal widths for melds, wins and Pass, one type) with a
   faint light rim and, but Pass and Back, a key's bevel (a light top lip, a darker foot that thins to 1px while pressed), so its edge holds against the felt: a win (ron, tsumo) and kyuushu alone take the bright accent,
   with dark ink; riichi, pon, chi and kan are deep fills of one weight
-  with a light label (riichi slate, pon blue, chi green, kan violet); Pass has a dark neutral face and a quiet rim that keep its label legible over river tiles,
+  with a light label (riichi slate, pon blue, chi green, kan violet), each darkening softly toward its foot (the shading reversed while pressed), a win's face an amber gradient; Pass has a dark neutral face and a quiet rim that keep its label legible over river tiles,
   so equal choices read as equals, nothing competes with a win and pass is never louder than the call it declines. A soft sheen crosses a win's face (ron, tsumo) every few seconds and rests between, the
   controls' only motion, still under reduced motion or with animations off. The controls show exactly the offer the server made and vanish as soon as
   the player or a play switch answers it. Pass dismisses them silently. The server’s meld, riichi discard or round result starts the callout.
@@ -549,7 +549,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   for one offer, preserving red fives. Chi and pon pairs follow hand order, plain fives first.
   Back beside the timer returns to the calls. Escape and right-click also step back. The timer keeps running.
   Riichi is a toggle that marks the discards that declare it on the hand
-  and greys out the rest; an upright riichi stick stands before its label, faint while off and lit while on; it can be untoggled until the discard is sent, not after. An expired
+  and greys out the rest; an upright riichi stick stands before its label, half lit while off and lit while on, the key latched while on (an ivory inner rim and a pressed-in lip); it can be untoggled until the discard is sent, not after. An expired
   decision stays visible and looks different from an open one; expiry is the client's
   estimate, and the server's resulting move (a timeout's discard or pass) is shown when it arrives.
   After a reconnect the open decision resumes with its remaining time, never a fresh one, and no
@@ -858,7 +858,11 @@ as a number, not seen, so the count turns red from ten tiles left.
   with a green leading edge, the dealer-in's red), the game end's first place a warm gilt band with a gilt leading
   edge whoever the viewer is, and the primary buttons amber keys. A panel may cover the page
   corner, which reserves no room; the leave question is modal: it says that an AI takes the seat over
-  and makes staying the clear default. The seating shows the game's length and the round, every seat's
+  and makes staying the clear default. The opening seating's panel takes a pale jade rule on its top edge and a jade
+  light from its top left (the gilt stays the wins' and the game end's); its four winds are ivory enamel tiles, the
+  dealer's red, the viewer's row a jade wash with a mint leading edge and a filled mint You, Dealer and AI quiet
+  text. A draw's panel takes a cool light from the left, a cool rule under its title, its shown hands' names in text
+  ink, each followed by a fading cool line. The seating shows the game's length and the round, every seat's
   wind and player, the dealer, AI players, the viewer and each seat's score. Live, it is the game's opening screen:
   it stands over the dealt table (the closed hands, scores and round under it, the board left playable)
   from the game's start until play starts, with one primary OK and the seconds left under its label, as a round

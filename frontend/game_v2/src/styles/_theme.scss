@@ -65,7 +65,7 @@
         rgb(114 161 135 / 15%),
         transparent 65%
     );
-    --ronin-timer-scrim: radial-gradient(closest-side, rgb(6 14 12 / 58%) 40%, transparent);
+    --ronin-timer-scrim: radial-gradient(closest-side, rgb(6 14 12 / 38%) 20%, transparent);
     --ronin-centre-face: linear-gradient(160deg, #29352f 0%, #182320 54%, #101816 100%);
     --ronin-panel-face: linear-gradient(150deg, #172826 0%, #0a1619 68%, #091315 100%);
     --ronin-panel-win-light: radial-gradient(
@@ -75,6 +75,13 @@
     );
     --ronin-settle-pool: radial-gradient(ellipse closest-side, rgb(74 139 123 / 19%), transparent);
     --ronin-panel-edge: #46605a;
+    --ronin-jade-rule: linear-gradient(90deg, #96cfb9, #507c70 45%, transparent 90%);
+    --ronin-jade-light: radial-gradient(ellipse 85% 80% at 0% 0%, rgb(71 151 126 / 24%), transparent);
+    --ronin-viewer-wash: linear-gradient(90deg, #244a40, #162b29);
+    --ronin-viewer-mark: #a6dec9;
+    --ronin-viewer-mark-ink: #102b24;
+    --ronin-draw-light: radial-gradient(ellipse 55% 100% at 0% 30%, rgb(67 129 150 / 23%), transparent);
+    --ronin-draw-rule: linear-gradient(90deg, #83b4c0, transparent 62%);
     --ronin-card-face: linear-gradient(165deg, #304542, #192d30 78%);
     --ronin-card-edge: #526963;
     --ronin-card-face-winner: linear-gradient(165deg, #26583f, #102e24);
@@ -162,8 +169,12 @@
     --ronin-notice: rgb(11 21 23 / 88%);
     --ronin-dealer: #c2382f;
     --ronin-dealer-ink: #fff;
-    --ronin-dealer-soft: #6e2a26;
-    --ronin-dealer-soft-ink: #f6d9d5;
+    --ronin-dealer-enamel: radial-gradient(ellipse at center, #b2392e, #792d26);
+    --ronin-dealer-enamel-rim: rgb(251 204 161 / 40%);
+    --ronin-wind-enamel: linear-gradient(#f5f0df, #c6c6b6);
+    --ronin-wind-enamel-ink: #243530;
+    --ronin-wind-enamel-lip: rgb(40 44 36 / 55%);
+    --ronin-wind-enamel-glint: rgb(255 255 250 / 80%);
     --ronin-stick: #f4f1e8;
     --ronin-stick-rim: rgb(0 0 0 / 45%);
     --ronin-stick-dot: #b01c28;
@@ -172,7 +183,20 @@
     /* Controls: the quiet one (Pass, Back, the replay's moves), the callouts' chips and the play switches. */
     --ronin-action-ink: #f4f7f5;
     --ronin-action-sheen: rgb(255 255 255 / 55%);
-    --ronin-action-riichi: #3a4f5c;
+    --ronin-action-riichi: #475e70;
+    --ronin-action-shading: linear-gradient(
+        175deg,
+        transparent 0%,
+        rgb(4 13 22 / 8%) 44%,
+        rgb(4 13 22 / 27%) 100%
+    );
+    --ronin-action-shading-pressed: linear-gradient(
+        175deg,
+        rgb(4 13 22 / 27%) 0%,
+        rgb(4 13 22 / 8%) 56%,
+        transparent 100%
+    );
+    --ronin-action-latch: #f4efdf;
     --ronin-action-riichi-ink: #f4f7f5;
     --ronin-action-rim: rgb(255 255 255 / 12%);
     --ronin-action-pon: #366b8c;

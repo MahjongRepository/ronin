@@ -115,6 +115,17 @@ $result-unit-max: 1.15px;
         0 10px 32px var(--ronin-surface-shade);
 }
 
+.board-overlay__panel:has(> .seating:not(.seating--end)) {
+    background:
+        var(--ronin-jade-rule) top left / 100% 2px no-repeat,
+        var(--ronin-jade-light),
+        var(--ronin-panel-face);
+}
+
+.board-overlay__panel:has(> .round-end-result--draw) {
+    background: var(--ronin-draw-light), var(--ronin-panel-face);
+}
+
 .board-overlay__panel:has(> :is(.round-end-result--win, .seating--end)) {
     --gilt-strip: 3px;
     --gilt-frame:
