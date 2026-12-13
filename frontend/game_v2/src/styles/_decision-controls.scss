@@ -346,6 +346,12 @@
         inset: -0.35em -0.6em;
         background: var(--ronin-timer-scrim);
         pointer-events: none;
+
+        @include desktop-board {
+            inset: -0.15em;
+            background: var(--ronin-surface);
+            border-radius: var(--ronin-corner-label);
+        }
     }
 
     font-size: min(calc(var(--decision-row) * 0.55), calc(var(--action-min-w) / 3.3));

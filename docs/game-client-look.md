@@ -599,7 +599,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   one on another selectable tile moves the lift there, and one anywhere
   else drops it. A riichi declaration's pick takes the same two taps after the riichi toggle.
 - **Timer.** The countdown beside the decision controls (right of the pass, in the cluster) as large digits, the base time and the bank
-  apart (`5 +20`), its digits and any caption directly on the board in a button-sized slot over a soft dark scrim, centred on a phone and from the slot's start on a desktop, where the right plate reaches into the slot, the bank marked while it alone is draining, so a player always knows which time
+  apart (`5 +20`), its digits and any caption directly on the board in a button-sized slot centred over a soft dark scrim on a phone, and from the slot's start on a small opaque dark backing on a desktop, where the right plate reaches into the slot and the digits may cover its name, the bank marked while it alone is draining, so a player always knows which time
   is being spent. Decision: a slot of fixed size and place, a caption line over the digits once time is up
   (the draining bank needs none), so expiry and the bank never move it or the controls. Answering dismisses the timer with
   the controls; there is no submitted caption or checkmark. It is the viewer's
