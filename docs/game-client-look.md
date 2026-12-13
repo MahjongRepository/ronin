@@ -46,13 +46,13 @@ The derived proportions are the three reference viewports' values under the sizi
   tile by tile without a line between them. Its top holds one tone from a short shine at its far end to a narrow seam
   at its foot, 0.04 of its width rolling into the side: wider, the darkening reads as a shadow the next row casts
   back onto it, and with none the rows fuse into one long tile. Below the face its edge shows toward the screen's bottom: a light ivory
-  side, then the ochre base, the back's own layer, never near-black; the edge reaches 0.28 of a tile's width, and
+  side, then the yellow base, the back's own layer, never near-black; the edge reaches 0.28 of a tile's width, and
   the geometry reserves 0.39 where it is exposed (`TILE_EDGE_SHARE`), the deeper edge it was laid out for, and its top is foreshortened along the screen's y axis to 0.85 of its
   length (a face 1 x 1.133 tile widths upright on the screen, 1.333 x 0.85 across it); pin art alone is also narrowed
   across the screen by the same share, on a lying face and on a standing one (0.93), so its circles stay round; a standing back keeps a 0.2
   edge. A face-down tile (a closed kan's end, an unrevealed indicator) shows the
-  ochre back on top, held at the one tone a standing hand's back shows, the same way a face's top is, and its side
-  ochre above, ivory below. A tile nearer the screen's bottom paints over the edge of the one behind it, so no edge ever
+  yellow back on top, held at the one tone a standing hand's back shows, the same way a face's top is, and its side
+  yellow above, ivory below. A tile nearer the screen's bottom paints over the edge of the one behind it, so no edge ever
   lies on a face: a river's later rows cover its earlier ones, the top river paints its rows from the centre out,
   the right river and the right strip paint each line from its far end down the screen, and an added kan's called
   tile covers the added one (the top seat's added tile lies nearer the screen's bottom and covers the called one).
@@ -68,9 +68,9 @@ The derived proportions are the three reference viewports' values under the sizi
   each tile's own where it takes input, pulled in conservatively so it never reaches past the tile's left side; an
   opponent's standing backs share their strip's shadow, the lying one.
   The own hand's tiles stand facing their player, each drawn as one generated body 1.5 of its width tall
-  (`entities/tile/lib/tile-body.ts`, `npm run bodies`), not by the stylesheet: the back's ochre layer seen over its
+  (`entities/tile/lib/tile-body.ts`, `npm run bodies`), not by the stylesheet: the back's yellow layer seen over its
   top, a pale top surface rolling over a crest into a calmer, darker front, rims that soften over the shoulder and a
-  rolled foot, its corners rounded by 0.08 of its width. It is seen from low: the ochre and
+  rolled foot, its corners rounded by 0.08 of its width. It is seen from low: the yellow and
   the top take 0.31 of its width, leaving a front 1.19 of its width tall, so the face never reads as square. The face art sits in a box on the front, 0.8 of the width,
   foreshortened to 0.93 and shaded with the front (0.9 brightness, so a red five's red keeps 4.5:1 on it), its corner
   label inside that box. Its tile box stays 4:3, the layout and tap target, the body
@@ -159,8 +159,8 @@ table's bottom between the side strips' lanes (an added kan's stack deep), so no
 player's hand. The table is as wide as that row (a full hand of 14.6 own tiles) and both lanes. What it leaves on
 either side is a side bar, equal on both sides, holding the board's controls and no tile; the felt
 covers only the table's width and meets the bars' inner edges, a bar's gap beside each side strip, so every control
-in a bar stands on the surround, from the board's top to its bottom, and the bars are the surround, dark margins
-under a faint tile wallpaper (Surface). Two scales size it: the river tile (every river, the centre, the opponents' hands and melds) from the
+in a bar stands on the surround, from the board's top to its bottom, and the bars are the surround, plain dark margins
+(Surface). Two scales size it: the river tile (every river, the centre, the opponents' hands and melds) from the
 height, the own tile from the width a full hand between the lanes keeps, at most 1.45 river tiles, so the own hand
 is the table's largest thing; the bars hold the switches named and the counters' row only while the own tile keeps
 1.3 river tiles; where the width cannot give it 1.2 river tiles, the river tile steps down instead. On every
@@ -242,7 +242,7 @@ toward that seat as on a real table: the top seat's tiles upside down, a side se
 every river reading left to right from its own seat. Names, notices, callouts and controls stay
 upright. The walls are not drawn; the wall count in the centre and the indicator slots stand for
 them. The cost is the spatial picture: how much wall is left and where the dead wall sits are read
-as a number, not seen, so the count turns red from ten tiles left.
+as a number, not seen, so the count turns red and takes a short solid underline (no pulse) from ten tiles left.
 
 - **Core**: the centre and the four rivers in their pinwheel, compact and centred in the table, sized by the
   board's height. On a desktop its bottom-left corner holds notices below the left river's longest reach.
@@ -268,13 +268,11 @@ as a number, not seen, so the count turns red from ten tiles left.
 - **Surface.** Fills the viewport, under the safe-area insets too, while the content keeps to the
   play area. Off a phone the felt covers only the table's width, meeting the bars' inner edges (a bar's gap beside each side strip), and on a window taller than its table only its height and a page gutter above and below; the bars beside it and the spare height past it are the surround, and a desktop without bars has its felt edge to edge (Composition)
   (`--ronin-table-surround`); a phone's felt is its bounded table (Composition), the rails beside it the surround too.
-  The surround is a flat cool blue-black under a sparse repeating wallpaper of faint tiles
-  (`--ronin-table-surround-motif`): seven in a 600px repeat, 375px on a phone, at mixed sizes and tilts, each the
-  tile set's own face inside an outline, at 3% white so it stays background. Decision: a deep,
+  The surround is a plain flat cool blue-black, with no wallpaper or texture. Decision: a deep,
   slightly warm table green, calm rather than saturated, one flat colour (no lighting gradient or vignette), with a fine static grain as its only texture (felt at full size, gone in a thumbnail: no weave, motif,
   marbling or wear) and the zone device; nothing else is drawn on it but, where it meets the surround's rails (a phone, a
   desktop's bars), a 1px muted brass seam outside it, on a desktop with a narrow dark recess beyond; an edge-to-edge felt
-  has none. Ivory faces separate from it by value, the ochre
+  has none. Ivory faces separate from it by value, the yellow
   backs by hue. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
 - **Centre.** Decision: one flat dark charcoal panel with a hint of the felt's green
@@ -376,10 +374,10 @@ as a number, not seen, so the count turns red from ten tiles left.
   tile a rectangle. Decision: a back shows at most 1.38 of its width tall. A revealed hand's faces lie on the table,
   in the common lying body, and start at its owner's edge.
   Its look: a top 0.53 of its width deep, split as a side seat's top is, 58% off-white at the owner's side and the rest
-  the back's lit rim ochre, so the material join sits above the crest instead of on it; the top rolls over that crest
-  into the back, a darker ochre than the top, since it faces away from the light, with thin rims down both sides. A side seat's tile shows its top only, no back face:
+  the back's lit rim yellow, so the material join sits above the crest instead of on it; the top rolls over that crest
+  into the back, a darker yellow than the top, since it faces away from the light, with thin rims down both sides. A side seat's tile shows its top only, no back face:
   0.72 of a tile's width across, at the owner's edge of its slot, the rest of the slot bare table; 58%
-  off-white at the owner's side, 42% the back's bright ochre (the face-down tiles' colour) toward the centre, flat
+  off-white at the owner's side, 42% the back's bright yellow (the face-down tiles' colour) toward the centre, flat
   but for a short roll at its foot and thin rims, its end under it split the same way. Decision: an opponent's hand
   lies edge to edge, with no gap between its tiles; a side strip's tiles run along the light, each
   covering the end of the tile above it, and a covered end is not drawn; only an exposed end shows (the run's lowest tile on the screen, and the tile above the drawn gap). While a hand slides, from the
@@ -430,8 +428,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   cover a name. Decision: the badge carries no wind or score; the
   centre holds every seat's score, and hovering a badge shows the other seats' scores in the centre as differences
   from it (kept from the current board); hovering the centre does the same for the bottom seat's badge.
-  In a live game the badge takes no press, no pointer cursor and no text selection, an opponent's carrying the
-  stickers' hide button beside it (Hiding a seat's stickers); a replay's badge is a control
+  In a live game the own badge takes no press, no pointer cursor and no text selection, and an opponent's, while
+  stickers show, is a button that opens its sticker control (Hiding a seat's stickers); a replay's badge is a control
   that views the table from its seat, its tap area meeting the control floor whatever the drawn badge's size, and a
   focused one shows the accent's outline. The name shows on every board, shortened rather than dropped.
 - **Plate waits.** Decision: in a replay with Show hints on, each tenpai seat whose hand is face up has its waits by
@@ -654,9 +652,12 @@ as a number, not seen, so the count turns red from ten tiles left.
   held wide enough for a 12px label where the river tile allows, which keeps the notices' field its width);
   elsewhere (a phone, a narrow bar) the column is one joined bar with
   a square cell per switch showing its letter (A, C, D in English; each language picks its own) and
-  a cell under them that shows each letter's name until pressed again, above them, off the own hand. The name is each chip's tooltip and its accessible name in every form.
-  Each switch shows on and off apart, not by colour alone: on, the turn cue's bar along its bottom edge, as on
-  a badge and the centre, and the label in full text ink; off, no bar and the label in secondary ink. The rim holds
+  a cell under them, a list glyph that turns to a cross while open, that shows each letter's name with its lamp until
+  pressed again, above them, off the own hand. The name is each chip's tooltip and its accessible name in every form.
+  Each switch shows on and off apart, not by colour alone: named, on is the turn cue's bar along its bottom edge, as
+  on a badge and the centre, and the label in full text ink; off, no bar and the label in secondary ink. A letter
+  cell shows a lamp inside it under the letter, a filled bar while on and an empty ring while off, so a joined column
+  never reads a cell's lamp as its neighbour's. The rim holds
   3:1 on the bar. The text stays centred either way. Each chip meets the control
   floor; a switch is reached from the hand's focus like a decision control. Not on a replay board;
   the decisions stories show them, on and off.
@@ -668,7 +669,9 @@ as a number, not seen, so the count turns red from ten tiles left.
   play switches are not settings: they last one hand and stay on the board.
 - **Callouts.** Decision: a call, a riichi, a kan, a kyuushu kyuuhai declaration and a win show as
   one word on a flat dark chip with a thin light rim (a win's and a riichi's slanted behind upright type) over the caller's own river, upright, three river rows' worth of type,
-  a win's word in light gilt, a riichi's in ivory over a vermilion underline with one ivory centre dot (the stick in
+  a win's word in light gilt on a plate wider and taller than the word's (a double or triple ron's on a phone barely
+  wider, fading in at rest size so the winners keep a channel between them, on a desktop entering from a slight
+  growth), a riichi's in ivory over a vermilion underline with one ivory centre dot (the stick in
   reverse). It shows for about a second, so it may cover anything on the board for its
   moment, the decision controls, the timer and an action source included (decision: size over a clear source), but
   no face of the own hand, which takes the taps. A riichi announces on the declaration discard. A kan announces on its meld, before another seat can rob it.
@@ -702,14 +705,17 @@ as a number, not seen, so the count turns red from ten tiles left.
   different seats' showing at once. It stands over every settled tile (hands, melds, rivers) and under the controls and the
   open popup, so for its 3 seconds it may cover the play area; it takes no input. Spectators see
   stickers paced like the moves, on the watched game's delay, and their board has no button.
-- **Hiding a seat's stickers.** On the live board each opponent's plate has a small button, the sticker button's
-  smiley, on the field side at the plate's far end, a gap off the pill so the name stays whole, a 28px tap target on
-  the controls' layer, moved along the plate over the pocket's controls where those would cover it, or past them
-  where the plate leaves no room. Pressing it crosses the smiley out and hides that seat's stickers for the rest of the game, its
-  card showing gone at once and the later ones dropped as they arrive; pressing it again shows the seat's later ones.
-  Nothing is sent and nothing is kept past the page. The own plate, the replay and the spectator board have none.
+- **Hiding a seat's stickers.** On the live board pressing an opponent's plate opens its sticker control, a small
+  upright popover on the controls' layer anchored at the plate's far end on the field side and growing into the table,
+  so it stays on the board whichever way the plate turns. Its one button says what it does (Hide stickers, Show
+  stickers) beside a folded sticker's icon. Pressing the plate again, a tap anywhere but a plate or the control, or
+  Escape closes it (Escape focusing the plate back); opening the settings or the sticker picker closes it too. Hiding
+  takes that seat's card off at once and drops the later ones for the rest of the game; showing again lets the later
+  ones through. While a seat's stickers are hidden its plate shows a struck sticker before the name, with or without
+  the control open. Nothing is sent and nothing is kept past the page. The own plate, the replay and the spectator
+  board have none.
 - **Stickers off.** The settings menu's Stickers switch, kept in the browser and on the lobby's settings page too,
-  takes every sticker off: the smiley button, the plates' buttons and every seat's cards, at once, on the live board
+  takes every sticker off: the smiley button, the plates' sticker controls and every seat's cards, at once, on the live board
   and a spectator's alike. The other seats see no sign of it. A saved replay shows no sticker, so its menu has no switch.
 - **Tile motion.** A draw appears in its separated hand slot without travelling, after the preceding discard lands:
   450ms after it, the viewer's and an opponent's alike in live play, as in a watched live game even face up,
@@ -762,7 +768,12 @@ as a number, not seen, so the count turns red from ten tiles left.
   It reserves no room in the strips, hands or badges, which keep their places; a
   panel may cover it. Decision: its menu holds the sound switch, a language row (one compact strip of the
   three languages by their native names, the current one marked), then the
-  connection status (a dot and its whole label). The menu holds nothing on the board back: a tap or right-click
+  connection status (a dot and its whole label). A switch row's value stands at its trailing end, a check and the
+  word in full ink while on, the word alone in secondary ink while off; its name wraps rather than push the value out,
+  every row and choice at least 40px tall, and while rows stand below the menu's scrolled view a chevron at its foot
+  says so. Its Help row opens a panel with the keyboard and mouse keys (none on a touch screen), how offers are
+  declined, and the centre's three counters drawn large beside what each counts, the centre itself carrying no labels.
+  The menu holds nothing on the board back: a tap or right-click
   outside it closes it and still does what it would with the menu closed, the keys keep working while it is open, and
   Escape closes it back to the cog. While the status has a word to say (a drop, an end), the cog carries a dot in the status's tone, so a drop
   shows without opening the menu. A replay has the same corner and cog, its menu the sound switch and the language row alone. The live
@@ -841,7 +852,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   the panel needs (the rivers, the centre, a call's
   announcement). A round result's panel takes the panel's room up to a wide cap, its tiles larger than the other
   panels'. A board under 400px tall (a landscape phone, its browser's bars shown or not) gives it a compact
-  form: smaller type, each seat's change and total on one line where its card holds them (else two, never past the card), a seat that moved nothing showing its total alone.
+  form: smaller type, each seat's change and total on one line where its card holds them, the total at the card's trailing edge (else two, never past the card), a seat that moved nothing showing its total alone.
   At the primary sizes every panel, a round result included, fits whole; a result's yaku list longer than its column
   scrolls in place, and a board too small for the rest (a best-effort narrow window at most) scrolls the panel
   itself. Every panel is one flat opaque surface with no lighting, frame or wash. Yaku rows join name and han with a
@@ -910,7 +921,8 @@ as a number, not seen, so the count turns red from ten tiles left.
 - **Game end.** The seating panel again, its seats in the server's placement order with table points
   and adjusted results (uma and oka) told apart, signed values kept, the leftover riichi sticks (or a
   note that the game's rules award them to nobody), the viewer's seat marked, and the ways on (the
-  last result, this game's replay, the history, the lobby). No per-round ledger. A game that ended by
+  last result, this game's replay, the history, the lobby), its column headings right-aligned over their figures above
+  a straight rule, close under the sentence saying how the game ended. No per-round ledger. A game that ended by
   tobi or at a round threshold is shown as completed, saying how it ended as the server decided it
   (tobi, the game's length, the target score reached in the extension, the extension's last round),
   never as a failure. An ended session says
@@ -932,7 +944,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   control wide; a panel stands clear of them, and the status stands over it in the left bar's field. A
   replay has no decisions, so its column and live's pass and timer never meet; the own plate stands where
   live's does, and the switches' place stays empty. Decision: the moves are the viewpoint seat's turn
-  back (its last draw or call), a step back, play (in the accent, the player's own action), a step on and
+  back (its last draw or call; a double chevron marked with a small player, its name and tip naming the viewpoint's
+  player), a step back, play (in the accent, the player's own action), a step on and
   its turn on (past its last turn the round's result, then the next deal), with
   a round back and on at either end off a phone (on a phone the round list reaches them by
   touch); either end of the replay is the keys' and the round list's (its
@@ -952,13 +965,15 @@ as a number, not seen, so the count turns red from ten tiles left.
   takes all but the moves, the options hide but the round list's and the tools' toggles, and an incomplete
   recording's "Ends here" stands between them, compact (before the group where they share a row), and the panel's
   tiles keep their size, its content scrolling with its pager and action in reach. The options return
-  as the panel closes. Loading, not found, incomplete
+  as the panel closes. On a phone an incomplete or damaged recording's note keeps its short label (and "Ends here" at
+  the last stop) with a disclosure mark on the label's line, the whole note a button at least 40px tall named Details
+  that opens the round list on the full reason, which leads the list's one scroll above its rounds. Loading, not found, incomplete
   and damaged replays each say so, as does a replay that cannot be drawn at a later stop (the failure
   screen); an incomplete one shows no result for its unfinished round.
 - **Material and type.** Warm grey ivory tile faces (not cream, not white) with room around the glyph, rolled rims lit
-  from the screen's top-left, a small consistent ivory-over-ochre edge and shadow; a red five reads as red at every scale, in a river, a meld, a revealed hand and a result;
-  backs in one colour, the canonical yellow-orange: an ochre plastic, darker and less luminous than
-  the accent so a strip of backs never reads as a control, its darker shade the back's layer under
+  from the screen's top-left, a small consistent ivory-over-yellow edge and shadow; a red five reads as red at every scale, in a river, a meld, a revealed hand and a result;
+  backs in one colour, the classic mahjong back's butter yellow (not orange): a yellow plastic, greener in hue and
+  less luminous than the amber accent so a strip of backs never reads as a control, its darker shade the back's layer under
   every tile's ivory body. Decision: the face artwork is Ronin's own committed flat SVG set, everywhere, inked in near-black, navy, a dark green, a deep red (#6c0a10) and the red fives' brighter
   #9c0c12, each keeping 4.5:1 on the ivory face once a small, foreshortened face resamples it; the room
   around the glyph comes from the tile box, not from new drawings, and a glyph that is still

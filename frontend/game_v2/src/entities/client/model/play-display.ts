@@ -327,8 +327,14 @@ function liveStickers(state: LiveClient, { stickersOn }: PlayUi): BoardStickers 
     return viewerSeat === null || !stickersOn ? [] : boardStickers(stickers, viewerSeat);
 }
 
-/** Each opponent's sticker button, pressed while the player hides that seat's stickers; none with stickers off. */
-function stickerMutes(state: LiveClient, { stickersOn }: PlayUi): readonly BoardStickerMute[] {
+/**
+ * Each opponent's sticker control, which its plate opens, hiding that seat's stickers while pressed; none with
+ * stickers off.
+ */
+function stickerMutes(
+    state: LiveClient,
+    { plateMenu, stickersOn }: PlayUi,
+): readonly BoardStickerMute[] {
     const { stickerMutedSeats, table, viewerSeat } = state;
     if (viewerSeat === null || !stickersOn) {
         return [];
@@ -337,6 +343,7 @@ function stickerMutes(state: LiveClient, { stickersOn }: PlayUi): readonly Board
         .filter(({ seat }) => seat !== viewerSeat)
         .map(({ seat }) => ({
             muted: stickerMutedSeats.includes(seat),
+            open: plateMenu === seat,
             position: SEAT_POSITIONS[seatDistance(viewerSeat, seat)],
             seat,
         }));

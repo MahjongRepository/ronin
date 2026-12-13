@@ -19,6 +19,7 @@ import {
     type ObserveCountdown,
     type ObserveOpening,
     ObserveWaitingBoard,
+    ROUND_LIST_REASON_FOCUS_KEY,
     ROUND_LIST_TOGGLE_FOCUS_KEY,
     ReplayBoard,
     type ReplayBoardHandlers,
@@ -137,6 +138,7 @@ export const REPLAY_URL_WRITE_INTERVAL_MS = 500;
 /** The focus key of each target but the root; the current round scrolls into view, the others stay where they are. */
 const FOCUS_KEYS: Readonly<Record<Exclude<ReplayFocusTarget, "root">, string>> = {
     current_round: CURRENT_ROUND_FOCUS_KEY,
+    round_list_reason: ROUND_LIST_REASON_FOCUS_KEY,
     round_list_toggle: ROUND_LIST_TOGGLE_FOCUS_KEY,
     start: SEATING_START_FOCUS_KEY,
     tools: TOOLS_FIRST_FOCUS_KEY,
@@ -494,6 +496,7 @@ class ReplayViewController {
         togglePlay: () => this.dispatch({ kind: "toggle_play" }),
         toggleRonpai: () => this.dispatch({ kind: "toggle_ronpai" }),
         toggleRoundList: () => this.dispatch({ kind: "toggle_round_list" }),
+        toggleRoundListReason: () => this.dispatch({ kind: "open_round_list_reason" }),
         toggleSettings: () => this.dispatch({ kind: "toggle_settings" }),
         toggleSound: () => this.dispatch({ kind: "toggle_sound" }),
         toggleStickers: () => this.dispatch({ kind: "toggle_stickers_on" }),

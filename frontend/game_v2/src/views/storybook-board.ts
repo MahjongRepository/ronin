@@ -1140,6 +1140,7 @@ interface BoardStoryHandlers {
     readonly closeStickers: () => void;
     readonly sendSticker: (sticker: number) => void;
     readonly toggleStickerMute: (seat: number) => void;
+    readonly toggleStickerMenu: (seat: number | null) => void;
     readonly playSwitchCommand: (command: PlayCommand) => void;
 }
 
@@ -1303,6 +1304,12 @@ function closeStickersOutside(
     ) {
         handlers.closeStickers();
     }
+    if (
+        story.stickers.menu !== null &&
+        !(target instanceof Element && target.closest(".nameplate, .plate-menu") !== null)
+    ) {
+        handlers.toggleStickerMenu(null);
+    }
 }
 
 function storybookBoardTemplate(
@@ -1336,7 +1343,11 @@ function storybookBoardTemplate(
                     notices,
                     overlay: sheet ?? buildOverlay(story, handlers),
                     state,
-                    stickerMutes: storyStickerMutes(story.stickers, handlers.toggleStickerMute),
+                    stickerMutes: storyStickerMutes(
+                        story.stickers,
+                        handlers.toggleStickerMute,
+                        handlers.toggleStickerMenu,
+                    ),
                     stickerPicker: storyStickerPicker(story.stickers, {
                         send: handlers.sendSticker,
                         toggle: handlers.toggleStickers,
@@ -1522,6 +1533,15 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             syncQueryParam("overlay", overlay, "none");
             show({ ...story, overlay });
         },
+        toggleStickerMenu: (seat) =>
+            show({
+                ...story,
+                stickers: {
+                    ...story.stickers,
+                    menu: seat === null || story.stickers.menu === seat ? null : seat,
+                    open: false,
+                },
+            }),
         toggleStickerMute: (seat) =>
             show({ ...story, stickers: toggledStoryMute(story.stickers, seat) }),
         toggleStickers: () =>

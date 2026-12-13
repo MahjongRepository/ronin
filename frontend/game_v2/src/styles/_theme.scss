@@ -78,9 +78,8 @@
     --ronin-table-surround: #101d20;
     --ronin-rail-inlay: #8c8860;
     --ronin-rail-recess: #081410;
-    --ronin-table-surround-motif: url("@/assets/table/surround-motif.svg?no-inline");
-    --ronin-table-field-side: rgb(214 232 210 / 1.5%);
-    --ronin-table-field-end: rgb(4 18 10 / 3%);
+    --ronin-table-field-side: rgb(214 232 210 / 0.8%);
+    --ronin-table-field-end: rgb(4 18 10 / 1.5%);
     --ronin-table-turn: #4cc27a;
     --ronin-tile-face: #e6e5d8;
     --ronin-tile-face-light: #f1f0e5;
@@ -102,11 +101,11 @@
     --ronin-tile-front-low: #cecdc3;
     --ronin-tile-rim-light: rgb(255 255 250 / 70%);
     --ronin-tile-rim-shade: rgb(30 32 28 / 55%);
-    --ronin-back: #d99a32;
-    --ronin-back-light: #e8ae4c;
-    --ronin-back-shade: #c0821f;
-    --ronin-back-end: #9c5e1a;
-    --ronin-back-rim: #edb75a;
+    --ronin-back: #f4cf39;
+    --ronin-back-light: #ffe16a;
+    --ronin-back-shade: #e5b928;
+    --ronin-back-end: #bb8c18;
+    --ronin-back-rim: #ffe887;
 
     /* Badges, the pooled counters and the page corner, notices. */
     --ronin-badge: rgb(11 21 23 / 78%);
@@ -160,7 +159,6 @@
         rgb(40 36 30 / 22%) 50%,
         transparent 50%
     );
-    --ronin-sticker-mute: rgb(8 24 20 / 76%);
     --ronin-rail-key-base: #182628;
     --ronin-rail-key-hover: #2b4140;
     --ronin-rail-key-on: #174438;

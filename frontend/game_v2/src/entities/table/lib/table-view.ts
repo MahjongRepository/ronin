@@ -268,8 +268,8 @@ function offPocketControls(
 }
 
 /**
- * Where the button that hides a seat's stickers stands: beside its plate on the field side, a gap off the pill, its far
- * edge level with the pill's far end, so it leaves the name whole. Where a pocket board's furiten mark or play switches
+ * Where the square that anchors a seat's sticker control stands: beside its plate on the field side, a gap off the
+ * pill, its far edge level with the pill's far end, so the control grows into the table from its plate's corner. Where a pocket board's furiten mark or play switches
  * would cover it, it stands over them along the pill, or past the switches where the pill leaves no room over them.
  */
 function stickerMuteSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {

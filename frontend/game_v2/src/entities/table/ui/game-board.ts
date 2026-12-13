@@ -49,7 +49,7 @@ import { HonbaStickIcon } from "./honba-stick-icon";
 import { Nameplates, type SeatView } from "./nameplate";
 import { fadeMatchResult, holdPanel } from "./panel-motion-directive";
 import { RiichiStickIcon } from "./riichi-stick-icon";
-import { StickerMutes, type StickerMutesProps } from "./sticker-mutes";
+import { StickerMenus, type StickerMutesProps } from "./sticker-mutes";
 import { TileCountsPanel } from "./tile-counts-panel";
 
 /** How the bottom seat's hand is played: what a selectable tile does and where its tap goes. */
@@ -490,7 +490,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
         .join(" ");
     const bandEnd = props.actions ?? props.replay?.controls;
     const bottom = state?.players[0] ?? null;
-    const plates = state ? Nameplates(state.nameplates, onView) : null;
+    const plates = state ? Nameplates(state.nameplates, onView, props.stickerMutes) : null;
 
     const animationsOn = props.animationsOn !== false;
     const compassDora = props.compassDora ?? pageCompassDora();
@@ -534,7 +534,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                     </div>
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
                     ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}
-                    ${state && props.stickerMutes ? StickerMutes(props.stickerMutes, state.nameplates) : ""}
+                    ${state && props.stickerMutes ? StickerMenus(props.stickerMutes, state.nameplates) : ""}
                     ${props.tileCounts ? TileCountsPanel(props.tileCounts) : ""}
                     ${bandEnd ? html`<div class="board-actions" data-area="actions">${bandEnd}</div>` : ""}
                     ${props.switches ?? ""}

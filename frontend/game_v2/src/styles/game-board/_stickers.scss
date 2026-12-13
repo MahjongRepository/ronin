@@ -107,42 +107,67 @@ $sticker-seats: bottom, right, top, left;
     }
 }
 
-.board-sticker-mutes {
-    display: contents;
-}
+.plate-menu {
+    --half: calc(var(--geo-sticker-mute-size) / 2);
 
-.board-sticker-mute {
     position: absolute;
     z-index: layer(controls);
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    width: var(--geo-sticker-mute-size);
-    height: var(--geo-sticker-mute-size);
-    margin: 0;
-    padding: 0;
-    border: 0;
+    display: flex;
+    padding: 4px;
+    background: var(--ronin-surface);
+    border: 1px solid var(--ronin-badge-rim);
     border-radius: var(--ronin-corner-panel);
-    background: var(--ronin-sticker-mute);
+    box-shadow: var(--ronin-panel-shadow);
+    white-space: nowrap;
+}
+
+.plate-menu--right {
+    left: calc(var(--geo-sticker-mute-right-x) + var(--half));
+    top: calc(var(--geo-sticker-mute-right-y) - var(--half));
+    translate: -100% 0;
+}
+
+.plate-menu--left {
+    left: calc(var(--geo-sticker-mute-left-x) - var(--half));
+    top: calc(var(--geo-sticker-mute-left-y) + var(--half));
+    translate: 0 -100%;
+}
+
+.plate-menu--top {
+    left: calc(var(--geo-sticker-mute-top-x) - var(--half));
+    top: calc(var(--geo-sticker-mute-top-y) - var(--half));
+}
+
+.plate-menu__mute {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    width: auto;
+    min-height: 40px;
+    margin: 0;
+    padding: 0.3em 0.75em;
+    font-size: 0.85rem;
+    color: var(--ronin-action-quiet-ink);
+    background: var(--ronin-action-quiet);
+    border: 1px solid var(--ronin-action-quiet-rim);
+    border-radius: var(--ronin-corner-panel);
     box-shadow: none;
-    color: var(--ronin-plate-ink);
-    translate: -50% -50%;
 
-    &:hover,
+    &:is(:hover, :focus, :active) {
+        color: var(--ronin-action-quiet-ink);
+        background: var(--ronin-action-quiet-hover);
+        border-color: var(--ronin-action-quiet-rim);
+        box-shadow: none;
+    }
+
     &:focus-visible {
-        background: var(--ronin-sticker-mute);
-        color: var(--ronin-badge-ink);
+        outline: 2px solid var(--ronin-text);
+        outline-offset: 2px;
     }
 }
 
-.board-sticker-mute__icon {
-    width: 65%;
-    height: 65%;
-}
-
-@each $seat in $sticker-seats {
-    .board-sticker-mute--#{$seat} {
-        left: var(--geo-sticker-mute-#{$seat}-x);
-        top: var(--geo-sticker-mute-#{$seat}-y);
-    }
+.plate-menu__icon {
+    flex: none;
+    width: 1.2em;
+    height: 1.2em;
 }

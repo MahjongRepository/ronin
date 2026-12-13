@@ -82,7 +82,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   draw past their 300 x 400 art box, so a wide glyph is cut only by the tile's outline; it orders the faces suit by
   suit, which keeps similar paths together and compresses better. `FACE_ART_SUIT_SCALE`
   sets only a suit's scale and vertical ink centre. `entities/tile/lib/tile-config.ts` names the one tile set: every
-  page, the game server's tile images and the surround's wallpaper (`npm run motif`) draw it. `index.ts` fetches and
+  page and the game server's tile images draw it. `index.ts` fetches and
   injects it once per page load; `index.html` preloads it. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. `index.ts` bundles it raw and injects it
   before the first render as a rendered zero-size `<svg>`: gradients, masks and clips inside `display: none` paint

@@ -29,6 +29,9 @@ export const ROUND_LIST_ROW_CLASS = "round-list__row";
 /** The focus key the current round's row renders, so the page focuses it as the list opens. */
 export const CURRENT_ROUND_FOCUS_KEY = "current-round";
 
+/** The focus key why the replay is not the whole game renders, so the status's note opens the list on it. */
+export const ROUND_LIST_REASON_FOCUS_KEY = "round-list-reason";
+
 /** What the round list renders, so a page leaves its keys and wheel to it and knows a click inside it. */
 export const ROUND_LIST_SELECTOR = "[data-round-list]";
 
@@ -111,7 +114,8 @@ function EndRow(
 /**
  * Every round of the replay with its result in a line, the current one marked; choosing one opens its deal. Its foot,
  * in view however far the rounds scroll, goes to the replay's last stop, the touch way to the end. A replay that is not
- * the whole game says why at its head.
+ * the whole game says why first, in one scroll with its rounds; the status's note opens the list focused on it, so a
+ * short screen opens on the reason.
  */
 export function RoundList(props: RoundListProps): TemplateResult {
     return html`<section
@@ -127,29 +131,31 @@ export function RoundList(props: RoundListProps): TemplateResult {
                 ×
             </button>
         </header>
-        ${
-            props.incomplete === null
-                ? nothing
-                : html`<p class="round-list__incomplete">
-                      <strong>${t("replay.rounds.incomplete_label", { label: props.incomplete.label })}</strong>${props.incomplete.detail}
-                  </p>`
-        }
-        <ol class="round-list__rows">
-            ${props.rows.map(
-                (row) => html`<li>
-                    <button
-                        type="button"
-                        class=${ROUND_LIST_ROW_CLASS}
-                        aria-current=${row.current ? "true" : nothing}
-                        data-focus-key=${row.current ? CURRENT_ROUND_FOCUS_KEY : nothing}
-                        @click=${() => props.onSelect(row.start)}
-                    >
-                        <span class="round-list__name">${row.name}</span>
-                        <span class="round-list__summary">${row.summary}</span>
-                    </button>
-                </li>`,
-            )}
-        </ol>
+        <div class="round-list__body">
+            ${
+                props.incomplete === null
+                    ? nothing
+                    : html`<p class="round-list__incomplete" tabindex="-1" data-focus-key=${ROUND_LIST_REASON_FOCUS_KEY}>
+                          <strong>${t("replay.rounds.incomplete_label", { label: props.incomplete.label })}</strong>${props.incomplete.detail}
+                      </p>`
+            }
+            <ol class="round-list__rows">
+                ${props.rows.map(
+                    (row) => html`<li>
+                        <button
+                            type="button"
+                            class=${ROUND_LIST_ROW_CLASS}
+                            aria-current=${row.current ? "true" : nothing}
+                            data-focus-key=${row.current ? CURRENT_ROUND_FOCUS_KEY : nothing}
+                            @click=${() => props.onSelect(row.start)}
+                        >
+                            <span class="round-list__name">${row.name}</span>
+                            <span class="round-list__summary">${row.summary}</span>
+                        </button>
+                    </li>`,
+                )}
+            </ol>
+        </div>
         ${EndRow(props.end, props.onSelect)}
     </section>`;
 }

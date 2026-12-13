@@ -47,6 +47,8 @@ export interface ReplayBoardHandlers {
     readonly viewSeat: (seat: SeatPosition) => void;
     readonly nextView: () => void;
     readonly toggleRoundList: () => void;
+    /** Opens the round list on why the replay is not the whole game, or closes it. */
+    readonly toggleRoundListReason: () => void;
     readonly closeRoundList: () => void;
     readonly selectRound: (start: ReplayCursor) => void;
     readonly toggleTools: () => void;
@@ -156,6 +158,7 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
         playback: { playing: autoplay.playing },
         roundListOpen,
         toolsOpen: screen.toolsOpen,
+        turnsOf: display.board?.nameplates[0].name ?? null,
     })}${roundList}${toolsTemplate(props)}</div>`;
 }
 
@@ -231,6 +234,9 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             marksTsumogiri: screen.showTsumogiri,
             observed: observing,
             status: ReplayStatus({
+                details: observing
+                    ? null
+                    : { onToggle: handlers.toggleRoundListReason, open: screen.roundListOpen },
                 display,
                 handCopy: screen.handCopy?.outcome ?? null,
                 replayUrl: links.replay,

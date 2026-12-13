@@ -212,7 +212,12 @@ $result-large-panel-width: 47rem;
 }
 
 .seating--end .seating__seat--head {
+    border-radius: 0;
     box-shadow: inset 0 -1px var(--ronin-panel-edge);
+}
+
+.seating--end .seating__ending + .seating__seats {
+    margin-top: calc(-1 * #{s(0.3)});
 }
 
 .seating--end .seating__seat--head + .seating__seat {
@@ -1254,6 +1259,10 @@ $result-large-panel-width: 47rem;
         flex-flow: row wrap;
         align-items: baseline;
         gap: 0 0.35rem;
+    }
+
+    .round-end-result__delta + .round-end-result__score-after {
+        margin-inline-start: auto;
     }
 
     .round-end-result__delta {

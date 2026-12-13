@@ -135,7 +135,22 @@ function SettingsPanel(props: GameMenuProps): TemplateResult {
             ${props.input === undefined ? nothing : ControlsRow(props.input.onShowControls)}
             ${status === null ? nothing : ConnectionRow(status, props.roundTrip ?? null)}
             ${props.leave === undefined ? nothing : LeaveRow(props.leave)}
+            <span class="game-menu__more" aria-hidden="true">${MoreIcon()}</span>
         </div>`;
+}
+
+/** A chevron at the panel's foot while rows stand below its scrolled view; the panel's end covers it. */
+function MoreIcon(): TemplateResult {
+    return html`<svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M4 6l4 4 4-4" />
+    </svg>`;
 }
 
 function LeaveRow(leave: NonNullable<GameMenuProps["leave"]>): TemplateResult {

@@ -44,11 +44,13 @@ export {
     BOTTOM_HAND_TILE_SELECTOR,
 } from "./ui/board-parts";
 export { DECISION_ACTION_FOCUS_KEY, PANEL_CONTROL_FOCUS_KEY } from "./ui/focus";
+export { CenterCountsLegend } from "./ui/center-counts-legend";
 export { RiichiStickIcon } from "./ui/riichi-stick-icon";
 export type { BoardNotice } from "./ui/board-notices";
 export type { Notice, NoticeTone } from "./model/notice";
 export type { GameBoardProps, LocalHandInput } from "./ui/game-board";
 export type { StickerMutesProps } from "./ui/sticker-mutes";
+export { stickerPlateFocusKey } from "./ui/sticker-mutes";
 export { SmileyIcon } from "./ui/smiley-icon";
 export { TablePanelDisplay } from "./ui/table-panel";
 export type { TablePanelControls } from "./ui/table-panel";

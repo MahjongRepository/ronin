@@ -23,7 +23,10 @@ export const STICKER_MS = 3000;
 /** How far a sticker's card stands off its sender's plate's pill, on the field side (px). */
 export const STICKER_PLATE_GAP = 6;
 
-/** The side of the button on an opponent's plate that hides or shows its stickers, a finger's tap target (px). */
+/**
+ * The side of the square by an opponent's plate whose corner anchors the plate's sticker control, which grows from it
+ * into the table (px).
+ */
 export const STICKER_MUTE_SIZE = 28;
 
 /** A sticker's card's side, in river tiles: one square for every sticker, the widest kaomoji on one line inside it. */

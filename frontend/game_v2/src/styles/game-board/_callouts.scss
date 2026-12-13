@@ -78,6 +78,10 @@
     &--tsumo {
         color: var(--ronin-gilt-light);
         text-shadow: 0 0.025em 0 var(--ronin-gilt-ink);
+
+        &::before {
+            inset: -0.08em -0.065em;
+        }
     }
 
     &--riichi {
@@ -95,6 +99,42 @@
         animation-name: callout-fade;
         animation-duration: var(--callout-ms) !important;
         animation-delay: 0s !important;
+    }
+}
+
+.board-callouts:has(> .board-callout--ron ~ .board-callout--ron) > .board-callout--ron {
+    animation-name: callout-show-soft;
+
+    @include phone-board {
+        animation-name: callout-fade;
+
+        &::before {
+            inset: 0 0.005em;
+        }
+    }
+
+    @include reduced-motion {
+        animation-name: callout-fade;
+    }
+}
+
+@keyframes callout-show-soft {
+    0% {
+        opacity: 0;
+        transform: scale(1.06);
+    }
+
+    20% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    60% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
     }
 }
 

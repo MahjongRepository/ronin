@@ -138,10 +138,9 @@ $radius: var(--ronin-corner-panel);
     white-space: nowrap;
 }
 
-.play-switches__arrow {
-    width: 0.7em;
-    height: 0.7em;
-    fill: currentcolor;
+.play-switches__names-icon {
+    width: 0.8em;
+    height: 0.8em;
 }
 
 .play-switches .play-switches__names-toggle[aria-pressed="true"] {
@@ -178,6 +177,11 @@ $radius: var(--ronin-corner-panel);
     }
 }
 
+.play-switches__names li {
+    display: flex;
+    align-items: center;
+}
+
 .play-switches__names-letter {
     display: inline-block;
     width: 1.2em;
@@ -185,6 +189,57 @@ $radius: var(--ronin-corner-panel);
     color: var(--ronin-switch-on);
     font-weight: 700;
     text-align: center;
+}
+
+.play-switches__names li:not(.play-switches__name--on) .play-switches__names-letter {
+    color: var(--ronin-text-secondary);
+}
+
+.play-switches__names-label {
+    flex: 1;
+    margin-right: 0.6em;
+}
+
+@mixin inset-lamp {
+    position: static;
+    display: block;
+    flex: none;
+    width: 0.4em;
+    height: 0.4em;
+    border: 1px solid var(--ronin-rail-key-ink);
+    border-radius: 50%;
+    background: none;
+}
+
+@mixin inset-lamp-on {
+    width: 0.9em;
+    height: 0.3em;
+    border-color: var(--ronin-switch-on);
+    border-radius: 0.15em;
+    background: var(--ronin-switch-on);
+}
+
+.play-switches__names .play-switch__lamp {
+    @include inset-lamp;
+}
+
+.play-switches__names .play-switches__name--on .play-switch__lamp {
+    @include inset-lamp-on;
+}
+
+@mixin inset-switch-lamps {
+    .play-switch {
+        gap: 0.2em;
+    }
+
+    .play-switch .play-switch__lamp,
+    .play-switch--on .play-switch__lamp {
+        @include inset-lamp;
+    }
+
+    .play-switch--on .play-switch__lamp {
+        @include inset-lamp-on;
+    }
 }
 
 .play-switches {
@@ -203,6 +258,8 @@ $radius: var(--ronin-corner-panel);
 
     @include letter-switches-board {
         gap: 0;
+
+        @include inset-switch-lamps;
 
         :is(.play-switch, .play-switches__names-toggle) {
             --key-drop: 0 0 transparent;
@@ -228,6 +285,8 @@ $radius: var(--ronin-corner-panel);
 .play-switches {
     @include block-switches-board {
         gap: 0;
+
+        @include inset-switch-lamps;
 
         :is(.play-switch, .play-switches__names-toggle) {
             --key-drop: 0 0 transparent;

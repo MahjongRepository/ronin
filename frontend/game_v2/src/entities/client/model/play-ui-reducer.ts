@@ -11,19 +11,21 @@ import { takesSticker } from "./stickers";
 import { type LiveClient, type LocalIntent } from "./types";
 
 /**
- * The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens, and the
- * sticker picker closes once the seat may send none.
+ * The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens, the
+ * sticker picker closes once the seat may send none, and a plate's sticker control once stickers are off.
  */
 function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
     const meldPick = pickedMeld(state, ui);
     const noticeSheet =
         ui.noticeSheet !== null && boardNotices(state, ui).length === 0 ? null : ui.noticeSheet;
     const stickersOpen = ui.stickersOpen && takesSticker(state);
+    const plateMenu = ui.stickersOn ? ui.plateMenu : null;
     return meldPick === ui.meldPick &&
         noticeSheet === ui.noticeSheet &&
-        stickersOpen === ui.stickersOpen
+        stickersOpen === ui.stickersOpen &&
+        plateMenu === ui.plateMenu
         ? ui
-        : { ...ui, meldPick, noticeSheet, stickersOpen };
+        : { ...ui, meldPick, noticeSheet, plateMenu, stickersOpen };
 }
 
 /** Whether the open decision was answered, so its steps stay as they were while the server answers. */
@@ -76,6 +78,8 @@ type PageControlCommand = Extract<
             | "close_settings"
             | "toggle_stickers"
             | "close_stickers"
+            | "toggle_plate_menu"
+            | "close_plate_menu"
             | "toggle_sound"
             | "toggle_animations"
             | "toggle_stickers_on";
@@ -83,22 +87,56 @@ type PageControlCommand = Extract<
 >;
 
 /**
+ * The sticker picker or a plate's sticker control opened or closed, either opening closing the other and the settings
+ * menu.
+ */
+function stickerPopupsUi(
+    ui: PlayUi,
+    command: Extract<
+        PlayCommand,
+        { kind: "toggle_stickers" | "close_stickers" | "toggle_plate_menu" | "close_plate_menu" }
+    >,
+): PlayUi {
+    switch (command.kind) {
+        case "toggle_plate_menu": {
+            const plateMenu = ui.plateMenu === command.seat ? null : command.seat;
+            return { ...ui, plateMenu, settingsOpen: false, stickersOpen: false };
+        }
+        case "close_plate_menu": {
+            return { ...ui, plateMenu: null };
+        }
+        default: {
+            const stickersOpen = command.kind === "toggle_stickers" && !ui.stickersOpen;
+            return {
+                ...ui,
+                plateMenu: stickersOpen ? null : ui.plateMenu,
+                settingsOpen: ui.settingsOpen && !stickersOpen,
+                stickersOpen,
+            };
+        }
+    }
+}
+
+/**
  * The page's own controls: the leave question asked or taken back, a notice opened whole in its sheet or the sheet
- * closed, the controls' help opened or closed, any of which closes the settings menu and the sticker picker; the settings menu or the sticker
- * picker opened or closed, either opening closing the other; the sound, animations or stickers turned on or off.
+ * closed, the controls' help opened or closed, any of which closes the settings menu, the sticker picker and a plate's
+ * sticker control; the settings menu, the sticker picker or a plate's sticker control opened or closed, any opening
+ * closing the others; the sound, animations or stickers turned on or off.
  */
 function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
     switch (command.kind) {
         case "toggle_stickers":
-        case "close_stickers": {
-            const stickersOpen = command.kind === "toggle_stickers" && !ui.stickersOpen;
-            return { ...ui, settingsOpen: ui.settingsOpen && !stickersOpen, stickersOpen };
+        case "close_stickers":
+        case "toggle_plate_menu":
+        case "close_plate_menu": {
+            return stickerPopupsUi(ui, command);
         }
         case "ask_leave":
         case "cancel_leave": {
             return {
                 ...ui,
                 confirmingLeave: command.kind === "ask_leave",
+                plateMenu: null,
                 settingsOpen: false,
                 stickersOpen: false,
             };
@@ -106,13 +144,20 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
         case "show_notice":
         case "close_notice": {
             const noticeSheet = command.kind === "show_notice" ? command.notice : null;
-            return { ...ui, noticeSheet, settingsOpen: false, stickersOpen: false };
+            return {
+                ...ui,
+                noticeSheet,
+                plateMenu: null,
+                settingsOpen: false,
+                stickersOpen: false,
+            };
         }
         case "show_controls":
         case "close_controls": {
             return {
                 ...ui,
                 controlsHelp: command.kind === "show_controls",
+                plateMenu: null,
                 settingsOpen: false,
                 stickersOpen: false,
             };
@@ -130,6 +175,7 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
             return {
                 ...ui,
                 animationsOn: menu.animationsOn,
+                plateMenu: menu.open ? null : ui.plateMenu,
                 settingsOpen: menu.open,
                 soundOn: menu.soundOn,
                 stickersOn: menu.stickersOn,
@@ -206,6 +252,8 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "close_settings":
         case "toggle_stickers":
         case "close_stickers":
+        case "toggle_plate_menu":
+        case "close_plate_menu":
         case "toggle_sound":
         case "toggle_animations":
         case "toggle_stickers_on": {

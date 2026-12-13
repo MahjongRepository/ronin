@@ -578,12 +578,13 @@ describe("stepReplayPage - hold and wheel", () => {
 });
 
 describe("stepReplayPage - round list", () => {
-    it("opens on the current row, closes back to its toggle, and an outside click dismisses it where the focus is", () => {
+    it("opens on the current row (on its reason from the status's note), closes back to its toggle, and an outside click dismisses it where the focus is", () => {
         const start = opened("double_ron_on_honba");
         const open = step(start, { kind: "toggle_round_list" }).screen;
 
         const steps = [
             step(start, { kind: "toggle_round_list" }),
+            step(start, { kind: "open_round_list_reason" }),
             step(open, { kind: "toggle_round_list" }),
             step(open, { kind: "close_round_list" }),
             step(open, { kind: "dismiss_round_list" }),
@@ -592,6 +593,7 @@ describe("stepReplayPage - round list", () => {
         expect(steps.map(({ effects, screen }) => [loaded(screen).roundListOpen, effects])).toEqual(
             [
                 [true, [{ kind: "focus", target: "current_round" }]],
+                [true, [{ kind: "focus", target: "round_list_reason" }]],
                 [false, [{ kind: "focus", target: "round_list_toggle" }]],
                 [false, [{ kind: "focus", target: "round_list_toggle" }]],
                 [false, []],

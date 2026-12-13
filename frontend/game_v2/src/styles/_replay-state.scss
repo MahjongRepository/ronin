@@ -338,6 +338,7 @@ $round-list-clear: 8px;
 .replay-status__incomplete {
     --incomplete-tint: color-mix(in srgb, var(--ronin-warning) 10%, transparent);
 
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     column-gap: 0.4em;
@@ -405,9 +406,58 @@ $round-list-clear: 8px;
         color: inherit;
     }
 
-    .replay-status__incomplete:not(.replay-status__incomplete--end) & {
-        @include phone-board {
-            @include visually-hidden;
+    @include phone-board {
+        @include visually-hidden;
+    }
+}
+
+.replay-status__incomplete--end .replay-status__incomplete-end {
+    @include phone-board {
+        display: inline;
+    }
+}
+
+.replay-status__incomplete:has(.replay-status__details) .replay-status__incomplete-label {
+    @include phone-board {
+        text-decoration: underline dotted 1px;
+        text-underline-offset: 0.2em;
+    }
+}
+
+.replay-status__details-glyph {
+    display: none;
+    margin-inline-start: 0.3em;
+    font-weight: 700;
+    color: var(--ronin-text);
+
+    @include phone-board {
+        display: inline;
+    }
+}
+
+.replay-status__details {
+    display: none;
+
+    @include phone-board {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: block;
+        width: auto;
+        height: max(100%, 40px);
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        background: none;
+        border: 0;
+        border-radius: inherit;
+        box-shadow: none;
+        pointer-events: auto;
+
+        &:focus-visible {
+            outline: 2px solid var(--ronin-text);
+            outline-offset: 1px;
         }
     }
 }
@@ -590,20 +640,28 @@ $round-list-clear: 8px;
     border-color: transparent;
 }
 
+.round-list__body {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
 .round-list__incomplete {
     margin: 0;
     padding: 0.4rem 0.75rem;
     font-size: 0.75rem;
     color: var(--ronin-warning);
     border-bottom: 1px solid var(--ronin-border);
+
+    &:focus-visible {
+        outline: 2px solid var(--ronin-text);
+        outline-offset: -2px;
+    }
 }
 
 .round-list__rows {
-    flex: 0 1 auto;
-    min-height: 0;
     margin: 0;
     padding: 0.25rem;
-    overflow-y: auto;
     list-style: none;
 
     li {

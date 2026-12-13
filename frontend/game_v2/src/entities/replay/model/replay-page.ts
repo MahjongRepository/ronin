@@ -254,6 +254,7 @@ type MoveInput =
 /** The round list opened, closed (its own close or Escape) or dismissed (a click outside it). */
 type RoundListInput =
     | { readonly kind: "toggle_round_list" }
+    | { readonly kind: "open_round_list_reason" }
     | { readonly kind: "close_round_list" }
     | { readonly kind: "dismiss_round_list" };
 
@@ -307,6 +308,7 @@ export type ReplayPageEvent = { readonly at: number } & ReplayPageInput;
 export type ReplayFocusTarget =
     | "root"
     | "current_round"
+    | "round_list_reason"
     | "round_list_toggle"
     | "tools"
     | "tools_toggle"
@@ -855,15 +857,18 @@ function closeRoundList(screen: LoadedReplayScreen): LoadedStep {
 }
 
 /**
- * The round list opened, the tools' menu closed, with the focus on the current round's row, or closed with it back on
- * the toggle.
+ * The round list opened, the tools' menu closed, with the focus on the current round's row (on why the replay is not
+ * the whole game where the status's note opened it), or closed with it back on the toggle.
  */
-function toggleRoundList(screen: LoadedReplayScreen): LoadedStep {
+function toggleRoundList(
+    screen: LoadedReplayScreen,
+    focus: "current_round" | "round_list_reason" = "current_round",
+): LoadedStep {
     if (screen.roundListOpen) {
         return closeRoundList(screen);
     }
     return {
-        effects: [focusOn("current_round")],
+        effects: [focusOn(focus)],
         screen: { ...screen, roundListOpen: true, toolsOpen: false },
     };
 }
@@ -1034,6 +1039,9 @@ function stepRoundList(screen: LoadedReplayScreen, event: Timed<RoundListInput>)
         case "toggle_round_list": {
             return toggleRoundList(screen);
         }
+        case "open_round_list_reason": {
+            return toggleRoundList(screen, "round_list_reason");
+        }
         case "close_round_list": {
             return closeRoundList(screen);
         }
@@ -1174,6 +1182,7 @@ function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>):
             return stepMove(screen, event);
         }
         case "toggle_round_list":
+        case "open_round_list_reason":
         case "close_round_list":
         case "dismiss_round_list": {
             return stepRoundList(screen, event);

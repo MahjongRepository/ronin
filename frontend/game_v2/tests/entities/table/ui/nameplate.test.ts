@@ -13,6 +13,7 @@ import {
 } from "@/entities/table/model/initial-state";
 import { type TableState } from "@/entities/table/model/types";
 import { Nameplates } from "@/entities/table/ui/nameplate";
+import { type StickerMutesProps } from "@/entities/table/ui/sticker-mutes";
 import { SEAT_CONTROL_REASON } from "@/shared/protocol";
 
 const LONG_NAME = "Wolfeschlegelsteinhausenbergerdorff";
@@ -32,9 +33,12 @@ function nameplates(): BoardDisplayState["nameplates"] {
     return tableStateToDisplayState(table, { bottomSeat: 0, reveal: "bottom" })!.nameplates;
 }
 
-function renderPlates(onView: ((seat: SeatPosition) => void) | null = null): HTMLElement {
+function renderPlates(
+    onView: ((seat: SeatPosition) => void) | null = null,
+    stickerMutes?: StickerMutesProps,
+): HTMLElement {
     const host = document.createElement("div");
-    const plates = Nameplates(nameplates(), onView);
+    const plates = Nameplates(nameplates(), onView, stickerMutes);
     render(
         SEAT_POSITIONS.map((position) => plates[position]),
         host,
@@ -77,5 +81,38 @@ describe("Nameplates", () => {
         const top = plate(renderPlates(), "top");
         expect(top.querySelector(".nameplate__name .player-name__tail")?.textContent).toBe("orff");
         expect(top.getAttribute("aria-label")).toContain(LONG_NAME);
+    });
+
+    it("makes a live opponent's plate a button that opens its sticker control, marking hidden stickers on the plate", () => {
+        const onToggleMenu = vi.fn();
+        const host = renderPlates(null, {
+            onToggle: vi.fn(),
+            onToggleMenu,
+            seats: [
+                { muted: true, open: true, position: "right", seat: 1 },
+                { muted: false, open: false, position: "top", seat: 2 },
+            ],
+        });
+        const right = plate(host, "right");
+        right.click();
+        expect([
+            right.tagName,
+            right.getAttribute("aria-expanded"),
+            right.getAttribute("aria-label"),
+            right.querySelector(".nameplate__muted") !== null,
+            plate(host, "top").getAttribute("aria-expanded"),
+            plate(host, "top").querySelector(".nameplate__muted"),
+            plate(host, "bottom").tagName,
+            onToggleMenu.mock.calls,
+        ]).toEqual([
+            "BUTTON",
+            "true",
+            "Bot, South, 25,000 points, stickers hidden, press for sticker options",
+            true,
+            "false",
+            null,
+            "DIV",
+            [[1]],
+        ]);
     });
 });

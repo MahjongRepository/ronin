@@ -1,7 +1,7 @@
 import { type TemplateResult, html } from "lit-html";
 
 import { type PlayCommand } from "@/entities/client/model/play-ui";
-import { PANEL_CONTROL_FOCUS_KEY } from "@/entities/table";
+import { CenterCountsLegend, PANEL_CONTROL_FOCUS_KEY } from "@/entities/table";
 import { type MessageKey, t } from "@/shared/i18n";
 import { focusOnFirstRender, keepTabInside } from "@/shared/ui";
 
@@ -26,9 +26,10 @@ const RIGHT_CLICK_ROW: KeyRow = {
 };
 
 /**
- * The keyboard and mouse controls over the board, opened from the settings menu: each key beside what it does
- * (right-click only while its shortcuts are on), then how offers are declined. Modal while the
- * page makes the rest inert: Close takes the focus, Tab stays on it, and Escape closes.
+ * The help over the board, opened from the settings menu: the keyboard and mouse controls, each key beside what it
+ * does (right-click only while its shortcuts are on; a touch screen's shows none), how offers are declined, and the
+ * centre's counters drawn large beside what each counts. Modal while the page makes the rest inert: Close, in its
+ * head beside the title, takes the focus, so a short screen opens it at its top; Tab stays on it, and Escape closes.
  */
 export function ControlsHelp(
     rightClick: boolean,
@@ -52,22 +53,31 @@ export function ControlsHelp(
         aria-label=${t("game.help.title")}
         @keydown=${onKeydown}
     >
-        <p class="controls-help__title">${t("game.help.title")}</p>
-        <dl class="controls-help__keys">
-            ${rows.map(
-                (row) => html`<div class="controls-help__row">
-                    <dt><span class="controls-help__key">${t(row.key)}</span></dt>
-                    <dd>${t(row.action)}</dd>
-                </div>`,
-            )}
-        </dl>
+        <header class="controls-help__head">
+            <p class="controls-help__title">${t("game.help.title")}</p>
+            <button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary controls-help__close" ${focusOnFirstRender()} @click=${() => onCommand(CLOSE)}>
+                ${t("common.close")}
+            </button>
+        </header>
+        <section class="controls-help__section controls-help__section--keys" aria-label=${t("game.help.keys_heading")}>
+            <h3 class="controls-help__heading">${t("game.help.keys_heading")}</h3>
+            <dl class="controls-help__keys">
+                ${rows.map(
+                    (row) => html`<div class="controls-help__row">
+                        <dt><span class="controls-help__key">${t(row.key)}</span></dt>
+                        <dd>${t(row.action)}</dd>
+                    </div>`,
+                )}
+            </dl>
+        </section>
         <p class="controls-help__note">${t("game.help.decline", {
             pass: t("game.button.pass"),
             ron: t("game.call.ron"),
             tsumo: t("game.call.tsumo"),
         })}</p>
-        <button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary controls-help__close" ${focusOnFirstRender()} @click=${() => onCommand(CLOSE)}>
-            ${t("common.close")}
-        </button>
+        <section class="controls-help__section" aria-label=${t("game.help.centre_heading")}>
+            <h3 class="controls-help__heading">${t("game.help.centre_heading")}</h3>
+            ${CenterCountsLegend()}
+        </section>
     </div>`;
 }

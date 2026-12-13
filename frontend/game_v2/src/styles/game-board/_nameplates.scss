@@ -128,6 +128,18 @@ $plate-seats: bottom, right, top, left;
     overflow: hidden;
 }
 
+.nameplate__muted {
+    flex: none;
+    width: 1.05em;
+    height: 1.05em;
+    margin-inline-end: 0.25em;
+    color: var(--ronin-plate-ink);
+}
+
+.nameplate--open .nameplate__pill {
+    box-shadow: inset 0 0 0 1px var(--ronin-text);
+}
+
 @mixin diffs-from($seat) {
     .board-center__seat:not(.board-center__seat--#{$seat}) {
         .board-center__score {

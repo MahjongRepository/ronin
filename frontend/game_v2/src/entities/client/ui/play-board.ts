@@ -215,8 +215,8 @@ export function DecisionControls(
 
 /**
  * A play switch: a native button (focus, Enter and Space) with the switch role, shown as its letter, named by its label
- * (hidden but read, and its tooltip), its state told by the chip's fill and a lamp under the letter (a bar while on, a
- * ring while off), never by colour alone.
+ * (hidden but read, and its tooltip), its state told by the chip's fill and a lamp inside the chip under the letter (a
+ * filled bar while on, an empty ring while off), never by colour alone.
  */
 function SwitchButton(
     control: SwitchControl,
@@ -236,17 +236,33 @@ function SwitchButton(
     </button>`;
 }
 
-/** What each letter stands for, over the switches while the player keeps it open. */
+/** What each letter stands for, with its lamp as the strip shows it, over the switches while the player keeps it open. */
 function SwitchNames(switches: readonly SwitchControl[]): TemplateResult {
     return html`<ul class="play-switches__names" aria-hidden="true">
         ${switches.map(
             (control) =>
-                html`<li>
+                html`<li class=${control.on ? "play-switches__name--on" : ""}>
                     <span class="play-switches__names-letter">${control.letter}</span
-                    ><span>${control.label}</span>
+                    ><span class="play-switches__names-label">${control.label}</span
+                    ><span class="play-switch__lamp"></span>
                 </li>`,
         )}
     </ul>`;
+}
+
+/** The names' toggle: a list of labelled rows while they are hidden, a cross while they show. */
+function NamesIcon(shown: boolean): TemplateResult {
+    return html`<svg
+        class="play-switches__names-icon"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+    >
+        <path d=${shown ? "M3.5 3.5l9 9M12.5 3.5l-9 9" : "M2 3.5h1M6 3.5h8M2 8h1M6 8h8M2 12.5h1M6 12.5h8"}></path>
+    </svg>`;
 }
 
 /**
@@ -274,9 +290,7 @@ export function PlaySwitches(
             title=${t(namesShown ? "game.switches.hide_names" : "game.switches.show_names")}
             @click=${() => onCommand({ kind: "toggle_switch_names" })}
         >
-            <svg class="play-switches__arrow" viewBox="0 0 10 10" aria-hidden="true">
-                <polygon points=${namesShown ? "7,1 7,9 2,5" : "3,1 3,9 8,5"}></polygon>
-            </svg>
+            ${NamesIcon(namesShown)}
         </button>
         ${namesShown ? SwitchNames(switches) : nothing}
     </div>`;
@@ -584,6 +598,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         state: display.board,
         stickerMutes: {
             onToggle: (seat) => onCommand(intentCommand({ seat, type: "toggle_sticker_mute" })),
+            onToggleMenu: (seat) => onCommand({ kind: "toggle_plate_menu", seat }),
             seats: display.stickerMutes,
         },
         stickerPicker:

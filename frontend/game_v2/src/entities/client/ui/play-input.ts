@@ -259,6 +259,7 @@ class PlayInput extends AsyncDirective {
         const restore =
             shortcut.command.kind === "close_settings" ||
             shortcut.command.kind === "close_stickers" ||
+            shortcut.command.kind === "close_plate_menu" ||
             isPlayControl(board.ownerDocument.activeElement);
         this.onCommand?.(shortcut.command);
         if (restore && shortcut.focusKey !== null) {
@@ -428,6 +429,7 @@ class PlayInput extends AsyncDirective {
         const closing =
             command === "close_settings" ||
             command === "close_stickers" ||
+            command === "close_plate_menu" ||
             command === "cancel_leave" ||
             command === "close_notice" ||
             command === "close_controls";
@@ -520,8 +522,8 @@ class PlayInput extends AsyncDirective {
     }
 
     /**
-     * Run a pointer's shortcut as if the settings menu and the sticker picker were closed, then close whichever is
-     * still open.
+     * Run a pointer's shortcut as if the settings menu, the sticker picker and a plate's sticker control were closed,
+     * then close whichever is still open.
      */
     private runClosingSettings(shortcut: PlayShortcut): void {
         const closesSettingsToo =
@@ -529,6 +531,8 @@ class PlayInput extends AsyncDirective {
         const closesStickersToo =
             this.display?.stickerPicker?.open === true &&
             shortcut.command.kind !== "close_stickers";
+        const closesPlateMenuToo =
+            this.plateMenuOpen() && shortcut.command.kind !== "close_plate_menu";
         this.run(shortcut);
         if (closesSettingsToo) {
             this.onCommand?.({ kind: "close_settings" });
@@ -536,6 +540,13 @@ class PlayInput extends AsyncDirective {
         if (closesStickersToo) {
             this.onCommand?.({ kind: "close_stickers" });
         }
+        if (closesPlateMenuToo) {
+            this.onCommand?.({ kind: "close_plate_menu" });
+        }
+    }
+
+    private plateMenuOpen(): boolean {
+        return this.display?.stickerMutes.some(({ open }) => open) === true;
     }
 
     private readonly onContextmenu = (event: MouseEvent): void => {
@@ -562,8 +573,8 @@ class PlayInput extends AsyncDirective {
     };
 
     /**
-     * A pointer's click outside the open settings menu or sticker picker closes it and goes on to what it clicked, as if
-     * it were closed. A keyboard's or assistive technology's activation (no click count) leaves either alone.
+     * A pointer's click outside the open settings menu, sticker picker or plate's sticker control (any plate's press
+     * being the plates' own) closes it and goes on to what it clicked, as if it were closed. A keyboard's or assistive technology's activation (no click count) leaves either alone.
      */
     private closeSettingsOutside(event: MouseEvent): void {
         const { target } = event;
@@ -575,6 +586,9 @@ class PlayInput extends AsyncDirective {
         }
         if (this.display?.stickerPicker?.open === true && !inStickerPicker(target)) {
             this.onCommand?.({ kind: "close_stickers" });
+        }
+        if (this.plateMenuOpen() && target.closest(".nameplate, .plate-menu") === null) {
+            this.onCommand?.({ kind: "close_plate_menu" });
         }
     }
 

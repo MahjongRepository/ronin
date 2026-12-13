@@ -258,6 +258,9 @@
 
 .board-center__count--running-out .board-center__figure {
     color: var(--ronin-danger);
+    text-decoration: underline solid var(--ronin-danger);
+    text-decoration-thickness: max(1px, 0.12em);
+    text-underline-offset: 0.12em;
 }
 
 /* A count's name, for a screen reader alone: the icon beside it, or the count's place under the round, names it. */

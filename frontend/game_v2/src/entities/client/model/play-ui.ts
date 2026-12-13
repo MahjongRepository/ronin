@@ -29,7 +29,8 @@ export interface MeldPick {
  * What a control of the page does: send the client an intent, turn picking riichi's discard on or off, step back
  * from it (Escape), arm a tile for a second finger tap (or none), turn the round result's panel to a page, show or hide the play switches' names, ask to leave mid-game
  * or take that back, open a notice whole in its sheet or close it, open or close the controls' help, open or close the
- * settings menu or the sticker picker, turn the sound on or off, or reload the page after a failure.
+ * settings menu, the sticker picker or an opponent's plate's sticker control, turn the sound on or off, or reload the
+ * page after a failure.
  */
 export type PlayCommand =
     | { readonly kind: "intent"; readonly intent: LocalIntent }
@@ -50,6 +51,8 @@ export type PlayCommand =
     | { readonly kind: "close_settings" }
     | { readonly kind: "toggle_stickers" }
     | { readonly kind: "close_stickers" }
+    | { readonly kind: "toggle_plate_menu"; readonly seat: number }
+    | { readonly kind: "close_plate_menu" }
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
     | { readonly kind: "toggle_stickers_on" }
@@ -107,6 +110,8 @@ export interface PlayUi {
     readonly settingsOpen: boolean;
     /** The sticker picker is open; it and the settings menu close each other. */
     readonly stickersOpen: boolean;
+    /** The seat whose plate's sticker control the player opened, while it shows; it closes as any other popup opens. */
+    readonly plateMenu: number | null;
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
     /** The board shows stickers and their buttons, a setting the page keeps in this browser. */
@@ -135,6 +140,7 @@ export const NO_PLAY_UI: PlayUi = {
     keyHints: DEFAULT_INPUT_SETTING.keyHints,
     meldPick: null,
     noticeSheet: null,
+    plateMenu: null,
     previewOutcome: "none",
     resultPage: null,
     rightClick: DEFAULT_INPUT_SETTING.rightClick,

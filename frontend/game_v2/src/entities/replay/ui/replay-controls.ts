@@ -51,6 +51,8 @@ export interface ReplayControlsProps {
     readonly onTogglePlay: () => void;
     /** The next seat round the table takes the bottom. */
     readonly onNextView: () => void;
+    /** The bottom seat's player, whose turns the turn jumps go to; null where the board names none. */
+    readonly turnsOf: string | null;
 }
 
 export interface ReplayStatusProps {
@@ -61,6 +63,7 @@ export interface ReplayStatusProps {
     readonly handCopy: ReplayHandCopy["outcome"] | null;
     /** This game's saved replay, which the status links once an observed game is gone from the server. */
     readonly replayUrl: string;
+    readonly details: ReplayStatusDetails | null;
 }
 
 /** The moves with a button of their own; either end is the keys' and the round list's. */
@@ -69,10 +72,12 @@ type MoveName = Exclude<keyof ReplayMoves, "first" | "last">;
 const MOVE_ICONS: Readonly<Record<MoveName, string>> = {
     next: "M9 5l7 7-7 7",
     nextRound: "M17 5v14M6 5l7 7-7 7",
-    nextTurn: "M5 5l7 7-7 7M12 5l7 7-7 7",
+    nextTurn:
+        "M3 4l6 6-6 6M9 4l6 6-6 6M17.05 15.2a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0M15.5 22a3.25 3.25 0 0 1 6.5 0",
     prev: "M15 5l-7 7 7 7",
     prevRound: "M7 5v14M18 5l-7 7 7 7",
-    prevTurn: "M12 5l-7 7 7 7M19 5l-7 7 7 7",
+    prevTurn:
+        "M15 4l-6 6 6 6M21 4l-6 6 6 6M3.55 15.2a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0M2 22a3.25 3.25 0 0 1 6.5 0",
 };
 
 const MOVE_LABELS: Readonly<Record<MoveName, MessageKey>> = {
@@ -111,8 +116,23 @@ function tip(label: string, key: string): string {
     return t("replay.tip", { key, label });
 }
 
-function moveTip(name: MoveName): string {
-    return tip(t(MOVE_LABELS[name]), MOVE_KEYS[name]);
+type TurnMove = "nextTurn" | "prevTurn";
+
+const TURN_LABELS: Readonly<Record<TurnMove, MessageKey>> = {
+    nextTurn: "replay.jump.next_turn_of",
+    prevTurn: "replay.jump.prev_turn_of",
+};
+
+/** A move's name: a turn jump names the player whose turn it goes to, where the board names one. */
+function moveLabel(name: MoveName, turnsOf: string | null): string {
+    if ((name === "nextTurn" || name === "prevTurn") && turnsOf !== null) {
+        return t(TURN_LABELS[name], { name: turnsOf });
+    }
+    return t(MOVE_LABELS[name]);
+}
+
+function moveTip(name: MoveName, turnsOf: string | null = null): string {
+    return tip(moveLabel(name, turnsOf), MOVE_KEYS[name]);
 }
 
 /** A step's button, which steps from a pointer's press and repeats while held; the view takes its click. */
@@ -129,14 +149,17 @@ function StepButton(direction: StepDirection, props: ReplayControlsProps): Templ
     >${Icon(MOVE_ICONS[direction])}</button>`;
 }
 
-/** A jump's button: to the bottom seat's turn or a round's deal. */
+/**
+ * A jump's button: to a round's deal, or to the bottom seat's turn, its double chevron marked with a player and its
+ * name and tip naming whose turn.
+ */
 function JumpButton(name: MoveName, props: ReplayControlsProps): TemplateResult {
     const target = props.moves[name];
     return html`<button
         type="button"
         class="replay-controls__move replay-controls__move--${name}"
-        data-tip=${moveTip(name)}
-        aria-label=${t(MOVE_LABELS[name])}
+        data-tip=${moveTip(name, props.turnsOf)}
+        aria-label=${moveLabel(name, props.turnsOf)}
         ?disabled=${target === null}
         @click=${() => {
             if (target !== null) {
@@ -241,13 +264,28 @@ export function ReplayControls(props: ReplayControlsProps): TemplateResult {
     `;
 }
 
+/** The round list's toggle a status offers beside why the replay is not the whole game; none where no list opens. */
+export interface ReplayStatusDetails {
+    readonly open: boolean;
+    readonly onToggle: () => void;
+}
+
+/** A pointer's press on the note's button takes no focus, whose scroll would move a clamped status off its label. */
+function keepNoteInPlace(event: MouseEvent): void {
+    event.preventDefault();
+}
+
 /**
  * Why the replay is not the whole game, and at its last stop that it ends there; its detail in its title, and a short
- * mark of the end a compact status shows in place of the detail (the detail is what assistive technology reads).
+ * mark of the end a compact status shows in place of the detail (the detail is what assistive technology reads). A
+ * compact status opens the round list, which says why in full first, from a button over the whole note (at least
+ * 40px tall) marked by a disclosure glyph on the label's line, so a clamped status showing that line alone still
+ * offers it, and focusing it never scrolls the label away.
  */
 function IncompleteNote(
     incomplete: ReplayIncompleteness | null,
     endNotice: string | null,
+    details: ReplayStatusDetails | null,
 ): TemplateResult | typeof nothing {
     if (incomplete === null) {
         return nothing;
@@ -258,9 +296,26 @@ function IncompleteNote(
         role="status"
         title=${incomplete.detail}
     >
-        <strong class="replay-status__incomplete-label">${incomplete.label}</strong>
+        <span class="replay-status__incomplete-head"
+            ><strong class="replay-status__incomplete-label">${incomplete.label}</strong
+            >${details === null ? nothing : html`<span class="replay-status__details-glyph" aria-hidden="true">›</span>`}</span
+        >
         <span class="replay-status__incomplete-detail">${endNotice ?? incomplete.detail}</span>
         ${atEnd ? html`<span class="replay-status__incomplete-end" aria-hidden="true">${t("replay.status.ends_here")}</span>` : nothing}
+        ${
+            details === null
+                ? nothing
+                : html`<button
+                          type="button"
+                          class="replay-status__details"
+                          aria-label=${t("replay.status.details")}
+                          aria-expanded=${details.open ? "true" : "false"}
+                          aria-controls=${REPLAY_ROUND_LIST_ID}
+                          data-round-list-toggle
+                          @mousedown=${keepNoteInPlace}
+                          @click=${details.onToggle}
+                      ></button>`
+        }
     </p>`;
 }
 
@@ -274,14 +329,19 @@ const HAND_COPY_NOTICES: Readonly<Record<ReplayHandCopy["outcome"], MessageKey>>
     failed: "replay.status.hand_copy_failed",
 };
 
-export function ReplayStatus({ display, handCopy, replayUrl }: ReplayStatusProps): TemplateResult {
+export function ReplayStatus({
+    details,
+    display,
+    handCopy,
+    replayUrl,
+}: ReplayStatusProps): TemplateResult {
     const { step } = display;
     return html`<div class="replay-status">
         <p class="replay-status__position">
             <span>${display.roundName}</span>
             <span class="replay-status__step">${t("replay.step", { step: step.index, steps: step.count })}</span>
         </p>
-        ${IncompleteNote(display.incomplete, display.endNotice)}
+        ${IncompleteNote(display.incomplete, display.endNotice, details)}
         ${
             display.stream === "gone"
                 ? html`<p class="replay-status__replay">

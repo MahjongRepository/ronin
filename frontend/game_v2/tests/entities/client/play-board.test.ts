@@ -166,11 +166,13 @@ function renderSwitchSlot(
     return host;
 }
 
-/** Each name the switches' slot shows over the strip: its letter and its label. */
-function switchNames(host: HTMLElement): (string | null)[][] {
-    return [...host.querySelectorAll(".play-switches__names li")].map((item) =>
-        [...item.querySelectorAll("span")].map((span) => span.textContent),
-    );
+/** Each name the switches' slot shows over the strip: its letter, its label and whether its lamp shows it on. */
+function switchNames(host: HTMLElement): (string | boolean | null)[][] {
+    return [...host.querySelectorAll(".play-switches__names li")].map((item) => [
+        item.querySelector(".play-switches__names-letter")?.textContent ?? null,
+        item.querySelector(".play-switches__names-label")?.textContent ?? null,
+        item.classList.contains("play-switches__name--on"),
+    ]);
 }
 
 function renderSwitches(
@@ -453,9 +455,9 @@ describe("PlaySwitches", () => {
 
         expect(switchNames(closed)).toEqual([]);
         expect(switchNames(open)).toEqual([
-            ["A", "Auto win"],
-            ["C", "No calls"],
-            ["D", "Auto discard"],
+            ["A", "Auto win", false],
+            ["C", "No calls", false],
+            ["D", "Auto discard", false],
         ]);
         expect(stepPlayUi(turn, opened, toggle)).toEqual(NO_PLAY_UI);
     });

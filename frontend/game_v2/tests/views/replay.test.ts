@@ -1583,12 +1583,19 @@ describe("mountReplayView - loading", () => {
         );
     });
 
-    it("labels a replay that stops before the game's end, and says where it ends at its last stop", async () => {
+    it("labels a replay that stops before the game's end, says where it ends at its last stop, and opens the round list's reason from the note", async () => {
         const { host } = await mountLoadedReplay("truncated_mid_round");
         pressKey(rootOf(host), "End");
+        const note = textOf(host, ".replay-status__incomplete--end");
+        host.querySelector<HTMLElement>(".replay-status__details")?.click();
 
-        expect(textOf(host, ".replay-status__incomplete--end")).toBe(
-            "Incomplete The recording ends here, before the game's end Ends here",
+        expect(note).toBe("Incomplete› The recording ends here, before the game's end Ends here");
+        expect(document.activeElement?.classList.contains("round-list__incomplete")).toBe(true);
+        expect(textOf(host, ".round-list__incomplete")).toBe(
+            "Incomplete. The recording stops before the game's end.",
+        );
+        expect(host.querySelector(".replay-status__details")?.getAttribute("aria-expanded")).toBe(
+            "true",
         );
     });
 

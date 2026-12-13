@@ -1,3 +1,5 @@
+import { stickerPlateFocusKey } from "@/entities/table";
+
 import { type DecisionAction } from "./decision-controls";
 import { takesIntent } from "./intents";
 import { decisionOf, roundConfirmOf } from "./pending";
@@ -52,6 +54,12 @@ export function stickerPickerOpen(ui: PlayUi, overlay: PlayOverlay | null): bool
 function stickersCloseShortcut(ui: PlayUi, overlay: PlayOverlay | null): PlayShortcut | null {
     return stickerPickerOpen(ui, overlay)
         ? shortcut({ kind: "close_stickers" }, STICKERS_FOCUS_KEY)
+        : null;
+}
+
+function plateMenuCloseShortcut(ui: PlayUi, overlay: PlayOverlay | null): PlayShortcut | null {
+    return ui.plateMenu !== null && overlay?.blocksBoard !== true
+        ? shortcut({ kind: "close_plate_menu" }, stickerPlateFocusKey(ui.plateMenu))
         : null;
 }
 
@@ -130,7 +138,10 @@ export function playShortcuts(
     },
 ): PlayShortcuts {
     const panelClose = panelCloseShortcut(overlay);
-    const popupClose = settingsCloseShortcut(ui, overlay) ?? stickersCloseShortcut(ui, overlay);
+    const popupClose =
+        settingsCloseShortcut(ui, overlay) ??
+        stickersCloseShortcut(ui, overlay) ??
+        plateMenuCloseShortcut(ui, overlay);
     const boardAction = boardShortcut(state, overlay, step);
     const escape = panelClose ?? popupClose ?? boardAction;
     const rightClick = panelClose ?? boardAction ?? popupClose;

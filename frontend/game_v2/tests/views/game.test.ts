@@ -1231,9 +1231,9 @@ function mountAtSticker(): HTMLElement {
     return host;
 }
 
-/** How many sticker buttons, plates' sticker buttons and sticker cards the board shows. */
+/** How many sticker buttons, plates that open a sticker control and sticker cards the board shows. */
 function stickerParts(host: HTMLElement): readonly number[] {
-    return [".sticker-picker__toggle", ".board-sticker-mute", ".board-sticker"].map(
+    return [".sticker-picker__toggle", "button.nameplate", ".board-sticker"].map(
         (part) => host.querySelectorAll(`.game__play ${part}`).length,
     );
 }
@@ -1245,7 +1245,7 @@ function turnStickers(host: HTMLElement): readonly number[] {
 }
 
 describe("mountGameView sticker switch", () => {
-    it("takes the smiley, the plates' sticker buttons and the cards off the board from the cog, keeps them off across mounts and brings them back", () => {
+    it("takes the smiley, the plates' sticker controls and the cards off the board from the cog, keeps them off across mounts and brings them back", () => {
         onTestFinished(() => localStorage.removeItem(STICKER_SETTING_KEY));
         const first = mountAtSticker();
         const before = stickerParts(first);
@@ -1262,40 +1262,75 @@ describe("mountGameView sticker switch", () => {
     });
 });
 
+/** Whether the right plate's sticker control is open, what its button says, and which plates mark hidden stickers. */
+function plateStickers(host: HTMLElement): readonly unknown[] {
+    return [
+        host.querySelector(".game__play .nameplate--right")?.getAttribute("aria-expanded"),
+        host
+            .querySelector(".game__play .plate-menu--right .plate-menu__mute")
+            ?.textContent?.trim() ?? null,
+        [...host.querySelectorAll(".game__play .nameplate__muted")].map(
+            (mark) => mark.closest(".nameplate")?.classList[1],
+        ),
+    ];
+}
+
+/** Finger taps in turn, the right plate's sticker control as each leaves it. */
+function plateStickersAfter(
+    host: HTMLElement,
+    taps: readonly (readonly string[])[],
+): readonly unknown[] {
+    return taps.map((selectors) => {
+        for (const selector of selectors) {
+            fingerTap(host, selector);
+        }
+        return plateStickers(host);
+    });
+}
+
+/** Whether opening the right plate's sticker control puts the focus in it; the control is closed again after. */
+async function focusOnPlateMenuOpen(host: HTMLElement): Promise<boolean | undefined> {
+    fingerTap(host, ".nameplate--right");
+    await Promise.resolve();
+    const focused = document.activeElement?.classList.contains("plate-menu__mute");
+    fingerTap(host, ".nameplate--right");
+    return focused;
+}
+
 describe("mountGameView sticker mutes", () => {
-    it("puts a sticker button on each opponent's plate and none on the own, a tap pressing it and crossing its smiley out and another releasing it, sending nothing", () => {
+    it("opens an opponent's sticker control from its plate with the focus in it, hides its stickers with a mark left on the plate, and closes on a second tap, a tap outside or Escape back to the plate, sending nothing", async () => {
         const { connections, host } = mountAtFirstDrawAsSeatedCharacter();
         const [{ sent }] = connections;
         const before = sent.length;
-        function pressed(): readonly (readonly (string | number | null)[])[] {
-            return [...host.querySelectorAll(".game__play .board-sticker-mute")].map((button) => [
-                button.classList[1] ?? null,
-                button.getAttribute("aria-pressed"),
-                [...button.querySelectorAll("path")].filter(
-                    (line) => line instanceof SVGPathElement,
-                ).length,
-            ]);
-        }
+        const plates = [...host.querySelectorAll(".game__play button.nameplate")].map(
+            (plate) => plate.classList[1],
+        );
+        const focusedOnOpen = await focusOnPlateMenuOpen(host);
+        const tapped = plateStickersAfter(host, [
+            [".nameplate--right"],
+            [".plate-menu__mute"],
+            [".nameplate--right"],
+            [".nameplate--right", ".board-center"],
+            [".nameplate--right"],
+        ]);
+        pressKey(host, ".plate-menu__mute", "Escape");
 
-        const shown = pressed();
-        fingerTap(host, ".board-sticker-mute--right");
-        const hidden = pressed();
-        fingerTap(host, ".board-sticker-mute--right");
-
-        function plates(right: string, rightLines: number): readonly (readonly unknown[])[] {
-            return [
-                ["board-sticker-mute--left", "false", 1],
-                ["board-sticker-mute--right", right, rightLines],
-                ["board-sticker-mute--top", "false", 1],
-            ];
-        }
-
-        expect([shown, hidden, pressed(), sent.slice(before)]).toEqual([
-            plates("false", 1),
-            plates("true", 2),
-            plates("false", 1),
+        expect([plates, tapped, plateStickers(host), sent.slice(before)]).toEqual([
+            ["nameplate--right", "nameplate--top", "nameplate--left"],
+            [
+                ["true", "Hide stickers", []],
+                ["true", "Show stickers", ["nameplate--right"]],
+                ["false", null, ["nameplate--right"]],
+                ["false", null, ["nameplate--right"]],
+                ["true", "Show stickers", ["nameplate--right"]],
+            ],
+            ["false", null, ["nameplate--right"]],
             [],
         ]);
+        expect([
+            focusedOnOpen,
+            document.activeElement?.classList.contains("nameplate--right"),
+        ]).toEqual([true, true]);
     });
 });
 

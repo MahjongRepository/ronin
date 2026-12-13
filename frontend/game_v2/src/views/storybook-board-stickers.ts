@@ -26,16 +26,24 @@ const HELD_STICKERS: readonly SeatSticker[] = [
 
 /**
  * The viewer's sticker button as the storybook plays it: whether its picker is open, the sticker it last sent while
- * that card shows, and when its cooldown ends; null for none. `muted`: the opponents whose stickers the viewer hid.
+ * that card shows, and when its cooldown ends; null for none. `muted`: the opponents whose stickers the viewer hid;
+ * `menu`: the opponent whose plate's sticker control is open.
  */
 interface StoryStickers {
     readonly open: boolean;
+    readonly menu: number | null;
     readonly sent: { readonly sticker: number; readonly at: number } | null;
     readonly readyAt: number | null;
     readonly muted: readonly number[];
 }
 
-const NO_STORY_STICKERS: StoryStickers = { muted: [], open: false, readyAt: null, sent: null };
+const NO_STORY_STICKERS: StoryStickers = {
+    menu: null,
+    muted: [],
+    open: false,
+    readyAt: null,
+    sent: null,
+};
 
 /** The opponents the viewer at the bottom (seat 0) faces, whose plates carry the sticker buttons. */
 const OPPONENT_SEATS: readonly number[] = [1, 2, 3];
@@ -94,7 +102,7 @@ function sentStoryStickers(
     sticker: number,
     clock: Clock,
     later: (delayMs: number, settle: (current: StoryStickers) => StoryStickers) => void,
-): Omit<StoryStickers, "muted"> {
+): Omit<StoryStickers, "muted" | "menu"> {
     const at = clock.now();
     const readyAt = at + STICKER_COOLDOWN_MS;
     later(STICKER_MS, (current) =>
@@ -106,15 +114,18 @@ function sentStoryStickers(
     return { open: false, readyAt, sent: { at, sticker } };
 }
 
-/** The opponents' sticker buttons, each pressed while the storybook hides that seat's cards. */
+/** The opponents' sticker controls, each pressed while the storybook hides that seat's cards, opened from its plate. */
 function storyStickerMutes(
-    { muted }: StoryStickers,
+    { menu, muted }: StoryStickers,
     onToggle: (seat: number) => void,
+    onToggleMenu: (seat: number) => void,
 ): StickerMutesProps {
     return {
         onToggle,
+        onToggleMenu,
         seats: OPPONENT_SEATS.map((seat) => ({
             muted: muted.includes(seat),
+            open: menu === seat,
             position: SEAT_POSITIONS[seat],
             seat,
         })),
