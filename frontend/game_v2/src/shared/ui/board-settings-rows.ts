@@ -1,5 +1,5 @@
 import { BoardAppearanceRows, WindsRow } from "@ronin/shared/settings-rows";
-import { type TemplateResult, html } from "lit-html";
+import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
 import { type MessageKey, type WindScript, t } from "@/shared/i18n";
@@ -12,7 +12,9 @@ import {
     TABLE_PATTERNS,
     type TablePattern,
     pageBoardColour,
+    pageTableImage,
     pageTablePattern,
+    preloadTableImage,
     previewBoardColour,
 } from "@/shared/lib";
 
@@ -60,6 +62,93 @@ function TablePatternRow(block: string, onChange: SetBoardAppearance): TemplateR
                 @click=${() => onChange({ setting: "tablePattern", value: pattern })}
             >${t(PATTERN_NAMES[pattern])}</button>`,
         )}</span>
+    </div>`;
+}
+
+interface TableImageParts {
+    readonly url: HTMLInputElement;
+    readonly apply: HTMLButtonElement;
+    readonly error: HTMLElement;
+}
+
+function tableImageParts(from: EventTarget | null): TableImageParts | null {
+    const row = from instanceof Element ? from.closest(".board-image") : null;
+    const url = row?.querySelector(".board-image__url");
+    const apply = row?.querySelector(".board-image__apply");
+    const error = row?.querySelector(".board-image__error");
+    return url instanceof HTMLInputElement &&
+        apply instanceof HTMLButtonElement &&
+        error instanceof HTMLElement
+        ? { apply, error, url }
+        : null;
+}
+
+function showTableImageLoading(parts: TableImageParts, loading: boolean, failed = false): void {
+    parts.apply.disabled = loading;
+    parts.error.hidden = !failed;
+}
+
+async function loadTableImage(event: Event, onChange: SetBoardAppearance): Promise<void> {
+    const parts = tableImageParts(event.currentTarget);
+    if (parts === null || parts.apply.disabled) {
+        return;
+    }
+    showTableImageLoading(parts, true);
+    const outcome = await preloadTableImage(parts.url.value);
+    if (outcome.kind !== "superseded") {
+        showTableImageLoading(parts, false, outcome.kind === "failed");
+    }
+    if (outcome.kind === "loaded") {
+        onChange({ setting: "tableImage", value: outcome.href });
+    }
+}
+
+function removeTableImage(event: Event, onChange: SetBoardAppearance): void {
+    const parts = tableImageParts(event.currentTarget);
+    if (parts !== null) {
+        showTableImageLoading(parts, false);
+        parts.url.value = "";
+    }
+    onChange({ setting: "tableImage", value: null });
+}
+
+function TableImageRow(block: string, onChange: SetBoardAppearance): TemplateResult {
+    const current = pageTableImage();
+    return html`<div
+        class="${block}__item board-image"
+        role="group"
+        aria-label=${t("game.settings.table_image")}
+    >
+        <span class="${block}__item-name" aria-hidden="true">${t("game.settings.table_image")}</span>
+        <span class="board-image__controls"><input
+                type="url"
+                class="board-image__url"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder=${t("game.settings.image.placeholder")}
+                aria-label=${t("game.settings.table_image")}
+                .value=${current ?? ""}
+                @keydown=${(event: KeyboardEvent) => {
+                    if (event.key === "Enter" && !event.isComposing) {
+                        event.preventDefault();
+                        void loadTableImage(event, onChange);
+                    }
+                }}
+            /><button
+                type="button"
+                class="secondary board-image__button board-image__apply"
+                @click=${(event: Event) => void loadTableImage(event, onChange)}
+            >${t("game.settings.image.apply")}</button>${
+                current === null
+                    ? nothing
+                    : html`<button
+                          type="button"
+                          class="secondary board-image__button board-image__remove"
+                          @click=${(event: Event) => removeTableImage(event, onChange)}
+                      >${t("game.settings.image.remove")}</button>`
+            }</span>
+        <span class="board-image__error" role="alert" hidden>${t("game.settings.image.error")}</span>
     </div>`;
 }
 
@@ -125,5 +214,8 @@ export function BoardSettingsRows(block: string, props: BoardSettingsRowsProps):
     return html`${BoardAppearanceRows(block, (setting, on) => onBoardAppearance({ on, setting }))}${WindsRow(
         block,
         props.onWinds,
-    )}${BoardColourRows(block, onBoardAppearance)}${TablePatternRow(block, onBoardAppearance)}`;
+    )}${BoardColourRows(block, onBoardAppearance)}${TablePatternRow(block, onBoardAppearance)}${TableImageRow(
+        block,
+        onBoardAppearance,
+    )}`;
 }

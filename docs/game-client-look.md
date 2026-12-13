@@ -281,7 +281,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   felt's height, a little smaller on a phone so its foot clears the own plate) and Waves (two concentric arcs from each
   upper felt corner, the middle and the near side left clear). Each is static gradient lines, 1px (Waves 1.5px off a
   phone), in one faint ink picked from the table colour: white over a dark felt, black over a light one, so it reads
-  on any colour and never competes with a tile.
+  on any colour and never competes with a tile. The tab also takes a table image: an `https:` address the player
+  pastes, applied only once it has loaded, drawn over the table colour to cover the felt (no grain over it, the
+  patterns still on top); the rails and the surround stay as they are.
 - **Centre.** Decision: one flat dark charcoal panel with a hint of the felt's green
   (`--ronin-centre-face`, the dora card's face too), a faint thin edge and a short contact shadow, near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
   rivers (six tiles with a sideways one) running past its corners into the core's corners;

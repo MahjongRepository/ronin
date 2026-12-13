@@ -1,6 +1,7 @@
 import { type BoardAppearanceSetting, applyBoardAppearance } from "@ronin/shared/board-appearance";
 import { type LocalStore, localStore } from "@ronin/shared/local-store";
 
+import { applyTableImage } from "./table-image";
 import { type TablePattern, applyTablePattern } from "./table-pattern";
 
 export const BOARD_COLOUR_SETTINGS = ["tableColour", "backColour"] as const;
@@ -8,7 +9,8 @@ export type BoardColourSetting = (typeof BOARD_COLOUR_SETTINGS)[number];
 export type BoardAppearanceChange =
     | { readonly setting: BoardAppearanceSetting; readonly on: boolean }
     | { readonly setting: BoardColourSetting; readonly value: string }
-    | { readonly setting: "tablePattern"; readonly value: TablePattern };
+    | { readonly setting: "tablePattern"; readonly value: TablePattern }
+    | { readonly setting: "tableImage"; readonly value: string | null };
 export type SetBoardAppearance = (change: BoardAppearanceChange) => void;
 
 export type BoardColourPresetName =
@@ -89,7 +91,7 @@ const PATTERN_INK_PROPERTIES = [
     "--ronin-table-pattern-ink-strong",
 ] as const;
 const LIGHT_TABLE_LUMA = 0.5;
-const PATTERN_INK_ON_LIGHT = "rgb(0 0 0 / 4.5%)";
+const PATTERN_INK_ON_LIGHT = "var(--ronin-table-pattern-ink-on-light)";
 const BACK_PROPERTY = "--ronin-back";
 const BACK_LIGHT_PROPERTY = "--ronin-back-light";
 const BACK_SHADE_PROPERTY = "--ronin-back-shade";
@@ -242,6 +244,10 @@ export function applyBoardAppearanceChange(change: BoardAppearanceChange): void 
     }
     if (change.setting === "tablePattern") {
         applyTablePattern(change.value);
+        return;
+    }
+    if (change.setting === "tableImage") {
+        applyTableImage(change.value);
         return;
     }
     applyBoardColour(change.setting, change.value);

@@ -713,6 +713,25 @@ describe("mountReplayView - keys", () => {
         expect(position(host)).toBe("East 1 Step 1 of 28");
     });
 
+    it("leaves the keys typed into the board settings' image address to the field, keeping the draft through a redraw", async () => {
+        const { host } = await mountLoadedReplay();
+        const field = openTableImageField(host);
+        field.value = "https://example.com/dra";
+
+        const prevented = ["ArrowRight", "End", " ", "n"].map((key) => pressKey(field, key));
+        const shown = [position(host), playing(host)];
+        button(host, ".replay-controls__move--next").click();
+
+        expect([prevented, shown]).toEqual([
+            [false, false, false, false],
+            ["East 1 Step 1 of 28", false],
+        ]);
+        expect([position(host), field.value]).toEqual([
+            "East 1 Step 2 of 28",
+            "https://example.com/dra",
+        ]);
+    });
+
     it("leaves Space to a focused button, which activates itself, and takes it as autoplay's switch elsewhere", async () => {
         const { host } = await mountLoadedReplay();
         const view = button(host, ".replay-controls__option--view");
@@ -1170,6 +1189,17 @@ describe("mountReplayView - view", () => {
         ]);
     });
 });
+
+function openTableImageField(host: HTMLElement): HTMLInputElement {
+    button(host, ".game-menu__toggle").click();
+    button(host, '.game-menu__tab[data-tab="board"]').click();
+    const field = element(host, ".board-image__url");
+    if (!(field instanceof HTMLInputElement)) {
+        throw new Error("no table image field");
+    }
+    field.focus();
+    return field;
+}
 
 describe("mountReplayView - dora placement", () => {
     async function openSettings() {

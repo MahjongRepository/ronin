@@ -38,6 +38,14 @@ export {
     restoreTablePattern,
 } from "./table-pattern";
 export type { TablePattern } from "./table-pattern";
+export {
+    applyTableImage,
+    normalizeTableImage,
+    pageTableImage,
+    preloadTableImage,
+    restoreTableImage,
+} from "./table-image";
+export type { TableImageLoad } from "./table-image";
 export type {
     BoardAppearanceChange,
     BoardColourPreset,

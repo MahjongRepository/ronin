@@ -55,6 +55,7 @@
         left: var(--field-left);
         width: calc(var(--field-right) - var(--field-left));
         background:
+            var(--ronin-table-image) center / cover no-repeat,
             var(--ronin-table-grain) 0 0 / 128px 128px repeat,
             var(--ronin-table-fill);
         box-shadow: var(--rail-edge);
@@ -119,7 +120,7 @@
 }
 
 .board-zones::after {
-    --pat-h: calc(100cqh + var(--oy) + var(--ob));
+    --pat-h: calc(var(--geo-table-h, 100cqh) + var(--oy) + var(--ob));
     --pat-cx: calc((var(--zone-tl-x) + var(--zone-br-x)) / 2 - var(--field-left));
     --pat-cy: calc((var(--zone-top-y) + var(--zone-bottom-y)) / 2 - var(--tt));
     --pat-box: calc(var(--pat-h) * 0.68);

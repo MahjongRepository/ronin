@@ -74,6 +74,7 @@
                     "BoardColourRow",
                     "BoardColourRows",
                     "TablePatternRow",
+                    "TableImageRow",
                     "BoardSettingsRows",
                     "LeaveRow",
                     "LeaveIcon",

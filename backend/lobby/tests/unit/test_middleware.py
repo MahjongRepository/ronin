@@ -222,6 +222,32 @@ class TestSecurityHeadersMiddleware:
         assert "fonts.googleapis.com" not in csp
         assert "fonts.gstatic.com" not in csp
 
+    @pytest.mark.parametrize(
+        ("vite_dev_url", "img_src"),
+        [
+            ("", "img-src 'self' https:; "),
+            ("http://localhost:5173", "img-src 'self' https: http://localhost:5173; "),
+        ],
+    )
+    def test_security_headers_middleware__when_game_route__should_allow_https_images_in_one_directive(
+        self, vite_dev_url: str, img_src: str
+    ):
+        client = TestClient(_make_security_headers_app(vite_dev_url=vite_dev_url))
+
+        game_csp = client.get("/play/test-game").headers["content-security-policy"]
+        lobby_csp = client.get("/items").headers["content-security-policy"]
+
+        assert img_src in game_csp
+        assert game_csp.count("img-src") == 1
+        assert "https:" not in lobby_csp
+
+    def test_security_headers_middleware__when_game_route__should_send_no_referrer(self, security_client: TestClient):
+        game = security_client.get("/play/test-game").headers
+        lobby = security_client.get("/items").headers
+
+        assert game["referrer-policy"] == "no-referrer"
+        assert "referrer-policy" not in lobby
+
     def test_security_headers_middleware__when_game_assets_route__should_allow_self_scripts(
         self, security_client: TestClient
     ):

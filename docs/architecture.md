@@ -646,8 +646,9 @@ honours this contract can replace it.
   only, so the lobby follows it.
   The game server sends codes, never text to show: errors carry a code beside an English diagnostic
   message the client does not display.
-* **CSP:** game pages allow scripts, styles and fonts from `'self'` (inline styles too) and WebSocket
-  connections to any host; no `eval`, so a
+* **CSP:** game pages allow scripts, styles and fonts from `'self'` (inline styles too), images from `'self'`
+  and any `https:` host (a player's own table image; `http:`, `data:` and `blob:` stay blocked, and game pages send
+  `Referrer-Policy: no-referrer`, so that host learns no game id) and WebSocket connections to any host; no `eval`, so a
   library that compiles code at runtime must run without it. A client needing more changes
   `SecurityHeadersMiddleware` in the lobby. The CSP goes by path, so a lobby error page answered
   on a game path (a 404 under `/play/` or `/game-assets/`, the 502/503 when the game client is

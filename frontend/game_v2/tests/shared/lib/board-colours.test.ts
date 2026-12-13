@@ -75,8 +75,10 @@ describe("board colours", () => {
 
     it("inks the table pattern dark over a light table and light again over a dark one", () => {
         applyBoardColour("tableColour", "#c9c3b6");
-        expect(inline("--ronin-table-pattern-ink")).toBe("rgb(0 0 0 / 4.5%)");
-        expect(inline("--ronin-table-pattern-ink-strong")).toBe("rgb(0 0 0 / 4.5%)");
+        expect(inline("--ronin-table-pattern-ink")).toBe("var(--ronin-table-pattern-ink-on-light)");
+        expect(inline("--ronin-table-pattern-ink-strong")).toBe(
+            "var(--ronin-table-pattern-ink-on-light)",
+        );
 
         applyBoardColour("tableColour", "#111111");
         expect(inline("--ronin-table-pattern-ink")).toBe("");

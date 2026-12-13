@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, onTestFinished } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { WIND_SCRIPT_KEY, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange } from "@/shared/lib";
@@ -32,6 +32,52 @@ function hold(host: HTMLElement, type: "pointerdown" | "pointerup"): void {
     host.querySelector(".board-preview__hold")?.dispatchEvent(
         new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }),
     );
+}
+
+class PendingImage extends EventTarget {
+    static readonly made: PendingImage[] = [];
+    src = "";
+
+    constructor() {
+        super();
+        PendingImage.made.push(this);
+    }
+}
+
+function stubPendingImages(): void {
+    PendingImage.made.length = 0;
+    vi.stubGlobal("Image", PendingImage);
+    onTestFinished(() => {
+        vi.unstubAllGlobals();
+        document.documentElement.style.removeProperty("--ronin-table-image");
+        localStorage.removeItem("ronin.v2.table-image");
+    });
+}
+
+async function settle(image: PendingImage | undefined, outcome: "load" | "error"): Promise<void> {
+    image?.dispatchEvent(new Event(outcome));
+    await vi.waitFor(() => Promise.resolve());
+}
+
+function submitImage(host: HTMLElement, url: string): void {
+    const input = host.querySelector<HTMLInputElement>(".board-image__url");
+    if (input === null) {
+        throw new Error("no table image field");
+    }
+    input.value = url;
+    input.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }),
+    );
+}
+
+function imageState(host: HTMLElement): unknown[] {
+    return [
+        document.documentElement.style.getPropertyValue("--ronin-table-image"),
+        localStorage.getItem("ronin.v2.table-image"),
+        host.querySelector<HTMLButtonElement>(".board-image__apply")?.disabled,
+        host.querySelector<HTMLElement>(".board-image__error")?.hidden,
+        host.querySelector(".board-image__remove") !== null,
+    ];
 }
 
 function modalHidden(host: HTMLElement): boolean {
@@ -77,6 +123,36 @@ describe("board preview", () => {
         expect([openedOnDialog, document.activeElement]).toEqual([
             true,
             host.querySelector(".board-preview__done"),
+        ]);
+    });
+
+    it("applies a table image only once it has loaded, and keeps the table when one fails to load", async () => {
+        stubPendingImages();
+        const host = mountPage();
+
+        submitImage(host, "https://example.com/felt.jpg");
+        const loading = imageState(host);
+        await settle(PendingImage.made[0], "load");
+        const loaded = imageState(host);
+        submitImage(host, "https://example.com/missing.jpg");
+        await settle(PendingImage.made[1], "error");
+
+        expect([loading, loaded, imageState(host)]).toEqual([
+            ["", null, true, true, false],
+            [
+                'url("https://example.com/felt.jpg")',
+                '"https://example.com/felt.jpg"',
+                false,
+                true,
+                true,
+            ],
+            [
+                'url("https://example.com/felt.jpg")',
+                '"https://example.com/felt.jpg"',
+                false,
+                false,
+                true,
+            ],
         ]);
     });
 });

@@ -102,3 +102,57 @@
         cursor: pointer;
     }
 }
+
+.board-image {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+}
+
+.board-image > .board-image__controls {
+    display: flex;
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 0.35rem;
+}
+
+.board-image__url {
+    flex: 1 1 8rem;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0 0.6rem;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--ronin-action-quiet-ink);
+    background: var(--ronin-action-quiet);
+    border: var(--pico-border-width) solid var(--ronin-action-quiet-rim);
+    border-radius: var(--ronin-corner-panel);
+
+    &::placeholder {
+        color: var(--ronin-text-secondary);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--ronin-accent);
+        outline-offset: 1px;
+    }
+}
+
+.board-image .board-image__button {
+    flex: none;
+    min-width: 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.9rem;
+}
+
+.board-image__error {
+    flex: 1 1 100%;
+    color: var(--ronin-danger);
+    font-size: 0.85rem;
+
+    &[hidden] {
+        display: none;
+    }
+}

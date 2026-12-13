@@ -1,0 +1,93 @@
+import { localStore } from "@ronin/shared/local-store";
+
+const IMAGE_PROPERTY = "--ronin-table-image";
+const IMAGE_KEY = "ronin.v2.table-image";
+
+function parsedUrl(value: string): URL | null {
+    try {
+        return new URL(value.trim());
+    } catch {
+        return null;
+    }
+}
+
+export function normalizeTableImage(value: string): string | null {
+    const parsed = parsedUrl(value);
+    return parsed?.protocol === "https:" && parsed.username === "" && parsed.password === ""
+        ? parsed.href
+        : null;
+}
+
+export type TableImageLoad =
+    | { readonly kind: "loaded"; readonly href: string }
+    | { readonly kind: "failed" }
+    | { readonly kind: "superseded" };
+
+const attempts = { latest: 0 };
+
+const store = localStore<string | null>(
+    IMAGE_KEY,
+    (stored) => (typeof stored === "string" ? normalizeTableImage(stored) : null),
+    null,
+);
+
+export function pageTableImage(): string | null {
+    return store.load();
+}
+
+function showTableImage(href: string | null): void {
+    const { style } = document.documentElement;
+    if (href === null) {
+        style.removeProperty(IMAGE_PROPERTY);
+        return;
+    }
+    style.setProperty(IMAGE_PROPERTY, `url("${href.replaceAll("\\", "%5C")}")`);
+}
+
+function forgetTableImage(): void {
+    try {
+        localStorage.removeItem(IMAGE_KEY);
+    } catch {
+        return;
+    }
+}
+
+export function applyTableImage(value: string | null): void {
+    attempts.latest += 1;
+    if (value === null) {
+        showTableImage(null);
+        forgetTableImage();
+        return;
+    }
+    const href = normalizeTableImage(value);
+    if (href !== null) {
+        showTableImage(href);
+        store.save(href);
+    }
+}
+
+export function restoreTableImage(): void {
+    showTableImage(store.load());
+}
+
+export function preloadTableImage(
+    value: string,
+    createImage: () => HTMLImageElement = () => new Image(),
+): Promise<TableImageLoad> {
+    attempts.latest += 1;
+    const attempt = attempts.latest;
+    const href = normalizeTableImage(value);
+    if (href === null) {
+        return Promise.resolve({ kind: "failed" });
+    }
+    return new Promise((resolve) => {
+        function settle(outcome: TableImageLoad): void {
+            resolve(attempt === attempts.latest ? outcome : { kind: "superseded" });
+        }
+        const image = createImage();
+        image.referrerPolicy = "no-referrer";
+        image.addEventListener("load", () => settle({ href, kind: "loaded" }), { once: true });
+        image.addEventListener("error", () => settle({ kind: "failed" }), { once: true });
+        image.src = href;
+    });
+}

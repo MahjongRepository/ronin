@@ -1414,6 +1414,22 @@ function openBoardSettings(host: HTMLElement): void {
     press(host, '.game-menu__tab[data-tab="board"]');
 }
 
+function promptWithImageDraft(
+    socket: FakeConnection,
+    host: HTMLElement,
+    draft: string,
+): HTMLInputElement {
+    openCallPrompt(socket);
+    openBoardSettings(host);
+    const field = host.querySelector<HTMLInputElement>(".game__play .board-image__url");
+    if (field === null) {
+        throw new Error("no table image field");
+    }
+    field.focus();
+    field.value = draft;
+    return field;
+}
+
 function selectedSettingsTab(host: HTMLElement): string | null | undefined {
     return host
         .querySelector('.game__play .game-menu__tab[aria-selected="true"]')
@@ -1606,7 +1622,30 @@ describe("mountGameView settings", () => {
         ]).toEqual([0, true, "true", true, [JOIN]]);
     });
 
-    it("shows the board's six settings on its tab, keeps it through a redraw, colours the table from a preset and reopens on Game", () => {
+    it("leaves keys typed into the table image field during a prompt to the field and keeps the draft through a redraw", () => {
+        const { connections, host } = mountWithFakes({
+            setBoardAppearance: applyBoardAppearanceChange,
+        });
+        const field = promptWithImageDraft(connections[0], host, "https://example.com/dra");
+        const sentBefore = connections[0].sent.length;
+
+        const prevented = ["1", " ", "ArrowLeft", "ArrowRight"].map(
+            (key) =>
+                !field.dispatchEvent(
+                    new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
+                ),
+        );
+        const sent = connections[0].sent.length - sentBefore;
+        receiveThroughTurn(connections[0]);
+
+        expect([
+            prevented,
+            sent,
+            host.querySelector<HTMLInputElement>(".game__play .board-image__url")?.value,
+        ]).toEqual([[false, false, false, false], 0, "https://example.com/dra"]);
+    });
+
+    it("shows the board's seven settings on its tab, keeps it through a redraw, colours the table from a preset and reopens on Game", () => {
         onTestFinished(() => {
             document.documentElement.style.removeProperty("--ronin-table-fill");
             localStorage.removeItem("ronin.v2.table-colour");
@@ -1637,6 +1676,7 @@ describe("mountGameView settings", () => {
                 "tableColour",
                 "backColour",
                 "Table pattern",
+                "Table image",
             ],
             ["board", "#1f4466", "Blue"],
             "game",

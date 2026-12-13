@@ -41,6 +41,7 @@ def _build_csp_headers(
     vite_connect = ""
     vite_style = ""
     vite_img = ""
+    vite_img_source = ""
     if vite_dev_url:
         parsed = urlparse(vite_dev_url)
         ws_scheme = "wss" if parsed.scheme == "https" else "ws"
@@ -50,6 +51,7 @@ def _build_csp_headers(
         vite_connect = f" {vite_dev_url} {ws_origin}"
         vite_style = f" {vite_dev_url}"
         vite_img = f"img-src 'self' {vite_dev_url}; "
+        vite_img_source = f" {vite_dev_url}"
 
     # Lobby pages (including rooms): scripts + same-origin WS
     lobby_csp = (
@@ -68,14 +70,17 @@ def _build_csp_headers(
         f"script-src 'self'{vite_script}; "
         f"style-src 'self' 'unsafe-inline'{vite_style}; "
         "font-src 'self'; "
-        + vite_img
-        + f"connect-src 'self' ws: wss:{vite_connect}; "
-        + "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
+        f"img-src 'self' https:{vite_img_source}; "
+        f"connect-src 'self' ws: wss:{vite_connect}; " + "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
     )
 
     return (
         [*_COMMON_HEADERS, (b"content-security-policy", lobby_csp.encode())],
-        [*_COMMON_HEADERS, (b"content-security-policy", game_csp.encode())],
+        [
+            *_COMMON_HEADERS,
+            (b"content-security-policy", game_csp.encode()),
+            (b"referrer-policy", b"no-referrer"),
+        ],
     )
 
 
@@ -83,8 +88,9 @@ class _SecurityHeaders:
     """
     The security headers of a response by its path.
 
-    Game paths (/play/*, /game-assets/) get a CSP that allows scripts and external WebSocket. All other paths (lobby,
-    rooms, auth) get a CSP that allows scripts and same-origin WebSocket.
+    Game paths (/play/*, /game-assets/) get a CSP that allows scripts, external WebSocket and https images (a player's
+    table image), sent with no referrer. All other paths (lobby, rooms, auth) get a CSP that allows scripts and a
+    WebSocket to the same origin.
     """
 
     def __init__(self, vite_dev_url: str) -> None:

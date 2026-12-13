@@ -102,6 +102,7 @@ APPS = (
                 "game.nameplate.away_title",
                 "game.seat.ai_tag",
                 "game.seating.heading",
+                "game.settings.image.placeholder",
                 "game.status.round_trip",
                 "list.separator",
                 "replay.outcome.win_separator",

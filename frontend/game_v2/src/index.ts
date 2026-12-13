@@ -81,6 +81,7 @@ import {
     keepPageRested,
     localStore,
     restoreBoardColours,
+    restoreTableImage,
     restoreTablePattern,
     supportsBoardCss,
     unlockOnGesture,
@@ -418,6 +419,7 @@ restoreWindScript();
 restoreBoardAppearance();
 restoreBoardColours();
 restoreTablePattern();
+restoreTableImage();
 document.title = t("game.page.title");
 
 const app = document.getElementById("app");
