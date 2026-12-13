@@ -118,7 +118,7 @@ function sampleTable(): TableState {
             player(2, "Charlie", 18_700),
             player(3, "Diana", 24_000),
         ],
-        tilesRemaining: 42,
+        tilesRemaining: 36,
     };
 }
 
