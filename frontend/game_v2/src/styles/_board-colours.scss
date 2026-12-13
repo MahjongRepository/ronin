@@ -1,0 +1,58 @@
+.board-colour {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+}
+
+.board-colour__choices {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.board-colour__swatch,
+.board-colour__custom {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+    border: 2px solid var(--ronin-badge-rim);
+    border-radius: 50%;
+}
+
+.board-colour__swatch {
+    background: var(--swatch);
+
+    &:hover {
+        border-color: var(--ronin-text-secondary);
+    }
+
+    &[aria-pressed="true"] {
+        border-color: var(--ronin-accent);
+        box-shadow: inset 0 0 0 2px var(--ronin-surface);
+    }
+}
+
+.board-colour__custom {
+    appearance: none;
+    background: transparent;
+
+    &::-webkit-color-swatch-wrapper {
+        padding: 2px;
+    }
+
+    &::-webkit-color-swatch {
+        border: 0;
+        border-radius: 50%;
+    }
+
+    &::-moz-color-swatch {
+        border: 0;
+        border-radius: 50%;
+    }
+
+    &[data-custom="true"] {
+        border-color: var(--ronin-accent);
+    }
+}

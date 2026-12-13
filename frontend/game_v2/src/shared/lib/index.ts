@@ -21,3 +21,18 @@ export { holdWheel, wheelPixels, wheelStep } from "./wheel-steps";
 export type { WheelGesture } from "./wheel-steps";
 export { webAudioOutput } from "./web-audio";
 export type { WebAudioOutput } from "./web-audio";
+export {
+    BOARD_COLOUR_PRESETS,
+    BOARD_COLOUR_SETTINGS,
+    applyBoardColour,
+    normalizeBoardColour,
+    pageBoardColour,
+    previewBoardColour,
+    restoreBoardColours,
+} from "./board-colours";
+export type {
+    BoardColourPreset,
+    BoardColourPresetName,
+    BoardColourSetting,
+    SetBoardColour,
+} from "./board-colours";

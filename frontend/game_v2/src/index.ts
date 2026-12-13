@@ -79,6 +79,7 @@ import {
     createSoundPlayer,
     keepPageRested,
     localStore,
+    restoreBoardColours,
     supportsBoardCss,
     unlockOnGesture,
     webAudioOutput,
@@ -395,6 +396,7 @@ function createStorybookRoutes(): Route[] {
 document.documentElement.lang = resolveLocale(document.cookie, navigator.languages);
 restoreWindScript();
 restoreBoardAppearance();
+restoreBoardColours();
 document.title = t("game.page.title");
 
 const app = document.getElementById("app");
