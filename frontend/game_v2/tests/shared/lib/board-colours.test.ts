@@ -37,9 +37,11 @@ describe("board colours", () => {
         });
     });
 
-    it("keeps a white back's derived shades distinct from the base", () => {
+    it("keeps a white or black back's derived shades distinct from the base", () => {
         applyBoardColour("backColour", "#ffffff");
+        expect(new Set(BACK_PROPERTIES.map(inline)).size).toBe(BACK_PROPERTIES.length);
 
+        applyBoardColour("backColour", "#000000");
         expect(new Set(BACK_PROPERTIES.map(inline)).size).toBe(BACK_PROPERTIES.length);
     });
 
