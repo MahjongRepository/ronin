@@ -27,6 +27,20 @@ $suit-sizes: (
     --tile-tint-blend: multiply;
 }
 
+@each $suit, $size in $suit-sizes {
+    @for $rank from 1 through $size {
+        $kind: "#{$rank}#{$suit}";
+
+        .game-board[data-ronpai~="#{$kind}"]
+            :is(.board-table, .board-local)
+            :is(.discards, .meld)
+            [data-tile-kind="#{$kind}"] {
+            --tile-tint: var(--ronin-tile-ronpai);
+            --tile-tint-blend: multiply;
+        }
+    }
+}
+
 @include tint-matches(".hand-tile--armed");
 
 @media (hover: hover) {

@@ -88,6 +88,10 @@ function ronpaiFaces({ board }: ReplayDisplay): TileFace[][] {
     );
 }
 
+function ronpaiOf(display: ReplayDisplay): [TileFace[][], readonly TileFace[] | undefined] {
+    return [ronpaiFaces(display), display.board?.ronpaiKinds];
+}
+
 function withViewingSettings(
     content: Uint8Array,
     hasAkadora: boolean,
@@ -386,7 +390,7 @@ describe("replayDisplay ronpai", () => {
     const marked = [["1p", "4p"], [], [], ["1p"]];
     const unmarked = [[], [], [], []];
 
-    test("marks the tiles another tenpai seat waits on, furiten or not, never by a hidden hand's waits", () => {
+    test("marks the tiles another tenpai seat waits on, furiten or not, and names its waits for every river and meld, never by a hidden hand's waits", () => {
         const replay = replayOf(engineReplayBytes("double_ron"));
         const inFuriten = withDiscard(replay, "14p");
         const holdsOwnWait = withPlayers(replay, (player) =>
@@ -403,7 +407,7 @@ describe("replayDisplay ronpai", () => {
         const hidden: BoardPerspective = { bottomSeat: 0, reveal: "bottom" };
 
         expect(ronpaiFaces(displayAt(replay, dealInDraw))).toEqual(marked);
-        expect(ronpaiFaces(displayAt(inFuriten, dealInDraw))).toEqual(marked);
+        expect(ronpaiOf(displayAt(inFuriten, dealInDraw))).toEqual([marked, ["1p", "4p", "7p"]]);
         const own = displayAt(holdsOwnWait, dealInDraw);
         expect(own.waits[0]).toEqual({
             isFuriten: false,
@@ -411,9 +415,10 @@ describe("replayDisplay ronpai", () => {
             tiles: ["1p", "4p"],
         });
         expect(ronpaiFaces(own)).toEqual(marked);
-        expect(ronpaiFaces(displayAt(replay, dealInDraw, { perspective: hidden }))).toEqual(
+        expect(ronpaiOf(displayAt(replay, dealInDraw, { perspective: hidden }))).toEqual([
             unmarked,
-        );
+            [],
+        ]);
     });
 
     test("follows its own switch alone, as the waits follow the hints'", () => {

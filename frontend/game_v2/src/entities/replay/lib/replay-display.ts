@@ -44,7 +44,7 @@ import {
     tablePanel,
     tableStateToDisplayState,
 } from "@/entities/table";
-import { type HandTile, acceptedKinds, countKinds, kindFace } from "@/entities/tile";
+import { type HandTile, type TileFace, acceptedKinds, countKinds, kindFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
 import { seatDistance, tileType } from "@/shared/protocol";
 
@@ -304,7 +304,12 @@ function markHand(
     };
 }
 
-function markRonpai(board: BoardDisplayState, tileIds: ReadonlySet<number>): BoardDisplayState {
+function ronpaiKinds(seats: readonly FaceUpSeat[]): TileFace[] {
+    return [...new Set(seats.flatMap(({ waits }) => waits))].map(kindFace);
+}
+
+function markRonpai(board: BoardDisplayState, seats: readonly FaceUpSeat[]): BoardDisplayState {
+    const tileIds = ronpaiTileIds(seats);
     function markTile(tile: HandTile): HandTile {
         return tile.show === "concealed" ||
             tile.state !== undefined ||
@@ -322,6 +327,7 @@ function markRonpai(board: BoardDisplayState, tileIds: ReadonlySet<number>): Boa
             markHand(top, markTile),
             markHand(left, markTile),
         ],
+        ronpaiKinds: ronpaiKinds(seats),
     };
 }
 
@@ -414,7 +420,7 @@ function stopBoard(
     });
     const seats = showHints || showRonpai ? faceUpSeats(table, perspective) : [];
     const board = tableStateToDisplayState(table, perspective);
-    const marked = board !== null && showRonpai ? markRonpai(board, ronpaiTileIds(seats)) : board;
+    const marked = board !== null && showRonpai ? markRonpai(board, seats) : board;
     return {
         board: marked !== null && armedTile !== null ? liftTile(marked, armedTile) : marked,
         callouts,

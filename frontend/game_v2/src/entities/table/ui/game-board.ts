@@ -498,6 +498,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
         <div
             class="${boardClass}"
             ?data-compass-dora=${compassDora}
+            data-ronpai=${state?.ronpaiKinds?.length ? state.ronpaiKinds.join(" ") : nothing}
             data-motion=${animationsOn ? nothing : "off"}
             ${props.input ?? nothing}
             ${sizeBoard(

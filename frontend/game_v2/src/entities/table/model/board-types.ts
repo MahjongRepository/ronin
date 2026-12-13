@@ -133,6 +133,8 @@ interface BoardDisplayState {
     readonly center: BoardCenterInfo;
     /** Each seat's nameplate, by board position like `players`. */
     readonly nameplates: readonly [BoardNameplate, BoardNameplate, BoardNameplate, BoardNameplate];
+    /** The kinds a shown seat waits on, tinted in every river and meld; a replay's hint, empty or absent elsewhere. */
+    readonly ronpaiKinds?: readonly TileFace[];
 }
 
 /**

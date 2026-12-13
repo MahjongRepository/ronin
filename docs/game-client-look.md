@@ -501,8 +501,10 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   Show hints switch (on by default). A hovered tile of the bottom hand lifts in a replay as in live play, hints or not,
   and so does a tapped one, until its second tap, a tap elsewhere or a step; a replay's lift drops at once.
   Decision: a replay tints red (`--ronin-tile-ronpai`), the whole tile as the blue does, every tile of a hand shown face up,
-  its drawn tile included, that another tenpai hand shown face up waits on, in furiten or not. The red holds while the
-  tile is hovered and beats the blue; it follows its own switch, Show deal-in tiles (on by default), whatever Show hints
+  its drawn tile included, that another tenpai hand shown face up waits on, in furiten or not, and every river and meld
+  tile of a kind any such hand waits on, its own river included, so a furiten's discard shows. The red holds while a
+  hand tile is hovered and beats the blue there; a river or meld tile takes the blue while it matches the pointed one.
+  It follows its own switch, Show deal-in tiles (on by default), whatever Show hints
   says, and live play never shows it.
 - **Pointed tile's waits.** Decision: in a live game that gives its players hints, pointing at a tile of the own hand
   (hovering it, or a finger's first tap lifting it) that may be discarded now and leaves the hand tenpai shows the waits
