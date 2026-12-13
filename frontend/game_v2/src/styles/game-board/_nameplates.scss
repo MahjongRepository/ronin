@@ -71,29 +71,8 @@ $plate-seats: bottom, right, top, left;
     }
 
     @include phone-board {
-        --cue-w: 1px;
-
-        padding: 0 2px var(--cue-w);
+        padding: 0 2px;
         line-height: 1;
-    }
-
-    &::after {
-        position: absolute;
-        inset-inline: 0;
-        bottom: 0;
-        height: var(--cue-w);
-        content: "";
-        background: var(--ronin-table-turn);
-        border-radius: 0 0 var(--ronin-corner-label) var(--ronin-corner-label);
-        visibility: hidden;
-    }
-
-    .nameplate--current & {
-        background: var(--ronin-plate-current);
-    }
-
-    .nameplate--current &::after {
-        visibility: visible;
     }
 
     .nameplate--away & {

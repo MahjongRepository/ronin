@@ -81,12 +81,6 @@ const CONTRAST_MARKS: readonly ContrastMark[] = [
         selector: ".board-center__riichi:not(.board-center__riichi--none)",
     },
     {
-        hide: [["::after", HIDDEN]],
-        name: "badge's turn bar",
-        reach: 0,
-        selector: ".nameplate--current .nameplate__pill",
-    },
-    {
         hide: [[" .board-stick-icon__body", HIDDEN]],
         name: "stick icon's body",
         reach: 1,

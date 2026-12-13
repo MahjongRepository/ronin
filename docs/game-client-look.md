@@ -413,7 +413,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   replay's badge then pressable only where it shows. The bands shorten long names in the middle so their ends, which tell AI players apart, stay visible. Its states each take a channel of their own and never change the band's outline or ink: away (an AI stands
   in for a human who left or never came, the human identity kept, cleared when they return) turns the name's ink
   red, its reason in the badge's tooltip and screen-reader label, red being reserved for it among the badge's
-  states; the seat in turn, the green bar along the band's whole bottom edge (Turn cue). A seated AI player is unmarked on the board (its
+  states; the seat in turn is not marked on the badge (Turn cue). A seated AI player is unmarked on the board (its
   name, the seating and the game end tell it). The band is one height per tier, its box at least the control floor
   tall around it. Phone bands are a single line of 10px text, up to 80px wide; larger boards' at the board text,
   eight of it wide. The replay tap target is at least 40px in both dimensions. Every name stands by its own hand,
@@ -598,9 +598,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   the controls; there is no submitted caption or checkmark. It is the viewer's
   own: it shows for the viewer's open decision and round confirm only; the server sends no other
   seat's time, and none is drawn.
-- **Turn cue.** One primary cue for the seat in turn, a green bar along its side of the
-  centre's edge, and one quiet reinforcement on its badge, a bar in the same green along the band's
-  bottom edge on every seat over a band turned deep green, neither in the accent; no further turn decoration: the
+- **Turn cue.** One cue for the seat in turn, a green bar along its side of the
+  centre's edge, not in the accent; the badge carries none, and no further turn decoration: the
   current board's "Your turn" and "Your call" labels and the line under the hand are decoration and
   go. Selectable tiles, the latest discard and the decision controls keep their own states, which
   are information, not decoration.

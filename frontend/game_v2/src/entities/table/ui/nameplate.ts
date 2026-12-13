@@ -73,7 +73,6 @@ function Nameplate(props: NameplateProps): TemplateResult {
     const classes = [
         "nameplate",
         `nameplate--${position}`,
-        plate.isCurrent ? "nameplate--current" : "",
         plate.away === null ? "" : "nameplate--away",
         stickers?.mute.open === true ? "nameplate--open" : "",
     ]
