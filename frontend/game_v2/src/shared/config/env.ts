@@ -14,6 +14,11 @@ export function getLobbyHistoryUrl(): string {
     return lobbyPageUrl("/history");
 }
 
+/** The lobby's settings page, opened on `tab`. */
+export function getLobbySettingsUrl(tab: string): string {
+    return lobbyPageUrl(`/settings?${new URLSearchParams([["tab", tab]]).toString()}`);
+}
+
 /** Where leaving a live game leads: the lobby's exit route for it, to its tournament's page or the lobby. */
 export function gameExitUrl(gameId: string): string {
     return lobbyPageUrl(`/games/${encodeURIComponent(gameId)}/exit`);

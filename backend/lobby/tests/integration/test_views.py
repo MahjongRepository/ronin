@@ -186,8 +186,9 @@ def test_legal_page__when_production__should_hand_the_chrome_the_release_and_no_
         assert '<meta name="ronin-dev-mode" content="false">' in response.text
 
 
-def test_hand_analysis_page__when_signed_out__should_serve_game_client_index(client: TestClient):
-    response = client.get("/play/analysis", params={"q": "1m"}, follow_redirects=False)
+@pytest.mark.parametrize("path", ["/play/analysis", "/play/board"])
+def test_public_play_page__when_signed_out__should_serve_game_client_index(client: TestClient, path: str):
+    response = client.get(path, follow_redirects=False)
     assert response.status_code == 200
     assert response.text == _GAME_CLIENT_INDEX
 

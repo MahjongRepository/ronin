@@ -172,6 +172,7 @@ function openGame(gameId: string, gameClientUrl: string): void {
 }
 
 const HAND_ANALYSIS_PATH = /^\/play\/analysis\/{0,}$/;
+const BOARD_PREVIEW_PATH = /^\/play\/board\/{0,}$/;
 
 async function fetchTileSprite(): Promise<string> {
     const response = await fetch(tileSpriteUrl);
@@ -352,6 +353,23 @@ function handAnalysisRoute(): Route {
     );
 }
 
+function boardPreviewRoute(): Route {
+    return lazyRoute(
+        BOARD_PREVIEW_PATH,
+        async () => {
+            const { mountBoardPreview } = await import("@/views/board-preview");
+            return (host) => {
+                document.title = t("board_preview.page_title");
+                return mountBoardPreview(host, {
+                    setBoardAppearance: applyBoardAppearanceChange,
+                    setWinds: applyWindScript,
+                });
+            };
+        },
+        pageFailedView,
+    );
+}
+
 /** A storybook page, loaded with the rest of the storybook the first time one is opened. */
 function storybookRoute(
     pattern: RegExp,
@@ -413,6 +431,7 @@ if (app && !supportsBoardCss()) {
             replayRoute(/^\/play\/history\/(?<gameId>[^/]+)$/, "archive"),
             replayRoute(/^\/play\/observe\/(?<gameId>[^/]+)$/, "observe"),
             handAnalysisRoute(),
+            boardPreviewRoute(),
             {
                 mount: (host, params) =>
                     mountGameView(host, params.gameId, liveGameDeps(params.gameId, tileSprite)),

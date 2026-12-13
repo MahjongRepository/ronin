@@ -41,15 +41,15 @@ class FocusOnFirstRender extends Directive {
 
 export const focusOnFirstRender = directive(FocusOnFirstRender);
 
-/** Keep Tab and Shift+Tab cycling through a modal's buttons, so the focus never leaves it for the page beyond. */
+/** Keep Tab and Shift+Tab cycling through a modal's controls, so the focus never leaves it for the page beyond. */
 export function keepTabInside(event: KeyboardEvent): void {
     const modal = event.currentTarget;
     if (!(modal instanceof HTMLElement)) {
         return;
     }
-    const buttons = [...modal.querySelectorAll("button")];
-    const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
-    const wrapTo = event.shiftKey ? buttons.at(-1) : buttons[0];
+    const controls = [...modal.querySelectorAll<HTMLElement>("button, input, a[href]")];
+    const edge = event.shiftKey ? controls[0] : controls.at(-1);
+    const wrapTo = event.shiftKey ? controls.at(-1) : controls[0];
     if (edge === undefined || wrapTo === undefined || modal.ownerDocument.activeElement !== edge) {
         return;
     }

@@ -197,7 +197,10 @@
                     "AnalysisResult",
                     "AnalysisErrorMessage",
                     "OutcomeView",
-                    "HandAnalysisPage"
+                    "HandAnalysisPage",
+                    "HoldButton",
+                    "BoardPreviewDialog",
+                    "BoardPreviewPage"
                 ]
             }
         ],
