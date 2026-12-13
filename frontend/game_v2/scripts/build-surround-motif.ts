@@ -1,8 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-import { FLAT_TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
+import { TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
 
-const SPRITE = new URL(`../src/assets/tiles/sprites/${FLAT_TILE_SET}.svg`, import.meta.url);
+const SPRITE = new URL(`../src/assets/tiles/sprites/${TILE_SET}.svg`, import.meta.url);
 const OUTPUT = new URL("../src/assets/table/surround-motif.svg", import.meta.url);
 
 const REPEAT = 600;

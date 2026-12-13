@@ -2,7 +2,7 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 
 import { loadConfig, optimize } from "svgo";
 
-import { TILE_SETS } from "../src/entities/tile/lib/tile-config.ts";
+import { TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
 
 const SUIT_ORDER = "mpsz";
 const FACE_VIEW_BOX = "0 0 300 400";
@@ -74,14 +74,7 @@ async function buildSprite(name: string): Promise<void> {
     );
 }
 
-async function main(): Promise<void> {
-    const names = process.argv[2] ? [process.argv[2]] : TILE_SETS;
-    for (const name of names) {
-        await buildSprite(name);
-    }
-}
-
-main().catch((error) => {
+buildSprite(TILE_SET).catch((error) => {
     console.error("Sprite generation failed:", error);
     process.exit(1);
 });

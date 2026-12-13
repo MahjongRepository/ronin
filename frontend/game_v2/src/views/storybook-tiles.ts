@@ -1,6 +1,6 @@
 import { type TemplateResult, html } from "lit-html";
 
-import { BOARD_TILE_SET, TILE_FACES, Tile, type TileFace } from "@/entities/tile";
+import { TILE_FACES, TILE_SET, Tile, type TileFace } from "@/entities/tile";
 import { type WindScript } from "@/shared/i18n";
 import { STORYBOOK_INDEX, storybookNav } from "@/views/storybook-nav";
 
@@ -25,7 +25,7 @@ function storybookTilesView(): TemplateResult {
             ${storybookNav(STORYBOOK_INDEX)}
 
             <section>
-                <h2>"${BOARD_TILE_SET}" tile set</h2>
+                <h2>"${TILE_SET}" tile set</h2>
                 ${tileRow(TILE_FACES, null)}
             </section>
 

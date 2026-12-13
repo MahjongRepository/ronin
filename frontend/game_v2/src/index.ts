@@ -27,8 +27,7 @@ import decisionUrl from "@/assets/audio/decision-radar-reply.flac?no-inline";
 import discardUrl from "@/assets/audio/discard-resin.flac?no-inline";
 import drawUrl from "@/assets/audio/draw-airy-tick.flac?no-inline";
 import tileBodies from "@/assets/tiles/sprites/bodies.svg?raw";
-import boardTileSpriteUrl from "@/assets/tiles/sprites/ronin-gloss.svg?url";
-import flatTileSpriteUrl from "@/assets/tiles/sprites/ronin.svg?url";
+import tileSpriteUrl from "@/assets/tiles/sprites/ronin.svg?url";
 import {
     AUTO_WIN_SETTING_KEY,
     DEFAULT_AUTO_WIN_SETTING,
@@ -172,13 +171,8 @@ function openGame(gameId: string, gameClientUrl: string): void {
 
 const HAND_ANALYSIS_PATH = /^\/play\/analysis\/{0,}$/;
 
-/** The hand analysis page draws the flat faces; every board draws the glossy ones. */
-function tileSpriteUrl(path: string): string {
-    return HAND_ANALYSIS_PATH.test(path) ? flatTileSpriteUrl : boardTileSpriteUrl;
-}
-
 async function fetchTileSprite(): Promise<string> {
-    const response = await fetch(tileSpriteUrl(window.location.pathname));
+    const response = await fetch(tileSpriteUrl);
     if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
     }
