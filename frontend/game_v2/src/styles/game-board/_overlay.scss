@@ -116,8 +116,19 @@ $result-unit-max: 1.15px;
 }
 
 .board-overlay__panel:has(> :is(.round-end-result--win, .seating--end)) {
+    --gilt-strip: 3px;
+    --gilt-frame:
+        var(--ronin-gilt-rule) top center / 100% var(--gilt-strip) no-repeat,
+        var(--ronin-gilt-return) left top / 2px 1.2rem no-repeat,
+        var(--ronin-gilt-return) right top / 2px 1.2rem no-repeat;
+
+    background: var(--gilt-frame), var(--ronin-panel-face);
+}
+
+.board-overlay__panel:has(> .round-end-result--win) {
     background:
-        var(--ronin-gilt-rule) top center / 100% 2px no-repeat,
+        var(--gilt-frame),
+        var(--ronin-panel-win-light),
         var(--ronin-panel-face);
 }
 
@@ -156,6 +167,10 @@ $result-unit-max: 1.15px;
 
     .board-overlay__panel:has(> .round-end-result) {
         padding: 0.45rem 0.65rem;
+    }
+
+    .board-overlay__panel:has(> :is(.round-end-result--win, .seating--end)) {
+        --gilt-strip: 2px;
     }
 
     .board-overlay .round-end-result__wall {

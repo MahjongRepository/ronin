@@ -11,9 +11,12 @@
     width: var(--counters-w);
     height: var(--counters-h);
     padding: var(--dora-pad);
-    background: var(--ronin-table-centre);
+    background: var(--ronin-centre-face);
     border-radius: var(--ronin-corner-panel);
-    box-shadow: inset 0 0 0 1px var(--ronin-action-rim);
+    box-shadow:
+        inset 0 0 0 1px var(--ronin-action-rim),
+        inset 0 1px var(--ronin-surface-glint),
+        var(--ronin-card-contact);
 }
 
 .board-dora__tiles {

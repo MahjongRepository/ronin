@@ -34,9 +34,8 @@ $sticker-seats: bottom, right, top, left;
 
     position: absolute;
     z-index: layer(stickers);
-    box-shadow:
-        inset 0 0 0 2px var(--ronin-paper-rim),
-        var(--ronin-panel-shadow);
+    background: none;
+    box-shadow: var(--ronin-panel-shadow);
     pointer-events: none;
     translate: -50% -50%;
     animation: sticker-show var(--sticker-ms) linear var(--sticker-delay) both;
@@ -48,6 +47,17 @@ $sticker-seats: bottom, right, top, left;
     }
 }
 
+.board-sticker::before {
+    content: "";
+    position: absolute;
+    z-index: layer(below);
+    inset: 0;
+    border-radius: inherit;
+    background: var(--ronin-paper-light), var(--sticker-face);
+    box-shadow: inset 0 0 0 2px var(--ronin-paper-rim);
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 88% 100%, 0 100%);
+}
+
 .board-sticker::after {
     content: "";
     position: absolute;
@@ -55,8 +65,9 @@ $sticker-seats: bottom, right, top, left;
     bottom: 0;
     width: 12%;
     height: 12%;
-    border-radius: 0 0 var(--ronin-corner-panel);
-    background: var(--ronin-paper-fold), var(--sticker-face);
+    background:
+        var(--ronin-paper-fold),
+        linear-gradient(to bottom right, var(--sticker-face) 50%, transparent 50%);
 }
 
 @each $seat in $sticker-seats {
@@ -112,14 +123,14 @@ $sticker-seats: bottom, right, top, left;
     padding: 0;
     border: 0;
     border-radius: var(--ronin-corner-panel);
-    background: var(--ronin-plate);
+    background: var(--ronin-sticker-mute);
     box-shadow: none;
     color: var(--ronin-plate-ink);
     translate: -50% -50%;
 
     &:hover,
     &:focus-visible {
-        background: var(--ronin-plate);
+        background: var(--ronin-sticker-mute);
         color: var(--ronin-badge-ink);
     }
 }

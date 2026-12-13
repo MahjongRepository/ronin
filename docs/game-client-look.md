@@ -668,7 +668,7 @@ as a number, not seen, so the count turns red from ten tiles left.
 - **Settings.** Not built: a settings sheet exists only while it has an entry, and it has none. The
   play switches are not settings: they last one hand and stay on the board.
 - **Callouts.** Decision: a call, a riichi, a kan, a kyuushu kyuuhai declaration and a win show as
-  one word on a dark chip with a thin light rim over the caller's own river, upright, three river rows' worth of type,
+  one word on a dark chip with a thin light rim (a win's and a riichi's a warm plate slanted behind upright type) over the caller's own river, upright, three river rows' worth of type,
   a win's word in light gilt over a tapered gilt underline, a riichi's in ivory over a vermilion underline with
   one ivory centre dot (the stick in reverse). It shows for about a second, so it may cover anything on the board for its
   moment, the decision controls, the timer and an action source included (decision: size over a clear source), but
@@ -693,7 +693,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   button, before any pass or discard. A send keeps an armed tile. One sticker per 10 seconds: after a send the button
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.
 - **Sticker card.** A sent sticker shows to every seat for 3 seconds as a paper card (its character's colour under
-  a light wash and rim, its bottom-right corner turned) beside its sender's plate on the field
+  a light wash and rim, its bottom-right corner cut and folded back) beside its sender's plate on the field
   side, centred along the plate's length and a small gap past its pill toward the table's centre, so the name stays
   in view (the viewer's own included); where that box would cover another seat's pill (a compact board's corner), the
   card moves along its plate just far enough to clear it. It is
@@ -845,10 +845,14 @@ as a number, not seen, so the count turns red from ten tiles left.
   form: smaller type, each seat's change and total on one line where its card holds them (else two, never past the card), a seat that moved nothing showing its total alone.
   At the primary sizes every panel, a round result included, fits whole; a result's yaku list longer than its column
   scrolls in place, and a board too small for the rest (a best-effort narrow window at most) scrolls the panel
-  itself. A round result's and the seating's panel is a dark green-teal face lit from the top left with a light top
-  lip; a win's and the game end's carry a short gilt rule centred on their top edge, a draw's and the start's none.
-  The result's seat cards are lit the same way (the winner's green, the dealer-in's red), the game end's first place
-  in gilt with a gilt leading edge, and the primary buttons amber keys. A panel may cover the page
+  itself. A round result's and the seating's panel is a deep green-teal face lit from the top left with a light top
+  lip; a win's and the game end's carry a gilt frame detail (a full-width gilt strip on the top edge, 2px on a compact
+  board, with short gilt returns down its upper corners), a draw's and the start's none. A win's panel takes a warm
+  amber light from the bottom left behind its points and a cool pool under the seats, so the scoring and the seats read
+  as two areas. Yaku rows join name and han with a dotted leader, the total stands under a gilt rule on a faint amber
+  wash, the points in gilt over a warm ivory limit. The result's seat cards are lit raised cards (the winner's green
+  with a green leading edge, the dealer-in's red), the game end's first place a warm gilt band with a gilt leading
+  edge whoever the viewer is, and the primary buttons amber keys. A panel may cover the page
   corner, which reserves no room; the leave question is modal: it says that an AI takes the seat over
   and makes staying the clear default. The seating shows the game's length and the round, every seat's
   wind and player, the dealer, AI players, the viewer and each seat's score. Live, it is the game's opening screen:

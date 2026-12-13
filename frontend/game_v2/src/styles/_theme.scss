@@ -48,7 +48,6 @@
 
     /* Panels (the centre, the overlay's panels, the replay's controls) and their rims. */
     --ronin-surface: #0f1c1f;
-    --ronin-table-centre: #1c211e;
     --ronin-border: #2e464b;
     --ronin-border-subtle: #213538;
     --ronin-border-mark: #4f6a70;
@@ -56,26 +55,34 @@
     --ronin-surface-glint: rgb(242 255 244 / 16%);
     --ronin-surface-shade: rgb(0 8 6 / 44%);
     --ronin-centre-face: linear-gradient(160deg, #29352f 0%, #182320 54%, #101816 100%);
-    --ronin-panel-face: linear-gradient(155deg, #203331 0%, #112322 45%, #0c191b 100%);
+    --ronin-panel-face: linear-gradient(150deg, #172826 0%, #0a1619 68%, #091315 100%);
+    --ronin-panel-win-light: radial-gradient(
+        ellipse 48% 95% at 9% 108%,
+        rgb(194 126 47 / 26%),
+        transparent 78%
+    );
+    --ronin-settle-pool: radial-gradient(ellipse closest-side, rgb(74 139 123 / 19%), transparent);
     --ronin-panel-edge: #46605a;
-    --ronin-card-face: linear-gradient(165deg, #213533, #132526);
-    --ronin-card-face-winner: linear-gradient(165deg, #234936, #142c25);
-    --ronin-card-face-dealt: linear-gradient(165deg, #39292a, #211c20);
+    --ronin-card-face: linear-gradient(165deg, #304542, #192d30 78%);
+    --ronin-card-edge: #526963;
+    --ronin-card-face-winner: linear-gradient(165deg, #26583f, #102e24);
+    --ronin-card-face-dealt: linear-gradient(165deg, #562f2c, #281b20);
     --ronin-card-contact: 0 2px 3px rgb(0 8 6 / 44%);
-    --ronin-yaku-rule: rgb(200 226 213 / 9%);
-    --ronin-total-rule: linear-gradient(90deg, transparent, var(--ronin-border) 60%);
+    --ronin-yaku-leader: rgb(196 218 209 / 36%);
+    --ronin-total-rule: linear-gradient(90deg, #77603d, var(--ronin-gilt) 68%, var(--ronin-gilt-light));
+    --ronin-total-wash: radial-gradient(
+        ellipse 42% 50% at 58% 50%,
+        rgb(219 155 67 / 12%),
+        transparent
+    );
+    --ronin-standing-first: linear-gradient(90deg, rgb(215 149 59 / 26%), transparent 78%);
+    --ronin-warm-ivory: #f4efdf;
     --ronin-gilt-light: #f6d698;
     --ronin-gilt: #d9a352;
     --ronin-gilt-shade: #a3662b;
     --ronin-gilt-ink: #3a210d;
-    --ronin-gilt-rule: linear-gradient(
-        90deg,
-        transparent 20%,
-        var(--ronin-gilt) 34%,
-        var(--ronin-gilt-light) 50%,
-        var(--ronin-gilt) 66%,
-        transparent 80%
-    );
+    --ronin-gilt-rule: linear-gradient(90deg, #865321, #e3ad59 18%, #ffe3aa 50%, #e3ad59 82%, #865321);
+    --ronin-gilt-return: linear-gradient(#e3ad59, transparent);
     --ronin-dim: rgb(8 15 17 / 62%);
     --ronin-table-fill: radial-gradient(
         ellipse 78% 82% at 50% 43%,
@@ -166,9 +173,11 @@
     --ronin-replay-key: rgb(12 28 26 / 90%);
     --ronin-replay-key-hover: #263d37;
     --ronin-callout: linear-gradient(165deg, #213231, #0b1416 72%);
+    --ronin-callout-win: linear-gradient(165deg, #39291c, #171919 72%);
+    --ronin-callout-riichi: linear-gradient(165deg, #3a1d20, #14191b 72%);
     --ronin-callout-rim: rgb(220 240 230 / 14%);
     --ronin-callout-ink: #f4f7f5;
-    --ronin-callout-ivory: #f4efdf;
+    --ronin-callout-ivory: var(--ronin-warm-ivory);
     --ronin-callout-gilt-rule: linear-gradient(
         90deg,
         transparent 4%,
@@ -184,11 +193,12 @@
     --ronin-paper-light: linear-gradient(145deg, rgb(255 255 255 / 30%), transparent 60%);
     --ronin-paper-fold: linear-gradient(
         to bottom right,
-        rgb(255 255 255 / 40%) 0%,
-        rgb(40 36 30 / 18%) 50%,
-        #0f2219 50%,
-        #1a3326 100%
+        rgb(255 255 255 / 55%) 0%,
+        rgb(255 255 255 / 15%) 30%,
+        rgb(40 36 30 / 22%) 50%,
+        transparent 50%
     );
+    --ronin-sticker-mute: rgb(8 24 20 / 76%);
     --ronin-switch-face: rgb(11 21 23 / 35%);
     --ronin-switch-rim: #56707a;
     --ronin-switch-track: #8ea39e;

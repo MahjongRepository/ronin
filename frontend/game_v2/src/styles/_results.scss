@@ -166,7 +166,16 @@ $result-large-panel-width: 47rem;
     font-weight: 700;
 }
 
+.seating--end .seating__title {
+    color: var(--ronin-warm-ivory);
+}
+
+.seating--end .seating__seat--head {
+    box-shadow: inset 0 -1px var(--ronin-panel-edge);
+}
+
 .seating--end .seating__seat--head + .seating__seat {
+    background-image: var(--ronin-standing-first);
     box-shadow: inset 2px 0 var(--ronin-gilt);
 
     .seating__placement {
@@ -460,16 +469,29 @@ $result-large-panel-width: 47rem;
         display: flex;
         justify-content: space-between;
         align-items: baseline;
-        gap: 1rem;
+        gap: 0.5rem;
         margin: 0;
         padding: 0;
         list-style: none;
         line-height: 1.3;
     }
 
-    > li:not(:last-child, .round-end-result__yakuman) {
-        box-shadow: inset 0 -1px var(--ronin-yaku-rule);
+    > li:has(> .round-end-result__han)::before {
+        content: "";
+        order: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        align-self: baseline;
+        border-bottom: 1px dotted var(--ronin-yaku-leader);
     }
+
+    .round-end-result__han {
+        order: 2;
+    }
+}
+
+.round-end-result__yaku:not(.round-end-result__yaku--dora) .round-end-result__han {
+    color: var(--ronin-gilt-light);
 }
 
 .round-end-result__yaku--dora {
@@ -488,7 +510,9 @@ $result-large-panel-width: 47rem;
     flex: none;
     margin-top: 0.4rem;
     padding-top: 0.35rem;
-    background: var(--ronin-total-rule) top / 100% 1px no-repeat;
+    background:
+        var(--ronin-total-rule) top / 100% var(--total-rule-w, 2px) no-repeat,
+        var(--ronin-total-wash);
 }
 
 .round-end-result__han-fu {
@@ -509,7 +533,7 @@ $result-large-panel-width: 47rem;
 .round-end-result__limit {
     font-size: 1.3rem;
     font-weight: 700;
-    color: var(--ronin-gilt-light);
+    color: var(--ronin-warm-ivory);
 }
 
 .round-end-result__points {
@@ -648,6 +672,7 @@ $result-large-panel-width: 47rem;
     align-content: space-between;
     place-items: center center;
     gap: 0.5rem 1rem;
+    background: var(--ronin-settle-pool);
 }
 
 .round-end-result__seat {
@@ -662,7 +687,7 @@ $result-large-panel-width: 47rem;
     gap: 0.2rem;
     padding: 0.4rem var(--seat-padding-inline);
     line-height: 1.25;
-    border: 1px solid var(--ronin-border);
+    border: 1px solid var(--ronin-card-edge);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-card-face);
     box-shadow:
@@ -750,12 +775,18 @@ $result-large-panel-width: 47rem;
 .round-end-result__round {
     font-size: 0.8rem;
     white-space: nowrap;
-    color: var(--ronin-text-secondary);
+    color: var(--ronin-text);
 }
 
 .round-end-result__seat--winner {
+    --ronin-text-secondary: var(--ronin-text-bank);
+
     border-color: var(--ronin-score-positive);
     background: var(--ronin-card-face-winner);
+    box-shadow:
+        inset 3px 0 var(--ronin-score-positive),
+        inset 0 1px var(--ronin-surface-glint),
+        var(--ronin-card-contact);
 }
 
 .round-end-result__seat--dealt {
@@ -1127,6 +1158,8 @@ $result-large-panel-width: 47rem;
     }
 
     .round-end-result__total {
+        --total-rule-w: 1px;
+
         margin-top: 0.15rem;
         padding-top: 0.15rem;
     }
