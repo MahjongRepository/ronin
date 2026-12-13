@@ -5,7 +5,7 @@ export type BoardAppearanceSetting = "compassDora" | "tileLabels";
 export type SetBoardAppearance = (setting: BoardAppearanceSetting, on: boolean) => void;
 
 export const COMPASS_DORA_KEY = "ronin.v2.compass-dora";
-const compassDoraStore = localStore(COMPASS_DORA_KEY, (stored) => stored === true, false);
+const compassDoraStore = localStore(COMPASS_DORA_KEY, (stored) => stored !== false, true);
 
 export function pageCompassDora(): boolean {
     return document.documentElement.hasAttribute("data-compass-dora");

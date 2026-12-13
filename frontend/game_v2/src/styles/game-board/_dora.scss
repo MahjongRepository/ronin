@@ -166,6 +166,7 @@
             var(--round-floor),
             min(
                 var(--c) * 0.15,
+                var(--score-size) * 0.95,
                 (var(--inner-w) - var(--counts-w) - var(--line-gap)) / var(--round-label-ems)
             )
         );
@@ -175,13 +176,13 @@
         --compass-dora-w: min(
             var(--geo-compass-dora-width) * 1.05,
             var(--inner-w) * 0.92 / 5,
-            var(--line-room) / 1.8
+            var(--line-room) / 2.02
         );
 
         flex-flow: row wrap;
         place-content: center;
-        align-items: baseline;
-        gap: calc(var(--compass-dora-clear) + var(--compass-dora-w) * 0.18) var(--line-gap);
+        align-items: center;
+        gap: calc(var(--compass-dora-clear) + var(--compass-dora-w) * 0.4) var(--line-gap);
 
         > .board-dora--compass {
             flex-basis: 100%;
@@ -194,6 +195,10 @@
 
         > .board-center__live {
             flex-basis: 100%;
+        }
+
+        > .board-center__round {
+            font-weight: 600;
         }
     }
 }

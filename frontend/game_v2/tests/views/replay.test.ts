@@ -1192,20 +1192,20 @@ describe("mountReplayView - dora placement", () => {
         };
     }
 
-    it("keeps the dora above the compass on the next visit and switches back at the same step", async () => {
+    it("starts with the dora inside the compass, keeps the corner on the next visit and switches back at the same step", async () => {
         onTestFinished(() => {
             localStorage.removeItem(COMPASS_DORA_KEY);
             restoreBoardAppearance();
         });
         const first = await openSettings();
-        expect(first.placement()).toEqual(["false", false]);
-        first.toggle.click();
         expect(first.placement()).toEqual(["true", true]);
+        first.toggle.click();
+        expect(first.placement()).toEqual(["false", false]);
 
         const next = await openSettings();
-        expect(next.placement()).toEqual(["true", true]);
-        next.toggle.click();
         expect(next.placement()).toEqual(["false", false]);
+        next.toggle.click();
+        expect(next.placement()).toEqual(["true", true]);
         expect(next.position()).toBe("East 1 Step 11 of 28");
     });
 });

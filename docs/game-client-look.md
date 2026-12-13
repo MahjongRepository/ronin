@@ -442,13 +442,13 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   kind has the word Furiten past them: a small upright label with the live mark's dot and colours, at three quarters of
   the name's size and never under 10px. It takes no input and reserves no room. A tile the seat does not win on counts
   once the game moves past it, so a seat about to win is never marked.
-- **Dora indicators.** The settings cog can move the five indicators into the compass. In that layout
-  the row stands inside the compass, centred above the round, with no card or shadow, as large as the room
+- **Dora indicators.** By default the five indicators stand inside the compass; the settings cog can move them to
+  the corner card. In the compass the row stands inside the compass, centred above the round, with no card or shadow, as large as the room
   between the side score rows and the round's line holds (never past a river tile). The compass takes the row's
   height as well as its own and sits halfway between the visible edges of the top and bottom rivers. Its scores,
   round and counts are smaller than the corner layout's (never under the 10px text floor); the riichi sticks keep
   the corner layout's size. Where the compass is wide enough (160px) the round, the wall and the sticks share one
-  line; a phone's compass keeps them on two. The default corner layout uses one opaque card on the centre's colour, a faint light rim and a small corner as the centre's: the five dora indicator slots edge to edge (each
+  line; a phone's compass keeps them on two. The corner layout uses one opaque card on the centre's colour, a faint light rim and a small corner as the centre's: the five dora indicator slots edge to edge (each
   indicator as a face once the event that reveals it has arrived, the rest unreadable backs; indicators are not the
   bonus tiles). Off a phone the card stands at the
   table's top-left corner, level with the top hand's top: over the left strip's lane, ending 0.8 of a river tile short
