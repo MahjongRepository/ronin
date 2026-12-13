@@ -13,10 +13,10 @@ export type BoardColourPresetName =
     | "blue"
     | "burgundy"
     | "charcoal"
-    | "teal"
+    | "plum"
     | "red"
     | "green"
-    | "ivory";
+    | "lavender";
 
 export interface BoardColourPreset {
     readonly name: BoardColourPresetName;
@@ -28,17 +28,17 @@ export const BOARD_COLOUR_PRESETS: Readonly<
 > = {
     backColour: [
         { name: "default", value: "#dcb547" },
-        { name: "red", value: "#b83a3a" },
-        { name: "blue", value: "#3567a8" },
-        { name: "green", value: "#3f8a5a" },
-        { name: "ivory", value: "#d6c8a4" },
+        { name: "red", value: "#ed6060" },
+        { name: "blue", value: "#469be0" },
+        { name: "green", value: "#65b97a" },
+        { name: "lavender", value: "#a69aba" },
     ],
     tableColour: [
         { name: "default", value: "#23513e" },
         { name: "blue", value: "#1f4466" },
         { name: "burgundy", value: "#5a2230" },
         { name: "charcoal", value: "#2e3236" },
-        { name: "teal", value: "#1d5a5c" },
+        { name: "plum", value: "#513965" },
     ],
 };
 

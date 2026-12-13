@@ -48,7 +48,7 @@ describe("board colours", () => {
     });
 
     it("removes the back's inline properties when the default is chosen, and keeps storing it", () => {
-        applyBoardColour("backColour", "#3567a8");
+        applyBoardColour("backColour", "#469be0");
 
         applyBoardColour("backColour", BOARD_COLOUR_PRESETS.backColour[0].value);
 
@@ -57,13 +57,13 @@ describe("board colours", () => {
     });
 
     it("leaves a custom back intact when the table is reset to its default", () => {
-        applyBoardColour("backColour", "#b83a3a");
+        applyBoardColour("backColour", "#ed6060");
         applyBoardColour("tableColour", "#1f4466");
 
         applyBoardColour("tableColour", "#23513e");
 
         expect(inline("--ronin-table-fill")).toBe("");
-        expect(inline("--ronin-back")).toBe("#b83a3a");
+        expect(inline("--ronin-back")).toBe("#ed6060");
     });
 
     it("applies nothing from an invalid stored value", () => {

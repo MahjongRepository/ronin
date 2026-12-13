@@ -29,9 +29,9 @@ const PRESET_NAMES: Readonly<Record<BoardColourPresetName, MessageKey>> = {
     charcoal: "game.settings.colour.charcoal",
     default: "game.settings.colour.default",
     green: "game.settings.colour.green",
-    ivory: "game.settings.colour.ivory",
+    lavender: "game.settings.colour.lavender",
+    plum: "game.settings.colour.plum",
     red: "game.settings.colour.red",
-    teal: "game.settings.colour.teal",
 };
 
 function valueOfInput(event: Event): string | null {
