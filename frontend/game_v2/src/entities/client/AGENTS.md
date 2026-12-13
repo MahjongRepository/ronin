@@ -119,7 +119,8 @@ board.
   the table unchanged, since the projection throws on a tile not in the hand. Its step's outcome travels beside the
   motion cue: `adopted` when the server's discard matches it in seat, tile and riichi flag, `replaced` on any other
   exit (a different discard, a refusal or rate limit or stale answer naming its wait, any other table change, a
-  dropped socket), else `none`.
+  dropped socket), else `none`. A sent discard or riichi keeps its decision's `decisionCapacity` until the answer
+  closes the decision, so the send re-solves no board geometry in the render its flight starts.
 - Live regions announce each notice and call once, never each second or redraw; never `role="status"` (atomic).
   Every `GameBoard` keeps the calls' region; a showing's `announced` decides whether it is read (always on live, per
   move in a replay).

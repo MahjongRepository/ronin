@@ -5,7 +5,7 @@ import { assertNever } from "@/shared/lib";
 import { tileType } from "@/shared/protocol";
 
 import { takesIntent } from "./intents";
-import { decisionOf } from "./pending";
+import { decisionOf, replaceDecision } from "./pending";
 import {
     type EscapeStep,
     type MeldPick,
@@ -315,7 +315,7 @@ export function decisionActions(
 ): { actions: DecisionAction[]; decisionCapacity: number } {
     const decision = decisionOf(state);
     if (decision === null || decision.status.kind === "submitted") {
-        return { actions: [], decisionCapacity: 0 };
+        return { actions: [], decisionCapacity: sentDiscardCapacity(state, ui) };
     }
     const takes = judgeNow(state);
     const offers = takenOffers(state, takes);
@@ -334,6 +334,15 @@ export function decisionActions(
         actions: numberedActions(pick === null ? main : meldChoices(offers, pick)),
         decisionCapacity: Math.max(main.length, ...variantCounts),
     };
+}
+
+function sentDiscardCapacity(state: LiveClient, ui: PlayUi): number {
+    const decision = decisionOf(state);
+    if (decision === null || submittedTileId(decision) === null) {
+        return 0;
+    }
+    const reopened = replaceDecision(state, { ...decision, status: { kind: "open" } });
+    return decisionActions(reopened, ui).decisionCapacity;
 }
 
 export function pickedMeld(state: LiveClient, ui: PlayUi): MeldPick | null {

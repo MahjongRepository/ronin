@@ -31,7 +31,7 @@ import {
 } from "@/entities/client";
 import { CALLOUT_MS } from "@/entities/table";
 import { type HandTile, tile136toString } from "@/entities/tile";
-import { WIRE_KEY, buildChiAction } from "@/shared/protocol";
+import { EVENT_TYPE, NUM_TILES, WIRE_KEY, buildChiAction } from "@/shared/protocol";
 
 const KUIKAE_BLOCKED = [9, 10, 11];
 const CLOSED_KAN_OFFSET = 6888;
@@ -453,6 +453,24 @@ describe("playDisplay decisions", () => {
             ["Pon", ["5m", "0m"]],
             ["Back", []],
         ]);
+    });
+
+    it("keeps an offer turn's control room while its sent discard awaits the answer, and frees it once answered", () => {
+        const offer = checkpointState("riichi_kan_seat_1", "riichi offer");
+        const intent = { tileId: 120, type: "discard" } as const;
+        const sent = stepGameClient(offer, { at: offer.now, intent, kind: "intent" }).state;
+        const tsumogiriBySeat1 = {
+            [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DISCARD,
+            [WIRE_KEY.PACKED_MOVE]: 5 * NUM_TILES + 120,
+        };
+        const answered = stepGameClient(
+            sent,
+            clientEvent.message(sent.now, tsumogiriBySeat1),
+        ).state;
+
+        expect(
+            [offer, sent, answered].map((state) => playDisplay(state, NO_PLAY_UI).decisionCapacity),
+        ).toEqual([1, 1, 0]);
     });
 
     it("dismisses a passed call without changing the table or announcing a call", () => {
