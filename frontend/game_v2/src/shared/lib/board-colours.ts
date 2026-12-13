@@ -31,7 +31,7 @@ export const BOARD_COLOUR_PRESETS: Readonly<
         { name: "red", value: "#b83a3a" },
         { name: "blue", value: "#3567a8" },
         { name: "green", value: "#3f8a5a" },
-        { name: "ivory", value: "#efe6c8" },
+        { name: "ivory", value: "#d6c8a4" },
     ],
     tableColour: [
         { name: "default", value: "#23513e" },
@@ -42,10 +42,43 @@ export const BOARD_COLOUR_PRESETS: Readonly<
     ],
 };
 
-const BACK_LIGHT_TOWARD_WHITE = 0.2;
-const BACK_RIM_TOWARD_WHITE = 0.33;
-const BACK_SHADE_TOWARD_BLACK = 0.12;
-const BACK_END_TOWARD_BLACK = 0.32;
+const WHITE = 255;
+const BLACK = 0;
+const VERY_LIGHT_LUMA = 0.85;
+const VERY_DARK_LUMA = 0.12;
+
+interface ShadeMix {
+    readonly target: number;
+    readonly weight: number;
+}
+
+interface BackShadeMixes {
+    readonly light: ShadeMix;
+    readonly shade: ShadeMix;
+    readonly end: ShadeMix;
+    readonly rim: ShadeMix;
+}
+
+const MID_BACK_MIXES: BackShadeMixes = {
+    end: { target: BLACK, weight: 0.32 },
+    light: { target: WHITE, weight: 0.2 },
+    rim: { target: WHITE, weight: 0.33 },
+    shade: { target: BLACK, weight: 0.12 },
+};
+
+const VERY_LIGHT_BACK_MIXES: BackShadeMixes = {
+    end: { target: BLACK, weight: 0.36 },
+    light: { target: BLACK, weight: 0.05 },
+    rim: { target: BLACK, weight: 0.08 },
+    shade: { target: BLACK, weight: 0.16 },
+};
+
+const VERY_DARK_BACK_MIXES: BackShadeMixes = {
+    end: { target: WHITE, weight: 0.04 },
+    light: { target: WHITE, weight: 0.2 },
+    rim: { target: WHITE, weight: 0.33 },
+    shade: { target: WHITE, weight: 0.08 },
+};
 
 const TABLE_PROPERTY = "--ronin-table-fill";
 const BACK_PROPERTY = "--ronin-back";
@@ -63,7 +96,7 @@ const BACK_PROPERTIES = [
 
 const HEX_COLOUR = /^#[0-9a-f]{6}$/u;
 
-export function normalizeBoardColour(value: string): string | null {
+function normalizeBoardColour(value: string): string | null {
     const lower = value.trim().toLowerCase();
     return HEX_COLOUR.test(lower) ? lower : null;
 }
@@ -72,23 +105,39 @@ function defaultColour(setting: BoardColourSetting): string {
     return BOARD_COLOUR_PRESETS[setting][0].value;
 }
 
-function mixToward(hex: string, target: number, weight: number): string {
-    const mixed = [1, 3, 5].map((start) => {
-        const channel = Number.parseInt(hex.slice(start, start + 2), 16);
-        return Math.round(channel + (target - channel) * weight)
+function channelsOf(hex: string): readonly number[] {
+    return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+}
+
+function mixToward(hex: string, { target, weight }: ShadeMix): string {
+    const mixed = channelsOf(hex).map((channel) =>
+        Math.round(channel + (target - channel) * weight)
             .toString(16)
-            .padStart(2, "0");
-    });
+            .padStart(2, "0"),
+    );
     return `#${mixed.join("")}`;
 }
 
+function backMixesFor(base: string): BackShadeMixes {
+    const [red = 0, green = 0, blue = 0] = channelsOf(base);
+    const luma = (0.299 * red + 0.587 * green + 0.114 * blue) / WHITE;
+    if (luma > VERY_LIGHT_LUMA) {
+        return VERY_LIGHT_BACK_MIXES;
+    }
+    if (luma < VERY_DARK_LUMA) {
+        return VERY_DARK_BACK_MIXES;
+    }
+    return MID_BACK_MIXES;
+}
+
 function backProperties(base: string): readonly (readonly [string, string])[] {
+    const mixes = backMixesFor(base);
     return [
         [BACK_PROPERTY, base],
-        [BACK_LIGHT_PROPERTY, mixToward(base, 255, BACK_LIGHT_TOWARD_WHITE)],
-        [BACK_SHADE_PROPERTY, mixToward(base, 0, BACK_SHADE_TOWARD_BLACK)],
-        [BACK_END_PROPERTY, mixToward(base, 0, BACK_END_TOWARD_BLACK)],
-        [BACK_RIM_PROPERTY, mixToward(base, 255, BACK_RIM_TOWARD_WHITE)],
+        [BACK_LIGHT_PROPERTY, mixToward(base, mixes.light)],
+        [BACK_SHADE_PROPERTY, mixToward(base, mixes.shade)],
+        [BACK_END_PROPERTY, mixToward(base, mixes.end)],
+        [BACK_RIM_PROPERTY, mixToward(base, mixes.rim)],
     ];
 }
 

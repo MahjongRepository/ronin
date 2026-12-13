@@ -26,7 +26,6 @@ export {
     BOARD_COLOUR_SETTINGS,
     applyBoardAppearanceChange,
     applyBoardColour,
-    normalizeBoardColour,
     pageBoardColour,
     previewBoardColour,
     restoreBoardColours,

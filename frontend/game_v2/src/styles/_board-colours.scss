@@ -3,22 +3,33 @@
     row-gap: 0.35rem;
 }
 
+.board-colour > :not(.board-colour__choices) {
+    flex: 1 0 8rem;
+}
+
 .board-colour__choices {
     display: flex;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     flex-wrap: wrap;
     gap: 0.25rem;
 }
 
 .board-colour__swatch,
 .board-colour__custom {
-    width: 32px;
-    height: 32px;
+    flex: none;
+    width: 40px;
+    height: 40px;
     margin: 0;
     padding: 0;
     cursor: pointer;
     border: 2px solid var(--ronin-badge-rim);
     border-radius: 50%;
+
+    &:focus-visible {
+        outline: 2px solid var(--ronin-accent);
+        outline-offset: 2px;
+    }
 }
 
 .board-colour__swatch {

@@ -20,15 +20,27 @@ describe("board colours", () => {
         localStorage.clear();
     });
 
-    it("restores a saved custom back as the base and four distinct derived shades", () => {
-        applyBoardColour("backColour", "#3567A8");
+    it("restores a saved custom back as the base and its derived shades", () => {
+        applyBoardColour("backColour", "#4080C0");
         document.documentElement.removeAttribute("style");
 
         restoreBoardColours();
 
-        expect(inline("--ronin-back")).toBe("#3567a8");
+        expect(
+            Object.fromEntries(BACK_PROPERTIES.map((property) => [property, inline(property)])),
+        ).toEqual({
+            "--ronin-back": "#4080c0",
+            "--ronin-back-end": "#2c5783",
+            "--ronin-back-light": "#6699cd",
+            "--ronin-back-rim": "#7faad5",
+            "--ronin-back-shade": "#3871a9",
+        });
+    });
+
+    it("keeps a white back's derived shades distinct from the base", () => {
+        applyBoardColour("backColour", "#ffffff");
+
         expect(new Set(BACK_PROPERTIES.map(inline)).size).toBe(BACK_PROPERTIES.length);
-        expect(BACK_PROPERTIES.map(inline)).not.toContain("");
     });
 
     it("removes the back's inline properties when the default is chosen, and keeps storing it", () => {
