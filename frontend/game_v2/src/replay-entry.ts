@@ -1,5 +1,3 @@
-import { applyBoardAppearance } from "@ronin/shared/board-appearance";
-
 import {
     DEFAULT_MOTION_SETTING,
     DEFAULT_STICKER_SETTING,
@@ -19,7 +17,7 @@ import {
     replayPageUrl,
 } from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
-import { localStore, shortcutKeysOf } from "@/shared/lib";
+import { applyBoardAppearanceChange, localStore, shortcutKeysOf } from "@/shared/lib";
 import { type ReplayOrigin } from "@/shared/protocol";
 import { type ReplayViewSource, mountReplayView } from "@/views/replay";
 
@@ -77,7 +75,7 @@ export function mountReplay(host: HTMLElement, gameId: string, page: ReplayPage)
         },
         prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
         prefs: localStore(REPLAY_PREFS_KEY, readReplayPrefs, DEFAULT_REPLAY_PREFS),
-        setBoardAppearance: applyBoardAppearance,
+        setBoardAppearance: applyBoardAppearanceChange,
         setLanguage: applyPageLocale,
         setWinds: applyWindScript,
         shortcuts: shortcutKeysOf(navigator.userAgent),

@@ -1,7 +1,3 @@
-import {
-    type BoardAppearanceSetting,
-    type SetBoardAppearance,
-} from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import "@/styles/replay-page.scss";
@@ -54,8 +50,10 @@ import {
 import { type Clock } from "@/shared/clock";
 import { type Locale, type MessageKey, type WindScript, t } from "@/shared/i18n";
 import {
+    type BoardAppearanceChange,
     type DeadlineTimer,
     type LocalStore,
+    type SetBoardAppearance,
     type ShortcutKeys,
     type ThrottledWriter,
     assertNever,
@@ -482,7 +480,8 @@ class ReplayViewController {
         retry: () => this.startLoad(),
         root: createRef<HTMLElement>(),
         selectRound: (cursor) => this.dispatch({ cursor, kind: "select_round" }),
-        setBoardAppearance: (setting, on) => this.changeBoardAppearance(setting, on),
+        selectSettingsTab: (tab) => this.dispatch({ kind: "select_settings_tab", tab }),
+        setBoardAppearance: (change) => this.changeBoardAppearance(change),
         setLanguage: (locale) => this.changeLanguage(locale),
         setWinds: (script) => this.changeWinds(script),
         showResultPage: (page) => this.dispatch({ kind: "result_page", page }),
@@ -554,8 +553,8 @@ class ReplayViewController {
         this.guard(() => this.show(this.screen));
     }
 
-    private changeBoardAppearance(setting: BoardAppearanceSetting, on: boolean): void {
-        this.deps.setBoardAppearance(setting, on);
+    private changeBoardAppearance(change: BoardAppearanceChange): void {
+        this.deps.setBoardAppearance(change);
         this.guard(() => this.show(this.screen));
     }
 

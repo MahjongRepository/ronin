@@ -1,8 +1,12 @@
+import { type BoardAppearanceSetting, applyBoardAppearance } from "@ronin/shared/board-appearance";
 import { type LocalStore, localStore } from "@ronin/shared/local-store";
 
 export const BOARD_COLOUR_SETTINGS = ["tableColour", "backColour"] as const;
 export type BoardColourSetting = (typeof BOARD_COLOUR_SETTINGS)[number];
-export type SetBoardColour = (setting: BoardColourSetting, value: string) => void;
+export type BoardAppearanceChange =
+    | { readonly setting: BoardAppearanceSetting; readonly on: boolean }
+    | { readonly setting: BoardColourSetting; readonly value: string };
+export type SetBoardAppearance = (change: BoardAppearanceChange) => void;
 
 export type BoardColourPresetName =
     | "default"
@@ -158,4 +162,12 @@ export function restoreBoardColours(): void {
             previewBoardColour(setting, stored);
         }
     }
+}
+
+export function applyBoardAppearanceChange(change: BoardAppearanceChange): void {
+    if ("on" in change) {
+        applyBoardAppearance(change.setting, change.on);
+        return;
+    }
+    applyBoardColour(change.setting, change.value);
 }

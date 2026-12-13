@@ -76,6 +76,7 @@ type PageControlCommand = Extract<
             | "close_controls"
             | "toggle_settings"
             | "close_settings"
+            | "select_settings_tab"
             | "toggle_stickers"
             | "close_stickers"
             | "toggle_plate_menu"
@@ -169,14 +170,16 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
                     open: ui.settingsOpen,
                     soundOn: ui.soundOn,
                     stickersOn: ui.stickersOn,
+                    tab: ui.settingsTab,
                 },
-                command.kind,
+                command,
             );
             return {
                 ...ui,
                 animationsOn: menu.animationsOn,
                 plateMenu: menu.open ? null : ui.plateMenu,
                 settingsOpen: menu.open,
+                settingsTab: menu.tab,
                 soundOn: menu.soundOn,
                 stickersOn: menu.stickersOn,
                 stickersOpen: ui.stickersOpen && !menu.open,
@@ -250,6 +253,7 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "close_controls":
         case "toggle_settings":
         case "close_settings":
+        case "select_settings_tab":
         case "toggle_stickers":
         case "close_stickers":
         case "toggle_plate_menu":

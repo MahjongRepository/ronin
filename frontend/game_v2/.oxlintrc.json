@@ -61,6 +61,8 @@
                     "StickersRow",
                     "AnimationsRow",
                     "SettingsPanel",
+                    "SettingsTabs",
+                    "GameSettingsRows",
                     "ConnectionRow",
                     "GameMenu",
                     "InputRows",

@@ -1,7 +1,5 @@
-import { type SetBoardAppearance } from "@ronin/shared/board-appearance";
 import {
     AnimationsRow,
-    BoardAppearanceRows,
     InputRows,
     type InputRowsProps,
     KeepAutoWinRow,
@@ -9,15 +7,19 @@ import {
     SoundRow,
     StickersRow,
     type SwitchRowProps,
-    WindsRow,
 } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type CogAlert, type RoundTripDisplay } from "@/entities/client/model/round-trip";
-import { SETTINGS_FOCUS_KEY } from "@/entities/client/model/settings-menu";
+import {
+    SETTINGS_FOCUS_KEY,
+    SETTINGS_TABS,
+    type SettingsTab,
+} from "@/entities/client/model/settings-menu";
 import { type SessionStatusDisplay } from "@/entities/session";
-import { type Locale, type WindScript, t } from "@/shared/i18n";
-import { focusByKey } from "@/shared/lib";
+import { type Locale, type MessageKey, type WindScript, t } from "@/shared/i18n";
+import { type SetBoardAppearance, focusByKey } from "@/shared/lib";
+import { BoardSettingsRows } from "@/shared/ui";
 
 interface GameMenuProps {
     /** The session's status, which a live game shows; null on a page without one (a replay). */
@@ -27,6 +29,8 @@ interface GameMenuProps {
     /** The cog's mark, which the mapper chose; none on a page without a session (a replay). */
     readonly alert?: CogAlert | null;
     readonly open: boolean;
+    readonly tab: SettingsTab;
+    readonly onSelectTab: (tab: SettingsTab) => void;
     /** Whether a full-page backdrop catches a click outside the open menu; a live board's `playInput` handles it instead. */
     readonly backdrop: boolean;
     readonly soundOn: boolean;
@@ -53,6 +57,11 @@ interface GameMenuProps {
 }
 
 const MENU_BLOCK = "game-menu";
+
+const TAB_LABELS: Readonly<Record<SettingsTab, MessageKey>> = {
+    board: "game.settings.tab.board",
+    game: "game.settings.tab.game",
+};
 
 /** A cog: the settings. */
 function CogIcon(): TemplateResult {
@@ -109,32 +118,45 @@ function ConnectionRow(
     </div>`;
 }
 
+function SettingsTabs(
+    current: SettingsTab,
+    onSelectTab: (tab: SettingsTab) => void,
+): TemplateResult {
+    return html`<div class="game-menu__tabs" role="tablist" aria-label=${t("game.settings.title")}>
+        ${SETTINGS_TABS.map(
+            (tab) => html`<button
+                type="button"
+                role="tab"
+                class="secondary game-menu__tab"
+                data-tab=${tab}
+                aria-selected=${String(tab === current)}
+                @click=${() => onSelectTab(tab)}
+            >${t(TAB_LABELS[tab])}</button>`,
+        )}
+    </div>`;
+}
+
+function GameSettingsRows(props: GameMenuProps): TemplateResult {
+    const { animationsOn, onLanguage, onToggleAnimations, onToggleSound, soundOn, status } = props;
+    return html`${SoundRow(MENU_BLOCK, { on: soundOn, onToggle: onToggleSound })}
+        ${AnimationsRow(MENU_BLOCK, { on: animationsOn, onToggle: onToggleAnimations })}
+        ${props.stickers === undefined ? nothing : StickersRow(MENU_BLOCK, props.stickers)}
+        ${props.keepAutoWin === undefined ? nothing : KeepAutoWinRow(MENU_BLOCK, props.keepAutoWin)}
+        ${props.input === undefined ? nothing : InputRows(MENU_BLOCK, props.input)}
+        ${LanguageRow(MENU_BLOCK, onLanguage)}
+        ${props.input === undefined ? nothing : ControlsRow(props.input.onShowControls)}
+        ${status === null ? nothing : ConnectionRow(status, props.roundTrip ?? null)}
+        ${props.leave === undefined ? nothing : LeaveRow(props.leave)}`;
+}
+
 function SettingsPanel(props: GameMenuProps): TemplateResult {
-    const {
-        animationsOn,
-        backdrop,
-        onClose,
-        onLanguage,
-        onToggleAnimations,
-        onBoardAppearance,
-        onToggleSound,
-        onWinds,
-        soundOn,
-        status,
-    } = props;
+    const { backdrop, onBoardAppearance, onClose, onSelectTab, onWinds, tab } = props;
     return html`${backdrop ? html`<div class="game-menu__backdrop" aria-hidden="true" @click=${onClose}></div>` : nothing}
         <div class="game-menu__panel" role="group" aria-label=${t("game.settings.title")}>
-            ${SoundRow(MENU_BLOCK, { on: soundOn, onToggle: onToggleSound })}
-            ${AnimationsRow(MENU_BLOCK, { on: animationsOn, onToggle: onToggleAnimations })}
-            ${props.stickers === undefined ? nothing : StickersRow(MENU_BLOCK, props.stickers)}
-            ${BoardAppearanceRows(MENU_BLOCK, onBoardAppearance)}
-            ${props.keepAutoWin === undefined ? nothing : KeepAutoWinRow(MENU_BLOCK, props.keepAutoWin)}
-            ${props.input === undefined ? nothing : InputRows(MENU_BLOCK, props.input)}
-            ${LanguageRow(MENU_BLOCK, onLanguage)}
-            ${WindsRow(MENU_BLOCK, onWinds)}
-            ${props.input === undefined ? nothing : ControlsRow(props.input.onShowControls)}
-            ${status === null ? nothing : ConnectionRow(status, props.roundTrip ?? null)}
-            ${props.leave === undefined ? nothing : LeaveRow(props.leave)}
+            ${SettingsTabs(tab, onSelectTab)}
+            <div class="game-menu__tabpanel" role="tabpanel" data-tab=${tab} aria-label=${t(TAB_LABELS[tab])}>
+                ${tab === "board" ? BoardSettingsRows(MENU_BLOCK, { onBoardAppearance, onWinds }) : GameSettingsRows(props)}
+            </div>
             <span class="game-menu__more" aria-hidden="true">${MoreIcon()}</span>
         </div>`;
 }

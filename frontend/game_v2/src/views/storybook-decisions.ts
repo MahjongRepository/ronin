@@ -1,4 +1,3 @@
-import { type SetBoardAppearance, applyBoardAppearance } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import {
@@ -52,6 +51,7 @@ import {
     applyWindScript,
     pageLocale,
 } from "@/shared/i18n";
+import { type SetBoardAppearance, applyBoardAppearanceChange } from "@/shared/lib";
 import { WIRE_KEY } from "@/shared/protocol";
 
 import { STORYBOOK_INDEX, storybookNav } from "./storybook-nav";
@@ -732,8 +732,8 @@ export function mountStorybookDecisions(host: HTMLElement): () => void {
     const gallery = named === null;
     let screens = named === null ? galleryScreens() : [storyScreen(named)];
     const page: PageLanguageHandlers = {
-        onBoardAppearance: (setting, on) => {
-            applyBoardAppearance(setting, on);
+        onBoardAppearance: (change) => {
+            applyBoardAppearanceChange(change);
             draw();
         },
         onLanguage: (locale) => {

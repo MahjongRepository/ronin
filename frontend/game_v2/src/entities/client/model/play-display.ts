@@ -76,6 +76,7 @@ import {
     failureDisplay,
     leaveControls,
 } from "./session-end";
+import { type SettingsTab } from "./settings-menu";
 import { type LiveClient, type LocalIntent, type PlayIntent, type PlaySwitch } from "./types";
 
 /**
@@ -188,6 +189,7 @@ export interface PlayDisplay {
     readonly cogAlert: CogAlert | null;
     /** The settings menu in the board's corner is open; never under a panel that blocks the board. */
     readonly settingsOpen: boolean;
+    readonly settingsTab: SettingsTab;
     /** The sticker button, for a seated player; null before the server names the viewer's seat or with stickers off. */
     readonly stickerPicker: StickerPickerDisplay | null;
     /** The game plays its sounds, as the settings menu's switch shows. */
@@ -519,6 +521,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         owedCountdown: pendingCountdown(state),
         result: resultControls(state, resultPage),
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
+        settingsTab: ui.settingsTab,
         shortcuts,
         soundOn: ui.soundOn,
         stickerMutes: stickerMutes(state, ui),

@@ -1,5 +1,6 @@
 import {
     type SettingsMenuCommand,
+    type SettingsTab,
     type SoundCue,
     moveSoundCues,
     stepSettingsMenu,
@@ -156,6 +157,7 @@ export interface LoadedReplayScreen {
     readonly stickersOn: boolean;
     /** Whether the settings menu in the board's corner is open. */
     readonly settingsOpen: boolean;
+    readonly settingsTab: SettingsTab;
     readonly hold: ReplayHold | null;
     /**
      * Whether the seating shows over the board, until the reader starts or moves (never by the wheel): a replay opened
@@ -282,6 +284,7 @@ type OptionInput =
     | { readonly kind: "page_hide" }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
+    | { readonly kind: "select_settings_tab"; readonly tab: SettingsTab }
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
     | { readonly kind: "toggle_stickers_on" };
@@ -572,6 +575,7 @@ function loadedScreen(
         roundListOpen: opening.roundListOpen,
         seating: shown.seating,
         settingsOpen: false,
+        settingsTab: "game",
         showHints: opening.prefs.showHints,
         showRonpai: opening.prefs.showRonpai,
         showTsumogiri: opening.prefs.showTsumogiri,
@@ -1062,6 +1066,7 @@ function stepSettings(screen: LoadedReplayScreen, command: SettingsMenuCommand):
             open: screen.settingsOpen,
             soundOn: screen.soundOn,
             stickersOn: screen.stickersOn,
+            tab: screen.settingsTab,
         },
         command,
     );
@@ -1084,7 +1089,9 @@ function stepSettings(screen: LoadedReplayScreen, command: SettingsMenuCommand):
         };
     }
     return quiet(
-        menu.open === screen.settingsOpen ? screen : { ...screen, settingsOpen: menu.open },
+        menu.open === screen.settingsOpen && menu.tab === screen.settingsTab
+            ? screen
+            : { ...screen, settingsOpen: menu.open, settingsTab: menu.tab },
     );
 }
 
@@ -1095,6 +1102,7 @@ function stepSettings(screen: LoadedReplayScreen, command: SettingsMenuCommand):
 const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "toggle_settings",
     "close_settings",
+    "select_settings_tab",
     "toggle_sound",
     "toggle_animations",
     "toggle_stickers_on",
@@ -1146,7 +1154,7 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
             return quiet(screen.observe === null ? paused(unheld(screen)) : unheld(screen));
         }
         default: {
-            return stepSettings(screen, event.kind);
+            return stepSettings(screen, event);
         }
     }
 }

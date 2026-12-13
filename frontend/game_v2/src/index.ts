@@ -1,4 +1,4 @@
-import { applyBoardAppearance, restoreBoardAppearance } from "@ronin/shared/board-appearance";
+import { restoreBoardAppearance } from "@ronin/shared/board-appearance";
 import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
 
 import "@/zod-setup";
@@ -75,6 +75,7 @@ import {
 } from "@/shared/i18n";
 import {
     type SoundSource,
+    applyBoardAppearanceChange,
     blockDownwardDrags,
     createSoundPlayer,
     keepPageRested,
@@ -293,7 +294,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
         motionSetting: localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING),
         prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
         recoverHandoff: fetchGameHandoff,
-        setBoardAppearance: applyBoardAppearance,
+        setBoardAppearance: applyBoardAppearanceChange,
         setLanguage: applyPageLocale,
         setWinds: applyWindScript,
         sink: {

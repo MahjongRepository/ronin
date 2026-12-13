@@ -85,6 +85,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             onBoardAppearance: ignore,
             onClose: ignore,
             onLanguage: ignore,
+            onSelectTab: ignore,
             onToggleAnimations: ignore,
             onToggleOpen: ignore,
             onToggleSound: ignore,
@@ -94,6 +95,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             soundOn: true,
             status: display.status,
             stickers: { on: true, onToggle: ignore },
+            tab: "game",
         })}
     </div>`;
 }

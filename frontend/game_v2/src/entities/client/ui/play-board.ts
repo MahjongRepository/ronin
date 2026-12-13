@@ -1,4 +1,3 @@
-import { type SetBoardAppearance } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
@@ -36,7 +35,7 @@ import {
 import { Tile, spokenTileName } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
 import { type Locale, type MessageKey, type WindScript, formatList, t } from "@/shared/i18n";
-import { assertNever, focusKeys } from "@/shared/lib";
+import { type SetBoardAppearance, assertNever, focusKeys } from "@/shared/lib";
 import { focusOnFirstRender } from "@/shared/ui";
 
 import { ControlsHelp } from "./controls-help";
@@ -577,6 +576,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onBoardAppearance,
             onClose: () => onCommand(CLOSE_SETTINGS),
             onLanguage,
+            onSelectTab: (tab) => onCommand({ kind: "select_settings_tab", tab }),
             onToggleAnimations: () => onCommand(TOGGLE_ANIMATIONS),
             onToggleOpen: () => onCommand(TOGGLE_SETTINGS),
             onToggleSound: () => onCommand(TOGGLE_SOUND),
@@ -589,6 +589,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
                 on: display.stickersOn,
                 onToggle: () => onCommand(TOGGLE_STICKERS_ON),
             },
+            tab: display.settingsTab,
         }),
         motion: display.motion,
         motionPreview: display.motionPreview,

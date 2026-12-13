@@ -273,7 +273,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   marbling or wear) and the zone device; nothing else is drawn on it but, where it meets the surround's rails (a phone, a
   desktop's bars), a 1px muted brass seam outside it, on a desktop with a narrow dark recess beyond; an edge-to-edge felt
   has none. Ivory faces separate from it by value, the yellow
-  backs by hue. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
+  backs by hue. The green and the backs' yellow are the defaults: the settings menu's Board tab lets the player pick
+  either colour, the backs' shades derived from the picked base. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
 - **Centre.** Decision: one flat dark charcoal panel with a hint of the felt's green
   (`--ronin-centre-face`, the dora card's face too), a faint thin edge and a short contact shadow, near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
@@ -768,7 +769,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   It reserves no room in the strips, hands or badges, which keep their places; a
   panel may cover it. Decision: its menu holds the sound switch, a language row (one compact strip of the
   three languages by their native names, the current one marked), then the
-  connection status (a dot and its whole label). A switch row's value stands at its trailing end, a check and the
+  connection status (a dot and its whole label). Two tabs head it, Game (where it always opens) and Board: Board holds
+  the corner indices, the dora's place, the winds and the table and tile-back colours (five presets and a custom
+  picker each), every change applied to the board at once. A switch row's value stands at its trailing end, a check and the
   word in full ink while on, the word alone in secondary ink while off; its name wraps rather than push the value out,
   every row and choice at least 40px tall, and while rows stand below the menu's scrolled view a chevron at its foot
   says so. Its Help row opens a panel with the keyboard and mouse keys (none on a touch screen), how offers are

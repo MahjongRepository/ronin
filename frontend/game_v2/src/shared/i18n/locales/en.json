@@ -269,6 +269,8 @@
     "game.settings.leave": "Leave the game",
     "game.settings.off": "Off",
     "game.settings.on": "On",
+    "game.settings.tab.board": "Board",
+    "game.settings.tab.game": "Game",
     "game.settings.table_colour": "Table colour",
     "game.settings.title": "Settings",
     "game.settings.title_with_status": "Settings, {status}",

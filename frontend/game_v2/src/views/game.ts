@@ -1,4 +1,3 @@
-import { type SetBoardAppearance } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { type Ref, createRef, ref } from "lit-html/directives/ref.js";
 
@@ -41,6 +40,7 @@ import { type Locale, type WindScript, t } from "@/shared/i18n";
 import {
     type DeadlineTimer,
     type LocalStore,
+    type SetBoardAppearance,
     assertNever,
     createDeadlineTimer,
     focusByKey,
@@ -459,8 +459,8 @@ class GameViewController {
         this.guard(() => this.draw());
     };
 
-    private readonly changeBoardAppearance: SetBoardAppearance = (setting, on): void => {
-        this.deps.setBoardAppearance(setting, on);
+    private readonly changeBoardAppearance: SetBoardAppearance = (change): void => {
+        this.deps.setBoardAppearance(change);
         this.guard(() => this.draw());
     };
 

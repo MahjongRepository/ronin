@@ -997,6 +997,7 @@ function storyMenu(): TemplateResult {
         onBoardAppearance: () => {},
         onClose: () => {},
         onLanguage: () => {},
+        onSelectTab: () => {},
         onToggleAnimations: () => {},
         onToggleOpen: () => {},
         onToggleSound: () => {},
@@ -1005,6 +1006,7 @@ function storyMenu(): TemplateResult {
         soundOn: true,
         status: null,
         stickers: { on: true, onToggle: () => {} },
+        tab: "game",
     });
 }
 

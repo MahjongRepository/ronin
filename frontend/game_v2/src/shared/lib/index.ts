@@ -24,6 +24,7 @@ export type { WebAudioOutput } from "./web-audio";
 export {
     BOARD_COLOUR_PRESETS,
     BOARD_COLOUR_SETTINGS,
+    applyBoardAppearanceChange,
     applyBoardColour,
     normalizeBoardColour,
     pageBoardColour,
@@ -31,8 +32,9 @@ export {
     restoreBoardColours,
 } from "./board-colours";
 export type {
+    BoardAppearanceChange,
     BoardColourPreset,
     BoardColourPresetName,
     BoardColourSetting,
-    SetBoardColour,
+    SetBoardAppearance,
 } from "./board-colours";

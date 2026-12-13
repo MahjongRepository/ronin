@@ -1,5 +1,4 @@
 import { encode } from "@msgpack/msgpack";
-import { applyBoardAppearance } from "@ronin/shared/board-appearance";
 
 import { DEFAULT_MOTION_SETTING, DEFAULT_STICKER_SETTING, type GameSound } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
@@ -7,7 +6,7 @@ import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Clock, browserClock } from "@/shared/clock";
 import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
-import { shortcutKeysOf } from "@/shared/lib";
+import { applyBoardAppearanceChange, shortcutKeysOf } from "@/shared/lib";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 
 /** A storybook replay plays no sound, with the sound off. */
@@ -212,7 +211,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
             prefs: { load: () => story.prefs ?? DEFAULT_REPLAY_PREFS, save: () => {} },
             roundListOpen: story.roundListOpen ?? false,
-            setBoardAppearance: applyBoardAppearance,
+            setBoardAppearance: applyBoardAppearanceChange,
             setLanguage: applyPageLocale,
             setWinds: applyWindScript,
             shortcuts: shortcutKeysOf(navigator.userAgent),

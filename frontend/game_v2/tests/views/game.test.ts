@@ -1,4 +1,3 @@
-import { applyBoardAppearance } from "@ronin/shared/board-appearance";
 import { type CharacterId, characterStickers } from "@ronin/shared/characters";
 import { type MockInstance, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -42,7 +41,7 @@ import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
 import { TILE_LABELS_KEY, type TileSprite, type TileSpriteStatus } from "@/entities/tile";
 import { type HandoffRecovery } from "@/shared/api";
 import { WIND_SCRIPT_KEY, applyWindScript } from "@/shared/i18n";
-import { localStore } from "@/shared/lib";
+import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
 import {
     type ClientMessage,
     NUM_TILES,
@@ -1402,6 +1401,25 @@ function mountInputMenu(
     return mounted;
 }
 
+function settingsRows(host: HTMLElement): (string | null | undefined)[] {
+    return [...host.querySelectorAll(".game__play .game-menu__tabpanel > .game-menu__item")].map(
+        (row) =>
+            row.getAttribute("data-setting") ??
+            row.querySelector(".game-menu__item-name")?.textContent,
+    );
+}
+
+function openBoardSettings(host: HTMLElement): void {
+    press(host, ".game-menu__toggle");
+    press(host, '.game-menu__tab[data-tab="board"]');
+}
+
+function selectedSettingsTab(host: HTMLElement): string | null | undefined {
+    return host
+        .querySelector('.game__play .game-menu__tab[aria-selected="true"]')
+        ?.getAttribute("data-tab");
+}
+
 describe("mountGameView settings", () => {
     it("shows the decision controls' digit keys only once Key hints is on, kept across mounts beside right-click", () => {
         const inputSetting = inputSettingInBrowser();
@@ -1549,7 +1567,7 @@ describe("mountGameView settings", () => {
         }
         const before = winds();
 
-        press(host, ".game-menu__toggle");
+        openBoardSettings(host);
         press(host, '.game-menu__winds-option[data-script="kanji"]');
 
         expect([
@@ -1567,14 +1585,16 @@ describe("mountGameView settings", () => {
             delete document.documentElement.dataset.tileLabels;
             localStorage.removeItem(TILE_LABELS_KEY);
         });
-        const { connections, host } = mountWithFakes({ setBoardAppearance: applyBoardAppearance });
+        const { connections, host } = mountWithFakes({
+            setBoardAppearance: applyBoardAppearanceChange,
+        });
         openCallPrompt(connections[0]);
         function labelled(): number {
             return host.querySelectorAll(".game__play .board-local .hand .tile__label").length;
         }
         const before = labelled();
 
-        press(host, ".game-menu__toggle");
+        openBoardSettings(host);
         press(host, ".game-menu__tile-labels");
 
         expect([
@@ -1584,6 +1604,36 @@ describe("mountGameView settings", () => {
             host.querySelector(".game__play .game-menu__panel") !== null,
             connections[0].sent,
         ]).toEqual([0, true, "true", true, [JOIN]]);
+    });
+
+    it("shows the board's five settings on its tab, keeps it through a redraw, colours the table from a preset and reopens on Game", () => {
+        onTestFinished(() => {
+            document.documentElement.style.removeProperty("--ronin-table-fill");
+            localStorage.removeItem("ronin.v2.table-colour");
+        });
+        const { connections, host } = mountWithFakes({
+            setBoardAppearance: applyBoardAppearanceChange,
+        });
+        openCallPrompt(connections[0]);
+
+        openBoardSettings(host);
+        const board = settingsRows(host);
+        receiveThroughTurn(connections[0]);
+        press(host, '.board-colour[data-setting="tableColour"] .board-colour__swatch:nth-child(2)');
+        const shown = [
+            selectedSettingsTab(host),
+            document.documentElement.style.getPropertyValue("--ronin-table-fill"),
+            host
+                .querySelector('.board-colour[data-setting="tableColour"] [aria-pressed="true"]')
+                ?.getAttribute("aria-label"),
+        ];
+        [".game-menu__toggle", ".game-menu__toggle"].forEach((cog) => press(host, cog));
+
+        expect([board, shown, selectedSettingsTab(host)]).toEqual([
+            ["Corner indices", "Dora inside compass", "Winds", "tableColour", "backColour"],
+            ["board", "#1f4466", "Blue"],
+            "game",
+        ]);
     });
 });
 

@@ -1,4 +1,3 @@
-import { type SetBoardAppearance } from "@ronin/shared/board-appearance";
 import { BoardAppearanceRows, WindsRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
@@ -9,7 +8,7 @@ import {
     BOARD_COLOUR_SETTINGS,
     type BoardColourPresetName,
     type BoardColourSetting,
-    type SetBoardColour,
+    type SetBoardAppearance,
     pageBoardColour,
     previewBoardColour,
 } from "@/shared/lib";
@@ -17,7 +16,6 @@ import {
 export interface BoardSettingsRowsProps {
     readonly onBoardAppearance: SetBoardAppearance;
     readonly onWinds: (script: WindScript) => void;
-    readonly onBoardColour: SetBoardColour;
 }
 
 const COLOUR_LABELS: Readonly<Record<BoardColourSetting, MessageKey>> = {
@@ -43,7 +41,7 @@ function valueOfInput(event: Event): string | null {
 function BoardColourRow(
     block: string,
     setting: BoardColourSetting,
-    onColour: SetBoardColour,
+    onColour: SetBoardAppearance,
 ): TemplateResult {
     const current = pageBoardColour(setting);
     const presets = BOARD_COLOUR_PRESETS[setting];
@@ -62,7 +60,7 @@ function BoardColourRow(
                 style=${styleMap({ "--swatch": preset.value })}
                 aria-label=${t(PRESET_NAMES[preset.name])}
                 aria-pressed=${String(preset.value === current)}
-                @click=${() => onColour(setting, preset.value)}
+                @click=${() => onColour({ setting, value: preset.value })}
             ></button>`,
         )}<input
                 type="color"
@@ -79,20 +77,21 @@ function BoardColourRow(
                 @change=${(event: Event) => {
                     const value = valueOfInput(event);
                     if (value !== null) {
-                        onColour(setting, value);
+                        onColour({ setting, value });
                     }
                 }}
         /></span>
     </div>`;
 }
 
-export function BoardColourRows(block: string, onColour: SetBoardColour): TemplateResult {
+export function BoardColourRows(block: string, onColour: SetBoardAppearance): TemplateResult {
     return html`${BOARD_COLOUR_SETTINGS.map((setting) => BoardColourRow(block, setting, onColour))}`;
 }
 
 export function BoardSettingsRows(block: string, props: BoardSettingsRowsProps): TemplateResult {
-    return html`${BoardAppearanceRows(block, props.onBoardAppearance)}${WindsRow(block, props.onWinds)}${BoardColourRows(
+    const { onBoardAppearance } = props;
+    return html`${BoardAppearanceRows(block, (setting, on) => onBoardAppearance({ on, setting }))}${WindsRow(
         block,
-        props.onBoardColour,
-    )}`;
+        props.onWinds,
+    )}${BoardColourRows(block, onBoardAppearance)}`;
 }

@@ -258,6 +258,8 @@
     "game.settings.leave": "対局から退出",
     "game.settings.off": "オフ",
     "game.settings.on": "オン",
+    "game.settings.tab.board": "卓",
+    "game.settings.tab.game": "ゲーム",
     "game.settings.table_colour": "卓の色",
     "game.settings.title": "設定",
     "game.settings.title_with_status": "設定、{status}",

@@ -1,8 +1,4 @@
-import {
-    COMPASS_DORA_KEY,
-    applyBoardAppearance,
-    restoreBoardAppearance,
-} from "@ronin/shared/board-appearance";
+import { COMPASS_DORA_KEY, restoreBoardAppearance } from "@ronin/shared/board-appearance";
 import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
@@ -32,7 +28,7 @@ import {
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
 import { type LoadReplay, type ObserveFetch, type ReplayFetch } from "@/shared/api";
 import { type Locale } from "@/shared/i18n";
-import { localStore } from "@/shared/lib";
+import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 import {
     type FetchObserve,
@@ -358,7 +354,7 @@ function mountReplay(
         openUrl: (url) => opened.push(url),
         prefersReducedMotion: () => false,
         prefs: store,
-        setBoardAppearance: applyBoardAppearance,
+        setBoardAppearance: applyBoardAppearanceChange,
         setLanguage,
         setWinds: () => {},
         shortcuts: "other",
@@ -1181,11 +1177,13 @@ describe("mountReplayView - dora placement", () => {
         restoreBoardAppearance();
         const { host } = await mountLoadedReplay("riichi", "?round=0&step=10");
         button(host, ".game-menu__toggle").click();
+        button(host, '.game-menu__tab[data-tab="board"]').click();
         const toggle = button(host, ".game-menu__compass-dora");
         return {
             placement: () => [
                 toggle.getAttribute("aria-checked"),
                 element(host, ".game-board").hasAttribute("data-compass-dora"),
+                element(host, '.game-menu__tab[aria-selected="true"]').getAttribute("data-tab"),
             ],
             position: () => position(host),
             toggle,
@@ -1198,14 +1196,14 @@ describe("mountReplayView - dora placement", () => {
             restoreBoardAppearance();
         });
         const first = await openSettings();
-        expect(first.placement()).toEqual(["true", true]);
+        expect(first.placement()).toEqual(["true", true, "board"]);
         first.toggle.click();
-        expect(first.placement()).toEqual(["false", false]);
+        expect(first.placement()).toEqual(["false", false, "board"]);
 
         const next = await openSettings();
-        expect(next.placement()).toEqual(["false", false]);
+        expect(next.placement()).toEqual(["false", false, "board"]);
         next.toggle.click();
-        expect(next.placement()).toEqual(["true", true]);
+        expect(next.placement()).toEqual(["true", true, "board"]);
         expect(next.position()).toBe("East 1 Step 11 of 28");
     });
 });

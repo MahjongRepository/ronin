@@ -5,6 +5,7 @@ import { DEFAULT_STICKER_SETTING } from "@ronin/shared/sticker-setting";
 import { type TileFace, type TileSpriteStatus } from "@/entities/tile";
 
 import { type DiscardPreview, type PreviewInput, type PreviewOutcome } from "./discard-preview";
+import { type SettingsTab } from "./settings-menu";
 import { type LocalIntent } from "./types";
 
 /**
@@ -49,6 +50,7 @@ export type PlayCommand =
     | { readonly kind: "close_controls" }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
+    | { readonly kind: "select_settings_tab"; readonly tab: SettingsTab }
     | { readonly kind: "toggle_stickers" }
     | { readonly kind: "close_stickers" }
     | { readonly kind: "toggle_plate_menu"; readonly seat: number }
@@ -108,6 +110,7 @@ export interface PlayUi {
     /** The player opened the controls' help over the board from the settings menu. */
     readonly controlsHelp: boolean;
     readonly settingsOpen: boolean;
+    readonly settingsTab: SettingsTab;
     /** The sticker picker is open; it and the settings menu close each other. */
     readonly stickersOpen: boolean;
     /** The seat whose plate's sticker control the player opened, while it shows; it closes as any other popup opens. */
@@ -147,6 +150,7 @@ export const NO_PLAY_UI: PlayUi = {
     riichiPickWaitId: null,
     roundTripMs: null,
     settingsOpen: false,
+    settingsTab: "game",
     soundOn: true,
     stickersOn: DEFAULT_STICKER_SETTING.stickers,
     stickersOpen: false,

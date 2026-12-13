@@ -1,7 +1,6 @@
-import { type SetBoardAppearance } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { GameMenu } from "@/entities/client";
+import { GameMenu, type SettingsTab } from "@/entities/client";
 import { type ReplayDisplay } from "@/entities/replay/lib/replay-display";
 import { type ReplayCursor, lastCursor } from "@/entities/replay/model/replay-cursor";
 import {
@@ -21,7 +20,7 @@ import {
     observeSeatingDisplay,
 } from "@/entities/table";
 import { type Locale, type WindScript, t } from "@/shared/i18n";
-import { type ShortcutKeys } from "@/shared/lib";
+import { type SetBoardAppearance, type ShortcutKeys } from "@/shared/lib";
 
 import { ReplayControls, ReplayStatus } from "./replay-controls";
 import { ReplayTools } from "./replay-tools";
@@ -65,6 +64,7 @@ export interface ReplayBoardHandlers {
     readonly toggleHands: () => void;
     readonly toggleSettings: () => void;
     readonly closeSettings: () => void;
+    readonly selectSettingsTab: (tab: SettingsTab) => void;
     readonly toggleSound: () => void;
     readonly toggleAnimations: () => void;
     readonly toggleStickers: () => void;
@@ -213,6 +213,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             onBoardAppearance: handlers.setBoardAppearance,
             onClose: handlers.closeSettings,
             onLanguage: handlers.setLanguage,
+            onSelectTab: handlers.selectSettingsTab,
             onToggleAnimations: handlers.toggleAnimations,
             onToggleOpen: handlers.toggleSettings,
             onToggleSound: handlers.toggleSound,
@@ -223,6 +224,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             stickers: observing
                 ? { on: screen.stickersOn, onToggle: handlers.toggleStickers }
                 : undefined,
+            tab: screen.settingsTab,
         }),
         motion: display.motion,
         onViewSeat: handlers.viewSeat,
