@@ -273,11 +273,12 @@ as a number, not seen, so the count turns red from ten tiles left.
   tile set's own face inside an outline, at 3% white so it stays background. Decision: a deep,
   slightly warm table green, calm rather than saturated, lit softly over the core and falling off slowly toward the
   edges, with a fine static grain as its only texture (felt at full size, gone in a thumbnail: no weave, motif,
-  marbling or wear) and the zone device; nothing else is drawn on it. Ivory faces separate from it by value, the ochre
+  marbling or wear) and the zone device; nothing else is drawn on it but its edge, a soft inner shade and, where it
+  meets the surround's rails (a phone, a desktop's bars), a 1px light seam. Ivory faces separate from it by value, the ochre
   backs by hue. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
-- **Centre.** Decision: one flat dark charcoal panel with a hint of the felt's green (`--ronin-table-centre`),
-  with no rim or shadow and near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
+- **Centre.** Decision: one dark charcoal panel with a hint of the felt's green, lit from the top left
+  (`--ronin-centre-face`), a faint light top lip, a darker foot and a short contact shadow, near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
   rivers (six tiles with a sideways one) running past its corners into the core's corners;
   on a phone six river tiles and at least 100px wide and the height left, at least 68px. Each seat's wind and
   score on the side facing it, turned to that seat and close to its edge, and in the middle the
@@ -409,7 +410,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   the left lane. Its melds stay above the core, scaling where the line cannot hold them at the river tile, and
   an added kan's stack shrinks into the room above the top river.
 - **Badges.** One shape for every seat, state and size: the name alone in a band sized to the space beside the hand,
-  a faint darkening of the felt with muted ink, so the names stay quiet table furniture and never draw the eye
+  a dark, mostly opaque inlay with a faint light rim and a soft central highlight (symmetric, since the side bands
+  turn) and light ink, so a name holds on a phone's felt yet stays quiet table furniture that never draws the eye
   from the tiles. A plate is furniture (Three tiers): every tile, meld, river and control may stand over it, a
   replay's badge then pressable only where it shows. The bands shorten long names in the middle so their ends, which tell AI players apart, stay visible. Its states each take a channel of their own and never change the band's outline or ink: away (an AI stands
   in for a human who left or never came, the human identity kept, cleared when they return) turns the name's ink
@@ -532,8 +534,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   tsumo) outranks every other action; kyuushu kyuuhai, offered at a seat's first turn, ranks with a
   win since it ends the hand, with playing on as the alternative; calls, kan and riichi come next;
   pass is subordinate and never the most prominent thing on screen; several equally valid actions
-  are presented as equals. Decision: every control is the same flat box (one height, equal widths for melds, wins and Pass, one type) with a
-  faint light rim, so its edge holds against the felt: a win (ron, tsumo) and kyuushu alone take the bright accent,
+  are presented as equals. Decision: every control is the same box (one height, equal widths for melds, wins and Pass, one type) with a
+  faint light rim and, but Pass and Back, a key's bevel (a light top lip, a darker foot that thins to 1px while pressed), so its edge holds against the felt: a win (ron, tsumo) and kyuushu alone take the bright accent,
   with dark ink; riichi, pon, chi and kan are deep fills of one weight
   with a light label (riichi slate, pon blue, chi green, kan violet); Pass has a dark neutral face and a quiet rim that keep its label legible over river tiles,
   so equal choices read as equals, nothing competes with a win and pass is never louder than the call it declines. A soft sheen crosses a win's face (ron, tsumo) every few seconds and rests between, the
@@ -601,7 +603,7 @@ as a number, not seen, so the count turns red from ten tiles left.
   own: it shows for the viewer's open decision and round confirm only; the server sends no other
   seat's time, and none is drawn.
 - **Turn cue.** One primary cue for the seat in turn, a green bar along its side of the
-  centre's edge, and one quiet reinforcement on its badge, a bar in the same green along the band's
+  centre's edge with a tight soft glow, and one quiet reinforcement on its badge, a bar in the same green along the band's
   bottom edge on every seat, neither in the accent; no further turn decoration: the
   current board's "Your turn" and "Your call" labels and the line under the hand are decoration and
   go. Selectable tiles, the latest discard and the decision controls keep their own states, which
@@ -666,8 +668,9 @@ as a number, not seen, so the count turns red from ten tiles left.
 - **Settings.** Not built: a settings sheet exists only while it has an entry, and it has none. The
   play switches are not settings: they last one hand and stay on the board.
 - **Callouts.** Decision: a call, a riichi, a kan, a kyuushu kyuuhai declaration and a win show as
-  one word on a borderless chip over the caller's own river, upright, three river rows' worth of type,
-  a win's word in the accent amber. It shows for about a second, so it may cover anything on the board for its
+  one word on a dark chip with a thin light rim over the caller's own river, upright, three river rows' worth of type,
+  a win's word in light gilt over a tapered gilt underline, a riichi's in ivory over a vermilion underline with
+  one ivory centre dot (the stick in reverse). It shows for about a second, so it may cover anything on the board for its
   moment, the decision controls, the timer and an action source included (decision: size over a clear source), but
   no face of the own hand, which takes the taps. A riichi announces on the declaration discard. A kan announces on its meld, before another seat can rob it.
   Each call is voiced in its caller's character's voice. A win announces on the round result. A double or triple ron
@@ -689,7 +692,8 @@ as a number, not seen, so the count turns red from ten tiles left.
   menu close each other, a tap outside closes it and still does what it tapped, and Escape closes it back to the
   button, before any pass or discard. A send keeps an armed tile. One sticker per 10 seconds: after a send the button
   is disabled while an amber ring fills round it over those seconds. Replay and spectator boards have no button.
-- **Sticker card.** A sent sticker shows to every seat for 3 seconds as a card beside its sender's plate on the field
+- **Sticker card.** A sent sticker shows to every seat for 3 seconds as a paper card (its character's colour under
+  a light wash and rim, its bottom-right corner turned) beside its sender's plate on the field
   side, centred along the plate's length and a small gap past its pill toward the table's centre, so the name stays
   in view (the viewer's own included); where that box would cover another seat's pill (a compact board's corner), the
   card moves along its plate just far enough to clear it. It is
@@ -841,7 +845,10 @@ as a number, not seen, so the count turns red from ten tiles left.
   form: smaller type, each seat's change and total on one line where its card holds them (else two, never past the card), a seat that moved nothing showing its total alone.
   At the primary sizes every panel, a round result included, fits whole; a result's yaku list longer than its column
   scrolls in place, and a board too small for the rest (a best-effort narrow window at most) scrolls the panel
-  itself. A panel may cover the page
+  itself. A round result's and the seating's panel is a dark green-teal face lit from the top left with a light top
+  lip; a win's and the game end's carry a short gilt rule centred on their top edge, a draw's and the start's none.
+  The result's seat cards are lit the same way (the winner's green, the dealer-in's red), the game end's first place
+  in gilt with a gilt leading edge, and the primary buttons amber keys. A panel may cover the page
   corner, which reserves no room; the leave question is modal: it says that an AI takes the seat over
   and makes staying the clear default. The seating shows the game's length and the round, every seat's
   wind and player, the dealer, AI players, the viewer and each seat's score. Live, it is the game's opening screen:

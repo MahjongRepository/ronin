@@ -107,6 +107,20 @@ $result-unit-max: 1.15px;
     );
 }
 
+.board-overlay__panel:has(> :is(.round-end-result, .seating)) {
+    background: var(--ronin-panel-face);
+    border-color: var(--ronin-panel-edge);
+    box-shadow:
+        inset 0 1px var(--ronin-surface-glint),
+        0 10px 32px var(--ronin-surface-shade);
+}
+
+.board-overlay__panel:has(> :is(.round-end-result--win, .seating--end)) {
+    background:
+        var(--ronin-gilt-rule) top center / 100% 2px no-repeat,
+        var(--ronin-panel-face);
+}
+
 .board-overlay__panel:has(> .round-end-result) {
     container: round-result / inline-size;
     width: min(var(--panel-room), #{$result-width});

@@ -13,7 +13,8 @@ $sticker-seats: bottom, right, top, left;
     width: var(--sticker-card-side);
     height: var(--sticker-card-side);
     border-radius: var(--ronin-corner-panel);
-    background: var(--ronin-sticker-yuki);
+    background: var(--ronin-paper-light), var(--sticker-face);
+    box-shadow: inset 0 0 0 2px var(--ronin-paper-rim);
     font-size: calc(var(--sticker-card-side) * 0.14);
     font-weight: 700;
     line-height: 1;
@@ -21,8 +22,10 @@ $sticker-seats: bottom, right, top, left;
     color: var(--ronin-sticker-ink);
     unicode-bidi: isolate;
 
+    --sticker-face: var(--ronin-sticker-yuki);
+
     &--hiroshi {
-        background: var(--ronin-sticker-hiroshi);
+        --sticker-face: var(--ronin-sticker-hiroshi);
     }
 }
 
@@ -31,7 +34,9 @@ $sticker-seats: bottom, right, top, left;
 
     position: absolute;
     z-index: layer(stickers);
-    box-shadow: var(--ronin-panel-shadow);
+    box-shadow:
+        inset 0 0 0 2px var(--ronin-paper-rim),
+        var(--ronin-panel-shadow);
     pointer-events: none;
     translate: -50% -50%;
     animation: sticker-show var(--sticker-ms) linear var(--sticker-delay) both;
@@ -41,6 +46,17 @@ $sticker-seats: bottom, right, top, left;
         animation-duration: var(--sticker-ms) !important;
         animation-delay: var(--sticker-delay) !important;
     }
+}
+
+.board-sticker::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12%;
+    height: 12%;
+    border-radius: 0 0 var(--ronin-corner-panel);
+    background: var(--ronin-paper-fold), var(--sticker-face);
 }
 
 @each $seat in $sticker-seats {

@@ -166,6 +166,14 @@ $result-large-panel-width: 47rem;
     font-weight: 700;
 }
 
+.seating--end .seating__seat--head + .seating__seat {
+    box-shadow: inset 2px 0 var(--ronin-gilt);
+
+    .seating__placement {
+        color: var(--ronin-gilt-light);
+    }
+}
+
 .seating__score,
 .seating__result {
     @include type.figures;
@@ -458,6 +466,10 @@ $result-large-panel-width: 47rem;
         list-style: none;
         line-height: 1.3;
     }
+
+    > li:not(:last-child, .round-end-result__yakuman) {
+        box-shadow: inset 0 -1px var(--ronin-yaku-rule);
+    }
 }
 
 .round-end-result__yaku--dora {
@@ -468,6 +480,7 @@ $result-large-panel-width: 47rem;
 .round-end-result__han {
     @include type.figures;
 
+    font-weight: 650;
     white-space: nowrap;
 }
 
@@ -475,7 +488,7 @@ $result-large-panel-width: 47rem;
     flex: none;
     margin-top: 0.4rem;
     padding-top: 0.35rem;
-    border-top: 1px solid var(--ronin-border);
+    background: var(--ronin-total-rule) top / 100% 1px no-repeat;
 }
 
 .round-end-result__han-fu {
@@ -496,6 +509,7 @@ $result-large-panel-width: 47rem;
 .round-end-result__limit {
     font-size: 1.3rem;
     font-weight: 700;
+    color: var(--ronin-gilt-light);
 }
 
 .round-end-result__points {
@@ -503,6 +517,7 @@ $result-large-panel-width: 47rem;
 
     font-size: 2rem;
     font-weight: 800;
+    color: var(--ronin-gilt-light);
 }
 
 .round-end-result__sticks {
@@ -649,6 +664,10 @@ $result-large-panel-width: 47rem;
     line-height: 1.25;
     border: 1px solid var(--ronin-border);
     border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-card-face);
+    box-shadow:
+        inset 0 1px var(--ronin-surface-glint),
+        var(--ronin-card-contact);
 
     @each $position in top, right, bottom, left {
         &--#{$position} {
@@ -736,11 +755,12 @@ $result-large-panel-width: 47rem;
 
 .round-end-result__seat--winner {
     border-color: var(--ronin-score-positive);
-    background: color-mix(in srgb, var(--ronin-score-positive) 8%, var(--ronin-surface));
+    background: var(--ronin-card-face-winner);
 }
 
 .round-end-result__seat--dealt {
     border-color: color-mix(in srgb, var(--ronin-score-negative) 55%, var(--ronin-border));
+    background: var(--ronin-card-face-dealt);
 }
 
 /* A tag set into the card's top edge, its left edge on the card's text. */
@@ -860,6 +880,25 @@ $result-large-panel-width: 47rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.round-end-result__confirm,
+.round-end-result__next,
+.seating__action:not(.secondary) {
+    --pico-color: var(--ronin-accent-ink);
+    --pico-button-box-shadow: inset 0 1px var(--ronin-key-light), inset 0 -3px var(--ronin-key-shade);
+    --pico-button-hover-box-shadow: var(--pico-button-box-shadow);
+
+    background-image: var(--ronin-amber-face);
+
+    &:hover {
+        background-image: var(--ronin-amber-face-hover);
+    }
+
+    &:active {
+        --pico-button-hover-box-shadow: inset 0 1px var(--ronin-key-light),
+            inset 0 -1px var(--ronin-key-shade);
+    }
 }
 
 .round-end-result__next,

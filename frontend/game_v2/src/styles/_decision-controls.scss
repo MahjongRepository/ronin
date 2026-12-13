@@ -98,6 +98,7 @@
     --action-face: var(--ronin-action-riichi);
     --action-ink: var(--ronin-action-ink);
     --action-rim: inset 0 0 0 1px var(--ronin-action-rim);
+    --action-bevel: inset 0 1px var(--ronin-key-light), inset 0 -3px var(--ronin-key-shade);
 
     position: relative;
     display: inline-flex;
@@ -114,7 +115,7 @@
     border: 0;
     border-radius: var(--ronin-corner-panel);
     background-color: var(--action-face);
-    box-shadow: var(--action-rim), var(--action-lift);
+    box-shadow: var(--action-rim), var(--action-bevel), var(--action-lift);
     color: var(--action-ink);
     font-size: var(--action-text);
     font-weight: 700;
@@ -125,6 +126,10 @@
     &:is(:hover, :active, :focus) {
         background-color: var(--action-face);
         color: var(--action-ink);
+    }
+
+    &:active {
+        --action-bevel: inset 0 1px var(--ronin-key-light), inset 0 -1px var(--ronin-key-shade);
     }
 
     &:focus-visible {
@@ -195,7 +200,12 @@
     --action-face: var(--ronin-badge);
     --action-ink: var(--ronin-action-quiet-ink);
     --action-rim: inset 0 0 0 1px var(--ronin-action-quiet-rim);
+    --action-bevel: 0 0 transparent;
     --action-lift: 0 0 transparent;
+
+    &:active {
+        --action-bevel: 0 0 transparent;
+    }
 }
 
 .decision-controls .decision-controls__action--riichi {

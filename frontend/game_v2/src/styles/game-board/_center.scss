@@ -35,8 +35,12 @@
     top: calc(var(--cy) - var(--h));
     width: var(--w);
     height: var(--c);
-    background: var(--ronin-table-centre);
+    background: var(--ronin-centre-face);
     border-radius: var(--ronin-corner-panel);
+    box-shadow:
+        inset 0 1px var(--ronin-surface-glint),
+        inset 0 -2px var(--ronin-surface-shade),
+        0 2px 4px var(--ronin-surface-shade);
     cursor: default;
     -webkit-user-select: none;
     user-select: none;
@@ -78,6 +82,16 @@
         inset: 0;
         border-bottom: var(--turn-bar-h) solid var(--ronin-table-turn);
         border-radius: var(--ronin-corner-panel);
+    }
+
+    &--current::before {
+        content: "";
+        position: absolute;
+        z-index: layer(below);
+        inset: auto 0 0;
+        height: var(--turn-bar-h);
+        border-radius: 0 0 var(--ronin-corner-panel) var(--ronin-corner-panel);
+        box-shadow: 0 0 5px var(--ronin-turn-light);
     }
 }
 
@@ -185,7 +199,8 @@
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.015em;
-    color: var(--ronin-text);
+    color: var(--ronin-tile-face-light);
+    text-shadow: 0 1px 1px var(--ronin-surface-shade);
 }
 
 /* One line shrunk to the room between the side rows, down to a floor whose gaps still hold it on a phone's. */
