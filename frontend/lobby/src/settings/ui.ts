@@ -1,8 +1,6 @@
-import { type SetBoardAppearance } from "@ronin/shared/board-appearance";
 import { type Locale } from "@ronin/shared/locale";
 import {
     AnimationsRow,
-    BoardAppearanceRows,
     InputRows,
     type InputRowsProps,
     KeepAutoWinRow,
@@ -10,14 +8,12 @@ import {
     SoundRow,
     StickersRow,
     type SwitchRowProps,
-    WindsRow,
 } from "@ronin/shared/settings-rows";
-import { type WindScript } from "@ronin/shared/winds";
 import { type TemplateResult, html, type nothing, render } from "lit-html";
 
 import { type MessageKey, t } from "@/i18n";
 
-export const SETTINGS_TABS = ["game", "dorm", "api"] as const;
+export const SETTINGS_TABS = ["game", "board", "dorm", "api"] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -29,13 +25,11 @@ export interface SettingsTabs {
 }
 
 export interface SettingsProps {
-    readonly tabs: SettingsTabs | null;
+    readonly tabs: SettingsTabs;
     readonly animations: SwitchRowProps;
     readonly input: InputRowsProps;
     readonly keepAutoWin: SwitchRowProps;
     readonly onLanguage: (locale: Locale) => void;
-    readonly onBoardAppearance: SetBoardAppearance;
-    readonly onWinds: (script: WindScript) => void;
     readonly sound: SwitchRowProps;
     readonly stickers: SwitchRowProps;
 }
@@ -44,6 +38,7 @@ const BLOCK = "settings-page";
 
 const TAB_LABELS: Record<SettingsTab, MessageKey> = {
     api: "settings.tab.api",
+    board: "settings.tab.board",
     dorm: "settings.tab.dorm",
     game: "settings.tab.game",
 };
@@ -51,16 +46,33 @@ const TAB_LABELS: Record<SettingsTab, MessageKey> = {
 function gameSettingsTemplate(props: SettingsProps): TemplateResult {
     return html`<div class="${BLOCK}__list">
         ${SoundRow(BLOCK, props.sound)} ${AnimationsRow(BLOCK, props.animations)}
-        ${StickersRow(BLOCK, props.stickers)}
-        ${BoardAppearanceRows(BLOCK, props.onBoardAppearance)} ${KeepAutoWinRow(BLOCK, props.keepAutoWin)}
+        ${StickersRow(BLOCK, props.stickers)} ${KeepAutoWinRow(BLOCK, props.keepAutoWin)}
         ${InputRows(BLOCK, props.input)} ${LanguageRow(BLOCK, props.onLanguage)}
-        ${WindsRow(BLOCK, props.onWinds)}
     </div>`;
+}
+
+function boardSettingsTemplate(): TemplateResult {
+    return html`<div class="${BLOCK}__board">
+        <p>${t("settings.board.intro")}</p>
+        <a role="button" href="/play/board">${t("settings.board.customize")}</a>
+    </div>`;
+}
+
+function tabPanelContent(
+    props: SettingsProps,
+    tabs: SettingsTabs,
+): TemplateResult | typeof nothing {
+    if (tabs.current === "board") {
+        return boardSettingsTemplate();
+    }
+    return (tabs.current === "game" ? null : tabs[tabs.current]) ?? gameSettingsTemplate(props);
 }
 
 function tabsTemplate(tabs: SettingsTabs): TemplateResult {
     return html`<div class="lobby-tabs ${BLOCK}__tabs" role="tablist">
-        ${SETTINGS_TABS.filter((tab) => tab === "game" || tabs[tab] !== null).map(
+        ${SETTINGS_TABS.filter(
+            (tab) => (tab !== "dorm" && tab !== "api") || tabs[tab] !== null,
+        ).map(
             (tab) =>
                 html`<button
                     type="button"
@@ -83,7 +95,7 @@ function panelTemplate(props: SettingsProps, tabs: SettingsTabs): TemplateResult
         role="tabpanel"
         aria-labelledby="settings-tab-${tabs.current}"
     >
-        ${(tabs.current === "game" ? null : tabs[tabs.current]) ?? gameSettingsTemplate(props)}
+        ${tabPanelContent(props, tabs)}
     </div>`;
 }
 
@@ -91,13 +103,9 @@ function settingsTemplate(props: SettingsProps): TemplateResult {
     const { tabs } = props;
     return html`<section class="lobby-section ${BLOCK}">
         <div class="lobby-section-header">
-            <h2>${t(tabs === null ? "nav.settings" : "settings.title")}</h2>
+            <h2>${t("settings.title")}</h2>
         </div>
-        ${
-            tabs === null
-                ? gameSettingsTemplate(props)
-                : html`${tabsTemplate(tabs)} ${panelTemplate(props, tabs)}`
-        }
+        ${tabsTemplate(tabs)} ${panelTemplate(props, tabs)}
     </section>`;
 }
 

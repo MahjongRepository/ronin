@@ -3,7 +3,6 @@ import {
     DEFAULT_AUTO_WIN_SETTING,
     readAutoWinSetting,
 } from "@ronin/shared/auto-win-setting";
-import { applyBoardAppearance } from "@ronin/shared/board-appearance";
 import {
     DEFAULT_INPUT_SETTING,
     INPUT_SETTING_KEY,
@@ -27,7 +26,6 @@ import {
     STICKER_SETTING_KEY,
     readStickerSetting,
 } from "@ronin/shared/sticker-setting";
-import { applyWindScript } from "@ronin/shared/winds";
 
 import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
 import { type DormSection, startDormSection } from "@/settings/dorm";
@@ -60,11 +58,8 @@ function accountTabs(
     sections: AccountSections,
     current: SettingsTab,
     onSelect: (tab: SettingsTab) => void,
-): SettingsTabs | null {
+): SettingsTabs {
     const { apiToken, dorm } = sections;
-    if (!apiToken.available() && !dorm.available()) {
-        return null;
-    }
     return {
         api: apiToken.available() ? apiToken.template() : null,
         current,
@@ -79,7 +74,15 @@ const stickerStore = localStore(STICKER_SETTING_KEY, readStickerSetting, DEFAULT
 const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
 const autoWinStore = localStore(AUTO_WIN_SETTING_KEY, readAutoWinSetting, DEFAULT_AUTO_WIN_SETTING);
 
-export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): MountedView {
+function initialTab(url: URL): SettingsTab {
+    return url.searchParams.get("tab") === "board" ? "board" : "game";
+}
+
+export function mountSettingsView(
+    host: HTMLElement,
+    url: URL,
+    deps: SettingsViewDeps,
+): MountedView {
     function saveAndRender(save: () => void): () => void {
         return () => {
             save();
@@ -114,15 +117,7 @@ export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): Mo
                     autoWinStore.save({ keepBetweenRounds: !autoWin.keepBetweenRounds }),
                 ),
             },
-            onBoardAppearance: (setting, on) => {
-                applyBoardAppearance(setting, on);
-                render();
-            },
             onLanguage: deps.setLanguage,
-            onWinds: (script) => {
-                applyWindScript(script);
-                render();
-            },
             sound: {
                 on: sound.sound_on,
                 onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
@@ -138,7 +133,7 @@ export function mountSettingsView(host: HTMLElement, deps: SettingsViewDeps): Mo
         });
     }
 
-    let tab: SettingsTab = "game";
+    let tab = initialTab(url);
     const sections = startAccountSections(render);
     render();
     return { rerender: render, unmount: sections.dispose };

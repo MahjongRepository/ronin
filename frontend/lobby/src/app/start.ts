@@ -1,6 +1,4 @@
-import { restoreBoardAppearance } from "@ronin/shared/board-appearance";
 import { type Route, interceptLinks, startRouter } from "@ronin/shared/router";
-import { restoreWindScript } from "@ronin/shared/winds";
 import { render } from "lit-html";
 
 import { type Chrome, type ChromeMounts, startChrome } from "@/app/chrome";
@@ -39,8 +37,6 @@ async function showSession(chrome: Chrome): Promise<void> {
 }
 
 function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): void {
-    restoreWindScript();
-    restoreBoardAppearance();
     const chrome = startChrome(mounts, meta, () => router.rerender());
     const routes = withChromeRender(
         lobbyRoutes({

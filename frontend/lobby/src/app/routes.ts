@@ -99,7 +99,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         {
             mount: (host, _params, url) =>
                 mountSignedInOnly(url, deps, () =>
-                    mountSettingsView(host, { setLanguage: deps.setLanguage }),
+                    mountSettingsView(host, url, { setLanguage: deps.setLanguage }),
                 ),
             pattern: /^\/settings\/?$/,
         },

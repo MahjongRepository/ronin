@@ -1,19 +1,21 @@
 import { SOUND_SETTING_KEY, readSoundSetting } from "@ronin/shared/sound-setting";
 import { STICKER_SETTING_KEY, readStickerSetting } from "@ronin/shared/sticker-setting";
-import { WIND_SCRIPT_KEY, pageWindScript } from "@ronin/shared/winds";
+import { WIND_SCRIPT_KEY, applyWindScript, pageWindScript } from "@ronin/shared/winds";
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startChrome } from "@/app/chrome";
 import { mountSettingsView } from "@/settings";
 
-function settingsPage(): HTMLElement {
+function settingsPage(path = "/settings"): HTMLElement {
     const nav = document.createElement("nav");
     const host = document.createElement("main");
     const footer = document.createElement("footer");
     document.body.append(nav, host, footer);
     const meta = { appVersion: "dev", currentYear: 2026, devMode: false, releaseUrl: "" };
     const chrome = startChrome({ footer, nav, notice: null }, meta, () => view.rerender());
-    const view = mountSettingsView(host, { setLanguage: chrome.switchLanguage });
+    const view = mountSettingsView(host, new URL(path, "http://localhost"), {
+        setLanguage: chrome.switchLanguage,
+    });
     return host;
 }
 
@@ -102,7 +104,7 @@ describe("mountSettingsView", () => {
     it("switches the page language and resets the wind letters to the new language's default", () => {
         document.documentElement.lang = "en";
         const host = settingsPage();
-        click(host, '.settings-page__winds-option[data-script="kanji"]');
+        applyWindScript("kanji");
         const chosenInEnglish = pageWindScript();
 
         click(host, '.settings-page__language-option[lang="ru"]');
@@ -135,14 +137,21 @@ describe("mountSettingsView", () => {
         );
     });
 
-    it("shows a guest the game settings with no API or Dorm tab", async () => {
+    it("shows a guest Game and Board tabs, with Board linking to the preview and opened by its URL", async () => {
         const host = settingsPage();
+        const boardHost = settingsPage("/settings?tab=board");
         await settled();
 
-        expect(host.querySelector('[role="tablist"]')).toBeNull();
-        expect(host.querySelector("#settings-tab-dorm")).toBeNull();
-        expect(host.querySelector(".character-picker")).toBeNull();
+        expect([...host.querySelectorAll('[role="tab"]')].map((tab) => tab.id)).toEqual([
+            "settings-tab-game",
+            "settings-tab-board",
+        ]);
         expect(host.querySelector(".settings-page__sound")).not.toBeNull();
+        expect(boardHost.querySelector("#settings-tab-board")?.getAttribute("aria-selected")).toBe(
+            "true",
+        );
+        expect(boardHost.querySelector('a[href="/play/board"]')).not.toBeNull();
+        expect(boardHost.querySelector(".settings-page__sound")).toBeNull();
     });
 
     it("marks an account's saved character in the Dorm tab and saves the other one on click", async () => {
