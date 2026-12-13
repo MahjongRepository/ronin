@@ -137,6 +137,32 @@ describe("Tile", () => {
         }
     });
 
+    test("narrows a pin face's art across the screen by the face's foreshortening at every turn, so its circles stay round, and no other suit's", () => {
+        function artTransform(tile: TemplateResult, face: string): string | null | undefined {
+            return renderTo(tile)
+                .querySelector(`use[href="#tile-${face}"]`)
+                ?.getAttribute("transform");
+        }
+
+        expect([
+            artTransform(Tile("1p", "face"), "1p"),
+            artTransform(Tile("1p", "face", { turn: 180 }), "1p"),
+            artTransform(Tile("1p", "face", { turn: 90 }), "1p"),
+            artTransform(Tile("1p", "face", { turn: 270 }), "1p"),
+            artTransform(StandingTile("1p", null), "1p"),
+            artTransform(Tile("1s", "face"), "1s"),
+            artTransform(StandingTile("1m", null), "1m"),
+        ]).toEqual([
+            "translate(150 0) scale(0.85 1) translate(-150 0)",
+            "translate(150 0) scale(0.85 1) translate(-150 0)",
+            "translate(0 200) scale(1 0.85) translate(0 -200)",
+            "translate(0 200) scale(1 0.85) translate(0 -200)",
+            "translate(150 0) scale(0.93 1) translate(-150 0)",
+            "",
+            "",
+        ]);
+    });
+
     test("spans a face's viewport over the whole body, so a corner label past the art box stays whole", () => {
         const el = renderTo(Tile("9m", "face", { labels: "latin" }));
         const body = el.querySelector("svg.tile__body");

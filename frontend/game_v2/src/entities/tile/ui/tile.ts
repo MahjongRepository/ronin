@@ -6,6 +6,7 @@ import {
     FACE_ART_VIEW,
     type FaceBox,
     type FaceSuit,
+    LYING_BODY,
     STANDING_BODY,
     type SeatTurn,
     type StandingBackEnd,
@@ -109,7 +110,7 @@ function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
         surface: { height: body.top, left: 0, top: 0, width: body.across },
         turn: body.artTurn,
     });
-    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g clip-path="url(#${body.id}-outline)"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom })}</g></svg><rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
+    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g clip-path="url(#${body.id}-outline)"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg><rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
 }
 
 const BODY_VIEW_HEIGHT = BODY_VIEW_WIDTH * STANDING_BODY.height;
@@ -240,12 +241,32 @@ const LABEL_ROOM_BY_TURN: Readonly<Record<SeatTurn, (room: SurfaceRoom) => Label
     90: ({ bottom, right }) => ({ right: bottom, top: right }),
 };
 
+interface ScreenSqueeze {
+    readonly across: number;
+    readonly turned: boolean;
+}
+
 interface FaceLabelling {
     readonly labels: WindScript | null;
     readonly room: LabelRoom;
+    readonly squeeze?: ScreenSqueeze;
 }
 
-function FaceArt(face: TileFace, view: FaceBox, { labels, room }: FaceLabelling) {
+const ROUND_ART_SUIT: FaceSuit = "p";
+
+function roundOnScreen(face: TileFace, view: FaceBox, squeeze: ScreenSqueeze | undefined): string {
+    if (squeeze === undefined || faceSuit(face) !== ROUND_ART_SUIT) {
+        return "";
+    }
+    if (squeeze.turned) {
+        const middle = view.top + view.height / 2;
+        return `translate(0 ${middle}) scale(1 ${squeeze.across}) translate(0 ${-middle})`;
+    }
+    const middle = view.left + view.width / 2;
+    return `translate(${middle} 0) scale(${squeeze.across} 1) translate(${-middle} 0)`;
+}
+
+function FaceArt(face: TileFace, view: FaceBox, { labels, room, squeeze }: FaceLabelling) {
     const red = face.startsWith("0") ? " tile__name--red" : "";
     const onRedArt = face.startsWith("0") || face === RED_DRAGON;
     const label = labels === null ? null : tileLabel(face, labels);
@@ -253,7 +274,7 @@ function FaceArt(face: TileFace, view: FaceBox, { labels, room }: FaceLabelling)
         label === null
             ? nothing
             : svg`<text class="tile__label${onRedArt ? " tile__label--on-red-art" : ""}" x="${view.left + view.width + room.right - FACE_LABEL_INSET.right}" y="${view.top - room.top + FACE_LABEL_INSET.baseline}" aria-hidden="true">${label}</text>`;
-    return svg`<g class="tile__art"><text class="tile__name${red}" x="150" y="200" aria-hidden="true">${placeholderFace(face)}</text><use href="#tile-${face}" width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}"/></g>${labelMark}`;
+    return svg`<g class="tile__art"><text class="tile__name${red}" x="150" y="200" aria-hidden="true">${placeholderFace(face)}</text><use href="#tile-${face}" width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}" transform="${roundOnScreen(face, view, squeeze)}"/></g>${labelMark}`;
 }
 
 function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels()) {
@@ -270,7 +291,7 @@ function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels
         },
         turn: 0,
     });
-    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><g clip-path="url(#body-standing-outline)"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom })}</svg><rect class="tile__tint" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/></g></svg>`}</span>`;
+    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><g clip-path="url(#body-standing-outline)"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: STANDING_BODY.faceForeshortening, turned: false } })}</svg><rect class="tile__tint" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/></g></svg>`}</span>`;
 }
 
 /**

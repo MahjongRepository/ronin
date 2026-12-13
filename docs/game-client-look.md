@@ -48,7 +48,8 @@ The derived proportions are the three reference viewports' values under the sizi
   back onto it, and with none the rows fuse into one long tile. Below the face its edge shows toward the screen's bottom: a light ivory
   side, then the ochre base, the back's own layer, never near-black; the edge reaches 0.28 of a tile's width, and
   the geometry reserves 0.39 where it is exposed (`TILE_EDGE_SHARE`), the deeper edge it was laid out for, and its top is foreshortened along the screen's y axis to 0.85 of its
-  length (a face 1 x 1.133 tile widths upright on the screen, 1.333 x 0.85 across it); a standing back keeps a 0.2
+  length (a face 1 x 1.133 tile widths upright on the screen, 1.333 x 0.85 across it); pin art alone is also narrowed
+  across the screen by the same share, on a lying face and on a standing one (0.93), so its circles stay round; a standing back keeps a 0.2
   edge. A face-down tile (a closed kan's end, an unrevealed indicator) shows the
   ochre back on top, held at the one tone a standing hand's back shows, the same way a face's top is, and its side
   ochre above, ivory below. A tile nearer the screen's bottom paints over the edge of the one behind it, so no edge ever
@@ -71,7 +72,7 @@ The derived proportions are the three reference viewports' values under the sizi
   top, a pale top surface rolling over a crest into a calmer, darker front, rims that soften over the shoulder and a
   rolled foot, its corners rounded by 0.08 of its width. It is seen from low: the ochre and
   the top take 0.31 of its width, leaving a front 1.19 of its width tall, so the face never reads as square. The face art sits in a box on the front, 0.8 of the width,
-  foreshortened to 0.93 and shaded with the front (0.8 brightness, so a red five's red keeps 4.5:1 on it), its corner
+  foreshortened to 0.93 and shaded with the front (0.9 brightness, so a red five's red keeps 4.5:1 on it), its corner
   label inside that box. Its tile box stays 4:3, the layout and tap target, the body
   drawn from its top and running past its bottom by the rest of its height, which the own row reserves in whole
   pixels, so on a phone the foot may be clipped by up to 1px at the board's bottom edge. It throws only the cast shadow, the hand's

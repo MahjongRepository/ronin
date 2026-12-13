@@ -1,6 +1,6 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 
-import { loadConfig, optimize } from "svgo";
+import { type Config, loadConfig, optimize } from "svgo";
 
 import { TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
 
@@ -35,10 +35,33 @@ function bySuitThenNumber(first: string, second: string): number {
     );
 }
 
+const FACES_SHARING_ART_UNDER_OWN_TRANSFORM = /^(?:\dm|1s)\.svg$/u;
+const TRANSFORM_KEPT_ON_ITS_GROUP = {
+    convertPathData: { applyTransforms: false, floatPrecision: 3 },
+    convertTransform: false,
+};
+
+type Plugin = NonNullable<Config["plugins"]>[number];
+
+function keepingGroupTransform(plugin: Plugin): Plugin {
+    if (typeof plugin === "string" || plugin.name !== "preset-default") {
+        return plugin;
+    }
+    const overrides = { ...plugin.params?.overrides, ...TRANSFORM_KEPT_ON_ITS_GROUP };
+    return { ...plugin, params: { ...plugin.params, overrides } };
+}
+
+function configFor(file: string, config: Config): Config {
+    if (!FACES_SHARING_ART_UNDER_OWN_TRANSFORM.test(file)) {
+        return config;
+    }
+    return { ...config, plugins: (config.plugins ?? []).map(keepingGroupTransform) };
+}
+
 async function buildSprite(name: string): Promise<void> {
     const tilesDir = new URL(`../src/assets/tiles/faces/${name}/`, import.meta.url);
     const output = new URL(`../src/assets/tiles/sprites/${name}.svg`, import.meta.url);
-    const config = await loadConfig();
+    const config = (await loadConfig()) ?? {};
     const entries = await readdir(tilesDir);
     const files = entries.filter((f) => f.endsWith(".svg")).toSorted(bySuitThenNumber);
 
@@ -49,7 +72,7 @@ async function buildSprite(name: string): Promise<void> {
         const raw = await readFile(new URL(file, tilesDir), "utf8");
         totalRawBytes += Buffer.byteLength(raw);
 
-        const result = optimize(raw, { ...config, path: file });
+        const result = optimize(raw, { ...configFor(file, config), path: file });
         inners.push(extractSvgInner(result.data));
     }
 
