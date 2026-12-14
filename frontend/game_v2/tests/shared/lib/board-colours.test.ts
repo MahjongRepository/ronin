@@ -86,11 +86,11 @@ describe("board colours", () => {
     });
 
     it("restores a stored table pattern and falls back to seats from a retired one", () => {
-        applyBoardAppearanceChange({ setting: "tablePattern", value: "waves" });
+        applyBoardAppearanceChange({ setting: "tablePattern", value: "flowers" });
         document.documentElement.removeAttribute("data-table-pattern");
 
         restoreTablePattern();
-        expect(document.documentElement.dataset.tablePattern).toBe("waves");
+        expect(document.documentElement.dataset.tablePattern).toBe("flowers");
 
         localStorage.setItem("ronin.v2.table-pattern", '"frame"');
         restoreTablePattern();

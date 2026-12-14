@@ -41,9 +41,9 @@ const PRESET_NAMES: Readonly<Record<BoardColourPresetName, MessageKey>> = {
 };
 
 const PATTERN_NAMES: Readonly<Record<TablePattern, MessageKey>> = {
+    flowers: "game.settings.pattern.flowers",
     plain: "game.settings.pattern.plain",
     seats: "game.settings.pattern.seats",
-    waves: "game.settings.pattern.waves",
 };
 
 function TablePatternRow(block: string, onChange: SetBoardAppearance): TemplateResult {

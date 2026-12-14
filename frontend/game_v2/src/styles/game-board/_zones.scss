@@ -1,3 +1,4 @@
+@use "sass:list";
 @use "@/styles/game-board/grid" as *;
 
 .board-zones {
@@ -66,7 +67,7 @@
     position: absolute;
     inset: 0;
 
-    :root:is([data-table-pattern="plain"], [data-table-pattern="waves"]) & {
+    :root:is([data-table-pattern="plain"], [data-table-pattern="flowers"]) & {
         display: none;
     }
 
@@ -110,10 +111,26 @@
         transparent calc(#{$radius} + #{$width} / 2 + 0.5px);
 }
 
+@function petals($s, $w) {
+    $layers: ();
+
+    @each $at in (0 50%, 100% 50%, 50% 0, 50% 100%) {
+        $layers: list.append(
+            $layers,
+            radial-gradient(circle at $at, ring(calc(#{$s} / 2), $w)),
+            comma
+        );
+    }
+
+    @return $layers;
+}
+
 .board-zones::after {
     --pat-h: calc(var(--geo-table-h, 100cqh) + var(--oy) + var(--ob));
-    --pat-ink: var(--ronin-table-pattern-ink);
-    --pat-wave: 1.5px;
+    --pat-cx: calc((var(--zone-tl-x) + var(--zone-br-x)) / 2 - var(--field-left));
+    --pat-cy: calc((var(--zone-top-y) + var(--zone-bottom-y)) / 2 - var(--tt));
+    --pat-ink: var(--ronin-table-pattern-ink-strong);
+    --pat-line: 1.25px;
 
     content: "";
     position: absolute;
@@ -122,27 +139,38 @@
     width: calc(var(--field-right) - var(--field-left));
     background-repeat: no-repeat;
 
-    :root[data-table-pattern="waves"] & {
-        --pat-ink: var(--ronin-table-pattern-ink-strong);
+    :root[data-table-pattern="flowers"] & {
+        --pat-s: calc(var(--pat-h) * 0.18);
+        --pat-l: calc(var(--pat-cx) - var(--pat-h) * 0.36 - var(--pat-s) / 2);
+        --pat-r: calc(var(--pat-cx) + var(--pat-h) * 0.36 - var(--pat-s) / 2);
+        --pat-t: calc(var(--pat-cy) - var(--pat-h) * 0.21 - var(--pat-s) / 2);
+        --pat-b: calc(var(--pat-cy) + var(--pat-h) * 0.21 - var(--pat-s) / 2);
 
         background-image:
-            radial-gradient(
-                circle at 0 0,
-                ring(calc(var(--pat-h) * 0.22), var(--pat-wave)),
-                ring(calc(var(--pat-h) * 0.3), var(--pat-wave))
-            ),
-            radial-gradient(
-                circle at 100% 0,
-                ring(calc(var(--pat-h) * 0.22), var(--pat-wave)),
-                ring(calc(var(--pat-h) * 0.3), var(--pat-wave))
-            );
+            petals(var(--pat-s), var(--pat-line)), petals(var(--pat-s), var(--pat-line)),
+            petals(var(--pat-s), var(--pat-line)), petals(var(--pat-s), var(--pat-line));
+        background-position:
+            var(--pat-l) var(--pat-t),
+            var(--pat-l) var(--pat-t),
+            var(--pat-l) var(--pat-t),
+            var(--pat-l) var(--pat-t),
+            var(--pat-r) var(--pat-t),
+            var(--pat-r) var(--pat-t),
+            var(--pat-r) var(--pat-t),
+            var(--pat-r) var(--pat-t),
+            var(--pat-l) var(--pat-b),
+            var(--pat-l) var(--pat-b),
+            var(--pat-l) var(--pat-b),
+            var(--pat-l) var(--pat-b),
+            var(--pat-r) var(--pat-b),
+            var(--pat-r) var(--pat-b),
+            var(--pat-r) var(--pat-b),
+            var(--pat-r) var(--pat-b);
+        background-size: var(--pat-s) var(--pat-s);
     }
 
     @include phone-board {
-        --pat-wave: 1px;
-
-        :root[data-table-pattern="waves"] & {
-            --pat-ink: var(--ronin-table-pattern-ink);
-        }
+        --pat-ink: var(--ronin-table-pattern-ink);
+        --pat-line: 1px;
     }
 }

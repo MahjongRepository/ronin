@@ -1,6 +1,6 @@
 import { localStore } from "@ronin/shared/local-store";
 
-export const TABLE_PATTERNS = ["plain", "seats", "waves"] as const;
+export const TABLE_PATTERNS = ["seats", "plain", "flowers"] as const;
 export type TablePattern = (typeof TABLE_PATTERNS)[number];
 
 export const DEFAULT_TABLE_PATTERN: TablePattern = "seats";
