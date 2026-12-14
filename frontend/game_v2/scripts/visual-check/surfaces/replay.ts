@@ -59,7 +59,8 @@ const CORE_MOVES = [
 const END_MOVES = [".replay-controls__move--prevRound", ".replay-controls__move--nextRound"];
 const VIEW_OPTION = ".replay-controls__option--view";
 const ROUNDS_TOGGLE = ".replay-controls__option--rounds";
-const OPTIONS = [ROUNDS_TOGGLE, ".replay-controls__option--tools"];
+const TOOLS_OPTION = ".replay-controls__option--tools";
+const OPTIONS = [ROUNDS_TOGGLE, TOOLS_OPTION];
 
 const REPLAY_MAX_STEPS = 300;
 const REPLAY_LOCAL_MELDS = 2;
@@ -110,6 +111,8 @@ interface ReplayMeasure {
     readonly parts: Readonly<Partial<Record<StatusPart, StatusText>>>;
     /** The replay stands at its last stop of an incomplete recording. */
     readonly atEnd: boolean;
+    /** A game watched while it is played, whose page offers its options but no moves. */
+    readonly observing: boolean;
 }
 
 /** A replay page story: the replay view as on its route, its replay answered from a generated fixture. */
@@ -295,6 +298,20 @@ const PAGES: readonly PageCase[] = [
         at: [MID_DESKTOP, SAFARI_PHONE],
         name: "replay-compass-dora",
         prepare: reenableCompassDora,
+    },
+    {
+        at: [SAFARI_PHONE],
+        kind: "board",
+        name: "replay-live-compass-dora",
+        path: "/play/storybook/replay?state=live",
+        prepare: reenableCompassDora,
+        required: {
+            visible: [
+                ...BOARD_VISIBLE,
+                ".board-center .board-dora--compass .tile__body",
+                ".board-center__live",
+            ],
+        },
     },
     {
         at: [UPRIGHT_PHONE],
@@ -488,6 +505,7 @@ function measureReplay(page: Page): Promise<ReplayMeasure> {
                 notices: [...(placeElement?.querySelectorAll(".board-notice") ?? [])]
                     .filter((notice) => notice.checkVisibility())
                     .map(box),
+                observing: document.querySelector(".game-board--observe") !== null,
                 parts: Object.fromEntries(measured),
                 place:
                     placeElement === null
@@ -522,15 +540,19 @@ interface ReplayState {
      * list's toggle hide, and the status is compact (the end's mark).
      */
     readonly compact: boolean;
+    readonly observing: boolean;
 }
 
-function replayState(board: BoardMeasure): ReplayState {
+function replayState(board: BoardMeasure, { observing }: ReplayMeasure): ReplayState {
     const desktop = board.family !== "phone";
-    return { compact: !desktop && board.overlay !== null, desktop };
+    return { compact: !desktop && board.overlay !== null, desktop, observing };
 }
 
 /** The bar's or a phone's band's controls the board must show, by selector, in its state. */
-function expectedControls({ compact, desktop }: ReplayState): readonly string[] {
+function expectedControls({ compact, desktop, observing }: ReplayState): readonly string[] {
+    if (observing) {
+        return [VIEW_OPTION, TOOLS_OPTION];
+    }
     return [
         ...CORE_MOVES,
         ...(desktop ? [...END_MOVES, VIEW_OPTION] : []),
@@ -737,7 +759,7 @@ async function sharedGeometry(page: Page, board: BoardMeasure): Promise<SharedGe
     function inViewport(shown: Box): Box {
         return { ...shown, left: shown.left - layout.left, top: shown.top - layout.top };
     }
-    const controls = expectedControls({ compact: false, desktop: true }).length;
+    const controls = expectedControls({ compact: false, desktop: true, observing: false }).length;
     const rowWidth = controls * MIN_ACTION_SIZE + (controls - 2) * layout.gap + layout.groupGap;
     return {
         barlessBandTooNarrow:
@@ -875,7 +897,7 @@ async function checkBoard({ board, page, report, screen, viewport }: BoardRun): 
     if (replay.band.length === 0 || !viewport.supported) {
         return;
     }
-    const state = replayState(board);
+    const state = replayState(board, replay);
     checkReplayControls(replay, { board, screen, state }, report);
     checkReplayStatus(replay, { board, desktop: viewport.desktop, screen, state }, report);
     if (state.desktop) {

@@ -2,12 +2,14 @@ import { encode } from "@msgpack/msgpack";
 
 import { DEFAULT_MOTION_SETTING, DEFAULT_STICKER_SETTING, type GameSound } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
-import { type LoadReplay, type ReplayFetch } from "@/shared/api";
+import { readReplayFile } from "@/entities/table";
+import { type LoadReplay, type ObserveFetch, type ReplayFetch } from "@/shared/api";
 import { type Clock, browserClock } from "@/shared/clock";
 import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, shortcutKeysOf } from "@/shared/lib";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
+import { type FetchObserve } from "@/views/replay";
 
 /** A storybook replay plays no sound, with the sound off. */
 const SILENT: GameSound = {
@@ -28,6 +30,7 @@ const REPLAY_STORIES = [
     "game_end",
     "round_list",
     "incomplete",
+    "live",
     "ends_on_result",
     "damaged",
     "loading",
@@ -42,6 +45,8 @@ type ReplayStory = (typeof REPLAY_STORIES)[number];
 
 interface StorySetup {
     readonly load: LoadReplay;
+    /** Watches the replay as a game still being played: its observe stream answers once with every record of `load`. */
+    readonly observed?: boolean;
     /** The page's query: the position the story opens at. */
     readonly search: string;
     readonly roundListOpen?: boolean;
@@ -59,6 +64,7 @@ type FixtureImport = () => Promise<{ readonly default: string }>;
 
 const NEVER = new Promise<ReplayFetch>(() => {});
 const NOT_FOUND: ReplayFetch = { ok: false, status: 404 };
+const NEVER_OBSERVED = new Promise<ObserveFetch>(() => {});
 
 function paoReplay(): Promise<{ readonly default: string }> {
     return import("@/fixtures/replays/pao.msgpack?inline");
@@ -148,6 +154,7 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
         load: servesFixture(midRoundReplay),
         search: "?round=0&step=23",
     },
+    live: { load: servesFixture(midRoundReplay), observed: true, search: "" },
     loading: { load: () => NEVER, search: "" },
     mid: { load: servesFixture(paoReplay), search: "?round=0&step=14" },
     no_round: { load: serves(versionRecord(REPLAY_VERSION)), search: "" },
@@ -173,6 +180,42 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
     },
     waiting: { load: notFoundThen(NEVER), search: "" },
 };
+
+const OBSERVED_PLAYERS = ["Alice", "Bob", "Charlie", "Diana"];
+
+/** An observe stream that answers its first request with every record `load` serves, all past the delay, and never again. */
+function observesOnce(load: LoadReplay): FetchObserve {
+    let answered = false;
+    return async (gameId, _from, signal): Promise<ObserveFetch> => {
+        if (answered) {
+            return NEVER_OBSERVED;
+        }
+        answered = true;
+        const loaded = await load(gameId, signal);
+        if (!loaded.ok) {
+            return { ok: false, status: loaded.status };
+        }
+        const file = readReplayFile(loaded.content);
+        if (!file.ok) {
+            throw new Error("the live story's fixture is no replay");
+        }
+        return {
+            answer: {
+                availableInMs: 0,
+                cutoffMs: 0,
+                ended: false,
+                gameType: "hanchan",
+                next: file.lines.length,
+                players: OBSERVED_PLAYERS,
+                records: loaded.content,
+                stamps: file.lines.map(() => 0),
+                startedAt: 0,
+                stickers: [],
+            },
+            ok: true,
+        };
+    };
+}
 
 function parseStory(search: string): ReplayStory {
     const param = new URLSearchParams(search).get("state");
@@ -216,7 +259,10 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             setWinds: applyWindScript,
             shortcuts: shortcutKeysOf(navigator.userAgent),
             sound: SILENT,
-            source: { kind: "archive", loadReplay: story.load },
+            source:
+                story.observed === true
+                    ? { fetchObserve: observesOnce(story.load), kind: "observe" }
+                    : { kind: "archive", loadReplay: story.load },
             stickerSetting: { load: () => DEFAULT_STICKER_SETTING, save: () => {} },
         });
     }

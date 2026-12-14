@@ -231,3 +231,19 @@
         gap: 0;
     }
 }
+
+@container live-centre (height < 100px) or (aspect-ratio > 1.5) {
+    .game-board[data-compass-dora] .board-surface .board-center__info {
+        grid-template:
+            "dora dora" auto
+            "round round" auto
+            "counts live" auto
+            / auto auto;
+        place-content: space-between center;
+
+        > .board-dora--compass {
+            grid-area: dora;
+            justify-self: center;
+        }
+    }
+}
