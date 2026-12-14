@@ -598,8 +598,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   808x275 with Safari's bars shown), over the own river and the plates. Its bottom row passes under the left river's
   longest reach (its last tile's box, a riichi tile laid as the latest discard); where it cannot (a short centre over
   a long left river), the band starts at the centre's left edge instead, as a desktop's does. It keeps clear
-  of every other seat's tiles but the right hand's foot (its concealed backs, which the pass and the timer may
-  cover where that lane stands above the own row), the centre, the own hand, the left bar's block and the cog. A control keeps its
+  of every other seat's tiles but the right strip's (its concealed backs and its melds, which the calls and the timer
+  may cover where that lane stands above the own row), the centre, the own hand, the left bar's block and the cog. A control keeps its
   tiles at every size.
   Every control keeps visible space around its label and its choice tiles, the
   longest label at the floor viewport included; a target that meets the size floor with its text

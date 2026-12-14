@@ -4,8 +4,8 @@ import { RIVER_ROW_SIZE } from "../../../src/entities/tile/lib/river-shape.ts";
 import { LYING_BODY } from "../../../src/entities/tile/lib/tile-body.ts";
 import {
     type BoardMeasure,
+    DECISIONS_COVER_GROUPS,
     DECISIONS_COVER_SEAT,
-    RIGHT_CONCEALED_HAND,
     isFurnitureOverlap,
     ownRiverUnderDecisions,
 } from "../board-measure.ts";
@@ -253,9 +253,9 @@ const ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
     [["actions", OWN_DISCARDS_UNDER_DECISIONS]].map((pair) => pair.toSorted().join(" x ")),
 );
 
-/** What a phone's decisions may also stand over: the right seat's concealed hand's foot. */
+/** What a phone's decisions may also stand over: the right seat's strip, its backs and its melds. */
 const PHONE_ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
-    [["actions", RIGHT_CONCEALED_HAND]].map((pair) => pair.toSorted().join(" x ")),
+    DECISIONS_COVER_GROUPS.map((group) => ["actions", group].toSorted().join(" x ")),
 );
 
 const OWN_HAND = "bottom-hand";
@@ -408,7 +408,7 @@ function checkLocalHand(
 /**
  * A side strip's full hand, as its place reserves it whatever the seat holds and as the table's camera shows it, stays
  * clear of the furiten mark, the play switches and the decision's controls and timer on the board (the cog reserves no
- * room, a panel's controls stand over the board it covers; a phone's decisions may stand over the right hand's foot,
+ * room, a panel's controls stand over the board it covers; a phone's decisions may stand over the right strip,
  * `DECISIONS_COVER_SEAT`): a full concealed hand is the strips' binding capacity.
  */
 function checkHandReach(board: BoardMeasure, report: PageReport): void {

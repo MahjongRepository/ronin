@@ -1,10 +1,6 @@
 import { type Page } from "playwright";
 
-import {
-    type BoardMeasure,
-    ownRiverUnderDecisions,
-    rightConcealedTiles,
-} from "../board-measure.ts";
+import { type BoardMeasure, ownRiverUnderDecisions, rightStripTiles } from "../board-measure.ts";
 import {
     type Box,
     EPSILON,
@@ -337,7 +333,7 @@ function checkActions(board: BoardMeasure, screen: Box, report: PageReport): voi
         overTimer.length === 0,
         `decision button(s) over the timer: ${overTimer.map(describeBox).join(", ")}`,
     );
-    const mayCover = [...ownRiverUnderDecisions(board), ...rightConcealedTiles(board)];
+    const mayCover = [...ownRiverUnderDecisions(board), ...rightStripTiles(board)];
     const tiles = [...board.otherTiles, ...board.localTiles].filter(
         (tile) => !mayCover.some((covered) => sameBox(covered, tile)),
     );

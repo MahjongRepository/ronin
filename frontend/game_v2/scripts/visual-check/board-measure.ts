@@ -550,17 +550,20 @@ export function isFurnitureOverlap(pair: string): boolean {
     return others.length === 1 && others.every((group) => !PLATE_KEPT_CLEAR_OF.has(group));
 }
 
-/** The seat whose concealed hand's foot a phone's calls and timer may stand over: its backs tell nothing a decision needs. */
+/** The seat whose strip a phone's calls and timer may stand over, its concealed backs and its melds alike. */
 export const DECISIONS_COVER_SEAT = "right";
-export const RIGHT_CONCEALED_HAND = `${DECISIONS_COVER_SEAT}-hand`;
+export const DECISIONS_COVER_GROUPS: readonly string[] = [
+    `${DECISIONS_COVER_SEAT}-hand`,
+    `${DECISIONS_COVER_SEAT}-melds`,
+];
 
-/** The right seat's concealed hand's tiles a phone's decisions may cover (`RIGHT_CONCEALED_HAND`); none off a phone. */
-export function rightConcealedTiles(board: BoardMeasure): readonly Box[] {
+/** The right seat's strip's tiles a phone's decisions may cover (`DECISIONS_COVER_GROUPS`); none off a phone. */
+export function rightStripTiles(board: BoardMeasure): readonly Box[] {
     if (board.family !== "phone") {
         return [];
     }
     return board.grouped
-        .filter(({ group }) => group === RIGHT_CONCEALED_HAND)
+        .filter(({ group }) => DECISIONS_COVER_GROUPS.includes(group))
         .map(({ box }) => box);
 }
 
