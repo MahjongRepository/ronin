@@ -36,7 +36,7 @@ const CHROMA_SHARES: Readonly<Record<ShadeName, number>> = {
     rim: 0.84,
     shade: 0.96,
 };
-const LYING_SIDE_FLOORS = { end: 0.17, shade: 0.22 } as const;
+const LYING_SIDE_FLOORS = { end: 0.24, shade: 0.29 } as const;
 const DARK_EDGE = 0.32;
 const LIGHT_EDGE = 0.82;
 
