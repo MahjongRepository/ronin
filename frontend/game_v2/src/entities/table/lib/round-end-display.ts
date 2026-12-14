@@ -1,9 +1,10 @@
+import { yakuName } from "@ronin/shared/yaku-names";
+
 import { drawName, isAbortiveDraw } from "@/entities/table/lib/draw-name";
 import { handLimitName, isYakumanHand, yakumanName } from "@/entities/table/lib/hand-limit";
 import { formatRoundName } from "@/entities/table/lib/round-name";
 import { settledWaits } from "@/entities/table/lib/seat-waits";
 import { windLetter, windName } from "@/entities/table/lib/wind-name";
-import { yakuName } from "@/entities/table/lib/yaku-names";
 import { yakumanKanji, yakumanSeal } from "@/entities/table/lib/yakuman-seal";
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
 import { roundEndPages } from "@/entities/table/model/handlers/round-end";
@@ -265,9 +266,14 @@ function yakuLines(winner: WinnerResult): ResultYakuLine[] {
             return { han: null, isDora: false, name, yakuman: yakumanLine(entry) };
         });
     const dora = [
-        { han: winner.doraHan.dora, isDora: true, name: t("yaku.120"), yakuman: null },
-        { han: winner.doraHan.aka, isDora: true, name: t("yaku.121"), yakuman: null },
-        { han: winner.doraHan.ura, isDora: true, name: t("yaku.122"), yakuman: null },
+        {
+            han: winner.doraHan.dora,
+            isDora: true,
+            name: yakuName(DORA_YAKU_ID.DORA),
+            yakuman: null,
+        },
+        { han: winner.doraHan.aka, isDora: true, name: yakuName(DORA_YAKU_ID.AKA), yakuman: null },
+        { han: winner.doraHan.ura, isDora: true, name: yakuName(DORA_YAKU_ID.URA), yakuman: null },
     ].filter((entry) => entry.han > 0);
     return [...yaku, ...dora];
 }

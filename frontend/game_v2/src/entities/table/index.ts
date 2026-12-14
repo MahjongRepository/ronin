@@ -34,7 +34,6 @@ export type {
 } from "./model/replay-file";
 export { roundResultSummary } from "./lib/round-summary";
 export { windName } from "./lib/wind-name";
-export { yakuName } from "./lib/yaku-names";
 export { GameBoard } from "./ui/game-board";
 export { BoardNotices, NoticeSheet } from "./ui/board-notices";
 export {

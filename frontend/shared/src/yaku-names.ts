@@ -1,4 +1,5 @@
-import { isMessageKey, reportI18nError, t } from "@/shared/i18n";
+import { reportI18nError } from "./i18n";
+import { isMessageKey, t } from "./shared-i18n";
 
 export function yakuName(yakuId: number): string {
     const key = `yaku.${yakuId}`;

@@ -1,3 +1,4 @@
+import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import {
@@ -16,6 +17,7 @@ import {
 import { FlatTile, Hand, Meld, Tile, TileBack, type TileFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
 import { assertNever } from "@/shared/lib";
+import { DORA_YAKU_ID } from "@/shared/protocol";
 
 import { PANEL_CONTROL_FOCUS_KEY } from "./focus";
 import { HonbaStickIcon } from "./honba-stick-icon";
@@ -92,7 +94,7 @@ function DeadWallRow(label: string, faces: readonly TileFace[]): TemplateResult 
 /** The indicators as the dead wall shows them, the ura row under the dora's once the winner's riichi revealed it. */
 function Indicators(page: WinPageDisplay): TemplateResult {
     return html`<div class="round-end-result__wall" role="group" aria-label=${t("game.result.indicators")}>
-        ${DeadWallRow(t("yaku.120"), page.doraIndicators)}
+        ${DeadWallRow(yakuName(DORA_YAKU_ID.DORA), page.doraIndicators)}
         ${page.uraIndicators.length === 0 ? nothing : DeadWallRow(t("game.result.ura"), page.uraIndicators)}
     </div>`;
 }

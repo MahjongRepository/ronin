@@ -1,7 +1,6 @@
+import { t } from "@ronin/shared/shared-i18n";
+import { yakuName } from "@ronin/shared/yaku-names";
 import { afterEach, describe, expect, test, vi } from "vitest";
-
-import { yakuName } from "@/entities/table/lib/yaku-names";
-import { t } from "@/shared/i18n";
 
 const SERVER_YAKU_IDS = [
     ...Array.from({ length: 40 }).keys(),
