@@ -28,6 +28,12 @@ const WHITE_TARGETS: Readonly<Record<ShadeName, number>> = {
     rim: 0.965,
     shade: 0.865,
 };
+const CHROMA_SHARES: Readonly<Record<ShadeName, number>> = {
+    end: 0.82,
+    light: 0.92,
+    rim: 0.84,
+    shade: 0.96,
+};
 const DARK_EDGE = 0.32;
 const LIGHT_EDGE = 0.82;
 
@@ -166,11 +172,12 @@ function targetLightness(lightness: number, shade: ShadeName): number {
     return lightness + delta;
 }
 
-function shadeHex([lightness, greenRed, blueYellow]: Triple, shade: ShadeName): string {
+function shadeHex(oklab: Triple, shade: ShadeName): string {
+    const [lightness, greenRed, blueYellow] = withChroma(oklab, CHROMA_SHARES[shade]);
     return hexOf(linearInGamut([targetLightness(lightness, shade), greenRed, blueYellow]));
 }
 
-/** A back's bevel shades: the base's OKLab lightness moved per shade, its hue and chroma kept where sRGB allows. */
+/** A back's bevel shades: the base's OKLab lightness moved and chroma eased per shade, its hue kept. */
 export function backShadesOf(base: string): BackShades {
     const oklab = oklabOf(base);
     return {

@@ -37,10 +37,10 @@ describe("board colours", () => {
             Object.fromEntries(BACK_PROPERTIES.map((property) => [property, inline(property)])),
         ).toEqual({
             "--ronin-back": "#4080c0",
-            "--ronin-back-end": "#004883",
-            "--ronin-back-light": "#4e8ecf",
-            "--ronin-back-rim": "#5797d9",
-            "--ronin-back-shade": "#2c6cab",
+            "--ronin-back-end": "#154979",
+            "--ronin-back-light": "#548ec9",
+            "--ronin-back-rim": "#6297ce",
+            "--ronin-back-shade": "#2f6da8",
         });
     });
 

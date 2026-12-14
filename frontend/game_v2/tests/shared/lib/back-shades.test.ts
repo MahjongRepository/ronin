@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
+import { BOARD_COLOUR_PRESETS } from "@/shared/lib";
 import { backShadesOf } from "@/shared/lib/back-shades";
 
 function channels(hex: string): number[] {
@@ -13,7 +17,24 @@ function largestStep(first: string, second: string): number {
     );
 }
 
+function themeBack(theme: string, suffix: string): string | undefined {
+    return new RegExp(`--ronin-back${suffix}: (#[0-9a-f]{6});`, "u").exec(theme)?.[1];
+}
+
 describe("backShadesOf", () => {
+    it("derives the theme's default back shades by the same rule as any picked back", () => {
+        const theme = readFileSync(
+            resolve(import.meta.dirname, "../../../src/styles/_theme.scss"),
+            "utf8",
+        );
+        const base = BOARD_COLOUR_PRESETS.backColour[0].value;
+        const shades = backShadesOf(base);
+
+        expect([base, shades.rim, shades.light, shades.shade, shades.end]).toEqual(
+            ["", "-rim", "-light", "-shade", "-end"].map((suffix) => themeBack(theme, suffix)),
+        );
+    });
+
     it("keeps a dark back's hue in its bevel, its shade darker than the base", () => {
         const navy = backShadesOf("#1f2a44");
         const [red = 0, green = 0, blue = 0] = channels(navy.rim);
