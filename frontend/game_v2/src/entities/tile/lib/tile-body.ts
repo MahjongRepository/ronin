@@ -33,13 +33,15 @@ const LYING_BODY = {
 } as const;
 
 const STANDING_BACK_BODY = {
-    capDepth: 0.53,
+    backLayerRadius: 0.08,
+    capDepth: 0.37,
     capFaceShare: 0.58,
     capRoll: 0.06,
-    cornerRadius: 0.07,
+    contact: 0.02,
+    cornerRadius: 0.1,
     edge: STANDING_BACK_EDGE_SHARE,
-    litRim: 0.035,
-    shadedRim: 0.055,
+    litRim: 0.03,
+    shadedRim: 0.08,
 } as const;
 
 const UPRIGHT_BACK_EDGE = STANDING_BACK_BODY.edge;

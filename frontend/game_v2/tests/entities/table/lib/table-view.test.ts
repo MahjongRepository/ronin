@@ -87,7 +87,7 @@ function shownBackAspect(view: TableView, hand: (left: number, top: number) => n
 
 describe("the top hand", () => {
     it.each([...WIDE, ...WIDTH_BOUND, SHORTEST_PHONE])(
-        "concealed on %s: on the revealed hand's foot at its width, a back at most 1.38 tall, as a revealing back scaled from its foot, its foot clear of the top river's third-row latest discard",
+        "concealed on %s: on the revealed hand's foot at its width, a back at most 1.34 tall, as a revealing back scaled from its foot, its foot clear of the top river's third-row latest discard",
         (_shape, box) => {
             const { view } = viewOf(box);
             const { backScale, concealed, revealed } = topHandCameras(view);
@@ -103,7 +103,7 @@ describe("the top hand", () => {
                 );
             }
             expect(shownBackAspect(view, concealed)).toBeCloseTo(
-                Math.min(shownBackAspect(view, revealed), 1.38),
+                Math.min(shownBackAspect(view, revealed), 1.34),
                 3,
             );
             expect(view.pieces["strip-top"].top + foot).toBeLessThanOrEqual(

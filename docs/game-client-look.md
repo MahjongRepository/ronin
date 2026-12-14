@@ -380,15 +380,20 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   backs or faces, is 3:4 at the river tile's size, so an
   opponent's hand reads as plainly as its river. Decision: a concealed tile stands on its edge,
   seen from above, so a live hand never reads as face-down tiles (a closed kan's ends, the
-  unrevealed indicators); the slot is kept whole, so a reveal shows the faces in the same place. The top seat's tile
-  fills its 3:4 slot and reaches 0.2 of its width under it, its edge, which the stack reserves; nothing reaches past it
+  unrevealed indicators); the slot is kept whole, so a reveal shows the faces in the same place. The top seat's slot
+  is 3:4 and 0.2 of its width under it, its edge, which the stack reserves; a revealed tile fills it, a concealed one
+  stands in its lower part only (below); nothing reaches past it
   into the felt the latest discard of the top river's third row is held apart in. The hand stands upright on its foot, each
-  tile a rectangle. Decision: a back shows at most 1.38 of its width tall. A revealed hand's faces lie on the table,
+  tile a rectangle. Decision: a back shows at most 1.34 of its width tall. A revealed hand's faces lie on the table,
   in the common lying body, and start at its owner's edge.
-  Its look: a top 0.53 of its width deep, split as a side seat's top is, 58% off-white at the owner's side, then a short
-  band of the back's lit rim yellow fading to the crest, so the material join sits above the crest instead of on it
-  and a dark back shows no flat light stripe; the top rolls over that crest
-  into the back, a darker yellow than the top, since it faces away from the light, with thin rims down both sides. A side seat's tile shows its top only, no back face:
+  Its look: a top 0.37 of its width deep before that squash (about 0.32 shown, over a 1.02 back), so the crest sits a
+  quarter of the way down, as the common mobile clients show a standing hand: more back than a strict camera would,
+  a deliberate choice. The top is split as a side seat's top is, 58% off-white at the owner's side, then a short band of
+  the back's light yellow to the crest; the yellow's upper corners are rounded (0.08 of its width) into the off-white,
+  so every tile's join curves instead of one straight stripe running along the row, and the crest's highlight fades
+  out at both ends of each tile. The top rolls over that crest into the back, a darker flat yellow, since it faces
+  away from the light; a narrow lit rim on its left, a shaded right side ending in a dark contact line (0.02 of its
+  width), and corners rounded by 0.1 of its width keep touching tiles apart with no gap. A side seat's tile shows its top only, no back face:
   0.72 of a tile's width across, at the owner's edge of its slot, the rest of the slot bare table; 58%
   off-white at the owner's side, 42% the back's bright yellow (the face-down tiles' colour) toward the centre, flat
   but for a short roll at its foot and thin rims, its end under it split the same way. Decision: an opponent's hand
