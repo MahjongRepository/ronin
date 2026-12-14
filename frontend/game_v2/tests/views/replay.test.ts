@@ -723,7 +723,7 @@ describe("mountReplayView - keys", () => {
         field.value = "https://example.com/dra";
 
         const prevented = ["ArrowRight", "End", " ", "n"].map((key) => pressKey(field, key));
-        button(host, '.board-pattern [data-pattern="frame"]').click();
+        button(host, '.board-pattern [data-pattern="waves"]').click();
 
         expect([prevented, position(host), playing(host)]).toEqual([
             [false, false, false, false],
@@ -734,7 +734,7 @@ describe("mountReplayView - keys", () => {
             element(host, '.board-pattern [aria-pressed="true"]').getAttribute("data-pattern"),
             element(host, ".board-image__url") === field,
             (element(host, ".board-image__url") as HTMLInputElement).value,
-        ]).toEqual(["frame", true, "https://example.com/dra"]);
+        ]).toEqual(["waves", true, "https://example.com/dra"]);
     });
 
     it("leaves Space to a focused button, which activates itself, and takes it as autoplay's switch elsewhere", async () => {

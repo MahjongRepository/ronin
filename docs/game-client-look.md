@@ -276,12 +276,11 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   backs by hue. The green and the backs' yellow are the defaults: the settings menu's Board tab lets the player pick
   either colour, the backs' shades derived from the picked base. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
-  The same tab offers a table pattern, the player's choice over the default felt, never a default: Plain (the felt as
-  above, the default), Frame (a thin square with its two diagonals, centred on the compass, about two thirds of the
-  felt's height, a little smaller on a phone so its foot clears the own plate) and Waves (two concentric arcs from each
-  upper felt corner, the middle and the near side left clear). Each is static gradient lines, 1px (Waves 1.5px off a
-  phone), in one faint ink picked from the table colour: white over a dark felt, black over a light one, so it reads
-  on any colour and never competes with a tile. The tab also takes a table image: an `https:` address the player
+  The same tab offers a table pattern: Seats (the felt as above with its zone device, the default), Plain (one flat
+  felt, the zone device's tints off) and Waves (the plain felt with two concentric arcs from each upper felt corner, the
+  middle and the near side left clear: static gradient lines, 1.5px, 1px on a phone, in one faint ink picked from the
+  table colour, white over a dark felt and black over a light one, so it reads on any colour and never competes with a
+  tile). The tab also takes a table image: an `https:` address the player
   pastes, applied only once it has loaded, drawn over the table colour to cover the felt (no grain over it, the
   patterns still on top); the rails and the surround stay as they are.
 - **Centre.** Decision: one flat dark charcoal panel with a hint of the felt's green

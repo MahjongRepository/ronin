@@ -85,16 +85,16 @@ describe("board colours", () => {
         expect(inline("--ronin-table-pattern-ink-strong")).toBe("");
     });
 
-    it("restores a stored table pattern and falls back to plain from a retired one", () => {
+    it("restores a stored table pattern and falls back to seats from a retired one", () => {
         applyBoardAppearanceChange({ setting: "tablePattern", value: "waves" });
         document.documentElement.removeAttribute("data-table-pattern");
 
         restoreTablePattern();
         expect(document.documentElement.dataset.tablePattern).toBe("waves");
 
-        localStorage.setItem("ronin.v2.table-pattern", '"seats"');
+        localStorage.setItem("ronin.v2.table-pattern", '"frame"');
         restoreTablePattern();
-        expect(document.documentElement.dataset.tablePattern).toBe("plain");
+        expect(document.documentElement.dataset.tablePattern).toBe("seats");
     });
 
     it("applies nothing from an invalid stored value", () => {

@@ -66,6 +66,10 @@
     position: absolute;
     inset: 0;
 
+    :root:is([data-table-pattern="plain"], [data-table-pattern="waves"]) & {
+        display: none;
+    }
+
     &--left {
         background: var(--ronin-table-field-side);
         clip-path: polygon(
@@ -106,28 +110,8 @@
         transparent calc(#{$radius} + #{$width} / 2 + 0.5px);
 }
 
-@function bar() {
-    @return linear-gradient(var(--pat-ink), var(--pat-ink));
-}
-
-@function diagonal($direction) {
-    @return linear-gradient(
-        $direction,
-        transparent calc(50% - 1px),
-        var(--pat-ink) 50%,
-        transparent calc(50% + 1px)
-    );
-}
-
 .board-zones::after {
     --pat-h: calc(var(--geo-table-h, 100cqh) + var(--oy) + var(--ob));
-    --pat-cx: calc((var(--zone-tl-x) + var(--zone-br-x)) / 2 - var(--field-left));
-    --pat-cy: calc((var(--zone-top-y) + var(--zone-bottom-y)) / 2 - var(--tt));
-    --pat-box: calc(var(--pat-h) * 0.68);
-    --pat-x0: calc(var(--pat-cx) - var(--pat-box) / 2);
-    --pat-y0: calc(var(--pat-cy) - var(--pat-box) / 2);
-    --pat-x1: calc(var(--pat-cx) + var(--pat-box) / 2);
-    --pat-y1: calc(var(--pat-cy) + var(--pat-box) / 2);
     --pat-ink: var(--ronin-table-pattern-ink);
     --pat-wave: 1.5px;
 
@@ -154,27 +138,7 @@
             );
     }
 
-    :root[data-table-pattern="frame"] & {
-        background-image:
-            bar(), bar(), bar(), bar(), diagonal(to top right), diagonal(to bottom right);
-        background-position:
-            var(--pat-x0) var(--pat-y0),
-            var(--pat-x0) calc(var(--pat-y1) - 1px),
-            var(--pat-x0) var(--pat-y0),
-            calc(var(--pat-x1) - 1px) var(--pat-y0),
-            var(--pat-x0) var(--pat-y0),
-            var(--pat-x0) var(--pat-y0);
-        background-size:
-            var(--pat-box) 1px,
-            var(--pat-box) 1px,
-            1px var(--pat-box),
-            1px var(--pat-box),
-            var(--pat-box) var(--pat-box),
-            var(--pat-box) var(--pat-box);
-    }
-
     @include phone-board {
-        --pat-box: calc(var(--pat-h) * 0.64);
         --pat-wave: 1px;
 
         :root[data-table-pattern="waves"] & {

@@ -41,8 +41,8 @@ const PRESET_NAMES: Readonly<Record<BoardColourPresetName, MessageKey>> = {
 };
 
 const PATTERN_NAMES: Readonly<Record<TablePattern, MessageKey>> = {
-    frame: "game.settings.pattern.frame",
     plain: "game.settings.pattern.plain",
+    seats: "game.settings.pattern.seats",
     waves: "game.settings.pattern.waves",
 };
 

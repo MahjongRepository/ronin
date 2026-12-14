@@ -1,9 +1,9 @@
 import { localStore } from "@ronin/shared/local-store";
 
-export const TABLE_PATTERNS = ["plain", "frame", "waves"] as const;
+export const TABLE_PATTERNS = ["plain", "seats", "waves"] as const;
 export type TablePattern = (typeof TABLE_PATTERNS)[number];
 
-export const DEFAULT_TABLE_PATTERN: TablePattern = "plain";
+export const DEFAULT_TABLE_PATTERN: TablePattern = "seats";
 const PATTERN_ATTRIBUTE = "data-table-pattern";
 
 function isTablePattern(value: unknown): value is TablePattern {
