@@ -41,6 +41,7 @@ class TestOpen:
         assert sorted(tables) == [
             "played_game_players",
             "played_games",
+            "player_stats",
             "players",
             "schema_migrations",
             "sessions",
@@ -88,6 +89,7 @@ class TestOpen:
         assert sorted(tables) == [
             "played_game_players",
             "played_games",
+            "player_stats",
             "players",
             "schema_migrations",
             "sessions",

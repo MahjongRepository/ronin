@@ -430,8 +430,11 @@ Mandatory for all server-side code; review must catch violations.
 The lobby reads what the game server writes, and signs what it verifies, so `store`, `replayfile` and
 `auth` keep the formats the lobby reads and signs.
 
-* The SQLite file is shared. The game server creates only `played_games` and its index, in the
-  lobby's DDL; the lobby creates its own tables when it opens the file. A row is the JSON the lobby's `PlayedGame` validates.
+* The SQLite file is shared. The game server creates only `played_games`, its index and `player_stats`, in the
+  lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `PlayedGame` validates.
+  It reads the lobby's `players` for one thing: which seats are human accounts, whose stats it keeps (none when the
+  file has no `players` table). The finish that first completes a game's row adds those accounts' counters to their
+  `player_stats` rows in the same transaction, so a repeated finish counts nothing twice.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for

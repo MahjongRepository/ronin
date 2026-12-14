@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -297,6 +298,59 @@ func (h *harness) openDB(t *testing.T) *sql.DB {
 	})
 
 	return db
+}
+
+func (h *harness) createHumanPlayers(t *testing.T, userIDs ...string) {
+	t.Helper()
+	db := h.openDB(t)
+	_, err := db.ExecContext(t.Context(),
+		"CREATE TABLE players (id TEXT PRIMARY KEY, username TEXT NOT NULL, api_key_hash TEXT, data TEXT NOT NULL)")
+	if err != nil {
+		t.Fatalf("create players error = %v", err)
+	}
+
+	for _, id := range userIDs {
+		_, err = db.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, '{}')", id, id)
+		if err != nil {
+			t.Fatalf("insert player %s error = %v", id, err)
+		}
+	}
+}
+
+func (h *harness) playerStats(t *testing.T) map[string]store.PlayerStats {
+	t.Helper()
+	rows, err := h.openDB(t).QueryContext(t.Context(), "SELECT user_id, data FROM player_stats")
+	if err != nil {
+		t.Fatalf("select player_stats error = %v", err)
+	}
+	defer func() {
+		closeErr := rows.Close()
+		if closeErr != nil {
+			t.Errorf("close player_stats rows: %v", closeErr)
+		}
+	}()
+
+	byUser := map[string]store.PlayerStats{}
+	for rows.Next() {
+		var userID, data string
+		err = rows.Scan(&userID, &data)
+		if err != nil {
+			t.Fatalf("scan player_stats error = %v", err)
+		}
+
+		var counters store.PlayerStats
+		err = json.Unmarshal([]byte(data), &counters)
+		if err != nil {
+			t.Fatalf("decode player_stats of %s error = %v", userID, err)
+		}
+		byUser[userID] = counters
+	}
+
+	if rows.Err() != nil {
+		t.Fatalf("read player_stats error = %v", rows.Err())
+	}
+
+	return byUser
 }
 
 func (h *harness) playedGame(t *testing.T) (endReason sql.NullString, data string) {

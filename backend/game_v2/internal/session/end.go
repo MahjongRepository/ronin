@@ -7,6 +7,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/stats"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
@@ -110,6 +111,10 @@ func (g *game) finish() {
 		}
 	}
 
+	if e.keepReplay && reason == endCompleted && e.result.OK {
+		e.result.Value.SeatStats = g.foldStats(e.records)
+	}
+
 	if g.startRecorded {
 		err := retryStoreWrite(g.m.storeCtx, g.clock, func() error { return g.recordFinish(reason, e) })
 		if err != nil {
@@ -142,6 +147,21 @@ func (g *game) closeEnded(conn Connection, reason endReason) {
 	if err != nil {
 		g.log.Error("close a connection of an ended game", "error", err)
 	}
+}
+
+func (g *game) foldStats(records []wire.Map) []store.PlayerStats {
+	var folded stats.Game
+	err := protect(func() error {
+		var foldErr error
+		folded, foldErr = stats.Fold(records)
+		return foldErr
+	})
+	if err != nil {
+		g.log.Error("fold the stats of a completed game, recording it without stats; run stats-rebuild", "error", err)
+		return nil
+	}
+
+	return folded.Seats[:]
 }
 
 func (g *game) saveReplay(records []wire.Map) error {

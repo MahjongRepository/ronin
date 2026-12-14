@@ -129,6 +129,8 @@ package joins a layer in the contract, or gets its own contract, in the same cha
   keeps `IF NOT EXISTS`: the game server creates `played_games` in the same file on its own and may start first.
 * `played_game_players` is the history's index of who played each game. Triggers on `played_games` keep it, because
   the game server writes those rows: lobby code never writes it.
+* `player_stats` is written only by the game server (a completed game's finish and its stats rebuild); the lobby
+  only reads it. Its migration keeps `IF NOT EXISTS` for the same reason as `0000_initial`.
 * `live_games/` — the lobby page's list of the games being played (`/ws/games`); like "playing" (Occupancy), it comes
   only from the game server's in-memory sessions.
 * The one game server is two settings never derived from each other: the internal URL the lobby

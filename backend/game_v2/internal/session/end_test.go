@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -16,6 +17,8 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/stats"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
 
@@ -34,9 +37,10 @@ func oneWallHarness(t *testing.T, options ...option) *harness {
 	return newHarness(t, append([]option{withSeed(seed), withWalls(shuffledWall(seed, 0))}, options...)...)
 }
 
-func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndClose1000(t *testing.T) {
+func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndItsStatsAndClose1000(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := oneWallHarness(t)
+		h.createHumanPlayers(t, "user-Alice")
 		alice := playOneWallGame(t, h)
 		if code, closed := alice.closeCode(); !closed || code != session.CloseGameEnded {
 			t.Fatalf("alice close = %v, %v, want 1000", code, closed)
@@ -53,13 +57,14 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndClo
 			t.Errorf("end_reason = %q, want completed", reason.String)
 		}
 
+		type standing struct {
+			Seat   int    `json:"seat"`
+			UserID string `json:"user_id"`
+			Score  *int   `json:"score"`
+		}
 		var row struct {
-			Rounds    int `json:"num_rounds_played"`
-			Standings []struct {
-				Seat   int    `json:"seat"`
-				UserID string `json:"user_id"`
-				Score  *int   `json:"score"`
-			} `json:"standings"`
+			Rounds    int        `json:"num_rounds_played"`
+			Standings []standing `json:"standings"`
 		}
 		err := json.Unmarshal([]byte(data), &row)
 		if err != nil {
@@ -67,6 +72,17 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndClo
 		}
 		if row.Rounds != 1 || len(row.Standings) != 4 || row.Standings[0].Score == nil {
 			t.Errorf("data = %s, want one round and four scored standings", data)
+		}
+
+		folded, err := stats.Fold(h.replay(t)[1:])
+		if err != nil {
+			t.Fatalf("stats.Fold of the saved replay: %v", err)
+		}
+
+		aliceSeat := slices.IndexFunc(row.Standings, func(s standing) bool { return s.UserID == "user-Alice" })
+		wantStats := map[string]store.PlayerStats{"user-Alice": folded.Seats[row.Standings[aliceSeat].Seat]}
+		if diff := cmp.Diff(wantStats, h.playerStats(t)); diff != "" {
+			t.Errorf("player_stats differ from the saved replay's fold (-want +got):\n%s", diff)
 		}
 
 		var kinds []wire.EventType

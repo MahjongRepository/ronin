@@ -33,10 +33,12 @@ type Placement struct {
 	FinalScore int
 }
 
-// Result is how a completed game ended: its placements from first to last.
+// Result is how a completed game ended: its placements from first to last, and each seat's stat
+// counters by seat. A nil SeatStats records the game without adding to any player's stats.
 type Result struct {
 	RoundsPlayed int
 	Placements   []Placement
+	SeatStats    []PlayerStats
 }
 
 type endReason string
@@ -98,7 +100,7 @@ func (db *DB) RecordStart(ctx context.Context, start GameStart) error {
 		return err
 	}
 
-	written, err := db.write(ctx, insertStartSQL, start, nil, data)
+	written, err := writeRow(ctx, db.conn, insertStartSQL, start, nil, data)
 	if err != nil {
 		return err
 	}
@@ -129,7 +131,52 @@ func (db *DB) RecordCompleted(ctx context.Context, start GameStart, endedAt time
 		})
 	}
 
-	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endCompleted}, new(result.RoundsPlayed), standings)
+	end := finish{endedAt: endedAt, reason: endCompleted}
+	data, err := playedGameData(start, &end, new(result.RoundsPlayed), standings)
+	if err != nil {
+		return err
+	}
+
+	return db.recordCompleted(ctx, start, end, data, result.SeatStats)
+}
+
+func (db *DB) recordCompleted(
+	ctx context.Context, start GameStart, end finish, data string, seatStats []PlayerStats,
+) (err error) {
+	tx, err := db.conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("record game %s: %w", start.GameID, err)
+	}
+
+	committed := false
+	defer func() {
+		if !committed {
+			err = errors.Join(err, ignoreDone(tx.Rollback()))
+		}
+	}()
+
+	written, err := writeRow(ctx, tx, upsertFinishSQL, start, &end, data)
+	if err != nil {
+		return err
+	}
+	if !written {
+		db.warnAlreadyFinished(start.GameID)
+		return nil
+	}
+
+	err = addPlayerStats(ctx, tx, start, seatStats)
+	if err != nil {
+		return fmt.Errorf("record stats of game %s: %w", start.GameID, err)
+	}
+
+	err = tx.Commit()
+	if err != nil {
+		return fmt.Errorf("record game %s: %w", start.GameID, err)
+	}
+
+	committed = true
+
+	return nil
 }
 
 // RecordAbandoned finishes the row of a game nobody connected stayed in, its standings kept in seat
@@ -212,24 +259,34 @@ func (db *DB) recordFinish(
 		return err
 	}
 
-	written, err := db.write(ctx, upsertFinishSQL, start, &end, data)
+	written, err := writeRow(ctx, db.conn, upsertFinishSQL, start, &end, data)
 	if err != nil {
 		return err
 	}
 	if !written {
-		db.logger.Warn("game already finished, keeping its first finish", "game_id", start.GameID)
+		db.warnAlreadyFinished(start.GameID)
 	}
 
 	return nil
 }
 
-func (db *DB) write(ctx context.Context, query string, start GameStart, end *finish, data string) (bool, error) {
+func (db *DB) warnAlreadyFinished(gameID string) {
+	db.logger.Warn("game already finished, keeping its first finish", "game_id", gameID)
+}
+
+type rowExecer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+func writeRow(
+	ctx context.Context, ex rowExecer, query string, start GameStart, end *finish, data string,
+) (bool, error) {
 	var endedAt, reason any
 	if end != nil {
 		endedAt, reason = columnTime(end.endedAt), string(end.reason)
 	}
 
-	result, err := db.conn.ExecContext(ctx, query, start.GameID, columnTime(start.StartedAt), endedAt, reason, data)
+	result, err := ex.ExecContext(ctx, query, start.GameID, columnTime(start.StartedAt), endedAt, reason, data)
 	if err != nil {
 		return false, fmt.Errorf("record game %s: %w", start.GameID, err)
 	}

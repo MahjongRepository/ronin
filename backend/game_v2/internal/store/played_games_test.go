@@ -114,7 +114,7 @@ func readRows(t *testing.T, path string) map[string]playedGameRow {
 	return byID
 }
 
-func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesWithOwnerOnlyFiles(t *testing.T) {
+func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesAndPlayerStatsWithOwnerOnlyFiles(t *testing.T) {
 	_, path := openDB(t, &bytes.Buffer{})
 
 	conn, err := sql.Open("sqlite", path)
@@ -140,7 +140,7 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesWithOwnerOnlyFiles
 		names = append(names, name)
 	}
 
-	if want := []string{"idx_played_games_started_at", "played_games"}; !slices.Equal(names, want) {
+	if want := []string{"idx_played_games_started_at", "played_games", "player_stats"}; !slices.Equal(names, want) {
 		t.Errorf("schema objects = %v, want %v", names, want)
 	}
 
@@ -246,18 +246,27 @@ func TestRecordStart_WhenTheGameIsAlreadyRecorded_ShouldRefuseItWithErrGameRecor
 	}
 }
 
-func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndWarn(t *testing.T) {
+func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsStatsAndWarn(t *testing.T) {
 	var logs bytes.Buffer
 	db, path := openDB(t, &logs)
+	createPlayers(t, path, map[string]string{fixtureSeats[0].UserID: `{}`})
 	start := fixtureStart("game-done", fixtureStartedAt)
+	result := fixtureResult
+	result.SeatStats = []store.PlayerStats{{Places: [4]int{0, 1, 0, 0}, Rounds: 9}, {}, {}, {}}
 
 	err := errors.Join(
 		db.RecordStart(t.Context(), start),
-		db.RecordCompleted(t.Context(), start, fixtureEndedAt, fixtureResult),
+		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
+		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
 		db.RecordFailed(t.Context(), start, fixtureWholeSecond),
 	)
 	if err != nil {
 		t.Fatalf("record: %v", err)
+	}
+
+	want := map[string]string{fixtureSeats[0].UserID + " hanchan": `{"places":[0,1,0,0],"rounds":9}`}
+	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
+		t.Errorf("player_stats differ (-want +got):\n%s", diff)
 	}
 
 	row := rowOf(t, path, "game-done")
@@ -267,6 +276,100 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndWarn
 	if !strings.Contains(logs.String(), `msg="game already finished, keeping its first finish" game_id=game-done`) {
 		t.Errorf("logs = %q, want the ignored finish's warning", logs.String())
 	}
+}
+
+func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldStoreOnlyTheHumansCounters(t *testing.T) {
+	db, path := openDB(t, &bytes.Buffer{})
+	createPlayers(t, path, map[string]string{
+		"human-id": `{"account_type":"human"}`,
+		"bot-id":   `{"account_type":"bot"}`,
+	})
+	start := fixtureStart("game-mixed", fixtureStartedAt)
+	start.Seats = []store.Player{
+		{Name: "bot", UserID: "bot-id"},
+		{Name: "human", UserID: "human-id"},
+		{Name: "Tsumogiri 1"},
+		{Name: "guest", UserID: "6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d"},
+	}
+	result := fixtureResult
+	result.SeatStats = []store.PlayerStats{
+		{Places: [4]int{1, 0, 0, 0}},
+		{Places: [4]int{0, 0, 0, 1}, Negative: 1, WinsRiichi: 1, WinPoints: 3900, Yaku: map[int]int{1: 1, 22: 1}},
+		{Places: [4]int{0, 1, 0, 0}},
+		{Places: [4]int{0, 0, 1, 0}},
+	}
+
+	err := errors.Join(
+		db.RecordStart(t.Context(), start),
+		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
+	)
+	if err != nil {
+		t.Fatalf("record: %v", err)
+	}
+
+	want := map[string]string{
+		"human-id hanchan": `{"places":[0,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,"yaku":{"1":1,"22":1}}`,
+	}
+	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
+		t.Errorf("player_stats differ (-want +got):\n%s", diff)
+	}
+}
+
+func createPlayers(t *testing.T, path string, dataByID map[string]string) {
+	t.Helper()
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	defer closeChecked(t, conn)
+
+	_, err = conn.ExecContext(t.Context(), `CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    api_key_hash TEXT,
+    data TEXT NOT NULL
+)`)
+	if err != nil {
+		t.Fatalf("create players: %v", err)
+	}
+
+	for id, data := range dataByID {
+		_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, ?)", id, id, data)
+		if err != nil {
+			t.Fatalf("insert player %s: %v", id, err)
+		}
+	}
+}
+
+func playerStatsRows(t *testing.T, path string) map[string]string {
+	t.Helper()
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	defer closeChecked(t, conn)
+
+	rows, err := conn.QueryContext(t.Context(), "SELECT user_id, game_type, data FROM player_stats")
+	if err != nil {
+		t.Fatalf("select player_stats: %v", err)
+	}
+	defer closeChecked(t, rows)
+
+	byKey := map[string]string{}
+	for rows.Next() {
+		var userID, gameType, data string
+		err = rows.Scan(&userID, &gameType, &data)
+		if err != nil {
+			t.Fatalf("scan player_stats: %v", err)
+		}
+		byKey[userID+" "+gameType] = data
+	}
+
+	if rows.Err() != nil {
+		t.Fatalf("read player_stats: %v", rows.Err())
+	}
+
+	return byKey
 }
 
 func TestRecordFinish_WhenTheStartWasNeverRecorded_ShouldWriteTheWholeRow(t *testing.T) {
