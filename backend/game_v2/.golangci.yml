@@ -146,6 +146,17 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
               desc: migrate is the one-off tool's logic beside the replay tools over the wire, so it reads the old data through the wire, the store and the replay files and checks it with the Tenhou export, never the engine, messaging, the session or the server
+        stats-layer:
+          list-mode: lax
+          files:
+            - "**/game_v2/internal/stats/**"
+            - "!$test"
+          allow:
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/wire$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/store$
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend/game_v2
+              desc: stats folds replay records into the store's player counters for the session and the rebuild tool, so it reads only the wire and the store, never the engine, messaging, the session or the server
         session-layer:
           list-mode: lax
           files:
@@ -157,11 +168,12 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game_v2/engine/tile$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/wire$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/stats$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/store$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
-              desc: session sits under the server and over messaging, using the store and replayfile leaves; it never imports the replay runner or the server
+              desc: session sits under the server and over messaging and the stats fold, using the store and replayfile leaves; it never imports the replay runner or the server
         server-layer:
           list-mode: lax
           files:
