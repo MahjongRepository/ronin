@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { WIND_SCRIPT_KEY, applyWindScript } from "@/shared/i18n";
-import { applyBoardAppearanceChange } from "@/shared/lib";
+import { applyBoardAppearanceChange, applyTileSet } from "@/shared/lib";
 import { mountBoardPreview } from "@/views/board-preview";
 
 const mounted: { readonly host: HTMLElement; readonly dispose: () => void }[] = [];
@@ -115,6 +115,13 @@ async function customizeEverySetting(host: HTMLElement): Promise<void> {
     }
 }
 
+function pressedTileSets(host: HTMLElement): string[] {
+    return Array.from(
+        host.querySelectorAll<HTMLElement>('.board-tile-set__option[aria-pressed="true"]'),
+        (option) => option.dataset.tileSet ?? "",
+    );
+}
+
 function modalHidden(host: HTMLElement): boolean {
     return host.querySelector(".board-preview--held") !== null;
 }
@@ -153,6 +160,18 @@ describe("board preview", () => {
             ...imageState(host).slice(0, 2),
             host.querySelector<HTMLInputElement>(".board-image__url")?.value,
         ]).toEqual([["E", "N", "S", "W"], "", "seats", "ronin", '"ronin"', "", null, ""]);
+    });
+
+    it("marks Ronin pressed again when a failed FluffyStuff load hands the choice back, with no redraw", () => {
+        onTestFinished(() => localStorage.removeItem("ronin.v2.tile-set"));
+        const host = mountPage();
+        host.querySelector<HTMLElement>(
+            '.board-tile-set__option[data-tile-set="fluffy-stuff"]',
+        )?.click();
+        const picked = pressedTileSets(host);
+        applyTileSet("ronin");
+
+        expect([picked, pressedTileSets(host)]).toEqual([["fluffy-stuff"], ["ronin"]]);
     });
 
     it("hides the modal while its hold button is held and restores it on release", () => {

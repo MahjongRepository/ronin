@@ -84,7 +84,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   suit, which keeps similar paths together and compresses better. `FACE_ART_SUIT_SCALE`
   sets only a suit's scale and vertical ink centre. `shared/lib/tile-sets.ts` names the tile sets; the first is the
   default, which the game server's tile images and `index.html`'s preload use. The board draws the set the player picks in
-  the Board tab: `entities/tile`'s sprite loader fetches its sprite, and a set picked later stops the load before it, so a superseded load injects nothing. Its status stays ready while any set's faces are shown, and a picked set whose tries are spent hands the choice back to the shown set. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
+  the Board tab: `entities/tile`'s sprite loader fetches its sprite, and a set picked later stops the load before it, so a superseded load injects nothing. Its status stays ready while any set's faces are shown, and a picked set whose tries are spent hands the choice back to the shown set; the Tiles row's pressed state follows the choice itself (`shared/ui/tile-set-pressed.ts`), with no redraw. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. `index.ts` bundles it raw and injects it
   before the first render as a rendered zero-size `<svg>`: gradients, masks and clips inside `display: none` paint
   nothing through `<use>`.

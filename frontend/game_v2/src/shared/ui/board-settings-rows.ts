@@ -21,10 +21,11 @@ import {
     pageBoardColour,
     pageTableImage,
     pageTablePattern,
-    pageTileSet,
     preloadTableImage,
     previewBoardColour,
 } from "@/shared/lib";
+
+import { tileSetPressed } from "./tile-set-pressed";
 
 export interface BoardSettingsRowsProps {
     readonly onBoardAppearance: SetBoardAppearance;
@@ -84,7 +85,6 @@ const TILE_SET_PREVIEWS: Readonly<Record<TileSet, string>> = {
 };
 
 function TileSetRow(block: string, onChange: SetBoardAppearance): TemplateResult {
-    const current = pageTileSet();
     return html`<div
         class="${block}__item ${block}__language board-tile-set"
         role="group"
@@ -96,7 +96,7 @@ function TileSetRow(block: string, onChange: SetBoardAppearance): TemplateResult
                 type="button"
                 class="secondary ${block}__language-option board-tile-set__option"
                 data-tile-set=${set}
-                aria-pressed=${String(set === current)}
+                aria-pressed=${tileSetPressed(set)}
                 @click=${() => onChange({ setting: "tileSet", value: set })}
             ><img class="board-tile-set__preview" src=${TILE_SET_PREVIEWS[set]} alt="" loading="lazy" />${t(
                 TILE_SET_NAMES[set],
