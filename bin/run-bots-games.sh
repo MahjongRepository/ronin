@@ -76,6 +76,8 @@ case "$NET" in
 esac
 
 BOT_NAMES=(ai-akagi ai-tetsuya ai-ichihime ai-miki)
+OWNER_NAME=bot_games_host
+TOURNAMENT_NAME="Bot games $(date +%Y-%m-%d_%H-%M-%S)"
 PROFILE_DIR="$PROJECT_ROOT/var/profiles/games_$(date +%Y-%m-%d_%H-%M-%S)"
 FAILED_RUN_DIR="$PROJECT_ROOT/var/failed-runs/$(date +%Y-%m-%d_%H-%M-%S)"
 HARNESS_LOG="$PROJECT_ROOT/var/logs/harness.log"
@@ -92,6 +94,8 @@ BOT_PIDS=()
 PLAYED=0
 BOT_ACCOUNTS=()
 BOT_KEYS=()
+OWNER_KEY=""
+TOURNAMENT_ID=""
 
 kill_tree() {
     local pid="$1"
@@ -460,7 +464,7 @@ build_bot() {
 }
 
 check_bot_args() {
-    if ! "$BOT_BIN" --lobby-url "http://localhost:$LOBBY_PORT" "${BOT_ARGS[@]}" --check > /dev/null; then
+    if ! "$BOT_BIN" --lobby-url "http://localhost:$LOBBY_PORT" "${BOT_ARGS[@]}" -t check --check > /dev/null; then
         echo "the bot $BOT_BIN refuses the arguments ${BOT_ARGS[*]}: rebuild it from $BOT_ROOT, or unset BOT_BIN"
         exit 1
     fi
@@ -488,6 +492,21 @@ register_bots() {
     BOT_ACCOUNTS=("${names[@]}")
 }
 
+create_tournament() {
+    local output
+    local status=0
+    output=$(cd "$PROJECT_ROOT" && uv run --project backend/lobby python backend/lobby/scripts/create_tournament.py \
+        "$OWNER_NAME" "$TOURNAMENT_NAME" 2>&1) || status=$?
+    OWNER_KEY=$(sed -n 's/^API key: //p' <<< "$output")
+    TOURNAMENT_ID=$(sed -n 's/^Tournament id: //p' <<< "$output")
+    if [[ $status -ne 0 || -z $OWNER_KEY || -z $TOURNAMENT_ID ]]; then
+        echo "creating the tournament failed with status $status:"
+        grep -v '^API key: ' <<< "$output" || true
+        exit 1
+    fi
+    echo "tournament '$TOURNAMENT_NAME' ($TOURNAMENT_ID) owned by $OWNER_NAME"
+}
+
 start_bots() {
     local batch="$1"
     local tables="$2"
@@ -496,9 +515,16 @@ start_bots() {
     for idx in $(seq 0 $((tables * ${#BOT_NAMES[@]} - 1))); do
         local name="${BOT_ACCOUNTS[$idx]}"
         "$BOT_BIN" -p "$name" -k "${BOT_KEYS[$idx]}" --lobby-url "${BOT_LOBBY_URL:-http://localhost:$LOBBY_PORT}" "${BOT_ARGS[@]}" \
-            > "$BOT_LOG_DIR/console-$batch-$name.raw" 2>&1 &
+            -t "$TOURNAMENT_ID" > "$BOT_LOG_DIR/console-$batch-$name.raw" 2>&1 &
         BOT_PIDS+=($!)
     done
+}
+
+start_tables() {
+    local tables="$1"
+    (cd "$PROJECT_ROOT" && uv run --project backend/lobby python bin/start_tournament_tables.py \
+        --lobby-url "http://localhost:$LOBBY_PORT" --tournament "$TOURNAMENT_ID" --api-key "$OWNER_KEY" \
+        "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}")
 }
 
 any_bot_running() {
@@ -675,6 +701,7 @@ exec > >(tee "$HARNESS_LOG") 2>&1
 build_bot
 check_bot_args
 register_bots
+create_tournament
 build_go_tools
 
 free_port "$LOBBY_PORT"
@@ -714,6 +741,11 @@ while [[ $PLAYED -lt $MAX_GAMES ]]; do
     MESSAGES_OUT_START=$(server_status_counter messages_out)
     TICKS_START=$(server_cpu_ticks)
     start_bots "$BATCH" "$BATCH_SIZE"
+    if ! start_tables "$BATCH_SIZE"; then
+        echo "starting the tables of batch $BATCH failed, stopping"
+        print_stats
+        exit 1
+    fi
     if ! wait_for_bots; then
         print_stats
         exit 1

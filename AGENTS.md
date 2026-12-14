@@ -62,7 +62,8 @@ The `Makefile` lists the targets; the non-obvious ones:
   proxy chain between the bots and the servers; `DOCKER=1` runs the game server as a fresh container. It stops at the
   first batch with a game that is not completed, whose replay does not reproduce it, or after which any log holds a
   warning or an abnormal event such as a timeout auto-action or a bot replaced by AI. It plays against the dev
-  database, so its games show on the dev lobby's history and its four bot accounts per table get fresh API keys. It
+  database, through a new tournament per run, so its games show on the dev lobby's history and its four bot accounts
+  per table and the tournament's owner get fresh API keys. It
   **wipes** `var/logs/{game,lobby,net}` and the bot repo's logs first and kills whatever holds `:8710` and the game
   server's port. Run it only when asked: tests and `make run-all-checks` are the verification.
 * `make profile-games` — the `make run-games` run, with its side effects, at production's INFO logging with the
