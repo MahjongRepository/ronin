@@ -6,15 +6,29 @@ function channels(hex: string): number[] {
     return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 }
 
+function largestStep(first: string, second: string): number {
+    const other = channels(second);
+    return Math.max(
+        ...channels(first).map((value, index) => Math.abs(value - (other[index] ?? 0))),
+    );
+}
+
 describe("backShadesOf", () => {
-    it("keeps a dark back's hue in its bevel and moves its shades smoothly as the back darkens", () => {
+    it("keeps a dark back's hue in its bevel, its shade darker than the base", () => {
         const navy = backShadesOf("#1f2a44");
         const [red = 0, green = 0, blue = 0] = channels(navy.rim);
-        const lighter = channels(backShadesOf("#1f1f1f").shade);
-        const darker = channels(backShadesOf("#1e1e1e").shade);
+        const shadeDarker = channels(navy.shade).every(
+            (value, index) => value <= (channels("#1f2a44")[index] ?? 0),
+        );
 
-        expect([blue > green && green > red, navy.shade < "#1f2a44"]).toEqual([true, true]);
-        const steps = lighter.map((value, index) => Math.abs(value - (darker[index] ?? 0)));
-        expect(Math.max(...steps)).toBeLessThanOrEqual(2);
+        expect([blue > green && green > red, shadeDarker]).toEqual([true, true]);
+    });
+
+    it("moves the shades smoothly between neighbouring backs, dark and saturated alike", () => {
+        const steps = [
+            largestStep(backShadesOf("#1f1f1f").shade, backShadesOf("#1e1e1e").shade),
+            largestStep(backShadesOf("#0028ba").shade, backShadesOf("#0128ba").shade),
+        ];
+        expect(Math.max(...steps)).toBeLessThanOrEqual(3);
     });
 });

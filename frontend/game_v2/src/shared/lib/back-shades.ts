@@ -54,6 +54,8 @@ const LMS_TO_LINEAR: Matrix = [
 
 const CHANNEL_MAX = 255;
 const GAMUT_EPSILON = 1e-6;
+const CLIP_ONLY_EXCESS = 0.002;
+const REDUCE_ONLY_EXCESS = 0.05;
 const GAMUT_STEPS = 20;
 
 function dot(row: Triple, vector: Triple): number {
@@ -97,6 +99,18 @@ function inGamut(linear: Triple): boolean {
     return linear.every((value) => value >= -GAMUT_EPSILON && value <= 1 + GAMUT_EPSILON);
 }
 
+function gamutExcess(linear: Triple): number {
+    return Math.max(0, ...linear.map((value) => Math.max(-value, value - 1)));
+}
+
+function blend(from: Triple, to: Triple, share: number): Triple {
+    return [
+        interpolate(from[0], to[0], share),
+        interpolate(from[1], to[1], share),
+        interpolate(from[2], to[2], share),
+    ];
+}
+
 function withChroma([lightness, greenRed, blueYellow]: Triple, share: number): Triple {
     return [lightness, greenRed * share, blueYellow * share];
 }
@@ -117,10 +131,16 @@ function largestChromaInGamut(oklab: Triple): number {
 
 function linearInGamut(oklab: Triple): Triple {
     const full = linearOf(oklab);
-    if (inGamut(full)) {
+    const excess = gamutExcess(full);
+    if (excess <= CLIP_ONLY_EXCESS) {
         return full;
     }
-    return linearOf(withChroma(oklab, largestChromaInGamut(oklab)));
+    const reduced = linearOf(withChroma(oklab, largestChromaInGamut(oklab)));
+    const share = Math.min(
+        1,
+        (excess - CLIP_ONLY_EXCESS) / (REDUCE_ONLY_EXCESS - CLIP_ONLY_EXCESS),
+    );
+    return blend(full, reduced, share);
 }
 
 function hexOf(linear: Triple): string {

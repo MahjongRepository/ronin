@@ -23,7 +23,8 @@
 .board-colour[data-covered="true"] .board-colour__choices {
     opacity: 0.35;
 
-    > * {
+    > *,
+    input:disabled {
         cursor: not-allowed;
     }
 }
