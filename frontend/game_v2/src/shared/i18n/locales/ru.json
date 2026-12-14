@@ -417,7 +417,7 @@
     "replay.observe.countdown": "Начало через {time}",
     "replay.observe.gone": "Эту игру больше нельзя смотреть",
     "replay.observe.gone_detail": "Сервер больше не показывает эту игру. Её запись, возможно, уже сохранена.",
-    "replay.observe.live": "Трансляция",
+    "replay.observe.live": "Live",
     "replay.observe.live_detail": "Игра идёт сейчас и показывается с задержкой 5 минут.",
     "replay.observe.loading": "Загрузка игры…",
     "replay.observe.replay_link": "Открыть запись",

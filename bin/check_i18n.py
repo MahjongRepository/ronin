@@ -107,6 +107,7 @@ APPS = (
                 "game.settings.tile_set.ronin",
                 "game.status.round_trip",
                 "list.separator",
+                "replay.observe.live",
                 "replay.outcome.win_separator",
                 "replay.step_count",
                 "replay.tip",
