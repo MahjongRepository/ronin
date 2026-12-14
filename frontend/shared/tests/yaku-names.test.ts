@@ -1,6 +1,6 @@
 import { t } from "@ronin/shared/shared-i18n";
 import { yakuName } from "@ronin/shared/yaku-names";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const SERVER_YAKU_IDS = [
     ...Array.from({ length: 40 }).keys(),
@@ -13,21 +13,21 @@ describe("yakuName", () => {
         vi.restoreAllMocks();
     });
 
-    test("returns correct names for situational yaku", () => {
+    it("returns correct names for situational yaku", () => {
         expect(yakuName(0)).toBe("Menzen Tsumo");
         expect(yakuName(1)).toBe("Riichi");
         expect(yakuName(3)).toBe("Ippatsu");
         expect(yakuName(8)).toBe("Double Riichi");
     });
 
-    test("returns correct names for hand pattern yaku", () => {
+    it("returns correct names for hand pattern yaku", () => {
         expect(yakuName(12)).toBe("Pinfu");
         expect(yakuName(13)).toBe("Tanyao");
         expect(yakuName(34)).toBe("Chiitoitsu");
         expect(yakuName(39)).toBe("Chinitsu");
     });
 
-    test("returns correct names for yakuhai variants", () => {
+    it("returns correct names for yakuhai variants", () => {
         expect(yakuName(15)).toBe("Yakuhai Haku");
         expect(yakuName(16)).toBe("Yakuhai Hatsu");
         expect(yakuName(17)).toBe("Yakuhai Chun");
@@ -35,7 +35,7 @@ describe("yakuName", () => {
         expect(yakuName(22)).toBe("Round Wind East");
     });
 
-    test("returns correct names for yakuman", () => {
+    it("returns correct names for yakuman", () => {
         expect(yakuName(100)).toBe("Kokushi Musou");
         expect(yakuName(102)).toBe("Suuankou");
         expect(yakuName(103)).toBe("Daisangen");
@@ -43,13 +43,13 @@ describe("yakuName", () => {
         expect(yakuName(115)).toBe("Tenhou");
     });
 
-    test("returns correct names for dora", () => {
+    it("returns correct names for dora", () => {
         expect(yakuName(120)).toBe("Dora");
         expect(yakuName(121)).toBe("Aka Dora");
         expect(yakuName(122)).toBe("Ura Dora");
     });
 
-    test.each([
+    it.each([
         ["en", "Iipeikou"],
         ["ja", "一盃口"],
         ["ru", "Иипейко"],
@@ -66,7 +66,7 @@ describe("yakuName", () => {
         expect(report).not.toHaveBeenCalled();
     });
 
-    test("names an unknown id by its number and reports it", () => {
+    it("names an unknown id by its number and reports it", () => {
         const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
         expect(yakuName(99)).toBe("Yaku 99");
