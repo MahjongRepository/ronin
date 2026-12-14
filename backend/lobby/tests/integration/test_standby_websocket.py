@@ -99,10 +99,15 @@ async def test_room_websocket__when_owner_starts_with_medium_and_hard_bots__shou
         standby_levels = {**dict.fromkeys(_MEDIUM_BOTS, BotLevel.MEDIUM), _HARD_BOT: BotLevel.HARD}
         create_bodies: list[dict] = []
         claimed_during_create: list[str] = []
+        claimed_rejoin_peer = AsgiPeer()
 
-        def create_game(request: httpx.Request) -> httpx.Response:
+        async def create_game(request: httpx.Request) -> httpx.Response:
             create_bodies.append(json.loads(request.content))
             claimed_during_create.extend(bot.user_id for bot in standby_levels if bot_pool.is_claimed(bot.user_id))
+            claimed_rejoin_peer.disconnect()
+            await standby_websocket(
+                make_websocket(claimed_rejoin_peer, app=app, user=_HARD_BOT, query_string=b"level=hard")
+            )
             return httpx.Response(201)
 
         game_server.respond = create_game
@@ -118,6 +123,8 @@ async def test_room_websocket__when_owner_starts_with_medium_and_hard_bots__shou
         [left_over_id] = [bot.user_id for bot in standby_levels if bot.user_id not in seated_bot_ids]
         assert owner_peer.received_json()[0]["bots_available"] == {"medium": 2, "hard": 1}
         assert sorted(claimed_during_create) == seated_bot_ids
+        assert claimed_rejoin_peer.received_json() == [{"type": "error", "message": "match_starting"}]
+        assert claimed_rejoin_peer.close_codes() == [4000]
         assert _HARD_BOT.user_id in seated_bot_ids
         assert left_over_id in {bot.user_id for bot in _MEDIUM_BOTS}
         assert len(seated_bot_ids) == 2

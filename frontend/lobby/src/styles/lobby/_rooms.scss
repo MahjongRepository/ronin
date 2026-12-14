@@ -348,61 +348,6 @@
     font-weight: 600;
 }
 
-.lobby-table-vis {
-    --seat-cell: 1.25rem;
-    --seat-size: 0.75rem;
-
-    display: grid;
-    grid-template:
-        ". a ." var(--seat-cell)
-        "d t b" var(--seat-cell)
-        ". c ." var(--seat-cell) / var(--seat-cell) calc(var(--seat-cell) * 1.75) var(--seat-cell);
-    gap: 0.2rem;
-    justify-content: center;
-    padding: 0.25rem 0;
-
-    &::after {
-        content: "";
-        grid-area: t;
-        background: var(--ronin-surface-overlay);
-        border: 1px solid var(--ronin-border);
-        border-radius: var(--ronin-corner-label);
-    }
-
-    .lobby-seat {
-        width: var(--seat-size);
-        height: var(--seat-size);
-        border-radius: 50%;
-        place-self: center;
-        border: 1.5px solid var(--ronin-control-border);
-        background: transparent;
-        transition:
-            background-color 0.3s ease,
-            border-color 0.3s ease;
-
-        &.filled {
-            background: var(--pico-primary);
-            border-color: var(--pico-primary);
-        }
-    }
-
-    .lobby-seat:nth-child(1) {
-        grid-area: a;
-    }
-
-    .lobby-seat:nth-child(2) {
-        grid-area: b;
-    }
-
-    .lobby-seat:nth-child(3) {
-        grid-area: c;
-    }
-
-    .lobby-seat:nth-child(4) {
-        grid-area: d;
-    }
-}
-
 .lobby-empty {
     padding: 1.5rem 0;
     color: var(--pico-muted-color);
