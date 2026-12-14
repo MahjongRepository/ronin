@@ -241,6 +241,7 @@ describe("buildMessageHandlers start intent", () => {
         const { roomJoined, send, state } = joinShortcutRoom(true, "hard");
 
         roomJoined();
+        state.reconnecting = true;
         roomJoined();
 
         expect([...state.botMarks.entries()]).toEqual([
