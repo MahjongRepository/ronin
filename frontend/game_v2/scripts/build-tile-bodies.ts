@@ -395,7 +395,7 @@ function uprightBackDownStops(shape: StandingBackShape): readonly Stop[] {
         { at: (0.15 * join) / height, colour: "--ronin-tile-top" },
         { at: join / height, colour: "--ronin-tile-top" },
         { at: join / height, colour: "--ronin-back-rim" },
-        { at: (0.9 * capDepth) / height, colour: "--ronin-back-rim" },
+        { at: (0.64 * capDepth) / height, colour: "--ronin-back-rim" },
         { at: capDepth / height, colour: "--ronin-back-light" },
         { at: (capDepth + capRoll) / height, colour: "--ronin-back-shade" },
         { at: 1, colour: "--ronin-back-shade" },

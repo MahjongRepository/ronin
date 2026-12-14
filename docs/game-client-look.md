@@ -274,7 +274,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   desktop's bars), a 1px muted brass seam outside it, on a desktop with a narrow dark recess beyond; an edge-to-edge felt
   has none. Ivory faces separate from it by value, the yellow
   backs by hue. The green and the backs' yellow are the defaults: the settings menu's Board tab lets the player pick
-  either colour, the backs' shades derived from the picked base. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
+  either colour, the backs' shades derived from the picked base by moving its OKLab
+  lightness (hue and chroma kept), compressed toward black and white so a near-black or near-white back keeps distinct,
+  same-hue bevels with no jump between ranges. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
   The same tab offers a table pattern: Zones (the felt as above with its zone device, the default), Plain (one flat
   felt, the zone device's tints off) and Flowers (the flat felt with four shippo flowers, four linked half-circles each,
@@ -381,8 +383,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   into the felt the latest discard of the top river's third row is held apart in. The hand stands upright on its foot, each
   tile a rectangle. Decision: a back shows at most 1.38 of its width tall. A revealed hand's faces lie on the table,
   in the common lying body, and start at its owner's edge.
-  Its look: a top 0.53 of its width deep, split as a side seat's top is, 58% off-white at the owner's side and the rest
-  the back's lit rim yellow, so the material join sits above the crest instead of on it; the top rolls over that crest
+  Its look: a top 0.53 of its width deep, split as a side seat's top is, 58% off-white at the owner's side, then a short
+  band of the back's lit rim yellow fading to the crest, so the material join sits above the crest instead of on it
+  and a dark back shows no flat light stripe; the top rolls over that crest
   into the back, a darker yellow than the top, since it faces away from the light, with thin rims down both sides. A side seat's tile shows its top only, no back face:
   0.72 of a tile's width across, at the owner's edge of its slot, the rest of the slot bare table; 58%
   off-white at the owner's side, 42% the back's bright yellow (the face-down tiles' colour) toward the centre, flat

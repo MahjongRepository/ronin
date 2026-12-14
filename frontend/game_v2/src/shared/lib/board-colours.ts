@@ -1,6 +1,7 @@
 import { type BoardAppearanceSetting, applyBoardAppearance } from "@ronin/shared/board-appearance";
 import { type LocalStore, localStore } from "@ronin/shared/local-store";
 
+import { backShadesOf } from "./back-shades";
 import { applyTableImage } from "./table-image";
 import { type TablePattern, applyTablePattern } from "./table-pattern";
 
@@ -48,42 +49,6 @@ export const BOARD_COLOUR_PRESETS: Readonly<
 };
 
 const WHITE = 255;
-const BLACK = 0;
-const VERY_LIGHT_LUMA = 0.85;
-const VERY_DARK_LUMA = 0.12;
-
-interface ShadeMix {
-    readonly target: number;
-    readonly weight: number;
-}
-
-interface BackShadeMixes {
-    readonly light: ShadeMix;
-    readonly shade: ShadeMix;
-    readonly end: ShadeMix;
-    readonly rim: ShadeMix;
-}
-
-const MID_BACK_MIXES: BackShadeMixes = {
-    end: { target: BLACK, weight: 0.32 },
-    light: { target: WHITE, weight: 0.2 },
-    rim: { target: WHITE, weight: 0.33 },
-    shade: { target: BLACK, weight: 0.12 },
-};
-
-const VERY_LIGHT_BACK_MIXES: BackShadeMixes = {
-    end: { target: BLACK, weight: 0.36 },
-    light: { target: BLACK, weight: 0.05 },
-    rim: { target: BLACK, weight: 0.08 },
-    shade: { target: BLACK, weight: 0.16 },
-};
-
-const VERY_DARK_BACK_MIXES: BackShadeMixes = {
-    end: { target: WHITE, weight: 0.04 },
-    light: { target: WHITE, weight: 0.2 },
-    rim: { target: WHITE, weight: 0.33 },
-    shade: { target: WHITE, weight: 0.08 },
-};
 
 const TABLE_PROPERTY = "--ronin-table-fill";
 const PATTERN_INK_PROPERTIES = [
@@ -120,39 +85,19 @@ function channelsOf(hex: string): readonly number[] {
     return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 }
 
-function mixToward(hex: string, { target, weight }: ShadeMix): string {
-    const mixed = channelsOf(hex).map((channel) =>
-        Math.round(channel + (target - channel) * weight)
-            .toString(16)
-            .padStart(2, "0"),
-    );
-    return `#${mixed.join("")}`;
-}
-
 function lumaOf(hex: string): number {
     const [red = 0, green = 0, blue = 0] = channelsOf(hex);
     return (0.299 * red + 0.587 * green + 0.114 * blue) / WHITE;
 }
 
-function backMixesFor(base: string): BackShadeMixes {
-    const luma = lumaOf(base);
-    if (luma > VERY_LIGHT_LUMA) {
-        return VERY_LIGHT_BACK_MIXES;
-    }
-    if (luma < VERY_DARK_LUMA) {
-        return VERY_DARK_BACK_MIXES;
-    }
-    return MID_BACK_MIXES;
-}
-
 function backProperties(base: string): readonly (readonly [string, string])[] {
-    const mixes = backMixesFor(base);
+    const shades = backShadesOf(base);
     return [
         [BACK_PROPERTY, base],
-        [BACK_LIGHT_PROPERTY, mixToward(base, mixes.light)],
-        [BACK_SHADE_PROPERTY, mixToward(base, mixes.shade)],
-        [BACK_END_PROPERTY, mixToward(base, mixes.end)],
-        [BACK_RIM_PROPERTY, mixToward(base, mixes.rim)],
+        [BACK_LIGHT_PROPERTY, shades.light],
+        [BACK_SHADE_PROPERTY, shades.shade],
+        [BACK_END_PROPERTY, shades.end],
+        [BACK_RIM_PROPERTY, shades.rim],
     ];
 }
 
