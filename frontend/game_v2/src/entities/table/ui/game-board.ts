@@ -333,7 +333,7 @@ function LiveBadge(): TemplateResult {
                 );
             }
         }}
-    ><span class="board-center__live-dot" aria-hidden="true"></span><span class="board-center__live-word">${t("replay.observe.live")}</span></button>`;
+    ><span class="board-center__live-pill"><span class="board-center__live-dot" aria-hidden="true"></span><span class="board-center__live-word">${t("replay.observe.live")}</span></span></button>`;
 }
 
 function CenterInfo(

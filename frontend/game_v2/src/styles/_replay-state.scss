@@ -748,7 +748,7 @@ $round-list-clear: 8px;
     &,
     &:is(:hover, :active, :focus) {
         --pico-background-color: transparent;
-        --pico-border-color: color-mix(in srgb, var(--ronin-danger) 55%, transparent);
+        --pico-border-color: transparent;
         --pico-color: var(--ronin-danger);
         --pico-box-shadow: none;
     }
@@ -756,16 +756,16 @@ $round-list-clear: 8px;
     position: relative;
     display: inline-flex;
     flex: none;
-    align-items: center;
-    gap: 0.3em;
+    justify-content: center;
     width: auto;
     height: auto;
     min-height: 0;
     margin: 0;
-    padding: 0.15em 0.5em;
+    padding: 0;
     font-size: max(10px, calc(var(--c) * 0.055));
     font-weight: 650;
     line-height: 1.1;
+    border: 0;
     border-radius: var(--ronin-corner-label);
     cursor: help;
     touch-action: manipulation;
@@ -795,6 +795,10 @@ $round-list-clear: 8px;
     }
 
     &:focus-visible {
+        outline: none;
+    }
+
+    &:focus-visible .board-center__live-pill {
         outline: 2px solid var(--ronin-text);
         outline-offset: 2px;
     }
@@ -809,6 +813,15 @@ $round-list-clear: 8px;
             display: block;
         }
     }
+}
+
+.board-center__live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.15em 0.5em;
+    border: 1px solid color-mix(in srgb, var(--ronin-danger) 55%, transparent);
+    border-radius: inherit;
 }
 
 .board-center__live-dot {
@@ -847,12 +860,15 @@ $round-list-clear: 8px;
     .board-center__live {
         grid-area: live;
         place-self: center start;
-        padding: 0.25em;
 
         &::after {
             top: calc(100% + 4px);
             bottom: auto;
         }
+    }
+
+    .board-center__live-pill {
+        padding: 0.25em;
     }
 
     .board-center__live-word {
