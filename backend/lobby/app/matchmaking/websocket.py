@@ -163,6 +163,7 @@ async def _handle_match(matched: list[LobbyPlayer], ctx: _MatchmakingContext) ->
             occupancy=ctx.occupancy,
             game_server=ctx.game_server,
             auth_service=ctx.auth_service,
+            abandon_without_humans=False,
         )
     except GameStartError:
         for player in matched:

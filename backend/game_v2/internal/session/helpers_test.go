@@ -89,6 +89,12 @@ func (c *fakeConn) closeCode() (session.CloseCode, bool) {
 	return c.code, c.closed
 }
 
+func (c *fakeConn) closeReason() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.reason
+}
+
 type heldConn struct {
 	*fakeConn
 	release chan struct{}
@@ -214,9 +220,15 @@ func specs(names ...string) []session.PlayerSpec {
 	return players
 }
 
+func botSpec(name string) session.PlayerSpec {
+	spec := specs(name)[0]
+	spec.Bot = true
+	return spec
+}
+
 func (h *harness) create(names ...string) {
 	h.t.Helper()
-	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled)
+	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, session.UnattendedPlaysOn)
 	if err != nil {
 		h.t.Fatalf("CreatePendingGame error = %v", err)
 	}

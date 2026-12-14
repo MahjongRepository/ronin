@@ -215,12 +215,15 @@ async def start_game(  # noqa: PLR0913
     occupancy: Occupancy,
     game_server: httpx.AsyncClient,
     auth_service: AuthService,
+    abandon_without_humans: bool,
     fixed_seats: bool = False,
 ) -> str:
     """
     Create a game for the players, then send each of them ``game_starting`` and a 1000 close; return the game id.
 
-    With fixed_seats the game server seats the players in list order as East, South, West, North.
+    With fixed_seats the game server seats the players in list order as East, South, West, North. With
+    abandon_without_humans the game server ends the game as abandoned once no human has been connected to it for its
+    humanless timeout while a bot still is; each player entry tells the game server whether it is a bot.
 
     Rooms and matchmaking both start games here, each keeping its own recovery. Every attempt gets a fresh game id: a
     failure may mean the game server created the game anyway (a timeout after the POST arrived), and a retry under the
@@ -253,6 +256,7 @@ async def start_game(  # noqa: PLR0913
                 for player, ticket in zip(players, tickets, strict=True)
             ],
             "num_ai_players": num_ai_players,
+            "abandon_without_humans": abandon_without_humans,
         }
         if fixed_seats:
             body["fixed_seats"] = True
@@ -282,8 +286,15 @@ async def start_game(  # noqa: PLR0913
     return game_id
 
 
-def _build_player_entry(player: LobbyPlayer, *, ticket: str, character: Character | None) -> dict[str, str | int]:
-    entry: dict[str, str | int] = {"name": player.username, "user_id": player.user_id, "game_ticket": ticket}
+def _build_player_entry(
+    player: LobbyPlayer, *, ticket: str, character: Character | None
+) -> dict[str, str | int | bool]:
+    entry: dict[str, str | int | bool] = {
+        "name": player.username,
+        "user_id": player.user_id,
+        "game_ticket": ticket,
+        "bot": player.is_bot,
+    }
     if character is not None:
         entry["character"] = int(character)
 

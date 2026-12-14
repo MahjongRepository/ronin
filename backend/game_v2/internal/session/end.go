@@ -71,6 +71,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 
 	g.pending.cancel()
 	g.aiTurn.cancel()
+	g.humanless.cancel()
 	g.hold.drop()
 	g.asked.invalidate()
 	close(g.ended)
@@ -88,6 +89,7 @@ func (g *game) vanish() {
 
 	g.pending.cancel()
 	g.aiTurn.cancel()
+	g.humanless.cancel()
 	g.hold.drop()
 	g.asked.invalidate()
 	close(g.ended)
@@ -125,9 +127,14 @@ func (g *game) finish() {
 
 func (g *game) closeEnded(conn Connection, reason endReason) {
 	err := protect(func() error {
-		if reason == endCompleted {
+		switch reason {
+		case endCompleted:
 			conn.Close(CloseGameEnded, "game_ended")
 			return nil
+		case endAbandoned:
+			conn.Close(CloseGameEnded, "game_abandoned")
+			return nil
+		case endFailed:
 		}
 
 		return closeWithInternalError(conn)

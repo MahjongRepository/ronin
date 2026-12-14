@@ -159,7 +159,12 @@ a contract.
   is ignored. An agent error, no answer within the base turn time or an action the decision does not
   offer plays the default, with a warning; an agent panic, a refused offered answer or a refused
   default or timeout default is a server fault. When no connected participant remains the game is
-  abandoned, so a game is never all AI players. Every handover, either way, writes the replay's seat
+  abandoned, so a game is never all AI players. A participant created as a bot (`PlayerSpec.Bot`, an
+  external bot account) is connected but not human. A game created with `UnattendedAbandons` (the
+  lobby's room games, never tournaments) arms the humanless timer when connections remain and none is
+  human, at the start or a leave; an armed timer is never re-armed, a human's reconnect cancels it,
+  and its timeout ends the game abandoned unless the game end is held. An abandoned end closes the
+  sockets still open with 1000 `game_abandoned`. Every handover, either way, writes the replay's seat
   control record and sends seat_control to the connected participants ahead of the moves that
   follow.
 * A user plays a game from its creation, pending included, until its end is claimed or Shutdown

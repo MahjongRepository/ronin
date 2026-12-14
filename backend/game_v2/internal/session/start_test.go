@@ -54,7 +54,7 @@ func TestJoin_WhenAPlayerHasACharacter_ShouldCarryItOnTheirEngineSeatInTheStart(
 		h := newHarness(t, withSeed(seed))
 		players := specs("Alice", "Bob")
 		players[0].Character = play.Some(wire.CharacterHiroshi)
-		err = h.m.CreatePendingGame(testGameID, players, session.SeatingFixed)
+		err = h.m.CreatePendingGame(testGameID, players, session.SeatingFixed, session.UnattendedPlaysOn)
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}

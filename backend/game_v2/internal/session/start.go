@@ -144,6 +144,7 @@ func (g *game) startGame() error {
 	g.engine = started
 	g.replay = messaging.NewReplayLog(seed, g.roster)
 	g.log.Info("pending game completed")
+	g.armHumanless()
 	return g.openFirstWait(events)
 }
 

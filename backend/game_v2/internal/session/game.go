@@ -84,6 +84,7 @@ type game struct {
 	ended         chan struct{}
 	lifecycle     lifecycle
 	seating       Seating
+	unattended    Unattended
 	options       messaging.GameOptions
 	participants  []*participant
 	engine        engine.Game
@@ -98,6 +99,7 @@ type game struct {
 	observed      *observerTimeline
 	pending       delayed
 	aiTurn        delayed
+	humanless     delayed
 	asked         agentRequest
 	hold          discardHold
 	end           ending
@@ -105,17 +107,18 @@ type game struct {
 	drawNoticeFrameByDrawingSeat [tile.SeatCount][]byte
 }
 
-func newGame(m *Manager, id string, players []PlayerSpec, seating Seating) *game {
+func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, unattended Unattended) *game {
 	g := &game{
-		m:       m,
-		id:      id,
-		log:     m.log.With("game_id", id),
-		timing:  &m.cfg.Timing,
-		clock:   m.cfg.Clock,
-		inbox:   make(chan func()),
-		ended:   make(chan struct{}),
-		seating: seating,
-		options: messaging.GameOptions{Hints: true},
+		m:          m,
+		id:         id,
+		log:        m.log.With("game_id", id),
+		timing:     &m.cfg.Timing,
+		clock:      m.cfg.Clock,
+		inbox:      make(chan func()),
+		ended:      make(chan struct{}),
+		seating:    seating,
+		unattended: unattended,
+		options:    messaging.GameOptions{Hints: true},
 	}
 	for _, spec := range players {
 		g.participants = append(g.participants, &participant{
@@ -269,6 +272,38 @@ func (g *game) connectedCount() int {
 	}
 
 	return count
+}
+
+func (g *game) humanConnected() bool {
+	for p := range g.connected() {
+		if !p.spec.Bot {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (g *game) armHumanless() {
+	if g.unattended != UnattendedAbandons || g.humanless.armed || g.connectedCount() == 0 || g.humanConnected() {
+		return
+	}
+
+	g.humanless.arm(g.clock, g.timing.HumanlessGame, func(token uint64) {
+		g.post(func() {
+			g.guard("humanless game timeout failed", func() error { return g.humanlessTimedOut(token) })
+		})
+	})
+}
+
+func (g *game) humanlessTimedOut(token uint64) error {
+	if !g.humanless.claim(token) || g.lifecycle != lifecyclePlaying || g.holdsGameEnd() {
+		return nil
+	}
+
+	g.log.Info("no human connected within the humanless timeout, abandoning game")
+	g.endGame(endAbandoned, play.Option[store.Result]{})
+	return nil
 }
 
 func (g *game) othersThan(p *participant) iter.Seq[*participant] {

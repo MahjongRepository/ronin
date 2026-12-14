@@ -126,7 +126,9 @@ func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (
 		specs = append(specs, session.PlayerSpec{Name: name, UserID: "user-" + name, Ticket: ticket})
 	}
 
-	g.runAt(0, func() error { return g.manager.CreatePendingGame(setup.gameID, specs, session.SeatingShuffled) })
+	g.runAt(0, func() error {
+		return g.manager.CreatePendingGame(setup.gameID, specs, session.SeatingShuffled, session.UnattendedPlaysOn)
+	})
 	return g, nil
 }
 
