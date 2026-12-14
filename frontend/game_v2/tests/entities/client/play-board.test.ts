@@ -126,10 +126,9 @@ function settled(): Promise<void> {
     });
 }
 
-/** The timer's caption and digits, and whether its bank is marked as draining. */
-function timer(host: HTMLElement): [string | undefined, string | undefined, boolean] {
+/** The timer's digits, and whether its bank is marked as draining. */
+function timer(host: HTMLElement): [string | undefined, boolean] {
     return [
-        host.querySelector(".decision-timer__caption")?.textContent?.trim(),
         host.querySelector(".decision-timer__digits")?.textContent?.replaceAll(/\s+/gu, ""),
         host.querySelector(".decision-controls__bank--draining") !== null,
     ];
@@ -404,8 +403,8 @@ describe("PlayBoard", () => {
             kind: "intent",
         }).state;
 
-        expect(timer(renderPlay(turn))).toEqual([undefined, "5+20", false]);
-        expect(timer(renderPlay(inBank))).toEqual([undefined, "0+19", true]);
+        expect(timer(renderPlay(turn))).toEqual(["5+20", false]);
+        expect(timer(renderPlay(inBank))).toEqual(["0+19", true]);
         expect(renderPlay(sent).querySelector(".decision-controls")).toBeNull();
     });
 

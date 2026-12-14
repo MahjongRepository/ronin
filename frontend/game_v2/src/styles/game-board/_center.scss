@@ -198,7 +198,7 @@
     flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
-    gap: var(--count-group-gap);
+    gap: var(--count-wall-gap);
     max-width: 100%;
     font-size: max(
         10px,
@@ -208,11 +208,13 @@
     line-height: 1;
     color: var(--ronin-text);
 
+    --count-wall-gap: 0.8em;
     --count-group-gap: 0.6em;
     --count-icon-gap: 0.2em;
     --count-stick-h: 1em;
 
     @include phone-board {
+        --count-wall-gap: 0.55em;
         --count-group-gap: 0.3em;
         --count-icon-gap: 0.1em;
         --count-stick-h: 0.9em;
@@ -222,6 +224,7 @@
 .board-center__sticks {
     display: inline-flex;
     gap: var(--count-group-gap);
+    color: var(--ronin-text-secondary);
 }
 
 .board-center__count {
@@ -254,6 +257,12 @@
 
 .board-center__figure {
     @include type.figures;
+}
+
+/* The draws left lead the line: the one count that changes every turn. */
+.board-center__count--wall .board-center__figure {
+    font-size: 1.15em;
+    font-weight: 800;
 }
 
 .board-center__count--running-out .board-center__figure {

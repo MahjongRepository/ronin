@@ -22,6 +22,7 @@ import {
     OWN_BY_RIVER_LEAST,
     OWN_BY_RIVER_OFF_PHONE,
     OWN_BY_RIVER_WANTED,
+    OWN_DRAWN_GAP,
     OWN_MELD_SCALE,
     OWN_ROW_GAP,
     PAGE_GUTTER,
@@ -51,6 +52,7 @@ import {
     TIER_CHROME,
     TILE_ASPECT,
     TILE_EDGE_SHARE,
+    TILE_UNITS,
     TOP_CORE_CLEAR,
     TOP_HAND_AIR,
     TOP_HAND_BACK_EDGE_SHARE,
@@ -1377,8 +1379,7 @@ function phoneLayout(
         band,
         fits: lanesFit && handInFelt,
         holdsKans: tightKansReach(rw, frame.faceFloor) <= line + STRIP_CONTROL_CLEAR,
-        holdsPrompt:
-            band.bottom - band.top >= phonePromptHeight(band.right - band.left, decisionH) - 0.001,
+        holdsPrompt: bandHoldsPrompt(band, decisionH),
         holdsReplay: replay.block.height <= replay.room.bottom - replay.room.top,
         lanesFit,
         lengths,
@@ -1712,7 +1713,10 @@ const PHONE_SWITCH_COLUMNS = 2;
 /** Where the river's rows meet the board, from the tile slice's shape. */
 const ROW_BEFORE_SIDEWAYS = RIVER_ROW_SIZE - 1;
 
-/** The height all four call kinds, Pass and the timer take in a phone's band this wide, wrapping up in rows (px). */
+/**
+ * The height a phone's band keeps for its widest prompt at this width, wrapping up in rows (px): all four call kinds,
+ * Pass and one slot spare, the room the phone's layouts are solved with; the timer stands in the right rail.
+ */
 function phonePromptHeight(bandWidth: number, rowHeight: number): number {
     const slotWidth = PHONE_CALL_W * CALL_BUTTON_SCALE * COMPACT_CALL_SCALE.size;
     const perRow = Math.max(
@@ -1721,6 +1725,18 @@ function phonePromptHeight(bandWidth: number, rowHeight: number): number {
     );
     const rows = Math.ceil((MAX_CALL_KINDS + 2) / perRow);
     return rows * rowHeight + (rows - 1) * PHONE_DECISION_GAP;
+}
+
+function bandHoldsPrompt(band: BoardRect, rowHeight: number): boolean {
+    return band.bottom - band.top >= phonePromptHeight(band.right - band.left, rowHeight) - 0.001;
+}
+
+/** Whether a phone laid at these lengths holds its widest prompt in the band its layout is solved with (`phoneActions`). */
+function phoneBandHoldsPrompt(lengths: BoardLengths): boolean {
+    function at(name: string): number {
+        return lengths[name] ?? 0;
+    }
+    return bandHoldsPrompt(phoneActions(at), at("decision-h"));
 }
 
 function phoneLeftBarLeast(chrome: PhoneChrome): number {
@@ -1798,6 +1814,21 @@ function phoneActions(at: (name: string) => number): BoardRect {
         right: at("col-right") - lane - ACTIONS_GAP,
         top: at("cy") + at("h") + PHONE_BAND_UNDER_CENTRE,
     };
+}
+
+/** The own hand's thirteenth tile's right edge: fourteen tiles' hairlines between them, the drawn tile's gap aside (px). */
+function ownThirteenthEnd(at: (name: string) => number): number {
+    const ow = at("ow");
+    return at("own-start") + (HAND_TILES - 1) * ow + ((HAND_TILES - 2) * ow) / TILE_UNITS;
+}
+
+/** A phone's timer's column: over the own drawn tile, centred on it, never narrower than the cog (px). */
+function phoneTimer(at: (name: string) => number): Readonly<Record<"left" | "right", number>> {
+    const ow = at("ow");
+    const drawnLeft = ownThirteenthEnd(at) + ow / TILE_UNITS + OWN_DRAWN_GAP * ow;
+    const centre = drawnLeft + ow / 2;
+    const width = Math.max(ow, MENU_MIN);
+    return { left: centre - width / 2, right: centre + width / 2 };
 }
 
 /** Clearance at a strip's outer-line limit (px). */
@@ -2432,8 +2463,8 @@ const PHONE_FIELD_LEAST =
     2 * Math.ceil(1.3 * NOTICE_TEXT_MIN) + 2 * Math.ceil(0.3 * NOTICE_TEXT_MIN);
 
 /**
- * A phone's play switches: at the left rail's foot by the screen's edge, as the thumb holds the board, the two-by-two
- * block where the rail (to `railRight`) holds it, else a column where that leaves the notices' field over the furiten
+ * A phone's play switches: at the left rail's foot, their right edge on the rail's own (`railRight`, a gap off the
+ * felt's border), the two-by-two block where the rail holds it, else a column where that leaves the notices' field over the furiten
  * mark `PHONE_FIELD_LEAST` tall under `fieldTop`; else the block at the left bar's foot above the own row, at `lineEnd`,
  * at the felt's edge. Their columns and box (px).
  */
@@ -2453,7 +2484,7 @@ function phoneSwitches({
         return {
             bottom: railFoot,
             columns: PHONE_SWITCH_COLUMNS,
-            left: m,
+            left: railRight - blockWidth,
             top: railFoot - blockRows * switchH,
         };
     }
@@ -2465,7 +2496,7 @@ function phoneSwitches({
         return {
             bottom: railFoot,
             columns: 1,
-            left: m,
+            left: railRight - switchH,
             top: columnTop,
         };
     }
@@ -2511,11 +2542,11 @@ function phoneCounters({
  * the felt's top-left corner (`phoneCounters`), the play switches at the rail's foot (`phoneSwitches`), and the furiten
  * mark and the notices' field between them, reaching over the felt's edge to short of the left strip. The right rail:
  * the cog at its top and a replay's controls (`phoneReplayColumn`) at its foot, or at the right bar's foot above the own
- * row (`phoneReplayPlace`), a replay's panel clear of them; over a panel the notices keep their field, over it. Live play's decisions stand in a band along the own row's top (`phoneActions`), as a desktop's:
- * from short of the left strip's lane to short of the right one's, 4px under the centre and so the right river's first
- * tiles (its row starts level with the centre's bottom) and 4px over the own row, their controls wrapping up from its
- * bottom right over the own river and the plates; its bottom row passes under the left river's longest reach (its last
- * tile's box), else the band starts at the centre's left edge.
+ * row (`phoneReplayPlace`), a replay's panel clear of them; over a panel the notices keep their field, over it. Live
+ * play's decisions stand in the band the layout holds them in (`phoneActions`), but ending at the own hand's
+ * thirteenth tile, as a desktop's, over the right strip's foot where its lane stands above the own row, their controls
+ * wrapping up from its bottom right over the own river and the plates, and their timer over the drawn tile
+ * (`phoneTimer`).
  */
 function phoneControls(room: ShellRoom): ControlSlots {
     const { at, frame, tier } = room;
@@ -2541,7 +2572,7 @@ function phoneControls(room: ShellRoom): ControlSlots {
         right: width - m,
     };
     const replay = phoneReplayColumn(place, width - m);
-    const band = phoneActions(at);
+    const band = { ...phoneActions(at), right: ownThirteenthEnd(at) };
     const actions = replaying ? replay.rect : band;
     const counters = phoneCounters({
         barRight: leftBarRight,
@@ -2571,6 +2602,14 @@ function phoneControls(room: ShellRoom): ControlSlots {
         ? width - Math.min(feltRight, replay.rect.left) + PANEL_GAP
         : at("overlay-right");
     const stickersLeft = rightRail.right - at("menu-size");
+    const stickersTop = phoneStickersTop(room, stickersLeft);
+    const timer = phoneTimer(at);
+    const timerLengths: [string, number][] = replaying
+        ? []
+        : [
+              ["timer-shift", timer.right - band.right],
+              ["timer-w", timer.right - timer.left],
+          ];
     return {
         areas: {
             actions,
@@ -2603,10 +2642,8 @@ function phoneControls(room: ShellRoom): ControlSlots {
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["overlay-right", panelRight],
             ["replay-w", replay.width],
-            ...stickersLengths(room, {
-                left: stickersLeft,
-                top: phoneStickersTop(room, stickersLeft),
-            }),
+            ...stickersLengths(room, { left: stickersLeft, top: stickersTop }),
+            ...timerLengths,
         ],
         replay: replay.form,
         sideNameRail: {
@@ -3011,6 +3048,8 @@ function stripFacts(rw: number): [string, number][] {
 
 const PHONE_PLATE_TEXT = 10;
 const PLATE_EMS = 8;
+/** A phone's plate is an em longer, the room its pill's wider padding takes. */
+const PHONE_PLATE_EMS = 9;
 const HAND_PLATE_AIR = 0.2;
 
 /** A plate's pill's height, its foot under its box's top, and how far over its hand that box starts (px). */
@@ -3046,7 +3085,7 @@ function handPlateLengths(
     const { hand, "strip-left": left, "strip-right": right, "strip-top": top } = areas;
     const phone = frame.family === "phone";
     const text = phone ? PHONE_PLATE_TEXT : tier.text;
-    const wanted = PLATE_EMS * text;
+    const wanted = (phone ? PHONE_PLATE_EMS : PLATE_EMS) * text;
     const { clearance, pillFoot, pillHeight } = plateHeights({ frame, tier });
 
     const air = Math.max(PLATE_GAP, Math.round(HAND_PLATE_AIR * at("rw")));
@@ -3100,6 +3139,8 @@ const FULL_CALL_SCALE = { gap: 3, size: 1.32 };
 const CALL_FIT_STEPS = 20;
 const CALL_BUTTON_SCALE = 0.8;
 const CALL_MIN_HEIGHT = 40;
+/** A phone's call buttons stand at most this far apart in a row, the group close to the right thumb (px). */
+const PHONE_CALL_GAP_MOST = 16;
 
 /** Fit the same buttons throughout a decision, including its widest tile picker. */
 function fitCallButtons({ at, frame }: ShellRoom, band: BoardRect): [string, number][] {
@@ -3111,15 +3152,15 @@ function fitCallButtons({ at, frame }: ShellRoom, band: BoardRect): [string, num
     const baseHeight = at("decision-h") * CALL_BUTTON_SCALE;
     const minHeight = Math.max(CALL_MIN_HEIGHT, baseHeight);
     const baseGap = at("decision-gap");
-    const slots = count + 1;
+    const phone = frame.family === "phone";
+    const slots = phone ? count : count + 1;
     const availableWidth = band.right - band.left;
     const availableHeight = band.bottom - band.top;
     const targetHeight = baseHeight * FULL_CALL_SCALE.size;
     const widthBesideRiver = band.right - (at("cx") - at("hx"));
-    const roomUnderRiver =
-        frame.family === "phone"
-            ? band.bottom - phoneLeftRiverEnd(at) - STRIP_CONTROL_CLEAR
-            : availableHeight;
+    const roomUnderRiver = phone
+        ? band.bottom - phoneLeftRiverEnd(at) - STRIP_CONTROL_CLEAR
+        : availableHeight;
     let best = {
         gap: baseGap,
         height: minHeight,
@@ -3132,7 +3173,8 @@ function fitCallButtons({ at, frame }: ShellRoom, band: BoardRect): [string, num
         const to = compact ? COMPACT_CALL_SCALE : FULL_CALL_SCALE;
         const progress = (compact ? step : step - CALL_FIT_STEPS) / CALL_FIT_STEPS;
         const width = baseWidth * (from.size + (to.size - from.size) * progress);
-        const gap = baseGap * (from.gap + (to.gap - from.gap) * progress);
+        const spread = baseGap * (from.gap + (to.gap - from.gap) * progress);
+        const gap = phone ? Math.min(spread, PHONE_CALL_GAP_MOST) : spread;
         const perRow = Math.floor((availableWidth + gap) / (width + gap));
         if (perRow < 2) {
             break;
@@ -3147,7 +3189,8 @@ function fitCallButtons({ at, frame }: ShellRoom, band: BoardRect): [string, num
         const bottomRoom = bottomWidth > widthBesideRiver ? roomUnderRiver : availableHeight;
         const height = Math.min(targetHeight, bottomRoom, (rowRoom - (rows - 1) * baseGap) / rows);
         if (height >= minHeight - 0.01 && height * width >= best.height * best.width) {
-            const rowGap = rows === 1 ? gap : Math.min(gap, (rowRoom - rows * height) / (rows - 1));
+            const rowGap =
+                rows === 1 ? spread : Math.min(spread, (rowRoom - rows * height) / (rows - 1));
             best = {
                 gap,
                 height,
@@ -3337,7 +3380,7 @@ function solveFrame(frame: BoardFrame, lay: (frame: BoardFrame) => LaidBoard): B
     });
 }
 
-export { boardGeometry, desktopPlanMisfits, phonePromptHeight, shellTracks };
+export { boardGeometry, desktopPlanMisfits, phoneBandHoldsPrompt, shellTracks };
 export type {
     BoardBox,
     BoardEdges,

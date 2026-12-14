@@ -5,7 +5,7 @@ import {
     type BoardBox,
     type BoardRect,
     boardGeometry,
-    phonePromptHeight,
+    phoneBandHoldsPrompt,
 } from "@/entities/table/lib/board-geometry";
 import {
     type TableView,
@@ -123,11 +123,8 @@ describe("tableView between the grid's windows", () => {
                 if (screen.family !== "phone") {
                     return null;
                 }
-                const { bottom = 0, left = 0, right = 0, top = 0 } = screen.areas["actions"] ?? {};
                 return {
-                    holdsPrompt:
-                        bottom - top >=
-                        phonePromptHeight(right - left, screen.lengths["decision-h"] ?? 0) - 0.001,
+                    holdsPrompt: phoneBandHoldsPrompt(screen.lengths),
                     river: screen.lengths["rw"] ?? 0,
                 };
             }),

@@ -1,6 +1,10 @@
 import { type Page } from "playwright";
 
-import { type BoardMeasure, ownRiverUnderDecisions } from "../board-measure.ts";
+import {
+    type BoardMeasure,
+    ownRiverUnderDecisions,
+    rightConcealedTiles,
+} from "../board-measure.ts";
 import {
     type Box,
     EPSILON,
@@ -47,6 +51,8 @@ import {
 /** The least room between a decision control and any tile outside the controls, so a tap meant for one never lands on the other. */
 const MIN_CONTROL_TILE_GAP = 4;
 const PHONE_FURITEN_RESERVE = 88;
+/** A phone's timer's backing stands this far over the bottom row's foot (px). */
+const PHONE_TIMER_FOOT = 4;
 const PHONE_FURITEN_HEIGHT = 18;
 /**
  * A decision story and its expired state, whose controls and timer stay where the open one's stand.
@@ -200,6 +206,10 @@ const PAGES: readonly PageCase[] = [
         contrast: true,
     },
     {
+        ...decisionCase("turn_in_bank", [".decision-controls__bank--draining"]),
+        at: [FLOOR, ...BROWSER_PHONES],
+    },
+    {
         ...decisionCase("anchor_riichi_off", [`${ACTION}[aria-pressed="false"]`]),
         at: [FLOOR, NOTCH_PHONE],
         contrast: true,
@@ -213,7 +223,7 @@ const PAGES: readonly PageCase[] = [
         },
     },
     {
-        ...decisionCase("anchor_call_expired", [ACTION, ".decision-timer--time-up"]),
+        ...decisionCase("anchor_call_expired", [ACTION, ".decision-controls__countdown--expired"]),
         at: [FLOOR, MID_DESKTOP],
     },
     decisionCase("call_prompt", [ACTION, ".decision-controls__countdown"]),
@@ -327,16 +337,16 @@ function checkActions(board: BoardMeasure, screen: Box, report: PageReport): voi
         overTimer.length === 0,
         `decision button(s) over the timer: ${overTimer.map(describeBox).join(", ")}`,
     );
-    const ownUnderDecisions = ownRiverUnderDecisions(board);
+    const mayCover = [...ownRiverUnderDecisions(board), ...rightConcealedTiles(board)];
     const tiles = [...board.otherTiles, ...board.localTiles].filter(
-        (tile) => !ownUnderDecisions.some((covered) => sameBox(covered, tile)),
+        (tile) => !mayCover.some((covered) => sameBox(covered, tile)),
     );
-    const crowded = (decisionBand?.buttons ?? []).filter((button) =>
-        tiles.some((tile) => intersects(grown(button, MIN_CONTROL_TILE_GAP), tile)),
+    const crowded = [...(decisionBand?.buttons ?? []), ...(timer === null ? [] : [timer])].filter(
+        (control) => tiles.some((tile) => intersects(grown(control, MIN_CONTROL_TILE_GAP), tile)),
     );
     report.expect(
         crowded.length === 0,
-        `decision button(s) within ${MIN_CONTROL_TILE_GAP}px of a tile: ${crowded.map(describeBox).join(", ")}`,
+        `decision control(s) within ${MIN_CONTROL_TILE_GAP}px of a tile: ${crowded.map(describeBox).join(", ")}`,
     );
     const keptClear = [
         board.center,
@@ -483,6 +493,11 @@ async function checkGame(run: PageRun, checkLiveBoard: () => Promise<string>): P
  * A decision's controls and timer stand where they stood while it was open once it has run out
  * (`CONTROL_FAMILIES`), at each viewport.
  */
+/** A box's foot's centre, as a box of no size: a phone's timer backing grows up and out from it around what it shows. */
+function footCentre(box: Box): Box {
+    return { height: 0, left: box.left + box.width / 2, top: box.top + box.height, width: 0 };
+}
+
 function checkControlPlaces(results: readonly TaskResult[]): string[] {
     return CONTROL_FAMILIES.flatMap((family) => {
         const members = results.flatMap(({ page, report, viewport }) => {
@@ -569,7 +584,12 @@ function checkFuritenMark(board: BoardMeasure, report: PageReport): void {
     );
 }
 
-function checkCallColumns({ decisionBand, pass, timer }: BoardMeasure, report: PageReport): void {
+function checkCallColumns(board: BoardMeasure, report: PageReport): void {
+    if (board.family === "phone") {
+        checkPhoneCallColumns(board, report);
+        return;
+    }
+    const { decisionBand, pass, timer } = board;
     if (decisionBand === null || pass === null || timer === null) {
         return;
     }
@@ -579,8 +599,54 @@ function checkCallColumns({ decisionBand, pass, timer }: BoardMeasure, report: P
             Math.abs(timer.height - pass.height) <= EPSILON,
         "the timer must occupy one call-button slot",
     );
-    for (const button of decisionBand.buttons) {
-        const distance = timer.left - button.left;
+    expectColumns(decisionBand.buttons, { anchor: timer.left, stride }, report);
+}
+
+/**
+ * A phone's calls stand in columns from Pass at the band's right end, their stride the bottom row's; its timer stands
+ * right of them over the drawn tile, its foot `PHONE_TIMER_FOOT` over Pass's and clear of it, its digits inside its
+ * backing.
+ */
+function checkPhoneCallColumns(
+    { decisionBand, pass, timer, timerDigits }: BoardMeasure,
+    report: PageReport,
+): void {
+    if (timer !== null && timerDigits !== null) {
+        report.expect(
+            timerDigits.left >= timer.left - EPSILON &&
+                timerDigits.left + timerDigits.width <= timer.left + timer.width + EPSILON,
+            `the timer's digits overflow its column: ${describeBox(timerDigits)} in ${describeBox(timer)}`,
+        );
+    }
+    if (decisionBand === null || pass === null || timer === null) {
+        return;
+    }
+    report.expect(
+        Math.abs(timer.top + timer.height - (pass.top + pass.height - PHONE_TIMER_FOOT)) <=
+            EPSILON && timer.left >= pass.left + pass.width + MIN_CONTROL_TILE_GAP - EPSILON,
+        `the timer must stand level with Pass, clear right of the calls: ${describeBox(timer)}`,
+    );
+    const strides = decisionBand.buttons
+        .filter((button) => Math.abs(button.top - pass.top) <= EPSILON)
+        .map((button) => pass.left - button.left)
+        .filter((distance) => distance > EPSILON);
+    if (strides.length === 0) {
+        return;
+    }
+    expectColumns(
+        decisionBand.buttons,
+        { anchor: pass.left, stride: Math.min(...strides) },
+        report,
+    );
+}
+
+function expectColumns(
+    buttons: readonly Box[],
+    { anchor, stride }: Readonly<Record<"anchor" | "stride", number>>,
+    report: PageReport,
+): void {
+    for (const button of buttons) {
+        const distance = anchor - button.left;
         const column = Math.round(distance / stride);
         report.expect(
             Math.abs(distance - column * stride) <= EPSILON,
@@ -601,7 +667,8 @@ async function checkBoard({ board, page, report, screen, viewport }: BoardRun): 
     checkFuritenMark(board, report);
     TOGGLE_PLACES.keep(report, board.toggle);
     if (board.timer !== null) {
-        CONTROL_PLACES.keep(report, [...(board.decisionBand?.buttons ?? []), board.timer]);
+        const timerPlace = board.family === "phone" ? footCentre(board.timer) : board.timer;
+        CONTROL_PLACES.keep(report, [...(board.decisionBand?.buttons ?? []), timerPlace]);
     }
     checkActions(board, screen, report);
     checkCallColumns(board, report);

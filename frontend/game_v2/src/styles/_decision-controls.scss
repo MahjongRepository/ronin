@@ -172,7 +172,7 @@
 
 .decision-controls .decision-controls__action--back,
 .decision-controls .decision-controls__action--pass {
-    --action-face: var(--ronin-badge);
+    --action-face: var(--ronin-surface);
     --action-ink: var(--ronin-action-quiet-ink);
     --action-rim: inset 0 0 0 1px var(--ronin-action-quiet-rim);
     --action-bevel: 0 0 transparent;
@@ -234,7 +234,7 @@
 }
 
 .decision-controls .decision-controls__action:has(.decision-controls__tiles) {
-    --action-face: var(--ronin-badge);
+    --action-face: var(--ronin-surface);
 }
 
 .decision-controls__upper > .decision-controls__action {
@@ -252,7 +252,8 @@
     translate: 0 calc(var(--board-tile-w) * -0.14);
 }
 
-/* The timer's slot, fixed in size and place: a caption line over the digits, the base large and the bank after it. */
+/* The timer's slot, fixed in size and place, the time being spent large. A phone's stands centred over the own drawn
+   tile, its foot in the bottom row, its digits stacked. */
 .decision-timer {
     display: flex;
     flex: none;
@@ -268,17 +269,18 @@
     @include desktop-board {
         align-items: flex-start;
     }
-}
 
-.decision-timer__caption {
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: max(11px, calc(var(--decision-row) * 0.22));
-    font-weight: 650;
-    line-height: 1.15;
-    color: var(--ronin-text-secondary);
+    @include phone-board {
+        position: absolute;
+        left: calc(100% + var(--timer-shift) - var(--timer-w) / 2);
+        bottom: 4px;
+        translate: -50% 0;
+        box-sizing: border-box;
+        width: max-content;
+        min-width: var(--timer-w);
+        height: auto;
+        padding: 0.15em 0;
+    }
 }
 
 .decision-timer__digits {
@@ -286,6 +288,10 @@
     display: flex;
     align-items: baseline;
     gap: 0.2em;
+
+    @include desktop-board {
+        padding-inline: 0.25em;
+    }
 
     &::before {
         content: "";
@@ -295,10 +301,21 @@
         background: var(--ronin-surface);
         border-radius: var(--ronin-corner-label);
         pointer-events: none;
+
+        @include desktop-board {
+            inset: -0.15em 0;
+        }
     }
 
     font-size: min(calc(var(--decision-row) * 0.55), calc(var(--action-min-w) / 3.3));
     line-height: 0.9;
+
+    @include phone-board {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.1em;
+        font-size: min(calc(var(--decision-row) / 1.6), calc(var(--timer-w) / 1.9));
+    }
 }
 
 .decision-controls__countdown {
@@ -310,6 +327,11 @@
     &--expired {
         color: var(--ronin-text-secondary);
     }
+
+    &--spent {
+        font-size: 0.5em;
+        font-weight: 600;
+    }
 }
 
 .decision-controls__bank {
@@ -320,14 +342,14 @@
     color: var(--ronin-text-bank);
 
     &--draining {
-        font-size: 0.62em;
+        font-size: 1em;
         font-weight: 800;
         color: var(--ronin-warning);
-    }
-}
 
-.decision-timer--time-up .decision-timer__caption {
-    color: var(--ronin-warning);
+        @include phone-board {
+            font-size: 0.75em;
+        }
+    }
 }
 
 .decision-controls__bank--draining {

@@ -216,15 +216,17 @@ felt's right edge, so the side strips end above the own row and no tile stands o
 box too short there for three kans or for the decisions' band to hold the prompt, even at the own tile its felt
 holds, stands its lanes beside the row instead: its own tile is then the column's, whatever its height, and its felt
 as wide as rails that hold its controls leave it, never narrower than the column, whose air gives way to the rails
-before the column narrows, so the felt holds still as the browser's bars come and go. The decisions and the timer
-stand in a band along the own row's top between the side lanes, inside the felt, as on a desktop (Decisions). The
+before the column narrows, so the felt holds still as the browser's bars come and go. The decisions
+stand in a band along the own row's top, inside the felt, from short of the left lane to the own hand's thirteenth
+tile, and their timer over the own drawn tile (Decisions). The
 right rail holds the cog at its top and, at its foot, a seated player's sticker button or the replay's moves, down beside the own row, in one column where
 its height holds one, else in two (each move back beside its move on and autoplay spanning both under them), which a rail a
 control wide holds only at the right bar's foot above the own row, at the felt's edge. A replay's panel stands clear
 of its controls. The dora card stands at the felt's top-left corner, inside it or straddling its
 edge, whichever holds its dora larger (inside where both hold them as large), ending short of the left strip; where
 the lanes stand beside the own row it crosses the edge into the air beside the left strip. The play switches stand
-at the left rail's foot by the screen's edge: the two-by-two block where the rail holds it, else the joined column,
+at the left rail's foot against the felt's border (the rail's gap off it), so a wide rail leaves its air by the
+screen's edge, not between the switches and the table: the two-by-two block where the rail holds it, else the joined column,
 or, where the rail holds no column or the column would leave the notices no field, the block above the own row at the
 felt's edge; the furiten mark stands above them and the notices between, at the left bar's width (over the felt's
 edge to short of the left strip). The names stand beside their hands (Badges). Over a panel the notices and a replay's status stay in their field and stand over it,
@@ -299,7 +301,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   the score in hundreds with its last two digits smaller and quieter (`250` `00`). Every layout keeps the panel's width at least
   as long as a normal six-tile discard row, fitting the centre and tiles together.
   The rivers keep its corners. Score rows sit centred along their seat’s edge. The counts keep one line, a narrow centre's at a smaller size, down to a 10px floor
-  whose tighter gaps still hold the line in a phone's centre. While a badge's differences show, the round and counts stay and no label
+  whose tighter gaps still hold the line in a phone's centre. The draws left lead it, larger and bolder, a wider gap
+  before the two stick counts, which read quieter. While a badge's differences show, the round and counts stay and no label
   names whose they are: that seat keeps its score, underlined, and the others' show as signed differences. One primary cue on the centre for the seat in turn: a green bar along that seat's whole
   edge of the panel, its corners included, a shape the riichi stick never takes. Convention: a seat's
   accepted riichi stick lies on its side of the centre, as on a real table; this is where an
@@ -434,7 +437,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   red, its reason in the badge's tooltip and screen-reader label, red being reserved for it among the badge's
   states; the seat in turn is not marked on the badge (Turn cue). A seated AI player is unmarked on the board (its
   name, the seating and the game end tell it). The band is one height per tier, its box at least the control floor
-  tall around it. Phone bands are a single line of 10px text, up to 80px wide; larger boards' at the board text,
+  tall around it. Phone bands are a single line of 10px text, up to 90px wide with 5px of air at each end; larger boards' at the board text,
   eight of it wide. The replay tap target is at least 40px in both dimensions. Every name stands by its own hand,
   on the hand's inner side toward the centre, the badge turned with its seat as the seat's tiles are: the side names
   read along their strips, the top name stays upright. The local name is centred on the own hand's first tile, moved
@@ -555,7 +558,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   are presented as equals. Decision: every control is the same box (one height, equal widths for melds, wins and Pass, one type) with a
   faint light rim and, but Pass and Back, a key's bevel (a light top lip, a darker foot that thins to 1px while pressed), so its edge holds against the felt: a win (ron, tsumo) and kyuushu alone take the bright accent,
   with dark ink; riichi, pon, chi and kan are deep fills of one weight
-  with a light label (riichi slate, pon blue, chi green, kan violet), all flat; Pass has a dark neutral face and a quiet rim that keep its label legible over river tiles,
+  with a light label (riichi slate, pon blue, chi green, kan violet), all flat; Pass has an opaque dark neutral face (nothing it covers shows through) and a quiet rim that keep its label legible over river tiles,
   so equal choices read as equals, nothing competes with a win and pass is never louder than the call it declines. The controls do not animate. The controls show exactly the offer the server made and vanish as soon as
   the player or a play switch answers it. Pass dismisses them silently. The server’s meld, riichi discard or round result starts the callout.
   Each of chi, pon and kan has one labelled button. Pressing it sends the only legal offer immediately.
@@ -588,11 +591,13 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   answers lies under it. On a phone the cluster stands in the same kind of band, right on top of the
   own hand: from short of the left strip's lane to short of the right one's, 4px under
   the centre and so the right river's first tiles and 4px over the own row, its call buttons wrapping up from its
-  bottom right with up to 24px between rows (two rows hold the widest offer at 667x375, one at an iPhone 11's
+  bottom right, the pass ending at the own hand's thirteenth tile, as a desktop's does, nearest the right thumb,
+  at most 16px apart in a row and up to 24px between rows (two rows hold the widest offer at 667x375, one at an iPhone 11's
   808x275 with Safari's bars shown), over the own river and the plates. Its bottom row passes under the left river's
   longest reach (its last tile's box, a riichi tile laid as the latest discard); where it cannot (a short centre over
   a long left river), the band starts at the centre's left edge instead, as a desktop's does. It keeps clear
-  of every other seat's tiles, the centre, the own hand, the left bar's block and the cog. A control keeps its
+  of every other seat's tiles but the right hand's foot (its concealed backs, which the pass and the timer may
+  cover where that lane stands above the own row), the centre, the own hand, the left bar's block and the cog. A control keeps its
   tiles at every size.
   Every control keeps visible space around its label and its choice tiles, the
   longest label at the floor viewport included; a target that meets the size floor with its text
@@ -612,10 +617,15 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   hover does with a mouse; a second on it sends it and lifts it to a third (at least 20px), so a sent tile waiting for the server's answer (motion off) rises and never sinks,
   one on another selectable tile moves the lift there, and one anywhere
   else drops it. A riichi declaration's pick takes the same two taps after the riichi toggle.
-- **Timer.** The countdown beside the decision controls (right of the pass, in the cluster) as large digits, the base time and the bank
-  apart (`5 +20`), its digits and any caption directly on the board in a button-sized slot on a small opaque dark backing (they may cross tiles or a plate's name), centred on a phone and from the slot's start on a desktop, where the right plate reaches into the slot, the bank marked while it alone is draining, so a player always knows which time
-  is being spent. Decision: a slot of fixed size and place, a caption line over the digits once time is up
-  (the draining bank needs none), so expiry and the bank never move it or the controls. Answering dismisses the timer with
+- **Timer.** The countdown beside the decision controls as large digits, the base time and the bank
+  apart (`5 +20`): on a desktop right of the pass, in the cluster, in a button-sized slot from the slot's start, where the
+  right plate reaches into it; on a phone over the own drawn tile, centred on it, its foot 4px over the bottom row's, its
+  digits stacked and centred. Its digits stand directly on the board on a small opaque dark backing (they may cross a
+  plate's name), never onto Pass. The time being spent is the
+  large number: the base, then, once it runs out, the bank, marked while it drains, the spent base small and quiet, so
+  a player always knows which time is being spent. Once time is up it shows a quiet 0 and no caption: the controls
+  still answering say the rest. Decision: a slot of fixed place (a desktop's of fixed size too, a phone's by its foot),
+  so expiry and the bank never move it or the controls. Answering dismisses the timer with
   the controls; there is no submitted caption or checkmark. It is the viewer's
   own: it shows for the viewer's open decision and round confirm only; the server sends no other
   seat's time, and none is drawn.
@@ -663,7 +673,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   behind a panel. They stand as one column at the left bar's foot, ending at the own tiles' foot on a desktop,
   whose own row starts past the left side lane (a desktop without bars at the left lane's foot, two by two where the
   lane holds them, Composition), and on a phone at the left rail's
-  foot by the screen's edge, beside the own row: the two-by-two block where the rail holds it, else the joined
+  foot against the felt's border, beside the own row: the two-by-two block where the rail holds it, else the joined
   column, and the block above the own row only where the column would leave the notices no field above it. Their size is the tier's, never the decisions' larger one. Where the bar
   holds the whole names, each switch shows its name at the plates' text, narrowed with its label to the bar, never
   under 14px nor three quarters of the plates' text, so a larger board never names them smaller (16-28px over the
@@ -1089,9 +1099,10 @@ full concealed hand and as much of a line of four kans at the face floor as the 
 seat's melds closing their gaps down to 2px to stay on it, then shrinking under the face floor, all together, to
 end on it; the right strip's line always holds three pons at the face floor beside the
 hand they leave, whatever that costs the river tile. The
-decisions' band, from the centre's bottom to the own row's top less its 4px clearances, always holds
-the five labelled buttons (ron, chi, pon, kan and pass) and the timer in the rows its width requires.
-At full size each phone button is about 82.4px wide and 44.4–50.7px tall with 24px gaps. Five buttons and the matching timer slot take about 614px in one row. Crowded prompts use the largest buttons that fit the band, with a minimum width of 62.4px, a 40px tap-height floor and at least 8px between buttons. The main prompt and its largest tile picker share one size.
+decisions' band, from the centre's bottom to the own row's top less its 4px clearances, is solved to hold six
+button slots (ron, chi, pon, kan, pass and one spare) in the rows its width requires; the buttons drawn in it end
+at the own hand's thirteenth tile and the timer stands over the drawn tile, outside the row.
+At full size each phone button is about 82.4px wide and 44.4–50.7px tall, at most 16px apart in a row. Five buttons take about 476px in one row. Crowded prompts use the largest buttons that fit the band, with a minimum width of 62.4px, a 40px tap-height floor and at least 8px between buttons. The main prompt and its largest tile picker share one size.
 The board chooses a river and own tile whose band holds the controls wherever the box allows (the
 floor display's Safari box, 667x236, whose band is shorter than a row). The own tile is also the largest whose right
 rail, from under the cog down to the board's foot, holds a replay's moves (where a rail a control wide holds no column,
@@ -1223,8 +1234,8 @@ A review opens each anchor checkpoint at the three viewports and answers, in wri
 5. Is there one strong cue for the seat in turn, is the latest discard found at a glance (apart while a call on it
    is decided, in line otherwise), and are
    the available actions ranked as above, with the two-step call's way back visible?
-6. Are the decisions one cluster along the own row's top, the timer right of the
-   pass, base and bank apart, in one row where the width holds it, clear of every opponent's tile, the own hand, the
+6. Are the decisions one cluster along the own row's top, the pass at its right end, the timer right of the
+   pass over the drawn tile, the time being spent the large number, in one row where the width holds it, clear of every opponent's tile but a phone's right concealed hand's foot, the own hand, the
    centre, the toasts and a phone's left bar, and drawn plainly on top of the own river's tiles under them?
 7. Does the table read as one column, each side hand close to its river with no wide empty felt between
    them, and do the side bars hold only the controls and notices, never a tile?

@@ -31,7 +31,6 @@ import {
     type BoardTracks,
     boardGeometry,
     desktopPlanMisfits,
-    phonePromptHeight,
     shellTracks,
 } from "@/entities/table/lib/board-geometry";
 import {
@@ -872,12 +871,11 @@ describe("boardGeometry", () => {
     });
 
     it("keeps a 770 x 300 phone's band holding the widest prompt at the tap-floor range's own tile rather than a larger own tile without it", () => {
-        const { lengths, tracks } = windowGeometry({ height: 300, width: 770 });
-        const [left = 0, top = 0, right = 0, bottom = 0] = slotAreas(tracks)["actions"] ?? [];
+        const { lengths } = windowGeometry({ height: 300, width: 770 });
 
         expect({ ow: lengths["ow"], rw: lengths["rw"] }).toEqual({ ow: 34, rw: 16 });
-        expect(bottom - top).toBeGreaterThanOrEqual(
-            phonePromptHeight(right - left, lengths["decision-h"] ?? 0) - 0.001,
+        expect(holdsWidestPhonePrompt(windowInput({ height: 300, width: 770 }, 0, NO_INSETS))).toBe(
+            true,
         );
     });
 
@@ -1109,7 +1107,7 @@ describe("boardGeometry's strips", () => {
         { foot: "rail", form: "block", height: 331, width: 891 },
         { foot: "line", form: "block", height: 236, width: 667 },
     ])(
-        "stands a $width x $height phone's play switches as $form at the $foot's foot, by the screen's edge in a rail, the counters at the top and the notices' field over the furiten mark between them",
+        "stands a $width x $height phone's play switches as $form at the $foot's foot, in a rail against the felt's border, the counters at the top and the notices' field over the furiten mark between them",
         ({ foot, form, height, width }) => {
             const { lengths, switches, tracks } = windowGeometry({ height, width });
             function length(name: string): number {
@@ -1138,8 +1136,8 @@ describe("boardGeometry's strips", () => {
                 furitenInBar: furitenRight <= length("col-left"),
                 inRail:
                     foot !== "rail" ||
-                    (switchesLeft === length("m") &&
-                        switchesRight <= length("felt-left") - 4 + 0.1),
+                    (switchesLeft >= length("m") &&
+                        Math.abs(switchesRight - (length("felt-left") - 4)) <= 0.1),
             }).toEqual({
                 atFoot: true,
                 countersAbove: true,
@@ -1279,6 +1277,27 @@ describe("boardGeometry's strips", () => {
     );
 });
 
+/** The own hand's thirteenth tile's right edge, where a phone's calls end. */
+function ownThirteenthEnd(lengths: BoardGeometry["lengths"]): number {
+    const ow = lengths["ow"] ?? Number.NaN;
+    return (lengths["own-start"] ?? Number.NaN) + 13 * ow + (12 * ow) / 60;
+}
+
+/** Whether a phone's band holds its widest prompt, four call kinds and Pass, in rows of 40px buttons or taller. */
+function holdsWidestPhonePrompt(input: BoardInput): boolean {
+    const { areas, lengths } = boardGeometry({
+        ...input,
+        slots: { band: "play", decisionCapacity: 5 },
+    });
+    const band = areas["actions"] ?? UNPLACED;
+    const [width, height, gap, rowGap] = ["call-w", "call-h", "call-gap", "call-row-gap"].map(
+        (name) => lengths[name] ?? Number.NaN,
+    );
+    const perRow = Math.floor((band.right - band.left + gap + 0.01) / (width + gap));
+    const rows = Math.ceil(5 / perRow);
+    return height >= 40 && rows * height + (rows - 1) * rowGap <= band.bottom - band.top + 0.01;
+}
+
 function callRowWidth(lengths: BoardGeometry["lengths"], slots: number): number {
     return (
         slots * (lengths["call-w"] ?? Number.NaN) +
@@ -1311,7 +1330,7 @@ describe("boardGeometry's decisions", () => {
         const { lengths, tracks } = windowGeometry({ height: 308, width: 640 });
         const [left = 0, top = 0, right = 0] = slotAreas(tracks)["actions"] ?? [];
 
-        expect(right - left).toBeCloseTo(366.6, 1);
+        expect(right - left).toBeCloseTo(389.8, 1);
         expect(left).toBeLessThan((lengths["cx"] ?? 0) - (lengths["hx"] ?? 0));
         expect(top).toBeGreaterThanOrEqual((lengths["cy"] ?? 0) + (lengths["h"] ?? 0));
     });
@@ -1329,9 +1348,10 @@ describe("boardGeometry's decisions", () => {
         },
         { fromLane: true, height: 331, insets: NO_INSETS, rows: 2, width: 891 },
     ])(
-        "stands a $width x $height live phone's decisions in a band along the own row's top, short of both side strips' lanes, 4px under the centre and the right river's first tiles, its bottom row under the left river's longest reach or the band from the centre's left edge, $rows row(s) of call buttons tall, as many as the widest prompt takes at its width",
+        "stands a $width x $height live phone's decisions in a band along the own row's top, from short of the left strip's lane to the own hand's thirteenth tile, 4px under the centre and the right river's first tiles, its bottom row under the left river's longest reach or the band from the centre's left edge, $rows row(s) of call buttons tall, as many as the widest prompt takes at its width",
         ({ fromLane, height, insets, rows, width }) => {
-            const { family, lengths, tracks } = windowGeometry({ height, width }, 0, insets);
+            const input = windowInput({ height, width }, 0, insets);
+            const { family, lengths, tracks } = boardGeometry(input);
             function length(name: string): number {
                 return lengths[name] ?? Number.NaN;
             }
@@ -1348,19 +1368,56 @@ describe("boardGeometry's decisions", () => {
             expect({
                 clear:
                     left >= length("col-left") + lane &&
-                    right <= length("col-right") - lane &&
+                    Math.abs(right - ownThirteenthEnd(lengths)) <= 0.1 &&
                     top >= length("cy") + length("h") + 4 - 0.1 &&
                     bottom <= length("hand-top") - length("own-meld-rise") &&
                     (bottom - length("decision-h") >= leftRiverEnd - 0.1 ||
                         left >= centreLeft - 0.1),
                 fromLane: left < centreLeft,
-                holdsWidestPrompt:
-                    bottom - top >= phonePromptHeight(right - left, length("decision-h")) - 0.1,
+                holdsWidestPrompt: holdsWidestPhonePrompt(input),
                 rows: Math.floor(
                     (bottom - top + length("decision-gap") + 0.1) /
                         (length("decision-h") + length("decision-gap")),
                 ),
             }).toEqual({ clear: true, fromLane, holdsWidestPrompt: true, rows });
+        },
+    );
+
+    it.each([
+        { height: 375, insets: NO_INSETS, width: 667 },
+        { height: 275, insets: { ...NO_INSETS, left: 44, right: 44 }, width: 896 },
+        { height: 331, insets: NO_INSETS, width: 891 },
+        { height: 236, insets: NO_INSETS, width: 667 },
+        { height: 420, insets: NO_INSETS, width: 902 },
+    ])(
+        "stands a seated $width x $height phone's timer over the own drawn tile, at least the cog wide, level with the calls' bottom row, clear of Pass, inside the felt, the calls at most 16px apart",
+        ({ height, insets, width }) => {
+            const input = windowInput({ height, width }, 0, insets);
+            const { areas, lengths } = boardGeometry({
+                ...input,
+                slots: { band: "play", decisionCapacity: 3, stickers: true },
+            });
+            function length(name: string): number {
+                return lengths[name] ?? Number.NaN;
+            }
+            const band = areas["actions"] ?? UNPLACED;
+            const right = band.right + length("timer-shift");
+            const left = right - length("timer-w");
+            const drawnCentre = ownThirteenthEnd(lengths) + length("ow") * (1 / 60 + 0.35 + 0.5);
+
+            expect({
+                callsClose: length("call-gap") <= 16,
+                clearOfPass: left >= band.right + 4,
+                inFelt: right <= length("felt-right"),
+                overDrawnTile: Math.abs((left + right) / 2 - drawnCentre) <= 0.1,
+                wide: length("timer-w") >= 40,
+            }).toEqual({
+                callsClose: true,
+                clearOfPass: true,
+                inFelt: true,
+                overDrawnTile: true,
+                wide: true,
+            });
         },
     );
 
@@ -2000,7 +2057,7 @@ describe("boardGeometry's shell tracks", () => {
 
     it("lays a landscape phone's slots where its board measured them", () => {
         expect(slotAreas(windowGeometry({ height: 375, width: 667 }).tracks)).toEqual({
-            actions: [144, 223.7, 523, 315.7],
+            actions: [144, 223.7, 551.8, 315.7],
             corner: [623, 4, 663, 375],
             field: [4, 38.9, 90, 177],
             furiten: [4, 185, 90, 203],

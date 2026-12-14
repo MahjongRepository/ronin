@@ -252,7 +252,11 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
         const decisionActions = [
             ...board.querySelectorAll(".board-actions .decision-controls__action"),
         ].map(box);
-        for (const action of decisionActions) {
+        const timerElement = board.querySelector(".board-actions .decision-timer");
+        for (const action of [
+            ...decisionActions,
+            ...(timerElement === null ? [] : [box(timerElement)]),
+        ]) {
             grouped.push({ box: action, group: "actions" });
         }
         const switchElements = [...board.querySelectorAll(".play-switch")];
@@ -544,6 +548,20 @@ const PLATE_KEPT_CLEAR_OF: ReadonlySet<string> = new Set(["center"]);
 export function isFurnitureOverlap(pair: string): boolean {
     const others = pair.split(" x ").filter((group) => !group.startsWith(PLATE_GROUP_PREFIX));
     return others.length === 1 && others.every((group) => !PLATE_KEPT_CLEAR_OF.has(group));
+}
+
+/** The seat whose concealed hand's foot a phone's calls and timer may stand over: its backs tell nothing a decision needs. */
+export const DECISIONS_COVER_SEAT = "right";
+export const RIGHT_CONCEALED_HAND = `${DECISIONS_COVER_SEAT}-hand`;
+
+/** The right seat's concealed hand's tiles a phone's decisions may cover (`RIGHT_CONCEALED_HAND`); none off a phone. */
+export function rightConcealedTiles(board: BoardMeasure): readonly Box[] {
+    if (board.family !== "phone") {
+        return [];
+    }
+    return board.grouped
+        .filter(({ group }) => group === RIGHT_CONCEALED_HAND)
+        .map(({ box }) => box);
 }
 
 /** The own river's tiles, which the decision controls stand over: no decision's source lies in them. */

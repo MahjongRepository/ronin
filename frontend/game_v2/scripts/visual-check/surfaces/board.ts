@@ -2,7 +2,13 @@ import { type Page } from "playwright";
 
 import { RIVER_ROW_SIZE } from "../../../src/entities/tile/lib/river-shape.ts";
 import { LYING_BODY } from "../../../src/entities/tile/lib/tile-body.ts";
-import { type BoardMeasure, isFurnitureOverlap, ownRiverUnderDecisions } from "../board-measure.ts";
+import {
+    type BoardMeasure,
+    DECISIONS_COVER_SEAT,
+    RIGHT_CONCEALED_HAND,
+    isFurnitureOverlap,
+    ownRiverUnderDecisions,
+} from "../board-measure.ts";
 import {
     type Box,
     EPSILON,
@@ -247,6 +253,11 @@ const ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
     [["actions", OWN_DISCARDS_UNDER_DECISIONS]].map((pair) => pair.toSorted().join(" x ")),
 );
 
+/** What a phone's decisions may also stand over: the right seat's concealed hand's foot. */
+const PHONE_ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
+    [["actions", RIGHT_CONCEALED_HAND]].map((pair) => pair.toSorted().join(" x ")),
+);
+
 const OWN_HAND = "bottom-hand";
 const RIVER_AREA = /-discards$/u;
 const STRIP_AREA = /-(?:hand|melds)$/u;
@@ -282,7 +293,12 @@ function findAreaOverlaps(board: BoardMeasure): string[] {
     return [
         ...findOverlaps(grouped).filter((pair) => !isStripRiverPair(pair)),
         ...findOverlaps(resting).filter(isStripRiverPair),
-    ].filter((pair) => !ACCEPTED_OVERLAPS.has(pair) && !isFurnitureOverlap(pair));
+    ].filter(
+        (pair) =>
+            !ACCEPTED_OVERLAPS.has(pair) &&
+            !(board.family === "phone" && PHONE_ACCEPTED_OVERLAPS.has(pair)) &&
+            !isFurnitureOverlap(pair),
+    );
 }
 
 function checkBoardContent(board: BoardMeasure, report: PageReport): void {
@@ -392,13 +408,16 @@ function checkLocalHand(
 /**
  * A side strip's full hand, as its place reserves it whatever the seat holds and as the table's camera shows it, stays
  * clear of the furiten mark, the play switches and the decision's controls and timer on the board (the cog reserves no
- * room, a panel's controls stand over the board it covers): a full concealed hand is the strips' binding capacity.
+ * room, a panel's controls stand over the board it covers; a phone's decisions may stand over the right hand's foot,
+ * `DECISIONS_COVER_SEAT`): a full concealed hand is the strips' binding capacity.
  */
 function checkHandReach(board: BoardMeasure, report: PageReport): void {
-    const controls = [
-        ...board.switches.map((control) => control.box),
+    const decisions = [
         ...(board.decisionBand?.buttons ?? []),
         ...(board.timer === null ? [] : [board.timer]),
+    ];
+    const others = [
+        ...board.switches.map((control) => control.box),
         ...(board.furiten === null ? [] : [board.furiten]),
     ];
     const unread = board.handReach.filter((reach) => reach.quad.length === 0);
@@ -409,7 +428,12 @@ function checkHandReach(board: BoardMeasure, report: PageReport): void {
     const crowded = board.handReach.filter(
         (reach) =>
             reach.quad.length > 0 &&
-            controls.some((control) => polygonGap(reach.quad, boxCorners(control)) === 0),
+            [
+                ...others,
+                ...(board.family === "phone" && reach.group === DECISIONS_COVER_SEAT
+                    ? []
+                    : decisions),
+            ].some((control) => polygonGap(reach.quad, boxCorners(control)) === 0),
     );
     report.expect(
         crowded.length === 0,

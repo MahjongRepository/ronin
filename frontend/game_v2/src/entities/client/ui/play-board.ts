@@ -34,7 +34,7 @@ import {
 } from "@/entities/table";
 import { Tile, spokenTileName } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
-import { type Locale, type MessageKey, type WindScript, formatList, t } from "@/shared/i18n";
+import { type Locale, type WindScript, formatList, t } from "@/shared/i18n";
 import { type SetBoardAppearance, assertNever, focusKeys } from "@/shared/lib";
 import { focusOnFirstRender } from "@/shared/ui";
 
@@ -64,16 +64,6 @@ export interface PlayBoardProps {
     readonly links?: GameEndLinks;
 }
 
-type TimerCaption = "time_up";
-
-const TIMER_CAPTIONS: Readonly<Record<TimerCaption, MessageKey>> = {
-    time_up: "game.timer.time_up",
-};
-
-function timerCaption(countdown: DecisionCountdown | null): TimerCaption | null {
-    return countdown?.kind === "expired" ? "time_up" : null;
-}
-
 /**
  * Show base time and bank apart (`5 +20`) on turns and calls, marking the bank once it alone drains; 0 once time
  * ran out; none once answered.
@@ -99,15 +89,12 @@ function TimerDigits(countdown: DecisionCountdown | null): TemplateResult | type
 }
 
 /**
- * The timer's slot, fixed in size and place while the decision is answerable: a caption line over the digits, the
- * digits' badge left out while there is no time to show.
+ * The timer's slot, fixed in size and place while the decision is answerable: its digits, a quiet 0 once time ran
+ * out, their badge left out while there is no time to show.
  */
 function DecisionTimer(display: DecisionView): TemplateResult {
-    const { countdown } = display;
-    const caption = timerCaption(countdown);
-    const digits = TimerDigits(countdown);
-    return html`<div class="decision-timer ${caption === null ? "" : `decision-timer--${caption.replace("_", "-")}`}">
-        ${caption === null ? nothing : html`<span class="decision-timer__caption">${t(TIMER_CAPTIONS[caption])}</span>`}
+    const digits = TimerDigits(display.countdown);
+    return html`<div class="decision-timer">
         ${digits === nothing ? nothing : html`<span class="decision-timer__digits">${digits}</span>`}
     </div>`;
 }
@@ -186,7 +173,8 @@ export type DecisionView = Pick<
 
 /**
  * The decision's controls by the hand, ranked, with the timer's slot after them: a desktop lays them in one row ending
- * at the hand's right end; a phone lays them in one row ending at the timer and wraps what it cannot hold above it.
+ * at the hand's right end; a phone lays them in one row ending at the hand's thirteenth tile, wrapping what it cannot
+ * hold above it, its timer standing apart over the drawn tile.
  * They stay in place while the decision is open or expired, and disappear once answered.
  * Only the countdown's thresholds and its bank are announced.
  */
