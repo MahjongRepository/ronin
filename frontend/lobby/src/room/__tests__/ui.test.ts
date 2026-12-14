@@ -76,7 +76,7 @@ function pickButtons(container: HTMLElement, pick?: SeatPick): HTMLButtonElement
 
 function pickButtonStates(container: HTMLElement, pick?: SeatPick): [string, boolean][] {
     return pickButtons(container, pick).map((button) => [
-        button.textContent?.trim() ?? "",
+        (button.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
         button.disabled,
     ]);
 }
@@ -333,7 +333,7 @@ describe("renderRoom bot seats", () => {
         });
     });
 
-    test("counts each level's free bots net of the other seats' picks, disables a level at 0 left and blocks Start on a shortage", () => {
+    test("counts each level's free bots net of the other seats' picks, disables a level with none free and blocks Start on a shortage", () => {
         const { container, draw, state } = mountOwnerWithThreeOpenSeats({ hard: 1, medium: 3 });
 
         pickButtons(container, "hard")[0]?.click();
@@ -355,7 +355,7 @@ describe("renderRoom bot seats", () => {
             short: { disabled: startButton(container)?.disabled, hint: startHint(container) },
             startDisabledWhileFree,
         }).toEqual({
-            choices: { hard: [["Hard · 0 left", true]], medium: [["Medium · 2", false]] },
+            choices: { hard: [["Hard none free", true]], medium: [["Medium 2 free", false]] },
             seats: ["Hard bot", "Medium bot", TSUMOGIRI_SEAT],
             short: { disabled: true, hint: "1 hard bot picked, 0 free — change a pick" },
             startDisabledWhileFree: false,
@@ -369,8 +369,8 @@ describe("renderRoom bot seats", () => {
 
         expect(pickButtonStates(mount(owner))).toEqual([
             ["Tsumogiri", false],
-            ["Medium · 0 left", true],
-            ["Hard · 0 left", true],
+            ["Medium none free", true],
+            ["Hard none free", true],
         ]);
         const guestView = mount(guest);
         expect(seatLabels(guestView)[1]).toBe("Open seat");

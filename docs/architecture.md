@@ -259,7 +259,8 @@ Every open seat must be assigned before the owner can start: on the room page th
 medium or hard bot for each open seat (a pick lives only on the owner's page, never in the room), and Start stays
 disabled while a seat has neither a player nor a pick. The owner's `start_game` carries `bots`, the picks per
 level, and `tsumogiri`, the tsumogiri picks; together they must equal the room's open seats at Start, or the start
-fails as `seats_changed` before any bot is claimed (a player joined or left after the picks). Then exactly that
+fails as `seats_changed` before any bot is claimed (a player left after the picks; readiness is checked first, so a
+guest who joins right before Start fails it as `not_all_ready`, since a new guest is not ready). Then exactly that
 many idle standby bots of each level (see Bot standby) are claimed, all or none, and the tsumogiri picks become
 the game's AI seats. A level the pool cannot meet fails the start as `bots_unavailable`. Either failure reopens
 the room like any failed start, and the page keeps the picks of the seats still open for a retry. Every room state

@@ -26,7 +26,8 @@ A room is a pre-game table of 4 fixed seats: `models.py` holds the room and its 
   broadcast; a successful one removes it, never retried. The owner's start names a bot for every open seat: a
   number of bots per level (medium, hard) and of tsumogiri bots, picked per seat on the owner's page (a pick lives
   only there, never in the room). A total that is not the room's open seats at Start fails the start as
-  `seats_changed` before any bot is claimed; an open seat is never filled with a bot nobody picked. Then exactly the
+  `seats_changed` before any bot is claimed (readiness is checked first, so a guest joining just before Start fails
+  it as `not_all_ready` instead); an open seat is never filled with a bot nobody picked. Then exactly the
   level bots are claimed from the standby pool (`app/bot_pool.py`), all or none, and the tsumogiri picks become the
   game's AI seats. A level over the pool's idle bots fails the start as `bots_unavailable`, never filled with
   tsumogiri bots instead. However the start ends, the claimed bots' standby sockets are closed and they never

@@ -6,7 +6,6 @@ import { OCCUPANCY } from "@/occupancy-errors";
 import { type ActionCallbacks, describeRoomError } from "@/room/handlers";
 import {
     BOT_LEVELS,
-    type BotLevel,
     type ConnectionStatus,
     PAGE_ERROR,
     type PageError,
@@ -33,14 +32,10 @@ const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
     tsumogiri: "room.seat.tsumogiri_bot",
 };
 
-const LEVEL_CHOICE = {
+const PICK_CHOICE: Readonly<Record<SeatPick, MessageKey>> = {
     hard: "room.seat.pick_hard",
     medium: "room.seat.pick_medium",
-} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
-
-const LEVEL_CHOICE_NONE_LEFT: Readonly<Record<BotLevel, MessageKey>> = {
-    hard: "room.seat.pick_hard_none_left",
-    medium: "room.seat.pick_medium_none_left",
+    tsumogiri: "room.seat.pick_tsumogiri",
 };
 
 const STATUS_LABEL: Readonly<Record<ConnectionStatus, MessageKey>> = {
@@ -173,25 +168,23 @@ function openSeatRowTemplate(controls: TemplateResult | typeof nothing): Templat
     `;
 }
 
-function levelChoiceLabel(state: RoomState, level: BotLevel): string {
-    const free = countFreeBots(state, level);
-    return free === 0 ? t(LEVEL_CHOICE_NONE_LEFT[level]) : t(LEVEL_CHOICE[level], { free });
+function freeBotsLabel(free: number): string {
+    return free === 0 ? t("room.seat.none_free") : t("room.seat.free_count", { free });
 }
 
 interface SeatChoice {
     available: boolean;
-    label: string;
+    freeLabel: string | null;
     pick: SeatPick;
 }
 
 function seatChoices(state: RoomState): SeatChoice[] {
     return [
-        { available: true, label: t("room.seat.pick_tsumogiri"), pick: TSUMOGIRI },
-        ...BOT_LEVELS.map((level) => ({
-            available: countFreeBots(state, level) > 0,
-            label: levelChoiceLabel(state, level),
-            pick: level,
-        })),
+        { available: true, freeLabel: null, pick: TSUMOGIRI },
+        ...BOT_LEVELS.map((level) => {
+            const free = countFreeBots(state, level);
+            return { available: free > 0, freeLabel: freeBotsLabel(free), pick: level };
+        }),
     ];
 }
 
@@ -203,12 +196,17 @@ function seatChoicesTemplate(
     return html`
         <div class="room-seat-picks">
             ${seatChoices(state).map(
-                ({ available, label, pick }) => html`
+                ({ available, freeLabel, pick }) => html`
                     <button class="room-seat-btn room-seat-pick-btn"
                             data-pick=${pick}
                             ?disabled=${!canAct(state) || !available}
                             @click=${() => actions.handlePickSeat(seat, pick)}>
-                        ${label}
+                        <span class="room-seat-pick-name">${t(PICK_CHOICE[pick])}</span>
+                        ${
+                            freeLabel === null
+                                ? nothing
+                                : html`<span class="room-seat-pick-free">${freeLabel}</span>`
+                        }
                     </button>
                 `,
             )}

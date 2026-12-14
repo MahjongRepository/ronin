@@ -286,7 +286,7 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
     removed: transitioning is never cleared, the state never rebroadcast and creation never retried.
 
     The owner's picks must name every open seat: bots per level plus tsumogiri bots. Picks that no longer match the
-    open seats (a player joined or left meanwhile) fail the start as ``seats_changed`` before any bot is claimed. The
+    open seats (a player left meanwhile) fail the start as ``seats_changed`` before any bot is claimed. The
     bots per level are claimed from the standby pool in the same step, all or none, and a level the pool cannot meet
     fails the start as ``bots_unavailable``; the tsumogiri picks become the game's AI seats. The claimed bots are
     closed and released from flight however the start ends: on success ``start_game`` already closed them after
