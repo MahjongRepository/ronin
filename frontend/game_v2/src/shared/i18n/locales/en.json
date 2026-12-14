@@ -279,6 +279,7 @@
     "game.settings.pattern.flowers": "Flowers",
     "game.settings.pattern.plain": "Plain",
     "game.settings.pattern.seats": "Zones",
+    "game.settings.reset_board": "Reset board settings",
     "game.settings.tab.board": "Board",
     "game.settings.tab.game": "Game",
     "game.settings.table_colour": "Table colour",

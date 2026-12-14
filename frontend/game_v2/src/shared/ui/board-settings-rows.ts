@@ -2,12 +2,13 @@ import { BoardAppearanceRows, WindsRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
-import { type MessageKey, type WindScript, t } from "@/shared/i18n";
+import { type MessageKey, type WindScript, pageLocale, t, windScriptsOf } from "@/shared/i18n";
 import {
     BOARD_COLOUR_PRESETS,
     BOARD_COLOUR_SETTINGS,
     type BoardColourPresetName,
     type BoardColourSetting,
+    DEFAULT_TABLE_PATTERN,
     type SetBoardAppearance,
     TABLE_PATTERNS,
     type TablePattern,
@@ -223,6 +224,38 @@ export function BoardColourRows(block: string, onColour: SetBoardAppearance): Te
     return html`${BOARD_COLOUR_SETTINGS.map((setting) => BoardColourRow(block, setting, onColour))}`;
 }
 
+function dropTableImageDraft(button: EventTarget | null): void {
+    cancelTableImageLoads();
+    const draft =
+        button instanceof HTMLElement
+            ? button.parentElement?.querySelector(".board-image__url")
+            : null;
+    if (draft instanceof HTMLInputElement) {
+        draft.value = "";
+    }
+}
+
+function resetBoardSettings(event: Event, props: BoardSettingsRowsProps): void {
+    dropTableImageDraft(event.currentTarget);
+    const { onBoardAppearance } = props;
+    onBoardAppearance({ on: false, setting: "tileLabels" });
+    onBoardAppearance({ on: true, setting: "compassDora" });
+    for (const setting of BOARD_COLOUR_SETTINGS) {
+        onBoardAppearance({ setting, value: BOARD_COLOUR_PRESETS[setting][0].value });
+    }
+    onBoardAppearance({ setting: "tablePattern", value: DEFAULT_TABLE_PATTERN });
+    onBoardAppearance({ setting: "tableImage", value: null });
+    props.onWinds(windScriptsOf(pageLocale())[0]);
+}
+
+function ResetBoardRow(props: BoardSettingsRowsProps): TemplateResult {
+    return html`<button
+        type="button"
+        class="secondary board-reset"
+        @click=${(event: Event) => resetBoardSettings(event, props)}
+    >${t("game.settings.reset_board")}</button>`;
+}
+
 export function BoardSettingsRows(block: string, props: BoardSettingsRowsProps): TemplateResult {
     const { onBoardAppearance } = props;
     return html`${BoardAppearanceRows(block, (setting, on) => onBoardAppearance({ on, setting }))}${WindsRow(
@@ -231,5 +264,5 @@ export function BoardSettingsRows(block: string, props: BoardSettingsRowsProps):
     )}${BoardColourRows(block, onBoardAppearance)}${TablePatternRow(block, onBoardAppearance)}${TableImageRow(
         block,
         onBoardAppearance,
-    )}`;
+    )}${ResetBoardRow(props)}`;
 }

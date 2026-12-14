@@ -100,6 +100,18 @@ function tableColourLocked(host: HTMLElement): boolean[] {
     );
 }
 
+async function customizeEverySetting(host: HTMLElement): Promise<void> {
+    host.querySelector<HTMLElement>('.game-menu__winds-option[data-script="kanji"]')?.click();
+    applyBoardAppearanceChange({ setting: "backColour", value: "#123456" });
+    applyBoardAppearanceChange({ setting: "tablePattern", value: "flowers" });
+    submitImage(host, "https://example.com/felt.jpg");
+    await settle(PendingImage.made[0], "load");
+    const field = host.querySelector<HTMLInputElement>(".board-image__url");
+    if (field !== null) {
+        field.value = "https://example.com/draft.jpg";
+    }
+}
+
 function modalHidden(host: HTMLElement): boolean {
     return host.querySelector(".board-preview--held") !== null;
 }
@@ -119,6 +131,23 @@ describe("board preview", () => {
             ["E", "N", "S", "W"],
             ["北", "南", "東", "西"],
         ]);
+    });
+
+    it("resets every board setting to its default, image draft included", async () => {
+        stubPendingImages();
+        const host = mountPage();
+        await customizeEverySetting(host);
+
+        host.querySelector<HTMLElement>(".board-reset")?.click();
+
+        const root = document.documentElement;
+        expect([
+            plateWinds(host).toSorted(),
+            root.style.getPropertyValue("--ronin-back"),
+            root.dataset.tablePattern,
+            ...imageState(host).slice(0, 2),
+            host.querySelector<HTMLInputElement>(".board-image__url")?.value,
+        ]).toEqual([["E", "N", "S", "W"], "", "seats", "", null, ""]);
     });
 
     it("hides the modal while its hold button is held and restores it on release", () => {
