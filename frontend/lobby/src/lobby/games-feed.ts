@@ -1,6 +1,7 @@
 import { type CurrentGame, readCurrentGames } from "@/current-games";
 import { LobbySocket, type SocketStatus } from "@/lobby-socket";
 import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
+import { type BotCounts, readBotCounts } from "@/room/state";
 
 const GAMES_MESSAGE = "games";
 const RECONNECT_FIRST_DELAY_MS = 1000;
@@ -8,7 +9,7 @@ const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 
-export type ShowGames = (games: CurrentGame[]) => void;
+export type ShowGames = (games: CurrentGame[], botsAvailable: BotCounts) => void;
 
 class CurrentGamesFeed {
     private attempts = 0;
@@ -22,7 +23,7 @@ class CurrentGamesFeed {
         this.socket = new LobbySocket(
             (message) => {
                 if (message.type === GAMES_MESSAGE) {
-                    show(readCurrentGames(message));
+                    show(readCurrentGames(message), readBotCounts(message.bots_available));
                 }
             },
             (status) => this.onStatus(status),

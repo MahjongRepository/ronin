@@ -1,6 +1,7 @@
 import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
+import { type BotCounts } from "@/room/state";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 
 export interface LobbyPlayer {
@@ -28,6 +29,7 @@ export type LobbyAccount =
 
 export interface LobbyState {
     account: LobbyAccount;
+    botsAvailable: BotCounts | null;
     characterSaveFailed: boolean;
     characterSaving: boolean;
     creating: boolean;
@@ -46,6 +48,7 @@ const LOBBY_NOTICES: ReadonlyMap<string, MessageKey> = new Map([
 export function createLobbyState(notice: MessageKey | null): LobbyState {
     return {
         account: { kind: "loading" },
+        botsAvailable: null,
         characterSaveFailed: false,
         characterSaving: false,
         createFailed: false,

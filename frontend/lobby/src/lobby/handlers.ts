@@ -11,6 +11,8 @@ import {
     parseLobbyRooms,
     roomPath,
 } from "@/lobby/state";
+import { saveStartIntent } from "@/room/start-intent";
+import { type BotLevel } from "@/room/state";
 
 export interface LobbyViewContext {
     readonly isDisposed: () => boolean;
@@ -60,29 +62,42 @@ async function postNewRoom(): Promise<string | null> {
     return roomId;
 }
 
+interface CreatedRoom {
+    readonly botLevel: BotLevel | null;
+    readonly roomId: string;
+}
+
 function enterCreatedRoom(
     state: LobbyState,
     context: LobbyViewContext,
-    roomId: string | null,
+    created: CreatedRoom | null,
 ): void {
     state.creating = false;
-    if (roomId === null) {
+    if (created === null) {
         state.createFailed = true;
         context.render();
         return;
     }
-    context.navigate(roomPath(roomId));
+    if (created.botLevel !== null) {
+        saveStartIntent(created.roomId, created.botLevel);
+    }
+    context.navigate(roomPath(created.roomId));
 }
 
-export async function createRoom(state: LobbyState, context: LobbyViewContext): Promise<void> {
+export async function createRoom(
+    state: LobbyState,
+    context: LobbyViewContext,
+    botLevel: BotLevel | null = null,
+): Promise<void> {
     if (state.creating) {
         return;
     }
     state.creating = true;
     state.createFailed = false;
+    context.render();
     const roomId = await postNewRoom();
     if (!context.isDisposed()) {
-        enterCreatedRoom(state, context, roomId);
+        enterCreatedRoom(state, context, roomId === null ? null : { botLevel, roomId });
     }
 }
 

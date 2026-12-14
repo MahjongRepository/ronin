@@ -7,6 +7,7 @@ import { renderLobby } from "@/lobby/ui";
 const NO_ACTIONS = {
     createRoom: () => {},
     pickCharacter: () => {},
+    playWithBots: () => {},
     reloadAccount: () => {},
     returnToGame: () => {},
 };
@@ -145,8 +146,33 @@ describe("renderLobby", () => {
         expect(returnToGame).toHaveBeenCalledOnce();
         expect(host.querySelector(".lobby-action-label")?.textContent).toBe("Return to game");
         expect(host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.disabled).toBe(true);
+        expect(host.querySelector(".lobby-bots-btn")).toBeNull();
         expect(host.querySelector(".lobby-room-row .lobby-join-btn")).toBeNull();
         expect(host.querySelector(".lobby-seated-hint")).toBeNull();
+    });
+
+    it("offers each bot level's shortcut with its idle count, only once three of that level are free", () => {
+        const playWithBots = vi.fn();
+        const state = lobbyStateOf(ACCOUNT);
+        state.botsAvailable = { hard: 3, medium: 2 };
+        const host = document.createElement("main");
+        document.body.append(host);
+        renderLobby(host, state, { ...NO_ACTIONS, playWithBots });
+
+        const tiles = [...host.querySelectorAll<HTMLButtonElement>(".lobby-bots-btn")];
+        tiles.forEach((tile) => tile.click());
+
+        expect(
+            tiles.map((tile) => [
+                tile.querySelector(".lobby-action-label")?.textContent,
+                tile.querySelector(".lobby-action-hint")?.textContent,
+                tile.disabled,
+            ]),
+        ).toEqual([
+            ["Play with 3 medium bots", "2 bots free", true],
+            ["Play with 3 hard bots", "3 bots free", false],
+        ]);
+        expect(playWithBots.mock.calls).toEqual([["hard"]]);
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

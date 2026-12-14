@@ -118,8 +118,13 @@
     "history.tournament_title": "大会: {name}",
     "history.view_replay": "牌譜を見る",
     "history.you": "あなた",
+    "lobby.action.bots_free": {
+        "other": "空き: {count}"
+    },
     "lobby.action.custom_table": "カスタム卓",
     "lobby.action.custom_table_hint": "友達と遊ぶ",
+    "lobby.action.play_hard_bots": "上級ボット3体と対局",
+    "lobby.action.play_medium_bots": "中級ボット3体と対局",
     "lobby.action.return_to_game": "対局に戻る",
     "lobby.action.return_to_game_hint": "このタブで対局を続ける",
     "lobby.back_to_table": "自分の卓へ戻る",

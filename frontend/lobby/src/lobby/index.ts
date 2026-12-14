@@ -12,6 +12,7 @@ import {
 } from "@/lobby/handlers";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
+import { type BotLevel } from "@/room/state";
 import { checkLiveGame, returnToGame } from "@/session";
 
 export interface LobbyViewDeps {
@@ -36,8 +37,9 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): () => void {
         if (gamesWsUrl === null || stopped) {
             return;
         }
-        stop = watchCurrentGames(gamesWsUrl, (games) => {
+        stop = watchCurrentGames(gamesWsUrl, (games, botsAvailable) => {
             state.games = games;
+            state.botsAvailable = botsAvailable;
             context.render();
         });
     });
@@ -58,6 +60,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
     const actions = {
         createRoom: () => void createRoom(state, context),
         pickCharacter: (character: CharacterId) => void pickCharacter(state, context, character),
+        playWithBots: (level: BotLevel) => void createRoom(state, context, level),
         reloadAccount: () => void loadAccount(state, context),
         returnToGame: () => void returnToGame(state.liveGame, context),
     };

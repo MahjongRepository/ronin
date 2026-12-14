@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type CurrentGame } from "@/current-games";
 import { watchCurrentGames } from "@/lobby/games-feed";
+import { type BotCounts } from "@/room/state";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];
@@ -30,14 +31,19 @@ function gamesMessage(...gameIds: string[]): Record<string, unknown> {
     };
 }
 
-function startWatching(): { shown: string[][]; stop: () => void } {
+function startWatching(): { bots: BotCounts[]; shown: string[][]; stop: () => void } {
     vi.useFakeTimers();
     vi.stubGlobal("WebSocket", FakeWebSocket);
     const shown: string[][] = [];
-    const stop = watchCurrentGames("ws://test/ws/games", (games: CurrentGame[]) =>
-        shown.push(games.map((game) => game.gameId)),
+    const bots: BotCounts[] = [];
+    const stop = watchCurrentGames(
+        "ws://test/ws/games",
+        (games: CurrentGame[], botsAvailable: BotCounts) => {
+            shown.push(games.map((game) => game.gameId));
+            bots.push(botsAvailable);
+        },
     );
-    return { shown, stop };
+    return { bots, shown, stop };
 }
 
 function openWithLists(ws: FakeWebSocket, ...lists: string[][]): void {
@@ -73,5 +79,22 @@ describe("watchCurrentGames", () => {
         expect(shown).toEqual([["g1"], ["g1", "g2"], ["g2"]]);
         expect([second.url, second.close.mock.calls]).toEqual(["ws://test/ws/games", [[1000]]]);
         expect(FakeWebSocket.instances).toHaveLength(2);
+    });
+
+    it("reads the idle bots per level beside the games, a missing or malformed count as none", () => {
+        const { bots, stop } = startWatching();
+        const [ws] = FakeWebSocket.instances;
+        ws.dispatchEvent(new Event("open"));
+
+        ws.receive({ ...gamesMessage("g1"), bots_available: { hard: 4, medium: 3 } });
+        ws.receive({ ...gamesMessage("g1"), bots_available: { hard: "4", medium: -1 } });
+        ws.receive(gamesMessage("g1"));
+        stop();
+
+        expect(bots).toEqual([
+            { hard: 4, medium: 3 },
+            { hard: 0, medium: 0 },
+            { hard: 0, medium: 0 },
+        ]);
     });
 });

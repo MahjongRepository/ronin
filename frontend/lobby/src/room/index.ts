@@ -16,7 +16,9 @@ import {
     reconnectOnResume,
     rejoinOnPageShow,
 } from "@/room/handlers";
+import { takeStartIntent } from "@/room/start-intent";
 import {
+    type BotLevel,
     PAGE_ERROR,
     type PageError,
     type RoomConfig,
@@ -27,6 +29,10 @@ import { renderRoom } from "@/room/ui";
 
 export interface RoomViewDeps {
     readonly navigate: Navigate;
+}
+
+interface OpenRoomDeps extends RoomViewDeps {
+    readonly startIntent: BotLevel | null;
 }
 
 const TABLE_GONE_URL = "/?notice=table_gone";
@@ -60,10 +66,10 @@ function leaveGoneRoom(gameUrl: string | null, navigate: Navigate): MountedView 
     return { rerender: () => {}, unmount: () => {} };
 }
 
-function openRoom(host: HTMLElement, config: RoomConfig, navigate: Navigate): MountedView {
-    const state = createRoomState();
+function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
+    const state = createRoomState(deps.startIntent);
     const page = {
-        actions: buildActionCallbacks(state, draw, navigate),
+        actions: buildActionCallbacks(state, draw, deps.navigate),
         chatMaxLength: config.chatMaxLength,
         container: host,
         roomName: config.roomName,
@@ -102,16 +108,16 @@ function openRoom(host: HTMLElement, config: RoomConfig, navigate: Navigate): Mo
     };
 }
 
-function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, navigate: Navigate): MountedView {
+function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, deps: OpenRoomDeps): MountedView {
     switch (answer.kind) {
         case "open": {
-            return openRoom(host, answer.config, navigate);
+            return openRoom(host, answer.config, deps);
         }
         case "gone": {
-            return leaveGoneRoom(answer.gameUrl, navigate);
+            return leaveGoneRoom(answer.gameUrl, deps.navigate);
         }
         case "failed": {
-            return showRoomFrame(host, navigate, { code: PAGE_ERROR.PAGE_SETUP_FAILED });
+            return showRoomFrame(host, deps.navigate, { code: PAGE_ERROR.PAGE_SETUP_FAILED });
         }
     }
 }
@@ -119,11 +125,12 @@ function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, navigate: Navig
 export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewDeps): MountedView {
     let disposed = false;
     let shown = showRoomFrame(host, deps.navigate, null);
+    const openDeps = { navigate: deps.navigate, startIntent: takeStartIntent(roomId) };
 
     async function load(): Promise<void> {
         const answer = await fetchRoomConfig(roomId);
         if (!disposed) {
-            shown = showAnswer(host, answer, deps.navigate);
+            shown = showAnswer(host, answer, openDeps);
         }
     }
 

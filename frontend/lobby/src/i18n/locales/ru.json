@@ -133,8 +133,16 @@
     "history.tournament_title": "Турнир: {name}",
     "history.view_replay": "Запись игры",
     "history.you": "Вы",
+    "lobby.action.bots_free": {
+        "few": "Свободно: {count}",
+        "many": "Свободно: {count}",
+        "one": "Свободно: {count}",
+        "other": "Свободно: {count}"
+    },
     "lobby.action.custom_table": "Создать стол",
     "lobby.action.custom_table_hint": "Игра с друзьями",
+    "lobby.action.play_hard_bots": "Играть с 3 сильными ботами",
+    "lobby.action.play_medium_bots": "Играть с 3 средними ботами",
     "lobby.action.return_to_game": "Вернуться в игру",
     "lobby.action.return_to_game_hint": "Продолжить в этой вкладке",
     "lobby.back_to_table": "К своему столу",

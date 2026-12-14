@@ -450,6 +450,7 @@ def _attach_state(  # noqa: PLR0913
     )
     app.state.playing_games_feed = PlayingGamesFeed(
         fetch=functools.partial(fetch_playing_games, settings=settings, game_server=game_server),
+        read_bot_counts=bot_pool.idle_counts,
         interval_seconds=settings.playing_games_poll_interval,
     )
     app.state.settings = settings

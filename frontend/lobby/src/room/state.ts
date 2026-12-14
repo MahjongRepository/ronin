@@ -60,9 +60,10 @@ interface RoomState {
     socket: LobbySocket | null;
     botMarks: Map<number, BotLevel>;
     botsAvailable: BotCounts;
+    startIntent: BotLevel | null;
 }
 
-function createRoomState(): RoomState {
+function createRoomState(startIntent: BotLevel | null = null): RoomState {
     return {
         botMarks: new Map(),
         botsAvailable: { hard: 0, medium: 0 },
@@ -79,6 +80,7 @@ function createRoomState(): RoomState {
         reconnectAttempts: 0,
         reconnecting: false,
         socket: null,
+        startIntent,
     };
 }
 

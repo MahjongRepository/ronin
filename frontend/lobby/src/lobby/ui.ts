@@ -15,17 +15,21 @@ import {
     roomPath,
     seatedTable,
 } from "@/lobby/state";
-import { ROOM_SEATS } from "@/room/state";
+import { SHORTCUT_BOT_COUNT } from "@/room/start-intent";
+import { BOT_LEVELS, type BotCounts, type BotLevel, ROOM_SEATS } from "@/room/state";
 import { seatNamesTemplate } from "@/seat-names";
 
 export interface LobbyActions {
     readonly createRoom: () => void;
     readonly pickCharacter: (character: CharacterId) => void;
+    readonly playWithBots: (level: BotLevel) => void;
     readonly reloadAccount: () => void;
     readonly returnToGame: () => void;
 }
 
 interface ActionsView {
+    readonly botsAvailable: BotCounts | null;
+    readonly creating: boolean;
     readonly held: boolean;
     readonly playing: boolean;
     readonly returning: boolean;
@@ -65,6 +69,43 @@ function returnToGameTile(returning: boolean, actions: LobbyActions): TemplateRe
     </button>`;
 }
 
+const PLAY_WITH_BOTS_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
+    hard: "lobby.action.play_hard_bots",
+    medium: "lobby.action.play_medium_bots",
+};
+
+function botsFreeHint(botsAvailable: BotCounts | null, level: BotLevel): string {
+    return botsAvailable === null
+        ? "\u00a0"
+        : t("lobby.action.bots_free", { count: botsAvailable[level] });
+}
+
+function playWithBotsTile(
+    level: BotLevel,
+    view: ActionsView,
+    actions: LobbyActions,
+): TemplateResult {
+    const free = view.botsAvailable?.[level] ?? 0;
+    return html`<button
+        type="button"
+        class="lobby-action-tile lobby-bots-btn${level === "medium" ? " lobby-action-tile--primary" : ""}"
+        data-level=${level}
+        ?disabled=${view.creating || free < SHORTCUT_BOT_COUNT}
+        @click=${() => actions.playWithBots(level)}
+    >
+        <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.25" />
+            <circle cx="19" cy="12" r="2.25" />
+            <circle cx="12" cy="19" r="2.25" />
+            <circle cx="5" cy="12" r="2.25" />
+        </svg>
+        <span class="lobby-action-text">
+            <span class="lobby-action-label">${t(PLAY_WITH_BOTS_LABEL[level])}</span>
+            <span class="lobby-action-hint">${botsFreeHint(view.botsAvailable, level)}</span>
+        </span>
+    </button>`;
+}
+
 function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResult {
     function submitCreate(event: SubmitEvent): void {
         event.preventDefault();
@@ -74,7 +115,11 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
         class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
         ?inert=${view.held}
     >
-        ${view.playing ? returnToGameTile(view.returning, actions) : nothing}
+        ${
+            view.playing
+                ? returnToGameTile(view.returning, actions)
+                : BOT_LEVELS.map((level) => playWithBotsTile(level, view, actions))
+        }
 
         <form class="lobby-action-form" @submit=${submitCreate}>
             <button type="submit" class="lobby-action-tile lobby-create-btn" ?disabled=${view.playing}>
@@ -206,6 +251,8 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
         ${seated ? seatedHint(seated) : nothing}
         ${actionsTemplate(
             {
+                botsAvailable: state.botsAvailable,
+                creating: state.creating,
                 held,
                 playing: state.liveGame.playing,
                 returning: state.liveGame.returning,

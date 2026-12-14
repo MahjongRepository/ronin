@@ -5,6 +5,7 @@ import { LOG_TYPE_SYSTEM } from "@/chat";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
+import { SHORTCUT_BOT_COUNT } from "@/room/start-intent";
 import {
     BOT_LEVELS,
     type BotLevel,
@@ -14,12 +15,14 @@ import {
     type RoomState,
     canAct,
     countMarkedBots,
+    countOpenSeats,
     dropClosedSeatMarks,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
     markBot,
+    markOpenSeats,
     readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
@@ -190,6 +193,31 @@ function reconnectOnResume(state: RoomState, rejoin: () => void): void {
     rejoin();
 }
 
+function sendStartGame(state: RoomState): void {
+    if (!state.socket || !canAct(state) || !state.canStart) {
+        return;
+    }
+    const bots = Object.fromEntries(
+        BOT_LEVELS.map((level) => [level, countMarkedBots(state, level)]).filter(
+            ([, count]) => count !== 0,
+        ),
+    );
+    state.socket.send(
+        state.botMarks.size > 0 ? { bots, type: "start_game" } : { type: "start_game" },
+    );
+}
+
+function startFromIntent(state: RoomState, render: RenderRoom): void {
+    const level = state.startIntent;
+    state.startIntent = null;
+    if (level === null || !state.isOwner || countOpenSeats(state) !== SHORTCUT_BOT_COUNT) {
+        return;
+    }
+    markOpenSeats(state, level);
+    render();
+    sendStartGame(state);
+}
+
 function buildMessageHandlers(
     state: RoomState,
     render: RenderRoom,
@@ -220,6 +248,7 @@ function buildMessageHandlers(
         if (!reconnected) {
             appendChat(LOG_TYPE_SYSTEM, t("room.chat.you_joined"));
         }
+        startFromIntent(state, render);
     }
 
     function onPlayerJoined(message: Record<string, unknown>): void {
@@ -364,17 +393,7 @@ function buildActionCallbacks(
             return state.socket.send({ text: trimmed, type: "chat" });
         },
         handleStartGame() {
-            if (!state.socket || !canAct(state) || !state.canStart) {
-                return;
-            }
-            const bots = Object.fromEntries(
-                BOT_LEVELS.map((level) => [level, countMarkedBots(state, level)]).filter(
-                    ([, count]) => count !== 0,
-                ),
-            );
-            state.socket.send(
-                state.botMarks.size > 0 ? { bots, type: "start_game" } : { type: "start_game" },
-            );
+            sendStartGame(state);
         },
         handleToggleReady() {
             if (!state.socket || !canAct(state)) {

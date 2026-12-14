@@ -52,7 +52,7 @@ flowchart LR
     Start -- "POST /games" --> REST
     Occ -- "GET /players/{user_id}" --> REST
     Live -. "poll GET /games while watched<br/>(bearer secret)" .-> REST
-    Live -. "/ws/games: the whole list<br/>on each change" .-> LobbyPages
+    Live -. "/ws/games: the whole list and idle bots<br/>per level on each change" .-> LobbyPages
     Start -- "GET /players/{user_id}/game-session<br/>(recovery, bearer secret)" --> REST
     Start -. "game_starting:<br/>ws_url + game_ticket" .-> LobbyPages
     LobbyPages -. "navigate" .-> GameClient
@@ -262,6 +262,15 @@ seats cannot meet fails the start as `bots_unavailable`, which reopens the room 
 the page keeps the marks for a retry. Every room state carries the pool's idle count per level as
 `bots_available`, and the pool pushes each change of those counts to every member of every open room, so
 the page enables and disables its bot controls live.
+
+The home page's "Play with 3 medium bots" / "Play with 3 hard bots" tiles are this same flow, driven by the
+client: the click creates a room (`POST /api/lobby/rooms`), keeps a one-shot start intent (the room id and
+level) in `sessionStorage`, and opens the room. The room page takes the intent on mount and, on its first
+`room_joined` only, if the user owns the room with three open seats, marks them with that level and sends
+the owner's `start_game`. A reconnect or an ownership change never fires it, and the intent is not in the
+URL, so a shared link never starts a game. The tiles' availability comes from `/ws/games`, whose payload
+carries the pool's idle count per level beside the games (`bots_available`); a tile is disabled while its
+level has fewer than three idle bots.
 
 Nothing starts automatically, and a room stays open while anyone is seated in it. A lost socket
 holds its seat for a while, and the room page reconnects to take it back. Ready, ownership,

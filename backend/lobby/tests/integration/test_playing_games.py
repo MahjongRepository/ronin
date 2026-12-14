@@ -5,6 +5,12 @@ import pytest
 
 from tests.integration.conftest import login_with_csrf, register_with_csrf
 
+_NO_BOTS = {"medium": 0, "hard": 0}
+
+
+def _games_message(*games):
+    return {"type": "games", "games": list(games), "bots_available": _NO_BOTS}
+
 
 def _game(game_id, players):
     return {"game_id": game_id, "started_at": 1_700_000_000.0, "game_type": "hanchan", "players": players}
@@ -34,16 +40,16 @@ def test_playing_games_socket__when_games_start_end_and_lookup_fails__should_pus
     register_with_csrf(client, "alice")
 
     with client.websocket_connect("/ws/games") as alice:
-        assert alice.receive_json() == {"type": "games", "games": [first]}
+        assert alice.receive_json() == _games_message(first)
 
         games = [first, second]
         client.portal.call(feed.poll_once)
         client.portal.call(feed.poll_once)
-        assert alice.receive_json() == {"type": "games", "games": [first, second]}
+        assert alice.receive_json() == _games_message(first, second)
 
         login_with_csrf(client, "bob")
         with client.websocket_connect("/ws/games") as bob:
-            assert bob.receive_json() == {"type": "games", "games": [first, second]}
+            assert bob.receive_json() == _games_message(first, second)
 
         games = None
         with caplog.at_level(logging.WARNING):
@@ -51,7 +57,7 @@ def test_playing_games_socket__when_games_start_end_and_lookup_fails__should_pus
             client.portal.call(feed.poll_once)
         games = [second]
         client.portal.call(feed.poll_once)
-        assert alice.receive_json() == {"type": "games", "games": [second]}
+        assert alice.receive_json() == _games_message(second)
 
     lookup_warnings = [record for record in caplog.records if "playing games lookup failed" in record.getMessage()]
     assert len(lookup_warnings) == 1

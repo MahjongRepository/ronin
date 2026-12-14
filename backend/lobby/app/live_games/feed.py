@@ -11,8 +11,9 @@ from app.game_transition import GameListError
 from app.tasks import cancel_and_wait
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Mapping
 
+    from app.bot_pool import BotLevel
     from app.game_transition import PlayingGame
     from app.players import LobbyPlayer
 
@@ -20,30 +21,35 @@ logger = structlog.get_logger()
 
 PLAYING_GAMES = "games"
 
+type _Snapshot = tuple[tuple[PlayingGame, ...], dict[BotLevel, int]]
+
 
 class PlayingGamesFeed:
     """
-    The games the game server plays, pushed to every lobby page that watches them.
+    The games the game server plays, with the standby pool's idle bots per level, pushed to every lobby page that
+    watches them.
 
-    The game server never calls the lobby, so one task polls its list every interval while anyone watches, and sends
-    every watcher the whole list, encoded once, whenever it changes. A new watcher gets the last list at once; with none
-    kept (nobody watched since the last watcher left), it wakes the poll, which sends it. A failed poll keeps the last
-    list and is logged once until a poll succeeds again. Every method but the poll is one synchronous step on the event
-    loop, so no lock is needed.
+    The game server never calls the lobby, so one task polls its list every interval while anyone watches, reads the bot
+    counts beside it, and sends every watcher the whole list with the counts, encoded once, whenever either changed. A
+    new watcher gets the last list at once; with none kept (nobody watched since the last watcher left), it wakes the
+    poll, which sends it. A failed poll keeps the last list and is logged once until a poll succeeds again; the counts
+    wait for it. Every method but the poll is one synchronous step on the event loop, so no lock is needed.
     """
 
     def __init__(
         self,
         *,
         fetch: Callable[[], Awaitable[tuple[PlayingGame, ...]]],
+        read_bot_counts: Callable[[], Mapping[BotLevel, int]],
         interval_seconds: float,
     ) -> None:
         self._fetch = fetch
+        self._read_bot_counts = read_bot_counts
         self._interval_seconds = interval_seconds
         self._watchers: dict[str, LobbyPlayer] = {}
         self._watched = asyncio.Event()
         self._poll_now = asyncio.Event()
-        self._games: tuple[PlayingGame, ...] | None = None
+        self._snapshot: _Snapshot | None = None
         self._failing = False
         self._task: asyncio.Task[None] | None = None
 
@@ -53,11 +59,11 @@ class PlayingGamesFeed:
         """
         self._watchers[watcher.connection_id] = watcher
         self._watched.set()
-        if self._games is None:
+        if self._snapshot is None:
             self._poll_now.set()
             return
 
-        watcher.connection.send_text(_encode(self._games))
+        watcher.connection.send_text(_encode(self._snapshot))
 
     def unwatch(self, watcher: LobbyPlayer) -> None:
         """
@@ -66,7 +72,7 @@ class PlayingGamesFeed:
         self._watchers.pop(watcher.connection_id, None)
         if not self._watchers:
             self._watched.clear()
-            self._games = None
+            self._snapshot = None
 
     def start(self) -> None:
         """
@@ -84,8 +90,8 @@ class PlayingGamesFeed:
 
     async def poll_once(self) -> None:
         """
-        Fetch the list and send it to every watcher when it changed; a list fetched after the last watcher left is
-        dropped.
+        Fetch the list, read the bot counts, and send both to every watcher when either changed; a list fetched after
+        the last watcher left is dropped.
         """
         try:
             games = await self._fetch()
@@ -100,11 +106,12 @@ class PlayingGamesFeed:
             logger.info("playing games lookup recovered")
 
         self._failing = False
-        if not self._watchers or games == self._games:
+        snapshot = (games, dict(self._read_bot_counts()))
+        if not self._watchers or snapshot == self._snapshot:
             return
 
-        self._games = games
-        payload = _encode(games)
+        self._snapshot = snapshot
+        payload = _encode(snapshot)
         for watcher in self._watchers.values():
             watcher.connection.send_text(payload)
 
@@ -126,5 +133,12 @@ class PlayingGamesFeed:
                     await self._poll_now.wait()
 
 
-def _encode(games: tuple[PlayingGame, ...]) -> str:
-    return json.dumps({"type": PLAYING_GAMES, "games": [game.model_dump(mode="json") for game in games]})
+def _encode(snapshot: _Snapshot) -> str:
+    games, bot_counts = snapshot
+    return json.dumps(
+        {
+            "type": PLAYING_GAMES,
+            "games": [game.model_dump(mode="json") for game in games],
+            "bots_available": bot_counts,
+        }
+    )

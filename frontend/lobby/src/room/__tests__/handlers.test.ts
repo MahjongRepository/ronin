@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { t } from "@/i18n";
+import { LobbySocket } from "@/lobby-socket";
 import { OCCUPANCY } from "@/occupancy-errors";
 import {
     JOIN_RETRY_DELAY_MS,
@@ -14,7 +15,7 @@ import {
     handleMessage,
     reconnectOnResume,
 } from "@/room/handlers";
-import { canAct, createRoomState, isConnectionLost } from "@/room/state";
+import { type BotLevel, canAct, createRoomState, isConnectionLost } from "@/room/state";
 
 function buildRoom() {
     const state = createRoomState();
@@ -74,18 +75,19 @@ describe("buildMessageHandlers", () => {
         ]);
     });
 
-    test.each([
-        ["room_full", "This table filled up before you joined."],
-    ])("ends the page on a %s refusal with its reason instead of a chat line", (code, text) => {
-        const { handlers, rejoin, state } = buildRoom();
+    test.each([["room_full", "This table filled up before you joined."]])(
+        "ends the page on a %s refusal with its reason instead of a chat line",
+        (code, text) => {
+            const { handlers, rejoin, state } = buildRoom();
 
-        handleMessage(handlers, { message: code, type: "error" });
+            handleMessage(handlers, { message: code, type: "error" });
 
-        expect(state.pageError).toEqual({ code, seatedRoomId: undefined });
-        expect(describeRoomError(state.pageError?.code)).toBe(text);
-        expect(state.chatMessages).toEqual([]);
-        expect(rejoin).not.toHaveBeenCalled();
-    });
+            expect(state.pageError).toEqual({ code, seatedRoomId: undefined });
+            expect(describeRoomError(state.pageError?.code)).toBe(text);
+            expect(state.chatMessages).toEqual([]);
+            expect(rejoin).not.toHaveBeenCalled();
+        },
+    );
 
     test("ends the page when another tab takes over the seat", () => {
         const { handlers, state } = buildRoom();
@@ -208,6 +210,54 @@ describe("buildStatusHandler", () => {
         vi.runOnlyPendingTimers();
 
         expect(rejoin).toHaveBeenCalledTimes(1);
+    });
+});
+
+function joinShortcutRoom(isOwner: boolean, level: BotLevel) {
+    const state = createRoomState(level);
+    state.connectionStatus = "connected";
+    state.socket = new LobbySocket(vi.fn(), vi.fn());
+    const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
+    const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
+    function roomJoined(): void {
+        handleMessage(handlers, {
+            can_start: true,
+            is_owner: isOwner,
+            player_name: "Alice",
+            players: [
+                { is_bot: false, is_owner: isOwner, name: "Alice", ready: false },
+                { is_bot: true, is_owner: false, name: "ai-1", ready: true },
+                { is_bot: true, is_owner: false, name: "ai-2", ready: true },
+                { is_bot: true, is_owner: false, name: "ai-3", ready: true },
+            ],
+            type: "room_joined",
+        });
+    }
+    return { roomJoined, send, state };
+}
+
+describe("buildMessageHandlers start intent", () => {
+    test("marks the creating owner's three open seats with its level and starts once, never on a later join", () => {
+        const { roomJoined, send, state } = joinShortcutRoom(true, "hard");
+
+        roomJoined();
+        roomJoined();
+
+        expect([...state.botMarks.entries()]).toEqual([
+            [1, "hard"],
+            [2, "hard"],
+            [3, "hard"],
+        ]);
+        expect(send.mock.calls).toEqual([[{ bots: { hard: 3 }, type: "start_game" }]]);
+    });
+
+    test("does not start for a user who does not own the room", () => {
+        const { roomJoined, send, state } = joinShortcutRoom(false, "medium");
+
+        roomJoined();
+
+        expect(state.botMarks.size).toBe(0);
+        expect(send).not.toHaveBeenCalled();
     });
 });
 

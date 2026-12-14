@@ -123,8 +123,14 @@
     "history.tournament_title": "Tournament: {name}",
     "history.view_replay": "View replay",
     "history.you": "You",
+    "lobby.action.bots_free": {
+        "one": "{count} bot free",
+        "other": "{count} bots free"
+    },
     "lobby.action.custom_table": "Custom table",
     "lobby.action.custom_table_hint": "Play with friends",
+    "lobby.action.play_hard_bots": "Play with 3 hard bots",
+    "lobby.action.play_medium_bots": "Play with 3 medium bots",
     "lobby.action.return_to_game": "Return to game",
     "lobby.action.return_to_game_hint": "Continue playing in this tab",
     "lobby.back_to_table": "Back to your table",
