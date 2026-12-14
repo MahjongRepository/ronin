@@ -139,7 +139,7 @@ interface FakeOverrides {
     readonly motionSetting?: GameViewDeps["motionSetting"];
     readonly stickerSetting?: GameViewDeps["stickerSetting"];
     readonly prefersReducedMotion?: boolean;
-    readonly pageLoaderShowsInMs?: number;
+    readonly pageLoaderShownMs?: number;
     readonly autoWinSetting?: GameViewDeps["autoWinSetting"];
     readonly setLanguage?: GameViewDeps["setLanguage"];
     readonly setWinds?: GameViewDeps["setWinds"];
@@ -218,7 +218,7 @@ function mountWithFakes(overrides: FakeOverrides = {}): {
             load: () => DEFAULT_MOTION_SETTING,
             save: () => {},
         },
-        pageLoaderShowsInMs: overrides.pageLoaderShowsInMs ?? 600,
+        pageLoaderShownMs: overrides.pageLoaderShownMs ?? 1000,
         prefersReducedMotion: () => overrides.prefersReducedMotion ?? false,
         recoverHandoff:
             overrides.recoverHandoff ??
@@ -556,43 +556,27 @@ describe("mountGameView waiting screen", () => {
             host.querySelector(".game__play .game-board") instanceof HTMLElement,
         ]).toEqual([null, null, true]);
     });
-
-    it("asks on the waiting screen before handing the seat to an AI, and leaves for the lobby once confirmed", () => {
-        const { connections, host, sink } = mountWithFakes();
-        connections[0].handlers.onOpen();
-        seeGameStart(connections[0]);
-
-        press(host, ".waiting-screen__leave");
-        const asked = host.querySelector(".game__play .waiting-screen .leave-confirm") !== null;
-        press(host, ".leave-confirm__leave");
-
-        expect([
-            asked,
-            connections[0].disconnected,
-            vi.mocked(sink.leaveToLobby).mock.calls.length,
-        ]).toEqual([true, true, 1]);
-    });
 });
 
 describe("mountGameView loader's minimum showing", () => {
-    it("keeps a game start's board under a loader shown just before the first deal until it has shown 400 ms", () => {
-        const { clock, connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+    it("keeps a game start's board under a loader shown just before the first deal until it has shown 200 ms", () => {
+        const { clock, connections, host } = mountWithFakes({ pageLoaderShownMs: 50 });
         seeFirstDeal(connections[0]);
         const held = [
             host.querySelector(".game--loading") !== null,
             host.querySelector(".game__play .game-board"),
         ];
-        clock.advanceTo(299);
+        clock.advanceTo(149);
         const stillHeld = host.querySelector(".game__play .game-board");
 
-        clock.advanceTo(300);
+        clock.advanceTo(150);
 
         expect([...held, stillHeld]).toEqual([true, null, null]);
         expect(host.querySelector(".game__play .game-board")).toBeInstanceOf(HTMLElement);
     });
 
     it("shows a snapshot of the game's start at once under a loader shown a moment ago, its start confirm already running", () => {
-        const { connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        const { connections, host } = mountWithFakes({ pageLoaderShownMs: 100 });
         connections[0].handlers.onOpen();
 
         connections[0].handlers.onMessage(wireStartConfirmSnapshot(true, 1, 9));
@@ -604,7 +588,7 @@ describe("mountGameView loader's minimum showing", () => {
     });
 
     it("drops the hold and shows why at once when a terminal close ends the session under it", () => {
-        const { connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        const { connections, host } = mountWithFakes({ pageLoaderShownMs: 100 });
         seeFirstDeal(connections[0]);
 
         connections[0].handlers.onClose(4002, "replaced_by_new_connection");
@@ -616,7 +600,7 @@ describe("mountGameView loader's minimum showing", () => {
     });
 
     it("shows a resumed round's board at once under a loader shown a moment ago, its timers already running", () => {
-        const { connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        const { connections, host } = mountWithFakes({ pageLoaderShownMs: 100 });
         connections[0].handlers.onOpen();
 
         connections[0].handlers.onMessage(WIRE_GAME_RECONNECTED);

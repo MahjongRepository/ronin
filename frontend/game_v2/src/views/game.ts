@@ -92,8 +92,8 @@ export interface GameViewDeps {
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
     readonly setBoardAppearance: SetBoardAppearance;
-    /** How long after the mount the page loader shows, by its own animation: negative once it has shown that long. */
-    readonly pageLoaderShowsInMs: number;
+    /** How long the page loader has shown at the mount, by its own animation: it shows from the page's first style. */
+    readonly pageLoaderShownMs: number;
 }
 
 /**
@@ -116,7 +116,7 @@ export interface GameLinks {
 }
 
 const MAX_LOG_ENTRIES = 500;
-const LOADER_MIN_SHOWN_MS = 400;
+const LOADER_MIN_SHOWN_MS = 200;
 const FAILED_PREVIEW: PlayUiInput = {
     kind: "discard_preview",
     motion: false,
@@ -163,7 +163,6 @@ interface GameViewProps {
     readonly onBoardAppearance: SetBoardAppearance;
     /** The board is ready but stays under the loader until the loader's minimum showing ends. */
     readonly holdingBoard: boolean;
-    readonly waitingScreenDelayMs: number;
 }
 
 function describeError(error: unknown): string {
@@ -295,10 +294,7 @@ function gameTemplate(props: GameViewProps): TemplateResult {
     const menuExtra = log === null ? undefined : logTemplate(log, panel, state);
     const waiting = display.awaitingTable || props.holdingBoard;
     const board = waiting
-        ? WaitingScreen(display, onCommand, {
-              delayMs: props.waitingScreenDelayMs,
-              extra: menuExtra,
-          })
+        ? WaitingScreen(display, onCommand, menuExtra)
         : PlayBoard({
               clock: props.clock,
               display,
@@ -382,13 +378,8 @@ class GameViewController {
     private draining = false;
     private logAppended = 0;
     private logAppendedAtDraw = 0;
-    /** When the page loader shows, on the clock. */
+    /** When the page loader showed, on the clock. */
     private readonly loaderShownAt: number;
-    /**
-     * How long after the mount the waiting screen shows, fixed at the mount since its animation counts from there;
-     * negative once the loader shows, so the screen joins the loader's fade where it stands.
-     */
-    private readonly waitingScreenDelayMs: number;
     private tableSeen = false;
     /** Until when the dealt board stays under a loader that showed only a moment ago, or null. */
     private boardHeldUntil: number | null = null;
@@ -397,11 +388,10 @@ class GameViewController {
         this.host = host;
         this.deps = deps;
         this.log = deps.debug ? [] : null;
-        [this.timer, this.clacks, this.loaderShownAt, this.waitingScreenDelayMs] = [
+        [this.timer, this.clacks, this.loaderShownAt] = [
             createDeadlineTimer(deps.clock, (at) => this.dispatch({ at, kind: "tick" })),
             new LandingClacks(deps.clock, deps.sound),
-            deps.clock.now() + deps.pageLoaderShowsInMs,
-            deps.pageLoaderShowsInMs,
+            deps.clock.now() - deps.pageLoaderShownMs,
         ];
         this.ui = {
             ...NO_PLAY_UI,
@@ -638,7 +628,7 @@ class GameViewController {
 
     /**
      * Keep a freshly dealt game start's board under a loader that showed less than `LOADER_MIN_SHOWN_MS` ago, so the
-     * loader never blinks. A board that comes before the loader shows, a snapshot (a resumed round, or a start confirm
+     * loader never blinks. A snapshot (a resumed round, or a start confirm
      * that may be near its end) or an end never waits, and a hold ends as soon as the state is no longer that fresh
      * start.
      */
@@ -653,7 +643,7 @@ class GameViewController {
         }
         this.tableSeen = true;
         const shownFor = now - this.loaderShownAt;
-        if (freshStart && shownFor >= 0 && shownFor < LOADER_MIN_SHOWN_MS) {
+        if (freshStart && shownFor < LOADER_MIN_SHOWN_MS) {
             this.boardHeldUntil = this.loaderShownAt + LOADER_MIN_SHOWN_MS;
         }
     }
@@ -765,7 +755,6 @@ class GameViewController {
             panel,
             state,
             ui,
-            waitingScreenDelayMs: this.waitingScreenDelayMs,
         };
         this.renderKeepingFocus(gameTemplate(props));
         if (panel.value && this.logAppended !== this.logAppendedAtDraw) {

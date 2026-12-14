@@ -21,10 +21,11 @@ if TYPE_CHECKING:
     from starlette.testclient import TestClient
 
 _GAME_CLIENT_INDEX = (
-    '<html lang="en"><div id="app"></div><script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
+    '<html lang="en"><div id="page-loader"></div>'
+    '<script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
 )
 _GAME_CLIENT_PAGE_EN = (
-    '<html lang="en"><div id="app" data-loading="Loading…"></div>'
+    '<html lang="en"><div id="page-loader" data-loading="Loading…"></div>'
     '<script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
 )
 
@@ -149,7 +150,7 @@ class TestLobbyViews:
         client.cookies.set("lang", "ru")
         response = client.get("/play/test-game")
         assert response.text == (
-            '<html lang="ru"><div id="app" data-loading="Загрузка…"></div>'
+            '<html lang="ru"><div id="page-loader" data-loading="Загрузка…"></div>'
             '<script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
         )
 
@@ -220,7 +221,7 @@ def test_storybook_page__when_production__should_return_not_found(
 
 
 _DEV_GAME_CLIENT_PAGE = (
-    '<html lang="en"><div id="app"></div><script type="module" src="/game-assets/v2/@vite/client"></script>'
+    '<html lang="en"><div id="page-loader"></div><script type="module" src="/game-assets/v2/@vite/client"></script>'
 )
 
 
@@ -276,7 +277,7 @@ class TestViteDevMode:
         page = client.get("/play/test-game", headers={"accept-language": "ja"})
         assert page.status_code == 200
         assert page.text == (
-            '<html lang="ja"><div id="app" data-loading="読み込み中…"></div>'
+            '<html lang="ja"><div id="page-loader" data-loading="読み込み中…"></div>'
             '<script type="module" src="/game-assets/v2/@vite/client"></script>'
         )
 

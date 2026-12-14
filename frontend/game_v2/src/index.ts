@@ -105,7 +105,6 @@ import { type BrowserBars, type GameViewDeps, mountGameView } from "@/views/game
 import type * as StorybookRoutes from "@/views/storybook-routes";
 import { unsupportedBrowserTemplate } from "@/views/unsupported-browser";
 
-const INDEX_HTML_LOADER_DELAY_MS = 600;
 const VOICE_VOLUME = 0.2;
 const DISCARD_VOLUME = 0.25 * 10 ** (-3 / 20);
 const DRAW_VOLUME = 0.016 * 10 ** (8 / 20);
@@ -314,7 +313,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
             replay: (seat) => replayPageUrl(gameId, seat),
         },
         motionSetting: localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING),
-        pageLoaderShowsInMs: pageLoaderShowsInMs(),
+        pageLoaderShownMs: pageLoaderShownMs(),
         prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
         recoverHandoff: fetchGameHandoff,
         setBoardAppearance: applyBoardAppearanceChange,
@@ -338,18 +337,18 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
 }
 
 /**
- * How long until `index.html`'s loader shows, by its own fade's clock, which starts with the page's first style rather
- * than its navigation; the navigation's clock only where the browser lists no such animation.
+ * How long `index.html`'s loader has shown, by its endless draw's clock, which starts with the page's first style
+ * rather than its navigation; the navigation's clock only where the browser lists no such animation (reduced motion).
  */
-function pageLoaderShowsInMs(): number {
-    const fade = document
+function pageLoaderShownMs(): number {
+    const draw = document
         .getAnimations()
         .find(
             (animation) =>
-                animation instanceof CSSAnimation && animation.animationName === "page-loader-in",
+                animation instanceof CSSAnimation && animation.animationName === "page-loader-draw",
         );
-    const elapsed = fade === undefined ? performance.now() : fade.currentTime;
-    return INDEX_HTML_LOADER_DELAY_MS - (typeof elapsed === "number" ? elapsed : 0);
+    const elapsed = draw === undefined ? performance.now() : draw.currentTime;
+    return typeof elapsed === "number" ? elapsed : 0;
 }
 
 function pageFailedView(): TemplateResult {

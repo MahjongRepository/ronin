@@ -6,14 +6,15 @@ The route views: the live game's driver, the replay page and the storybook.
 
 - Until the table holds a game (the first deal or a snapshot) and while nothing ended the session, the page draws
   the client slice's `WaitingScreen` in the board's place, never an empty board: the deal brings the board in
-  whole, its opening screen with it. `index.html` holds the page loader: three tile backs on `#app::before` and the
-  line the lobby stamps into `data-loading`, in the reader's language, on `#app::after`, both while `#app` is empty
-  or holds `.game--loading`, one pseudo-element each across the mount, so they never restart. The waiting screen
-  adds only notices and the way back under them, on the loader's own clock (`pageLoaderShowsInMs`, read from its
-  fade's animation). A freshly dealt game start's board that comes just after the loader showed waits under it until
-  it has shown `LOADER_MIN_SHOWN_MS`, so it never blinks; a snapshot never waits, since its timers already run, and
-  a hold ends with that fresh start (a failure, the first draw). The loader keeps its delay under reduced motion
-  against Pico's `!important` rule.
+  whole, its opening screen with it. `index.html` holds the page loader: three tile backs and the line the lobby
+  stamps into `data-loading`, in the reader's language, on `#page-loader`'s pseudo-elements, a sibling of `#app` the
+  client never renders into. WebKit restarts a running animation when its box is rebuilt, which a change to `#app`'s
+  or `body`'s `display` does, so `index.html` gives `body` the flex column `_theme.scss` gives it: keep the two in
+  step, or the loader fades out and in again when the client's styles land. It shows from the page's first style until `#app` holds anything but
+  `.game--loading`. The waiting screen adds only the notices under it, no way back: a failure ends on its own panel.
+  A freshly dealt game start's board waits under the loader until it has shown `LOADER_MIN_SHOWN_MS`
+  (`pageLoaderShownMs`, read from its draw animation), so it never blinks; a snapshot never waits, since its timers
+  already run, and a hold ends with that fresh start (a failure, the first draw).
 - A step, effect or render that throws ends the client as failed on the page, socket closed, error on the console;
   never leave the queue stuck. A protocol failure never throws out of the dispatcher, so a throw is a client bug.
 - The game's keys listen on the board's root alone, so a render that removes or disables the focused control, or

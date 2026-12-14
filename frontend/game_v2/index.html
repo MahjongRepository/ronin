@@ -18,8 +18,16 @@
         <meta name="apple-mobile-web-app-title" content="Ronin" />
         <link rel="preload" href="/src/assets/tiles/sprites/ronin.svg" as="fetch" crossorigin />
         <style>
-            #app:empty::before,
-            #app:has(> .game--loading)::before {
+            body {
+                display: flex;
+                flex-direction: column;
+            }
+
+            body:has(#app > :not(.game--loading)) #page-loader {
+                display: none;
+            }
+
+            #page-loader::before {
                 --back: var(--ronin-back, #dcb547);
                 --face: var(--ronin-tile-face, #e6e5d8);
 
@@ -39,12 +47,11 @@
                     114px 0 0 var(--back),
                     114px 4px 0 var(--face);
                 animation:
-                    page-loader-in 0.2s ease-out 0.6s backwards,
-                    page-loader-draw 1.6s ease-in-out 0.8s infinite;
+                    page-loader-in 0.2s ease-out backwards,
+                    page-loader-draw 1.6s ease-in-out 0.2s infinite;
             }
 
-            #app:empty::after,
-            #app:has(> .game--loading)::after {
+            #page-loader::after {
                 content: attr(data-loading);
                 position: fixed;
                 top: calc(50dvh + 12px);
@@ -54,28 +61,15 @@
                 color: var(--ronin-text-secondary, #a8bab4);
                 text-align: center;
                 pointer-events: none;
-                animation: page-loader-in 0.2s ease-out 0.6s backwards;
+                animation: page-loader-in 0.2s ease-out backwards;
             }
 
-            #app:has(> .game--loading[data-motion="off"])::before {
-                animation: page-loader-in 0s linear 0.6s backwards;
-            }
-
-            @media (prefers-reduced-motion: reduce) {
-                #app:empty::before,
-                #app:has(> .game--loading)::before,
-                #app:empty::after,
-                #app:has(> .game--loading)::after {
-                    animation-name: page-loader-in !important;
-                    animation-duration: 0s !important;
-                    animation-delay: 0.6s !important;
-                    animation-iteration-count: 1 !important;
-                }
+            body:has(#app > .game--loading[data-motion="off"]) #page-loader::before {
+                animation: none;
             }
 
             @media (orientation: portrait) and (width < 768px) {
-                #app:has(> .game--loading)::before,
-                #app:has(> .game--loading)::after {
+                body:has(#app > .game--loading) #page-loader {
                     display: none;
                 }
             }
@@ -132,6 +126,7 @@
         </style>
     </head>
     <body>
+        <div id="page-loader"></div>
         <div id="app"></div>
         <script type="module" src="/src/index.ts"></script>
     </body>

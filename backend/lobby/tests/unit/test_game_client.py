@@ -15,10 +15,10 @@ def test_localize_game_page__when_given_the_game_clients_own_page__should_stamp_
     )
 
     assert '<html lang="ru"' in page
-    assert '<div id="app" data-loading="Загрузка…"></div>' in page
+    assert '<div id="page-loader" data-loading="Загрузка…"></div>' in page
 
 
 def test_localize_game_page__when_the_anchors_are_missing__should_serve_the_page_as_it_is():
-    page = '<html lang="ja"><div id="app" class="x"></div>'
+    page = '<html lang="ja"><div id="page-loader" class="x"></div>'
 
     assert localize_game_page(page, GamePageText(locale=Locale.RU, loading=Markup("Загрузка…"))) == page

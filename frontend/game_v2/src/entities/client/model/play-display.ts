@@ -499,8 +499,8 @@ export function dealtGameStart(state: LiveClient): boolean {
     );
 }
 
-/** What the waiting screen shows under the page loader's line: the notices and the way back. */
-export type WaitingScreenView = Pick<PlayDisplay, "leave" | "notices">;
+/** What the waiting screen shows under the page loader's line: the notices. */
+export type WaitingScreenView = Pick<PlayDisplay, "notices">;
 
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const { furiten, table, viewerSeat } = state;

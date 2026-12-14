@@ -26,7 +26,7 @@ _FORWARDED_RESPONSE_HEADERS = ("content-type", "cache-control", "etag")
 
 
 _PAGE_LANG = '<html lang="en"'
-_APP_MOUNT = '<div id="app"></div>'
+_LOADER_MOUNT = '<div id="page-loader"></div>'
 
 
 @dataclass(frozen=True)
@@ -41,16 +41,16 @@ class GamePageText:
 
 def localize_game_page(page: str, text: GamePageText) -> str:
     """
-    Give the page's ``<html>`` the reader's language and its empty ``#app`` the loading line its loader shows.
+    Give the page's ``<html>`` the reader's language and its ``#page-loader`` the loading line it shows.
 
     A page without exactly one of each anchor is served as it is, logged as an error: its loader shows no line.
     """
-    if page.count(_PAGE_LANG) != 1 or page.count(_APP_MOUNT) != 1:
-        logger.error("game client page lacks its localization anchors", lang=_PAGE_LANG, mount=_APP_MOUNT)
+    if page.count(_PAGE_LANG) != 1 or page.count(_LOADER_MOUNT) != 1:
+        logger.error("game client page lacks its localization anchors", lang=_PAGE_LANG, mount=_LOADER_MOUNT)
         return page
 
     return page.replace(_PAGE_LANG, f'<html lang="{text.locale}"', 1).replace(
-        _APP_MOUNT, f'<div id="app" data-loading="{text.loading}"></div>', 1
+        _LOADER_MOUNT, f'<div id="page-loader" data-loading="{text.loading}"></div>', 1
     )
 
 
