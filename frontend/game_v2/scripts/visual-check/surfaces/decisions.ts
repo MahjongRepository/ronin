@@ -676,6 +676,13 @@ async function checkBoard({ board, page, report, screen, viewport }: BoardRun): 
             Math.abs(offset) <= EPSILON,
             `Pass ends ${offset.toFixed(1)}px from the thirteenth tile’s right edge`,
         );
+        const pastPass = (board.decisionBand?.buttons ?? []).filter(
+            (button) => button.left + button.width > passEnd + EPSILON,
+        );
+        report.expect(
+            pastPass.length === 0,
+            `decision button(s) past Pass's right edge: ${pastPass.map(describeBox).join(", ")}`,
+        );
         if (board.timerDigits !== null) {
             report.expect(
                 board.timerDigits.left >= passEnd + 4 - EPSILON,

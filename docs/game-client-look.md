@@ -578,7 +578,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   lane, under the centre and the right river's first tile and 6px over the own row's melds' rise. Every prompt, a
   call's, a riichi or tsumo turn's, kyuushu and a kan's choice, stands there, so the pass and the timer are found
   without looking. While the own seat has called no meld, the controls end where the hand's thirteenth tile ends and
-  the timer fits in the space past that edge, over the drawn tile. With a meld the controls keep the band's right end. Its controls target 105.6% of the base dimensions below, with three times the base gap, along one row that grows left over the bottom river, wrapping upward only where the
+  the timer fits in the space past that edge, over the drawn tile; a wrapped row ends there too, over Pass, never over the timer. With a meld the controls keep the band's right end. Its controls target 105.6% of the base dimensions below, with three times the base gap, along one row that grows left over the bottom river, wrapping upward only where the
   band's width is used up (a narrow window, a long label). By design the cluster stands over the own river's tiles
   on its solid controls with a soft shadow, and on a short window a wrapped decision's top row rises over the right
   river's first tiles; neither the table nor the stack reserves room for either. Decision: covering the own river

@@ -41,6 +41,14 @@
         --action-text: min(var(--geo-call-text, var(--geo-action-text)), var(--action-min-w) / 4);
 
         margin-inline-end: calc(var(--hand-end-inset) - var(--action-min-w) - var(--decision-gap));
+
+        .decision-controls {
+            padding-inline-end: calc(var(--action-min-w) + var(--decision-gap));
+        }
+
+        .decision-controls__band {
+            margin-inline-end: calc(-1 * (var(--action-min-w) + var(--decision-gap)));
+        }
     }
 }
 
