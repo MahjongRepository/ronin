@@ -30,8 +30,18 @@ describe("backShadesOf", () => {
         const base = BOARD_COLOUR_PRESETS.backColour[0].value;
         const shades = backShadesOf(base);
 
-        expect([base, shades.rim, shades.light, shades.shade, shades.end]).toEqual(
-            ["", "-rim", "-light", "-shade", "-end"].map((suffix) => themeBack(theme, suffix)),
+        expect([
+            base,
+            shades.rim,
+            shades.light,
+            shades.shade,
+            shades.end,
+            shades.side,
+            shades.sideLow,
+        ]).toEqual(
+            ["", "-rim", "-light", "-shade", "-end", "-side", "-side-low"].map((suffix) =>
+                themeBack(theme, suffix),
+            ),
         );
     });
 

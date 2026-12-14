@@ -62,12 +62,16 @@ const BACK_LIGHT_PROPERTY = "--ronin-back-light";
 const BACK_SHADE_PROPERTY = "--ronin-back-shade";
 const BACK_END_PROPERTY = "--ronin-back-end";
 const BACK_RIM_PROPERTY = "--ronin-back-rim";
+const BACK_SIDE_PROPERTY = "--ronin-back-side";
+const BACK_SIDE_LOW_PROPERTY = "--ronin-back-side-low";
 const BACK_PROPERTIES = [
     BACK_PROPERTY,
     BACK_LIGHT_PROPERTY,
     BACK_SHADE_PROPERTY,
     BACK_END_PROPERTY,
     BACK_RIM_PROPERTY,
+    BACK_SIDE_PROPERTY,
+    BACK_SIDE_LOW_PROPERTY,
 ] as const;
 
 const HEX_COLOUR = /^#[0-9a-f]{6}$/u;
@@ -98,6 +102,8 @@ function backProperties(base: string): readonly (readonly [string, string])[] {
         [BACK_SHADE_PROPERTY, shades.shade],
         [BACK_END_PROPERTY, shades.end],
         [BACK_RIM_PROPERTY, shades.rim],
+        [BACK_SIDE_PROPERTY, shades.side],
+        [BACK_SIDE_LOW_PROPERTY, shades.sideLow],
     ];
 }
 

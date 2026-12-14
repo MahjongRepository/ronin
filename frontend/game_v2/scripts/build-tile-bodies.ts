@@ -18,8 +18,12 @@ const MASK_COLOUR = "--ronin-tile-ridge";
 const RIM_STRENGTH_ON_TOP = 0.55;
 const RIM_STRENGTH_ON_CREST = 0.3;
 const RIM_STRENGTH_ON_FRONT = 0.8;
-const LYING_RIM_STRENGTH_ON_TOP = 0.9;
-const LYING_RIM_STRENGTH_ON_EDGE = 0.45;
+const LYING_RIM_STRENGTH: Readonly<
+    Record<LyingBodyShape["material"], { readonly top: number; readonly edge: number }>
+> = {
+    back: { edge: 0.25, top: 0.32 },
+    face: { edge: 0.45, top: 0.9 },
+};
 const LYING_ROLL_LEAD = 0.03;
 const LYING_SEAM = 0.04;
 const LYING_TOP_SHINE = 0.022;
@@ -55,7 +59,7 @@ const FACE_UP_PALETTE: LyingPalette = {
     lit: "--ronin-tile-face-light",
     middle: "--ronin-tile-face",
     rolled: "--ronin-tile-face-rim",
-    underLayer: ["--ronin-back-shade", "--ronin-back-end"],
+    underLayer: ["--ronin-back-side", "--ronin-back-side-low"],
     upperLayer: ["--ronin-tile-lying-side", "--ronin-tile-lying-side-low"],
 };
 
@@ -65,7 +69,7 @@ const FACE_DOWN_PALETTE: LyingPalette = {
     middle: "--ronin-back",
     rolled: "--ronin-back-shade",
     underLayer: ["--ronin-tile-side", "--ronin-tile-side-low"],
-    upperLayer: ["--ronin-back-shade", "--ronin-back-end"],
+    upperLayer: ["--ronin-back-side", "--ronin-back-side-low"],
 };
 
 function formatNumber(value: number): string {
@@ -316,11 +320,12 @@ function lyingDepthStops(shape: LyingBodyShape, palette: LyingPalette): readonly
 
 function lyingRimContourStops(shape: LyingBodyShape): readonly Stop[] {
     const height = shape.top + shape.edge;
+    const { top, edge } = LYING_RIM_STRENGTH[shape.material];
     return strengthStops([
-        [0, LYING_RIM_STRENGTH_ON_TOP],
-        [(shape.top - LYING_ROLL_LEAD) / height, LYING_RIM_STRENGTH_ON_TOP],
-        [(shape.top + shape.edge * LYING_BODY.roll) / height, LYING_RIM_STRENGTH_ON_EDGE],
-        [1, LYING_RIM_STRENGTH_ON_EDGE],
+        [0, top],
+        [(shape.top - LYING_ROLL_LEAD) / height, top],
+        [(shape.top + shape.edge * LYING_BODY.roll) / height, edge],
+        [1, edge],
     ]);
 }
 

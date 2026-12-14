@@ -6,9 +6,11 @@ export interface BackShades {
     readonly light: string;
     readonly shade: string;
     readonly end: string;
+    readonly side: string;
+    readonly sideLow: string;
 }
 
-type ShadeName = keyof BackShades;
+type ShadeName = "rim" | "light" | "shade" | "end";
 
 const MID_DELTAS: Readonly<Record<ShadeName, number>> = {
     end: -0.19,
@@ -34,6 +36,7 @@ const CHROMA_SHARES: Readonly<Record<ShadeName, number>> = {
     rim: 0.84,
     shade: 0.96,
 };
+const LYING_SIDE_FLOORS = { end: 0.17, shade: 0.22 } as const;
 const DARK_EDGE = 0.32;
 const LIGHT_EDGE = 0.82;
 
@@ -172,18 +175,29 @@ function targetLightness(lightness: number, shade: ShadeName): number {
     return lightness + delta;
 }
 
-function shadeHex(oklab: Triple, shade: ShadeName): string {
+function shadeHex(oklab: Triple, shade: ShadeName, lift = 0): string {
     const [lightness, greenRed, blueYellow] = withChroma(oklab, CHROMA_SHARES[shade]);
-    return hexOf(linearInGamut([targetLightness(lightness, shade), greenRed, blueYellow]));
+    const target = Math.max(targetLightness(lightness, shade), lift);
+    return hexOf(linearInGamut([target, greenRed, blueYellow]));
 }
 
-/** A back's bevel shades: the base's OKLab lightness moved and chroma eased per shade, its hue kept. */
+function lyingSideLift(lightness: number, floor: number): number {
+    return floor * Math.max(0, 1 - lightness / DARK_EDGE);
+}
+
+/**
+ * A back's bevel shades: the base's OKLab lightness moved and chroma eased per shade, its hue kept. A lying tile's
+ * plastic side, near black, is lifted toward a floor so it does not read as a gap in the shadow.
+ */
 export function backShadesOf(base: string): BackShades {
     const oklab = oklabOf(base);
+    const [lightness] = oklab;
     return {
         end: shadeHex(oklab, "end"),
         light: shadeHex(oklab, "light"),
         rim: shadeHex(oklab, "rim"),
         shade: shadeHex(oklab, "shade"),
+        side: shadeHex(oklab, "shade", lyingSideLift(lightness, LYING_SIDE_FLOORS.shade)),
+        sideLow: shadeHex(oklab, "end", lyingSideLift(lightness, LYING_SIDE_FLOORS.end)),
     };
 }
