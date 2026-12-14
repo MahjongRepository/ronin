@@ -22,6 +22,7 @@
         "sprite": "node scripts/build-tile-sprite.ts",
         "bodies": "node scripts/build-tile-bodies.ts",
         "kit": "node scripts/build-tile-kit.ts",
+        "motif": "node scripts/build-surround-motif.ts",
         "visual-check": "npm run build:dev && node scripts/visual-check/run.ts",
         "test": "vitest run --coverage",
         "test:watch": "vitest"
