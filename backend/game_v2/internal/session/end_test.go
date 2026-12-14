@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -76,6 +77,10 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 		folded, err := stats.Fold(h.replay(t)[1:])
 		if err != nil {
 			t.Fatalf("stats.Fold of the saved replay: %v", err)
+		}
+
+		if !slices.ContainsFunc(row.Standings, func(s standing) bool { return s.Seat == 0 && s.UserID == "user-Alice" }) {
+			t.Fatalf("data = %s, want user-Alice at seat 0", data)
 		}
 
 		wantStats := map[string]store.PlayerStats{"user-Alice": folded.Seats[0]}
