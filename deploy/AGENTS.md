@@ -133,3 +133,10 @@ runbook for a new server and lists the targets.
   Makefile's log-check target pulls errors to the workstation.
 * A daily systemd timer backs up the database and replays with restic to a repository on the
   **same host**, so a backup does not survive the loss of the box (`README.md`).
+
+## Stats rebuild
+
+* The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a deploy that
+  changes the stat counters (`backend/game_v2/AGENTS.md`, Stats rebuild); it is safe while games run. A run without
+  flags lists any missing or unreadable replays and writes nothing; adding `-skip-unreadable` skips exactly those
+  games.

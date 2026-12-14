@@ -1,11 +1,14 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 )
 
 const (
@@ -15,7 +18,27 @@ const (
 	selectPlayerStatsSQL = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ?"
 	upsertPlayerStatsSQL = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?) " +
 		"ON CONFLICT (user_id, game_type) DO UPDATE SET data = excluded.data"
+	selectCompletedGamesSQL = "SELECT id, data FROM played_games WHERE end_reason = 'completed' ORDER BY id"
+	deletePlayerStatsSQL    = "DELETE FROM player_stats"
+	insertPlayerStatsSQL    = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)"
 )
+
+var ErrNoPlayersTable = errors.New("the database has no players table")
+
+type CompletedGame struct {
+	GameID   string
+	GameType string
+	UserIDs  map[int]string
+}
+
+type StatsKey struct {
+	UserID   string
+	GameType string
+}
+
+type StatsTotals map[StatsKey]PlayerStats
+
+type FoldGames func(games []CompletedGame) (StatsTotals, error)
 
 type PlayerStats struct {
 	Places           [4]int      `json:"places,omitzero"`
@@ -169,4 +192,144 @@ func hasPlayersTable(ctx context.Context, q rowQuerier) (found bool, err error) 
 
 	found = rows.Next()
 	return found, rows.Err()
+}
+
+func (db *DB) CompletedGames(ctx context.Context) ([]CompletedGame, error) {
+	return completedGames(ctx, db.conn)
+}
+
+func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) {
+	rows, err := storedRows(ctx, q, selectCompletedGamesSQL)
+	if err != nil {
+		return nil, fmt.Errorf("read completed games: %w", err)
+	}
+
+	games := make([]CompletedGame, 0, len(rows))
+	for _, row := range rows {
+		game, decodeErr := decodeGame(row.data)
+		if decodeErr != nil {
+			return nil, fmt.Errorf("read completed game %s: %w", row.id, decodeErr)
+		}
+
+		userIDs := make(map[int]string, len(game.Standings))
+		for _, standing := range game.Standings {
+			userIDs[standing.Seat] = standing.UserID
+		}
+
+		games = append(games, CompletedGame{GameID: row.id, GameType: game.GameType, UserIDs: userIDs})
+	}
+
+	return games, nil
+}
+
+func (db *DB) ReplacePlayerStats(
+	ctx context.Context, snapshot []string, totals StatsTotals, foldLate FoldGames,
+) (written int, err error) {
+	conn, err := db.conn.Conn(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("replace player stats: %w", err)
+	}
+	defer func() { err = errors.Join(err, conn.Close()) }()
+
+	_, err = conn.ExecContext(ctx, "BEGIN IMMEDIATE")
+	if err != nil {
+		return 0, fmt.Errorf("replace player stats: %w", err)
+	}
+
+	committed := false
+	defer func() {
+		if !committed {
+			_, rollbackErr := conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK")
+			err = errors.Join(err, rollbackErr)
+		}
+	}()
+
+	written, err = replacePlayerStats(ctx, conn, snapshot, totals, foldLate)
+	if err != nil {
+		return 0, err
+	}
+
+	_, err = conn.ExecContext(ctx, "COMMIT")
+	if err != nil {
+		return 0, fmt.Errorf("replace player stats: %w", err)
+	}
+
+	committed = true
+
+	return written, nil
+}
+
+func replacePlayerStats(
+	ctx context.Context, conn *sql.Conn, snapshot []string, totals StatsTotals, foldLate FoldGames,
+) (int, error) {
+	hasPlayers, err := hasPlayersTable(ctx, conn)
+	if err != nil {
+		return 0, err
+	}
+	if !hasPlayers {
+		return 0, ErrNoPlayersTable
+	}
+
+	games, err := completedGames(ctx, conn)
+	if err != nil {
+		return 0, err
+	}
+
+	known := make(map[string]bool, len(snapshot))
+	for _, id := range snapshot {
+		known[id] = true
+	}
+
+	late := slices.DeleteFunc(games, func(game CompletedGame) bool { return known[game.GameID] })
+	all := StatsTotals{}
+	maps.Copy(all, totals)
+	if len(late) > 0 {
+		lateTotals, foldErr := foldLate(late)
+		if foldErr != nil {
+			return 0, foldErr
+		}
+
+		for key, game := range lateTotals {
+			all[key] = all[key].Merge(game)
+		}
+	}
+
+	keys := slices.SortedFunc(maps.Keys(all), func(a, b StatsKey) int {
+		return cmp.Or(cmp.Compare(a.UserID, b.UserID), cmp.Compare(a.GameType, b.GameType))
+	})
+	userIDs := make([]string, 0, len(keys))
+	for _, key := range keys {
+		userIDs = append(userIDs, key.UserID)
+	}
+
+	humans, err := humanAccounts(ctx, conn, userIDs)
+	if err != nil {
+		return 0, err
+	}
+
+	_, err = conn.ExecContext(ctx, deletePlayerStatsSQL)
+	if err != nil {
+		return 0, fmt.Errorf("delete player stats: %w", err)
+	}
+
+	written := 0
+	for _, key := range keys {
+		if !humans[key.UserID] {
+			continue
+		}
+
+		data, encodeErr := json.Marshal(all[key])
+		if encodeErr != nil {
+			return 0, fmt.Errorf("encode stats of %s: %w", key.UserID, encodeErr)
+		}
+
+		_, err = conn.ExecContext(ctx, insertPlayerStatsSQL, key.UserID, key.GameType, string(data))
+		if err != nil {
+			return 0, fmt.Errorf("write stats of %s: %w", key.UserID, err)
+		}
+
+		written++
+	}
+
+	return written, nil
 }

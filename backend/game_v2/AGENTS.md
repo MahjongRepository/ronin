@@ -386,6 +386,18 @@ scores to tenths. A new replay version adds its step there, so one run brings a 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice (`internal/migrate`); a change to it keeps both properties.
 
+## Stats rebuild
+
+`cmd/stats-rebuild` (`make rebuild-stats` locally, `deploy/AGENTS.md` on production) recomputes every
+`player_stats` row from the completed games' replays with the live path's fold. Run it to backfill and after any
+change of a counter's definition, since rows merged under the old one look like genuine data.
+
+* It refuses, writing nothing, on any missing, old-format, unreadable or inconsistent replay;
+  `-skip-unreadable` skips exactly the missing, old-format and unreadable ones and prints their ids.
+* It folds its snapshot of the completed games without a lock. Only its final replace holds the write lock, and
+  folds there just the games completed since the snapshot, so the game server's writes never wait past their
+  busy timeout.
+
 ## Security requirements
 
 Mandatory for all server-side code; review must catch violations.
