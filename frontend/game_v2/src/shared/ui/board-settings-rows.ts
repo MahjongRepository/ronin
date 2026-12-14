@@ -264,12 +264,14 @@ export function BoardColourRows(block: string, onColour: SetBoardAppearance): Te
 
 function dropTableImageDraft(button: EventTarget | null): void {
     cancelTableImageLoads();
-    const draft =
+    const field =
         button instanceof HTMLElement
             ? button.parentElement?.querySelector(".board-image__url")
             : null;
-    if (draft instanceof HTMLInputElement) {
-        draft.value = "";
+    const parts = tableImageParts(field ?? null);
+    if (parts !== null) {
+        showTableImageLoading(parts, false);
+        parts.url.value = "";
     }
 }
 

@@ -115,6 +115,10 @@ async function customizeEverySetting(host: HTMLElement): Promise<void> {
     }
 }
 
+function resetBoard(host: HTMLElement): void {
+    host.querySelector<HTMLElement>(".board-reset")?.click();
+}
+
 function pressedTileSets(host: HTMLElement): string[] {
     return Array.from(
         host.querySelectorAll<HTMLElement>('.board-tile-set__option[aria-pressed="true"]'),
@@ -160,6 +164,21 @@ describe("board preview", () => {
             ...imageState(host).slice(0, 2),
             host.querySelector<HTMLInputElement>(".board-image__url")?.value,
         ]).toEqual([["E", "N", "S", "W"], "", "seats", "ronin", '"ronin"', "", null, ""]);
+    });
+
+    it("clears a failed image's message and a pending image's busy Apply on reset", async () => {
+        stubPendingImages();
+        const host = mountPage();
+        submitImage(host, "https://example.com/broken.jpg");
+        await settle(PendingImage.made[0], "error");
+
+        resetBoard(host);
+        const [, , , afterFailure] = imageState(host);
+        submitImage(host, "https://example.com/slow.jpg");
+        resetBoard(host);
+        await settle(PendingImage.made[1], "load");
+
+        expect([afterFailure, imageState(host)[2]]).toEqual([true, false]);
     });
 
     it("marks Ronin pressed again when a failed FluffyStuff load hands the choice back, with no redraw", () => {
