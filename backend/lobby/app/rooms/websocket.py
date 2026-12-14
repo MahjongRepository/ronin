@@ -21,13 +21,15 @@ from app.rooms.messages import (
 from app.websocket_utils import serve_lobby_socket
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     import httpx
     from starlette.types import Message
     from starlette.websockets import WebSocket
 
     from app.auth.service import AuthService
     from app.auth.settings import AuthSettings
-    from app.bot_pool import BotPool
+    from app.bot_pool import BotLevel, BotPool
     from app.occupancy import Occupancy
     from app.players import LobbyPlayer
     from app.rooms.manager import LobbyRoomManager
@@ -43,6 +45,7 @@ _BINARY_FRAME = "Binary frames are not supported"
 _LEAVING_CLOSE_CODES = frozenset({1000, 1001, REVOKED_CLOSE_CODE})
 _ROOM_EXPIRED = "room_expired"
 _ROOM_EXPIRED_CLOSE_CODE = 4002
+_BOTS_UNAVAILABLE = "bots_unavailable"
 
 
 class _RoomContext:
@@ -187,15 +190,15 @@ def _broadcast(room: LobbyRoom, message: dict, *, exclude: str | None = None) ->
 
 def _room_state(room: LobbyRoom, bot_pool: BotPool) -> dict:
     """
-    Return the seat list, startability and strong-bot availability every room state message carries.
+    Return the seat list, startability and the idle standby bots per level every room state message carries.
 
-    ``strong_bots_available`` is a snapshot of the standby pool taken when the message is built; nothing is sent when
-    the pool changes.
+    ``bots_available`` is the pool's count when the message is built; a change after it reaches the room as a
+    ``bots_available`` message (``announce_bots_available``).
     """
     return {
         "can_start": room.can_start,
         "players": [p.model_dump() for p in room.get_player_info()],
-        "strong_bots_available": bot_pool.has_idle,
+        "bots_available": bot_pool.idle_counts(),
     }
 
 
@@ -281,10 +284,11 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
     game is created gets ``room_transitioning``. A failed start reopens the room; after a successful one the room is
     removed: transitioning is never cleared, the state never rebroadcast and creation never retried.
 
-    An owner asking for strong bots gets up to that many idle standby bots, never more than the open seats, claimed in
-    the same step; a seat left over stays a tsumogiri bot. The claimed bots are closed and released from flight however
-    the start ends: on success ``start_game`` already closed them after ``game_starting``, and after a failure the close
-    ends their standby sockets, so they never return to idle and room messages reach only the members.
+    The bots the owner asks for, per level, are claimed from the standby pool in the same step, all or none; any other
+    open seat stays a tsumogiri bot. A request the open seats or the pool cannot meet fails the start as
+    ``bots_unavailable``. The claimed bots are closed and released from flight however the start ends: on success
+    ``start_game`` already closed them after ``game_starting``, and after a failure the close ends their standby
+    sockets, so they never return to idle and room messages reach only the members.
     """
     room = ctx.room_manager.get_room(ctx.room_id)
     if room is None:
@@ -296,7 +300,12 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
         player.send({"type": "error", "message": error})
         return False
 
-    claimed = ctx.bot_pool.claim(min(message.strong_bots, room.num_ai_players))
+    asked = sum(message.bots.values())
+    claimed = ctx.bot_pool.claim(message.bots) if asked <= room.num_ai_players else []
+    if len(claimed) < asked:
+        _recover_failed_start(room, ctx, reason=_BOTS_UNAVAILABLE)
+        return False
+
     try:
         game_id = await start_game(
             [*(member.player for member in room.members), *claimed],
@@ -318,7 +327,7 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
         "room handed to its game",
         room_id=room.room_id,
         game_id=game_id,
-        strong_bots=[bot.username for bot in claimed],
+        bots=[bot.username for bot in claimed],
     )
     return True
 
@@ -397,6 +406,15 @@ def announce_departure(room: LobbyRoom, *, player: LobbyPlayer, was_host: bool, 
         new_host.player.send({"type": "owner_changed", "is_owner": True, **_room_state(room, bot_pool)})
 
     _broadcast(room, {"type": "player_left", "player_name": player.username, **_room_state(room, bot_pool)})
+
+
+def announce_bots_available(counts: Mapping[BotLevel, int], *, room_manager: LobbyRoomManager) -> None:
+    """
+    Tell every member of every open room the standby pool's new idle count per level.
+    """
+    message = {"type": "bots_available", "bots_available": dict(counts)}
+    for room in room_manager.open_rooms():
+        _broadcast(room, message)
 
 
 def announce_expiry(room: LobbyRoom) -> None:

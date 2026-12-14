@@ -31,7 +31,7 @@ from app.auth.policy import (
 from app.auth.service import AuthService
 from app.auth.settings import AuthSettings
 from app.auth.socket_registry import CredentialSockets
-from app.bot_pool import BotPool
+from app.bot_pool import BotLevel, BotPool
 from app.db import (
     Database,
     SqliteGameRepository,
@@ -48,7 +48,7 @@ from app.matchmaking.websocket import matchmaking_websocket
 from app.occupancy import Occupancy
 from app.rate_limit import KeyedRateLimiter
 from app.rooms.manager import LobbyRoomManager
-from app.rooms.websocket import announce_departure, announce_expiry, room_websocket
+from app.rooms.websocket import announce_bots_available, announce_departure, announce_expiry, room_websocket
 from app.server.build_info import APP_VERSION, GIT_COMMIT, RELEASES_URL
 from app.server.logging import setup_logging
 from app.server.middleware import (
@@ -148,7 +148,13 @@ def _create_seating(
         """
         return occupancy.find_standby_conflict(user_id)
 
-    bot_pool = BotPool(find_conflict=find_standby_conflict)
+    def announce_counts(counts: dict[BotLevel, int]) -> None:
+        """
+        Tell the open rooms built below the standby pool's new idle counts.
+        """
+        announce_bots_available(counts, room_manager=room_manager)
+
+    bot_pool = BotPool(find_conflict=find_standby_conflict, on_counts_changed=announce_counts)
     room_manager = LobbyRoomManager(
         find_conflict=find_room_conflict,
         announce_departure=functools.partial(announce_departure, bot_pool=bot_pool),

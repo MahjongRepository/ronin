@@ -253,6 +253,12 @@ class LobbyRoomManager:
     def get_room(self, room_id: str) -> LobbyRoom | None:
         return self._rooms.get(room_id)
 
+    def open_rooms(self) -> list[LobbyRoom]:
+        """
+        Return every room not yet removed, transitioning ones included.
+        """
+        return list(self._rooms.values())
+
     def get_rooms_info(self) -> list[dict]:
         """
         Return room info for the lobby listing page.

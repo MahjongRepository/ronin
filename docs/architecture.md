@@ -258,9 +258,13 @@ sequenceDiagram
     end
 ```
 
-The owner's `start_game` may carry `strong_bots`, the number of open seats the owner marked for a bot
-on the room page; that many idle standby bots (see Bot standby), at most one per open seat, are claimed
-at Start, and a seat left over stays a tsumogiri bot.
+The owner's `start_game` may carry `bots`, the number of open seats the owner marked on the room page for
+each bot level (medium or hard). At Start exactly that many idle standby bots of each level (see Bot standby)
+are claimed, all or none; an open seat nobody marked stays a tsumogiri bot. A request the pool or the open
+seats cannot meet fails the start as `bots_unavailable`, which reopens the room like any failed start, and
+the page keeps the marks for a retry. Every room state carries the pool's idle count per level as
+`bots_available`, and the pool pushes each change of those counts to every member of every open room, so
+the page enables and disables its bot controls live.
 
 Nothing starts automatically, and a room stays open while anyone is seated in it. A lost socket
 holds its seat for a while, and the room page reconnects to take it back. Ready, ownership,
@@ -307,11 +311,13 @@ sequenceDiagram
 ## Bot standby
 
 `/ws/bots/standby` is a bot-only lobby socket: an account that is not a bot (a human's API token
-passes the key check) gets `error {message: bot_account_required}` and a 4000 close. An admitted bot
-is answered `standby_joined` and waits idle in `BotPool`, in memory only, sending nothing; its frames
-are discarded.
+passes the key check) gets `error {message: bot_account_required}` and a 4000 close. A bot declares its
+level in the handshake (`?level=medium|hard`); one without a known level gets
+`error {message: bot_level_invalid}` and a 4000 close. The lobby trusts a bot account's level. An admitted
+bot is answered `standby_joined` and waits idle in `BotPool` at its level, in memory only, sending nothing;
+its frames are discarded.
 
-* A room's start claims idle bots at random for its open seats. A claimed bot leaves idle for good and
+* A room's start claims idle bots of the asked levels at random for its open seats. A claimed bot leaves idle for good and
   stays in flight until that start settles, refused everywhere as `match_starting` meanwhile, so a
   second socket of the same account cannot re-enter idle during the game server call.
 * A join refused as `already_in_game` whose live game the lobby finds is handed that game

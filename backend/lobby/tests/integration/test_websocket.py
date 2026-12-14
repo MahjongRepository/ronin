@@ -9,6 +9,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app import game_transition as game_transition_module
 from app.auth.models import AuthenticatedPlayer
+from app.bot_pool import BotLevel
 from app.matchmaking.websocket import matchmaking_websocket
 from app.rooms import websocket as rooms_websocket_module
 from app.rooms.websocket import room_websocket
@@ -403,7 +404,7 @@ class TestGameTransition:
     ):
         room = app.state.room_manager.create_room("game-room")
         idle_bot = make_player(connection_id="bot-conn", user_id="ai-standby-id", username="ai-standby")
-        app.state.bot_pool.add(idle_bot)
+        app.state.bot_pool.add(idle_bot, BotLevel.MEDIUM)
         game_server_requests: list[httpx.Request] = []
 
         def create_game(request: httpx.Request) -> httpx.Response:

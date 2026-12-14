@@ -6,16 +6,20 @@ import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
 import {
+    BOT_LEVELS,
+    type BotLevel,
     PAGE_ERROR,
     type PlayerInfo,
     type RoomConfigAnswer,
     type RoomState,
     canAct,
+    countMarkedBots,
     countOpenSeats,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
+    readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
 } from "@/room/state";
@@ -26,9 +30,9 @@ type RenderRoom = () => void;
 type Navigate = (url: string, options?: NavigateOptions) => void;
 
 interface ActionCallbacks {
-    handleAddStrongBot: () => void;
+    handleAddBot: (level: BotLevel) => void;
     handleLeaveRoom: () => void;
-    handleRemoveStrongBot: () => void;
+    handleRemoveBot: (seat: number) => void;
     handleSendChat: (text: string) => boolean;
     handleStartGame: () => void;
     handleToggleReady: () => void;
@@ -60,6 +64,7 @@ const ROOM_OCCUPANCY_TEXT: OccupancyText = {
 };
 
 const ROOM_ERROR_CODES = [
+    "bots_unavailable",
     "game_server_error",
     "game_server_full",
     "game_server_unavailable",
@@ -108,8 +113,8 @@ function updateFromServerState(
 ): void {
     state.players = (message.players as PlayerInfo[]) ?? state.players;
     state.canStart = (message.can_start as boolean) ?? false;
-    state.strongBotsAvailable = message.strong_bots_available === true;
-    state.strongBotSeats = Math.min(state.strongBotSeats, countOpenSeats(state));
+    state.botsAvailable = readBotCounts(message.bots_available);
+    state.botSeats = state.botSeats.slice(0, countOpenSeats(state));
     // Derive isOwner from the authoritative player list as a fallback,
     // so ownership is corrected even if the owner_changed message was missed.
     const self = state.players.find((player) => isMe(state, player));
@@ -286,6 +291,10 @@ function buildMessageHandlers(
     }
 
     return {
+        bots_available: (msg) => {
+            state.botsAvailable = readBotCounts(msg.bots_available);
+            render();
+        },
         chat: (msg) => appendChat(msg.player_name as string, msg.text as string),
         error: onError,
         game_starting: onGameStarting,
@@ -333,8 +342,10 @@ function buildActionCallbacks(
     navigate: Navigate,
 ): ActionCallbacks {
     return {
-        handleAddStrongBot() {
-            state.strongBotSeats = Math.min(state.strongBotSeats + 1, countOpenSeats(state));
+        handleAddBot(level) {
+            if (state.botSeats.length < countOpenSeats(state)) {
+                state.botSeats.push(level);
+            }
             render();
         },
         handleLeaveRoom() {
@@ -342,8 +353,8 @@ function buildActionCallbacks(
             state.socket?.disconnect();
             navigate(LOBBY_PATH, { replace: true });
         },
-        handleRemoveStrongBot() {
-            state.strongBotSeats = Math.max(state.strongBotSeats - 1, 0);
+        handleRemoveBot(seat) {
+            state.botSeats.splice(seat, 1);
             render();
         },
         handleSendChat(text) {
@@ -357,10 +368,13 @@ function buildActionCallbacks(
             if (!state.socket || !canAct(state) || !state.canStart) {
                 return;
             }
+            const bots = Object.fromEntries(
+                BOT_LEVELS.map((level) => [level, countMarkedBots(state, level)]).filter(
+                    ([, count]) => count !== 0,
+                ),
+            );
             state.socket.send(
-                state.strongBotSeats > 0
-                    ? { strong_bots: state.strongBotSeats, type: "start_game" }
-                    : { type: "start_game" },
+                state.botSeats.length > 0 ? { bots, type: "start_game" } : { type: "start_game" },
             );
         },
         handleToggleReady() {

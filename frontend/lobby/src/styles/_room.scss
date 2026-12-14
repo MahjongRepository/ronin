@@ -172,6 +172,22 @@
     white-space: nowrap;
 }
 
+.room-seat-hint {
+    display: block;
+    overflow: hidden;
+    font-size: 0.75rem;
+    text-overflow: ellipsis;
+}
+
+.room-bots-free {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.5rem 0 0;
+    font-size: 0.8rem;
+    color: var(--ronin-text-muted);
+}
+
 .room-player-badge {
     flex: none;
     padding: 0.1rem 0.45rem;

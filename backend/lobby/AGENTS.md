@@ -98,8 +98,9 @@ package joins a layer in the contract, or gets its own contract, in the same cha
   codes, room errors), never English prose; bot JSON, plain-text and protocol answers stay English. The server
   never writes the `lang` cookie: only the clients' language switches do, on an explicit choice.
 * `rooms/` and `matchmaking/` — managers and WebSocket handlers.
-* `bot_pool.py` — `BotPool`, the bot accounts standing by for a room's open seats (idle, or claimed and in flight);
-  it sits in the game-start layer because `rooms/` claims from it. `standby/` — its WebSocket handler,
+* `bot_pool.py` — `BotPool`, the bot accounts standing by for a room's open seats at their declared level (idle, or
+  claimed and in flight); it sits in the game-start layer because `rooms/` claims from it, and it reports each change
+  of its idle counts through the callback `create_app()` wires to the rooms' broadcast. `standby/` — its WebSocket handler,
   `/ws/bots/standby`.
 * `game_transition.py` — the one game start for rooms, matchmaking and tournaments, the game server client calls,
   the "is this user playing" lookup and the recovery of a lost handoff. `websocket_utils.py` — the socket prologue every lobby socket shares (auth, `Origin` check, accept, the writer's lifetime);

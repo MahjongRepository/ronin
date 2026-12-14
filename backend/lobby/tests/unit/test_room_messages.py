@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from app.bot_pool import BotLevel
 from app.rooms.messages import (
     LobbyChatMessage,
     LobbyLeaveRoomMessage,
@@ -28,6 +29,14 @@ class TestParseLobbyMessage:
     def test_parse_lobby_message__when_start_game__should_return_start_game_message(self):
         msg = parse_lobby_message('{"type": "start_game"}')
         assert isinstance(msg, LobbyStartGameMessage)
+        assert msg.bots == {}
+
+        msg = parse_lobby_message('{"type": "start_game", "bots": {"medium": 2, "hard": 1}}')
+        assert isinstance(msg, LobbyStartGameMessage)
+        assert msg.bots == {BotLevel.MEDIUM: 2, BotLevel.HARD: 1}
+
+        with pytest.raises(ValidationError, match="more seats than a room has open"):
+            parse_lobby_message('{"type": "start_game", "bots": {"medium": 2, "hard": 2}}')
 
     def test_parse_lobby_message__when_unknown_type__should_reject(self):
         with pytest.raises(ValidationError, match="type"):

@@ -190,8 +190,11 @@ function storybookTemplate(): TemplateResult {
                                 <span class="room-player-name">dev3</span>
                             </div>
                             <div class="room-player-item open">
-                                <span class="room-player-status open" role="img" title="Open seat" aria-label="Open seat"></span>
-                                <span class="room-player-name">Open seat</span>
+                                <span class="room-player-status open" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot"></span>
+                                <span class="room-player-name">
+                                    Tsumogiri bot
+                                    <small class="room-seat-hint">Only discards what it draws</small>
+                                </span>
                             </div>
                         </div>
                         <div class="room-action">

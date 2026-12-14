@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import structlog
 
+from app.bot_pool import BotLevel
 from app.dal.models import AccountType
 from app.game_transition import hand_back_live_game
 from app.occupancy import ALREADY_IN_GAME, REPLACED_BY_NEW_CONNECTION
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
 logger = structlog.get_logger()
 
 _BOT_ACCOUNT_REQUIRED = "bot_account_required"
+_BOT_LEVEL_INVALID = "bot_level_invalid"
 
 
 class _StandbyContext:
@@ -48,23 +50,38 @@ async def standby_websocket(websocket: WebSocket) -> None:
     """
     ctx = _StandbyContext(websocket)
     await serve_lobby_socket(
-        websocket, lambda player: _serve_bot(player, ctx, account_type=websocket.user.account_type)
+        websocket,
+        lambda player: _serve_bot(
+            player,
+            ctx,
+            account_type=websocket.user.account_type,
+            level=websocket.query_params.get("level"),
+        ),
     )
 
 
-async def _serve_bot(player: LobbyPlayer, ctx: _StandbyContext, *, account_type: AccountType) -> None:
+async def _serve_bot(
+    player: LobbyPlayer, ctx: _StandbyContext, *, account_type: AccountType, level: str | None
+) -> None:
     """
-    Stand the bot by and wait for its socket to end; it leaves the pool whatever happens.
+    Stand the bot by at the level it declares and wait for its socket to end; it leaves the pool whatever happens.
 
-    A human account is refused: its API token passes the key check, so the account type is the gate. An unexpected
-    error is not caught here: it propagates to the ASGI server, which logs it, after the cleanup ran.
+    A human account is refused: its API token passes the key check, so the account type is the gate. A bot then must
+    declare a known ``level``. An unexpected error is not caught here: it propagates to the ASGI server, which logs it,
+    after the cleanup ran.
     """
     if account_type != AccountType.BOT:
         _send_error_and_close(player, {"type": "error", "message": _BOT_ACCOUNT_REQUIRED})
         return
 
     try:
-        if await _try_stand_by(player, ctx):
+        bot_level = BotLevel(level)
+    except ValueError:
+        _send_error_and_close(player, {"type": "error", "message": _BOT_LEVEL_INVALID})
+        return
+
+    try:
+        if await _try_stand_by(player, ctx, level=bot_level):
             await _message_loop(player)
     except ConnectionError:
         pass
@@ -72,7 +89,7 @@ async def _serve_bot(player: LobbyPlayer, ctx: _StandbyContext, *, account_type:
         _cleanup_connection(player, ctx)
 
 
-async def _try_stand_by(player: LobbyPlayer, ctx: _StandbyContext) -> bool:
+async def _try_stand_by(player: LobbyPlayer, ctx: _StandbyContext, *, level: BotLevel) -> bool:
     """
     Attempt to put the bot on standby; return True if it stands by and should enter the message loop.
 
@@ -82,7 +99,7 @@ async def _try_stand_by(player: LobbyPlayer, ctx: _StandbyContext) -> bool:
     """
     log = logger.bind(username=player.username, connection_id=player.connection_id)
 
-    joined = await _admit(player, ctx)
+    joined = await _admit(player, ctx, level=level)
     if joined == ALREADY_IN_GAME and await hand_back_live_game(
         player, settings=ctx.settings, game_server=ctx.game_server
     ):
@@ -99,11 +116,11 @@ async def _try_stand_by(player: LobbyPlayer, ctx: _StandbyContext) -> bool:
         log.info("standby entry taken over by a new connection")
         return True
 
-    log.info("bot standing by")
+    log.info("bot standing by", level=level)
     return True
 
 
-async def _admit(player: LobbyPlayer, ctx: _StandbyContext) -> LobbyPlayer | str | None:
+async def _admit(player: LobbyPlayer, ctx: _StandbyContext, *, level: BotLevel) -> LobbyPlayer | str | None:
     """
     Stand the bot by under the occupancy rule; return the connection whose entry it took over, the rejection, or None.
     """
@@ -113,7 +130,7 @@ async def _admit(player: LobbyPlayer, ctx: _StandbyContext) -> LobbyPlayer | str
             return game_conflict
 
         try:
-            displaced = ctx.bot_pool.add(player)
+            displaced = ctx.bot_pool.add(player, level)
         except ValueError as e:
             return str(e)
 

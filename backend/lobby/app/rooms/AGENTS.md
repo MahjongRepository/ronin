@@ -23,12 +23,14 @@ A room is a pre-game table of 4 fixed seats: `models.py` holds the room and its 
 * The owner's start marks the room transitioning, so joins and ready toggles arriving during the
   game server call are refused as transitioning; the start itself is the shared `start_game`
   (`app/game_transition.py`). A failed start reopens the room with every ready flag reset and the reason
-  broadcast; a successful one removes it, never retried. The owner's start may ask for a number of strong bots,
-  the open seats the owner marked on the page (a mark lives only on the owner's page, never in the room): up to that
-  many idle standby bots, never more than the open seats, are claimed from the pool (`app/bot_pool.py`) at Start, and
-  any seat left over stays a tsumogiri bot. However the start ends, the claimed bots' standby sockets are closed and they never return to idle;
-  a failed start's room messages go only to the members. Every room state message carries
-  `strong_bots_available`, a snapshot of the pool that nothing rebroadcasts when the pool changes. A player who leaves a transitioning room
+  broadcast; a successful one removes it, never retried. The owner's start may ask for a number of bots per level
+  (medium, hard), the open seats the owner marked on the page (a mark lives only on the owner's page, never in the
+  room). At Start exactly those bots are claimed from the standby pool (`app/bot_pool.py`), all or none; an unmarked
+  open seat stays a tsumogiri bot. A request over the open seats or over the pool's idle bots of a level fails the
+  start as `bots_unavailable`, never filled with tsumogiri bots instead. However the start ends, the claimed bots'
+  standby sockets are closed and they never return to idle; a failed start's room messages go only to the members.
+  Every room state message carries the pool's idle count per level, and every change of those counts is pushed to
+  every member of every open room, so availability is never stale. A player who leaves a transitioning room
   keeps the seat, because the ticket is already issued and the game server seats AI for a no-show;
   nothing is announced to the room.
 * Each connection has its own rate limit (`websocket.py`, `_read_message`), so one client's chat cannot overflow

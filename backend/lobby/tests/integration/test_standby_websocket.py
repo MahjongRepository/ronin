@@ -4,6 +4,7 @@ import json
 import httpx
 
 from app.auth.models import AuthenticatedPlayer
+from app.bot_pool import BotLevel
 from app.dal.models import AccountType
 from app.matchmaking.websocket import matchmaking_websocket
 from app.rooms.websocket import room_websocket
@@ -13,12 +14,15 @@ from tests.conftest import AsgiPeer, make_websocket
 _STANDBY_BOT = AuthenticatedPlayer(
     user_id="ai-standby-id", username="ai-standby", account_type=AccountType.BOT, credential_hash="ai-standby-key"
 )
-_STRONG_BOTS = [
+_MEDIUM_BOTS = [
     AuthenticatedPlayer(
-        user_id=f"ai-strong-{n}-id", username=f"ai-strong-{n}", account_type=AccountType.BOT, credential_hash=f"key-{n}"
+        user_id=f"ai-medium-{n}-id", username=f"ai-medium-{n}", account_type=AccountType.BOT, credential_hash=f"key-{n}"
     )
     for n in (1, 2)
 ]
+_HARD_BOT = AuthenticatedPlayer(
+    user_id="ai-hard-id", username="ai-hard", account_type=AccountType.BOT, credential_hash="ai-hard-key"
+)
 _OWNER = AuthenticatedPlayer(user_id="alice-id", username="alice", credential_hash="alice-session")
 
 
@@ -30,9 +34,10 @@ async def _hold_open(handler_coroutine, peer):
     return handler
 
 
-async def _stand_by(app, user):
+async def _stand_by(app, user, level=BotLevel.MEDIUM):
     peer = AsgiPeer()
-    handler = await _hold_open(standby_websocket(make_websocket(peer, app=app, user=user)), peer)
+    socket = make_websocket(peer, app=app, user=user, query_string=f"level={level}".encode())
+    handler = await _hold_open(standby_websocket(socket), peer)
     return peer, handler
 
 
@@ -56,36 +61,65 @@ async def test_matchmaking_websocket__when_bot_stands_by__should_reject_with_alr
 
     standby_peer.disconnect()
     await standby_handler
-    assert not app.state.bot_pool.has_idle
+    assert app.state.bot_pool.idle_counts() == {BotLevel.MEDIUM: 0, BotLevel.HARD: 0}
 
 
-async def test_room_websocket__when_owner_starts_with_strong_bots__should_claim_that_many_idle_standby_bots(
-    app, game_server
-):
+async def test_standby_websocket__when_the_level_is_missing__should_refuse_with_bot_level_invalid(app):
+    peer = AsgiPeer()
+    peer.disconnect()
+
+    await standby_websocket(make_websocket(peer, app=app, user=_STANDBY_BOT))
+
+    assert peer.received_json() == [{"type": "error", "message": "bot_level_invalid"}]
+    assert peer.close_codes() == [4000]
+    assert not app.state.bot_pool.is_standing_by(_STANDBY_BOT.user_id)
+
+
+async def test_room_websocket__when_a_bot_stands_by__should_send_the_members_the_new_bots_available(app):
+    room = app.state.room_manager.create_room("watching-room")
+    owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
+
+    bot_peer, bot_handler = await _stand_by(app, _HARD_BOT, level=BotLevel.HARD)
+    bot_peer.disconnect()
+    await bot_handler
+    owner_peer.disconnect()
+    await owner_handler
+
+    owner_messages = owner_peer.received_json()
+    assert owner_messages[0]["bots_available"] == {"medium": 0, "hard": 0}
+    assert owner_messages[1:] == [
+        {"type": "bots_available", "bots_available": {"medium": 0, "hard": 1}},
+        {"type": "bots_available", "bots_available": {"medium": 0, "hard": 0}},
+    ]
+
+
+async def test_room_websocket__when_owner_starts_with_medium_and_hard_bots__should_claim_those_levels(app, game_server):
     async with app.router.lifespan_context(app):
         bot_pool = app.state.bot_pool
-        standby_users = [*_STRONG_BOTS, _STANDBY_BOT]
+        standby_levels = {**dict.fromkeys(_MEDIUM_BOTS, BotLevel.MEDIUM), _HARD_BOT: BotLevel.HARD}
         create_bodies: list[dict] = []
         claimed_during_create: list[str] = []
 
         def create_game(request: httpx.Request) -> httpx.Response:
             create_bodies.append(json.loads(request.content))
-            claimed_during_create.extend(bot.user_id for bot in standby_users if bot_pool.is_claimed(bot.user_id))
+            claimed_during_create.extend(bot.user_id for bot in standby_levels if bot_pool.is_claimed(bot.user_id))
             return httpx.Response(201)
 
         game_server.respond = create_game
-        bots = {bot.user_id: await _stand_by(app, bot) for bot in standby_users}
-        room = app.state.room_manager.create_room("strong-room")
+        bots = {bot.user_id: await _stand_by(app, bot, level) for bot, level in standby_levels.items()}
+        room = app.state.room_manager.create_room("bots-room")
         owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
 
-        owner_peer.send_from_client(json.dumps({"type": "start_game", "strong_bots": 2}))
+        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 1, "hard": 1}}))
         await owner_handler
 
         [body] = create_bodies
         seated_bot_ids = sorted(player["user_id"] for player in body["players"] if player["user_id"] != _OWNER.user_id)
-        [left_over_id] = [bot.user_id for bot in standby_users if bot.user_id not in seated_bot_ids]
-        assert owner_peer.received_json()[0]["strong_bots_available"] is True
+        [left_over_id] = [bot.user_id for bot in standby_levels if bot.user_id not in seated_bot_ids]
+        assert owner_peer.received_json()[0]["bots_available"] == {"medium": 2, "hard": 1}
         assert sorted(claimed_during_create) == seated_bot_ids
+        assert _HARD_BOT.user_id in seated_bot_ids
+        assert left_over_id in {bot.user_id for bot in _MEDIUM_BOTS}
         assert len(seated_bot_ids) == 2
         assert body["num_ai_players"] == 1
         for bot_id in seated_bot_ids:
@@ -96,7 +130,7 @@ async def test_room_websocket__when_owner_starts_with_strong_bots__should_claim_
             assert bot_messages[-1]["game_id"] == body["game_id"]
             assert peer.close_codes() == [1000]
         assert bot_pool.is_standing_by(left_over_id)
-        assert not any(bot_pool.is_claimed(bot.user_id) for bot in standby_users)
+        assert not any(bot_pool.is_claimed(bot.user_id) for bot in standby_levels)
 
         left_over_peer, left_over_handler = bots[left_over_id]
         assert left_over_peer.received_json() == [{"type": "standby_joined"}]
@@ -104,14 +138,37 @@ async def test_room_websocket__when_owner_starts_with_strong_bots__should_claim_
         await left_over_handler
 
 
-async def test_room_websocket__when_strong_bots_start_fails__should_close_the_claimed_bots(app):
+async def test_room_websocket__when_a_level_is_short__should_reopen_the_room_with_bots_unavailable(app):
     async with app.router.lifespan_context(app):
         bot_pool = app.state.bot_pool
-        bots = [await _stand_by(app, bot) for bot in _STRONG_BOTS]
-        room = app.state.room_manager.create_room("failing-strong-room")
+        bots = [await _stand_by(app, bot) for bot in _MEDIUM_BOTS]
+        room = app.state.room_manager.create_room("short-room")
         owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
 
-        owner_peer.send_from_client(json.dumps({"type": "start_game", "strong_bots": 3}))
+        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 1, "hard": 1}}))
+        owner_peer.disconnect()
+        await owner_handler
+        for peer, handler in bots:
+            peer.disconnect()
+            await handler
+
+        for peer, _handler in bots:
+            assert peer.received_json() == [{"type": "standby_joined"}]
+        assert not any(bot_pool.is_claimed(bot.user_id) for bot in _MEDIUM_BOTS)
+        owner_messages = owner_peer.received_json()
+        assert [message["type"] for message in owner_messages] == ["room_joined", "player_ready_changed", "error"]
+        assert owner_messages[1]["bots_available"] == {"medium": 2, "hard": 0}
+        assert owner_messages[-1] == {"type": "error", "message": "bots_unavailable"}
+
+
+async def test_room_websocket__when_a_start_with_bots_fails__should_close_the_claimed_bots(app):
+    async with app.router.lifespan_context(app):
+        bot_pool = app.state.bot_pool
+        bots = [await _stand_by(app, bot) for bot in _MEDIUM_BOTS]
+        room = app.state.room_manager.create_room("failing-bots-room")
+        owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
+
+        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 2}}))
         for _peer, handler in bots:
             await handler
         owner_peer.disconnect()
@@ -120,9 +177,14 @@ async def test_room_websocket__when_strong_bots_start_fails__should_close_the_cl
         for peer, _handler in bots:
             assert peer.received_json() == [{"type": "standby_joined"}]
             assert peer.close_codes() == [1000]
-        assert not bot_pool.has_idle
-        assert not any(bot_pool.is_claimed(bot.user_id) for bot in _STRONG_BOTS)
+        assert bot_pool.idle_counts() == {BotLevel.MEDIUM: 0, BotLevel.HARD: 0}
+        assert not any(bot_pool.is_claimed(bot.user_id) for bot in _MEDIUM_BOTS)
         owner_messages = owner_peer.received_json()
-        assert [message["type"] for message in owner_messages] == ["room_joined", "player_ready_changed", "error"]
-        assert owner_messages[1]["strong_bots_available"] is False
+        assert [message["type"] for message in owner_messages] == [
+            "room_joined",
+            "bots_available",
+            "player_ready_changed",
+            "error",
+        ]
+        assert owner_messages[2]["bots_available"] == {"medium": 0, "hard": 0}
         assert owner_messages[-1] == {"type": "error", "message": "game_server_unavailable"}

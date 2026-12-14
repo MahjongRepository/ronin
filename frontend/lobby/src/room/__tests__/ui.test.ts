@@ -2,7 +2,7 @@ import { type MockInstance, afterEach, describe, expect, test, vi } from "vitest
 
 import { LobbySocket } from "@/lobby-socket";
 import { buildActionCallbacks, buildMessageHandlers, handleMessage } from "@/room/handlers";
-import { ROOM_SEATS, type RoomState, createRoomState } from "@/room/state";
+import { type BotLevel, ROOM_SEATS, type RoomState, createRoomState } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
@@ -19,7 +19,7 @@ function seatedState(): RoomState {
     return state;
 }
 
-function mount(state: RoomState): HTMLElement {
+function mountDrawn(state: RoomState): { container: HTMLElement; draw: () => void } {
     const container = document.createElement("div");
     document.body.append(container);
     function draw(): void {
@@ -27,7 +27,11 @@ function mount(state: RoomState): HTMLElement {
     }
     const actions = buildActionCallbacks(state, draw, () => {});
     draw();
-    return container;
+    return { container, draw };
+}
+
+function mount(state: RoomState): HTMLElement {
+    return mountDrawn(state).container;
 }
 
 function chatInput(container: HTMLElement): HTMLInputElement {
@@ -43,27 +47,42 @@ function submitChat(container: HTMLElement, text: string): void {
     container.querySelector("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
 }
 
-function mountOwnerWithThreeOpenSeats(): {
+function mountOwnerWithThreeOpenSeats(botsAvailable: RoomState["botsAvailable"]): {
     container: HTMLElement;
+    draw: () => void;
     send: MockInstance<LobbySocket["send"]>;
+    state: RoomState;
 } {
     const state = seatedState();
     state.players.push(
         { is_bot: true, is_owner: false, name: "ai-tsumogiri-3", ready: true },
         { is_bot: true, is_owner: false, name: "ai-tsumogiri-4", ready: true },
     );
-    Object.assign(state, { canStart: true, strongBotsAvailable: true });
+    Object.assign(state, { botsAvailable, canStart: true });
     state.socket = new LobbySocket(vi.fn(), vi.fn());
     const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
-    return { container: mount(state), send };
+    return { ...mountDrawn(state), send, state };
 }
 
 function clickStart(container: HTMLElement): void {
     container.querySelector<HTMLButtonElement>(".room-start-btn")?.click();
 }
 
-function addBotButtons(container: HTMLElement): HTMLButtonElement[] {
-    return [...container.querySelectorAll<HTMLButtonElement>(".room-player-item.open button")];
+function addBotButtons(container: HTMLElement, level?: BotLevel): HTMLButtonElement[] {
+    const selector = level === undefined ? "" : `[data-level="${level}"]`;
+    return [...container.querySelectorAll<HTMLButtonElement>(`.room-seat-add-btn${selector}`)];
+}
+
+function seatLabels(container: HTMLElement): string[] {
+    return [...container.querySelectorAll(".room-player-item")].map((seat) => {
+        const label = seat.querySelector(".room-player-status")?.getAttribute("aria-label") ?? "";
+        const hint = seat.querySelector(".room-seat-hint")?.textContent;
+        return hint === undefined ? label : `${label}: ${hint}`;
+    });
+}
+
+function startButton(container: HTMLElement): HTMLButtonElement | null {
+    return container.querySelector<HTMLButtonElement>(".room-start-btn");
 }
 
 describe("renderRoom", () => {
@@ -209,7 +228,7 @@ describe("renderRoom", () => {
         }));
         expect(rows).toEqual([
             { badges: ["You", "Host"], me: true, status: "Host" },
-            { badges: [], me: false, status: "Open seat" },
+            { badges: [], me: false, status: "Tsumogiri bot" },
             { badges: [], me: false, status: "Ready" },
         ]);
     });
@@ -227,49 +246,70 @@ describe("renderRoom", () => {
     });
 });
 
-describe("renderRoom strong bot seats", () => {
+describe("renderRoom bot seats", () => {
     afterEach(() => {
         document.body.replaceChildren();
     });
 
-    test("sends the owner's marked seats as strong_bots with the start, and a plain start with none", () => {
-        const { container, send } = mountOwnerWithThreeOpenSeats();
+    test("sends the owner's marked seats per level with the start, and a plain start with none", () => {
+        const { container, send } = mountOwnerWithThreeOpenSeats({ hard: 3, medium: 3 });
 
         clickStart(container);
-        addBotButtons(container)[0]?.click();
-        addBotButtons(container)[0]?.click();
+        addBotButtons(container, "medium")[0]?.click();
+        addBotButtons(container, "hard")[0]?.click();
         clickStart(container);
 
         expect(send.mock.calls).toEqual([
             [{ type: "start_game" }],
-            [{ strong_bots: 2, type: "start_game" }],
+            [{ bots: { hard: 1, medium: 1 }, type: "start_game" }],
         ]);
-        expect(
-            [...container.querySelectorAll(".room-player-name")].map((name) => name.textContent),
-        ).toEqual(["dev", "Bot", "Bot", "Open seat"]);
+        expect(seatLabels(container)).toEqual([
+            "Host",
+            "Medium bot",
+            "Hard bot",
+            "Tsumogiri bot: Only discards what it draws",
+        ]);
 
         container.querySelector<HTMLButtonElement>('[aria-label="Remove bot"]')?.click();
         clickStart(container);
 
-        expect(send).toHaveBeenLastCalledWith({ strong_bots: 1, type: "start_game" });
+        expect(send).toHaveBeenLastCalledWith({ bots: { hard: 1 }, type: "start_game" });
     });
 
-    test.each([
-        { available: true, shown: true },
-        { available: false, shown: false },
-    ])(
-        "offers Add bot to the owner only while a strong bot stands by, never to a guest (available $available)",
-        ({ available, shown }) => {
-            const owner = seatedState();
-            owner.strongBotsAvailable = available;
-            const guest = seatedState();
-            guest.strongBotsAvailable = available;
-            guest.isOwner = false;
+    test("disables Add hard bot and Start once hard bots free drop below the marks, showing both counts", () => {
+        const { container, draw, state } = mountOwnerWithThreeOpenSeats({ hard: 1, medium: 3 });
 
-            expect([
-                addBotButtons(mount(owner)).length > 0,
-                addBotButtons(mount(guest)).length > 0,
-            ]).toEqual([shown, false]);
-        },
-    );
+        addBotButtons(container, "hard")[0]?.click();
+
+        expect(addBotButtons(container, "hard").every((button) => button.disabled)).toBe(true);
+        expect(addBotButtons(container, "medium").some((button) => button.disabled)).toBe(false);
+        expect(startButton(container)?.disabled).toBe(false);
+
+        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            bots_available: { hard: 0, medium: 3 },
+            type: "bots_available",
+        });
+
+        expect(startButton(container)?.disabled).toBe(true);
+        expect(
+            [...container.querySelectorAll(".room-bots-free span")].map(
+                (count) => count.textContent,
+            ),
+        ).toEqual(["3 medium bots free", "0 hard bots free"]);
+    });
+
+    test("offers the add-bot buttons to the owner, disabled while no bot stands by, and never to a guest", () => {
+        const owner = seatedState();
+        const guest = seatedState();
+        guest.isOwner = false;
+
+        const ownerButtons = addBotButtons(mount(owner));
+        expect(ownerButtons.map((button) => [button.textContent?.trim(), button.disabled])).toEqual(
+            [
+                ["Add medium bot", true],
+                ["Add hard bot", true],
+            ],
+        );
+        expect(addBotButtons(mount(guest))).toEqual([]);
+    });
 });

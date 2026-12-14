@@ -12,6 +12,12 @@ interface PlayerInfo {
 
 type ConnectionStatus = SocketStatus | "connecting";
 
+const BOT_LEVELS = ["medium", "hard"] as const;
+
+type BotLevel = (typeof BOT_LEVELS)[number];
+
+type BotCounts = Record<BotLevel, number>;
+
 interface PageError {
     code: string;
     seatedRoomId?: string;
@@ -52,12 +58,14 @@ interface RoomState {
     reconnectAttempts: number;
     reconnecting: boolean;
     socket: LobbySocket | null;
-    strongBotSeats: number;
-    strongBotsAvailable: boolean;
+    botSeats: BotLevel[];
+    botsAvailable: BotCounts;
 }
 
 function createRoomState(): RoomState {
     return {
+        botSeats: [],
+        botsAvailable: { hard: 0, medium: 0 },
         canStart: false,
         chatMessages: [],
         connectionStatus: "connecting",
@@ -71,8 +79,6 @@ function createRoomState(): RoomState {
         reconnectAttempts: 0,
         reconnecting: false,
         socket: null,
-        strongBotSeats: 0,
-        strongBotsAvailable: false,
     };
 }
 
@@ -110,10 +116,34 @@ function countOpenSeats(state: RoomState): number {
     return state.players.filter((player) => player.is_bot).length;
 }
 
-function offersStrongBots(state: RoomState): boolean {
-    return (
-        state.isOwner && isSeated(state) && (state.strongBotsAvailable || state.strongBotSeats > 0)
-    );
+function offersBots(state: RoomState): boolean {
+    return state.isOwner && isSeated(state);
+}
+
+function countMarkedBots(state: RoomState, level: BotLevel): number {
+    return state.botSeats.filter((marked) => marked === level).length;
+}
+
+function canMarkBot(state: RoomState, level: BotLevel): boolean {
+    return state.botsAvailable[level] > countMarkedBots(state, level);
+}
+
+function botMarksExceedAvailability(state: RoomState): boolean {
+    return BOT_LEVELS.some((level) => countMarkedBots(state, level) > state.botsAvailable[level]);
+}
+
+function readBotCounts(data: unknown): BotCounts {
+    const counts: BotCounts = { hard: 0, medium: 0 };
+    if (!isRecord(data)) {
+        return counts;
+    }
+    for (const level of BOT_LEVELS) {
+        const count = data[level];
+        if (typeof count === "number" && Number.isInteger(count) && count >= 0) {
+            counts[level] = count;
+        }
+    }
+    return counts;
 }
 
 function describeStartBlocker(state: RoomState): string | null {
@@ -165,9 +195,13 @@ function readRoomConfigAnswer(result: ApiResult): RoomConfigAnswer {
 }
 
 export {
+    BOT_LEVELS,
     PAGE_ERROR,
     ROOM_SEATS,
+    botMarksExceedAvailability,
     canAct,
+    canMarkBot,
+    countMarkedBots,
     countOpenSeats,
     createRoomState,
     describeStartBlocker,
@@ -176,8 +210,18 @@ export {
     isConnectionLost,
     isMe,
     isSeated,
-    offersStrongBots,
+    offersBots,
+    readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
 };
-export type { ConnectionStatus, PageError, PlayerInfo, RoomConfig, RoomConfigAnswer, RoomState };
+export type {
+    BotCounts,
+    BotLevel,
+    ConnectionStatus,
+    PageError,
+    PlayerInfo,
+    RoomConfig,
+    RoomConfigAnswer,
+    RoomState,
+};

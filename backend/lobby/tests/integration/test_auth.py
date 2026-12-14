@@ -298,7 +298,7 @@ def _matchmaking_socket_path(_client: TestClient, _raw_key: str) -> str:
 
 
 def _standby_socket_path(_client: TestClient, _raw_key: str) -> str:
-    return "/ws/bots/standby"
+    return "/ws/bots/standby?level=medium"
 
 
 class TestBotLobbySocket:

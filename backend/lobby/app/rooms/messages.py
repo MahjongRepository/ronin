@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
+from app.bot_pool import BotLevel
 from app.chat_messages import LobbyChatMessage, decode_client_frame
 from app.rooms.models import TOTAL_SEATS
 
@@ -19,7 +20,16 @@ class LobbyLeaveRoomMessage(BaseModel):
 
 class LobbyStartGameMessage(BaseModel):
     type: Literal["start_game"]
-    strong_bots: int = Field(default=0, ge=0, le=TOTAL_SEATS - 1)
+    bots: dict[BotLevel, Annotated[int, Field(ge=0, le=TOTAL_SEATS - 1)]] = Field(default_factory=dict)
+
+    @field_validator("bots")
+    @classmethod
+    def _fit_the_open_seats(cls, bots: dict[BotLevel, int]) -> dict[BotLevel, int]:
+        if sum(bots.values()) > TOTAL_SEATS - 1:
+            msg = "bots ask for more seats than a room has open"
+            raise ValueError(msg)
+
+        return bots
 
 
 LobbyClientMessage = Annotated[
