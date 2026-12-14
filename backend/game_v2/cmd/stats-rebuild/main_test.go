@@ -154,6 +154,14 @@ func (f fixture) run(t *testing.T) (int, string) {
 	return code, out.String()
 }
 
+func (f fixture) clearPlayerStats(t *testing.T) {
+	t.Helper()
+	_, err := openConn(t, f.path).ExecContext(t.Context(), "DELETE FROM player_stats")
+	if err != nil {
+		t.Fatalf("clear player_stats: %v", err)
+	}
+}
+
 func (f fixture) playerStatsRows(t *testing.T) map[string]string {
 	t.Helper()
 	rows, err := openConn(t, f.path).QueryContext(t.Context(), "SELECT user_id, game_type, data FROM player_stats")
@@ -193,6 +201,8 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	if len(live) != 1 || len(live[humanKey]) <= len("{}") {
 		t.Fatalf("live player_stats = %v, want one non-empty row of %s", live, humanKey)
 	}
+
+	f.clearPlayerStats(t)
 
 	code, out := f.run(t)
 	if code != 0 {
@@ -234,13 +244,15 @@ func TestReplacePlayerStats_WhenAGameCompletesAfterTheSnapshot_ShouldCountItExac
 		t.Fatalf("CompletedGames: %v", err)
 	}
 
-	totals, err := r.fold(snapshot)
+	totals, err := r.fold(t.Context(), snapshot)
 	if err != nil {
 		t.Fatalf("fold the snapshot: %v", err)
 	}
 
+	f.clearPlayerStats(t)
 	f.recordLive(t, foldedB)
-	written, err := f.db.ReplacePlayerStats(t.Context(), gameIDs(snapshot), totals, r.fold)
+	foldLate := func(late []store.CompletedGame) (store.StatsTotals, error) { return r.fold(t.Context(), late) }
+	written, err := f.db.ReplacePlayerStats(t.Context(), gameIDs(snapshot), totals, foldLate)
 	if err != nil || written != 1 {
 		t.Fatalf("ReplacePlayerStats = %d, %v; want 1 row", written, err)
 	}

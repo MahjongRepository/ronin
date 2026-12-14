@@ -34,6 +34,14 @@ func rebuild(ctx context.Context, cfg config, logger *slog.Logger, out io.Writer
 		return 0, err
 	}
 
+	replayDir, err := os.Stat(cfg.replayDir)
+	if err != nil {
+		return 0, err
+	}
+	if !replayDir.IsDir() {
+		return 0, fmt.Errorf("%s is no directory", cfg.replayDir)
+	}
+
 	db, err := store.Open(ctx, cfg.databasePath, logger)
 	if err != nil {
 		return 0, err
@@ -46,12 +54,13 @@ func rebuild(ctx context.Context, cfg config, logger *slog.Logger, out io.Writer
 		return 0, err
 	}
 
-	totals, err := r.fold(games)
+	totals, err := r.fold(ctx, games)
 	if err != nil {
 		return 0, err
 	}
 
-	return db.ReplacePlayerStats(ctx, gameIDs(games), totals, r.fold)
+	foldLate := func(late []store.CompletedGame) (store.StatsTotals, error) { return r.fold(ctx, late) }
+	return db.ReplacePlayerStats(ctx, gameIDs(games), totals, foldLate)
 }
 
 func gameIDs(games []store.CompletedGame) []string {
@@ -63,10 +72,14 @@ func gameIDs(games []store.CompletedGame) []string {
 	return ids
 }
 
-func (r rebuilder) fold(games []store.CompletedGame) (store.StatsTotals, error) {
+func (r rebuilder) fold(ctx context.Context, games []store.CompletedGame) (store.StatsTotals, error) {
 	totals := store.StatsTotals{}
 	var refused []error
 	for _, game := range games {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+
 		seats, err := r.foldGame(game)
 		switch {
 		case err == nil:

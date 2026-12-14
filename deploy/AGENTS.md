@@ -137,6 +137,6 @@ runbook for a new server and lists the targets.
 ## Stats rebuild
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a deploy that
-  changes the stat counters (`backend/game_v2/AGENTS.md`, Stats rebuild); it is safe while games run. A run without
-  flags lists any missing or unreadable replays and writes nothing; adding `-skip-unreadable` skips exactly those
-  games.
+  changes the stat counters (`backend/game_v2/AGENTS.md`, Stats rebuild); it is safe while games run. Without flags,
+  any missing or unreadable replay makes it list their ids and write nothing; otherwise it replaces every row.
+  Adding `-skip-unreadable` skips exactly those games.
