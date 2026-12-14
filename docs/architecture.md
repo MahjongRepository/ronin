@@ -376,7 +376,7 @@ stateDiagram-v2
     PENDING --> ENDING: server fault
     PLAYING --> PLAYING: action / timeout / disconnect (seat → AI) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
-    PLAYING --> ENDING: last connected human leaves (abandoned)
+    PLAYING --> ENDING: last connected participant leaves (abandoned)
     PLAYING --> ENDING: room game, only bots connected for 5 min (abandoned)
     PLAYING --> ENDING: server fault
     ENDING --> CLOSED: finalizer
@@ -387,7 +387,7 @@ The end is claimed once, synchronously, for every reason: the claim sets ENDING,
 its tickets from the registry (so the lobby's "playing" answer flips at once) and hands the effects
 to the game's finalizer. The finalizer saves the replay (unless abandoned), posts the finish record
 (only for a game that recorded a start) and closes the sockets, then sets CLOSED. Abandoned means no
-human connection remains, not that a player is at fault.
+participant stayed connected (or, in a room game, no human for 5 minutes), not that a player is at fault.
 
 Each player entry of `POST /games` says whether it is a bot account, and only a room start sets
 `abandon_without_humans`: in such a game, once connections remain but none of them a human's, the
