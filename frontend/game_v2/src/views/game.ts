@@ -19,6 +19,9 @@ import {
     RotatePanel,
     SETTINGS_FOCUS_KEY,
     type StickerSetting,
+    WaitingScreen,
+    awaitsTable,
+    dealtGameStart,
     decisionOf,
     describeClientStatus,
     failGameClient,
@@ -89,6 +92,8 @@ export interface GameViewDeps {
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
     readonly setBoardAppearance: SetBoardAppearance;
+    /** How long after the mount the page loader shows, by its own animation: negative once it has shown that long. */
+    readonly pageLoaderShowsInMs: number;
 }
 
 /**
@@ -111,6 +116,7 @@ export interface GameLinks {
 }
 
 const MAX_LOG_ENTRIES = 500;
+const LOADER_MIN_SHOWN_MS = 400;
 const FAILED_PREVIEW: PlayUiInput = {
     kind: "discard_preview",
     motion: false,
@@ -155,6 +161,9 @@ interface GameViewProps {
     readonly onLanguage: (locale: Locale) => void;
     readonly onWinds: (script: WindScript) => void;
     readonly onBoardAppearance: SetBoardAppearance;
+    /** The board is ready but stays under the loader until the loader's minimum showing ends. */
+    readonly holdingBoard: boolean;
+    readonly waitingScreenDelayMs: number;
 }
 
 function describeError(error: unknown): string {
@@ -283,18 +292,28 @@ function gameTemplate(props: GameViewProps): TemplateResult {
     const { links, log, onCommand, onLanguage, onBoardAppearance, onWinds, panel, state, ui } =
         props;
     const display: PlayDisplay = playDisplay(state, ui);
-    const board = PlayBoard({
-        clock: props.clock,
-        display,
-        links: { history: links.history, replay: links.replay(state.viewerSeat) },
-        menuExtra: log === null ? undefined : logTemplate(log, panel, state),
-        onBoardAppearance,
-        onCommand,
-        onLanguage,
-        onWinds,
-    });
+    const menuExtra = log === null ? undefined : logTemplate(log, panel, state);
+    const waiting = display.awaitingTable || props.holdingBoard;
+    const board = waiting
+        ? WaitingScreen(display, onCommand, {
+              delayMs: props.waitingScreenDelayMs,
+              extra: menuExtra,
+          })
+        : PlayBoard({
+              clock: props.clock,
+              display,
+              links: { history: links.history, replay: links.replay(state.viewerSeat) },
+              menuExtra,
+              onBoardAppearance,
+              onCommand,
+              onLanguage,
+              onWinds,
+          });
     return html`
-        <div class="game">
+        <div
+            class="game ${waiting ? "game--loading" : ""}"
+            data-motion=${waiting && !display.animationsOn ? "off" : nothing}
+        >
             <div class="game__rotate">${RotatePanel(display, onCommand)}</div>
             <div class="game__play board-page">
                 <div class="board-page__board">${board}</div>
@@ -363,14 +382,26 @@ class GameViewController {
     private draining = false;
     private logAppended = 0;
     private logAppendedAtDraw = 0;
+    /** When the page loader shows, on the clock. */
+    private readonly loaderShownAt: number;
+    /**
+     * How long after the mount the waiting screen shows, fixed at the mount since its animation counts from there;
+     * negative once the loader shows, so the screen joins the loader's fade where it stands.
+     */
+    private readonly waitingScreenDelayMs: number;
+    private tableSeen = false;
+    /** Until when the dealt board stays under a loader that showed only a moment ago, or null. */
+    private boardHeldUntil: number | null = null;
 
     constructor(host: HTMLElement, gameId: string, deps: GameViewDeps) {
         this.host = host;
         this.deps = deps;
         this.log = deps.debug ? [] : null;
-        [this.timer, this.clacks] = [
+        [this.timer, this.clacks, this.loaderShownAt, this.waitingScreenDelayMs] = [
             createDeadlineTimer(deps.clock, (at) => this.dispatch({ at, kind: "tick" })),
             new LandingClacks(deps.clock, deps.sound),
+            deps.clock.now() + deps.pageLoaderShowsInMs,
+            deps.pageLoaderShowsInMs,
         ];
         this.ui = {
             ...NO_PLAY_UI,
@@ -598,9 +629,32 @@ class GameViewController {
     /** Arm the next deadline, keep the socket's silence limit on the client's policy and render. */
     private show(): void {
         if (!this.disposed) {
+            this.holdBoardUnderLoader();
             this.armDeadline();
             this.socket?.setSilenceLimit(serverSilenceLimitMs(this.state));
             this.draw();
+        }
+    }
+
+    /**
+     * Keep a freshly dealt game start's board under a loader that showed less than `LOADER_MIN_SHOWN_MS` ago, so the
+     * loader never blinks. A board that comes before the loader shows, a snapshot (a resumed round, or a start confirm
+     * that may be near its end) or an end never waits, and a hold ends as soon as the state is no longer that fresh
+     * start.
+     */
+    private holdBoardUnderLoader(): void {
+        const now = this.deps.clock.now();
+        const freshStart = dealtGameStart(this.state);
+        if (this.boardHeldUntil !== null && (now >= this.boardHeldUntil || !freshStart)) {
+            this.boardHeldUntil = null;
+        }
+        if (this.tableSeen || awaitsTable(this.state)) {
+            return;
+        }
+        this.tableSeen = true;
+        const shownFor = now - this.loaderShownAt;
+        if (freshStart && shownFor >= 0 && shownFor < LOADER_MIN_SHOWN_MS) {
+            this.boardHeldUntil = this.loaderShownAt + LOADER_MIN_SHOWN_MS;
         }
     }
 
@@ -701,6 +755,7 @@ class GameViewController {
         } = this;
         const props = {
             clock: this.deps.clock,
+            holdingBoard: this.boardHeldUntil !== null,
             links: this.deps.links,
             log,
             onBoardAppearance: changeBoardAppearance,
@@ -710,6 +765,7 @@ class GameViewController {
             panel,
             state,
             ui,
+            waitingScreenDelayMs: this.waitingScreenDelayMs,
         };
         this.renderKeepingFocus(gameTemplate(props));
         if (panel.value && this.logAppended !== this.logAppendedAtDraw) {
@@ -880,7 +936,9 @@ class GameViewController {
 
     /** Keep one timer armed to the state's next wake; a replaced timer's late callback is dropped. */
     private armDeadline(): void {
-        this.timer.arm(nextWake(this.state));
+        const wake = nextWake(this.state);
+        const held = this.boardHeldUntil;
+        this.timer.arm(held === null || (wake !== null && wake < held) ? wake : held);
     }
 }
 

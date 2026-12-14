@@ -178,6 +178,8 @@ export interface PlayDisplay {
     readonly notices: readonly PlayNotice[];
     /** The end that stopped the session with its reason and a way back, or null; it tops the overlay. */
     readonly failure: FailureDisplay | null;
+    /** No deal or snapshot has reached the table yet and nothing ended the session: the page waits, with no board. */
+    readonly awaitingTable: boolean;
     readonly leave: LeaveControls;
     /** What shows over the board, or null while nothing does. */
     readonly overlay: PlayOverlay | null;
@@ -478,6 +480,28 @@ function decisionKeys(
  * What may be played is the dispatcher's answer (`takesIntent`), never a rule restated here, so the board offers
  * exactly what stepping the intent would send.
  */
+/** No deal or snapshot has reached the table yet and nothing ended the session: the page has no board to show. */
+export function awaitsTable(state: LiveClient): boolean {
+    return failureDisplay(state.session) === null && state.table.phase === "pre_game";
+}
+
+/**
+ * The game's first deal has just come, its start screen open, and nothing since: no snapshot (whose start confirm may
+ * be near its end), no draw, no end. Only then may the page keep the board under its loader a moment.
+ */
+export function dealtGameStart(state: LiveClient): boolean {
+    const { boardMotion, opening } = state;
+    return (
+        failureDisplay(state.session) === null &&
+        boardMotion.mode === "step" &&
+        opening.kind === "showing" &&
+        opening.cause === "start"
+    );
+}
+
+/** What the waiting screen shows under the page loader's line: the notices and the way back. */
+export type WaitingScreenView = Pick<PlayDisplay, "leave" | "notices">;
+
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const { furiten, table, viewerSeat } = state;
     const viewer = table.players.find((player) => player.seat === viewerSeat);
@@ -500,6 +524,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         actions,
         animationsOn: ui.animationsOn,
         armedTile,
+        awaitingTable: awaitsTable(state),
         board: viewerBoard(state, plays, ui.discardPreview),
         callouts: liveCallouts(state),
         countdown: decisionCountdown(state),

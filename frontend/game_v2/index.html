@@ -17,6 +17,119 @@
         <meta name="theme-color" content="#183735" />
         <meta name="apple-mobile-web-app-title" content="Ronin" />
         <link rel="preload" href="/src/assets/tiles/sprites/ronin.svg" as="fetch" crossorigin />
+        <style>
+            #app:empty::before,
+            #app:has(> .game--loading)::before {
+                --back: var(--ronin-back, #dcb547);
+                --face: var(--ronin-tile-face, #e6e5d8);
+
+                content: "";
+                position: fixed;
+                top: calc(50dvh - 44px);
+                left: calc(50% - 90px);
+                width: 28px;
+                height: 38px;
+                border-radius: 4px;
+                pointer-events: none;
+                box-shadow:
+                    38px 0 0 var(--back),
+                    38px 4px 0 var(--face),
+                    76px 0 0 var(--back),
+                    76px 4px 0 var(--face),
+                    114px 0 0 var(--back),
+                    114px 4px 0 var(--face);
+                animation:
+                    page-loader-in 0.2s ease-out 0.6s backwards,
+                    page-loader-draw 1.6s ease-in-out 0.8s infinite;
+            }
+
+            #app:empty::after,
+            #app:has(> .game--loading)::after {
+                content: attr(data-loading);
+                position: fixed;
+                top: calc(50dvh + 12px);
+                right: 0;
+                left: 0;
+                font: 15px / 21px var(--ronin-font, system-ui, sans-serif);
+                color: var(--ronin-text-secondary, #a8bab4);
+                text-align: center;
+                pointer-events: none;
+                animation: page-loader-in 0.2s ease-out 0.6s backwards;
+            }
+
+            #app:has(> .game--loading[data-motion="off"])::before {
+                animation: page-loader-in 0s linear 0.6s backwards;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #app:empty::before,
+                #app:has(> .game--loading)::before,
+                #app:empty::after,
+                #app:has(> .game--loading)::after {
+                    animation-name: page-loader-in !important;
+                    animation-duration: 0s !important;
+                    animation-delay: 0.6s !important;
+                    animation-iteration-count: 1 !important;
+                }
+            }
+
+            @media (orientation: portrait) and (width < 768px) {
+                #app:has(> .game--loading)::before,
+                #app:has(> .game--loading)::after {
+                    display: none;
+                }
+            }
+
+            @keyframes page-loader-in {
+                from {
+                    opacity: 0;
+                }
+            }
+
+            @keyframes page-loader-draw {
+                0%,
+                48%,
+                100% {
+                    box-shadow:
+                        38px 0 0 var(--back),
+                        38px 4px 0 var(--face),
+                        76px 0 0 var(--back),
+                        76px 4px 0 var(--face),
+                        114px 0 0 var(--back),
+                        114px 4px 0 var(--face);
+                }
+
+                12% {
+                    box-shadow:
+                        38px -8px 0 var(--back),
+                        38px -4px 0 var(--face),
+                        76px 0 0 var(--back),
+                        76px 4px 0 var(--face),
+                        114px 0 0 var(--back),
+                        114px 4px 0 var(--face);
+                }
+
+                24% {
+                    box-shadow:
+                        38px 0 0 var(--back),
+                        38px 4px 0 var(--face),
+                        76px -8px 0 var(--back),
+                        76px -4px 0 var(--face),
+                        114px 0 0 var(--back),
+                        114px 4px 0 var(--face);
+                }
+
+                36% {
+                    box-shadow:
+                        38px 0 0 var(--back),
+                        38px 4px 0 var(--face),
+                        76px 0 0 var(--back),
+                        76px 4px 0 var(--face),
+                        114px -8px 0 var(--back),
+                        114px -4px 0 var(--face);
+                }
+            }
+        </style>
     </head>
     <body>
         <div id="app"></div>

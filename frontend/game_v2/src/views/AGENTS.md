@@ -4,6 +4,16 @@ The route views: the live game's driver, the replay page and the storybook.
 
 ## The live game (`game.ts`)
 
+- Until the table holds a game (the first deal or a snapshot) and while nothing ended the session, the page draws
+  the client slice's `WaitingScreen` in the board's place, never an empty board: the deal brings the board in
+  whole, its opening screen with it. `index.html` holds the page loader: three tile backs on `#app::before` and the
+  line the lobby stamps into `data-loading`, in the reader's language, on `#app::after`, both while `#app` is empty
+  or holds `.game--loading`, one pseudo-element each across the mount, so they never restart. The waiting screen
+  adds only notices and the way back under them, on the loader's own clock (`pageLoaderShowsInMs`, read from its
+  fade's animation). A freshly dealt game start's board that comes just after the loader showed waits under it until
+  it has shown `LOADER_MIN_SHOWN_MS`, so it never blinks; a snapshot never waits, since its timers already run, and
+  a hold ends with that fresh start (a failure, the first draw). The loader keeps its delay under reduced motion
+  against Pico's `!important` rule.
 - A step, effect or render that throws ends the client as failed on the page, socket closed, error on the console;
   never leave the queue stuck. A protocol failure never throws out of the dispatcher, so a throw is a client bug.
 - The game's keys listen on the board's root alone, so a render that removes or disables the focused control, or

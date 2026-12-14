@@ -1,0 +1,80 @@
+.game--loading > .game__play.board-page {
+    background: none;
+}
+
+.waiting-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    overflow-y: auto;
+    padding: calc(50dvh + 45px) max(1.5rem, var(--ronin-safe-right))
+        max(1rem, var(--ronin-safe-bottom)) max(1.5rem, var(--ronin-safe-left));
+    text-align: center;
+    animation: waiting-screen-in 0.2s ease-out var(--waiting-delay) backwards;
+
+    [data-motion="off"] & {
+        animation-duration: 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation-duration: 0s !important;
+        animation-delay: var(--waiting-delay) !important;
+    }
+}
+
+.waiting-screen__notices {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 28rem;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.waiting-screen__notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--ronin-text-secondary);
+}
+
+.waiting-screen__notice--warning {
+    color: var(--ronin-warning);
+}
+
+.waiting-screen__notice--error {
+    color: var(--ronin-danger);
+}
+
+.waiting-screen__notice--success {
+    color: var(--ronin-success);
+}
+
+.waiting-screen__action {
+    width: auto;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+}
+
+.waiting-screen__leave {
+    width: auto;
+    margin: 0;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.875rem;
+}
+
+@keyframes waiting-screen-in {
+    from {
+        opacity: 0;
+        visibility: hidden;
+    }
+}

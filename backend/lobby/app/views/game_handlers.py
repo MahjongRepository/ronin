@@ -10,12 +10,15 @@ from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse, RedirectResponse
 
 from app.game_transition import GameLookupError, find_game_handoff
+from app.i18n import resolve_request_locale
+from app.views.game_client import GamePageText
 
 if TYPE_CHECKING:
     import httpx
     from starlette.requests import Request
     from starlette.responses import Response
 
+    from app.i18n import Translator
     from app.settings import LobbyServerSettings
     from app.views.game_client import GameClient
 
@@ -33,7 +36,10 @@ async def play_page(request: Request) -> Response:
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND)
 
     game_client: GameClient = request.app.state.game_client
-    return await game_client.serve_page()
+    translator: Translator = request.app.state.translator
+    locale = resolve_request_locale(request).locale
+    text = GamePageText(locale=locale, loading=translator.translate_markup(locale, "game_page.loading"))
+    return await game_client.serve_page(text)
 
 
 async def replay_page(request: Request) -> Response:

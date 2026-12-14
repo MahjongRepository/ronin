@@ -92,8 +92,9 @@ package joins a layer in the contract, or gets its own contract, in the same cha
 * `views/error_pages.py` — every error answer, the failed CSRF check included.
 * Storybook pages and footer links are development-only.
 * `i18n/` — the en/ja/ru catalogs, the locale resolver and the `Translator` (`docs/i18n.md` is the contract). The server resolves
-  each page's locale into `<html lang>`; its catalog holds only the page titles the layout and the legal pages
-  print. Page, nav, footer and error text is the lobby app's: the server sends codes (`AuthErrorCode`, error
+  each page's locale into `<html lang>`, the game client's page included (`views/game_client.py` stamps it and the
+  loader's line into the page as served); its catalog holds only the page titles the layout and the legal pages
+  print and that loader line. Page, nav, footer and error text is the lobby app's: the server sends codes (`AuthErrorCode`, error
   codes, room errors), never English prose; bot JSON, plain-text and protocol answers stay English. The server
   never writes the `lang` cookie: only the clients' language switches do, on an explicit choice.
 * `rooms/` and `matchmaking/` — managers and WebSocket handlers.

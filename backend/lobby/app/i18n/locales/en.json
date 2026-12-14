@@ -1,4 +1,5 @@
 {
+    "game_page.loading": "Loading…",
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta"
 }

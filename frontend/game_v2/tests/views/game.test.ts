@@ -12,12 +12,14 @@ import {
 import {
     WIRE_GAME_END,
     WIRE_GAME_JOINED,
+    WIRE_GAME_RECONNECTED,
     WIRE_GAME_STARTED,
     WIRE_ROUND_STARTED,
     WIRE_STICKER,
     wirePayloadList,
     wireRoundEnd,
     wireSessionError,
+    wireStartConfirmSnapshot,
 } from "#tests/fixtures/wire";
 import {
     AUTO_WIN_SETTING_KEY,
@@ -137,6 +139,7 @@ interface FakeOverrides {
     readonly motionSetting?: GameViewDeps["motionSetting"];
     readonly stickerSetting?: GameViewDeps["stickerSetting"];
     readonly prefersReducedMotion?: boolean;
+    readonly pageLoaderShowsInMs?: number;
     readonly autoWinSetting?: GameViewDeps["autoWinSetting"];
     readonly setLanguage?: GameViewDeps["setLanguage"];
     readonly setWinds?: GameViewDeps["setWinds"];
@@ -215,6 +218,7 @@ function mountWithFakes(overrides: FakeOverrides = {}): {
             load: () => DEFAULT_MOTION_SETTING,
             save: () => {},
         },
+        pageLoaderShowsInMs: overrides.pageLoaderShowsInMs ?? 600,
         prefersReducedMotion: () => overrides.prefersReducedMotion ?? false,
         recoverHandoff:
             overrides.recoverHandoff ??
@@ -259,6 +263,19 @@ function mountWithFakes(overrides: FakeOverrides = {}): {
 function seeGameStart(socket: FakeConnection): void {
     socket.handlers.onMessage(WIRE_GAME_JOINED);
     socket.handlers.onMessage(WIRE_GAME_STARTED);
+}
+
+/** Join, see the game start, then its first deal, which brings the board in. */
+function seeFirstDeal(socket: FakeConnection): void {
+    socket.handlers.onOpen();
+    seeGameStart(socket);
+    socket.handlers.onMessage(WIRE_ROUND_STARTED);
+}
+
+function waitingNotices(host: HTMLElement): (string | null)[] {
+    return [...host.querySelectorAll(".game__play .waiting-screen__notice-text")].map(
+        (notice) => notice.textContent,
+    );
 }
 
 /** Join, see the game start, then its end. */
@@ -355,7 +372,9 @@ describe("mountGameView", () => {
         seeGameStart(socket);
 
         expect(socket.sent).toEqual([JOIN]);
-        expect(host.querySelector(".game-menu__status-label")?.textContent).toBe("Connected");
+        expect(host.querySelector(".game__rotate .connection-status")?.textContent).toBe(
+            "Connected",
+        );
         expect(host.querySelector(".log-entry:last-child .log-type")?.textContent).toBe(
             "game_started",
         );
@@ -482,8 +501,7 @@ describe("mountGameView", () => {
             connections: [socket],
             host,
         } = mountWithFakes();
-        socket.handlers.onOpen();
-        seeGameStart(socket);
+        seeFirstDeal(socket);
 
         socket.handlers.onMessage({ [WIRE_KEY.EVENT_TYPE]: 999 });
         socket.handlers.onUndecodableFrame("Received a non-binary frame");
@@ -512,6 +530,101 @@ describe("mountGameView", () => {
 
         const armed = clock.timers.filter((timer) => !timer.cancelled).map((timer) => timer.at);
         expect(armed).toEqual([11_000]);
+    });
+});
+
+describe("mountGameView waiting screen", () => {
+    it("shows no board before the first deal, only the waiting screen with a notice's action, and the deal brings the board in", () => {
+        const { connections, host, sink, tileSprite } = mountWithFakes();
+        connections[0].handlers.onOpen();
+        seeGameStart(connections[0]);
+        tileSprite.moveTo("failed");
+        const waiting = [
+            host.querySelector(".game--loading") instanceof HTMLElement,
+            host.querySelector(".game__play .game-board"),
+            waitingNotices(host),
+        ];
+        press(host, ".waiting-screen__action");
+
+        connections[0].handlers.onMessage(WIRE_ROUND_STARTED);
+
+        expect(waiting).toEqual([true, null, ["Tile images did not load; tiles show their names"]]);
+        expect(sink.reload).toHaveBeenCalledOnce();
+        expect([
+            host.querySelector(".game--loading"),
+            host.querySelector(".game__play .waiting-screen"),
+            host.querySelector(".game__play .game-board") instanceof HTMLElement,
+        ]).toEqual([null, null, true]);
+    });
+
+    it("asks on the waiting screen before handing the seat to an AI, and leaves for the lobby once confirmed", () => {
+        const { connections, host, sink } = mountWithFakes();
+        connections[0].handlers.onOpen();
+        seeGameStart(connections[0]);
+
+        press(host, ".waiting-screen__leave");
+        const asked = host.querySelector(".game__play .waiting-screen .leave-confirm") !== null;
+        press(host, ".leave-confirm__leave");
+
+        expect([
+            asked,
+            connections[0].disconnected,
+            vi.mocked(sink.leaveToLobby).mock.calls.length,
+        ]).toEqual([true, true, 1]);
+    });
+});
+
+describe("mountGameView loader's minimum showing", () => {
+    it("keeps a game start's board under a loader shown just before the first deal until it has shown 400 ms", () => {
+        const { clock, connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        seeFirstDeal(connections[0]);
+        const held = [
+            host.querySelector(".game--loading") !== null,
+            host.querySelector(".game__play .game-board"),
+        ];
+        clock.advanceTo(299);
+        const stillHeld = host.querySelector(".game__play .game-board");
+
+        clock.advanceTo(300);
+
+        expect([...held, stillHeld]).toEqual([true, null, null]);
+        expect(host.querySelector(".game__play .game-board")).toBeInstanceOf(HTMLElement);
+    });
+
+    it("shows a snapshot of the game's start at once under a loader shown a moment ago, its start confirm already running", () => {
+        const { connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        connections[0].handlers.onOpen();
+
+        connections[0].handlers.onMessage(wireStartConfirmSnapshot(true, 1, 9));
+
+        expect([
+            host.querySelector(".game--loading"),
+            host.querySelector(".game__play .game-board") instanceof HTMLElement,
+        ]).toEqual([null, true]);
+    });
+
+    it("drops the hold and shows why at once when a terminal close ends the session under it", () => {
+        const { connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        seeFirstDeal(connections[0]);
+
+        connections[0].handlers.onClose(4002, "replaced_by_new_connection");
+
+        expect([
+            host.querySelector(".game--loading"),
+            host.querySelector(".game__play .failure-panel") instanceof HTMLElement,
+        ]).toEqual([null, true]);
+    });
+
+    it("shows a resumed round's board at once under a loader shown a moment ago, its timers already running", () => {
+        const { connections, host } = mountWithFakes({ pageLoaderShowsInMs: -100 });
+        connections[0].handlers.onOpen();
+
+        connections[0].handlers.onMessage(WIRE_GAME_RECONNECTED);
+
+        expect([
+            host.querySelector(".game--loading"),
+            host.querySelector(".game__play .game-board") instanceof HTMLElement,
+        ]).toEqual([null, true]);
     });
 });
 
@@ -547,7 +660,8 @@ describe("mountGameView round trip", () => {
 
 describe("mountGameView tile faces", () => {
     it("tells the player while the tile faces failed to load, with a reload, until a retry loads them", () => {
-        const { host, sink, tileSprite } = mountWithFakes();
+        const { connections, host, sink, tileSprite } = mountWithFakes();
+        seeFirstDeal(connections[0]);
 
         const shown = (["retrying", "failed"] as const).map((status) => {
             tileSprite.moveTo(status);
@@ -563,7 +677,8 @@ describe("mountGameView tile faces", () => {
     });
 
     it("shows the way to a larger table while the browser's bars are shown, and drops it as they collapse", () => {
-        const { browserBars, host } = mountWithFakes();
+        const { browserBars, connections, host } = mountWithFakes();
+        seeFirstDeal(connections[0]);
         function barsNotice(): string | undefined {
             return host.querySelector(".game__play .board-notice--info .board-notice__body")
                 ?.textContent;
@@ -578,7 +693,8 @@ describe("mountGameView tile faces", () => {
     });
 
     it("enters full screen from the bars' notice inside the tap, where the browser can", () => {
-        const { browserBars, host } = mountWithFakes({ canEnterFullscreen: true });
+        const { browserBars, connections, host } = mountWithFakes({ canEnterFullscreen: true });
+        seeFirstDeal(connections[0]);
 
         browserBars.moveTo(true);
         host.querySelector<HTMLButtonElement>(".game__play .board-notice__action")?.click();
@@ -589,8 +705,7 @@ describe("mountGameView tile faces", () => {
 
 function gameWithMenuOpen(): ReturnType<typeof mountWithFakes> {
     const mounted = mountWithFakes();
-    mounted.connections[0].handlers.onOpen();
-    seeGameStart(mounted.connections[0]);
+    seeFirstDeal(mounted.connections[0]);
     press(mounted.host, ".game-menu__toggle");
     return mounted;
 }
@@ -617,10 +732,10 @@ describe("mountGameView failure boundary", () => {
     it("ends as failed, with its socket closed, when drawing the state a step left throws, its error on the console", () => {
         const consoleError = silenceConsoleErrors();
         const { connections, host, throwOnDraws } = mountWithFakes();
-        connections[0].handlers.onOpen();
+        seeFirstDeal(connections[0]);
         throwOnDraws(1);
 
-        connections[0].handlers.onMessage(WIRE_GAME_JOINED);
+        connections[0].handlers.onMessage(wireRoundEnd(null));
 
         expect([statusLabel(host), connections[0].disconnected]).toEqual([
             "Something went wrong",
@@ -654,10 +769,10 @@ describe("mountGameView failure boundary", () => {
     it("shows a bare notice with a reload, and nothing of the board, when even the failed state cannot be drawn", () => {
         const consoleError = silenceConsoleErrors();
         const { connections, host, sink, throwOnDraws } = mountWithFakes();
-        connections[0].handlers.onOpen();
+        seeFirstDeal(connections[0]);
         throwOnDraws(Number.POSITIVE_INFINITY);
 
-        connections[0].handlers.onMessage(WIRE_GAME_JOINED);
+        connections[0].handlers.onMessage(wireRoundEnd(null));
         host.querySelector<HTMLElement>(".game--broken button")?.click();
 
         expect([
@@ -680,8 +795,7 @@ describe("mountGameView failure boundary", () => {
     it("ends as failed, shown on the page with its socket closed, when a load's redraw throws", () => {
         const consoleError = silenceConsoleErrors();
         const { connections, host, throwOnDraws, tileSprite } = mountWithFakes();
-        connections[0].handlers.onOpen();
-        connections[0].handlers.onMessage(WIRE_GAME_JOINED);
+        seeFirstDeal(connections[0]);
         throwOnDraws(1);
 
         tileSprite.moveTo("ready");
@@ -763,9 +877,7 @@ describe("mountGameView connection", () => {
         expect(connections[0].disconnected).toBe(false);
         clock.advanceTo(10_000);
         expect(connections[0].disconnected).toBe(true);
-        expect(
-            host.querySelector(".game__play .board-notice .board-notice__body")?.textContent,
-        ).toBe("Can't reach the game");
+        expect(waitingNotices(host)).toEqual(["Cannot reach the game. Retrying…"]);
         clock.advanceTo(11_000);
 
         expect(connections).toHaveLength(2);
@@ -773,8 +885,7 @@ describe("mountGameView connection", () => {
 
     it("shows a dropped connection on the board while it reconnects", () => {
         const { connections, host } = mountWithFakes();
-        connections[0].handlers.onOpen();
-        seeGameStart(connections[0]);
+        seeFirstDeal(connections[0]);
 
         connections[0].handlers.onClose(1006, "");
 
@@ -842,9 +953,7 @@ describe("mountGameView handoff recovery", () => {
             recoverHandoff: lobby.recoverHandoff,
         });
         expect(connections).toHaveLength(0);
-        expect(
-            host.querySelector(".game__play .board-notice .board-notice__body")?.textContent,
-        ).toBe("Finding your game…");
+        expect(waitingNotices(host)).toEqual(["Finding your game…"]);
 
         await lobby.settle({
             gameClientUrl: "/play",
@@ -892,9 +1001,7 @@ describe("mountGameView handoff recovery", () => {
         const recoverHandoff = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
         const { clock, host, sink } = mountWithFakes({ handoff: null, recoverHandoff });
         await settleLookup();
-        expect(
-            host.querySelector(".game__play .board-notice .board-notice__body")?.textContent,
-        ).toBe("Finding your game…");
+        expect(waitingNotices(host)).toEqual(["Finding your game…"]);
 
         clock.advanceTo(2000);
         await settleLookup();
@@ -1867,6 +1974,12 @@ function recordTileMotion(): MockInstance<HTMLElement["animate"]> {
     return animate;
 }
 
+/** Let the motion a render queued play, then count only what plays from here on. */
+async function restartMotionCount(animate: MockInstance<HTMLElement["animate"]>): Promise<void> {
+    await Promise.resolve();
+    animate.mockClear();
+}
+
 async function flightShows(
     host: HTMLElement,
     animate: MockInstance<HTMLElement["animate"]>,
@@ -1928,7 +2041,7 @@ describe("mountGameView board", () => {
         const animate = recordTileMotion();
         const { connections, host } = mountInDocument();
         const [answer] = openFullTurn(connections[0]);
-        await Promise.resolve();
+        await restartMotionCount(animate);
         press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
         const launched = await flightShows(host, animate);
         connections[0].handlers.onMessage(answer);
@@ -2089,12 +2202,6 @@ function endGameOnDoubleRon(socket: FakeConnection): void {
 }
 
 /** Let the first socket time out unopened, then open the one its retry asks for, the game not joined yet. */
-function reopenAfterConnectTimeout(clock: ManualClock, connections: FakeConnection[]): void {
-    clock.advanceTo(10_000);
-    clock.advanceTo(11_000);
-    connections[1].handlers.onOpen();
-}
-
 function shownWinner(host: HTMLElement): string | null | undefined {
     return host.querySelector(".game__play .round-end-result__winner")?.textContent;
 }
@@ -2114,12 +2221,13 @@ describe("mountGameView view state", () => {
     });
 
     it("closes the notices' sheet when a message takes its last notice away, so a later notice never reopens it", () => {
-        const { clock, connections, host, tileSprite } = mountWithFakes();
-        reopenAfterConnectTimeout(clock, connections);
+        const { connections, host, tileSprite } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        connections[0].handlers.onMessage({ [WIRE_KEY.EVENT_TYPE]: 999 });
         press(host, ".board-notice__more");
         const opened = host.querySelector(".game__play .notice-sheet") !== null;
 
-        connections[1].handlers.onMessage(WIRE_GAME_JOINED);
+        connections[0].handlers.onMessage(WIRE_GAME_RECONNECTED);
         const closed = host.querySelector(".game__play .notice-sheet");
         tileSprite.moveTo("failed");
 

@@ -90,6 +90,7 @@
                     "ScoreFigures",
                     "ReplayRotatePanel",
                     "RotatePanel",
+                    "WaitingScreen",
                     "HandSlot",
                     "TileFaceView",
                     "MeldTileView",

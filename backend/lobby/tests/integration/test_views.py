@@ -20,7 +20,13 @@ if TYPE_CHECKING:
 
     from starlette.testclient import TestClient
 
-_GAME_CLIENT_INDEX = '<div id="app"></div><script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
+_GAME_CLIENT_INDEX = (
+    '<html lang="en"><div id="app"></div><script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
+)
+_GAME_CLIENT_PAGE_EN = (
+    '<html lang="en"><div id="app" data-loading="Loading…"></div>'
+    '<script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
+)
 
 
 def _create_lobby_assets(assets_dir):
@@ -129,7 +135,7 @@ class TestLobbyViews:
         response = client.get(f"{path}{query}")
         assert response.status_code == 200
         assert "text/html" in response.headers["content-type"]
-        assert response.text == _GAME_CLIENT_INDEX
+        assert response.text == _GAME_CLIENT_PAGE_EN
 
     @pytest.mark.parametrize(
         "page", ["board", "discards", "hand", "melds", "rotate", "decisions", "replay", "sounds", "stickers"]
@@ -137,7 +143,15 @@ class TestLobbyViews:
     def test_storybook_page__when_visited__should_serve_game_client_index(self, client, page):
         response = client.get(f"/play/storybook/{page}")
         assert response.status_code == 200
-        assert response.text == _GAME_CLIENT_INDEX
+        assert response.text == _GAME_CLIENT_PAGE_EN
+
+    def test_play_page__when_lang_cookie_set__should_stamp_its_language_and_loading_line(self, client):
+        client.cookies.set("lang", "ru")
+        response = client.get("/play/test-game")
+        assert response.text == (
+            '<html lang="ru"><div id="app" data-loading="Загрузка…"></div>'
+            '<script type="module" src="/game-assets/v2/assets/index-v2.js"></script>'
+        )
 
     def test_play_page__when_index_missing__should_render_the_503_error_page(self, make_app, tmp_path):
         game_client_dir = tmp_path / "empty-game-dist"
@@ -190,7 +204,7 @@ def test_legal_page__when_production__should_hand_the_chrome_the_release_and_no_
 def test_public_play_page__when_signed_out__should_serve_game_client_index(client: TestClient, path: str):
     response = client.get(path, follow_redirects=False)
     assert response.status_code == 200
-    assert response.text == _GAME_CLIENT_INDEX
+    assert response.text == _GAME_CLIENT_PAGE_EN
 
 
 @pytest.mark.parametrize("path", ["/storybook", "/play/storybook", "/play/storybook/board"])
@@ -205,7 +219,9 @@ def test_storybook_page__when_production__should_return_not_found(
         assert response.status_code == 404
 
 
-_DEV_GAME_CLIENT_PAGE = '<script type="module" src="/game-assets/v2/@vite/client"></script>'
+_DEV_GAME_CLIENT_PAGE = (
+    '<html lang="en"><div id="app"></div><script type="module" src="/game-assets/v2/@vite/client"></script>'
+)
 
 
 async def _dev_game_client_page(request):
@@ -256,10 +272,13 @@ class TestViteDevMode:
         assert "http://localhost:5173/src/index.ts" in response.text
         assert "http://localhost:5173/@vite/client" in response.text
 
-    def test_play_page__when_dev_url_set__should_proxy_dev_server(self, client):
-        page = client.get("/play/test-game")
+    def test_play_page__when_dev_url_set__should_proxy_dev_server_stamping_the_readers_language(self, client):
+        page = client.get("/play/test-game", headers={"accept-language": "ja"})
         assert page.status_code == 200
-        assert page.text == _DEV_GAME_CLIENT_PAGE
+        assert page.text == (
+            '<html lang="ja"><div id="app" data-loading="読み込み中…"></div>'
+            '<script type="module" src="/game-assets/v2/@vite/client"></script>'
+        )
 
         asset = client.get("/game-assets/v2/src/index.ts")
         assert asset.status_code == 200
