@@ -45,19 +45,17 @@ describe("returnToGame", () => {
         expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
     });
 
-    it("offers the return again when the session cannot be stored", async () => {
+    it("still enters the game when the session cannot be stored, for the game page to recover", async () => {
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
         vi.spyOn(sessionStorage, "setItem").mockImplementation(() => {
             throw new DOMException("full", "QuotaExceededError");
         });
-        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "warn").mockImplementation(() => {});
         answerGameSession(200, LIVE_GAME);
-        const live = playing();
 
-        await returnToGame(live, context);
+        await returnToGame(playing(), context);
 
-        expect(replace).not.toHaveBeenCalled();
-        expect(live).toEqual({ playing: true, returnFailed: true, returning: false });
+        expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
     });
 
     it.each([

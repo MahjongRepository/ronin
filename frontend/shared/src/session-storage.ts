@@ -52,12 +52,25 @@ export function claimGameSession(
 
 /** Keep a game's handoff for a reload, under the key the lobby writes it to. */
 export function storeGameSession(gameId: string, session: GameSessionData): void {
-    sessionStorage.setItem(handoffKey(gameId), JSON.stringify(session));
+    try {
+        sessionStorage.setItem(handoffKey(gameId), JSON.stringify(session));
+    } catch (error: unknown) {
+        console.warn("The game handoff could not be kept in unavailable session storage:", error);
+    }
+}
+
+function readHandoff(gameId: string): string | null {
+    try {
+        return sessionStorage.getItem(handoffKey(gameId));
+    } catch (error: unknown) {
+        console.warn("The game handoff could not be read from unavailable session storage:", error);
+        return null;
+    }
 }
 
 /** The game's handoff this tab holds, or null when it holds none or one it cannot read. */
 export function getGameSession(gameId: string): GameSessionData | null {
-    const raw = sessionStorage.getItem(handoffKey(gameId));
+    const raw = readHandoff(gameId);
     if (!raw) {
         return null;
     }
@@ -71,7 +84,14 @@ export function getGameSession(gameId: string): GameSessionData | null {
 
 /** Forget the game's handoff, which its ticket will never seat again. */
 export function clearGameSession(gameId: string): void {
-    sessionStorage.removeItem(handoffKey(gameId));
+    try {
+        sessionStorage.removeItem(handoffKey(gameId));
+    } catch (error: unknown) {
+        console.warn(
+            "The game handoff could not be cleared from unavailable session storage:",
+            error,
+        );
+    }
 }
 
 /**

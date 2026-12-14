@@ -5,9 +5,10 @@ import {
     getGameSession,
     storeGameSession,
 } from "@ronin/shared/session-storage";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
+    vi.restoreAllMocks();
     sessionStorage.clear();
 });
 
@@ -70,5 +71,15 @@ describe("game session", () => {
         expect(getGameSession("game-a")).toBeNull();
         expect(getGameSession("game-b")).toBeNull();
         expect(sessionStorage.getItem("other")).toBe("kept");
+    });
+
+    it("keeps, reads and clears nothing, without throwing, when the browser refuses session storage", () => {
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        vi.spyOn(globalThis, "sessionStorage", "get").mockImplementation(() => {
+            throw new DOMException("refused", "SecurityError");
+        });
+        storeGameSession("game-1", claimGameSession("ws://a", "ticket-a", 0));
+        clearGameSession("game-1");
+        expect(getGameSession("game-1")).toBeNull();
     });
 });
