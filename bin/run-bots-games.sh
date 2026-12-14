@@ -85,6 +85,7 @@ HARNESS_LOG="$PROJECT_ROOT/var/logs/harness.log"
 GAME_PORT=8712
 LOBBY_PORT=8710
 MAX_RETRIES=10
+MAX_ONLINE_TIMEOUT=300
 SHUTDOWN_TIMEOUT=15
 
 GO_BUILD_DIR=""
@@ -524,7 +525,8 @@ start_tables() {
     local tables="$1"
     (cd "$PROJECT_ROOT" && uv run --project backend/lobby python bin/start_tournament_tables.py \
         --lobby-url="http://localhost:$LOBBY_PORT" --tournament="$TOURNAMENT_ID" --api-key="$OWNER_KEY" \
-        --online-timeout="$BATCH_TIMEOUT" -- "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}")
+        --online-timeout="$(( BATCH_TIMEOUT < MAX_ONLINE_TIMEOUT ? BATCH_TIMEOUT : MAX_ONLINE_TIMEOUT ))" \
+        -- "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}")
 }
 
 any_bot_running() {
