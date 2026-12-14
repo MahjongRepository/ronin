@@ -23,6 +23,7 @@ export interface Chrome {
 const HAND_ANALYSIS_PATH = "/play/analysis";
 const TOURNAMENTS_PATH = "/tournaments";
 const SETTINGS_PATH = "/settings";
+const STATS_PATH = "/stats";
 
 function withoutTrailingSlash(path: string): string {
     return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -52,6 +53,11 @@ function userLinks(path: string): TemplateResult {
             >
         </li>
         <li class="lobby-nav-folding">
+            <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentPage(path, STATS_PATH)}
+                >${t("nav.stats")}</a
+            >
+        </li>
+        <li class="lobby-nav-folding">
             <a
                 href=${TOURNAMENTS_PATH}
                 class="lobby-nav-link"
@@ -63,6 +69,9 @@ function userLinks(path: string): TemplateResult {
 
 function foldedPanelItems(path: string): TemplateResult {
     return html`<div class="lobby-account-folded">
+        <a href=${STATS_PATH} class="lobby-menu-item" aria-current=${currentPage(path, STATS_PATH)}
+            ><span>${t("nav.stats")}</span></a
+        >
         <a
             href=${TOURNAMENTS_PATH}
             class="lobby-menu-item"

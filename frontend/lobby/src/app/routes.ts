@@ -13,6 +13,7 @@ import { mountHistoryView } from "@/history";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
+import { mountStatsView } from "@/stats";
 import { mountTournamentView } from "@/tournament";
 import { mountTournamentsView } from "@/tournaments";
 
@@ -97,6 +98,10 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                     mountSettingsView(host, url, { setLanguage: deps.setLanguage }),
                 ),
             pattern: /^\/settings\/?$/,
+        },
+        {
+            mount: (host, _params, url) => mountSignedInOnly(url, deps, () => mountStatsView(host)),
+            pattern: /^\/stats\/?$/,
         },
         lazyRoute(
             /^\/admin\/monitoring\/?$/,

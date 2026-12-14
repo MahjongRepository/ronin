@@ -102,7 +102,7 @@ afterEach(() => {
 });
 
 describe("startChrome", () => {
-    it("links the Tools' hand analysis for everyone, Tournaments and the folded account panel once signed in, and logs out with the current token", () => {
+    it("links the Tools' hand analysis for everyone, Stats, Tournaments and the folded account panel once signed in, and logs out with the current token", () => {
         const { chrome, nav } = chromeOnPage();
 
         chrome.showSession({ user: null });
@@ -116,8 +116,10 @@ describe("startChrome", () => {
         expect(navHrefs(nav)).toEqual([
             "/",
             "/history",
+            "/stats",
             "/tournaments",
             "/play/analysis",
+            "/stats",
             "/tournaments",
             "/play/analysis",
             "/settings",
@@ -173,7 +175,7 @@ describe("startChrome", () => {
         expect(toggle?.getAttribute("aria-label")).toBe("Nanashi-1234, account menu");
         expect(opened).toEqual({
             expanded: "true",
-            items: ["Tournaments", "Hand analysis", "Game settings", "Log out"],
+            items: ["Stats", "Tournaments", "Hand analysis", "Game settings", "Log out"],
         });
         expect(nav.querySelector<HTMLElement>(".lobby-account-panel")?.hidden).toBe(true);
         expect(toggle?.getAttribute("aria-expanded")).toBe("false");

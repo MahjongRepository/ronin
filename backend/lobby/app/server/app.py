@@ -202,6 +202,7 @@ def create_app(  # noqa: PLR0913
         # Protected HTML routes (redirect to login when unauthenticated)
         Route("/", protected_html(spa_shell), methods=["GET"], name="lobby_page"),
         Route("/history", protected_html(spa_shell), methods=["GET"], name="history_page"),
+        Route("/stats", protected_html(spa_shell), methods=["GET"], name="stats_page"),
         Route("/play/history/{game_id}", public_route(replay_page), methods=["GET"], name="replay_page"),
         Route("/play/observe/{game_id}", public_route(play_page), methods=["GET"], name="observe_page"),
         Route("/play/storybook/sounds", public_route(play_page), methods=["GET"], name="storybook_sounds_page"),
