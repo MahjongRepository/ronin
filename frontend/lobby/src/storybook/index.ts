@@ -54,8 +54,8 @@ function storybookTemplate(): TemplateResult {
                 <p>That table is no longer open: its game started or everyone left.</p>
             </div>
             <div class="lobby-alert" role="alert">
-                <p>You're already searching for a match. Cancel that search first.</p>
-                <p class="lobby-alert-actions"><a href="#">Go to matchmaking</a><a href="#">Back to lobby</a></p>
+                <p>You're already seated at another table. Leave it before joining this one.</p>
+                <p class="lobby-alert-actions"><a href="#">Go to your table</a><a href="#">Back to lobby</a></p>
             </div>
             <div class="lobby-alert warning" role="alert">
                 <p>The connection to the table was lost. Reload the page to rejoin.</p>
@@ -92,18 +92,15 @@ function storybookTemplate(): TemplateResult {
                 <small class="lobby-table-count">.lobby-action-tile</small>
             </div>
             <div class="lobby-actions">
-                <a href="#" class="lobby-action-tile lobby-action-tile--primary">
+                <button type="button" class="lobby-action-tile lobby-action-tile--primary">
                     <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="5" r="2.25"/>
-                        <circle cx="19" cy="12" r="2.25"/>
-                        <circle cx="12" cy="19" r="2.25"/>
-                        <circle cx="5" cy="12" r="2.25"/>
+                        <path d="M8 5l11 7-11 7z" stroke-linejoin="round"/>
                     </svg>
                     <span class="lobby-action-text">
-                        <span class="lobby-action-label">Play with bots</span>
-                        <span class="lobby-action-hint">Standard rules, unranked</span>
+                        <span class="lobby-action-label">Return to game</span>
+                        <span class="lobby-action-hint">Continue playing in this tab</span>
                     </span>
-                </a>
+                </button>
                 <div class="lobby-action-form">
                     <button type="button" class="lobby-action-tile">
                         <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -154,7 +151,7 @@ function storybookTemplate(): TemplateResult {
             </div>
             <div class="lobby-empty lobby-empty--boxed">
                 <p class="lobby-empty-title">No custom tables open</p>
-                <p class="lobby-empty-hint">Host one, or play with bots.</p>
+                <p class="lobby-empty-hint">Host one</p>
             </div>
         </section>
 
@@ -224,39 +221,6 @@ function storybookTemplate(): TemplateResult {
                             <button type="button" class="outline">Send</button>
                         </form>
                     </section>
-                </div>
-            </div>
-        </section>
-
-        <section class="lobby-section storybook-section">
-            <div class="lobby-section-header">
-                <h2>Matchmaking</h2>
-                <small class="lobby-table-count">.matchmaking-card</small>
-            </div>
-            <div class="storybook-specimens">
-                <div class="matchmaking-card">
-                    <h2>Finding a match</h2>
-                    <div class="lobby-table-vis matchmaking-seats" aria-hidden="true">
-                        <span class="lobby-seat filled"></span>
-                        <span class="lobby-seat waiting"></span>
-                        <span class="lobby-seat waiting"></span>
-                        <span class="lobby-seat waiting"></span>
-                    </div>
-                    <p class="matchmaking-status">1 of 4 players found</p>
-                    <p class="matchmaking-hint lobby-muted">The game starts as soon as 4 players are waiting.</p>
-                    <div class="lobby-button-row lobby-button-row--center matchmaking-actions">
-                        <a href="#" role="button" class="secondary outline">Cancel</a>
-                    </div>
-                </div>
-                <div class="matchmaking-card">
-                    <h2>Matchmaking stopped</h2>
-                    <div class="lobby-alert" role="alert">
-                        <p>You're already seated at a table. Leave it first.</p>
-                    </div>
-                    <div class="lobby-button-row lobby-button-row--center matchmaking-actions">
-                        <a href="#" role="button">Go to your table</a>
-                        <a href="#" role="button" class="secondary outline">Back to lobby</a>
-                    </div>
                 </div>
             </div>
         </section>

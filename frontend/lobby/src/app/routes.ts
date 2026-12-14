@@ -11,7 +11,6 @@ import { fetchSession } from "@/app/session";
 import { mountLoginView, mountRegisterView } from "@/auth";
 import { mountHistoryView } from "@/history";
 import { mountLobbyView } from "@/lobby";
-import { mountMatchmakingView } from "@/matchmaking";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
 import { mountTournamentView } from "@/tournament";
@@ -79,10 +78,6 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             mount: (host, params) =>
                 mountTournamentView(host, params.id ?? "", { navigate: deps.navigate }),
             pattern: /^\/tournaments\/(?<id>[^/]+)\/?$/,
-        },
-        {
-            mount: (host) => mountMatchmakingView(host),
-            pattern: /^\/matchmaking\/?$/,
         },
         {
             mount: (host, _params, url) => mountHistoryView(host, url, { navigate: deps.navigate }),

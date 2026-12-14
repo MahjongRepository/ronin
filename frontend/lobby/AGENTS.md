@@ -39,7 +39,6 @@ seat for a replacing socket (`backend/lobby/app/rooms/AGENTS.md`); change them o
 The room, the lobby's games feed and the tournament page reconnect with backoff, and also at once
 (`bindToResume` in `page-lifetime.ts`) when the page returns from a long hide or the browser comes back
 online, since a socket can die without a close event while the page is in the background.
-Matchmaking does not reconnect.
 
 `current-games.ts` reads and draws the games lists of the lobby view (`lobby/games-feed.ts`) and the tournament page.
 
@@ -54,12 +53,12 @@ log and composer the room and tournament pages render.
 A page that holds a lobby socket binds it to `page-lifetime.ts`, which releases it on both
 `beforeunload` and `pagehide` and rejoins after a back-forward-cache restore. Chromium keeps a
 cached page's socket open and answers the server's pings for it, so without this a user who
-navigates away keeps their queue entry or seat. Firefox aborts a page's sockets as soon as a
+navigates away keeps their seat. Firefox aborts a page's sockets as soon as a
 navigation starts, before `pagehide`, so without `beforeunload` the page would flash its lost
 connection state while it unloads. A page leaves for the game with `location.replace`, and the room's Leave table
 goes to the lobby with an in-place navigation that replaces the history entry, so Back never
 restores a page whose rejoin would only hand the user the same game or seat again. For the same
-reason the room and matchmaking views never reload for a language change.
+reason the room view never reloads for a language change.
 
 ## Build
 
@@ -72,20 +71,20 @@ Use the system font stacks in `styles/_theme.scss`; the lobby makes no external 
 
 ## Handoff
 
-When a game starts, the room, matchmaking and tournament pages hand off only through `session/`
+When a game starts, the room and tournament pages hand off only through `session/`
 (`enterGame`), which stores the game socket URL and ticket and navigates to `game_client_url`/`<game_id>`; a `game_starting`
 without a `game_id` ends the page with a way to rejoin instead. The storage key and shape are the
 handoff contract in `docs/architecture.md`; change them only together with the game client.
 
 The lobby and tournament views never leave for a running game on their own, so a second tab cannot take a seat
 over unasked. Each asks `GET /api/game-session` when it mounts (`session/live-game.ts`), and a user who plays any
-game is offered the way back: the lobby swaps Play with bots for it and hides every way to open or join a table, the
+game is offered the way back: the lobby shows it as its first action and hides every way to open or join a table, the
 tournament page shows it above its panels, finished tournaments included. The click asks again and enters with the
 fresh handoff. A tournament's own `game_starting` still hands the player off at once.
 
 A join refused as `already_in_game` can instead be answered with `game_starting` for the game the
 user already plays, as the join's first and only message, so each page handles `game_starting`
-the same way whether or not it was ever seated or queued.
+the same way whether or not it was ever seated.
 
 ## Conventions
 

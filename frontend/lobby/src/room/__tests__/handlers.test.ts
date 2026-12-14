@@ -75,7 +75,6 @@ describe("buildMessageHandlers", () => {
     });
 
     test.each([
-        ["already_in_queue", "You're already searching for a match. Cancel that search first."],
         ["room_full", "This table filled up before you joined."],
     ])("ends the page on a %s refusal with its reason instead of a chat line", (code, text) => {
         const { handlers, rejoin, state } = buildRoom();

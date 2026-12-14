@@ -31,10 +31,10 @@ class BotPool:
     Hold the bot accounts standing by for a room's open seats, each at its level: the idle ones, and the claimed ones in
     flight.
 
-    Pure state management, like ``MatchmakingManager``: every method is synchronous, so each runs atomically on the
-    event loop. ``find_conflict`` is the occupancy rule ``create_app()`` injects (``Occupancy.find_standby_conflict``),
-    and ``on_counts_changed`` is called with the new ``idle_counts()`` whenever a step changed them. A claimed bot
-    leaves idle for good; its id stays in flight until ``clear_in_flight``, once its game start settled.
+    Pure state management, like ``LobbyRoomManager``: every method is synchronous, so each runs atomically on the event
+    loop. ``find_conflict`` is the occupancy rule ``create_app()`` injects (``Occupancy.find_standby_conflict``), and
+    ``on_counts_changed`` is called with the new ``idle_counts()`` whenever a step changed them. A claimed bot leaves
+    idle for good; its id stays in flight until ``clear_in_flight``, once its game start settled.
     """
 
     def __init__(

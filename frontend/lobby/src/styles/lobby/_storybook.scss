@@ -15,13 +15,3 @@
     margin-block: 1.5rem 0.75rem;
 }
 
-.storybook-specimens {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-    gap: 1rem;
-    align-items: start;
-
-    .matchmaking-card {
-        width: 100%;
-    }
-}

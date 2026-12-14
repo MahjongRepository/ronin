@@ -10,7 +10,6 @@ from starlette.websockets import WebSocketDisconnect
 from app import game_transition as game_transition_module
 from app.auth.models import AuthenticatedPlayer
 from app.bot_pool import BotLevel
-from app.matchmaking.websocket import matchmaking_websocket
 from app.rooms import websocket as rooms_websocket_module
 from app.rooms.websocket import room_websocket
 from app.websocket_utils import serve_lobby_socket
@@ -693,21 +692,6 @@ async def _join_room_and_leave(app, *, room_id, username):
 
 
 class TestRoomOccupancy:
-    async def test_room_websocket__when_user_is_queued__should_reject_with_already_in_queue(self, app):
-        room = app.state.room_manager.create_room("queued-room")
-        queue_peer = AsgiPeer()
-        alice = AuthenticatedPlayer(user_id="alice-id", username="alice", credential_hash="alice-session")
-        queue_socket = make_websocket(queue_peer, app=app, user=alice)
-        queue_handler = await _hold_open(matchmaking_websocket(queue_socket), queue_peer)
-
-        room_peer = await _join_room_and_leave(app, room_id=room.room_id, username="alice")
-        assert room_peer.received_json() == [{"type": "error", "message": "already_in_queue"}]
-        assert room_peer.close_codes() == [4000]
-        assert room.is_empty
-
-        queue_peer.disconnect()
-        await queue_handler
-
     async def test_room_websocket__when_user_is_seated_in_another_room__should_reject_naming_that_room(self, app):
         first_room = app.state.room_manager.create_room("first-room")
         second_room = app.state.room_manager.create_room("second-room")

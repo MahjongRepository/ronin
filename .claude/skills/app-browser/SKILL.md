@@ -1,6 +1,6 @@
 ---
 name: app-browser
-description: This project's agent-browser recipes — run the local stack, log in to the ronin lobby, reach every page (room, live game, matchmaking, history, replay, storybooks) in the game client, shoot settled and targeted screenshots, and check a layout in WebKit as an iPhone. Load together with agent-browser whenever driving ronin in a browser.
+description: This project's agent-browser recipes — run the local stack, log in to the ronin lobby, reach every page (room, live game, history, replay, storybooks) in the game client, shoot settled and targeted screenshots, and check a layout in WebKit as an iPhone. Load together with agent-browser whenever driving ronin in a browser.
 allowed-tools: Bash(agent-browser:*), Bash(curl:*)
 ---
 
@@ -89,10 +89,8 @@ element id, class or `snapshot -i` refs.
 - **Room:** click `.lobby-create-btn` (Custom table) on `/`. A new room seats `dev` as host with three
   tsumogiri bots.
 - **Live game:** "Start game" in the room lands on `/play/<game_id>`. `dev` then counts as playing
-  until that game ends, so `/matchmaking` answers "already playing" and room joins are refused;
-  that is the occupancy rule, not a bug.
-- **Matchmaking:** `/matchmaking` queues for a 4-human match; one browser user only shows the
-  waiting state.
+  until that game ends, so room joins are refused and the lobby offers only the way back; that is
+  the occupancy rule, not a bug.
 - **History:** `/history` lists recent games; each card's `.games-card-link` ("View replay") opens
   `/play/history/<game_id>`. Replay controls are described below.
 - **Lobby storybook:** `/storybook` shows lobby styles in development.

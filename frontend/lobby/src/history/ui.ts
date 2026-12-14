@@ -185,11 +185,8 @@ function gameCard(game: HistoryGame, index: number): TemplateResult {
 }
 
 function emptyHistoryHint(): TemplateResult {
-    const quickMatch = html`<a href="/matchmaking">${t("history.empty_quick_match")}</a>`;
     const table = html`<a href="/">${t("history.empty_table")}</a>`;
-    return html`<p class="lobby-empty-hint">
-        ${tParts("history.empty_hint", { quick_match: quickMatch, table })}
-    </p>`;
+    return html`<p class="lobby-empty-hint">${tParts("history.empty_hint", { table })}</p>`;
 }
 
 function scopeTabs(filters: HistoryFilters): TemplateResult {

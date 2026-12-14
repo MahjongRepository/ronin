@@ -1,6 +1,6 @@
 # Backend architecture
 
-How the lobby, the game server and matchmaking fit together. The `AGENTS.md` files hold the rules
+How the lobby, its rooms and tournaments, and the game server fit together. The `AGENTS.md` files hold the rules
 of each package; this document is the map. The code (route tables, message models, settings
 classes) stays the reference for anything not drawn here.
 
@@ -20,7 +20,6 @@ flowchart LR
     subgraph Lobby["Lobby server :8710"]
         Auth["Auth<br/>session cookie or X-API-Key"]
         Rooms["Rooms<br/>LobbyRoomManager"]
-        MM["Matchmaking<br/>MatchmakingManager"]
         Standby["Bot standby<br/>/ws/bots/standby, BotPool"]
         Tour["Tournaments<br/>TournamentHub (online players, chat)"]
         Occ["Occupancy<br/>one place per user"]
@@ -44,12 +43,12 @@ flowchart LR
     Metrics[("metrics.db")]
 
     LobbyPages -- "HTTP + JSON WebSocket" --> Auth
-    Auth --> Rooms & MM & Tour & Standby
+    Auth --> Rooms & Tour & Standby
     Tour --> DB
     Tour -. "poll played_games<br/>for game ends" .-> DB
-    Rooms & MM & Standby --> Occ
+    Rooms & Standby --> Occ
     Rooms -- "claim idle bots at Start" --> Standby
-    Rooms & MM & Tour --> Start
+    Rooms & Tour --> Start
     Start -- "POST /games" --> REST
     Occ -- "GET /players/{user_id}" --> REST
     Live -. "poll GET /games while watched<br/>(bearer secret)" .-> REST
@@ -84,7 +83,7 @@ Key facts the diagram cannot show:
   TypeScript source in `frontend/shared/` that each bundles.
 
 * **Each server serialises its state transitions.** The lobby is single-process asyncio: every
-  transition (seat, queue, join, action, disconnect) is one synchronous step on the event loop, so it
+  transition (seat, stand by, join, action, disconnect) is one synchronous step on the event loop, so it
   holds no lock. The game server gives each game one goroutine, and sockets, timers, lobby calls and AI
   answers reach it only as steps on its channel, so game state takes no lock. Neither server waits on a
   slow client: sends and closes only enqueue onto a per-connection writer.
@@ -142,13 +141,12 @@ flowchart TD
 
 ## Occupancy: one place per user
 
-A user is in at most one of: a room seat, the matchmaking queue (queued or matched), the bot standby
-pool (idle or claimed, bot accounts only), or a live game. Rooms, matchmaking and the standby socket never
-import each other; each receives the rule as an injected callable.
+A user is in at most one of: a room seat, the bot standby pool (idle or claimed, bot accounts only), or a
+live game. Rooms and the standby socket never import each other; each receives the rule as an injected callable.
 
 ```mermaid
 sequenceDiagram
-    participant H as Room/queue/standby WebSocket handler
+    participant H as Room/standby WebSocket handler
     participant O as Occupancy
     participant G as Game server
 
@@ -157,24 +155,23 @@ sequenceDiagram
     O->>G: GET /players/{user_id} (2s timeout, fails open)
     G-->>O: 200 playing / 404 not playing
     Note over H,O: one synchronous step
-    H->>O: find_room_conflict / find_queue_conflict / find_standby_conflict
+    H->>O: find_room_conflict / find_standby_conflict
     O-->>H: conflict reason or None
-    H->>H: seat, queue or stand by the user, or take over their own place
+    H->>H: seat or stand by the user, or take over their own place
     H->>O: admitting closes
 ```
 
 The lookup can go stale: a game start may hand the user to a game while the request is in flight.
 `start_game` therefore marks every open admission of its players, and every conflict check rejects
-a marked one as `already_in_game` in the same synchronous step that would seat, queue or stand by.
+a marked one as `already_in_game` in the same synchronous step that would seat or stand by.
 
-A join to the place the user already holds (their seat in that room, their unmatched queue
-entry, or their idle standby entry) is admitted and takes the place over: the new connection keeps the seat, readiness and
-arrival order or the queue position, and the old connection gets `replaced_by_new_connection` and
-a close. Once the place's game is being created nothing is taken over: a transitioning room refuses
-the join as `room_transitioning` and a matched user or a claimed bot gets `match_starting`, from every
-socket; a standing-by bot's room or queue join is refused as `already_in_standby`. A later join finds the
-game and is handed it (below). The room page retries such a join on its own after a short delay;
-the matchmaking page offers a retry. The occupancy check runs first in the seating step, so a join
+A join to the place the user already holds (their seat in that room, or their idle standby entry) is
+admitted and takes the place over: the new connection keeps the seat, readiness and arrival order, and
+the old connection gets `replaced_by_new_connection` and a close. Once the place's game is being created
+nothing is taken over: a transitioning room refuses the join as `room_transitioning` and a claimed bot
+gets `match_starting`, from every socket; a standing-by bot's room join is refused as
+`already_in_standby`. A later join finds the game and is handed it (below). The room page retries such a
+join on its own after a short delay. The occupancy check runs first in the seating step, so a join
 whose lookup overlapped its own room's start is answered `already_in_game` with the game, never
 `room_not_found`.
 
@@ -199,7 +196,7 @@ re-signed or rotated:
   id, and adds the `ws_url` and `game_client_url` a start would send (a start's own `game_starting`
   carries `seat_version` 0). A lookup failure is an error,
   not "not playing": unlike the occupancy lookup it never fails open.
-* Two entry points: a room, matchmaking or bot standby join refused as `already_in_game` is answered
+* Two entry points: a room or bot standby join refused as `already_in_game` is answered
   with `game_starting` (both lobby pages and the standby bot already follow it; the room page of a room removed by its
   game's start redirects a playing user to that game's page), and the game page, finding no
   handoff in its tab, fetches `GET /api/game-session` (a same-origin JSON route under the login), stores the
@@ -270,44 +267,6 @@ Nothing starts automatically, and a room stays open while anyone is seated in it
 holds its seat for a while, and the room page reconnects to take it back. Ready, ownership,
 seat-hold and rate-limit rules are in `backend/lobby/app/rooms/AGENTS.md`.
 
-## Matchmaking
-
-A FIFO queue with no client messages: the socket's only signal is its disconnect.
-
-```mermaid
-sequenceDiagram
-    actor P1 as Player 1..3
-    actor P4 as Player 4
-    participant L as Lobby (matchmaking WebSocket)
-    participant MM as MatchmakingManager
-    participant GS as Game server
-
-    P1->>L: WS /ws/matchmaking
-    L->>MM: add_player (occupancy check inside)
-    MM-->>L: queue position
-    L-->>P1: queue_joined {position}
-    L-->>P1: queue_update to the others
-    P4->>L: WS /ws/matchmaking
-    L->>MM: add_player (fills the table)
-    MM-->>L: the 4 matched players, marked in-flight
-    L->>GS: start_game(num_ai_players=0)
-    alt game created
-        L-->>P1: game_starting + close
-        L-->>P4: game_starting + close
-    else GameStartError
-        L-->>P1: error {message: match_failed} + close 4000
-        L-->>P4: error {message: match_failed} + close 4000
-    end
-    L->>MM: clear_in_flight
-```
-
-* The join that completes the match resolves it, inside that player's handler; the other three are
-  only written to.
-* A failed creation is terminal: nobody is requeued, because the game may exist on the game server
-  anyway (until withdrawn, below).
-* A matched player who disconnects before the game starts keeps the seat; the game server gives a
-  no-show seat to AI.
-
 ## Bot standby
 
 `/ws/bots/standby` is a bot-only lobby socket: an account that is not a bot (a human's API token
@@ -332,7 +291,7 @@ its frames are discarded.
 ## Tournaments
 
 A tournament is a stored row; the users online on its page are only in memory. The page holds a
-JSON socket, `/ws/tournaments/{id}`, through the same prologue as rooms and matchmaking
+JSON socket, `/ws/tournaments/{id}`, through the same prologue as rooms and standby
 (`Origin`, auth). The lobby's `TournamentHub` keeps one connection per user per tournament: a
 newer one replaces the older, which is told `replaced_by_new_connection` and closed. A join is
 acknowledged with the online names, and every join or leave sends the rest the new list
@@ -350,7 +309,7 @@ authenticated by the owner's API token (`X-API-Key`, never a cookie, so its POST
 else, like an unknown tournament, gets a 404). One request names up to 40 tables of four usernames,
 seated East to North in list order (`start_game` with `fixed_seats`). The tables start one after
 another in request order and each fails alone, with its own result: a name not online on the page,
-a player the game server reports playing (the same lookup room and matchmaking joins make), or the
+a player the game server reports playing (the same lookup room joins make), or the
 game start's own reason. A started table's players leave the online list at once, so a later table
 naming one of them finds them offline; the game is recorded in `tournament_games` and the page is
 sent `game_started` and the new `presence`. `GET /api/tournaments/{id}` is the owner's snapshot:
@@ -368,13 +327,13 @@ start is accepted after it, and its page shows only the game history, which the 
 answer carries. Running games play on and the poller still records their ends. The manager's side
 of all this is `docs/tournament-api.md`.
 
-## Game start (shared by rooms, matchmaking and tournaments)
+## Game start (shared by rooms and tournaments)
 
 `start_game` in `backend/lobby/app/game_transition.py` is the one handoff.
 
 ```mermaid
 sequenceDiagram
-    participant C as Room or matchmaking handler
+    participant C as Room handler or tournament API
     participant T as start_game
     participant O as Occupancy
     participant GS as Game server REST
@@ -398,10 +357,10 @@ sequenceDiagram
     Note over P: lobby script stores url + ticket, navigates to /play/{game_id}
 ```
 
-A failure before the 201 raises `GameStartError` and the caller recovers (room reopens, match
-fails). A fresh id per attempt means a timed-out request that did create the game leaves an orphan
+A failure before the 201 raises `GameStartError` and the caller recovers (the room reopens, the
+tournament table fails). A fresh id per attempt means a timed-out request that did create the game leaves an orphan
 instead of colliding with a retry. The orphan would hold its players as playing until its pending
-timeout (a room's retry refused as `player_in_game`, a matchmaking rejoin handed into the orphan),
+timeout (a room's retry refused as `player_in_game`),
 so a failure that got no answer withdraws the id first: the game server abandons the game if it
 exists and nobody joined it, and refuses a creation under that id that arrives later. A failed
 withdrawal leaves the orphan to its pending timeout.

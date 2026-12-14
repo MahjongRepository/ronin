@@ -79,7 +79,6 @@ _SPA_SHELL_ROUTES = [
         for path in [
             "/",
             "/rooms/any-room",
-            "/matchmaking",
             "/history",
             "/settings",
             "/tournaments",

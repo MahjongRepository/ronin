@@ -47,9 +47,9 @@ class LobbyRoomManager:
     Manages pre-game rooms on the lobby server.
 
     State management: the WebSocket handler calls the manager and sends the responses. ``create_app()`` injects the
-    links to the rest of the lobby. ``find_conflict`` is the occupancy rule (``app.occupancy``), the only link to
-    the matchmaking feature: given a user and a room, it returns why the user cannot be seated there (seated in another
-    room, or queued), or None, which also admits a user already seated in that room to take their seat over.
+    links to the rest of the lobby. ``find_conflict`` is the occupancy rule (``app.occupancy``): given a user and a
+    room, it returns why the user cannot be seated there (seated in another room, or standing by), or None, which also
+    admits a user already seated in that room to take their seat over.
     ``announce_departure`` is the rooms handler's announcement of a released seat, which the reaper makes when a held
     seat's grace runs out, and ``announce_expiry`` its notice to the players of a room the reaper closed.
     """
@@ -176,7 +176,7 @@ class LobbyRoomManager:
         """
         Release the user's seat when it is held for a lost connection, announcing it like a leave.
 
-        A handler calls it right after seating or queueing the user elsewhere: a page that lost its socket could not
+        A handler calls it right after seating or standing by the user elsewhere: a page that lost its socket could not
         tell the server it left.
         """
         held = self._find_held_seat(user_id)

@@ -144,7 +144,6 @@ describe("renderLobby", () => {
 
         expect(returnToGame).toHaveBeenCalledOnce();
         expect(host.querySelector(".lobby-action-label")?.textContent).toBe("Return to game");
-        expect(host.querySelector('a[href="/matchmaking"]')).toBeNull();
         expect(host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.disabled).toBe(true);
         expect(host.querySelector(".lobby-room-row .lobby-join-btn")).toBeNull();
         expect(host.querySelector(".lobby-seated-hint")).toBeNull();

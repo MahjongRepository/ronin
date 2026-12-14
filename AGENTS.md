@@ -11,7 +11,7 @@ planning work, read every `AGENTS.md` on the path to the code it touches
 Ronin is a Riichi Mahjong game server and browser client.
 
 * `backend/` — the two servers, each its own project with its own toolchain. See `backend/AGENTS.md`.
-  * `backend/lobby/` — the lobby server (Python 3.14 / Starlette: auth, rooms, matchmaking,
+  * `backend/lobby/` — the lobby server (Python 3.14 / Starlette: auth, rooms,
     tournaments, the API the lobby pages draw from) and its admin scripts, a uv project. See `backend/lobby/AGENTS.md`.
   * `backend/game_v2/` — the game server (WebSocket, MessagePack; Go): its own Go module. See
     `backend/game_v2/AGENTS.md`.
@@ -24,7 +24,7 @@ Ronin is a Riichi Mahjong game server and browser client.
     toolchain. See `frontend/shared/AGENTS.md`.
 * `deploy/` — spot playbook, production compose and the Docker image. See `deploy/AGENTS.md`.
 * `bin/` — the scripts behind the `make` targets.
-* `docs/architecture.md` — the map of how the lobby, matchmaking and the game server fit together.
+* `docs/architecture.md` — the map of how the lobby, rooms, tournaments and the game server fit together.
 * `docs/tournament-api.md` — the tournament API for external managers: starting games, the snapshot and the
   events socket.
 * `docs/replay-format.md` — the stored replay file format; read before changing how replays are encoded or served.

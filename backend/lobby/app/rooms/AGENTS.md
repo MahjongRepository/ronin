@@ -43,5 +43,5 @@ A room is a pre-game table of 4 fixed seats: `models.py` holds the room and its 
 * A socket the client closes with 1000 or 1001, or one a revoked credential cut off (4001), is a leave. Any other
   end holds the seat as it was for `seat_grace_seconds` without telling the room, because a page that lost its
   socket could not say it left; the user's reconnect takes it over like any rejoin. A held seat gives way to its
-  user's join anywhere else, room or queue, released in the same step once that join has seated or queued the
-  user, so a refused join keeps it.
+  user's join anywhere else (a user is in one place: a room, standby or a game), released in the same step once
+  that join has seated or stood by the user, so a refused join keeps it.

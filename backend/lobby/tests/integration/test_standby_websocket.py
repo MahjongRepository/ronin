@@ -6,7 +6,6 @@ import httpx
 from app.auth.models import AuthenticatedPlayer
 from app.bot_pool import BotLevel
 from app.dal.models import AccountType
-from app.matchmaking.websocket import matchmaking_websocket
 from app.rooms.websocket import room_websocket
 from app.standby.websocket import standby_websocket
 from tests.conftest import AsgiPeer, make_websocket
@@ -48,15 +47,16 @@ async def _seat(app, *, room_id, user):
     return peer, handler
 
 
-async def test_matchmaking_websocket__when_bot_stands_by__should_reject_with_already_in_standby(app):
+async def test_room_websocket__when_bot_stands_by__should_reject_with_already_in_standby(app):
+    room = app.state.room_manager.create_room("standby-room")
     standby_peer, standby_handler = await _stand_by(app, _STANDBY_BOT)
 
-    queue_peer = AsgiPeer()
-    queue_peer.disconnect()
-    await matchmaking_websocket(make_websocket(queue_peer, app=app, user=_STANDBY_BOT))
-    assert queue_peer.received_json() == [{"type": "error", "message": "already_in_standby"}]
-    assert queue_peer.close_codes() == [4000]
-    assert app.state.matchmaking_manager.queue_size == 0
+    room_peer = AsgiPeer()
+    room_peer.disconnect()
+    await room_websocket(make_websocket(room_peer, app=app, user=_STANDBY_BOT, path_params={"room_id": room.room_id}))
+    assert room_peer.received_json() == [{"type": "error", "message": "already_in_standby"}]
+    assert room_peer.close_codes() == [4000]
+    assert room.is_empty
     assert standby_peer.received_json() == [{"type": "standby_joined"}]
 
     standby_peer.disconnect()

@@ -47,21 +47,6 @@ function seatedHint(room: SeatedTable): TemplateResult {
     </p>`;
 }
 
-function quickMatchTile(): TemplateResult {
-    return html`<a href="/matchmaking" class="lobby-action-tile lobby-action-tile--primary">
-        <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="5" r="2.25" />
-            <circle cx="19" cy="12" r="2.25" />
-            <circle cx="12" cy="19" r="2.25" />
-            <circle cx="5" cy="12" r="2.25" />
-        </svg>
-        <span class="lobby-action-text">
-            <span class="lobby-action-label">${t("lobby.action.quick_match")}</span>
-            <span class="lobby-action-hint">${t("lobby.action.quick_match_hint")}</span>
-        </span>
-    </a>`;
-}
-
 function returnToGameTile(returning: boolean, actions: LobbyActions): TemplateResult {
     return html`<button
         type="button"
@@ -89,7 +74,7 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
         class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
         ?inert=${view.held}
     >
-        ${view.playing ? returnToGameTile(view.returning, actions) : quickMatchTile()}
+        ${view.playing ? returnToGameTile(view.returning, actions) : nothing}
 
         <form class="lobby-action-form" @submit=${submitCreate}>
             <button type="submit" class="lobby-action-tile lobby-create-btn" ?disabled=${view.playing}>
@@ -139,10 +124,7 @@ function emptyTablesHint(actions: LobbyActions): TemplateResult {
     const host = html`<button type="button" class="lobby-link-btn" @click=${actions.createRoom}>
         ${t("lobby.tables.empty_host")}
     </button>`;
-    const quickMatch = html`<a href="/matchmaking">${t("lobby.tables.empty_quick_match")}</a>`;
-    return html`<p class="lobby-empty-hint">
-        ${tParts("lobby.tables.empty_hint", { host, quick_match: quickMatch })}
-    </p>`;
+    return html`<p class="lobby-empty-hint">${host}</p>`;
 }
 
 function roomsListTemplate(

@@ -225,12 +225,12 @@ async def start_game(  # noqa: PLR0913
     abandon_without_humans the game server ends the game as abandoned once no human has been connected to it for its
     humanless timeout while a bot still is; each player entry tells the game server whether it is a bot.
 
-    Rooms and matchmaking both start games here, each keeping its own recovery. Every attempt gets a fresh game id: a
+    Rooms and tournaments both start games here, each keeping its own recovery. Every attempt gets a fresh game id: a
     failure may mean the game server created the game anyway (a timeout after the POST arrived), and a retry under the
     same id would collide with that orphan. So a failure without an answer withdraws the id before it is raised, or the
     orphan would hold the players as playing until its pending timeout. The same fresh id makes a 409 the occupancy
     backstop, never a duplicate game. The attempt hands the players to the game whatever its outcome, before the caller
-    releases their seats or queue places. The players' saved characters are read first, into the create request. Before
+    releases their seats or claimed bots. The players' saved characters are read first, into the create request. Before
     the game server's 201 any failure (a cancellation, which only server shutdown causes, aside), a failed character
     read included, is logged and raised as ``GameStartError`` with a fixed reason (a failed read as ``internal_error``,
     after the id is withdrawn); the game server's own text goes only to the log. After it the game exists with every
@@ -339,7 +339,7 @@ async def is_user_playing(user_id: str, *, game_server: httpx.AsyncClient) -> bo
 
     The lookup takes at most ``_PLAYING_LOOKUP_TIMEOUT_SECONDS``. Fail open: a game server that cannot be reached in
     time, or answers anything but 200 or 404, is logged and counted as "not playing", so a game server outage never
-    locks users out of rooms and matchmaking.
+    locks users out of rooms and the standby pool.
     """
     try:
         async with asyncio.timeout(_PLAYING_LOOKUP_TIMEOUT_SECONDS):

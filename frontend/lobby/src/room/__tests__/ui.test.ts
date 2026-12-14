@@ -110,16 +110,16 @@ describe("renderRoom", () => {
     test("shows a refused join as a page alert with a way out and no seat controls", () => {
         const state = createRoomState();
         state.connectionStatus = "disconnected";
-        state.pageError = { code: "already_in_queue" };
+        state.pageError = { code: "room_full" };
 
         const container = mount(state);
 
         const alert = container.querySelector(".lobby-alert");
-        expect(alert?.textContent).toContain("Cancel that search first.");
+        expect(alert?.textContent).toContain("This table filled up before you joined.");
         const links = [...(alert?.querySelectorAll("a") ?? [])].map((link) =>
             link.getAttribute("href"),
         );
-        expect(links).toEqual(["/matchmaking", "/"]);
+        expect(links).toEqual(["/"]);
         expect(
             container.querySelector("#chat-input, .room-leave-btn, .connection-status"),
         ).toBeNull();

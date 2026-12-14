@@ -208,14 +208,3 @@ class TestLobbyHistoryRoute:
         assert [game["game_id"] for game in first["games"]] == game_ids[:0:-1]
         assert (first["total"], first["next_before"]) == (HISTORY_PAGE_SIZE + 1, game_ids[1])
         assert ([game["game_id"] for game in rest["games"]], rest["next_before"]) == ([game_ids[0]], None)
-
-
-class TestLobbyMatchmakingRoute:
-    def test_lobby_matchmaking_route__when_signed_in__should_answer_the_queue_socket_uncached(self, client):
-        register_with_csrf(client, "alice")
-
-        response = client.get("/api/lobby/matchmaking")
-
-        assert response.status_code == 200
-        assert response.headers["cache-control"] == "no-store"
-        assert response.json() == {"ws_url": "ws://testserver/ws/matchmaking"}

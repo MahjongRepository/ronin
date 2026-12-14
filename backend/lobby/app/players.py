@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, eq=False)
 class LobbyPlayer:
     """
-    A user connected to a lobby socket, in a room or the matchmaking queue.
+    A user connected to a lobby socket, in a room or the bot standby pool.
 
     ``is_bot`` marks a bot account, which the game server never counts as a human at the table.
 

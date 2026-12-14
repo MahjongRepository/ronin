@@ -43,8 +43,6 @@ from app.game_transition import create_game_server_client, fetch_playing_games, 
 from app.i18n import Translator, load_catalogs
 from app.live_games.feed import PlayingGamesFeed
 from app.live_games.websocket import playing_games_websocket
-from app.matchmaking.manager import MatchmakingManager
-from app.matchmaking.websocket import matchmaking_websocket
 from app.occupancy import Occupancy
 from app.rate_limit import KeyedRateLimiter
 from app.rooms.manager import LobbyRoomManager
@@ -87,7 +85,6 @@ from app.views.legal_handlers import privacy_page, terms_page
 from app.views.lobby_api_handlers import (
     lobby_create_room,
     lobby_history,
-    lobby_matchmaking,
     lobby_room,
     lobby_rooms,
     lobby_session,
@@ -125,26 +122,20 @@ async def health(_request: Request) -> JSONResponse:
 def _create_seating(
     *,
     is_playing: Callable[[str], Awaitable[bool]],
-) -> tuple[LobbyRoomManager, MatchmakingManager, BotPool, Occupancy]:
+) -> tuple[LobbyRoomManager, BotPool, Occupancy]:
     """
-    Build the room and matchmaking managers, the bot standby pool and the occupancy rule they all enforce.
+    Build the room manager, the bot standby pool and the occupancy rule they both enforce.
     """
 
     def find_room_conflict(user_id: str, room_id: str) -> str | None:
         """
-        Apply the occupancy rule built below from the managers and the standby pool this function is injected into.
+        Apply the occupancy rule built below from the room manager and the standby pool this function is injected into.
         """
         return occupancy.find_room_conflict(user_id, room_id)
 
-    def find_queue_conflict(user_id: str) -> str | None:
-        """
-        Apply the occupancy rule built below from the managers and the standby pool this function is injected into.
-        """
-        return occupancy.find_queue_conflict(user_id)
-
     def find_standby_conflict(user_id: str) -> str | None:
         """
-        Apply the occupancy rule built below from the managers and the standby pool this function is injected into.
+        Apply the occupancy rule built below from the room manager and the standby pool this function is injected into.
         """
         return occupancy.find_standby_conflict(user_id)
 
@@ -160,18 +151,15 @@ def _create_seating(
         announce_departure=functools.partial(announce_departure, bot_pool=bot_pool),
         announce_expiry=announce_expiry,
     )
-    matchmaking_manager = MatchmakingManager(find_conflict=find_queue_conflict)
     occupancy = Occupancy(
         find_room=room_manager.find_user_room,
         is_seat_held=room_manager.is_seat_held,
         release_held_seat=room_manager.release_held_seat,
-        is_queued=matchmaking_manager.is_queued,
-        is_matched=matchmaking_manager.is_matched,
         is_standing_by=bot_pool.is_standing_by,
         is_claimed=bot_pool.is_claimed,
         is_playing=is_playing,
     )
-    return room_manager, matchmaking_manager, bot_pool, occupancy
+    return room_manager, bot_pool, occupancy
 
 
 def create_app(  # noqa: PLR0913
@@ -207,7 +195,7 @@ def create_app(  # noqa: PLR0913
     if is_playing is None:
         is_playing = functools.partial(is_user_playing, game_server=game_server)
 
-    room_manager, matchmaking_manager, bot_pool, occupancy = _create_seating(is_playing=is_playing)
+    room_manager, bot_pool, occupancy = _create_seating(is_playing=is_playing)
 
     routes: list[BaseRoute] = [
         # Protected HTML routes (redirect to login when unauthenticated)
@@ -231,14 +219,12 @@ def create_app(  # noqa: PLR0913
         Route("/play/{game_id}", protected_html(play_page), methods=["GET"], name="play_page"),
         Route("/games/{game_id}/exit", protected_html(game_exit_redirect), methods=["GET"], name="game_exit_redirect"),
         Route("/rooms/{room_id}", protected_html(spa_shell), methods=["GET"], name="room_page"),
-        Route("/matchmaking", protected_html(spa_shell), methods=["GET"], name="matchmaking_page"),
         Route("/settings", protected_html(spa_shell), methods=["GET"], name="settings_page"),
         Route("/tournaments", protected_html(spa_shell), methods=["GET"], name="tournaments_page"),
         Route("/tournaments/{tournament_id}", protected_html(spa_shell), methods=["GET"], name="tournament_page"),
         Route("/admin/monitoring", admin_html(spa_shell), methods=["GET"], name="monitoring_page"),
         # WebSocket routes (auth handled inside the handlers)
         WebSocketRoute("/ws/rooms/{room_id}", room_websocket, name="room_websocket"),
-        WebSocketRoute("/ws/matchmaking", matchmaking_websocket, name="matchmaking_websocket"),
         WebSocketRoute("/ws/bots/standby", standby_websocket, name="standby_websocket"),
         WebSocketRoute("/ws/games", playing_games_websocket, name="playing_games_websocket"),
         WebSocketRoute("/ws/tournaments/{tournament_id}", tournament_websocket, name="tournament_websocket"),
@@ -281,7 +267,6 @@ def create_app(  # noqa: PLR0913
         Route("/api/lobby/rooms", protected_json(lobby_rooms), methods=["GET"], name="lobby_rooms"),
         Route("/api/lobby/rooms", protected_json(lobby_create_room), methods=["POST"], name="lobby_create_room"),
         Route("/api/lobby/rooms/{room_id}", protected_json(lobby_room), methods=["GET"], name="lobby_room"),
-        Route("/api/lobby/matchmaking", protected_json(lobby_matchmaking), methods=["GET"], name="lobby_matchmaking"),
         Route("/api/lobby/history", protected_json(lobby_history), methods=["GET"], name="lobby_history"),
         Route("/api/lobby/monitoring", admin_json(monitoring_data), methods=["GET"], name="lobby_monitoring"),
         Route("/api/lobby/tournaments", protected_json(lobby_tournaments), methods=["GET"], name="lobby_tournaments"),
@@ -388,7 +373,6 @@ def create_app(  # noqa: PLR0913
         tournament_repo=tournament_repo,
         auth_service=auth_service,
         room_manager=room_manager,
-        matchmaking_manager=matchmaking_manager,
         bot_pool=bot_pool,
         occupancy=occupancy,
     )
@@ -452,7 +436,6 @@ def _attach_state(  # noqa: PLR0913
     tournament_repo: SqliteTournamentRepository,
     auth_service: AuthService,
     room_manager: LobbyRoomManager,
-    matchmaking_manager: MatchmakingManager,
     bot_pool: BotPool,
     occupancy: Occupancy,
 ) -> None:
@@ -508,7 +491,6 @@ def _attach_state(  # noqa: PLR0913
     app.state.dev_mode = dev_mode
     app.state.auth_service = auth_service
     app.state.room_manager = room_manager
-    app.state.matchmaking_manager = matchmaking_manager
     app.state.bot_pool = bot_pool
     app.state.occupancy = occupancy
 

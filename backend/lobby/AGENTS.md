@@ -1,6 +1,6 @@
 # Lobby server
 
-Accounts, rooms, matchmaking, game history and the lobby pages (`:8710`); it also hosts
+Accounts, rooms, tournaments, game history and the lobby pages (`:8710`); it also hosts
 the game client and serves replay files, and hands players to a game server with signed game tickets.
 The route table in `server/app.py` is the API reference; `rooms/AGENTS.md` covers room behaviour.
 
@@ -63,7 +63,7 @@ package joins a layer in the contract, or gets its own contract, in the same cha
 * Tests carry no docstrings (module, class, test or helper): the test name, and the names of its
   variables, say what it pins; a rename is the way to carry a non-obvious setup.
 * `<subject>` in a test name (root naming rule) is the function, rule or component under test, in
-  snake_case: `matchmaking_queue`, `login_route`, `replay_file_path`. A method in a `Test*`
+  snake_case: `bot_pool_claim`, `login_route`, `replay_file_path`. A method in a `Test*`
   class carries the full name too; the class only groups.
 * Test logic once, at the lowest layer that owns it: unit tests in `tests/unit/` load no app. Integration tests in `tests/integration/` cover only the
   wiring (routing, serialization, auth, error mapping) and never re-check manager or model logic
@@ -97,12 +97,12 @@ package joins a layer in the contract, or gets its own contract, in the same cha
   print and that loader line. Page, nav, footer and error text is the lobby app's: the server sends codes (`AuthErrorCode`, error
   codes, room errors), never English prose; bot JSON, plain-text and protocol answers stay English. The server
   never writes the `lang` cookie: only the clients' language switches do, on an explicit choice.
-* `rooms/` and `matchmaking/` — managers and WebSocket handlers.
+* `rooms/` — the room manager and its WebSocket handler.
 * `bot_pool.py` — `BotPool`, the bot accounts standing by for a room's open seats at their declared level (idle, or
   claimed and in flight); it sits in the game-start layer because `rooms/` claims from it, and it reports each change
   of its idle counts through the callback `create_app()` wires to the rooms' broadcast. `standby/` — its WebSocket handler,
   `/ws/bots/standby`.
-* `game_transition.py` — the one game start for rooms, matchmaking and tournaments, the game server client calls,
+* `game_transition.py` — the one game start for rooms and tournaments, the game server client calls,
   the "is this user playing" lookup and the recovery of a lost handoff. `websocket_utils.py` — the socket prologue every lobby socket shares (auth, `Origin` check, accept, the writer's lifetime);
   each handler decides what an unexpected error does.
 * `monitoring/` — the admin monitoring page's data from the host collector's `metrics.db`, which `report.py` turns
@@ -136,20 +136,20 @@ package joins a layer in the contract, or gets its own contract, in the same cha
 
 ## Occupancy
 
-* A user is in at most one place: one room seat, the matchmaking queue (queued or matched), the bot standby
-  pool (idle or claimed), or one game they are playing. A rejected join is told the reason and closed. A
-  standing-by bot's room or queue join is refused as `already_in_standby`.
-* A join to the place the user already holds (their seat in the same room, full or not, their
-  unmatched queue entry, or their idle standby entry) takes it over instead: the new connection keeps the seat, readiness and
-  arrival (so host succession) or the queue position, and the old one is told
+* A user is in at most one place: one room seat, the bot standby pool (idle or claimed), or one game they
+  are playing. A rejected join is told the reason and closed. A standing-by bot's room join is refused as
+  `already_in_standby`.
+* A join to the place the user already holds (their seat in the same room, full or not, or their idle
+  standby entry) takes it over instead: the new connection keeps the seat, readiness and arrival (so host
+  succession), and the old one is told
   `replaced_by_new_connection` and closed. This is how a reload, a second tab or the room page's
   reconnect gets past a dead socket the server has not noticed yet, or takes back a seat held for
   a lost connection (`rooms/AGENTS.md`). When two connections of
   one user join at once, the last one admitted wins, which is the one whose playing lookup finished
   last, not necessarily the newest. A place is never traded for another, except a room seat held for a
   lost connection, which a successful join elsewhere releases (`rooms/AGENTS.md`), and never taken over once
-  its game is being created: a transitioning room refuses every join, and a matched user or a claimed
-  bot is refused as `match_starting` (by every lobby join), retryable answers that the handoff recovery
+  its game is being created: a transitioning room refuses every join, and a claimed bot is refused as
+  `match_starting` (by every lobby join), retryable answers that the handoff recovery
   turns into the game once it exists.
 * Everything keyed by connection (ready, start, leave, chat, cleanup) misses for a taken-over
   connection, so its buffered input and late cleanup change nothing.

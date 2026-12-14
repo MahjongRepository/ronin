@@ -97,12 +97,12 @@ class TestJoinRoom:
 
     def test_room_manager_join_room__when_occupancy_reports_a_conflict__should_return_it_without_seating(self):
         mgr = LobbyRoomManager(
-            find_conflict=lambda user_id, _room_id: "already_in_queue" if user_id == "queued-user" else None
+            find_conflict=lambda user_id, _room_id: "already_in_standby" if user_id == "standby-bot" else None
         )
         room = mgr.create_room("room-1")
 
-        result = _join(mgr, room_id="room-1", connection_id="conn-1", user_id="queued-user", username="Alice")
-        assert result == "already_in_queue"
+        result = _join(mgr, room_id="room-1", connection_id="conn-1", user_id="standby-bot", username="ai-standby")
+        assert result == "already_in_standby"
         assert room.is_empty
 
     def test_room_manager_join_room__when_room_transitioning__should_refuse_even_a_seated_users_takeover(self):

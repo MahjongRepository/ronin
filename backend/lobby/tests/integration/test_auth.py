@@ -293,10 +293,6 @@ def _bot_room_socket_path(client: TestClient, raw_key: str) -> str:
     return urlparse(response.json()["ws_url"]).path
 
 
-def _matchmaking_socket_path(_client: TestClient, _raw_key: str) -> str:
-    return "/ws/matchmaking"
-
-
 def _standby_socket_path(_client: TestClient, _raw_key: str) -> str:
     return "/ws/bots/standby?level=medium"
 
@@ -309,11 +305,6 @@ class TestBotLobbySocket:
                 _bot_room_socket_path,
                 {"type": "room_joined", "player_name": "SocketBot", "is_owner": True},
                 id="room",
-            ),
-            pytest.param(
-                _matchmaking_socket_path,
-                {"type": "queue_joined", "queue_size": 1, "position": 1},
-                id="matchmaking",
             ),
             pytest.param(_standby_socket_path, {"type": "standby_joined"}, id="standby"),
         ],

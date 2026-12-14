@@ -99,13 +99,6 @@ async def lobby_room(request: Request) -> JSONResponse:
     )
 
 
-async def lobby_matchmaking(request: Request) -> JSONResponse:
-    """
-    GET /api/lobby/matchmaking - what the matchmaking view opens the queue's socket with.
-    """
-    return JSONResponse({"ws_url": lobby_websocket_url(request, "/ws/matchmaking")}, headers=NO_STORE_HEADERS)
-
-
 async def lobby_history(request: Request) -> JSONResponse:
     """
     GET /api/lobby/history - a page of the completed games the query's filter matches, newest first, as the user sees
