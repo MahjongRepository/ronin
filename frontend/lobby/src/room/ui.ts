@@ -13,11 +13,13 @@ import {
     type PlayerInfo,
     ROOM_SEATS,
     type RoomState,
-    botMarksExceedAvailability,
+    type SeatPick,
+    TSUMOGIRI,
     canAct,
-    canMarkBot,
-    countOpenSeats,
+    canSendStart,
+    countFreeBots,
     describeStartBlocker,
+    findShortLevel,
     getMyReadyState,
     isConnectionLost,
     isMe,
@@ -25,20 +27,21 @@ import {
     offersBots,
 } from "@/room/state";
 
-const BOT_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
+const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
     hard: "room.seat.hard_bot",
     medium: "room.seat.medium_bot",
+    tsumogiri: "room.seat.tsumogiri_bot",
 };
 
-const ADD_BOT_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
-    hard: "room.seat.add_hard_bot",
-    medium: "room.seat.add_medium_bot",
-};
-
-const BOTS_FREE_LABEL = {
-    hard: "room.bots.hard_free",
-    medium: "room.bots.medium_free",
+const LEVEL_CHOICE = {
+    hard: "room.seat.pick_hard",
+    medium: "room.seat.pick_medium",
 } as const satisfies Readonly<Record<BotLevel, MessageKey>>;
+
+const LEVEL_CHOICE_NONE_LEFT: Readonly<Record<BotLevel, MessageKey>> = {
+    hard: "room.seat.pick_hard_none_left",
+    medium: "room.seat.pick_medium_none_left",
+};
 
 const STATUS_LABEL: Readonly<Record<ConnectionStatus, MessageKey>> = {
     connected: "room.status.connected",
@@ -160,33 +163,52 @@ function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult
 }
 
 function openSeatRowTemplate(controls: TemplateResult | typeof nothing): TemplateResult {
-    const label = t("room.seat.tsumogiri_bot");
+    const label = t("room.seat.open");
     return html`
         <div class="room-player-item open">
             <span class="room-player-status open" role="img" title=${label} aria-label=${label}></span>
-            <span class="room-player-name">
-                ${label}
-                <small class="room-seat-hint">${t("room.seat.tsumogiri_bot_hint")}</small>
-            </span>
+            <span class="room-player-name">${label}</span>
             ${controls}
         </div>
     `;
 }
 
-function addBotButtonsTemplate(
+function levelChoiceLabel(state: RoomState, level: BotLevel): string {
+    const free = countFreeBots(state, level);
+    return free === 0 ? t(LEVEL_CHOICE_NONE_LEFT[level]) : t(LEVEL_CHOICE[level], { free });
+}
+
+interface SeatChoice {
+    available: boolean;
+    label: string;
+    pick: SeatPick;
+}
+
+function seatChoices(state: RoomState): SeatChoice[] {
+    return [
+        { available: true, label: t("room.seat.pick_tsumogiri"), pick: TSUMOGIRI },
+        ...BOT_LEVELS.map((level) => ({
+            available: countFreeBots(state, level) > 0,
+            label: levelChoiceLabel(state, level),
+            pick: level,
+        })),
+    ];
+}
+
+function seatChoicesTemplate(
     state: RoomState,
     actions: ActionCallbacks,
     seat: number,
 ): TemplateResult {
     return html`
-        <div class="room-seat-add">
-            ${BOT_LEVELS.map(
-                (level) => html`
-                    <button class="room-seat-btn room-seat-add-btn"
-                            data-level=${level}
-                            ?disabled=${!canAct(state) || !canMarkBot(state, level)}
-                            @click=${() => actions.handleAddBot(seat, level)}>
-                        ${t(ADD_BOT_LABEL[level])}
+        <div class="room-seat-picks">
+            ${seatChoices(state).map(
+                ({ available, label, pick }) => html`
+                    <button class="room-seat-btn room-seat-pick-btn"
+                            data-pick=${pick}
+                            ?disabled=${!canAct(state) || !available}
+                            @click=${() => actions.handlePickSeat(seat, pick)}>
+                        ${label}
                     </button>
                 `,
             )}
@@ -194,46 +216,39 @@ function addBotButtonsTemplate(
     `;
 }
 
-interface BotMark {
-    level: BotLevel;
+interface PickedSeat {
+    pick: SeatPick;
     seat: number;
 }
 
-function markedBotRowTemplate(
+function pickedSeatRowTemplate(
     state: RoomState,
     actions: ActionCallbacks,
-    { level, seat }: BotMark,
+    { pick, seat }: PickedSeat,
 ): TemplateResult {
-    const label = t(BOT_LABEL[level]);
+    const label = t(PICKED_LABEL[pick]);
     const remove = t("room.seat.remove_bot");
     return html`
-        <div class="room-player-item marked-bot">
+        <div class="room-player-item picked-bot">
             <span class="room-player-status" role="img" title=${label} aria-label=${label}></span>
-            <span class="room-player-name">${label}</span>
+            <span class="room-player-name">
+                ${label}
+                ${
+                    pick === TSUMOGIRI
+                        ? html`<small class="room-seat-hint">${t("room.seat.tsumogiri_bot_hint")}</small>`
+                        : nothing
+                }
+            </span>
             <button class="room-seat-btn room-seat-remove-btn"
                     title=${remove}
                     aria-label=${remove}
                     ?disabled=${!canAct(state)}
-                    @click=${() => actions.handleRemoveBot(seat)}>
+                    @click=${() => actions.handleUnpickSeat(seat)}>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                     <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
             </button>
         </div>
-    `;
-}
-
-function botsFreeTemplate(state: RoomState): TemplateResult | typeof nothing {
-    if (!offersBots(state) || countOpenSeats(state) === 0) {
-        return nothing;
-    }
-    return html`
-        <p class="room-bots-free">
-            ${BOT_LEVELS.map(
-                (level) =>
-                    html`<span>${t(BOTS_FREE_LABEL[level], { count: state.botsAvailable[level] })}</span>`,
-            )}
-        </p>
     `;
 }
 
@@ -265,15 +280,12 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
         if (!offered) {
             return openSeatRowTemplate(nothing);
         }
-        const level = state.botMarks.get(seat);
-        return level === undefined
-            ? openSeatRowTemplate(addBotButtonsTemplate(state, actions, seat))
-            : markedBotRowTemplate(state, actions, { level, seat });
+        const pick = state.seatPicks.get(seat);
+        return pick === undefined
+            ? openSeatRowTemplate(seatChoicesTemplate(state, actions, seat))
+            : pickedSeatRowTemplate(state, actions, { pick, seat });
     }
-    return html`
-        <div class="room-player-list">${state.players.map(rowTemplate)}</div>
-        ${botsFreeTemplate(state)}
-    `;
+    return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
 }
 
 function actionHintTemplate(hint: string | null): TemplateResult | typeof nothing {
@@ -295,7 +307,7 @@ function actionTemplate(
         const blocker = enabled ? describeStartBlocker(state) : null;
         return html`
             <button class="room-start-btn"
-                    ?disabled=${!enabled || !state.canStart || botMarksExceedAvailability(state)}
+                    ?disabled=${!enabled || !canSendStart(state) || findShortLevel(state) !== undefined}
                     aria-describedby=${blocker ? "room-action-hint" : nothing}
                     @click=${actions.handleStartGame}>
                 ${t("room.start")}

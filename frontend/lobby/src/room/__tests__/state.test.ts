@@ -49,7 +49,7 @@ describe("getMyReadyState", () => {
 });
 
 describe("describeStartBlocker", () => {
-    test("names every guest who is not ready, ignoring the host and bots, and guesses no other reason", () => {
+    test("names every guest who is not ready, ignoring the host and bots, then the seats nobody picked", () => {
         const state = createRoomState();
         state.players = [
             { is_bot: false, is_owner: true, name: "host", ready: false },
@@ -60,6 +60,10 @@ describe("describeStartBlocker", () => {
         expect(describeStartBlocker(state)).toBe("Waiting for dev2 and dev3 to get ready.");
 
         state.players = state.players.map((player) => ({ ...player, ready: true }));
+        state.canStart = true;
+        expect(describeStartBlocker(state)).toBe("1 seat open — add a bot or wait for a player");
+
+        state.seatPicks.set(2, "tsumogiri");
         expect(describeStartBlocker(state)).toBeNull();
     });
 });

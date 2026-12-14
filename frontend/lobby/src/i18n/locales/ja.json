@@ -230,12 +230,6 @@
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
     "room.badge.you": "あなた",
-    "room.bots.hard_free": {
-        "other": "上級ボットの空き: {count}"
-    },
-    "room.bots.medium_free": {
-        "other": "中級ボットの空き: {count}"
-    },
     "room.cancel_ready": "準備完了を取り消す",
     "room.chat.game_starting": "対局を開始します",
     "room.chat.now_host": "あなたがホストになりました",
@@ -262,6 +256,7 @@
     "room.error.room_full": "参加する前にこの卓は満席になりました。",
     "room.error.room_not_found": "この卓はもう存在しません。",
     "room.error.room_transitioning": "対局が始まろうとしています。",
+    "room.error.seats_changed": "対局の開始前に席が変わりました。ボットの選択を確認して、もう一度開始してください。",
     "room.error.unknown": "この卓で問題が発生しました。",
     "room.fallback_name": "卓",
     "room.hint.not_ready": "あなたが準備完了にするとホストが開始できます。",
@@ -271,17 +266,30 @@
     "room.occupancy.replaced_by_new_connection": "この卓は別のタブまたはウィンドウで開かれています。このタブは閉じてかまいません。",
     "room.players_title": "プレイヤー",
     "room.ready": "準備完了にする",
-    "room.seat.add_hard_bot": "上級ボットを追加",
-    "room.seat.add_medium_bot": "中級ボットを追加",
     "room.seat.hard_bot": "上級ボット",
     "room.seat.host": "ホスト",
     "room.seat.medium_bot": "中級ボット",
     "room.seat.not_ready": "準備中",
+    "room.seat.open": "空席",
+    "room.seat.pick_hard": "上級 · {free}",
+    "room.seat.pick_hard_none_left": "上級 · 空きなし",
+    "room.seat.pick_medium": "中級 · {free}",
+    "room.seat.pick_medium_none_left": "中級 · 空きなし",
+    "room.seat.pick_tsumogiri": "ツモ切り",
     "room.seat.ready": "準備完了",
     "room.seat.remove_bot": "ボットを外す",
     "room.seat.tsumogiri_bot": "ツモ切りボット",
     "room.seat.tsumogiri_bot_hint": "引いた牌をそのまま捨てるだけ",
     "room.start": "対局開始",
+    "room.start_blocker.hard_short": {
+        "other": "上級ボットを{count}体選びましたが、空きは{free}体です。選択を変更してください。"
+    },
+    "room.start_blocker.medium_short": {
+        "other": "中級ボットを{count}体選びましたが、空きは{free}体です。選択を変更してください。"
+    },
+    "room.start_blocker.seats_open": {
+        "other": "空席が{count}つあります。ボットを追加するか、プレイヤーを待ってください。"
+    },
     "room.status.connected": "接続済み",
     "room.status.connecting": "接続しています…",
     "room.status.disconnected": "切断",

@@ -2,7 +2,7 @@ import { type MockInstance, afterEach, describe, expect, test, vi } from "vitest
 
 import { LobbySocket } from "@/lobby-socket";
 import { buildActionCallbacks, buildMessageHandlers, handleMessage } from "@/room/handlers";
-import { type BotLevel, ROOM_SEATS, type RoomState, createRoomState } from "@/room/state";
+import { ROOM_SEATS, type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
@@ -69,9 +69,22 @@ function clickStart(container: HTMLElement): void {
     container.querySelector<HTMLButtonElement>(".room-start-btn")?.click();
 }
 
-function addBotButtons(container: HTMLElement, level?: BotLevel): HTMLButtonElement[] {
-    const selector = level === undefined ? "" : `[data-level="${level}"]`;
-    return [...container.querySelectorAll<HTMLButtonElement>(`.room-seat-add-btn${selector}`)];
+function pickButtons(container: HTMLElement, pick?: SeatPick): HTMLButtonElement[] {
+    const selector = pick === undefined ? "" : `[data-pick="${pick}"]`;
+    return [...container.querySelectorAll<HTMLButtonElement>(`.room-seat-pick-btn${selector}`)];
+}
+
+function pickButtonStates(container: HTMLElement, pick?: SeatPick): [string, boolean][] {
+    return pickButtons(container, pick).map((button) => [
+        button.textContent?.trim() ?? "",
+        button.disabled,
+    ]);
+}
+
+function pickEveryOpenSeat(container: HTMLElement, pick: SeatPick): void {
+    for (let open = pickButtons(container, pick).length; open > 0; open -= 1) {
+        pickButtons(container, pick)[0]?.click();
+    }
 }
 
 function seatLabels(container: HTMLElement): string[] {
@@ -84,6 +97,10 @@ function seatLabels(container: HTMLElement): string[] {
 
 function startButton(container: HTMLElement): HTMLButtonElement | null {
     return container.querySelector<HTMLButtonElement>(".room-start-btn");
+}
+
+function startHint(container: HTMLElement): string | null | undefined {
+    return container.querySelector("#room-action-hint")?.textContent;
 }
 
 describe("renderRoom", () => {
@@ -229,7 +246,7 @@ describe("renderRoom", () => {
         }));
         expect(rows).toEqual([
             { badges: ["You", "Host"], me: true, status: "Host" },
-            { badges: [], me: false, status: "Tsumogiri bot" },
+            { badges: [], me: false, status: "Open seat" },
             { badges: [], me: false, status: "Ready" },
         ]);
     });
@@ -252,18 +269,48 @@ describe("renderRoom bot seats", () => {
         document.body.replaceChildren();
     });
 
-    test("marks the clicked seat, keeps the other marks in place when one is removed or taken, and sends them per level with the start", () => {
+    test("blocks Start while a seat is open, saying why, and starts once every open seat is a tsumogiri bot", () => {
+        const { container, send } = mountOwnerWithThreeOpenSeats({ hard: 0, medium: 0 });
+        const opened = {
+            hint: startHint(container),
+            seats: seatLabels(container).slice(1),
+            startDisabled: startButton(container)?.disabled,
+        };
+        clickStart(container);
+        pickButtons(container, "tsumogiri")[0]?.click();
+        const hintAfterOnePick = startHint(container);
+        pickEveryOpenSeat(container, "tsumogiri");
+        clickStart(container);
+
+        expect({
+            hintAfterOnePick,
+            opened,
+            picked: { hint: startHint(container), seats: seatLabels(container).slice(1) },
+            starts: send.mock.calls,
+        }).toEqual({
+            hintAfterOnePick: "2 seats open — add bots or wait for players",
+            opened: {
+                hint: "3 seats open — add bots or wait for players",
+                seats: ["Open seat", "Open seat", "Open seat"],
+                startDisabled: true,
+            },
+            picked: { hint: undefined, seats: [TSUMOGIRI_SEAT, TSUMOGIRI_SEAT, TSUMOGIRI_SEAT] },
+            starts: [[{ bots: {}, tsumogiri: 3, type: "start_game" }]],
+        });
+    });
+
+    test("keeps the other picks in place when one is removed or its seat taken, and sends them per level with the start", () => {
         const { container, draw, send, state } = mountOwnerWithThreeOpenSeats({
             hard: 3,
             medium: 3,
         });
 
-        clickStart(container);
-        addBotButtons(container, "medium").at(-1)?.click();
-        addBotButtons(container, "hard")[0]?.click();
+        pickButtons(container, "medium").at(-1)?.click();
+        pickButtons(container, "hard")[0]?.click();
+        pickButtons(container, "tsumogiri")[0]?.click();
         clickStart(container);
         container.querySelector<HTMLButtonElement>('[aria-label="Remove bot"]')?.click();
-        addBotButtons(container, "hard")[0]?.click();
+        clickStart(container);
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
             bots_available: { hard: 3, medium: 3 },
             can_start: true,
@@ -280,53 +327,53 @@ describe("renderRoom bot seats", () => {
         expect({ seats: seatLabels(container), starts: send.mock.calls }).toEqual({
             seats: ["Host", "Ready", TSUMOGIRI_SEAT, "Medium bot"],
             starts: [
-                [{ type: "start_game" }],
-                [{ bots: { hard: 1, medium: 1 }, type: "start_game" }],
-                [{ bots: { medium: 1 }, type: "start_game" }],
+                [{ bots: { hard: 1, medium: 1 }, tsumogiri: 1, type: "start_game" }],
+                [{ bots: { medium: 1 }, tsumogiri: 1, type: "start_game" }],
             ],
         });
     });
 
-    test("disables Add hard bot and Start once hard bots free drop below the marks, showing both counts", () => {
+    test("counts each level's free bots net of the other seats' picks, disables a level at 0 left and blocks Start on a shortage", () => {
         const { container, draw, state } = mountOwnerWithThreeOpenSeats({ hard: 1, medium: 3 });
 
-        addBotButtons(container, "hard")[0]?.click();
-
-        expect(addBotButtons(container, "hard").map((button) => button.disabled)).toEqual([
-            true,
-            true,
-        ]);
-        expect(addBotButtons(container, "medium").map((button) => button.disabled)).toEqual([
-            false,
-            false,
-        ]);
-        expect(startButton(container)?.disabled).toBe(false);
-
+        pickButtons(container, "hard")[0]?.click();
+        pickButtons(container, "medium")[0]?.click();
+        const choices = {
+            hard: pickButtonStates(container, "hard"),
+            medium: pickButtonStates(container, "medium"),
+        };
+        pickButtons(container, "tsumogiri")[0]?.click();
+        const startDisabledWhileFree = startButton(container)?.disabled;
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
             bots_available: { hard: 0, medium: 3 },
             type: "bots_available",
         });
 
-        expect(startButton(container)?.disabled).toBe(true);
-        expect(
-            [...container.querySelectorAll(".room-bots-free span")].map(
-                (count) => count.textContent,
-            ),
-        ).toEqual(["3 medium bots free", "0 hard bots free"]);
+        expect({
+            choices,
+            seats: seatLabels(container).slice(1),
+            short: { disabled: startButton(container)?.disabled, hint: startHint(container) },
+            startDisabledWhileFree,
+        }).toEqual({
+            choices: { hard: [["Hard · 0 left", true]], medium: [["Medium · 2", false]] },
+            seats: ["Hard bot", "Medium bot", TSUMOGIRI_SEAT],
+            short: { disabled: true, hint: "1 hard bot picked, 0 free — change a pick" },
+            startDisabledWhileFree: false,
+        });
     });
 
-    test("offers the add-bot buttons to the owner, disabled while no bot stands by, and never to a guest", () => {
+    test("offers the owner every choice on an open seat, a level with no free bot disabled, and a guest none", () => {
         const owner = seatedState();
         const guest = seatedState();
         guest.isOwner = false;
 
-        const ownerButtons = addBotButtons(mount(owner));
-        expect(ownerButtons.map((button) => [button.textContent?.trim(), button.disabled])).toEqual(
-            [
-                ["Add medium bot", true],
-                ["Add hard bot", true],
-            ],
-        );
-        expect(addBotButtons(mount(guest))).toEqual([]);
+        expect(pickButtonStates(mount(owner))).toEqual([
+            ["Tsumogiri", false],
+            ["Medium · 0 left", true],
+            ["Hard · 0 left", true],
+        ]);
+        const guestView = mount(guest);
+        expect(seatLabels(guestView)[1]).toBe("Open seat");
+        expect(pickButtons(guestView)).toEqual([]);
     });
 });

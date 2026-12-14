@@ -238,14 +238,6 @@
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
     "room.badge.you": "You",
-    "room.bots.hard_free": {
-        "one": "{count} hard bot free",
-        "other": "{count} hard bots free"
-    },
-    "room.bots.medium_free": {
-        "one": "{count} medium bot free",
-        "other": "{count} medium bots free"
-    },
     "room.cancel_ready": "Not ready",
     "room.chat.game_starting": "Game starting!",
     "room.chat.now_host": "You're now the host",
@@ -272,6 +264,7 @@
     "room.error.room_full": "This table filled up before you joined.",
     "room.error.room_not_found": "This table no longer exists.",
     "room.error.room_transitioning": "The game is starting.",
+    "room.error.seats_changed": "The seats changed before the game could start. Check the bot picks and start again.",
     "room.error.unknown": "Something went wrong at this table.",
     "room.fallback_name": "Table",
     "room.hint.not_ready": "The host can start once you're ready.",
@@ -281,17 +274,33 @@
     "room.occupancy.replaced_by_new_connection": "This table is now open in another tab or window. You can close this one.",
     "room.players_title": "Players",
     "room.ready": "Ready",
-    "room.seat.add_hard_bot": "Add hard bot",
-    "room.seat.add_medium_bot": "Add medium bot",
     "room.seat.hard_bot": "Hard bot",
     "room.seat.host": "Host",
     "room.seat.medium_bot": "Medium bot",
     "room.seat.not_ready": "Not ready",
+    "room.seat.open": "Open seat",
+    "room.seat.pick_hard": "Hard · {free}",
+    "room.seat.pick_hard_none_left": "Hard · 0 left",
+    "room.seat.pick_medium": "Medium · {free}",
+    "room.seat.pick_medium_none_left": "Medium · 0 left",
+    "room.seat.pick_tsumogiri": "Tsumogiri",
     "room.seat.ready": "Ready",
     "room.seat.remove_bot": "Remove bot",
     "room.seat.tsumogiri_bot": "Tsumogiri bot",
     "room.seat.tsumogiri_bot_hint": "Only discards what it draws",
     "room.start": "Start game",
+    "room.start_blocker.hard_short": {
+        "one": "{count} hard bot picked, {free} free — change a pick",
+        "other": "{count} hard bots picked, {free} free — change a pick"
+    },
+    "room.start_blocker.medium_short": {
+        "one": "{count} medium bot picked, {free} free — change a pick",
+        "other": "{count} medium bots picked, {free} free — change a pick"
+    },
+    "room.start_blocker.seats_open": {
+        "one": "{count} seat open — add a bot or wait for a player",
+        "other": "{count} seats open — add bots or wait for players"
+    },
     "room.status.connected": "Connected",
     "room.status.connecting": "Connecting…",
     "room.status.disconnected": "Disconnected",

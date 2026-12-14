@@ -180,21 +180,13 @@
     text-overflow: ellipsis;
 }
 
-.room-seat-add {
+.room-seat-picks {
     display: flex;
     flex-basis: 100%;
     flex-wrap: wrap;
     gap: 0 0.5rem;
+    min-width: 0;
     padding-inline-start: 1.25rem;
-}
-
-.room-bots-free {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin: 0.5rem 0 0;
-    font-size: 0.8rem;
-    color: var(--ronin-text-muted);
 }
 
 .room-player-badge {
@@ -234,6 +226,11 @@
             border-color: color-mix(in srgb, var(--pico-primary) 40%, var(--ronin-border));
             background: color-mix(in srgb, var(--pico-primary) 5%, transparent);
         }
+    }
+
+    &.room-seat-pick-btn {
+        flex: 0 1 auto;
+        white-space: normal;
     }
 
     &.room-seat-remove-btn {

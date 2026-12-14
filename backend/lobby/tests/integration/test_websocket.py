@@ -414,7 +414,7 @@ class TestGameTransition:
 
         with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
             ws.receive_json()
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             msg = ws.receive_json()
 
         [create_request] = game_server_requests
@@ -443,7 +443,7 @@ class TestGameTransition:
                 member.ready = True
             held_peer.send_gate = asyncio.Event()
 
-            host_peer.send_from_client(json.dumps({"type": "start_game"}))
+            host_peer.send_from_client(json.dumps({"type": "start_game", "tsumogiri": 1}))
             await host_handler
             await late_handler
             assert late_peer.received_json()[-1]["type"] == "game_starting"
@@ -464,7 +464,7 @@ class TestGameTransition:
             client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws,
         ):
             ws.receive_json()
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             assert ws.receive_json()["type"] == "player_ready_changed"
             assert ws.receive_json() == {"type": "error", "message": "internal_error"}
             assert room.transitioning is False
@@ -483,7 +483,7 @@ class TestGameTransition:
 
         with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
             ws.receive_json()
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             assert ws.receive_json()["type"] == "player_ready_changed"
             assert ws.receive_json() == {"type": "error", "message": "internal_error"}
             assert room.transitioning is False
@@ -501,7 +501,7 @@ class TestGameTransition:
 
         with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
             ws.receive_json()
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             resync = ws.receive_json()
             assert resync["type"] == "player_ready_changed"
             assert "players" in resync
@@ -517,7 +517,7 @@ class TestGameTransition:
 
         with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
             ws.receive_json()
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             assert ws.receive_json()["type"] == "player_ready_changed"
             assert ws.receive_json() == {"type": "error", "message": "game_server_unavailable"}
 
@@ -550,11 +550,11 @@ class TestGameTransition:
 
         with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
             ws.receive_json()
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             assert ws.receive_json()["type"] == "player_ready_changed"
             assert ws.receive_json()["type"] == "error"
 
-            ws.send_text(json.dumps({"type": "start_game"}))
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
             game_starting = ws.receive_json()
             assert game_starting["type"] == "game_starting"
             assert game_starting["game_id"] == created_game_ids[1]
@@ -764,7 +764,7 @@ class TestRoomOccupancy:
             held_lookup.held_user_id = "alice-id"
             late_join = asyncio.create_task(_join_room_and_leave(app, room_id=second_room.room_id, username="alice"))
             await held_lookup.started.wait()
-            seated_peer.send_from_client(json.dumps({"type": "start_game"}))
+            seated_peer.send_from_client(json.dumps({"type": "start_game", "tsumogiri": 3}))
             await seated_handler
             assert seated_peer.received_json()[-1]["type"] == "game_starting"
             assert app.state.room_manager.get_room(first_room.room_id) is None
@@ -796,7 +796,7 @@ class TestRoomOccupancy:
             game_server.respond = held_creation_then_alice_plays_it
             room = app.state.room_manager.create_room("starting-room")
             seated_peer, seated_handler = await _seat(app, room_id=room.room_id, username="alice")
-            seated_peer.send_from_client(json.dumps({"type": "start_game"}))
+            seated_peer.send_from_client(json.dumps({"type": "start_game", "tsumogiri": 3}))
             await creation_requested.wait()
 
             held_lookup.held_user_id = "alice-id"

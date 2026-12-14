@@ -31,12 +31,21 @@ class TestParseLobbyMessage:
         assert isinstance(msg, LobbyStartGameMessage)
         assert msg.bots == {}
 
-        msg = parse_lobby_message('{"type": "start_game", "bots": {"medium": 2, "hard": 1}}')
+        assert msg.tsumogiri == 0
+
+        msg = parse_lobby_message('{"type": "start_game", "bots": {"medium": 1, "hard": 1}, "tsumogiri": 1}')
         assert isinstance(msg, LobbyStartGameMessage)
-        assert msg.bots == {BotLevel.MEDIUM: 2, BotLevel.HARD: 1}
+        assert msg.bots == {BotLevel.MEDIUM: 1, BotLevel.HARD: 1}
+        assert msg.tsumogiri == 1
 
         with pytest.raises(ValidationError, match="more seats than a room has open"):
             parse_lobby_message('{"type": "start_game", "bots": {"medium": 2, "hard": 2}}')
+
+        with pytest.raises(ValidationError, match="more seats than a room has open"):
+            parse_lobby_message('{"type": "start_game", "bots": {"hard": 1}, "tsumogiri": 3}')
+
+        with pytest.raises(ValidationError, match="greater than or equal to 0"):
+            parse_lobby_message('{"type": "start_game", "tsumogiri": -1}')
 
     def test_parse_lobby_message__when_unknown_type__should_reject(self):
         with pytest.raises(ValidationError, match="type"):

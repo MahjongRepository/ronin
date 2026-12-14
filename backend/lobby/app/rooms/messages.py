@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, TypeAdapter, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, model_validator
 
 from app.bot_pool import BotLevel
 from app.chat_messages import LobbyChatMessage, decode_client_frame
@@ -19,17 +19,24 @@ class LobbyLeaveRoomMessage(BaseModel):
 
 
 class LobbyStartGameMessage(BaseModel):
+    """
+    The owner's start: the bots picked per level and the open seats picked as tsumogiri bots.
+
+    Together they must name every open seat, which the start checks against the room; here their total is only bounded
+    by the most seats a room can have open.
+    """
+
     type: Literal["start_game"]
     bots: dict[BotLevel, Annotated[int, Field(ge=0, le=TOTAL_SEATS - 1)]] = Field(default_factory=dict)
+    tsumogiri: Annotated[int, Field(ge=0, le=TOTAL_SEATS - 1)] = 0
 
-    @field_validator("bots")
-    @classmethod
-    def _fit_the_open_seats(cls, bots: dict[BotLevel, int]) -> dict[BotLevel, int]:
-        if sum(bots.values()) > TOTAL_SEATS - 1:
+    @model_validator(mode="after")
+    def _fit_the_open_seats(self) -> LobbyStartGameMessage:
+        if sum(self.bots.values()) + self.tsumogiri > TOTAL_SEATS - 1:
             msg = "bots ask for more seats than a room has open"
             raise ValueError(msg)
 
-        return bots
+        return self
 
 
 LobbyClientMessage = Annotated[

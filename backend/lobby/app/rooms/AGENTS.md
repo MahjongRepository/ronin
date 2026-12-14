@@ -7,9 +7,9 @@ A room is a pre-game table of 4 fixed seats: `models.py` holds the room and its 
 
 * Players see a room by its name, a random word pair picked apart from every open room's; the room
   id stays the identifier in URLs, sockets and logs, and pages never show it.
-* A new room seats a tsumogiri bot in every seat; a joining human takes the first bot seat and a
-  leaver hands that exact seat back to a bot, so seat positions never shift. Every `players` array
-  the server sends lists all 4 seats in seat order, and a bot seat is always ready.
+* Every seat of a new room is open; a joining human takes the first open seat and a leaver hands that
+  exact seat back, so seat positions never shift. Every `players` array the server sends lists all 4
+  seats in seat order, an open seat as an always-ready bot entry.
 * The first player to join owns the room and is the only one who can start it; the owner cannot
   toggle ready and always shows as ready. The room can start once at least `min_human_players`
   humans (chosen at creation, bot API only) are seated and every non-owner human is ready. Nothing
@@ -23,12 +23,14 @@ A room is a pre-game table of 4 fixed seats: `models.py` holds the room and its 
 * The owner's start marks the room transitioning, so joins and ready toggles arriving during the
   game server call are refused as transitioning; the start itself is the shared `start_game`
   (`app/game_transition.py`). A failed start reopens the room with every ready flag reset and the reason
-  broadcast; a successful one removes it, never retried. The owner's start may ask for a number of bots per level
-  (medium, hard), the open seats the owner marked on the page (a mark lives only on the owner's page, never in the
-  room). At Start exactly those bots are claimed from the standby pool (`app/bot_pool.py`), all or none; an unmarked
-  open seat stays a tsumogiri bot. A request over the open seats or over the pool's idle bots of a level fails the
-  start as `bots_unavailable`, never filled with tsumogiri bots instead. However the start ends, the claimed bots'
-  standby sockets are closed and they never return to idle; a failed start's room messages go only to the members.
+  broadcast; a successful one removes it, never retried. The owner's start names a bot for every open seat: a
+  number of bots per level (medium, hard) and of tsumogiri bots, picked per seat on the owner's page (a pick lives
+  only there, never in the room). A total that is not the room's open seats at Start fails the start as
+  `seats_changed` before any bot is claimed; an open seat is never filled with a bot nobody picked. Then exactly the
+  level bots are claimed from the standby pool (`app/bot_pool.py`), all or none, and the tsumogiri picks become the
+  game's AI seats. A level over the pool's idle bots fails the start as `bots_unavailable`, never filled with
+  tsumogiri bots instead. However the start ends, the claimed bots' standby sockets are closed and they never
+  return to idle; a failed start's room messages go only to the members.
   Every room state message carries the pool's idle count per level, and every change of those counts is pushed to
   every member of every open room, so availability is never stale. A player who leaves a transitioning room
   keeps the seat, because the ticket is already issued and the game server seats AI for a no-show;

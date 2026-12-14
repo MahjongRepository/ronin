@@ -8,21 +8,23 @@ import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupan
 import { SHORTCUT_BOT_COUNT } from "@/room/start-intent";
 import {
     BOT_LEVELS,
-    type BotLevel,
     PAGE_ERROR,
     type PlayerInfo,
     type RoomConfigAnswer,
     type RoomState,
+    type SeatPick,
+    TSUMOGIRI,
     canAct,
-    countMarkedBots,
+    canSendStart,
     countOpenSeats,
-    dropClosedSeatMarks,
+    countPicks,
+    dropClosedSeatPicks,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
-    markBot,
     markOpenSeats,
+    pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
@@ -34,12 +36,12 @@ type RenderRoom = () => void;
 type Navigate = (url: string, options?: NavigateOptions) => void;
 
 interface ActionCallbacks {
-    handleAddBot: (seat: number, level: BotLevel) => void;
     handleLeaveRoom: () => void;
-    handleRemoveBot: (seat: number) => void;
+    handlePickSeat: (seat: number, pick: SeatPick) => void;
     handleSendChat: (text: string) => boolean;
     handleStartGame: () => void;
     handleToggleReady: () => void;
+    handleUnpickSeat: (seat: number) => void;
 }
 
 type MessageHandlerMap = Record<string, (msg: Record<string, unknown>) => void>;
@@ -82,6 +84,7 @@ const ROOM_ERROR_CODES = [
     ROOM_EXPIRED,
     "room_full",
     "room_not_found",
+    "seats_changed",
     PAGE_ERROR.GAME_START_INVALID,
     PAGE_ERROR.JOIN_RETRIES_EXHAUSTED,
     PAGE_ERROR.PAGE_SETUP_FAILED,
@@ -118,7 +121,7 @@ function updateFromServerState(
     state.players = (message.players as PlayerInfo[]) ?? state.players;
     state.canStart = (message.can_start as boolean) ?? false;
     state.botsAvailable = readBotCounts(message.bots_available);
-    dropClosedSeatMarks(state);
+    dropClosedSeatPicks(state);
     // Derive isOwner from the authoritative player list as a fallback,
     // so ownership is corrected even if the owner_changed message was missed.
     const self = state.players.find((player) => isMe(state, player));
@@ -194,17 +197,15 @@ function reconnectOnResume(state: RoomState, rejoin: () => void): void {
 }
 
 function sendStartGame(state: RoomState): void {
-    if (!state.socket || !canAct(state) || !state.canStart) {
+    if (!state.socket || !canAct(state) || !canSendStart(state)) {
         return;
     }
     const bots = Object.fromEntries(
-        BOT_LEVELS.map((level) => [level, countMarkedBots(state, level)]).filter(
+        BOT_LEVELS.map((level) => [level, countPicks(state, level)]).filter(
             ([, count]) => count !== 0,
         ),
     );
-    state.socket.send(
-        state.botMarks.size > 0 ? { bots, type: "start_game" } : { type: "start_game" },
-    );
+    state.socket.send({ bots, tsumogiri: countPicks(state, TSUMOGIRI), type: "start_game" });
 }
 
 function startFromIntent(state: RoomState, render: RenderRoom): void {
@@ -372,17 +373,13 @@ function buildActionCallbacks(
     navigate: Navigate,
 ): ActionCallbacks {
     return {
-        handleAddBot(seat, level) {
-            markBot(state, seat, level);
-            render();
-        },
         handleLeaveRoom() {
             state.socket?.send({ type: "leave_room" });
             state.socket?.disconnect();
             navigate(LOBBY_PATH, { replace: true });
         },
-        handleRemoveBot(seat) {
-            state.botMarks.delete(seat);
+        handlePickSeat(seat, pick) {
+            pickSeat(state, seat, pick);
             render();
         },
         handleSendChat(text) {
@@ -400,6 +397,10 @@ function buildActionCallbacks(
                 return;
             }
             state.socket.send({ ready: !getMyReadyState(state), type: "set_ready" });
+        },
+        handleUnpickSeat(seat) {
+            state.seatPicks.delete(seat);
+            render();
         },
     };
 }

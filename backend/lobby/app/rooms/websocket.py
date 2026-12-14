@@ -46,6 +46,7 @@ _LEAVING_CLOSE_CODES = frozenset({1000, 1001, REVOKED_CLOSE_CODE})
 _ROOM_EXPIRED = "room_expired"
 _ROOM_EXPIRED_CLOSE_CODE = 4002
 _BOTS_UNAVAILABLE = "bots_unavailable"
+_SEATS_CHANGED = "seats_changed"
 
 
 class _RoomContext:
@@ -284,11 +285,13 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
     game is created gets ``room_transitioning``. A failed start reopens the room; after a successful one the room is
     removed: transitioning is never cleared, the state never rebroadcast and creation never retried.
 
-    The bots the owner asks for, per level, are claimed from the standby pool in the same step, all or none; any other
-    open seat stays a tsumogiri bot. A request the open seats or the pool cannot meet fails the start as
-    ``bots_unavailable``. The claimed bots are closed and released from flight however the start ends: on success
-    ``start_game`` already closed them after ``game_starting``, and after a failure the close ends their standby
-    sockets, so they never return to idle and room messages reach only the members.
+    The owner's picks must name every open seat: bots per level plus tsumogiri bots. Picks that no longer match the
+    open seats (a player joined or left meanwhile) fail the start as ``seats_changed`` before any bot is claimed. The
+    bots per level are claimed from the standby pool in the same step, all or none, and a level the pool cannot meet
+    fails the start as ``bots_unavailable``; the tsumogiri picks become the game's AI seats. The claimed bots are
+    closed and released from flight however the start ends: on success ``start_game`` already closed them after
+    ``game_starting``, and after a failure the close ends their standby sockets, so they never return to idle and room
+    messages reach only the members.
     """
     room = ctx.room_manager.get_room(ctx.room_id)
     if room is None:
@@ -301,7 +304,11 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
         return False
 
     asked = sum(message.bots.values())
-    claimed = ctx.bot_pool.claim(message.bots) if asked <= room.num_ai_players else []
+    if asked + message.tsumogiri != room.num_ai_players:
+        _recover_failed_start(room, ctx, reason=_SEATS_CHANGED)
+        return False
+
+    claimed = ctx.bot_pool.claim(message.bots)
     if len(claimed) < asked:
         _recover_failed_start(room, ctx, reason=_BOTS_UNAVAILABLE)
         return False
@@ -309,7 +316,7 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
     try:
         game_id = await start_game(
             [*(member.player for member in room.members), *claimed],
-            num_ai_players=room.num_ai_players - len(claimed),
+            num_ai_players=message.tsumogiri,
             settings=ctx.settings,
             ticket_secret=ctx.auth_settings.game_ticket_secret,
             occupancy=ctx.occupancy,

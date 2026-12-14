@@ -244,12 +244,14 @@ describe("buildMessageHandlers start intent", () => {
         state.reconnecting = true;
         roomJoined();
 
-        expect([...state.botMarks.entries()]).toEqual([
+        expect([...state.seatPicks.entries()]).toEqual([
             [1, "hard"],
             [2, "hard"],
             [3, "hard"],
         ]);
-        expect(send.mock.calls).toEqual([[{ bots: { hard: 3 }, type: "start_game" }]]);
+        expect(send.mock.calls).toEqual([
+            [{ bots: { hard: 3 }, tsumogiri: 0, type: "start_game" }],
+        ]);
     });
 
     test("does not start for a user who does not own the room", () => {
@@ -257,7 +259,7 @@ describe("buildMessageHandlers start intent", () => {
 
         roomJoined();
 
-        expect(state.botMarks.size).toBe(0);
+        expect(state.seatPicks.size).toBe(0);
         expect(send).not.toHaveBeenCalled();
     });
 });

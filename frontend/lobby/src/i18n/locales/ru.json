@@ -254,18 +254,6 @@
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
     "room.badge.you": "Вы",
-    "room.bots.hard_free": {
-        "few": "Свободно сильных ботов: {count}",
-        "many": "Свободно сильных ботов: {count}",
-        "one": "Свободно сильных ботов: {count}",
-        "other": "Свободно сильных ботов: {count}"
-    },
-    "room.bots.medium_free": {
-        "few": "Свободно средних ботов: {count}",
-        "many": "Свободно средних ботов: {count}",
-        "one": "Свободно средних ботов: {count}",
-        "other": "Свободно средних ботов: {count}"
-    },
     "room.cancel_ready": "Не готов",
     "room.chat.game_starting": "Игра начинается!",
     "room.chat.now_host": "Теперь вы хозяин стола",
@@ -292,6 +280,7 @@
     "room.error.room_full": "Стол заполнился раньше, чем вы успели сесть.",
     "room.error.room_not_found": "Этого стола больше нет.",
     "room.error.room_transitioning": "Игра начинается.",
+    "room.error.seats_changed": "Места изменились до начала игры. Проверьте выбор ботов и начните ещё раз.",
     "room.error.unknown": "Что-то пошло не так.",
     "room.fallback_name": "Стол",
     "room.hint.not_ready": "Хозяин сможет начать, когда вы будете готовы.",
@@ -301,17 +290,39 @@
     "room.occupancy.replaced_by_new_connection": "Этот стол открыт в другой вкладке или окне — продолжайте там. Эту вкладку можно закрыть.",
     "room.players_title": "Игроки",
     "room.ready": "Готов",
-    "room.seat.add_hard_bot": "Добавить сильного бота",
-    "room.seat.add_medium_bot": "Добавить среднего бота",
     "room.seat.hard_bot": "Сильный бот",
     "room.seat.host": "Хозяин",
     "room.seat.medium_bot": "Средний бот",
     "room.seat.not_ready": "Не готов",
+    "room.seat.open": "Свободное место",
+    "room.seat.pick_hard": "Сильный · {free}",
+    "room.seat.pick_hard_none_left": "Сильный · свободных нет",
+    "room.seat.pick_medium": "Средний · {free}",
+    "room.seat.pick_medium_none_left": "Средний · свободных нет",
+    "room.seat.pick_tsumogiri": "Цумогири",
     "room.seat.ready": "Готов",
     "room.seat.remove_bot": "Убрать бота",
     "room.seat.tsumogiri_bot": "Бот цумогири",
     "room.seat.tsumogiri_bot_hint": "Только сбрасывает взятый тайл",
     "room.start": "Начать игру",
+    "room.start_blocker.hard_short": {
+        "few": "Выбрано {count} сильных бота, свободно {free} — измените выбор",
+        "many": "Выбрано {count} сильных ботов, свободно {free} — измените выбор",
+        "one": "Выбран {count} сильный бот, свободно {free} — измените выбор",
+        "other": "Выбрано {count} сильных бота, свободно {free} — измените выбор"
+    },
+    "room.start_blocker.medium_short": {
+        "few": "Выбрано {count} средних бота, свободно {free} — измените выбор",
+        "many": "Выбрано {count} средних ботов, свободно {free} — измените выбор",
+        "one": "Выбран {count} средний бот, свободно {free} — измените выбор",
+        "other": "Выбрано {count} средних бота, свободно {free} — измените выбор"
+    },
+    "room.start_blocker.seats_open": {
+        "few": "{count} места свободны — добавьте ботов или дождитесь игроков",
+        "many": "{count} мест свободно — добавьте ботов или дождитесь игроков",
+        "one": "{count} место свободно — добавьте бота или дождитесь игрока",
+        "other": "{count} места свободно — добавьте ботов или дождитесь игроков"
+    },
     "room.status.connected": "Подключено",
     "room.status.connecting": "Подключение…",
     "room.status.disconnected": "Отключено",
@@ -336,9 +347,9 @@
     "settings.tab.game": "Настройки игры",
     "settings.title": "Настройки",
     "tournament.chat.unread": {
-        "one": "{count} новое",
         "few": "{count} новых",
         "many": "{count} новых",
+        "one": "{count} новое",
         "other": "{count} новых"
     },
     "tournament.chat_title": "Чат",
@@ -368,24 +379,24 @@
     "tournament.owner.rename_failed": "Не удалось переименовать турнир. Попробуйте ещё раз.",
     "tournament.owner.start_game": "Начать игру",
     "tournament.played.abandoned_count": {
-        "one": "брошена: {count}",
         "few": "брошено: {count}",
         "many": "брошено: {count}",
+        "one": "брошена: {count}",
         "other": "брошено: {count}"
     },
     "tournament.played.breakdown_separator": " · ",
     "tournament.played.completed_count": {
-        "one": "сыграна: {count}",
         "few": "сыграно: {count}",
         "many": "сыграно: {count}",
+        "one": "сыграна: {count}",
         "other": "сыграно: {count}"
     },
     "tournament.played.empty": "Завершённых игр пока нет.",
     "tournament.played.ended": "Конец",
     "tournament.played.error_count": {
-        "one": "с ошибкой: {count}",
         "few": "с ошибкой: {count}",
         "many": "с ошибкой: {count}",
+        "one": "с ошибкой: {count}",
         "other": "с ошибкой: {count}"
     },
     "tournament.played.outcome.abandoned": "Брошена",
@@ -397,9 +408,9 @@
     "tournament.played.place.third": "3-е",
     "tournament.played.replay": "Запись",
     "tournament.played.show_all": {
-        "one": "Показать все ({count})",
         "few": "Показать все ({count})",
         "many": "Показать все ({count})",
+        "one": "Показать все ({count})",
         "other": "Показать все ({count})"
     },
     "tournament.played.title": "История игр",

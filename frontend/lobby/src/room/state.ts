@@ -1,6 +1,6 @@
 import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
-import { formatList, t } from "@/i18n";
+import { type MessageKey, formatList, t } from "@/i18n";
 import { type LobbySocket, type SocketStatus } from "@/lobby-socket";
 
 interface PlayerInfo {
@@ -17,6 +17,10 @@ const BOT_LEVELS = ["medium", "hard"] as const;
 type BotLevel = (typeof BOT_LEVELS)[number];
 
 type BotCounts = Record<BotLevel, number>;
+
+const TSUMOGIRI = "tsumogiri";
+
+type SeatPick = BotLevel | typeof TSUMOGIRI;
 
 interface PageError {
     code: string;
@@ -58,14 +62,13 @@ interface RoomState {
     reconnectAttempts: number;
     reconnecting: boolean;
     socket: LobbySocket | null;
-    botMarks: Map<number, BotLevel>;
+    seatPicks: Map<number, SeatPick>;
     botsAvailable: BotCounts;
     startIntent: BotLevel | null;
 }
 
 function createRoomState(startIntent: BotLevel | null = null): RoomState {
     return {
-        botMarks: new Map(),
         botsAvailable: { hard: 0, medium: 0 },
         canStart: false,
         chatMessages: [],
@@ -79,6 +82,7 @@ function createRoomState(startIntent: BotLevel | null = null): RoomState {
         players: [],
         reconnectAttempts: 0,
         reconnecting: false,
+        seatPicks: new Map(),
         socket: null,
         startIntent,
     };
@@ -126,34 +130,45 @@ function isOpenSeat(state: RoomState, seat: number): boolean {
     return state.players[seat]?.is_bot === true;
 }
 
-function markBot(state: RoomState, seat: number, level: BotLevel): void {
+function pickSeat(state: RoomState, seat: number, pick: SeatPick): void {
     if (isOpenSeat(state, seat)) {
-        state.botMarks.set(seat, level);
+        state.seatPicks.set(seat, pick);
     }
 }
 
 function markOpenSeats(state: RoomState, level: BotLevel): void {
-    state.players.forEach((_player, seat) => markBot(state, seat, level));
+    state.players.forEach((_player, seat) => pickSeat(state, seat, level));
 }
 
-function dropClosedSeatMarks(state: RoomState): void {
-    for (const seat of state.botMarks.keys()) {
+function dropClosedSeatPicks(state: RoomState): void {
+    for (const seat of state.seatPicks.keys()) {
         if (!isOpenSeat(state, seat)) {
-            state.botMarks.delete(seat);
+            state.seatPicks.delete(seat);
         }
     }
 }
 
-function countMarkedBots(state: RoomState, level: BotLevel): number {
-    return [...state.botMarks.values()].filter((marked) => marked === level).length;
+function countPicks(state: RoomState, pick: SeatPick): number {
+    return [...state.seatPicks.values()].filter((picked) => picked === pick).length;
 }
 
-function canMarkBot(state: RoomState, level: BotLevel): boolean {
-    return state.botsAvailable[level] > countMarkedBots(state, level);
+function countUnpickedSeats(state: RoomState): number {
+    return state.players.filter((player, seat) => player.is_bot && !state.seatPicks.has(seat))
+        .length;
 }
 
-function botMarksExceedAvailability(state: RoomState): boolean {
-    return BOT_LEVELS.some((level) => countMarkedBots(state, level) > state.botsAvailable[level]);
+/** The bots of the level still free for one more open seat: the idle ones not picked yet, never below 0. */
+function countFreeBots(state: RoomState, level: BotLevel): number {
+    return Math.max(0, state.botsAvailable[level] - countPicks(state, level));
+}
+
+function findShortLevel(state: RoomState): BotLevel | undefined {
+    return BOT_LEVELS.find((level) => countPicks(state, level) > state.botsAvailable[level]);
+}
+
+/** Whether the start may be sent: the server allows it and every open seat has a pick. */
+function canSendStart(state: RoomState): boolean {
+    return state.canStart && countUnpickedSeats(state) === 0;
 }
 
 function readBotCounts(data: unknown): BotCounts {
@@ -170,17 +185,42 @@ function readBotCounts(data: unknown): BotCounts {
     return counts;
 }
 
-function describeStartBlocker(state: RoomState): string | null {
+const SHORT_BOTS_BLOCKER = {
+    hard: "room.start_blocker.hard_short",
+    medium: "room.start_blocker.medium_short",
+} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
+
+function describeWaitingFor(state: RoomState): string | null {
     if (state.canStart) {
         return null;
     }
     const waitingFor = state.players
         .filter((player) => !player.is_bot && !player.is_owner && !player.ready)
         .map((player) => player.name);
-    if (waitingFor.length === 0) {
+    return waitingFor.length === 0
+        ? null
+        : t("room.waiting_for", { names: formatList(waitingFor) });
+}
+
+function describeOpenSeats(state: RoomState): string | null {
+    const open = countUnpickedSeats(state);
+    return open === 0 ? null : t("room.start_blocker.seats_open", { count: open });
+}
+
+function describeShortage(state: RoomState): string | null {
+    const level = findShortLevel(state);
+    if (level === undefined) {
         return null;
     }
-    return t("room.waiting_for", { names: formatList(waitingFor) });
+    return t(SHORT_BOTS_BLOCKER[level], {
+        count: countPicks(state, level),
+        free: state.botsAvailable[level],
+    });
+}
+
+/** Why the owner cannot start yet: guests not ready, open seats without a pick, then picks over the free bots. */
+function describeStartBlocker(state: RoomState): string | null {
+    return describeWaitingFor(state) ?? describeOpenSeats(state) ?? describeShortage(state);
 }
 
 function parseRoomConfig(data: unknown): RoomConfig | null {
@@ -222,22 +262,24 @@ export {
     BOT_LEVELS,
     PAGE_ERROR,
     ROOM_SEATS,
-    botMarksExceedAvailability,
+    TSUMOGIRI,
     canAct,
-    canMarkBot,
-    countMarkedBots,
+    canSendStart,
+    countFreeBots,
     countOpenSeats,
+    countPicks,
     createRoomState,
     describeStartBlocker,
-    dropClosedSeatMarks,
+    dropClosedSeatPicks,
+    findShortLevel,
     getMyReadyState,
     hasEnded,
     isConnectionLost,
     isMe,
     isSeated,
-    markBot,
     markOpenSeats,
     offersBots,
+    pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
@@ -251,4 +293,5 @@ export type {
     RoomConfig,
     RoomConfigAnswer,
     RoomState,
+    SeatPick,
 };

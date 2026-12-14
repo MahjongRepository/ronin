@@ -115,7 +115,9 @@ async def test_room_websocket__when_owner_starts_with_medium_and_hard_bots__shou
         room = app.state.room_manager.create_room("bots-room")
         owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
 
-        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 1, "hard": 1}}))
+        owner_peer.send_from_client(
+            json.dumps({"type": "start_game", "bots": {"medium": 1, "hard": 1}, "tsumogiri": 1})
+        )
         await owner_handler
 
         [body] = create_bodies
@@ -157,7 +159,9 @@ async def test_room_websocket__when_a_level_is_short__should_reopen_the_room_wit
         room = app.state.room_manager.create_room("short-room")
         owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
 
-        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 1, "hard": 1}}))
+        owner_peer.send_from_client(
+            json.dumps({"type": "start_game", "bots": {"medium": 1, "hard": 1}, "tsumogiri": 1})
+        )
         owner_peer.disconnect()
         await owner_handler
         for peer, handler in bots:
@@ -173,6 +177,38 @@ async def test_room_websocket__when_a_level_is_short__should_reopen_the_room_wit
         assert owner_messages[-1] == {"type": "error", "message": "bots_unavailable"}
 
 
+async def test_room_websocket__when_the_picks_miss_an_open_seat__should_reopen_with_seats_changed_and_claim_no_bot(
+    app, game_server
+):
+    async with app.router.lifespan_context(app):
+        bot_pool = app.state.bot_pool
+        game_server_requests: list[httpx.Request] = []
+
+        def create_game(request: httpx.Request) -> httpx.Response:
+            game_server_requests.append(request)
+            return httpx.Response(201)
+
+        game_server.respond = create_game
+        bot_peer, bot_handler = await _stand_by(app, _HARD_BOT, level=BotLevel.HARD)
+        room = app.state.room_manager.create_room("changed-room")
+        owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
+
+        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"hard": 1}, "tsumogiri": 1}))
+        owner_peer.disconnect()
+        await owner_handler
+        bot_peer.disconnect()
+        await bot_handler
+
+        assert game_server_requests == []
+        assert room.transitioning is False
+        assert bot_peer.received_json() == [{"type": "standby_joined"}]
+        assert not bot_pool.is_claimed(_HARD_BOT.user_id)
+        owner_messages = owner_peer.received_json()
+        assert [message["type"] for message in owner_messages] == ["room_joined", "player_ready_changed", "error"]
+        assert owner_messages[1]["bots_available"] == {"medium": 0, "hard": 1}
+        assert owner_messages[-1] == {"type": "error", "message": "seats_changed"}
+
+
 async def test_room_websocket__when_a_start_with_bots_fails__should_close_the_claimed_bots(app):
     async with app.router.lifespan_context(app):
         bot_pool = app.state.bot_pool
@@ -180,7 +216,7 @@ async def test_room_websocket__when_a_start_with_bots_fails__should_close_the_cl
         room = app.state.room_manager.create_room("failing-bots-room")
         owner_peer, owner_handler = await _seat(app, room_id=room.room_id, user=_OWNER)
 
-        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 2}}))
+        owner_peer.send_from_client(json.dumps({"type": "start_game", "bots": {"medium": 2}, "tsumogiri": 1}))
         for _peer, handler in bots:
             await handler
         owner_peer.disconnect()
