@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -79,8 +78,7 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 			t.Fatalf("stats.Fold of the saved replay: %v", err)
 		}
 
-		aliceSeat := slices.IndexFunc(row.Standings, func(s standing) bool { return s.UserID == "user-Alice" })
-		wantStats := map[string]store.PlayerStats{"user-Alice": folded.Seats[row.Standings[aliceSeat].Seat]}
+		wantStats := map[string]store.PlayerStats{"user-Alice": folded.Seats[0]}
 		if diff := cmp.Diff(wantStats, h.playerStats(t)); diff != "" {
 			t.Errorf("player_stats differ from the saved replay's fold (-want +got):\n%s", diff)
 		}

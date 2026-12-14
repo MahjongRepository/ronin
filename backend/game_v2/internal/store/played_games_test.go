@@ -273,12 +273,12 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsS
 	if row.EndReason == nil || *row.EndReason != "completed" || !strings.Contains(row.Data, `"final_score":523`) {
 		t.Errorf("row = %+v, want the completed finish", row)
 	}
-	if !strings.Contains(logs.String(), `msg="game already finished, keeping its first finish" game_id=game-done`) {
-		t.Errorf("logs = %q, want the ignored finish's warning", logs.String())
+	if got := strings.Count(logs.String(), `msg="game already finished, keeping its first finish" game_id=game-done`); got != 2 {
+		t.Errorf("logs = %q, want the warning once for each ignored finish, got %d", logs.String(), got)
 	}
 }
 
-func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldStoreOnlyTheHumansCounters(t *testing.T) {
+func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHumansCountersToTheirTotals(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
 	createPlayers(t, path, map[string]string{
 		"human-id": `{"account_type":"human"}`,
@@ -294,21 +294,37 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldStoreOnlyThe
 	result := fixtureResult
 	result.SeatStats = []store.PlayerStats{
 		{Places: [4]int{1, 0, 0, 0}},
-		{Places: [4]int{0, 0, 0, 1}, Negative: 1, WinsRiichi: 1, WinPoints: 3900, Yaku: map[int]int{1: 1, 22: 1}},
+		{
+			Places: [4]int{0, 0, 0, 1}, Negative: 1, WinsRiichi: 1, WinPoints: 3900, MaxDealerRepeats: 3,
+			Yaku: map[int]int{1: 1, 22: 1},
+		},
 		{Places: [4]int{0, 1, 0, 0}},
 		{Places: [4]int{0, 0, 1, 0}},
+	}
+
+	next := fixtureStart("game-mixed-next", fixtureWholeSecond)
+	next.Seats = start.Seats
+	nextResult := fixtureResult
+	nextResult.SeatStats = []store.PlayerStats{
+		{},
+		{Places: [4]int{1, 0, 0, 0}, MaxDealerRepeats: 2, Yaku: map[int]int{1: 1, 7: 2}},
+		{},
+		{},
 	}
 
 	err := errors.Join(
 		db.RecordStart(t.Context(), start),
 		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
+		db.RecordStart(t.Context(), next),
+		db.RecordCompleted(t.Context(), next, fixtureEndedAt, nextResult),
 	)
 	if err != nil {
 		t.Fatalf("record: %v", err)
 	}
 
 	want := map[string]string{
-		"human-id hanchan": `{"places":[0,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,"yaku":{"1":1,"22":1}}`,
+		"human-id hanchan": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
+			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2}}`,
 	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
