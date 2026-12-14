@@ -328,7 +328,7 @@
     "stats.footnote": "完了したすべての対局の合計です。",
     "stats.games": "対局数",
     "stats.games_count": {
-        "other": "{count}局"
+        "other": "{count}対局"
     },
     "stats.guest_hint": "{register}すると対局の成績が記録されます。",
     "stats.guest_register_link": "アカウント登録",
@@ -340,7 +340,7 @@
     "stats.place.second": "2位",
     "stats.place.third": "3位",
     "stats.ranking.title": "順位",
-    "stats.riichi_rate": "立直率",
+    "stats.riichi_rate": "リーチ率",
     "stats.tobi": "トビ",
     "stats.tsumo_rate": "ツモ率",
     "stats.win_rate": "和了率",

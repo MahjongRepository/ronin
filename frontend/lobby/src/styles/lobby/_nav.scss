@@ -354,7 +354,7 @@
     display: none;
 }
 
-@media (width <= 576px) {
+@media (width < 768px) {
     .lobby-nav-folding {
         display: none;
     }

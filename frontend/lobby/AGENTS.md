@@ -42,7 +42,7 @@ online, since a socket can die without a close event while the page is in the ba
 
 `current-games.ts` reads and draws the games lists of the lobby view (`lobby/games-feed.ts`) and the tournament page.
 
-On phones the nav's Stats and Tournaments links and the Tools menu's items sit in the account menu, so the bar never outgrows the narrowest screen.
+Below 768px the nav's Stats and Tournaments links and the Tools menu's items sit in the account menu, so the signed-in bar fits in every language.
 A signed-out visitor has no account menu, so on phones Tools shrinks to its icon and the brand to its logo instead.
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
