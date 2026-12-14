@@ -91,6 +91,15 @@ function imageState(host: HTMLElement): unknown[] {
     ];
 }
 
+function tableColourLocked(host: HTMLElement): boolean[] {
+    return Array.from(
+        host.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+            '[data-setting="tableColour"] :is(button, input)',
+        ),
+        (control) => control.disabled,
+    );
+}
+
 function modalHidden(host: HTMLElement): boolean {
     return host.querySelector(".board-preview--held") !== null;
 }
@@ -142,20 +151,21 @@ describe("board preview", () => {
         const host = mountPage();
 
         submitImage(host, "https://example.com/felt.jpg");
-        const loading = imageState(host);
+        const loading = [...imageState(host), tableColourLocked(host)];
         await settle(PendingImage.made[0], "load");
-        const loaded = imageState(host);
+        const loaded = [...imageState(host), tableColourLocked(host)];
         submitImage(host, "https://example.com/missing.jpg");
         await settle(PendingImage.made[1], "error");
 
         expect([loading, loaded, imageState(host)]).toEqual([
-            ["", null, true, true, false],
+            ["", null, true, true, false, Array(6).fill(false)],
             [
                 'url("https://example.com/felt.jpg")',
                 '"https://example.com/felt.jpg"',
                 false,
                 true,
                 true,
+                Array(6).fill(true),
             ],
             [
                 'url("https://example.com/felt.jpg")',

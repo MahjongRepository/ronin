@@ -174,9 +174,11 @@ function BoardColourRow(
     const current = pageBoardColour(setting);
     const presets = BOARD_COLOUR_PRESETS[setting];
     const custom = !presets.some((preset) => preset.value === current);
+    const coveredByImage = setting === "tableColour" && pageTableImage() !== null;
     return html`<div
         class="${block}__item ${block}__language board-colour"
         data-setting=${setting}
+        data-covered=${String(coveredByImage)}
         role="group"
         aria-label=${t(COLOUR_LABELS[setting])}
     >
@@ -188,6 +190,7 @@ function BoardColourRow(
                 style=${styleMap({ "--swatch": preset.value })}
                 aria-label=${t(PRESET_NAMES[preset.name])}
                 aria-pressed=${String(preset.value === current)}
+                ?disabled=${coveredByImage}
                 @click=${() => onColour({ setting, value: preset.value })}
             ></button>`,
         )}<label
@@ -198,6 +201,7 @@ function BoardColourRow(
                 ><input
                     type="color"
                     aria-label=${t("game.settings.colour.custom")}
+                    ?disabled=${coveredByImage}
                     .value=${current}
                     @input=${(event: Event) => {
                         const value = valueOfInput(event);

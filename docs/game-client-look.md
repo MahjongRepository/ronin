@@ -282,7 +282,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   1px on a phone, in one faint ink picked from the table colour, white over a dark felt and black over a light one, so
   it reads on any colour and never competes with a tile). The tab also takes a table image: an `https:` address the player
   pastes, applied only once it has loaded, drawn over the table colour to cover the felt (no grain over it, the
-  patterns still on top); the rails and the surround stay as they are.
+  patterns still on top), the table colour choice off while one is set; the rails and the surround stay as they are.
 - **Centre.** Decision: one flat dark charcoal panel with a hint of the felt's green
   (`--ronin-centre-face`, the dora card's face too), a faint thin edge and a short contact shadow, near-square corners, never square in shape: off a phone six river tiles wide by four and a half tall, the side
   rivers (six tiles with a sideways one) running past its corners into the core's corners;

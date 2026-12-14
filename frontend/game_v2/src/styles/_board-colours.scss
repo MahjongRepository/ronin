@@ -20,6 +20,14 @@
     min-width: 0;
 }
 
+.board-colour[data-covered="true"] .board-colour__choices {
+    opacity: 0.35;
+
+    > * {
+        cursor: not-allowed;
+    }
+}
+
 .board-colour__choices {
     display: flex;
     flex: 0 1 auto;
