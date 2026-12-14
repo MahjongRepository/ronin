@@ -61,6 +61,24 @@ function localOffset(from: MotionRect, target: TileSnapshot): readonly [number, 
     ];
 }
 
+function isOwnHandSlide(motion: TileMotion, target: TileSnapshot): boolean {
+    return (
+        target.seat === "bottom" &&
+        target.region === "hand" &&
+        (motion.kind === "close" || motion.kind === "reflow")
+    );
+}
+
+/** A slot's start offset; the own row only slides along, so a lift its destination was measured in is no offset. */
+function slotOffset(
+    motion: TileMotion,
+    from: MotionRect,
+    target: TileSnapshot,
+): readonly [number, number] {
+    const [across, down] = localOffset(from, target);
+    return isOwnHandSlide(motion, target) ? [across, 0] : [across, down];
+}
+
 function reflowFrames(
     [localX, localY]: readonly [number, number],
     from: MotionRect,
@@ -294,7 +312,7 @@ export class TileReflowPlayer {
             return;
         }
         this.keepHoleHand(target, after);
-        const offset = localOffset(from, target);
+        const offset = slotOffset(motion, from, target);
         const frames = courseFrames(
             motionCourse(motion, target.region),
             reflowFrames(offset, from, target),

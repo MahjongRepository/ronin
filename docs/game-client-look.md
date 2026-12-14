@@ -602,8 +602,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   answer, since the server alone decides by the wait whether it counts; an answer the server refuses
   while the wait goes on reopens the decision as answerable, with the refusal as a notice. Decision:
   a finger discards in two taps, since a phone's tiles sit close enough for a wrong one to be
-  tapped and a discard cannot be taken back. The first tap lifts the tile 15px;
-  a second on it sends it and lifts it to 20px, so a sent tile waiting for the server's answer (motion off) rises and never sinks,
+  tapped and a discard cannot be taken back. The first tap lifts the tile a quarter of its height (at least 15px), as a
+  hover does with a mouse; a second on it sends it and lifts it to a third (at least 20px), so a sent tile waiting for the server's answer (motion off) rises and never sinks,
   one on another selectable tile moves the lift there, and one anywhere
   else drops it. A riichi declaration's pick takes the same two taps after the riichi toggle.
 - **Timer.** The countdown beside the decision controls (right of the pass, in the cluster) as large digits, the base time and the bank

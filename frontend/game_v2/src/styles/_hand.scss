@@ -85,38 +85,51 @@ button.hand-tile {
     }
 }
 
+/* A lifted slot keeps the floor it left as part of itself, so the pointer that lifted it stays on it. */
+@mixin lift($height) {
+    transform: translateY(calc(-1 * #{$height}));
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        height: $height;
+    }
+}
+
 .hand-tile--selectable,
 .hand-tile--waiting,
 .game-board--replay .board-local .hand-tile {
     @media (hover: hover) {
         &:hover:not(.hand-tile--armed) {
-            transform: translateY(-5px);
+            @include lift(25%);
         }
     }
 }
 
 /* A finger has no hover: its first tap lifts the tile far enough to tell at a glance which one the next tap plays. */
 .hand-tile--armed {
-    transform: translateY(-15px);
+    @include lift(max(25%, 15px));
 }
 
 .hand-tile--disabled .tile {
     filter: grayscale(1) brightness(0.82);
 }
 
-.hand-tile--declaring,
-.hand-tile--selected {
-    transform: translateY(-16%);
-}
-
-.hand-tile--selected {
-    @include phone-board {
-        transform: translateY(-20px);
-    }
-}
-
 .hand-tile--declaring {
+    @include lift(16%);
+
     @include phone-board {
         transform: none;
+
+        &::after {
+            content: none;
+        }
     }
+}
+
+.hand-tile--selected {
+    @include lift(max(33.333%, 20px));
 }

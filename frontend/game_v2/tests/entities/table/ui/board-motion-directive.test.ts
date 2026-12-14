@@ -1316,6 +1316,40 @@ describe("own hand sort", () => {
         expect(host.querySelectorAll(".hand-tile--crossing")).toHaveLength(0);
         player.cancel();
     });
+
+    it("slides a closing slot along the row alone when the hover over its reused button lifted its destination", () => {
+        const tiles = [0, 4, 8, 12].map((tileId): HandTile => ({
+            face: "1m",
+            show: "face",
+            state: "selectable",
+            tileId,
+        }));
+        renderHand(tiles, vi.fn());
+        const before = snapshotTiles(host);
+        renderHand(
+            tiles.filter(({ tileId }) => tileId !== 4),
+            vi.fn(),
+        );
+        const after = snapshotTiles(host).map((tile, index) =>
+            index === 1
+                ? {
+                      ...tile,
+                      rect: {
+                          height: tile.rect.height,
+                          left: tile.rect.left,
+                          top: tile.rect.top - 10,
+                          width: tile.rect.width,
+                      },
+                  }
+                : tile,
+        );
+        const player = new BoardMotionPlayer(host);
+        player.play(planTileMotion(before, after), before, after);
+        expect(
+            animations.map((animation) => String(getAnimationFrames(animation)[0].translate)),
+        ).toEqual(["32px 0px", "32px 0px"]);
+        player.cancel();
+    });
 });
 
 describe("side hand ends", () => {
