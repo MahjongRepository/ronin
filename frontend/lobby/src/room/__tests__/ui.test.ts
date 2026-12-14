@@ -252,30 +252,39 @@ describe("renderRoom bot seats", () => {
         document.body.replaceChildren();
     });
 
-    test("marks the clicked seat, keeps the other marks in place, and sends them per level with the start", () => {
-        const { container, send } = mountOwnerWithThreeOpenSeats({ hard: 3, medium: 3 });
+    test("marks the clicked seat, keeps the other marks in place when one is removed or taken, and sends them per level with the start", () => {
+        const { container, draw, send, state } = mountOwnerWithThreeOpenSeats({
+            hard: 3,
+            medium: 3,
+        });
 
         clickStart(container);
         addBotButtons(container, "medium").at(-1)?.click();
         addBotButtons(container, "hard")[0]?.click();
         clickStart(container);
-
-        expect(seatLabels(container)).toEqual(["Host", "Hard bot", TSUMOGIRI_SEAT, "Medium bot"]);
-
         container.querySelector<HTMLButtonElement>('[aria-label="Remove bot"]')?.click();
+        addBotButtons(container, "hard")[0]?.click();
+        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            bots_available: { hard: 3, medium: 3 },
+            can_start: true,
+            player_name: "dev2",
+            players: [
+                state.players[0],
+                { is_bot: false, is_owner: false, name: "dev2", ready: true },
+                ...state.players.slice(2),
+            ],
+            type: "player_joined",
+        });
         clickStart(container);
 
-        expect(seatLabels(container)).toEqual([
-            "Host",
-            TSUMOGIRI_SEAT,
-            TSUMOGIRI_SEAT,
-            "Medium bot",
-        ]);
-        expect(send.mock.calls).toEqual([
-            [{ type: "start_game" }],
-            [{ bots: { hard: 1, medium: 1 }, type: "start_game" }],
-            [{ bots: { medium: 1 }, type: "start_game" }],
-        ]);
+        expect({ seats: seatLabels(container), starts: send.mock.calls }).toEqual({
+            seats: ["Host", "Ready", TSUMOGIRI_SEAT, "Medium bot"],
+            starts: [
+                [{ type: "start_game" }],
+                [{ bots: { hard: 1, medium: 1 }, type: "start_game" }],
+                [{ bots: { medium: 1 }, type: "start_game" }],
+            ],
+        });
     });
 
     test("disables Add hard bot and Start once hard bots free drop below the marks, showing both counts", () => {
