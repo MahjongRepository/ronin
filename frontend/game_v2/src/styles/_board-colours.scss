@@ -100,15 +100,15 @@
     display: grid;
     place-items: center;
     border-color: transparent;
-    background: conic-gradient(#e0483e, #e8c547, #4caf6a, #3f8fd8, #9a5bd0, #e0483e);
+    background: var(--ronin-colour-wheel);
 
     &::after {
         content: "+";
-        color: #fff;
+        color: var(--ronin-colour-wheel-mark);
         font-size: 1.5rem;
         font-weight: 700;
         line-height: 1;
-        text-shadow: 0 0 3px rgb(0 0 0 / 70%);
+        text-shadow: 0 0 3px var(--ronin-colour-wheel-mark-shadow);
     }
 
     &:has(input:focus-visible) {
@@ -124,7 +124,7 @@
                 var(--ronin-surface) 58% 66%,
                 transparent 66%
             ),
-            conic-gradient(#e0483e, #e8c547, #4caf6a, #3f8fd8, #9a5bd0, #e0483e);
+            var(--ronin-colour-wheel);
         box-shadow: 0 0 0 2px var(--ronin-accent);
 
         &::after {

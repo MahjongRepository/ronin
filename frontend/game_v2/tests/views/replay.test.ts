@@ -733,7 +733,7 @@ describe("mountReplayView - keys", () => {
         expect([
             element(host, '.board-pattern [aria-pressed="true"]').getAttribute("data-pattern"),
             element(host, ".board-image__url") === field,
-            (element(host, ".board-image__url") as HTMLInputElement).value,
+            field.value,
         ]).toEqual(["flowers", true, "https://example.com/dra"]);
     });
 

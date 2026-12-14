@@ -46,7 +46,7 @@ The derived proportions are the three reference viewports' values under the sizi
   tile by tile without a line between them. Its top holds one tone from a short shine at its far end to a narrow seam
   at its foot, 0.04 of its width rolling into the side: wider, the darkening reads as a shadow the next row casts
   back onto it, and with none the rows fuse into one long tile. Below the face its edge shows toward the screen's bottom: a light ivory
-  side, then the yellow base, the back's own layer, never near-black; the edge reaches 0.28 of a tile's width, and
+  side, then the base in the back's colour (classic yellow by default), the back's own layer; the edge reaches 0.28 of a tile's width, and
   the geometry reserves 0.39 where it is exposed (`TILE_EDGE_SHARE`), the deeper edge it was laid out for, and its top is foreshortened along the screen's y axis to 0.85 of its
   length (a face 1 x 1.133 tile widths upright on the screen, 1.333 x 0.85 across it); pin art alone is also narrowed
   across the screen by the same share, on a lying face and on a standing one (0.93), so its circles stay round; a standing back keeps a 0.2
@@ -275,7 +275,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   has none. Ivory faces separate from it by value, the yellow
   backs by hue. The green and the backs' yellow are the defaults: the settings menu's Board tab lets the player pick
   either colour, the backs' shades derived from the picked base by moving its OKLab
-  lightness (hue and chroma kept), compressed toward black and white so a near-black or near-white back keeps distinct,
+  lightness (hue kept, chroma eased a little on the bevels), compressed toward black and white so a near-black or near-white back keeps distinct,
   same-hue bevels with no jump between ranges. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
   The same tab picks the tile faces: Ronin's own set (the default) or FluffyStuff's, each shown by its 5m, 5p, 5s and
@@ -990,7 +990,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   from the screen's top-left, a small consistent ivory-over-yellow edge and shadow; a red five reads as red at every scale, in a river, a meld, a revealed hand and a result;
   backs in one colour, the classic mahjong back's butter yellow (not orange): a yellow plastic, greener in hue and
   less luminous than the amber accent so a strip of backs never reads as a control, its darker shade the back's layer under
-  every tile's ivory body. Decision: the face artwork is Ronin's own committed flat SVG set, everywhere, inked in near-black, navy, a dark green, a deep red (#6c0a10) and the red fives' brighter
+  every tile's ivory body. Decision: the face artwork is Ronin's own committed flat SVG set by default (the Board tab offers FluffyStuff's instead), inked in near-black, navy, a dark green, a deep red (#6c0a10) and the red fives' brighter
   #9c0c12, each keeping 4.5:1 on the ivory face once a small, foreshortened face resamples it; the room
   around the glyph comes from the tile box, not from new drawings, and a glyph that is still
   unreadable at river scale with that room is reported, not redrawn in a ticket. Decision: the lobby's

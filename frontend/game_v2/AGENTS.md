@@ -44,7 +44,9 @@ The board's look is `docs/game-client-look.md`; where it and any `AGENTS.md` or 
   the view's `deps.setLanguage` (cookie, `<html lang>`, title) and redraws; it never goes through a command, a
   reducer or state. The wind letters' script (`deps.setWinds`) and the board appearance (`deps.setBoardAppearance`: tile
   indices, dora placement) are page attributes set the same way, never client state; `frontend/shared/src/winds.ts`
-  and `board-appearance.ts` say how each persists.
+  and `board-appearance.ts` say how each persists. The Board tab's game-only choices (table and back colours, pattern,
+  image, tile set) go through the same `setBoardAppearance`; each `shared/lib` module keeps its own `ronin.v2.*`
+  key and shows the choice as a root attribute or `--ronin-*` property.
 
 ## Structure
 
