@@ -55,7 +55,7 @@ import {
     type TileSprite,
     injectTileBodies,
     injectTileSprite,
-    loadTileSprite,
+    loadTileSprites,
 } from "@/entities/tile";
 import { fetchGameHandoff, fetchHandAnalysis } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
@@ -78,6 +78,7 @@ import {
     type SoundSource,
     type TileSet,
     applyBoardAppearanceChange,
+    applyTileSet,
     blockDownwardDrags,
     createSoundPlayer,
     keepPageRested,
@@ -199,23 +200,21 @@ function onOnline(listener: () => void): () => void {
     return () => window.removeEventListener("online", listener);
 }
 
-/** Inject a set's sprite unless another set was chosen while it loaded. */
-function injectChosenTileSprite(set: TileSet, sprite: string): void {
-    if (set === pageTileSet()) {
-        injectTileSprite(sprite);
-    }
-}
-
-/** Load the chosen tile set's sprite; a set chosen later loads its own over it. */
+/** Load the chosen tile set's sprite and each set picked later over it. */
 function startTileSprite(): TileSprite {
-    const set = pageTileSet();
-    return loadTileSprite({
-        fetchSprite: async () => fetchTileSprite(set),
-        inject: (sprite) => injectChosenTileSprite(set, sprite),
-        onOnline,
-        reportFailure: (error) => console.warn("The tile sprite failed to load:", error),
-        setTimer: browserClock.setTimer,
-    });
+    const sprites = loadTileSprites(
+        {
+            fetchSprite: fetchTileSprite,
+            inject: injectTileSprite,
+            keepShown: applyTileSet,
+            onOnline,
+            reportFailure: (error) => console.warn("The tile sprite failed to load:", error),
+            setTimer: browserClock.setTimer,
+        },
+        pageTileSet(),
+    );
+    subscribeTileSet(sprites.show);
+    return sprites;
 }
 
 /** The large viewport's height (`100lvh`, what a phone browser leaves once its bars collapse), off a probe of it. */
@@ -448,7 +447,6 @@ if (app && !supportsBoardCss()) {
 } else if (app) {
     injectTileBodies(tileBodies);
     const tileSprite = startTileSprite();
-    subscribeTileSet(() => startTileSprite());
     startRouter(
         app,
         [

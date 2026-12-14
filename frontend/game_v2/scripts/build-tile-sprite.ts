@@ -117,9 +117,11 @@ async function buildSprite(name: TileSet): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    const names = TILE_SETS.filter(
-        (name) => process.argv[2] === undefined || name === process.argv[2],
-    );
+    const asked = process.argv.at(2);
+    const names = TILE_SETS.filter((name) => asked === undefined || name === asked);
+    if (names.length === 0) {
+        throw new Error(`no tile set ${asked}; the sets are ${TILE_SETS.join(", ")}`);
+    }
     for (const name of names) {
         await buildSprite(name);
     }

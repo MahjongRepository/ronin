@@ -16,8 +16,13 @@ export {
     tileBody,
 } from "./lib/tile-body";
 export type { SeatTurn, TileBody, TileLay } from "./lib/tile-body";
-export type { TileSprite, TileSpriteDeps, TileSpriteStatus } from "./lib/sprite-loader";
-export { loadTileSprite } from "./lib/sprite-loader";
+export type {
+    TileSprite,
+    TileSpriteDeps,
+    TileSpriteStatus,
+    TileSprites,
+} from "./lib/sprite-loader";
+export { loadTileSprites } from "./lib/sprite-loader";
 export { HAND_TILE_FOCUS_KEY, Hand } from "./ui/hand";
 export type { HandProps, HandTile, PlayableState, TileAction } from "./ui/hand";
 export { Meld } from "./ui/meld";
