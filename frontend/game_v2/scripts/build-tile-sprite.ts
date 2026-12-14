@@ -8,8 +8,13 @@ import { buildTilePreview, readKitSources } from "./tile-kit.ts";
 
 const SUIT_ORDER = "mpsz";
 const FACE_VIEW_BOX = "0 0 300 400";
-/** Sets whose faces are not centred when drawn: the sprite centres each across by its ink weight. */
-const INK_CENTRED_SETS: ReadonlySet<TileSet> = new Set(["fluffy-stuff"]);
+/**
+ * Sets whose faces are not centred when drawn, which the sprite centres across by ink weight, with the scale each suit
+ * is drawn at: FluffyStuff's man, pin and honor faces fill less of their box than Ronin's.
+ */
+const INK_CENTRED_SUIT_SCALES: Partial<Record<TileSet, Readonly<Record<string, number>>>> = {
+    "fluffy-stuff": { m: 1.08, p: 1.08, s: 1, z: 1.08 },
+};
 
 /**
  * Extract the inner content from an SVG string (everything between the root
@@ -62,12 +67,17 @@ function configFor(file: string, config: Config): Config {
     return { ...config, plugins: (config.plugins ?? []).map(keepingGroupTransform) };
 }
 
-async function faceViewBoxes(name: TileSet, inners: readonly string[]): Promise<readonly string[]> {
-    if (!INK_CENTRED_SETS.has(name)) {
+async function faceViewBoxes(
+    name: TileSet,
+    files: readonly string[],
+    inners: readonly string[],
+): Promise<readonly string[]> {
+    const suitScales = INK_CENTRED_SUIT_SCALES[name];
+    if (suitScales === undefined) {
         return inners.map(() => FACE_VIEW_BOX);
     }
     const centres = await measureInkCentresX(inners);
-    return centres.map(faceViewBox);
+    return centres.map((centre, index) => faceViewBox(centre, suitScales[files[index][1]]));
 }
 
 async function writePreview(name: TileSet): Promise<void> {
@@ -93,7 +103,7 @@ async function buildSprite(name: TileSet): Promise<void> {
         inners.push(extractSvgInner(result.data));
     }
 
-    const viewBoxes = await faceViewBoxes(name, inners);
+    const viewBoxes = await faceViewBoxes(name, files, inners);
     const symbols = files.map((file, index) => {
         const id = `tile-${file.replace(".svg", "")}`;
         return `<symbol id="${id}" viewBox="${viewBoxes[index]}" overflow="visible">${inners[index]}</symbol>`;

@@ -6,11 +6,16 @@ const RASTER_SCALE = 2;
 
 /**
  * The symbol viewport of a face whose ink is centred across at `inkCentreX`, shifted so that centre lands on the
- * viewport's middle. A blank face (null) keeps the unshifted viewport.
+ * viewport's middle and shrunk about its middle by `scale`, which draws the face that much larger. A blank face
+ * (null) keeps the unshifted viewport.
  */
-function faceViewBox(inkCentreX: number | null): string {
-    const shift = inkCentreX === null ? 0 : Math.round((inkCentreX - FACE_WIDTH / 2) * 100) / 100;
-    return `${shift} 0 ${FACE_WIDTH} ${FACE_HEIGHT}`;
+function faceViewBox(inkCentreX: number | null, scale = 1): string {
+    const width = FACE_WIDTH / scale;
+    const height = FACE_HEIGHT / scale;
+    const centreX = inkCentreX ?? FACE_WIDTH / 2;
+    return [centreX - width / 2, (FACE_HEIGHT - height) / 2, width, height]
+        .map((value) => Math.round(value * 100) / 100)
+        .join(" ");
 }
 
 /**

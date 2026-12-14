@@ -8,4 +8,8 @@ describe("faceViewBox", () => {
         expect(faceViewBox(145.85)).toBe("-4.15 0 300 400");
         expect(faceViewBox(null)).toBe("0 0 300 400");
     });
+
+    test("shrinks the viewport about the ink's centre to draw a face larger", () => {
+        expect(faceViewBox(154.5, 1.25)).toBe("34.5 40 240 320");
+    });
 });

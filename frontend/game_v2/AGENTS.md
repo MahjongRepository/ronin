@@ -79,7 +79,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
 * `npm run sprite` rebuilds each tile set's committed sprite and its settings preview (5m 5p 5s 1z) after a tile SVG
   changes; never hand-edit them. Each Ronin face keeps its art box as drawn: the faces are centred across by their
   outline when they are made, and centring them by ink weight pushed calligraphic faces (西, 南, the man numerals)
-  visibly off centre. FluffyStuff's faces are not centred when drawn, so its sprite centres each by ink weight. Its symbols
+  visibly off centre. FluffyStuff's faces are not centred when drawn, so its sprite centres each by ink weight and draws its man, pin and honor faces 1.08 larger to match Ronin's fill. Its symbols
   draw past their 300 x 400 art box, so a wide glyph is cut only by the tile's outline; it orders the faces suit by
   suit, which keeps similar paths together and compresses better. `FACE_ART_SUIT_SCALE`
   sets only a suit's scale and vertical ink centre. `shared/lib/tile-sets.ts` names the tile sets; the first is the
