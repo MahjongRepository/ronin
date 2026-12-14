@@ -27,7 +27,8 @@ import decisionUrl from "@/assets/audio/decision-radar-reply.flac?no-inline";
 import discardUrl from "@/assets/audio/discard-resin.flac?no-inline";
 import drawUrl from "@/assets/audio/draw-airy-tick.flac?no-inline";
 import tileBodies from "@/assets/tiles/sprites/bodies.svg?raw";
-import tileSpriteUrl from "@/assets/tiles/sprites/ronin.svg?url";
+import fluffyStuffSpriteUrl from "@/assets/tiles/sprites/fluffy-stuff.svg?url";
+import roninSpriteUrl from "@/assets/tiles/sprites/ronin.svg?url";
 import {
     AUTO_WIN_SETTING_KEY,
     DEFAULT_AUTO_WIN_SETTING,
@@ -75,14 +76,18 @@ import {
 } from "@/shared/i18n";
 import {
     type SoundSource,
+    type TileSet,
     applyBoardAppearanceChange,
     blockDownwardDrags,
     createSoundPlayer,
     keepPageRested,
     localStore,
+    pageTileSet,
     restoreBoardColours,
     restoreTableImage,
     restoreTablePattern,
+    restoreTileSet,
+    subscribeTileSet,
     supportsBoardCss,
     unlockOnGesture,
     webAudioOutput,
@@ -176,8 +181,13 @@ function openGame(gameId: string, gameClientUrl: string): void {
 const HAND_ANALYSIS_PATH = /^\/play\/analysis\/{0,}$/;
 const BOARD_PREVIEW_PATH = /^\/play\/board\/{0,}$/;
 
-async function fetchTileSprite(): Promise<string> {
-    const response = await fetch(tileSpriteUrl);
+const TILE_SPRITE_URLS: Readonly<Record<TileSet, string>> = {
+    "fluffy-stuff": fluffyStuffSpriteUrl,
+    ronin: roninSpriteUrl,
+};
+
+async function fetchTileSprite(set: TileSet): Promise<string> {
+    const response = await fetch(TILE_SPRITE_URLS[set]);
     if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
     }
@@ -189,10 +199,19 @@ function onOnline(listener: () => void): () => void {
     return () => window.removeEventListener("online", listener);
 }
 
+/** Inject a set's sprite unless another set was chosen while it loaded. */
+function injectChosenTileSprite(set: TileSet, sprite: string): void {
+    if (set === pageTileSet()) {
+        injectTileSprite(sprite);
+    }
+}
+
+/** Load the chosen tile set's sprite; a set chosen later loads its own over it. */
 function startTileSprite(): TileSprite {
+    const set = pageTileSet();
     return loadTileSprite({
-        fetchSprite: fetchTileSprite,
-        inject: injectTileSprite,
+        fetchSprite: async () => fetchTileSprite(set),
+        inject: (sprite) => injectChosenTileSprite(set, sprite),
         onOnline,
         reportFailure: (error) => console.warn("The tile sprite failed to load:", error),
         setTimer: browserClock.setTimer,
@@ -420,6 +439,7 @@ restoreBoardAppearance();
 restoreBoardColours();
 restoreTablePattern();
 restoreTableImage();
+restoreTileSet();
 document.title = t("game.page.title");
 
 const app = document.getElementById("app");
@@ -428,6 +448,7 @@ if (app && !supportsBoardCss()) {
 } else if (app) {
     injectTileBodies(tileBodies);
     const tileSprite = startTileSprite();
+    subscribeTileSet(() => startTileSprite());
     startRouter(
         app,
         [

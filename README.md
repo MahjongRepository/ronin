@@ -25,3 +25,4 @@ Below is a third-party library related to mahjong that Ronin draws on:
 Tiles:
 
 - Ronin's man, honor and 1s glyphs are adapted from https://github.com/lietxia/mahjong_graphic
+- The alternative FluffyStuff tile set: https://github.com/FluffyStuff/riichi-mahjong-tiles

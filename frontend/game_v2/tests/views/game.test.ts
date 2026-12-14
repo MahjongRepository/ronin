@@ -1645,7 +1645,7 @@ describe("mountGameView settings", () => {
         ]).toEqual([[false, false, false, false], 0, "https://example.com/dra"]);
     });
 
-    it("shows the board's seven settings on its tab, keeps it through a redraw, colours the table from a preset and reopens on Game", () => {
+    it("shows the board's eight settings on its tab, keeps it through a redraw, colours the table from a preset and reopens on Game", () => {
         onTestFinished(() => {
             document.documentElement.style.removeProperty("--ronin-table-fill");
             localStorage.removeItem("ronin.v2.table-colour");
@@ -1673,6 +1673,7 @@ describe("mountGameView settings", () => {
                 "Corner indices",
                 "Dora inside compass",
                 "Winds",
+                "Tiles",
                 "tableColour",
                 "backColour",
                 "Table pattern",

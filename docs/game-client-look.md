@@ -278,6 +278,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   lightness (hue and chroma kept), compressed toward black and white so a near-black or near-white back keeps distinct,
   same-hue bevels with no jump between ranges. The grain is one small repeating image under the gradient: no runtime noise, filter or blend mode, so
   a low-end phone paints it once.
+  The same tab picks the tile faces: Ronin's own set (the default) or FluffyStuff's, each shown by its 5m, 5p, 5s and
+  東; the bodies and backs stay the same, and the game server's tile images keep Ronin's.
   The same tab offers a table pattern: Zones (the felt as above with its zone device, the default), Plain (one flat
   felt, the zone device's tints off) and Flowers (the flat felt with four shippo flowers, four linked half-circles each,
   centred in the open diagonal gaps around the compass: static gradient lines, 1.25px,

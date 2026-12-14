@@ -38,6 +38,9 @@ export {
     restoreTablePattern,
 } from "./table-pattern";
 export type { TablePattern } from "./table-pattern";
+export { applyTileSet, pageTileSet, restoreTileSet, subscribeTileSet } from "./tile-set";
+export { DEFAULT_TILE_SET, TILE_SETS } from "./tile-sets";
+export type { TileSet } from "./tile-sets";
 export {
     applyTableImage,
     cancelTableImageLoads,

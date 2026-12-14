@@ -103,6 +103,8 @@ APPS = (
                 "game.seat.ai_tag",
                 "game.seating.heading",
                 "game.settings.image.placeholder",
+                "game.settings.tile_set.fluffy_stuff",
+                "game.settings.tile_set.ronin",
                 "game.status.round_trip",
                 "list.separator",
                 "replay.outcome.win_separator",

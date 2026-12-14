@@ -102,6 +102,9 @@ function tableColourLocked(host: HTMLElement): boolean[] {
 
 async function customizeEverySetting(host: HTMLElement): Promise<void> {
     host.querySelector<HTMLElement>('.game-menu__winds-option[data-script="kanji"]')?.click();
+    host.querySelector<HTMLElement>(
+        '.board-tile-set__option[data-tile-set="fluffy-stuff"]',
+    )?.click();
     applyBoardAppearanceChange({ setting: "backColour", value: "#123456" });
     applyBoardAppearanceChange({ setting: "tablePattern", value: "flowers" });
     submitImage(host, "https://example.com/felt.jpg");
@@ -145,9 +148,11 @@ describe("board preview", () => {
             plateWinds(host).toSorted(),
             root.style.getPropertyValue("--ronin-back"),
             root.dataset.tablePattern,
+            root.dataset.tileSet,
+            localStorage.getItem("ronin.v2.tile-set"),
             ...imageState(host).slice(0, 2),
             host.querySelector<HTMLInputElement>(".board-image__url")?.value,
-        ]).toEqual([["E", "N", "S", "W"], "", "seats", "", null, ""]);
+        ]).toEqual([["E", "N", "S", "W"], "", "seats", "ronin", '"ronin"', "", null, ""]);
     });
 
     it("hides the modal while its hold button is held and restores it on release", () => {

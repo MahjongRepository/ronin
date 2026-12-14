@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 
-import { TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
+import { DEFAULT_TILE_SET } from "../src/shared/lib/tile-sets.ts";
 import { measureArtClearance } from "./tile-kit-clearance.ts";
 import { KIT_FACES, TILE_KIT_OUTPUT, buildTileKit, readKitSources } from "./tile-kit.ts";
 
@@ -8,7 +8,7 @@ const BLANK_FACES: ReadonlySet<string> = new Set(["5z"]);
 const PAINTED_FACES: readonly string[] = KIT_FACES.filter((face) => !BLANK_FACES.has(face));
 
 async function main(): Promise<void> {
-    const kit = buildTileKit(await readKitSources(TILE_SET));
+    const kit = buildTileKit(await readKitSources(DEFAULT_TILE_SET));
     const clearances = await measureArtClearance(kit);
     const measured = new Set(clearances.map(({ face }) => face));
     const unpainted = PAINTED_FACES.filter((face) => !measured.has(face));

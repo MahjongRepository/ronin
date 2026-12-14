@@ -70,6 +70,36 @@ function buildTileKit({ sprite, theme, tileStyles }: KitSources): string {
     ].join("\n");
 }
 
+const PREVIEW_FACES: readonly string[] = ["5m", "5p", "5s", "1z"];
+const PREVIEW_CARD = { gap: 24, height: 400, width: 300 };
+
+/** A row of flat cards showing the set's 5m, 5p, 5s and 1z, in the theme's tile-face colours: the tile set's preview. */
+function buildTilePreview({ sprite, theme, tileStyles }: KitSources): string {
+    const cornerShare = Number(scssVariable(tileStyles, "corner-share"));
+    const paint = {
+        fill: themeColour(theme, "tile-face-light"),
+        rim: themeColour(theme, "tile-face-rim"),
+    };
+    const faces = spriteFaces(sprite);
+    const cards = PREVIEW_FACES.map((id, index) => {
+        const { inner, viewBox } = faces.find(({ face }) => face === id) ?? {
+            inner: "",
+            viewBox: "",
+        };
+        const card = flatCardBox(suitOf(id));
+        const art = `<svg width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}" viewBox="${viewBox}" overflow="visible">${inner}</svg>`;
+        const left = index * (PREVIEW_CARD.width + PREVIEW_CARD.gap);
+        return `<svg x="${left}" width="${PREVIEW_CARD.width}" height="${PREVIEW_CARD.height}" viewBox="${numbers(card.left, card.top, card.width, card.height)}">${cardRect(card, paint, cornerShare)}${art}</svg>`;
+    });
+    const width = PREVIEW_FACES.length * (PREVIEW_CARD.width + PREVIEW_CARD.gap) - PREVIEW_CARD.gap;
+    return [
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${PREVIEW_CARD.height}">`,
+        ...cards,
+        "</svg>",
+        "",
+    ].join("\n");
+}
+
 interface SpriteFace {
     readonly face: string;
     readonly inner: string;
@@ -148,4 +178,12 @@ async function readCommittedKit(): Promise<string> {
     return readFile(TILE_KIT_OUTPUT, "utf8");
 }
 
-export { KIT_FACES, RIM_SHARE, TILE_KIT_OUTPUT, buildTileKit, readCommittedKit, readKitSources };
+export {
+    KIT_FACES,
+    RIM_SHARE,
+    TILE_KIT_OUTPUT,
+    buildTileKit,
+    buildTilePreview,
+    readCommittedKit,
+    readKitSources,
+};

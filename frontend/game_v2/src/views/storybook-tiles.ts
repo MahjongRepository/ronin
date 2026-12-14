@@ -1,7 +1,8 @@
 import { type TemplateResult, html } from "lit-html";
 
-import { TILE_FACES, TILE_SET, Tile, type TileFace } from "@/entities/tile";
+import { TILE_FACES, Tile, type TileFace } from "@/entities/tile";
 import { type WindScript } from "@/shared/i18n";
+import { pageTileSet } from "@/shared/lib";
 import { STORYBOOK_INDEX, storybookNav } from "@/views/storybook-nav";
 
 const HONOR_FACES: readonly TileFace[] = ["1z", "2z", "3z", "4z", "5z", "6z", "7z"];
@@ -25,7 +26,7 @@ function storybookTilesView(): TemplateResult {
             ${storybookNav(STORYBOOK_INDEX)}
 
             <section>
-                <h2>"${TILE_SET}" tile set</h2>
+                <h2>"${pageTileSet()}" tile set</h2>
                 ${tileRow(TILE_FACES, null)}
             </section>
 

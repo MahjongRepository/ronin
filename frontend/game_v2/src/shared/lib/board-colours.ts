@@ -4,6 +4,8 @@ import { type LocalStore, localStore } from "@ronin/shared/local-store";
 import { backShadesOf } from "./back-shades";
 import { applyTableImage } from "./table-image";
 import { type TablePattern, applyTablePattern } from "./table-pattern";
+import { applyTileSet } from "./tile-set";
+import { type TileSet } from "./tile-sets";
 
 export const BOARD_COLOUR_SETTINGS = ["tableColour", "backColour"] as const;
 export type BoardColourSetting = (typeof BOARD_COLOUR_SETTINGS)[number];
@@ -11,7 +13,8 @@ export type BoardAppearanceChange =
     | { readonly setting: BoardAppearanceSetting; readonly on: boolean }
     | { readonly setting: BoardColourSetting; readonly value: string }
     | { readonly setting: "tablePattern"; readonly value: TablePattern }
-    | { readonly setting: "tableImage"; readonly value: string | null };
+    | { readonly setting: "tableImage"; readonly value: string | null }
+    | { readonly setting: "tileSet"; readonly value: TileSet };
 export type SetBoardAppearance = (change: BoardAppearanceChange) => void;
 
 export type BoardColourPresetName =
@@ -188,11 +191,15 @@ export function restoreBoardColours(): void {
     }
 }
 
-export function applyBoardAppearanceChange(change: BoardAppearanceChange): void {
-    if ("on" in change) {
-        applyBoardAppearance(change.setting, change.on);
-        return;
-    }
+type BoardValueChange = Exclude<BoardAppearanceChange, { readonly on: boolean }>;
+type BoardColourChange = Extract<BoardValueChange, { readonly setting: BoardColourSetting }>;
+type BoardChoiceChange = Exclude<BoardValueChange, BoardColourChange>;
+
+function isColourChange(change: BoardValueChange): change is BoardColourChange {
+    return BOARD_COLOUR_SETTINGS.some((setting) => setting === change.setting);
+}
+
+function applyBoardChoice(change: BoardChoiceChange): void {
     if (change.setting === "tablePattern") {
         applyTablePattern(change.value);
         return;
@@ -201,5 +208,17 @@ export function applyBoardAppearanceChange(change: BoardAppearanceChange): void 
         applyTableImage(change.value);
         return;
     }
-    applyBoardColour(change.setting, change.value);
+    applyTileSet(change.value);
+}
+
+export function applyBoardAppearanceChange(change: BoardAppearanceChange): void {
+    if ("on" in change) {
+        applyBoardAppearance(change.setting, change.on);
+        return;
+    }
+    if (isColourChange(change)) {
+        applyBoardColour(change.setting, change.value);
+        return;
+    }
+    applyBoardChoice(change);
 }

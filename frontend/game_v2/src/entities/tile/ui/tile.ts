@@ -26,19 +26,23 @@ import { type WindScript, t } from "@/shared/i18n";
 const HONOR_FACES = ["東", "南", "西", "北", "白", "發", "中"] as const;
 const RED_DRAGON: TileFace = "7z";
 
+const TILE_SPRITE_CONTAINER_ID = "tile-sprite";
+
 /**
- * Put the tile sprite's symbols in the document, in one hidden container, and mark the root so tiles stop showing
- * their names in place of the faces. Throws on markup holding no tile symbol, such as an error page served in its
- * place.
+ * Put the tile sprite's symbols in the document, in one hidden container that replaces any earlier set's, and mark
+ * the root so tiles stop showing their names in place of the faces. Throws on markup holding no tile symbol, such as
+ * an error page served in its place.
  */
 function injectTileSprite(sprite: string): void {
     const container = document.createElement("div");
+    container.id = TILE_SPRITE_CONTAINER_ID;
     container.innerHTML = sprite;
     if (container.querySelector('symbol[id^="tile-"]') === null) {
         throw new Error("the tile sprite holds no tile symbol");
     }
     container.style.display = "none";
     container.setAttribute("aria-hidden", "true");
+    document.getElementById(TILE_SPRITE_CONTAINER_ID)?.remove();
     document.body.prepend(container);
     document.documentElement.dataset.tileSprite = "ready";
 }

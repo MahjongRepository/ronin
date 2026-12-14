@@ -2,6 +2,8 @@ import { BoardAppearanceRows, WindsRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import fluffyStuffPreviewUrl from "@/assets/tiles/previews/fluffy-stuff.svg?url";
+import roninPreviewUrl from "@/assets/tiles/previews/ronin.svg?url";
 import { type MessageKey, type WindScript, pageLocale, t, windScriptsOf } from "@/shared/i18n";
 import {
     BOARD_COLOUR_PRESETS,
@@ -9,13 +11,17 @@ import {
     type BoardColourPresetName,
     type BoardColourSetting,
     DEFAULT_TABLE_PATTERN,
+    DEFAULT_TILE_SET,
     type SetBoardAppearance,
     TABLE_PATTERNS,
+    TILE_SETS,
     type TablePattern,
+    type TileSet,
     cancelTableImageLoads,
     pageBoardColour,
     pageTableImage,
     pageTablePattern,
+    pageTileSet,
     preloadTableImage,
     previewBoardColour,
 } from "@/shared/lib";
@@ -63,6 +69,38 @@ function TablePatternRow(block: string, onChange: SetBoardAppearance): TemplateR
                 aria-pressed=${String(pattern === current)}
                 @click=${() => onChange({ setting: "tablePattern", value: pattern })}
             >${t(PATTERN_NAMES[pattern])}</button>`,
+        )}</span>
+    </div>`;
+}
+
+const TILE_SET_NAMES: Readonly<Record<TileSet, MessageKey>> = {
+    "fluffy-stuff": "game.settings.tile_set.fluffy_stuff",
+    ronin: "game.settings.tile_set.ronin",
+};
+
+const TILE_SET_PREVIEWS: Readonly<Record<TileSet, string>> = {
+    "fluffy-stuff": fluffyStuffPreviewUrl,
+    ronin: roninPreviewUrl,
+};
+
+function TileSetRow(block: string, onChange: SetBoardAppearance): TemplateResult {
+    const current = pageTileSet();
+    return html`<div
+        class="${block}__item ${block}__language board-tile-set"
+        role="group"
+        aria-label=${t("game.settings.tile_set")}
+    >
+        <span class="${block}__item-name" aria-hidden="true">${t("game.settings.tile_set")}</span>
+        <span class="board-tile-set__choices">${TILE_SETS.map(
+            (set) => html`<button
+                type="button"
+                class="secondary ${block}__language-option board-tile-set__option"
+                data-tile-set=${set}
+                aria-pressed=${String(set === current)}
+                @click=${() => onChange({ setting: "tileSet", value: set })}
+            ><img class="board-tile-set__preview" src=${TILE_SET_PREVIEWS[set]} alt="" loading="lazy" />${t(
+                TILE_SET_NAMES[set],
+            )}</button>`,
         )}</span>
     </div>`;
 }
@@ -243,6 +281,7 @@ function resetBoardSettings(event: Event, props: BoardSettingsRowsProps): void {
     for (const setting of BOARD_COLOUR_SETTINGS) {
         onBoardAppearance({ setting, value: BOARD_COLOUR_PRESETS[setting][0].value });
     }
+    onBoardAppearance({ setting: "tileSet", value: DEFAULT_TILE_SET });
     onBoardAppearance({ setting: "tablePattern", value: DEFAULT_TABLE_PATTERN });
     onBoardAppearance({ setting: "tableImage", value: null });
     props.onWinds(windScriptsOf(pageLocale())[0]);
@@ -261,7 +300,7 @@ export function BoardSettingsRows(block: string, props: BoardSettingsRowsProps):
     return html`${BoardAppearanceRows(block, (setting, on) => onBoardAppearance({ on, setting }))}${WindsRow(
         block,
         props.onWinds,
-    )}${BoardColourRows(block, onBoardAppearance)}${TablePatternRow(block, onBoardAppearance)}${TableImageRow(
+    )}${TileSetRow(block, onBoardAppearance)}${BoardColourRows(block, onBoardAppearance)}${TablePatternRow(block, onBoardAppearance)}${TableImageRow(
         block,
         onBoardAppearance,
     )}${ResetBoardRow(props)}`;

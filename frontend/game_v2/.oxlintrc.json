@@ -76,6 +76,7 @@
                     "TablePatternRow",
                     "TableImageRow",
                     "ResetBoardRow",
+                    "TileSetRow",
                     "BoardSettingsRows",
                     "LeaveRow",
                     "LeaveIcon",

@@ -2,10 +2,14 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 
 import { type Config, loadConfig, optimize } from "svgo";
 
-import { TILE_SET } from "../src/entities/tile/lib/tile-config.ts";
+import { TILE_SETS, type TileSet } from "../src/shared/lib/tile-sets.ts";
+import { faceViewBox, measureInkCentresX } from "./tile-ink-centre.ts";
+import { buildTilePreview, readKitSources } from "./tile-kit.ts";
 
 const SUIT_ORDER = "mpsz";
 const FACE_VIEW_BOX = "0 0 300 400";
+/** Sets whose faces are not centred when drawn: the sprite centres each across by its ink weight. */
+const INK_CENTRED_SETS: ReadonlySet<TileSet> = new Set(["fluffy-stuff"]);
 
 /**
  * Extract the inner content from an SVG string (everything between the root
@@ -58,7 +62,20 @@ function configFor(file: string, config: Config): Config {
     return { ...config, plugins: (config.plugins ?? []).map(keepingGroupTransform) };
 }
 
-async function buildSprite(name: string): Promise<void> {
+async function faceViewBoxes(name: TileSet, inners: readonly string[]): Promise<readonly string[]> {
+    if (!INK_CENTRED_SETS.has(name)) {
+        return inners.map(() => FACE_VIEW_BOX);
+    }
+    const centres = await measureInkCentresX(inners);
+    return centres.map(faceViewBox);
+}
+
+async function writePreview(name: TileSet): Promise<void> {
+    const output = new URL(`../src/assets/tiles/previews/${name}.svg`, import.meta.url);
+    await writeFile(output, buildTilePreview(await readKitSources(name)));
+}
+
+async function buildSprite(name: TileSet): Promise<void> {
     const tilesDir = new URL(`../src/assets/tiles/faces/${name}/`, import.meta.url);
     const output = new URL(`../src/assets/tiles/sprites/${name}.svg`, import.meta.url);
     const config = (await loadConfig()) ?? {};
@@ -76,9 +93,10 @@ async function buildSprite(name: string): Promise<void> {
         inners.push(extractSvgInner(result.data));
     }
 
+    const viewBoxes = await faceViewBoxes(name, inners);
     const symbols = files.map((file, index) => {
         const id = `tile-${file.replace(".svg", "")}`;
-        return `<symbol id="${id}" viewBox="${FACE_VIEW_BOX}" overflow="visible">${inners[index]}</symbol>`;
+        return `<symbol id="${id}" viewBox="${viewBoxes[index]}" overflow="visible">${inners[index]}</symbol>`;
     });
 
     const sprite = [
@@ -89,6 +107,7 @@ async function buildSprite(name: string): Promise<void> {
     ].join("\n");
 
     await writeFile(output, sprite);
+    await writePreview(name);
 
     const spriteBytes = Buffer.byteLength(sprite);
     const pct = ((1 - spriteBytes / totalRawBytes) * 100).toFixed(1);
@@ -97,7 +116,16 @@ async function buildSprite(name: string): Promise<void> {
     );
 }
 
-buildSprite(TILE_SET).catch((error) => {
+async function main(): Promise<void> {
+    const names = TILE_SETS.filter(
+        (name) => process.argv[2] === undefined || name === process.argv[2],
+    );
+    for (const name of names) {
+        await buildSprite(name);
+    }
+}
+
+main().catch((error) => {
     console.error("Sprite generation failed:", error);
     process.exit(1);
 });

@@ -28,7 +28,6 @@ export type { DiscardTile } from "./ui/discards";
 export { RIVER_ROWS, RIVER_ROW_SIZE } from "./lib/river-shape";
 export type { RiverOverflow } from "./lib/river-shape";
 export { acceptedKinds, countKinds, shanten, waits } from "./lib/shanten";
-export { TILE_SET } from "./lib/tile-config";
 export {
     compareFaces,
     facesNotation,

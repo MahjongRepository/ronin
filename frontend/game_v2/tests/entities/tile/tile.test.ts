@@ -37,6 +37,17 @@ describe("injectTileSprite", () => {
         expect(document.documentElement.dataset.tileSprite).toBe("ready");
     });
 
+    test("a later set's sprite replaces the earlier set's symbols", () => {
+        injectTileSprite(SPRITE);
+        injectTileSprite(SPRITE.replace("M0 0h1", "M0 0h2"));
+
+        expect(
+            Array.from(document.querySelectorAll("symbol#tile-1m path"), (path) =>
+                path.getAttribute("d"),
+            ),
+        ).toEqual(["M0 0h2"]);
+    });
+
     test("throws on markup with no tile symbol, such as an error page, and leaves the root unmarked", () => {
         expect(() => injectTileSprite("<html><body>Bad gateway</body></html>")).toThrow(
             "the tile sprite holds no tile symbol",
