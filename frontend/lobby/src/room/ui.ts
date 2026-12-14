@@ -117,40 +117,14 @@ function noticeTemplate(state: RoomState): TemplateResult | typeof nothing {
     return nothing;
 }
 
-function seatStatus(player: PlayerInfo): { label: string; tone: string } {
+function seatStatus(player: PlayerInfo): { glyph: string; label: string; tone: string } {
     if (player.is_owner) {
-        return { label: t("room.seat.host"), tone: "host" };
+        return { glyph: "", label: t("room.seat.host"), tone: "host" };
     }
     if (player.ready) {
-        return { label: t("room.seat.ready"), tone: "ready" };
+        return { glyph: "✓", label: t("room.seat.ready"), tone: "ready" };
     }
-    return { label: t("room.seat.not_ready"), tone: "not-ready" };
-}
-
-function nameInitial(name: string): string {
-    return ([...name.trim()][0] ?? "").toLocaleUpperCase();
-}
-
-function seatMarkTemplate(player: PlayerInfo): TemplateResult {
-    if (player.is_owner) {
-        return html`<span class="room-seat-crest"></span>`;
-    }
-    return html`<span class="room-seat-seal">${nameInitial(player.name)}</span>`;
-}
-
-function botMarkTemplate(pick: SeatPick): TemplateResult {
-    return html`<span class="room-bot-mark" data-pick=${pick} aria-hidden="true"></span>`;
-}
-
-function readyCheckTemplate(player: PlayerInfo): TemplateResult | typeof nothing {
-    if (player.is_owner || !player.ready) {
-        return nothing;
-    }
-    return html`
-        <svg class="room-ready-check" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-    `;
+    return { glyph: "○", label: t("room.seat.not_ready"), tone: "not-ready" };
 }
 
 function seatBadge(player: PlayerInfo): TemplateResult | typeof nothing {
@@ -167,8 +141,8 @@ function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult
     const me = isMe(state, player);
     return html`
         <div class="room-player-item ${me ? "me" : ""}">
-            <span class="room-player-status room-seat-tile ${status.tone}" role="img" title=${status.label} aria-label=${status.label}>
-                ${seatMarkTemplate(player)}
+            <span class="room-player-status ${status.tone}" role="img" title=${status.label} aria-label=${status.label}>
+                ${status.glyph}
             </span>
             <span class="room-player-name">${player.name}</span>
             ${
@@ -179,16 +153,7 @@ function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult
                     : nothing
             }
             ${seatBadge(player)}
-            ${readyCheckTemplate(player)}
         </div>
-    `;
-}
-
-function plusTemplate(): TemplateResult {
-    return html`
-        <svg class="room-seat-plus" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-            <path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
     `;
 }
 
@@ -196,8 +161,7 @@ function openSeatRowTemplate(controls: TemplateResult | typeof nothing): Templat
     const label = t("room.seat.open");
     return html`
         <div class="room-player-item open">
-            <span class="room-player-status room-seat-tile open" role="img" title=${label} aria-label=${label}></span>
-            ${controls === nothing ? nothing : plusTemplate()}
+            <span class="room-player-status open" role="img" title=${label} aria-label=${label}></span>
             <span class="room-player-name">${label}</span>
             ${controls}
         </div>
@@ -237,7 +201,6 @@ function seatChoicesTemplate(
                             data-pick=${pick}
                             ?disabled=${!canAct(state) || !available}
                             @click=${() => actions.handlePickSeat(seat, pick)}>
-                        ${botMarkTemplate(pick)}
                         <span class="room-seat-pick-name">${t(PICK_CHOICE[pick])}</span>
                         ${
                             freeLabel === null
@@ -265,9 +228,7 @@ function pickedSeatRowTemplate(
     const remove = t("room.seat.remove_bot");
     return html`
         <div class="room-player-item picked-bot">
-            <span class="room-player-status room-seat-tile bot" role="img" title=${label} aria-label=${label}>
-                ${botMarkTemplate(pick)}
-            </span>
+            <span class="room-player-status" role="img" title=${label} aria-label=${label}></span>
             <span class="room-player-name">
                 ${label}
                 ${
@@ -291,12 +252,12 @@ function pickedSeatRowTemplate(
 
 function pendingSeatsTemplate(): TemplateResult {
     return html`
-        <div class="room-player-list room-table" aria-busy="true">
+        <div class="room-player-list" aria-busy="true">
             ${Array.from(
                 { length: ROOM_SEATS },
                 (_seat, index) => html`
                     <div class="room-player-item open">
-                        <span class="room-player-status room-seat-tile open"></span>
+                        <span class="room-player-status"></span>
                         <span class="room-player-name">${index === 0 ? t("room.taking_seat") : nothing}</span>
                     </div>
                 `,
@@ -322,7 +283,7 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
             ? openSeatRowTemplate(seatChoicesTemplate(state, actions, seat))
             : pickedSeatRowTemplate(state, actions, { pick, seat });
     }
-    return html`<div class="room-player-list room-table">${state.players.map(rowTemplate)}</div>`;
+    return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
 }
 
 function actionHintTemplate(hint: string | null): TemplateResult | typeof nothing {

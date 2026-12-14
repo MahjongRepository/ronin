@@ -171,34 +171,23 @@ function storybookTemplate(): TemplateResult {
                 <div class="room-content">
                     <section class="room-panel room-players-panel" aria-labelledby="sb-players-title">
                         <h3 class="room-panel-title" id="sb-players-title">Players</h3>
-                        <div class="room-player-list room-table">
+                        <div class="room-player-list">
                             <div class="room-player-item me">
-                                <span class="room-player-status room-seat-tile host" role="img" title="Host" aria-label="Host">
-                                    <span class="room-seat-crest"></span>
-                                </span>
+                                <span class="room-player-status host" role="img" title="Host" aria-label="Host"></span>
                                 <span class="room-player-name">dev</span>
                                 <span class="room-player-badge you">You</span>
                                 <span class="room-player-badge">Host</span>
                             </div>
                             <div class="room-player-item">
-                                <span class="room-player-status room-seat-tile ready" role="img" title="Ready" aria-label="Ready">
-                                    <span class="room-seat-seal">D</span>
-                                </span>
+                                <span class="room-player-status ready" role="img" title="Ready" aria-label="Ready">✓</span>
                                 <span class="room-player-name">dev2</span>
-                                <svg class="room-ready-check" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                                    <path d="M2.5 7.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
                             </div>
                             <div class="room-player-item">
-                                <span class="room-player-status room-seat-tile not-ready" role="img" title="Not ready" aria-label="Not ready">
-                                    <span class="room-seat-seal">D</span>
-                                </span>
+                                <span class="room-player-status not-ready" role="img" title="Not ready" aria-label="Not ready">○</span>
                                 <span class="room-player-name">dev3</span>
                             </div>
-                            <div class="room-player-item picked-bot">
-                                <span class="room-player-status room-seat-tile bot" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot">
-                                    <span class="room-bot-mark" data-pick="tsumogiri" aria-hidden="true"></span>
-                                </span>
+                            <div class="room-player-item open">
+                                <span class="room-player-status open" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot"></span>
                                 <span class="room-player-name">
                                     Tsumogiri bot
                                     <small class="room-seat-hint">Only discards what it draws</small>
