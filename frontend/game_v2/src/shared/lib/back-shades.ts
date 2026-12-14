@@ -175,14 +175,10 @@ function targetLightness(lightness: number, shade: ShadeName): number {
     return lightness + delta;
 }
 
-function shadeHex(oklab: Triple, shade: ShadeName, lift = 0): string {
+function shadeHex(oklab: Triple, shade: ShadeName, floor = 0): string {
     const [lightness, greenRed, blueYellow] = withChroma(oklab, CHROMA_SHARES[shade]);
-    const target = Math.max(targetLightness(lightness, shade), lift);
+    const target = Math.max(targetLightness(lightness, shade), floor);
     return hexOf(linearInGamut([target, greenRed, blueYellow]));
-}
-
-function lyingSideLift(lightness: number, floor: number): number {
-    return floor * Math.max(0, 1 - lightness / DARK_EDGE);
 }
 
 /**
@@ -191,13 +187,12 @@ function lyingSideLift(lightness: number, floor: number): number {
  */
 export function backShadesOf(base: string): BackShades {
     const oklab = oklabOf(base);
-    const [lightness] = oklab;
     return {
         end: shadeHex(oklab, "end"),
         light: shadeHex(oklab, "light"),
         rim: shadeHex(oklab, "rim"),
         shade: shadeHex(oklab, "shade"),
-        side: shadeHex(oklab, "shade", lyingSideLift(lightness, LYING_SIDE_FLOORS.shade)),
-        sideLow: shadeHex(oklab, "end", lyingSideLift(lightness, LYING_SIDE_FLOORS.end)),
+        side: shadeHex(oklab, "shade", LYING_SIDE_FLOORS.shade),
+        sideLow: shadeHex(oklab, "end", LYING_SIDE_FLOORS.end),
     };
 }
