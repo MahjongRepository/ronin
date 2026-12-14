@@ -263,3 +263,29 @@ class HistoryPage(BaseModel, frozen=True):
     games: list[HistoryGame]
     total: int
     has_more: bool
+
+
+class PlayerStats(BaseModel, frozen=True):
+    """
+    One account's stat counters over its completed games of one ``game_type``, as the game server stores them.
+
+    The game server omits zero counters, so every counter defaults to zero.
+    """
+
+    game_type: str
+    places: list[int] = Field(default_factory=lambda: [0, 0, 0, 0])
+    final_score_tenths: int = 0
+    negative: int = 0
+    tobi: int = 0
+    rounds: int = 0
+    wins_riichi: int = 0
+    wins_open: int = 0
+    wins_dama: int = 0
+    tsumo: int = 0
+    deal_ins: int = 0
+    riichi: int = 0
+    called: int = 0
+    win_points: int = 0
+    win_turns: int = 0
+    max_dealer_repeats: int = 0
+    yaku: dict[int, int] = Field(default_factory=dict)

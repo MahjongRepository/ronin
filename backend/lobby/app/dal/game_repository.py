@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from app.dal.models import GameHistoryFilter, GamesSummary, HistoryPage, PlayedGame
+    from app.dal.models import GameHistoryFilter, GamesSummary, HistoryPage, PlayedGame, PlayerStats
 
 
 class GameRepository(ABC):
@@ -48,4 +48,10 @@ class GameRepository(ABC):
     async def get_games_summary(self, *, since: datetime) -> GamesSummary:
         """
         Summarize the games started at or after ``since``, a UTC-aware datetime.
+        """
+
+    @abstractmethod
+    async def get_player_stats(self, user_id: str) -> list[PlayerStats]:
+        """
+        Return the user's stat counters, one per game type they completed a counted game of, in no set order.
         """

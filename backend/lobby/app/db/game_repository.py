@@ -14,6 +14,7 @@ from app.dal.models import (
     HistoryGame,
     HistoryPage,
     PlayedGame,
+    PlayerStats,
     Tournament,
 )
 
@@ -53,6 +54,9 @@ class SqliteGameRepository(GameRepository):
 
     async def get_games_summary(self, *, since: datetime) -> GamesSummary:
         return await self._db.submit_read(partial(_summarize_games_since, since=since))
+
+    async def get_player_stats(self, user_id: str) -> list[PlayerStats]:
+        return await self._db.submit_read(partial(_select_player_stats, user_id=user_id))
 
 
 def _game_row(game: PlayedGame) -> tuple[str, str, str | None, str | None, str]:
@@ -195,3 +199,8 @@ def _summarize_games_since(conn: sqlite3.Connection, *, since: datetime) -> Game
         )
         for end_reason, started_at, ended_at in rows
     )
+
+
+def _select_player_stats(conn: sqlite3.Connection, *, user_id: str) -> list[PlayerStats]:
+    rows = conn.execute("SELECT game_type, data FROM player_stats WHERE user_id = ?", (user_id,)).fetchall()
+    return [PlayerStats.model_validate({**json.loads(data), "game_type": game_type}) for game_type, data in rows]

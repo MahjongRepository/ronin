@@ -88,6 +88,7 @@ from app.views.lobby_api_handlers import (
     lobby_room,
     lobby_rooms,
     lobby_session,
+    lobby_stats,
 )
 from app.views.monitoring_handlers import monitoring_data
 from app.views.settings_handlers import lobby_api_token, lobby_issue_api_token, lobby_set_character
@@ -268,6 +269,7 @@ def create_app(  # noqa: PLR0913
         Route("/api/lobby/rooms", protected_json(lobby_create_room), methods=["POST"], name="lobby_create_room"),
         Route("/api/lobby/rooms/{room_id}", protected_json(lobby_room), methods=["GET"], name="lobby_room"),
         Route("/api/lobby/history", protected_json(lobby_history), methods=["GET"], name="lobby_history"),
+        Route("/api/lobby/stats", protected_json(lobby_stats), methods=["GET"], name="lobby_stats"),
         Route("/api/lobby/monitoring", admin_json(monitoring_data), methods=["GET"], name="lobby_monitoring"),
         Route("/api/lobby/tournaments", protected_json(lobby_tournaments), methods=["GET"], name="lobby_tournaments"),
         Route(

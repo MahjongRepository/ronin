@@ -1,3 +1,6 @@
+import json
+import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -208,3 +211,62 @@ class TestLobbyHistoryRoute:
         assert [game["game_id"] for game in first["games"]] == game_ids[:0:-1]
         assert (first["total"], first["next_before"]) == (HISTORY_PAGE_SIZE + 1, game_ids[1])
         assert ([game["game_id"] for game in rest["games"]], rest["next_before"]) == ([game_ids[0]], None)
+
+
+def _insert_player_stats(client, *, user_id: str, game_type: str, data: dict) -> None:
+    with closing(sqlite3.connect(client.app.state.auth_settings.database_path)) as conn, conn:
+        conn.execute(
+            "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)",
+            (user_id, game_type, json.dumps(data)),
+        )
+
+
+class TestLobbyStatsRoute:
+    def test_lobby_stats__when_user_has_a_sparse_row__should_answer_only_their_category_with_absent_counters_as_zero(
+        self, client
+    ):
+        register_with_csrf(client, "statsuser")
+        _insert_player_stats(
+            client,
+            user_id=session_user_id(client),
+            game_type="hanchan",
+            data={"places": [1, 0, 0, 0], "rounds": 8, "yaku": {"1": 1}},
+        )
+        _insert_player_stats(client, user_id="other-user-id", game_type="tonpusen", data={"rounds": 4})
+
+        response = client.get("/api/lobby/stats")
+
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json() == {
+            "categories": [
+                {
+                    "game_type": "hanchan",
+                    "places": [1, 0, 0, 0],
+                    "final_score_tenths": 0,
+                    "negative": 0,
+                    "tobi": 0,
+                    "rounds": 8,
+                    "wins_riichi": 0,
+                    "wins_open": 0,
+                    "wins_dama": 0,
+                    "tsumo": 0,
+                    "deal_ins": 0,
+                    "riichi": 0,
+                    "called": 0,
+                    "win_points": 0,
+                    "win_turns": 0,
+                    "max_dealer_repeats": 0,
+                    "yaku": {"1": 1},
+                }
+            ]
+        }
+
+    def test_lobby_stats__when_guest__should_answer_403_guest_account(self, client):
+        client.get("/login")
+        client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})
+
+        response = client.get("/api/lobby/stats")
+
+        assert response.status_code == 403
+        assert response.json() == {"error": "guest_account"}
+        assert response.headers["cache-control"] == "no-store"

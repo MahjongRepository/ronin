@@ -19,7 +19,10 @@ if TYPE_CHECKING:
     from starlette.responses import Response
 
     from app.dal.game_repository import GameRepository
+    from app.dal.models import PlayerStats
     from app.rooms.manager import LobbyRoomManager
+
+_LEADING_GAME_TYPES = ("hanchan", "tonpusen")
 
 
 async def lobby_session(request: Request) -> JSONResponse:
@@ -112,3 +115,25 @@ async def lobby_history(request: Request) -> JSONResponse:
         limit=HISTORY_PAGE_SIZE,
     )
     return JSONResponse(history_page(page, user_id), headers=NO_STORE_HEADERS)
+
+
+def _category_order(stats: PlayerStats) -> tuple[int, str]:
+    if stats.game_type in _LEADING_GAME_TYPES:
+        return _LEADING_GAME_TYPES.index(stats.game_type), ""
+    return len(_LEADING_GAME_TYPES), stats.game_type
+
+
+async def lobby_stats(request: Request) -> JSONResponse:
+    """
+    GET /api/lobby/stats - the user's own stat counters per game type: hanchan, then tonpusen, then the rest by name.
+
+    A guest has no account to collect stats for and gets a 403 ``guest_account``.
+    """
+    if await find_account(request) is None:
+        return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
+
+    game_repo: GameRepository = request.app.state.game_repo
+    categories = sorted(await game_repo.get_player_stats(request.user.user_id), key=_category_order)
+    return JSONResponse(
+        {"categories": [stats.model_dump(mode="json") for stats in categories]}, headers=NO_STORE_HEADERS
+    )
