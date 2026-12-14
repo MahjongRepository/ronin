@@ -1472,6 +1472,12 @@ function inputSettingInBrowser(): GameViewDeps["inputSetting"] {
     return localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
 }
 
+function autoWinSwitchOn(host: HTMLElement): boolean | undefined {
+    return host
+        .querySelector('.play-switch[title="Auto win"]')
+        ?.classList.contains("play-switch--on");
+}
+
 function keepSwitch(host: HTMLElement): string | null | undefined {
     return host.querySelector(".game-menu__keep-auto-win")?.getAttribute("aria-checked");
 }
@@ -1570,7 +1576,7 @@ describe("mountGameView settings", () => {
         ]);
     });
 
-    it("defaults keeping Auto win off over a bad stored value and remembers it across mounts", () => {
+    it("defaults keeping Auto win off over a bad stored value and starts the next game with Auto win kept on", () => {
         localStorage.setItem(
             AUTO_WIN_SETTING_KEY,
             JSON.stringify({ keepBetweenRounds: "invalid" }),
@@ -1593,7 +1599,8 @@ describe("mountGameView settings", () => {
             keepSwitch(first.host),
             JSON.parse(localStorage.getItem(AUTO_WIN_SETTING_KEY) ?? "null"),
             keepSwitch(next.host),
-        ]).toEqual(["false", "true", { keepBetweenRounds: true }, "true"]);
+            autoWinSwitchOn(next.host),
+        ]).toEqual(["false", "true", { keepBetweenRounds: true }, "true", true]);
     });
 
     it("defaults the animations on over a bad stored value and keeps them off across mounts", () => {

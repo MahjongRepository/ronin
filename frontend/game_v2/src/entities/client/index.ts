@@ -27,6 +27,7 @@ export type {
     TurnDecision,
 } from "./model/types";
 export {
+    applyKeepAutoWin,
     nextDeadline,
     startGameClient,
     stepGameClient,

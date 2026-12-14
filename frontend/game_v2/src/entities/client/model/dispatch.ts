@@ -189,6 +189,15 @@ function withSwitches(
         : { ...switched, highestOpenedWaitId: null };
 }
 
+/** The client under the player's keep-Auto-win setting: a game started with it kept starts with Auto win on. */
+export function applyKeepAutoWin(state: LiveClient, keepAutoWin: boolean): LiveClient {
+    return {
+        ...state,
+        keepAutoWin,
+        switches: { ...state.switches, auto_win: keepAutoWin || state.switches.auto_win },
+    };
+}
+
 function decisionContext(state: LiveClient): DecisionContext {
     const { now, table, timer, viewerSeat } = state;
     const viewer = table.players.find((player) => player.seat === viewerSeat);

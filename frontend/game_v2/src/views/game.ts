@@ -20,6 +20,7 @@ import {
     SETTINGS_FOCUS_KEY,
     type StickerSetting,
     WaitingScreen,
+    applyKeepAutoWin,
     awaitsTable,
     dealtGameStart,
     decisionOf,
@@ -406,7 +407,7 @@ class GameViewController {
         this.stopTileSprite = this.followTileSprite();
         this.stopBrowserBars = this.followBrowserBars();
         const { effects, state } = startGameClient(gameId, deps.handoff, deps.clock.now());
-        this.state = { ...state, keepAutoWin: deps.autoWinSetting.load().keepBetweenRounds };
+        this.state = applyKeepAutoWin(state, deps.autoWinSetting.load().keepBetweenRounds);
         this.settle(effects);
     }
 
