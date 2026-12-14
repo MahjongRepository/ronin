@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -146,11 +147,11 @@ func (f fixture) recordLive(t *testing.T, folded stats.Game) {
 	}
 }
 
-func (f fixture) run(t *testing.T) (int, string) {
+func (f fixture) run(t *testing.T, flags ...string) (int, string) {
 	t.Helper()
 	var out bytes.Buffer
-	code := run(t.Context(), []string{"-replay-dir", f.replayDir, "-database", f.path},
-		func(string) string { return "" }, &out, &out)
+	args := append([]string{"-replay-dir", f.replayDir, "-database", f.path}, flags...)
+	code := run(t.Context(), args, func(string) string { return "" }, &out, &out)
 	return code, out.String()
 }
 
@@ -214,19 +215,34 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	}
 }
 
-func TestRun_WhenACompletedGamesReplayIsMissing_ShouldFailAndKeepTheStoredRows(t *testing.T) {
+func TestRun_WhenTheReplayDirOrAGamesReplayIsMissing_ShouldFailAndKeepTheStoredRows(t *testing.T) {
 	f := newFixture(t)
 	_, folded := foldFixture(t, "full_game")
 	f.recordLive(t, folded)
 	stored := f.playerStatsRows(t)
 
-	code, out := f.run(t)
+	code, out := f.run(t, "-skip-unreadable")
 	if code != exitFailed {
-		t.Errorf("run = %d, want %d; output:\n%s", code, exitFailed, out)
+		t.Errorf("run -skip-unreadable without a replay dir = %d, want %d; output:\n%s", code, exitFailed, out)
 	}
 
 	if diff := cmp.Diff(stored, f.playerStatsRows(t)); diff != "" {
-		t.Errorf("player_stats changed (-before +after):\n%s", diff)
+		t.Errorf("player_stats changed without a replay dir (-before +after):\n%s", diff)
+	}
+
+	err := os.MkdirAll(f.replayDir, 0o750)
+	if err != nil {
+		t.Fatalf("create %s: %v", f.replayDir, err)
+	}
+
+	code, out = f.run(t)
+	if code != exitFailed || !strings.Contains(out, "game "+folded.GameID+":") {
+		t.Errorf("run without the game's replay = %d, want %d naming game %s; output:\n%s",
+			code, exitFailed, folded.GameID, out)
+	}
+
+	if diff := cmp.Diff(stored, f.playerStatsRows(t)); diff != "" {
+		t.Errorf("player_stats changed without the game's replay (-before +after):\n%s", diff)
 	}
 }
 

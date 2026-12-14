@@ -39,7 +39,7 @@ func rebuild(ctx context.Context, cfg config, logger *slog.Logger, out io.Writer
 		return 0, err
 	}
 	if !replayDir.IsDir() {
-		return 0, fmt.Errorf("%s is no directory", cfg.replayDir)
+		return 0, fmt.Errorf("%s is not a directory", cfg.replayDir)
 	}
 
 	db, err := store.Open(ctx, cfg.databasePath, logger)
