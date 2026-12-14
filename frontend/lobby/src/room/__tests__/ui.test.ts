@@ -6,6 +6,7 @@ import { type BotLevel, ROOM_SEATS, type RoomState, createRoomState } from "@/ro
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
+const TSUMOGIRI_SEAT = "Tsumogiri bot: Only discards what it draws";
 
 function seatedState(): RoomState {
     const state = createRoomState();
@@ -251,29 +252,30 @@ describe("renderRoom bot seats", () => {
         document.body.replaceChildren();
     });
 
-    test("sends the owner's marked seats per level with the start, and a plain start with none", () => {
+    test("marks the clicked seat, keeps the other marks in place, and sends them per level with the start", () => {
         const { container, send } = mountOwnerWithThreeOpenSeats({ hard: 3, medium: 3 });
 
         clickStart(container);
-        addBotButtons(container, "medium")[0]?.click();
+        addBotButtons(container, "medium").at(-1)?.click();
         addBotButtons(container, "hard")[0]?.click();
         clickStart(container);
 
-        expect(send.mock.calls).toEqual([
-            [{ type: "start_game" }],
-            [{ bots: { hard: 1, medium: 1 }, type: "start_game" }],
-        ]);
-        expect(seatLabels(container)).toEqual([
-            "Host",
-            "Medium bot",
-            "Hard bot",
-            "Tsumogiri bot: Only discards what it draws",
-        ]);
+        expect(seatLabels(container)).toEqual(["Host", "Hard bot", TSUMOGIRI_SEAT, "Medium bot"]);
 
         container.querySelector<HTMLButtonElement>('[aria-label="Remove bot"]')?.click();
         clickStart(container);
 
-        expect(send).toHaveBeenLastCalledWith({ bots: { hard: 1 }, type: "start_game" });
+        expect(seatLabels(container)).toEqual([
+            "Host",
+            TSUMOGIRI_SEAT,
+            TSUMOGIRI_SEAT,
+            "Medium bot",
+        ]);
+        expect(send.mock.calls).toEqual([
+            [{ type: "start_game" }],
+            [{ bots: { hard: 1, medium: 1 }, type: "start_game" }],
+            [{ bots: { medium: 1 }, type: "start_game" }],
+        ]);
     });
 
     test("disables Add hard bot and Start once hard bots free drop below the marks, showing both counts", () => {
@@ -281,8 +283,14 @@ describe("renderRoom bot seats", () => {
 
         addBotButtons(container, "hard")[0]?.click();
 
-        expect(addBotButtons(container, "hard").every((button) => button.disabled)).toBe(true);
-        expect(addBotButtons(container, "medium").some((button) => button.disabled)).toBe(false);
+        expect(addBotButtons(container, "hard").map((button) => button.disabled)).toEqual([
+            true,
+            true,
+        ]);
+        expect(addBotButtons(container, "medium").map((button) => button.disabled)).toEqual([
+            false,
+            false,
+        ]);
         expect(startButton(container)?.disabled).toBe(false);
 
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {

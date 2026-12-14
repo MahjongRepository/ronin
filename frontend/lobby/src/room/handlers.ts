@@ -14,11 +14,12 @@ import {
     type RoomState,
     canAct,
     countMarkedBots,
-    countOpenSeats,
+    dropClosedSeatMarks,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
+    markBot,
     readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
@@ -30,7 +31,7 @@ type RenderRoom = () => void;
 type Navigate = (url: string, options?: NavigateOptions) => void;
 
 interface ActionCallbacks {
-    handleAddBot: (level: BotLevel) => void;
+    handleAddBot: (seat: number, level: BotLevel) => void;
     handleLeaveRoom: () => void;
     handleRemoveBot: (seat: number) => void;
     handleSendChat: (text: string) => boolean;
@@ -114,7 +115,7 @@ function updateFromServerState(
     state.players = (message.players as PlayerInfo[]) ?? state.players;
     state.canStart = (message.can_start as boolean) ?? false;
     state.botsAvailable = readBotCounts(message.bots_available);
-    state.botSeats = state.botSeats.slice(0, countOpenSeats(state));
+    dropClosedSeatMarks(state);
     // Derive isOwner from the authoritative player list as a fallback,
     // so ownership is corrected even if the owner_changed message was missed.
     const self = state.players.find((player) => isMe(state, player));
@@ -342,10 +343,8 @@ function buildActionCallbacks(
     navigate: Navigate,
 ): ActionCallbacks {
     return {
-        handleAddBot(level) {
-            if (state.botSeats.length < countOpenSeats(state)) {
-                state.botSeats.push(level);
-            }
+        handleAddBot(seat, level) {
+            markBot(state, seat, level);
             render();
         },
         handleLeaveRoom() {
@@ -354,7 +353,7 @@ function buildActionCallbacks(
             navigate(LOBBY_PATH, { replace: true });
         },
         handleRemoveBot(seat) {
-            state.botSeats.splice(seat, 1);
+            state.botMarks.delete(seat);
             render();
         },
         handleSendChat(text) {
@@ -374,7 +373,7 @@ function buildActionCallbacks(
                 ),
             );
             state.socket.send(
-                state.botSeats.length > 0 ? { bots, type: "start_game" } : { type: "start_game" },
+                state.botMarks.size > 0 ? { bots, type: "start_game" } : { type: "start_game" },
             );
         },
         handleToggleReady() {

@@ -16,6 +16,7 @@ import {
     botMarksExceedAvailability,
     canAct,
     canMarkBot,
+    countOpenSeats,
     describeStartBlocker,
     getMyReadyState,
     isConnectionLost,
@@ -164,7 +165,7 @@ function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult
     `;
 }
 
-function openSeatRowTemplate(control: TemplateResult | typeof nothing): TemplateResult {
+function openSeatRowTemplate(controls: TemplateResult | typeof nothing): TemplateResult {
     const label = t("room.seat.tsumogiri_bot");
     return html`
         <div class="room-player-item open">
@@ -173,22 +174,30 @@ function openSeatRowTemplate(control: TemplateResult | typeof nothing): Template
                 ${label}
                 <small class="room-seat-hint">${t("room.seat.tsumogiri_bot_hint")}</small>
             </span>
-            ${control}
+            ${controls}
         </div>
     `;
 }
 
-function addBotButtonsTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
-    return html`${BOT_LEVELS.map(
-        (level) => html`
-            <button class="room-seat-btn room-seat-add-btn"
-                    data-level=${level}
-                    ?disabled=${!canAct(state) || !canMarkBot(state, level)}
-                    @click=${() => actions.handleAddBot(level)}>
-                ${t(ADD_BOT_LABEL[level])}
-            </button>
-        `,
-    )}`;
+function addBotButtonsTemplate(
+    state: RoomState,
+    actions: ActionCallbacks,
+    seat: number,
+): TemplateResult {
+    return html`
+        <div class="room-seat-add">
+            ${BOT_LEVELS.map(
+                (level) => html`
+                    <button class="room-seat-btn room-seat-add-btn"
+                            data-level=${level}
+                            ?disabled=${!canAct(state) || !canMarkBot(state, level)}
+                            @click=${() => actions.handleAddBot(seat, level)}>
+                        ${t(ADD_BOT_LABEL[level])}
+                    </button>
+                `,
+            )}
+        </div>
+    `;
 }
 
 interface BotMark {
@@ -221,7 +230,7 @@ function markedBotRowTemplate(
 }
 
 function botsFreeTemplate(state: RoomState): TemplateResult | typeof nothing {
-    if (!offersBots(state)) {
+    if (!offersBots(state) || countOpenSeats(state) === 0) {
         return nothing;
     }
     return html`
@@ -255,19 +264,16 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
         return pendingSeatsTemplate();
     }
     const offered = offersBots(state);
-    let openSeat = 0;
-    function rowTemplate(player: PlayerInfo): TemplateResult {
+    function rowTemplate(player: PlayerInfo, seat: number): TemplateResult {
         if (!player.is_bot) {
             return playerRowTemplate(state, player);
         }
-        const seat = openSeat;
-        openSeat += 1;
         if (!offered) {
             return openSeatRowTemplate(nothing);
         }
-        const level = state.botSeats[seat];
+        const level = state.botMarks.get(seat);
         return level === undefined
-            ? openSeatRowTemplate(addBotButtonsTemplate(state, actions))
+            ? openSeatRowTemplate(addBotButtonsTemplate(state, actions, seat))
             : markedBotRowTemplate(state, actions, { level, seat });
     }
     return html`

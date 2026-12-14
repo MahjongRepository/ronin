@@ -116,7 +116,7 @@ async def _try_stand_by(player: LobbyPlayer, ctx: _StandbyContext, *, level: Bot
         log.info("standby entry taken over by a new connection")
         return True
 
-    log.info("bot standing by", level=level)
+    log.info("bot standing by", bot_level=level)
     return True
 
 

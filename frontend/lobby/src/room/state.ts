@@ -58,13 +58,13 @@ interface RoomState {
     reconnectAttempts: number;
     reconnecting: boolean;
     socket: LobbySocket | null;
-    botSeats: BotLevel[];
+    botMarks: Map<number, BotLevel>;
     botsAvailable: BotCounts;
 }
 
 function createRoomState(): RoomState {
     return {
-        botSeats: [],
+        botMarks: new Map(),
         botsAvailable: { hard: 0, medium: 0 },
         canStart: false,
         chatMessages: [],
@@ -120,8 +120,30 @@ function offersBots(state: RoomState): boolean {
     return state.isOwner && isSeated(state);
 }
 
+function isOpenSeat(state: RoomState, seat: number): boolean {
+    return state.players[seat]?.is_bot === true;
+}
+
+function markBot(state: RoomState, seat: number, level: BotLevel): void {
+    if (isOpenSeat(state, seat)) {
+        state.botMarks.set(seat, level);
+    }
+}
+
+function markOpenSeats(state: RoomState, level: BotLevel): void {
+    state.players.forEach((_player, seat) => markBot(state, seat, level));
+}
+
+function dropClosedSeatMarks(state: RoomState): void {
+    for (const seat of state.botMarks.keys()) {
+        if (!isOpenSeat(state, seat)) {
+            state.botMarks.delete(seat);
+        }
+    }
+}
+
 function countMarkedBots(state: RoomState, level: BotLevel): number {
-    return state.botSeats.filter((marked) => marked === level).length;
+    return [...state.botMarks.values()].filter((marked) => marked === level).length;
 }
 
 function canMarkBot(state: RoomState, level: BotLevel): boolean {
@@ -205,11 +227,14 @@ export {
     countOpenSeats,
     createRoomState,
     describeStartBlocker,
+    dropClosedSeatMarks,
     getMyReadyState,
     hasEnded,
     isConnectionLost,
     isMe,
     isSeated,
+    markBot,
+    markOpenSeats,
     offersBots,
     readBotCounts,
     readRoomConfigAnswer,

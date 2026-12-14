@@ -125,6 +125,7 @@
     background: var(--ronin-surface-elevated);
 
     &.open {
+        flex-wrap: wrap;
         background: transparent;
         border: 1px dashed color-mix(in srgb, var(--ronin-text-muted) 35%, transparent);
 
@@ -179,6 +180,14 @@
     text-overflow: ellipsis;
 }
 
+.room-seat-add {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    padding-inline-start: 1.25rem;
+}
+
 .room-bots-free {
     display: flex;
     flex-wrap: wrap;
@@ -210,8 +219,6 @@
     justify-content: center;
     min-width: var(--ronin-touch-target);
     min-height: var(--ronin-touch-target);
-    margin-block: calc(-0.375rem - 1px);
-    margin-inline-end: -0.625rem;
     padding: 0 0.5rem;
     background: transparent;
     border: 1px solid transparent;
@@ -230,6 +237,8 @@
     }
 
     &.room-seat-remove-btn {
+        margin-block: calc(-0.375rem - 1px);
+        margin-inline-end: -0.625rem;
         padding: 0;
         color: var(--ronin-text-muted);
 
