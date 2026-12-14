@@ -57,10 +57,10 @@ const RIGHT: BoardPlayerDisplay = {
     melds: laid([
         { calledTileId: 73, callerSeat: 1, fromSeat: 2, meldType: "pon", tileIds: [72, 73, 74] },
         {
-            calledTileId: 135,
+            calledTileId: null,
             callerSeat: 1,
-            fromSeat: 3,
-            meldType: "open_kan",
+            fromSeat: null,
+            meldType: "closed_kan",
             tileIds: [132, 133, 134, 135],
         },
     ]),
