@@ -65,21 +65,21 @@ func fold(t *testing.T, records []wire.Map) Game {
 
 func TestFold_WhenTwoWinnersRonOneDiscard_ShouldCountOneDealInAndEachWin(t *testing.T) {
 	records := append(roundFixture(t, "double_ron"), gameEnd("length",
-		standing(1, 1, 340, 440), standing(2, 1, 340, 440), standing(3, 3, 340, -140), standing(0, 4, -20, -740)))
+		standing(1, 1, 340, 290), standing(2, 1, 340, 290), standing(3, 3, 330, -70), standing(0, 4, -10, -510)))
 
 	game := fold(t, records)
 
 	want := [seatCount]store.PlayerStats{
-		{Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -740, Negative: 1, Rounds: 1, DealIns: 1},
+		{Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -510, Negative: 1, Rounds: 1, DealIns: 1},
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 440, Rounds: 1, WinsRiichi: 1, Riichi: 1,
+			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 290, Rounds: 1, WinsRiichi: 1, Riichi: 1,
 			WinPoints: 12000, WinTurns: 2, Yaku: map[int]int{3: 1, 8: 1, 12: 1, 27: 1},
 		},
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 440, Rounds: 1, WinsRiichi: 1, Riichi: 1,
+			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 290, Rounds: 1, WinsRiichi: 1, Riichi: 1,
 			WinPoints: 7700, WinTurns: 2, Yaku: map[int]int{3: 1, 8: 1, 12: 1},
 		},
-		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -140, Rounds: 1},
+		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -70, Rounds: 1},
 	}
 	if game.GameID != "double-ron" {
 		t.Errorf("GameID = %q, want %q", game.GameID, "double-ron")
