@@ -47,11 +47,13 @@ const STANDING_BACK_BODY = {
 const UPRIGHT_BACK_EDGE = STANDING_BACK_BODY.edge;
 
 const SIDE_STANDING_BACK_BODY = {
+    contact: 0.08,
+    contactStrength: 0.45,
     cornerRadius: 0.07,
     edge: STANDING_BACK_EDGE_SHARE,
     faceShare: 0.58,
     litRim: 0.03,
-    roll: 0.045,
+    roll: 0.065,
     shadedRim: 0.04,
     thickness: 0.72,
 } as const;

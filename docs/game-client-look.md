@@ -398,7 +398,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   off-white at the owner's side, 42% the back's bright yellow (the face-down tiles' colour) toward the centre, flat
   but for a short roll at its foot and thin rims, its end under it split the same way. Decision: an opponent's hand
   lies edge to edge, with no gap between its tiles; a side strip's tiles run along the light, each
-  covering the end of the tile above it, and a covered end is not drawn; only an exposed end shows (the run's lowest tile on the screen, and the tile above the drawn gap). While a hand slides, from the
+  covering the end of the tile above it, and a covered end is not drawn: a soft contact shade (0.08 of the tile's
+  length, about 25% dark) across both colours ends it instead, so the seam crosses the yellow half on a phone too; only an exposed end shows (the run's lowest tile on the screen, and the tile above the drawn gap). While a hand slides, from the
   moment the discard leaves through the slide's end, a tile shows its end only where the tile below it moves apart
   from it (the tile left above an empty slot, or above a tile sliding in), so it never stands without its end, and
   every tile moving together with its neighbour stays against it. The drawn gap shows

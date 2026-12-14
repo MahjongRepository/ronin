@@ -129,7 +129,8 @@
     }
 
     .board-center__info > .board-dora--compass {
-        --board-tile-w: var(--compass-dora-w);
+        --device-pixel: 1px;
+        --board-tile-w: round(down, var(--compass-dora-w), var(--device-pixel));
 
         position: static;
         width: auto;
@@ -138,6 +139,14 @@
         padding: 0;
         background: none;
         box-shadow: none;
+
+        @media (resolution >= 2dppx) {
+            --device-pixel: 0.5px;
+        }
+
+        @media (resolution >= 3dppx) {
+            --device-pixel: calc(1px / 3);
+        }
     }
 
     .board-center__round {

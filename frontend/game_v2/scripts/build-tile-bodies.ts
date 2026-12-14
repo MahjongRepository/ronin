@@ -21,7 +21,7 @@ const RIM_STRENGTH_ON_FRONT = 0.8;
 const LYING_RIM_STRENGTH: Readonly<
     Record<LyingBodyShape["material"], { readonly top: number; readonly edge: number }>
 > = {
-    back: { edge: 0.25, top: 0.32 },
+    back: { edge: 0.45, top: 0.65 },
     face: { edge: 0.45, top: 0.9 },
 };
 const LYING_ROLL_LEAD = 0.03;
@@ -518,6 +518,15 @@ function renderUprightBackBody(id: string, shape: StandingBackShape): string {
     });
 }
 
+function sideContactStops(shape: StandingBackShape): readonly Stop[] {
+    const height = shape.top + shape.edge;
+    const { contact, contactStrength } = SIDE_STANDING_BACK_BODY;
+    return [
+        { at: (shape.top - contact) / height, colour: "--ronin-tile-rim-shade", opacity: 0 },
+        { at: shape.top / height, colour: "--ronin-tile-rim-shade", opacity: contactStrength },
+    ];
+}
+
 function renderSideBackBody(id: string, shape: StandingBackShape): string {
     const { back, face, start } = standingBackSpan(shape);
     const painted = shape.end === "shown" ? shape.top + shape.edge : shape.top;
@@ -528,12 +537,14 @@ function renderSideBackBody(id: string, shape: StandingBackShape): string {
             renderGradient(`${id}-back`, "down", sideTopStops(shape, SIDE_BACK_LAYER)),
             renderGradient(`${id}-split-fade`, "across", sideBackSplitStops(shape)),
             renderGradient(`${id}-rims`, "across", spanRimStops(shape)),
+            renderGradient(`${id}-contact`, "down", sideContactStops(shape)),
         ],
         id,
         layers: [
             { gradient: `${id}-face` },
             { gradient: `${id}-back`, mask: `${id}-split` },
             { gradient: `${id}-rims` },
+            ...(shape.end === "covered" ? [{ gradient: `${id}-contact` }] : []),
         ],
         masks: [[`${id}-split`, `${id}-split-fade`]],
         outline: {
