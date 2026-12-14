@@ -278,7 +278,7 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   a low-end phone paints it once.
   The same tab offers a table pattern: Zones (the felt as above with its zone device, the default), Plain (one flat
   felt, the zone device's tints off) and Flowers (the flat felt with four shippo flowers, four linked half-circles each,
-  in the open diagonal gaps around the compass, clear of the rivers, plates and hands: static gradient lines, 1.25px,
+  centred in the open diagonal gaps around the compass: static gradient lines, 1.25px,
   1px on a phone, in one faint ink picked from the table colour, white over a dark felt and black over a light one, so
   it reads on any colour and never competes with a tile). The tab also takes a table image: an `https:` address the player
   pastes, applied only once it has loaded, drawn over the table colour to cover the felt (no grain over it, the

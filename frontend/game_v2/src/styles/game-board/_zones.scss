@@ -140,9 +140,10 @@
     background-repeat: no-repeat;
 
     :root[data-table-pattern="flowers"] & {
-        --pat-s: calc(var(--pat-h) * 0.18);
-        --pat-l: calc(var(--pat-cx) - var(--pat-h) * 0.36 - var(--pat-s) / 2);
-        --pat-r: calc(var(--pat-cx) + var(--pat-h) * 0.36 - var(--pat-s) / 2);
+        --pat-u: min(var(--pat-h), calc(var(--field-right) - var(--field-left)));
+        --pat-s: calc(var(--pat-u) * 0.18);
+        --pat-l: calc(var(--pat-cx) - var(--pat-u) * 0.36 - var(--pat-s) / 2);
+        --pat-r: calc(var(--pat-cx) + var(--pat-u) * 0.36 - var(--pat-s) / 2);
         --pat-t: calc(var(--pat-cy) - var(--pat-h) * 0.21 - var(--pat-s) / 2);
         --pat-b: calc(var(--pat-cy) + var(--pat-h) * 0.21 - var(--pat-s) / 2);
 
