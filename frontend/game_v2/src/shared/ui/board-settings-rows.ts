@@ -49,7 +49,7 @@ const PATTERN_NAMES: Readonly<Record<TablePattern, MessageKey>> = {
 function TablePatternRow(block: string, onChange: SetBoardAppearance): TemplateResult {
     const current = pageTablePattern();
     return html`<div
-        class="${block}__item board-pattern"
+        class="${block}__item ${block}__language board-pattern"
         role="group"
         aria-label=${t("game.settings.table_pattern")}
     >
@@ -124,7 +124,7 @@ function removeTableImage(event: Event, onChange: SetBoardAppearance): void {
 function TableImageRow(block: string, onChange: SetBoardAppearance): TemplateResult {
     const current = pageTableImage();
     return html`<div
-        class="${block}__item board-image"
+        class="${block}__item ${block}__language board-image"
         role="group"
         aria-label=${t("game.settings.table_image")}
     >
@@ -175,7 +175,7 @@ function BoardColourRow(
     const presets = BOARD_COLOUR_PRESETS[setting];
     const custom = !presets.some((preset) => preset.value === current);
     return html`<div
-        class="${block}__item board-colour"
+        class="${block}__item ${block}__language board-colour"
         data-setting=${setting}
         role="group"
         aria-label=${t(COLOUR_LABELS[setting])}
