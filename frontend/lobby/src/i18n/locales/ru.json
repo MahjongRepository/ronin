@@ -290,6 +290,7 @@
     "room.occupancy.replaced_by_new_connection": "Этот стол открыт в другой вкладке или окне — продолжайте там. Эту вкладку можно закрыть.",
     "room.players_title": "Игроки",
     "room.ready": "Готов",
+    "room.seat.bot_mark": "ИИ",
     "room.seat.free_count": "своб.: {free}",
     "room.seat.hard_bot": "Сильный бот",
     "room.seat.host": "Хозяин",

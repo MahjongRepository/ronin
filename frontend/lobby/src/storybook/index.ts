@@ -173,30 +173,40 @@ function storybookTemplate(): TemplateResult {
                         <h3 class="room-panel-title" id="sb-players-title">Players</h3>
                         <div class="room-player-list">
                             <div class="room-player-item me">
-                                <span class="room-player-status host" role="img" title="Host" aria-label="Host"></span>
+                                <span class="room-player-status room-seat-mark person" role="img" title="Host" aria-label="Host">D</span>
                                 <span class="room-player-name">dev</span>
                                 <span class="room-player-badge you">You</span>
                                 <span class="room-player-badge">Host</span>
                             </div>
                             <div class="room-player-item">
-                                <span class="room-player-status ready" role="img" title="Ready" aria-label="Ready">✓</span>
+                                <span class="room-player-status room-seat-mark person" role="img" title="Not ready" aria-label="Not ready">D</span>
                                 <span class="room-player-name">dev2</span>
+                                <span class="room-player-state not-ready" aria-hidden="true">Not ready</span>
                             </div>
-                            <div class="room-player-item">
-                                <span class="room-player-status not-ready" role="img" title="Not ready" aria-label="Not ready">○</span>
-                                <span class="room-player-name">dev3</span>
-                            </div>
-                            <div class="room-player-item open">
-                                <span class="room-player-status open" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot"></span>
+                            <div class="room-player-item picked-bot">
+                                <span class="room-player-status room-seat-mark bot" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot">AI</span>
                                 <span class="room-player-name">
                                     Tsumogiri bot
                                     <small class="room-seat-hint">Only discards what it draws</small>
                                 </span>
+                                <button type="button" class="room-seat-remove-btn" title="Remove bot" aria-label="Remove bot">
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                                        <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="room-player-item open">
+                                <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
+                                <div class="room-seat-picks">
+                                    <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Tsumogiri</span></button>
+                                    <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium</span><span class="room-seat-pick-free">2 free</span></button>
+                                    <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard</span><span class="room-seat-pick-free">none free</span></button>
+                                </div>
                             </div>
                         </div>
                         <div class="room-action">
                             <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
-                            <p class="room-action-hint" id="sb-action-hint">Waiting for dev3 to get ready.</p>
+                            <p class="room-action-hint" id="sb-action-hint">Waiting for dev2 to get ready.</p>
                         </div>
                     </section>
                     <section class="room-panel room-chat-panel" aria-labelledby="sb-chat-title">

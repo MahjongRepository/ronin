@@ -266,6 +266,7 @@
     "room.occupancy.replaced_by_new_connection": "この卓は別のタブまたはウィンドウで開かれています。このタブは閉じてかまいません。",
     "room.players_title": "プレイヤー",
     "room.ready": "準備完了にする",
+    "room.seat.bot_mark": "AI",
     "room.seat.free_count": "空き{free}",
     "room.seat.hard_bot": "上級ボット",
     "room.seat.host": "ホスト",

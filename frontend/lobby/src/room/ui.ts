@@ -117,32 +117,34 @@ function noticeTemplate(state: RoomState): TemplateResult | typeof nothing {
     return nothing;
 }
 
-function seatStatus(player: PlayerInfo): { glyph: string; label: string; tone: string } {
+function seatStatus(player: PlayerInfo): { label: string; tone: string } {
     if (player.is_owner) {
-        return { glyph: "", label: t("room.seat.host"), tone: "host" };
+        return { label: t("room.seat.host"), tone: "host" };
     }
     if (player.ready) {
-        return { glyph: "✓", label: t("room.seat.ready"), tone: "ready" };
+        return { label: t("room.seat.ready"), tone: "ready" };
     }
-    return { glyph: "○", label: t("room.seat.not_ready"), tone: "not-ready" };
+    return { label: t("room.seat.not_ready"), tone: "not-ready" };
 }
 
-function seatBadge(player: PlayerInfo): TemplateResult | typeof nothing {
+function initialOf(name: string): string {
+    return ([...name.trim()][0] ?? "").toLocaleUpperCase();
+}
+
+function seatTrailing(player: PlayerInfo, label: string, tone: string): TemplateResult {
     if (player.is_owner) {
-        return html`
-            <span class="room-player-badge">${t("room.seat.host")}</span>
-        `;
+        return html`<span class="room-player-badge">${label}</span>`;
     }
-    return nothing;
+    return html`<span class="room-player-state ${tone}" aria-hidden="true">${label}</span>`;
 }
 
 function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult {
-    const status = seatStatus(player);
+    const { label, tone } = seatStatus(player);
     const me = isMe(state, player);
     return html`
         <div class="room-player-item ${me ? "me" : ""}">
-            <span class="room-player-status ${status.tone}" role="img" title=${status.label} aria-label=${status.label}>
-                ${status.glyph}
+            <span class="room-player-status room-seat-mark person" role="img" title=${label} aria-label=${label}>
+                ${initialOf(player.name)}
             </span>
             <span class="room-player-name">${player.name}</span>
             ${
@@ -152,7 +154,7 @@ function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult
                       `
                     : nothing
             }
-            ${seatBadge(player)}
+            ${seatTrailing(player, label, tone)}
         </div>
     `;
 }
@@ -161,9 +163,8 @@ function openSeatRowTemplate(controls: TemplateResult | typeof nothing): Templat
     const label = t("room.seat.open");
     return html`
         <div class="room-player-item open">
-            <span class="room-player-status open" role="img" title=${label} aria-label=${label}></span>
-            <span class="room-player-name">${label}</span>
-            ${controls}
+            <span class="room-player-status room-seat-mark open" role="img" title=${label} aria-label=${label}></span>
+            ${controls === nothing ? html`<span class="room-player-name">${label}</span>` : controls}
         </div>
     `;
 }
@@ -197,7 +198,7 @@ function seatChoicesTemplate(
         <div class="room-seat-picks">
             ${seatChoices(state).map(
                 ({ available, freeLabel, pick }) => html`
-                    <button class="room-seat-btn room-seat-pick-btn"
+                    <button class="room-seat-pick-btn"
                             data-pick=${pick}
                             ?disabled=${!canAct(state) || !available}
                             @click=${() => actions.handlePickSeat(seat, pick)}>
@@ -228,7 +229,9 @@ function pickedSeatRowTemplate(
     const remove = t("room.seat.remove_bot");
     return html`
         <div class="room-player-item picked-bot">
-            <span class="room-player-status" role="img" title=${label} aria-label=${label}></span>
+            <span class="room-player-status room-seat-mark bot" role="img" title=${label} aria-label=${label}>
+                ${t("room.seat.bot_mark")}
+            </span>
             <span class="room-player-name">
                 ${label}
                 ${
@@ -237,7 +240,7 @@ function pickedSeatRowTemplate(
                         : nothing
                 }
             </span>
-            <button class="room-seat-btn room-seat-remove-btn"
+            <button class="room-seat-remove-btn"
                     title=${remove}
                     aria-label=${remove}
                     ?disabled=${!canAct(state)}
@@ -257,7 +260,7 @@ function pendingSeatsTemplate(): TemplateResult {
                 { length: ROOM_SEATS },
                 (_seat, index) => html`
                     <div class="room-player-item open">
-                        <span class="room-player-status"></span>
+                        <span class="room-seat-mark open"></span>
                         <span class="room-player-name">${index === 0 ? t("room.taking_seat") : nothing}</span>
                     </div>
                 `,

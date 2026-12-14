@@ -274,6 +274,7 @@
     "room.occupancy.replaced_by_new_connection": "This table is now open in another tab or window. You can close this one.",
     "room.players_title": "Players",
     "room.ready": "Ready",
+    "room.seat.bot_mark": "AI",
     "room.seat.free_count": "{free} free",
     "room.seat.hard_bot": "Hard bot",
     "room.seat.host": "Host",
