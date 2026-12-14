@@ -955,10 +955,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   and adjusted results (uma and oka) told apart, signed values kept, the leftover riichi sticks (or a
   note that the game's rules award them to nobody), the viewer's seat marked, and the ways on (the
   last result, this game's replay, the history, the lobby), its column headings right-aligned over their figures above
-  a straight rule, close under the sentence saying how the game ended. No per-round ledger. A game that ended by
-  tobi or at a round threshold is shown as completed, saying how it ended as the server decided it
-  (tobi, the game's length, the target score reached in the extension, the extension's last round),
-  never as a failure. An ended session says
+  a straight rule. No per-round ledger and no line on how the game ended: the title and the standings say
+  it, and a game that ended by tobi or at a round threshold is never shown as a failure. An ended session says
   why and offers the way back; it is not quiet.
 - **Replay.** The board uses live play's geometry, except where a narrow desktop replay keeps the side bars
   for controls that cannot fit in the live board's band (Composition). It is drawn from the chosen

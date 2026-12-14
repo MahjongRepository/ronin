@@ -28,7 +28,7 @@ import { DesyncError } from "@/entities/table/model/desync-error";
 import { createInitialTableState } from "@/entities/table/model/initial-state";
 import { type ReplayEvent, type TableEvent, type TableState } from "@/entities/table/model/types";
 import { meldTiles } from "@/entities/tile";
-import { GAME_END_CAUSE, ROUND_RESULT_TYPE, WIRE_KEY, parseServerMessage } from "@/shared/protocol";
+import { ROUND_RESULT_TYPE, WIRE_KEY, parseServerMessage } from "@/shared/protocol";
 import { type DecodedMeld } from "@/shared/protocol/decoders/meld";
 
 describe("applyEvent - game_started", () => {
@@ -656,11 +656,10 @@ describe("applyEvent - round_end", () => {
 describe("applyEvent - game_end result data", () => {
     test("populates gameEndResult with standings and finalScore", () => {
         const state = { ...stateAfterRoundEnded(), riichiSticks: 3 };
-        const event = makeGameEndEvent({ endCause: GAME_END_CAUSE.TOBI, winnerSeat: 0 });
+        const event = makeGameEndEvent({ winnerSeat: 0 });
         const next = applyEvent(state, event);
 
         expect(next.gameEndResult).toEqual({
-            endCause: GAME_END_CAUSE.TOBI,
             standings: event.standings,
             winnerSeat: 0,
         });

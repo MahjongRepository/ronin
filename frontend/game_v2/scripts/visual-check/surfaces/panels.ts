@@ -253,7 +253,6 @@ const PAGES: readonly PageCase[] = [
     }),
     {
         ...boardCase("board-game-end", "?overlay=game_end", [
-            ".seating__ending--length",
             ".seating__result--positive",
             ".seating__seat--viewer",
         ]),
@@ -311,11 +310,7 @@ const PAGES: readonly PageCase[] = [
         ]),
     },
     decisionCase("waiting", [".round-end-result__waiting"]),
-    decisionCase("game_end", [
-        ".seating__ending--tobi",
-        ".seating__result--positive",
-        ".seating__actions a[href*='seat=1']",
-    ]),
+    decisionCase("game_end", [".seating__result--positive", ".seating__actions a[href*='seat=1']"]),
     {
         ...decisionCase("out_of_step_result", [
             ".round-end-result__confirm",
@@ -323,7 +318,7 @@ const PAGES: readonly PageCase[] = [
         ]),
         at: [FLOOR, SMALLEST_WINDOW],
     },
-    decisionCase("out_of_step_game_end", [".seating__ending", ".seating__actions"]),
+    decisionCase("out_of_step_game_end", [".seating__seats", ".seating__actions"]),
     decisionCase("leave_confirm", [".leave-confirm__leave", ".leave-confirm__stay"]),
     rotateCase("leave", { content: ".rotate-panel .leave-confirm__leave", countdown: false }),
     rotateCase("ended", { content: ".rotate-panel .failure-panel__reload", countdown: false }),
@@ -652,7 +647,7 @@ function measureSeating(page: Page): Promise<SeatingMeasure | null> {
         });
         const texts = [
             ...panel.querySelectorAll(
-                ".seating__seat > *, .seating__action, .seating__ending, .seating__note, .seating__countdown",
+                ".seating__seat > *, .seating__action, .seating__note, .seating__countdown",
             ),
         ];
         return {

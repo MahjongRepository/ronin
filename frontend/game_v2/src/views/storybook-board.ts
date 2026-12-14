@@ -50,7 +50,7 @@ import {
 } from "@/entities/tile";
 import { type Clock, browserClock } from "@/shared/clock";
 import { assertNever } from "@/shared/lib";
-import { GAME_END_CAUSE, SEAT_CONTROL_REASON } from "@/shared/protocol";
+import { SEAT_CONTROL_REASON } from "@/shared/protocol";
 
 import {
     NO_STORY_STICKERS,
@@ -1022,7 +1022,6 @@ const END_TABLE: TableState = {
     ...createInitialTableState(),
     dealerSeat: 3,
     gameEndResult: {
-        endCause: GAME_END_CAUSE.LENGTH,
         standings: [
             { finalScore: 49.5, place: 1, score: 39_500, seat: 0 },
             { finalScore: 9.1, place: 2, score: 29_100, seat: 2 },
@@ -1039,7 +1038,6 @@ const END_TABLE: TableState = {
 const END_TABLE_TIED: TableState = {
     ...END_TABLE,
     gameEndResult: {
-        endCause: GAME_END_CAUSE.LENGTH,
         standings: [
             { finalScore: 20, place: 1, score: 40_000, seat: 0 },
             { finalScore: 20, place: 1, score: 40_000, seat: 2 },

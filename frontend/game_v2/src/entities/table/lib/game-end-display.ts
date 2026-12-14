@@ -1,14 +1,8 @@
-import {
-    type GameEndResult,
-    type PlayerState,
-    type TableState,
-} from "@/entities/table/model/types";
+import { type PlayerState, type TableState } from "@/entities/table/model/types";
 import { type MessageKey, formatNumber, t } from "@/shared/i18n";
-import { GAME_END_CAUSE, type GameEndCause } from "@/shared/protocol";
 
 import { gameTypeName } from "./game-start-display";
 import { formatPoints } from "./round-end-display";
-import { roundName } from "./round-name";
 
 export type ResultTone = "positive" | "negative" | "even";
 
@@ -25,19 +19,12 @@ export interface GameEndSeat {
     readonly isAiPlayer: boolean;
 }
 
-/** How the game came to its end, always as a completed game: the rule the server's engine ended it by, and where. */
-export interface GameEnding {
-    readonly kind: GameEndCause;
-    readonly text: string;
-}
-
 /**
- * The game's end as the seating panel shows it: the game's length, how it ended, the seats in placement order with
- * their places, scores and uma/oka results.
+ * The game's end as the seating panel shows it: the game's length and the seats in placement order with their places,
+ * scores and uma/oka results.
  */
 export interface GameEndDisplayState {
     readonly gameType: string | null;
-    readonly ending: GameEnding;
     readonly seats: readonly GameEndSeat[];
 }
 
@@ -79,46 +66,10 @@ function nameAt(players: readonly PlayerState[], seat: number): string {
     return playerAt(players, seat)?.name ?? t("game.seat.fallback_name", { seat });
 }
 
-/** The sticks left at the game's end: what they paid the winner, or that the rules award them to nobody. */
-/** Each cause's line, with the last round where it is known and without it where it is not. */
-const ENDING_TEXTS: Readonly<
-    Record<GameEndCause, { readonly withRound: MessageKey; readonly without: MessageKey }>
-> = {
-    [GAME_END_CAUSE.EXTENSION_LIMIT]: {
-        withRound: "game.ending.extension_limit_in_round",
-        without: "game.ending.extension_limit",
-    },
-    [GAME_END_CAUSE.LENGTH]: {
-        withRound: "game.ending.length_in_round",
-        without: "game.ending.length",
-    },
-    [GAME_END_CAUSE.TARGET_REACHED]: {
-        withRound: "game.ending.target_reached_in_round",
-        without: "game.ending.target_reached",
-    },
-    [GAME_END_CAUSE.TOBI]: {
-        withRound: "game.ending.tobi_in_round",
-        without: "game.ending.tobi",
-    },
-};
-
-/**
- * Why the game ended, as the server's engine decided it (`endCause`), and in the round the table stands on, its last,
- * where the table is in step with the server; a table that lost step does not name it.
- */
-function gameEnding(table: TableState, end: GameEndResult): GameEnding {
-    const texts = ENDING_TEXTS[end.endCause];
-    if (!table.inStep) {
-        return { kind: end.endCause, text: t(texts.without) };
-    }
-    const round = roundName(table.roundWind, table.roundInWind);
-    return { kind: end.endCause, text: t(texts.withRound, { round }) };
-}
-
 /**
  * The end of a table whose game ended, read from `viewerSeat` (the live player's seat, none in a replay): the seats in
- * placement order with their places, scores and uma/oka results as the server gave them, and how the game ended. Null
- * before the game ends.
+ * placement order with their places, scores and uma/oka results as the server gave them. Null before the
+ * game ends.
  */
 export function gameEndDisplay(
     table: TableState,
@@ -129,7 +80,6 @@ export function gameEndDisplay(
         return null;
     }
     return {
-        ending: gameEnding(table, end),
         gameType: gameTypeName(table),
         seats: end.standings.map((standing) => ({
             isAiPlayer: playerAt(table.players, standing.seat)?.isAiPlayer ?? false,

@@ -7,7 +7,6 @@ import {
     type DoraRevealedEvent,
     type DrawEvent,
     type DrawNoticeEvent,
-    type GameEndCause,
     type GameEndEvent,
     type GameOptions,
     type GameReconnectedEvent,
@@ -159,8 +158,6 @@ export type RoundEndPage =
 
 export interface GameEndResult {
     readonly winnerSeat: number;
-    /** The rule that ended the game, as the server's engine decided it. */
-    readonly endCause: GameEndCause;
     readonly standings: readonly {
         readonly seat: number;
         /** The place from 1, which tied seats share where the rules split ties; a replay without it ranks by order. */

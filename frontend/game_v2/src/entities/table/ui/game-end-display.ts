@@ -21,8 +21,8 @@ function SeatRow(seat: GameEndSeat): TemplateResult {
 }
 
 /**
- * The game's end on the seating panel: the game's length and how it ended (always as completed), the seats in
- * placement order with their places, final scores and uma/oka results, and its ways on.
+ * The game's end on the seating panel: the game's length, the seats in placement order with their places, final scores
+ * and uma/oka results, and its ways on.
  */
 export function GameEndDisplay(
     display: GameEndDisplayState,
@@ -34,7 +34,6 @@ export function GameEndDisplay(
             : t("game.summary.title_with_type", { type: display.gameType });
     return html`<section class="seating seating--end" aria-label=${t("game.summary.title")}>
         <h2 class="seating__title">${title}</h2>
-        <p class="seating__ending seating__ending--${display.ending.kind}">${display.ending.text}</p>
         <ol class="seating__seats">
             <li class="seating__seat seating__seat--head" aria-hidden="true">
                 <span></span><span></span><span></span>

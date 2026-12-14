@@ -211,7 +211,6 @@ function applyGameEnd(state: TableState, event: GameEndEvent): TableState {
     return {
         ...state,
         gameEndResult: {
-            endCause: event.endCause,
             standings: event.standings.map((s) => ({
                 finalScore: s.finalScore,
                 place: s.place,

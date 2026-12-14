@@ -364,7 +364,7 @@ const PAGES: readonly PageCase[] = [
         ...replayCase("result_hidden", [".round-end-result__settle"]),
         prepare: expectHandsHidden,
     },
-    replayCase("game_end", [".seating__ending--tobi", ".seating__result--positive"]),
+    replayCase("game_end", [".seating__result--positive"]),
     replayStateCase("loading", { ".replay-state__detail": "Loading the replay…" }, null),
     replayStateCase(
         "waiting",

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, test } from "vitest";
 import { loadEngineReplay } from "#tests/fixtures/replays";
 import { type GameEndResult, type TableState } from "@/entities/table";
 import { type GameEndDisplayState, gameEndDisplay } from "@/entities/table/lib/game-end-display";
-import { GAME_END_CAUSE } from "@/shared/protocol";
 
 function endTable(name: string): TableState {
     const table = loadEngineReplay(name).tables.at(-1);
@@ -73,26 +72,5 @@ describe("gameEndDisplay", () => {
             "3rd",
             "4th",
         ]);
-    });
-
-    test("says the game completed by the cause the server's engine names, in its last round", () => {
-        expect(shownEnd(endTable("leftover_riichi")).ending.text).toBe(
-            "Completed by tobi in East 1",
-        );
-        expect(shownEnd(endTable("eager_game")).ending.text).toBe("Completed after South 4");
-        expect(shownEnd(endTable("full_game")).ending.text).toBe(
-            "Completed after West 4, the extension's last round",
-        );
-    });
-
-    test("names no round once the table lost step with the server", () => {
-        const table = endTable("full_game");
-        const lost = {
-            ...table,
-            gameEndResult: { ...endOf(table), endCause: GAME_END_CAUSE.TARGET_REACHED },
-            inStep: false,
-        };
-
-        expect(shownEnd(lost).ending.text).toBe("Completed: the extension's target score reached");
     });
 });
