@@ -514,7 +514,7 @@ start_bots() {
     BOT_PIDS=()
     for idx in $(seq 0 $((tables * ${#BOT_NAMES[@]} - 1))); do
         local name="${BOT_ACCOUNTS[$idx]}"
-        "$BOT_BIN" -p "$name" -k "${BOT_KEYS[$idx]}" --lobby-url "${BOT_LOBBY_URL:-http://localhost:$LOBBY_PORT}" "${BOT_ARGS[@]}" \
+        "$BOT_BIN" -p "$name" --api-key="${BOT_KEYS[$idx]}" --lobby-url "${BOT_LOBBY_URL:-http://localhost:$LOBBY_PORT}" "${BOT_ARGS[@]}" \
             -t "$TOURNAMENT_ID" > "$BOT_LOG_DIR/console-$batch-$name.raw" 2>&1 &
         BOT_PIDS+=($!)
     done
@@ -523,8 +523,8 @@ start_bots() {
 start_tables() {
     local tables="$1"
     (cd "$PROJECT_ROOT" && uv run --project backend/lobby python bin/start_tournament_tables.py \
-        --lobby-url "http://localhost:$LOBBY_PORT" --tournament "$TOURNAMENT_ID" --api-key "$OWNER_KEY" \
-        "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}")
+        --lobby-url="http://localhost:$LOBBY_PORT" --tournament="$TOURNAMENT_ID" --api-key="$OWNER_KEY" \
+        --online-timeout="$BATCH_TIMEOUT" -- "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}")
 }
 
 any_bot_running() {
