@@ -68,16 +68,9 @@ const RIGHT: BoardPlayerDisplay = {
 
 const TOP: BoardPlayerDisplay = {
     discards: discards(["4s", "1s", "3z", "4z", "9m", "8m", "7m", "1p", "2p", "3p"]),
-    hand: concealed(7),
+    hand: concealed(10),
     melds: laid([
         { calledTileId: 84, callerSeat: 2, fromSeat: 1, meldType: "chi", tileIds: [84, 88, 92] },
-        {
-            calledTileId: null,
-            callerSeat: 2,
-            fromSeat: null,
-            meldType: "closed_kan",
-            tileIds: [108, 109, 110, 111],
-        },
     ]),
 };
 
