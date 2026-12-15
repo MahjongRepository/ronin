@@ -143,8 +143,8 @@ class TestHistoryFilter:
         assert history_filter(query, _VIEWER_USER_ID) == GameHistoryFilter(player_user_id=_VIEWER_USER_ID)
 
     def test_history_filter__when_every_filter_given__should_list_everyones_matching_games(self):
-        query = QueryParams({"scope": "all", "type": "tonpusen", "player": " bob ", "tournament": "1"})
+        query = QueryParams({"scope": "all", "type": "tonpusen", "player": " bob ", "exact": "1", "tournament": "1"})
 
         assert history_filter(query, _VIEWER_USER_ID) == GameHistoryFilter(
-            player_name="bob", game_type="tonpusen", tournament_only=True
+            player_name="bob", player_name_exact=True, game_type="tonpusen", tournament_only=True
         )

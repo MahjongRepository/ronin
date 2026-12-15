@@ -12,11 +12,10 @@ import (
 )
 
 const (
-	selectPlayersTableSQL  = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'players'"
-	selectHumanAccountsSQL = "SELECT id FROM players WHERE id IN (SELECT value FROM json_each(?)) " +
-		"AND coalesce(json_extract(data, '$.account_type'), 'human') = 'human'"
-	selectPlayerStatsSQL = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ?"
-	upsertPlayerStatsSQL = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?) " +
+	selectPlayersTableSQL = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'players'"
+	selectAccountsSQL     = "SELECT id FROM players WHERE id IN (SELECT value FROM json_each(?))"
+	selectPlayerStatsSQL  = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ?"
+	upsertPlayerStatsSQL  = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?) " +
 		"ON CONFLICT (user_id, game_type) DO UPDATE SET data = excluded.data"
 	selectCompletedGamesSQL = "SELECT id, data FROM played_games WHERE end_reason = 'completed' ORDER BY id"
 	deletePlayerStatsSQL    = "DELETE FROM player_stats"
@@ -144,13 +143,13 @@ func addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, seatStats 
 		userIDs = append(userIDs, player.UserID)
 	}
 
-	humans, err := humanAccounts(ctx, tx, userIDs)
+	accounts, err := registeredAccounts(ctx, tx, userIDs)
 	if err != nil {
 		return err
 	}
 
 	for seat, player := range start.Seats {
-		if !humans[player.UserID] {
+		if !accounts[player.UserID] {
 			continue
 		}
 
@@ -191,9 +190,9 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game
 	return nil
 }
 
-// humanAccounts returns which of userIDs are human accounts of the lobby's players table, none
-// when the database has no players table.
-func humanAccounts(ctx context.Context, q rowQuerier, userIDs []string) (humans map[string]bool, err error) {
+// registeredAccounts returns which of userIDs are accounts of the lobby's players table, humans and
+// bots alike, none when the database has no players table.
+func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (accounts map[string]bool, err error) {
 	hasPlayers, err := hasPlayersTable(ctx, q)
 	if err != nil || !hasPlayers {
 		return nil, err
@@ -204,24 +203,24 @@ func humanAccounts(ctx context.Context, q rowQuerier, userIDs []string) (humans 
 		return nil, fmt.Errorf("encode account ids: %w", err)
 	}
 
-	rows, err := q.QueryContext(ctx, selectHumanAccountsSQL, string(ids))
+	rows, err := q.QueryContext(ctx, selectAccountsSQL, string(ids))
 	if err != nil {
-		return nil, fmt.Errorf("read human accounts: %w", err)
+		return nil, fmt.Errorf("read accounts: %w", err)
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
 
-	humans = make(map[string]bool)
+	accounts = make(map[string]bool)
 	for rows.Next() {
 		var id string
 		err = rows.Scan(&id)
 		if err != nil {
-			return nil, fmt.Errorf("read human accounts: %w", err)
+			return nil, fmt.Errorf("read accounts: %w", err)
 		}
 
-		humans[id] = true
+		accounts[id] = true
 	}
 
-	return humans, rows.Err()
+	return accounts, rows.Err()
 }
 
 func hasPlayersTable(ctx context.Context, q rowQuerier) (found bool, err error) {
@@ -343,7 +342,7 @@ func replacePlayerStats(
 		userIDs = append(userIDs, key.UserID)
 	}
 
-	humans, err := humanAccounts(ctx, conn, userIDs)
+	accounts, err := registeredAccounts(ctx, conn, userIDs)
 	if err != nil {
 		return 0, err
 	}
@@ -355,7 +354,7 @@ func replacePlayerStats(
 
 	written := 0
 	for _, key := range keys {
-		if !humans[key.UserID] {
+		if !accounts[key.UserID] {
 			continue
 		}
 

@@ -59,7 +59,7 @@ def history_filter(query: QueryParams, user_id: str) -> GameHistoryFilter:
     """
     Read the history's filter from the query: ``scope=all`` lists everyone's games, any other scope only the viewer's;
     ``type`` keeps one game type the history can name, ``tournament=1`` only tournament games, and ``player`` the games
-    with a player whose name holds it.
+    with a player whose name holds it, or is it with ``exact=1``.
 
     A filter it cannot read filters nothing.
     """
@@ -68,6 +68,7 @@ def history_filter(query: QueryParams, user_id: str) -> GameHistoryFilter:
     return GameHistoryFilter(
         player_user_id=None if query.get("scope") == HistoryScope.ALL else user_id,
         player_name=player_name or None,
+        player_name_exact=query.get("exact") == "1",
         game_type=game_type if game_type in _GAME_TYPE_WINDS else None,
         tournament_only=query.get("tournament") == "1",
     )

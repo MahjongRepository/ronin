@@ -53,7 +53,7 @@ function userLinks(path: string): TemplateResult {
             >
         </li>
         <li class="lobby-nav-folding">
-            <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentPage(path, STATS_PATH)}
+            <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentSection(path, STATS_PATH)}
                 >${t("nav.stats")}</a
             >
         </li>
@@ -69,7 +69,7 @@ function userLinks(path: string): TemplateResult {
 
 function foldedPanelItems(path: string): TemplateResult {
     return html`<div class="lobby-account-folded">
-        <a href=${STATS_PATH} class="lobby-menu-item" aria-current=${currentPage(path, STATS_PATH)}
+        <a href=${STATS_PATH} class="lobby-menu-item" aria-current=${currentSection(path, STATS_PATH)}
             ><span>${t("nav.stats")}</span></a
         >
         <a

@@ -8,13 +8,16 @@ import structlog
 
 from app.dal.game_repository import GameRepository
 from app.dal.models import (
+    AccountType,
     GameEndReason,
     GameHistoryFilter,
     GamesSummary,
     HistoryGame,
     HistoryPage,
+    NamedPlayerStats,
     PlayedGame,
     PlayerStats,
+    PlayerStatsCard,
     Tournament,
 )
 
@@ -58,6 +61,12 @@ class SqliteGameRepository(GameRepository):
     async def get_player_stats(self, user_id: str) -> list[PlayerStats]:
         return await self._db.submit_read(partial(_select_player_stats, user_id=user_id))
 
+    async def get_player_stats_card(self, username: str) -> PlayerStatsCard | None:
+        return await self._db.submit_read(partial(_select_player_stats_card, username=username))
+
+    async def get_all_player_stats(self) -> list[NamedPlayerStats]:
+        return await self._db.submit_read(_select_all_player_stats)
+
 
 def _game_row(game: PlayedGame) -> tuple[str, str, str | None, str | None, str]:
     return (
@@ -97,6 +106,7 @@ _HISTORY_SOURCE = (
     "LEFT JOIN tournaments ON tournaments.id = tournament_games.tournament_id"
 )
 _PLAYED_BY_USER = "played_games.id IN (SELECT game_id FROM played_game_players WHERE user_id = ?)"
+_PLAYED_BY_NAME = "played_games.id IN (SELECT game_id FROM played_game_players WHERE name = ? COLLATE NOCASE)"
 _PLAYED_BY_NAME_LIKE = "played_games.id IN (SELECT game_id FROM played_game_players WHERE name LIKE ? ESCAPE '\\')"
 _PLAYED_IN_TOURNAMENT = (
     "EXISTS (SELECT 1 FROM tournament_games JOIN tournaments ON tournaments.id = tournament_games.tournament_id "
@@ -119,7 +129,9 @@ def _history_conditions(history_filter: GameHistoryFilter) -> list[_SqlCondition
     if history_filter.player_user_id is not None:
         conditions.append(_SqlCondition(_PLAYED_BY_USER, (history_filter.player_user_id,)))
 
-    if history_filter.player_name is not None:
+    if history_filter.player_name is not None and history_filter.player_name_exact:
+        conditions.append(_SqlCondition(_PLAYED_BY_NAME, (history_filter.player_name,)))
+    elif history_filter.player_name is not None:
         pattern = f"%{history_filter.player_name.translate(_LIKE_ESCAPE)}%"
         conditions.append(_SqlCondition(_PLAYED_BY_NAME_LIKE, (pattern,)))
 
@@ -204,3 +216,34 @@ def _summarize_games_since(conn: sqlite3.Connection, *, since: datetime) -> Game
 def _select_player_stats(conn: sqlite3.Connection, *, user_id: str) -> list[PlayerStats]:
     rows = conn.execute("SELECT game_type, data FROM player_stats WHERE user_id = ?", (user_id,)).fetchall()
     return [PlayerStats.model_validate({**json.loads(data), "game_type": game_type}) for game_type, data in rows]
+
+
+def _select_all_player_stats(conn: sqlite3.Connection) -> list[NamedPlayerStats]:
+    rows = conn.execute(
+        "SELECT p.username, json_extract(p.data, '$.account_type'), s.game_type, s.data"
+        " FROM player_stats s JOIN players p ON p.id = s.user_id"
+    ).fetchall()
+    return [
+        NamedPlayerStats(
+            username=username,
+            is_bot=account_type == AccountType.BOT,
+            stats=PlayerStats.model_validate({**json.loads(data), "game_type": game_type}),
+        )
+        for username, account_type, game_type, data in rows
+    ]
+
+
+def _select_player_stats_card(conn: sqlite3.Connection, *, username: str) -> PlayerStatsCard | None:
+    account = conn.execute(
+        "SELECT id, username, json_extract(data, '$.account_type') FROM players WHERE username = ? COLLATE NOCASE",
+        (username,),
+    ).fetchone()
+    if account is None:
+        return None
+
+    user_id, stored_username, account_type = account
+    return PlayerStatsCard(
+        username=stored_username,
+        is_bot=account_type == AccountType.BOT,
+        categories=_select_player_stats(conn, user_id=user_id),
+    )

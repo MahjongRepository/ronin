@@ -46,6 +46,7 @@ export type HistoryGameType = (typeof HISTORY_GAME_TYPES)[number];
 export interface HistoryFilters {
     readonly gameType: HistoryGameType | null;
     readonly player: string;
+    readonly playerExact: boolean;
     readonly scope: HistoryScope;
     readonly tournamentOnly: boolean;
 }
@@ -73,9 +74,20 @@ export function historyFilters(url: URL): HistoryFilters {
     return {
         gameType: isHistoryGameType(gameType) ? gameType : null,
         player: url.searchParams.get("player")?.trim() ?? "",
+        playerExact: url.searchParams.get("exact") === "1",
         scope: url.searchParams.get("scope") === "all" ? "all" : "mine",
         tournamentOnly: url.searchParams.get("tournament") === "1",
     };
+}
+
+function setPlayerQuery(query: URLSearchParams, filters: HistoryFilters): void {
+    if (filters.player === "") {
+        return;
+    }
+    query.set("player", filters.player);
+    if (filters.playerExact) {
+        query.set("exact", "1");
+    }
 }
 
 /** The query that asks for `filters`, the defaults left out, so the history's address and the API's share it. */
@@ -90,9 +102,7 @@ export function historyQuery(filters: HistoryFilters): URLSearchParams {
     if (filters.tournamentOnly) {
         query.set("tournament", "1");
     }
-    if (filters.player !== "") {
-        query.set("player", filters.player);
-    }
+    setPlayerQuery(query, filters);
     return query;
 }
 

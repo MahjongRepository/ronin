@@ -283,6 +283,76 @@ class TestLobbyStatsRoute:
             ]
         }
 
+    def test_lobby_stats_players__when_accounts_have_stats__should_list_every_account_by_name_with_bots_marked(
+        self, client
+    ):
+        register_with_csrf(client, "zed")
+        zed_id = session_user_id(client)
+        with closing(sqlite3.connect(client.app.state.auth_settings.database_path)) as conn, conn:
+            conn.execute(
+                "INSERT INTO players (id, username, data) VALUES (?, ?, ?)",
+                ("bot-id", "ai-amy", json.dumps({"account_type": "bot"})),
+            )
+        one_game = [0, 1, 0, 0]
+        _insert_player_stats(client, user_id=zed_id, game_type="hanchan", data={"places": one_game, "riichi": 2})
+        _insert_player_stats(
+            client, user_id="bot-id", game_type="tonpusen", data={"places": one_game, "yaku": {"1": 2}}
+        )
+        _insert_player_stats(client, user_id="gone-user-id", game_type="hanchan", data={"places": one_game})
+
+        response = client.get("/api/lobby/stats/players")
+
+        assert response.headers["cache-control"] == "no-store"
+        table_zeros = {
+            "rounds": 0,
+            "wins_riichi": 0,
+            "wins_open": 0,
+            "wins_dama": 0,
+            "deal_ins": 0,
+            "called": 0,
+            "score_delta": 0,
+        }
+        assert response.json() == {
+            "players": [
+                {
+                    "username": "ai-amy",
+                    "is_bot": True,
+                    "game_type": "tonpusen",
+                    "places": one_game,
+                    "riichi": 0,
+                    **table_zeros,
+                },
+                {
+                    "username": "zed",
+                    "is_bot": False,
+                    "game_type": "hanchan",
+                    "places": one_game,
+                    "riichi": 2,
+                    **table_zeros,
+                },
+            ],
+        }
+
+    def test_lobby_player_stats__when_name_differs_in_case__should_answer_that_accounts_categories_only(self, client):
+        register_with_csrf(client, "Zed")
+        _insert_player_stats(client, user_id=session_user_id(client), game_type="hanchan", data={"riichi": 3})
+        _insert_player_stats(client, user_id="other-user-id", game_type="hanchan", data={"riichi": 9})
+
+        response = client.get("/api/lobby/stats/players/zed")
+
+        assert response.headers["cache-control"] == "no-store"
+        body = response.json()
+        assert (body["username"], body["is_bot"]) == ("Zed", False)
+        assert [(category["game_type"], category["riichi"]) for category in body["categories"]] == [("hanchan", 3)]
+
+    def test_lobby_player_stats__when_no_account_has_the_name__should_answer_404_player_not_found(self, client):
+        register_with_csrf(client, "Zed")
+
+        response = client.get("/api/lobby/stats/players/nobody")
+
+        assert response.status_code == 404
+        assert response.json() == {"error": "player_not_found"}
+
     def test_lobby_stats__when_guest__should_answer_403_guest_account(self, client):
         client.get("/login")
         client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})

@@ -41,7 +41,7 @@ function historyFilterActions(
 ): Omit<HistoryActions, "loadMore"> {
     return {
         searchPlayer: (player) => {
-            navigate(historyUrl({ ...filters, player: player.trim() }));
+            navigate(historyUrl({ ...filters, player: player.trim(), playerExact: false }));
         },
         selectGameType: (gameType) => {
             navigate(

@@ -224,6 +224,17 @@ class TestGetCompletedGames:
         assert await _completed_games(repo, GameHistoryFilter(player_name="b_1")) == ["viewer-game"]
         assert await _completed_games(repo, GameHistoryFilter(player_user_id="u1", player_name="carol")) == []
 
+    async def test_completed_games__when_filtered_by_exact_player_name__should_skip_names_that_only_hold_it(
+        self, repo: SqliteGameRepository
+    ):
+        repo.finish_game(_game_with_players("dev-game", [("dev", "u1")]))
+        repo.finish_game(_game_with_players("dev2-game", [("dev2", "u2")]))
+        repo.finish_game(_game_with_players("adev-game", [("adev", "u3")]))
+
+        assert await _completed_games(repo, GameHistoryFilter(player_name="DEV", player_name_exact=True)) == [
+            "dev-game"
+        ]
+
     async def test_completed_games__when_filtered_by_type_and_tournament__should_list_only_matching_games(
         self, repo: SqliteGameRepository, db: Database
     ):

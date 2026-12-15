@@ -13,10 +13,6 @@ type WinLimit =
     | "sanbaiman"
     | "yakuman";
 
-export const STATS_TABS = ["overview", "riichi", "calls", "value"] as const;
-
-export type StatsTab = (typeof STATS_TABS)[number];
-
 export interface YakuCount {
     readonly count: number;
     readonly id: number;
@@ -103,19 +99,184 @@ export interface StatsFigures {
     readonly yakumanWins: number;
 }
 
-export interface StatsState {
-    categories: readonly StatsCategory[] | null;
+export interface StatsPlayer {
+    readonly category: StatsCategory;
+    readonly isBot: boolean;
+    readonly username: string;
+}
+
+export const PLAYER_FIGURES = [
+    "games",
+    "avgPlace",
+    "topTwoRate",
+    "winRate",
+    "dealInRate",
+    "riichiRate",
+    "callRate",
+    "pointsPerRound",
+] as const satisfies readonly (keyof StatsFigures)[];
+
+export type PlayerFigure = (typeof PLAYER_FIGURES)[number];
+
+export type PlayerColumn = "username" | PlayerFigure;
+
+export interface PlayersSort {
+    readonly column: PlayerColumn;
+    readonly descending: boolean;
+}
+
+export interface PlayerRow {
+    readonly figures: StatsFigures;
+    readonly username: string;
+}
+
+export interface PlayersView {
+    readonly gameType: string;
+    readonly showBots: boolean;
+    readonly sort: PlayersSort;
+}
+
+const LOW_FIRST_COLUMNS: ReadonlySet<PlayerColumn> = new Set([
+    "username",
+    "avgPlace",
+    "dealInRate",
+]);
+
+export const DEFAULT_PLAYERS_SORT: PlayersSort = { column: "games", descending: true };
+
+export const PLAYERS_PAGE_SIZE = 50;
+
+export interface PlayersPage {
+    readonly count: number;
+    readonly first: number;
+    readonly index: number;
+    readonly rows: readonly PlayerRow[];
+    readonly total: number;
+}
+
+export interface PlayersListState {
     guest: boolean;
     loadFailed: boolean;
-    tab: StatsTab;
+    players: readonly StatsPlayer[] | null;
+    playersPage: number;
+    playersSort: PlayersSort;
+    showBots: boolean;
+    username: string | null;
 }
 
-export function statsTab(value: string | null): StatsTab {
-    return STATS_TABS.find((tab) => tab === value) ?? "overview";
+function isPlayerColumn(value: string | null): value is PlayerColumn {
+    return value === "username" || PLAYER_FIGURES.some((figure) => figure === value);
 }
 
-export function createStatsState(tab: StatsTab): StatsState {
-    return { categories: null, guest: false, loadFailed: false, tab };
+function playersSortParam(params: URLSearchParams): PlayersSort {
+    const column = params.get("sort");
+    if (!isPlayerColumn(column)) {
+        return DEFAULT_PLAYERS_SORT;
+    }
+    const order = params.get("order");
+    return {
+        column,
+        descending: order === null ? !LOW_FIRST_COLUMNS.has(column) : order !== "asc",
+    };
+}
+
+function playersPageParam(params: URLSearchParams): number {
+    const page = Number(params.get("page"));
+    return Number.isInteger(page) && page > 1 ? page - 1 : 0;
+}
+
+type PlayersListParams = Pick<PlayersListState, "playersPage" | "playersSort" | "showBots">;
+
+function playersListParams(params: URLSearchParams): PlayersListParams {
+    return {
+        playersPage: playersPageParam(params),
+        playersSort: playersSortParam(params),
+        showBots: params.get("bots") === "1",
+    };
+}
+
+export function createPlayersListState(url: URL): PlayersListState {
+    return {
+        guest: false,
+        loadFailed: false,
+        players: null,
+        ...playersListParams(url.searchParams),
+        username: null,
+    };
+}
+
+export const PLAYERS_LIST_PATH = "/stats/players";
+
+function isDefaultSort(sort: PlayersSort): boolean {
+    return (
+        sort.column === DEFAULT_PLAYERS_SORT.column &&
+        sort.descending === DEFAULT_PLAYERS_SORT.descending
+    );
+}
+
+export function playersListAddress(list: PlayersListParams): string {
+    const params = new URLSearchParams();
+    if (!isDefaultSort(list.playersSort)) {
+        params.set("sort", list.playersSort.column);
+        params.set("order", list.playersSort.descending ? "desc" : "asc");
+    }
+    if (list.playersPage > 0) {
+        params.set("page", String(list.playersPage + 1));
+    }
+    if (list.showBots) {
+        params.set("bots", "1");
+    }
+    const query = params.toString();
+    return query === "" ? PLAYERS_LIST_PATH : `${PLAYERS_LIST_PATH}?${query}`;
+}
+
+export function playerStatsPath(username: string): string {
+    return `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`;
+}
+
+export function nextPlayersSort(current: PlayersSort, column: PlayerColumn): PlayersSort {
+    if (current.column === column) {
+        return { column, descending: !current.descending };
+    }
+    return { column, descending: !LOW_FIRST_COLUMNS.has(column) };
+}
+
+function compareFigure(left: number | null, right: number | null, descending: boolean): number {
+    if (left === null || right === null) {
+        return Number(left === null) - Number(right === null);
+    }
+    return descending ? right - left : left - right;
+}
+
+function comparePlayers(sort: PlayersSort): (left: PlayerRow, right: PlayerRow) => number {
+    return (left, right) => {
+        const byColumn =
+            sort.column === "username"
+                ? left.username.localeCompare(right.username) * (sort.descending ? -1 : 1)
+                : compareFigure(
+                      left.figures[sort.column],
+                      right.figures[sort.column],
+                      sort.descending,
+                  );
+        return (
+            byColumn ||
+            right.figures.games - left.figures.games ||
+            left.username.localeCompare(right.username)
+        );
+    };
+}
+
+export function playerRows(
+    players: readonly StatsPlayer[],
+    view: PlayersView,
+): readonly PlayerRow[] {
+    return players
+        .filter(
+            (player) =>
+                player.category.gameType === view.gameType && (view.showBots || !player.isBot),
+        )
+        .map((player) => ({ figures: statsFigures(player.category), username: player.username }))
+        .toSorted(comparePlayers(view.sort));
 }
 
 function ratio(part: number, whole: number): number | null {
@@ -303,4 +464,77 @@ export function parseStats(data: unknown): readonly StatsCategory[] | null {
     }
     const categories = data.categories.map(parseCategory);
     return categories.includes(null) ? null : categories.filter((category) => category !== null);
+}
+
+export const STATS_GAME_TYPE = "hanchan";
+
+export function playersPage(rows: readonly PlayerRow[], requested: number): PlayersPage {
+    const count = Math.max(1, Math.ceil(rows.length / PLAYERS_PAGE_SIZE));
+    const index = Math.min(Math.max(requested, 0), count - 1);
+    const first = index * PLAYERS_PAGE_SIZE;
+    return {
+        count,
+        first,
+        index,
+        rows: rows.slice(first, first + PLAYERS_PAGE_SIZE),
+        total: rows.length,
+    };
+}
+
+function parsePlayer(value: unknown): StatsPlayer | null {
+    if (
+        !isRecord(value) ||
+        typeof value.username !== "string" ||
+        typeof value.is_bot !== "boolean"
+    ) {
+        return null;
+    }
+    const category = parseCategory(value);
+    return category === null ? null : { category, isBot: value.is_bot, username: value.username };
+}
+
+export function parsePlayers(data: unknown): readonly StatsPlayer[] | null {
+    if (!isRecord(data) || !Array.isArray(data.players)) {
+        return null;
+    }
+    const players = data.players.map(parsePlayer);
+    return players.includes(null) ? null : players.filter((player) => player !== null);
+}
+
+export interface PlayerStatsCard {
+    readonly categories: readonly StatsCategory[];
+    readonly isBot: boolean;
+    readonly username: string;
+}
+
+export interface PlayerStatsState {
+    card: PlayerStatsCard | null;
+    guest: boolean;
+    loadFailed: boolean;
+    notFound: boolean;
+    viewer: string | null;
+}
+
+export function createPlayerStatsState(): PlayerStatsState {
+    return { card: null, guest: false, loadFailed: false, notFound: false, viewer: null };
+}
+
+export function isOwnCard(state: PlayerStatsState): boolean {
+    return state.card !== null && state.card.username === state.viewer;
+}
+
+export function parsePlayerStatsCard(data: unknown): PlayerStatsCard | null {
+    if (!isRecord(data) || typeof data.username !== "string" || typeof data.is_bot !== "boolean") {
+        return null;
+    }
+    const categories = parseStats(data);
+    return categories === null ? null : { categories, isBot: data.is_bot, username: data.username };
+}
+
+export function playersListPage(
+    state: PlayersListState,
+    players: readonly StatsPlayer[],
+): PlayersPage {
+    const view = { gameType: STATS_GAME_TYPE, showBots: state.showBots, sort: state.playersSort };
+    return playersPage(playerRows(players, view), state.playersPage);
 }

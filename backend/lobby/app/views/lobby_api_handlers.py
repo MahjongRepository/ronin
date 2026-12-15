@@ -23,6 +23,18 @@ if TYPE_CHECKING:
     from app.rooms.manager import LobbyRoomManager
 
 _LEADING_GAME_TYPES = ("hanchan", "tonpusen")
+_PLAYERS_TABLE_COUNTERS = {
+    "game_type",
+    "places",
+    "rounds",
+    "wins_riichi",
+    "wins_open",
+    "wins_dama",
+    "deal_ins",
+    "riichi",
+    "called",
+    "score_delta",
+}
 
 
 async def lobby_session(request: Request) -> JSONResponse:
@@ -137,3 +149,50 @@ async def lobby_stats(request: Request) -> JSONResponse:
     return JSONResponse(
         {"categories": [stats.model_dump(mode="json") for stats in categories]}, headers=NO_STORE_HEADERS
     )
+
+
+async def lobby_player_stats(request: Request) -> JSONResponse:
+    """
+    GET /api/lobby/stats/players/{username} - one account's stat counters per game type, as ``/api/lobby/stats``.
+
+    An unknown username gets a 404 ``player_not_found``; a guest asking gets a 403 ``guest_account``.
+    """
+    if await find_account(request) is None:
+        return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
+
+    game_repo: GameRepository = request.app.state.game_repo
+    card = await game_repo.get_player_stats_card(request.path_params["username"])
+    if card is None:
+        return JSONResponse({"error": "player_not_found"}, status_code=HTTPStatus.NOT_FOUND, headers=NO_STORE_HEADERS)
+
+    categories = sorted(card.categories, key=_category_order)
+    return JSONResponse(
+        {
+            "username": card.username,
+            "is_bot": card.is_bot,
+            "categories": [stats.model_dump(mode="json") for stats in categories],
+        },
+        headers=NO_STORE_HEADERS,
+    )
+
+
+async def lobby_stats_players(request: Request) -> JSONResponse:
+    """
+    GET /api/lobby/stats/players - the players table: every account's main counters per game type, bots marked.
+
+    A guest gets a 403 ``guest_account``, as on ``/api/lobby/stats``.
+    """
+    if await find_account(request) is None:
+        return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
+
+    game_repo: GameRepository = request.app.state.game_repo
+    rows = sorted(await game_repo.get_all_player_stats(), key=lambda row: row.username)
+    players = [
+        {
+            "username": row.username,
+            "is_bot": row.is_bot,
+            **row.stats.model_dump(mode="json", include=_PLAYERS_TABLE_COUNTERS),
+        }
+        for row in rows
+    ]
+    return JSONResponse({"players": players}, headers=NO_STORE_HEADERS)

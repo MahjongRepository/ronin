@@ -1,29 +1,74 @@
 import { yakuName } from "@ronin/shared/yaku-names";
-import { type TemplateResult, html, render } from "lit-html";
+import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
 import { pageFailedView } from "@/app/page-failed";
-import { gameTypeNameKey } from "@/game-types";
+import { historyUrl } from "@/history/state";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { playersListHref } from "@/stats/list-address";
 import {
-    STATS_TABS,
+    PLAYER_FIGURES,
+    type PlayerColumn,
+    type PlayerFigure,
+    type PlayerRow,
+    type PlayerStatsCard,
+    type PlayerStatsState,
+    type PlayersListState,
+    type PlayersPage,
+    type PlayersSort,
+    STATS_GAME_TYPE,
     type StatsCategory,
     type StatsFigures,
-    type StatsState,
-    type StatsTab,
     type YakuCount,
+    isOwnCard,
+    playerStatsPath,
+    playersListPage,
     statsFigures,
 } from "@/stats/state";
 
+export interface PlayersListActions {
+    readonly sortPlayers: (column: PlayerColumn) => void;
+    readonly toggleBots: () => void;
+    readonly turnPlayersPage: (page: number) => void;
+}
+
+export interface StatsLandingState {
+    guest: boolean;
+    loadFailed: boolean;
+}
+
+type StatsSection = "all" | "mine";
+
+interface SortHeader {
+    readonly column: PlayerColumn;
+    readonly label: MessageKey;
+    readonly title?: MessageKey;
+}
+
+interface PlayerFigureColumn {
+    readonly label: MessageKey;
+    readonly text: (figures: StatsFigures) => string;
+    readonly title: MessageKey;
+}
+
 const NO_VALUE = "—";
 const DETAILS_COLUMNS = 3;
+const PLAYERS_LOADING_ROWS = 8;
 
-const TAB_LABELS: Record<StatsTab, MessageKey> = {
-    calls: "stats.tab.calls",
-    overview: "stats.tab.overview",
-    riichi: "stats.tab.riichi",
-    value: "stats.tab.value",
+const SECTION_LINKS: readonly { href: () => string; label: MessageKey; section: StatsSection }[] = [
+    { href: () => "/stats", label: "stats.tab.mine", section: "mine" },
+    { href: playersListHref, label: "stats.tab.all", section: "all" },
+];
+
+const FIGURE_HINTS: Partial<Record<MessageKey, MessageKey>> = {
+    "stats.deal_in_loss_per_round": "stats.hint.deal_in_loss_per_round",
+    "stats.dealer_win_rate": "stats.hint.dealer_win_rate",
+    "stats.hand_balance_per_round": "stats.hint.hand_balance_per_round",
+    "stats.points_per_round": "stats.hint.points_per_round",
+    "stats.riichi_multi_wait_rate": "stats.hint.riichi_multi_wait_rate",
+    "stats.riichi_rate": "stats.hint.riichi_rate",
+    "stats.win_income_per_round": "stats.hint.win_income_per_round",
 };
 
 const PLACE_LABELS: readonly MessageKey[] = [
@@ -62,6 +107,49 @@ function signedText(value: number | null): string {
     return formatNumber(value, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
 }
 
+const PLAYER_FIGURE_COLUMNS: Readonly<Record<PlayerFigure, PlayerFigureColumn>> = {
+    avgPlace: {
+        label: "stats.players.column.avg_place",
+        text: (figures) => decimalText(figures.avgPlace, 2),
+        title: "stats.avg_place",
+    },
+    callRate: {
+        label: "stats.players.column.call_rate",
+        text: (figures) => percentText(figures.callRate),
+        title: "stats.call_rate",
+    },
+    dealInRate: {
+        label: "stats.players.column.deal_in_rate",
+        text: (figures) => percentText(figures.dealInRate),
+        title: "stats.deal_in_rate",
+    },
+    games: {
+        label: "stats.players.column.games",
+        text: (figures) => formatNumber(figures.games),
+        title: "stats.games",
+    },
+    pointsPerRound: {
+        label: "stats.players.column.points_per_round",
+        text: (figures) => signedText(figures.pointsPerRound),
+        title: "stats.points_per_round",
+    },
+    riichiRate: {
+        label: "stats.players.column.riichi_rate",
+        text: (figures) => percentText(figures.riichiRate),
+        title: "stats.riichi_rate",
+    },
+    topTwoRate: {
+        label: "stats.players.column.top_two_rate",
+        text: (figures) => percentText(figures.topTwoRate),
+        title: "stats.top_two_rate",
+    },
+    winRate: {
+        label: "stats.players.column.win_rate",
+        text: (figures) => percentText(figures.winRate),
+        title: "stats.win_rate",
+    },
+};
+
 function barWidth(rate: number | null): string {
     return `${String((rate ?? 0) * 100)}%`;
 }
@@ -78,16 +166,32 @@ function placeRow(label: MessageKey, rate: number | null): TemplateResult {
     </div>`;
 }
 
+function figureLabel(label: MessageKey): TemplateResult | string {
+    const hint = FIGURE_HINTS[label];
+    const text = t(label);
+    if (hint === undefined) {
+        return text;
+    }
+    const lastWord = text.lastIndexOf(" ") + 1;
+    return html`${text.slice(0, lastWord)}<span class="stats-hint-tail"
+            >${text.slice(lastWord)}<button
+                type="button"
+                class="stats-hint"
+                aria-label=${t(hint)}
+            ></button
+        ></span>`;
+}
+
 function rateRow(label: MessageKey, value: string): TemplateResult {
     return html`<div class="stats-row">
-        <dt>${t(label)}</dt>
+        <dt><span>${figureLabel(label)}</span></dt>
         <dd class="stats-value">${value}</dd>
     </div>`;
 }
 
 function rankingBlock(figures: StatsFigures): TemplateResult {
     return html`<section class="stats-block">
-        <h3>${t("stats.ranking.title")}</h3>
+        <h4>${t("stats.ranking.title")}</h4>
         <dl class="stats-bars">
             ${PLACE_LABELS.map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
         </dl>
@@ -116,7 +220,7 @@ function shareRow(kind: string, label: MessageKey, share: number | null): Templa
 function winsBlock(figures: StatsFigures): TemplateResult {
     return html`<section class="stats-block">
         <div class="stats-block-header">
-            <h3>${t("stats.wins.title")}</h3>
+            <h4>${t("stats.wins.title")}</h4>
             <small class="lobby-table-count">${t("stats.wins.count", { count: figures.wins })}</small>
         </div>
         <div class="stats-wins">
@@ -135,10 +239,10 @@ function winsBlock(figures: StatsFigures): TemplateResult {
     </section>`;
 }
 
-function detailsBlock(rows: readonly TemplateResult[]): TemplateResult {
+function detailsBlock(rows: readonly TemplateResult[], titled = false): TemplateResult {
     const rowCount = String(Math.ceil(rows.length / DETAILS_COLUMNS));
     return html`<section class="stats-block">
-        <h3>${t("stats.details.title")}</h3>
+        ${titled ? html`<h4>${t("stats.details.title")}</h4>` : nothing}
         <dl class="stats-details" style=${styleMap({ "--stats-details-rows": rowCount })}>
             ${rows}
         </dl>
@@ -206,7 +310,7 @@ function valueDetails(figures: StatsFigures): TemplateResult[] {
 
 function yakuBlock(yaku: readonly YakuCount[]): TemplateResult {
     return html`<section class="stats-block">
-        <h3>${t("stats.yaku.title")}</h3>
+        <h4>${t("stats.yaku.title")}</h4>
         ${
             yaku.length === 0
                 ? html`<p class="lobby-muted">${t("stats.yaku.empty")}</p>`
@@ -223,37 +327,40 @@ function yakuBlock(yaku: readonly YakuCount[]): TemplateResult {
     </section>`;
 }
 
-function categoryName(gameType: string): string {
-    const nameKey = gameTypeNameKey(gameType);
-    return nameKey === null ? gameType : t(nameKey);
+function groupSection(title: MessageKey, content: TemplateResult): TemplateResult {
+    return html`<section class="stats-group">
+        <h3 class="stats-group-title">${t(title)}</h3>
+        ${content}
+    </section>`;
 }
 
-function tabContent(tab: StatsTab, category: StatsCategory, figures: StatsFigures): TemplateResult {
-    switch (tab) {
-        case "overview": {
-            return html`<div class="stats-overview">${rankingBlock(figures)} ${winsBlock(figures)}</div>
-                ${detailsBlock(overviewDetails(figures))}`;
-        }
-        case "riichi": {
-            return detailsBlock(riichiDetails(figures));
-        }
-        case "calls": {
-            return detailsBlock(callsDetails(figures));
-        }
-        case "value": {
-            return html`${detailsBlock(valueDetails(figures))} ${yakuBlock(category.yaku)}`;
-        }
-    }
+function gameTypeSwitch(): TemplateResult {
+    return html`<div class="stats-game-types" role="group" aria-label=${t("stats.game_type.label")}>
+        <button type="button" aria-pressed="true">${t("game_type.hanchan")}</button>
+        <button type="button" disabled>
+            ${t("game_type.tonpusen")}
+            <span class="stats-soon">${t("stats.game_type.soon")}</span>
+        </button>
+    </div>`;
 }
 
-function categoryTemplate(tab: StatsTab, category: StatsCategory): TemplateResult {
+function categoryTemplate(category: StatsCategory): TemplateResult {
     const figures = statsFigures(category);
     return html`<section class="lobby-section stats-category">
-        <div class="lobby-section-header">
-            <h2>${categoryName(category.gameType)}</h2>
+        <div class="lobby-section-header stats-category-header">
+            ${gameTypeSwitch()}
             <small class="lobby-table-count">${t("stats.games_count", { count: figures.games })}</small>
         </div>
-        ${tabContent(tab, category, figures)}
+        <section class="stats-group">
+            <div class="stats-overview">${rankingBlock(figures)} ${winsBlock(figures)}</div>
+            ${detailsBlock(overviewDetails(figures), true)}
+        </section>
+        ${groupSection("stats.section.riichi", detailsBlock(riichiDetails(figures)))}
+        ${groupSection("stats.section.calls", detailsBlock(callsDetails(figures)))}
+        ${groupSection(
+            "stats.section.value",
+            html`${detailsBlock(valueDetails(figures))} ${yakuBlock(category.yaku)}`,
+        )}
     </section>`;
 }
 
@@ -273,63 +380,244 @@ function emptyTemplate(): TemplateResult {
     </div>`;
 }
 
-function tabsTemplate(current: StatsTab, onTab: (tab: StatsTab) => void): TemplateResult {
-    return html`<div class="lobby-tabs stats-tabs" role="tablist" aria-label=${t("nav.stats")}>
-        ${STATS_TABS.map(
-            (tab) =>
-                html`<button
-                    type="button"
-                    role="tab"
-                    id="stats-tab-${tab}"
-                    aria-controls="stats-panel"
-                    aria-selected=${tab === current ? "true" : "false"}
-                    @click=${() => onTab(tab)}
-                >
-                    ${t(TAB_LABELS[tab])}
-                </button>`,
+function sectionsNav(current: StatsSection | null): TemplateResult {
+    return html`<nav class="lobby-tabs stats-tabs" aria-label=${t("nav.stats")}>
+        ${SECTION_LINKS.map(
+            ({ href, label, section }) =>
+                html`<a href=${href()} aria-current=${section === current ? "page" : nothing}>
+                    ${t(label)}
+                </a>`,
         )}
+    </nav>`;
+}
+
+function sortHeader(
+    { column, label, title }: SortHeader,
+    sort: PlayersSort,
+    onSort: (column: PlayerColumn) => void,
+): TemplateResult {
+    const order = sort.descending ? "descending" : "ascending";
+    return html`<th scope="col" aria-sort=${sort.column === column ? order : nothing}>
+        <button
+            type="button"
+            class="stats-sort"
+            title=${title === undefined ? nothing : t(title)}
+            @click=${() => {
+                onSort(column);
+            }}
+        >
+            ${t(label)}
+        </button>
+    </th>`;
+}
+
+function playerRowTemplate(row: PlayerRow, place: number, username: string | null): TemplateResult {
+    return html`<tr class=${row.username === username ? "stats-players-own" : ""}>
+        <td class="stats-players-rank">${formatNumber(place)}</td>
+        <th scope="row" class="stats-players-name">
+            <a href=${playerStatsPath(row.username)}>${row.username}</a>
+        </th>
+        ${PLAYER_FIGURES.map(
+            (figure) =>
+                html`<td class="stats-value">${PLAYER_FIGURE_COLUMNS[figure].text(row.figures)}</td>`,
+        )}
+    </tr>`;
+}
+
+function playersTable(
+    page: PlayersPage,
+    state: PlayersListState,
+    onSort: (column: PlayerColumn) => void,
+): TemplateResult {
+    const sort = state.playersSort;
+    return html`<div class="stats-players-scroll">
+        <table class="stats-players">
+            <thead>
+                <tr>
+                    <th scope="col" class="stats-players-rank">${t("stats.players.rank")}</th>
+                    ${sortHeader({ column: "username", label: "stats.players.column.username" }, sort, onSort)}
+                    ${PLAYER_FIGURES.map((figure) =>
+                        sortHeader(
+                            { column: figure, ...PLAYER_FIGURE_COLUMNS[figure] },
+                            sort,
+                            onSort,
+                        ),
+                    )}
+                </tr>
+            </thead>
+            <tbody>
+                ${page.rows.map((row, index) => playerRowTemplate(row, page.first + index + 1, state.username))}
+            </tbody>
+        </table>
     </div>`;
 }
 
-function categoriesTemplate(
-    categories: readonly StatsCategory[],
-    current: StatsTab,
-    onTab: (tab: StatsTab) => void,
-): TemplateResult {
-    if (categories.length === 0) {
-        return emptyTemplate();
+function pagerTemplate(
+    page: PlayersPage,
+    onPage: (page: number) => void,
+): TemplateResult | typeof nothing {
+    if (page.count === 1) {
+        return nothing;
     }
-    return html`${tabsTemplate(current, onTab)}
-        <div
-            class="stats-panel"
-            id="stats-panel"
-            role="tabpanel"
-            tabindex="0"
-            aria-labelledby="stats-tab-${current}"
+    const range = { first: page.first + 1, last: page.first + page.rows.length, total: page.total };
+    return html`<nav class="stats-pager" aria-label=${t("stats.players.pages")}>
+        <button
+            type="button"
+            class="secondary"
+            ?disabled=${page.index === 0}
+            @click=${() => {
+                onPage(page.index - 1);
+            }}
         >
-            ${categories.map((category) => categoryTemplate(current, category))}
-            <p class="stats-footnote">${t("stats.footnote")}</p>
-        </div>`;
+            ${t("stats.players.previous")}
+        </button>
+        <span class="stats-pager-range">${t("stats.players.range", range)}</span>
+        <button
+            type="button"
+            class="secondary"
+            ?disabled=${page.index === page.count - 1}
+            @click=${() => {
+                onPage(page.index + 1);
+            }}
+        >
+            ${t("stats.players.next")}
+        </button>
+    </nav>`;
 }
 
-function statsTemplate(state: StatsState, onTab: (tab: StatsTab) => void): TemplateResult {
+function botsSwitch(state: PlayersListState, toggleBots: () => void): TemplateResult {
+    return html`<button
+        type="button"
+        class="games-switch stats-bots-switch"
+        role="switch"
+        aria-checked=${state.showBots ? "true" : "false"}
+        @click=${toggleBots}
+    >
+        <span class="games-switch-track" aria-hidden="true"></span>${t("stats.players.show_bots")}
+    </button>`;
+}
+
+function playersTemplate(state: PlayersListState, actions: PlayersListActions): TemplateResult {
+    const { players } = state;
+    if (players === null) {
+        return html`<section class="lobby-section stats-category">
+            ${botsSwitch(state, actions.toggleBots)}
+            ${listLoadingTemplate("rows", PLAYERS_LOADING_ROWS)}
+        </section>`;
+    }
+    const page = playersListPage(state, players);
+    return html`<section class="lobby-section stats-category">
+        ${botsSwitch(state, actions.toggleBots)}
+        ${
+            page.total === 0
+                ? html`<p class="lobby-muted">${t("stats.players.empty")}</p>`
+                : html`${playersTable(page, state, actions.sortPlayers)}
+                  ${pagerTemplate(page, actions.turnPlayersPage)}`
+        }
+    </section>`;
+}
+
+function renderStatsPage(host: HTMLElement, title: string, content: TemplateResult): void {
+    document.title = t("page.title.with_page", { page: title });
+    render(html`<div class="stats-page">${content}</div>`, host);
+}
+
+function landingTemplate(state: StatsLandingState): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
     if (state.guest) {
         return guestTemplate();
     }
-    if (state.categories === null) {
-        return listLoadingTemplate("cards", 2);
-    }
-    return categoriesTemplate(state.categories, state.tab, onTab);
+    return html`${sectionsNav("mine")} ${listLoadingTemplate("cards", 2)}`;
 }
 
-export function renderStats(
+export function renderStatsLanding(host: HTMLElement, state: StatsLandingState): void {
+    renderStatsPage(host, t("nav.stats"), landingTemplate(state));
+}
+
+function playersListTemplate(state: PlayersListState, actions: PlayersListActions): TemplateResult {
+    if (state.loadFailed) {
+        return pageFailedView();
+    }
+    if (state.guest) {
+        return guestTemplate();
+    }
+    return html`${sectionsNav("all")} ${playersTemplate(state, actions)}`;
+}
+
+export function renderPlayersList(
     host: HTMLElement,
-    state: StatsState,
-    onTab: (tab: StatsTab) => void,
+    state: PlayersListState,
+    actions: PlayersListActions,
 ): void {
-    document.title = t("page.title.with_page", { page: t("nav.stats") });
-    render(html`<div class="stats-page">${statsTemplate(state, onTab)}</div>`, host);
+    renderStatsPage(host, t("stats.tab.all"), playersListTemplate(state, actions));
+}
+
+function ownCardTemplate(hanchan: StatsCategory | undefined): TemplateResult {
+    if (hanchan === undefined) {
+        return emptyTemplate();
+    }
+    return html`${categoryTemplate(hanchan)}
+        <p class="stats-footnote">${t("stats.footnote")}</p>`;
+}
+
+function otherCardTemplate(hanchan: StatsCategory | undefined): TemplateResult {
+    if (hanchan === undefined) {
+        return html`<p class="lobby-muted">${t("stats.player.empty")}</p>`;
+    }
+    return html`${categoryTemplate(hanchan)}
+        <p class="stats-footnote">${t("stats.player.footnote")}</p>`;
+}
+
+function playerGamesUrl(username: string): string {
+    return historyUrl({
+        gameType: null,
+        player: username,
+        playerExact: true,
+        scope: "all",
+        tournamentOnly: false,
+    });
+}
+
+function playerHeader(card: PlayerStatsCard): TemplateResult {
+    return html`<div class="lobby-section-header stats-player-header">
+        <h2>${card.username}</h2>
+        ${card.isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
+        <a class="stats-player-games" href=${playerGamesUrl(card.username)}>${t("stats.player.games")}</a>
+    </div>`;
+}
+
+function playerStatsTemplate(state: PlayerStatsState): TemplateResult {
+    if (state.notFound) {
+        return html`<div class="lobby-empty lobby-empty--boxed">
+            <p class="lobby-empty-title">${t("stats.player.not_found")}</p>
+        </div>`;
+    }
+    const { card } = state;
+    if (card === null) {
+        return listLoadingTemplate("cards", 2);
+    }
+    const hanchan = card.categories.find((category) => category.gameType === STATS_GAME_TYPE);
+    return html`${playerHeader(card)}
+    ${isOwnCard(state) ? ownCardTemplate(hanchan) : otherCardTemplate(hanchan)}`;
+}
+
+function playerPageTemplate(state: PlayerStatsState): TemplateResult {
+    if (state.loadFailed) {
+        return pageFailedView();
+    }
+    if (state.guest) {
+        return guestTemplate();
+    }
+    return html`${sectionsNav(isOwnCard(state) ? "mine" : null)} ${playerStatsTemplate(state)}`;
+}
+
+export function renderPlayerStats(
+    host: HTMLElement,
+    state: PlayerStatsState,
+    username: string,
+): void {
+    const title = isOwnCard(state) ? t("nav.stats") : username;
+    renderStatsPage(host, title, playerPageTemplate(state));
 }

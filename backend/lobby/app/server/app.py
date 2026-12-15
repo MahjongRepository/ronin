@@ -85,10 +85,12 @@ from app.views.legal_handlers import privacy_page, terms_page
 from app.views.lobby_api_handlers import (
     lobby_create_room,
     lobby_history,
+    lobby_player_stats,
     lobby_room,
     lobby_rooms,
     lobby_session,
     lobby_stats,
+    lobby_stats_players,
 )
 from app.views.monitoring_handlers import monitoring_data
 from app.views.settings_handlers import lobby_api_token, lobby_issue_api_token, lobby_set_character
@@ -203,6 +205,8 @@ def create_app(  # noqa: PLR0913
         Route("/", protected_html(spa_shell), methods=["GET"], name="lobby_page"),
         Route("/history", protected_html(spa_shell), methods=["GET"], name="history_page"),
         Route("/stats", protected_html(spa_shell), methods=["GET"], name="stats_page"),
+        Route("/stats/players", protected_html(spa_shell), methods=["GET"], name="players_stats_page"),
+        Route("/stats/players/{username}", protected_html(spa_shell), methods=["GET"], name="player_stats_page"),
         Route("/play/history/{game_id}", public_route(replay_page), methods=["GET"], name="replay_page"),
         Route("/play/observe/{game_id}", public_route(play_page), methods=["GET"], name="observe_page"),
         Route("/play/storybook/sounds", public_route(play_page), methods=["GET"], name="storybook_sounds_page"),
@@ -271,6 +275,18 @@ def create_app(  # noqa: PLR0913
         Route("/api/lobby/rooms/{room_id}", protected_json(lobby_room), methods=["GET"], name="lobby_room"),
         Route("/api/lobby/history", protected_json(lobby_history), methods=["GET"], name="lobby_history"),
         Route("/api/lobby/stats", protected_json(lobby_stats), methods=["GET"], name="lobby_stats"),
+        Route(
+            "/api/lobby/stats/players",
+            protected_json(lobby_stats_players),
+            methods=["GET"],
+            name="lobby_stats_players",
+        ),
+        Route(
+            "/api/lobby/stats/players/{username}",
+            protected_json(lobby_player_stats),
+            methods=["GET"],
+            name="lobby_player_stats",
+        ),
         Route("/api/lobby/monitoring", admin_json(monitoring_data), methods=["GET"], name="lobby_monitoring"),
         Route("/api/lobby/tournaments", protected_json(lobby_tournaments), methods=["GET"], name="lobby_tournaments"),
         Route(

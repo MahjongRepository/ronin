@@ -193,7 +193,7 @@ describe("mountHistoryView", () => {
         expect(host.querySelector(".games-more")).toBeNull();
     });
 
-    it("navigates to the address the player search, the type or the tournament switch asks for", () => {
+    it("navigates to the address the player search, the type or the tournament switch asks for, a typed name matching any part", () => {
         vi.stubGlobal(
             "fetch",
             vi.fn(() => new Promise(() => {})),
@@ -201,7 +201,7 @@ describe("mountHistoryView", () => {
         const navigate = vi.fn();
 
         const host = mountHistory(
-            "https://ronin.test/history?type=tonpusen&tournament=1",
+            "https://ronin.test/history?type=tonpusen&tournament=1&player=bob&exact=1",
             navigate,
         );
         const { input, select, tournamentSwitch } = filterControls(host);
@@ -213,8 +213,8 @@ describe("mountHistoryView", () => {
 
         expect(navigate.mock.calls).toEqual([
             ["/history?type=tonpusen&tournament=1&player=Alice"],
-            ["/history?tournament=1"],
-            ["/history?type=tonpusen"],
+            ["/history?tournament=1&player=bob&exact=1"],
+            ["/history?type=tonpusen&player=bob&exact=1"],
         ]);
     });
 });

@@ -6,7 +6,15 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from app.dal.models import GameHistoryFilter, GamesSummary, HistoryPage, PlayedGame, PlayerStats
+    from app.dal.models import (
+        GameHistoryFilter,
+        GamesSummary,
+        HistoryPage,
+        NamedPlayerStats,
+        PlayedGame,
+        PlayerStats,
+        PlayerStatsCard,
+    )
 
 
 class GameRepository(ABC):
@@ -54,4 +62,16 @@ class GameRepository(ABC):
     async def get_player_stats(self, user_id: str) -> list[PlayerStats]:
         """
         Return the user's stat counters, one per game type they completed a counted game of, in no set order.
+        """
+
+    @abstractmethod
+    async def get_player_stats_card(self, username: str) -> PlayerStatsCard | None:
+        """
+        Return the stat counters of the account named username (case-insensitive), or None when no account has it.
+        """
+
+    @abstractmethod
+    async def get_all_player_stats(self) -> list[NamedPlayerStats]:
+        """
+        Return every account's stat counters, one per account and game type, in no set order.
         """

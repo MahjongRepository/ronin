@@ -277,7 +277,7 @@ function emptyTemplate(filters: HistoryFilters): TemplateResult {
         return html`<div class="lobby-empty lobby-empty--boxed">
             <p class="lobby-empty-title">${t("history.no_matches_title")}</p>
             <p class="lobby-empty-hint">
-                <a href=${historyUrl({ gameType: null, player: "", scope: filters.scope, tournamentOnly: false })}
+                <a href=${historyUrl({ gameType: null, player: "", playerExact: false, scope: filters.scope, tournamentOnly: false })}
                     >${t("history.clear_filters")}</a
                 >
             </p>

@@ -78,12 +78,13 @@ class GameHistoryFilter:
     """
     Which completed games a history page lists; a field left None does not filter.
 
-    `player_user_id` keeps the games that user played, `player_name` those with a player whose name holds it in any
-    case, and `tournament_only` the games started for a tournament.
+    `player_user_id` keeps the games that user played, `player_name` those with a player whose name holds it in any case
+    (is it, with `player_name_exact`), and `tournament_only` the games started for a tournament.
     """
 
     player_user_id: str | None = None
     player_name: str | None = None
+    player_name_exact: bool = False
     game_type: str | None = None
     tournament_only: bool = False
 
@@ -305,3 +306,23 @@ class PlayerStats(BaseModel, frozen=True):
     wins_uradora: int = 0
     riichi_multi_wait: int = 0
     riichi_furiten: int = 0
+
+
+class NamedPlayerStats(BaseModel, frozen=True):
+    """
+    One account's stat counters of one game type, with the account's username and whether it is a bot.
+    """
+
+    username: str
+    is_bot: bool
+    stats: PlayerStats
+
+
+class PlayerStatsCard(BaseModel, frozen=True):
+    """
+    One account's stat counters, one per game type it completed a counted game of, under its username.
+    """
+
+    username: str
+    is_bot: bool
+    categories: list[PlayerStats]

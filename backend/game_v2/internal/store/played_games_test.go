@@ -278,7 +278,7 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsS
 	}
 }
 
-func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHumansCountersToTheirTotals(t *testing.T) {
+func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAccountsCountersToTheirTotals(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
 	createPlayers(t, path, map[string]string{
 		"human-id": `{"account_type":"human"}`,
@@ -331,6 +331,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 	}
 
 	want := map[string]string{
+		"bot-id hanchan": `{"places":[1,0,0,0]}`,
 		"human-id hanchan": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
 			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2},"exhaustive_draws":7,"tenpai_at_draw":5,` +
 			`"deal_in_points":11900,"riichi_deal_ins":2,"called_deal_ins":4,"score_delta":-7800,` +
