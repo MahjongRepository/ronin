@@ -2,7 +2,14 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
 import { fetchSession } from "@/app/session";
-import { type StatsCategory, type StatsState, createStatsState, parseStats } from "@/stats/state";
+import {
+    type StatsCategory,
+    type StatsState,
+    type StatsTab,
+    createStatsState,
+    parseStats,
+    statsTab,
+} from "@/stats/state";
 import { renderStats } from "@/stats/ui";
 
 async function loadCategories(): Promise<readonly StatsCategory[] | null> {
@@ -29,15 +36,31 @@ async function loadPage(state: StatsState, isDisposed: () => boolean): Promise<v
     state.loadFailed = state.categories === null;
 }
 
-export function mountStatsView(host: HTMLElement): MountedView {
-    const state = createStatsState();
+function showTabInUrl(tab: StatsTab): void {
+    const url = new URL(window.location.href);
+    if (tab === "overview") {
+        url.searchParams.delete("tab");
+    } else {
+        url.searchParams.set("tab", tab);
+    }
+    window.history.replaceState(window.history.state, "", url);
+}
+
+export function mountStatsView(host: HTMLElement, url: URL): MountedView {
+    const state = createStatsState(statsTab(url.searchParams.get("tab")));
     let disposed = false;
     function isDisposed(): boolean {
         return disposed;
     }
 
+    function selectTab(tab: StatsTab): void {
+        state.tab = tab;
+        showTabInUrl(tab);
+        render();
+    }
+
     function render(): void {
-        renderStats(host, state);
+        renderStats(host, state, selectTab);
     }
 
     render();

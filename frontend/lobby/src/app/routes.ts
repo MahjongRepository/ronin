@@ -100,7 +100,8 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             pattern: /^\/settings\/?$/,
         },
         {
-            mount: (host, _params, url) => mountSignedInOnly(url, deps, () => mountStatsView(host)),
+            mount: (host, _params, url) =>
+                mountSignedInOnly(url, deps, () => mountStatsView(host, url)),
             pattern: /^\/stats\/?$/,
         },
         lazyRoute(

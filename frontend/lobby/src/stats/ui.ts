@@ -7,14 +7,24 @@ import { gameTypeNameKey } from "@/game-types";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import {
+    STATS_TABS,
     type StatsCategory,
     type StatsFigures,
     type StatsState,
+    type StatsTab,
     type YakuCount,
     statsFigures,
 } from "@/stats/state";
 
 const NO_VALUE = "—";
+const DETAILS_COLUMNS = 3;
+
+const TAB_LABELS: Record<StatsTab, MessageKey> = {
+    calls: "stats.tab.calls",
+    overview: "stats.tab.overview",
+    riichi: "stats.tab.riichi",
+    value: "stats.tab.value",
+};
 
 const PLACE_LABELS: readonly MessageKey[] = [
     "stats.place.first",
@@ -74,6 +84,9 @@ function rankingBlock(figures: StatsFigures): TemplateResult {
         <dl class="stats-bars">
             ${PLACE_LABELS.map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
         </dl>
+        <dl class="stats-rows stats-ranking-total">
+            ${rateRow("stats.top_two_rate", percentText(figures.topTwoRate))}
+        </dl>
     </section>`;
 }
 
@@ -115,23 +128,50 @@ function winsBlock(figures: StatsFigures): TemplateResult {
     </section>`;
 }
 
-function detailsBlock(figures: StatsFigures): TemplateResult {
+function detailsBlock(rows: readonly TemplateResult[]): TemplateResult {
+    const rowCount = String(Math.ceil(rows.length / DETAILS_COLUMNS));
     return html`<section class="stats-block">
         <h3>${t("stats.details.title")}</h3>
-        <dl class="stats-details">
-            ${rateRow("stats.games", formatNumber(figures.games))}
-            ${rateRow("stats.avg_place", decimalText(figures.avgPlace, 2))}
-            ${rateRow("stats.negative", percentText(figures.negativeRate))}
-            ${rateRow("stats.max_dealer_repeats", formatNumber(figures.maxDealerRepeats))}
-            ${rateRow("stats.win_rate", percentText(figures.winRate))}
-            ${rateRow("stats.tsumo_rate", percentText(figures.tsumoRate))}
-            ${rateRow("stats.avg_win_points", wholeText(figures.avgWinPoints))}
-            ${rateRow("stats.avg_win_turn", decimalText(figures.avgWinTurn, 2))}
-            ${rateRow("stats.deal_in_rate", percentText(figures.dealInRate))}
-            ${rateRow("stats.call_rate", percentText(figures.callRate))}
-            ${rateRow("stats.riichi_rate", percentText(figures.riichiRate))}
+        <dl class="stats-details" style=${styleMap({ "--stats-details-rows": rowCount })}>
+            ${rows}
         </dl>
     </section>`;
+}
+
+function overviewDetails(figures: StatsFigures): TemplateResult[] {
+    return [
+        rateRow("stats.games", formatNumber(figures.games)),
+        rateRow("stats.avg_place", decimalText(figures.avgPlace, 2)),
+        rateRow("stats.negative", percentText(figures.negativeRate)),
+        rateRow("stats.win_rate", percentText(figures.winRate)),
+        rateRow("stats.deal_in_rate", percentText(figures.dealInRate)),
+        rateRow("stats.tsumo_rate", percentText(figures.tsumoRate)),
+        rateRow("stats.call_rate", percentText(figures.callRate)),
+        rateRow("stats.riichi_rate", percentText(figures.riichiRate)),
+        rateRow("stats.avg_win_turn", decimalText(figures.avgWinTurn, 2)),
+        rateRow("stats.max_dealer_repeats", formatNumber(figures.maxDealerRepeats)),
+    ];
+}
+
+function riichiDetails(figures: StatsFigures): TemplateResult[] {
+    return [
+        rateRow("stats.riichi_rate", percentText(figures.riichiRate)),
+        rateRow("stats.riichi_win_rate", percentText(figures.riichiWinRate)),
+        rateRow("stats.ippatsu_rate", percentText(figures.ippatsuRate)),
+        rateRow("stats.double_riichi_wins", formatNumber(figures.doubleRiichiWins)),
+    ];
+}
+
+function callsDetails(figures: StatsFigures): TemplateResult[] {
+    return [
+        rateRow("stats.call_rate", percentText(figures.callRate)),
+        rateRow("stats.called_win_rate", percentText(figures.calledWinRate)),
+        rateRow("stats.deal_in_rate", percentText(figures.dealInRate)),
+    ];
+}
+
+function valueDetails(figures: StatsFigures): TemplateResult[] {
+    return [rateRow("stats.avg_win_points", wholeText(figures.avgWinPoints))];
 }
 
 function yakuBlock(yaku: readonly YakuCount[]): TemplateResult {
@@ -158,15 +198,32 @@ function categoryName(gameType: string): string {
     return nameKey === null ? gameType : t(nameKey);
 }
 
-function categoryTemplate(category: StatsCategory): TemplateResult {
+function tabContent(tab: StatsTab, category: StatsCategory, figures: StatsFigures): TemplateResult {
+    switch (tab) {
+        case "overview": {
+            return html`<div class="stats-overview">${rankingBlock(figures)} ${winsBlock(figures)}</div>
+                ${detailsBlock(overviewDetails(figures))}`;
+        }
+        case "riichi": {
+            return detailsBlock(riichiDetails(figures));
+        }
+        case "calls": {
+            return detailsBlock(callsDetails(figures));
+        }
+        case "value": {
+            return html`${detailsBlock(valueDetails(figures))} ${yakuBlock(category.yaku)}`;
+        }
+    }
+}
+
+function categoryTemplate(tab: StatsTab, category: StatsCategory): TemplateResult {
     const figures = statsFigures(category);
     return html`<section class="lobby-section stats-category">
         <div class="lobby-section-header">
             <h2>${categoryName(category.gameType)}</h2>
             <small class="lobby-table-count">${t("stats.games_count", { count: figures.games })}</small>
         </div>
-        <div class="stats-overview">${rankingBlock(figures)} ${winsBlock(figures)}</div>
-        ${detailsBlock(figures)} ${yakuBlock(category.yaku)}
+        ${tabContent(tab, category, figures)}
     </section>`;
 }
 
@@ -186,15 +243,40 @@ function emptyTemplate(): TemplateResult {
     </div>`;
 }
 
-function categoriesTemplate(categories: readonly StatsCategory[]): TemplateResult {
+function tabsTemplate(current: StatsTab, onTab: (tab: StatsTab) => void): TemplateResult {
+    return html`<div class="lobby-tabs stats-tabs" role="tablist">
+        ${STATS_TABS.map(
+            (tab) =>
+                html`<button
+                    type="button"
+                    role="tab"
+                    id="stats-tab-${tab}"
+                    aria-controls="stats-panel"
+                    aria-selected=${tab === current ? "true" : "false"}
+                    @click=${() => onTab(tab)}
+                >
+                    ${t(TAB_LABELS[tab])}
+                </button>`,
+        )}
+    </div>`;
+}
+
+function categoriesTemplate(
+    categories: readonly StatsCategory[],
+    current: StatsTab,
+    onTab: (tab: StatsTab) => void,
+): TemplateResult {
     if (categories.length === 0) {
         return emptyTemplate();
     }
-    return html`${categories.map(categoryTemplate)}
-        <p class="stats-footnote">${t("stats.footnote")}</p>`;
+    return html`${tabsTemplate(current, onTab)}
+        <div class="stats-panel" id="stats-panel" role="tabpanel" aria-labelledby="stats-tab-${current}">
+            ${categories.map((category) => categoryTemplate(current, category))}
+            <p class="stats-footnote">${t("stats.footnote")}</p>
+        </div>`;
 }
 
-function statsTemplate(state: StatsState): TemplateResult {
+function statsTemplate(state: StatsState, onTab: (tab: StatsTab) => void): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
@@ -204,10 +286,14 @@ function statsTemplate(state: StatsState): TemplateResult {
     if (state.categories === null) {
         return listLoadingTemplate("cards", 2);
     }
-    return categoriesTemplate(state.categories);
+    return categoriesTemplate(state.categories, state.tab, onTab);
 }
 
-export function renderStats(host: HTMLElement, state: StatsState): void {
+export function renderStats(
+    host: HTMLElement,
+    state: StatsState,
+    onTab: (tab: StatsTab) => void,
+): void {
     document.title = t("page.title.with_page", { page: t("nav.stats") });
-    render(html`<div class="stats-page">${statsTemplate(state)}</div>`, host);
+    render(html`<div class="stats-page">${statsTemplate(state, onTab)}</div>`, host);
 }

@@ -1,6 +1,12 @@
 import { isRecord } from "@/api";
 
 const PLACE_COUNT = 4;
+const YAKU_IPPATSU = 3;
+const YAKU_DOUBLE_RIICHI = 8;
+
+export const STATS_TABS = ["overview", "riichi", "calls", "value"] as const;
+
+export type StatsTab = (typeof STATS_TABS)[number];
 
 export interface YakuCount {
     readonly count: number;
@@ -34,14 +40,19 @@ export interface StatsFigures {
     readonly avgWinTurn: number | null;
     readonly callRate: number | null;
     readonly damaShare: number | null;
+    readonly calledWinRate: number | null;
     readonly dealInRate: number | null;
+    readonly doubleRiichiWins: number;
     readonly games: number;
+    readonly ippatsuRate: number | null;
     readonly maxDealerRepeats: number;
     readonly negativeRate: number | null;
     readonly openShare: number | null;
     readonly placeRates: readonly (number | null)[];
     readonly riichiRate: number | null;
     readonly riichiShare: number | null;
+    readonly riichiWinRate: number | null;
+    readonly topTwoRate: number | null;
     readonly tsumoRate: number | null;
     readonly winRate: number | null;
     readonly wins: number;
@@ -51,34 +62,49 @@ export interface StatsState {
     categories: readonly StatsCategory[] | null;
     guest: boolean;
     loadFailed: boolean;
+    tab: StatsTab;
 }
 
-export function createStatsState(): StatsState {
-    return { categories: null, guest: false, loadFailed: false };
+export function statsTab(value: string | null): StatsTab {
+    return STATS_TABS.find((tab) => tab === value) ?? "overview";
+}
+
+export function createStatsState(tab: StatsTab): StatsState {
+    return { categories: null, guest: false, loadFailed: false, tab };
 }
 
 function ratio(part: number, whole: number): number | null {
     return whole === 0 ? null : part / whole;
 }
 
+function yakuCount(category: StatsCategory, id: number): number {
+    return category.yaku.find((entry) => entry.id === id)?.count ?? 0;
+}
+
 export function statsFigures(category: StatsCategory): StatsFigures {
     const games = category.places.reduce((sum, count) => sum + count, 0);
     const placeSum = category.places.reduce((sum, count, index) => sum + (index + 1) * count, 0);
+    const topTwo = category.places.slice(0, 2).reduce((sum, count) => sum + count, 0);
     const wins = category.winsRiichi + category.winsOpen + category.winsDama;
     return {
         avgPlace: ratio(placeSum, games),
         avgWinPoints: ratio(category.winPoints, wins),
         avgWinTurn: ratio(category.winTurns, wins),
         callRate: ratio(category.called, category.rounds),
+        calledWinRate: ratio(category.winsOpen, category.called),
         damaShare: ratio(category.winsDama, wins),
         dealInRate: ratio(category.dealIns, category.rounds),
+        doubleRiichiWins: yakuCount(category, YAKU_DOUBLE_RIICHI),
         games,
+        ippatsuRate: ratio(yakuCount(category, YAKU_IPPATSU), category.winsRiichi),
         maxDealerRepeats: category.maxDealerRepeats,
         negativeRate: ratio(category.negative, games),
         openShare: ratio(category.winsOpen, wins),
         placeRates: category.places.map((count) => ratio(count, games)),
         riichiRate: ratio(category.riichi, category.rounds),
         riichiShare: ratio(category.winsRiichi, wins),
+        riichiWinRate: ratio(category.winsRiichi, category.riichi),
+        topTwoRate: ratio(topTwo, games),
         tsumoRate: ratio(category.tsumo, wins),
         winRate: ratio(wins, category.rounds),
         wins,
