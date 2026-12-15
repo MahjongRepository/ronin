@@ -282,6 +282,11 @@
     "room.seat.remove_bot": "ボットを外す",
     "room.seat.tsumogiri_bot": "ツモ切りボット",
     "room.seat.tsumogiri_bot_hint": "引いた牌をそのまま捨てるだけ",
+    "room.share.copied": "コピーしました",
+    "room.share.failed": "コピーできませんでした",
+    "room.share.hint": "この卓へのリンクをコピーして友達に送れます",
+    "room.share.invite": "招待",
+    "room.share.text": "Ronin の卓「{name}」（{rules}）： {url}",
     "room.start": "対局開始",
     "room.start_blocker.hard_short": {
         "other": "上級ボットを{count}体選びましたが、空きは{free}体です。選択を変更してください。"

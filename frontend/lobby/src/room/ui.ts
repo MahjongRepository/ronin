@@ -1,4 +1,4 @@
-import { type TemplateResult, html, nothing, render } from "lit-html";
+import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { type MessageKey, t } from "@/i18n";
@@ -13,6 +13,7 @@ import {
     ROOM_SEATS,
     type RoomState,
     type SeatPick,
+    type ShareOutcome,
     TSUMOGIRI,
     canAct,
     canSendStart,
@@ -45,11 +46,17 @@ const STATUS_LABEL: Readonly<Record<ConnectionStatus, MessageKey>> = {
     error: "room.status.error",
 };
 
+const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
+    copied: "room.share.copied",
+    failed: "room.share.failed",
+};
+
 interface RoomPage {
     actions: ActionCallbacks;
     chatMaxLength: number;
     container: HTMLElement;
     roomName: string;
+    roomUrl: string | null;
     state: RoomState;
 }
 
@@ -363,14 +370,53 @@ function connectionStatusTemplate(status: ConnectionStatus): TemplateResult {
     `;
 }
 
-function headerTemplate(
-    state: RoomState,
-    roomName: string,
-    actions: ActionCallbacks,
-): TemplateResult {
+function shareIconTemplate(outcome: ShareOutcome | null): TemplateResult {
+    const strokes = {
+        copied: svg`<path d="M3 8.5l3 3 7-7"/>`,
+        failed: svg`<path d="M4 4l8 8M12 4l-8 8"/>`,
+    };
+    return html`
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            ${
+                outcome === null
+                    ? svg`<circle cx="12" cy="3.5" r="2"/><circle cx="4" cy="8" r="2"/>
+                          <circle cx="12" cy="12.5" r="2"/><path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5"/>`
+                    : strokes[outcome]
+            }
+        </svg>
+    `;
+}
+
+function shareButtonTemplate(page: RoomPage): TemplateResult {
+    const { actions, roomName, roomUrl, state } = page;
+    const outcome = state.shareOutcome === null ? null : t(SHARE_OUTCOME_LABEL[state.shareOutcome]);
+    const text =
+        roomUrl === null
+            ? null
+            : t("room.share.text", { name: roomName, rules: t("game_type.hanchan"), url: roomUrl });
+    return html`
+        <button class="outline secondary lobby-small-btn room-share-btn"
+                aria-label=${t("room.share.invite")}
+                data-outcome=${state.shareOutcome ?? nothing}
+                title=${t("room.share.hint")}
+                ?disabled=${text === null}
+                @click=${() => text !== null && actions.handleShareRoom(text)}>
+            ${shareIconTemplate(state.shareOutcome)}
+            <span class="room-share-text" aria-hidden="true">${outcome ?? t("room.share.invite")}</span>
+        </button>
+        <span class="lobby-visually-hidden" role="status">${outcome ?? nothing}</span>
+    `;
+}
+
+function headerTemplate(page: RoomPage): TemplateResult {
+    const { actions, roomName, state } = page;
     return html`
         <header class="room-header">
-            <h2>${roomName}</h2>
+            <div class="room-title">
+                <h2>${roomName}</h2>
+                ${state.pageError ? nothing : shareButtonTemplate(page)}
+            </div>
             ${
                 state.pageError
                     ? nothing
@@ -386,12 +432,12 @@ function headerTemplate(
 }
 
 function renderRoom(page: RoomPage): void {
-    const { actions, container, roomName, state } = page;
+    const { container, roomName, state } = page;
     document.title = t("page.title.with_page", { page: roomName });
     render(
         html`
             <div class="room">
-                ${headerTemplate(state, roomName, actions)}
+                ${headerTemplate(page)}
                 ${noticeTemplate(state)}
                 ${state.pageError ? nothing : panelsTemplate(page)}
             </div>

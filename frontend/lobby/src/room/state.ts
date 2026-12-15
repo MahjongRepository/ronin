@@ -22,6 +22,8 @@ const TSUMOGIRI = "tsumogiri";
 
 type SeatPick = BotLevel | typeof TSUMOGIRI;
 
+type ShareOutcome = "copied" | "failed";
+
 interface PageError {
     code: string;
     seatedRoomId?: string;
@@ -65,6 +67,9 @@ interface RoomState {
     seatPicks: Map<number, SeatPick>;
     botsAvailable: BotCounts;
     startIntent: BotLevel | null;
+    shareAttempt: number;
+    shareOutcome: ShareOutcome | null;
+    shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
 }
 
 function createRoomState(startIntent: BotLevel | null = null): RoomState {
@@ -83,6 +88,9 @@ function createRoomState(startIntent: BotLevel | null = null): RoomState {
         reconnectAttempts: 0,
         reconnecting: false,
         seatPicks: new Map(),
+        shareAttempt: 0,
+        shareOutcome: null,
+        shareOutcomeTimer: null,
         socket: null,
         startIntent,
     };
@@ -294,4 +302,5 @@ export type {
     RoomConfigAnswer,
     RoomState,
     SeatPick,
+    ShareOutcome,
 };

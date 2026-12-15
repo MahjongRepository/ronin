@@ -13,6 +13,7 @@ import {
     type RoomConfigAnswer,
     type RoomState,
     type SeatPick,
+    type ShareOutcome,
     TSUMOGIRI,
     canAct,
     canSendStart,
@@ -39,6 +40,7 @@ interface ActionCallbacks {
     handleLeaveRoom: () => void;
     handlePickSeat: (seat: number, pick: SeatPick) => void;
     handleSendChat: (text: string) => boolean;
+    handleShareRoom: (text: string) => void;
     handleStartGame: () => void;
     handleToggleReady: () => void;
     handleUnpickSeat: (seat: number) => void;
@@ -52,6 +54,7 @@ const RECONNECT_FIRST_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
+const SHARE_OUTCOME_MS = 2000;
 const LOBBY_PATH = "/";
 const ROOM_EXPIRED = "room_expired";
 const ROOM_TRANSITIONING = "room_transitioning";
@@ -358,6 +361,39 @@ function rejoinOnPageShow(state: RoomState, rejoin: () => void): void {
     rejoin();
 }
 
+function cancelShare(state: RoomState): void {
+    state.shareAttempt += 1;
+    if (state.shareOutcomeTimer !== null) {
+        clearTimeout(state.shareOutcomeTimer);
+        state.shareOutcomeTimer = null;
+    }
+}
+
+async function copyToClipboard(text: string): Promise<ShareOutcome> {
+    try {
+        await navigator.clipboard.writeText(text);
+        return "copied";
+    } catch {
+        return "failed";
+    }
+}
+
+async function shareRoom(state: RoomState, render: RenderRoom, text: string): Promise<void> {
+    cancelShare(state);
+    const attempt = state.shareAttempt;
+    const outcome = await copyToClipboard(text);
+    if (attempt !== state.shareAttempt) {
+        return;
+    }
+    state.shareOutcome = outcome;
+    state.shareOutcomeTimer = setTimeout(() => {
+        state.shareOutcomeTimer = null;
+        state.shareOutcome = null;
+        render();
+    }, SHARE_OUTCOME_MS);
+    render();
+}
+
 async function fetchRoomConfig(roomId: string): Promise<RoomConfigAnswer> {
     const result = await apiGet(`/api/lobby/rooms/${encodeURIComponent(roomId)}`);
     const answer = readRoomConfigAnswer(result);
@@ -389,6 +425,9 @@ function buildActionCallbacks(
             }
             return state.socket.send({ text: trimmed, type: "chat" });
         },
+        handleShareRoom(text) {
+            void shareRoom(state, render, text);
+        },
         handleStartGame() {
             sendStartGame(state);
         },
@@ -411,9 +450,11 @@ export {
     MAX_RECONNECT_ATTEMPTS,
     RESUME_RECONNECT_AFTER_HIDDEN_MS,
     ROOM_ERROR_CODES,
+    SHARE_OUTCOME_MS,
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
+    cancelShare,
     describeRoomError,
     fetchRoomConfig,
     handleMessage,

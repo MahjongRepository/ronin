@@ -306,6 +306,11 @@
     "room.seat.remove_bot": "Убрать бота",
     "room.seat.tsumogiri_bot": "Бот цумогири",
     "room.seat.tsumogiri_bot_hint": "Только сбрасывает взятый тайл",
+    "room.share.copied": "Скопировано",
+    "room.share.failed": "Не удалось скопировать",
+    "room.share.hint": "Скопировать ссылку на стол, чтобы отправить друзьям",
+    "room.share.invite": "Пригласить",
+    "room.share.text": "Стол Ronin «{name}» ({rules}): {url}",
     "room.start": "Начать игру",
     "room.start_blocker.hard_short": {
         "few": "Выбрано {count} сильных бота, свободно {free} — измените выбор",

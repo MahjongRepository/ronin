@@ -8,10 +8,58 @@
     margin-bottom: 1.5rem;
 
     h2 {
-        flex: 1 1 auto;
         min-width: 0;
         margin: 0;
         font-size: 1.4rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+.room-title {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+}
+
+.room-share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+
+    svg {
+        flex-shrink: 0;
+    }
+
+    @media (width <= 576px) {
+        justify-content: center;
+        min-width: var(--ronin-touch-target);
+        padding-inline: 0;
+
+        svg {
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+
+        .room-share-text {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    &[data-outcome="copied"] {
+        border-color: var(--ronin-success);
+        color: var(--ronin-success);
+    }
+
+    &[data-outcome="failed"] {
+        border-color: var(--ronin-danger);
+        color: var(--ronin-danger-text);
     }
 }
 

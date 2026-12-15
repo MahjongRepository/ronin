@@ -92,6 +92,26 @@ function joinAsHost(): void {
     });
 }
 
+function stubPendingClipboardWrite(): () => void {
+    const writes: (() => void)[] = [];
+    vi.stubGlobal("navigator", {
+        clipboard: {
+            writeText: async () =>
+                new Promise<void>((resolve) => {
+                    writes.push(resolve);
+                }),
+        },
+    });
+    return () => {
+        writes.forEach((finish) => finish());
+    };
+}
+
+function showNextPage(host: HTMLElement): void {
+    host.replaceChildren("next page");
+    document.title = "Next";
+}
+
 function refuseWhileTheGameStarts(): void {
     receive({ message: "room_transitioning", type: "error" });
     capturedStatusHandler?.("disconnected");
@@ -193,6 +213,25 @@ describe("mountRoomView", () => {
 
         expect(mockDisconnect).toHaveBeenCalledTimes(1);
         expect(mockConnect).toHaveBeenCalledTimes(1);
+    });
+
+    test("leaves the next page untouched when an invite copy settles after unmount", async () => {
+        const finishWrite = stubPendingClipboardWrite();
+        const host = await openRoom();
+        capturedStatusHandler?.("connected");
+        joinAsHost();
+        host.querySelector<HTMLButtonElement>(".room-share-btn")?.click();
+
+        mounted?.unmount();
+        showNextPage(host);
+        finishWrite();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect([host.textContent, document.title, vi.getTimerCount()]).toEqual([
+            "next page",
+            "Next",
+            0,
+        ]);
     });
 
     test("shows the lost connection with a reload when the retried join fails", async () => {

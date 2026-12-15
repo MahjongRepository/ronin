@@ -1,11 +1,17 @@
-import { type MockInstance, afterEach, describe, expect, test, vi } from "vitest";
+import { type MockInstance, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { LobbySocket } from "@/lobby-socket";
-import { buildActionCallbacks, buildMessageHandlers, handleMessage } from "@/room/handlers";
+import {
+    SHARE_OUTCOME_MS,
+    buildActionCallbacks,
+    buildMessageHandlers,
+    handleMessage,
+} from "@/room/handlers";
 import { ROOM_SEATS, type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
+const ROOM_URL = "https://ronin.example/rooms/r1";
 const TSUMOGIRI_SEAT = "Tsumogiri bot: Only discards what it draws";
 
 function seatedState(): RoomState {
@@ -24,7 +30,14 @@ function mountDrawn(state: RoomState): { container: HTMLElement; draw: () => voi
     const container = document.createElement("div");
     document.body.append(container);
     function draw(): void {
-        renderRoom({ actions, chatMaxLength: 1000, container, roomName: ROOM_NAME, state });
+        renderRoom({
+            actions,
+            chatMaxLength: 1000,
+            container,
+            roomName: ROOM_NAME,
+            roomUrl: ROOM_URL,
+            state,
+        });
     }
     const actions = buildActionCallbacks(state, draw, () => {});
     draw();
@@ -264,6 +277,51 @@ describe("renderRoom", () => {
     });
 });
 
+function inviteButton(container: HTMLElement): HTMLButtonElement | null {
+    return container.querySelector<HTMLButtonElement>(".room-share-btn");
+}
+
+function inviteStatus(container: HTMLElement): string | undefined {
+    return container.querySelector(".room-title [role=status]")?.textContent?.trim();
+}
+
+describe("renderRoom invite", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        document.body.replaceChildren();
+    });
+
+    test("copies the table's invite and shows the outcome until it fades", async () => {
+        const writeText = vi
+            .fn()
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(new Error("denied"));
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        const container = mount(seatedState());
+
+        inviteButton(container)?.click();
+        await vi.waitFor(() => expect(inviteStatus(container)).toBe("Invite copied"));
+        inviteButton(container)?.click();
+        await vi.waitFor(() => expect(inviteStatus(container)).toBe("Couldn't copy"));
+        vi.advanceTimersByTime(SHARE_OUTCOME_MS);
+
+        expect({
+            copied: writeText.mock.calls[0],
+            name: inviteButton(container)?.getAttribute("aria-label"),
+            status: inviteStatus(container),
+        }).toEqual({
+            copied: [`Ronin table ${ROOM_NAME} (Hanchan): ${ROOM_URL}`],
+            name: "Invite",
+            status: "",
+        });
+    });
+});
+
 describe("renderRoom bot seats", () => {
     afterEach(() => {
         document.body.replaceChildren();
@@ -363,7 +421,7 @@ describe("renderRoom bot seats", () => {
             short: { disabled: startButton(container)?.disabled, hint: startHint(container) },
             startDisabledWhileFree,
         }).toEqual({
-            choices: { hard: [["Hard none available", true]], medium: [["Medium 2 free", false]] },
+            choices: { hard: [["Hard none free", true]], medium: [["Medium 2 free", false]] },
             seats: ["Hard bot", "Medium bot", TSUMOGIRI_SEAT],
             short: { disabled: true, hint: "1 hard bot picked, 0 free — change a pick" },
             startDisabledWhileFree: false,
@@ -377,8 +435,8 @@ describe("renderRoom bot seats", () => {
 
         expect(pickButtonStates(mount(owner))).toEqual([
             ["Tsumogiri", false],
-            ["Medium none available", true],
-            ["Hard none available", true],
+            ["Medium none free", true],
+            ["Hard none free", true],
         ]);
         const guestView = mount(guest);
         expect(seatLabels(guestView)[1]).toBe("Open seat");

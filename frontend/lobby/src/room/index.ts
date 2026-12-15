@@ -9,6 +9,7 @@ import {
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
+    cancelShare,
     fetchRoomConfig,
     handleMessage,
     joinRoom,
@@ -23,6 +24,7 @@ import {
     type PageError,
     type RoomConfig,
     type RoomConfigAnswer,
+    type RoomState,
     createRoomState,
 } from "@/room/state";
 import { renderRoom } from "@/room/ui";
@@ -32,6 +34,7 @@ export interface RoomViewDeps {
 }
 
 interface OpenRoomDeps extends RoomViewDeps {
+    readonly roomUrl: string;
     readonly startIntent: BotLevel | null;
 }
 
@@ -50,6 +53,7 @@ function showRoomFrame(
             chatMaxLength: 0,
             container: host,
             roomName: t("room.fallback_name"),
+            roomUrl: null,
             state,
         });
     }
@@ -66,6 +70,21 @@ function leaveGoneRoom(gameUrl: string | null, navigate: Navigate): MountedView 
     return { rerender: () => {}, unmount: () => {} };
 }
 
+function bindRoomToPage(state: RoomState, rejoin: () => void): () => void {
+    const unbindLifetime = bindToPageLifetime({
+        release: () => leaveOnPageExit(state),
+        restore: () => rejoinOnPageShow(state, rejoin),
+    });
+    const unbindResume = bindToResume(
+        () => reconnectOnResume(state, rejoin),
+        RESUME_RECONNECT_AFTER_HIDDEN_MS,
+    );
+    return () => {
+        unbindLifetime();
+        unbindResume();
+    };
+}
+
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
     const state = createRoomState(deps.startIntent);
     const page = {
@@ -73,10 +92,14 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         chatMaxLength: config.chatMaxLength,
         container: host,
         roomName: config.roomName,
+        roomUrl: deps.roomUrl,
         state,
     };
+    let disposed = false;
     function draw(): void {
-        renderRoom(page);
+        if (!disposed) {
+            renderRoom(page);
+        }
     }
     function rejoin(): void {
         joinRoom(state, draw, config.wsUrl);
@@ -88,22 +111,15 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         buildStatusHandler(state, draw, rejoin),
     );
 
-    const unbindLifetime = bindToPageLifetime({
-        release: () => leaveOnPageExit(state),
-        restore: () => rejoinOnPageShow(state, rejoin),
-    });
-    const unbindResume = bindToResume(
-        () => reconnectOnResume(state, rejoin),
-        RESUME_RECONNECT_AFTER_HIDDEN_MS,
-    );
-
+    const unbindPage = bindRoomToPage(state, rejoin);
     rejoin();
     return {
         rerender: draw,
         unmount: () => {
+            disposed = true;
+            cancelShare(state);
             leaveOnPageExit(state);
-            unbindLifetime();
-            unbindResume();
+            unbindPage();
         },
     };
 }
@@ -125,7 +141,11 @@ function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, deps: OpenRoomD
 export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewDeps): MountedView {
     let disposed = false;
     let shown = showRoomFrame(host, deps.navigate, null);
-    const openDeps = { navigate: deps.navigate, startIntent: takeStartIntent(roomId) };
+    const openDeps = {
+        navigate: deps.navigate,
+        roomUrl: new URL(`/rooms/${encodeURIComponent(roomId)}`, window.location.origin).href,
+        startIntent: takeStartIntent(roomId),
+    };
 
     async function load(): Promise<void> {
         const answer = await fetchRoomConfig(roomId);
