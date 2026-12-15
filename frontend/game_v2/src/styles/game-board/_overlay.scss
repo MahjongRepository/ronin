@@ -132,6 +132,13 @@ $result-unit-max: 1.15px;
     --board-tile-w: max(#{$waits-tile-min}, calc(#{$tile-w} * #{$waits-scale} * var(--board-unit)));
 }
 
+.board-overlay .round-end-result__win-hand .round-end-result__waits {
+    --board-tile-w: max(
+        #{$waits-tile-min},
+        calc(#{$tile-w} * #{$indicator-scale} * var(--board-unit))
+    );
+}
+
 @container game-board (height < #{$result-compact-height}) {
     .board-overlay:has(.round-end-result) {
         --board-unit: clamp(
@@ -156,5 +163,12 @@ $result-unit-max: 1.15px;
     .board-overlay .round-end-result__tenpai {
         --board-tile-w: calc(#{$tile-w} * #{$short-tenpai-scale} * var(--board-unit));
         --board-tile-h: calc(#{$tile-h} * #{$short-tenpai-scale} * var(--board-unit));
+    }
+
+    .board-overlay .round-end-result__win-hand .round-end-result__waits {
+        --board-tile-w: max(
+            #{$waits-tile-min},
+            calc(#{$tile-w} * #{$short-indicator-scale} * var(--board-unit))
+        );
     }
 }

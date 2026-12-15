@@ -210,6 +210,7 @@
     "game.result.show_winner": "{name}の和了を表示",
     "game.result.ura": "裏",
     "game.result.waiting": "他のプレイヤーを待っています",
+    "game.result.waits": "待ち",
     "game.rotate.bank_seconds_left": {
         "other": "持ち時間の残り{count}秒"
     },

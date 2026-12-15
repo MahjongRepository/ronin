@@ -1054,6 +1054,7 @@ $result-large-panel-width: 47rem;
     list-style: none;
 }
 
+.round-end-result__win-hand,
 .round-end-result__tenpai-hand {
     margin: 0;
     display: flex;
@@ -1062,7 +1063,7 @@ $result-large-panel-width: 47rem;
     list-style: none;
 }
 
-.round-end-result__tenpai-name {
+.round-end-result__hand-name {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -1075,6 +1076,20 @@ $result-large-panel-width: 47rem;
         font-weight: 650;
         color: var(--ronin-text);
     }
+}
+
+.round-end-result__win-hand {
+    gap: 0.4rem;
+    margin-top: -0.25rem;
+
+    .round-end-result__label {
+        font-weight: 400;
+    }
+}
+
+.round-end-result__hand-name .board-furiten-label {
+    flex: none;
+    font-size: 0.7rem;
 }
 
 .round-end-result__waits {
@@ -1168,7 +1183,7 @@ $result-large-panel-width: 47rem;
     }
 
     .round-end-result__stack--scoring {
-        min-height: 10.6rem;
+        min-height: 9.4rem;
     }
 
     .round-end-result__head {
@@ -1191,6 +1206,11 @@ $result-large-panel-width: 47rem;
 
     .round-end-result__win-tile {
         margin-left: 0.7rem;
+    }
+
+    .round-end-result__win-hand {
+        gap: 0.25rem;
+        margin-top: -0.1rem;
     }
 
     .round-end-result__wall {

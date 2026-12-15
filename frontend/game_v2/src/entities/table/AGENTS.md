@@ -19,11 +19,12 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   end takes the server's placement and uma/oka, never recomputed; leftover sticks are the server's `lr`, never the
   table's count. A table out of step (`inStep`) names no last round in how the game ended.
 - **A result is the server's alone.** Its dealer, dora indicators and nagashi seats come from the round end, never
-  the table, so a result shown out of step is still right. The one exception is a ron's robbed kan, read from the
-  loser's melds: a table out of step that missed the kan's meld shows that ron as dealt in. The limit's name
+  the table, so a result shown out of step is still right. The exceptions are a ron's robbed kan, read from the
+  loser's melds (a table out of step that missed the kan's meld shows that ron as dealt in), and a shown hand's
+  furiten, `isFuriten` over the seat's discards and passed tiles, which a table out of step leaves unnamed. The limit's name
   (`handLimitName`), a yaku's yakuman count, each winner's honba bonus and what a liable (pao) seat pays are the
-  server's; the client words them and never works them back from points, han or yaku ids; a draw's waits
-  alone are the client's, computed from the round end's own hands. A score map missing a seat is a desync.
+  server's; the client words them and never works them back from points, han or yaku ids; the waits a
+  draw or a win shows alone are the client's, computed from the round end's own hands. A score map missing a seat is a desync.
 - The live furiten mark is the server's. A replay's and a pointed discard's are `isFuriten`'s, which must agree with the
   engine: a tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted
   riichi), never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand

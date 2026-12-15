@@ -219,6 +219,7 @@
     "game.result.show_winner": "Show {name}'s win",
     "game.result.ura": "Ura",
     "game.result.waiting": "Waiting for others",
+    "game.result.waits": "Waits",
     "game.rotate.bank_seconds_left": {
         "one": "{count} s left in your time bank",
         "other": "{count} s left in your time bank"

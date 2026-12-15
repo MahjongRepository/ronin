@@ -147,7 +147,7 @@ describe("roundEndDisplay - a win", () => {
         ]);
     });
 
-    test("a ron: the closed hand sorted, the winning tile apart under its label, the dora and ura as faces", () => {
+    test("a ron: the closed hand sorted, the winning tile apart under its label among the waits, the dora and ura as faces", () => {
         const table = lastRoundEndTable("ron_riichi_discard");
         const winner = table.roundEndResult?.winners[0];
         assert(winner !== undefined);
@@ -158,6 +158,7 @@ describe("roundEndDisplay - a win", () => {
         );
         expect(page.winningTile).toMatchObject({ show: "face", tileId: winner.winningTile });
         expect(page.winningTileLabel).toBe("Ron");
+        expect(page.waits).toEqual(["1p", "4p"]);
         expect(page.doraIndicators).toHaveLength(table.doraIndicators.length);
         expect(page.uraIndicators).toHaveLength(winner.uraDoraIndicators.length);
     });
@@ -391,6 +392,32 @@ describe("roundEndDisplay - a draw", () => {
             "Tenpai",
             "Noten",
         ]);
+    });
+
+    test("a tenpai hand that discarded a kind it waits on is furiten; a table out of step names no furiten", () => {
+        const table = lastRoundEndTable("exhaustive_tenpai");
+        const alice = table.players.find((player) => player.name === "Alice");
+        assert(alice !== undefined);
+        const chunDiscarded = {
+            ...table,
+            players: table.players.map((player) =>
+                player.seat === alice.seat
+                    ? {
+                          ...player,
+                          discards: [
+                              ...player.discards,
+                              { isRiichi: false, isTsumogiri: false, tileId: 132 },
+                          ],
+                      }
+                    : player,
+            ),
+        };
+
+        expect(drawPage(table).hands.map((hand) => hand.isFuriten)).toEqual([false, false]);
+        expect(drawPage(chunDiscarded).hands.map((hand) => hand.isFuriten)).toEqual([true, false]);
+        expect(
+            drawPage({ ...chunDiscarded, inStep: false }).hands.map((hand) => hand.isFuriten),
+        ).toEqual([false, false]);
     });
 
     test("an exhaustive draw says when every seat or none was tenpai, so no one pays, and tags no seat", () => {

@@ -21,6 +21,7 @@ import { assertNever } from "@/shared/lib";
 import { DORA_YAKU_ID } from "@/shared/protocol";
 
 import { PANEL_CONTROL_FOCUS_KEY } from "./focus";
+import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
 import { peekWhilePressed } from "./panel-peek-directive";
 import { PlayerName } from "./player-name";
@@ -90,14 +91,36 @@ function Melds(melds: ResultHandDisplay["melds"]): TemplateResult | typeof nothi
     return html`<span class="round-end-result__melds">${melds.map((meld) => Meld(meld))}</span>`;
 }
 
-/** The winner's closed tiles, then the winning tile set apart, then the melds. */
+function Waits(waits: readonly TileFace[]): TemplateResult | typeof nothing {
+    if (waits.length === 0) {
+        return nothing;
+    }
+    return html`<span class="round-end-result__waits">${waits.map((face) => FlatTile(face))}</span>`;
+}
+
+/** A shown hand's caption, as a draw's tenpai hand and a win both carry it: its label, the waits, any furiten. */
+function HandCaption(
+    label: string,
+    { isFuriten, waits }: { readonly waits: readonly TileFace[]; readonly isFuriten: boolean },
+): TemplateResult {
+    return html`<span class="round-end-result__hand-name">
+        <span class="round-end-result__label">${label}</span>
+        ${Waits(waits)}
+        ${isFuriten ? FuritenLabel() : nothing}
+    </span>`;
+}
+
+/** The hand's waits over the closed tiles, then the winning tile set apart, then the melds. */
 function WinHand(page: WinPageDisplay): TemplateResult {
-    return html`<div class="round-end-result__hand">
-        ${Hand({ tiles: page.hand.tiles })}
-        <span class="round-end-result__win-tile" role="group" aria-label=${page.winningTileLabel}
-            >${Hand({ tiles: [page.winningTile] })}</span
-        >
-        ${Melds(page.hand.melds)}
+    return html`<div class="round-end-result__win-hand">
+        ${HandCaption(t("game.result.waits"), page)}
+        <div class="round-end-result__hand">
+            ${Hand({ tiles: page.hand.tiles })}
+            <span class="round-end-result__win-tile" role="group" aria-label=${page.winningTileLabel}
+                >${Hand({ tiles: [page.winningTile] })}</span
+            >
+            ${Melds(page.hand.melds)}
+        </div>
     </div>`;
 }
 
@@ -468,16 +491,7 @@ function DrawResult(props: RoundEndDisplayProps, page: DrawPageDisplay): Templat
                 : html`<ul class="round-end-result__tenpai">
                       ${page.hands.map(
                           (shown) => html`<li class="round-end-result__tenpai-hand">
-                              <span class="round-end-result__tenpai-name">
-                                  <span class="round-end-result__label">${shown.name}</span>
-                                  ${
-                                      shown.waits.length === 0
-                                          ? nothing
-                                          : html`<span class="round-end-result__waits"
-                                                >${shown.waits.map((face) => FlatTile(face))}</span
-                                            >`
-                                  }
-                              </span>
+                              ${HandCaption(shown.name, shown)}
                               <span class="round-end-result__tenpai-tiles"
                                   >${Hand({ tiles: shown.hand.tiles })}${Melds(shown.hand.melds)}</span
                               >

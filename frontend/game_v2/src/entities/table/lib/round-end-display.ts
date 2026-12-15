@@ -1,6 +1,7 @@
 import { yakuName } from "@ronin/shared/yaku-names";
 
 import { drawName, isAbortiveDraw } from "@/entities/table/lib/draw-name";
+import { isFuriten } from "@/entities/table/lib/furiten";
 import { handLimitName, isYakumanHand, yakumanName } from "@/entities/table/lib/hand-limit";
 import { formatRoundName } from "@/entities/table/lib/round-name";
 import { settledWaits } from "@/entities/table/lib/seat-waits";
@@ -125,6 +126,10 @@ export interface WinPageDisplay {
     readonly fromSeat: number | null;
     readonly hand: ResultHandDisplay;
     readonly winningTile: HandTile;
+    /** The kinds the hand waited on before the winning tile, as the draw shows a tenpai hand's. */
+    readonly waits: readonly TileFace[];
+    /** The winner was furiten on those waits (a tsumo can be). */
+    readonly isFuriten: boolean;
     /** How the winning tile came: Tsumo or Ron. */
     readonly winningTileLabel: string;
     readonly yaku: readonly ResultYakuLine[];
@@ -153,6 +158,7 @@ export interface DrawPageDisplay {
         readonly name: string;
         readonly hand: ResultHandDisplay;
         readonly waits: readonly TileFace[];
+        readonly isFuriten: boolean;
     }[];
 }
 
@@ -234,6 +240,28 @@ export function roundEndPageAt(
 
 function handTile(tileId: number, hasAkadora: boolean): HandTile {
     return { face: tile136toString(tileId, hasAkadora), show: "face", tileId };
+}
+
+interface ShownWaits {
+    readonly waits: readonly TileFace[];
+    readonly isFuriten: boolean;
+}
+
+/**
+ * A shown hand's waits and whether its seat was furiten on them, by the table's discards and passed tiles as a
+ * replay judges them; a table out of step names no furiten.
+ */
+function shownWaits(
+    seat: number,
+    hand: { readonly closedTiles: readonly number[]; readonly melds: readonly MeldRecord[] },
+    players: readonly PlayerState[] | null,
+): ShownWaits {
+    const kinds = settledWaits({ drawnTileId: null, melds: hand.melds, tiles: hand.closedTiles });
+    const player = players?.find((candidate) => candidate.seat === seat);
+    return {
+        isFuriten: player !== undefined && isFuriten(kinds, player),
+        waits: kinds.map(kindFace),
+    };
 }
 
 function resultHand(
@@ -390,6 +418,8 @@ interface Viewing {
     readonly names: SeatNames;
     readonly hasAkadora: boolean;
     readonly honbaSticks: number | null;
+    /** The table's seats, to judge a shown hand's furiten by; null on a table out of step. */
+    readonly players: readonly PlayerState[] | null;
 }
 
 function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing): WinPageDisplay {
@@ -406,6 +436,7 @@ function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing)
         sticks: winnerSticks(winner, viewing.honbaSticks),
         title: winTitle(result),
         uraIndicators: winner.uraDoraIndicators.map((tile) => tile136toString(tile, hasAkadora)),
+        ...shownWaits(winner.seat, winner, viewing.players),
         winnerName: names.name(winner.seat),
         winnerSeat: winner.seat,
         winningTile: handTile(winner.winningTile, hasAkadora),
@@ -435,27 +466,19 @@ function evenDrawSubtitle(draw: DrawResult): string | null {
     return draw.notenSeats.length === 0 ? t("game.result.all_tenpai") : null;
 }
 
-function shownHand(
-    hand: ShownHandResult,
-    names: SeatNames,
-    hasAkadora: boolean,
-): DrawPageDisplay["hands"][number] {
+function shownHand(hand: ShownHandResult, viewing: Viewing): DrawPageDisplay["hands"][number] {
     return {
-        hand: resultHand(hand.closedTiles, hand.melds, hasAkadora),
-        name: names.name(hand.seat),
-        waits: settledWaits({
-            drawnTileId: null,
-            melds: hand.melds,
-            tiles: hand.closedTiles,
-        }).map(kindFace),
+        hand: resultHand(hand.closedTiles, hand.melds, viewing.hasAkadora),
+        name: viewing.names.name(hand.seat),
+        ...shownWaits(hand.seat, hand, viewing.players),
     };
 }
 
-function drawPage(draw: DrawResult, names: SeatNames, hasAkadora: boolean): DrawPageDisplay {
+function drawPage(draw: DrawResult, viewing: Viewing): DrawPageDisplay {
     return {
-        hands: draw.shownHands.map((hand) => shownHand(hand, names, hasAkadora)),
+        hands: draw.shownHands.map((hand) => shownHand(hand, viewing)),
         kind: "draw",
-        subtitle: drawSubtitle(draw, names),
+        subtitle: drawSubtitle(draw, viewing.names),
         title: drawName(draw.kind),
     };
 }
@@ -494,7 +517,7 @@ function resultBody(
     if (shown.draw.nagashiSeats.length > 0) {
         return nagashiPage(result, shown.draw, viewing.names);
     }
-    return drawPage(shown.draw, viewing.names, viewing.hasAkadora);
+    return drawPage(shown.draw, viewing);
 }
 
 function drawTag(draw: DrawResult, seat: number): string | null {
@@ -642,7 +665,12 @@ export function roundEndDisplay(
     const { players, result } = table;
     const names = seatNames(players, result.dealerSeat);
     const shown = roundEndPageAt(result, view.page);
-    const viewing = { hasAkadora, honbaSticks: table.inStep ? table.honbaSticks : null, names };
+    const viewing = {
+        hasAkadora,
+        honbaSticks: table.inStep ? table.honbaSticks : null,
+        names,
+        players: table.inStep ? players : null,
+    };
     return {
         body: resultBody(table, shown.page, viewing),
         page: shown.index,

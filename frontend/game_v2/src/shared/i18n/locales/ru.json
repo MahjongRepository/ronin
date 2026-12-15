@@ -237,6 +237,7 @@
     "game.result.show_winner": "Показать выигрыш: {name}",
     "game.result.ura": "Ура",
     "game.result.waiting": "Ожидание других игроков",
+    "game.result.waits": "Ожидания",
     "game.rotate.bank_seconds_left": {
         "one": "В запасе времени осталось {count} с",
         "few": "В запасе времени осталось {count} с",

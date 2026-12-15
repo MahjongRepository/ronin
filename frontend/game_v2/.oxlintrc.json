@@ -106,6 +106,8 @@
                     "Callouts",
                     "Stickers",
                     "WaitsRow",
+                    "Waits",
+                    "HandCaption",
                     "TileCountsPanel",
                     "TileCountsFrame",
                     "Bloom",
