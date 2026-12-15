@@ -260,7 +260,7 @@ describe("renderRoom", () => {
         const container = mount(state);
 
         expect(container.querySelector<HTMLButtonElement>(".room-ready-btn")?.disabled).toBe(true);
-        expect(container.querySelector(".room-action-hint")).toBeNull();
+        expect(startHint(container)).toBe("");
     });
 });
 
@@ -285,16 +285,24 @@ describe("renderRoom bot seats", () => {
         expect({
             hintAfterOnePick,
             opened,
-            picked: { hint: startHint(container), seats: seatLabels(container).slice(1) },
+            picked: {
+                describedBy: startButton(container)?.getAttribute("aria-describedby"),
+                hint: startHint(container),
+                seats: seatLabels(container).slice(1),
+            },
             starts: send.mock.calls,
         }).toEqual({
-            hintAfterOnePick: "2 seats open — add bots or wait for players",
+            hintAfterOnePick: "2 seats open. Add bots or wait for players",
             opened: {
-                hint: "3 seats open — add bots or wait for players",
+                hint: "3 seats open. Add bots or wait for players",
                 seats: ["Open seat", "Open seat", "Open seat"],
                 startDisabled: true,
             },
-            picked: { hint: undefined, seats: [TSUMOGIRI_SEAT, TSUMOGIRI_SEAT, TSUMOGIRI_SEAT] },
+            picked: {
+                describedBy: null,
+                hint: "",
+                seats: [TSUMOGIRI_SEAT, TSUMOGIRI_SEAT, TSUMOGIRI_SEAT],
+            },
             starts: [[{ bots: {}, tsumogiri: 3, type: "start_game" }]],
         });
     });
@@ -355,7 +363,7 @@ describe("renderRoom bot seats", () => {
             short: { disabled: startButton(container)?.disabled, hint: startHint(container) },
             startDisabledWhileFree,
         }).toEqual({
-            choices: { hard: [["Hard none free", true]], medium: [["Medium 2 free", false]] },
+            choices: { hard: [["Hard none available", true]], medium: [["Medium 2 free", false]] },
             seats: ["Hard bot", "Medium bot", TSUMOGIRI_SEAT],
             short: { disabled: true, hint: "1 hard bot picked, 0 free — change a pick" },
             startDisabledWhileFree: false,
@@ -369,8 +377,8 @@ describe("renderRoom bot seats", () => {
 
         expect(pickButtonStates(mount(owner))).toEqual([
             ["Tsumogiri", false],
-            ["Medium none free", true],
-            ["Hard none free", true],
+            ["Medium none available", true],
+            ["Hard none available", true],
         ]);
         const guestView = mount(guest);
         expect(seatLabels(guestView)[1]).toBe("Open seat");

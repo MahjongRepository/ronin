@@ -120,6 +120,7 @@ export function currentGamesTemplate(
     return html`<section class="lobby-section current-games" aria-labelledby=${titleId}>
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
+            <button type="button" class="hint" aria-label=${t("current_games.delay_hint")}></button>
             ${
                 games === null || games.length === 0
                     ? nothing

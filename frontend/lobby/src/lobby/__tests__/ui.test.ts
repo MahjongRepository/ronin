@@ -137,6 +137,19 @@ describe("renderLobby", () => {
         );
     });
 
+    it("shows the custom tables section only while a table is open", () => {
+        const state = lobbyStateOf(ACCOUNT);
+        state.rooms = { myRoomId: null, rooms: [] };
+        const host = document.createElement("main");
+        document.body.append(host);
+        renderLobby(host, state, NO_ACTIONS);
+
+        expect(host.querySelector(".lobby-tables")).toBeNull();
+        expect(
+            renderListedFor(ACCOUNT).querySelector(".lobby-tables .lobby-table-count")?.textContent,
+        ).toBe("1 open");
+    });
+
     it("offers a playing user only the way back into their game, even over the table whose game it is", () => {
         const returnToGame = vi.fn();
         const host = renderPlaying(returnToGame);
@@ -147,6 +160,7 @@ describe("renderLobby", () => {
         expect(host.querySelector(".lobby-action-label")?.textContent).toBe("Return to game");
         expect(host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.disabled).toBe(true);
         expect(host.querySelector(".lobby-bots-btn")).toBeNull();
+        expect(host.querySelector(".lobby-actions-intro")).toBeNull();
         expect(host.querySelector(".lobby-room-row .lobby-join-btn")).toBeNull();
         expect(host.querySelector(".lobby-seated-hint")).toBeNull();
     });

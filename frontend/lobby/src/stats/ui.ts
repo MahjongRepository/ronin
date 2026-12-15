@@ -3,6 +3,7 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
 import { pageFailedView } from "@/app/page-failed";
+import { hintedText } from "@/hint";
 import { historyUrl } from "@/history/state";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
@@ -172,14 +173,7 @@ function figureLabel(label: MessageKey): TemplateResult | string {
     if (hint === undefined) {
         return text;
     }
-    const lastWord = text.lastIndexOf(" ") + 1;
-    return html`${text.slice(0, lastWord)}<span class="stats-hint-tail"
-            >${text.slice(lastWord)}<button
-                type="button"
-                class="stats-hint"
-                aria-label=${t(hint)}
-            ></button
-        ></span>`;
+    return hintedText(text, t(hint));
 }
 
 function rateRow(label: MessageKey, value: string): TemplateResult {

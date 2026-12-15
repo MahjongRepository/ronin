@@ -184,10 +184,10 @@ describe("renderPlayerStats", () => {
                 figures(hanchan).get(figure),
             ),
         ).toEqual(["6,500", "3.50", "+100"]);
-        expect(hanchan.querySelector(".stats-hint")?.closest("dt")?.textContent?.trim()).toBe(
+        expect(hanchan.querySelector(".hint")?.closest("dt")?.textContent?.trim()).toBe(
             "Riichi rate",
         );
-        expect(hanchan.querySelector(".stats-hint")?.getAttribute("aria-label")).toBe(
+        expect(hanchan.querySelector(".hint")?.getAttribute("aria-label")).toBe(
             "Rounds in which you declared riichi and the stick was deposited, divided by the rounds you played. A riichi discard that dealt in doesn't count.",
         );
     });

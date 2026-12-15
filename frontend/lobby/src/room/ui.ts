@@ -289,11 +289,8 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
     return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
 }
 
-function actionHintTemplate(hint: string | null): TemplateResult | typeof nothing {
-    if (hint === null) {
-        return nothing;
-    }
-    return html`<p class="room-action-hint" id="room-action-hint">${hint}</p>`;
+function actionHintTemplate(hint: string | null): TemplateResult {
+    return html`<p class="room-action-hint" id="room-action-hint">${hint ?? nothing}</p>`;
 }
 
 function actionTemplate(
@@ -301,7 +298,8 @@ function actionTemplate(
     actions: ActionCallbacks,
 ): TemplateResult | typeof nothing {
     if (!isSeated(state)) {
-        return html`<button class="room-start-btn" disabled>${t("room.start")}</button>`;
+        return html`<button class="room-start-btn" disabled>${t("room.start")}</button>
+            ${actionHintTemplate(null)}`;
     }
     const enabled = canAct(state);
     if (state.isOwner) {

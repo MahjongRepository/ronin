@@ -61,7 +61,7 @@ describe("describeStartBlocker", () => {
 
         state.players = state.players.map((player) => ({ ...player, ready: true }));
         state.canStart = true;
-        expect(describeStartBlocker(state)).toBe("1 seat open — add a bot or wait for a player");
+        expect(describeStartBlocker(state)).toBe("1 seat open. Add a bot or wait for a player");
 
         state.seatPicks.set(2, "tsumogiri");
         expect(describeStartBlocker(state)).toBeNull();

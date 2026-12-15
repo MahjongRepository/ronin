@@ -317,7 +317,7 @@ describe("mountRoomView language switch", () => {
         expect(readRoom(host)).toEqual({
             chat: ["You joined the table"],
             seats: [
-                ["dev", "Хозяин"],
+                ["dev", "Хост"],
                 ["guest", "Готов"],
             ],
             start: "Начать игру",

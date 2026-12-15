@@ -1,0 +1,50 @@
+.hint-tail {
+    white-space: nowrap;
+}
+
+.hint {
+    display: inline-grid;
+    place-items: center;
+    align-self: baseline;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0 0 0 0.375rem;
+    padding: 0;
+    border: 1px solid var(--ronin-border);
+    border-radius: 50%;
+    background: none;
+    color: var(--ronin-text-secondary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    vertical-align: 0.0625rem;
+    cursor: help;
+
+    &::before {
+        content: "?";
+    }
+
+    &::after {
+        position: absolute;
+        z-index: 2;
+        top: calc(100% + 0.25rem);
+        right: 0;
+        left: 0;
+        display: none;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--ronin-edge);
+        border-radius: var(--ronin-corner-panel);
+        background: var(--ronin-surface-overlay);
+        color: var(--ronin-text);
+        content: attr(aria-label);
+        font-size: 0.85rem;
+        font-weight: 400;
+        line-height: 1.4;
+        text-align: left;
+        white-space: normal;
+    }
+
+    &:is(:hover, :focus)::after {
+        display: block;
+    }
+}

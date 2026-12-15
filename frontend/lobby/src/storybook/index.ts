@@ -108,7 +108,7 @@ function storybookTemplate(): TemplateResult {
                         </svg>
                         <span class="lobby-action-text">
                             <span class="lobby-action-label">Custom table</span>
-                            <span class="lobby-action-hint">Play with friends</span>
+                            <span class="lobby-action-hint">Set it up your way</span>
                         </span>
                     </button>
                 </div>
@@ -150,8 +150,8 @@ function storybookTemplate(): TemplateResult {
                 <small class="lobby-table-count">.lobby-empty</small>
             </div>
             <div class="lobby-empty lobby-empty--boxed">
-                <p class="lobby-empty-title">No custom tables open</p>
-                <p class="lobby-empty-hint">Host one</p>
+                <p class="lobby-empty-title">No games played yet</p>
+                <p class="lobby-empty-hint">Finished games and their replays show up here.</p>
             </div>
         </section>
 

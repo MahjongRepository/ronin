@@ -4,8 +4,8 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { pageFailedView } from "@/app/page-failed";
 import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
+import { hintedText } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
-import { listLoadingTemplate } from "@/list-loading";
 import {
     type LobbyRoom,
     type LobbyRooms,
@@ -74,6 +74,16 @@ const PLAY_WITH_BOTS_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
     medium: "lobby.action.play_medium_bots",
 };
 
+const BOTS_STRENGTH: Readonly<Record<BotLevel, MessageKey>> = {
+    hard: "lobby.action.hard_bots_strength",
+    medium: "lobby.action.medium_bots_strength",
+};
+
+const BOTS_HINT: Readonly<Record<BotLevel, MessageKey>> = {
+    hard: "lobby.action.hard_bots_hint",
+    medium: "lobby.action.medium_bots_hint",
+};
+
 function botsFreeHint(botsAvailable: BotCounts | null, level: BotLevel): string {
     return botsAvailable === null
         ? "\u00a0"
@@ -106,12 +116,25 @@ function playWithBotsTile(
     </button>`;
 }
 
+function botsIntroTemplate(held: boolean): TemplateResult {
+    return html`<div class="lobby-actions-intro${held ? " lobby-actions--held" : ""}">
+        <p>${t("lobby.action.bots_intro")}</p>
+        <ul class="lobby-bots-levels">
+            ${BOT_LEVELS.map(
+                (level) =>
+                    html`<li>${hintedText(t(BOTS_STRENGTH[level]), t(BOTS_HINT[level]))}</li>`,
+            )}
+        </ul>
+    </div>`;
+}
+
 function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResult {
     function submitCreate(event: SubmitEvent): void {
         event.preventDefault();
         actions.createRoom();
     }
-    return html`<div
+    return html`${view.playing ? nothing : botsIntroTemplate(view.held)}
+        <div
         class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
         ?inert=${view.held}
     >
@@ -165,46 +188,23 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
     </li>`;
 }
 
-function emptyTablesHint(actions: LobbyActions): TemplateResult {
-    const host = html`<button type="button" class="lobby-link-btn" @click=${actions.createRoom}>
-        ${t("lobby.tables.empty_host")}
-    </button>`;
-    return html`<p class="lobby-empty-hint">${host}</p>`;
-}
-
-function roomsListTemplate(
-    rooms: LobbyRooms,
-    playing: boolean,
-    actions: LobbyActions,
-): TemplateResult {
-    return rooms.rooms.length > 0
-        ? html`<ul class="lobby-room-list">
-                  ${rooms.rooms.map((room) => roomRow(room, rooms.myRoomId, playing))}
-              </ul>`
-        : html`<div class="lobby-empty lobby-empty--boxed">
-                  <p class="lobby-empty-title">${t("lobby.tables.empty_title")}</p>
-                  ${playing ? nothing : emptyTablesHint(actions)}
-              </div>`;
-}
-
 function tablesTemplate(
     rooms: LobbyRooms | null,
     playing: boolean,
-    actions: LobbyActions,
-): TemplateResult {
-    return html`<section class="lobby-section">
+): TemplateResult | typeof nothing {
+    if (rooms === null || rooms.rooms.length === 0) {
+        return nothing;
+    }
+    return html`<section class="lobby-section lobby-tables">
         <div class="lobby-section-header">
             <h2>${t("lobby.tables.title")}</h2>
-            ${
-                rooms && rooms.rooms.length > 0
-                    ? html`<small class="lobby-table-count"
-                      >${t("lobby.tables.open_count", { count: rooms.rooms.length })}</small
-                  >`
-                    : nothing
-            }
+            <small class="lobby-table-count"
+                >${t("lobby.tables.open_count", { count: rooms.rooms.length })}</small
+            >
         </div>
-
-        ${rooms ? roomsListTemplate(rooms, playing, actions) : listLoadingTemplate("rows", 3)}
+        <ul class="lobby-room-list">
+            ${rooms.rooms.map((room) => roomRow(room, rooms.myRoomId, playing))}
+        </ul>
     </section>`;
 }
 
@@ -260,7 +260,7 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
             },
             actions,
         )}
-        ${tablesTemplate(rooms, state.liveGame.playing, actions)}
+        ${tablesTemplate(rooms, state.liveGame.playing)}
         ${currentGamesTemplate(held ? null : state.games, "lobby-games-title")}`;
 }
 

@@ -58,6 +58,7 @@
     "current_games.count": {
         "other": "対局中 {count}"
     },
+    "current_games.delay_hint": "観戦は実際の対局から5分遅れで表示されます。",
     "current_games.elapsed_hours": "{hours}時間{minutes}分",
     "current_games.elapsed_minutes": "{minutes}分",
     "current_games.elapsed_new": "開始直後",
@@ -121,8 +122,13 @@
     "lobby.action.bots_free": {
         "other": "空き: {count}"
     },
+    "lobby.action.bots_intro": "ボットのボタンを押すとすぐに対局が始まります。",
     "lobby.action.custom_table": "カスタム卓",
-    "lobby.action.custom_table_hint": "友達と遊ぶ",
+    "lobby.action.custom_table_hint": "自由に設定して対局",
+    "lobby.action.hard_bots_hint": "上級ボットはPrismです。Mortalより強い、オープンソースのニューラルネットワークボットです。",
+    "lobby.action.hard_bots_strength": "上級：七段以上",
+    "lobby.action.medium_bots_hint": "中級ボットはコミュニティが作ったボットで、ニューラルネットワークは使っていません。",
+    "lobby.action.medium_bots_strength": "中級：四段ほど",
     "lobby.action.play_hard_bots": "上級ボット3体と対局",
     "lobby.action.play_medium_bots": "中級ボット3体と対局",
     "lobby.action.return_to_game": "対局に戻る",
@@ -133,8 +139,6 @@
     "lobby.room.full": "満席",
     "lobby.room.join": "参加する",
     "lobby.seated_hint": "{table}に着席中です。",
-    "lobby.tables.empty_host": "卓を立てる",
-    "lobby.tables.empty_title": "募集中のカスタム卓はありません",
     "lobby.tables.open_count": {
         "other": "募集中 {count}"
     },
