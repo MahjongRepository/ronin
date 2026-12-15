@@ -20,6 +20,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/efficiency"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/game"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/hand"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/record"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/rng"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/rules"
@@ -281,4 +282,8 @@ func Shanten(hand tile.Counts) (int, error) {
 
 func AnalyzeHand(hand []tile.Tile) (play.HandAnalysis, error) {
 	return efficiency.Analyze(hand)
+}
+
+func Waits(closed, melded tile.Counts) tile.Kinds {
+	return hand.Waits(closed, melded)
 }

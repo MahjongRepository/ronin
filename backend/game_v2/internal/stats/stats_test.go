@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
@@ -160,11 +161,13 @@ func TestFold_WhenTwoWinnersRonOneDiscard_ShouldCountOneDealInAndEachWin(t *test
 			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 290, Rounds: 1, WinsRiichi: 1, Riichi: 1,
 			WinPoints: 12000, WinTurns: 2, Yaku: map[int]int{3: 1, 8: 1, 12: 1, 27: 1},
 			WinLimits: map[string]int{"haneman": 1}, WinHan: 7, RiichiTurns: 1, RiichiChased: 1, ScoreDelta: 9000,
+			RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 290, Rounds: 1, WinsRiichi: 1, Riichi: 1,
 			WinPoints: 7700, WinTurns: 2, Yaku: map[int]int{3: 1, 8: 1, 12: 1},
 			WinLimits: map[string]int{"none": 1}, WinHan: 4, RiichiTurns: 1, RiichiChasing: 1, ScoreDelta: 9000,
+			RiichiMultiWait: 1,
 		},
 		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -70, Rounds: 1, ScoreDelta: 8000},
 	}
@@ -191,12 +194,13 @@ func TestFold_WhenWinsFollowRiichiCallsAndAClosedKan_ShouldClassifyRiichiOpenAnd
 		{
 			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -250, Rounds: 5, DealIns: 2, Riichi: 1, MaxDealerRepeats: 4,
 			DealInPoints: 7200, RiichiDealIns: 1, ScoreDelta: -10000, DealerRounds: 5, RiichiTurns: 1,
+			RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 90, Rounds: 5, WinsRiichi: 1, WinsDama: 1, DealIns: 1,
 			Riichi: 1, Called: 3, WinPoints: 17200, WinTurns: 4, Yaku: map[int]int{3: 1, 8: 1, 12: 1, 15: 1, 27: 2},
 			DealInPoints: 12000, CalledDealIns: 1, ScoreDelta: 4000, WinLimits: map[string]int{"haneman": 1, "none": 1},
-			WinHan: 10, RiichiTurns: 1,
+			WinHan: 10, RiichiTurns: 1, RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -506, Rounds: 5, WinsDama: 1, DealIns: 1, Called: 1,
@@ -252,19 +256,19 @@ func TestFold_WhenFourSeatsDepositInOneRound_ShouldCountEachLaterDepositChasingA
 	want := [seatCount]store.PlayerStats{
 		{
 			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 580, Rounds: 1, Riichi: 1, DealerRounds: 1, RiichiTurns: 1,
-			RiichiChased: 1, ScoreDelta: 3000,
+			RiichiChased: 1, ScoreDelta: 3000, RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 40, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
-			RiichiChased: 1, ScoreDelta: -1000,
+			RiichiChased: 1, ScoreDelta: -1000, RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -160, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
-			RiichiChased: 1, ScoreDelta: -1000,
+			RiichiChased: 1, ScoreDelta: -1000, RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -460, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
-			ScoreDelta: -1000,
+			ScoreDelta: -1000, RiichiMultiWait: 1,
 		},
 	}
 	if diff := cmp.Diff(want, game.Seats); diff != "" {
@@ -289,7 +293,7 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: -270, Negative: 1, Tobi: 1, Rounds: 3, WinsRiichi: 1,
 			Tsumo: 1, Riichi: 1, WinPoints: 8000, WinTurns: 4, Yaku: map[int]int{0: 1, 1: 1, 12: 1}, ExhaustiveDraws: 1,
 			ScoreDelta: -32000, WinLimits: map[string]int{"mangan": 1}, WinHan: 5, RiichiTurns: 2, RiichiChased: 1,
-			WinsUradora: 1,
+			WinsUradora: 1, RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -470, Negative: 1, Tobi: 1, Rounds: 3, Called: 1,
@@ -303,4 +307,57 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 	if diff := cmp.Diff(want, game.Seats); diff != "" {
 		t.Errorf("Seats mismatch (-want +got):\n%s", diff)
 	}
+}
+
+func TestFold_WhenDepositsWaitOnAnOwnDiscardOrBesideAClosedKan_ShouldCountFuritenAndOnlyTheRealWaits(t *testing.T) {
+	hands := [seatCount][]int{
+		{0, 1, 2, 3, 4, 8, 36, 40, 44, 84, 89, 92, 132},
+		{12, 17, 49, 53, 57, 61, 65, 69, 77, 81, 85, 108, 109},
+		{24, 28, 32, 25, 29, 33, 26, 30, 34, 64, 68, 72, 96},
+		{97, 98, 100, 101, 102, 112, 113, 116, 117, 120, 121, 128, 129},
+	}
+	seat, drawn := seatAndTile(t, 0, 133)
+	kan, err := wire.PackMeld(wire.Meld{Caller: seat, Kind: play.MeldClosedKan, Tiles: tileIDs(t, 0, 1, 2, 3)})
+	if err != nil {
+		t.Fatalf("PackMeld() error = %v", err)
+	}
+
+	records := []wire.Map{
+		event(wire.EventGameStarted, wire.Field{Key: wire.KeyGameID, Value: wire.Str("built")}),
+		roundStart(0, [seatCount]int{250, 250, 250, 250}, hands),
+		event(wire.EventDraw, wire.Field{Key: wire.KeyPackedMove, Value: wire.Int(wire.PackDraw(seat, drawn))}),
+		event(wire.EventMeld, wire.Field{Key: wire.KeyPackedMeld, Value: wire.Int(kan)}),
+	}
+	records = append(records, drawAndDiscard(t, 0, 104, true)...)
+	records = append(records, event(wire.EventRiichiDeclared, wire.Field{Key: wire.KeySeat, Value: wire.Int(0)}))
+	records = append(records, drawAndDiscard(t, 1, 20, false)...)
+	records = append(records, drawAndDiscard(t, 2, 134, false)...)
+	records = append(records, drawAndDiscard(t, 3, 135, false)...)
+	records = append(records, drawAndDiscard(t, 0, 105, false)...)
+	records = append(records, drawAndDiscard(t, 1, 124, true)...)
+	records = append(records, event(wire.EventRiichiDeclared, wire.Field{Key: wire.KeySeat, Value: wire.Int(1)}))
+	records = append(records, gameEnd("length",
+		standing(0, 1, 250, 450), standing(1, 2, 240, 40), standing(2, 3, 255, -145), standing(3, 4, 255, -345)))
+
+	game := fold(t, records)
+
+	var got [seatCount][2]int
+	for s, stats := range game.Seats {
+		got[s] = [2]int{stats.RiichiMultiWait, stats.RiichiFuriten}
+	}
+	want := [seatCount][2]int{{0, 0}, {1, 1}, {0, 0}, {0, 0}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(multi-wait, furiten) per seat mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func tileIDs(t *testing.T, ids ...int) []tile.TileID {
+	t.Helper()
+	tiles := make([]tile.TileID, 0, len(ids))
+	for _, id := range ids {
+		_, tileID := seatAndTile(t, 0, id)
+		tiles = append(tiles, tileID)
+	}
+
+	return tiles
 }

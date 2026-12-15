@@ -71,6 +71,8 @@ type PlayerStats struct {
 	RiichiChased     int            `json:"riichi_chased,omitzero"`
 	RiichiTurns      int            `json:"riichi_turns,omitzero"`
 	WinsUradora      int            `json:"wins_uradora,omitzero"`
+	RiichiMultiWait  int            `json:"riichi_multi_wait,omitzero"`
+	RiichiFuriten    int            `json:"riichi_furiten,omitzero"`
 }
 
 func (s PlayerStats) Merge(o PlayerStats) PlayerStats {
@@ -102,6 +104,8 @@ func (s PlayerStats) Merge(o PlayerStats) PlayerStats {
 		RiichiChased:     s.RiichiChased + o.RiichiChased,
 		RiichiTurns:      s.RiichiTurns + o.RiichiTurns,
 		WinsUradora:      s.WinsUradora + o.WinsUradora,
+		RiichiMultiWait:  s.RiichiMultiWait + o.RiichiMultiWait,
+		RiichiFuriten:    s.RiichiFuriten + o.RiichiFuriten,
 	}
 	for i := range merged.Places {
 		merged.Places[i] = s.Places[i] + o.Places[i]

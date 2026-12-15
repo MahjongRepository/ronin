@@ -297,6 +297,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 		{
 			Places: [4]int{0, 0, 0, 1}, Negative: 1, WinsRiichi: 1, WinPoints: 3900, MaxDealerRepeats: 3,
 			Yaku: map[int]int{1: 1, 22: 1}, ScoreDelta: -12300, WinLimits: map[string]int{"none": 2, "mangan": 1},
+			RiichiMultiWait: 1,
 		},
 		{Places: [4]int{0, 1, 0, 0}},
 		{Places: [4]int{0, 0, 1, 0}},
@@ -309,7 +310,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 		{},
 		{
 			Places: [4]int{1, 0, 0, 0}, MaxDealerRepeats: 2, Yaku: map[int]int{1: 1, 7: 2}, ScoreDelta: 4500,
-			WinLimits: map[string]int{"mangan": 2, "haneman": 1},
+			WinLimits: map[string]int{"mangan": 2, "haneman": 1}, RiichiMultiWait: 2,
 		},
 		{},
 		{},
@@ -328,7 +329,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 	want := map[string]string{
 		"human-id hanchan": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
 			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2},"score_delta":-7800,` +
-			`"win_limits":{"haneman":1,"mangan":3,"none":2}}`,
+			`"win_limits":{"haneman":1,"mangan":3,"none":2},"riichi_multi_wait":3}`,
 	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)

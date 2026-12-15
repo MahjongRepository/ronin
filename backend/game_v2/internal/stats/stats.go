@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
@@ -27,10 +29,13 @@ type Game struct {
 }
 
 type round struct {
-	riichi   [seatCount]bool
-	chased   [seatCount]bool
-	called   [seatCount]bool
-	discards [seatCount]int
+	riichi       [seatCount]bool
+	chased       [seatCount]bool
+	called       [seatCount]bool
+	discards     [seatCount]int
+	hands        [seatCount][]tile.TileID
+	closedKans   [seatCount][]tile.TileID
+	discardKinds [seatCount]tile.Kinds
 }
 
 type folder struct {
@@ -76,6 +81,8 @@ func (f *folder) fold(record wire.Map) {
 		f.gameStarted(record)
 	case wire.EventRoundStarted:
 		f.roundStarted(record)
+	case wire.EventDraw:
+		f.drew(record)
 	case wire.EventDiscard:
 		f.discarded(record)
 	case wire.EventRiichiDeclared:
@@ -86,7 +93,7 @@ func (f *folder) fold(record wire.Map) {
 		f.roundEnded(record)
 	case wire.EventGameEnd:
 		f.gameEnded(record)
-	case wire.EventDraw, wire.EventCallPrompt, wire.EventDoraRevealed, wire.EventError, wire.EventFuriten,
+	case wire.EventCallPrompt, wire.EventDoraRevealed, wire.EventError, wire.EventFuriten,
 		wire.EventTurn, wire.EventDrawNotice, wire.EventPaoAssigned, wire.EventSeatControl:
 	}
 }
@@ -102,6 +109,10 @@ func (f *folder) roundStarted(record wire.Map) {
 	f.round = round{}
 	for s := range f.game.Seats {
 		f.game.Seats[s].Rounds++
+	}
+
+	for s, player := range players {
+		f.round.hands[s] = f.tileIDs(f.ints(player, wire.KeyTiles), wire.KeyTiles)
 	}
 
 	f.game.Seats[dealer].DealerRounds++
@@ -123,6 +134,17 @@ func (f *folder) roundStarted(record wire.Map) {
 	seat.MaxDealerRepeats = max(seat.MaxDealerRepeats, f.dealerRun)
 }
 
+func (f *folder) drew(record wire.Map) {
+	seat, drawn, err := wire.UnpackDraw(f.int(record, wire.KeyPackedMove))
+	if err != nil {
+		f.fail(err)
+		return
+	}
+
+	s := seat.Index()
+	f.round.hands[s] = append(f.round.hands[s], drawn)
+}
+
 func (f *folder) discarded(record wire.Map) {
 	move, err := wire.UnpackDiscard(f.int(record, wire.KeyPackedMove))
 	if err != nil {
@@ -130,7 +152,20 @@ func (f *folder) discarded(record wire.Map) {
 		return
 	}
 
-	f.round.discards[move.Seat.Index()]++
+	s := move.Seat.Index()
+	f.take(s, move.Tile)
+	f.round.discards[s]++
+	f.round.discardKinds[s] = f.round.discardKinds[s].With(move.Tile.Kind())
+}
+
+func (f *folder) take(s int, id tile.TileID) {
+	i := slices.Index(f.round.hands[s], id)
+	if i < 0 {
+		f.fail(fmt.Errorf("seat %d gives up tile %d it does not hold", s, id.Index()))
+		return
+	}
+
+	f.round.hands[s] = slices.Delete(f.round.hands[s], i, i+1)
 }
 
 func (f *folder) riichiDeclared(record wire.Map) {
@@ -154,6 +189,36 @@ func (f *folder) riichiDeclared(record wire.Map) {
 	f.round.riichi[s] = true
 	seat.Riichi++
 	seat.RiichiTurns += f.round.discards[s]
+	waits, err := f.waits(s)
+	if err != nil {
+		f.fail(err)
+		return
+	}
+
+	if waits.Len() >= 2 {
+		seat.RiichiMultiWait++
+	}
+
+	for kind := range waits.All() {
+		if f.round.discardKinds[s].Contains(kind) {
+			seat.RiichiFuriten++
+			break
+		}
+	}
+}
+
+func (f *folder) waits(s int) (tile.Kinds, error) {
+	closed, err := tile.KindCounts(f.round.hands[s])
+	if err != nil {
+		return tile.Kinds{}, fmt.Errorf("seat %d hand: %w", s, err)
+	}
+
+	melded, err := tile.KindCounts(f.round.closedKans[s])
+	if err != nil {
+		return tile.Kinds{}, fmt.Errorf("seat %d closed kans: %w", s, err)
+	}
+
+	return engine.Waits(closed, melded), nil
 }
 
 func (f *folder) melded(record wire.Map) {
@@ -164,6 +229,20 @@ func (f *folder) melded(record wire.Map) {
 	}
 
 	s := meld.Caller.Index()
+	if meld.Added.OK {
+		f.take(s, meld.Added.Value)
+	} else {
+		for _, held := range meld.Tiles {
+			if !meld.Called.OK || held != meld.Called.Value {
+				f.take(s, held)
+			}
+		}
+	}
+
+	if meld.Kind == play.MeldClosedKan {
+		f.round.closedKans[s] = append(f.round.closedKans[s], meld.Tiles...)
+	}
+
 	if !meld.Called.OK || meld.Added.OK || f.round.called[s] {
 		return
 	}
@@ -365,6 +444,21 @@ func (f *folder) ints(m wire.Map, k wire.Key) []int {
 	}
 
 	return ints
+}
+
+func (f *folder) tileIDs(ns []int, k wire.Key) []tile.TileID {
+	ids := make([]tile.TileID, 0, len(ns))
+	for _, n := range ns {
+		id, ok := tile.NewTileID(n)
+		if !ok {
+			f.fail(fmt.Errorf("field %s holds no tile id %d", k, n))
+			return nil
+		}
+
+		ids = append(ids, id)
+	}
+
+	return ids
 }
 
 func (f *folder) bySeat(entries []wire.Map, k wire.Key) [seatCount]wire.Map {
