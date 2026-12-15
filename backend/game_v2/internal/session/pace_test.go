@@ -212,7 +212,7 @@ func TestGameAction_WhenTheTileIsNotHeld_ShouldClose1008AndSeatAnAIPlayer(t *tes
 	})
 }
 
-func TestDisconnect_WhenTheLastHumanLeaves_ShouldAbandonTheGameAndDiscardItsReplay(t *testing.T) {
+func TestDisconnect_WhenTheLastConnectedParticipantLeaves_ShouldAbandonTheGameAndDiscardItsReplay(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, alice, bob := twoHumans(t)
 

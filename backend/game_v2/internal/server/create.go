@@ -24,14 +24,13 @@ const (
 var strictInteger = regexp.MustCompile(`^-?[0-9]+$`)
 
 type createGameRequest struct {
-	gameID     string
-	players    []session.PlayerSpec
-	seating    session.Seating
-	unattended session.Unattended
+	gameID  string
+	players []session.PlayerSpec
+	seating session.Seating
 }
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "abandon_without_humans")
+	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats")
 	if !ok {
 		return createGameRequest{}, false
 	}
@@ -52,18 +51,13 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 	}
 
 	fixed, fixedOK := boolOf(fields["fixed_seats"])
-	abandons, abandonsOK := boolOf(fields["abandon_without_humans"])
-	if !fixedOK || !abandonsOK {
+	if !fixedOK {
 		return createGameRequest{}, false
 	}
 
 	request := createGameRequest{gameID: gameID, players: players}
 	if fixed {
 		request.seating = session.SeatingFixed
-	}
-
-	if abandons {
-		request.unattended = session.UnattendedAbandons
 	}
 
 	return request, true
@@ -167,7 +161,7 @@ func playersOf(raw json.RawMessage) ([]session.PlayerSpec, bool) {
 }
 
 func playerOf(raw json.RawMessage) (session.PlayerSpec, bool) {
-	fields, ok := objectOf(raw, "name", "user_id", "game_ticket", "character", "bot")
+	fields, ok := objectOf(raw, "name", "user_id", "game_ticket", "character")
 	if !ok {
 		return session.PlayerSpec{}, false
 	}
@@ -176,12 +170,11 @@ func playerOf(raw json.RawMessage) (session.PlayerSpec, bool) {
 	userID, userOK := stringOf(fields["user_id"], 1, maxUserIDLength)
 	ticket, ticketOK := stringOf(fields["game_ticket"], 1, maxTicketLength)
 	character, characterOK := characterOf(fields)
-	bot, botOK := boolOf(fields["bot"])
-	if !nameOK || !userOK || !ticketOK || !characterOK || !botOK {
+	if !nameOK || !userOK || !ticketOK || !characterOK {
 		return session.PlayerSpec{}, false
 	}
 
-	return session.PlayerSpec{Name: name, UserID: userID, Ticket: ticket, Character: character, Bot: bot}, true
+	return session.PlayerSpec{Name: name, UserID: userID, Ticket: ticket, Character: character}, true
 }
 
 func characterOf(fields map[string]json.RawMessage) (play.Option[wire.CharacterID], bool) {

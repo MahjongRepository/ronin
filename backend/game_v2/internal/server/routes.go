@@ -390,7 +390,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating, request.unattended)
+	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating)
 	if err != nil {
 		status, message := creationRefusal(err)
 		if status == http.StatusInternalServerError {

@@ -4,7 +4,6 @@ import uuid
 from typing import TYPE_CHECKING
 
 from app.auth.backend import API_KEY_SCOPE
-from app.dal.models import AccountType
 from app.players import LobbyPlayer
 from app.queued_websocket import QueuedWebSocket, accept_websocket, reject_websocket
 
@@ -59,7 +58,6 @@ async def serve_lobby_socket(websocket: WebSocket, serve: Callable[[LobbyPlayer]
             connection_id=connection_id,
             user_id=websocket.user.user_id,
             username=websocket.user.username,
-            is_bot=websocket.user.account_type == AccountType.BOT,
             connection=connection,
         )
         connection.start_writer()

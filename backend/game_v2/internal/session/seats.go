@@ -63,10 +63,6 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 	}
 
 	p, message := b.participant, logConnectionTakenOver
-	if !p.spec.Bot {
-		g.humanless.cancel()
-	}
-
 	if b.replaced != nil {
 		g.closeReplaced(p, b.replaced, conn)
 	} else {
@@ -210,7 +206,6 @@ func (g *game) releaseSeat(p *participant) error {
 		return nil
 	}
 
-	g.armHumanless()
 	err := g.handOver(p, play.Some(wire.SeatControlLeft))
 	if err != nil {
 		return err

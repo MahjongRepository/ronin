@@ -110,7 +110,6 @@ func TestStatus_WhenAGameIsPending_ShouldCountItAgainstCapacity(t *testing.T) {
 func TestCreateGame_WhenBodyValid_ShouldAnswer201Pending(t *testing.T) {
 	h := newHarness(t)
 	body := gameBody(testGameID, "alice", strings.Repeat("あ", 50))
-	body.Players[1].Bot, body.AbandonWithoutHumans = true, true
 
 	got := h.postGame(body)
 	want := map[string]any{"game_id": testGameID, "status": "pending"}
@@ -145,7 +144,6 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"ai count as a bool", map[string]any{"game_id": testGameID, "num_ai_players": true, "players": []any{alice}}, "Invalid request body"},
 		{"ai count missing its players", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
-		{"bot flag as a string", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "bot": "true"}}}, "Invalid request body"},
 		{"duplicate names", twoAlices, "Invalid request body"},
 		{"player with an unknown key", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "seat": 0}}}, "Invalid request body"},
 		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},

@@ -233,6 +233,5 @@ def make_player(*, connection_id: str, user_id: str, username: str) -> LobbyPlay
         connection_id=connection_id,
         user_id=user_id,
         username=username,
-        is_bot=False,
         connection=MagicMock(spec=QueuedWebSocket),
     )

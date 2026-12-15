@@ -39,7 +39,6 @@ type fakeConn struct {
 	sent   []wire.Map
 	closed bool
 	code   session.CloseCode
-	reason string
 	broken int
 }
 
@@ -70,11 +69,11 @@ func (c *fakeConn) breakSends(n int) {
 	c.broken = n
 }
 
-func (c *fakeConn) Close(code session.CloseCode, reason string) {
+func (c *fakeConn) Close(code session.CloseCode, _ string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if !c.closed {
-		c.closed, c.code, c.reason = true, code, reason
+		c.closed, c.code = true, code
 	}
 }
 
@@ -88,12 +87,6 @@ func (c *fakeConn) closeCode() (session.CloseCode, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.code, c.closed
-}
-
-func (c *fakeConn) closeReason() string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.reason
 }
 
 type heldConn struct {
@@ -221,15 +214,9 @@ func specs(names ...string) []session.PlayerSpec {
 	return players
 }
 
-func botSpec(name string) session.PlayerSpec {
-	spec := specs(name)[0]
-	spec.Bot = true
-	return spec
-}
-
 func (h *harness) create(names ...string) {
 	h.t.Helper()
-	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, session.UnattendedPlaysOn)
+	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled)
 	if err != nil {
 		h.t.Fatalf("CreatePendingGame error = %v", err)
 	}

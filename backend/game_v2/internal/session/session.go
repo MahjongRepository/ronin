@@ -22,11 +22,10 @@ type Timing struct {
 	PendingGame      time.Duration
 	GameStartConfirm time.Duration
 	AITurnDelay      time.Duration
-	HumanlessGame    time.Duration
 }
 
 // DefaultTiming returns the production pacing: 10 s turns over a 20 s bank, 15 s per round result, 30 s
-// for a pending game, 10 s to confirm the start, 1 s ahead of each AI turn and 5 min for a humanless game.
+// for a pending game, 10 s to confirm the start, and 1 s ahead of each AI turn.
 func DefaultTiming() Timing {
 	return Timing{
 		BaseTurn:         10 * time.Second,
@@ -35,7 +34,6 @@ func DefaultTiming() Timing {
 		PendingGame:      30 * time.Second,
 		GameStartConfirm: 10 * time.Second,
 		AITurnDelay:      time.Second,
-		HumanlessGame:    5 * time.Minute,
 	}
 }
 
@@ -84,7 +82,6 @@ type PlayerSpec struct {
 	UserID    string
 	Ticket    string
 	Character play.Option[wire.CharacterID]
-	Bot       bool
 }
 
 type Seating int
@@ -92,13 +89,6 @@ type Seating int
 const (
 	SeatingShuffled Seating = iota
 	SeatingFixed
-)
-
-type Unattended int
-
-const (
-	UnattendedPlaysOn Unattended = iota
-	UnattendedAbandons
 )
 
 type Agent interface {
@@ -139,8 +129,8 @@ func (c Config) validated() (Config, error) {
 		return c, fmt.Errorf("%w: DB and Logger are required", ErrConfig)
 	case t.BaseTurn < 0 || t.GameStartConfirm < 0 || t.AITurnDelay < 0:
 		return c, fmt.Errorf("%w: BaseTurn, GameStartConfirm and AITurnDelay must not be negative", ErrConfig)
-	case t.InitialBank <= 0 || t.RoundAdvance <= 0 || t.PendingGame <= 0 || t.HumanlessGame <= 0 || c.Capacity <= 0:
-		return c, fmt.Errorf("%w: InitialBank, RoundAdvance, PendingGame, HumanlessGame and Capacity must be positive", ErrConfig)
+	case t.InitialBank <= 0 || t.RoundAdvance <= 0 || t.PendingGame <= 0 || c.Capacity <= 0:
+		return c, fmt.Errorf("%w: InitialBank, RoundAdvance, PendingGame and Capacity must be positive", ErrConfig)
 	case c.ObserveDelay < 0:
 		return c, fmt.Errorf("%w: ObserveDelay must not be negative", ErrConfig)
 	}

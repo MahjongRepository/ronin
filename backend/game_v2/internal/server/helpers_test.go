@@ -164,14 +164,12 @@ type playerBody struct {
 	UserID    string `json:"user_id"`
 	Ticket    string `json:"game_ticket"`
 	Character int    `json:"character,omitempty"`
-	Bot       bool   `json:"bot,omitempty"`
 }
 
 type createBody struct {
-	GameID               string       `json:"game_id"`
-	AIPlayers            int          `json:"num_ai_players"`
-	Players              []playerBody `json:"players"`
-	AbandonWithoutHumans bool         `json:"abandon_without_humans,omitempty"`
+	GameID    string       `json:"game_id"`
+	AIPlayers int          `json:"num_ai_players"`
+	Players   []playerBody `json:"players"`
 }
 
 func gameBody(gameID string, names ...string) createBody {

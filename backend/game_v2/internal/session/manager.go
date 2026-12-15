@@ -192,7 +192,7 @@ func (m *Manager) playingLocked(userID string) (Playing, bool) {
 	return Playing{}, false
 }
 
-func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating, unattended Unattended) error {
+func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -213,7 +213,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 		return ErrGameWithdrawn
 	}
 
-	g := newGame(m, gameID, players, seating, unattended)
+	g := newGame(m, gameID, players, seating)
 	l := &listing{game: g, players: players, claims: newSeatClaims(players)}
 	m.games[gameID] = l
 	for _, spec := range players {

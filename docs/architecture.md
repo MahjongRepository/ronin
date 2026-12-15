@@ -356,7 +356,7 @@ sequenceDiagram
     C->>T: start_game(players, num_ai_players)
     T->>T: game_id = uuid4 (fresh per attempt)
     T->>T: sign one ticket per player (room_id = game_id)
-    T->>GS: POST /games {game_id, players[name,user_id,game_ticket,character?,bot], num_ai_players, abandon_without_humans}
+    T->>GS: POST /games {game_id, players[name,user_id,game_ticket,character?], num_ai_players}
     GS->>GS: verify tickets, refuse user already playing (409), capacity (503)
     GS->>SM: CreatePendingGame (pending timeout armed)
     GS-->>T: 201
@@ -390,7 +390,6 @@ stateDiagram-v2
     PLAYING --> PLAYING: action / timeout / disconnect (seat → AI) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
     PLAYING --> ENDING: last connected participant leaves (abandoned)
-    PLAYING --> ENDING: room game, only bots connected for 5 min (abandoned)
     PLAYING --> ENDING: server fault
     ENDING --> CLOSED: finalizer
     CLOSED --> [*]
@@ -400,14 +399,9 @@ The end is claimed once, synchronously, for every reason: the claim sets ENDING,
 its tickets from the registry (so the lobby's "playing" answer flips at once) and hands the effects
 to the game's finalizer. The finalizer saves the replay (unless abandoned), posts the finish record
 (only for a game that recorded a start) and closes the sockets, then sets CLOSED. Abandoned means no
-participant stayed connected (or, in a room game, no human for 5 minutes), not that a player is at fault.
-
-Each player entry of `POST /games` says whether it is a bot account, and only a room start sets
-`abandon_without_humans`: in such a game, once connections remain but none of them a human's, the
-game server arms a 5-minute timer (`Timing.HumanlessGame`), started also when the game starts with
-only bots connected. A human reconnect cancels it, a bot leaving meanwhile does not restart it, and
-when it fires the game ends abandoned (no replay) and the bots' sockets close with 1000
-`game_abandoned`. Tournament games never arm it, so external bots there play on to the end.
+participant stayed connected, not that a player is at fault. While anyone stays connected, a player
+who leaves is replaced by the tsumogiri AI and the game plays on to its recorded end, whether those
+still connected are humans or bot accounts.
 
 From the moment it plays, a game keeps an observer timeline beside its replay records: each record
 the replay collects, stamped with the game clock when it was collected, the game start's copy

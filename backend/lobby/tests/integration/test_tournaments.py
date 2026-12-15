@@ -160,7 +160,6 @@ def test_start_games__when_tables_have_absent_busy_and_miscased_players__should_
         }
         create_body = json.loads(create_request.content)
         assert create_body["fixed_seats"] is True
-        assert create_body["abandon_without_humans"] is False
         assert [player["name"] for player in create_body["players"]] == ["hank", "gina", "frank", "erin"]
         assert ["character" in player for player in create_body["players"]] == [False, True, False, False]
         assert create_body["players"][1]["character"] == 2

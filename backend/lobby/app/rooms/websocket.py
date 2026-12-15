@@ -322,7 +322,6 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
             occupancy=ctx.occupancy,
             game_server=ctx.game_server,
             auth_service=ctx.auth_service,
-            abandon_without_humans=True,
         )
     except GameStartError as e:
         _recover_failed_start(room, ctx, reason=e.reason)

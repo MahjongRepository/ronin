@@ -74,7 +74,7 @@ func playSeededGame(t *testing.T) string {
 
 		err = m.CreatePendingGame(playedGameID, []session.PlayerSpec{{
 			Name: "Alice", UserID: "user-1", Ticket: "ticket-1", Character: play.Some(wire.CharacterHiroshi),
-		}}, session.SeatingShuffled, session.UnattendedPlaysOn)
+		}}, session.SeatingShuffled)
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}

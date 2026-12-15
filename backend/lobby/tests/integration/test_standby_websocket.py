@@ -131,11 +131,6 @@ async def test_room_websocket__when_owner_starts_with_medium_and_hard_bots__shou
         assert left_over_id in {bot.user_id for bot in _MEDIUM_BOTS}
         assert len(seated_bot_ids) == 2
         assert body["num_ai_players"] == 1
-        assert body["abandon_without_humans"] is True
-        assert {player["user_id"]: player["bot"] for player in body["players"]} == {
-            _OWNER.user_id: False,
-            **dict.fromkeys(seated_bot_ids, True),
-        }
         for bot_id in seated_bot_ids:
             peer, handler = bots[bot_id]
             await handler

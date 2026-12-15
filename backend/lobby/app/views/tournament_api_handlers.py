@@ -152,7 +152,6 @@ async def _start_table(request: Request, *, tournament_id: str, names: list[str]
             occupancy=occupancy,
             game_server=request.app.state.game_server,
             auth_service=request.app.state.auth_service,
-            abandon_without_humans=False,
             fixed_seats=True,
         )
     except GameStartError as e:
