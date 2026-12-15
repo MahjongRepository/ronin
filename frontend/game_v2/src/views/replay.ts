@@ -310,6 +310,7 @@ function loadedTemplate(
         showHints: screen.showHints,
         showRonpai: screen.showRonpai,
         shownCall: screen.shownCall,
+        steppedOnto: screen.steppedStop === view.cursor.stop,
         stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
     });
     return html`

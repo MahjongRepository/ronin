@@ -54,6 +54,7 @@ function displayAt(
             from: null,
             to: cursor,
         }),
+        steppedOnto: true,
         stickers: [],
     });
 }
@@ -97,6 +98,7 @@ function jumpedTo(replay: LoadedReplay, stop: number, seating: boolean): ReplayD
             from: null,
             to: cursor,
         }),
+        steppedOnto: false,
         stickers: [],
     });
 }
@@ -174,22 +176,26 @@ describe("replayDisplay", () => {
             showHints: true,
             showRonpai: true,
             shownCall: null,
+            steppedOnto: false,
             stickers: [],
         };
         const archived = replayDisplay(replay, { ...place, observe: null });
         const watched = replayDisplay(replay, { ...place, observe: { ended: false, gone: false } });
 
         assert(archived.overlay?.kind === "result" && watched.overlay?.kind === "result");
-        expect([archived.motion.mode, archived.overlay.held]).toEqual(["replay", false]);
-        expect([watched.motion, watched.overlay.held, watched.incomplete, watched.stream]).toEqual([
-            { mode: "observe", sequence: cursor.stop },
-            true,
-            null,
-            "live",
+        expect([archived.motion.mode, archived.overlay.presentation]).toEqual([
+            "replay",
+            "settled",
         ]);
+        expect([
+            watched.motion,
+            watched.overlay.presentation,
+            watched.incomplete,
+            watched.stream,
+        ]).toEqual([{ mode: "observe", sequence: cursor.stop }, "held", null, "live"]);
     });
 
-    test("shows the seating at the starting scores over the table as the game started, then the stop's own panel, held only when stepped onto", () => {
+    test("shows the seating at the starting scores over the table as the game started, then the stop's own panel, staged only when stepped onto", () => {
         const replay = replayOf(engineReplayBytes("double_ron"));
         const result = replay.navigation.stops.findIndex((stop) => stop.pages > 1);
         const seating = jumpedTo(replay, result, true);
@@ -204,10 +210,19 @@ describe("replayDisplay", () => {
         assert(shown.overlay?.kind === "result");
         expect([
             shown.overlay.display.page,
-            shown.overlay.held,
-            jumped.overlay?.kind === "result" ? jumped.overlay.held : jumped.overlay?.kind,
+            shown.overlay.presentation,
+            jumped.overlay?.kind === "result" ? jumped.overlay.presentation : jumped.overlay?.kind,
             jumped.callouts,
-        ]).toEqual([1, true, false, null]);
+        ]).toEqual([1, "held", "settled", null]);
+    });
+
+    test("stages a draw stepped onto at once, with no wait for a call", () => {
+        const replay = replayOf(engineReplayBytes("exhaustive_tenpai"));
+        const [{ resultStop }] = replay.navigation.rounds;
+        assert(resultStop !== null);
+        const { overlay } = displayAt(replay, { page: 0, stop: resultStop });
+
+        expect(overlay?.kind === "result" ? overlay.presentation : overlay?.kind).toBe("staged");
     });
 
     test("shows a riichi's deposit on its discard when a seat changes hands in the call window", () => {

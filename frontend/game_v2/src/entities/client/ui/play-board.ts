@@ -31,6 +31,7 @@ import {
     type PanelAction,
     RiichiStickIcon,
     TablePanelDisplay,
+    panelHoldMs,
 } from "@/entities/table";
 import { Tile, spokenTileName } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
@@ -584,7 +585,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         motionPreview: display.motionPreview,
         notices: display.notices.map((notice) => boardNotice(notice, onCommand)),
         overlay: overlay === null ? undefined : OverlayPanel(overlay.panel, props),
-        overlayHeld: overlay?.panel.kind === "result" && overlay.panel.held,
+        overlayHoldMs: overlay?.panel.kind === "result" ? panelHoldMs(overlay.panel) : null,
         state: display.board,
         stickerMutes: {
             onToggle: (seat) => onCommand(intentCommand({ seat, type: "toggle_sticker_mute" })),

@@ -11,10 +11,12 @@ import {
 const HELD_OVERLAY_CLASS = "board-overlay--held";
 
 /**
- * Holds the overlay until its hold animation has run, then lets the class go, so a board hidden and shown again (a
- * phone turned) never holds a panel already shown.
+ * Holds the overlay `holdMs` before it fades in, until its hold animation has run, then lets the class go, so a board
+ * hidden and shown again (a phone turned) never holds a panel already shown. The delay is set once, with the class: a
+ * later redraw asking another never retimes a hold under way.
  */
-function holdUntilShown(overlay: HTMLElement): void {
+function holdUntilShown(overlay: HTMLElement, holdMs: number): void {
+    overlay.style.setProperty("--overlay-hold-ms", `${holdMs}ms`);
     overlay.classList.add(HELD_OVERLAY_CLASS);
     function release(event: AnimationEvent): void {
         if (event.target === overlay && event.animationName === "overlay-held") {
@@ -28,13 +30,13 @@ function holdUntilShown(overlay: HTMLElement): void {
 class HoldPanel extends Directive {
     private decided = false;
 
-    render(_held: boolean): typeof nothing {
+    render(_holdMs: number | null): typeof nothing {
         return nothing;
     }
 
-    override update(part: ElementPart, [held]: [boolean]): typeof nothing {
-        if (!this.decided && held && part.element instanceof HTMLElement) {
-            holdUntilShown(part.element);
+    override update(part: ElementPart, [holdMs]: [number | null]): typeof nothing {
+        if (!this.decided && holdMs !== null && part.element instanceof HTMLElement) {
+            holdUntilShown(part.element, holdMs);
         }
         this.decided = true;
         return nothing;

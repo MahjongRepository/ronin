@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LYING_Y_SHARE } from "@/entities/table/lib/board-constants";
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
 import { BOARD_MOTION, planTileMotion } from "@/entities/table/lib/board-motion";
+import { HELD_PANEL_DELAY_MS } from "@/entities/table/lib/table-panel";
 import {
     type BoardMotionCue,
     type BoardMotionPreview,
@@ -406,7 +407,7 @@ async function showPanel(matchResult: boolean, held: boolean): Promise<void> {
             debug: false,
             matchResult,
             overlay: html`<p>${matchResult ? "Standings" : "Win result"}</p>`,
-            overlayHeld: held,
+            overlayHoldMs: held ? HELD_PANEL_DELAY_MS : null,
             state: null,
         }),
         host,

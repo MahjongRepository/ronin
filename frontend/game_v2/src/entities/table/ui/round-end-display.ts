@@ -52,17 +52,17 @@ export interface RoundEndDisplayProps {
      * its primary action. Without them a result of several pages offers its own Next there.
      */
     readonly controls?: TemplateResult;
-    /** The panel opened after the result's hold: its first showing stages it, with motion on. */
-    readonly held?: boolean;
+    /** The result is shown to be staged (`ResultPresentation` held or staged): its first showing stages, motion on. */
+    readonly staged?: boolean;
     /** The player's Animations switch; off, nothing stages and a staging under way settles. */
     readonly animationsOn?: boolean;
 }
 
 function stageGate(props: RoundEndDisplayProps): StageGate {
     return {
-        held: props.held === true,
         motion: props.animationsOn !== false,
         page: props.display.page,
+        staged: props.staged === true,
         view: props.display.seats.find((seat) => seat.position === "bottom")?.seat ?? -1,
     };
 }

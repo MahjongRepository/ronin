@@ -25,6 +25,7 @@ import {
     type BoardPlayerDisplay,
     type CalloutKind,
     GameBoard,
+    HELD_PANEL_DELAY_MS,
     NoticeSheet,
     type PanelAction,
     type PlayerState,
@@ -1147,8 +1148,8 @@ function buildOverlay(
         return RoundEndDisplay({
             controls: StoryResultControls(display, story.resultConfirmed, handlers),
             display,
-            held: story.resultHeld,
             onPage: handlers.showPage,
+            staged: story.resultHeld,
         });
     }
     if (overlay !== "game_end") {
@@ -1156,9 +1157,9 @@ function buildOverlay(
     }
     const panel = tablePanel(story.endTied ? END_TABLE_TIED : END_TABLE, {
         bottomSeat: 0,
-        holdsResult: false,
         overGameEnd: false,
         page: 0,
+        resultPresentation: "settled",
         viewerSeat: 0,
     });
     return panel === null ? undefined : TablePanelDisplay(panel, { endActions: gameEndActions() });
@@ -1385,8 +1386,10 @@ function storybookBoardTemplate(
                     motion: story.sticks?.cue ?? STICKS_CLEARED,
                     notices,
                     overlay: sheet ?? buildOverlay(story, handlers),
-                    overlayHeld:
-                        sheet === undefined && story.overlay === "round_end" && story.resultHeld,
+                    overlayHoldMs:
+                        sheet === undefined && story.overlay === "round_end" && story.resultHeld
+                            ? HELD_PANEL_DELAY_MS
+                            : null,
                     state,
                     stickerMutes: storyStickerMutes(
                         story.stickers,

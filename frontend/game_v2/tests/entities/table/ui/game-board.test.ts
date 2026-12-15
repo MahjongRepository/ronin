@@ -10,9 +10,14 @@ import {
 import { type BoardNotice } from "@/entities/table/ui/board-notices";
 import { GameBoard } from "@/entities/table/ui/game-board";
 
-function showHeldPanel(host: HTMLElement, held: boolean): void {
+function showHeldPanel(host: HTMLElement, holdMs: number | null): void {
     render(
-        GameBoard({ debug: false, overlay: html`<p>Result</p>`, overlayHeld: held, state: null }),
+        GameBoard({
+            debug: false,
+            overlay: html`<p>Result</p>`,
+            overlayHoldMs: holdMs,
+            state: null,
+        }),
         host,
     );
 }
@@ -243,20 +248,28 @@ describe("GameBoard callouts", () => {
     it("decides a panel's opening delay on its first showing alone, never restarting or adding it later", () => {
         const held = document.createElement("div");
         const open = document.createElement("div");
-        showHeldPanel(held, true);
-        const panel = held.querySelector(".board-overlay--held");
-        showHeldPanel(held, false);
-        showHeldPanel(open, false);
-        showHeldPanel(open, true);
+        showHeldPanel(held, 0);
+        const panel = held.querySelector<HTMLElement>(".board-overlay--held");
+        for (const [host, holdMs] of [
+            [held, 1500],
+            [held, null],
+            [open, null],
+            [open, 1500],
+        ] as const) {
+            showHeldPanel(host, holdMs);
+        }
 
         expect(panel).not.toBeNull();
-        expect(held.querySelector(".board-overlay--held")).toBe(panel);
+        expect([
+            held.querySelector(".board-overlay--held") === panel,
+            panel?.style.getPropertyValue("--overlay-hold-ms"),
+        ]).toEqual([true, "0ms"]);
         expect(open.querySelector(".board-overlay--held")).toBeNull();
     });
 
     it("lets a panel's hold go once it has run, so a board hidden and shown again never holds it twice", () => {
         const held = document.createElement("div");
-        showHeldPanel(held, true);
+        showHeldPanel(held, 1500);
         const panel = held.querySelector(".board-overlay--held");
         panel?.dispatchEvent(new AnimationEvent("animationend", { animationName: "overlay-held" }));
 

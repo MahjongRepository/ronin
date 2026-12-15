@@ -1,7 +1,7 @@
 import { type CharacterName, DEFAULT_CHARACTER, characterName } from "@ronin/shared/characters";
 import { type SoundSetting } from "@ronin/shared/sound-setting";
 
-import { type Call, type PlayerState, type TableState } from "@/entities/table";
+import { type Call, type PlayerState, type TableState, isWinCall } from "@/entities/table";
 import { type LocalStore } from "@/shared/lib";
 
 import { decisionCountdown } from "./countdown";
@@ -85,7 +85,7 @@ function callVoice(call: Call, table: TableState): readonly VoiceCue[] {
  */
 function callCues(calls: readonly Call[], table: TableState): readonly SoundCue[] {
     const voices = [...new Set(calls.flatMap((call) => callVoice(call, table)))];
-    const wins = calls.some((call) => call.kind === "ron" || call.kind === "tsumo");
+    const wins = calls.some(isWinCall);
     return wins ? [...voices, ...yakumanCues(table)] : voices;
 }
 

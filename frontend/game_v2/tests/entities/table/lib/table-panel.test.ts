@@ -5,9 +5,9 @@ import { type GamePhase, type TablePanelView, type TableState, tablePanel } from
 
 const VIEW: TablePanelView = {
     bottomSeat: 0,
-    holdsResult: false,
     overGameEnd: false,
     page: 0,
+    resultPresentation: "settled",
     viewerSeat: null,
 };
 

@@ -8,7 +8,6 @@ import { SIDEWAYS_UNITS, STACKED_DEPTH, UPRIGHT_DEPTH } from "@/entities/table/l
 import { CALLOUT_MS, CALLOUT_SPOTS } from "@/entities/table/lib/callouts";
 import { STICKER_MS } from "@/entities/table/lib/stickers";
 import { type MeldShape, type StripContent } from "@/entities/table/lib/strip-layout";
-import { HELD_PANEL_DELAY_MS } from "@/entities/table/lib/table-panel";
 import {
     type BoardCallout,
     type BoardCallouts,
@@ -94,10 +93,15 @@ interface GameBoardProps {
     /** A seated player's sticker button, in its slot in the bottom right corner; given, the board's geometry makes the slot. */
     readonly stickerPicker?: TemplateResult;
     /**
-     * The overlay's panel opens after a pause (a round's result, so the move that ended the round is seen first); else
-     * it shows at once. Only its first showing counts: a panel already open never hides again.
+     * How long the overlay stays hidden before it fades in (`panelHoldMs`); none shows it at once. Only its first
+     * showing counts: a panel already open never hides again.
      */
-    readonly overlayHeld?: boolean;
+    readonly overlayHoldMs?: number | null;
+    /**
+     * Which overlay shows: a new key draws a new one, its first showing (and hold) decided afresh, as a replay's
+     * seating closing onto a result needs; the same key keeps it across panels and pages.
+     */
+    readonly overlayKey?: string;
     /** The bottom seat is furiten: a played board labels its hand with the mark. */
     readonly furiten?: boolean;
     /** Whether pointing at a tile of the bottom hand tints the table's other tiles of its kind. */
@@ -549,13 +553,12 @@ function GameBoard(props: GameBoardProps): TemplateResult {
             ${CalloutAnnouncements(props.callouts, state)}
             ${
                 props.overlay
-                    ? html`<div
-                          class="board-overlay"
-                          style="--overlay-hold-ms: ${HELD_PANEL_DELAY_MS}ms"
-                          ${holdPanel(props.overlayHeld === true)}
-                      >
-                      <div class="board-overlay__panel" data-board-panel>${props.overlay}</div>
-                  </div>`
+                    ? keyed(
+                          props.overlayKey ?? "",
+                          html`<div class="board-overlay" ${holdPanel(props.overlayHoldMs ?? null)}>
+                              <div class="board-overlay__panel" data-board-panel>${props.overlay}</div>
+                          </div>`,
+                      )
                     : ""
             }
         </div>

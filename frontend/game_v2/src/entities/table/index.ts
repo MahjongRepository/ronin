@@ -55,11 +55,12 @@ export { TablePanelDisplay } from "./ui/table-panel";
 export type { TablePanelControls } from "./ui/table-panel";
 export {
     HELD_PANEL_DELAY_MS,
+    panelHoldMs,
     replaySeatingPanel,
     tablePanel,
     tableSeatingPanel,
 } from "./lib/table-panel";
-export type { TablePanel, TablePanelView } from "./lib/table-panel";
+export type { ResultPresentation, TablePanel, TablePanelView } from "./lib/table-panel";
 export { SEAT_POSITIONS } from "./model/board-types";
 export type {
     BoardCallout,
@@ -84,7 +85,7 @@ export { sampleBoardState } from "./lib/sample-board";
 export { handAfterDiscard, isFuriten } from "./lib/furiten";
 export { copiesLeft, seenTiles, settledWaits } from "./lib/seat-waits";
 export type { Call } from "./lib/callouts";
-export { CALLOUT_MS, boardCallouts, eventCalls } from "./lib/callouts";
+export { CALLOUT_MS, boardCallouts, eventCalls, isWinCall } from "./lib/callouts";
 export type { SeatSticker, StickerFace } from "./lib/stickers";
 export { STICKER_MS, boardStickers, characterStickerFaces } from "./lib/stickers";
 export {

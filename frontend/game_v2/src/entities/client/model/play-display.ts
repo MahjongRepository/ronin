@@ -396,9 +396,9 @@ function tableOverlay(
     }
     const panel = tablePanel(state.table, {
         bottomSeat: state.viewerSeat ?? 0,
-        holdsResult: state.boardMotion.mode === "step",
         overGameEnd: state.showsLastResult,
         page: resultPage,
+        resultPresentation: state.boardMotion.mode === "step" ? "held" : "settled",
         viewerSeat: state.viewerSeat,
     });
     return panel === null ? null : { blocksBoard: false, panel };

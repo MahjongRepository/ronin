@@ -12,8 +12,10 @@ Moving through a recorded game: navigation, stops, cursor, address, autoplay, re
 - A turn move is the bottom seat's (`nextTurnCursor`, `prevTurnCursor`), so changing the viewpoint changes where it goes.
 - The address (`docs/architecture.md`, Replays) never names a result page; reader settings (hidden hands, marked
   tsumogiri) never go in the address.
+- A saved replay's result stages only where a move of one stop forward (a key, a button, autoplay, the wheel) arrived
+  (`steppedStop`): held after a win's call, at once after a draw; a jump, a link or a step back shows it settled. An observed game's always shows held, as live play's.
 - Autoplay and a held button or key pause on every result page and at the last stop (`isPauseStop`); the wheel holds
-  each result page (`WHEEL_RESULT_HOLD_MS`). An observed game's autoplay is the exception: it keeps the table's pace
+  each result page `WHEEL_RESULT_HOLD_MS` once it shows (a win's first page after its call's wait). An observed game's autoplay is the exception: it keeps the table's pace
   (`docs/architecture.md`, Game client contract, Observing; `observeAutoplayDueAt`, `observeHeldUntil`), crosses its
   results and waits only at the newest stop of a stream that has not ended; nothing the viewer does pauses it, the
   page hiding included.

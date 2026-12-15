@@ -29,7 +29,7 @@ import {
     stepPlayUi,
     stepPreviewedClient,
 } from "@/entities/client";
-import { CALLOUT_MS } from "@/entities/table";
+import { CALLOUT_MS, type ResultPresentation } from "@/entities/table";
 import { type HandTile, tile136toString } from "@/entities/tile";
 import { EVENT_TYPE, NUM_TILES, WIRE_KEY, buildChiAction } from "@/shared/protocol";
 
@@ -534,19 +534,19 @@ describe("playDisplay revealed hands", () => {
 describe("playDisplay result hold", () => {
     it("holds a result back on a win or declared draw and opens a reconnected result immediately", () => {
         const drawEnd = checkpointState("game_end_reconnect_seat_1", "kyuushu round end");
-        function held(state: LiveClient): boolean | null {
+        function presentation(state: LiveClient): ResultPresentation | null {
             const panel = playDisplay(state, NO_PLAY_UI).overlay?.panel;
-            return panel?.kind === "result" ? panel.held : null;
+            return panel?.kind === "result" ? panel.presentation : null;
         }
 
         expect(playDisplay(drawEnd, NO_PLAY_UI).callouts?.items).toEqual([
             { kind: "kyuushu", label: "Abortive draw", position: "bottom" },
         ]);
         expect([
-            held(drawEnd),
-            held(checkpointState("double_ron_seat_1", "round end")),
-            held(checkpointState("double_ron_seat_1", "reconnected")),
-        ]).toEqual([true, true, false]);
+            presentation(drawEnd),
+            presentation(checkpointState("double_ron_seat_1", "round end")),
+            presentation(checkpointState("double_ron_seat_1", "reconnected")),
+        ]).toEqual(["held", "held", "settled"]);
     });
 });
 

@@ -22,9 +22,9 @@ function lastRoundEndTable(name: string): TableState {
 function renderResult(table: TableState, page = 0, onPage?: (page: number) => void): HTMLElement {
     const panel = tablePanel(table, {
         bottomSeat: 0,
-        holdsResult: false,
         overGameEnd: false,
         page,
+        resultPresentation: "settled",
         viewerSeat: null,
     });
     assert(panel !== null);
@@ -65,9 +65,9 @@ function seatMarks(table: TableState, page = 0): string[][] {
 async function mountResultOnBoard(table: TableState): Promise<HTMLElement> {
     const panel = tablePanel(table, {
         bottomSeat: 0,
-        holdsResult: false,
         overGameEnd: false,
         page: 0,
+        resultPresentation: "settled",
         viewerSeat: null,
     });
     assert(panel !== null);
@@ -91,9 +91,9 @@ afterEach(() => {
 function heldResultPanel(table: TableState, page: number, bottomSeat = 0): TablePanel {
     const panel = tablePanel(table, {
         bottomSeat,
-        holdsResult: true,
         overGameEnd: false,
         page,
+        resultPresentation: "held",
         viewerSeat: null,
     });
     assert(panel !== null);
@@ -228,7 +228,10 @@ describe("RoundEndDisplay - the staged first showing", () => {
         const overlay = TablePanelDisplay(heldResultPanel(lastRoundEndTable("double_ron"), 0));
         const host = document.createElement("div");
         document.body.append(host);
-        render(GameBoard({ debug: false, overlay, overlayHeld: true, state: null }), host);
+        render(
+            GameBoard({ debug: false, overlay, overlayHoldMs: HELD_PANEL_DELAY_MS, state: null }),
+            host,
+        );
         await Promise.resolve();
         const seen = [staged(host), shownFigures(host)];
         render(html``, host);

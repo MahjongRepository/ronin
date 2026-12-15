@@ -18,6 +18,7 @@ import {
     type TablePanelControls,
     TablePanelDisplay,
     observeSeatingDisplay,
+    panelHoldMs,
 } from "@/entities/table";
 import { type Locale, type WindScript, t } from "@/shared/i18n";
 import { type SetBoardAppearance, type ShortcutKeys } from "@/shared/lib";
@@ -230,7 +231,8 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         motion: display.motion,
         onViewSeat: handlers.viewSeat,
         overlay: overlay === null ? undefined : TablePanelDisplay(overlay, controls),
-        overlayHeld: overlay?.kind === "result" && overlay.held,
+        overlayHoldMs: panelHoldMs(overlay),
+        overlayKey: overlay?.kind === "seating" ? "seating" : "table",
         replay: {
             controls: controlsTemplate(props),
             live: display.stream === "live",

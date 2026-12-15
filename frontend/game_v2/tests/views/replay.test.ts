@@ -606,6 +606,22 @@ describe("mountReplayView - moving", () => {
         expect(position(host)).toBe("East 1 Step 2 of 28");
     });
 
+    it("holds a result a step from the opening seating reaches, as one reached from the board", async () => {
+        const { host } = await mountLoadedReplay("double_ron", "?round=0&step=9", {
+            soundOn: true,
+        });
+        const seating = host.querySelector(".board-overlay .seating") !== null;
+
+        pressKey(rootOf(host), "ArrowRight");
+        const overlay = host.querySelector<HTMLElement>(".board-overlay");
+
+        expect([
+            seating,
+            overlay?.classList.contains("board-overlay--held"),
+            overlay?.style.getPropertyValue("--overlay-hold-ms"),
+        ]).toEqual([true, true, "1500ms"]);
+    });
+
     it("leaves the wheel to the status's place and to where no step goes", async () => {
         const { host } = await mountLoadedReplay();
 

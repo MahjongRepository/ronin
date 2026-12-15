@@ -41,8 +41,8 @@ export function TablePanelDisplay(
                 animationsOn: controls.animationsOn,
                 controls: controls.resultControls,
                 display: panel.display,
-                held: panel.held,
                 onPage: controls.onPage,
+                staged: panel.presentation !== "settled",
             });
         }
         case "game_end": {

@@ -33,12 +33,14 @@ import {
 import { type ReplayCursor, lastCursor, nextCursor } from "@/entities/replay/model/replay-cursor";
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
 import {
+    HELD_PANEL_DELAY_MS,
     type PlayerState,
     SEAT_POSITIONS,
     STICKER_MS,
     type SeatPosition,
     type SeatSticker,
     type TableState,
+    isWinCall,
 } from "@/entities/table";
 import { type TileFace, tile136toString } from "@/entities/tile";
 import { type ObserveFetch, type ReplayFetch } from "@/shared/api";
@@ -169,6 +171,11 @@ export interface LoadedReplayScreen {
     readonly wheel: WheelGesture | null;
     /** The calls the board shows, which fade on their own time as the reader moves on. */
     readonly shownCall: ShownReplayCall | null;
+    /**
+     * The stop a move of one stop forward reached (a press, a click, autoplay, a held key, the wheel), kept while its
+     * pages turn: a result arrived at so stages as a live game's does, one jumped to or stepped back onto shows settled.
+     */
+    readonly steppedStop: number | null;
     readonly handCopy: ReplayHandCopy | null;
     readonly hoveredTile: number | null;
     readonly armedTile: number | null;
@@ -456,12 +463,21 @@ type CursorMove = Omit<CallMove, "from">;
 
 const NO_POINTED_TILE = { armedTile: null, hoveredTile: null } as const;
 
+function steppedStopAfter(screen: LoadedReplayScreen, move: CursorMove): number | null {
+    const from = screen.view.cursor.stop;
+    if (move.to.stop === from) {
+        return screen.steppedStop;
+    }
+    return move.to.stop === from + 1 ? move.to.stop : null;
+}
+
 function withCursor(screen: LoadedReplayScreen, move: CursorMove): LoadedReplayScreen {
     const { replay, shownCall, view } = screen;
     return {
         ...screen,
         ...NO_POINTED_TILE,
         shownCall: shownReplayCall(replay, shownCall, { ...move, from: view.cursor }),
+        steppedStop: steppedStopAfter(screen, move),
         view: { ...view, cursor: move.to },
     };
 }
@@ -586,6 +602,7 @@ function loadedScreen(
             to: view.cursor,
         }),
         soundOn: opening.soundOn,
+        steppedStop: null,
         stickersOn: opening.stickersOn,
         toolsOpen: false,
         view,
@@ -750,12 +767,22 @@ function onHoldEnd(screen: LoadedReplayScreen, cancelled: boolean): LoadedStep {
     return quiet({ ...screen, hold: null, pressedStep: cancelled ? null : screen.pressedStep });
 }
 
-/** How long a turning wheel holds a result's page before it steps on. */
+/** How long a turning wheel holds a result's page once it shows before it steps on. */
 export const WHEEL_RESULT_HOLD_MS = 500;
+
+/** How long the result's page shown waits before its panel opens: a win's first page, stepped onto, after its call. */
+function resultWaitMs({ replay, steppedStop, view }: LoadedReplayScreen): number {
+    const { page, stop } = view.cursor;
+    if (steppedStop !== stop || page !== 0) {
+        return 0;
+    }
+    const calls = replay.calls[replay.navigation.stops[stop].stateIndex] ?? [];
+    return calls.some(isWinCall) ? HELD_PANEL_DELAY_MS : 0;
+}
 
 /**
  * A wheel turned toward a step that goes somewhere: a gesture steps once it has run far enough, then on a beat, and
- * holds each result page for `WHEEL_RESULT_HOLD_MS`, counting no distance, before it steps on as the wheel turns. It
+ * holds each result page for `WHEEL_RESULT_HOLD_MS` once it shows, counting no distance, before it steps on as the wheel turns. It
  * never leaves the seating: a wheel is no click the browser lets a sound play after.
  */
 function onWheel(screen: LoadedReplayScreen, deltaPx: number, at: number): LoadedStep {
@@ -769,7 +796,7 @@ function onWheel(screen: LoadedReplayScreen, deltaPx: number, at: number): Loade
     }
     const moved = moveTo(screen, { announce: false, at, to: target });
     const wheel = atPauseStop(moved.screen)
-        ? holdWheel(gesture, at + WHEEL_RESULT_HOLD_MS)
+        ? holdWheel(gesture, at + resultWaitMs(moved.screen) + WHEEL_RESULT_HOLD_MS)
         : gesture;
     return { effects: moved.effects, screen: { ...moved.screen, wheel } };
 }

@@ -25,6 +25,7 @@ import {
     type Call,
     type PlayerState,
     type ReplayLineError,
+    type ResultPresentation,
     SEAT_POSITIONS,
     type SeatSticker,
     type TablePanel,
@@ -37,6 +38,7 @@ import {
     handAfterDiscard,
     isFaceUp,
     isFuriten,
+    isWinCall,
     replaySeatingPanel,
     roundResultSummary,
     seenTiles,
@@ -212,17 +214,28 @@ function roundRows(nav: NavigationIndex, current: number): ReplayRoundRow[] {
     });
 }
 
-/**
- * Whether the calls shown are a win's (ron, tsumo) a single step announced, whose result waits until they have been
- * seen; a replay's result is a stop of its own, past the move that ended the round, so no other result waits, and a
- * jump, a held key or the wheel shows it at once.
- */
+/** Whether the calls shown are a win's (ron, tsumo), whose result waits until they have been seen. */
 function callsAWin(callouts: BoardCallouts | null): boolean {
-    return callouts?.items.some((item) => item.kind === "ron" || item.kind === "tsumo") ?? false;
+    return callouts?.items.some(isWinCall) ?? false;
 }
 
-function announcesAWin(callouts: BoardCallouts | null): boolean {
-    return callouts?.announced === true && callsAWin(callouts);
+/**
+ * How the stop's result shows: an observed game's as a live game's, held; a saved replay's stages only where a single
+ * step forward arrived (a key, a button, autoplay, the wheel), held after a win's call, at once after a draw, which a
+ * stop of its own past the move that ended the round shows; a jump, a link or a step back shows it settled.
+ */
+function replayResultPresentation(
+    observing: boolean,
+    steppedOnto: boolean,
+    callouts: BoardCallouts | null,
+): ResultPresentation {
+    if (observing) {
+        return "held";
+    }
+    if (!steppedOnto) {
+        return "settled";
+    }
+    return callsAWin(callouts) ? "held" : "staged";
 }
 
 /** The calls shown over the stop's panel: none over a win's result shown at once, which tells the win itself. */
@@ -230,7 +243,9 @@ function calloutsOver(
     overlay: TablePanel | null,
     callouts: BoardCallouts | null,
 ): BoardCallouts | null {
-    return overlay?.kind === "result" && !overlay.held && callsAWin(callouts) ? null : callouts;
+    return overlay?.kind === "result" && overlay.presentation === "settled" && callsAWin(callouts)
+        ? null
+        : callouts;
 }
 
 /**
@@ -268,6 +283,8 @@ export interface ReplayPlace {
     readonly hoveredTile: number | null;
     readonly armedTile: number | null;
     readonly shownCall: ShownReplayCall | null;
+    /** A single step forward arrived at the stop (`steppedStop`), so its result stages. */
+    readonly steppedOnto: boolean;
     /** The stickers an observed game shows now, none for a saved game's replay. */
     readonly stickers: readonly SeatSticker[];
     /** The observe stream an observed game grows from, null for a saved game's replay. */
@@ -409,6 +426,7 @@ function stopBoard(
         showHints,
         showRonpai,
         shownCall,
+        steppedOnto,
     }: ReplayPlace,
 ): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult" | "tileCounts" | "waits"> {
     if (seating) {
@@ -426,9 +444,9 @@ function stopBoard(
     const callouts = shownCallouts(source, shownCall, perspective);
     const overlay = tablePanel(table, {
         bottomSeat: perspective.bottomSeat,
-        holdsResult: observe !== null || announcesAWin(callouts),
         overGameEnd: false,
         page: cursor.page,
+        resultPresentation: replayResultPresentation(observe !== null, steppedOnto, callouts),
         viewerSeat: null,
     });
     const seats = showHints || showRonpai ? faceUpSeats(table, perspective) : [];

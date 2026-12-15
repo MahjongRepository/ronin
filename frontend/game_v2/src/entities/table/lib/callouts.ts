@@ -35,6 +35,11 @@ export const CALLOUT_SPOTS: Readonly<Record<SeatPosition, readonly [number, numb
 /** How long a call shows by its seat, live or in a replay: the board's callout plays its whole animation, a fade last, in this time. */
 export const CALLOUT_MS = 1200;
 
+/** A win's call (ron, tsumo), after which the round's result waits until it has been seen. */
+export function isWinCall({ kind }: { readonly kind: CalloutKind }): boolean {
+    return kind === "ron" || kind === "tsumo";
+}
+
 const CALLOUT_LABELS: Readonly<Record<CalloutKind, MessageKey>> = {
     chi: "game.call.chi",
     kan: "game.call.kan",

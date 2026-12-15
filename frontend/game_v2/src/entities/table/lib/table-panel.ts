@@ -6,24 +6,52 @@ import {
 } from "@/entities/table/lib/game-start-display";
 import { type RoundEndDisplayState, roundEndDisplay } from "@/entities/table/lib/round-end-display";
 import { type TableState } from "@/entities/table/model/types";
+import { assertNever } from "@/shared/lib";
 
 /** How long a held result's panel stays hidden once it appears over the board, before it fades in. */
 export const HELD_PANEL_DELAY_MS = 1500;
 
 /**
- * A panel over the table's board: the seating (a live game's opening screen, a replay's start), a round's result at a page (`held`:
- * it opens after a pause, so the move that ended the round and its call are seen first), or the game's end.
+ * How a round's result shows: `held` opens after a pause, so the move that ended the round and its call are seen
+ * first, then stages its first showing; `staged` stages it from a short fade at once; `settled` shows it final.
+ */
+export type ResultPresentation = "held" | "staged" | "settled";
+
+/**
+ * A panel over the table's board: the seating (a live game's opening screen, a replay's start), a round's result at a
+ * page as its presentation says, or the game's end.
  */
 export type TablePanel =
     | { readonly kind: "seating"; readonly display: GameStartDisplayState }
     | {
           readonly kind: "result";
           readonly display: RoundEndDisplayState;
-          readonly held: boolean;
+          readonly presentation: ResultPresentation;
       }
     | { readonly kind: "game_end"; readonly display: GameEndDisplayState };
 
-/** How a view reads the table's panel: from whose seat, at which result page, and whether a result opens after a pause. */
+/** How long the panel stays hidden before it fades in, on its first showing; null for a panel shown without a fade. */
+export function panelHoldMs(panel: TablePanel | null): number | null {
+    if (panel?.kind !== "result") {
+        return null;
+    }
+    switch (panel.presentation) {
+        case "held": {
+            return HELD_PANEL_DELAY_MS;
+        }
+        case "staged": {
+            return 0;
+        }
+        case "settled": {
+            return null;
+        }
+        default: {
+            return assertNever(panel.presentation);
+        }
+    }
+}
+
+/** How a view reads the table's panel: from whose seat, at which result page, and how a result shows. */
 export interface TablePanelView {
     /** The viewer's seat, which the game's end marks; null in a replay. */
     readonly viewerSeat: number | null;
@@ -33,8 +61,7 @@ export interface TablePanelView {
     readonly page: number;
     /** The game's last result still shows over the game's end (the live game's, until the player dismisses it). */
     readonly overGameEnd: boolean;
-    /** The round's result waits before it opens, so the move that ended the round has been seen. */
-    readonly holdsResult: boolean;
+    readonly resultPresentation: ResultPresentation;
 }
 
 function resultPanel(table: TableState, view: TablePanelView): TablePanel | null {
@@ -49,8 +76,8 @@ function resultPanel(table: TableState, view: TablePanelView): TablePanel | null
             { bottomSeat: view.bottomSeat, page: view.page },
             table.hasAkadora,
         ),
-        held: view.holdsResult,
         kind: "result",
+        presentation: view.resultPresentation,
     };
 }
 

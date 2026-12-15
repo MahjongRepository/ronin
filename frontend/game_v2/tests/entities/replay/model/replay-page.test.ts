@@ -332,6 +332,36 @@ describe("stepReplayPage - moving", () => {
 
         expect(shownCallOf(movedOn)).toEqual([kan, false]);
     });
+
+    it("stages a result a move of one stop forward reached, kept as its pages turn, and no other", () => {
+        const start = opened("double_ron_on_honba");
+        const [{ resultStop: result }] = start.replay.navigation.rounds;
+        assert(result !== null);
+        const before = step(start, { cursor: { page: 0, stop: result - 1 }, kind: "move" }).screen;
+        const after = step(start, { cursor: { page: 0, stop: result + 1 }, kind: "move" }).screen;
+        const playing = step(before, { kind: "toggle_play" }).screen;
+        const stepped = step(before, { command: "next", kind: "key", repeat: false }).screen;
+
+        const shown = [
+            stepped,
+            step(stepped, { kind: "result_page", page: 1 }).screen,
+            step(playing, { kind: "tick" }, replayPageDeadline(playing) ?? 0).screen,
+            step(after, { direction: "prev", kind: "step_click" }).screen,
+            step(start, { cursor: { page: 0, stop: result }, kind: "move" }).screen,
+            step(before, { command: "next", kind: "key", repeat: true }).screen,
+            step(before, { deltaPx: 100, kind: "wheel" }).screen,
+        ];
+
+        expect(shown.map((screen) => loaded(screen).steppedStop)).toEqual([
+            result,
+            result,
+            result,
+            null,
+            null,
+            result,
+            result,
+        ]);
+    });
 });
 
 describe("stepReplayPage - autoplay", () => {
@@ -561,19 +591,20 @@ describe("stepReplayPage - hold and wheel", () => {
         expect(step(start, input)).toEqual({ effects: [], screen: start });
     });
 
-    it("holds each page of a double ron's result for a beat under a turning wheel", () => {
-        const hold = WHEEL_RESULT_HOLD_MS;
+    it("holds a win's result under a turning wheel until it has shown for a beat, then turns its page", () => {
+        const shown = HELD_PANEL_DELAY_MS + WHEEL_RESULT_HOLD_MS;
+        const times = Array.from({ length: shown / 100 + 2 }, (_unused, index) => index * 100);
         const { screens } = script(
             opened("double_ron", "?round=0&step=9"),
-            [0, 100, hold, hold + 100].map((at) => [{ deltaPx: 100, kind: "wheel" }, at] as const),
+            times.map((at) => [{ deltaPx: 100, kind: "wheel" }, at] as const),
         );
+        const pages = screens.map(where);
 
-        expect(screens.map(where)).toEqual([
-            [0, 10, 0],
-            [0, 10, 0],
-            [0, 10, 1],
-            [0, 10, 1],
-        ]);
+        expect([
+            pages[0],
+            times[pages.findIndex(([, , page]) => page === 1)],
+            pages.at(-1),
+        ]).toEqual([[0, 10, 0], shown, [0, 10, 1]]);
     });
 });
 

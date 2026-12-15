@@ -57,9 +57,9 @@ function isHeldOverlayAnimation(animation: Animation): boolean {
 
 /**
  * When a result's panel first shows, on the document timeline: its overlay's hold still running means this is the
- * result's first showing, ending when the hold does; an overlay whose hold is over, or that never held, shows a result
- * already seen (reopened over the game's end, back from a help panel), which never stages. A panel on no overlay (a
- * test, a storybook) shows from now as a held one would.
+ * result's first showing, from the end of the hold's delay (none for a result staged at once); an overlay whose hold is
+ * over, or that never held, shows a result already seen (reopened over the game's end, back from a help panel), which
+ * never stages. A panel on no overlay (a test, a storybook) shows from now as a held one would.
  */
 export function firstShowingAt(element: Element): number | null {
     const overlay = element.closest(".board-overlay");
@@ -71,24 +71,24 @@ export function firstShowingAt(element: Element): number | null {
         return null;
     }
     const started = typeof hold.startTime === "number" ? hold.startTime : timelineNow();
-    return started + HELD_PANEL_DELAY_MS;
+    return started + Number(hold.effect?.getComputedTiming().delay ?? 0);
 }
 
 /**
- * What decides a result's staging: a held result with motion on stages its first showing; a page or viewpoint turned
- * or motion switched off later settles it. `held` counts only at the first render: a hold that ends later changes
- * nothing.
+ * What decides a result's staging: a result shown to be staged (held or at once) with motion on stages its first
+ * showing; a page or viewpoint turned or motion switched off later settles it. `staged` counts only at the first
+ * render: a hold that ends later changes nothing.
  */
 export interface StageGate {
-    readonly held: boolean;
+    readonly staged: boolean;
     readonly motion: boolean;
     readonly page: number;
     /** The seat the cards are placed around: a turned viewpoint settles the staging, as a turned page does. */
     readonly view: number;
 }
 
-export function stagesAtFirst({ held, motion }: StageGate): boolean {
-    return held && motion;
+export function stagesAtFirst({ motion, staged }: StageGate): boolean {
+    return staged && motion;
 }
 
 function htmlElementOf(part: ElementPart): HTMLElement {

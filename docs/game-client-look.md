@@ -956,8 +956,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   for tenhou, the earlier seats' first discards for chiihou. In live play a result whose round ends on the page
   opens 1.5 seconds after it, a draw's as a win's, so the move that ended it (the haitei discard, the fourth wind
   or riichi, a win's call) lands and is seen first; a page that joins or reconnects at a result opens it at once,
-  and a replay's result, a stop of its own past that move, waits only after a win's call. A result that waited, with
-  motion on, stages its first showing from the moment it shows: the hand and indicators show with the panel, the
+  and a replay's result, a stop of its own past that move, waits only after a win's call. A result reached as it
+  happens (live play, an observed game, a replay's step of one stop forward by key, button, autoplay or wheel), with motion on, stages its first
+  showing from the moment it shows, the same in all three; a replay's draw shows at once and stages from there: the hand and indicators show with the panel, the
   scoring rows come in from the right one by one 150ms apart (closer for a long list, the last by 600ms; a yakuman's
   seal stamps as its row comes), the han and fu 150ms after the last row, the limit and points stamped down from
   oversized 150ms later; 300ms on, every seat's change counts up from nothing over 700ms as its total runs from the
@@ -967,7 +968,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   stay shown at rest. The buttons work throughout and Next or the confirm acts at once, never finishing the count
   first. Only the result's first showing stages, timed from that showing: a page turned either way, the viewpoint turned or motion
   switched off (the settings menu's switch or the system's) settles it for good, and a result shown again (reopened over the game's end, back from another panel), one that
-  did not wait (a reconnect, a jump) and reduced motion show it settled, a screen reader always hearing the settled
+  was not reached as it happens (a reconnect, a replay's jump, link or step back) and reduced motion
+  show it settled, a screen reader always hearing the settled
   figures. A press on the dim beside
   a result hides the panel and the dim to show the board under it (the last discard, the rivers, the revealed
   hands) until the press ends; the countdown runs on meanwhile. The result itself takes it, wherever it shows.

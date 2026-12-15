@@ -508,9 +508,9 @@ describe("stepGameClient - desync around the game's start and end", () => {
         const host = document.createElement("div");
         const panel = tablePanel(state.table, {
             bottomSeat: state.viewerSeat ?? 0,
-            holdsResult: false,
             overGameEnd: true,
             page: 0,
+            resultPresentation: "settled",
             viewerSeat: state.viewerSeat,
         });
         assert(panel !== null);
