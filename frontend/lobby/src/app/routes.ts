@@ -82,7 +82,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         },
         {
             mount: (host, _params, url) => mountHistoryView(host, url, { navigate: deps.navigate }),
-            pattern: /^\/history\/?$/,
+            pattern: /^\/games\/?$/,
         },
         {
             mount: (host, _params, url) => mountLoginView(host, url),

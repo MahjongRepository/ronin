@@ -205,7 +205,7 @@ function mountWithFakes(overrides: FakeOverrides = {}): {
             save: () => {},
         },
         links: {
-            history: "/history",
+            history: "/games",
             replay: (seat) => {
                 if (draws.throwing > 0) {
                     draws.throwing -= 1;

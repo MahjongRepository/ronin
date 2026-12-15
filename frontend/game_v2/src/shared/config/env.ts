@@ -11,7 +11,7 @@ function lobbyPageUrl(path: string): string {
 
 /** The lobby's game history page, where a replay page sends a reader back. */
 export function getLobbyHistoryUrl(): string {
-    return lobbyPageUrl("/history");
+    return lobbyPageUrl("/games");
 }
 
 /** The lobby's settings page, opened on `tab`. */

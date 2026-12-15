@@ -94,7 +94,7 @@ from app.views.lobby_api_handlers import (
 )
 from app.views.monitoring_handlers import monitoring_data
 from app.views.settings_handlers import lobby_api_token, lobby_issue_api_token, lobby_set_character
-from app.views.spa_handlers import spa_shell
+from app.views.spa_handlers import old_history_address_redirect, spa_shell
 from app.views.tile_image_handlers import tile_image
 from app.views.tournament_api_handlers import start_tournament_games, tournament_api
 from app.views.tournament_handlers import (
@@ -203,7 +203,8 @@ def create_app(  # noqa: PLR0913
     routes: list[BaseRoute] = [
         # Protected HTML routes (redirect to login when unauthenticated)
         Route("/", protected_html(spa_shell), methods=["GET"], name="lobby_page"),
-        Route("/history", protected_html(spa_shell), methods=["GET"], name="history_page"),
+        Route("/games", protected_html(spa_shell), methods=["GET"], name="games_page"),
+        Route("/history", public_route(old_history_address_redirect), methods=["GET"], name="old_history_page"),
         Route("/stats", protected_html(spa_shell), methods=["GET"], name="stats_page"),
         Route("/stats/players", protected_html(spa_shell), methods=["GET"], name="players_stats_page"),
         Route("/stats/players/{username}", protected_html(spa_shell), methods=["GET"], name="player_stats_page"),

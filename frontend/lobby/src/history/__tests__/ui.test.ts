@@ -32,7 +32,7 @@ const NO_ACTIONS = {
 
 function renderGames(
     games: unknown[],
-    address = "https://ronin.test/history",
+    address = "https://ronin.test/games",
     page: { next_before: string | null; total: number } = {
         next_before: null,
         total: games.length,
@@ -128,10 +128,7 @@ describe("renderHistory", () => {
     });
 
     it("links each scope tab to the address that changes only it and shows the type, switch and search in use", () => {
-        const host = renderGames(
-            [VIEWER_GAME],
-            "https://ronin.test/history?type=hanchan&player=bob",
-        );
+        const host = renderGames([VIEWER_GAME], "https://ronin.test/games?type=hanchan&player=bob");
 
         const tabs = [...host.querySelectorAll(".games-tab")].map((tab) => [
             tab.textContent,
@@ -139,8 +136,8 @@ describe("renderHistory", () => {
             tab.getAttribute("aria-current"),
         ]);
         expect(tabs).toEqual([
-            ["My games", "/history?type=hanchan&player=bob", "page"],
-            ["All games", "/history?scope=all&type=hanchan&player=bob", null],
+            ["My games", "/games?type=hanchan&player=bob", "page"],
+            ["All games", "/games?scope=all&type=hanchan&player=bob", null],
         ]);
         expect(host.querySelector<HTMLSelectElement>(".games-select select")?.value).toBe(
             "hanchan",
@@ -160,13 +157,13 @@ describe("renderHistory", () => {
     });
 
     it("tells a filtered history with no match apart from an empty one and clears the filters but the scope", () => {
-        const host = renderGames([], "https://ronin.test/history?scope=all&tournament=1");
+        const host = renderGames([], "https://ronin.test/games?scope=all&tournament=1");
 
         expect(host.querySelector(".lobby-empty-title")?.textContent).toBe(
             "No games match these filters",
         );
         expect(host.querySelector(".lobby-empty-hint a")?.getAttribute("href")).toBe(
-            "/history?scope=all",
+            "/games?scope=all",
         );
     });
 });
@@ -178,7 +175,7 @@ describe("mountHistoryView", () => {
             { games: [{ ...VIEWER_GAME, game_id: "g0" }], next_before: null, total: 3 },
         );
 
-        const host = mountHistory("https://ronin.test/history?scope=all&tournament=1");
+        const host = mountHistory("https://ronin.test/games?scope=all&tournament=1");
         await settled();
         expect(host.querySelector(".lobby-table-count")?.textContent).toBe("1 of 2 games");
         host.querySelector<HTMLButtonElement>(".games-more button")?.click();
@@ -201,7 +198,7 @@ describe("mountHistoryView", () => {
         const navigate = vi.fn();
 
         const host = mountHistory(
-            "https://ronin.test/history?type=tonpusen&tournament=1&player=bob&exact=1",
+            "https://ronin.test/games?type=tonpusen&tournament=1&player=bob&exact=1",
             navigate,
         );
         const { input, select, tournamentSwitch } = filterControls(host);
@@ -212,9 +209,9 @@ describe("mountHistoryView", () => {
         tournamentSwitch.click();
 
         expect(navigate.mock.calls).toEqual([
-            ["/history?type=tonpusen&tournament=1&player=Alice"],
-            ["/history?tournament=1&player=bob&exact=1"],
-            ["/history?type=tonpusen&player=bob&exact=1"],
+            ["/games?type=tonpusen&tournament=1&player=Alice"],
+            ["/games?tournament=1&player=bob&exact=1"],
+            ["/games?type=tonpusen&player=bob&exact=1"],
         ]);
     });
 });

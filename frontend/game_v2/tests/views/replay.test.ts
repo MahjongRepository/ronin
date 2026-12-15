@@ -66,7 +66,7 @@ interface MountedReplay {
 const mounts: MountedReplay[] = [];
 const LINKS = {
     aiReview: "/api/replays/g1/tenhou.json",
-    history: "/history",
+    history: "/games",
     lobby: "/",
     replay: "/play/history/g1",
 };
@@ -876,7 +876,7 @@ describe("mountReplayView - autoplay", () => {
             [...host.querySelectorAll(".replay-state__links a")].map((link) =>
                 link.getAttribute("href"),
             ),
-        ]).toEqual(["The replay page ran into an error. Game history Lobby", ["/history", "/"]]);
+        ]).toEqual(["The replay page ran into an error. Game history Lobby", ["/games", "/"]]);
         expect(logged).toHaveBeenLastCalledWith(
             "The failed replay page could not be drawn:",
             expect.any(Error),
@@ -1553,7 +1553,7 @@ describe("mountReplayView - loading", () => {
             [...host.querySelectorAll(".replay-state__links a")].map((link) =>
                 link.getAttribute("href"),
             ),
-        ).toEqual(["/history", "/"]);
+        ).toEqual(["/games", "/"]);
 
         button(host, ".replay-state__links button").click();
         expect(signals).toHaveLength(5);

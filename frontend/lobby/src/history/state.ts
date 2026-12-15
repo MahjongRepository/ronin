@@ -108,7 +108,7 @@ export function historyQuery(filters: HistoryFilters): URLSearchParams {
 
 export function historyUrl(filters: HistoryFilters): string {
     const query = historyQuery(filters).toString();
-    return query === "" ? "/history" : `/history?${query}`;
+    return query === "" ? "/games" : `/games?${query}`;
 }
 
 export function hasNarrowingFilters(filters: HistoryFilters): boolean {

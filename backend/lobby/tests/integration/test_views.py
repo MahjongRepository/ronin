@@ -79,7 +79,7 @@ _SPA_SHELL_ROUTES = [
         for path in [
             "/",
             "/rooms/any-room",
-            "/history",
+            "/games",
             "/settings",
             "/tournaments",
             "/admin/monitoring",
@@ -116,6 +116,17 @@ def test_spa_shell_route__when_requested__should_answer_the_shell_and_send_signe
     assert '<link rel="stylesheet" href="/lobby-assets/assets/lobby-test.css">' in response.text
     assert '<script type="module" src="/lobby-assets/assets/lobby-test.js"></script>' in response.text
     assert "lobby-nav-link" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("path", "location"), [("/history", "/games"), ("/history?scope=all&type=hanchan", "/games?scope=all&type=hanchan")]
+)
+def test_old_history_address__when_visited__should_redirect_permanently_to_games_keeping_query(
+    client: TestClient, path: str, location: str
+):
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == HTTPStatus.MOVED_PERMANENTLY
+    assert response.headers["location"] == location
 
 
 class TestLobbyViews:

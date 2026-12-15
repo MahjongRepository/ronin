@@ -63,7 +63,7 @@ class TestCsrfFailurePage:
     @pytest.mark.parametrize(
         ("referer", "action_href"),
         [
-            ("http://testserver/history?page=2", "/history?page=2"),
+            ("http://testserver/games?page=2", "/games?page=2"),
             ("http://testserver//evil.example/x", "/evil.example/x"),
             ("http://testserver/\\evil.example/x", "/evil.example/x"),
             ("http://evil.example/", "/"),

@@ -91,7 +91,7 @@ element id, class or `snapshot -i` refs.
 - **Live game:** "Start game" in the room lands on `/play/<game_id>`. `dev` then counts as playing
   until that game ends, so room joins are refused and the lobby offers only the way back; that is
   the occupancy rule, not a bug.
-- **History:** `/history` lists recent games; each card's `.games-card-link` ("View replay") opens
+- **Games:** `/games` lists recent games; each card's `.games-card-link` ("View replay") opens
   `/play/history/<game_id>`. Replay controls are described below.
 - **Lobby storybook:** `/storybook` shows lobby styles in development.
 
@@ -214,7 +214,7 @@ with sync_playwright() as p:
     page.fill("#password", "dev-password")
     page.click('form:has(#password) button[type=submit]')
     page.wait_for_url("http://localhost:8710/")
-    page.goto("http://localhost:8710/history")
+    page.goto("http://localhost:8710/games")
     wait_settled(page)
     page.evaluate("document.activeElement?.blur()")
     page.screenshot(path=f"{sys.argv[1]}/phone-history.png")

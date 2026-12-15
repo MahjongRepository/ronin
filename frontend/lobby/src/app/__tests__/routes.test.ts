@@ -55,7 +55,7 @@ describe("lobbyRoutes", () => {
 
     it("sends a signed-out internal navigation to settings to the login page with settings as next", async () => {
         vi.stubGlobal("fetch", vi.fn(signedOutFetch));
-        history.replaceState(null, "", "/history");
+        history.replaceState(null, "", "/games");
         const router = startedRouter();
 
         router.navigate("/settings");

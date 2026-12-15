@@ -47,14 +47,14 @@ function nextQuery(url: URL): string {
 }
 
 function userLinks(path: string): TemplateResult {
-    return html`<li>
-            <a href="/history" class="lobby-nav-link" aria-current=${currentPage(path, "/history")}
-                >${t("nav.history")}</a
-            >
-        </li>
-        <li class="lobby-nav-folding">
+    return html`<li class="lobby-nav-folding">
             <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentSection(path, STATS_PATH)}
                 >${t("nav.stats")}</a
+            >
+        </li>
+        <li>
+            <a href="/games" class="lobby-nav-link" aria-current=${currentPage(path, "/games")}
+                >${t("nav.games")}</a
             >
         </li>
         <li class="lobby-nav-folding">

@@ -351,7 +351,7 @@ describe("mountPlayerStatsView", () => {
                 .trim(),
         ).toBe("ai-hard Bot Player's games →");
         expect(page.querySelector(".stats-player-games")?.getAttribute("href")).toBe(
-            "/history?scope=all&player=ai-hard&exact=1",
+            "/games?scope=all&player=ai-hard&exact=1",
         );
         expect(figures(page).get("Riichi win rate")).toBe("40.0%");
     });

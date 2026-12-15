@@ -106,8 +106,8 @@ describe("startRouter", () => {
     it("leaves for an unregistered path with a document navigation", () => {
         const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
-        history.replaceState(null, "", "/history");
-        const routes = [{ mount: vi.fn(() => () => {}), pattern: /^\/history$/ }];
+        history.replaceState(null, "", "/games");
+        const routes = [{ mount: vi.fn(() => () => {}), pattern: /^\/games$/ }];
         const router = startRouter(document.createElement("div"), routes, vi.fn());
 
         router.navigate("/terms");
@@ -115,7 +115,7 @@ describe("startRouter", () => {
 
         expect(assign).toHaveBeenCalledExactlyOnceWith(`${location.origin}/terms`);
         expect(replace).toHaveBeenCalledExactlyOnceWith(`${location.origin}/privacy`);
-        expect(location.pathname).toBe("/history");
+        expect(location.pathname).toBe("/games");
     });
 
     it("remounts the route on a navigation that changes only the query", () => {

@@ -61,13 +61,13 @@ describe("apiGet", () => {
     });
 
     it("sends a 401 to the login page with the current path and query as next", async () => {
-        history.replaceState(null, "", "/history?page=2");
+        history.replaceState(null, "", "/games?page=2");
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(401, { error: "x" })));
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
 
         const result = await apiGet("/api/lobby/rooms");
 
         expect(result).toEqual({ error: "unauthorized", ok: false });
-        expect(replace).toHaveBeenCalledExactlyOnceWith("/login?next=%2Fhistory%3Fpage%3D2");
+        expect(replace).toHaveBeenCalledExactlyOnceWith("/login?next=%2Fgames%3Fpage%3D2");
     });
 });

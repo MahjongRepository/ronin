@@ -10,7 +10,7 @@ const PAGE_META = `
     <meta name="ronin-dev-mode" content="false">
     <meta name="ronin-error-status" content="403">
     <meta name="ronin-error-code" content="session_expired">
-    <meta name="ronin-error-action" content="/history">`;
+    <meta name="ronin-error-action" content="/games">`;
 
 function errorPage(): HTMLElement {
     document.documentElement.lang = "en";
@@ -51,10 +51,10 @@ describe("error view", () => {
         const english = shownError(host);
         document.querySelector<HTMLButtonElement>('footer button[lang="ja"]')?.click();
 
-        expect(english).toEqual({ hrefs: ["/history", "/"], title: "Session expired" });
+        expect(english).toEqual({ hrefs: ["/games", "/"], title: "Session expired" });
         expect(host.querySelector(".lobby-error-code")?.textContent).toBe("403");
         expect(shownError(host).title).toBe("セッション切れ");
-        expect(host.querySelector('a[href="/history"]')?.textContent).toBe("ページを再読み込み");
+        expect(host.querySelector('a[href="/games"]')?.textContent).toBe("ページを再読み込み");
         expect(document.title).toBe("セッション切れ · Ronin Beta");
     });
 });

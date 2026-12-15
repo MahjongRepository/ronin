@@ -115,8 +115,8 @@ describe("startChrome", () => {
         expect(visitorLinks).toEqual(["/", "/play/analysis", "/login", "/register"]);
         expect(navHrefs(nav)).toEqual([
             "/",
-            "/history",
             "/stats",
+            "/games",
             "/tournaments",
             "/play/analysis",
             "/stats",

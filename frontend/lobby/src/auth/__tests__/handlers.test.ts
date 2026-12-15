@@ -35,7 +35,7 @@ function sentRequests(fetchMock: ReturnType<typeof vi.fn>): { body: unknown; tok
 function setUpForm(page: AuthPage) {
     const host = document.createElement("main");
     document.body.append(host);
-    const state = createAuthState(page, new URL("http://localhost/login?next=%2Fhistory"));
+    const state = createAuthState(page, new URL("http://localhost/login?next=%2Fgames"));
     const actions = { startGuest: () => {}, submit: () => {} };
     function render(): void {
         renderAuth(host, state, actions);
@@ -74,7 +74,7 @@ describe("submitCredentials", () => {
             username: "dev",
         });
 
-        const credentials = { next: "/history", password: "wrong-password", username: "dev" };
+        const credentials = { next: "/games", password: "wrong-password", username: "dev" };
         expect(sentRequests(fetchMock)).toEqual([
             { body: credentials, token: "stale" },
             { body: credentials, token: "fresh" },
@@ -113,7 +113,7 @@ describe("submitCredentials", () => {
         const handoffsAtSend: unknown[] = [];
         const fetchMock = vi.fn(() => {
             handoffsAtSend.push(getGameSession("game-1"));
-            return Promise.resolve(Response.json({ next: "/history" }, { status: 200 }));
+            return Promise.resolve(Response.json({ next: "/games" }, { status: 200 }));
         });
         vi.stubGlobal("fetch", fetchMock);
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
@@ -126,6 +126,6 @@ describe("submitCredentials", () => {
         });
 
         expect(handoffsAtSend).toEqual([null]);
-        expect(replace).toHaveBeenCalledWith("/history");
+        expect(replace).toHaveBeenCalledWith("/games");
     });
 });

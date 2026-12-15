@@ -358,6 +358,6 @@ export function renderHistory(
     state: HistoryState,
     actions: HistoryActions,
 ): void {
-    document.title = t("page.title.with_page", { page: t("nav.history") });
+    document.title = t("page.title.with_page", { page: t("nav.games") });
     render(historyTemplate(state, actions), host);
 }
