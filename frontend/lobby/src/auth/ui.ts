@@ -74,11 +74,19 @@ function errorAlert(state: AuthState): TemplateResult | typeof nothing {
     </div>`;
 }
 
-function headingTemplate(title: string, subtitle: string): TemplateResult {
-    return html`<hgroup>
-        <h1>${title}</h1>
-        <p>${subtitle}</p>
-    </hgroup>`;
+function headingTemplate(
+    title: string,
+    otherPage: TemplateResult,
+    subtitle: string | null,
+): TemplateResult {
+    return html`<div class="auth-head">
+        <div class="auth-head-row"><h1>${title}</h1>${otherPage}</div>
+        ${subtitle === null ? nothing : html`<p class="auth-subtitle">${subtitle}</p>`}
+    </div>`;
+}
+
+function otherPageLink(href: string, label: string): TemplateResult {
+    return html`<a class="auth-switch" href=${href}>${label}</a>`;
 }
 
 function legalNotice(): TemplateResult {
@@ -126,27 +134,24 @@ function loginForm(state: AuthState, actions: AuthActions): TemplateResult {
     </form>`;
 }
 
+function guestForm(actions: AuthActions): TemplateResult {
+    return html`<form class="auth-guest" @submit=${onGuest(actions)}>
+        <button type="submit" class="outline" aria-describedby="guest-note"
+            >${t("auth.guest.button")}</button
+        >
+        <p class="auth-note" id="guest-note">${t("auth.guest.note")}</p>
+    </form>`;
+}
+
 function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
     return html`<article class="auth-card">
-        ${headingTemplate(t("auth.login.title"), t("auth.login.subtitle"))} ${errorAlert(state)}
-        ${loginForm(state, actions)}
-        <p class="auth-divider">${t("auth.login.or")}</p>
-        <form @submit=${onGuest(actions)}>
-            <button type="submit" class="outline" aria-describedby="guest-note"
-                >${t("auth.login.guest")}</button
-            >
-            <p class="auth-note" id="guest-note">${t("auth.login.guest_note")}</p>
-        </form>
-        <p class="auth-link">
-            <small
-                >${tParts("auth.login.no_account", {
-                    register: html`<a href="/register${nextQuery(state)}"
-                        >${t("auth.login.register_link")}</a
-                    >`,
-                })}</small
-            >
-        </p>
-        ${legalNotice()}
+        ${headingTemplate(
+            t("auth.login.title"),
+            otherPageLink(`/register${nextQuery(state)}`, t("auth.login.register_link")),
+            null,
+        )}
+        ${errorAlert(state)}
+        ${loginForm(state, actions)} ${guestForm(actions)} ${legalNotice()}
     </article>`;
 }
 
@@ -225,18 +230,12 @@ function registerForm(state: AuthState, actions: AuthActions): TemplateResult {
 
 function registerTemplate(state: AuthState, actions: AuthActions): TemplateResult {
     return html`<article class="auth-card">
-        ${headingTemplate(t("auth.register.title"), t("auth.register.subtitle"))}
-        ${errorAlert(state)} ${registerForm(state, actions)}
-        <p class="auth-link">
-            <small
-                >${tParts("auth.register.have_account", {
-                    log_in: html`<a href="/login${nextQuery(state)}"
-                        >${t("auth.register.log_in_link")}</a
-                    >`,
-                })}</small
-            >
-        </p>
-        ${legalNotice()}
+        ${headingTemplate(
+            t("auth.register.title"),
+            otherPageLink(`/login${nextQuery(state)}`, t("auth.register.log_in_link")),
+            t("auth.register.subtitle"),
+        )}
+        ${errorAlert(state)} ${registerForm(state, actions)} ${legalNotice()}
     </article>`;
 }
 

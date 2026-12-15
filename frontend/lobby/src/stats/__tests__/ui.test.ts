@@ -236,12 +236,13 @@ describe("mountStatsView", () => {
         ]);
     });
 
-    it("shows a guest the register prompt without asking for stats", async () => {
+    it("shows a guest the register prompt, returning to this page, without asking for stats", async () => {
         const guest = { user: { character: null, is_guest: true, username: "Nanashi-1234" } };
+        history.replaceState(null, "", "/stats");
 
         expect(await landedOn("/stats", guest)).toEqual([]);
         expect(document.querySelector(".lobby-empty-hint a")?.getAttribute("href")).toBe(
-            "/register",
+            "/register?next=%2Fstats",
         );
     });
 });

@@ -82,7 +82,7 @@ function storybookTemplate(): TemplateResult {
                     </label>
                     <button type="button">Submit</button>
                 </form>
-                <p class="auth-link"><small>Helper text with <a href="#">a link</a></small></p>
+                <p class="auth-note">Helper text with <a href="#">a link</a></p>
             </article>
         </section>
 

@@ -99,9 +99,19 @@ afterEach(() => {
     document.documentElement.lang = "";
     delete document.documentElement.dataset.winds;
     document.cookie = "lang=; Path=/; Max-Age=0";
+    history.replaceState(null, "", "/");
 });
 
 describe("startChrome", () => {
+    it("leaves the sign-in links out on the sign-in pages, where the card links the other page", () => {
+        history.replaceState(null, "", "/login");
+        const { chrome, nav } = chromeOnPage();
+
+        chrome.showSession({ user: null });
+
+        expect(navHrefs(nav)).toEqual(["/", "/play/analysis"]);
+    });
+
     it("links the Tools' hand analysis for everyone, Stats, Tournaments and the folded account panel once signed in, and logs out with the current token", () => {
         const { chrome, nav } = chromeOnPage();
 

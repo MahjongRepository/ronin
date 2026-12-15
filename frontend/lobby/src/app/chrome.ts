@@ -281,19 +281,18 @@ function accountItems(user: SessionUser, path: string, menu: Menu): TemplateResu
     </li>`;
 }
 
-function signInItems(url: URL): TemplateResult {
+const SIGN_IN_PATHS: ReadonlySet<string> = new Set(["/login", "/register"]);
+
+function signInItems(url: URL): TemplateResult | typeof nothing {
+    if (SIGN_IN_PATHS.has(withoutTrailingSlash(url.pathname))) {
+        return nothing;
+    }
     const query = nextQuery(url);
     return html`<li>
-            <a href="/login${query}" class="lobby-nav-link" aria-current=${currentPage(url.pathname, "/login")}
-                >${t("nav.log_in")}</a
-            >
+            <a href="/login${query}" class="lobby-nav-link">${t("nav.log_in")}</a>
         </li>
         <li>
-            <a
-                href="/register${query}"
-                role="button"
-                class="outline lobby-small-btn"
-                aria-current=${currentPage(url.pathname, "/register")}
+            <a href="/register${query}" role="button" class="outline lobby-small-btn"
                 >${t("nav.register")}</a
             >
         </li>`;
