@@ -121,11 +121,6 @@ export function currentGamesTemplate(
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
             <button type="button" class="hint" aria-label=${t("current_games.delay_hint")}></button>
-            ${
-                games === null || games.length === 0
-                    ? nothing
-                    : html`<small class="lobby-table-count">${t("current_games.count", { count: games.length })}</small>`
-            }
         </div>
         ${games === null ? listLoadingTemplate("rows", 2) : gamesListTemplate(games)}
     </section>`;

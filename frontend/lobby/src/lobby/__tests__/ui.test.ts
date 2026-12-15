@@ -132,9 +132,6 @@ describe("renderLobby", () => {
             ["南", "Hanchan", "1 h 15 min", ["A", "B", "C", "D"], "Watch", "/play/observe/g1"],
             ["東", "Tonpuu", "Just started", ["E", "F", "G", "H"], "Watch", "/play/observe/g2"],
         ]);
-        expect(host.querySelector(".current-games .lobby-table-count")?.textContent).toBe(
-            "2 playing",
-        );
     });
 
     it("shows the custom tables section only while a table is open", () => {
