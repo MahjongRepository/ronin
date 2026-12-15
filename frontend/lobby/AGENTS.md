@@ -82,6 +82,13 @@ game is offered the way back: the lobby shows it as its first action and hides e
 tournament page shows it above its panels, finished tournaments included. The click asks again and enters with the
 fresh handoff. A tournament's own `game_starting` still hands the player off at once.
 
+Sounds (`lobby-sounds.ts`, with sound on): every chat line on the room or tournament page plays the chat sound,
+the user's own echo included, on the page or away. A game start calls back a
+user away from the page (another tab or application) with the game start sound and leaves for the game only once
+it has played out, with a 1.5 s fallback timer (best effort: a background tab's throttling stretches it, a frozen
+page holds it), since leaving cuts the sound off; the page counts as handed off meanwhile, so the closed socket
+never reconnects. A user on the page hears no game start sound and leaves at once.
+
 A join refused as `already_in_game` can instead be answered with `game_starting` for the game the
 user already plays, as the join's first and only message, so each page handles `game_starting`
 the same way whether or not it was ever seated.

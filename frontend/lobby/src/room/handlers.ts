@@ -4,6 +4,7 @@ import { apiGet } from "@/api";
 import { LOG_TYPE_SYSTEM } from "@/chat";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { type SocketStatus, readString } from "@/lobby-socket";
+import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
 import { SHORTCUT_BOT_COUNT } from "@/room/start-intent";
 import {
@@ -321,7 +322,7 @@ function buildMessageHandlers(
         cancelJoinRetry(state);
         appendChat(LOG_TYPE_SYSTEM, t("room.chat.game_starting"));
         state.handedOff = true;
-        enterGame(start);
+        afterGameStartSound(() => enterGame(start));
     }
 
     return {
@@ -329,7 +330,10 @@ function buildMessageHandlers(
             state.botsAvailable = readBotCounts(msg.bots_available);
             render();
         },
-        chat: (msg) => appendChat(msg.player_name as string, msg.text as string),
+        chat: (msg) => {
+            appendChat(msg.player_name as string, msg.text as string);
+            playChatSound();
+        },
         error: onError,
         game_starting: onGameStarting,
         owner_changed: onOwnerChanged,

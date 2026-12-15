@@ -1,19 +1,19 @@
+import { type SoundOutput, type SoundSource, createSoundPlayer } from "@ronin/shared/sound-player";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-
-import { type SoundOutput, type SoundSource, createSoundPlayer } from "@/shared/lib";
 
 interface Pending {
     readonly resolve: () => void;
     readonly reject: (error: Error) => void;
 }
 
-/** An output whose loads and readiness wait until the test settles them, recording each load and start. */
 function fakeOutput(): {
     readonly output: SoundOutput<string>;
     readonly loads: Pending[];
     readonly readies: Pending[];
     readonly started: (readonly [string, number])[];
+    readonly endings: Pending[];
 } {
+    const endings: Pending[] = [];
     const loads: Pending[] = [];
     const readies: Pending[] = [];
     const started: (readonly [string, number])[] = [];
@@ -32,12 +32,14 @@ function fakeOutput(): {
             }),
         start: (clip, volume) => {
             started.push([clip, volume]);
+            return new Promise((resolve, reject) => {
+                endings.push({ reject, resolve });
+            });
         },
     };
-    return { loads, output, readies, started };
+    return { endings, loads, output, readies, started };
 }
 
-/** Run `act`, then let every promise it settled run its handlers. */
 async function settle(act: () => void): Promise<void> {
     act();
     await new Promise((resolve) => {
@@ -110,5 +112,20 @@ describe("createSoundPlayer", () => {
         await settle(() => readies.forEach((ready) => ready.resolve()));
 
         expect(started).toEqual([["clip:/ron.wav", 0.2]]);
+    });
+
+    it("settles a play once its sound has played out, and a skipped one at once, so a caller can wait for the end", async () => {
+        const { endings, loads, output, readies } = fakeOutput();
+        const player = createSoundPlayer(RON, output, () => 0);
+        const settled: string[] = [];
+
+        await settle(() => void player.play("ron").then(() => settled.push("while loading")));
+        await settle(() => loads[0]?.resolve());
+        await settle(() => void player.play("ron").then(() => settled.push("played")));
+        await settle(() => readies[0]?.resolve());
+        const beforeEnd = [...settled];
+        await settle(() => endings[0]?.resolve());
+
+        expect([beforeEnd, settled]).toEqual([["while loading"], ["while loading", "played"]]);
     });
 });

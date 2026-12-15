@@ -10,17 +10,21 @@ export type SoundSource = (
 
 /**
  * Where a player's sounds play: a file loaded into a clip; `ready` resolving once a clip can start, which rejects with a
- * `NotAllowedError` before the page's first user gesture; and a clip started at a volume over any play still going.
+ * `NotAllowedError` before the page's first user gesture; and a clip started at a volume over any play still going,
+ * resolving once it has played out.
  */
 export interface SoundOutput<Clip> {
     readonly load: (source: SoundSource) => Promise<Clip>;
     readonly ready: () => Promise<void>;
-    readonly start: (clip: Clip, volume: number) => void;
+    readonly start: (clip: Clip, volume: number) => Promise<void>;
 }
 
-/** Plays a named sound, each play its own, so plays close together overlap rather than cut each other off. */
+/**
+ * Plays a named sound, each play its own, so plays close together overlap rather than cut each other off. A play
+ * resolves once its sound has played out, or at once when it is skipped or fails; it never rejects.
+ */
 export interface SoundPlayer<Name extends string> {
-    readonly play: (name: Name) => void;
+    readonly play: (name: Name) => Promise<void>;
 }
 
 const LATE_PLAY_DROP_MS = 500;
@@ -55,6 +59,19 @@ export function createSoundPlayer<Name extends string, Clip>(
     for (const [name, source] of Object.entries<SoundSource>(sources)) {
         load(name, source);
     }
+    async function playLoaded(name: Name, clip: Clip): Promise<void> {
+        const requestedAt = now();
+        try {
+            await output.ready();
+            if (now() - requestedAt <= LATE_PLAY_DROP_MS) {
+                await output.start(clip, sources[name].volume);
+            }
+        } catch (error: unknown) {
+            if (!(error instanceof DOMException && error.name === "NotAllowedError")) {
+                console.error(`The sound "${name}" failed to play:`, error);
+            }
+        }
+    }
     return {
         play: (name) => {
             if (!Object.hasOwn(sources, name)) {
@@ -65,21 +82,9 @@ export function createSoundPlayer<Name extends string, Clip>(
                 load(name, sources[name]);
             }
             if (state?.kind !== "loaded") {
-                return;
+                return Promise.resolve();
             }
-            const requestedAt = now();
-            output
-                .ready()
-                .then(() => {
-                    if (now() - requestedAt <= LATE_PLAY_DROP_MS) {
-                        output.start(state.clip, sources[name].volume);
-                    }
-                })
-                .catch((error: unknown) => {
-                    if (!(error instanceof DOMException && error.name === "NotAllowedError")) {
-                        console.error(`The sound "${name}" failed to play:`, error);
-                    }
-                });
+            return playLoaded(name, state.clip);
         },
     };
 }

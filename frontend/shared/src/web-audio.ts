@@ -59,7 +59,11 @@ export function webAudioOutput(activation: UserActivation | undefined): WebAudio
             const gain = new GainNode(playing, { gain: volume });
             const source = new AudioBufferSourceNode(playing, { buffer: clip });
             source.connect(gain).connect(playing.destination);
+            const ended = new Promise<void>((resolve) => {
+                source.addEventListener("ended", () => resolve(), { once: true });
+            });
             source.start();
+            return ended;
         },
         unlock: async () => {
             if (!hasBeenActive()) {

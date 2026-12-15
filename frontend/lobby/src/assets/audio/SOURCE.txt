@@ -1,0 +1,20 @@
+Both sounds are original, synthesized from sine partials, 16-bit mono at 44.1 kHz,
+and play at volume 0.2 while the page is out of the user's view.
+
+Each note is a set of partials over a fundamental f, every partial
+  amp * gain * rise(t) * exp(-t / (decay * life)) * sin(ratio * phase(t)),
+with rise(t) a raised-cosine (sin^2) ramp over the rise time, and
+  phase(t) = 2 pi f (t + bend * 12 ms * (1 - exp(-t / 12 ms))),
+a short pitch settle. Partials are (ratio, gain, life):
+  glass  (1, 1, 1) (1.004, 0.34, 0.88) (2.01, 0.32, 0.64) (3.94, 0.16, 0.31) (5.2, 0.07, 0.25)
+  wood   (1, 1, 1) (2.77, 0.42, 0.44) (4.04, 0.21, 0.26) (6.3, 0.1, 0.2)
+Notes are (start ms, f Hz, amp, decay ms, bend):
+  chat-message.flac  290 ms, glass, rise 6 ms: (0, 1100, 1, 53, 0.009)
+  game-start.flac    860 ms, wood, rise 3 ms: (0, 660, 1, 72, 0.04) (105, 495, 0.8, 60, 0.05)
+                     (280, 880, 1, 95, 0.025) (418, 1100, 0.85, 88, 0.02)
+Fade the last 30 ms with a cos^2 ramp, normalize the peak, then set the integrated
+loudness of the decoded file padded to 400 ms (ffmpeg -af "apad=whole_dur=0.4,ebur128")
+to -26 LUFS for the chat message (near the game's countdown, -26.5) and -19 LUFS for the
+game start (near the game's decision cue, -17.9). Round to 16-bit PCM and encode:
+  ffmpeg -f s16le -ar 44100 -ac 1 -i - -map_metadata -1 -codec:a flac \
+    -compression_level 12 -metadata_header_padding 0 output.flac

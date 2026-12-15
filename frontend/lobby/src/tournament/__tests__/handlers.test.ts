@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { t } from "@/i18n";
+import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import {
     TOURNAMENT_ERROR_CODES,
     buildMessageHandlers,
@@ -19,6 +20,8 @@ import {
     readTournamentConfigAnswer,
 } from "@/tournament/state";
 import { renderTournament } from "@/tournament/ui";
+
+vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: vi.fn() }));
 
 function buildTournament() {
     const state = createTournamentState();
@@ -160,15 +163,18 @@ describe("buildMessageHandlers", () => {
         ]);
     });
 
-    test("appends a chat message with its sender and counts it unread only while the chat is folded", () => {
+    test("appends a chat message with its sender, counts it unread only while the chat is folded and sounds every line", () => {
+        vi.mocked(playChatSound).mockClear();
         const { handlers, state } = buildTournament();
 
         handleMessage(handlers, { player_name: "Bob", text: "good luck", type: "chat" });
         state.chatOpen = true;
         handleMessage(handlers, { player_name: "Carol", text: "thanks", type: "chat" });
+        handleMessage(handlers, { player_name: "Alice", text: "you too", type: "chat" });
 
-        expect(state.chatMessages.at(-1)).toMatchObject({ sender: "Carol", text: "thanks" });
+        expect(state.chatMessages.at(-1)).toMatchObject({ sender: "Alice", text: "you too" });
         expect(state.chatUnread).toBe(1);
+        expect(playChatSound).toHaveBeenCalledTimes(3);
     });
 
     test("shows the server history as its chat in place of what it showed", () => {
@@ -282,6 +288,25 @@ describe("buildStatusHandler", () => {
             container.querySelector(".tournament-header [role=status] .connection-status-label")
                 ?.textContent,
         ).toBe("Connecting…");
+    });
+
+    test("schedules no reconnect for the closed socket while the game start sound plays before the handoff", () => {
+        vi.useFakeTimers();
+        const { handlers, state } = buildTournament();
+        const rejoin = vi.fn();
+
+        handleMessage(handlers, {
+            game_id: "game-1",
+            game_ticket: "ticket-1",
+            seat_version: 1,
+            type: "game_starting",
+            ws_url: "ws://game/ws",
+        });
+        buildStatusHandler(state, vi.fn(), rejoin)("disconnected");
+        vi.runAllTimers();
+
+        expect(afterGameStartSound).toHaveBeenCalledWith(expect.any(Function));
+        expect([state.reconnectTimer, rejoin.mock.calls.length]).toEqual([null, 0]);
     });
 });
 

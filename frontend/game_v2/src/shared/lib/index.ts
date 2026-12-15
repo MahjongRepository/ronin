@@ -4,7 +4,7 @@ export { createDeadlineTimer } from "./deadline-timer";
 export type { DeadlineTimer } from "./deadline-timer";
 export { blockDownwardDrags } from "./downward-drag-block";
 export { focusByKey, focusKeys, keyedControls } from "./focus-key";
-export { unlockOnGesture } from "./gesture-unlock";
+export { unlockOnGesture } from "@ronin/shared/gesture-unlock";
 export { LOAD_RETRY_DELAYS_MS, startRetryingLoad } from "./retrying-load";
 export type { LoadStatus, RetryingLoad, RetryingLoadDeps } from "./retrying-load";
 export { localStore } from "@ronin/shared/local-store";
@@ -13,14 +13,19 @@ export { keepPageRested } from "./page-rest";
 export type { PageRest, RestedPage, RestingPage } from "./page-rest";
 export { shortcutKeysOf } from "./shortcut-keys";
 export type { ShortcutKeys } from "./shortcut-keys";
-export { createSoundPlayer } from "./sound-player";
-export type { SoundOutput, SoundPlayer, SoundSamples, SoundSource } from "./sound-player";
+export { createSoundPlayer } from "@ronin/shared/sound-player";
+export type {
+    SoundOutput,
+    SoundPlayer,
+    SoundSamples,
+    SoundSource,
+} from "@ronin/shared/sound-player";
 export { createThrottledWriter } from "./throttled-writer";
 export type { ThrottledWriter } from "./throttled-writer";
 export { holdWheel, wheelPixels, wheelStep } from "./wheel-steps";
 export type { WheelGesture } from "./wheel-steps";
-export { webAudioOutput } from "./web-audio";
-export type { WebAudioOutput } from "./web-audio";
+export { webAudioOutput } from "@ronin/shared/web-audio";
+export type { WebAudioOutput } from "@ronin/shared/web-audio";
 export {
     BOARD_COLOUR_PRESETS,
     BOARD_COLOUR_SETTINGS,

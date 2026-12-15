@@ -1,6 +1,5 @@
+import { webAudioOutput } from "@ronin/shared/web-audio";
 import { describe, expect, it, vi } from "vitest";
-
-import { webAudioOutput } from "@/shared/lib";
 
 class FakeAudioContext {
     state: AudioContextState = "suspended";

@@ -6,6 +6,7 @@ import { pageFailedView } from "@/app/page-failed";
 import { type PageMeta, readPageMeta } from "@/app/page-meta";
 import { lobbyRoutes } from "@/app/routes";
 import { fetchSession } from "@/app/session";
+import { startLobbySounds } from "@/lobby-sounds";
 import { readErrorPage, renderErrorView } from "@/retained/error-view";
 import { startLegalSwap } from "@/retained/legal-swap";
 
@@ -68,6 +69,7 @@ export function startLobbyApp(host: HTMLElement): void {
         render(pageFailedView(), host);
         return;
     }
+    startLobbySounds();
     startShell(host, mounts, meta);
 }
 

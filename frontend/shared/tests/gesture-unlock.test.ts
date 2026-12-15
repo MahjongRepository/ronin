@@ -1,6 +1,5 @@
+import { unlockOnGesture } from "@ronin/shared/gesture-unlock";
 import { describe, expect, it } from "vitest";
-
-import { unlockOnGesture } from "@/shared/lib";
 
 describe("unlockOnGesture", () => {
     it("tries inside each gesture until one unlocks, then no more, so a touch's pointerdown leaves its touchend to try", async () => {

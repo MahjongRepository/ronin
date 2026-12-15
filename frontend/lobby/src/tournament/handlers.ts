@@ -5,6 +5,7 @@ import { type ChatEntry, LOG_TYPE_SYSTEM } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { type SocketStatus, readString } from "@/lobby-socket";
+import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
 import { addPlayedGame, readPlayedGame, readPlayedGames } from "@/tournament/played-games";
@@ -218,6 +219,7 @@ function buildMessageHandlers(
             state.chatUnread += 1;
         }
         render();
+        playChatSound();
     }
 
     function onError(message: Record<string, unknown>): void {
@@ -265,8 +267,9 @@ function buildMessageHandlers(
             return;
         }
         cancelReconnect(state);
+        state.handedOff = true;
         render();
-        enterGame(start);
+        afterGameStartSound(() => enterGame(start));
     }
 
     return {

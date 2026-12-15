@@ -48,6 +48,7 @@ interface TournamentState {
     connectionStatus: ConnectionStatus;
     finishedAt: Date | null;
     games: CurrentGame[];
+    handedOff: boolean;
     joined: boolean;
     readonly liveGame: LiveGameReturn;
     pageError: string | null;
@@ -69,6 +70,7 @@ function createTournamentState(): TournamentState {
         connectionStatus: "connecting",
         finishedAt: null,
         games: [],
+        handedOff: false,
         joined: false,
         liveGame: createLiveGameReturn(),
         name: null,
@@ -91,7 +93,7 @@ function isFinished(state: TournamentState): boolean {
 }
 
 function isOnline(state: TournamentState): boolean {
-    return state.joined && state.pageError === null && !isFinished(state);
+    return state.joined && !state.handedOff && state.pageError === null && !isFinished(state);
 }
 
 function isLive(state: TournamentState): boolean {
