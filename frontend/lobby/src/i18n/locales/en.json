@@ -326,7 +326,6 @@
     "settings.tab.dorm": "Dorm",
     "settings.tab.game": "Game settings",
     "settings.title": "Settings",
-    "stats.avg_final_score": "Avg result",
     "stats.avg_place": "Avg place",
     "stats.avg_win_points": "Avg win points",
     "stats.avg_win_turn": "Avg win turn",
@@ -353,7 +352,6 @@
     "stats.place.third": "3rd",
     "stats.ranking.title": "Placements",
     "stats.riichi_rate": "Riichi rate",
-    "stats.tobi": "Tobi",
     "stats.tsumo_rate": "Tsumo rate",
     "stats.win_rate": "Win rate",
     "stats.wins.count": {

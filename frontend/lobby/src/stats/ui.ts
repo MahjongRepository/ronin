@@ -41,17 +41,6 @@ function decimalText(value: number | null, digits: number): string {
     return formatNumber(value, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
 
-function signedText(value: number | null): string {
-    if (value === null) {
-        return NO_VALUE;
-    }
-    return formatNumber(value, {
-        maximumFractionDigits: 1,
-        minimumFractionDigits: 1,
-        signDisplay: "exceptZero",
-    });
-}
-
 function wholeText(value: number | null): string {
     return value === null ? NO_VALUE : formatNumber(Math.round(value));
 }
@@ -85,14 +74,10 @@ function rankingBlock(figures: StatsFigures): TemplateResult {
         <dl class="stats-bars">
             ${PLACE_LABELS.map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
         </dl>
-        <dl class="stats-rows stats-rows--inline">
-            ${rateRow("stats.negative", percentText(figures.negativeRate))}
-            ${rateRow("stats.tobi", percentText(figures.tobiRate))}
-        </dl>
     </section>`;
 }
 
-function ringStyle(figures: StatsFigures): Readonly<Record<string, string>> {
+function pieStyle(figures: StatsFigures): Readonly<Record<string, string>> {
     const riichiEnd = (figures.riichiShare ?? 0) * 100;
     const openEnd = riichiEnd + (figures.openShare ?? 0) * 100;
     return {
@@ -110,15 +95,17 @@ function shareRow(kind: string, label: MessageKey, share: number | null): Templa
 
 function winsBlock(figures: StatsFigures): TemplateResult {
     return html`<section class="stats-block">
-        <h3>${t("stats.wins.title")}</h3>
+        <div class="stats-block-header">
+            <h3>${t("stats.wins.title")}</h3>
+            <small class="lobby-table-count">${t("stats.wins.count", { count: figures.wins })}</small>
+        </div>
         <div class="stats-wins">
             <div
-                class="stats-ring"
+                class="stats-pie"
+                aria-hidden="true"
                 data-empty=${figures.wins === 0 ? "true" : "false"}
-                style=${styleMap(ringStyle(figures))}
-            >
-                <span class="stats-ring-count">${t("stats.wins.count", { count: figures.wins })}</span>
-            </div>
+                style=${styleMap(pieStyle(figures))}
+            ></div>
             <dl class="stats-rows">
                 ${shareRow("riichi", "stats.wins.riichi", figures.riichiShare)}
                 ${shareRow("open", "stats.wins.open", figures.openShare)}
@@ -134,7 +121,7 @@ function detailsBlock(figures: StatsFigures): TemplateResult {
         <dl class="stats-details">
             ${rateRow("stats.games", formatNumber(figures.games))}
             ${rateRow("stats.avg_place", decimalText(figures.avgPlace, 2))}
-            ${rateRow("stats.avg_final_score", signedText(figures.avgFinalScore))}
+            ${rateRow("stats.negative", percentText(figures.negativeRate))}
             ${rateRow("stats.max_dealer_repeats", formatNumber(figures.maxDealerRepeats))}
             ${rateRow("stats.win_rate", percentText(figures.winRate))}
             ${rateRow("stats.tsumo_rate", percentText(figures.tsumoRate))}

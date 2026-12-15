@@ -7,7 +7,6 @@ import { renderStats } from "@/stats/ui";
 const HANCHAN = {
     called: 6,
     deal_ins: 3,
-    final_score_tenths: 1234,
     game_type: "hanchan",
     max_dealer_repeats: 2,
     places: [3, 2, 1, 2],
@@ -67,10 +66,10 @@ describe("renderStats", () => {
 
         expect(hanchan.querySelector("h2")?.textContent).toBe("Hanchan");
         expect(
-            ["1st", "Avg place", "Avg result", "Win rate", "Avg win points"].map((figure) =>
+            ["1st", "Avg place", "Win rate", "Avg win points"].map((figure) =>
                 figures(hanchan).get(figure),
             ),
-        ).toEqual(["37.5%", "2.25", "+15.4", "5.0%", "6,500"]);
+        ).toEqual(["37.5%", "2.25", "5.0%", "6,500"]);
         expect(["Riichi", "Open hand", "Dama"].map((share) => figures(hanchan).get(share))).toEqual(
             ["50.0%", "25.0%", "25.0%"],
         );

@@ -1,6 +1,5 @@
 import { isRecord } from "@/api";
 
-const FINAL_SCORE_TENTHS = 10;
 const PLACE_COUNT = 4;
 
 export interface YakuCount {
@@ -11,12 +10,10 @@ export interface YakuCount {
 export interface StatsCounters {
     readonly called: number;
     readonly dealIns: number;
-    readonly finalScoreTenths: number;
     readonly maxDealerRepeats: number;
     readonly negative: number;
     readonly riichi: number;
     readonly rounds: number;
-    readonly tobi: number;
     readonly tsumo: number;
     readonly winPoints: number;
     readonly winTurns: number;
@@ -32,7 +29,6 @@ export interface StatsCategory extends StatsCounters {
 }
 
 export interface StatsFigures {
-    readonly avgFinalScore: number | null;
     readonly avgPlace: number | null;
     readonly avgWinPoints: number | null;
     readonly avgWinTurn: number | null;
@@ -46,7 +42,6 @@ export interface StatsFigures {
     readonly placeRates: readonly (number | null)[];
     readonly riichiRate: number | null;
     readonly riichiShare: number | null;
-    readonly tobiRate: number | null;
     readonly tsumoRate: number | null;
     readonly winRate: number | null;
     readonly wins: number;
@@ -70,9 +65,7 @@ export function statsFigures(category: StatsCategory): StatsFigures {
     const games = category.places.reduce((sum, count) => sum + count, 0);
     const placeSum = category.places.reduce((sum, count, index) => sum + (index + 1) * count, 0);
     const wins = category.winsRiichi + category.winsOpen + category.winsDama;
-    const finalScore = ratio(category.finalScoreTenths, games);
     return {
-        avgFinalScore: finalScore === null ? null : finalScore / FINAL_SCORE_TENTHS,
         avgPlace: ratio(placeSum, games),
         avgWinPoints: ratio(category.winPoints, wins),
         avgWinTurn: ratio(category.winTurns, wins),
@@ -86,7 +79,6 @@ export function statsFigures(category: StatsCategory): StatsFigures {
         placeRates: category.places.map((count) => ratio(count, games)),
         riichiRate: ratio(category.riichi, category.rounds),
         riichiShare: ratio(category.winsRiichi, wins),
-        tobiRate: ratio(category.tobi, games),
         tsumoRate: ratio(category.tsumo, wins),
         winRate: ratio(wins, category.rounds),
         wins,
@@ -146,12 +138,10 @@ function parseCounters(value: Record<string, unknown>): StatsCounters | null {
     const counters: StatsCounters = {
         called: read("called"),
         dealIns: read("deal_ins"),
-        finalScoreTenths: read("final_score_tenths"),
         maxDealerRepeats: read("max_dealer_repeats"),
         negative: read("negative"),
         riichi: read("riichi"),
         rounds: read("rounds"),
-        tobi: read("tobi"),
         tsumo: read("tsumo"),
         winPoints: read("win_points"),
         winTurns: read("win_turns"),
