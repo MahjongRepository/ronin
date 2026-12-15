@@ -289,3 +289,19 @@ class PlayerStats(BaseModel, frozen=True):
     win_turns: int = 0
     max_dealer_repeats: int = 0
     yaku: dict[int, int] = Field(default_factory=dict)
+    exhaustive_draws: int = 0
+    tenpai_at_draw: int = 0
+    deal_in_points: int = 0
+    riichi_deal_ins: int = 0
+    called_deal_ins: int = 0
+    score_delta: int = 0
+    win_limits: dict[str, int] = Field(default_factory=dict)
+    win_han: int = 0
+    dealer_rounds: int = 0
+    dealer_wins: int = 0
+    riichi_chasing: int = 0
+    riichi_chased: int = 0
+    riichi_turns: int = 0
+    wins_uradora: int = 0
+    riichi_multi_wait: int = 0
+    riichi_furiten: int = 0

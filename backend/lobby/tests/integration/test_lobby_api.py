@@ -230,7 +230,13 @@ class TestLobbyStatsRoute:
             client,
             user_id=session_user_id(client),
             game_type="hanchan",
-            data={"places": [1, 0, 0, 0], "rounds": 8, "yaku": {"1": 1}},
+            data={
+                "places": [1, 0, 0, 0],
+                "rounds": 8,
+                "yaku": {"1": 1},
+                "score_delta": -12300,
+                "win_limits": {"mangan": 1},
+            },
         )
         _insert_player_stats(client, user_id="other-user-id", game_type="tonpusen", data={"rounds": 4})
 
@@ -257,6 +263,22 @@ class TestLobbyStatsRoute:
                     "win_turns": 0,
                     "max_dealer_repeats": 0,
                     "yaku": {"1": 1},
+                    "exhaustive_draws": 0,
+                    "tenpai_at_draw": 0,
+                    "deal_in_points": 0,
+                    "riichi_deal_ins": 0,
+                    "called_deal_ins": 0,
+                    "score_delta": -12300,
+                    "win_limits": {"mangan": 1},
+                    "win_han": 0,
+                    "dealer_rounds": 0,
+                    "dealer_wins": 0,
+                    "riichi_chasing": 0,
+                    "riichi_chased": 0,
+                    "riichi_turns": 0,
+                    "wins_uradora": 0,
+                    "riichi_multi_wait": 0,
+                    "riichi_furiten": 0,
                 }
             ]
         }
