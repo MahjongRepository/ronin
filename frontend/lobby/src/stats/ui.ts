@@ -55,6 +55,13 @@ function wholeText(value: number | null): string {
     return value === null ? NO_VALUE : formatNumber(Math.round(value));
 }
 
+function signedText(value: number | null): string {
+    if (value === null) {
+        return NO_VALUE;
+    }
+    return formatNumber(Math.round(value), { signDisplay: "exceptZero" });
+}
+
 function barWidth(rate: number | null): string {
     return `${String((rate ?? 0) * 100)}%`;
 }
@@ -148,8 +155,12 @@ function overviewDetails(figures: StatsFigures): TemplateResult[] {
         rateRow("stats.tsumo_rate", percentText(figures.tsumoRate)),
         rateRow("stats.call_rate", percentText(figures.callRate)),
         rateRow("stats.riichi_rate", percentText(figures.riichiRate)),
+        rateRow("stats.draw_rate", percentText(figures.drawRate)),
+        rateRow("stats.tenpai_at_draw", percentText(figures.tenpaiAtDrawRate)),
         rateRow("stats.avg_win_turn", decimalText(figures.avgWinTurn, 2)),
         rateRow("stats.max_dealer_repeats", formatNumber(figures.maxDealerRepeats)),
+        rateRow("stats.dealer_win_rate", percentText(figures.dealerWinRate)),
+        rateRow("stats.points_per_round", signedText(figures.pointsPerRound)),
     ];
 }
 
@@ -157,8 +168,16 @@ function riichiDetails(figures: StatsFigures): TemplateResult[] {
     return [
         rateRow("stats.riichi_rate", percentText(figures.riichiRate)),
         rateRow("stats.riichi_win_rate", percentText(figures.riichiWinRate)),
+        rateRow("stats.riichi_deal_in_rate", percentText(figures.riichiDealInRate)),
+        rateRow("stats.first_riichi_rate", percentText(figures.firstRiichiRate)),
+        rateRow("stats.riichi_chasing_rate", percentText(figures.riichiChasingRate)),
+        rateRow("stats.riichi_chased_rate", percentText(figures.riichiChasedRate)),
+        rateRow("stats.avg_riichi_turn", decimalText(figures.avgRiichiTurn, 2)),
         rateRow("stats.ippatsu_rate", percentText(figures.ippatsuRate)),
+        rateRow("stats.uradora_rate", percentText(figures.uradoraRate)),
         rateRow("stats.double_riichi_wins", formatNumber(figures.doubleRiichiWins)),
+        rateRow("stats.riichi_multi_wait_rate", percentText(figures.riichiMultiWaitRate)),
+        rateRow("stats.riichi_furiten_rate", percentText(figures.riichiFuritenRate)),
     ];
 }
 
@@ -166,12 +185,23 @@ function callsDetails(figures: StatsFigures): TemplateResult[] {
     return [
         rateRow("stats.call_rate", percentText(figures.callRate)),
         rateRow("stats.called_win_rate", percentText(figures.calledWinRate)),
+        rateRow("stats.called_deal_in_rate", percentText(figures.calledDealInRate)),
         rateRow("stats.deal_in_rate", percentText(figures.dealInRate)),
+        rateRow("stats.avg_deal_in_points", wholeText(figures.avgDealInPoints)),
+        rateRow("stats.deal_in_loss_per_round", wholeText(figures.dealInLossPerRound)),
     ];
 }
 
 function valueDetails(figures: StatsFigures): TemplateResult[] {
-    return [rateRow("stats.avg_win_points", wholeText(figures.avgWinPoints))];
+    return [
+        rateRow("stats.avg_win_points", wholeText(figures.avgWinPoints)),
+        rateRow("stats.avg_han", decimalText(figures.avgHan, 2)),
+        rateRow("stats.mangan_or_more_rate", percentText(figures.manganOrMoreRate)),
+        rateRow("stats.yakuman_wins", formatNumber(figures.yakumanWins)),
+        rateRow("stats.win_income_per_round", wholeText(figures.winIncomePerRound)),
+        rateRow("stats.deal_in_loss_per_round", wholeText(figures.dealInLossPerRound)),
+        rateRow("stats.hand_balance_per_round", signedText(figures.handBalancePerRound)),
+    ];
 }
 
 function yakuBlock(yaku: readonly YakuCount[]): TemplateResult {
@@ -244,7 +274,7 @@ function emptyTemplate(): TemplateResult {
 }
 
 function tabsTemplate(current: StatsTab, onTab: (tab: StatsTab) => void): TemplateResult {
-    return html`<div class="lobby-tabs stats-tabs" role="tablist">
+    return html`<div class="lobby-tabs stats-tabs" role="tablist" aria-label=${t("nav.stats")}>
         ${STATS_TABS.map(
             (tab) =>
                 html`<button
@@ -270,7 +300,13 @@ function categoriesTemplate(
         return emptyTemplate();
     }
     return html`${tabsTemplate(current, onTab)}
-        <div class="stats-panel" id="stats-panel" role="tabpanel" aria-labelledby="stats-tab-${current}">
+        <div
+            class="stats-panel"
+            id="stats-panel"
+            role="tabpanel"
+            tabindex="0"
+            aria-labelledby="stats-tab-${current}"
+        >
             ${categories.map((category) => categoryTemplate(current, category))}
             <p class="stats-footnote">${t("stats.footnote")}</p>
         </div>`;

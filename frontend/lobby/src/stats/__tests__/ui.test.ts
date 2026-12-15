@@ -6,19 +6,35 @@ import { renderStats } from "@/stats/ui";
 
 const HANCHAN = {
     called: 6,
+    called_deal_ins: 2,
+    deal_in_points: 18_000,
     deal_ins: 3,
+    dealer_rounds: 20,
+    dealer_wins: 2,
+    exhaustive_draws: 10,
     game_type: "hanchan",
     max_dealer_repeats: 2,
     places: [3, 2, 1, 2],
-    riichi: 4,
+    riichi: 5,
+    riichi_chased: 2,
+    riichi_chasing: 1,
+    riichi_deal_ins: 1,
+    riichi_furiten: 1,
+    riichi_multi_wait: 3,
+    riichi_turns: 40,
     rounds: 80,
+    score_delta: -4000,
+    tenpai_at_draw: 4,
     tsumo: 1,
+    win_han: 7,
+    win_limits: { kazoe_yakuman: 1, mangan: 1, none: 1, yakuman: 1 },
     win_points: 26_000,
     win_turns: 45,
     wins_dama: 1,
     wins_open: 1,
     wins_riichi: 2,
-    yaku: { "0": 1, "1": 2, "12": 2, "3": 1 },
+    wins_uradora: 1,
+    yaku: { "0": 1, "1": 1, "12": 2, "3": 1, "8": 1 },
 };
 
 const TONPUSEN_WITHOUT_WINS = {
@@ -99,14 +115,18 @@ describe("renderStats", () => {
 
         expect(hanchan.querySelector("h2")?.textContent).toBe("Hanchan");
         expect(
-            ["1st", "Top-2 rate", "Avg place", "Win rate"].map((figure) =>
-                figures(hanchan).get(figure),
+            ["1st", "Top-2 rate", "Avg place", "Win rate", "Draw rate", "Avg points per round"].map(
+                (figure) => figures(hanchan).get(figure),
             ),
-        ).toEqual(["37.5%", "62.5%", "2.25", "5.0%"]);
+        ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "-50"]);
         expect(["Riichi", "Open hand", "Dama"].map((share) => figures(hanchan).get(share))).toEqual(
             ["50.0%", "25.0%", "25.0%"],
         );
-        expect(figures(renderedCategory(0, "value")).get("Avg win points")).toBe("6,500");
+        expect(
+            ["Avg win points", "Avg han", "Hand balance per round"].map((figure) =>
+                figures(renderedCategory(0, "value")).get(figure),
+            ),
+        ).toEqual(["6,500", "3.50", "+100"]);
     });
 
     it("shows a dash for the per-win figures of a length without wins", () => {
@@ -114,10 +134,10 @@ describe("renderStats", () => {
 
         expect(tonpusen.querySelector("h2")?.textContent).toBe("Tonpuu");
         expect(
-            ["Riichi", "Avg win turn", "Tsumo rate", "Win rate"].map((figure) =>
+            ["Riichi", "Avg win turn", "Tsumo rate", "Win rate", "Tenpai at draw"].map((figure) =>
                 figures(tonpusen).get(figure),
             ),
-        ).toEqual(["—", "—", "—", "0.0%"]);
+        ).toEqual(["—", "—", "—", "0.0%", "—"]);
         expect(figures(renderedCategory(1, "value")).get("Avg win points")).toBe("—");
     });
 
@@ -126,7 +146,7 @@ describe("renderStats", () => {
 
         expect(
             [...hanchan.querySelectorAll(".stats-yaku-name")].map((name) => name.textContent),
-        ).toEqual(["Riichi", "Pinfu", "Menzen Tsumo", "Ippatsu"]);
+        ).toEqual(["Pinfu", "Menzen Tsumo", "Riichi", "Ippatsu", "Double Riichi"]);
     });
 });
 
@@ -154,13 +174,17 @@ describe("mountStatsView", () => {
 
         expect(tabPanel(host).getAttribute("aria-labelledby")).toBe("stats-tab-riichi");
         expect(
-            ["Riichi win rate", "Ippatsu rate", "Double Riichi wins"].map((figure) =>
-                figures(tabPanel(host)).get(figure),
+            ["Riichi win rate", "Ippatsu rate", "Double Riichi wins", "First riichi"].map(
+                (figure) => figures(tabPanel(host)).get(figure),
             ),
-        ).toEqual(["50.0%", "50.0%", "0"]);
+        ).toEqual(["40.0%", "50.0%", "1", "80.0%"]);
         clickTab(host, "calls");
         expect(tabPanel(host).getAttribute("aria-labelledby")).toBe("stats-tab-calls");
-        expect(figures(tabPanel(host)).get("Win rate after calling")).toBe("16.7%");
+        expect(
+            ["Win rate after calling", "Avg deal-in value"].map((figure) =>
+                figures(tabPanel(host)).get(figure),
+            ),
+        ).toEqual(["16.7%", "6,000"]);
         expect(window.location.search).toBe("?tab=calls");
         clickTab(host, "overview");
         expect(window.location.search).toBe("");
