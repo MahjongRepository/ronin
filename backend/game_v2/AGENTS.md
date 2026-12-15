@@ -43,8 +43,9 @@ and the live path never imports `replay` or `migrate`. No lint rule covers `cmd/
 `cmd/verify` off `store` so it links no database driver. `internal/tenhou/tenhoulog` settles
 Tenhou's rounds through the facade, so the engine holds no Tenhou format of its own.
 `internal/stats` also sits beside `messaging` over the wire and folds a game's replay records into the
-store's player counters; the session imports it for the live write and `cmd/stats-rebuild` for the
-rebuild. The counters type lives in `store`, so the store stays a leaf.
+store's player counters; it also reads the engine's facade and public vocabulary (`engine`, `engine/play`,
+`engine/tile`) for waits, limit names and yaku ids. The session imports it for the live write and
+`cmd/stats-rebuild` for the rebuild. The counters type lives in `store`, so the store stays a leaf.
 
 Each server package's imports of the module are a depguard rule in `.golangci.yml`, whose `desc` gives the
 reason; a new layer gets its own rule. Each

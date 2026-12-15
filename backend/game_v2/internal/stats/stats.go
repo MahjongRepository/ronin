@@ -3,7 +3,9 @@ package stats
 import (
 	"errors"
 	"fmt"
+	"slices"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
@@ -26,18 +28,21 @@ type Game struct {
 
 type round struct {
 	riichi   [seatCount]bool
+	chased   [seatCount]bool
 	called   [seatCount]bool
 	discards [seatCount]int
 }
 
 type folder struct {
-	game      Game
-	started   bool
-	ended     bool
-	round     round
-	dealer    int
-	dealerRun int
-	err       error
+	game        Game
+	started     bool
+	ended       bool
+	round       round
+	dealer      int
+	dealerRun   int
+	startScores [seatCount]int
+	scoresKept  bool
+	err         error
 }
 
 func Fold(records []wire.Map) (Game, error) {
@@ -87,20 +92,25 @@ func (f *folder) fold(record wire.Map) {
 }
 
 func (f *folder) gameStarted(record wire.Map) {
-	gameID, ok := record.Str(wire.KeyGameID)
-	if !ok {
-		f.fail(fmt.Errorf("field %s is not a string", wire.KeyGameID))
-	}
-
-	f.game.GameID = gameID
+	f.game.GameID = f.str(record, wire.KeyGameID)
 	f.started = true
 }
 
 func (f *folder) roundStarted(record wire.Map) {
 	dealer := f.seat(record, wire.KeyDealer)
+	players := f.bySeat(f.objects(record, wire.KeyPlayers), wire.KeyPlayers)
 	f.round = round{}
 	for s := range f.game.Seats {
 		f.game.Seats[s].Rounds++
+	}
+
+	f.game.Seats[dealer].DealerRounds++
+	if !f.scoresKept {
+		for s, player := range players {
+			f.startScores[s] = f.int(player, wire.KeyScore)
+		}
+
+		f.scoresKept = true
 	}
 
 	if dealer != f.dealer {
@@ -129,8 +139,21 @@ func (f *folder) riichiDeclared(record wire.Map) {
 		return
 	}
 
+	seat := &f.game.Seats[s]
+	if slices.Contains(f.round.riichi[:], true) {
+		seat.RiichiChasing++
+	}
+
+	for earlier, deposited := range f.round.riichi {
+		if deposited && !f.round.chased[earlier] {
+			f.round.chased[earlier] = true
+			f.game.Seats[earlier].RiichiChased++
+		}
+	}
+
 	f.round.riichi[s] = true
-	f.game.Seats[s].Riichi++
+	seat.Riichi++
+	seat.RiichiTurns += f.round.discards[s]
 }
 
 func (f *folder) melded(record wire.Map) {
@@ -156,16 +179,45 @@ func (f *folder) roundEnded(record wire.Map) {
 		f.won(winner, record)
 		f.game.Seats[winner].Tsumo++
 	case wire.ResultRon:
-		f.game.Seats[f.seat(record, wire.KeyLoserSeat)].DealIns++
-		for _, win := range f.objects(record, wire.KeyWinners) {
-			f.won(f.seat(win, wire.KeyWinnerSeat), win)
-		}
-	case wire.ResultExhaustiveDraw, wire.ResultAbortiveDraw:
+		f.dealtIn(f.seat(record, wire.KeyLoserSeat), f.objects(record, wire.KeyWinners))
+	case wire.ResultExhaustiveDraw:
+		f.drawn(record)
+	case wire.ResultAbortiveDraw:
 	}
 }
 
-func (f *folder) won(s int, win wire.Map) {
+func (f *folder) dealtIn(s int, wins []wire.Map) {
+	loser := &f.game.Seats[s]
+	loser.DealIns++
+	if f.round.riichi[s] {
+		loser.RiichiDealIns++
+	}
+
+	if f.round.called[s] {
+		loser.CalledDealIns++
+	}
+
+	for _, win := range wins {
+		loser.DealInPoints += f.won(f.seat(win, wire.KeyWinnerSeat), win)
+	}
+}
+
+func (f *folder) drawn(record wire.Map) {
+	for s := range f.game.Seats {
+		f.game.Seats[s].ExhaustiveDraws++
+	}
+
+	for _, n := range f.ints(record, wire.KeyTenpaiSeats) {
+		f.game.Seats[f.seatOf(n, wire.KeyTenpaiSeats)].TenpaiAtDraw++
+	}
+}
+
+func (f *folder) won(s int, win wire.Map) int {
 	seat := &f.game.Seats[s]
+	if s == f.dealer {
+		seat.DealerWins++
+	}
+
 	switch {
 	case f.round.riichi[s]:
 		seat.WinsRiichi++
@@ -177,9 +229,24 @@ func (f *folder) won(s int, win wire.Map) {
 
 	seat.WinTurns += f.round.discards[s] + 1
 	hand := f.object(win, wire.KeyHandResult)
-	seat.WinPoints += f.int(hand, wire.KeyPoints) * wire.ScoreDivisor
+	points := f.int(hand, wire.KeyPoints) * wire.ScoreDivisor
+	seat.WinPoints += points
+	limit := f.str(hand, wire.KeyHandLimit)
+	if seat.WinLimits == nil {
+		seat.WinLimits = make(map[string]int)
+	}
+
+	seat.WinLimits[limit]++
+	if limit != play.LimitYakuman.String() && limit != wire.HandLimitKazoeYakuman {
+		seat.WinHan += f.int(hand, wire.KeyHan)
+	}
+
 	for _, yaku := range f.objects(hand, wire.KeyYaku) {
 		id := f.int(yaku, wire.KeyYakuID)
+		if id == wire.YakuIDUraDora {
+			seat.WinsUradora++
+		}
+
 		if isDoraYaku(id) {
 			continue
 		}
@@ -190,6 +257,8 @@ func (f *folder) won(s int, win wire.Map) {
 
 		seat.Yaku[id]++
 	}
+
+	return points
 }
 
 func isDoraYaku(id int) bool {
@@ -226,7 +295,9 @@ func (f *folder) gameEnded(record wire.Map) {
 		seat := &f.game.Seats[s]
 		seat.Places[place-1]++
 		seat.FinalScoreTenths += f.int(standing, wire.KeyFinalScore)
-		if f.int(standing, wire.KeyScore) < 0 {
+		score := f.int(standing, wire.KeyScore)
+		seat.ScoreDelta += (score - f.startScores[s]) * wire.ScoreDivisor
+		if score < 0 {
 			seat.Negative++
 			if cause == endCauseTobi {
 				seat.Tobi++
@@ -252,14 +323,68 @@ func (f *folder) int(m wire.Map, k wire.Key) int {
 	return n
 }
 
+func (f *folder) str(m wire.Map, k wire.Key) string {
+	s, ok := m.Str(k)
+	if !ok {
+		f.fail(fmt.Errorf("field %s is not a string", k))
+	}
+
+	return s
+}
+
 func (f *folder) seat(m wire.Map, k wire.Key) int {
-	s := f.int(m, k)
+	return f.seatOf(f.int(m, k), k)
+}
+
+func (f *folder) seatOf(s int, k wire.Key) int {
 	if s < 0 || s >= seatCount {
 		f.fail(fmt.Errorf("field %s is not a seat", k))
 		return 0
 	}
 
 	return s
+}
+
+func (f *folder) ints(m wire.Map, k wire.Key) []int {
+	v, _ := m.Get(k)
+	items, ok := v.(wire.Array)
+	if !ok {
+		f.fail(fmt.Errorf("field %s is not an array", k))
+		return nil
+	}
+
+	ints := make([]int, 0, len(items))
+	for _, item := range items {
+		n, isInt := item.(wire.Int)
+		if !isInt {
+			f.fail(fmt.Errorf("field %s is not an array of integers", k))
+			return nil
+		}
+
+		ints = append(ints, int(n))
+	}
+
+	return ints
+}
+
+func (f *folder) bySeat(entries []wire.Map, k wire.Key) [seatCount]wire.Map {
+	var seated [seatCount]wire.Map
+	if len(entries) != seatCount {
+		f.fail(fmt.Errorf("field %s lists %d seats, not one per seat", k, len(entries)))
+		return seated
+	}
+
+	for _, entry := range entries {
+		s := f.seat(entry, wire.KeySeat)
+		if seated[s] != nil {
+			f.fail(fmt.Errorf("field %s lists seat %d twice", k, s))
+			return seated
+		}
+
+		seated[s] = entry
+	}
+
+	return seated
 }
 
 func (f *folder) object(m wire.Map, k wire.Key) wire.Map {

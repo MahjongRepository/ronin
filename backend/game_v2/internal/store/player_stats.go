@@ -41,22 +41,36 @@ type StatsTotals map[StatsKey]PlayerStats
 type FoldGames func(games []CompletedGame) (StatsTotals, error)
 
 type PlayerStats struct {
-	Places           [4]int      `json:"places,omitzero"`
-	FinalScoreTenths int         `json:"final_score_tenths,omitzero"`
-	Negative         int         `json:"negative,omitzero"`
-	Tobi             int         `json:"tobi,omitzero"`
-	Rounds           int         `json:"rounds,omitzero"`
-	WinsRiichi       int         `json:"wins_riichi,omitzero"`
-	WinsOpen         int         `json:"wins_open,omitzero"`
-	WinsDama         int         `json:"wins_dama,omitzero"`
-	Tsumo            int         `json:"tsumo,omitzero"`
-	DealIns          int         `json:"deal_ins,omitzero"`
-	Riichi           int         `json:"riichi,omitzero"`
-	Called           int         `json:"called,omitzero"`
-	WinPoints        int         `json:"win_points,omitzero"`
-	WinTurns         int         `json:"win_turns,omitzero"`
-	MaxDealerRepeats int         `json:"max_dealer_repeats,omitzero"`
-	Yaku             map[int]int `json:"yaku,omitzero"`
+	Places           [4]int         `json:"places,omitzero"`
+	FinalScoreTenths int            `json:"final_score_tenths,omitzero"`
+	Negative         int            `json:"negative,omitzero"`
+	Tobi             int            `json:"tobi,omitzero"`
+	Rounds           int            `json:"rounds,omitzero"`
+	WinsRiichi       int            `json:"wins_riichi,omitzero"`
+	WinsOpen         int            `json:"wins_open,omitzero"`
+	WinsDama         int            `json:"wins_dama,omitzero"`
+	Tsumo            int            `json:"tsumo,omitzero"`
+	DealIns          int            `json:"deal_ins,omitzero"`
+	Riichi           int            `json:"riichi,omitzero"`
+	Called           int            `json:"called,omitzero"`
+	WinPoints        int            `json:"win_points,omitzero"`
+	WinTurns         int            `json:"win_turns,omitzero"`
+	MaxDealerRepeats int            `json:"max_dealer_repeats,omitzero"`
+	Yaku             map[int]int    `json:"yaku,omitzero"`
+	ExhaustiveDraws  int            `json:"exhaustive_draws,omitzero"`
+	TenpaiAtDraw     int            `json:"tenpai_at_draw,omitzero"`
+	DealInPoints     int            `json:"deal_in_points,omitzero"`
+	RiichiDealIns    int            `json:"riichi_deal_ins,omitzero"`
+	CalledDealIns    int            `json:"called_deal_ins,omitzero"`
+	ScoreDelta       int            `json:"score_delta,omitzero"`
+	WinLimits        map[string]int `json:"win_limits,omitzero"`
+	WinHan           int            `json:"win_han,omitzero"`
+	DealerRounds     int            `json:"dealer_rounds,omitzero"`
+	DealerWins       int            `json:"dealer_wins,omitzero"`
+	RiichiChasing    int            `json:"riichi_chasing,omitzero"`
+	RiichiChased     int            `json:"riichi_chased,omitzero"`
+	RiichiTurns      int            `json:"riichi_turns,omitzero"`
+	WinsUradora      int            `json:"wins_uradora,omitzero"`
 }
 
 func (s PlayerStats) Merge(o PlayerStats) PlayerStats {
@@ -75,6 +89,19 @@ func (s PlayerStats) Merge(o PlayerStats) PlayerStats {
 		WinPoints:        s.WinPoints + o.WinPoints,
 		WinTurns:         s.WinTurns + o.WinTurns,
 		MaxDealerRepeats: max(s.MaxDealerRepeats, o.MaxDealerRepeats),
+		ExhaustiveDraws:  s.ExhaustiveDraws + o.ExhaustiveDraws,
+		TenpaiAtDraw:     s.TenpaiAtDraw + o.TenpaiAtDraw,
+		DealInPoints:     s.DealInPoints + o.DealInPoints,
+		RiichiDealIns:    s.RiichiDealIns + o.RiichiDealIns,
+		CalledDealIns:    s.CalledDealIns + o.CalledDealIns,
+		ScoreDelta:       s.ScoreDelta + o.ScoreDelta,
+		WinHan:           s.WinHan + o.WinHan,
+		DealerRounds:     s.DealerRounds + o.DealerRounds,
+		DealerWins:       s.DealerWins + o.DealerWins,
+		RiichiChasing:    s.RiichiChasing + o.RiichiChasing,
+		RiichiChased:     s.RiichiChased + o.RiichiChased,
+		RiichiTurns:      s.RiichiTurns + o.RiichiTurns,
+		WinsUradora:      s.WinsUradora + o.WinsUradora,
 	}
 	for i := range merged.Places {
 		merged.Places[i] = s.Places[i] + o.Places[i]
@@ -87,6 +114,16 @@ func (s PlayerStats) Merge(o PlayerStats) PlayerStats {
 			}
 
 			merged.Yaku[id] += n
+		}
+	}
+
+	for _, limits := range []map[string]int{s.WinLimits, o.WinLimits} {
+		for limit, n := range limits {
+			if merged.WinLimits == nil {
+				merged.WinLimits = make(map[string]int)
+			}
+
+			merged.WinLimits[limit] += n
 		}
 	}
 

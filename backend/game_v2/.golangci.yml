@@ -152,11 +152,14 @@ linters:
             - "**/game_v2/internal/stats/**"
             - "!$test"
           allow:
+            - github.com/MahjongRepository/ronin/backend/game_v2/engine$
+            - github.com/MahjongRepository/ronin/backend/game_v2/engine/play$
+            - github.com/MahjongRepository/ronin/backend/game_v2/engine/tile$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/wire$
             - github.com/MahjongRepository/ronin/backend/game_v2/internal/store$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
-              desc: stats folds replay records into the store's player counters for the session and the rebuild tool, so it reads only the wire and the store, never the engine, messaging, the session or the server
+              desc: stats folds replay records into the store's player counters for the session and the rebuild tool, so it reads the wire and the store, and takes waits, limit names and yaku ids from the engine's facade and public vocabulary, never the engine's internals, messaging, the session or the server
         session-layer:
           list-mode: lax
           files:
