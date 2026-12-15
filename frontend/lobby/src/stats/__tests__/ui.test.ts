@@ -23,7 +23,7 @@ const HANCHAN = {
     riichi_multi_wait: 3,
     riichi_turns: 40,
     rounds: 80,
-    score_delta: -4000,
+    score_delta: -4200,
     tenpai_at_draw: 4,
     tsumo: 1,
     win_han: 7,
@@ -118,7 +118,7 @@ describe("renderStats", () => {
             ["1st", "Top-2 rate", "Avg place", "Win rate", "Draw rate", "Avg points per round"].map(
                 (figure) => figures(hanchan).get(figure),
             ),
-        ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "-50"]);
+        ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "-53"]);
         expect(["Riichi", "Open hand", "Dama"].map((share) => figures(hanchan).get(share))).toEqual(
             ["50.0%", "25.0%", "25.0%"],
         );

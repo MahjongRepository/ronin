@@ -59,7 +59,7 @@ function signedText(value: number | null): string {
     if (value === null) {
         return NO_VALUE;
     }
-    return formatNumber(Math.round(value), { signDisplay: "exceptZero" });
+    return formatNumber(value, { maximumFractionDigits: 0, signDisplay: "exceptZero" });
 }
 
 function barWidth(rate: number | null): string {
