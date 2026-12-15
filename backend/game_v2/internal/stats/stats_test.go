@@ -97,14 +97,15 @@ func ronAfterTheLosersDeposit(t *testing.T) []wire.Map {
 	records = append(records, drawAndDiscard(t, 3, 130, false)...)
 	records = append(records, drawAndDiscard(t, 0, 114, false)...)
 	hand := wire.Map{
-		{Key: wire.KeyHan, Value: wire.Int(3)},
+		{Key: wire.KeyHan, Value: wire.Int(6)},
 		{Key: wire.KeyFu, Value: wire.Int(40)},
 		{Key: wire.KeyYaku, Value: wire.Array{
-			wire.Map{{Key: wire.KeyYakuID, Value: wire.Int(15)}, {Key: wire.KeyHan, Value: wire.Int(1)}},
-			wire.Map{{Key: wire.KeyYakuID, Value: wire.Int(27)}, {Key: wire.KeyHan, Value: wire.Int(2)}},
+			wire.Map{{Key: wire.KeyYakuID, Value: wire.Int(int(play.YakuHaku))}, {Key: wire.KeyHan, Value: wire.Int(1)}},
+			wire.Map{{Key: wire.KeyYakuID, Value: wire.Int(int(play.YakuIttsu))}, {Key: wire.KeyHan, Value: wire.Int(2)}},
+			wire.Map{{Key: wire.KeyYakuID, Value: wire.Int(int(play.YakuHonitsu))}, {Key: wire.KeyHan, Value: wire.Int(3)}},
 		}},
-		{Key: wire.KeyPoints, Value: wire.Int(52)},
-		{Key: wire.KeyHandLimit, Value: wire.Str(wire.HandLimitNone)},
+		{Key: wire.KeyPoints, Value: wire.Int(120)},
+		{Key: wire.KeyHandLimit, Value: wire.Str(play.LimitHaneman.String())},
 	}
 	win := wire.Map{{Key: wire.KeyWinnerSeat, Value: wire.Int(1)}, {Key: wire.KeyHandResult, Value: hand}}
 	return append(records, event(wire.EventRoundEnd,
@@ -193,14 +194,14 @@ func TestFold_WhenWinsFollowRiichiCallsAndAClosedKan_ShouldClassifyRiichiOpenAnd
 	want := [seatCount]store.PlayerStats{
 		{
 			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -250, Rounds: 5, DealIns: 2, Riichi: 1, MaxDealerRepeats: 4,
-			DealInPoints: 7200, RiichiDealIns: 1, ScoreDelta: -10000, DealerRounds: 5, RiichiTurns: 1,
+			DealInPoints: 14000, RiichiDealIns: 1, ScoreDelta: -10000, DealerRounds: 5, RiichiTurns: 1,
 			RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 90, Rounds: 5, WinsRiichi: 1, WinsDama: 1, DealIns: 1,
-			Riichi: 1, Called: 3, WinPoints: 17200, WinTurns: 4, Yaku: map[int]int{3: 1, 8: 1, 12: 1, 15: 1, 27: 2},
-			DealInPoints: 12000, CalledDealIns: 1, ScoreDelta: 4000, WinLimits: map[string]int{"haneman": 1, "none": 1},
-			WinHan: 10, RiichiTurns: 1, RiichiMultiWait: 1,
+			Riichi: 1, Called: 3, WinPoints: 24000, WinTurns: 4,
+			Yaku: map[int]int{3: 1, 8: 1, 12: 1, 15: 1, 27: 2, 36: 1}, DealInPoints: 12000, CalledDealIns: 1,
+			ScoreDelta: 4000, WinLimits: map[string]int{"haneman": 2}, WinHan: 13, RiichiTurns: 1, RiichiMultiWait: 1,
 		},
 		{
 			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -506, Rounds: 5, WinsDama: 1, DealIns: 1, Called: 1,
@@ -279,28 +280,31 @@ func TestFold_WhenFourSeatsDepositInOneRound_ShouldCountEachLaterDepositChasingA
 func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNagashiAsADraw(t *testing.T) {
 	records := roundFixture(t, "riichi")
 	records = append(records, roundFixture(t, "nagashi")[1:]...)
+	records = append(records, roundFixture(t, "kazoe")[1:]...)
 	records = append(records, roundFixture(t, "double_yakuman")[1:]...)
 
 	game := fold(t, records)
 
 	want := [seatCount]store.PlayerStats{
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 1310, Rounds: 3, WinsDama: 1, Tsumo: 1, WinPoints: 96000,
-			WinTurns: 2, MaxDealerRepeats: 2, Yaku: map[int]int{112: 1}, ExhaustiveDraws: 1, ScoreDelta: 96000,
-			WinLimits: map[string]int{"yakuman": 1}, DealerRounds: 3, DealerWins: 1,
+			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 1310, Rounds: 4, WinsRiichi: 1, WinsDama: 1, Tsumo: 2,
+			Riichi: 1, WinPoints: 144000, WinTurns: 4, MaxDealerRepeats: 3,
+			Yaku: map[int]int{0: 1, 3: 1, 8: 1, 12: 1, 13: 1, 38: 1, 39: 1, 112: 1}, ExhaustiveDraws: 1, ScoreDelta: 96000,
+			WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1}, DealerRounds: 4, DealerWins: 2, RiichiTurns: 1,
+			RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: -270, Negative: 1, Tobi: 1, Rounds: 3, WinsRiichi: 1,
+			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: -270, Negative: 1, Tobi: 1, Rounds: 4, WinsRiichi: 1,
 			Tsumo: 1, Riichi: 1, WinPoints: 8000, WinTurns: 4, Yaku: map[int]int{0: 1, 1: 1, 12: 1}, ExhaustiveDraws: 1,
 			ScoreDelta: -32000, WinLimits: map[string]int{"mangan": 1}, WinHan: 5, RiichiTurns: 2, RiichiChased: 1,
 			WinsUradora: 1, RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -470, Negative: 1, Tobi: 1, Rounds: 3, Called: 1,
+			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -470, Negative: 1, Tobi: 1, Rounds: 4, Called: 1,
 			ExhaustiveDraws: 1, ScoreDelta: -32000,
 		},
 		{
-			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -570, Negative: 1, Tobi: 1, Rounds: 3, Riichi: 1,
+			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -570, Negative: 1, Tobi: 1, Rounds: 4, Riichi: 1,
 			ExhaustiveDraws: 1, TenpaiAtDraw: 1, ScoreDelta: -32000, RiichiTurns: 2, RiichiChasing: 1,
 		},
 	}

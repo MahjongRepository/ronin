@@ -296,8 +296,10 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 		{Places: [4]int{1, 0, 0, 0}},
 		{
 			Places: [4]int{0, 0, 0, 1}, Negative: 1, WinsRiichi: 1, WinPoints: 3900, MaxDealerRepeats: 3,
-			Yaku: map[int]int{1: 1, 22: 1}, ScoreDelta: -12300, WinLimits: map[string]int{"none": 2, "mangan": 1},
-			RiichiMultiWait: 1,
+			Yaku: map[int]int{1: 1, 22: 1}, ExhaustiveDraws: 4, TenpaiAtDraw: 2, DealInPoints: 8000, RiichiDealIns: 1,
+			CalledDealIns: 2, ScoreDelta: -12300, WinLimits: map[string]int{"none": 2, "mangan": 1}, WinHan: 9,
+			DealerRounds: 5, DealerWins: 4, RiichiChasing: 3, RiichiChased: 5, RiichiTurns: 7, WinsUradora: 6,
+			RiichiMultiWait: 1, RiichiFuriten: 7,
 		},
 		{Places: [4]int{0, 1, 0, 0}},
 		{Places: [4]int{0, 0, 1, 0}},
@@ -309,8 +311,10 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 	nextResult.SeatStats = []store.PlayerStats{
 		{},
 		{
-			Places: [4]int{1, 0, 0, 0}, MaxDealerRepeats: 2, Yaku: map[int]int{1: 1, 7: 2}, ScoreDelta: 4500,
-			WinLimits: map[string]int{"mangan": 2, "haneman": 1}, RiichiMultiWait: 2,
+			Places: [4]int{1, 0, 0, 0}, MaxDealerRepeats: 2, Yaku: map[int]int{1: 1, 7: 2}, ExhaustiveDraws: 3,
+			TenpaiAtDraw: 3, DealInPoints: 3900, RiichiDealIns: 1, CalledDealIns: 2, ScoreDelta: 4500,
+			WinLimits: map[string]int{"mangan": 2, "haneman": 1}, WinHan: 12, DealerRounds: 6, DealerWins: 2,
+			RiichiChasing: 5, RiichiChased: 4, RiichiTurns: 6, WinsUradora: 4, RiichiMultiWait: 2, RiichiFuriten: 5,
 		},
 		{},
 		{},
@@ -328,8 +332,11 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheHu
 
 	want := map[string]string{
 		"human-id hanchan": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
-			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2},"score_delta":-7800,` +
-			`"win_limits":{"haneman":1,"mangan":3,"none":2},"riichi_multi_wait":3}`,
+			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2},"exhaustive_draws":7,"tenpai_at_draw":5,` +
+			`"deal_in_points":11900,"riichi_deal_ins":2,"called_deal_ins":4,"score_delta":-7800,` +
+			`"win_limits":{"haneman":1,"mangan":3,"none":2},"win_han":21,"dealer_rounds":11,"dealer_wins":6,` +
+			`"riichi_chasing":8,"riichi_chased":9,"riichi_turns":13,"wins_uradora":10,"riichi_multi_wait":3,` +
+			`"riichi_furiten":12}`,
 	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
