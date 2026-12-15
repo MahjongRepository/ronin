@@ -213,11 +213,24 @@ function roundRows(nav: NavigationIndex, current: number): ReplayRoundRow[] {
 }
 
 /**
- * Whether the calls shown are a win's (ron, tsumo), whose result waits until they have been seen; a replay's result is
- * a stop of its own, past the move that ended the round, so no other result waits.
+ * Whether the calls shown are a win's (ron, tsumo) a single step announced, whose result waits until they have been
+ * seen; a replay's result is a stop of its own, past the move that ended the round, so no other result waits, and a
+ * jump, a held key or the wheel shows it at once.
  */
 function callsAWin(callouts: BoardCallouts | null): boolean {
     return callouts?.items.some((item) => item.kind === "ron" || item.kind === "tsumo") ?? false;
+}
+
+function announcesAWin(callouts: BoardCallouts | null): boolean {
+    return callouts?.announced === true && callsAWin(callouts);
+}
+
+/** The calls shown over the stop's panel: none over a win's result shown at once, which tells the win itself. */
+function calloutsOver(
+    overlay: TablePanel | null,
+    callouts: BoardCallouts | null,
+): BoardCallouts | null {
+    return overlay?.kind === "result" && !overlay.held && callsAWin(callouts) ? null : callouts;
 }
 
 /**
@@ -413,7 +426,7 @@ function stopBoard(
     const callouts = shownCallouts(source, shownCall, perspective);
     const overlay = tablePanel(table, {
         bottomSeat: perspective.bottomSeat,
-        holdsResult: observe !== null || callsAWin(callouts),
+        holdsResult: observe !== null || announcesAWin(callouts),
         overGameEnd: false,
         page: cursor.page,
         viewerSeat: null,
@@ -423,7 +436,7 @@ function stopBoard(
     const marked = board !== null && showRonpai ? markRonpai(board, seats) : board;
     return {
         board: marked !== null && armedTile !== null ? liftTile(marked, armedTile) : marked,
-        callouts,
+        callouts: calloutsOver(overlay, callouts),
         matchResult: overlay?.kind === "game_end",
         overlay,
         tileCounts: showHints

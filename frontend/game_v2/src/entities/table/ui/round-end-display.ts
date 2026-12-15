@@ -1,6 +1,7 @@
 import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing } from "lit-html";
 
+import { type ResultStages, resultStages } from "@/entities/table/lib/result-stages";
 import {
     type DrawPageDisplay,
     type NagashiPageDisplay,
@@ -23,6 +24,8 @@ import { PANEL_CONTROL_FOCUS_KEY } from "./focus";
 import { HonbaStickIcon } from "./honba-stick-icon";
 import { peekWhilePressed } from "./panel-peek-directive";
 import { PlayerName } from "./player-name";
+import { countSeatFigure } from "./result-count-directive";
+import { type StageGate, stageResult } from "./result-stage";
 import { RiichiStickIcon } from "./riichi-stick-icon";
 
 /** The dead wall's indicator row: five slots, the revealed indicators first and the rest face down. */
@@ -49,6 +52,23 @@ export interface RoundEndDisplayProps {
      * its primary action. Without them a result of several pages offers its own Next there.
      */
     readonly controls?: TemplateResult;
+    /** The panel opened after the result's hold: its first showing stages it, with motion on. */
+    readonly held?: boolean;
+    /** The player's Animations switch; off, nothing stages and a staging under way settles. */
+    readonly animationsOn?: boolean;
+}
+
+function stageGate(props: RoundEndDisplayProps): StageGate {
+    return {
+        held: props.held === true,
+        motion: props.animationsOn !== false,
+        page: props.display.page,
+        view: props.display.seats.find((seat) => seat.position === "bottom")?.seat ?? -1,
+    };
+}
+
+function stageStyle(at: number): string {
+    return `--stage: ${at}ms`;
 }
 
 function shownWin(display: RoundEndDisplayState): ShownWin | null {
@@ -117,9 +137,10 @@ function YakumanCaption(name: string, multiple: string | null, shown: boolean): 
 function YakumanLine(
     line: ResultYakuLine,
     yakuman: NonNullable<ResultYakuLine["yakuman"]>,
+    at: number,
 ): TemplateResult {
     const kanji = yakuman.kanji ?? line.name;
-    return html`<li class="round-end-result__yakuman">
+    return html`<li class="round-end-result__yakuman" style=${stageStyle(at)}>
         <span class="round-end-result__seal" aria-hidden="true" lang="ja">${yakuman.seal}</span>
         <span class="round-end-result__yakuman-text">
             <span class="round-end-result__yakuman-kanji" lang="ja" aria-hidden="true">${kanji}</span>
@@ -128,20 +149,24 @@ function YakumanLine(
     </li>`;
 }
 
-function YakuLine(line: ResultYakuLine): TemplateResult {
+function YakuLine(line: ResultYakuLine, at: number): TemplateResult {
     if (line.yakuman !== null) {
-        return YakumanLine(line, line.yakuman);
+        return YakumanLine(line, line.yakuman, at);
     }
-    return html`<li>
+    return html`<li style=${stageStyle(at)}>
         <span class="round-end-result__yaku-name">${line.name}</span>
         ${line.han === null ? nothing : html`<span class="round-end-result__han">${line.han}</span>`}
     </li>`;
 }
 
 /** The honba and riichi sticks the winner collected, as counts; their place stays reserved at none. */
-function Sticks(sticks: ResultSticks): TemplateResult {
+function Sticks(sticks: ResultSticks, at: number): TemplateResult {
     const hidden = sticks.bonus === 0;
-    return html`<span class="round-end-result__sticks" aria-hidden=${hidden ? "true" : "false"}>
+    return html`<span
+        class="round-end-result__sticks"
+        style=${stageStyle(at)}
+        aria-hidden=${hidden ? "true" : "false"}
+    >
         ${
             sticks.honba === null
                 ? nothing
@@ -157,38 +182,65 @@ function Sticks(sticks: ResultSticks): TemplateResult {
     </span>`;
 }
 
-function Value(limit: string | null, points: number | null): TemplateResult {
-    return html`<div class="round-end-result__value">
+function Value(limit: string | null, points: number | null, at: number): TemplateResult {
+    return html`<div class="round-end-result__value" style=${stageStyle(at)}>
         ${limit === null ? nothing : html`<span class="round-end-result__limit">${limit}</span>`}
         ${points === null ? nothing : html`<span class="round-end-result__points">${formatPoints(points)}</span>`}
     </div>`;
+}
+
+function winStages(page: WinPageDisplay): ResultStages {
+    return resultStages(page.yaku.length);
 }
 
 /** One column read down: the yaku, then the dora, scrolling where long; the yaku resting on the total and value. */
 function Scoring(page: WinPageDisplay): TemplateResult {
     const yaku = page.yaku.filter((line) => !line.isDora);
     const dora = page.yaku.filter((line) => line.isDora);
+    const stages = winStages(page);
     return html`<div class="round-end-result__scoring">
         <div class="round-end-result__yaku-scroll">
-            <ul class="round-end-result__yaku">${yaku.map(YakuLine)}</ul>
+            <ul class="round-end-result__yaku">${yaku.map((line, row) => YakuLine(line, stages.rows[row] ?? 0))}</ul>
             ${
                 dora.length === 0
                     ? nothing
-                    : html`<ul class="round-end-result__yaku round-end-result__yaku--dora">${dora.map(YakuLine)}</ul>`
+                    : html`<ul class="round-end-result__yaku round-end-result__yaku--dora">${dora.map(
+                          (line, row) => YakuLine(line, stages.rows[yaku.length + row] ?? 0),
+                      )}</ul>`
             }
         </div>
         <div class="round-end-result__total">
-            ${page.hanFu === null ? nothing : html`<div class="round-end-result__han-fu">${page.hanFu}</div>`}
-            ${Value(page.limit, page.points)}
-            ${page.notes.map((note) => html`<div class="round-end-result__note">${note}</div>`)}
+            ${
+                page.hanFu === null
+                    ? nothing
+                    : html`<div class="round-end-result__han-fu" style=${stageStyle(stages.hanFu)}>${page.hanFu}</div>`
+            }
+            ${Value(page.limit, page.points, stages.value)}
+            ${page.notes.map(
+                (note) =>
+                    html`<div class="round-end-result__note" style=${stageStyle(stages.value)}>${note}</div>`,
+            )}
         </div>
     </div>`;
 }
 
-function Seat(seat: ResultSeat, mark: SeatMark | null): TemplateResult {
+function Seat(
+    seat: ResultSeat,
+    mark: SeatMark | null,
+    { gate, stages }: { readonly gate: StageGate; readonly stages: ResultStages },
+): TemplateResult {
     const marked = mark === null ? "" : ` round-end-result__seat--${mark.kind}`;
+    const moved = seat.placeMoved ? " round-end-result__seat--moved" : "";
+    const counting = {
+        after: seat.after,
+        countAt: stages.count,
+        countMs: stages.countMs,
+        delta: seat.delta,
+        gate,
+    };
     return html`<div
-        class="round-end-result__seat round-end-result__seat--${seat.position} round-end-result__seat--${seat.role}${marked}"
+        class="round-end-result__seat round-end-result__seat--${seat.position} round-end-result__seat--${seat.role}${marked}${moved}"
+        style="--ranks-at: ${stages.ranks}ms"
     >
         ${mark === null ? nothing : html`<span class="round-end-result__seat-mark">${mark.label}</span>`}
         <div class="round-end-result__seat-name">
@@ -203,10 +255,19 @@ function Seat(seat: ResultSeat, mark: SeatMark | null): TemplateResult {
                 ><span class="round-end-result__rank-name">${seat.rank}</span></span
             >
         </div>
-        <div class="round-end-result__seat-figures">
-            ${seat.delta === 0 ? nothing : html`<span class="round-end-result__delta">${formatDelta(seat.delta)}</span>`}
-            <span class="round-end-result__score-after">${formatPoints(seat.after)}</span>
+        <div class="round-end-result__seat-figures" aria-hidden="true">
+            <span class="round-end-result__delta${seat.delta === 0 ? " round-end-result__delta--none" : ""}"
+                ><span class="round-end-result__figure-room">${formatDelta(seat.delta)}</span
+                ><span ${countSeatFigure({ ...counting, figure: "delta" })}></span
+            ></span>
+            <span class="round-end-result__score-after"
+                ><span class="round-end-result__figure-room">${formatPoints(seat.after)}</span
+                ><span ${countSeatFigure({ ...counting, figure: "after" })}></span
+            ></span>
         </div>
+        <span class="round-end-result__figures-heard"
+            >${seat.delta === 0 ? nothing : `${formatDelta(seat.delta)} `}${formatPoints(seat.after)}</span
+        >
     </div>`;
 }
 
@@ -311,12 +372,14 @@ function seatMark(seat: ResultSeat, win: ShownWin | null): SeatMark | null {
 
 function Settlement(
     props: RoundEndDisplayProps,
+    stages: ResultStages,
     centre: TemplateResult | typeof nothing = nothing,
 ): TemplateResult {
     const { display } = props;
     const win = shownWin(display);
+    const staging = { gate: stageGate(props), stages };
     return html`<div class="round-end-result__settle">
-        ${display.seats.map((seat) => Seat(seat, seatMark(seat, win)))}
+        ${display.seats.map((seat) => Seat(seat, seatMark(seat, win), staging))}
         <div class="round-end-result__centre">
             ${display.round === null ? nothing : html`<div class="round-end-result__round">${display.round}</div>`}
             ${centre}
@@ -348,16 +411,18 @@ function WinSummary(page: WinPageDisplay): TemplateResult {
 function WinResult(props: RoundEndDisplayProps, body: WinBodyDisplay): TemplateResult {
     const { page } = props.display;
     const shown = body.pages[page];
-    return html`<div class="round-end-result round-end-result--win" ${peekWhilePressed()}>
+    const stages = shown === undefined ? resultStages(0) : winStages(shown);
+    return html`<div class="round-end-result round-end-result--win" ${peekWhilePressed()} ${stageResult(stageGate(props))}>
         ${shown === undefined ? nothing : WinSummary(shown)}
         ${Stack("hand", body.pages.map(WinHand), page)}
         ${Stack("dora", body.pages.map(Indicators), page)}
         ${Stack("scoring", body.pages.map(Scoring), page)}
         ${Settlement(
             props,
+            stages,
             Stack(
                 "sticks",
-                body.pages.map(({ sticks }) => Sticks(sticks)),
+                body.pages.map((shownPage) => Sticks(shownPage.sticks, winStages(shownPage).value)),
                 page,
             ),
         )}
@@ -366,7 +431,8 @@ function WinResult(props: RoundEndDisplayProps, body: WinBodyDisplay): TemplateR
 
 function NagashiResult(props: RoundEndDisplayProps, body: NagashiPageDisplay): TemplateResult {
     const several = body.makers.length > 1;
-    return html`<div class="round-end-result round-end-result--nagashi" ${peekWhilePressed()}>
+    const stages = resultStages(1);
+    return html`<div class="round-end-result round-end-result--nagashi" ${peekWhilePressed()} ${stageResult(stageGate(props))}>
         <div class="round-end-result__scoring">
             <div class="round-end-result__yaku-scroll">
                 <ul class="round-end-result__yaku">
@@ -382,16 +448,16 @@ function NagashiResult(props: RoundEndDisplayProps, body: NagashiPageDisplay): T
                 </ul>
             </div>
             <div class="round-end-result__total">
-                ${Value(body.limit, body.points)}
+                ${Value(body.limit, body.points, stages.value)}
             </div>
         </div>
-        ${Settlement(props)}
+        ${Settlement(props, stages)}
     </div>`;
 }
 
 function DrawResult(props: RoundEndDisplayProps, page: DrawPageDisplay): TemplateResult {
     const noHands = page.hands.length === 0 ? " round-end-result--no-hands" : "";
-    return html`<div class="round-end-result round-end-result--draw${noHands}" ${peekWhilePressed()}>
+    return html`<div class="round-end-result round-end-result--draw${noHands}" ${peekWhilePressed()} ${stageResult(stageGate(props))}>
         <div class="round-end-result__head">
             <span class="round-end-result__title">${page.title}</span>
             ${page.subtitle === null ? nothing : html`<span class="round-end-result__from">${page.subtitle}</span>`}
@@ -419,7 +485,7 @@ function DrawResult(props: RoundEndDisplayProps, page: DrawPageDisplay): Templat
                       )}
                   </ul>`
         }
-        ${Settlement(props)}
+        ${Settlement(props, resultStages(0))}
     </div>`;
 }
 

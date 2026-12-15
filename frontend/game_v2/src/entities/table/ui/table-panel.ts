@@ -20,6 +20,8 @@ export interface TablePanelControls {
     readonly resultControls?: TemplateResult;
     readonly onPage?: (page: number) => void;
     readonly endActions?: readonly PanelAction[];
+    /** The player's Animations switch: off, a held result shows final at once. */
+    readonly animationsOn?: boolean;
 }
 
 /** The table's own panel over the board, as `tablePanel` mapped it, with the view's controls. */
@@ -36,8 +38,10 @@ export function TablePanelDisplay(
         }
         case "result": {
             return RoundEndDisplay({
+                animationsOn: controls.animationsOn,
                 controls: controls.resultControls,
                 display: panel.display,
+                held: panel.held,
                 onPage: controls.onPage,
             });
         }

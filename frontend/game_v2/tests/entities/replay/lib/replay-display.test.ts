@@ -79,6 +79,28 @@ function withDiscard(replay: LoadedReplay, notation: string): LoadedReplay {
     }));
 }
 
+/** The page of a replay opened by a jump or a link onto `stop`, on its seating or on the stop's own panel. */
+function jumpedTo(replay: LoadedReplay, stop: number, seating: boolean): ReplayDisplay {
+    const cursor = { page: 0, stop };
+    return replayDisplay(replay, {
+        armedTile: null,
+        cursor,
+        hoveredTile: null,
+        observe: null,
+        perspective: ALL,
+        seating,
+        showHints: true,
+        showRonpai: true,
+        shownCall: shownReplayCall(replay, null, {
+            announce: false,
+            at: 0,
+            from: null,
+            to: cursor,
+        }),
+        stickers: [],
+    });
+}
+
 function ronpaiFaces({ board }: ReplayDisplay): TileFace[][] {
     assert(board);
     return board.players.map(({ drawnTile, hand }) =>
@@ -167,26 +189,11 @@ describe("replayDisplay", () => {
         ]);
     });
 
-    test("shows the seating at the starting scores over the table as the game started, then the stop's own panel", () => {
+    test("shows the seating at the starting scores over the table as the game started, then the stop's own panel, held only when stepped onto", () => {
         const replay = replayOf(engineReplayBytes("double_ron"));
         const result = replay.navigation.stops.findIndex((stop) => stop.pages > 1);
-        const seating = replayDisplay(replay, {
-            armedTile: null,
-            cursor: { page: 0, stop: result },
-            hoveredTile: null,
-            observe: null,
-            perspective: ALL,
-            seating: true,
-            showHints: true,
-            showRonpai: true,
-            shownCall: shownReplayCall(replay, null, {
-                announce: false,
-                at: 0,
-                from: null,
-                to: { page: 0, stop: result },
-            }),
-            stickers: [],
-        });
+        const seating = jumpedTo(replay, result, true);
+        const jumped = jumpedTo(replay, result, false);
         const shown = displayAt(replay, { page: 1, stop: result });
 
         assert(seating.overlay?.kind === "seating");
@@ -195,7 +202,12 @@ describe("replayDisplay", () => {
         );
         expect([seating.callouts, seating.board === null]).toEqual([null, false]);
         assert(shown.overlay?.kind === "result");
-        expect([shown.overlay.display.page, shown.overlay.held]).toEqual([1, true]);
+        expect([
+            shown.overlay.display.page,
+            shown.overlay.held,
+            jumped.overlay?.kind === "result" ? jumped.overlay.held : jumped.overlay?.kind,
+            jumped.callouts,
+        ]).toEqual([1, true, false, null]);
     });
 
     test("shows a riichi's deposit on its discard when a seat changes hands in the call window", () => {

@@ -62,6 +62,12 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   first step, only stillness inside the running animation does. A snapshot measures places and copies no tile,
   except the concealed hands' backs in the one taken before an update, which a reveal shows after lit reuses their
   nodes; a flight copies its destination tile once the plan is known, before any player changes the board.
+- A held round result stages its first showing only, timed by `resultStages` (`lib/result-stages.ts`). "First showing" is a DOM fact, not state: the overlay's hold
+  animation still running (`firstShowingAt`, `ui/result-stage.ts`), since a reopened result keeps the state that
+  held it. The root's `stageResult` (the CSS stages, under `round-end-result--staged`) and each figure's
+  `countSeatFigure` decide it apart from the same fact, and a page or viewpoint turned or motion switched off settles both
+  for good, as the stages' CSS animations ending or cut short (a hidden board) retires the root's class and the counts with it;
+  so every seat card keeps one element per figure (an empty change hides itself).
 - The board's geometry is the slice's: `lib/board-geometry.ts`'s `boardGeometry`, a pure function from the board's
   box and the slots its page fills to a frozen result, its facts once in `lib/board-constants.ts` (the river's rows in
   the tile slice's `river-shape.ts`), and `ui/board-geometry-directive.ts`'s `sizeBoard` on GameBoard's root, the one

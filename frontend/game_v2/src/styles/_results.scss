@@ -380,6 +380,7 @@ $result-large-panel-width: 47rem;
 .round-end-result__head--hidden,
 .round-end-result__score-wind-name,
 .round-end-result__rank-name,
+.round-end-result__figures-heard,
 .round-end-result__stick-label,
 .round-end-result__announce {
     position: absolute;
@@ -490,7 +491,7 @@ $result-large-panel-width: 47rem;
 .round-end-result__yaku-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden auto;
     scrollbar-width: thin;
     display: flex;
     flex-direction: column;
@@ -638,7 +639,11 @@ $result-large-panel-width: 47rem;
         inset 0 0 0 0.12rem var(--ronin-seal),
         inset 0 0 0 0.2rem var(--ronin-seal-frame);
     transform: rotate(-5deg);
-    animation: result-seal-stamp 260ms cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+
+    .round-end-result--staged & {
+        animation: result-seal-stamp 260ms cubic-bezier(0.16, 1, 0.3, 1)
+            calc(var(--stage-origin) + var(--stage, 0ms) + 120ms) both;
+    }
 
     @include queries.reduced-motion {
         animation: none;
@@ -769,8 +774,27 @@ $result-large-panel-width: 47rem;
     white-space: nowrap;
 }
 
+.round-end-result__delta,
+.round-end-result__score-after {
+    display: inline-grid;
+    justify-items: start;
+
+    > * {
+        grid-area: 1 / 1;
+    }
+}
+
+.round-end-result__figure-room {
+    visibility: hidden;
+}
+
 .round-end-result__delta {
     @include type.figures;
+
+    &.round-end-result__delta--none {
+        order: 1;
+        visibility: hidden;
+    }
 
     font-size: 1.25rem;
     font-weight: 700;
@@ -1001,7 +1025,7 @@ $result-large-panel-width: 47rem;
 }
 
 .round-end-result__wait {
-    max-width: 6.5rem;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -1016,6 +1040,7 @@ $result-large-panel-width: 47rem;
 
 .round-end-result__waiting {
     color: var(--ronin-text-secondary);
+    white-space: nowrap;
 }
 
 /* A draw's tenpai hands, one under another beside the seats. */
@@ -1251,8 +1276,9 @@ $result-large-panel-width: 47rem;
         gap: 0 0.35rem;
     }
 
-    .round-end-result__delta + .round-end-result__score-after {
+    .round-end-result__delta:not(.round-end-result__delta--none) + .round-end-result__score-after {
         margin-inline-start: auto;
+        justify-items: end;
     }
 
     .round-end-result__delta {
@@ -1288,11 +1314,84 @@ $result-large-panel-width: 47rem;
         font-size: 0.62rem;
     }
 
-    .round-end-result__wait {
-        max-width: 5rem;
-    }
-
     .round-end-result__tenpai {
         gap: 0.2rem;
+    }
+}
+
+.round-end-result--staged {
+    --stage-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    .round-end-result__yaku > li,
+    .round-end-result__han-fu,
+    .round-end-result__note,
+    .round-end-result__sticks {
+        animation: result-row-in 240ms var(--stage-ease)
+            calc(var(--stage-origin) + var(--stage, 0ms)) backwards;
+    }
+
+    .round-end-result__limit,
+    .round-end-result__points {
+        transform-origin: 100% 60%;
+        animation: result-points-stamp 280ms var(--stage-ease)
+            calc(var(--stage-origin) + var(--stage, 0ms)) backwards;
+    }
+
+    .round-end-result__rank {
+        transform-origin: 100% 50%;
+        animation: result-rank-in 260ms var(--stage-ease)
+            calc(var(--stage-origin) + var(--ranks-at)) backwards;
+    }
+
+    .round-end-result__seat--moved .round-end-result__rank {
+        animation-name: result-rank-moved;
+        animation-duration: 600ms;
+    }
+
+    @include queries.reduced-motion {
+        .round-end-result__yaku > li,
+        .round-end-result__han-fu,
+        .round-end-result__limit,
+        .round-end-result__note,
+        .round-end-result__sticks,
+        .round-end-result__points,
+        .round-end-result__rank {
+            animation: none;
+        }
+    }
+}
+
+@keyframes result-row-in {
+    from {
+        opacity: 0;
+        translate: 0.9em 0;
+    }
+}
+
+@keyframes result-points-stamp {
+    from {
+        opacity: 0;
+        scale: 1.6;
+    }
+}
+
+@keyframes result-rank-in {
+    from {
+        opacity: 0;
+        scale: 1.4;
+    }
+}
+
+@keyframes result-rank-moved {
+    0% {
+        opacity: 0;
+        scale: 1.6;
+        color: var(--ronin-gilt-light);
+    }
+
+    40% {
+        opacity: 1;
+        scale: 1;
+        color: var(--ronin-gilt-light);
     }
 }

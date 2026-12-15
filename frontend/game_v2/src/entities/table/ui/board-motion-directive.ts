@@ -2,11 +2,12 @@ import { nothing } from "lit-html";
 import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
-import { planTileMotion } from "@/entities/table/lib/board-motion";
+import { laidSticks, planTileMotion } from "@/entities/table/lib/board-motion";
 import {
     type BoardDisplayState,
     type BoardMotionCue,
     type BoardMotionPreview,
+    type BoardNameplate,
 } from "@/entities/table/model/board-types";
 
 import { BoardMotionPlayer } from "./board-motion-player";
@@ -16,6 +17,7 @@ interface PendingMotion {
     readonly before: readonly TileSnapshot[];
     readonly enabled: boolean;
     readonly mode: BoardMotionCue["mode"] | undefined;
+    readonly plates: readonly BoardNameplate[];
 }
 
 interface BoardMotion {
@@ -159,30 +161,40 @@ class AnimateBoard extends AsyncDirective {
         if (!continuesRound || cue?.mode === "replay") {
             this.cancel();
         }
-        const before = this.motionSources(board, continuesRound, cue);
-        this.queued = { before, enabled, mode: entering ? "step" : cue?.mode };
+        const priorFrame = this.priorFrame(cue);
+        this.queued = {
+            before: this.motionSources(board, continuesRound, priorFrame),
+            enabled,
+            mode: entering ? "step" : cue?.mode,
+            plates: continuesRound
+                ? (priorFrame?.plates ?? previous.nameplates)
+                : (state?.nameplates ?? []),
+        };
+    }
+
+    private priorFrame(cue: BoardMotionCue | undefined): PendingMotion | null {
+        return cue?.mode !== "replay" && this.queued?.enabled === true ? this.queued : null;
     }
 
     private motionSources(
         board: HTMLElement | null,
         continuesRound: boolean,
-        cue: BoardMotionCue | undefined,
+        priorFrame: PendingMotion | null,
     ): readonly TileSnapshot[] {
         if (!continuesRound || board === null) {
             return [];
         }
-        const priorFrame =
-            cue?.mode !== "replay" && this.queued?.enabled === true ? this.queued : null;
         return priorFrame?.before ?? snapshotTiles(board);
     }
 
-    private animate({ before, enabled, mode }: PendingMotion): void {
-        const { board } = this;
-        if (!enabled || this.state === null || !this.motionAllowed(board)) {
+    private animate({ before, enabled, mode, plates }: PendingMotion): void {
+        const { board, state } = this;
+        if (!enabled || state === null || !this.motionAllowed(board)) {
             return;
         }
         const after = snapshotPlaces(board);
         this.player?.play(planTileMotion(before, after, mode), before, after);
+        this.player?.laySticks(laidSticks(plates, state.nameplates));
     }
 
     private motionAllowed(board: HTMLElement | null): board is HTMLElement {

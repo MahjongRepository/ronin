@@ -101,6 +101,8 @@ export interface ResultSeat {
     /** The seat's placement at that score. */
     readonly rank: string;
     readonly rankShort: string;
+    /** This page's payments moved the seat to another placement, a seat that paid nothing included. */
+    readonly placeMoved: boolean;
 }
 
 /**
@@ -586,12 +588,17 @@ function resultSeats(
 ): ResultSeat[] {
     const { after, changes } = settledScores(table, index);
     const placed = ranks(after, table.firstDealerSeat);
+    const placedBefore = ranks(
+        after.map((score, seat) => score - (changes[seat] ?? 0)),
+        table.firstDealerSeat,
+    );
     const tags = seatTags(table, index, changes);
     return changes
         .map((delta, seat) => ({
             after: after[seat] ?? 0,
             delta,
             name: names.name(seat),
+            placeMoved: placed[seat] !== placedBefore[seat],
             position: listed(SEAT_POSITIONS, seatDistance(bottomSeat, seat)),
             rank: t(listed(RANK_NAMES, placed[seat] ?? -1)),
             rankShort: t(listed(SHORT_RANK_NAMES, placed[seat] ?? -1)),

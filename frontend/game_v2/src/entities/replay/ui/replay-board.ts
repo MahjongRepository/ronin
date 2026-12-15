@@ -187,6 +187,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
     const { lobby } = links;
     const observing = screen.observe !== null;
     const controls: TablePanelControls = {
+        animationsOn: screen.animationsOn,
         endActions: endActions(lobby, links.history),
         onPage: observing ? undefined : handlers.showResultPage,
         onPickSeat: (seat) => handlers.viewSeat(positionOf(seat, screen)),

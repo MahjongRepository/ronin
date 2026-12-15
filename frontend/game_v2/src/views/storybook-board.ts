@@ -20,6 +20,7 @@ import {
     type BoardCallouts,
     type BoardCenterInfo,
     type BoardDisplayState,
+    type BoardMotionCue,
     type BoardNotice,
     type BoardPlayerDisplay,
     type CalloutKind,
@@ -188,6 +189,8 @@ interface BoardStoryState {
     readonly viewerSeat: number;
     /** The result's mock OK was pressed, so it shows the seat waiting for the others. */
     readonly resultConfirmed: boolean;
+    /** The result opens held, as a live round's end does, so its first showing stages (`held=1`). */
+    readonly resultHeld: boolean;
     /**
      * The controls over the board, kept in the page's `?offers=`: the most one discard can offer, or a turn's pressed
      * riichi toggle (the widest control the band takes beside the timer); none by default.
@@ -198,6 +201,42 @@ interface BoardStoryState {
     /** The play switches as the reader turned them, and whether their names show. */
     readonly switches: PlaySwitches;
     readonly switchNames: boolean;
+    /** The riichi stick check, on: how many seats, bottom first, have laid their stick, and the board's motion cue. */
+    readonly sticks: StoryRiichiSticks | null;
+}
+
+interface StoryRiichiSticks {
+    readonly laid: number;
+    readonly cue: BoardMotionCue;
+}
+
+const STICKS_CLEARED: BoardMotionCue = { mode: "reset", sequence: 0 };
+
+function nextStickLaid(sticks: StoryRiichiSticks): StoryRiichiSticks {
+    const allLaid = sticks.laid === SEAT_POSITIONS.length;
+    return {
+        cue: { mode: allLaid ? "reset" : "step", sequence: sticks.cue.sequence + 1 },
+        laid: allLaid ? 0 : sticks.laid + 1,
+    };
+}
+
+function withStoryRiichiSticks(
+    state: BoardDisplayState,
+    sticks: StoryRiichiSticks | null,
+): BoardDisplayState {
+    if (sticks === null) {
+        return state;
+    }
+    const [bottom, right, top, left] = state.nameplates;
+    return {
+        ...state,
+        nameplates: [
+            { ...bottom, isRiichi: sticks.laid > 0 },
+            { ...right, isRiichi: sticks.laid > 1 },
+            { ...top, isRiichi: sticks.laid > 2 },
+            { ...left, isRiichi: sticks.laid > 3 },
+        ],
+    };
 }
 
 const DEFAULT_RESULT: ResultStory = "tsumo";
@@ -1108,6 +1147,7 @@ function buildOverlay(
         return RoundEndDisplay({
             controls: StoryResultControls(display, story.resultConfirmed, handlers),
             display,
+            held: story.resultHeld,
             onPage: handlers.showPage,
         });
     }
@@ -1134,6 +1174,8 @@ interface BoardStoryHandlers {
     readonly showOffers: (offers: string) => void;
     readonly toggleCompassDora: () => void;
     readonly toggleDebug: () => void;
+    readonly toggleRiichiSticks: () => void;
+    readonly layRiichiStick: () => void;
     readonly toggleOverlay: (mode: OverlayMode) => void;
     readonly openNotice: (open: boolean) => void;
     readonly toggleStickers: () => void;
@@ -1316,7 +1358,7 @@ function storybookBoardTemplate(
     story: BoardStoryState,
     handlers: BoardStoryHandlers,
 ): TemplateResult {
-    const state = cuedInTurn(BOARD_STATES[story.story], story);
+    const state = withStoryRiichiSticks(cuedInTurn(BOARD_STATES[story.story], story), story.sticks);
     const offers = storyOffers(story.offers);
     const notices = storyNotices(story, handlers);
     const sheet = story.noticeOpen ? noticeSheetOverlay(notices, handlers) : undefined;
@@ -1340,8 +1382,11 @@ function storybookBoardTemplate(
                             ? PLAYED_HAND
                             : undefined,
                     menu: storyMenu(),
+                    motion: story.sticks?.cue ?? STICKS_CLEARED,
                     notices,
                     overlay: sheet ?? buildOverlay(story, handlers),
+                    overlayHeld:
+                        sheet === undefined && story.overlay === "round_end" && story.resultHeld,
                     state,
                     stickerMutes: storyStickerMutes(
                         story.stickers,
@@ -1379,6 +1424,18 @@ function storybookBoardTemplate(
                     aria-pressed=${story.compassDora}
                     @click=${handlers.toggleCompassDora}
                 >Dora inside compass</button>
+                <button
+                    class="board-storybook__btn ${activeClass(story.sticks !== null)}"
+                    aria-pressed=${story.sticks !== null}
+                    @click=${handlers.toggleRiichiSticks}
+                >Riichi sticks</button>
+                ${
+                    story.sticks === null
+                        ? ""
+                        : html`<button class="board-storybook__btn" @click=${handlers.layRiichiStick}>
+                              ${story.sticks.laid === SEAT_POSITIONS.length ? "Clear sticks" : "Lay next stick"}
+                          </button>`
+                }
                 <button
                     class="board-storybook__btn ${activeClass(story.overlay === "round_end")}"
                     @click=${() => handlers.toggleOverlay("round_end")}
@@ -1446,7 +1503,9 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
         page: parsePageParam(window.location.search),
         result: parseResultParam(window.location.search),
         resultConfirmed: false,
+        resultHeld: query.get("held") === "1",
         stickers: NO_STORY_STICKERS,
+        sticks: null,
         story: parseStoryParam(window.location.search),
         switchNames: false,
         switches: SWITCHES_OFF,
@@ -1469,6 +1528,11 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
     const handlers: BoardStoryHandlers = {
         closeStickers: () => show({ ...story, stickers: { ...story.stickers, open: false } }),
         confirmResult: () => show({ ...story, resultConfirmed: true }),
+        layRiichiStick() {
+            if (story.sticks !== null) {
+                show({ ...story, sticks: nextStickLaid(story.sticks) });
+            }
+        },
         openNotice: (open) => show({ ...story, noticeOpen: open }),
         playSwitchCommand(command) {
             if (command.kind === "toggle_switch_names") {
@@ -1532,6 +1596,14 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             const overlay = story.overlay === mode ? "none" : mode;
             syncQueryParam("overlay", overlay, "none");
             show({ ...story, overlay });
+        },
+        toggleRiichiSticks() {
+            const sequence = (story.sticks?.cue ?? STICKS_CLEARED).sequence + 1;
+            show({
+                ...story,
+                sticks:
+                    story.sticks === null ? { cue: { mode: "reset", sequence }, laid: 0 } : null,
+            });
         },
         toggleStickerMenu: (seat) =>
             show({

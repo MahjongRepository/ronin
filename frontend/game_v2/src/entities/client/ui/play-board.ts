@@ -481,6 +481,7 @@ function OverlayPanel(panel: PlayPanel, props: PlayBoardProps): TemplateResult {
         case "result":
         case "game_end": {
             return TablePanelDisplay(panel, {
+                animationsOn: display.animationsOn,
                 endActions: gameEndActions(display, links, onCommand),
                 onPage: (page) => onCommand({ kind: "show_result_page", page }),
                 resultControls: ResultControlsView(display.result, onCommand),

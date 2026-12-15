@@ -6,10 +6,10 @@ import { t } from "@/shared/i18n";
 import { type PanelAction, PanelActions } from "./panel-actions";
 import { PlayerName } from "./player-name";
 
-function SeatRow(seat: GameEndSeat): TemplateResult {
+function SeatRow(seat: GameEndSeat, accentTurn: number): TemplateResult {
     const classes = seat.isViewer ? "seating__seat seating__seat--viewer" : "seating__seat";
     return html`<li class=${classes}>
-        <span class="seating__placement">${seat.placement}</span>
+        <span class="seating__placement" style="--accent-turn: ${accentTurn}">${seat.placement}</span>
         ${PlayerName(seat.name, "seating__name")}
         <span class="seating__marks">
             ${seat.isAiPlayer ? html`<span class="seating__mark">${t("game.seat.ai_tag")}</span>` : nothing}
@@ -40,7 +40,7 @@ export function GameEndDisplay(
                 <span class="seating__score">${t("game.summary.score")}</span>
                 <span class="seating__result">${t("game.summary.uma_oka")}</span>
             </li>
-            ${display.seats.map(SeatRow)}
+            ${display.seats.map((seat, index) => SeatRow(seat, display.seats.length - 1 - index))}
         </ol>
         ${PanelActions(actions)}
     </section>`;

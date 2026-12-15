@@ -313,7 +313,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   gap between the centre and the rivers stays free and the turn bar on the edge and the stick read
   apart. The stick appears only once the declaration discard has passed without a ron, never when a
   ron or an abortive draw ends the hand on that discard; during the call window riichi is readable
-  from the sideways tile and the callout alone. A seat's riichi marks reset at the next deal; sticks
+  from the sideways tile and the callout alone. When it appears it drops into its place, never crossing the seat's
+  score (Tile motion), so the acceptance reads apart from the declaration. A seat's riichi marks reset at the next deal; sticks
   nobody collected stay in the pool.
 - **Rivers.** Convention: each seat's river runs along its side, six tiles the normal row, three
   rows, reading left to right from the seat; a third row longer than six runs on along its own line;
@@ -779,7 +780,10 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   leaves no hole, and that seat's next draw or call settles its concealed hand at once, closing a hole still open. A
   hand shown face up, in live play or in a replay, closes its gap and sorts over 240ms from 330ms after the discard's
   landing, on the latest discard's return beat, starting and stopping gently; its tiles stay playable where they
-  are shown while they wait. Every other slide keeps its decelerating timing: a hand rearranged by a call over
+  are shown while they wait. A riichi stick the server has just taken, in live play or on a replay's step onto the
+  accepting move, fades in where it rests while dropping two stick heights from the centre's side toward its seat over
+  220ms, slowing to a stop with no bounce, after a 50ms rest inside its animation like the slide back's; it makes no sound, and a stick
+  already standing or shown by a jump or reconnect appears in place. Every other slide keeps its decelerating timing: a hand rearranged by a call over
   300ms, settling discards over 150ms, laid melds and dora indicators over 200ms.
   Replay settles the previous stop's tile movements before measuring the next move, so rapid stepping animates
   only the latest move and never waits for an animation backlog. Calls assemble their
@@ -791,8 +795,11 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   game state or invents a hidden tile identity (a held draw delays only its picture); later events preserve unaffected movements. A fresh page,
   reconnect, replay jump or viewpoint change shows the requested position immediately. Reduced motion, asked by the
   system or by the settings menu's Animations switch, disables
-  tile travel and staged reveals, and a hand tile's lift then applies without a transition. Match standings fade in over 1.5 seconds and fade away over 250ms when dismissed;
-  round-result panels, their opening delay and their yaku presentation are unchanged.
+  tile travel, the riichi stick's drop and staged reveals (a held result's
+  included, its opening delay kept), and a hand tile's lift then applies without a transition. Match standings fade in over 200ms,
+  readable and usable at once, then their places are accented one by one from fourth to first, 150ms apart, each a
+  short pop that settles, ending on the gilt first place, within a second; reduced motion shows them settled at
+  once, and they fade away over 250ms when dismissed.
 - **Page corner.** A settings cog, small, at the right bar's top; where the bar is too narrow for its tap
   target and a gap (a narrow window), in the board's top-right corner instead.
   The icon is smaller than its control-floor tap target.
@@ -929,7 +936,8 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   seats where they sit at the table, the viewer's (a replay's viewpoint) at the bottom and the round with its honba
   in the middle, like the board's centre: each card shows the seat's wind and name at the top left and its placement
   after payment at the top right. Below are its change in its tone (gain, loss; nothing for a seat that moved
-  nothing) and its new total. A seat with no change shows its total directly below its name. A Pao, Tenpai or Noten tag appears only where the
+  nothing) and its new total. A seat with no change shows its total directly below its name, the change's room kept
+  under it, so every card is as tall and none changes size as the figures count. "Waiting for others" keeps one line. A Pao, Tenpai or Noten tag appears only where the
   change does not say it. There is no headline: a win tags the winner's card Ron or Tsumo (in the gain's green, its
   border green and the card faintly tinted green, so the gold stays the primary button's) and the card of the seat that dealt in Dealt in (quieter, outlined red), each tag small and set into the
   card's top edge. The primary button stands in the bottom-right corner with the countdown where the server set one (the game's
@@ -948,15 +956,29 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   for tenhou, the earlier seats' first discards for chiihou. In live play a result whose round ends on the page
   opens 1.5 seconds after it, a draw's as a win's, so the move that ended it (the haitei discard, the fourth wind
   or riichi, a win's call) lands and is seen first; a page that joins or reconnects at a result opens it at once,
-  and a replay's result, a stop of its own past that move, waits only after a win's call. A press on the dim beside
+  and a replay's result, a stop of its own past that move, waits only after a win's call. A result that waited, with
+  motion on, stages its first showing from the moment it shows: the hand and indicators show with the panel, the
+  scoring rows come in from the right one by one 150ms apart (closer for a long list, the last by 600ms; a yakuman's
+  seal stamps as its row comes), the han and fu 150ms after the last row, the limit and points stamped down from
+  oversized 150ms later; 300ms on, every seat's change counts up from nothing over 700ms as its total runs from the
+  score before it to the score after (every figure at the same hundredth of its change, so the points traded add up
+  at every step), and 150ms after that
+  the placements appear, gilt on a seat the page moved to another place, one that paid nothing included. The changes
+  stay shown at rest. The buttons work throughout and Next or the confirm acts at once, never finishing the count
+  first. Only the result's first showing stages, timed from that showing: a page turned either way, the viewpoint turned or motion
+  switched off (the settings menu's switch or the system's) settles it for good, and a result shown again (reopened over the game's end, back from another panel), one that
+  did not wait (a reconnect, a jump) and reduced motion show it settled, a screen reader always hearing the settled
+  figures. A press on the dim beside
   a result hides the panel and the dim to show the board under it (the last discard, the rivers, the revealed
   hands) until the press ends; the countdown runs on meanwhile. The result itself takes it, wherever it shows.
 - **Game end.** The seating panel again, its seats in the server's placement order with table points
   and adjusted results (uma and oka) told apart, signed values kept, the leftover riichi sticks (or a
   note that the game's rules award them to nobody), the viewer's seat marked, and the ways on (the
   last result, this game's replay, the history, the lobby), its column headings right-aligned over their figures above
-  a straight rule. No per-round ledger and no line on how the game ended: the title and the standings say
-  it, and a game that ended by tobi or at a round threshold is never shown as a failure. An ended session says
+  a straight rule. Everything on it reads and works the moment it opens; only the place badges are accented in
+  turn, fourth to first (Tile motion). No row moves, reorders or counts up, and no sound plays. No per-round ledger
+  and no line on how the game ended: the title and the standings say it, and a game that ended by tobi or at a
+  round threshold is never shown as a failure. An ended session says
   why and offers the way back; it is not quiet.
 - **Replay.** The board uses live play's geometry, except where a narrow desktop replay keeps the side bars
   for controls that cannot fit in the live board's band (Composition). It is drawn from the chosen

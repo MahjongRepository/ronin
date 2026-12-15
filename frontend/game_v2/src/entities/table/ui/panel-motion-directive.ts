@@ -8,6 +8,23 @@ import {
     directive,
 } from "lit-html/directive.js";
 
+const HELD_OVERLAY_CLASS = "board-overlay--held";
+
+/**
+ * Holds the overlay until its hold animation has run, then lets the class go, so a board hidden and shown again (a
+ * phone turned) never holds a panel already shown.
+ */
+function holdUntilShown(overlay: HTMLElement): void {
+    overlay.classList.add(HELD_OVERLAY_CLASS);
+    function release(event: AnimationEvent): void {
+        if (event.target === overlay && event.animationName === "overlay-held") {
+            overlay.classList.remove(HELD_OVERLAY_CLASS);
+            overlay.removeEventListener("animationend", release);
+        }
+    }
+    overlay.addEventListener("animationend", release);
+}
+
 class HoldPanel extends Directive {
     private decided = false;
 
@@ -16,8 +33,8 @@ class HoldPanel extends Directive {
     }
 
     override update(part: ElementPart, [held]: [boolean]): typeof nothing {
-        if (!this.decided && held) {
-            part.element.classList.add("board-overlay--held");
+        if (!this.decided && held && part.element instanceof HTMLElement) {
+            holdUntilShown(part.element);
         }
         this.decided = true;
         return nothing;
@@ -64,7 +81,7 @@ class FadeMatchResult extends AsyncDirective {
         }
         const { generation } = this;
         clone.classList.remove(
-            "board-overlay--held",
+            HELD_OVERLAY_CLASS,
             "board-overlay--peekable",
             "board-overlay--peeking",
         );

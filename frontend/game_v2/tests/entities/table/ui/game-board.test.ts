@@ -253,4 +253,13 @@ describe("GameBoard callouts", () => {
         expect(held.querySelector(".board-overlay--held")).toBe(panel);
         expect(open.querySelector(".board-overlay--held")).toBeNull();
     });
+
+    it("lets a panel's hold go once it has run, so a board hidden and shown again never holds it twice", () => {
+        const held = document.createElement("div");
+        showHeldPanel(held, true);
+        const panel = held.querySelector(".board-overlay--held");
+        panel?.dispatchEvent(new AnimationEvent("animationend", { animationName: "overlay-held" }));
+
+        expect([panel === null, held.querySelector(".board-overlay--held")]).toEqual([false, null]);
+    });
 });

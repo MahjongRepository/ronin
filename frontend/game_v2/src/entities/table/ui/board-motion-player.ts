@@ -1,10 +1,13 @@
 import {
     BOARD_MOTION,
     type MotionRect,
+    STICK_LAY_MS,
     type TileMotion,
     holdLeft,
     motionCourse,
+    stickCourse,
 } from "@/entities/table/lib/board-motion";
+import { type SeatPosition } from "@/entities/table/model/board-types";
 
 import {
     type TilePose,
@@ -78,6 +81,16 @@ function placeImage({ board, to }: Flight, image: HTMLElement): void {
     image.style.setProperty("--motion-down", `${to.height}px`);
 }
 
+function stickFrames(stick: HTMLElement): Keyframe[] {
+    const rise = stick.offsetHeight * BOARD_MOTION.stickDropHeights;
+    return stickCourse().map(({ easing, offset, travelled }) => ({
+        easing,
+        offset,
+        opacity: travelled,
+        translate: `0 ${-rise * (1 - travelled)}px`,
+    }));
+}
+
 function hasSamePose(from: TilePose, to: TilePose): boolean {
     return (
         Math.abs(from.width - to.width) < 0.5 &&
@@ -135,6 +148,7 @@ export class BoardMotionPlayer {
     private readonly reveal = new TileRevealPlayer();
     private readonly sprites = new Set<RunningSprite>();
     private readonly running = new Map<string, RunningTile>();
+    private readonly sticks = new Set<Animation>();
     private discardLandingAt: number | null = null;
 
     constructor(board: HTMLElement) {
@@ -157,6 +171,30 @@ export class BoardMotionPlayer {
         this.reflow.reconcile(scene.after, plan);
         this.reveal.reconcile(scene.after, plan);
         this.playPlan(plan, scene);
+    }
+
+    laySticks(positions: readonly SeatPosition[]): void {
+        for (const position of positions) {
+            const stick = this.board.querySelector<HTMLElement>(
+                `.board-center__seat--${position} > .board-center__riichi`,
+            );
+            if (stick !== null) {
+                this.layStick(stick);
+            }
+        }
+    }
+
+    private layStick(stick: HTMLElement): void {
+        const animation = stick.animate(stickFrames(stick), {
+            duration: STICK_LAY_MS,
+            easing: "linear",
+            fill: "both",
+        });
+        this.sticks.add(animation);
+        animation.onfinish = () => {
+            this.sticks.delete(animation);
+            animation.cancel();
+        };
     }
 
     private sceneOf(
@@ -371,6 +409,15 @@ export class BoardMotionPlayer {
         this.reveal.cancel();
         this.reflow.cancel();
         this.cancelFlights();
+        this.cancelSticks();
+    }
+
+    private cancelSticks(): void {
+        for (const animation of this.sticks) {
+            animation.onfinish = null;
+            animation.cancel();
+        }
+        this.sticks.clear();
     }
 
     private cancelFlights(): void {

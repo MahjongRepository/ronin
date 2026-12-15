@@ -709,6 +709,40 @@ describe("board motion", () => {
     });
 });
 
+function riichiAccepted(state: TableState, seats: readonly number[]): TableState {
+    return {
+        ...state,
+        players: state.players.map((player) =>
+            seats.includes(player.seat) ? { ...player, isRiichi: true } : player,
+        ),
+    };
+}
+
+function stickDrops(): (Element | null | undefined)[] {
+    return animations
+        .map((animation) => targetOf(animation))
+        .filter((target) => target?.matches(".board-center__riichi") === true);
+}
+
+describe("riichi stick", () => {
+    it("drops the accepting seat's stick in on the acceptance step alone, never a standing one, its declaration discard or a reconnect", async () => {
+        const dealt = riichiAccepted(table(true), [2]);
+        await show(drawn(dealt), { mode: "reset", sequence: 0 });
+        const declared = discardDraw(dealt, true);
+        await show(declared, { mode: "step", sequence: 1 });
+        expect(stickDrops()).toEqual([]);
+        await show(riichiAccepted(declared, [0]), { mode: "step", sequence: 2 });
+        expect(stickDrops()).toEqual([
+            host.querySelector(".board-center__seat--bottom > .board-center__riichi"),
+        ]);
+        await show(riichiAccepted(declared, [0, 1]), { mode: "reset", sequence: 3 });
+        expect([
+            stickDrops().length,
+            animations.every((animation) => animation.playState === "idle"),
+        ]).toEqual([1, true]);
+    });
+});
+
 async function showHeldDraw(): Promise<TableState> {
     const view = { view: bottomOnly };
     const dealt = table(true);

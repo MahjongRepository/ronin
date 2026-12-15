@@ -342,6 +342,12 @@ describe("roundEndDisplay - a double ron", () => {
             [7700, "gain"],
             [0, "none"],
         ]);
+        expect(second.seats.map((seat) => [seat.name, seat.rank, seat.placeMoved])).toEqual([
+            ["Diana", "4th", false],
+            ["Alice", "1st", false],
+            ["Charlie", "2nd", true],
+            ["Bob", "3rd", true],
+        ]);
     });
 
     test("a page out of range shows the nearest one, and says so", () => {

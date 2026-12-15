@@ -1,4 +1,9 @@
-import { type BoardMotionCue, type SeatPosition } from "@/entities/table/model/board-types";
+import {
+    type BoardMotionCue,
+    type BoardNameplate,
+    SEAT_POSITIONS,
+    type SeatPosition,
+} from "@/entities/table/model/board-types";
 
 const FLIGHT = 200;
 
@@ -23,6 +28,9 @@ export const BOARD_MOTION = {
     revealTile: 35,
     settleEasing: "cubic-bezier(0.37, 0, 0.63, 1)",
     slotEasing: "cubic-bezier(0.16, 1, 0.3, 1)",
+    stickDrop: 220,
+    stickDropHeights: 2,
+    stickEasing: "cubic-bezier(0.33, 1, 0.68, 1)",
 } as const;
 
 export const DISCARD_LANDING_MS = BOARD_MOTION.landing;
@@ -83,10 +91,14 @@ function launchCourse(): readonly CourseStep[] {
     ];
 }
 
-function restingCourse(duration: number, rest: number): readonly CourseStep[] {
+function restingCourse(
+    duration: number,
+    rest: number,
+    easing: string = BOARD_MOTION.settleEasing,
+): readonly CourseStep[] {
     return [
         { easing: "linear", offset: 0, travelled: 0 },
-        { easing: BOARD_MOTION.settleEasing, offset: rest / (duration + rest), travelled: 0 },
+        { easing, offset: rest / (duration + rest), travelled: 0 },
         { easing: "linear", offset: 1, travelled: 1 },
     ];
 }
@@ -124,6 +136,20 @@ export function motionCourse(
 
 export function releaseWait(motion: Pick<TileMotion, "delay" | "kind">): number {
     return Math.max(0, motion.delay - motionRest(motion));
+}
+
+export const STICK_LAY_MS = BOARD_MOTION.stickDrop + BOARD_MOTION.leadIn;
+
+export function stickCourse(): readonly CourseStep[] {
+    return restingCourse(BOARD_MOTION.stickDrop, BOARD_MOTION.leadIn, BOARD_MOTION.stickEasing);
+}
+
+type RiichiMarks = readonly Pick<BoardNameplate, "isRiichi">[];
+
+export function laidSticks(before: RiichiMarks, after: RiichiMarks): readonly SeatPosition[] {
+    return SEAT_POSITIONS.filter(
+        (_position, index) => after[index]?.isRiichi === true && before[index]?.isRiichi !== true,
+    );
 }
 
 export function drawCueCourse(hold: number, cue: number): readonly CourseStep[] {
