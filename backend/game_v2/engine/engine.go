@@ -276,12 +276,12 @@ func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
 // Shanten returns how many tiles a closed hand is from ready, -1 once complete: the lowest over the
 // regular, chiitoitsu and kokushi shapes, the last two counted only for a hand of 13 or 14 tiles.
 // It returns an error for a tile count no hand holds: over 14, or a multiple of 3.
-func Shanten(hand tile.Counts) (int, error) {
-	return shanten.Lowest(hand)
+func Shanten(counts tile.Counts) (int, error) {
+	return shanten.Lowest(counts)
 }
 
-func AnalyzeHand(hand []tile.Tile) (play.HandAnalysis, error) {
-	return efficiency.Analyze(hand)
+func AnalyzeHand(tiles []tile.Tile) (play.HandAnalysis, error) {
+	return efficiency.Analyze(tiles)
 }
 
 func Waits(closed, melded tile.Counts) tile.Kinds {

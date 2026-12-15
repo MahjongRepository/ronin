@@ -326,16 +326,30 @@ func TestFold_WhenDepositsWaitOnAnOwnDiscardOrBesideAClosedKan_ShouldCountFurite
 		t.Fatalf("PackMeld() error = %v", err)
 	}
 
+	discarder, called := seatAndTile(t, 1, 20)
+	caller, held := seatAndTile(t, 2, 96)
+	chi, err := wire.PackMeld(wire.Meld{
+		Caller: caller, Kind: play.MeldChi, Tiles: tileIDs(t, 20, 24, 28),
+		Called: play.Some(called), From: play.Some(discarder),
+	})
+	if err != nil {
+		t.Fatalf("PackMeld() error = %v", err)
+	}
+
+	chiDiscard := wire.PackDiscard(wire.Move{Seat: caller, Tile: held})
+
 	records := []wire.Map{
 		event(wire.EventGameStarted, wire.Field{Key: wire.KeyGameID, Value: wire.Str("built")}),
 		roundStart(0, [seatCount]int{250, 250, 250, 250}, hands),
 		event(wire.EventDraw, wire.Field{Key: wire.KeyPackedMove, Value: wire.Int(wire.PackDraw(seat, drawn))}),
 		event(wire.EventMeld, wire.Field{Key: wire.KeyPackedMeld, Value: wire.Int(kan)}),
 	}
-	records = append(records, drawAndDiscard(t, 0, 104, true)...)
+	records = append(records, drawAndDiscard(t, 0, 13, true)...)
 	records = append(records, event(wire.EventRiichiDeclared, wire.Field{Key: wire.KeySeat, Value: wire.Int(0)}))
 	records = append(records, drawAndDiscard(t, 1, 20, false)...)
-	records = append(records, drawAndDiscard(t, 2, 134, false)...)
+	records = append(records,
+		event(wire.EventMeld, wire.Field{Key: wire.KeyPackedMeld, Value: wire.Int(chi)}),
+		event(wire.EventDiscard, wire.Field{Key: wire.KeyPackedMove, Value: wire.Int(chiDiscard)}))
 	records = append(records, drawAndDiscard(t, 3, 135, false)...)
 	records = append(records, drawAndDiscard(t, 0, 105, false)...)
 	records = append(records, drawAndDiscard(t, 1, 124, true)...)
@@ -349,7 +363,7 @@ func TestFold_WhenDepositsWaitOnAnOwnDiscardOrBesideAClosedKan_ShouldCountFurite
 	for s, stats := range game.Seats {
 		got[s] = [2]int{stats.RiichiMultiWait, stats.RiichiFuriten}
 	}
-	want := [seatCount][2]int{{0, 0}, {1, 1}, {0, 0}, {0, 0}}
+	want := [seatCount][2]int{{0, 1}, {1, 1}, {0, 0}, {0, 0}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(multi-wait, furiten) per seat mismatch (-want +got):\n%s", diff)
 	}
