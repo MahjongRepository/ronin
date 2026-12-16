@@ -65,7 +65,12 @@ import {
     pressedStepButton,
     stepKeyDirection,
 } from "@/views/replay-input";
-import { type ReplayHandlers, brokenTemplate, replayTemplate } from "@/views/replay-screens";
+import {
+    type ReplayChrome,
+    type ReplayHandlers,
+    brokenTemplate,
+    replayTemplate,
+} from "@/views/replay-screens";
 
 /** The page's address, which the view reads once and keeps on the position it shows. */
 export interface ReplayLocation {
@@ -159,6 +164,7 @@ function isShown(element: HTMLElement): boolean {
 class ReplayViewController {
     private readonly host: HTMLElement;
     private readonly deps: ReplayViewDeps;
+    private readonly chrome: ReplayChrome;
     private readonly gameId: string;
     private readonly addressWriter: ThrottledWriter<string>;
     private readonly removePageHide: () => void;
@@ -220,6 +226,11 @@ class ReplayViewController {
     constructor(host: HTMLElement, gameId: string, deps: ReplayViewDeps) {
         this.host = host;
         this.deps = deps;
+        this.chrome = {
+            links: deps.links,
+            loaderAnimates: deps.motionSetting.load().animations,
+            shortcuts: deps.shortcuts,
+        };
         this.gameId = gameId;
         this.timer = createDeadlineTimer(deps.clock, (at) =>
             this.guard(() => this.apply(stepReplayPage(this.screen, { at, kind: "tick" }))),
@@ -700,7 +711,7 @@ class ReplayViewController {
         this.screen = screen;
         const { ownerDocument } = this.host;
         const hadFocus = this.host.contains(ownerDocument.activeElement);
-        render(replayTemplate(screen, this.deps, this.handlers), this.host);
+        render(replayTemplate(screen, this.chrome, this.handlers), this.host);
         if (hadFocus) {
             this.keepFocusInside();
         }

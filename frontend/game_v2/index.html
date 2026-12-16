@@ -23,7 +23,7 @@
                 flex-direction: column;
             }
 
-            body:has(#app > :not(.game--loading)) #page-loader {
+            body:has(#app > :not(.page-loading)) #page-loader {
                 display: none;
             }
 
@@ -64,7 +64,7 @@
                 animation: page-loader-in 0.2s ease-out backwards;
             }
 
-            body:has(#app > .game--loading[data-motion="off"]) #page-loader::before {
+            body:has(#app > .page-loading[data-motion="off"]) #page-loader::before {
                 animation: none;
             }
 

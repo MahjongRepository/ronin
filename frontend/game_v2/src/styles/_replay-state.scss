@@ -331,7 +331,8 @@ $round-list-clear: 8px;
     }
 }
 
-.replay-status__position {
+.replay-status__position,
+.replay-loading {
     @include visually-hidden;
 }
 

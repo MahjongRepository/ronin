@@ -322,6 +322,12 @@ export function textOf(host: HTMLElement, selector: string): string | undefined 
     return host.querySelector(selector)?.textContent?.replaceAll(/\s+/g, " ").trim();
 }
 
+/** Whether the page keeps `index.html`'s loader up: every element the view draws asks for it, as its stylesheet reads. */
+export function loaderKept(host: HTMLElement): boolean {
+    const drawn = [...host.children];
+    return drawn.length > 0 && drawn.every((child) => child.classList.contains("page-loading"));
+}
+
 export function position(host: HTMLElement): string | undefined {
     return textOf(host, ".replay-status__position");
 }

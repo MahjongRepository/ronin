@@ -7,6 +7,7 @@ import {
     type MountedReplay,
     button,
     drawnLinks,
+    loaderKept,
     mountLoadedReplay,
     mountReplay,
     mounts,
@@ -80,13 +81,19 @@ describe("mountReplayView - address", () => {
 describe("mountReplayView - loading", () => {
     it("waits for a replay not saved yet and shows it once it is", async () => {
         const { answer, clock, host } = mountReplay();
+        const opening = [textOf(host, "[role=status]"), loaderKept(host)];
         await answer({ ok: false, status: 404 });
-        expect(textOf(host, ".replay-state")).toBe("Waiting for the replay to be saved…");
+        expect([...opening, textOf(host, "[role=status]"), loaderKept(host)]).toEqual([
+            "Loading the replay…",
+            true,
+            "Waiting for the replay to be saved…",
+            true,
+        ]);
 
         clock.advanceTo(500);
         await answer({ content: engineReplayBytes("riichi"), ok: true });
 
-        expect(position(host)).toBe("East 1 Step 1 of 28");
+        expect([position(host), loaderKept(host)]).toEqual(["East 1 Step 1 of 28", false]);
     });
 
     it("says the replay was not found once its retries are spent, with a way to try again and back", async () => {
@@ -100,9 +107,10 @@ describe("mountReplayView - loading", () => {
             ),
         ).toEqual(["/games", "/"]);
 
+        const failedUnderLoader = loaderKept(host);
         button(host, ".replay-state__links button").click();
         expect(signals).toHaveLength(5);
-        expect(textOf(host, ".replay-state")).toBe("Loading the replay…");
+        expect([failedUnderLoader, loaderKept(host)]).toEqual([false, true]);
     });
 
     it("refuses a replay of another version or an undecodable one without offering to try again, its cause on the console alone", async () => {

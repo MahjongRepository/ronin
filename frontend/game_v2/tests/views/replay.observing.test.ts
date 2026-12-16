@@ -4,6 +4,7 @@ import { type ManualClock } from "#tests/fixtures/clock";
 import { resetPageLanguage } from "#tests/fixtures/language";
 import {
     type MountedReplay,
+    loaderKept,
     mountReplay,
     mounts,
     runTimers,
@@ -137,6 +138,15 @@ describe("mountReplayView - observing", () => {
 
         expect(stream.requests.map(({ from }) => from)).toEqual([0, 7]);
         expect([live, textOf(watched.host, ".board-center__live")]).toEqual(["Live", undefined]);
+    });
+
+    it("keeps the page loader up, its line told to assistive tech, until the stream brings the game", async () => {
+        const stream = fakeObserve();
+        const watched = mountReplay("", { fetchObserve: stream.fetchObserve });
+        const opening = [textOf(watched.host, "[role=status]"), loaderKept(watched.host)];
+        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
+
+        expect([...opening, loaderKept(watched.host)]).toEqual(["Loading the game…", true, false]);
     });
 
     it("lets a discard's clack land on time when the next stop follows before its tile lands", async () => {

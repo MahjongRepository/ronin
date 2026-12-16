@@ -4,7 +4,6 @@ import { type Ref, ref } from "lit-html/directives/ref.js";
 import { ReplayRotatePanel } from "@/entities/client";
 import {
     type LoadedReplayScreen,
-    type ObserveCountdown,
     ObserveWaitingBoard,
     ReplayBoard,
     type ReplayBoardHandlers,
@@ -110,10 +109,14 @@ function failureText(failure: ReplayFailure): FailureText {
     }
 }
 
-/** What the page draws beside its screen: the ways out and whose shortcut names it shows. */
-interface ReplayChrome {
+/**
+ * What the page draws beside its screen: the ways out, whose shortcut names it shows and whether the page loader's
+ * tiles draw, by the Animations setting read when the page opened.
+ */
+export interface ReplayChrome {
     readonly links: ReplayLinks;
     readonly shortcuts: ShortcutKeys;
+    readonly loaderAnimates: boolean;
 }
 
 function loadedTemplate(
@@ -157,21 +160,25 @@ export function brokenTemplate(links: ReplayLinks): TemplateResult {
     </div>`;
 }
 
-function loadingTemplate(waiting: boolean): TemplateResult {
-    return html`<div class="replay-state" role="status" aria-busy="true">
-        <p class="replay-state__detail">
-            ${waiting ? t("replay.loading.waiting") : t("replay.loading.loading")}
-        </p>
-    </div>`;
-}
+const LOADING_STATUS_ID = "replay-loading";
 
-function observeWaitingTemplate(countdown: ObserveCountdown | null): TemplateResult {
-    if (countdown === null) {
-        return html`<div class="replay-state" role="status" aria-busy="true">
-            <p class="replay-state__detail">${t("replay.observe.loading")}</p>
-        </div>`;
-    }
-    return html`<div class="board-page__board">${ObserveWaitingBoard(countdown)}</div>`;
+/**
+ * A load still under way, under the page loader's tiles and line. One status, updated in place so a change is
+ * announced: told to assistive tech alone while it only loads, shown under the loader's line as the live page shows
+ * its notices once it waits for the replay to be saved.
+ */
+function loadingTemplate(line: MessageKey, shown: boolean): TemplateResult {
+    return html`<div class="waiting-screen">
+        <div class="waiting-screen__notices">
+            <p
+                id=${LOADING_STATUS_ID}
+                class="waiting-screen__notice ${shown ? "" : "replay-loading"}"
+                role="status"
+            >
+                ${t(line)}
+            </p>
+        </div>
+    </div>`;
 }
 
 /** An observed game the server no longer holds, before any of it could be played: its saved replay and the lobby. */
@@ -199,10 +206,14 @@ function screenTemplate(
             return failedTemplate(screen.failure, chrome.links, handlers);
         }
         case "loading": {
-            return loadingTemplate(screen.waiting);
+            return screen.waiting
+                ? loadingTemplate("replay.loading.waiting", true)
+                : loadingTemplate("replay.loading.loading", false);
         }
         case "observe_waiting": {
-            return observeWaitingTemplate(screen.countdown);
+            return screen.countdown === null
+                ? loadingTemplate("replay.observe.loading", false)
+                : html`<div class="board-page__board">${ObserveWaitingBoard(screen.countdown)}</div>`;
         }
         case "observe_gone": {
             return observeGoneTemplate(chrome.links);
@@ -219,15 +230,25 @@ function showsBoard(screen: ReplayScreen): boolean {
     );
 }
 
+function isLoading(screen: ReplayScreen): boolean {
+    return (
+        screen.kind === "loading" ||
+        (screen.kind === "observe_waiting" && screen.countdown === null)
+    );
+}
+
 export function replayTemplate(
     screen: ReplayScreen,
     chrome: ReplayChrome,
     handlers: ReplayHandlers,
 ): TemplateResult {
+    const loading = isLoading(screen);
     return html`
         ${showsBoard(screen) ? ReplayRotatePanel(chrome.links.history) : nothing}
         <div
-            class="board-page replay-board-mode"
+            class="board-page replay-board-mode ${loading ? "page-loading" : ""}"
+            aria-describedby=${loading ? LOADING_STATUS_ID : nothing}
+            data-motion=${loading && !chrome.loaderAnimates ? "off" : nothing}
             tabindex="0"
             ${ref(handlers.root)}
             @click=${handlers.tap}

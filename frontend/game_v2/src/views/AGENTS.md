@@ -6,6 +6,12 @@ Keys listen on the view's root alone, so every render goes through the view's fo
 (`renderKeepingFocus` in `game.ts`, `keepFocusInside` in `replay.ts`): a render that removes or disables the
 focused control gives the focus back to the root, or every key goes dead.
 
+`index.html`'s page loader (tile backs and the lobby's line) stays up until a page's content is ready: while `#app`
+is empty, and while every element the view draws there carries `page-loading`. The live game and the replay set it
+on their root until the board or a failure panel is drawn, and show no loading text of their own: the replay's
+loading status is for assistive tech alone, and what either adds under the loader's line is a notice (the live
+page's, the replay's wait to be saved).
+
 ## The live game (`game.ts`, `game-page.ts`)
 
 - Until the table holds a game (the first deal or a snapshot) and while nothing ended the session, the page draws
