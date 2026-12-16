@@ -1015,6 +1015,41 @@ describe("playDisplay - hints", () => {
     });
 });
 
+function sentDiscardOf(state: LiveClient, face: string): PlayDisplay {
+    const tileId = viewerTiles(state).find((held) => tile136toString(held) === face);
+    assert(tileId !== undefined);
+    const intent = { tileId, type: "discard" } as const;
+    const sent = stepPreviewedClient(state, { at: state.now, intent, kind: "intent" });
+    const input = { ...sent.preview, kind: "discard_preview", motion: true } as const;
+    return playDisplay(sent.state, stepPlayUi(sent.state, NO_PLAY_UI, input));
+}
+
+describe("playDisplay - own waits", () => {
+    it("shows a tenpai hand's waits by its plate on any seat's turn while the round plays, in a game that gives hints", () => {
+        const ownTurn = checkpointState("own_turn_seat_1", "tsumo draw");
+        const withheld = { ...ownTurn, table: { ...ownTurn.table, options: { hints: false } } };
+        const shown = [
+            ownTurn,
+            checkpointState("own_turn_seat_1", "ron prompt"),
+            withheld,
+            checkpointState("own_turn_seat_1", "round end"),
+        ].map((state) => playDisplay(state, NO_PLAY_UI).waits);
+        const row = { isFuriten: false, position: "bottom", tiles: ["6s", "9s"] };
+
+        expect(shown).toEqual([[row], [row], [], []]);
+    });
+
+    it("shows the waits of the hand a sent discard leaves before the server answers", () => {
+        const turn = checkpointState("full_turn_seat_1", "win offer");
+
+        expect(
+            [playDisplay(turn, NO_PLAY_UI), sentDiscardOf(turn, "9p")].map((display) =>
+                display.waits.flatMap((row) => row.tiles),
+            ),
+        ).toEqual([["9s"], ["3p", "6p", "9p"]]);
+    });
+});
+
 function pointedCounts(state: LiveClient, face: string): PlayDisplay["tileCounts"] {
     const hoveredTileId = viewerTiles(state).find((tileId) => tile136toString(tileId) === face);
     assert(hoveredTileId !== undefined);

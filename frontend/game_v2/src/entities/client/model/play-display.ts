@@ -9,6 +9,7 @@ import {
     type BoardPlayerDisplay,
     type BoardStickerMute,
     type BoardStickers,
+    type BoardWaits,
     SEAT_POSITIONS,
     type StickerFace,
     type TablePanel,
@@ -151,6 +152,8 @@ export interface PlayDisplay {
     readonly tileAction: TileAction;
     readonly tileIntents: ReadonlyMap<number, LocalIntent>;
     readonly tileCounts: TileCounts | null;
+    /** The viewer's waits by its plate while its hand is tenpai in a round of a game that gives hints; else none. */
+    readonly waits: readonly BoardWaits[];
     /** The answerable decision's controls, ranked; none once answered. */
     readonly actions: readonly DecisionAction[];
     readonly decisionCapacity: number;
@@ -245,15 +248,13 @@ function tableForCompass(table: TableState): TableState {
 }
 
 function viewerBoard(
-    state: LiveClient,
+    { viewerSeat }: LiveClient,
+    table: TableState,
     plays: ReadonlyMap<number, TilePlay>,
-    preview: DiscardPreview | null,
 ): BoardDisplayState | null {
-    const { viewerSeat } = state;
     if (viewerSeat === null) {
         return null;
     }
-    const table = preview === null ? state.table : projectedTable(state.table, preview);
     const board = tableStateToDisplayState(tableForCompass(table), {
         bottomSeat: viewerSeat,
         reveal: "bottom",
@@ -461,6 +462,27 @@ function waitsAfterDiscard(
     };
 }
 
+function viewerWaits({ viewerSeat }: LiveClient, table: TableState): BoardWaits[] {
+    const viewer = table.players.find((player) => player.seat === viewerSeat);
+    if (viewer === undefined || table.phase !== "in_round" || table.options?.hints !== true) {
+        return [];
+    }
+    const kinds = settledWaits(viewer);
+    return kinds.length === 0
+        ? []
+        : [{ isFuriten: false, position: "bottom", tiles: kinds.map(kindFace) }];
+}
+
+/** The board and the viewer's waits, both from the table as a sent discard not yet answered leaves it. */
+function shownBoard(
+    state: LiveClient,
+    plays: ReadonlyMap<number, TilePlay>,
+    preview: DiscardPreview | null,
+): Pick<PlayDisplay, "board" | "waits"> {
+    const table = preview === null ? state.table : projectedTable(state.table, preview);
+    return { board: viewerBoard(state, table, plays), waits: viewerWaits(state, table) };
+}
+
 /** The open decision's controls and the shortcuts that reach them and the page's own controls. */
 function decisionKeys(
     state: LiveClient,
@@ -533,7 +555,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         animationsOn: ui.animationsOn,
         armedTile,
         awaitingTable: awaitsTable(state),
-        board: viewerBoard(state, plays, ui.discardPreview),
+        ...shownBoard(state, plays, ui.discardPreview),
         callouts: liveCallouts(state),
         countdown: decisionCountdown(state),
         decisionCapacity,

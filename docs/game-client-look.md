@@ -462,7 +462,9 @@ as a number, not seen, so the count turns red and takes a short solid underline 
   a line, level with the pill's middle and 6px off it, so the name stays whole. The bottom and left rows run
   right from their pills, the top and right ones left, lining up at the pill. The waits are those of the hand without
   its drawn tile; a hand that has just called shows none until its discard. The rows take no input and reserve no room,
-  so a many-sided wait may cover the edge of a river or a hand. A hidden hand shows none, and the live game shows none.
+  so a many-sided wait may cover the edge of a river or a hand. A hidden hand shows none. A live game that gives its
+  players hints shows the player's own waits by the bottom plate the same way while the round plays, on every turn,
+  without the Furiten label: the furiten mark already says it.
 - **Plate furiten.** Decision: in a replay with Show hints on, a seat whose waits show and which is in furiten of any
   kind has the word Furiten past them: a small upright label with the live mark's dot and colours, at three quarters of
   the name's size and never under 10px. It takes no input and reserves no room. A tile the seat does not win on counts
