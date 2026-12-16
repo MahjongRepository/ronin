@@ -86,7 +86,7 @@ Restic backs up SQLite databases and game replays to a local repository at `/opt
 
 SQLite databases are safely snapshotted using `sqlite3 .backup` before each backup run.
 
-A daily systemd timer runs at 04:00 (with 10min jitter). Retention policy: 7 daily, 4 weekly, 3 monthly.
+A daily systemd timer runs at 04:00 (with 10min jitter), and `spot-deploy` and `spot-update` back up first, stopping if the backup fails. Retention policy: every snapshot of the last 7 days, then 7 daily, 4 weekly, 3 monthly.
 
 ### Manual backup
 

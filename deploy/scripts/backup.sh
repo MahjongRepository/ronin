@@ -12,6 +12,9 @@ source "${RONIN_DIR}/.env.system"
 set +a
 export RESTIC_REPOSITORY="${REPO}"
 
+exec 9>/run/ronin-backup.lock
+flock 9
+
 cleanup() { rm -rf "${STAGING}"; }
 trap cleanup EXIT
 
@@ -38,8 +41,8 @@ touch "${RONIN_DIR}/data/metrics/last-backup"
 
 echo "Backup complete"
 
-# Apply retention policy: 7 daily, 4 weekly, 3 monthly
 restic forget \
+  --keep-within 7d \
   --keep-daily 7 \
   --keep-weekly 4 \
   --keep-monthly 3 \
