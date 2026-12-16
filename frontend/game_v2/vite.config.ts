@@ -16,6 +16,19 @@ export default defineConfig({
     build: {
         emptyOutDir: true,
         outDir: "dist",
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: "vendor",
+                            test: /\/node_modules\/(?:zod|lit-html|@msgpack\/msgpack)(?=\/)/,
+                        },
+                    ],
+                },
+            },
+        },
+        target: ["chrome108", "edge108", "firefox128", "safari16.4", "ios16.4"],
     },
     css: {
         preprocessorOptions: {

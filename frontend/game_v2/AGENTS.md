@@ -73,7 +73,8 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
 * `index.html` gives `body` the same flex column `styles/_theme.scss` gives it; keep the two in step. WebKit restarts
   a running animation when its box is rebuilt, which a change to `body`'s or `#app`'s `display` does, so a mismatch
   makes the page loader (`#page-loader`) fade out and in again when the client's styles land.
-* Supported floor: Safari 16.4, Chrome/Edge 108, Firefox 128 and a 667x375 landscape phone. That is a display: its
+* Supported floor: Safari 16.4, Chrome/Edge 108, Firefox 128 (the build's `target` in `vite.config.ts`) and a
+  667x375 landscape phone. That is a display: its
   browser boxes the board shorter while its bars show (how the pages let a swipe collapse the bars and which safe
   insets a phone board honours is `src/styles/AGENTS.md`). The geometry must lay out whole and tappable in the
   shown-bars boxes: an iPhone 11's Safari (896x275) and an Android Chrome's (891x331) are the visual check's
