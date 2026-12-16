@@ -1,0 +1,317 @@
+import { WIRE_KEY } from "@/shared/protocol";
+
+import { type ResultSource } from "./storybook-results-wins";
+
+export const DRAW_RESULT_SOURCES = [
+    {
+        fixture: "exhaustive_tenpai",
+        key: "exhaustive",
+        label: "Exhaustive",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 3,
+            [WIRE_KEY.RIICHI_STICKS]: 1,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [116],
+            [WIRE_KEY.TENPAI_SEATS]: [1, 2],
+            [WIRE_KEY.NOTEN_SEATS]: [0, 3],
+            [WIRE_KEY.TENPAI_HANDS]: [
+                {
+                    [WIRE_KEY.SEAT]: 1,
+                    [WIRE_KEY.CLOSED_TILES]: [37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 74, 75, 135],
+                    [WIRE_KEY.MELDS]: [],
+                },
+                {
+                    [WIRE_KEY.SEAT]: 2,
+                    [WIRE_KEY.CLOSED_TILES]: [6, 10, 14, 18, 22, 26, 82, 86, 90, 94, 98, 102, 131],
+                    [WIRE_KEY.MELDS]: [],
+                },
+            ],
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 240, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": -15, "1": 15, "2": 15, "3": -15 },
+        },
+    },
+    {
+        fixture: "full_game",
+        key: "all_noten",
+        label: "All noten",
+        names: ["Wanjirou", "Ojisan", "Ichihime", "Akagi"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 3,
+            [WIRE_KEY.RIICHI_STICKS]: 0,
+            [WIRE_KEY.DEALER]: 3,
+            [WIRE_KEY.DORA_INDICATORS]: [32],
+            [WIRE_KEY.TENPAI_SEATS]: [],
+            [WIRE_KEY.NOTEN_SEATS]: [0, 1, 2, 3],
+            [WIRE_KEY.TENPAI_HANDS]: [],
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
+        },
+    },
+    {
+        fixture: "nagashi",
+        key: "nagashi",
+        label: "Nagashi",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 3,
+            [WIRE_KEY.RIICHI_STICKS]: 0,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [120],
+            [WIRE_KEY.QUALIFYING_SEATS]: [1],
+            [WIRE_KEY.QUALIFYING_RIVERS]: [
+                {
+                    [WIRE_KEY.SEAT]: 1,
+                    [WIRE_KEY.DISCARDS]: [
+                        {
+                            [WIRE_KEY.TILE_ID]: 0,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 1,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 2,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 3,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 32,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 33,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 34,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 35,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 36,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 37,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 38,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 39,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 68,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 69,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 70,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 71,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 72,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                        {
+                            [WIRE_KEY.TILE_ID]: 73,
+                            [WIRE_KEY.TSUMOGIRI]: true,
+                            [WIRE_KEY.RIICHI_DISCARD]: false,
+                        },
+                    ],
+                },
+            ],
+            [WIRE_KEY.TENPAI_SEATS]: [3],
+            [WIRE_KEY.NOTEN_SEATS]: [0, 1, 2],
+            [WIRE_KEY.TENPAI_HANDS]: [
+                {
+                    [WIRE_KEY.SEAT]: 3,
+                    [WIRE_KEY.CLOSED_TILES]: [7, 11, 15, 19, 23, 27, 79, 83, 87, 91, 95, 99, 127],
+                    [WIRE_KEY.MELDS]: [],
+                },
+            ],
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": -40, "1": 80, "2": -20, "3": -20 },
+        },
+    },
+    {
+        fixture: "kyuushu",
+        key: "kyuushu",
+        label: "Kyuushu",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 4,
+            [WIRE_KEY.RIICHI_STICKS]: 0,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [110],
+            [WIRE_KEY.ABORTIVE_REASON]: "nine_terminals",
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
+            [WIRE_KEY.SEAT]: 1,
+            [WIRE_KEY.SHOWN_HANDS]: [
+                {
+                    [WIRE_KEY.SEAT]: 1,
+                    [WIRE_KEY.CLOSED_TILES]: [
+                        0, 4, 8, 12, 32, 36, 68, 72, 104, 108, 112, 116, 120, 124,
+                    ],
+                    [WIRE_KEY.MELDS]: [],
+                },
+            ],
+        },
+    },
+    {
+        fixture: "four_riichi",
+        key: "four_riichi",
+        label: "4 riichi",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 4,
+            [WIRE_KEY.RIICHI_STICKS]: 4,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [114],
+            [WIRE_KEY.ABORTIVE_REASON]: "four_riichi",
+            [WIRE_KEY.SCORES]: { "0": 240, "1": 240, "2": 240, "3": 240 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
+            [WIRE_KEY.SHOWN_HANDS]: [
+                {
+                    [WIRE_KEY.SEAT]: 0,
+                    [WIRE_KEY.CLOSED_TILES]: [0, 4, 8, 12, 16, 20, 24, 28, 32, 40, 44, 124, 125],
+                    [WIRE_KEY.MELDS]: [],
+                },
+                {
+                    [WIRE_KEY.SEAT]: 1,
+                    [WIRE_KEY.CLOSED_TILES]: [1, 5, 9, 13, 17, 21, 25, 29, 33, 77, 81, 129, 130],
+                    [WIRE_KEY.MELDS]: [],
+                },
+                {
+                    [WIRE_KEY.SEAT]: 2,
+                    [WIRE_KEY.CLOSED_TILES]: [38, 42, 46, 50, 54, 58, 62, 66, 70, 94, 98, 134, 135],
+                    [WIRE_KEY.MELDS]: [],
+                },
+                {
+                    [WIRE_KEY.SEAT]: 3,
+                    [WIRE_KEY.CLOSED_TILES]: [
+                        59, 63, 75, 79, 83, 87, 91, 95, 99, 103, 107, 126, 127,
+                    ],
+                    [WIRE_KEY.MELDS]: [],
+                },
+            ],
+        },
+    },
+    {
+        fixture: "triple_ron",
+        key: "triple_ron",
+        label: "Triple ron",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 4,
+            [WIRE_KEY.RIICHI_STICKS]: 0,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [107],
+            [WIRE_KEY.ABORTIVE_REASON]: "triple_ron",
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
+            [WIRE_KEY.RON_CALLERS]: [1, 2, 3],
+            [WIRE_KEY.SHOWN_HANDS]: [
+                {
+                    [WIRE_KEY.SEAT]: 1,
+                    [WIRE_KEY.CLOSED_TILES]: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 124, 125],
+                    [WIRE_KEY.MELDS]: [],
+                },
+                {
+                    [WIRE_KEY.SEAT]: 2,
+                    [WIRE_KEY.CLOSED_TILES]: [
+                        48, 52, 72, 76, 80, 84, 88, 92, 96, 100, 104, 128, 129,
+                    ],
+                    [WIRE_KEY.MELDS]: [],
+                },
+                {
+                    [WIRE_KEY.SEAT]: 3,
+                    [WIRE_KEY.CLOSED_TILES]: [5, 9, 13, 17, 21, 25, 45, 49, 53, 56, 93, 97, 101],
+                    [WIRE_KEY.MELDS]: [],
+                },
+            ],
+        },
+    },
+    {
+        fixture: "four_winds_riichi",
+        key: "four_winds",
+        label: "4 winds",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 4,
+            [WIRE_KEY.RIICHI_STICKS]: 0,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [115],
+            [WIRE_KEY.ABORTIVE_REASON]: "four_winds",
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
+        },
+    },
+    {
+        fixture: "four_kans",
+        key: "four_kans",
+        label: "4 kans",
+        names: ["Diana", "Alice", "Charlie", "Bob"],
+        riichiStickValue: 1000,
+        roundEnd: {
+            [WIRE_KEY.EVENT_TYPE]: 4,
+            [WIRE_KEY.RESULT_TYPE]: 4,
+            [WIRE_KEY.RIICHI_STICKS]: 0,
+            [WIRE_KEY.DEALER]: 0,
+            [WIRE_KEY.DORA_INDICATORS]: [116, 119, 120, 121, 124],
+            [WIRE_KEY.ABORTIVE_REASON]: "four_kans",
+            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
+        },
+    },
+] as const satisfies readonly ResultSource[];
