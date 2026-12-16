@@ -1,0 +1,354 @@
+import { moveSoundCues } from "@/entities/client";
+import { type ReplayMoves, replayMoves } from "@/entities/replay/lib/replay-display";
+import {
+    autoplayDelayMs,
+    autoplayStep,
+    isPauseStop,
+    observeAutoplayDueAt,
+    observeHeldUntil,
+} from "@/entities/replay/model/replay-autoplay";
+import { type CallMove, shownReplayCall } from "@/entities/replay/model/replay-calls";
+import { type ReplayCursor, nextCursor } from "@/entities/replay/model/replay-cursor";
+import { polled, stickersAt } from "@/entities/replay/model/replay-page-observe-stream";
+import {
+    type LoadedReplayScreen,
+    type LoadedStep,
+    type ObserveStream,
+    type PressInput,
+    type ReplayHold,
+    type ReplayPageEffect,
+    type ReplayScreen,
+    type StepDirection,
+    type StepInput,
+    type Timed,
+    WRITE_ADDRESS,
+    quiet,
+} from "@/entities/replay/model/replay-page-screen";
+import { HELD_PANEL_DELAY_MS, isWinCall } from "@/entities/table";
+import { assertNever, holdWheel, wheelStep } from "@/shared/lib";
+
+/** A held step button steps from its press, again after this delay, then every `HOLD_REPEAT_MS`. */
+export const HOLD_DELAY_MS = 350;
+export const HOLD_REPEAT_MS = 120;
+
+export function movesOf({ replay, view }: LoadedReplayScreen): ReplayMoves {
+    return replayMoves(replay.navigation, view.cursor, view.bottomSeat);
+}
+
+/** Where one step toward `direction` goes from the cursor shown; null where it cannot go on. */
+function stepTarget(screen: LoadedReplayScreen, direction: StepDirection): ReplayCursor | null {
+    return movesOf(screen)[direction];
+}
+
+/**
+ * Whether the wheel steps toward `direction` from the screen shown: past the seating, where a step goes. A wheel that
+ * would take none scrolls.
+ */
+export function canStep(screen: ReplayScreen, direction: StepDirection): boolean {
+    return (
+        screen.kind === "loaded" &&
+        screen.observe === null &&
+        !screen.seating &&
+        stepTarget(screen, direction) !== null
+    );
+}
+
+/** Whether the cursor shown is where a held step pauses: a result's page or the last stop. */
+export function atPauseStop(screen: LoadedReplayScreen): boolean {
+    return isPauseStop(screen.replay.navigation, screen.view.cursor);
+}
+
+/** A move from the cursor shown: where to, when, and whether calls it shows are announced (a single step's). */
+type CursorMove = Omit<CallMove, "from">;
+
+export const NO_POINTED_TILE = { armedTile: null, hoveredTile: null } as const;
+
+function steppedStopAfter(screen: LoadedReplayScreen, move: CursorMove): number | null {
+    const from = screen.view.cursor.stop;
+    if (move.to.stop === from) {
+        return screen.steppedStop;
+    }
+    return move.to.stop === from + 1 ? move.to.stop : null;
+}
+
+function withCursor(screen: LoadedReplayScreen, move: CursorMove): LoadedReplayScreen {
+    const { replay, shownCall, view } = screen;
+    return {
+        ...screen,
+        ...NO_POINTED_TILE,
+        shownCall: shownReplayCall(replay, shownCall, { ...move, from: view.cursor }),
+        steppedStop: steppedStopAfter(screen, move),
+        view: { ...view, cursor: move.to },
+    };
+}
+
+/**
+ * What a move to `to` asks of the view: the address written, and, while the sound is on, the sounds of the move a
+ * step on to the next stop makes. A jump, a step back or a turn of a result's page plays nothing.
+ */
+function moveEffects(screen: LoadedReplayScreen, to: ReplayCursor): readonly ReplayPageEffect[] {
+    const from = screen.view.cursor;
+    if (!screen.soundOn || to.stop !== from.stop + 1) {
+        return [WRITE_ADDRESS];
+    }
+    const { calls, navigation, tables } = screen.replay;
+    const [before, after] = [from, to].map((cursor) => navigation.stops[cursor.stop].stateIndex);
+    const cues = moveSoundCues(tables[before], tables[after], calls[after]);
+    return cues.length === 0 ? [WRITE_ADDRESS] : [WRITE_ADDRESS, { cues, kind: "play_sounds" }];
+}
+
+export function withoutPressedStep(screen: LoadedReplayScreen): LoadedReplayScreen {
+    return screen.pressedStep === null ? screen : { ...screen, pressedStep: null };
+}
+
+/**
+ * Autoplay playing from the stop shown at `at`, the seating closed: a replay's next move armed at the stop's pace, an
+ * observed game's at the table's (`pacedObserve`).
+ */
+export function armed(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
+    const { autoplay, observe, replay, view } = screen;
+    const playing = { ...screen, seating: false };
+    if (observe !== null) {
+        const heldUntil = observeHeldUntil(replay.navigation, view.cursor, {
+            at,
+            opened: false,
+        });
+        return pacedObserve({ ...playing, autoplay: { ...autoplay, heldUntil } }, observe);
+    }
+    const dueAt = at + autoplayDelayMs(replay, view.cursor);
+    return { ...playing, autoplay: { ...autoplay, dueAt, playing: true } };
+}
+
+/**
+ * An observed game's autoplay moving on once the next stop is due, not before the result page's hold; at the newest
+ * stop it waits for the stream's next records, or stops once the stream can bring none.
+ */
+export function pacedObserve(
+    screen: LoadedReplayScreen,
+    observe: ObserveStream,
+): LoadedReplayScreen {
+    const { autoplay, replay, view } = screen;
+    const next = nextCursor(replay.navigation, view.cursor);
+    if (next === null) {
+        return awaitsStream(screen) ? waitingForStream(screen) : paused(screen);
+    }
+    const dueAt = observeAutoplayDueAt(replay.navigation, observe.dueAts, {
+        heldUntil: autoplay.heldUntil,
+        next,
+    });
+    return { ...screen, autoplay: { ...autoplay, dueAt, playing: true } };
+}
+
+/** Whether the replay may still grow: an observe stream that has neither ended nor gone. */
+function awaitsStream({ observe }: LoadedReplayScreen): boolean {
+    return observe !== null && !observe.ended && !observe.gone;
+}
+
+/** Autoplay playing with no move armed: waiting at the newest stop for the stream's next records. */
+function waitingForStream(screen: LoadedReplayScreen): LoadedReplayScreen {
+    return { ...screen, autoplay: { ...screen.autoplay, dueAt: null, playing: true } };
+}
+
+export function paused(screen: LoadedReplayScreen): LoadedReplayScreen {
+    return screen.autoplay.playing
+        ? { ...screen, autoplay: { ...screen.autoplay, dueAt: null, playing: false } }
+        : screen;
+}
+
+export function unheld(screen: LoadedReplayScreen): LoadedReplayScreen {
+    return screen.hold === null ? screen : { ...screen, hold: null };
+}
+
+/** A move the reader asked for, which stops autoplay and a held step button and closes the seating. */
+export function moveTo(screen: LoadedReplayScreen, move: CursorMove): LoadedStep {
+    return {
+        effects: moveEffects(screen, move.to),
+        screen: { ...withCursor(paused(unheld(screen)), move), seating: false },
+    };
+}
+
+/**
+ * Autoplay's switch: it plays only where a next step exists, or waits at the newest stop of a stream still growing, and
+ * playing ends a hold.
+ */
+export function togglePlay(screen: LoadedReplayScreen, at: number): LoadedStep {
+    if (screen.autoplay.playing) {
+        return quiet(paused(screen));
+    }
+    if (stepTarget(screen, "next") === null) {
+        return quiet(awaitsStream(screen) ? waitingForStream(unheld(screen)) : screen);
+    }
+    return quiet(armed(unheld(screen), at));
+}
+
+/** A step button's click: a keyboard's or an assistive technology's steps, the one ending a press is dropped. */
+function onStepClick(screen: LoadedReplayScreen, direction: StepDirection, at: number): LoadedStep {
+    const cleared = withoutPressedStep(screen);
+    const target = screen.pressedStep === direction ? null : stepTarget(cleared, direction);
+    return target === null ? quiet(cleared) : moveTo(cleared, { announce: true, at, to: target });
+}
+
+/** A primary pointer's press of a step button: one step at once, then the hold repeating it after a delay. */
+function onStepPress(
+    screen: LoadedReplayScreen,
+    { at, direction, primary }: Timed<PressInput>,
+): LoadedStep {
+    const cleared = withoutPressedStep(screen);
+    const first = primary ? stepTarget(cleared, direction) : null;
+    if (first === null) {
+        return quiet(cleared);
+    }
+    const moved = moveTo(cleared, { announce: true, at, to: first });
+    return {
+        effects: moved.effects,
+        screen: {
+            ...moved.screen,
+            hold: { direction, repeatAt: at + HOLD_DELAY_MS },
+            pressedStep: direction,
+        },
+    };
+}
+
+/** The hold following its pointer: the repeat waits while it is off the button and goes on when it is back. */
+function onHoldPointer(screen: LoadedReplayScreen, over: boolean, at: number): LoadedStep {
+    const { hold } = screen;
+    if (hold === null || (hold.repeatAt !== null) === over) {
+        return quiet(screen);
+    }
+    return quiet({ ...screen, hold: { ...hold, repeatAt: over ? at + HOLD_REPEAT_MS : null } });
+}
+
+/** The hold's press ended, or was cancelled, after which no click follows it. */
+function onHoldEnd(screen: LoadedReplayScreen, cancelled: boolean): LoadedStep {
+    if (screen.hold === null) {
+        return quiet(screen);
+    }
+    return quiet({ ...screen, hold: null, pressedStep: cancelled ? null : screen.pressedStep });
+}
+
+/** How long a turning wheel holds a result's page once it shows before it steps on. */
+export const WHEEL_RESULT_HOLD_MS = 500;
+
+/** How long the result's page shown waits before its panel opens: a win's first page, stepped onto, after its call. */
+function resultWaitMs({ replay, steppedStop, view }: LoadedReplayScreen): number {
+    const { page, stop } = view.cursor;
+    if (steppedStop !== stop || page !== 0) {
+        return 0;
+    }
+    const calls = replay.calls[replay.navigation.stops[stop].stateIndex] ?? [];
+    return calls.some(isWinCall) ? HELD_PANEL_DELAY_MS : 0;
+}
+
+/**
+ * A wheel turned toward a step that goes somewhere: a gesture steps once it has run far enough, then on a beat, and
+ * holds each result page for `WHEEL_RESULT_HOLD_MS` once it shows, counting no distance, before it steps on as the wheel turns. It
+ * never leaves the seating: a wheel is no click the browser lets a sound play after.
+ */
+function onWheel(screen: LoadedReplayScreen, deltaPx: number, at: number): LoadedStep {
+    const target = screen.seating ? null : stepTarget(screen, deltaPx > 0 ? "next" : "prev");
+    if (target === null) {
+        return quiet(screen);
+    }
+    const { gesture, step } = wheelStep(screen.wheel, deltaPx, at);
+    if (step === 0) {
+        return quiet({ ...screen, wheel: gesture });
+    }
+    const moved = moveTo(screen, { announce: false, at, to: target });
+    const wheel = atPauseStop(moved.screen)
+        ? holdWheel(gesture, at + resultWaitMs(moved.screen) + WHEEL_RESULT_HOLD_MS)
+        : gesture;
+    return { effects: moved.effects, screen: { ...moved.screen, wheel } };
+}
+
+/**
+ * Autoplay's move on. A replay pauses on a result's page and at its last stop; an observed game crosses its results
+ * and waits at the newest stop while the stream still grows.
+ */
+function autoplayTick(screen: LoadedReplayScreen, at: number): LoadedStep {
+    const step = autoplayStep(screen.replay.navigation, screen.view.cursor);
+    if (step === null) {
+        return quiet(awaitsStream(screen) ? waitingForStream(screen) : paused(screen));
+    }
+    const moved = withCursor(screen, { announce: true, at, to: step.cursor });
+    const pauses = screen.observe === null && step.pause;
+    return {
+        effects: moveEffects(screen, step.cursor),
+        screen: pauses ? paused(moved) : armed(moved, at),
+    };
+}
+
+function holdTick(screen: LoadedReplayScreen, hold: ReplayHold, at: number): LoadedStep {
+    const target = atPauseStop(screen) ? null : stepTarget(screen, hold.direction);
+    if (target === null) {
+        return quiet(unheld(screen));
+    }
+    return {
+        effects: moveEffects(screen, target),
+        screen: {
+            ...withCursor(screen, { announce: false, at, to: target }),
+            hold: { ...hold, repeatAt: at + HOLD_REPEAT_MS },
+        },
+    };
+}
+
+/** The screen with the hand copy's notice gone once its time has come. */
+function withoutPastHandCopy(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
+    return screen.handCopy !== null && screen.handCopy.until <= at
+        ? { ...screen, handCopy: null }
+        : screen;
+}
+
+/**
+ * A tick ends the hand copy's notice, shows or ends the observe stream's stickers, asks its next records, and moves
+ * autoplay or repeats a held button, once each one's time has come; one before all of them does nothing.
+ */
+function onTick(shown: LoadedReplayScreen, at: number): LoadedStep {
+    const notified = withoutPastHandCopy(shown, at);
+    if (notified.observe === null) {
+        return onPlaybackTick(notified, at);
+    }
+    const poll = polled(stickersAt(notified.observe, at), at);
+    const stepped = onPlaybackTick(
+        poll.stream === notified.observe ? notified : { ...notified, observe: poll.stream },
+        at,
+    );
+    return { effects: [...poll.effects, ...stepped.effects], screen: stepped.screen };
+}
+
+/** A tick's autoplay move or held button's repeat, once its time has come. */
+function onPlaybackTick(screen: LoadedReplayScreen, at: number): LoadedStep {
+    const { autoplay, hold } = screen;
+    if (autoplay.dueAt !== null && autoplay.dueAt <= at) {
+        return autoplayTick(screen, at);
+    }
+    if (hold !== null && hold.repeatAt !== null && hold.repeatAt <= at) {
+        return holdTick(screen, hold, at);
+    }
+    return quiet(screen);
+}
+
+export function stepInput(screen: LoadedReplayScreen, event: Timed<StepInput>): LoadedStep {
+    switch (event.kind) {
+        case "step_click": {
+            return onStepClick(screen, event.direction, event.at);
+        }
+        case "step_press": {
+            return onStepPress(screen, event);
+        }
+        case "hold_pointer": {
+            return onHoldPointer(screen, event.over, event.at);
+        }
+        case "hold_end": {
+            return onHoldEnd(screen, event.cancelled);
+        }
+        case "wheel": {
+            return onWheel(screen, event.deltaPx, event.at);
+        }
+        case "tick": {
+            return onTick(screen, event.at);
+        }
+        default: {
+            return assertNever(event);
+        }
+    }
+}

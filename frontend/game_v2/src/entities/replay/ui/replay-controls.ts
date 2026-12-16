@@ -6,7 +6,10 @@ import {
     type ReplayMoves,
 } from "@/entities/replay/lib/replay-display";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
-import { type ReplayHandCopy, type StepDirection } from "@/entities/replay/model/replay-page";
+import {
+    type ReplayHandCopy,
+    type StepDirection,
+} from "@/entities/replay/model/replay-page-screen";
 import { type MessageKey, t } from "@/shared/i18n";
 
 /** The round list's element id, which its toggle controls. */

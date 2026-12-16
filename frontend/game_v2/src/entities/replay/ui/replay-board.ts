@@ -3,12 +3,12 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { GameMenu, type SettingsTab } from "@/entities/client";
 import { type ReplayDisplay } from "@/entities/replay/lib/replay-display";
 import { type ReplayCursor, lastCursor } from "@/entities/replay/model/replay-cursor";
+import { showsHand } from "@/entities/replay/model/replay-page-loaded";
 import {
     type LoadedReplayScreen,
     type ObserveCountdown,
     type StepDirection,
-    showsHand,
-} from "@/entities/replay/model/replay-page";
+} from "@/entities/replay/model/replay-page-screen";
 import {
     GameBoard,
     GameStartDisplay,
