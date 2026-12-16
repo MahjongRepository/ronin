@@ -23,7 +23,7 @@ focused control gives the focus back to the root, or every key goes dead.
 - Live and replay both schedule the yakuman announcement after the winning voice through `LandingClacks`; muting,
   leaving or stepping past the win cancels it.
 
-## The replay page (`replay.ts`, `replay-input.ts`)
+## The replay page (`replay.ts`, `replay-screens.ts`, `replay-input.ts`)
 
 - A view holds no state machine: the page's screen and every transition are the replay slice's (`stepReplayPage`).
 - It finds the slices' parts (round list, its toggle, the board's panel and notices, step buttons) only by the
