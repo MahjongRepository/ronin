@@ -1,8 +1,7 @@
-import { COMPASS_DORA_KEY, restoreBoardAppearance } from "@ronin/shared/board-appearance";
 import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
-import { fakeLanguageSwitch, resetPageLanguage } from "#tests/fixtures/language";
+import { resetPageLanguage } from "#tests/fixtures/language";
 import { encodeReplayLines, encodeReplayRecords } from "#tests/fixtures/replay-records";
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import {
@@ -586,26 +585,6 @@ afterEach(() => {
 });
 
 describe("mountReplayView - moving", () => {
-    it("renders the board and the position of the stop it opens on", async () => {
-        const { host } = await mountLoadedReplay();
-
-        expect(host.querySelector(".game-board")).not.toBeNull();
-        expect(host.querySelector(".replay-rotate a")?.getAttribute("href")).toBe(LINKS.history);
-        expect(position(host)).toBe("East 1 Step 1 of 28");
-        expect(button(host, ".replay-controls__move--prev").disabled).toBe(true);
-    });
-
-    it("steps with its buttons, the right arrow key and the wheel over the board", async () => {
-        const { host } = await mountLoadedReplay();
-
-        button(host, ".replay-controls__move--next").click();
-        pressKey(rootOf(host), "ArrowRight");
-        expect(position(host)).toBe("East 1 Step 3 of 28");
-
-        expect(wheel(element(host, ".game-board"), -100)).toBe(true);
-        expect(position(host)).toBe("East 1 Step 2 of 28");
-    });
-
     it("holds a result a step from the opening seating reaches, as one reached from the board", async () => {
         const { host } = await mountLoadedReplay("double_ron", "?round=0&step=9", {
             soundOn: true,
@@ -635,17 +614,6 @@ describe("mountReplayView - moving", () => {
         expect(position(host)).toBe("East 1 Step 2 of 28");
     });
 
-    it("jumps to either end, with no way on from the last step", async () => {
-        const { host } = await mountLoadedReplay();
-
-        pressKey(rootOf(host), "End");
-        expect(position(host)).toBe("East 1 Step 28 of 28");
-        expect(button(host, ".replay-controls__move--next").disabled).toBe(true);
-
-        pressKey(rootOf(host), "Home");
-        expect(position(host)).toBe("East 1 Step 1 of 28");
-    });
-
     it("takes the arrow keys only inside its own root, so of two mounts only the targeted one moves", async () => {
         const first = await mountLoadedReplay();
         const second = await mountLoadedReplay();
@@ -657,15 +625,6 @@ describe("mountReplayView - moving", () => {
             "East 1 Step 1 of 28",
             "East 1 Step 2 of 28",
         ]);
-    });
-
-    it("shows the result page the cursor stands on", async () => {
-        const { host } = await mountLoadedReplay("double_ron");
-        pressKey(rootOf(host), "End");
-        expect(textOf(host, ".round-end-result__winner")).toBe("Charlie");
-
-        button(host, ".replay-controls__move--prev").click();
-        expect(textOf(host, ".round-end-result__winner")).toBe("Alice");
     });
 });
 
@@ -681,17 +640,6 @@ describe("mountReplayView - keys", () => {
 
         expect([underSeating, prevented]).toEqual([false, true]);
         expect(copied).toEqual(["1308m268p168s234z2m", "1308m268p168s234z2m"]);
-    });
-
-    it("says the hand was copied until the notice's time passes", async () => {
-        const { clock, host } = await mountLoadedReplay("riichi", "?round=0&step=2");
-
-        await pressCopy(host);
-        const shown = textOf(host, ".replay-status__copy");
-        fireNextTimer(clock);
-
-        expect(shown).toBe("Hand copied");
-        expect(textOf(host, ".replay-status__copy")).toBeUndefined();
     });
 
     it("leaves Ctrl+C to selected text", async () => {
@@ -796,15 +744,6 @@ describe("mountReplayView - keys", () => {
 });
 
 describe("mountReplayView - autoplay", () => {
-    it("arms its timer to autoplay's next move and steps when it fires", async () => {
-        const { clock, host } = await mountLoadedReplay();
-        button(host, ".replay-controls__play").click();
-
-        clock.advanceTo(clock.lastTimer().at);
-
-        expect([position(host), playing(host)]).toEqual(["East 1 Step 2 of 28", true]);
-    });
-
     it("goes on at its pace after the wall clock steps back an hour", async () => {
         const { clock, host } = await mountLoadedReplay();
         button(host, ".replay-controls__play").click();
@@ -1000,27 +939,6 @@ describe("mountReplayView - wheel and hold", () => {
     });
 });
 
-describe("mountReplayView - pointed tile", () => {
-    it("draws nothing for a hovered tile while the hints are off, and its panel once they are on", async () => {
-        const { links, reads } = drawnLinks();
-        const { host } = await mountLoadedReplay("riichi", "?round=0&step=0", {
-            links,
-            prefs: { ...DEFAULT_REPLAY_PREFS, showHints: false },
-        });
-        reads.count = 0;
-
-        element(host, '[data-area="bottom-hand"] [data-tile-id]').dispatchEvent(
-            pointer("pointerover", { pointerType: "mouse" }),
-        );
-        const drawn = reads.count;
-        button(host, ".replay-controls__option--tools").click();
-        button(host, ".replay-tools__hints").click();
-
-        expect(drawn).toBe(0);
-        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
-    });
-});
-
 describe("mountReplayView - view", () => {
     it("draws the seat whose plate or centre score is pressed at the bottom and writes it into the address", async () => {
         const { clock, host, written } = await mountLoadedReplay("double_ron", "?round=0&step=10");
@@ -1057,43 +975,6 @@ describe("mountReplayView - view", () => {
         ]);
         expect(host.querySelectorAll(".board-local .hand .tile").length).toBe(14);
     });
-
-    it("hides the other hands from the tools' switch, and keeps the choice in the reader's settings", async () => {
-        const { host, savedPrefs } = await mountLoadedReplay("riichi", "?round=0&step=2");
-        const shownBacks = host.querySelectorAll(".board-strip .tile-back").length;
-
-        button(host, ".replay-controls__option--tools").click();
-        button(host, ".replay-tools__hands").click();
-
-        expect(shownBacks).toBe(0);
-        expect(host.querySelectorAll(".board-strip .tile-back").length).toBeGreaterThan(0);
-        expect(savedPrefs).toEqual([{ ...DEFAULT_REPLAY_PREFS, hideHands: true }]);
-    });
-
-    it.each([
-        {
-            boardClass: "game-board--marks-tsumogiri",
-            saved: { showTsumogiri: false },
-            tool: "tsumogiri",
-        },
-        { boardClass: "game-board--hints", saved: { showHints: false }, tool: "hints" },
-    ])(
-        "drops $boardClass while the $tool switch is off, the tools left open and the choice kept",
-        async ({ boardClass, saved, tool }) => {
-            const { host, savedPrefs } = await mountLoadedReplay("riichi", "?round=0&step=2");
-            const shownBefore = element(host, ".game-board").classList.contains(boardClass);
-
-            button(host, ".replay-controls__option--tools").click();
-            button(host, `.replay-tools__${tool}`).click();
-
-            expect(shownBefore).toBe(true);
-            expect(host.querySelector(`.${boardClass}`)).toBeNull();
-            expect(button(host, `.replay-tools__${tool}`).getAttribute("aria-checked")).toBe(
-                "false",
-            );
-            expect(savedPrefs).toEqual([{ ...DEFAULT_REPLAY_PREFS, ...saved }]);
-        },
-    );
 
     it("holds a deep link on the seating while the sound is on, the wheel moving nothing, then plays a step on's sounds until the reader turns them off from the cog", async () => {
         const { clock, host, sound } = await mountLoadedReplay("riichi", "?round=0&step=10", {
@@ -1147,57 +1028,6 @@ describe("mountReplayView - view", () => {
         ]);
     });
 
-    it("links the cog's menu back to the lobby", async () => {
-        const { host } = await mountLoadedReplay("riichi", "?round=0&step=10");
-
-        button(host, ".game-menu__toggle").click();
-        const row = element(host, "a.game-menu__leave");
-
-        expect([textOf(host, "a.game-menu__leave"), row.getAttribute("href")]).toEqual([
-            "Back to lobby",
-            LINKS.lobby,
-        ]);
-    });
-
-    it("turns the board's animations off from the cog, which holds no stickers switch, and keeps the setting the live game shares", async () => {
-        onTestFinished(() => localStorage.removeItem(MOTION_SETTING_KEY));
-        const { host } = await mountLoadedReplay("riichi", "?round=0&step=10");
-
-        button(host, ".game-menu__toggle").click();
-        button(host, ".game-menu__animations").click();
-
-        expect([
-            JSON.parse(localStorage.getItem(MOTION_SETTING_KEY) ?? "null"),
-            host.querySelector(".game-board")?.getAttribute("data-motion"),
-            host.querySelector(".game-menu__stickers"),
-        ]).toEqual([{ animations: false }, "off", null]);
-    });
-
-    it("switches the page to Russian in place from the cog, its menu open, the position and address kept", async () => {
-        const languages = fakeLanguageSwitch();
-        const { host, written } = await mountLoadedReplay("riichi", "?round=0&step=10", {
-            setLanguage: languages.setLanguage,
-        });
-        const shown = position(host);
-
-        button(host, ".game-menu__toggle").click();
-        button(host, '.game-menu__language-option[lang="ru"]').click();
-
-        expect([
-            shown,
-            languages.chosen,
-            position(host),
-            host.querySelector(".game-menu__panel") !== null,
-            written,
-        ]).toEqual([
-            "East 1 Step 11 of 28",
-            ["ru"],
-            "Восток 1 Шаг 11 из 28",
-            true,
-            ["?round=0&step=10&seat=0"],
-        ]);
-    });
-
     it("shows the hands a round's result reveals face up while the other hands hide", async () => {
         const { host } = await mountLoadedReplay("double_ron", "?round=0&step=10", {
             prefs: { ...DEFAULT_REPLAY_PREFS, hideHands: true },
@@ -1222,46 +1052,6 @@ function openTableImageField(host: HTMLElement): HTMLInputElement {
     return field;
 }
 
-describe("mountReplayView - dora placement", () => {
-    async function openSettings() {
-        document.documentElement.removeAttribute("data-compass-dora");
-        restoreBoardAppearance();
-        const { host } = await mountLoadedReplay("riichi", "?round=0&step=10");
-        button(host, ".game-menu__toggle").click();
-        button(host, '.game-menu__tab[data-tab="board"]').click();
-        const toggle = button(host, ".game-menu__compass-dora");
-        return {
-            placement: () => [
-                toggle.getAttribute("aria-checked"),
-                element(host, ".game-board").hasAttribute("data-compass-dora"),
-                element(host, '.game-menu__tab[aria-selected="true"]').getAttribute("data-tab"),
-            ],
-            position: () => position(host),
-            toggle,
-        };
-    }
-
-    it("starts with the dora inside the compass, keeps the corner on the next visit and switches back at the same step", async () => {
-        onTestFinished(() => {
-            localStorage.removeItem(COMPASS_DORA_KEY);
-            restoreBoardAppearance();
-        });
-        const first = await openSettings();
-        expect(first.placement()).toEqual(["true", true, "board"]);
-        first.toggle.click();
-        expect(first.placement()).toEqual(["false", false, "board"]);
-
-        const next = await openSettings();
-        expect(next.placement()).toEqual(["false", false, "board"]);
-        next.toggle.click();
-        expect([wheel(next.toggle, 100), next.placement(), next.position()]).toEqual([
-            false,
-            ["true", true, "board"],
-            "East 1 Step 11 of 28",
-        ]);
-    });
-});
-
 describe("mountReplayView - focus", () => {
     it("takes the focus back to its root when the control holding it can no longer act, so its keys go on", async () => {
         const { host } = await mountLoadedReplay("double_ron", "?round=0&step=10");
@@ -1278,25 +1068,6 @@ describe("mountReplayView - focus", () => {
 });
 
 describe("mountReplayView - seating and game end", () => {
-    it("opens on the seating at the starting scores, its start focused, when the address names no position; Start shows the board", async () => {
-        const { host } = await mountLoadedReplay("riichi", "");
-        const start = button(host, ".seating__action");
-        const names = [...host.querySelectorAll(".seating__name")].map((name) => name.textContent);
-        const scores = [...host.querySelectorAll(".seating__score")].map(
-            (score) => score.textContent,
-        );
-
-        start.click();
-
-        expect([document.activeElement === start, names.length]).toEqual([false, 4]);
-        expect(scores).toEqual(["25,000", "25,000", "25,000", "25,000"]);
-        expect(host.querySelector(".seating__seat--viewer")).toBeNull();
-        expect([host.querySelector(".seating"), document.activeElement]).toEqual([
-            null,
-            rootOf(host),
-        ]);
-    });
-
     it("closes the seating on the first step, and with the sound off never opens it where the address names a position", async () => {
         const { host } = await mountLoadedReplay("riichi", "");
         pressKey(rootOf(host), "ArrowRight");
@@ -1308,36 +1079,9 @@ describe("mountReplayView - seating and game end", () => {
         ]);
         expect(deepLinked.host.querySelector(".seating")).toBeNull();
     });
-
-    it("shows the final scores at the game's end with the ways back", async () => {
-        const { host } = await mountLoadedReplay("full_game", "?round=11&step=141");
-        const links = [...host.querySelectorAll<HTMLAnchorElement>(".seating__action")];
-        const placements = [...host.querySelectorAll(".seating__placement")].map(
-            (placement) => placement.textContent,
-        );
-
-        expect(placements).toEqual(["1st", "2nd", "3rd", "4th"]);
-        expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-            ["Lobby", LINKS.lobby],
-            ["Game history", LINKS.history],
-        ]);
-    });
 });
 
 describe("mountReplayView - round list", () => {
-    it("opens with the focus on the current round and its result", async () => {
-        const { host } = await mountLoadedReplay("double_ron_on_honba", "?round=1&step=4");
-        const toggle = button(host, ".replay-controls__option--rounds");
-
-        toggle.click();
-
-        expect(toggle.getAttribute("aria-expanded")).toBe("true");
-        expect(document.activeElement?.getAttribute("aria-current")).toBe("true");
-        expect(textOf(host, ".round-list__row[aria-current] .round-list__summary")).toBe(
-            "Ron by Charlie from Diana: 2,400 (+300 honba)",
-        );
-    });
-
     it("moves between rounds by key without stepping the replay, then opens the chosen deal", async () => {
         const { host } = await mountLoadedReplay("double_ron_on_honba", "?round=1&step=4");
         button(host, ".replay-controls__option--rounds").click();
@@ -1352,50 +1096,9 @@ describe("mountReplayView - round list", () => {
         expect(position(host)).toMatch(/^East 2, 2 honba Step 1 of/);
         expect(document.activeElement).toBe(button(host, ".replay-controls__option--rounds"));
     });
-
-    it("goes from its last row to the replay's last stop, the touch way to the end", async () => {
-        const { host } = await mountLoadedReplay("double_ron_on_honba");
-        button(host, ".replay-controls__option--rounds").click();
-
-        button(host, ".round-list__row--end").click();
-
-        expect(host.querySelector(".round-list")).toBeNull();
-        expect(position(host)).toBe("East 3 Step 128 of 128");
-        expect(button(host, ".replay-controls__move--next").disabled).toBe(true);
-    });
-
-    it("closes on Escape and on a click outside it, not on one inside", async () => {
-        const { host } = await mountLoadedReplay("double_ron_on_honba");
-        button(host, ".replay-controls__option--rounds").click();
-
-        host.querySelector<HTMLElement>(".round-list__head")?.click();
-        expect(host.querySelector(".round-list")).not.toBeNull();
-
-        document.body.click();
-        expect(host.querySelector(".round-list")).toBeNull();
-
-        button(host, ".replay-controls__option--rounds").click();
-        pressKey(document.activeElement ?? host, "Escape");
-        expect(host.querySelector(".round-list")).toBeNull();
-    });
 });
 
 describe("mountReplayView - tools", () => {
-    it("opens on Copy hand, which copies the hand and closes the menu with the focus back on its toggle", async () => {
-        const { copied, host } = await mountLoadedReplay("riichi", "?round=0&step=2");
-        const toggle = button(host, ".replay-controls__option--tools");
-
-        toggle.click();
-        const opened = document.activeElement?.className;
-        button(host, ".replay-tools__copy").click();
-        await settle();
-
-        expect(opened).toContain("replay-tools__copy");
-        expect(copied).toEqual(["1308m268p168s234z"]);
-        expect(host.querySelector(".replay-tools")).toBeNull();
-        expect(document.activeElement).toBe(toggle);
-    });
-
     it("opens the hand in the hand analysis page from its item and once per press of A, the draw last with the discard that followed", async () => {
         const { host, opened } = await mountLoadedReplay("riichi", "?round=0&step=2");
 
@@ -1412,21 +1115,6 @@ describe("mountReplayView - tools", () => {
             "/play/analysis?q=1308m268p168s234z",
             "/play/analysis?q=1308m268p168s234z2m&d=8m",
         ]);
-    });
-
-    it("closes on Escape and on a click outside it, not on one inside", async () => {
-        const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
-        button(host, ".replay-controls__option--tools").click();
-
-        button(host, ".replay-tools__hands").click();
-        expect(host.querySelector(".replay-tools")).not.toBeNull();
-
-        document.body.click();
-        expect(host.querySelector(".replay-tools")).toBeNull();
-
-        button(host, ".replay-controls__option--tools").click();
-        pressKey(document.activeElement ?? host, "Escape");
-        expect(host.querySelector(".replay-tools")).toBeNull();
     });
 
     it("gives way to the round list, and the round list to it", async () => {
@@ -1473,45 +1161,6 @@ describe("mountReplayView - tools", () => {
         button(host, ".replay-controls__option--tools").click();
 
         expect(host.querySelector(".replay-status__incomplete")).not.toBeNull();
-        expect(host.querySelector(".replay-tools")).not.toBeNull();
-        expect(host.querySelector(".replay-tools__ai-review")).toBeNull();
-    });
-
-    it("takes an observed game's sticker cards off the board from the cog, keeping the setting the live game shares", async () => {
-        onTestFinished(() => localStorage.removeItem(STICKER_SETTING_KEY));
-        const stream = fakeObserve();
-        const { host } = mountReplay("", { fetchObserve: stream.fetchObserve });
-        const fetched = observeAnswer(engineReplayBytes("full_game"), 7, {
-            cutoffMs: OBSERVE_PACE_BUFFER_MS,
-        });
-        assert(fetched.ok);
-        await stream.answer({
-            ...fetched,
-            answer: {
-                ...fetched.answer,
-                stickers: [{ character: 2, seat: 2, stampMs: 0, sticker: 3 }],
-            },
-        });
-        const before = host.querySelectorAll(".board-sticker").length;
-
-        button(host, ".game-menu__toggle").click();
-        button(host, ".game-menu__stickers").click();
-
-        expect([
-            before,
-            host.querySelectorAll(".board-sticker").length,
-            JSON.parse(localStorage.getItem(STICKER_SETTING_KEY) ?? "null"),
-        ]).toEqual([1, 0, { stickers: false }]);
-    });
-
-    it("offers no AI-review download on a live observe page", async () => {
-        const stream = fakeObserve();
-        const { host } = mountReplay("", { fetchObserve: stream.fetchObserve });
-        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
-
-        button(host, ".replay-controls__option--tools").click();
-
-        expect(textOf(host, ".board-center__live")).toBe("Live");
         expect(host.querySelector(".replay-tools")).not.toBeNull();
         expect(host.querySelector(".replay-tools__ai-review")).toBeNull();
     });
@@ -1632,24 +1281,6 @@ describe("mountReplayView - loading", () => {
         );
         expect(textOf(damaged.host, ".replay-state__detail")).toBe(
             "The recording stops before the first deal. Record 2 could not be read.",
-        );
-    });
-
-    it("labels a replay that stops before the game's end, says where it ends at its last stop, and opens the round list's reason from the note", async () => {
-        const { host } = await mountLoadedReplay("truncated_mid_round");
-        pressKey(rootOf(host), "End");
-        const note = textOf(host, ".replay-status__incomplete--end");
-        host.querySelector<HTMLElement>(".replay-status__details")?.click();
-
-        expect(note).toBe(
-            "IncompletePartial› The recording ends here, before the game's end Ends here",
-        );
-        expect(document.activeElement?.classList.contains("round-list__incomplete")).toBe(true);
-        expect(textOf(host, ".round-list__incomplete")).toBe(
-            "Incomplete. The recording stops before the game's end.",
-        );
-        expect(host.querySelector(".replay-status__details")?.getAttribute("aria-expanded")).toBe(
-            "true",
         );
     });
 

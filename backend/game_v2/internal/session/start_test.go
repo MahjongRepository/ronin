@@ -1,7 +1,6 @@
 package session_test
 
 import (
-	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -9,7 +8,6 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
-	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -44,43 +42,6 @@ func TestSeatPlayers_WhenSeatingFixed_ShouldSeatThePlayersInWindOrderFromTheFirs
 	}
 }
 
-func TestJoin_WhenAPlayerHasACharacter_ShouldCarryItOnTheirEngineSeatInTheStart(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		seed, err := engine.ParseSeed(strings.Repeat("ee", engine.SeedBytes))
-		if err != nil {
-			t.Fatalf("ParseSeed error = %v", err)
-		}
-
-		h := newHarness(t, withSeed(seed))
-		players := specs("Alice", "Bob")
-		players[0].Character = play.Some(wire.CharacterHiroshi)
-		err = h.m.CreatePendingGame(testGameID, players, session.SeatingFixed)
-		if err != nil {
-			t.Fatalf("CreatePendingGame error = %v", err)
-		}
-
-		alice := h.join("Alice")
-		h.join("Bob")
-
-		started := ofEvent(alice.messages(), wire.EventGameStarted)
-		if len(started) != 1 {
-			t.Fatalf("alice got %d game starts, want 1", len(started))
-		}
-
-		raw, _ := started[0].Get(wire.KeyPlayers)
-		characters := map[int]wire.Value{}
-		for _, entry := range raw.(wire.Array) {
-			player := entry.(wire.Map)
-			if character, ok := player.Get(wire.KeyCharacter); ok {
-				characters[intOf(t, player, wire.KeySeat)] = character
-			}
-		}
-		if want := map[int]wire.Value{3: wire.Int(2)}; !maps.Equal(characters, want) {
-			t.Errorf("game start characters by seat = %v, want %v", characters, want)
-		}
-	})
-}
-
 func assertHintsOn(t *testing.T, message wire.Map) {
 	t.Helper()
 
@@ -92,44 +53,6 @@ func assertHintsOn(t *testing.T, message wire.Map) {
 	if hints, _ := options.Get(wire.KeyHints); hints != wire.Bool(true) {
 		t.Errorf("hints = %v, want true", hints)
 	}
-}
-
-func TestJoin_WhenTheLastPlayerJoins_ShouldSendTheStartAndTheDealOpeningTheStartConfirmation(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		_, alice, bob := twoHumans(t)
-
-		for _, tc := range []struct {
-			conn *fakeConn
-			seat int
-		}{
-			{conn: alice, seat: 0},
-			{conn: bob, seat: 1},
-		} {
-			messages := tc.conn.messages()
-			started := ofEvent(messages, wire.EventGameStarted)
-			if len(started) != 1 || intOf(t, started[0], wire.KeySeat) != tc.seat {
-				t.Fatalf("%s game_started = %v, want one naming seat %d", tc.conn.id, started, tc.seat)
-			}
-			if _, ok := started[0].Get(wire.KeyTimerSettings); !ok {
-				t.Errorf("%s game_started carries no timer settings", tc.conn.id)
-			}
-			assertHintsOn(t, started[0])
-
-			dealt := ofEvent(messages, wire.EventRoundStarted)
-			if len(dealt) != 1 {
-				t.Fatalf("%s got %d deals, want 1", tc.conn.id, len(dealt))
-			}
-			if got := intOf(t, dealt[0], wire.KeyWaitID); got != 1 {
-				t.Errorf("%s deal wait id = %d, want 1", tc.conn.id, got)
-			}
-			if got, _ := dealt[0].Get(wire.KeyRoundAdvanceSeconds); got != wire.Int(10) {
-				t.Errorf("%s deal pause timeout = %v, want whole 10", tc.conn.id, got)
-			}
-			if draws := ofEvent(messages, wire.EventDraw); len(draws) != 0 {
-				t.Errorf("%s got a draw before the start was confirmed", tc.conn.id)
-			}
-		}
-	})
 }
 
 func TestGameStartConfirm_WhenEveryPlayerConfirms_ShouldSendTheDealersDrawAtOnce(t *testing.T) {
@@ -261,27 +184,6 @@ func TestJoin_WhenAnActionFollowsOnTheSameConnection_ShouldReturnOnlyOnceTheBind
 		}
 		if got, _ := errs[0].Get(wire.KeySessionErrorCode); got != wire.Str(messaging.SessionGameNotStarted) {
 			t.Errorf("Alice's pipelined action was answered %v, want %s", got, messaging.SessionGameNotStarted)
-		}
-	})
-}
-
-func TestQueueDelayMax_WhenAJoinWaitsBehindABusyStep_ShouldReportHowLongItWaited(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t)
-		h.create("Alice", "Bob")
-		alice := h.connectHeld()
-		go h.m.Join(alice, "ticket-Alice", noClaim)
-		sleep(500 * time.Millisecond)
-		bob := h.connect()
-		go h.m.Join(bob, "ticket-Bob", noClaim)
-
-		sleep(1000 * time.Millisecond)
-		close(alice.release)
-		synctest.Wait()
-
-		got, seen := h.m.QueueDelayMax()
-		if !seen || got != 1000 {
-			t.Errorf("QueueDelayMax() = %v, %t, want 1000, true", got, seen)
 		}
 	})
 }

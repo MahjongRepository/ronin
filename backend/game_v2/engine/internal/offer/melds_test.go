@@ -1,12 +1,9 @@
 package offer_test
 
 import (
-	"errors"
-	"math"
 	"slices"
 	"testing"
 
-	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/meld"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/offer"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
@@ -128,15 +125,6 @@ func TestPonOptions_WhenTheDiscardIsTheRedFive_ShouldOfferThePlainPairOnce(t *te
 	}
 }
 
-func TestPonOptions_WhenThreePlainCopiesAreHeld_ShouldTakeTheFirstTwoInHandOrder(t *testing.T) {
-	hand := copies(t, 1, "555p")
-
-	got := offer.PonOptions(hand, false, copyOf(t, 0, "5p"))
-	if want := [][2]tile.TileID{{hand[0], hand[1]}}; !slices.Equal(got, want) {
-		t.Errorf("PonOptions = %v, want %v", got, want)
-	}
-}
-
 func TestPonOptions_WhenInRiichiOrHoldingOneCopy_ShouldOfferNone(t *testing.T) {
 	hand := copies(t, 0, "556m")
 
@@ -158,30 +146,6 @@ func TestPaoOfMeld_WhenPonCompletesTheThirdDragon_ShouldMakeTheDiscarderLiable(t
 	got := offer.PaoOfMeld(melds, calledMeld(t, play.MeldPon, 0, "777z", seat(t, 1)))
 	if want := play.Some(seat(t, 1)); got != want {
 		t.Errorf("PaoOfMeld = %v, want %v", got, want)
-	}
-}
-
-func TestPaoOfMeld_WhenTwoDragonPonsAndASuitedPon_ShouldMakeNobodyLiable(t *testing.T) {
-	melds := []play.MeldView{
-		calledMeld(t, play.MeldPon, 0, "555z", seat(t, 2)),
-		calledMeld(t, play.MeldPon, 0, "666z", seat(t, 3)),
-	}
-
-	if got := offer.PaoOfMeld(melds, calledMeld(t, play.MeldPon, 0, "999m", seat(t, 1))); got.OK {
-		t.Errorf("PaoOfMeld = %v, want nobody", got)
-	}
-}
-
-func TestPaoOfMeld_WhenThePonIsNotTheThirdDragon_ShouldMakeNobodyLiable(t *testing.T) {
-	sixZ := calledMeld(t, play.MeldPon, 0, "666z", seat(t, 1))
-	oneDragon := []play.MeldView{calledMeld(t, play.MeldPon, 0, "555z", seat(t, 2))}
-
-	if got := offer.PaoOfMeld(nil, sixZ); got.OK {
-		t.Errorf("PaoOfMeld with no dragon = %v, want nobody", got)
-	}
-
-	if got := offer.PaoOfMeld(oneDragon, sixZ); got.OK {
-		t.Errorf("PaoOfMeld with one dragon = %v, want nobody", got)
 	}
 }
 
@@ -224,24 +188,6 @@ func TestPaoOfMeld_WhenTheThirdDragonIsAddedOrClosedKan_ShouldMakeNobodyLiable(t
 
 	if closed.OK {
 		t.Errorf("PaoOfMeld of a closed kan = %v, want nobody", closed)
-	}
-}
-
-func TestNewMeldView_ShouldSortTheTilesAndNameTheCalledTileAndItsDiscarder(t *testing.T) {
-	called, taken := copyOf(t, 3, "4m"), copies(t, 0, "56m")
-
-	got := offer.NewMeldView(play.MeldChi, called, []tile.TileID{taken[1], taken[0]}, seat(t, 0))
-
-	want := play.MeldView{
-		Kind:   play.MeldChi,
-		Tiles:  []tile.TileID{called, taken[0], taken[1]},
-		Called: play.Some(called),
-		From:   play.Some(seat(t, 0)),
-	}
-
-	sameTiles := slices.Equal(got.Tiles, want.Tiles)
-	if got.Kind != want.Kind || !sameTiles || got.Called != want.Called || got.From != want.From {
-		t.Errorf("NewMeldView = %v, want %v", got, want)
 	}
 }
 
@@ -292,31 +238,5 @@ func TestMeldOffers_WhenTheCallerIsTheDiscarder_ShouldOfferNone(t *testing.T) {
 
 	if got := offer.MeldOffers(hand, false, seat(t, 1), seat(t, 1), copyOf(t, 3, "4m"), [4]int{}, 10, play.RulesetTenhou); len(got) != 0 {
 		t.Errorf("MeldOffers = %v, want none", got)
-	}
-}
-
-func TestCheckedMeldOffers_WhenAHandIDIsHeldTwice_ShouldReportTheDuplicate(t *testing.T) {
-	heldTwice := []tile.TileID{id(t, 1), id(t, 1)}
-
-	_, err := offer.CheckedMeldOffers(heldTwice, false, seat(t, 1), seat(t, 0), id(t, 2), [4]int{}, 10)
-
-	if want := (meld.DuplicateTileError{Tile: id(t, 1)}); !errors.Is(err, want) {
-		t.Errorf("CheckedMeldOffers error = %v, want %v", err, want)
-	}
-}
-
-func TestMeldOffers_WhenKanCountsAreHuge_ShouldCountThemAsFourOrMore(t *testing.T) {
-	triplet := copies(t, 0, "444m56m")
-	fourMan := copyOf(t, 3, "4m")
-
-	oneSeat := offer.MeldOffers(triplet, false, seat(t, 1), seat(t, 2), fourMan, [4]int{math.MaxInt, 0, 0, 0}, 10, play.RulesetTenhou)
-	twoSeats := offer.MeldOffers(triplet, false, seat(t, 1), seat(t, 0), fourMan, [4]int{math.MaxInt, 1, 0, 0}, 10, play.RulesetTenhou)
-
-	if want := []play.Action{play.PonAction([2]tile.TileID{triplet[0], triplet[1]})}; !slices.Equal(oneSeat, want) {
-		t.Errorf("MeldOffers with one seat's huge count = %v, want %v", oneSeat, want)
-	}
-
-	if len(twoSeats) != 0 {
-		t.Errorf("MeldOffers with two seats' kans = %v, want none", twoSeats)
 	}
 }

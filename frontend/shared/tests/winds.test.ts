@@ -4,7 +4,6 @@ import {
     applyWindScript,
     pageWindScript,
     restoreWindScript,
-    windScriptsOf,
 } from "@ronin/shared/winds";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -15,14 +14,6 @@ afterEach(() => {
 });
 
 describe("pageWindScript", () => {
-    it("offers each language its own scripts, its default first", () => {
-        expect([windScriptsOf("ja"), windScriptsOf("en"), windScriptsOf("ru")]).toEqual([
-            ["kanji", "latin"],
-            ["latin", "kanji"],
-            ["latin", "kanji", "cyrillic"],
-        ]);
-    });
-
     it("falls back to the language's default for a script the language does not offer", () => {
         document.documentElement.lang = "en";
         document.documentElement.dataset.winds = "cyrillic";

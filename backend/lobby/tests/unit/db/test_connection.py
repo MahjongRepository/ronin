@@ -33,21 +33,10 @@ class TestOpen:
         db = Database(tmp_path / "nested" / "dir" / "test.db")
         await db.open()
 
-        tables = await db.submit_read(
-            lambda conn: [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")],
-        )
+        await db.submit_write(lambda conn: _insert_marker(conn, "usable"))
         await db.close()
 
-        assert sorted(tables) == [
-            "played_game_players",
-            "played_games",
-            "player_stats",
-            "players",
-            "schema_migrations",
-            "sessions",
-            "tournament_games",
-            "tournaments",
-        ]
+        assert _player_ids(tmp_path / "nested" / "dir" / "test.db") == ["usable"]
 
     async def test_database_open__when_game_server_wrote_rows_first__should_create_the_schema_and_index_live_rows(
         self, tmp_path: Path
@@ -74,9 +63,6 @@ class TestOpen:
         db = Database(db_path)
         await db.open()
 
-        tables = await db.submit_read(
-            lambda conn: [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")],
-        )
         indexed = await db.submit_read(
             lambda conn: conn.execute(
                 "SELECT game_id, user_id, name FROM played_game_players ORDER BY name"
@@ -90,17 +76,6 @@ class TestOpen:
 
         assert indexed == [("readable-game", "", "AI"), ("readable-game", "u1", "Alice")]
         assert indexed_after_delete == []
-
-        assert sorted(tables) == [
-            "played_game_players",
-            "played_games",
-            "player_stats",
-            "players",
-            "schema_migrations",
-            "sessions",
-            "tournament_games",
-            "tournaments",
-        ]
 
     async def test_database_open__when_tournaments_table_predates_finished_at__should_add_it_and_keep_rows(
         self, tmp_path: Path

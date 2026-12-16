@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { loadEngineReplay } from "#tests/fixtures/replays";
 import { type GameEndResult, type TableState } from "@/entities/table";
@@ -29,10 +29,6 @@ function shownEnd(table: TableState, viewerSeat: number | null = null): GameEndD
 }
 
 describe("gameEndDisplay", () => {
-    afterEach(() => {
-        document.documentElement.lang = "";
-    });
-
     test("ranks the seats as the server placed them, with the score, the uma/oka result and the viewer", () => {
         const display = shownEnd(endTable("leftover_riichi"), 1);
 
@@ -43,13 +39,6 @@ describe("gameEndDisplay", () => {
             ["2nd", "25,500", "+5.5", true],
             ["3rd", "23,500", "−16.5", false],
             ["4th", "−500", "−50.5", false],
-        ]);
-        document.documentElement.lang = "ru";
-        expect(shownEnd(endTable("leftover_riichi"), 1).seats.map((seat) => seat.result)).toEqual([
-            "+61,5",
-            "+5,5",
-            "−16,5",
-            "−50,5",
         ]);
     });
 

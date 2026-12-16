@@ -6,7 +6,7 @@ import {
     loadSeatScenario,
     receivedPayload,
 } from "#tests/fixtures/seat-transcripts";
-import { type WirePayload, wireGameError, wireSessionError } from "#tests/fixtures/wire";
+import { type WirePayload, wireGameError } from "#tests/fixtures/wire";
 import {
     type LiveClient,
     type LiveEvent,
@@ -83,22 +83,6 @@ function answeredBy(raw: WirePayload): readonly unknown[] {
 }
 
 describe("stepDiscardPreview", () => {
-    it("starts on a sent discard with its wait, time, seat, tile and flags, and never with the motion gate off", () => {
-        expect([sent(TEDASHI_TILE).ui.discardPreview, sent(TEDASHI_TILE, false).ui]).toEqual([
-            {
-                at: SENT_AT,
-                isRiichi: false,
-                isTsumogiri: false,
-                seat: VIEWER_SEAT,
-                sequence: checkpointState("call_prompt_seat_1", "turn re-sent").boardMotion
-                    .sequence,
-                tileId: TEDASHI_TILE,
-                waitId: TURN_WAIT,
-            },
-            NO_PLAY_UI,
-        ]);
-    });
-
     it.each([false, true])("adopts the identical discard, tsumogiri flag %s alike", (tsumogiri) => {
         const discard = wireDiscard(TEDASHI_TILE, { tsumogiri });
         expect(answeredBy(discard)).toEqual([null, "adopted"]);
@@ -123,7 +107,6 @@ describe("stepDiscardPreview", () => {
 
     it.each([
         ["a refusal naming its wait", wireGameError("invalid_action", TURN_WAIT)],
-        ["a rate limit naming its wait", wireSessionError("rate_limited", TURN_WAIT)],
         ["a stale answer of its wait", wireGameError("stale_action", TURN_WAIT)],
         [
             "another seat's draw",

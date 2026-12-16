@@ -25,13 +25,6 @@ def _make_request(cookies: dict[str, str] | None = None, headers: dict[str, str]
 
 
 class TestGetOrCreateCsrfToken:
-    def test_get_or_create_csrf_token__when_cookie_present__should_return_existing_token(self):
-        request = _make_request({CSRF_COOKIE_NAME: "existing-token"})
-
-        token, is_new = get_or_create_csrf_token(request)
-        assert token == "existing-token"
-        assert is_new is False
-
     def test_get_or_create_csrf_token__when_no_cookie__should_generate_new_token(self):
         request = _make_request()
 

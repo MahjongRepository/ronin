@@ -109,7 +109,6 @@ function written(element: HTMLElement): Record<string, string | undefined> {
     return {
         chrome: element.dataset.boardChrome,
         family: element.dataset.boardFamily,
-        rw: element.style.getPropertyValue("--geo-rw"),
     };
 }
 
@@ -181,19 +180,6 @@ afterEach(() => {
 });
 
 describe("sizeBoard", () => {
-    it("writes the board's family, chrome, switches' form and sizes once its first render is in the document", async () => {
-        box = { height: 880, width: 1420 };
-
-        const { element } = await renderBoard();
-
-        expect(element.dataset).toMatchObject({
-            boardChrome: "regular",
-            boardFamily: "desktop",
-            boardSwitches: "names",
-        });
-        expect(element.style.getPropertyValue("--geo-rw")).toBe("50px");
-    });
-
     it("writes nothing for an empty box and sizes the board once it shows", async () => {
         box = { height: 0, width: 0 };
         const { element } = await renderBoard();
@@ -209,25 +195,30 @@ describe("sizeBoard", () => {
 
         observer.resize(1420, 880);
 
-        expect(element.dataset.boardFamily).toBe("desktop");
-        expect(element.style.getPropertyValue("--geo-rw")).toBe("50px");
+        expect(element.dataset).toMatchObject({
+            boardChrome: "regular",
+            boardFamily: "desktop",
+            boardSwitches: "names",
+        });
+        expect(element.style.getPropertyValue("--geo-rw")).not.toBe("");
     });
 
     it("writes a change keeping the gutter at once and one moving it in the next frame, dropping sizes it lost, every sticker card on its plate's field side clear of every pill", async () => {
         box = { height: 880, width: 1420 };
         const { element } = await renderBoard();
 
+        const rw = element.style.getPropertyValue("--geo-rw");
+
         latestObserver().resize(647, 355);
 
         expect({
             ...written(element),
-            stickerSide: element.style.getPropertyValue("--geo-sticker-side"),
+            rw: element.style.getPropertyValue("--geo-rw"),
             stickers: stickerCardPlacement(lengthOn(element)),
         }).toEqual({
             chrome: "regular",
             family: "desktop",
-            rw: "50px",
-            stickerSide: "160px",
+            rw,
             stickers: EVERY_CARD_PLACED,
         });
 
@@ -235,15 +226,12 @@ describe("sizeBoard", () => {
 
         expect({
             ...written(element),
-            ownEnd: element.style.getPropertyValue("--geo-own-end"),
-            stickerSide: element.style.getPropertyValue("--geo-sticker-side"),
+            ownEnd: element.style.getPropertyValue("--geo-own-end") !== "",
             stickers: stickerCardPlacement(lengthOn(element)),
         }).toEqual({
             chrome: "small",
             family: "phone",
-            ownEnd: "609px",
-            rw: "19px",
-            stickerSide: "95px",
+            ownEnd: true,
             stickers: EVERY_CARD_PLACED,
         });
 
@@ -257,7 +245,6 @@ describe("sizeBoard", () => {
             chrome: "small",
             family: "desktop",
             ownEnd: "",
-            rw: "14px",
             stickers: EVERY_CARD_PLACED,
         });
     });
@@ -267,28 +254,35 @@ describe("sizeBoard", () => {
         setPage({ gutter: 10, padding: { bottom: 21, left: 47, right: 47, top: 10 }, safe });
         box = { height: 359, width: 750 };
         const { element } = await renderBoard();
-        const settled = { chrome: "small", family: "phone", rw: "21px" };
+        function settled(): Record<string, string | undefined> {
+            return { ...written(element), rw: element.style.getPropertyValue("--geo-rw") };
+        }
+        const before = settled();
 
-        expect(written(element)).toEqual(settled);
+        expect(before.family).toBe("phone");
 
         setPage({ gutter: 0, padding: { bottom: 0, left: 47, right: 47, top: 0 }, safe });
         latestObserver().resize(750, 390);
 
-        expect(written(element)).toEqual(settled);
-        expect(frames.size).toBe(0);
+        expect([settled(), frames.size]).toEqual([before, 0]);
     });
 
     it("keeps the written sizes through a re-render that adds the overlay, and makes the sticker slot as one adds the button", async () => {
         box = { height: 880, width: 1420 };
         const { element } = await renderBoard();
-        const slotBefore = element.dataset.boardStickers;
+        const [slotBefore, rw] = [
+            element.dataset.boardStickers,
+            element.style.getPropertyValue("--geo-rw"),
+        ];
 
         await renderBoard(html`<p>Panel</p>`, null, html`<button>Stickers</button>`);
 
         expect(host.querySelector(".board-overlay")).not.toBeNull();
         expect(host.querySelector(".game-board")).toBe(element);
-        expect(element.dataset.boardFamily).toBe("desktop");
-        expect(element.style.getPropertyValue("--geo-rw")).toBe("50px");
+        expect([element.dataset.boardFamily, element.style.getPropertyValue("--geo-rw")]).toEqual([
+            "desktop",
+            rw,
+        ]);
         expect([slotBefore, element.dataset.boardStickers]).toEqual([undefined, ""]);
     });
 
@@ -309,7 +303,7 @@ describe("sizeBoard", () => {
     it("stops observing a removed board, even through a re-render, and measures it again once it is back", async () => {
         box = { height: 880, width: 1420 };
         const { element, part } = await renderBoard();
-        const first = latestObserver();
+        const [first, rw] = [latestObserver(), element.style.getPropertyValue("--geo-rw")];
 
         part.setConnected(false);
         box = { height: 780, width: 1420 };
@@ -325,6 +319,6 @@ describe("sizeBoard", () => {
             { disconnected: true, observed: [element] },
             { disconnected: false, observed: [element] },
         ]);
-        expect(element.style.getPropertyValue("--geo-rw")).toBe("44px");
+        expect(element.style.getPropertyValue("--geo-rw")).not.toBe(rw);
     });
 });

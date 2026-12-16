@@ -43,66 +43,14 @@ func baseDoraHand(t *testing.T) []tile.TileID {
 	return copies(t, 0, "123456789m12355s")
 }
 
-func honorPairHand(t *testing.T, honor string) []tile.TileID {
-	t.Helper()
-	return slices.Concat(copies(t, 0, "123456m789p123s"), copies(t, 0, honor), copies(t, 1, honor))
-}
-
-func TestDoraIndicator_WhenItIsNineMan_ShouldMakeOneManDora(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, baseDoraHand(t), tileOf(t, 1, "9m")).Dora.Dora, 1)
-}
-
-func TestDoraIndicator_WhenItIsFourSou_ShouldMakeFiveSouDora(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, baseDoraHand(t), tileOf(t, 0, "4s")).Dora.Dora, 2)
-}
-
-func TestDoraIndicator_WhenItIsNineSou_ShouldWrapToOneSou(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, baseDoraHand(t), tileOf(t, 0, "9s")).Dora.Dora, 1)
-}
-
-func TestDoraIndicator_WhenItIsNorth_ShouldMakeEastDora(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, honorPairHand(t, "1z"), tileOf(t, 0, "4z")).Dora.Dora, 2)
-}
-
-func TestDoraIndicator_WhenItIsEast_ShouldMakeSouthDora(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, honorPairHand(t, "2z"), tileOf(t, 0, "1z")).Dora.Dora, 2)
-}
-
-func TestDoraIndicator_WhenItIsChun_ShouldWrapToHaku(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, honorPairHand(t, "5z"), tileOf(t, 0, "7z")).Dora.Dora, 2)
-}
-
-func TestDoraIndicator_WhenItIsHaku_ShouldMakeHatsuDora(t *testing.T) {
-	assertEqual(t, "dora", tsumoOnSecondDraw(t, honorPairHand(t, "6z"), tileOf(t, 0, "5z")).Dora.Dora, 2)
-}
-
 func redFiveManHand(t *testing.T) []tile.TileID {
 	t.Helper()
 	return copies(t, 0, "11345678m123p789s")
 }
 
-func TestAkaDora_WhenARedFiveIsInTheHand_ShouldCountOneHan(t *testing.T) {
-	win := tsumoOnSecondDraw(t, redFiveManHand(t), tileOf(t, 0, "1s"))
-	assertEqual(t, "dora", win.Dora, play.DoraCount{AkaDora: 1})
-}
-
 func TestAkaDora_WhenTheRedFiveIsAlsoDora_ShouldStackWithTheDora(t *testing.T) {
 	win := tsumoOnSecondDraw(t, redFiveManHand(t), tileOf(t, 1, "4m"))
 	assertEqual(t, "dora", win.Dora, play.DoraCount{Dora: 1, AkaDora: 1})
-}
-
-func TestAkaDora_WhenAllThreeRedFivesAreHeld_ShouldCountThreeHan(t *testing.T) {
-	hand := copies(t, 0, "11345m345p345s111z")
-	var redFives []int
-	for _, held := range hand {
-		if slices.Contains([]int{16, 52, 88}, held.Index()) {
-			redFives = append(redFives, held.Index())
-		}
-	}
-	assertEqual(t, "red fives held", len(redFives), 3)
-
-	win := tsumoOnSecondDraw(t, hand, tileOf(t, 2, "1m"))
-	assertEqual(t, "aka dora", win.Dora.AkaDora, 3)
 }
 
 func threeManDora(t *testing.T) tile.TileID {

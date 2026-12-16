@@ -351,7 +351,7 @@ code under `engine/`:
   kept stays as it was. A branch test plays two actions from one state and checks the state and
   both branches against fresh replays; one is written for each kind of change that touches a slice.
 * Test names follow `Test<Subject>_When<Condition>_Should<Expected>`; drop `When<Condition>` only for
-  unconditional behaviour (`TestKeyString_ShouldNameTheKeyOrGiveItsNumber`).
+  unconditional behaviour (`TestYakuID_ShouldGiveEveryYakuItsTenhouID`).
 * A check too slow for every run sits in a `_test.go` file behind a build tag, outside `make test-go`,
   and so does one over data kept only on a developer's machine. `make lint-go` builds with every tag
   (`run.build-tags`), so the file is type-checked and linted on every run. By hand:

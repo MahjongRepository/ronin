@@ -54,23 +54,6 @@ describe("table image", () => {
         );
     });
 
-    it("shows and stores an image, restores it after a reload and clears both on remove", () => {
-        applyTableImage("https://example.com/felt.jpg");
-        const applied = [shown(), localStorage.getItem(KEY)];
-        document.documentElement.removeAttribute("style");
-
-        restoreTableImage();
-        const restored = shown();
-        applyTableImage(null);
-
-        expect(applied).toEqual([
-            'url("https://example.com/felt.jpg")',
-            '"https://example.com/felt.jpg"',
-        ]);
-        expect(restored).toBe('url("https://example.com/felt.jpg")');
-        expect([shown(), localStorage.getItem(KEY)]).toEqual(["", null]);
-    });
-
     it("loads, stores and shows one escaped address when a backslash or a quote reaches it, the host's included", async () => {
         const images = pendingImages();
         const raw = String.raw`https://exa"mple.com/a.jpg?x=\"#y"`;

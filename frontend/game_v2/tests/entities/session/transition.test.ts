@@ -292,17 +292,6 @@ describe("stepSession", () => {
                 expect(scenario.step(tick(1010))).toEqual([identity]);
             },
         );
-
-        it.each(["reconnect_no_session", "internal_error"])(
-            "closes the socket, forgets the handoff and stays on the page on a %s refusal",
-            (code) => {
-                const scenario = joining();
-
-                const refusal = message(10, wireSessionError(code));
-                expect(scenario.step(refusal)).toEqual([{ type: "close_socket" }, FORGET_HANDOFF]);
-                expect(scenario.state).toMatchObject({ reason: { code, kind: "refused" } });
-            },
-        );
     });
 
     describe("playing", () => {

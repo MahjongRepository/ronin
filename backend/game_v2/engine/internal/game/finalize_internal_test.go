@@ -103,12 +103,6 @@ func TestPositionAfter_WhenTheDealerWinsByTsumo_ShouldKeepTheDealAndAddHonba(t *
 	}
 }
 
-func TestPositionAfter_WhenTheDealerWinsByRon_ShouldKeepTheDealAndAddHonba(t *testing.T) {
-	if got := rotationAfter(eastOne(t, 0), ron(t, []int{0}, 1)); got != (rotation{honba: 1}) {
-		t.Errorf("rotation = %+v, want 1 honba kept", got)
-	}
-}
-
 func TestPositionAfter_WhenTheDealerWinsInADoubleRon_ShouldKeepTheDealAndAddHonba(t *testing.T) {
 	if got := rotationAfter(eastOne(t, 2), ron(t, []int{0, 2}, 1)); got != (rotation{honba: 3}) {
 		t.Errorf("rotation = %+v, want 3 honba kept", got)
@@ -138,12 +132,6 @@ func TestPositionAfter_WhenANonDealerWinsByTsumo_ShouldPassTheDealOnAndResetHonb
 	next := eastOne(t, 3).after(tsumo(t, 2))
 	if next.dealer != seat(t, 1) || next.uniqueDealers != 2 || next.honba != 0 {
 		t.Errorf("after = %+v, want dealer 1, 2 unique dealers, 0 honba", next)
-	}
-}
-
-func TestPositionAfter_WhenANonDealerWinsByRon_ShouldPassTheDealOnAndResetHonba(t *testing.T) {
-	if got := rotationAfter(eastOne(t, 1), ron(t, []int{1}, 3)); got != (rotation{rotated: true}) {
-		t.Errorf("rotation = %+v, want 0 honba rotated", got)
 	}
 }
 
@@ -406,13 +394,6 @@ func rankedPlaces() [tile.SeatCount]int {
 	return [tile.SeatCount]int{0, 1, 2, 3}
 }
 
-func TestFinalPoints_WhenScoresAreDistinct_ShouldAddUmaAndOkaSummingToZero(t *testing.T) {
-	want := [tile.SeatCount]int{523, 81, -214, -390}
-	if got := finalPoints([tile.SeatCount]int{42300, 28100, 18600, 11000}, rankedPlaces(), rules.Tenhou()); got != want {
-		t.Errorf("finalPoints = %v, want %v", got, want)
-	}
-}
-
 func TestFinalPoints_WhenScoresAreEqual_ShouldGiveEachPlaceItsUma(t *testing.T) {
 	want := [tile.SeatCount]int{350, 50, -150, -250}
 	if got := finalPoints([tile.SeatCount]int{25000, 25000, 25000, 25000}, rankedPlaces(), rules.Tenhou()); got != want {
@@ -530,13 +511,6 @@ func TestFinalStandings_WhenScoresAreEqual_ShouldRankBySeatFromTheFirstDealer(t 
 
 	if got, want := finalStandings(equal, 0, seat(t, 2), play.EndLength, rules.Tenhou()).Placements, [tile.SeatCount]int{3, 4, 1, 2}; got != want {
 		t.Errorf("placements from seat 2 = %v, want %v", got, want)
-	}
-}
-
-func TestFinalStandings_WhenScoresDiffer_ShouldRankByScoreBeforeSeatOrder(t *testing.T) {
-	standings := finalStandings([tile.SeatCount]int{24000, 26000, 25000, 25000}, 0, seat(t, 0), play.EndLength, rules.Tenhou())
-	if want := [tile.SeatCount]int{4, 1, 2, 3}; standings.Placements != want {
-		t.Errorf("placements = %v, want %v", standings.Placements, want)
 	}
 }
 

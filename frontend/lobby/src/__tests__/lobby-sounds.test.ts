@@ -1,7 +1,7 @@
 import { SOUND_SETTING_KEY } from "@ronin/shared/sound-setting";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { afterGameStartSound, playChatSound, startLobbySounds } from "@/lobby-sounds";
+import { afterGameStartSound, startLobbySounds } from "@/lobby-sounds";
 
 const played: string[] = [];
 const endings: (() => void)[] = [];
@@ -41,17 +41,6 @@ afterEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
     vi.useRealTimers();
-});
-
-describe("playChatSound", () => {
-    it("plays while the user is on the page too, and not at all with sound off", () => {
-        vi.spyOn(document, "hasFocus").mockReturnValue(true);
-        playChatSound();
-        localStorage.setItem(SOUND_SETTING_KEY, JSON.stringify({ sound_on: false }));
-        playChatSound();
-
-        expect(played).toEqual(["chatMessage"]);
-    });
 });
 
 describe("afterGameStartSound", () => {

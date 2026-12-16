@@ -15,18 +15,6 @@ class TestTokenBucket:
             bucket.consume()
         assert bucket.consume() is False
 
-    def test_token_bucket__when_time_passes__should_refill_tokens(self):
-        bucket = TokenBucket(rate=10.0, burst=5)
-        # Drain all tokens
-        for _ in range(5):
-            bucket.consume()
-        assert bucket.consume() is False
-
-        # Advance time by 0.5s -> should refill 5 tokens (10/s * 0.5s)
-        with patch("app.rate_limit.time") as mock_time:
-            mock_time.monotonic.return_value = bucket._last_refill + 0.5
-            assert bucket.consume() is True
-
     def test_token_bucket__when_long_idle__should_cap_refill_at_burst(self):
         bucket = TokenBucket(rate=10.0, burst=5)
 

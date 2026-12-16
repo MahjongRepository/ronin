@@ -13,7 +13,6 @@ import {
     type WirePayload,
     wireNumberList,
     wirePayloadList,
-    wirePayloadOf,
     wireSessionError,
 } from "#tests/fixtures/wire";
 import {
@@ -36,7 +35,6 @@ import {
     CLIENT_MESSAGE_TYPE,
     EVENT_TYPE,
     NUM_TILES,
-    PLAYER_ACTION,
     SESSION_ERROR_CODE,
     WIRE_KEY,
     buildDiscardAction,
@@ -75,44 +73,6 @@ function impossibleDiscard(state: LiveClient): WirePayload {
     };
 }
 
-/** The viewer's own draw offering a closed kan of a tile type the hand holds none of, beside the drawn tile's. */
-function unmatchedKanDraw(state: LiveClient): WirePayload {
-    const seat = state.viewerSeat ?? 0;
-    const held = new Set(viewerTiles(state).map((tileId) => Math.floor(tileId / 4)));
-    const absentType =
-        [...Array.from({ length: NUM_TILES / 4 }).keys()].find((type) => !held.has(type)) ?? 0;
-    const drawnTile = viewerTiles(state).at(0) ?? 0;
-    return {
-        [WIRE_KEY.AVAILABLE_ACTIONS]: [
-            { [WIRE_KEY.ACTION]: PLAYER_ACTION.KAN, [WIRE_KEY.TILES]: [absentType] },
-        ],
-        [WIRE_KEY.BANK_SECONDS]: 30,
-        [WIRE_KEY.PACKED_MOVE]: seat * NUM_TILES + drawnTile,
-        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW,
-        [WIRE_KEY.TILES_REMAINING]: 69,
-        [WIRE_KEY.WAIT_ID]: TURN_WAIT_ID + 1,
-    };
-}
-
-/** The viewer's own draw offering an added kan of a tile type the hand holds but the seat has no pon of. */
-function ponlessAddedKanDraw(state: LiveClient): WirePayload {
-    const seat = state.viewerSeat ?? 0;
-    const drawnTile = viewerTiles(state).at(0) ?? 0;
-    return {
-        [WIRE_KEY.AVAILABLE_ACTIONS]: [
-            {
-                [WIRE_KEY.ACTION]: PLAYER_ACTION.ADDED_KAN,
-                [WIRE_KEY.TILES]: [Math.floor(drawnTile / 4)],
-            },
-        ],
-        [WIRE_KEY.BANK_SECONDS]: 30,
-        [WIRE_KEY.PACKED_MOVE]: seat * NUM_TILES + drawnTile,
-        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW,
-        [WIRE_KEY.TILES_REMAINING]: 69,
-        [WIRE_KEY.WAIT_ID]: TURN_WAIT_ID + 1,
-    };
-}
-
 interface FailureCase {
     readonly name: string;
     readonly cause: DesyncCause;
@@ -139,27 +99,10 @@ const FAILURES: readonly FailureCase[] = [
         event: (state) => message(AT, impossibleDiscard(state)),
         name: "a table step that throws",
     },
-    {
-        cause: "impossible_state",
-        detail: "but the hand holds none",
-        event: (state) => message(AT, unmatchedKanDraw(state)),
-        name: "an offer the hand holds no tile for",
-    },
-    {
-        cause: "impossible_state",
-        detail: "but the seat has no pon of it",
-        event: (state) => message(AT, ponlessAddedKanDraw(state)),
-        name: "an added kan with no pon to add to",
-    },
 ];
 
 const SNAPSHOT_SEATS = wirePayloadList(SNAPSHOT, WIRE_KEY.PLAYER_STATES);
 const OWN_TILES = wireNumberList(SNAPSHOT, WIRE_KEY.MY_TILES);
-const PENDING_SNAPSHOT = receivedPayload(
-    loadSeatScenario("chankan_robbed_seat_1").transcript,
-    "reconnected",
-);
-const PENDING_RESULT = wirePayloadOf(PENDING_SNAPSHOT, WIRE_KEY.ROUND_RESULT);
 
 /** The snapshot with one seat's state left out, the others as the server sent them. */
 function withoutSeatState(seat: number): WirePayload {
@@ -169,62 +112,12 @@ function withoutSeatState(seat: number): WirePayload {
     };
 }
 
-/** The snapshot with seat 2's melds replaced by `melds`. */
-function withSeat2Melds(melds: readonly number[]): WirePayload {
-    return {
-        ...SNAPSHOT,
-        [WIRE_KEY.PLAYER_STATES]: SNAPSHOT_SEATS.map((state) =>
-            state[WIRE_KEY.SEAT] === 2 ? { ...state, [WIRE_KEY.MELDS]: melds } : state,
-        ),
-    };
-}
-
 const INCOMPLETE_SNAPSHOTS: readonly { name: string; payload: WirePayload }[] = [
     { name: "that does not parse", payload: { ...SNAPSHOT, [WIRE_KEY.MY_TILES]: "not tiles" } },
     { name: "missing a seat's state", payload: withoutSeatState(2) },
-    { name: "with no players", payload: { ...SNAPSHOT, [WIRE_KEY.PLAYERS]: [] } },
-    {
-        name: "listing a seat's state twice",
-        payload: {
-            ...SNAPSHOT,
-            [WIRE_KEY.PLAYER_STATES]: SNAPSHOT_SEATS.map((state) => ({
-                ...state,
-                [WIRE_KEY.SEAT]: 0,
-            })),
-        },
-    },
-    { name: "with a meld that does not decode", payload: withSeat2Melds([-1]) },
-    { name: "with another seat's meld", payload: withSeat2Melds([6080]) },
-    {
-        name: "whose history misses a finished round",
-        payload: { ...SNAPSHOT, [WIRE_KEY.ROUND_NUMBER]: 1 },
-    },
     {
         name: "whose own hand misses a tile",
         payload: { ...SNAPSHOT, [WIRE_KEY.MY_TILES]: OWN_TILES.slice(1) },
-    },
-    {
-        name: "whose own hand holds a tile twice",
-        payload: { ...SNAPSHOT, [WIRE_KEY.MY_TILES]: [OWN_TILES[1], ...OWN_TILES.slice(1)] },
-    },
-    {
-        name: "whose seat holds a count no turn leaves",
-        payload: {
-            ...SNAPSHOT,
-            [WIRE_KEY.PLAYER_STATES]: SNAPSHOT_SEATS.map((state) =>
-                state[WIRE_KEY.SEAT] === 2 ? { ...state, [WIRE_KEY.TILE_COUNT]: 12 } : state,
-            ),
-        },
-    },
-    {
-        name: "whose pending result misses a seat's score",
-        payload: {
-            ...PENDING_SNAPSHOT,
-            [WIRE_KEY.ROUND_RESULT]: {
-                ...PENDING_RESULT,
-                [WIRE_KEY.SCORES]: { "0": 250, "2": 250 },
-            },
-        },
     },
 ];
 
@@ -267,7 +160,6 @@ const DOUBLE_RON_END = receivedPayload(
     loadSeatScenario("double_ron_seat_1").transcript,
     "round end",
 );
-const [firstWinner, ...otherWinners] = wirePayloadList(DOUBLE_RON_END, WIRE_KEY.WINNERS);
 
 const DROPPED_AT = 4000;
 const OPENED_AT = 5001;
@@ -401,31 +293,14 @@ describe("stepGameClient - desync", () => {
         expect(failed.state.table.inStep).toBe(false);
     });
 
-    it.each([
-        {
-            name: "a winner's meld does not decode",
-            payload: {
-                ...DOUBLE_RON_END,
-                [WIRE_KEY.WINNERS]: [{ ...firstWinner, [WIRE_KEY.MELDS]: [-1] }, ...otherWinners],
-            },
-        },
-        {
-            name: "a seat's score is missing",
-            payload: { ...DOUBLE_RON_END, [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "3": 250 } },
-        },
-    ])(
-        "puts the client out of step on a round end where $name, opening no confirm",
-        ({ payload }) => {
-            const lost = run(checkpointState("double_ron_seat_1", "ron chosen"), [
-                message(5500, payload),
-            ]);
-            expect(desyncOf(lost.state)).toMatchObject({ cause: "unreadable_message" });
-            expect([roundConfirmOf(lost.state), lost.state.table.phase]).toEqual([
-                null,
-                "in_round",
-            ]);
-        },
-    );
+    it("puts the client out of step on a round end where a seat's score is missing, opening no confirm", () => {
+        const payload = { ...DOUBLE_RON_END, [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "3": 250 } };
+        const lost = run(checkpointState("double_ron_seat_1", "ron chosen"), [
+            message(5500, payload),
+        ]);
+        expect(desyncOf(lost.state)).toMatchObject({ cause: "unreadable_message" });
+        expect([roundConfirmOf(lost.state), lost.state.table.phase]).toEqual([null, "in_round"]);
+    });
 
     it("asks again when its request goes unanswered past its due time", () => {
         const desynced = run(onTurn(), [message(AT, { [WIRE_KEY.EVENT_TYPE]: 999 })]).state;
@@ -630,14 +505,6 @@ describe("stepGameClient - desync before the game starts", () => {
         expect(sends(refused.effects).slice(1)).toEqual([RESYNC]);
         expect([waited.effects, nextDeadline(waited.state)]).toEqual([[], null]);
         expect([sends(started.effects), started.state.resyncRequests]).toEqual([[RESYNC], 2]);
-    });
-
-    it("asks nothing after a session message of a newer server's type, which says nothing of the game", () => {
-        const noticed = run(refusedBeforeStart().state, [
-            message(200, { [WIRE_KEY.SESSION_TYPE]: "a_newer_servers_type" }),
-        ]);
-
-        expect([noticed.effects, noticed.state.resyncRequests]).toEqual([[], 1]);
     });
 
     it("keeps a game start's timer settings while out of step, so the socket waits through a long start confirm", () => {

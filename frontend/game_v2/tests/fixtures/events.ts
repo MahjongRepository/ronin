@@ -21,15 +21,11 @@ import {
     SEAT_CONTROL_REASON,
 } from "@/shared/protocol";
 import { type AiReplacementLine } from "@/shared/protocol/schemas/replay";
-import {
-    type AbortiveDrawRoundEnd,
-    type RonRoundEnd,
-    type TsumoRoundEnd,
-} from "@/shared/protocol/types";
+import { type RonRoundEnd, type TsumoRoundEnd } from "@/shared/protocol/types";
 
 type HandResult = TsumoRoundEnd["handResult"];
 
-export function makeHandResult(overrides: Partial<HandResult> = {}): HandResult {
+function makeHandResult(overrides: Partial<HandResult> = {}): HandResult {
     return {
         fu: 30,
         han: 4,
@@ -276,21 +272,6 @@ export function makeRonRoundEnd(overrides: Partial<RonRoundEnd> = {}): RonRoundE
     };
 }
 
-export function makeDoubleRonRoundEnd(overrides: Partial<RonRoundEnd> = {}): RonRoundEnd {
-    return makeRonRoundEnd({
-        scoreChanges: { "0": 8000, "1": -16_000, "2": 8000, "3": 0 },
-        winners: [
-            makeRonWin({ winnerSeat: 0 }),
-            makeRonWin({
-                closedTiles: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38],
-                scoreChanges: { "0": 0, "1": -8000, "2": 8000, "3": 0 },
-                winnerSeat: 2,
-            }),
-        ],
-        ...overrides,
-    });
-}
-
 export function makeExhaustiveDrawRoundEnd(
     overrides: Partial<ExhaustiveDrawRoundEnd> = {},
 ): ExhaustiveDrawRoundEnd {
@@ -310,26 +291,6 @@ export function makeExhaustiveDrawRoundEnd(
             { closedTiles: [26, 27, 28], melds: [], seat: 2 },
         ],
         tenpaiSeats: [0, 2],
-        type: "round_end",
-        ...overrides,
-    };
-}
-
-export function makeAbortiveDrawRoundEnd(
-    overrides: Partial<AbortiveDrawRoundEnd> = {},
-): AbortiveDrawRoundEnd {
-    return {
-        dealerSeat: 0,
-        doraIndicators: [40],
-        reason: "four_winds",
-        resultType: ROUND_RESULT_TYPE.ABORTIVE_DRAW,
-        riichiSticks: 0,
-        ronSeats: [],
-        roundAdvance: null,
-        scoreChanges: { "0": 0, "1": 0, "2": 0, "3": 0 },
-        scores: { "0": 25_000, "1": 25_000, "2": 25_000, "3": 25_000 },
-        seat: null,
-        shownHands: [],
         type: "round_end",
         ...overrides,
     };

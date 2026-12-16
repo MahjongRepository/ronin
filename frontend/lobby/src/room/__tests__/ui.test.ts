@@ -1,13 +1,8 @@
-import { type MockInstance, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { type MockInstance, afterEach, describe, expect, test, vi } from "vitest";
 
 import { LobbySocket } from "@/lobby-socket";
-import {
-    SHARE_OUTCOME_MS,
-    buildActionCallbacks,
-    buildMessageHandlers,
-    handleMessage,
-} from "@/room/handlers";
-import { ROOM_SEATS, type RoomState, type SeatPick, createRoomState } from "@/room/state";
+import { buildActionCallbacks, buildMessageHandlers, handleMessage } from "@/room/handlers";
+import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
@@ -122,39 +117,6 @@ describe("renderRoom", () => {
         document.body.replaceChildren();
     });
 
-    test("keeps the seated layout with its controls disabled before the join lands", () => {
-        const container = mount(createRoomState());
-
-        expect(container.querySelector(".room-header h2")?.textContent).toBe(ROOM_NAME);
-        expect(container.querySelector(".connection-status-label")?.textContent).toBe(
-            "Connecting…",
-        );
-        expect(container.querySelector(".lobby-alert")).toBeNull();
-        expect(container.querySelectorAll(".room-player-item")).toHaveLength(ROOM_SEATS);
-        expect(container.querySelector(".room-player-name")?.textContent).toBe("Taking a seat…");
-        expect(container.querySelector<HTMLButtonElement>(".room-start-btn")?.disabled).toBe(true);
-        expect(container.querySelector(".room-leave-btn")).not.toBeNull();
-        expect(chatInput(container).disabled).toBe(true);
-    });
-
-    test("shows a refused join as a page alert with a way out and no seat controls", () => {
-        const state = createRoomState();
-        state.connectionStatus = "disconnected";
-        state.pageError = { code: "room_full" };
-
-        const container = mount(state);
-
-        const alert = container.querySelector(".lobby-alert");
-        expect(alert?.textContent).toContain("This table filled up before you joined.");
-        const links = [...(alert?.querySelectorAll("a") ?? [])].map((link) =>
-            link.getAttribute("href"),
-        );
-        expect(links).toEqual(["/"]);
-        expect(
-            container.querySelector("#chat-input, .room-leave-btn, .connection-status"),
-        ).toBeNull();
-    });
-
     test("links an already_in_room refusal to the table the server names", () => {
         const state = createRoomState();
         const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
@@ -162,26 +124,10 @@ describe("renderRoom", () => {
 
         const container = mount(state);
 
-        const links = [...container.querySelectorAll(".lobby-alert a")].map((link) => [
+        const links = [...container.querySelectorAll(".lobby-alert a")].map((link) =>
             link.getAttribute("href"),
-            link.textContent,
-        ]);
-        expect(links).toEqual([
-            ["/rooms/room%201", "Go to your table"],
-            ["/", "Back to lobby"],
-        ]);
-    });
-
-    test("warns when a seated player's connection drops and disables sending", () => {
-        const state = seatedState();
-        state.connectionStatus = "error";
-
-        const container = mount(state);
-
-        expect(container.querySelector(".lobby-alert.warning")?.textContent).toContain("Reload");
-        expect(container.querySelector(".connection-status.status-error")).not.toBeNull();
-        expect(chatInput(container).disabled).toBe(true);
-        expect(container.querySelector<HTMLButtonElement>(".room-start-btn")?.disabled).toBe(true);
+        );
+        expect(links).toEqual(["/rooms/room%201", "/"]);
     });
 
     test("keeps the chat draft when the send fails and clears it once sent", () => {
@@ -215,75 +161,7 @@ describe("renderRoom", () => {
         expect(composing.defaultPrevented).toBe(true);
         expect(plain.defaultPrevented).toBe(false);
     });
-
-    test("explains why the host cannot start yet, in the page language with its list format", () => {
-        const state = seatedState();
-        state.players.push({ is_bot: false, is_owner: false, name: "dev2", ready: false });
-
-        const container = mount(state);
-
-        const start = container.querySelector<HTMLButtonElement>(".room-start-btn");
-        expect(start?.disabled).toBe(true);
-        expect(
-            container.querySelector(`#${start?.getAttribute("aria-describedby")}`)?.textContent,
-        ).toBe("Waiting for dev2 to get ready.");
-
-        document.documentElement.lang = "ru";
-        state.players.push(
-            ...["Аня", "Nanashi-1234"].map((name) => ({
-                is_bot: false,
-                is_owner: false,
-                name,
-                ready: false,
-            })),
-        );
-        const russian = mount(state);
-
-        expect(russian.querySelector("#room-action-hint")?.textContent).toBe(
-            "Ждём готовности: dev2, Аня и Nanashi-1234.",
-        );
-    });
-
-    test("marks your own seat and shows the host as the host rather than ready", () => {
-        const state = seatedState();
-        state.players.push({ is_bot: false, is_owner: false, name: "dev2", ready: true });
-
-        const container = mount(state);
-
-        const rows = [...container.querySelectorAll(".room-player-item")].map((row) => ({
-            badges: [...row.querySelectorAll(".room-player-badge")].map(
-                (badge) => badge.textContent,
-            ),
-            me: row.classList.contains("me"),
-            status: row.querySelector(".room-player-status")?.getAttribute("aria-label"),
-        }));
-        expect(rows).toEqual([
-            { badges: ["You", "Host"], me: true, status: "Host" },
-            { badges: [], me: false, status: "Open seat" },
-            { badges: [], me: false, status: "Ready" },
-        ]);
-    });
-
-    test("drops the ready hint while a guest's connection is lost", () => {
-        const state = seatedState();
-        state.isOwner = false;
-        state.players = [{ is_bot: false, is_owner: false, name: "dev", ready: false }];
-        state.connectionStatus = "disconnected";
-
-        const container = mount(state);
-
-        expect(container.querySelector<HTMLButtonElement>(".room-ready-btn")?.disabled).toBe(true);
-        expect(startHint(container)).toBe("");
-    });
 });
-
-function inviteButton(container: HTMLElement): HTMLButtonElement | null {
-    return container.querySelector<HTMLButtonElement>(".room-share-btn");
-}
-
-function inviteStatus(container: HTMLElement): string | undefined {
-    return container.querySelector(".room-title [role=status]")?.textContent?.trim();
-}
 
 function mountOwnerWithGuest(): {
     container: HTMLElement;
@@ -332,25 +210,6 @@ describe("renderRoom kick", () => {
         expect(container.querySelector(".room-kick-confirm")).toBeNull();
     });
 
-    test("drops the kicked guest's row and logs the kick when the server confirms it", () => {
-        const { container, draw, state } = mountOwnerWithGuest();
-
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
-        handleMessage(handlers, {
-            can_start: true,
-            player_name: "bob",
-            players: [
-                state.players[0],
-                { is_bot: true, is_owner: false, name: "ai-tsumogiri-2", ready: true },
-            ],
-            type: "player_kicked",
-        });
-        expect(container.querySelector(".room-kick-ask-btn")).toBeNull();
-        expect(container.querySelector(".room-chat-messages")?.textContent).toContain(
-            "The host kicked bob",
-        );
-    });
-
     test("offers a guest no kick", () => {
         const { container, draw, state } = mountOwnerWithGuest();
         state.players[2] = { is_bot: false, is_owner: false, name: "carol", ready: false };
@@ -358,43 +217,6 @@ describe("renderRoom kick", () => {
         draw();
 
         expect(container.querySelector(".room-kick-ask-btn")).toBeNull();
-    });
-});
-
-describe("renderRoom invite", () => {
-    beforeEach(() => {
-        vi.useFakeTimers();
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.unstubAllGlobals();
-        document.body.replaceChildren();
-    });
-
-    test("copies the table's invite and shows the outcome until it fades", async () => {
-        const writeText = vi
-            .fn()
-            .mockResolvedValueOnce(undefined)
-            .mockRejectedValueOnce(new Error("denied"));
-        vi.stubGlobal("navigator", { clipboard: { writeText } });
-        const container = mount(seatedState());
-
-        inviteButton(container)?.click();
-        await vi.waitFor(() => expect(inviteStatus(container)).toBe("Invite copied"));
-        inviteButton(container)?.click();
-        await vi.waitFor(() => expect(inviteStatus(container)).toBe("Couldn't copy"));
-        vi.advanceTimersByTime(SHARE_OUTCOME_MS);
-
-        expect({
-            copied: writeText.mock.calls[0],
-            name: inviteButton(container)?.getAttribute("aria-label"),
-            status: inviteStatus(container),
-        }).toEqual({
-            copied: [`Ronin table ${ROOM_NAME} (Hanchan): ${ROOM_URL}`],
-            name: "Invite",
-            status: "",
-        });
     });
 });
 

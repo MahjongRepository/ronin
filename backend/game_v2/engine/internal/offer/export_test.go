@@ -25,10 +25,6 @@ func CheckedRiichiDiscards(
 	return checkedRiichiDiscards(hand, melds, inRiichi, score, liveTiles, play.RulesetTenhou)
 }
 
-func KanCount(melds []play.MeldView) int {
-	return kanCount(melds)
-}
-
 func MayAddKan(kans [tile.SeatCount]int, liveTiles int) bool {
 	return mayAddKan(kans, liveTiles)
 }

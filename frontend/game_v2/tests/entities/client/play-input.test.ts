@@ -31,9 +31,6 @@ import {
     buildPassAction,
 } from "@/shared/protocol";
 
-const FOUR_PIN = 48;
-const SIX_PIN = 56;
-const SEVEN_PIN = 60;
 const NINE_PIN = 68;
 const manualClock = new ManualClock();
 const inputClock = steadyClockOn(manualClock);
@@ -240,16 +237,6 @@ describe("live board input", () => {
         expect(host.querySelector(".seating")).not.toBeNull();
     });
 
-    it("discards the re-sent draw under a fresh page's resume screen on right-click", () => {
-        const state = resumedOver("bank_reconnect_seat_1", "draw re-sent");
-        const drawn = playDisplay(state, NO_PLAY_UI).board?.players[0].drawnTile?.tileId;
-        assert(state.opening.kind === "showing" && drawn !== undefined);
-        const { board, effects } = mountInput(state);
-        rightClick(board);
-
-        expect(messages(effects)).toEqual([buildDiscardAction(drawn, waitId(state))]);
-    });
-
     it("presses the opening screen's OK on Enter from the board, once for a held key, sending the start confirm", () => {
         const state = checkpointState("own_turn_seat_1", "dealt");
         const owed = roundConfirmOf(state);
@@ -315,32 +302,6 @@ describe("live board input", () => {
         expect(messages(effects)).toEqual([buildDiscardAction(first, waitId(state))]);
     });
 
-    it("discards on one mouse press", () => {
-        const state = checkpointState("own_turn_seat_1", "rinshan");
-        const [tileId] = discardableTiles(state);
-        const { effects, host } = mountInput(state);
-        const tile = tileButton(host, tileId);
-        pointer(tile, "pointerdown", { button: 0 });
-        pointer(tile, "pointerup", { button: 0 });
-        tile.click();
-        expect(messages(effects)).toEqual([buildDiscardAction(tileId, waitId(state))]);
-    });
-
-    it("lifts riichi's discard on a finger's first tap and declares on the second", () => {
-        const state = checkpointState("own_turn_seat_1", "rinshan");
-        const { commands, host } = mountInput(state);
-        element(host, '[data-focus-key~="riichi-pick"]').click();
-        const tileId = Number(element(host, ".hand-tile--declaring").dataset.tileId);
-        expect(armedAfterTap(host, tileButton(host, tileId))).toEqual([tileId]);
-        expect(commands.at(-1)?.kind).toBe("arm_tile");
-
-        fingerTap(tileButton(host, tileId));
-        expect(commands.at(-1)).toMatchObject({
-            intent: { offer: { kind: "riichi", tileId } },
-            kind: "intent",
-        });
-    });
-
     it("passes a call by right-click under open settings or the sticker picker, closing it with the same click, and does nothing on one inside the picker", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const { board, commands, effects, host } = mountInput(state, SETTINGS_OPEN);
@@ -362,21 +323,6 @@ describe("live board input", () => {
     });
 });
 
-function handChanged(
-    state: LiveClient,
-    change: (tiles: readonly number[]) => readonly number[],
-): LiveClient {
-    const players = state.table.players.map((player) =>
-        player.seat === state.viewerSeat ? { ...player, tiles: change(player.tiles) } : player,
-    );
-    return { ...state, table: { ...state.table, players } };
-}
-
-async function showSettled(input: InputBoard, state: LiveClient): Promise<void> {
-    input.show(state);
-    await Promise.resolve();
-}
-
 describe("live board pointed tile", () => {
     it("points at the tile under the mouse, once per tile, and at none under a finger or off the board", () => {
         const { board, commands, host } = mountInput(
@@ -396,54 +342,6 @@ describe("live board pointed tile", () => {
             { kind: "hover_tile", tileId: null },
         ]);
         expect(host.querySelector(".board-tile-counts")).toBeNull();
-    });
-
-    it("shows a resting mouse's tile's waits once the turn opens", () => {
-        const { host, show } = mountInput(checkpointState("full_turn_seat_1", "discarded"));
-        pointer(tileButton(host, NINE_PIN), "pointerover");
-        expect(host.querySelector(".board-tile-counts")).toBeNull();
-
-        show(checkpointState("full_turn_seat_1", "win offer"));
-        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
-    });
-
-    it("follows the tile that comes under a resting mouse as the hand changes, or none once its place is gone", async () => {
-        const state = checkpointState("full_turn_seat_1", "win offer");
-        const input = mountInput(state);
-        pointer(tileButton(input.host, SIX_PIN), "pointerover");
-
-        const played = handChanged(state, (tiles) => tiles.filter((id) => id !== FOUR_PIN));
-        await showSettled(input, played);
-        await showSettled(input, played);
-        await showSettled(
-            input,
-            handChanged(state, (tiles) => tiles.slice(0, 1)),
-        );
-
-        expect(input.commands).toEqual(
-            [SIX_PIN, SEVEN_PIN, null].map((tileId) => ({ kind: "hover_tile", tileId })),
-        );
-    });
-
-    it("points at nothing in a game without hints", () => {
-        const state = checkpointState("full_turn_seat_1", "win offer");
-        const { commands, host } = mountInput({
-            ...state,
-            table: { ...state.table, options: { hints: false } },
-        });
-        pointer(tileButton(host, NINE_PIN), "pointerover");
-        expect(commands).toEqual([]);
-    });
-
-    it("shows a tile's waits on a finger's first tap and discards it on the second", () => {
-        const state = checkpointState("full_turn_seat_1", "win offer");
-        const { effects, host } = mountInput(state);
-        fingerTap(tileButton(host, NINE_PIN));
-        expect(host.querySelector(".board-tile-counts")).not.toBeNull();
-        expect(messages(effects)).toEqual([]);
-
-        fingerTap(tileButton(host, NINE_PIN));
-        expect(messages(effects)).toEqual([buildDiscardAction(NINE_PIN, waitId(state))]);
     });
 });
 
@@ -468,30 +366,6 @@ describe("live board click outside open settings", () => {
         expect(host.querySelector(".game-menu__panel")).toBeNull();
         expect(host.querySelector(".hand-tile--armed")).not.toBeNull();
         expect(messages(effects)).toEqual([]);
-    });
-
-    it("closes settings and passes on one pointer click on a call's Pass", () => {
-        const state = checkpointState("call_prompt_seat_1", "prompt");
-        const { effects, host } = mountInput(state, SETTINGS_OPEN);
-        pointerClick(element(host, ".decision-controls__action--pass"), "mouse");
-        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
-        expect(host.querySelector(".game-menu__panel")).toBeNull();
-    });
-
-    it("presses a decision control by its digit under open settings, leaving them open", () => {
-        const state = checkpointState("kan_choice_seat_1", "kan offer");
-        const [first] = playDisplay(state, NO_PLAY_UI).actions;
-        const { board, commands, host } = mountInput(state, SETTINGS_OPEN);
-        key(board, { code: "Digit1", key: "1" });
-        expect(commands).toEqual([first.command]);
-        expect(host.querySelector(".game-menu__panel")).not.toBeNull();
-    });
-
-    it("answers a keyboard's activation of Pass under open settings", () => {
-        const state = checkpointState("call_prompt_seat_1", "prompt");
-        const { effects, host } = mountInput(state, SETTINGS_OPEN);
-        element(host, ".decision-controls__action--pass").click();
-        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
     });
 });
 

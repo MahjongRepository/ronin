@@ -27,30 +27,3 @@ func TestSeatWind_ShouldStartEastAtTheDealerAndFollowTurnOrder(t *testing.T) {
 		})
 	}
 }
-
-func TestSeatNextAndKamicha_ShouldWrapAroundTheTable(t *testing.T) {
-	seats := tile.Seats()
-	if got := seats[3].Next(); got != seats[0] {
-		t.Errorf("seat 3 Next = %d, want 0", got.Index())
-	}
-
-	if got := seats[0].Kamicha(); got != seats[3] {
-		t.Errorf("seat 0 Kamicha = %d, want 3", got.Index())
-	}
-
-	if got := seats[1].Next(); got != seats[2] {
-		t.Errorf("seat 1 Next = %d, want 2", got.Index())
-	}
-}
-
-func TestNewSeat_WhenNumberIsNotZeroToThree_ShouldRefuse(t *testing.T) {
-	for _, n := range []int{-1, 4, 256} {
-		if _, ok := tile.NewSeat(n); ok {
-			t.Errorf("NewSeat(%d) accepted", n)
-		}
-	}
-
-	if seat, ok := tile.NewSeat(3); !ok || seat.Index() != 3 {
-		t.Errorf("NewSeat(3) = %d, %v; want seat 3", seat.Index(), ok)
-	}
-}

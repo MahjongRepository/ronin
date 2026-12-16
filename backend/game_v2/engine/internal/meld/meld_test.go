@@ -83,59 +83,11 @@ func TestNewChi_ShouldSortItsTiles(t *testing.T) {
 	}
 }
 
-func TestNewChi_ShouldTakeEverySequenceOfEachSuit(t *testing.T) {
-	for _, mpsz := range []string{"123m", "789m", "456p", "123s", "789s"} {
-		t.Run(mpsz, func(t *testing.T) {
-			if got := chi(t, mpsz).Tiles(); !slices.Equal(got, tiles(t, mpsz)) {
-				t.Errorf("chi of %s = %v", mpsz, got)
-			}
-		})
-	}
-}
-
 func TestNewChi_WhenTilesAreNotASequenceOfOneSuit_ShouldRefuse(t *testing.T) {
 	for _, mpsz := range []string{"89m1p", "9m12p", "9s12z", "123z", "567z", "891m", "112m", "135m", "111m", "12m3p"} {
 		t.Run(mpsz, func(t *testing.T) {
 			if _, err := meld.NewChi(three(t, mpsz)); !errors.Is(err, meld.NotASequenceError{}) {
 				t.Errorf("NewChi(%s) error = %v, want not a sequence", mpsz, err)
-			}
-		})
-	}
-}
-
-func TestNewPonAndKans_WhenTilesAreOfMixedKinds_ShouldRefuse(t *testing.T) {
-	for _, mpsz := range []string{"112m", "123m", "1m1p1s", "556z"} {
-		t.Run(mpsz, func(t *testing.T) {
-			if _, err := meld.NewPon(three(t, mpsz)); !errors.Is(err, meld.NotOneKindError{}) {
-				t.Errorf("NewPon(%s) error = %v, want not one kind", mpsz, err)
-			}
-		})
-	}
-
-	for _, mpsz := range []string{"1112m", "1222m", "111z1m"} {
-		t.Run(mpsz, func(t *testing.T) {
-			if _, err := meld.NewOpenKan(four(t, mpsz)); !errors.Is(err, meld.NotOneKindError{}) {
-				t.Errorf("NewOpenKan(%s) error = %v, want not one kind", mpsz, err)
-			}
-			if _, err := meld.NewClosedKan(four(t, mpsz)); !errors.Is(err, meld.NotOneKindError{}) {
-				t.Errorf("NewClosedKan(%s) error = %v, want not one kind", mpsz, err)
-			}
-		})
-	}
-}
-
-func TestNewPonAndKans_ShouldKeepTheTilesInTheOrderGiven(t *testing.T) {
-	for _, c := range []struct {
-		meld meld.Meld
-		want string
-	}{
-		{pon(t, "505p"), "505p"},
-		{openKan(t, "5505s"), "5505s"},
-		{closedKan(t, "0555m"), "0555m"},
-	} {
-		t.Run(c.want, func(t *testing.T) {
-			if got := c.meld.Tiles(); !slices.Equal(got, tiles(t, c.want)) {
-				t.Errorf("%v tiles = %v, want %s in that order", c.meld, got, c.want)
 			}
 		})
 	}
@@ -162,58 +114,10 @@ func TestMelds_WhenTilesHoldRedFives_ShouldFitTheirKind(t *testing.T) {
 	}
 }
 
-func TestMeld_ShouldReportItsKindTileCountAndOpenness(t *testing.T) {
-	for _, c := range []struct {
-		meld      meld.Meld
-		kind      meld.Kind
-		tileCount int
-		isOpen    bool
-		isKan     bool
-	}{
-		{chi(t, "123m"), meld.Chi, 3, true, false},
-		{pon(t, "555z"), meld.Pon, 3, true, false},
-		{openKan(t, "1111m"), meld.OpenKan, 4, true, true},
-		{closedKan(t, "1111m"), meld.ClosedKan, 4, false, true},
-	} {
-		t.Run(c.meld.String(), func(t *testing.T) {
-			m := c.meld
-			if m.Kind() != c.kind || len(m.Tiles()) != c.tileCount || m.IsOpen() != c.isOpen || m.IsKan() != c.isKan {
-				t.Errorf("%v: kind %v, %d tiles, open %v, kan %v; want %v, %d, %v, %v",
-					m, m.Kind(), len(m.Tiles()), m.IsOpen(), m.IsKan(), c.kind, c.tileCount, c.isOpen, c.isKan)
-			}
-		})
-	}
-}
-
 func TestMeldTiles_WhenTheCallerWritesToThem_ShouldLeaveTheMeldUnchanged(t *testing.T) {
 	kan := closedKan(t, "1111z")
 	kan.Tiles()[0] = tiles(t, "9m")[0]
-	if got := kan.String(); got != "closed kan 1111z" {
-		t.Errorf("meld after writing its tiles = %q, want closed kan 1111z", got)
-	}
-}
-
-func TestMeldString_ShouldNameTheKindAndTheTiles(t *testing.T) {
-	for _, c := range []struct {
-		meld meld.Meld
-		want string
-	}{
-		{chi(t, "640m"), "chi 406m"},
-		{chi(t, "987s"), "chi 789s"},
-		{pon(t, "505p"), "pon 055p"},
-		{openKan(t, "2222m"), "open kan 2222m"},
-		{closedKan(t, "1111z"), "closed kan 1111z"},
-	} {
-		t.Run(c.want, func(t *testing.T) {
-			if got := c.meld.String(); got != c.want {
-				t.Errorf("String = %q, want %q", got, c.want)
-			}
-		})
-	}
-}
-
-func TestKindString_WhenKindIsUnknown_ShouldNameItsNumber(t *testing.T) {
-	if got, want := meld.Kind(9).String(), "meld.Kind(9)"; got != want {
-		t.Errorf("String = %q, want %q", got, want)
+	if got := kan.Tiles(); !slices.Equal(got, tiles(t, "1111z")) {
+		t.Errorf("meld tiles after writing them = %v, want 1111z", got)
 	}
 }

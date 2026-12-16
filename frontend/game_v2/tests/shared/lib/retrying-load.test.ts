@@ -76,16 +76,6 @@ async function spendRetries(harness: Harness, index = 0, at = 0): Promise<void> 
 }
 
 describe("startRetryingLoad", () => {
-    it("holds what it loaded once ready, with no retry armed", async () => {
-        const { clock, started } = startLoad(() => Promise.resolve(LOADED));
-        expect([started.status(), started.value()]).toEqual(["loading", null]);
-
-        await vi.waitFor(() => expect(started.status()).toBe("ready"));
-
-        expect(started.value()).toBe(LOADED);
-        expect(clock.timers).toHaveLength(0);
-    });
-
     it("retries a failed load after the backoff's first wait and is ready once a retry loads", async () => {
         const { clock, load, started, statuses } = startLoad(offline);
         await vi.waitFor(() => expect(started.status()).toBe("retrying"));

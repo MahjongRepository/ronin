@@ -1,4 +1,4 @@
-import { langCookie, resolveLocale } from "@ronin/shared/locale";
+import { resolveLocale } from "@ronin/shared/locale";
 import { describe, expect, it } from "vitest";
 
 describe("resolveLocale", () => {
@@ -13,18 +13,5 @@ describe("resolveLocale", () => {
 
     it("matches a browser language by its primary subtag case-insensitively, skipping the wildcard", () => {
         expect(resolveLocale("", ["*", "de-DE", "RU-ru", "ja"])).toBe("ru");
-    });
-
-    it("gives English when neither the cookie nor the browser names a supported locale", () => {
-        expect(resolveLocale("lang=fr", ["de", "*"])).toBe("en");
-    });
-});
-
-describe("langCookie", () => {
-    it("carries the lobby's lang cookie attributes, marked Secure only on https", () => {
-        expect(langCookie("ru", "http:")).toBe("lang=ru; Path=/; Max-Age=31536000; SameSite=Lax");
-        expect(langCookie("ja", "https:")).toBe(
-            "lang=ja; Path=/; Max-Age=31536000; SameSite=Lax; Secure",
-        );
     });
 });

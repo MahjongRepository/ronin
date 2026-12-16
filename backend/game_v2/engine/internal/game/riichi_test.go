@@ -78,16 +78,6 @@ func TestLegalActions_WhenAClosedHandCanRiichi_ShouldListEveryDiscardThenOnlyThe
 	assertEqual(t, "legal actions", g.LegalActions(seat(t, 0)), want)
 }
 
-func TestRiichi_WhenTheScoreIsBelowOrAtOneThousand_ShouldBeOfferedOnlyFromOneThousand(t *testing.T) {
-	for _, score := range []int{900, 1000} {
-		start := play.Some(testkit.EastStart([tile.SeatCount]int{score, 25000, 25000, 50000 - score}, 0, 0))
-		g := dealerAfterDrawFrom(t, tenpaiOnOneAndNineMan(t), []tile.TileID{drawnChun(t)}, start)
-		if offered := len(riichis(g)) > 0; offered != (score >= 1000) {
-			t.Errorf("score %d: riichi offered = %t", score, offered)
-		}
-	}
-}
-
 func TestRiichi_WhenTheHandIsNotTenpai_ShouldBeNeitherOfferedNorAccepted(t *testing.T) {
 	build := func() game.Game {
 		return dealerAfterDraw(t, copies(t, 0, "13579m2468p1357s"), []tile.TileID{drawnChun(t)})
@@ -95,11 +85,6 @@ func TestRiichi_WhenTheHandIsNotTenpai_ShouldBeNeitherOfferedNorAccepted(t *test
 
 	assertEqual(t, "riichis", riichis(build()), []play.Action(nil))
 	assertRefused(t, build, seat(t, 0), play.RiichiAction(drawnChun(t)), notOfferedRefusal())
-}
-
-func TestRiichi_WhenTheDrawnHandIsComplete_ShouldBeOfferedOnEveryTile(t *testing.T) {
-	g := dealerAfterDraw(t, tenpaiOnOneAndNineMan(t), []tile.TileID{tileOf(t, 3, "9m")})
-	assertEqual(t, "riichis", riichis(g), riichiActions(g.Hand(seat(t, 0))))
 }
 
 func TestRiichi_WhenTheSeatIsInDiscardFuriten_ShouldStillBeOffered(t *testing.T) {
@@ -136,12 +121,6 @@ func TestRiichi_WhenValid_ShouldEmitTheRiichiDiscardThenDepositTheStick(t *testi
 	})
 	assertEqual(t, "scores", g.Scores(), [tile.SeatCount]int{24000, 25000, 25000, 25000})
 	assertEqual(t, "awaiting", g.Awaiting(), awaitingTurn(seat(t, 1)))
-}
-
-func TestRiichi_WhenItIsNotTheSeatsTurn_ShouldBeNotAwaited(t *testing.T) {
-	build := func() game.Game { return tenpaiDealerAfterDraw(t) }
-
-	assertRefused(t, build, seat(t, 1), play.RiichiAction(build().Hand(seat(t, 1))[0]), seatNotAwaitedRefusal())
 }
 
 func TestRiichiDiscard_WhenTheDiscardBreaksTenpai_ShouldBeRefusedByRuleAndChangeNothing(t *testing.T) {

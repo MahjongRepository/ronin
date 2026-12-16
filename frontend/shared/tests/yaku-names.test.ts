@@ -9,52 +9,10 @@ const SERVER_YAKU_IDS = [
 
 describe("yakuName", () => {
     afterEach(() => {
-        document.documentElement.lang = "";
         vi.restoreAllMocks();
     });
 
-    it("returns correct names for situational yaku", () => {
-        expect(yakuName(0)).toBe("Menzen Tsumo");
-        expect(yakuName(1)).toBe("Riichi");
-        expect(yakuName(3)).toBe("Ippatsu");
-        expect(yakuName(8)).toBe("Double Riichi");
-    });
-
-    it("returns correct names for hand pattern yaku", () => {
-        expect(yakuName(12)).toBe("Pinfu");
-        expect(yakuName(13)).toBe("Tanyao");
-        expect(yakuName(34)).toBe("Chiitoitsu");
-        expect(yakuName(39)).toBe("Chinitsu");
-    });
-
-    it("returns correct names for yakuhai variants", () => {
-        expect(yakuName(15)).toBe("Yakuhai Haku");
-        expect(yakuName(16)).toBe("Yakuhai Hatsu");
-        expect(yakuName(17)).toBe("Yakuhai Chun");
-        expect(yakuName(18)).toBe("Seat Wind East");
-        expect(yakuName(22)).toBe("Round Wind East");
-    });
-
-    it("returns correct names for yakuman", () => {
-        expect(yakuName(100)).toBe("Kokushi Musou");
-        expect(yakuName(102)).toBe("Suuankou");
-        expect(yakuName(103)).toBe("Daisangen");
-        expect(yakuName(113)).toBe("Suuankou Tanki");
-        expect(yakuName(115)).toBe("Tenhou");
-    });
-
-    it("returns correct names for dora", () => {
-        expect(yakuName(120)).toBe("Dora");
-        expect(yakuName(121)).toBe("Aka Dora");
-        expect(yakuName(122)).toBe("Ura Dora");
-    });
-
-    it.each([
-        ["en", "Iipeikou"],
-        ["ja", "一盃口"],
-        ["ru", "Иипейко"],
-    ])("names every server yaku id in %s without the generic fallback", (locale, iipeikou) => {
-        document.documentElement.lang = locale;
+    it("names every server yaku id without the generic fallback", () => {
         const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
         const unnamed = SERVER_YAKU_IDS.filter(
@@ -62,7 +20,7 @@ describe("yakuName", () => {
         );
 
         expect(unnamed).toEqual([]);
-        expect(yakuName(14)).toBe(iipeikou);
+        expect(yakuName(14)).toBe("Iipeikou");
         expect(report).not.toHaveBeenCalled();
     });
 

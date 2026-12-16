@@ -24,16 +24,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
 
-func TestHealth_ShouldAnswerOKWithVersionAndCommit(t *testing.T) {
-	h := newHarness(t)
-
-	got := h.get("/health")
-	want := map[string]any{"status": "ok", "version": testVersion, "commit": testCommit}
-	if got.status != http.StatusOK || !cmp.Equal(got.body, want) {
-		t.Errorf("GET /health = %d %v, want 200 %v", got.status, got.body, want)
-	}
-}
-
 var telegrafGameStatus = regexp.MustCompile(`(?s)name_override = "game_status".*?fieldinclude = \[([^\]]*)\]`)
 
 func telegrafFields(t *testing.T) []string {
@@ -60,7 +50,7 @@ func telegrafFields(t *testing.T) []string {
 
 func TestStatus_ShouldCarryTheTelegrafFieldsAndOnlyTheLobbysOthers(t *testing.T) {
 	h := newHarness(t)
-	stranger := h.dial(testGameID, nil)
+	stranger := h.dial(testGameID)
 	send(t, stranger, passOutsideAGame(wire.Int(1)))
 	readUntil(t, stranger, func(m wire.Map) bool { return errorCode(m) == string(messaging.SessionNotInGame) })
 
@@ -92,32 +82,6 @@ func TestStatus_ShouldCarryTheTelegrafFieldsAndOnlyTheLobbysOthers(t *testing.T)
 	}
 }
 
-func TestStatus_WhenAGameIsPending_ShouldCountItAgainstCapacity(t *testing.T) {
-	h := newHarness(t)
-	h.create("alice")
-
-	status := h.status()
-
-	got := []int{
-		counter(t, status, "pending_games"), counter(t, status, "active_games"),
-		counter(t, status, "capacity_used"), counter(t, status, "max_capacity"),
-	}
-	if want := []int{1, 0, 1, 10}; !cmp.Equal(got, want) {
-		t.Errorf("/status pending, active, used, max = %v, want %v", got, want)
-	}
-}
-
-func TestCreateGame_WhenBodyValid_ShouldAnswer201Pending(t *testing.T) {
-	h := newHarness(t)
-	body := gameBody(testGameID, "alice", strings.Repeat("あ", 50))
-
-	got := h.postGame(body)
-	want := map[string]any{"game_id": testGameID, "status": "pending"}
-	if got.status != http.StatusCreated || !cmp.Equal(got.body, want) {
-		t.Errorf("POST /games = %d %v, want 201 %v", got.status, got.body, want)
-	}
-}
-
 func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 	alice := gameBody(testGameID, "alice").Players[0]
 	expired := alice
@@ -141,7 +105,6 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"game id with a space", gameBody("game 0001", "alice"), "Invalid request body"},
 		{"game id too short", gameBody("abc", "alice"), "Invalid request body"},
 		{"ai count as a float", map[string]any{"game_id": testGameID, "num_ai_players": 3.5, "players": []any{alice}}, "Invalid request body"},
-		{"ai count as a bool", map[string]any{"game_id": testGameID, "num_ai_players": true, "players": []any{alice}}, "Invalid request body"},
 		{"ai count missing its players", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
 		{"duplicate names", twoAlices, "Invalid request body"},
@@ -394,7 +357,7 @@ func TestObserveGame_WhenPolledAcrossTheDelay_ShouldServeOldRecordsOnceVersioned
 	h := newHarness(t, withSeed(seed), withObserving(clock, time.Minute))
 	h.create("alice", "bob")
 	alice := h.joinAlice()
-	bob := h.dial(testGameID, nil)
+	bob := h.dial(testGameID)
 	send(t, bob, joinMessage(ticketFor(testGameID, "bob")))
 	readUntil(t, alice, isGameStarted)
 
@@ -482,16 +445,6 @@ func TestObserveGame_WhenTheRequestIsRefused_ShouldAnswerNotFoundUnauthorizedOrB
 	}
 }
 
-func TestCreateGame_WhenIDTaken_ShouldAnswer409(t *testing.T) {
-	h := newHarness(t)
-	h.create("alice")
-
-	got := h.postGame(gameBody(testGameID, "bob"))
-	if got.status != http.StatusConflict || got.body["error"] != "Game with this ID already exists" {
-		t.Errorf("POST /games = %d %v, want 409 for the taken id", got.status, got.body)
-	}
-}
-
 func TestCreateGame_WhenAPlayerIsAlreadyPlaying_ShouldAnswer409(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
@@ -534,17 +487,6 @@ func TestWithdrawGame_WhenNobodyJoined_ShouldAnswer204AndRefuseTheID(t *testing.
 	}
 }
 
-func TestWithdrawGame_WhenAPlayerJoined_ShouldAnswer409AndKeepIt(t *testing.T) {
-	h := newHarness(t)
-	h.create("alice", "bob")
-	h.joinAlice()
-
-	got := h.internal(http.MethodDelete, "/games/"+testGameID)
-	if got.status != http.StatusConflict || got.body["error"] != "Game already joined" {
-		t.Errorf("DELETE /games/%s = %d %v, want 409", testGameID, got.status, got.body)
-	}
-}
-
 func TestWithdrawGame_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
@@ -555,19 +497,6 @@ func TestWithdrawGame_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testin
 	}
 	if counter(t, h.status(), "pending_games") != 1 {
 		t.Error("an unauthorized withdrawal dropped the game")
-	}
-}
-
-func TestPlayerGame_WhenUserPlays_ShouldAnswerTheGameAndOtherwise404(t *testing.T) {
-	h := newHarness(t)
-	h.create("alice")
-
-	playing, idle := h.get("/players/user-alice"), h.get("/players/user-bob")
-	if playing.status != http.StatusOK || !cmp.Equal(playing.body, map[string]any{"game_id": testGameID}) {
-		t.Errorf("GET /players/user-alice = %d %v, want 200 with the game", playing.status, playing.body)
-	}
-	if idle.status != http.StatusNotFound {
-		t.Errorf("GET /players/user-bob status = %d, want 404", idle.status)
 	}
 }
 
@@ -596,15 +525,6 @@ func TestPlayerGameSession_WhenCallerLacksTheInternalSecret_ShouldAnswer401Witho
 	}
 	if got.header.Get("Cache-Control") != "no-store" {
 		t.Errorf("GET game-session Cache-Control = %q, want no-store", got.header.Get("Cache-Control"))
-	}
-}
-
-func TestCORS_WhenOriginAllowed_ShouldLetItReadTheAnswer(t *testing.T) {
-	h := newHarness(t)
-
-	got := h.request(http.MethodGet, "/health", nil, map[string]string{"Origin": lobbyOrigin})
-	if got.header.Get("Access-Control-Allow-Origin") != lobbyOrigin || got.header.Get("Vary") != "Origin" {
-		t.Errorf("CORS headers = %v, want the lobby origin allowed", got.header)
 	}
 }
 

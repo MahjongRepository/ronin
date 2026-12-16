@@ -1,7 +1,6 @@
 package wall_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -76,12 +75,6 @@ func orderedWall(t *testing.T) wall.Wall {
 	}
 
 	return w
-}
-
-func sortedNumbers(tiles []tile.TileID) []int {
-	sorted := slices.Clone(tiles)
-	slices.SortFunc(sorted, tile.TileID.Compare)
-	return numbers(sorted)
 }
 
 func dealtTiles(hands [tile.SeatCount][wall.StartingHandSize]tile.TileID) []tile.TileID {

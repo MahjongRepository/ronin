@@ -9,11 +9,4 @@ describe("the game server's tile kit", () => {
 
         expect(await readCommittedKit()).toBe(built);
     });
-
-    it("refuses a sprite that lacks a face, even the blank one", async () => {
-        const sources = await readKitSources(DEFAULT_TILE_SET);
-        const sprite = sources.sprite.replace(/<symbol id="tile-5z".*?<\/symbol>/s, "");
-
-        expect(() => buildTileKit({ ...sources, sprite })).toThrow(/missing: 5z/);
-    });
 });

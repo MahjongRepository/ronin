@@ -13,7 +13,6 @@ import {
 
 const PAGE_CLOCK = steadyClockOn(new ManualClock());
 
-const STARTED = checkpointState("own_turn_seat_1", "game started");
 const DEALT = checkpointState("own_turn_seat_1", "dealt");
 
 function renderBoard(state: LiveClient): HTMLElement {
@@ -41,24 +40,6 @@ function seatRows(host: HTMLElement): string[][] {
 }
 
 describe("GameStartDisplay", () => {
-    it("shows nothing at the game start, then seats the players from the first deal in wind order, the dealer, AI players and the viewer marked", () => {
-        const host = renderBoard(DEALT);
-        const dealer = DEALT.table.dealerSeat;
-        const names = DEALT.table.players.map((player) => player.name);
-
-        expect(renderBoard(STARTED).querySelector(".seating")).toBeNull();
-        expect(host.querySelector(".seating__title")?.textContent).toBe("Hanchan · East 1");
-        expect(seatRows(host).map(([wind]) => wind)).toEqual(["E", "S", "W", "N"]);
-        expect(seatRows(host)[0][1]).toBe(names[dealer]);
-        expect(seatRows(host)[0][2]).toMatch(/^Dealer/u);
-        expect(host.querySelector(".seating__seat--viewer .seating__name")?.textContent).toBe(
-            "Alice",
-        );
-        expect(
-            host.querySelectorAll(".seating__seat .seating__mark:not([class*='--'])"),
-        ).toHaveLength(3);
-    });
-
     it("seats the players from the dealer's seat round when the dealer is not seat 0", () => {
         const host = renderBoard({ ...DEALT, table: { ...DEALT.table, dealerSeat: 2 } });
         const names = DEALT.table.players.map((player) => player.name);

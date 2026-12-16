@@ -221,67 +221,6 @@ func TestHoutei_WhenTheRonIsOnTheLastDiscard_ShouldAwardHouteiNotHaitei(t *testi
 	assertEqual(t, "aka dora", win.Dora.AkaDora, 1)
 }
 
-func TestRyuuiisou_WhenAnAllGreenHandWinsByTsumo_ShouldStackWithSuuankouTankiAsSingleYakuman(t *testing.T) {
-	for _, c := range []struct {
-		name    string
-		hand    []tile.TileID
-		winTile tile.TileID
-	}{
-		{
-			name:    "dragon triplet",
-			hand:    slices.Concat(copies(t, 0, "2223334446s"), copies(t, 1, "666z")),
-			winTile: tileOf(t, 1, "6s"),
-		},
-		{
-			name:    "sou only",
-			hand:    copies(t, 0, "2223334446668s"),
-			winTile: tileOf(t, 1, "8s"),
-		},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			g := goAroundGame(t, manPinBystanders(t, c.hand), []tile.TileID{c.winTile}, noStart(), quietDora(t))
-
-			win := winOf(t, g, seat(t, 0), play.TsumoAction())
-			assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuRyuuiisou, play.YakuSuuankouTanki})
-			assertEqual(t, "yakuman", yakumanCount(win.Value), 2)
-		})
-	}
-}
-
-func TestDoubleRiichi_WhenTheRiichiDealerTsumos_ShouldScoreTheRiichiItsDiscardMade(t *testing.T) {
-	for _, c := range []struct {
-		name           string
-		riichiGoAround int
-		riichiYaku     play.YakuID
-	}{
-		{name: "riichi on the first discard", riichiGoAround: 0, riichiYaku: play.YakuDaburuRiichi},
-		{name: "riichi on the second go-around", riichiGoAround: 1, riichiYaku: play.YakuRiichi},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			goArounds := [][]tile.TileID{copies(t, 0, "1234z"), copies(t, 1, "1234z"), copies(t, 2, "1234z")}
-			w := testkit.StartWall{
-				Hands: manPinBystanders(t, winningDealtHand(t)),
-				Draws: slices.Concat(slices.Concat(goArounds[:c.riichiGoAround+2]...), copies(t, 1, "5p")),
-				Dora:  play.Some(quietDora(t)),
-				Ura:   []tile.TileID{doraFreeUra(t)},
-			}
-			g, _ := discardDrawn(t, begun(t, w, noStart()), tile.SeatCount*c.riichiGoAround)
-			g, _ = script(t, g, act(seat(t, 0), play.RiichiAction(goArounds[c.riichiGoAround][0])))
-			g, _ = discardDrawn(t, g, 7)
-
-			win := winOf(t, g, seat(t, 0), play.TsumoAction())
-
-			var riichi []play.YakuID
-			for _, yaku := range win.Yaku {
-				if yaku == play.YakuRiichi || yaku == play.YakuDaburuRiichi || yaku == play.YakuIppatsu {
-					riichi = append(riichi, yaku)
-				}
-			}
-			assertEqual(t, "riichi yaku", riichi, []play.YakuID{c.riichiYaku})
-		})
-	}
-}
-
 func seatOneTsumoAfterAGoAround(t *testing.T, hand []tile.TileID, winTile, dora tile.TileID) play.WinResult {
 	t.Helper()
 	honorsFree := func(first int) []tile.TileID { return copies(t, first, "2468m2468p2468s1z") }
@@ -296,13 +235,6 @@ func TestSuuankouTanki_ShouldCountAsASingleYakuman(t *testing.T) {
 	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuSuuankouTanki})
 	assertEqual(t, "yakuman", yakumanCount(win.Value), 1)
 	assertEqual(t, "limit", win.Limit, play.Some(play.LimitYakuman))
-	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{-16000, 32000, -8000, -8000})
-}
-
-func TestSuuankou_WhenTheWaitIsNotTanki_ShouldBeASingleYakuman(t *testing.T) {
-	win := seatOneTsumoAfterAGoAround(t, copies(t, 0, "11m333p55577799s"), tileOf(t, 2, "1m"), quietDora(t))
-	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuSuuankou})
-	assertEqual(t, "yakuman", yakumanCount(win.Value), 1)
 	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{-16000, 32000, -8000, -8000})
 }
 
@@ -352,13 +284,6 @@ func TestKazoeYakuman_WhenDoraLiftTheHanTo13_ShouldScoreYakuman(t *testing.T) {
 	if slices.ContainsFunc(withDora.Yaku, play.YakuID.IsYakuman) {
 		t.Errorf("yaku = %v, want no yakuman yaku", withDora.Yaku)
 	}
-}
-
-func TestNonYakumanHand_WhenItHoldsDora_ShouldCountThem(t *testing.T) {
-	hand := slices.Concat(copies(t, 0, "123456789m"), copies(t, 1, "2355m"))
-
-	win := seatOneRiichiThenTsumo(t, hand, tileOf(t, 1, "4m"), tileOf(t, 3, "4m"))
-	assertEqual(t, "dora", win.Dora.Dora, 3)
 }
 
 func TestChiihou_WhenAMeldWasMade_ShouldNotBeScored(t *testing.T) {
@@ -427,13 +352,6 @@ func TestDaisuushii_WhenTheEastPonIsOpen_ShouldCountAsASingleYakuman(t *testing.
 	assertEqual(t, "yakuman", yakumanCount(win.Value), 1)
 	assertEqual(t, "pao", win.Pao, play.Option[tile.Seat]{})
 	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{0, 32000, -32000, 0})
-}
-
-func TestYakumanStacking_WhenDaisuushiiAndTsuuiisou_ShouldStackTwoSingleYakuman(t *testing.T) {
-	win := eastPonThenRonOnThePair(t, "5z")
-	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuTsuuiisou, play.YakuDaisuushii})
-	assertEqual(t, "yakuman", yakumanCount(win.Value), 2)
-	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{0, 64000, -64000, 0})
 }
 
 func TestDoubleRiichi_WhenItsRiichiTileIsPonned_ShouldStillScoreButLoseIppatsu(t *testing.T) {

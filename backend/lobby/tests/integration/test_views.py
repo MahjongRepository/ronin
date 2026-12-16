@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import httpx
 import pytest
 from starlette.applications import Starlette
-from starlette.responses import HTMLResponse, PlainTextResponse
+from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
 from app.auth.csrf import CSRF_COOKIE_NAME
@@ -148,14 +148,6 @@ class TestLobbyViews:
         assert "text/html" in response.headers["content-type"]
         assert response.text == _GAME_CLIENT_PAGE_EN
 
-    @pytest.mark.parametrize(
-        "page", ["board", "discards", "hand", "melds", "rotate", "decisions", "replay", "sounds", "stickers"]
-    )
-    def test_storybook_page__when_visited__should_serve_game_client_index(self, client, page):
-        response = client.get(f"/play/storybook/{page}")
-        assert response.status_code == 200
-        assert response.text == _GAME_CLIENT_PAGE_EN
-
     def test_play_page__when_lang_cookie_set__should_stamp_its_language_and_loading_line(self, client):
         client.cookies.set("lang", "ru")
         response = client.get("/play/test-game")
@@ -230,18 +222,6 @@ def test_storybook_page__when_production__should_return_not_found(
         assert response.status_code == 404
 
 
-_DEV_GAME_CLIENT_PAGE = (
-    '<html lang="en"><div id="page-loader"></div><script type="module" src="/game-assets/v2/@vite/client"></script>'
-)
-
-
-async def _dev_game_client_page(request):
-    if "text/html" not in request.headers.get("accept", ""):
-        return PlainTextResponse("not html", status_code=406)
-
-    return HTMLResponse(_DEV_GAME_CLIENT_PAGE)
-
-
 async def _dev_game_client_file(request):
     return PlainTextResponse(
         f"{request.path_params['path']}?{request.scope['query_string'].decode()}",
@@ -250,67 +230,23 @@ async def _dev_game_client_file(request):
     )
 
 
-_DEV_GAME_CLIENT_SERVER = Starlette(
-    routes=[
-        Route("/game-assets/v2/", _dev_game_client_page),
-        Route("/game-assets/v2/{path:path}", _dev_game_client_file),
-    ],
-)
+_DEV_GAME_CLIENT_SERVER = Starlette(routes=[Route("/game-assets/v2/{path:path}", _dev_game_client_file)])
 
 
-def _refuse_connection(request):
-    raise httpx.ConnectError("connection refused", request=request)
-
-
-class TestViteDevMode:
-    @pytest.fixture
-    def app(self, make_app, monkeypatch):
-        monkeypatch.setattr("app.server.app.APP_VERSION", "dev")
-        return make_app(
-            vite_dev_url="http://localhost:5173",
-            game_client_v2_dev_url="http://localhost:5175",
-            game_client_dev_transport=httpx.ASGITransport(app=_DEV_GAME_CLIENT_SERVER),
-        )
-
-    @pytest.fixture
-    def client(self, client):
+def test_game_assets_route__when_game_client_v2_dev_url_set__should_proxy_encoded_path_and_query(make_app):
+    app = make_app(
+        game_client_v2_dev_url="http://localhost:5175",
+        game_client_dev_transport=httpx.ASGITransport(app=_DEV_GAME_CLIENT_SERVER),
+    )
+    with open_client(app) as client:
         register_with_csrf(client, "viteuser")
-        return client
 
-    def test_lobby_page__when_vite_dev_url_set__should_use_vite_dev_urls(self, client):
-        response = client.get("/")
-        assert "http://localhost:5173/src/styles/lobby-app.scss" in response.text
-        assert "http://localhost:5173/src/index.ts" in response.text
-        assert "http://localhost:5173/@vite/client" in response.text
-
-    def test_play_page__when_dev_url_set__should_proxy_dev_server_stamping_the_readers_language(self, client):
-        page = client.get("/play/test-game", headers={"accept-language": "ja"})
-        assert page.status_code == 200
-        assert page.text == (
-            '<html lang="ja"><div id="page-loader" data-loading="読み込み中…"></div>'
-            '<script type="module" src="/game-assets/v2/@vite/client"></script>'
-        )
-
-        asset = client.get("/game-assets/v2/src/index.ts")
-        assert asset.status_code == 200
-        assert asset.text == "src/index.ts?"
-
-    def test_game_assets_route__when_game_client_v2_dev_url_set__should_proxy_encoded_path_and_query(self, client):
         response = client.get("/game-assets/v2/src/tile%23back.svg?import&t=1")
         assert response.status_code == 200
         assert response.text == "src/tile#back.svg?import&t=1"
         assert "javascript" in response.headers["content-type"]
         assert response.headers["etag"] == '"asset-etag"'
         assert "x-dev-only" not in response.headers
-
-    def test_game_assets_route__when_dev_server_unreachable__should_return_a_plain_text_502(self, make_app):
-        app = make_app(
-            game_client_v2_dev_url="http://localhost:5175",
-            game_client_dev_transport=httpx.MockTransport(_refuse_connection),
-        )
-        with open_client(app) as c:
-            response = c.get("/game-assets/v2/src/index.ts", headers={"accept": "*/*"})
-            assert (response.status_code, response.text) == (502, "Game client dev server not reachable")
 
 
 class TestReplayPage:

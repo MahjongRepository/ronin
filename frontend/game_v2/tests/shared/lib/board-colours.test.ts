@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-    BOARD_COLOUR_PRESETS,
     applyBoardAppearanceChange,
     applyBoardColour,
     restoreBoardColours,
@@ -27,23 +26,6 @@ describe("board colours", () => {
         localStorage.clear();
     });
 
-    it("restores a saved custom back as the base and its derived shades", () => {
-        applyBoardColour("backColour", "#4080C0");
-        document.documentElement.removeAttribute("style");
-
-        restoreBoardColours();
-
-        expect(
-            Object.fromEntries(BACK_PROPERTIES.map((property) => [property, inline(property)])),
-        ).toEqual({
-            "--ronin-back": "#4080c0",
-            "--ronin-back-end": "#154979",
-            "--ronin-back-light": "#548ec9",
-            "--ronin-back-rim": "#6297ce",
-            "--ronin-back-shade": "#2f6da8",
-        });
-    });
-
     it("keeps a white or black back's derived shades distinct from the base", () => {
         applyBoardColour("backColour", "#ffffff");
         expect(inline("--ronin-back")).toBe("#ffffff");
@@ -52,15 +34,6 @@ describe("board colours", () => {
         applyBoardColour("backColour", "#000000");
         expect(inline("--ronin-back")).toBe("#000000");
         expect(new Set(BACK_PROPERTIES.map(inline)).size).toBe(BACK_PROPERTIES.length);
-    });
-
-    it("removes the back's inline properties when the default is chosen, and keeps storing it", () => {
-        applyBoardColour("backColour", "#469be0");
-
-        applyBoardColour("backColour", BOARD_COLOUR_PRESETS.backColour[0].value);
-
-        expect(BACK_PROPERTIES.map(inline)).toEqual(["", "", "", "", ""]);
-        expect(localStorage.getItem("ronin.v2.back-colour")).toBe('"#dcb547"');
     });
 
     it("leaves a custom back intact when the table is reset to its default", () => {

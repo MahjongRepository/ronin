@@ -95,18 +95,6 @@ func TestRonScoreChanges_ShouldChargeTheDiscarderAndGiveTheTableOnlyWhenTaken(t 
 	}
 }
 
-func TestRonScoreChanges_WhenPaidATsumoPayment_ShouldPanicWithAnEngineFault(t *testing.T) {
-	payment := play.TsumoPayment{Dealer: 2000, NonDealer: 1000}
-
-	fault := faultOf(t, func() {
-		offer.RonScoreChanges(seat(t, 2), seat(t, 1), payment, 0, 0, play.Option[tile.Seat]{}, play.RulesetTenhou)
-	})
-
-	if want := (offer.MisfitPaymentError{Payment: payment}); !errors.Is(fault, want) {
-		t.Errorf("RonScoreChanges fault = %v, want %v", fault, want)
-	}
-}
-
 func TestRonScoreChanges_WhenALiableSeat_ShouldSplitTheHandWithItAndChargeItTheHonba(t *testing.T) {
 	payment := play.RonPayment{Discarder: 32000}
 

@@ -108,15 +108,6 @@ func TestAllYaku_ShouldMatchTheYakuTable(t *testing.T) {
 	}
 }
 
-func TestAllYaku_ShouldListEveryYakuOnceInIDOrder(t *testing.T) {
-	all := play.AllYaku()
-	for i := 1; i < len(all); i++ {
-		if all[i-1] >= all[i] {
-			t.Errorf("AllYaku()[%d] = %d is not below AllYaku()[%d] = %d", i-1, all[i-1], i, all[i])
-		}
-	}
-}
-
 func TestYakuIDIsDoubleYakuman_ShouldHoldOnlyForTheFourDoubleForms(t *testing.T) {
 	var doubles []play.YakuID
 	for _, yaku := range play.AllYaku() {

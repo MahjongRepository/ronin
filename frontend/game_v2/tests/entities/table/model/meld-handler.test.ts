@@ -72,19 +72,6 @@ function claimedFlags(state: TableState, seat: number): (boolean | undefined)[] 
     return state.players[seat].discards.map((d) => d.claimed);
 }
 
-describe("applyEvent - meld - chi", () => {
-    test("takes the caller's two tiles into the chi and claims the discard", () => {
-        const state = stateWithDiscard(3, 5);
-        const next = applyEvent(state, CHI_OF_2M);
-
-        expect(next.players[0].tiles).toEqual(
-            state.players[0].tiles.filter((t) => t !== 0 && t !== 8),
-        );
-        expect(next.players[0].melds.map((m) => m.meldType)).toEqual(["chi"]);
-        expect(claimedFlags(next, 3)).toEqual([true]);
-    });
-});
-
 describe("applyEvent - meld - pon", () => {
     test("takes the caller's two tiles into the pon and claims the discard", () => {
         const state = stateWithDiscard(1, 38);
@@ -116,26 +103,6 @@ describe("applyEvent - meld - pon", () => {
         expect(() => applyEvent(state, { ...ponOf1p(), tileIds: [38, 100, 101] })).toThrow(
             DesyncError,
         );
-    });
-});
-
-describe("applyEvent - meld - open_kan", () => {
-    test("takes the caller's three tiles into the kan and claims the discard", () => {
-        const state = stateWithDiscard(1, 3);
-        const next = applyEvent(
-            state,
-            makeMeldEvent({
-                calledTileId: 3,
-                callerSeat: 0,
-                fromSeat: 1,
-                meldType: "open_kan",
-                tileIds: [0, 1, 2, 3],
-            }),
-        );
-
-        expect(next.players[0].tiles).toEqual(state.players[0].tiles.filter((t) => t > 2));
-        expect(next.players[0].melds.map((m) => m.meldType)).toEqual(["open_kan"]);
-        expect(claimedFlags(next, 1)).toEqual([true]);
     });
 });
 

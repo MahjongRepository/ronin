@@ -20,7 +20,7 @@ import { animateBoard } from "@/entities/table/ui/board-motion-directive";
 import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
 import { snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
 import { GameBoard } from "@/entities/table/ui/game-board";
-import { Discards, Hand, type HandTile, Meld } from "@/entities/tile";
+import { Discards, Hand, type HandTile } from "@/entities/tile";
 
 let host = document.createElement("div");
 let animations: Animation[] = [];
@@ -153,15 +153,6 @@ function getAnimationFrames(animation: Animation): ComputedKeyframe[] {
     return animation.effect.getKeyframes();
 }
 
-function translateOf(animation: Animation): number[] {
-    const transform = String(getAnimationFrames(animation)[0].transform);
-    const match = /translate\((?<x>[^p]+)px, (?<y>[^p]+)px\)/u.exec(transform);
-    if (match?.groups === undefined) {
-        throw new Error(`Expected a translate in ${transform}`);
-    }
-    return [Number(match.groups.x), Number(match.groups.y)];
-}
-
 function hiddenTiles(): number {
     return host.querySelectorAll(".tile[style*='hidden']").length;
 }
@@ -195,30 +186,6 @@ function movingHand(seat: SeatPosition = "bottom") {
     const player = new BoardMotionPlayer(host);
     player.play(planTileMotion(before, after), before, after);
     return { onTile, player, target: after[1] };
-}
-
-function reorderFour(seat: SeatPosition, order: readonly number[]): BoardMotionPlayer {
-    const tiles = new Map<number, HandTile>(
-        [0, 4, 8, 12].map((tileId) => [
-            tileId,
-            { face: "1m", show: "face", state: "selectable", tileId },
-        ]),
-    );
-    renderHand([...tiles.values()], vi.fn(), seat);
-    const before = snapshotTiles(host);
-    renderHand(
-        order.map((tileId) => tiles.get(tileId)!),
-        vi.fn(),
-        seat,
-    );
-    const after = snapshotTiles(host);
-    const player = new BoardMotionPlayer(host);
-    player.play(planTileMotion(before, after), before, after);
-    return player;
-}
-
-function discardSecondOfFour(seat: SeatPosition): BoardMotionPlayer {
-    return reorderFour(seat, [0, 8, 12]);
 }
 
 async function showMovingHand(
@@ -279,110 +246,11 @@ function measureFlightTile(this: HTMLElement): DOMRect {
     return new DOMRect(100 + gap, 300 + gap, 48, 36 * LYING_Y_SHARE);
 }
 
-function renderSideDiscard(discarded: boolean): void {
-    const held: HandTile = {
-        face: "2m",
-        show: "face",
-        state: "selectable",
-        tileId: 4,
-    };
-    render(
-        html`<div class="board-local" data-area="bottom-hand">
-        ${Hand({ standing: true, tiles: discarded ? [held] : [{ face: "1m", show: "face", state: "selectable", tileId: 0 }, held] })}
-      </div>
-      <div data-area="left-discards">
-        ${Discards(discarded ? [{ face: "1m", tileId: 0 }] : [], "wrap", 90)}
-      </div>`,
-        host,
-    );
-}
-
 function startRiichiFlight(): BoardMotionPlayer {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(measureFlightTile);
     renderRiichiFlight(false);
     const before = snapshotTiles(host);
     renderRiichiFlight(true);
-    const after = snapshotTiles(host);
-    const player = new BoardMotionPlayer(host);
-    player.play(planTileMotion(before, after), before, after);
-    return player;
-}
-
-const KEYFRAME_TIMING = new Set(["composite", "computedOffset", "easing", "offset"]);
-
-function animatedProperties(frame: ComputedKeyframe): readonly string[] {
-    return Object.keys(frame)
-        .filter((name) => !KEYFRAME_TIMING.has(name))
-        .toSorted();
-}
-
-function riverCourse(animation: Animation): readonly unknown[] {
-    const frames = getAnimationFrames(animation);
-    expect(frames.at(-1)?.translate).not.toBe(frames[0]?.translate);
-    return frames.map((frame) => [
-        frame.computedOffset,
-        animatedProperties(frame),
-        frame.easing,
-        frame.opacity,
-    ]);
-}
-
-function flightPoses(): readonly Record<string, string>[] {
-    return [...host.querySelectorAll<HTMLElement>(".board-motion__tile")].map((image) =>
-        Object.fromEntries(
-            [
-                "--motion-across",
-                "--motion-angle",
-                "--motion-down",
-                "--motion-height",
-                "--motion-width",
-            ].map((name) => [name, image.style.getPropertyValue(name)]),
-        ),
-    );
-}
-
-function renderResizingMeld(small: boolean): void {
-    render(
-        html`<div data-area="right-hand">
-        ${Hand({ tiles: [{ face: "1m", show: "face", tileId: 0 }] })}
-      </div>
-      <div data-area="right-melds" data-small=${String(small)}>
-        ${Meld([
-            { face: "2m", kind: "upright", tileId: 4 },
-            { face: "2m", kind: "sideways", tileId: 5 },
-            { face: "2m", kind: "upright", tileId: 6 },
-        ])}
-      </div>`,
-        host,
-    );
-}
-
-function measureMeldTile(this: HTMLElement): DOMRect {
-    const area = this.closest<HTMLElement>("[data-area='right-melds']");
-    if (area === null) {
-        return getBox(this);
-    }
-    const small = area.dataset.small === "true";
-    const id = Number(this.parentElement?.dataset.tileId);
-    const sideways = id === 5;
-    const scale = small ? 0.8 : 1;
-    return new DOMRect(
-        small ? 308 : 300,
-        200 - (id - 4) * 40 * scale,
-        (sideways ? 30 : 40) * scale,
-        (sideways ? 40 : 30) * scale,
-    );
-}
-
-function startResizingMeld(): BoardMotionPlayer {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(measureMeldTile);
-    host.insertAdjacentHTML(
-        "beforeend",
-        "<style>.tile { width: 30px; } .meld-tile-sideways > .tile { width: 40px; }</style>",
-    );
-    renderResizingMeld(false);
-    const before = snapshotTiles(host);
-    renderResizingMeld(true);
     const after = snapshotTiles(host);
     const player = new BoardMotionPlayer(host);
     player.play(planTileMotion(before, after), before, after);
@@ -513,32 +381,6 @@ afterEach(() => {
 });
 
 describe("shared tile depth", () => {
-    it("resizes a laid meld's upright and sideways tiles inside their shared shadow", () => {
-        const player = startResizingMeld();
-        expect([animations.length, hiddenTiles(), host.querySelector(".board-motion")]).toEqual([
-            3,
-            0,
-            null,
-        ]);
-        expect(animations.map((animation) => getAnimationFrames(animation)[0].transform)).toEqual([
-            expect.stringContaining("scale(1.25)"),
-            expect.stringContaining("scale(1.25)"),
-            expect.stringContaining("scale(1.25)"),
-        ]);
-        expect(animations.map((animation) => translateOf(animation))).toEqual([
-            [expect.closeTo(-3.75), expect.closeTo(-5)],
-            [expect.closeTo(5), expect.closeTo(-6.25)],
-            [expect.closeTo(16.25), expect.closeTo(-5)],
-        ]);
-        expect(animations.map((animation) => getAnimationFrames(animation)[1].transform)).toEqual([
-            "translate(0px, 0px) scale(1)",
-            "translate(0px, 0px) scale(1)",
-            "translate(0px, 0px) scale(1)",
-        ]);
-        player.cancel();
-        expect(animations.every((animation) => animation.playState === "idle")).toBe(true);
-    });
-
     it("stages a revealed hand inside its native slots and keeps its timing through redraws, which measure no tile", async () => {
         const { state, view } = await startRevealingHand();
         expect([
@@ -989,42 +831,6 @@ describe("animations switch", () => {
     });
 });
 
-function finishFlight(animation: Animation | undefined): number {
-    animation?.finish();
-    return hiddenTiles();
-}
-
-describe("tile flight material", () => {
-    it("flies a riichi discard as one solid tile already in the sideways river slot's pose, speeding up from rest and braking into its slot", () => {
-        const player = startRiichiFlight();
-        expect(flightPoses()).toEqual([
-            {
-                "--motion-across": "48px",
-                "--motion-angle": "90deg",
-                "--motion-down": `${36 * LYING_Y_SHARE}px`,
-                "--motion-height": "48px",
-                "--motion-width": "36px",
-            },
-        ]);
-        expect(animations.map(riverCourse)).toEqual([
-            [
-                [0, ["translate"], "cubic-bezier(0.333, 0, 0.667, 0.333)", undefined],
-                [0.35, ["translate"], "linear", undefined],
-                [0.85, ["translate"], "cubic-bezier(0.333, 0.667, 0.667, 1)", undefined],
-                [1, ["translate"], "linear", undefined],
-            ],
-        ]);
-        expect(host.querySelectorAll(".board-motion__tile > .tile--standing")).toHaveLength(0);
-        expect(
-            host
-                .querySelector('.board-motion__tile > .tile > .tile__body use[href^="#body-"]')
-                ?.getAttribute("href"),
-        ).toBe("#body-lying-sideways");
-        expect([hiddenTiles(), finishFlight(animations[0])]).toEqual([1, 0]);
-        player.cancel();
-    });
-});
-
 describe("late flight start", () => {
     it.each([
         { elapsed: BOARD_MOTION.lateStart + 60, restarted: true },
@@ -1209,115 +1015,6 @@ describe("delayed slot release", () => {
     });
 });
 
-function renderOwnPon(called: boolean, last: boolean): void {
-    const pair: readonly HandTile[] = [
-        { face: "3p", show: "face", state: "selectable", tileId: 10 },
-        { face: "3p", show: "face", state: "selectable", tileId: 11 },
-    ];
-    const pon = Meld(
-        [
-            { face: "3p", kind: "sideways", tileId: 9 },
-            { face: "3p", kind: "upright", tileId: 10 },
-            { face: "3p", kind: "upright", tileId: 11 },
-        ],
-        { turn: 0 },
-    );
-    render(
-        html`<div class="board-local">
-        <div data-area="bottom-hand">
-          ${Hand({ standing: true, tiles: called ? [] : pair })}
-        </div>
-        <div data-area="bottom-melds">${called ? pon : nothing}</div>
-      </div>
-      <div data-area="left-discards">
-        ${Discards(called ? [] : [{ face: "3p", last, tileId: 9 }])}
-      </div>`,
-        host,
-    );
-}
-
-const OWN_MELD_TILE_W = 36;
-
-function measureLyingTile(this: HTMLElement): DOMRect {
-    if (!this.classList.contains("tile")) {
-        return getBox(this);
-    }
-    if (this.closest("[data-area='bottom-melds']") !== null) {
-        const lyingWidth = LYING_Y_SHARE * OWN_MELD_TILE_W;
-        return this.parentElement?.classList.contains("meld-tile-sideways") === true
-            ? new DOMRect(100, 600, (OWN_MELD_TILE_W * 4) / 3, lyingWidth)
-            : new DOMRect(150, 600, OWN_MELD_TILE_W, (lyingWidth * 4) / 3);
-    }
-    return measureFlightTile.call(this);
-}
-
-function startOwnPon(): BoardMotionPlayer {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(measureLyingTile);
-    renderOwnPon(false, true);
-    const before = snapshotTiles(host);
-    renderOwnPon(true, false);
-    const after = snapshotTiles(host);
-    const player = new BoardMotionPlayer(host);
-    player.play(planTileMotion(before, after), before, after);
-    return player;
-}
-
-describe("own call flight", () => {
-    it("flies a claimed tile from its shown gap and the hand's pair as the meld's own bodies and lands each at its slot's screen size", () => {
-        const player = startOwnPon();
-
-        const bodies = [
-            ...host.querySelectorAll('.board-motion__tile .tile__body use[href^="#body-"]'),
-        ].map((use) => use.getAttribute("href"));
-        const lyingWidth = LYING_Y_SHARE * OWN_MELD_TILE_W;
-        expect(animations).toHaveLength(3);
-        expect(new Set(bodies)).toEqual(new Set(["#body-lying-sideways", "#body-lying"]));
-        expect(flightPoses()).toEqual(
-            expect.arrayContaining([
-                expect.objectContaining({
-                    "--motion-across": `${(OWN_MELD_TILE_W * 4) / 3}px`,
-                    "--motion-down": `${lyingWidth}px`,
-                }),
-                expect.objectContaining({
-                    "--motion-across": `${OWN_MELD_TILE_W}px`,
-                    "--motion-down": `${(lyingWidth * 4) / 3}px`,
-                }),
-            ]),
-        );
-        expect(getAnimationFrames(animations[0])[0].translate).toBe(
-            `${LATEST_GAP}px ${300 + LATEST_GAP + (36 * LYING_Y_SHARE) / 2 - 600 - lyingWidth / 2}px`,
-        );
-        player.cancel();
-    });
-});
-
-describe("side river flight", () => {
-    it("flies a discard onto a side river at its slot's screen box from take-off", () => {
-        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-            function measureSideRiver(this: HTMLElement) {
-                if (this.matches("[data-area='left-discards'] .tile")) {
-                    return new DOMRect(300, 300, 60, 31);
-                }
-                return measureFlightTile.call(this);
-            },
-        );
-        renderSideDiscard(false);
-        const before = snapshotTiles(host);
-        renderSideDiscard(true);
-        const after = snapshotTiles(host);
-        const player = new BoardMotionPlayer(host);
-        player.play(planTileMotion(before, after), before, after);
-
-        expect(flightPoses()).toEqual([
-            expect.objectContaining({
-                "--motion-across": "60px",
-                "--motion-down": "31px",
-            }),
-        ]);
-        player.cancel();
-    });
-});
-
 describe("side hand depth", () => {
     it.each(["left", "right"] as const)(
         "moves the %s hand in its rotated frame on translate alone, leaving the lift's transform free",
@@ -1343,15 +1040,6 @@ describe("side hand depth", () => {
 });
 
 describe("own hand sort", () => {
-    it("paints the tile sorting past its neighbours over them until the slide ends", () => {
-        const player = reorderFour("bottom", [0, 12, 4, 8]);
-        const raised = [...host.querySelectorAll<HTMLElement>(".hand-tile--crossing")];
-        expect(raised.map((slot) => slot.dataset.tileId)).toEqual(["12"]);
-        finishAll();
-        expect(host.querySelectorAll(".hand-tile--crossing")).toHaveLength(0);
-        player.cancel();
-    });
-
     it("slides a closing slot along the row alone when the hover over its reused button lifted its destination", () => {
         const tiles = [0, 4, 8, 12].map((tileId): HandTile => ({
             face: "1m",
@@ -1385,23 +1073,6 @@ describe("own hand sort", () => {
         ).toEqual(["32px 0px", "32px 0px"]);
         player.cancel();
     });
-});
-
-describe("side hand ends", () => {
-    it.each([
-        { parted: ["0"], seat: "left" },
-        { parted: ["8"], seat: "right" },
-    ] as const)(
-        "shows the $seat hand's end only on the tile whose cover slides away from it",
-        ({ parted, seat }) => {
-            const player = discardSecondOfFour(seat);
-            const marked = [...host.querySelectorAll<HTMLElement>(".hand-tile--parted")];
-            expect(marked.map((slot) => slot.dataset.tileId)).toEqual(parted);
-            finishAll();
-            expect(host.querySelectorAll(".hand-tile--parted")).toHaveLength(0);
-            player.cancel();
-        },
-    );
 });
 
 function translationOf(transform: unknown): readonly number[] {

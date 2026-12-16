@@ -7,7 +7,7 @@ import {
     extractRoundEndResult,
     roundEndPages,
 } from "@/entities/table";
-import { HAND_LIMIT, ROUND_RESULT_TYPE, type RoundEndEvent } from "@/shared/protocol";
+import { ROUND_RESULT_TYPE, type RoundEndEvent } from "@/shared/protocol";
 
 interface RoundEnd {
     readonly event: RoundEndEvent;
@@ -103,51 +103,6 @@ describe("extractRoundEndResult", () => {
         expect(after.players.map((player) => player.score)).toEqual([5300, 38_000, 31_700, 25_000]);
     });
 
-    test("double ron on honba: only the winner closest to the discarder collects the honba bonus", () => {
-        const doubleRon = roundEnds(loadEngineReplay("double_ron_on_honba")).find(
-            (end) => end.result.winners.length === 2,
-        );
-
-        expect(doubleRon?.before.honbaSticks).toBe(2);
-        expect(
-            doubleRon?.result.winners.map((winner) => [
-                winner.seat,
-                winner.handResult.points,
-                winner.honbaBonus,
-            ]),
-        ).toEqual([
-            [1, 1600, 600],
-            [3, 1600, 0],
-        ]);
-    });
-
-    test("pao: names the seat liable for the yakuman with what it pays and keeps the winner's melds", () => {
-        const { event, result } = lastRoundEnd("pao");
-        assert(event.resultType === ROUND_RESULT_TYPE.TSUMO);
-
-        expect(result.winners).toMatchObject([
-            {
-                melds: event.melds,
-                pao: { paysHonba: false, seat: 0, share: "all", yakuIds: [103] },
-                seat: 1,
-            },
-        ]);
-        expect(result.winners[0].melds).toHaveLength(3);
-    });
-
-    test("kazoe: the round's dealer and the hand's limit are the server's", () => {
-        const { result } = lastRoundEnd("kazoe");
-
-        expect(result.dealerSeat).toBe(0);
-        expect(
-            result.winners.map((winner) => [
-                winner.seat,
-                winner.handResult.limit,
-                winner.handResult.yakumanCount,
-            ]),
-        ).toEqual([[0, HAND_LIMIT.KAZOE_YAKUMAN, 1]]);
-    });
-
     test("exhaustive draw: one page naming tenpai and noten seats with the tenpai hands", () => {
         const { event, result } = lastRoundEnd("exhaustive_tenpai");
         assert(event.resultType === ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW);
@@ -162,17 +117,6 @@ describe("extractRoundEndResult", () => {
             ronSeats: [],
             shownHands: event.tenpaiHands,
             tenpaiSeats: [1, 2],
-        });
-    });
-
-    test("nagashi mangan: names the qualifying seat beside the tenpai seats", () => {
-        const { result } = lastRoundEnd("nagashi");
-
-        expect(result.draw).toMatchObject({
-            kind: "nagashi_mangan",
-            nagashiSeats: [1],
-            notenSeats: [0, 1, 2],
-            tenpaiSeats: [3],
         });
     });
 

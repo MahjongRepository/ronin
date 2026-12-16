@@ -42,13 +42,6 @@ describe("parseReplayAddress", () => {
 describe("resolveReplayAddress", () => {
     const nav = navigationOf("full_game");
 
-    test("opens the named seat, round and step", () => {
-        expect(resolveReplayAddress(nav, { round: 2, seat: 1, step: 5 }, DEFAULTS)).toEqual({
-            bottomSeat: 1,
-            cursor: { page: 0, stop: nav.rounds[2].firstStop + 5 },
-        });
-    });
-
     test("falls back to the default seat for a seat the game does not seat", () => {
         expect(resolveReplayAddress(nav, { round: 0, seat: 4, step: 0 }, DEFAULTS).bottomSeat).toBe(
             3,

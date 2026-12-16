@@ -9,7 +9,6 @@ import {
     createInitialTableState,
 } from "@/entities/table/model/initial-state";
 import { type PlayerState, type TableState } from "@/entities/table/model/types";
-import { SEAT_CONTROL_REASON } from "@/shared/protocol";
 
 const SEAT_0_VIEW: BoardPerspective = { bottomSeat: 0, reveal: "bottom" };
 const REPLAY_VIEW: BoardPerspective = { bottomSeat: 0, reveal: "all" };
@@ -48,36 +47,6 @@ describe("tableStateToDisplayState", () => {
     });
 
     describe("player display mapping", () => {
-        test("bottom player (seat 0) gets face-up hand tiles", () => {
-            const state = makeTableState({
-                players: [
-                    makePlayer({ seat: 0, tiles: [0, 4] }),
-                    makePlayer({ seat: 1 }),
-                    makePlayer({ seat: 2 }),
-                    makePlayer({ seat: 3 }),
-                ],
-            });
-            const result = tableStateToDisplayState(state, SEAT_0_VIEW)!;
-            // Bottom player (index 0) should have show: "face"
-            expect(result.players[0].hand[0].show).toBe("face");
-            expect(result.players[0].hand[1].show).toBe("face");
-        });
-
-        test("non-bottom players get face-down hand tiles", () => {
-            const state = makeTableState({
-                players: [
-                    makePlayer({ seat: 0 }),
-                    makePlayer({ seat: 1, tiles: [0] }),
-                    makePlayer({ seat: 2, tiles: [4] }),
-                    makePlayer({ seat: 3, tiles: [8] }),
-                ],
-            });
-            const result = tableStateToDisplayState(state, SEAT_0_VIEW)!;
-            expect(result.players[1].hand[0].show).toBe("back");
-            expect(result.players[2].hand[0].show).toBe("back");
-            expect(result.players[3].hand[0].show).toBe("back");
-        });
-
         test("keeps each known tile's id and shows a concealed count as backs, under either reveal", () => {
             const state = makeTableState({
                 players: [
@@ -115,49 +84,6 @@ describe("tableStateToDisplayState", () => {
             expect(result.players[0].hand.map((tile) => tile.tileId)).toEqual([0, 4, 100]);
             expect(result.players[0].drawnTile).toBeDefined();
             expect(result.players[0].drawnTile!.face).toBe("3m");
-        });
-
-        test("duplicate tile IDs: only first match becomes drawn tile", () => {
-            const state = makeTableState({
-                players: [
-                    makePlayer({ drawnTileId: 4, seat: 0, tiles: [4, 4, 8] }),
-                    makePlayer({ seat: 1 }),
-                    makePlayer({ seat: 2 }),
-                    makePlayer({ seat: 3 }),
-                ],
-            });
-            const result = tableStateToDisplayState(state, SEAT_0_VIEW)!;
-            // 2 base tiles (one 4 + the 8) + 1 drawn tile (the other 4)
-            expect(result.players[0].hand).toHaveLength(2);
-            expect(result.players[0].drawnTile).toBeDefined();
-        });
-
-        test("drawnTileId not in tiles array renders all tiles without drawn tile", () => {
-            const state = makeTableState({
-                players: [
-                    makePlayer({ drawnTileId: 99, seat: 0, tiles: [0, 4, 8] }),
-                    makePlayer({ seat: 1 }),
-                    makePlayer({ seat: 2 }),
-                    makePlayer({ seat: 3 }),
-                ],
-            });
-            const result = tableStateToDisplayState(state, SEAT_0_VIEW)!;
-            expect(result.players[0].hand).toHaveLength(3);
-            expect(result.players[0].drawnTile).toBeUndefined();
-        });
-
-        test("null drawnTileId renders all tiles inline", () => {
-            const state = makeTableState({
-                players: [
-                    makePlayer({ drawnTileId: null, seat: 0, tiles: [0, 4, 8] }),
-                    makePlayer({ seat: 1 }),
-                    makePlayer({ seat: 2 }),
-                    makePlayer({ seat: 3 }),
-                ],
-            });
-            const result = tableStateToDisplayState(state, SEAT_0_VIEW)!;
-            expect(result.players[0].hand).toHaveLength(3);
-            expect(result.players[0].drawnTile).toBeUndefined();
         });
 
         test("lays each meld out from the called seat's side", () => {
@@ -301,24 +227,6 @@ describe("tableStateToDisplayState nameplates", () => {
             top: "+33600",
         });
         expect(right.scoreDiffs).toEqual({ bottom: "-32100", left: "0", right: "", top: "+1500" });
-    });
-
-    test("words why a human who left or never came is away, and marks no AI player seated from the start", () => {
-        const state = makeTableState({
-            players: [
-                makePlayer({ seat: 0 }),
-                makePlayer({ isAiPlayer: true, seat: 1 }),
-                makePlayer({ aiStandIn: SEAT_CONTROL_REASON.LEFT, seat: 2 }),
-                makePlayer({ aiStandIn: SEAT_CONTROL_REASON.ABSENT, seat: 3 }),
-            ],
-        });
-        const result = tableStateToDisplayState(state, SEAT_0_VIEW)!;
-        expect(result.nameplates.map((plate) => plate.away)).toEqual([
-            null,
-            null,
-            "Disconnected: an AI player plays this seat",
-            "Absent: an AI player plays this seat",
-        ]);
     });
 });
 

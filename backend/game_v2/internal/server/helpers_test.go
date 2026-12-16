@@ -254,11 +254,10 @@ func (h *harness) status() map[string]any {
 	return h.get("/status").body
 }
 
-func (h *harness) dial(gameID string, header http.Header) *websocket.Conn {
+func (h *harness) dial(gameID string) *websocket.Conn {
 	h.t.Helper()
 	ws, _, err := websocket.Dial(h.t.Context(), "ws"+strings.TrimPrefix(h.http.URL, "http")+"/ws/"+gameID, &websocket.DialOptions{ //nolint:bodyclose // websocket.Dial closes the response body itself
 		HTTPClient: h.http.Client(),
-		HTTPHeader: header,
 	})
 	if err != nil {
 		h.t.Fatalf("dial /ws/%s: %v", gameID, err)
@@ -270,7 +269,7 @@ func (h *harness) dial(gameID string, header http.Header) *websocket.Conn {
 
 func (h *harness) joinAlice() *websocket.Conn {
 	h.t.Helper()
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 	send(h.t, ws, joinMessage(ticketFor(testGameID, "alice")))
 	readUntil(h.t, ws, func(m wire.Map) bool { return sessionType(m) == "game_joined" })
 	return ws

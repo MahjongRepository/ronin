@@ -98,12 +98,6 @@ func TestAct_WhenTwoRoundEndingActionsBranchFromOneState_ShouldLeaveTheStateAndE
 	)
 }
 
-func TestHand_WhenTheSeatHasDrawn_ShouldReachItsBoundOfFourteenTiles(t *testing.T) {
-	g := begun(t, stagedWall(t), noStart())
-	assertEqual(t, "dealer tiles", len(g.Hand(seat(t, 0))), 14)
-	assertEqual(t, "legal discards", len(g.LegalActions(seat(t, 0))), 14)
-}
-
 func TestMelds_WhenASeatCallsFourPons_ShouldReachItsBoundOfFourMelds(t *testing.T) {
 	bystander := func(first int) []tile.TileID { return copies(t, first, "123456789p1379s") }
 	junkDraws := slices.Concat(copies(t, 0, "5555z"), copies(t, 0, "6666z"), copies(t, 0, "7z"))

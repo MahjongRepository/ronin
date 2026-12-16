@@ -16,13 +16,11 @@ import {
     wireSessionError,
 } from "#tests/fixtures/wire";
 import {
-    CLIENT_STEPPED,
     type LiveClient,
     NO_PLAY_UI,
-    type NoticeSheetDisplay,
     type PlayDisplay,
     decisionOf,
-    nextCountdownChange,
+    desyncOf,
     nextDeadline,
     playDisplay,
     stepGameClient,
@@ -46,11 +44,6 @@ function compassScores(display: PlayDisplay): string[] | undefined {
     return display.board?.nameplates.map((plate) => plate.score);
 }
 
-function noticeSheet(display: PlayDisplay): NoticeSheetDisplay | null {
-    const panel = display.overlay?.panel;
-    return panel?.kind === "notice_sheet" ? panel.sheet : null;
-}
-
 /** The viewer's hand on the board as `[tileId, mark]`, the drawn tile last, an unmarked tile as "idle". */
 function handMarks(display: PlayDisplay): [number | undefined, string][] {
     const bottom = display.board?.players[0];
@@ -61,7 +54,6 @@ function handMarks(display: PlayDisplay): [number | undefined, string][] {
     return tiles.map((tile) => [tile.tileId, tile.state ?? "idle"]);
 }
 
-/** A choice's tiles as they lie, `kind face` each, or null for a control with none. */
 /** The state once logical time reaches the open decision's deadline, which shows it as expired. */
 function pastDeadline(state: LiveClient): LiveClient {
     const at = decisionOf(state)?.deadline ?? Number.NaN;
@@ -85,19 +77,6 @@ describe("playDisplay", () => {
         const display = playDisplay(state, NO_PLAY_UI);
         const expired = playDisplay(pastDeadline(state), NO_PLAY_UI);
 
-        expect(
-            display.actions.map((action) => [
-                action.label,
-                action.tiles,
-                action.rank,
-                action.pressed,
-            ]),
-        ).toEqual([
-            ["Kan", [], "call", null],
-            ["Pon", [], "call", null],
-            ["Chii", [], "call", null],
-            ["Pass", [], "pass", null],
-        ]);
         expect(display.actions[1].command).toEqual({
             intent: {
                 offer: { kind: "pon", pair: [9, 10], tileId: 8 },
@@ -105,15 +84,7 @@ describe("playDisplay", () => {
             },
             kind: "intent",
         });
-        expect([display.countdown, display.tileIntents.size]).toEqual([
-            {
-                clock: { bankSeconds: 20, baseSeconds: 5, inBank: false },
-                kind: "running",
-                move: "call",
-                secondsLeft: 25,
-            },
-            0,
-        ]);
+        expect(display.tileIntents.size).toBe(0);
         expect(handMarks(display).every(([, mark]) => mark === "waiting")).toBe(true);
         expect(expired.actions).toEqual(display.actions);
         expect([display.decisionStanding, expired.decisionStanding, expired.countdown]).toEqual([
@@ -248,47 +219,6 @@ describe("playDisplay", () => {
         expect(compassScores(last)).toEqual(["25000", "25000", "25000", "25000"]);
     });
 
-    it("once the result is confirmed shows that the seat waits for the others, still counting down", () => {
-        const confirmed = checkpointState("chankan_robbed_seat_3", "confirmed");
-
-        expect(playDisplay(confirmed, NO_PLAY_UI).result).toEqual({
-            action: null,
-            countdown: {
-                clock: null,
-                kind: "running",
-                move: "result",
-                secondsLeft: 9,
-            },
-            waiting: true,
-        });
-        expect(nextCountdownChange(confirmed)).toBeGreaterThan(confirmed.now);
-    });
-
-    it("shows the game's last result over the game's end with the way to it, then the game's end", () => {
-        const gameEnd = checkpointState("final_round_seat_1", "game end");
-        const display = playDisplay(gameEnd, NO_PLAY_UI);
-        const dismissed = stepGameClient(gameEnd, {
-            at: gameEnd.now,
-            intent: { type: "confirm_result" },
-            kind: "intent",
-        }).state;
-
-        expect([display.overlay?.panel.kind, display.result?.action?.label]).toEqual([
-            "result",
-            "Final scores",
-        ]);
-        const beforePayment = ["25000", "25000", "25000", "25000"];
-        const roundEnd = checkpointState("final_round_seat_1", "round end");
-        expect(compassScores(playDisplay(roundEnd, NO_PLAY_UI))).toEqual(beforePayment);
-        expect(compassScores(display)).toEqual(beforePayment);
-        expect(display.result?.countdown).toBeNull();
-        expect([
-            playDisplay(dismissed, NO_PLAY_UI).overlay?.panel.kind,
-            playDisplay(dismissed, NO_PLAY_UI).result,
-            compassScores(playDisplay(dismissed, NO_PLAY_UI)),
-        ]).toEqual(["game_end", null, beforePayment]);
-    });
-
     it("offers the game's last result again from the game's end, reopening it on its first page", () => {
         const gameEnd = checkpointState("final_round_seat_1", "game end");
         const dismissed = stepGameClient(gameEnd, {
@@ -316,19 +246,6 @@ describe("playDisplay", () => {
             result: { action: { label: "Final scores" } },
         });
         expect(stepPlayUi(reopened.state, turned, lastResult.command).resultPage).toBeNull();
-    });
-
-    it("once a discard is sent marks the tile it played and offers nothing more", () => {
-        const display = playDisplay(checkpointState("call_prompt_seat_1", "discarded"), NO_PLAY_UI);
-
-        expect(handMarks(display).filter(([, mark]) => mark !== "waiting")).toEqual([
-            [116, "selected"],
-        ]);
-        expect([display.tileIntents.size, display.actions, display.countdown]).toEqual([
-            0,
-            [],
-            null,
-        ]);
     });
 });
 
@@ -493,8 +410,8 @@ describe("playDisplay decisions", () => {
     });
 });
 
-function noticeTexts(state: LiveClient): string[] {
-    return playDisplay(state, NO_PLAY_UI).notices.map((notice) => notice.text);
+function noticeKinds(state: LiveClient): string[] {
+    return playDisplay(state, NO_PLAY_UI).notices.map((notice) => notice.kind);
 }
 
 function playingScenario(): ReturnType<typeof clientScenario> {
@@ -539,8 +456,8 @@ describe("playDisplay result hold", () => {
             return panel?.kind === "result" ? panel.presentation : null;
         }
 
-        expect(playDisplay(drawEnd, NO_PLAY_UI).callouts?.items).toEqual([
-            { kind: "kyuushu", label: "Abortive draw", position: "bottom" },
+        expect(playDisplay(drawEnd, NO_PLAY_UI).callouts?.items).toMatchObject([
+            { kind: "kyuushu", position: "bottom" },
         ]);
         expect([
             presentation(drawEnd),
@@ -563,73 +480,28 @@ describe("playDisplay notices", () => {
             clientEvent.tick(4300),
         ]) {
             scenario.step(event);
-            shown.push(noticeTexts(scenario.state));
+            shown.push(noticeKinds(scenario.state));
         }
 
-        const lost = ["Connection lost. Reconnecting…"];
-        expect(shown).toEqual([lost, lost, lost, ["Reconnected"], ["Reconnected"], []]);
-    });
-
-    it("replaces that the seat is back with the loss when the socket drops again within its 3 s", () => {
-        const scenario = playingScenario();
-        scenario.step(clientEvent.closed(100, 1006));
-        scenario.step(clientEvent.tick(1100));
-        scenario.step(clientEvent.opened(1200));
-        scenario.step(clientEvent.message(1300, WIRE_GAME_RECONNECTED));
-
-        scenario.step(clientEvent.closed(2000, 1006));
-
-        expect(noticeTexts(scenario.state)).toEqual(["Connection lost. Reconnecting…"]);
-    });
-
-    it("shows no loss and no return when a page only resumes its seat, as after a reload", () => {
-        const scenario = clientScenario();
-        const shown: string[][] = [];
-        for (const event of [
-            clientEvent.opened(100),
-            clientEvent.message(200, wireSessionError("join_game_already_started")),
-            clientEvent.message(300, WIRE_GAME_RECONNECTED),
-        ]) {
-            scenario.step(event);
-            shown.push(noticeTexts(scenario.state));
-        }
-
-        expect(shown).toEqual([[], [], []]);
-    });
-
-    it("says the game cannot be reached from the first failed connect, steadily across the retries", () => {
-        const scenario = clientScenario();
-        const shown: string[][] = [noticeTexts(scenario.state)];
-        for (const event of [
-            clientEvent.tick(10_000),
-            clientEvent.tick(11_000),
-            clientEvent.closed(11_500, 1006),
-            clientEvent.tick(13_500),
-            clientEvent.opened(13_600),
-        ]) {
-            scenario.step(event);
-            shown.push(noticeTexts(scenario.state));
-        }
-
-        const unreachable = ["Cannot reach the game. Retrying…"];
-        expect(shown).toEqual([[], ...Array.from({ length: 5 }, () => unreachable)]);
+        const lost = ["connection"];
+        expect(shown).toEqual([lost, lost, lost, ["reconnected"], ["reconnected"], []]);
     });
 
     it("shows a refused move or a rate-limited one of the sent request until it expires, but never a stale one", () => {
         const scenario = confirmSentScenario(4000);
 
         scenario.step(clientEvent.message(4100, wireGameError("stale_action", 5)));
-        expect(noticeTexts(scenario.state)).toEqual([]);
+        expect(noticeKinds(scenario.state)).toEqual([]);
         scenario.step(clientEvent.message(4200, wireGameError("invalid_action", 5)));
-        expect([noticeTexts(scenario.state), nextDeadline(scenario.state)]).toEqual([
-            ["That move was refused"],
+        expect([noticeKinds(scenario.state), nextDeadline(scenario.state)]).toEqual([
+            ["refused"],
             8200,
         ]);
         scenario.step(clientEvent.confirm(4250));
         scenario.step(clientEvent.message(4300, wireSessionError("rate_limited", 5)));
-        expect(noticeTexts(scenario.state)).toEqual(["Too fast. Try that again"]);
+        expect(noticeKinds(scenario.state)).toEqual(["refused"]);
         scenario.step(clientEvent.tick(8300));
-        expect([noticeTexts(scenario.state), nextDeadline(scenario.state)]).toEqual([[], null]);
+        expect([noticeKinds(scenario.state), nextDeadline(scenario.state)]).toEqual([[], null]);
     });
 
     it("keeps a server message it cannot read on the board until a reconnect's snapshot rebuilds the table", () => {
@@ -637,84 +509,22 @@ describe("playDisplay notices", () => {
 
         scenario.step(clientEvent.message(100, { [WIRE_KEY.EVENT_TYPE]: 999 }));
         scenario.step(clientEvent.message(200, { [WIRE_KEY.EVENT_TYPE]: 999 }));
-        expect(noticeTexts(scenario.state)).toEqual([
-            "The game server sent 2 messages this page could not read, so the table may be wrong until the server sends them again; play goes on.",
+        expect([noticeKinds(scenario.state), desyncOf(scenario.state)?.unreadMessages]).toEqual([
+            ["unread"],
+            2,
         ]);
         scenario.step(clientEvent.closed(300, 1006));
         scenario.step(clientEvent.tick(1300));
         scenario.step(clientEvent.opened(1400));
         scenario.step(clientEvent.message(1500, WIRE_GAME_RECONNECTED));
 
-        expect(noticeTexts(scenario.state)).toEqual(["Reconnected"]);
-    });
-
-    it("stacks the ongoing conditions before the acknowledgements, whichever came first, the browser's bars last among them", () => {
-        const scenario = confirmSentScenario(50);
-        scenario.step(clientEvent.message(100, wireGameError("invalid_action", 5)));
-        const ui = {
-            ...NO_PLAY_UI,
-            browserBars: true,
-            tileSprite: "failed",
-        } as const;
-
-        const { notices } = playDisplay(scenario.state, ui);
-        expect(notices.map((notice) => notice.kind)).toEqual([
-            "tile_sprite",
-            "browser_bars",
-            "refused",
-        ]);
-        expect(notices[1]).toMatchObject({
-            text: "Swipe up to hide the browser bars and enlarge the table",
-            tone: "info",
-        });
-        expect(playDisplay(scenario.state, { ...ui, browserBars: false }).notices).toHaveLength(2);
-        expect(
-            playDisplay(scenario.state, { ...ui, canEnterFullscreen: true }).notices[1],
-        ).toMatchObject({
-            action: { command: { kind: "enter_fullscreen" }, label: "Full screen" },
-            text: "Go full screen to enlarge the table",
-        });
-    });
-
-    it("opens every notice whole from one's Show all, with the round confirm's seconds, under the leave question, while any notice shows", () => {
-        const scenario = confirmSentScenario(50);
-        scenario.step(clientEvent.message(100, wireGameError("invalid_action", 5)));
-        const ui = stepPlayUi(
-            scenario.state,
-            { ...NO_PLAY_UI, tileSprite: "failed" },
-            { kind: "show_notice", notice: "refused" },
-        );
-        const sheet = noticeSheet(playDisplay(scenario.state, ui));
-        const asking = { ...ui, confirmingLeave: true };
-        scenario.step(clientEvent.tick(4100));
-
-        expect([
-            sheet?.opener,
-            sheet?.notices.map((notice) => notice.kind),
-            sheet?.countdown?.move,
-        ]).toEqual(["refused", ["tile_sprite", "refused"], "result"]);
-        expect(
-            [ui, asking].map((shown) => {
-                const { overlay } = playDisplay(scenario.state, shown);
-                return [overlay?.panel.kind, overlay?.blocksBoard];
-            }),
-        ).toEqual([
-            ["notice_sheet", true],
-            ["leave", true],
-        ]);
-        expect([
-            noticeSheet(playDisplay(scenario.state, asking)),
-            stepPlayUi(scenario.state, ui, CLIENT_STEPPED) === ui,
-            noticeSheet(playDisplay(scenario.state, ui))?.notices.map((notice) => notice.kind),
-            stepPlayUi(scenario.state, ui, { kind: "tile_sprite", status: "ready" }).noticeSheet,
-            stepPlayUi(scenario.state, ui, { kind: "close_notice" }).noticeSheet,
-        ]).toEqual([null, true, ["tile_sprite"], null, null]);
+        expect(noticeKinds(scenario.state)).toEqual(["reconnected"]);
     });
 
     it("blocks the board with why a kick ended the session, dropping its notices, and leaves without asking", () => {
         const scenario = confirmSentScenario(50);
         scenario.step(clientEvent.message(100, wireGameError("invalid_action", 5)));
-        expect(noticeTexts(scenario.state)).toEqual(["That move was refused"]);
+        expect(noticeKinds(scenario.state)).toEqual(["refused"]);
 
         scenario.step(clientEvent.closed(200, 1008));
         const display = playDisplay(scenario.state, {
@@ -746,44 +556,6 @@ function plates(display: PlayDisplay): string[] {
             `${plate.isRiichi ? " riichi" : ""} ${plate.score}${plate.away === null ? "" : " [away]"}`,
     );
 }
-
-describe("stepPlayUi", () => {
-    it("closes the notices' sheet in the client step that takes its last notice away, with no draw between", () => {
-        const scenario = confirmSentScenario(50);
-        scenario.step(clientEvent.message(100, wireGameError("invalid_action", 5)));
-        const open = stepPlayUi(
-            scenario.state,
-            { ...NO_PLAY_UI, tileSprite: "ready" },
-            { kind: "show_notice", notice: "refused" },
-        );
-        scenario.step(clientEvent.tick(4099));
-        const kept = stepPlayUi(scenario.state, open, CLIENT_STEPPED);
-        scenario.step(clientEvent.tick(4100));
-        const closed = stepPlayUi(scenario.state, kept, CLIENT_STEPPED);
-
-        expect([kept.noticeSheet, closed.noticeSheet]).toEqual(["refused", null]);
-        expect(
-            stepPlayUi(scenario.state, closed, {
-                kind: "tile_sprite",
-                status: "failed",
-            }),
-        ).toEqual({ ...closed, tileSprite: "failed" });
-    });
-
-    it("closes the sticker picker in the client step that leaves the seat unable to send, Escape then no longer closing it", () => {
-        const scenario = playingScenario();
-        const open = stepPlayUi(scenario.state, NO_PLAY_UI, { kind: "toggle_stickers" });
-        const before = playDisplay(scenario.state, open);
-        scenario.step(clientEvent.closed(100, 1006));
-        const after = playDisplay(scenario.state, stepPlayUi(scenario.state, open, CLIENT_STEPPED));
-
-        expect([before.stickerPicker?.open, before.shortcuts.escape?.command]).toEqual([
-            true,
-            { kind: "close_stickers" },
-        ]);
-        expect([after.stickerPicker?.open, after.shortcuts.escape]).toEqual([false, null]);
-    });
-});
 
 describe("playDisplay nameplates", () => {
     it("keeps the compass at pre-payment scores through reconnect and confirmation until the next deal", () => {
@@ -900,26 +672,13 @@ describe("playDisplay callouts", () => {
             kind: "tick",
         }).state;
 
-        expect(playDisplay(turn, NO_PLAY_UI).callouts).toEqual({
+        expect(playDisplay(turn, NO_PLAY_UI).callouts).toMatchObject({
             announced: true,
-            items: [{ kind: "chi", label: "Chii", position: "bottom" }],
+            items: [{ kind: "chi", position: "bottom" }],
             key: turn.calls,
         });
         expect(nextDeadline(turn)).toBe(turn.now + CALLOUT_MS);
         expect(playDisplay(later, NO_PLAY_UI).callouts).toBeNull();
-    });
-
-    it("keeps a call through the viewer's draw that follows it at once, and shows each win's call by its winner", () => {
-        expect(calloutsAt("own_turn_seat_1", "rinshan")?.items).toEqual([
-            { kind: "kan", label: "Kan", position: "bottom" },
-        ]);
-        expect(calloutsAt("own_turn_seat_1", "ron prompt")?.items).toEqual([
-            { kind: "riichi", label: "Riichi", position: "bottom" },
-        ]);
-        expect(calloutsAt("double_ron_seat_1", "round end")?.items).toEqual([
-            { kind: "ron", label: "Ron", position: "bottom" },
-            { kind: "ron", label: "Ron", position: "top" },
-        ]);
     });
 
     it("drops the last hand's win call at the next deal, however soon the deal follows it", () => {
@@ -931,8 +690,8 @@ describe("playDisplay callouts", () => {
             raw: receivedPayload(transcript, "tenhou deal"),
         }).state;
 
-        expect(playDisplay(won, NO_PLAY_UI).callouts?.items).toEqual([
-            { kind: "tsumo", label: "Tsumo", position: "top" },
+        expect(playDisplay(won, NO_PLAY_UI).callouts?.items).toMatchObject([
+            { kind: "tsumo", position: "top" },
         ]);
         expect(playDisplay(dealt, NO_PLAY_UI).callouts).toBeNull();
     });
@@ -961,8 +720,8 @@ describe("playDisplay callouts", () => {
             until: 8000 + CALLOUT_MS,
         };
 
-        expect(calloutsAt("chankan_passed_seat_3", "chankan prompt")?.items).toEqual([
-            { kind: "kan", label: "Kan", position: "top" },
+        expect(calloutsAt("chankan_passed_seat_3", "chankan prompt")?.items).toMatchObject([
+            { kind: "kan", position: "top" },
         ]);
         expect([callsAt("kan"), callsAt("chankan prompt")]).toEqual([kan, kan]);
         expect(

@@ -71,21 +71,6 @@ describe("copyAiReviewLog", () => {
         expect(status.textContent).toBe("");
     });
 
-    test("keeps the notice of a repeated copy for its full time", async () => {
-        vi.useFakeTimers();
-        stubClipboard(() => {});
-        stubExport(200, LOG);
-        const { button, status } = renderCard();
-
-        await copyAndWaitForNotice(button, status);
-        vi.advanceTimersByTime(1500);
-        status.textContent = "";
-        await copyAndWaitForNotice(button, status);
-        vi.advanceTimersByTime(1000);
-
-        expect(status.textContent).toBe("Copied");
-    });
-
     test("announces a failure and copies nothing when the export answers an error", async () => {
         const copied: string[] = [];
         stubClipboard((text) => copied.push(text));

@@ -213,12 +213,3 @@ class TestValidateRouteAuthPolicy:
             Mount("/static", app=Starlette(), name="static"),
         ]
         validate_route_auth_policy(routes)
-
-    def test_validate_route_auth_policy__when_several_routes_unclassified__should_report_all(self):
-        routes = [
-            Route("/x", _make_handler(), methods=["GET"], name="x"),
-            Route("/y", _make_handler(), methods=["POST"], name="y"),
-        ]
-        with pytest.raises(RuntimeError, match="/x") as exc_info:
-            validate_route_auth_policy(routes)
-        assert "/y" in str(exc_info.value)

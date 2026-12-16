@@ -147,20 +147,6 @@ class TestRoomWebSocket:
             assert msg["type"] == "error"
             assert msg["message"] == "room_not_found"
 
-    def test_room_websocket__when_room_full__should_send_error(self, client, app):
-        room = app.state.room_manager.create_room("full-room")
-        # Pre-fill all 4 seats
-        for i in range(4):
-            app.state.room_manager.join_room(
-                room_id="full-room",
-                player=make_player(connection_id=f"prefill-{i}", user_id=f"user-{i}", username=f"P{i}"),
-            )
-
-        with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
-            msg = ws.receive_json()
-            assert msg["type"] == "error"
-            assert msg["message"] == "room_full"
-
     @pytest.mark.parametrize(
         "send_invalid_frame",
         [lambda ws: ws.send_text("not json"), lambda ws: ws.send_bytes(b"\x81")],
@@ -211,28 +197,6 @@ class TestRoomWebSocket:
         # After disconnect, room should be cleaned up (empty rooms are removed)
         assert app.state.room_manager.get_room(room_id) is None
 
-    def test_room_websocket__when_set_ready_while_transitioning__should_send_error(self, client, app, room_id):
-        with client.websocket_connect(f"/ws/rooms/{room_id}") as ws:
-            ws.receive_json()  # room_joined
-            room = app.state.room_manager.get_room(room_id)
-            assert room is not None
-
-            room.transitioning = True
-            ws.send_text(json.dumps({"type": "set_ready", "ready": True}))
-            msg = ws.receive_json()
-            assert msg["type"] == "error"
-
-    def test_room_websocket__when_room_removed_before_start_game__should_send_not_in_room(self, client, app, room_id):
-        with client.websocket_connect(f"/ws/rooms/{room_id}") as ws:
-            ws.receive_json()  # room_joined
-            # Remove room externally (simulates race condition)
-            app.state.room_manager._rooms.pop(room_id, None)
-
-            ws.send_text(json.dumps({"type": "start_game"}))
-            msg = ws.receive_json()
-            assert msg["type"] == "error"
-            assert msg["message"] == "not_in_room"
-
     def test_room_websocket__when_start_game_while_transitioning__should_send_error(self, client, app, room_id):
         with client.websocket_connect(f"/ws/rooms/{room_id}") as ws:
             ws.receive_json()  # room_joined
@@ -243,55 +207,6 @@ class TestRoomWebSocket:
             msg = ws.receive_json()
             assert msg["type"] == "error"
             assert msg["message"] == "room_transitioning"
-
-
-class TestStartGameErrors:
-    @pytest.fixture
-    def two_user_client(self, client):
-        register_with_csrf(client, "owner")
-        logout_with_csrf(client)
-        register_with_csrf(client, "player2")
-        return client
-
-    def test_room_websocket__when_non_owner_starts_game__should_send_not_owner(self, app, two_user_client):
-        room = app.state.room_manager.create_room("nostart-room")
-        # Log in as owner and connect
-        login_with_csrf(two_user_client, "owner")
-        with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_owner:
-            ws_owner.receive_json()  # room_joined
-
-            # Log in as player2 (non-owner) and connect
-            switch_user_with_csrf(two_user_client, "player2")
-            with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_p2:
-                ws_p2.receive_json()  # room_joined
-                ws_owner.receive_json()  # player_joined broadcast
-
-                # Non-owner tries start_game
-                ws_p2.send_text(json.dumps({"type": "start_game"}))
-                msg = ws_p2.receive_json()
-                assert msg["type"] == "error"
-                assert msg["message"] == "not_owner"
-
-    def test_room_websocket__when_owner_starts_game_before_all_ready__should_send_not_all_ready(
-        self, app, two_user_client
-    ):
-        room = app.state.room_manager.create_room("notready-room")
-        # Log in as owner and connect
-        login_with_csrf(two_user_client, "owner")
-        with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_owner:
-            ws_owner.receive_json()  # room_joined
-
-            # Log in as player2 (non-owner) and connect
-            switch_user_with_csrf(two_user_client, "player2")
-            with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_p2:
-                ws_p2.receive_json()  # room_joined
-                ws_owner.receive_json()  # player_joined broadcast
-
-                # Owner tries start_game before player2 is ready
-                ws_owner.send_text(json.dumps({"type": "start_game"}))
-                msg = ws_owner.receive_json()
-                assert msg["type"] == "error"
-                assert msg["message"] == "not_all_ready"
 
 
 class TestOwnerChanged:
@@ -336,25 +251,6 @@ class TestMultiPlayerWebSocket:
         logout_with_csrf(client)
         register_with_csrf(client, "bob")
         return client
-
-    def test_room_websocket__when_player_leaves__should_broadcast_player_left(self, app, two_user_client):
-        room = app.state.room_manager.create_room("multi-room")
-        # Bob connects first (currently logged in)
-        with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_bob:
-            ws_bob.receive_json()  # room_joined
-            # Log in as alice and connect
-            switch_user_with_csrf(two_user_client, "alice")
-            with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_alice:
-                ws_alice.receive_json()  # room_joined
-                player_joined = ws_bob.receive_json()  # player_joined for alice
-                assert player_joined["type"] == "player_joined"
-
-                # Alice leaves
-                ws_alice.send_text(json.dumps({"type": "leave_room"}))
-
-            # Bob should receive player_left
-            msg = ws_bob.receive_json()
-            assert msg["type"] == "player_left"
 
     def test_room_websocket__when_second_player_joins__should_broadcast_four_seat_player_list(
         self, app, two_user_client

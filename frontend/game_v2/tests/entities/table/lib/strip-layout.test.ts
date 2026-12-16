@@ -93,7 +93,6 @@ describe("stripLayout", () => {
             };
             const { melds } = stripLayout(seat, content, ROOMS);
             expect(melds.map((meld) => meld.rise)).toEqual([0, 0, 0, 0]);
-            expect(melds.map((meld) => meld.tile)).toEqual([17, 17, 17, 17]);
             expect(melds[0]?.along).toBeGreaterThanOrEqual(
                 handLength({ drawn: true, rw: ROOMS.rw, seat, tiles: content.hand }) + ROOMS.gap,
             );
@@ -158,7 +157,6 @@ describe("stripLayout", () => {
         expect(melds).toHaveLength(1);
         const [kan] = melds;
         expect(kan?.rise).toBe(0);
-        expect(kan?.tile).toBe(14);
         expect(kan?.along).toBeGreaterThan(
             handLength({ drawn: true, rw: ROOMS.rw, seat: "left", tiles: content.hand }),
         );

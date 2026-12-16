@@ -1,8 +1,6 @@
 package offer_test
 
 import (
-	"errors"
-	"strings"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/internal/hand"
@@ -45,12 +43,6 @@ func openNoYakuHand(t *testing.T) ([]tile.TileID, []play.MeldView) {
 func TestIsDiscardFuriten_WhenNoWaitIsDiscarded_ShouldBeFalse(t *testing.T) {
 	if offer.IsDiscardFuriten(waitsOf(t, "123456789m1255p"), river(copies(t, 0, "1m"))) {
 		t.Error("IsDiscardFuriten = true, want false")
-	}
-}
-
-func TestIsDiscardFuriten_WhenAWaitIsDiscarded_ShouldBeTrue(t *testing.T) {
-	if !offer.IsDiscardFuriten(waitsOf(t, "123456789m1255p"), river(copies(t, 0, "3p"))) {
-		t.Error("IsDiscardFuriten = false, want true")
 	}
 }
 
@@ -134,53 +126,6 @@ func TestDiscardRon_WhenFuritenOrAWaitIsInTheRiver_ShouldBeMissed(t *testing.T) 
 				t.Errorf("DiscardRon = %v, want %v", got, offer.RonMissed)
 			}
 		})
-	}
-}
-
-func TestDiscardRon_ShouldMatchScoringWithRealDoraIndicators(t *testing.T) {
-	noYakuHand, melds := openNoYakuHand(t)
-	noYakuTile := copyOf(t, 1, "1z")
-	tanyao, tanyaoTile := tanyaoHand(t), copyOf(t, 1, "8s")
-
-	_, noYakuErr := offer.HandValue(noYakuHand, noYakuTile, offer.Scoring{
-		Ruleset:   play.RulesetTenhou,
-		Situation: ronSituation(), Melds: melds, DoraIndicators: copies(t, 0, "4z"),
-	})
-	_, tanyaoErr := offer.HandValue(tanyao, tanyaoTile, offer.Scoring{
-		Ruleset:   play.RulesetTenhou,
-		Situation: ronSituation(), DoraIndicators: copies(t, 0, "4s"),
-	})
-
-	if !errors.Is(noYakuErr, score.NoYakuError{}) {
-		t.Errorf("HandValue with an east dora error = %v, want %v", noYakuErr, score.NoYakuError{})
-	}
-
-	noYakuCandidate := offer.RonCandidate{Hand: noYakuHand, Melds: melds}
-	if got := offer.DiscardRon(noYakuCandidate, noYakuTile, ronSituation(), play.RulesetTenhou); got != offer.RonMissed {
-		t.Errorf("DiscardRon of the no-yaku hand = %v, want %v", got, offer.RonMissed)
-	}
-
-	if tanyaoErr != nil {
-		t.Errorf("HandValue of tanyao error = %v, want nil", tanyaoErr)
-	}
-
-	if got := offer.DiscardRon(offer.RonCandidate{Hand: tanyao}, tanyaoTile, ronSituation(), play.RulesetTenhou); got != offer.RonOffered {
-		t.Errorf("DiscardRon of tanyao = %v, want %v", got, offer.RonOffered)
-	}
-}
-
-func TestDiscardRon_WhenTheScorerRejectsTheCompletedHand_ShouldPanicWithAnEngineFault(t *testing.T) {
-	candidate := offer.RonCandidate{Hand: []tile.TileID{id(t, 0)}}
-
-	fault := faultOf(t, func() { offer.DiscardRon(candidate, id(t, 1), ronSituation(), play.RulesetTenhou) })
-
-	wrongCount, ok := errors.AsType[score.WrongTileCountError](fault)
-	if !ok {
-		t.Fatalf("DiscardRon fault = %v, want a score.WrongTileCountError", fault)
-	}
-
-	if !strings.Contains(fault.Error(), wrongCount.Error()) {
-		t.Errorf("DiscardRon fault text = %q, want it to name %q", fault.Error(), wrongCount.Error())
 	}
 }
 

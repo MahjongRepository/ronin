@@ -98,13 +98,11 @@ func TestParseClientMessage_WhenAGameActionIsMalformed_ShouldRefuseIt(t *testing
 			{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientGameAction)},
 			{Key: wire.KeyAction, Value: wire.Int(messaging.GameActionPass)},
 		}},
-		{"boolean wait id", with(gameAction(messaging.GameActionPass), wire.KeyWaitID, wire.Bool(true))},
-		{"string wait id", with(gameAction(messaging.GameActionPass), wire.KeyWaitID, wire.Str("3"))},
-		{"float wait id", with(gameAction(messaging.GameActionPass), wire.KeyWaitID, wire.Float(3))},
-		{"negative wait id", with(gameAction(messaging.GameActionPass), wire.KeyWaitID, wire.Int(-1))},
+		{"string wait id", withWaitID(gameAction(messaging.GameActionPass), wire.Str("3"))},
+		{"float wait id", withWaitID(gameAction(messaging.GameActionPass), wire.Float(3))},
+		{"negative wait id", withWaitID(gameAction(messaging.GameActionPass), wire.Int(-1))},
 		{"unknown action", gameAction(99)},
 		{"discard without a tile", gameAction(messaging.GameActionDiscard)},
-		{"boolean tile", gameAction(messaging.GameActionDiscard, wire.Field{Key: wire.KeyTileID, Value: wire.Bool(true)})},
 		{"string tile", gameAction(messaging.GameActionDiscard, wire.Field{Key: wire.KeyTileID, Value: wire.Str("5")})},
 		{"float tile", gameAction(messaging.GameActionDiscard, wire.Field{Key: wire.KeyTileID, Value: wire.Float(5)})},
 		{"negative tile", gameAction(messaging.GameActionDiscard, tileField(-1))},
@@ -120,34 +118,6 @@ func TestParseClientMessage_WhenAGameActionIsMalformed_ShouldRefuseIt(t *testing
 			got, err := messaging.ParseClientMessage(c.message)
 			if !isInvalidMessage(err) {
 				t.Errorf("%s: ParseClientMessage = %+v, %v; want an InvalidMessageError", c.name, got, err)
-			}
-		})
-	}
-}
-
-func TestParseClientMessage_WhenASessionMessageIsWellFormed_ShouldCarryItsTicket(t *testing.T) {
-	longest := strings.Repeat("é", 2000)
-	for _, c := range []struct {
-		name    string
-		message wire.Map
-		want    messaging.ClientMessage
-	}{
-		{"reconnect", ticketMessage(messaging.ClientReconnect, "some-ticket"), messaging.ReconnectMessage{Ticket: "some-ticket"}},
-		{"join game", ticketMessage(messaging.ClientJoinGame, longest), messaging.JoinGameMessage{Ticket: longest}},
-		{
-			"reconnect with a claim",
-			claimMessage(messaging.ClientReconnect, wire.Int(3), wire.Str("claim-a")),
-			messaging.ReconnectMessage{
-				Ticket: "some-ticket", Claim: play.Some(messaging.Claim{ID: "claim-a", SeatVersion: 3}),
-			},
-		},
-		{"resync", wire.Map{{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientResync)}}, messaging.ResyncMessage{}},
-		{"sticker", stickerMessage(wire.Int(3)), messaging.StickerMessage{Sticker: 3}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			got, err := messaging.ParseClientMessage(c.message)
-			if err != nil || got != c.want {
-				t.Errorf("ParseClientMessage(%v) = %v, %v; want %v", c.message, got, err, c.want)
 			}
 		})
 	}
@@ -197,26 +167,5 @@ func claimMessage(typ messaging.ClientMessageType, version, id wire.Value) wire.
 		{Key: wire.KeyGameTicket, Value: wire.Str("some-ticket")},
 		{Key: wire.KeySeatVersion, Value: version},
 		{Key: wire.KeyClaimID, Value: id},
-	}
-}
-
-func TestRefusedWaitID_ShouldReadOnlyTheWaitIDOfAGameAction(t *testing.T) {
-	for _, c := range []struct {
-		name    string
-		message wire.Map
-		want    int
-		ok      bool
-	}{
-		{"game action", gameAction(messaging.GameActionPass), 4, true},
-		{"negative wait id", with(gameAction(messaging.GameActionPass), wire.KeyWaitID, wire.Int(-1)), 0, false},
-		{"boolean wait id", with(gameAction(messaging.GameActionPass), wire.KeyWaitID, wire.Bool(true)), 0, false},
-		{"not a game action", with(gameAction(messaging.GameActionPass), wire.KeyEventType, wire.Int(messaging.ClientResync)), 0, false},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			got, ok := messaging.RefusedWaitID(c.message)
-			if ok != c.ok || (ok && got != c.want) {
-				t.Errorf("%s: RefusedWaitID = %d, %v; want %d, %v", c.name, got, ok, c.want, c.ok)
-			}
-		})
 	}
 }

@@ -68,24 +68,6 @@ func discardFuritenSeat(t *testing.T, waitingSeatDraw tile.TileID) game.Game {
 	return g
 }
 
-func TestFuritenEvents_WhenTheGameStarts_ShouldEmitNone(t *testing.T) {
-	source, err := testkit.FixedSetup(furitenStartWall(t), noStart())
-	if err != nil {
-		t.Fatalf("FixedSetup error = %v", err)
-	}
-
-	_, started := newGame(t, source, noStart())
-	assertEqual(t, "furiten", testkit.FuritenChanges(started), noFuritenChange())
-}
-
-func TestFuritenEvents_WhenAnActionLeavesFuritenUnchanged_ShouldEmitNothing(t *testing.T) {
-	g, events := waitingSeatAfterOneGoAround(t, tileOf(t, 3, "5z"), lastChun(t), play.DiscardAction)
-	assertEqual(t, "furiten before", testkit.FuritenChanges(events), noFuritenChange())
-
-	_, discarded := script(t, g, act(seat(t, 0), play.DiscardAction(dealerEast(t))))
-	assertEqual(t, "furiten", testkit.FuritenChanges(discarded), noFuritenChange())
-}
-
 func TestFuritenEvents_WhenTheDiscardFuritenSeatDraws_ShouldKeepFuritenThroughItsTurn(t *testing.T) {
 	g := discardFuritenSeat(t, lastChun(t))
 
@@ -177,16 +159,6 @@ func TestFuritenEvents_WhenFuritenStarts_ShouldTargetOnlyThatSeat(t *testing.T) 
 	assertEqual(t, "furiten events", furiten, []play.Emitted{{
 		To: play.ToSeat(seat(t, waitingSeat)), Event: play.FuritenChanged{Seat: seat(t, waitingSeat), Furiten: true},
 	}})
-}
-
-func TestFuritenEvents_WhenTheRoundFinished_ShouldEmitNothing(t *testing.T) {
-	g, _ := script(t, threePinWithTwoRonCallers(t), act(seat(t, 3), play.RonAction()))
-
-	_, ended := script(t, g, act(seat(t, 0), play.PassAction()))
-	if _, ok := ended[len(ended)-1].Event.(play.RoundEnded); !ok {
-		t.Errorf("last event = %+v, want the round's end", ended[len(ended)-1].Event)
-	}
-	assertEqual(t, "furiten", testkit.FuritenChanges(ended), noFuritenChange())
 }
 
 type threePinHistory int

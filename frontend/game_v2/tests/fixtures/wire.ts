@@ -323,11 +323,6 @@ export const WIRE_SEAT_TO_AI: WirePayload = {
     [WIRE_KEY.SESSION_TYPE]: "seat_control",
 };
 
-/** The early close of the seat's call prompt, sent when another seat's claim outranks every offer it held. */
-export const WIRE_CALL_CLOSED: WirePayload = {
-    [WIRE_KEY.SESSION_TYPE]: "call_closed",
-};
-
 /** Seat 2's Hiroshi showing his third sticker to every seated player. */
 export const WIRE_STICKER: WirePayload = {
     [WIRE_KEY.CHARACTER]: 2,
@@ -338,15 +333,6 @@ export const WIRE_STICKER: WirePayload = {
 
 function isWirePayload(value: unknown): value is WirePayload {
     return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** A payload's field holding an object (a snapshot's pending result); throws otherwise. */
-export function wirePayloadOf(payload: WirePayload, key: number): WirePayload {
-    const value: unknown = payload[key];
-    if (!isWirePayload(value)) {
-        throw new Error(`${key} is not an object`);
-    }
-    return value;
 }
 
 /** A payload's field holding a list of numbers (a snapshot's own tiles); throws otherwise. */

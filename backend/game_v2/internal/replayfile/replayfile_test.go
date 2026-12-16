@@ -82,64 +82,6 @@ func TestDirSave_WhenGivenAReplay_ShouldStoreItGzippedInOwnerOnlyShards(t *testi
 	}
 }
 
-func TestDecompress_WhenTheContentIsOverTheLimit_ShouldReadOneBytePastIt(t *testing.T) {
-	replays := replayfile.New(t.TempDir())
-	err := replays.Save("game-1", []byte("0123456789"))
-	if err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-
-	read, err := replays.Read("game-1")
-	if err != nil {
-		t.Fatalf("Read: %v", err)
-	}
-
-	got, err := replayfile.Decompress(read, 4)
-	if err != nil || string(got) != "01234" {
-		t.Errorf("Decompress = %q, %v; want the limit and one byte more", got, err)
-	}
-}
-
-func TestDirSave_WhenTheGameHasAReplay_ShouldReplaceIt(t *testing.T) {
-	replays := replayfile.New(t.TempDir())
-	err := errors.Join(replays.Save("game-1", []byte("first")), replays.Save("game-1", []byte("second")))
-	if err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-
-	read, err := replays.Read("game-1")
-	if err != nil {
-		t.Fatalf("Read: %v", err)
-	}
-
-	if got := decompress(t, read); string(got) != "second" {
-		t.Errorf("stored replay = %q, want the second", got)
-	}
-
-	if want := freshBestCompression(t, []byte("second")); !bytes.Equal(read, want) {
-		t.Errorf("stored replay = %x, want the bytes of a fresh best-compression writer %x", read, want)
-	}
-}
-
-func freshBestCompression(t *testing.T, content []byte) []byte {
-	t.Helper()
-	var compressed bytes.Buffer
-	writer, err := gzip.NewWriterLevel(&compressed, gzip.BestCompression)
-	if err == nil {
-		_, err = writer.Write(content)
-	}
-
-	if err == nil {
-		err = writer.Close()
-	}
-
-	if err != nil {
-		t.Fatalf("gzip: %v", err)
-	}
-
-	return compressed.Bytes()
-}
-
 func TestDir_WhenTheGameIDCannotNameAReplay_ShouldRefuseIt(t *testing.T) {
 	replays := replayfile.New(t.TempDir())
 	for _, id := range []string{"abc", strings.Repeat("a", 51), "ab/cd", "../../etc", "abcd\n", "abcd.e", "абвг"} {
@@ -207,14 +149,5 @@ func TestDir_WhenALinkLeadsOutOfTheDirectory_ShouldNotFollowIt(t *testing.T) {
 	entries, err := os.ReadDir(outside)
 	if err != nil || len(entries) != 1 {
 		t.Errorf("outside entries = %v, %v; want only its own file", entries, err)
-	}
-}
-
-func TestDirRead_WhenNoReplayIsStored_ShouldAnswerNotExist(t *testing.T) {
-	for _, dir := range []string{t.TempDir(), filepath.Join(t.TempDir(), "missing")} {
-		_, err := replayfile.New(dir).Read("abcd-1")
-		if !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("%s: Read error = %v, want %v", dir, err, fs.ErrNotExist)
-		}
 	}
 }

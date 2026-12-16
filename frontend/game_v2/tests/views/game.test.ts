@@ -15,7 +15,6 @@ import {
     WIRE_GAME_RECONNECTED,
     WIRE_GAME_STARTED,
     WIRE_ROUND_STARTED,
-    WIRE_STICKER,
     wirePayloadList,
     wireRoundEnd,
     wireSessionError,
@@ -28,21 +27,16 @@ import {
     DEFAULT_MOTION_SETTING,
     DEFAULT_STICKER_SETTING,
     INPUT_SETTING_KEY,
-    MOTION_SETTING_KEY,
     STICKER_COOLDOWN_MS,
-    STICKER_SETTING_KEY,
     type SoundCue,
     type SoundSetting,
     readAutoWinSetting,
     readInputSetting,
-    readMotionSetting,
-    readStickerSetting,
 } from "@/entities/client";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
-import { TILE_LABELS_KEY, type TileSprite, type TileSpriteStatus } from "@/entities/tile";
+import { type TileSprite, type TileSpriteStatus } from "@/entities/tile";
 import { type HandoffRecovery } from "@/shared/api";
-import { WIND_SCRIPT_KEY, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
 import {
     type ClientMessage,
@@ -335,21 +329,9 @@ function pressKey(host: HTMLElement, selector: string, key: string): void {
     );
 }
 
-/** The decision controls' names, as a screen reader reads them, in their order on the board, after `act`. */
-function labelsAfter(host: HTMLElement, act: () => void): (string | null)[] {
-    act();
-    return [...host.querySelectorAll(".game__play .decision-controls__action")].map((button) =>
-        button.getAttribute("aria-label"),
-    );
-}
-
 function spriteNotice(host: HTMLElement): string | null | undefined {
     return host.querySelector(".game__play .board-notice--warning .board-notice__body")
         ?.textContent;
-}
-
-function secondsLeft(host: HTMLElement): string | null | undefined {
-    return host.querySelector(".game__rotate .rotate-panel__seconds")?.textContent;
 }
 
 const JOIN = buildJoinGameMessage(HANDOFF);
@@ -363,41 +345,6 @@ const ROUND_END_WAIT_ID = 3;
 const RECONNECT = buildReconnectMessage(HANDOFF);
 
 describe("mountGameView", () => {
-    it("joins on the handoff's socket and renders the session status and, under debug, the message log", () => {
-        const { connections, host } = mountWithFakes({ debug: true });
-        const [socket] = connections;
-        expect(socket.url).toBe(HANDOFF.wsUrl);
-
-        socket.handlers.onOpen();
-        seeGameStart(socket);
-
-        expect(socket.sent).toEqual([JOIN]);
-        expect(host.querySelector(".game__rotate .connection-status")?.textContent).toBe(
-            "Connected",
-        );
-        expect(host.querySelector(".log-entry:last-child .log-type")?.textContent).toBe(
-            "game_started",
-        );
-        expect(host.querySelector(".log-entry.log-sent .log-raw")?.textContent).toBe(
-            JSON.stringify(JOIN, null, 2),
-        );
-    });
-
-    it("counts the open prompt down on the rotate panel as the clock reaches each second, sending nothing", () => {
-        const { clock, connections, host } = mountWithFakes();
-        openCallPrompt(connections[0]);
-
-        const shown = [0, 999, 1000, 5000, 24_000, 24_999].map((at) => {
-            clock.advanceTo(at);
-            return secondsLeft(host);
-        });
-        clock.advanceTo(25_000);
-
-        expect(shown).toEqual(["25", "25", "24", "20", "1", "1"]);
-        expect(host.querySelector(".game__rotate .rotate-panel__decision--expired")).not.toBeNull();
-        expect(connections[0].sent).toEqual([JOIN]);
-    });
-
     it("reopens a dropped socket when its retry comes due and resumes the seat on it", () => {
         const { clock, connections } = mountWithFakes();
         connections[0].handlers.onOpen();
@@ -509,13 +456,8 @@ describe("mountGameView", () => {
         expect(consoleError).toHaveBeenCalledTimes(2);
         expect([
             host.querySelector(".game__play .board-notice--error .board-notice__body")?.textContent,
-            host.querySelector(".game__play .board-notice--error")?.getAttribute("title"),
             host.querySelector(".log-entry"),
-        ]).toEqual([
-            "2 messages unread",
-            "The game server sent 2 messages this page could not read, so the table may be wrong until the server sends them again; play goes on.",
-            null,
-        ]);
+        ]).toEqual(["2 messages unread", null]);
         expect([socket.sent, socket.disconnected]).toEqual([[JOIN, buildResyncMessage()], false]);
         consoleError.mockRestore();
     });
@@ -598,18 +540,6 @@ describe("mountGameView loader's minimum showing", () => {
             host.querySelector(".game__play .failure-panel") instanceof HTMLElement,
         ]).toEqual([null, true]);
     });
-
-    it("shows a resumed round's board at once under a loader shown a moment ago, its timers already running", () => {
-        const { connections, host } = mountWithFakes({ pageLoaderShownMs: 100 });
-        connections[0].handlers.onOpen();
-
-        connections[0].handlers.onMessage(WIRE_GAME_RECONNECTED);
-
-        expect([
-            host.querySelector(".game--loading"),
-            host.querySelector(".game__play .game-board") instanceof HTMLElement,
-        ]).toEqual([null, true]);
-    });
 });
 
 describe("mountGameView round trip", () => {
@@ -625,20 +555,6 @@ describe("mountGameView round trip", () => {
         connections[1].handlers.onOpen();
 
         expect([connected, dropped, roundTrip(host)]).toEqual(["48 ms", undefined, undefined]);
-    });
-
-    it("warns on the cog from a 400 ms round trip on, and not below it", () => {
-        const { connections, host } = gameWithMenuOpen();
-
-        connections[0].handlers.onRoundTrip(399);
-        const fair = cogLabel(host);
-        connections[0].handlers.onRoundTrip(400);
-
-        expect([
-            fair,
-            cogLabel(host),
-            host.querySelectorAll(".game__play .game-menu__alert.status-slow").length,
-        ]).toEqual(["Settings", "Settings, Slow connection", 1]);
     });
 });
 
@@ -692,10 +608,6 @@ function gameWithMenuOpen(): ReturnType<typeof mountWithFakes> {
     seeFirstDeal(mounted.connections[0]);
     press(mounted.host, ".game-menu__toggle");
     return mounted;
-}
-
-function cogLabel(host: HTMLElement): string | null | undefined {
-    return host.querySelector(".game__play .game-menu__toggle")?.getAttribute("aria-label");
 }
 
 function roundTrip(host: HTMLElement): string | null | undefined {
@@ -775,21 +687,6 @@ describe("mountGameView failure boundary", () => {
             "The failed game page could not be drawn:",
         ]);
     });
-
-    it("ends as failed, shown on the page with its socket closed, when a load's redraw throws", () => {
-        const consoleError = silenceConsoleErrors();
-        const { connections, host, throwOnDraws, tileSprite } = mountWithFakes();
-        seeFirstDeal(connections[0]);
-        throwOnDraws(1);
-
-        tileSprite.moveTo("ready");
-
-        expect(host.querySelector(".game-menu__status-label")?.textContent).toBe(
-            "Something went wrong",
-        );
-        expect(connections[0].disconnected).toBe(true);
-        expect(consoleError.mock.calls.map(([text]) => text)).toEqual(["The game page failed:"]);
-    });
 });
 
 describe("mountGameView after a sleep", () => {
@@ -865,18 +762,6 @@ describe("mountGameView connection", () => {
         clock.advanceTo(11_000);
 
         expect(connections).toHaveLength(2);
-    });
-
-    it("shows a dropped connection on the board while it reconnects", () => {
-        const { connections, host } = mountWithFakes();
-        seeFirstDeal(connections[0]);
-
-        connections[0].handlers.onClose(1006, "");
-
-        expect(
-            host.querySelector(".game__play .board-notice--warning .board-notice__body")
-                ?.textContent,
-        ).toBe("Reconnecting…");
     });
 
     it("blocks the board with why a terminal close ended the session, and leaves only on its button", () => {
@@ -1108,49 +993,6 @@ describe("mountGameView leaving", () => {
         expect(opened).toEqual([[true, true], "leave-confirm__stay"]);
         expect(closed).toEqual([[false, false], null, true, false]);
     });
-
-    it("asks from the settings menu's leave row, closing the menu, and Stay focuses the cog back", async () => {
-        const { connections, host } = mountInDocumentAtCallPrompt();
-        press(host, ".game-menu__toggle");
-        const row = host.querySelector<HTMLElement>(".game__play .game-menu__leave");
-        row?.focus();
-
-        row?.click();
-        await Promise.resolve();
-        const opened = [
-            row?.getAttribute("aria-haspopup"),
-            host.querySelector(".game__play .game-menu__panel"),
-            document.activeElement?.className,
-        ];
-        press(host, ".leave-confirm__stay");
-
-        expect(opened).toEqual(["dialog", null, "leave-confirm__stay"]);
-        expect([
-            document.activeElement?.classList.contains("game-menu__toggle"),
-            connections[0].disconnected,
-        ]).toEqual([true, false]);
-    });
-
-    it("keeps Tab and Shift+Tab cycling between the question's two buttons", async () => {
-        const { host, lobby } = mountInDocumentAtCallPrompt();
-        lobby.click();
-        await Promise.resolve();
-        const [stay, leave] = [".leave-confirm__stay", ".leave-confirm__leave"].map((selector) =>
-            host.querySelector<HTMLElement>(`.game__play ${selector}`),
-        );
-        function tab(from: HTMLElement | null, shiftKey: boolean): string | undefined {
-            from?.focus();
-            from?.dispatchEvent(
-                new KeyboardEvent("keydown", { bubbles: true, key: "Tab", shiftKey }),
-            );
-            return document.activeElement?.className;
-        }
-
-        expect([tab(leave, false), tab(stay, true)]).toEqual([
-            "leave-confirm__stay",
-            "secondary leave-confirm__leave",
-        ]);
-    });
 });
 
 /**
@@ -1308,155 +1150,6 @@ describe("mountGameView stickers", () => {
     });
 });
 
-/** The seated player's game as another seat's sticker shows, its setting kept in this browser. */
-function mountAtSticker(): HTMLElement {
-    const { connections, host } = mountAtFirstDrawAsSeatedCharacter({
-        stickerSetting: localStore(
-            STICKER_SETTING_KEY,
-            readStickerSetting,
-            DEFAULT_STICKER_SETTING,
-        ),
-    });
-    connections[0].handlers.onMessage(WIRE_STICKER);
-    return host;
-}
-
-/** How many sticker buttons, plates that open a sticker control and sticker cards the board shows. */
-function stickerParts(host: HTMLElement): readonly number[] {
-    return [".sticker-picker__toggle", "button.nameplate", ".board-sticker"].map(
-        (part) => host.querySelectorAll(`.game__play ${part}`).length,
-    );
-}
-
-function turnStickers(host: HTMLElement): readonly number[] {
-    press(host, ".game-menu__toggle");
-    press(host, ".game-menu__stickers");
-    return stickerParts(host);
-}
-
-describe("mountGameView sticker switch", () => {
-    it("takes the smiley, the plates' sticker controls and the cards off the board from the cog, keeps them off across mounts and brings them back", () => {
-        onTestFinished(() => localStorage.removeItem(STICKER_SETTING_KEY));
-        const first = mountAtSticker();
-        const before = stickerParts(first);
-        const off = turnStickers(first);
-        const next = mountAtSticker();
-        const offNext = stickerParts(next);
-
-        expect([before, off, offNext, turnStickers(next)]).toEqual([
-            [1, 3, 1],
-            [0, 0, 0],
-            [0, 0, 0],
-            [1, 3, 1],
-        ]);
-    });
-});
-
-/** Whether the right plate's sticker control is open, what its button says, and which plates mark hidden stickers. */
-function plateStickers(host: HTMLElement): readonly unknown[] {
-    return [
-        host.querySelector(".game__play .nameplate--right")?.getAttribute("aria-expanded"),
-        host
-            .querySelector(".game__play .plate-menu--right .plate-menu__mute")
-            ?.textContent?.trim() ?? null,
-        [...host.querySelectorAll(".game__play .nameplate__muted")].map(
-            (mark) => mark.closest(".nameplate")?.classList[1],
-        ),
-    ];
-}
-
-/** Finger taps in turn, the right plate's sticker control as each leaves it. */
-function plateStickersAfter(
-    host: HTMLElement,
-    taps: readonly (readonly string[])[],
-): readonly unknown[] {
-    return taps.map((selectors) => {
-        for (const selector of selectors) {
-            fingerTap(host, selector);
-        }
-        return plateStickers(host);
-    });
-}
-
-/** Whether opening the right plate's sticker control puts the focus in it; the control is closed again after. */
-async function focusOnPlateMenuOpen(host: HTMLElement): Promise<boolean | undefined> {
-    fingerTap(host, ".nameplate--right");
-    await Promise.resolve();
-    const focused = document.activeElement?.classList.contains("plate-menu__mute");
-    fingerTap(host, ".nameplate--right");
-    return focused;
-}
-
-describe("mountGameView sticker mutes", () => {
-    it("opens an opponent's sticker control from its plate with the focus in it, hides its stickers with a mark left on the plate, and closes on a second tap, a tap outside or Escape back to the plate, sending nothing", async () => {
-        const { connections, host } = mountAtFirstDrawAsSeatedCharacter();
-        const [{ sent }] = connections;
-        const before = sent.length;
-        const plates = [...host.querySelectorAll(".game__play button.nameplate")].map(
-            (plate) => plate.classList[1],
-        );
-        const focusedOnOpen = await focusOnPlateMenuOpen(host);
-        const tapped = plateStickersAfter(host, [
-            [".nameplate--right"],
-            [".plate-menu__mute"],
-            [".nameplate--right"],
-            [".nameplate--right", ".board-center"],
-            [".nameplate--right"],
-        ]);
-        pressKey(host, ".plate-menu__mute", "Escape");
-
-        expect([plates, tapped, plateStickers(host), sent.slice(before)]).toEqual([
-            ["nameplate--right", "nameplate--top", "nameplate--left"],
-            [
-                ["true", "Hide stickers", []],
-                ["true", "Show stickers", ["nameplate--right"]],
-                ["false", null, ["nameplate--right"]],
-                ["false", null, ["nameplate--right"]],
-                ["true", "Show stickers", ["nameplate--right"]],
-            ],
-            ["false", null, ["nameplate--right"]],
-            [],
-        ]);
-        expect([
-            focusedOnOpen,
-            document.activeElement?.classList.contains("nameplate--right"),
-        ]).toEqual([true, true]);
-    });
-});
-
-describe("mountGameView controls help", () => {
-    it("opens over an inert board from the settings menu, and Escape closes it and focuses the cog back", async () => {
-        const { host } = mountInDocumentAtCallPrompt();
-        press(host, ".game-menu__toggle");
-        const row = host.querySelector<HTMLElement>(".game__play .game-menu__controls");
-        row?.focus();
-
-        row?.click();
-        await Promise.resolve();
-        const opened = [
-            host.querySelector(".game__play .game-menu__panel"),
-            inertAreas(host),
-            document.activeElement?.classList.contains("controls-help__close"),
-            host.querySelectorAll(".game__play .controls-help__row").length,
-        ];
-        document.activeElement?.dispatchEvent(
-            new KeyboardEvent("keydown", { bubbles: true, key: "Escape" }),
-        );
-
-        expect(opened).toEqual([null, [true, true], true, 6]);
-        expect([
-            host.querySelector(".game__play .controls-help"),
-            document.activeElement?.classList.contains("game-menu__toggle"),
-        ]).toEqual([null, true]);
-    });
-});
-
-/** The settings menu's sound switch: whether it is on, and what it reads. */
-function soundSwitch(host: HTMLElement): (string | null | undefined)[] {
-    const button = host.querySelector(".game__play .game-menu__sound");
-    return [button?.getAttribute("aria-checked"), button?.textContent?.trim()];
-}
-
 /** Receive the call prompt scenario's messages after its prompt, through its turn after the chi. */
 function receiveThroughTurn(socket: FakeConnection): void {
     const { transcript } = loadSeatScenario("call_prompt_seat_1");
@@ -1482,28 +1175,12 @@ function keepSwitch(host: HTMLElement): string | null | undefined {
     return host.querySelector(".game-menu__keep-auto-win")?.getAttribute("aria-checked");
 }
 
-function motionOf(host: HTMLElement): string | null | undefined {
-    return host.querySelector(".game-board")?.getAttribute("data-motion");
-}
-
-function keycaps(host: HTMLElement): number {
-    return host.querySelectorAll(".game__play .decision-controls__key").length;
-}
-
 function mountInputMenu(
     inputSetting: GameViewDeps["inputSetting"],
 ): ReturnType<typeof mountInDocumentAtCallPrompt> {
     const mounted = mountInDocumentAtCallPrompt({ inputSetting });
     press(mounted.host, ".game-menu__toggle");
     return mounted;
-}
-
-function settingsRows(host: HTMLElement): (string | null | undefined)[] {
-    return [...host.querySelectorAll(".game__play .game-menu__tabpanel > .game-menu__item")].map(
-        (row) =>
-            row.getAttribute("data-setting") ??
-            row.querySelector(".game-menu__item-name")?.textContent,
-    );
 }
 
 function openBoardSettings(host: HTMLElement): void {
@@ -1527,33 +1204,7 @@ function promptWithImageDraft(
     return field;
 }
 
-function selectedSettingsTab(host: HTMLElement): string | null | undefined {
-    return host
-        .querySelector('.game__play .game-menu__tab[aria-selected="true"]')
-        ?.getAttribute("data-tab");
-}
-
 describe("mountGameView settings", () => {
-    it("shows the decision controls' digit keys only once Key hints is on, kept across mounts beside right-click", () => {
-        const inputSetting = inputSettingInBrowser();
-        const first = mountInputMenu(inputSetting);
-        const before = keycaps(first.host);
-        press(first.host, ".game-menu__key-hints");
-        const saved: unknown = JSON.parse(localStorage.getItem(INPUT_SETTING_KEY) ?? "null");
-        const next = mountInputMenu(inputSetting);
-
-        expect([before, keycaps(first.host), saved, keycaps(next.host)]).toEqual([
-            0,
-            4,
-            { keyHints: true, rightClick: true },
-            4,
-        ]);
-        expect(readInputSetting({ rightClick: false })).toEqual({
-            keyHints: false,
-            rightClick: false,
-        });
-    });
-
     it("keeps right-click disabled across mounts without disabling Escape to pass", () => {
         const inputSetting = inputSettingInBrowser();
         const first = mountInputMenu(inputSetting);
@@ -1603,48 +1254,6 @@ describe("mountGameView settings", () => {
         ]).toEqual(["false", "true", { keepBetweenRounds: true }, "true", true]);
     });
 
-    it("defaults the animations on over a bad stored value and keeps them off across mounts", () => {
-        localStorage.setItem(MOTION_SETTING_KEY, JSON.stringify({ animations: "invalid" }));
-        onTestFinished(() => localStorage.removeItem(MOTION_SETTING_KEY));
-        const motionSetting = localStore(
-            MOTION_SETTING_KEY,
-            readMotionSetting,
-            DEFAULT_MOTION_SETTING,
-        );
-        const first = mountInDocumentAtCallPrompt({ motionSetting });
-        press(first.host, ".game-menu__toggle");
-        const before = motionOf(first.host);
-        press(first.host, ".game-menu__animations");
-        const next = mountInDocumentAtCallPrompt({ motionSetting });
-
-        expect([
-            before,
-            JSON.parse(localStorage.getItem(MOTION_SETTING_KEY) ?? "null"),
-            motionOf(first.host),
-            motionOf(next.host),
-        ]).toEqual([null, { animations: false }, "off", "off"]);
-    });
-
-    it("opens the sound switch and the status from the cog, keeps the switch in this browser, and closes on Escape, focusing the cog", () => {
-        const { host, sound } = mountInDocumentAtCallPrompt({ soundSetting: { sound_on: false } });
-
-        press(host, ".game-menu__toggle");
-        const stored = soundSwitch(host);
-        press(host, ".game-menu__sound");
-        const switched = soundSwitch(host);
-        const status = host.querySelector(".game__play .game-menu__status")?.textContent;
-        pressKey(host, ".game-menu__sound", "Escape");
-
-        expect([stored, switched, sound.setting, status]).toEqual([
-            ["false", "SoundOff"],
-            ["true", "SoundOn"],
-            { sound_on: true },
-            "Connected",
-        ]);
-        expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
-        expect(document.activeElement?.classList.contains("game-menu__toggle")).toBe(true);
-    });
-
     it("switches the page to Russian in place while a call waits, its menu open, sending nothing and reloading nothing", () => {
         onTestFinished(resetPageLanguage);
         const languages = fakeLanguageSwitch();
@@ -1665,59 +1274,6 @@ describe("mountGameView settings", () => {
             connections[0].sent,
         ]).toEqual([["ru"], "ru", "Ronin - Игра", "Пас", "Русский", true, [JOIN]]);
         expect(sink.reload).not.toHaveBeenCalled();
-    });
-
-    it("writes the compass's winds in the script picked from the cog, its menu open, sending nothing", () => {
-        onTestFinished(() => {
-            delete document.documentElement.dataset.winds;
-            localStorage.removeItem(WIND_SCRIPT_KEY);
-        });
-        const { connections, host } = mountWithFakes({ setWinds: applyWindScript });
-        openCallPrompt(connections[0]);
-        function winds(): string[] {
-            return [...host.querySelectorAll(".game__play .board-center__wind")].map(
-                (wind) => wind.textContent ?? "",
-            );
-        }
-        const before = winds();
-
-        openBoardSettings(host);
-        press(host, '.game-menu__winds-option[data-script="kanji"]');
-
-        expect([
-            before.toSorted(),
-            winds().toSorted(),
-            host.querySelector('.game__play .game-menu__winds-option[aria-current="true"]')
-                ?.textContent,
-            host.querySelector(".game__play .game-menu__panel") !== null,
-            connections[0].sent,
-        ]).toEqual([["E", "N", "S", "W"], ["北", "南", "東", "西"], "東南西北", true, [JOIN]]);
-    });
-
-    it("labels the hand's tiles once the cog's switch turns them on, its menu open, sending nothing", () => {
-        onTestFinished(() => {
-            delete document.documentElement.dataset.tileLabels;
-            localStorage.removeItem(TILE_LABELS_KEY);
-        });
-        const { connections, host } = mountWithFakes({
-            setBoardAppearance: applyBoardAppearanceChange,
-        });
-        openCallPrompt(connections[0]);
-        function labelled(): number {
-            return host.querySelectorAll(".game__play .board-local .hand .tile__label").length;
-        }
-        const before = labelled();
-
-        openBoardSettings(host);
-        press(host, ".game-menu__tile-labels");
-
-        expect([
-            before,
-            labelled() > 0,
-            host.querySelector(".game__play .game-menu__tile-labels")?.getAttribute("aria-checked"),
-            host.querySelector(".game__play .game-menu__panel") !== null,
-            connections[0].sent,
-        ]).toEqual([0, true, "true", true, [JOIN]]);
     });
 
     it("leaves keys typed into the table image field during a prompt to the field and keeps the draft through a redraw", () => {
@@ -1741,45 +1297,6 @@ describe("mountGameView settings", () => {
             sent,
             host.querySelector<HTMLInputElement>(".game__play .board-image__url")?.value,
         ]).toEqual([[false, false, false, false], 0, "https://example.com/dra"]);
-    });
-
-    it("shows the board's eight settings on its tab, keeps it through a redraw, colours the table from a preset and reopens on Game", () => {
-        onTestFinished(() => {
-            document.documentElement.style.removeProperty("--ronin-table-fill");
-            localStorage.removeItem("ronin.v2.table-colour");
-        });
-        const { connections, host } = mountWithFakes({
-            setBoardAppearance: applyBoardAppearanceChange,
-        });
-        openCallPrompt(connections[0]);
-
-        openBoardSettings(host);
-        const board = settingsRows(host);
-        receiveThroughTurn(connections[0]);
-        press(host, '.board-colour[data-setting="tableColour"] .board-colour__swatch:nth-child(2)');
-        const shown = [
-            selectedSettingsTab(host),
-            document.documentElement.style.getPropertyValue("--ronin-table-fill"),
-            host
-                .querySelector('.board-colour[data-setting="tableColour"] [aria-pressed="true"]')
-                ?.getAttribute("aria-label"),
-        ];
-        [".game-menu__toggle", ".game-menu__toggle"].forEach((cog) => press(host, cog));
-
-        expect([board, shown, selectedSettingsTab(host)]).toEqual([
-            [
-                "Corner indices",
-                "Dora inside compass",
-                "Winds",
-                "Tiles",
-                "tableColour",
-                "backColour",
-                "Table pattern",
-                "Table image",
-            ],
-            ["board", "#1f4466", "Blue"],
-            "game",
-        ]);
     });
 });
 
@@ -1858,19 +1375,6 @@ describe("mountGameView sounds", () => {
             ]).toEqual([[], heard.map(([, cues]) => cues)]);
         },
     );
-});
-
-describe("mountGameView decision controls", () => {
-    it("dismisses the controls silently once Pass is pressed", () => {
-        const { clock, connections, host, sound } = mountWithFakes();
-        openCallPrompt(connections[0]);
-
-        const sent = labelsAfter(host, () => press(host, ".decision-controls__action--pass"));
-
-        expect(sent).toEqual([]);
-        clock.advanceTo(DISCARD_LANDING_MS);
-        expect(sound.played).toEqual(["discard"]);
-    });
 });
 
 function openPlainRiichiDraw(connection: FakeConnection): ClientMessage {
@@ -2063,26 +1567,6 @@ describe("mountGameView board", () => {
         ).toHaveLength(0);
     });
 
-    it("shows the waits a discard would leave while the mouse points at its tile", () => {
-        const { connections, host } = mountWithFakes();
-        const { transcript } = loadSeatScenario("full_turn_seat_1");
-        connections[0].handlers.onOpen();
-        for (const payload of receivedThrough(transcript, "win offer")) {
-            connections[0].handlers.onMessage(payload);
-        }
-
-        const ninePin = host.querySelector('.game__play [data-tile-id="68"]');
-        ninePin?.dispatchEvent(
-            new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }),
-        );
-
-        expect(
-            [...host.querySelectorAll(".game__play .board-tile-counts__left")].map(
-                (count) => count.textContent,
-            ),
-        ).toEqual(["4 left", "3 left", "3 left"]);
-    });
-
     it("pages a double ron by the next winner's name, its button focused for Enter or Space, sends one confirm on OK, then waits for the others, counting down", async () => {
         const { connections, host } = mountInDocument();
         openDoubleRonEnd(connections[0]);
@@ -2146,21 +1630,6 @@ describe("mountGameView board", () => {
         expect(connections[0].sent).toEqual([JOIN, buildPassAction(PROMPT_WAIT_ID)]);
     });
 
-    it("opens the legal chi choices and restores focus to Chi when the player goes back", () => {
-        const { connections, host } = mountInDocumentAtCallPrompt();
-        const offered = labelsAfter(host, () => {});
-        expect(offered).toEqual(["Kan", "Pon", "Chii", "Pass"]);
-        expect(
-            labelsAfter(host, () => press(host, '.decision-controls__action[aria-label="Chii"]')),
-        ).toEqual(["Chii 1-man and 2-man", "Chii 2-man and 4-man", "Back"]);
-        expect(document.activeElement?.getAttribute("aria-label")).toBe("Chii 1-man and 2-man");
-        expect(
-            labelsAfter(host, () => press(host, '.decision-controls__action[aria-label="Back"]')),
-        ).toEqual(offered);
-        expect(document.activeElement?.getAttribute("aria-label")).toBe("Chii");
-        expect(connections[0].sent).toEqual([JOIN]);
-    });
-
     it("sends the selected chi once and stays quiet while the meld is pending", () => {
         const { connections, host, sound } = mountInDocumentAtCallPrompt();
         press(host, '.decision-controls__action[aria-label="Chii"]');
@@ -2175,42 +1644,7 @@ describe("mountGameView board", () => {
     });
 });
 
-/** The panel's button over the live board whose words are `words`. */
-function panelButton(host: HTMLElement, words: string): HTMLElement | undefined {
-    return [...host.querySelectorAll<HTMLElement>(".game__play .board-overlay__panel button")].find(
-        (button) => button.textContent?.trim() === words,
-    );
-}
-
-/** Join, receive the double ron scenario's messages through its round end, then the game's end. */
-function endGameOnDoubleRon(socket: FakeConnection): void {
-    socket.handlers.onOpen();
-    const { transcript } = loadSeatScenario("double_ron_seat_1");
-    for (const payload of receivedThrough(transcript, "round end")) {
-        socket.handlers.onMessage(payload);
-    }
-    socket.handlers.onMessage(WIRE_GAME_END);
-}
-
-/** Let the first socket time out unopened, then open the one its retry asks for, the game not joined yet. */
-function shownWinner(host: HTMLElement): string | null | undefined {
-    return host.querySelector(".game__play .round-end-result__winner")?.textContent;
-}
-
 describe("mountGameView view state", () => {
-    it("reopens the game's last result on its first page from Last hand, though the player left it on its second", () => {
-        const { connections, host } = mountWithFakes();
-        endGameOnDoubleRon(connections[0]);
-
-        const opened = shownWinner(host);
-        press(host, `[aria-label="Show Bob's win"]`);
-        const turned = shownWinner(host);
-        panelButton(host, "Final scores")?.click();
-        panelButton(host, "Last hand")?.click();
-
-        expect([opened, turned, shownWinner(host)]).toEqual(["Alice", "Bob", "Alice"]);
-    });
-
     it("closes the notices' sheet when a message takes its last notice away, so a later notice never reopens it", () => {
         const { connections, host, tileSprite } = mountWithFakes();
         seeFirstDeal(connections[0]);

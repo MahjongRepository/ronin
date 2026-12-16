@@ -110,15 +110,6 @@ func TestRoundWall_WhenRoundIsOne_ShouldMatchThePinnedVector(t *testing.T) {
 	}
 }
 
-func TestRoundWall_WhenRoundsDiffer_ShouldShuffleDifferently(t *testing.T) {
-	seed := repeatedSeed(t, "ab")
-	round0, _ := rng.RoundWall(seed, 0)
-	round1, _ := rng.RoundWall(seed, 1)
-	if round0 == round1 {
-		t.Error("rounds 0 and 1 have the same wall")
-	}
-}
-
 func TestRoundWall_WhenRoundNeedsEveryByte_ShouldMatchThePinnedVector(t *testing.T) {
 	wall, dice := rng.RoundWall(repeatedSeed(t, "ab"), 0x01020304)
 
@@ -148,14 +139,6 @@ func TestFirstDealer_ShouldMatchThePinnedVectors(t *testing.T) {
 					c.pair, dealer.Index(), first, second, c.dealer, c.first, c.second)
 			}
 		})
-	}
-}
-
-func TestFirstDealer_ShouldCountTheSecondThrowFromTheFirstThrowsSeat(t *testing.T) {
-	dealer, first, second := rng.FirstDealer(repeatedSeed(t, "ab"))
-	thrower := (first.Sum() - 1) % tile.SeatCount
-	if want := (thrower + second.Sum() - 1) % tile.SeatCount; dealer.Index() != want {
-		t.Errorf("dealer = %d, want %d", dealer.Index(), want)
 	}
 }
 

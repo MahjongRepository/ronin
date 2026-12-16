@@ -2,7 +2,6 @@ package seam_test
 
 import (
 	"slices"
-	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 )
@@ -55,28 +54,4 @@ func (*randomLegal) observe(play.Emitted) error {
 
 func (r *randomLegal) decide(decision play.Decision) (play.Action, error) {
 	return decision.Legal[r.nextWord()%uint64(len(decision.Legal))], nil
-}
-
-func TestTsumogiri_WhenOfferedAWin_ShouldTakeItAndElsePlayTheDefault(t *testing.T) {
-	held := copyOf(t, 0, "1m")
-	turn := play.Decision{
-		Seat:    seat(t, 0),
-		Context: play.TurnAfterDraw{Drawn: held},
-		Legal:   []play.Action{play.DiscardAction(held), play.TsumoAction()},
-		Default: play.DiscardAction(held),
-	}
-	call, ok := threePinWithTwoRonCallers(t).Decision(seat(t, 0))
-	if !ok {
-		t.Fatal("seat 0 is not prompted")
-	}
-
-	quietTurn := turn
-	quietTurn.Legal = []play.Action{play.DiscardAction(held)}
-
-	var picks [3]play.Action
-	for i, decision := range []play.Decision{turn, call, quietTurn} {
-		picks[i], _ = tsumogiri{}.decide(decision)
-	}
-
-	assertEqual(t, "picks", picks, [3]play.Action{play.TsumoAction(), play.RonAction(), play.DiscardAction(held)})
 }

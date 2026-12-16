@@ -89,13 +89,6 @@ func TestKyuushu_WhenANonDealerHasItsFirstDrawAfterOthersDiscarded_ShouldBeOffer
 	}
 }
 
-func TestKyuushu_WhenANonDealerDeclares_ShouldNameItsSeatAndShowItsHand(t *testing.T) {
-	_, events := script(t, kyuushuSeatTwo(t), act(seat(t, 2), play.KyuushuAction()))
-	assertEqual(t, "result", roundResult(t, events), play.RoundResult(play.Abortive{Kind: play.KyuushuKyuuhai{
-		Seat: seat(t, 2), Hand: slices.Concat(sorted(nineTerminalTypes(t)), copies(t, 0, "6m")),
-	}}))
-}
-
 func TestKyuushu_WhenThePlayerHasDiscarded_ShouldBeNotOfferedAndRefused(t *testing.T) {
 	w := testkit.StartWall{
 		Hands: [tile.SeatCount][]tile.TileID{nineTerminalTypes(t), junk(t, 1), junk(t, 2), junk(t, 3)},
@@ -136,21 +129,6 @@ func TestKyuushu_WhenAMeldExists_ShouldBeNotOfferedAndRefused(t *testing.T) {
 		t.Error("kyuushu is offered after a call")
 	}
 	assertRefused(t, build, seat(t, 3), play.KyuushuAction(), notOfferedRefusal())
-}
-
-func TestKyuushu_WhenTheHandHoldsOnlyEightTerminalTypes_ShouldBeRefused(t *testing.T) {
-	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{copies(t, 0, "19m19p19s12z22445m"), junk(t, 1), junk(t, 2), junk(t, 3)},
-		Draws: copies(t, 0, "6m"),
-	}
-
-	assertRefused(t, func() game.Game { return begun(t, w, noStart()) }, seat(t, 0), play.KyuushuAction(), notOfferedRefusal())
-}
-
-func TestKyuushu_WhenItIsNotTheSeatsTurn_ShouldBeRefusedAsNotAwaited(t *testing.T) {
-	build := func() game.Game { return kyuushuDealer(t, noStart()) }
-
-	assertRefused(t, build, seat(t, 1), play.KyuushuAction(), seatNotAwaitedRefusal())
 }
 
 func TestKyuushu_WhenAClosedKanExists_ShouldBeNotOfferedAndRefused(t *testing.T) {

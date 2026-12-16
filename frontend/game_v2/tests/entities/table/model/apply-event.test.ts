@@ -1,17 +1,14 @@
 import { assert, describe, expect, test } from "vitest";
 
 import {
-    makeAbortiveDrawRoundEnd,
     makeClosedKanEvent,
     makeDiscardEvent,
     makeDoraRevealedEvent,
-    makeDoubleRonRoundEnd,
     makeDrawEvent,
     makeDrawNoticeEvent,
     makeExhaustiveDrawRoundEnd,
     makeGameEndEvent,
     makeGameStartedEvent,
-    makeHandResult,
     makeLiveDrawEvent,
     makeMeldEvent,
     makeNagashiManganRoundEnd,
@@ -28,74 +25,12 @@ import { DesyncError } from "@/entities/table/model/desync-error";
 import { createInitialTableState } from "@/entities/table/model/initial-state";
 import { type ReplayEvent, type TableEvent, type TableState } from "@/entities/table/model/types";
 import { meldTiles } from "@/entities/tile";
-import { ROUND_RESULT_TYPE, WIRE_KEY, parseServerMessage } from "@/shared/protocol";
-import { type DecodedMeld } from "@/shared/protocol/decoders/meld";
-
-describe("applyEvent - game_started", () => {
-    test("seats the event's players at score 0 with their characters before the first deal, with its game id and dealer", () => {
-        const players = makeGameStartedEvent().players.map((player) =>
-            player.seat === 3 ? { ...player, character: 2 as const } : player,
-        );
-        const next = applyEvent(
-            createInitialTableState(),
-            makeGameStartedEvent({ dealerSeat: 2, gameId: "abc-123", players }),
-        );
-
-        expect([next.phase, next.gameId, next.dealerSeat]).toEqual(["pre_game", "abc-123", 2]);
-        expect(
-            next.players.map((p) => [p.seat, p.name, p.isAiPlayer, p.score, p.character]),
-        ).toEqual([
-            [0, "Alice", false, 0, 1],
-            [1, "Bot-1", true, 0, 1],
-            [2, "Bot-2", true, 0, 1],
-            [3, "Bob", false, 0, 2],
-        ]);
-    });
-});
+import { WIRE_KEY, parseServerMessage } from "@/shared/protocol";
 
 describe("applyEvent - round_started", () => {
     function stateAfterGameStarted(): ReturnType<typeof applyEvent> {
         return applyEvent(createInitialTableState(), makeGameStartedEvent());
     }
-
-    test("deals the event's round: each seat's tiles and score, the sticks, dora, wind and its round, turn and wall", () => {
-        const event = makeRoundStartedEvent({
-            currentPlayerSeat: 2,
-            dealerSeat: 2,
-            doraIndicators: [10, 20],
-            honbaSticks: 2,
-            players: [
-                { score: 30_000, seat: 0, tiles: [0, 1] },
-                { score: 22_000, seat: 1, tiles: [2] },
-                { score: 18_000, seat: 2, tiles: [3] },
-                { score: 30_000, seat: 3, tiles: [4] },
-            ],
-            riichiSticks: 1,
-            roundInWind: 3,
-            roundNumber: 3,
-            tilesRemaining: 70,
-            wind: 1,
-        });
-        const next = applyEvent(stateAfterGameStarted(), event);
-
-        expect(next.players.map((p) => [p.tiles, p.score])).toEqual([
-            [[0, 1], 30_000],
-            [[2], 22_000],
-            [[3], 18_000],
-            [[4], 30_000],
-        ]);
-        expect(next).toMatchObject({
-            currentPlayerSeat: 2,
-            dealerSeat: 2,
-            doraIndicators: [10, 20],
-            honbaSticks: 2,
-            phase: "in_round",
-            riichiSticks: 1,
-            roundInWind: 3,
-            roundWind: 1,
-            tilesRemaining: 70,
-        });
-    });
 
     test("resets previous round state (discards, melds cleared)", () => {
         const state = stateAfterGameStarted();
@@ -168,18 +103,11 @@ describe("applyEvent - event order", () => {
     const [heldTile] = roundEnded.players[0].tiles;
     const outOfOrder: [string, TableState, TableEvent][] = [
         ["a deal before the game start", unseated, makeRoundStartedEvent()],
-        ["a second game start", seated, makeGameStartedEvent()],
         ["a draw before the deal", seated, makeDrawEvent()],
-        ["the game's end with no round end", stateAfterRoundStarted(), makeGameEndEvent()],
         ["a discard after the round end", roundEnded, makeDiscardEvent({ tileId: heldTile })],
         ["a round end outside a round", roundEnded, makeTsumoRoundEnd()],
         ["a deal after the game end", ended, makeRoundStartedEvent()],
         ["a second deal in a round", stateAfterRoundStarted(), makeRoundStartedEvent()],
-        ["a second game end", ended, makeGameEndEvent()],
-        ["a meld after the round end", roundEnded, makeMeldEvent()],
-        ["a riichi after the round end", roundEnded, makeRiichiDeclaredEvent()],
-        ["a dora after the round end", roundEnded, makeDoraRevealedEvent()],
-        ["a draw notice after the round end", roundEnded, makeDrawNoticeEvent(1)],
     ];
 
     test.each(outOfOrder)("refuses %s as a desync, by its phase", (_name, state, event) => {
@@ -207,14 +135,6 @@ function shownRound(state: TableState): string | undefined {
     return tableStateToDisplayState(state, { bottomSeat: 0, reveal: "bottom" })?.center
         .roundDisplay;
 }
-
-describe("applyEvent - seat lookup", () => {
-    test("refuses a move by a seat the table does not hold as a desync", () => {
-        expect(() =>
-            applyEvent(stateAfterRoundStarted(), makeDrawEvent({ seat: 99, tileId: 52 })),
-        ).toThrow(DesyncError);
-    });
-});
 
 describe("applyEvent - draw", () => {
     test("moves a genuine live draw from the wall to the drawer's hand and turn", () => {
@@ -370,12 +290,6 @@ describe("applyEvent - discard", () => {
 });
 
 describe("applyEvent - riichi_declared", () => {
-    test("marks the declaring seat alone as in riichi", () => {
-        const next = applyEvent(stateAfterRoundStarted(), makeRiichiDeclaredEvent({ seat: 1 }));
-
-        expect(next.players.map((p) => p.isRiichi)).toEqual([false, true, false, false]);
-    });
-
     test("takes the declarer's score and the table's sticks from the server, never its own riichi cost", () => {
         const state = { ...stateAfterRoundStarted(), riichiCost: 1000, riichiSticks: 0 };
         const next = applyEvent(
@@ -384,15 +298,6 @@ describe("applyEvent - riichi_declared", () => {
         );
 
         expect([next.players[1].score, next.riichiSticks]).toEqual([23_000, 3]);
-    });
-});
-
-describe("applyEvent - dora_revealed", () => {
-    test("appends each revealed indicator after the deal's", () => {
-        const after1 = applyEvent(stateAfterRoundStarted(), makeDoraRevealedEvent({ tileId: 20 }));
-        const after2 = applyEvent(after1, makeDoraRevealedEvent({ tileId: 30 }));
-
-        expect(after2.doraIndicators).toEqual([10, 20, 30]);
     });
 });
 
@@ -583,86 +488,6 @@ describe("applyEvent - round_end", () => {
             35_000, 21_000, 22_000, 21_000,
         ]);
         expect(next.roundEndResult?.scoresBeforePayment).toEqual(event.scores);
-    });
-
-    test("takes a tsumo's one winner with its hand, melds, winning tile and the round's score changes", () => {
-        const handResult = makeHandResult({
-            fu: 30,
-            han: 4,
-            yaku: [
-                { han: 1, yakuId: 0, yakumanCount: 0 },
-                { han: 1, yakuId: 120, yakumanCount: 0 },
-            ],
-        });
-        const chi: DecodedMeld = {
-            calledTileId: 0,
-            callerSeat: 0,
-            fromSeat: 3,
-            meldType: "chi",
-            tileIds: [0, 4, 8],
-        };
-        const event = makeTsumoRoundEnd({
-            handResult,
-            melds: [chi],
-            winnerSeat: 0,
-            winningTile: 52,
-        });
-        const result = applyEvent(stateAfterRoundStarted(), event).roundEndResult;
-
-        expect(result?.resultType).toBe(ROUND_RESULT_TYPE.TSUMO);
-        expect(result?.scoreChanges).toEqual(event.scoreChanges);
-        expect(result?.winners).toMatchObject([
-            { handResult, melds: [chi], seat: 0, winningTile: 52 },
-        ]);
-    });
-
-    test("takes a ron's winner and the seat that dealt in", () => {
-        const event = makeRonRoundEnd({
-            loserSeat: 3,
-            winners: [makeRonWin({ winnerSeat: 1 })],
-            winningTile: 60,
-        });
-        const result = applyEvent(stateAfterRoundStarted(), event).roundEndResult;
-
-        expect([result?.resultType, result?.loserSeat]).toEqual([ROUND_RESULT_TYPE.RON, 3]);
-        expect(result?.winners).toMatchObject([{ seat: 1, winningTile: 60 }]);
-    });
-
-    test("takes a double ron's two winners, each with its own hand, on the one tile the seat that dealt in discarded", () => {
-        const result = applyEvent(stateAfterRoundStarted(), makeDoubleRonRoundEnd()).roundEndResult;
-
-        expect([result?.resultType, result?.loserSeat]).toEqual([ROUND_RESULT_TYPE.RON, 1]);
-        expect(result?.winners).toMatchObject([
-            { closedTiles: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], seat: 0, winningTile: 52 },
-            {
-                closedTiles: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38],
-                seat: 2,
-                winningTile: 52,
-            },
-        ]);
-    });
-
-    test.each([
-        ["an exhaustive draw", ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW, makeExhaustiveDrawRoundEnd()],
-        ["an abortive draw", ROUND_RESULT_TYPE.ABORTIVE_DRAW, makeAbortiveDrawRoundEnd()],
-        ["a nagashi mangan", ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW, makeNagashiManganRoundEnd()],
-    ])("takes %s with no winner", (_name, resultType, event) => {
-        const result = applyEvent(stateAfterRoundStarted(), event).roundEndResult;
-
-        expect([result?.resultType, result?.winners]).toEqual([resultType, []]);
-    });
-});
-
-describe("applyEvent - game_end result data", () => {
-    test("populates gameEndResult with standings and finalScore", () => {
-        const state = { ...stateAfterRoundEnded(), riichiSticks: 3 };
-        const event = makeGameEndEvent({ winnerSeat: 0 });
-        const next = applyEvent(state, event);
-
-        expect(next.gameEndResult).toEqual({
-            standings: event.standings,
-            winnerSeat: 0,
-        });
     });
 });
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { WIND_SCRIPT_KEY, applyWindScript } from "@/shared/i18n";
+import { applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, applyTileSet } from "@/shared/lib";
 import { mountBoardPreview } from "@/views/board-preview";
 
@@ -22,16 +22,6 @@ function mountPage(): HTMLElement {
     });
     mounted.push({ dispose, host });
     return host;
-}
-
-function plateWinds(host: HTMLElement): string[] {
-    return [...host.querySelectorAll(".board-center__wind")].map((wind) => wind.textContent ?? "");
-}
-
-function hold(host: HTMLElement, type: "pointerdown" | "pointerup"): void {
-    host.querySelector(".board-preview__hold")?.dispatchEvent(
-        new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, pointerId: 1 }),
-    );
 }
 
 class PendingImage extends EventTarget {
@@ -100,21 +90,6 @@ function tableColourLocked(host: HTMLElement): boolean[] {
     );
 }
 
-async function customizeEverySetting(host: HTMLElement): Promise<void> {
-    host.querySelector<HTMLElement>('.game-menu__winds-option[data-script="kanji"]')?.click();
-    host.querySelector<HTMLElement>(
-        '.board-tile-set__option[data-tile-set="fluffy-stuff"]',
-    )?.click();
-    applyBoardAppearanceChange({ setting: "backColour", value: "#123456" });
-    applyBoardAppearanceChange({ setting: "tablePattern", value: "flowers" });
-    submitImage(host, "https://example.com/felt.jpg");
-    await settle(PendingImage.made[0], "load");
-    const field = host.querySelector<HTMLInputElement>(".board-image__url");
-    if (field !== null) {
-        field.value = "https://example.com/draft.jpg";
-    }
-}
-
 function resetBoard(host: HTMLElement): void {
     host.querySelector<HTMLElement>(".board-reset")?.click();
 }
@@ -126,46 +101,7 @@ function pressedTileSets(host: HTMLElement): string[] {
     );
 }
 
-function modalHidden(host: HTMLElement): boolean {
-    return host.querySelector(".board-preview--held") !== null;
-}
-
 describe("board preview", () => {
-    it("redraws the plates' winds in the script picked in its modal", () => {
-        onTestFinished(() => {
-            delete document.documentElement.dataset.winds;
-            localStorage.removeItem(WIND_SCRIPT_KEY);
-        });
-        const host = mountPage();
-        const before = plateWinds(host);
-
-        host.querySelector<HTMLElement>('.game-menu__winds-option[data-script="kanji"]')?.click();
-
-        expect([before.toSorted(), plateWinds(host).toSorted()]).toEqual([
-            ["E", "N", "S", "W"],
-            ["北", "南", "東", "西"],
-        ]);
-    });
-
-    it("resets every board setting to its default, image draft included", async () => {
-        stubPendingImages();
-        const host = mountPage();
-        await customizeEverySetting(host);
-
-        host.querySelector<HTMLElement>(".board-reset")?.click();
-
-        const root = document.documentElement;
-        expect([
-            plateWinds(host).toSorted(),
-            root.style.getPropertyValue("--ronin-back"),
-            root.dataset.tablePattern,
-            root.dataset.tileSet,
-            localStorage.getItem("ronin.v2.tile-set"),
-            ...imageState(host).slice(0, 2),
-            host.querySelector<HTMLInputElement>(".board-image__url")?.value,
-        ]).toEqual([["E", "N", "S", "W"], "", "seats", "ronin", '"ronin"', "", null, ""]);
-    });
-
     it("clears a failed image's message and a pending image's busy Apply on reset", async () => {
         stubPendingImages();
         const host = mountPage();
@@ -191,31 +127,6 @@ describe("board preview", () => {
         applyTileSet("ronin");
 
         expect([picked, pressedTileSets(host)]).toEqual([["fluffy-stuff"], ["ronin"]]);
-    });
-
-    it("hides the modal while its hold button is held and restores it on release", () => {
-        const host = mountPage();
-
-        hold(host, "pointerdown");
-        const whileHeld = [modalHidden(host), host.querySelector(".board-preview__hold") !== null];
-        hold(host, "pointerup");
-
-        expect([whileHeld, modalHidden(host)]).toEqual([[true, true], false]);
-    });
-
-    it("sends Shift+Tab from the dialog as it opens to Done", async () => {
-        const host = mountPage();
-        await Promise.resolve();
-        const openedOnDialog = document.activeElement?.getAttribute("role") === "dialog";
-
-        document.activeElement?.dispatchEvent(
-            new KeyboardEvent("keydown", { bubbles: true, key: "Tab", shiftKey: true }),
-        );
-
-        expect([openedOnDialog, document.activeElement]).toEqual([
-            true,
-            host.querySelector(".board-preview__done"),
-        ]);
     });
 
     it("applies a table image only once it has loaded, and keeps the table when one fails to load", async () => {

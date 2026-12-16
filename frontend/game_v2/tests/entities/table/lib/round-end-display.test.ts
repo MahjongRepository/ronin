@@ -1,4 +1,4 @@
-import { afterEach, assert, describe, expect, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import { makeRonRoundEnd, makeRonWin } from "#tests/fixtures/events";
 import { loadEngineReplay } from "#tests/fixtures/replays";
@@ -101,10 +101,6 @@ function headBumpNotes(headBumpedSeats: number[]): readonly string[] {
 function handFaces(hand: ResultHandDisplay): string[] {
     return hand.tiles.map((tile) => tile.face ?? "?");
 }
-
-afterEach(() => {
-    document.documentElement.lang = "";
-});
 
 describe("roundEndDisplay - a win", () => {
     test("a ron: who won from whom, the hand's value with its limit, the yaku with the dora last, the stick it took", () => {
@@ -226,10 +222,6 @@ describe("roundEndDisplay - a win", () => {
         expect(paoNotesWhen(0, daisuushiiHalf)).toContain(
             "Pao: Diana is liable and dealt in, so pays it all",
         );
-        document.documentElement.lang = "ru";
-        expect(paoNotesWhen(null, daisuushiiHalf)).toContain(
-            "Пао: Diana несёт ответственность за Дайсуши и платит половину стоимости руки и хонбу",
-        );
     });
 
     test("a yakuman yaku worth more than one names the server's multiple on its seal and in place of han", () => {
@@ -260,10 +252,6 @@ describe("roundEndDisplay - a win", () => {
 
     test("head bump: tells the player whose call lost and who won it", () => {
         expect(headBumpNotes([2])).toEqual(["Atamahane: Alice won; no ron for Charlie"]);
-        document.documentElement.lang = "ru";
-        expect(headBumpNotes([2, 3])).toEqual([
-            "Атамаханэ: рон засчитан (Alice), не засчитан (Charlie и Bob)",
-        ]);
     });
 
     test("a double ron on honba: only the winner the server paid the honba to shows the round's honba sticks", () => {
@@ -484,16 +472,5 @@ describe("roundEndDisplay - a draw", () => {
             makers: ["Alice", "Charlie"],
             points: null,
         });
-    });
-
-    test.each([
-        ["kyuushu", "Kyuushu Kyuuhai", "declared by Alice"],
-        ["triple_ron", "Triple ron", "ron called by Alice, Charlie, and Bob"],
-        ["four_kans", "Four kans", "Abortive draw"],
-    ])("a %s draw is named with the seats it names", (name, title, subtitle) => {
-        const table = lastRoundEndTable(name);
-
-        expect(drawPage(table)).toMatchObject({ subtitle, title });
-        expect(displayAt(table).pageCount).toBe(1);
     });
 });

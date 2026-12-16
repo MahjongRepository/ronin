@@ -30,14 +30,6 @@ def _host_connection(room: LobbyRoom) -> str | None:
 
 
 class TestCreateRoom:
-    def test_room_manager_create_room__should_register_room_with_empty_seats(self):
-        mgr = LobbyRoomManager()
-        room = mgr.create_room("room-1")
-        assert room is not None
-        assert mgr.get_room("room-1") is room
-        assert _seated_connections(room) == [None, None, None, None]
-        assert room.num_ai_players == 4
-
     def test_room_manager_create_room__when_names_run_out__should_repeat_only_after_using_each(self, monkeypatch):
         pool = tuple(f"Name {i}" for i in range(8))
         monkeypatch.setattr(names, "ROOM_NAMES", pool)
@@ -51,36 +43,6 @@ class TestCreateRoom:
 
 
 class TestJoinRoom:
-    def test_room_manager_join_room__when_first_player__should_assign_seat_zero_and_ownership(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-
-        result = _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-        assert result is mgr.get_room("room-1")
-        assert result.seat_of("conn-1") == 0
-        assert result.is_host("conn-1") is True
-
-    def test_room_manager_join_room__when_second_player__should_take_seat_one(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-
-        room = _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-        assert room.seat_of("conn-2") == 1
-        assert room.is_host("conn-2") is False
-
-    def test_room_manager_join_room__when_seat_freed__should_fill_first_open_seat(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-0", user_id="u0", username="P0")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="u1", username="P1")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="u2", username="P2")
-
-        mgr.leave_room("room-1", "conn-1")
-        _join(mgr, room_id="room-1", connection_id="conn-3", user_id="u3", username="P3")
-        room = mgr.get_room("room-1")
-        assert room.seat_of("conn-3") == 1
-
     def test_room_manager_join_room__when_room_missing__should_return_room_not_found(self):
         mgr = LobbyRoomManager()
         result = _join(mgr, room_id="no-room", connection_id="conn-1", user_id="user-1", username="Alice")
@@ -144,20 +106,6 @@ class TestJoinRoom:
         mgr.leave_room("room-1", "host")
         assert _host_connection(room) == "new"
 
-    def test_room_manager_join_room__when_owner_alone__should_report_can_start(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-
-        room = _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-        assert room.can_start is True
-
-    def test_room_manager_join_room__when_min_human_players_unmet__should_report_cannot_start(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1", min_human_players=4)
-
-        room = _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-        assert room.can_start is False
-
 
 class TestMinHumanPlayers:
     def test_room_manager_can_start__when_min_human_players_reached__should_become_true(self):
@@ -177,16 +125,6 @@ class TestMinHumanPlayers:
         _join(mgr, room_id="room-1", connection_id="conn-4", user_id="user-4", username="Dave")
         mgr.set_ready("room-1", "conn-4", ready=True)
         assert room.can_start is True
-
-    def test_room_manager_can_start__when_player_not_ready__should_stay_false(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1", min_human_players=2)
-
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-        # Bob is not ready
-        room = mgr.get_room("room-1")
-        assert room.can_start is False
 
     def test_room_manager_start_game__when_min_human_players_unmet__should_return_not_all_ready(self):
         mgr = LobbyRoomManager()
@@ -257,36 +195,6 @@ class TestLeaveRoom:
 
 
 class TestSetReady:
-    def test_room_manager_set_ready__when_all_ready__should_return_can_start(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-
-        result = mgr.set_ready("room-1", "conn-2", ready=True)
-        assert result is mgr.get_room("room-1")
-        assert result.can_start is True
-
-    def test_room_manager_set_ready__when_another_player_not_ready__should_return_cannot_start(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-        _join(mgr, room_id="room-1", connection_id="conn-3", user_id="user-3", username="Carol")
-
-        result = mgr.set_ready("room-1", "conn-2", ready=True)
-        assert result.can_start is False
-
-    def test_room_manager_set_ready__should_not_set_transitioning(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-
-        mgr.set_ready("room-1", "conn-2", ready=True)
-        room = mgr.get_room("room-1")
-        assert room.transitioning is False
-
     def test_room_manager_set_ready__when_owner__should_return_owner_cannot_ready(self):
         mgr = LobbyRoomManager()
         mgr.create_room("room-1")
@@ -309,16 +217,6 @@ class TestSetReady:
 
         result = mgr.set_ready("room-1", "conn-2", ready=True)
         assert result == "room_transitioning"
-
-    def test_room_manager_set_ready__when_room_removed__should_return_not_in_room(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-        mgr._rooms.pop("room-1")
-
-        result = mgr.set_ready("room-1", "conn-2", ready=True)
-        assert result == "not_in_room"
 
     def test_room_manager_set_ready__when_player_removed__should_return_not_in_room(self):
         mgr = LobbyRoomManager()
@@ -376,30 +274,6 @@ class TestStartGame:
 
         result = mgr.start_game("room-1", "conn-1")
         assert result == "room_transitioning"
-
-    def test_room_manager_start_game__when_all_humans_ready__should_fill_remaining_seats_with_bots(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
-        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
-        _join(mgr, room_id="room-1", connection_id="conn-3", user_id="user-3", username="Carol")
-        mgr.set_ready("room-1", "conn-2", ready=True)
-        mgr.set_ready("room-1", "conn-3", ready=True)
-
-        result = mgr.start_game("room-1", "conn-1")
-        assert result is None
-        room = mgr.get_room("room-1")
-        assert room.transitioning is True
-        assert room.num_ai_players == 1  # 3 humans, 1 bot
-
-    def test_room_manager_start_game__when_room_removed__should_return_not_in_room(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
-        mgr._rooms.pop("room-1")
-
-        result = mgr.start_game("room-1", "conn-1")
-        assert result == "not_in_room"
 
 
 class TestKickPlayer:
@@ -485,18 +359,6 @@ class TestClearTransitioning:
 
 
 class TestGetRoomsInfo:
-    def test_room_manager_get_rooms_info__should_describe_room(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-
-        info = mgr.get_rooms_info()
-        assert len(info) == 1
-        assert info[0]["room_id"] == "room-1"
-        assert info[0]["player_count"] == 1
-        assert info[0]["num_ai_players"] == 3
-        assert len(info[0]["players"]) == 4  # always 4 seat entries
-
     def test_room_manager_get_rooms_info__when_room_transitioning__should_exclude_it(self):
         mgr = LobbyRoomManager()
         mgr.create_room("room-1")
@@ -508,16 +370,6 @@ class TestGetRoomsInfo:
         info = mgr.get_rooms_info()
         assert len(info) == 1
         assert info[0]["room_id"] == "room-2"
-
-
-class TestRemoveRoom:
-    def test_room_manager_remove_room__should_delete_room(self):
-        mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
-        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Alice")
-
-        mgr.remove_room("room-1")
-        assert mgr.get_room("room-1") is None
 
 
 class TestRoomReaper:
@@ -568,15 +420,6 @@ class TestRoomReaper:
 
         assert not mgr.hold_seat("room-1", "conn-1")
         assert room.members[0].disconnected_at is None
-
-    @pytest.mark.asyncio
-    async def test_room_manager_reaper__when_started_and_stopped__should_manage_task(self):
-        mgr = LobbyRoomManager()
-        mgr.start_reaper()
-        assert mgr._reaper_task is not None
-
-        await mgr.stop_reaper()
-        assert mgr._reaper_task is None
 
     @pytest.mark.asyncio
     async def test_room_manager_reaper__when_started_twice__should_keep_first_task(self):

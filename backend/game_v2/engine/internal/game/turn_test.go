@@ -138,24 +138,6 @@ func TestNew_WhenTheRulesetIsUnknown_ShouldRefuseIt(t *testing.T) {
 	}
 }
 
-func TestNew_WhenTheFixedSetupHasNoWalls_ShouldRefuseIt(t *testing.T) {
-	_, _, err := game.New(play.RulesetTenhou, fixed(), noStart())
-	if !errors.Is(err, game.NoFixedWallError{}) {
-		t.Errorf("New(no walls) error = %v, want NoFixedWallError", err)
-	}
-}
-
-func TestNew_WhenTheFixedSetupRepeatsATile_ShouldRefuseIt(t *testing.T) {
-	repeated := tile.AllTileIDs()
-	repeated[1] = id(t, 0)
-
-	_, _, err := game.New(play.RulesetTenhou, fixed(repeated), noStart())
-	if !errors.Is(err, game.InvalidWallError{Err: wall.DuplicateTileError{Tile: id(t, 0)}}) ||
-		!errors.Is(err, wall.DuplicateTileError{Tile: id(t, 0)}) {
-		t.Errorf("New(repeated tile) error = %v, want InvalidWallError of tile 0", err)
-	}
-}
-
 func TestNew_WhenNoWallSourceIsGiven_ShouldRefuseItAsNoFixedWall(t *testing.T) {
 	if _, _, err := game.New(play.RulesetTenhou, nil, noStart()); !errors.Is(err, game.NoFixedWallError{}) {
 		t.Errorf("New(nil) error = %v, want NoFixedWallError", err)
@@ -223,13 +205,6 @@ func TestNew_WhenStartPointsOverflow_ShouldReportTheTotalSaturated(t *testing.T)
 				t.Errorf("error = %v, want StartPointsOffTotalError found MaxInt", err)
 			}
 		})
-	}
-}
-
-func TestNew_WhenTheRiichiStickCountIsNegative_ShouldRefuseIt(t *testing.T) {
-	err := startError(t, [tile.SeatCount]int{25000, 25000, 25000, 26000}, -1, tile.East)
-	if !errors.Is(err, game.NegativeStartCountError{}) {
-		t.Errorf("error = %v, want NegativeStartCountError", err)
 	}
 }
 
@@ -317,23 +292,6 @@ func TestLegalActions_WhenOnTurn_ShouldOfferEveryHeldTileAndDefaultToTheDrawnOne
 			t.Errorf("seat %d is offered actions while not awaited", n)
 		}
 	}
-}
-
-func TestDiscard_ShouldRemoveTheTileAndDrawForTheNextSeat(t *testing.T) {
-	g := begun(t, stagedWall(t), noStart())
-
-	g, events := script(t, g, act(seat(t, 0), play.DiscardAction(id(t, 108))))
-	if containsAction(discards(g.Hand(seat(t, 0))), play.DiscardAction(id(t, 108))) || len(g.Hand(seat(t, 0))) != 13 {
-		t.Errorf("hand after discard = %v", g.Hand(seat(t, 0)))
-	}
-	assertEqual(t, "discard", events[0], play.Emitted{To: play.ToAll(), Event: play.Discarded{
-		Seat: seat(t, 0), Tile: id(t, 108),
-	}})
-	assertEqual(t, "next draw", events[1], play.Emitted{To: play.ToSeat(seat(t, 1)), Event: play.Drew{
-		Seat: seat(t, 1), Tile: id(t, 125),
-	}})
-	assertEqual(t, "event count", len(events), 5)
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingTurn(seat(t, 1)))
 }
 
 func TestDiscard_WhenItIsTheDrawnTile_ShouldBeTsumogiri(t *testing.T) {

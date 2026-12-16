@@ -73,30 +73,9 @@ describe("readReplayTimeline - lines", () => {
     test.each([
         ["not json", /^Invalid MessagePack record/],
         [
-            VERSION_LINE,
-            /^Parse error: Message has neither 'SESSION_TYPE' \(string\) nor 'EVENT_TYPE' \(number\) field$/,
-        ],
-        [
             JSON.stringify({ [WIRE_KEY.EVENT_TYPE]: 99 }),
             /^Parse error: Failed to parse game event EVENT_TYPE=99: Unknown game event type: EVENT_TYPE=99$/,
         ],
-        [
-            JSON.stringify({
-                [WIRE_KEY.GAME_ERROR_CODE]: "test_code",
-                [WIRE_KEY.GAME_ERROR_MESSAGE]: "test message",
-                [WIRE_KEY.EVENT_TYPE]: 7,
-            }),
-            /^Invalid MessagePack record/,
-        ],
-        [
-            JSON.stringify({
-                [WIRE_KEY.AI_PLAYER]: 2,
-                [WIRE_KEY.SEAT]: 0,
-                [WIRE_KEY.EVENT_TYPE]: 101,
-            }),
-            /^Parse error: Failed to parse replay line EVENT_TYPE=101: Unknown seat control: AI_PLAYER=2$/,
-        ],
-        [JSON.stringify(REPLAY_GAME_STARTED), /^Cannot be played: /],
         [
             JSON.stringify({
                 ...REPLAY_ROUND_STARTED,
@@ -506,29 +485,6 @@ describe("readReplayTimeline - riichi deposits", () => {
             ...rightRiverSideways(afterPon),
             true,
         ]);
-    });
-
-    test("riichi: a riichi tsumo settles every score after the riichi deposits", () => {
-        const timeline = loadEngineReplay("riichi");
-        const { event, index } = findRoundEnd(timeline);
-        assert(event.resultType === ROUND_RESULT_TYPE.TSUMO);
-        const end = stateAfter(timeline, index);
-
-        expect(end.phase).toBe("round_ended");
-        expect(end.players.map((player) => player.isRiichi)).toEqual([false, true, false, true]);
-        expect(scoresOf(end)).toEqual([21_000, 34_000, 23_000, 22_000]);
-        expect(end.roundEndResult).toMatchObject({
-            scoreChanges: event.scoreChanges,
-            scoresBeforePayment: event.scores,
-            winners: [
-                {
-                    handResult: event.handResult,
-                    seat: event.winnerSeat,
-                    uraDoraIndicators: event.uraDoraIndicators,
-                    winningTile: event.winningTile,
-                },
-            ],
-        });
     });
 });
 

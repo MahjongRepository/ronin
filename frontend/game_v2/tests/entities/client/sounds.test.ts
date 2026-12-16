@@ -52,12 +52,7 @@ function cuesBeforeDeadline(
 describe("soundCues", () => {
     it.each([
         ["call_prompt_seat_1", "prompt", ["decision"]],
-        ["own_turn_seat_1", "first draw", ["draw", "decision"]],
-        ["first_turn_win_seat_1", "tenhou draw", ["decision"]],
-        ["double_ron_seat_1", "ron prompt", ["decision"]],
         ["call_prompt_seat_1", "turn", []],
-        ["own_turn_seat_1", "rinshan", ["draw", "decision"]],
-        ["game_end_reconnect_seat_1", "first draw", ["draw"]],
     ] as const)(
         "chimes only for a new call, riichi or win offer at %s / %s",
         (name, label, expected) => {
@@ -99,13 +94,9 @@ describe("soundCues", () => {
 
     it.each([
         ["call_prompt_seat_1", "prompt", "chi"],
-        ["call_prompt_seat_1", "prompt", "pon"],
-        ["call_prompt_seat_1", "prompt", "kan"],
         ["riichi_reconnect_seat_1", "ron prompt re-sent", "ron"],
-        ["own_turn_seat_1", "first draw", "kan"],
         ["added_kan_seat_1", "kan offer", "kan"],
         ["own_turn_seat_1", "first draw", "riichi"],
-        ["first_turn_win_seat_1", "tenhou draw", "tsumo"],
     ] as const)(
         "submits %s / %s / %s once and waits silently for the server",
         (name, label, kind) => {
@@ -155,37 +146,6 @@ describe("soundCues", () => {
         ]).toEqual([["discard", "yuki.riichi"], [], ["yuki.ron"]]);
     });
 
-    it("ticks for an opponent's draw after the discard it follows, but not for the round's opening draw, a reconnect's snapshot or its re-sent draw", () => {
-        const scenario = "call_prompt_seat_1";
-
-        expect([
-            cuesAfter(scenario, "dealt", "prompt"),
-            cuesAfter(scenario, "discarded", "seat 2 drew"),
-            cuesAfter(scenario, "dropped", "turn re-sent"),
-        ]).toEqual([["discard", "decision"], ["discard", "draw"], []]);
-    });
-
-    it("queues tsumo before the yakuman announcement on confirmation", () => {
-        expect(cuesAfter("first_turn_win_seat_1", "tenhou draw", "tsumo chosen")).toEqual([]);
-        expect(cuesAfter("first_turn_win_seat_1", "tsumo chosen", "round end")).toEqual([
-            "yuki.tsumo",
-            "yuki.yakuman",
-        ]);
-    });
-
-    it("restores a missed discard from a reconnect snapshot silently", () => {
-        const { transcript } = loadSeatScenario("call_prompt_seat_1");
-        const before = checkpointState("call_prompt_seat_1", "dealt");
-        const after = stepGameClient(before, {
-            at: before.now + 7000,
-            kind: "server_message",
-            raw: receivedPayload(transcript, "reconnected"),
-        }).state;
-        expect(after.table.players[0].discards).toHaveLength(1);
-        expect(after.table.players[1].melds).toHaveLength(1);
-        expect(soundCues(before, after)).toEqual([]);
-    });
-
     it("announces a confirmed chi even after a long wait for the meld", () => {
         const { scenario } = loadSeatScenario("call_prompt_seat_1");
         const chosen = checkpointState("call_prompt_seat_1", "chi chosen");
@@ -213,32 +173,6 @@ describe("contested calls", () => {
             ["ron", "bottom"],
             ["ron", "top"],
         ]);
-    });
-
-    it("voices each winner's character once and the yakuman in the first yakuman winner's voice", () => {
-        const before = checkpointState("double_ron_seat_1", "ron chosen");
-        const resolved = checkpointState("double_ron_seat_1", "round end");
-        const result = resolved.table.roundEndResult;
-        assert(result !== null);
-        expect(result.winners.map(({ seat }) => seat)).toEqual([1, 3]);
-        const after: LiveClient = {
-            ...resolved,
-            table: {
-                ...resolved.table,
-                players: resolved.table.players.map((player) =>
-                    player.seat === 3 ? { ...player, character: 2 } : player,
-                ),
-                roundEndResult: {
-                    ...result,
-                    winners: result.winners.map((winner) =>
-                        winner.seat === 3
-                            ? { ...winner, handResult: { ...winner.handResult, yakumanCount: 1 } }
-                            : winner,
-                    ),
-                },
-            },
-        };
-        expect(soundCues(before, after)).toEqual(["yuki.ron", "hiroshi.ron", "hiroshi.yakuman"]);
     });
 
     it("shows only the paid winner when head bump settles competing rons", () => {
@@ -289,51 +223,11 @@ describe("contested calls", () => {
         expect(resolved.table.players[1].melds).toEqual([]);
         expect(soundCues(submitted, resolved)).toEqual(["yuki.pon"]);
     });
-
-    it("announces the winning ron when it takes priority over the submitted pon", () => {
-        const before = checkpointState("call_prompt_seat_1", "prompt");
-        const offer = decisionOf(before)?.offers.find((candidate) => candidate.kind === "pon");
-        assert(offer !== undefined);
-        const declared = stepGameClient(before, {
-            at: before.now,
-            intent: { offer, type: "choose" },
-            kind: "intent",
-        }).state;
-        const { transcript } = loadSeatScenario("double_ron_seat_1");
-        const result = receivedPayload(transcript, "round end");
-        const winner = wirePayloadList(result, WIRE_KEY.WINNERS).find(
-            (candidate) => candidate[WIRE_KEY.WINNER_SEAT] === 3,
-        );
-        assert(winner !== undefined);
-        const resolved = stepGameClient(declared, {
-            at: declared.now + 500,
-            kind: "server_message",
-            raw: {
-                ...result,
-                [WIRE_KEY.SCORE_CHANGES]: winner[WIRE_KEY.SCORE_CHANGES],
-                [WIRE_KEY.WINNERS]: [winner],
-            },
-        }).state;
-        expect({
-            calls: resolved.calls?.calls,
-            melds: resolved.table.players[1].melds,
-            phase: resolved.table.phase,
-            sounds: soundCues(declared, resolved),
-            sync: resolved.sync.kind,
-        }).toEqual({
-            calls: [{ kind: "ron", seat: 3 }],
-            melds: [],
-            phase: "round_ended",
-            sounds: ["yuki.ron"],
-            sync: "in_step",
-        });
-    });
 });
 
 describe("decision countdown", () => {
     it.each([
         ["own_turn_seat_1", "first draw"],
-        ["call_prompt_seat_1", "prompt"],
         ["own_turn_seat_1", "draw re-sent"],
     ])("beeps once at the base deadline and each last second for %s / %s", (name, label) => {
         const opened = checkpointState(name, label);

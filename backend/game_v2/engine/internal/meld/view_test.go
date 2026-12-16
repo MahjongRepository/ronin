@@ -94,16 +94,6 @@ func TestCheckHandInput_WhenHandAndMeldsAreSound_ShouldPass(t *testing.T) {
 	}
 }
 
-func TestCheckHandInput_WhenAMeldIsMisfitAndATileDuplicated_ShouldReportTheMisfitFirst(t *testing.T) {
-	melds := []play.MeldView{view(t, play.MeldClosedKan, "9999m"), {Kind: play.MeldPon}}
-	duplicated := ids(t, 0, "1m")[0]
-
-	err := meld.CheckHandInput([]tile.TileID{duplicated, duplicated}, melds)
-	if !errors.Is(err, meld.MisfitMeldError{Index: 1}) {
-		t.Errorf("CheckHandInput error = %v, want MisfitMeldError{Index: 1}", err)
-	}
-}
-
 func TestCheckHandInput_WhenAHandTileIsAlsoMelded_ShouldReportTheDuplicate(t *testing.T) {
 	hand := append(ids(t, 0, "1111m"), ids(t, 2, "5p")...)
 	melds := []play.MeldView{view(t, play.MeldPon, "555p")}

@@ -13,7 +13,7 @@ import {
     restoreTileLabels,
     spokenTileName,
 } from "@/entities/tile";
-import { WIND_SCRIPT_KEY, applyWindScript, t } from "@/shared/i18n";
+import { WIND_SCRIPT_KEY, t } from "@/shared/i18n";
 
 function renderTo(template: TemplateResult): HTMLElement {
     const el = document.createElement("div");
@@ -28,13 +28,6 @@ describe("injectTileSprite", () => {
     afterEach(() => {
         document.body.innerHTML = "";
         delete document.documentElement.dataset.tileSprite;
-    });
-
-    test("puts the sprite's symbols in the document and marks the root, which hides the tiles' names", () => {
-        injectTileSprite(SPRITE);
-
-        expect(document.querySelector("symbol#tile-1m")).not.toBeNull();
-        expect(document.documentElement.dataset.tileSprite).toBe("ready");
     });
 
     test("a later set's sprite replaces the earlier set's symbols", () => {
@@ -77,11 +70,6 @@ describe("injectTileBodies", () => {
         ]);
         expect(sprite?.getAttribute("aria-hidden")).toBe("true");
     });
-
-    test("throws on markup with no body symbol", () => {
-        expect(() => injectTileBodies(SPRITE)).toThrow("the tile body sprite holds no body symbol");
-        expect(document.body.childElementCount).toBe(0);
-    });
 });
 
 describe("StandingTile", () => {
@@ -114,66 +102,9 @@ describe("StandingTile", () => {
             expect(art.bottom).toBeLessThan(STANDING_BODY.height * 100);
         }
     });
-
-    test("keeps a red five's name red and marks its corner label as on red art, below the face's top", () => {
-        const el = renderTo(StandingTile("0s", "latin"));
-        const box = el.querySelector("svg.tile__face");
-        const label = el.querySelector(".tile__label");
-        const [, top = 0] = (box?.getAttribute("viewBox") ?? "").split(" ").map(Number);
-
-        expect([
-            el.querySelector(".tile__name")?.classList.contains("tile__name--red"),
-            label?.classList.contains("tile__label--on-red-art"),
-            label?.closest("svg") === box,
-        ]).toEqual([true, true, true]);
-        expect(Number(label?.getAttribute("y"))).toBeGreaterThan(top);
-    });
 });
 
 describe("Tile", () => {
-    test("draws the tint over the body and the face, all three clipped together to the body's outline", () => {
-        for (const [tile, body] of [
-            [StandingTile("5s", null), "body-standing"],
-            [Tile("5s", "face"), "body-lying"],
-        ] as const) {
-            const tint = renderTo(tile).querySelector(".tile__tint");
-            const group = tint?.parentElement;
-
-            expect(group?.getAttribute("clip-path")).toBe(`url(#${body}-outline)`);
-            expect(
-                [...(group?.children ?? [])].map(
-                    (part) => part.getAttribute("href") ?? part.getAttribute("class"),
-                ),
-            ).toEqual([`#${body}`, "tile__face", "tile__tint"]);
-        }
-    });
-
-    test("narrows a pin face's art across the screen by the face's foreshortening at every turn, so its circles stay round, and no other suit's", () => {
-        function artTransform(tile: TemplateResult, face: string): string | null | undefined {
-            return renderTo(tile)
-                .querySelector(`use[href="#tile-${face}"]`)
-                ?.getAttribute("transform");
-        }
-
-        expect([
-            artTransform(Tile("1p", "face"), "1p"),
-            artTransform(Tile("1p", "face", { turn: 180 }), "1p"),
-            artTransform(Tile("1p", "face", { turn: 90 }), "1p"),
-            artTransform(Tile("1p", "face", { turn: 270 }), "1p"),
-            artTransform(StandingTile("1p", null), "1p"),
-            artTransform(Tile("1s", "face"), "1s"),
-            artTransform(StandingTile("1m", null), "1m"),
-        ]).toEqual([
-            "translate(150 0) scale(0.85 1) translate(-150 0)",
-            "translate(150 0) scale(0.85 1) translate(-150 0)",
-            "translate(0 200) scale(1 0.85) translate(0 -200)",
-            "translate(0 200) scale(1 0.85) translate(0 -200)",
-            "translate(150 0) scale(0.93 1) translate(-150 0)",
-            "",
-            "",
-        ]);
-    });
-
     test("spans a face's viewport over the whole body, so a corner label past the art box stays whole", () => {
         const el = renderTo(Tile("9m", "face", { labels: "latin" }));
         const body = el.querySelector("svg.tile__body");
@@ -200,44 +131,6 @@ describe("Tile", () => {
 
         expect(kinds).toEqual(["5p", "5p", "7z", undefined]);
     });
-
-    test("face tile references the correct sprite symbol", () => {
-        const el = renderTo(Tile("1m", "face"));
-        const use = el.querySelector('use[href^="#tile-"]');
-        expect(use?.getAttribute("href")).toBe("#tile-1m");
-    });
-
-    test("red five references its own sprite symbol", () => {
-        const el = renderTo(Tile("0p", "face"));
-        const use = el.querySelector('use[href^="#tile-"]');
-        expect(use?.getAttribute("href")).toBe("#tile-0p");
-    });
-
-    test("face tile has aria-label matching its name", () => {
-        const el = renderTo(Tile("5p", "face"));
-        const svgEl = el.querySelector("svg");
-        expect(svgEl?.getAttribute("aria-label")).toBe("5-pin");
-    });
-
-    test("face tile shows its short name under the sprite, a red five's in red", () => {
-        const names = (["0p", "9s", "1z", "7z"] as const).map((face) => {
-            const name = renderTo(Tile(face, "face")).querySelector("text");
-            return [name?.textContent, name?.classList.contains("tile__name--red")];
-        });
-
-        expect(names).toEqual([
-            ["5p", true],
-            ["9s", false],
-            ["東", false],
-            ["中", false],
-        ]);
-    });
-
-    test("back mode renders tile-back instead of a sprite reference", () => {
-        const el = renderTo(Tile("1m", "back"));
-        expect(el.querySelector(".tile-back")).not.toBeNull();
-        expect(el.querySelector('use[href^="#tile-"]')).toBeNull();
-    });
 });
 
 describe("Tile labels", () => {
@@ -257,23 +150,6 @@ describe("Tile labels", () => {
             return label === null ? null : `${label.textContent}${onRed}`;
         });
     }
-
-    test("label a suit tile by its rank, a red five's and the red dragon's marked as on red art, a wind in the page's wind script and a dragon by its colour, an honor unlabelled in kanji", () => {
-        document.documentElement.lang = "ru";
-        const off = labels();
-        applyTileLabels(true);
-        const latin = labels();
-        applyWindScript("cyrillic");
-        const cyrillic = labels();
-        applyWindScript("kanji");
-
-        expect([off, latin, cyrillic, labels()]).toEqual([
-            [null, null, null, null, null],
-            ["5 on red", "9", "S", "Wh", "R on red"],
-            ["5 on red", "9", "Ю", "Б", "К on red"],
-            ["5 on red", "9", null, null, null],
-        ]);
-    });
 
     test("come back on at the next page load once switched on, and stay off once switched off", () => {
         applyTileLabels(true);

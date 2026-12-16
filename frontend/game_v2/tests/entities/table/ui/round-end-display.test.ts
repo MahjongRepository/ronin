@@ -54,14 +54,6 @@ function texts(el: HTMLElement, selector: string): string[] {
     return [...el.querySelectorAll(selector)].map(heard);
 }
 
-function seatMarks(table: TableState, page = 0): string[][] {
-    const el = renderResult(table, page);
-    return [...el.querySelectorAll(".round-end-result__seat-mark")].map((mark) => [
-        mark.parentElement?.querySelector(".round-end-result__score-name")?.textContent ?? "",
-        heard(mark),
-    ]);
-}
-
 async function mountResultOnBoard(table: TableState): Promise<HTMLElement> {
     const panel = tablePanel(table, {
         bottomSeat: 0,
@@ -83,10 +75,6 @@ function peekingAfter(host: HTMLElement, selector: string, type: string): boolea
     host.querySelector(selector)?.dispatchEvent(new PointerEvent(type, press));
     return host.querySelector(".board-overlay")?.classList.contains("board-overlay--peeking");
 }
-
-afterEach(() => {
-    document.documentElement.lang = "";
-});
 
 function heldResultPanel(table: TableState, page: number, bottomSeat = 0): TablePanel {
     const panel = tablePanel(table, {
@@ -242,24 +230,6 @@ describe("RoundEndDisplay - the staged first showing", () => {
 });
 
 describe("RoundEndDisplay", () => {
-    test("a win: the closed hand, then the winning tile with its label for a screen reader, then the melds", () => {
-        const el = renderResult(lastRoundEndTable("pao"));
-        const hand = el.querySelector(".round-end-result__hand");
-        assert(hand !== null);
-
-        expect([...hand.children].map((child) => child.className)).toEqual([
-            "hand",
-            "round-end-result__win-tile",
-            "round-end-result__melds",
-        ]);
-        expect(hand.querySelector(".round-end-result__win-tile")?.getAttribute("aria-label")).toBe(
-            "Tsumo",
-        );
-        expect(el.querySelectorAll(".round-end-result__win-tile .hand-tile")).toHaveLength(1);
-        expect(el.querySelectorAll(".round-end-result__melds .meld")).toHaveLength(3);
-        expect(el.querySelectorAll(".tile--standing")).toHaveLength(0);
-    });
-
     test("a press beside the result shows the board under it until the press ends, never one on the result", async () => {
         const host = await mountResultOnBoard(lastRoundEndTable("double_ron"));
         const seen = [
@@ -287,15 +257,6 @@ describe("RoundEndDisplay", () => {
         expect(texts(second, ".round-end-result__winner")).toEqual(["Charlie"]);
     });
 
-    test("a win tags the winner's card with how it won and the card of the seat that dealt in", () => {
-        expect(seatMarks(lastRoundEndTable("double_ron"), 1)).toEqual([
-            ["Diana", "Dealt in"],
-            ["Charlie", "Ron"],
-        ]);
-        expect(seatMarks(lastRoundEndTable("pao"))).toEqual([[expect.any(String), "Tsumo"]]);
-        expect(seatMarks(lastRoundEndTable("exhaustive_tenpai"))).toEqual([]);
-    });
-
     test("a double ron: its buttons name the winner of the page they ask for, none past either end", () => {
         const onPage = vi.fn<(page: number) => void>();
         const table = lastRoundEndTable("double_ron");
@@ -316,62 +277,5 @@ describe("RoundEndDisplay", () => {
             ["Show Alice's win", "Alice"],
         ]);
         expect(onPage.mock.calls).toEqual([[1], [0]]);
-    });
-
-    test("a page count without paging only says which page shows; a single win offers no other page", () => {
-        const unpaged = renderResult(lastRoundEndTable("double_ron"), 0);
-        const single = renderResult(lastRoundEndTable("riichi"), 0, vi.fn());
-
-        expect(texts(unpaged, ".round-end-result__page")).toEqual(["1 / 2"]);
-        expect(unpaged.querySelector("button")).toBeNull();
-        expect(
-            single.querySelector(
-                ".round-end-result__prev, .round-end-result__next, .round-end-result__page",
-            ),
-        ).toBeNull();
-    });
-
-    test("a draw: each tenpai hand under its player's name; each seat where it sits with its placement and payment", () => {
-        const table = lastRoundEndTable("exhaustive_tenpai");
-        const el = renderResult(table);
-
-        expect(texts(el, ".round-end-result__tenpai-hand .round-end-result__label")).toEqual([
-            "Alice",
-            "Charlie",
-        ]);
-        expect(
-            [...el.querySelectorAll(".round-end-result__seat")].map((seat) => [
-                seat.className,
-                heard(seat),
-            ]),
-        ).toEqual([
-            [
-                "round-end-result__seat round-end-result__seat--bottom round-end-result__seat--loss round-end-result__seat--moved",
-                "East Diana 3rd −1,500 23,500",
-            ],
-            [
-                "round-end-result__seat round-end-result__seat--right round-end-result__seat--gain round-end-result__seat--moved",
-                "South Alice 2nd +1,500 25,500",
-            ],
-            [
-                "round-end-result__seat round-end-result__seat--top round-end-result__seat--gain round-end-result__seat--moved",
-                "West Charlie 1st +1,500 26,500",
-            ],
-            [
-                "round-end-result__seat round-end-result__seat--left round-end-result__seat--loss round-end-result__seat--moved",
-                "North Bob 4th −1,500 23,500",
-            ],
-        ]);
-        expect(texts(el, ".round-end-result__title")).toEqual(["Exhaustive draw"]);
-        document.documentElement.lang = "ru";
-        expect(texts(renderResult(table), ".round-end-result__title")).toEqual(["Ничья"]);
-    });
-
-    test("a nagashi mangan: its name, limit and value, and the seats that paid it", () => {
-        const el = renderResult(lastRoundEndTable("nagashi"));
-
-        expect(heard(el)).toBe(
-            "Nagashi Mangan Mangan 8,000 East Diana 4th −4,000 21,000 South Alice 1st +8,000 33,000 West Charlie 2nd −2,000 23,000 North Bob 3rd −2,000 23,000 East 1",
-        );
     });
 });

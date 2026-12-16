@@ -2,7 +2,6 @@ package seam_test
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -18,17 +17,6 @@ const (
 	twinGames     = 4
 	decisionGames = 4
 )
-
-func TestNewGame_WhenTheSetupHasNoWall_ShouldReturnNoGameAndANoFixedWallError(t *testing.T) {
-	g, events, err := engine.NewGame(engine.Setup{Walls: play.Fixed{}})
-
-	if _, ok := errors.AsType[engine.NoFixedWallError](err); !ok {
-		t.Errorf("NewGame error = %v, want a NoFixedWallError", err)
-	}
-
-	assertEqual(t, "events", events, nil)
-	assertSameGame(t, "game", g, engine.Game{})
-}
 
 func TestSeedFunctions_WhenGivenTheSeedOfAGame_ShouldDescribeItsStartAndSeating(t *testing.T) {
 	seed := seedOf(t, "ab")
@@ -77,27 +65,6 @@ func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T)
 	owned := slices.SortedFunc(slices.Values(slices.Concat(deal.Live, deal.DeadWall)), tile.TileID.Compare)
 	allIDs := tile.AllTileIDs()
 	assertEqual(t, "owned tiles", owned, allIDs[:])
-}
-
-func TestTsumogiriAgents_WhenTheyPlayASeededGame_ShouldReachItsStandingsWithTheLastEvent(t *testing.T) {
-	g, initial := newGame(t, seededSetup(t, "cd"))
-	sink := &recorder{}
-
-	standings, err := playGame(&g, initial, tsumogiriAgents(), sink, maxGameSteps)
-	assertEqual(t, "error", err, nil)
-	assertEqual(t, "standings", g.Standings(), play.Some(standings))
-	points := 0
-	for _, p := range standings.Points {
-		points += p
-	}
-
-	assertEqual(t, "totals", [2]int{scoreTotal(standings.Scores), points}, [2]int{tablePoints, 0})
-	ends := slices.IndexFunc(sink.events, func(e play.Emitted) bool { _, ok := e.Event.(play.GameEnded); return ok })
-	assertEqual(t, "game end index", ends, len(sink.events)-1)
-	assertEqual[play.Event](t, "last event", sink.events[len(sink.events)-1].Event, play.GameEnded{Standings: standings})
-	if rounds := len(g.View(seat(t, 0)).Record.History); rounds <= 1 {
-		t.Errorf("history holds %d rounds, want more than 1", rounds)
-	}
 }
 
 func TestFollow_WhenASeatFollowsTheEventsOfADiscard_ShouldReachItsViewAfterIt(t *testing.T) {
@@ -413,18 +380,6 @@ func TestAct_WhenRefused_ShouldChangeNothing(t *testing.T) {
 	assertEqual(t, "refusal kinds", kinds, [3]bool{true, true, true})
 }
 
-func TestShanten_WhenOnlySevenPairsIsReady_ShouldCountThatShape(t *testing.T) {
-	hand, err := tile.KindCounts(copies(t, 0, "1199m1199p1199s7z"))
-	if err != nil {
-		t.Fatalf("KindCounts error = %v", err)
-	}
-
-	got, err := engine.Shanten(hand)
-	if err != nil || got != 0 {
-		t.Errorf("Shanten = %d, %v, want 0, nil", got, err)
-	}
-}
-
 func TestDisguised_ShouldPickAmongTheHeldCopiesThatLookTheSameAndLeaveEveryOtherActionAsNamed(t *testing.T) {
 	hand := slices.Concat(copies(t, 0, "22m3m2468p135s"), copies(t, 0, "111z"))
 	w := startWall{
@@ -455,17 +410,5 @@ func TestDisguised_ShouldPickAmongTheHeldCopiesThatLookTheSameAndLeaveEveryOther
 	_, events := act(t, g, dealer, kan)
 	if _, called := events[0].Event.(play.Called); !called {
 		t.Errorf("first event of the disguised kan = %+v, want the kan's meld", events[0].Event)
-	}
-}
-
-func TestAnalyzeHand_WhenGivenAPair_ShouldAnalyseItsDiscards(t *testing.T) {
-	hand, err := tile.ParseTiles("11z")
-	if err != nil {
-		t.Fatalf("ParseTiles error = %v", err)
-	}
-
-	got, err := engine.AnalyzeHand(hand)
-	if err != nil || got.All.Shanten != -1 || len(got.All.Discards) != 1 {
-		t.Errorf("AnalyzeHand(11z) = %+v, %v, want a complete hand with its one discard row", got, err)
 	}
 }

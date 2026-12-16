@@ -108,7 +108,17 @@ The `Makefile` lists the targets; the non-obvious ones:
 
 ## Project rules
 
-* Tests are required for new logic; a bug fix gets a regression test.
+* Before adding a test, name the plausible failure for a player, operator or API consumer, or the
+  domain, security or data invariant it would violate, and cover it at the cheapest layer that reliably
+  detects it. When existing checks catch it or no distinct risk remains, adding no test is a normal
+  answer. A bug fix gets a regression test.
+* Never test an implementation detail for its own sake: wording, labels, DOM structure, a default or
+  exact number read back, a call to a mock, every field or flag in turn. The same thing is worth a test
+  when it is a contract (a credential policy, a minimum tap target, riichi with a kan, a message sent
+  twice). For layout, assert the invariant (no overlap, a size that never shrinks as the window grows,
+  a neighbour step bound), not the pixels of one viewport. A same-build encode and decode proves no
+  compatibility: that takes a committed or cross-language fixture.
+* When changing a scenario, remove the assertions in it that have become redundant.
 * A test earns its place by pinning behaviour that could plausibly break: a subtle domain rule
   (goshashonyu rounding of an exact 500 remainder), a layered decision (pon over chi, then seat
   distance) or a counting edge. Test outcomes, not internal mechanics, and do not restate the

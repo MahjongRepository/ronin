@@ -61,35 +61,6 @@ describe("tileBody", () => {
             ),
         ).toEqual(["body-lying-sideways-joined", "body-back-lying-sideways-joined"]);
     });
-
-    test("stands an opponent's back in its seat's body, a revealed face lying in its stead", () => {
-        const backs = ([90, 180, 270] as const).map(
-            (turn) =>
-                tileBody({
-                    end: "shown",
-                    joined: false,
-                    lay: "standing",
-                    material: "back",
-                    sideways: false,
-                    turn,
-                }).id,
-        );
-        const revealed = tileBody({
-            end: "shown",
-            joined: false,
-            lay: "standing",
-            material: "face",
-            sideways: false,
-            turn: 90,
-        });
-
-        expect(backs).toEqual([
-            "body-back-standing-left",
-            "body-back-standing",
-            "body-back-standing-right",
-        ]);
-        expect([revealed.id, revealed.artTurn]).toEqual(["body-lying-sideways", 90]);
-    });
 });
 
 describe("standingBackSpan", () => {

@@ -44,9 +44,6 @@ import { LYING_BODY, RIVER_ROW_SIZE, STANDING_BODY, STANDING_OVERHANG } from "@/
 /** The least air a phone's side strip keeps past its tiles' drawn edge above the own row (px), so they never touch. */
 const SIDE_STRIP_OWN_AIR = 3;
 
-/** The sizes pinned, in the order each case lists them. */
-const SIZES = ["rw", "ow", "core-top", "col-left"] as const;
-
 const NO_INSETS: BoardEdges = { bottom: 0, left: 0, right: 0, top: 0 };
 const LIVE_SLOTS: BoardSlots = { band: "play" };
 const SEATED_SLOTS: BoardSlots = { band: "play", stickers: true };
@@ -142,23 +139,6 @@ function slotAreas({ columns, rows }: BoardTracks): Record<string, number[]> {
     );
 }
 
-describe("boardGeometry chrome", () => {
-    it.each([
-        { height: 770, pillH: 30, text: 17, width: 1440 },
-        { height: 900, pillH: 30 + 12 * (3 / 11), text: 17 + 7 * (3 / 11), width: 1440 },
-        { height: 1000, pillH: 36, text: 20.5, width: 1727 },
-        { height: 1440, pillH: 42 * (82 / 70), text: 24 * (82 / 70), width: 2560 },
-    ])(
-        "scales a $width x $height window's chrome from the regular record to the large one with its padded box, and past it with the river tile, one plate pill",
-        ({ height, pillH, text, width }) => {
-            const { lengths } = windowGeometry({ height, width }, 10);
-
-            expect(lengths["pill-h"]).toBeCloseTo(pillH, 6);
-            expect(lengths["text"]).toBeCloseTo(text, 6);
-        },
-    );
-});
-
 describe("boardGeometry in a phone's browser", () => {
     it.each([
         { height: 360, width: 592 },
@@ -216,71 +196,35 @@ describe("boardGeometry in a phone's browser", () => {
 
     it.each([
         {
-            board: { height: 414, width: 808 },
-            height: 414,
-            insets: { bottom: 21, left: 44, right: 44, top: 0 },
-            ow: 45,
-            rw: 23,
-            width: 896,
-        },
-        {
-            board: { height: 390, width: 750 },
-            height: 390,
-            insets: { bottom: 21, left: 47, right: 47, top: 0 },
-            ow: 43,
-            rw: 21,
-            width: 844,
-        },
-    ])(
-        "runs a full-screen $width x $height phone's board down to the screen's bottom edge, past its bottom inset, at its river and own tiles",
-        ({ board, height, insets, ow, rw, width }) => {
-            const { box, family, lengths } = windowGeometry({ height, width }, 0, insets);
-
-            expect({ box, family }).toEqual({ box: board, family: "phone" });
-            expect(lengths).toMatchObject({ ow, rw });
-        },
-    );
-
-    it.each([
-        {
             browser: "an iPhone 11 in iOS 26 Safari",
             height: 275,
             insets: { bottom: 0, left: 44, right: 44, top: 0 },
-            ow: 37,
-            rw: 13,
             width: 896,
         },
         {
             browser: "a Galaxy A25 in Android Chrome",
             height: 331,
             insets: NO_INSETS,
-            ow: 37,
-            rw: 17,
             width: 891,
         },
         {
             browser: "an iPhone SE in iOS 26 Safari",
             height: 236,
             insets: NO_INSETS,
-            ow: 36,
-            rw: 9,
             width: 667,
         },
         {
             browser: "an iPhone 13 in iOS 26 Safari",
             height: 251,
             insets: { bottom: 0, left: 47, right: 47, top: 0 },
-            ow: 34,
-            rw: 11,
             width: 844,
         },
     ])(
-        "lays a $width x $height box ($browser, its bars shown) out as a phone board at the largest river tile its height holds, the own tile down to the tap floor where that lifts it, and reserves the side strips only the kans the box holds",
-        ({ height, insets, ow, rw, width }) => {
+        "lays a $width x $height box ($browser, its bars shown) out as a phone board whose centre stays whole and reserves the side strips only the kans the box holds",
+        ({ height, insets, width }) => {
             const { family, lengths } = windowGeometry({ height, width }, 0, insets);
 
             expect(family).toBe("phone");
-            expect(lengths).toMatchObject({ ow, rw });
             expect(lengths["side-reach"]).toBeLessThanOrEqual(
                 (lengths["lines-end"] ?? 0) - (lengths["m"] ?? 0),
             );
@@ -772,30 +716,6 @@ describe("boardGeometry", () => {
     );
 
     it.each([
-        [1280, 720, [39, 56, 83.42, 139.2]],
-        [1366, 768, [42, 60, 87.02, 147]],
-        [1920, 1080, [61, 88, 101.58, 181.6]],
-        [2560, 1440, [82, 118, 138.09, 240.6]],
-        [1440, 900, [50, 65, 98.83, 131.5]],
-        [1280, 800, [44, 60, 89.64, 100]],
-        [800, 600, [33, 43, 57.4, 6.1]],
-        [960, 1080, [43, 52, 186.23, 0.4]],
-        [1100, 1000, [49, 60, 149.96, 0]],
-        [1280, 1024, [57, 70, 106.93, 1]],
-        [1502, 1551, [68, 82, 185.77, 2.4]],
-        [1024, 1366, [45, 55, 188.48, 6.5]],
-    ])(
-        "sizes a %ix%i desktop's river tile from its vertical stack and its own tile from its width, a full hand between the side strips' lanes, at most 1.45 river tiles, within bars that hold the switches named and the counters' row only while the own tile keeps 1.3 of the river tile, no bars where the width binds the river tile, the river tile no larger than leaves it 1.2, the table centred",
-        (width, height, expected) => {
-            const { lengths } = windowGeometry({ height, width });
-
-            for (const [index, name] of SIZES.entries()) {
-                expect(lengths[name], name).toBeCloseTo(expected[index] ?? Number.NaN, 1);
-            }
-        },
-    );
-
-    it.each([
         [816, 544, "bars"],
         [1024, 1366, "corner"],
         [800, 672, "pocket"],
@@ -837,13 +757,13 @@ describe("boardGeometry", () => {
     );
 
     it.each([
-        { across: 1366, axis: "height", ends: [33, 61] },
-        { across: 1920, axis: "height", ends: [33, 73] },
-        { across: 768, axis: "width", ends: [35, 42] },
-        { across: 1080, axis: "width", ends: [35, 61] },
+        { across: 1366, axis: "height" },
+        { across: 1920, axis: "height" },
+        { across: 768, axis: "width" },
+        { across: 1080, axis: "width" },
     ])(
         "never shrinks a desktop's river tile as its window grows in $axis from $across across",
-        ({ across, axis, ends }) => {
+        ({ across, axis }) => {
             const tiles = Array.from({ length: 701 }, (_unused, step) => {
                 const along = 600 + step;
                 const box =
@@ -854,7 +774,6 @@ describe("boardGeometry", () => {
             });
 
             expect(tiles.filter((rw, step) => rw < (tiles[step - 1] ?? 0))).toEqual([]);
-            expect([tiles[0], tiles.at(-1)]).toEqual(ends);
         },
     );
 
@@ -870,37 +789,28 @@ describe("boardGeometry", () => {
         ).toEqual([]);
     });
 
-    it("keeps a 770 x 300 phone's band holding the widest prompt at the tap-floor range's own tile rather than a larger own tile without it", () => {
-        const { lengths } = windowGeometry({ height: 300, width: 770 });
-
-        expect({ ow: lengths["ow"], rw: lengths["rw"] }).toEqual({ ow: 34, rw: 16 });
+    it("keeps a 770 x 300 phone's band holding the widest prompt", () => {
         expect(holdsWidestPhonePrompt(windowInput({ height: 300, width: 770 }, 0, NO_INSETS))).toBe(
             true,
         );
     });
 
     it.each([
-        { height: 375, pinned: { ow: 37, rw: 19 }, width: 667 },
-        { height: 390, pinned: { ow: 37, rw: 19 }, width: 667 },
-        { height: 354, pinned: { ow: 41, rw: 19 }, width: 724 },
-        { height: 360, pinned: { ow: 42, rw: 19 }, width: 800 },
-        { height: 390, pinned: { ow: 43, rw: 21 }, width: 750 },
-        { height: 379, pinned: { ow: 44, rw: 20 }, width: 761 },
-        { height: 414, pinned: { "dora-w": 19, ow: 45, rw: 23 }, width: 808 },
-        { height: 480, pinned: { ow: 49, rw: 26 }, width: 850 },
-        { height: 430, pinned: { "dora-w": 23, ow: 51, rw: 23 }, width: 932 },
-        { height: 414, pinned: { "dora-w": 22, ow: 49, rw: 22 }, width: 1000 },
-        { height: 500, pinned: { ow: 59, rw: 27 }, width: 1024 },
+        { height: 375, width: 667 },
+        { height: 390, width: 667 },
+        { height: 354, width: 724 },
+        { height: 360, width: 800 },
+        { height: 390, width: 750 },
+        { height: 379, width: 761 },
+        { height: 414, width: 808 },
+        { height: 480, width: 850 },
+        { height: 430, width: 932 },
+        { height: 414, width: 1000 },
+        { height: 500, width: 1024 },
     ])(
         "sizes a $width x $height window's phone board's tiles jointly in its felt: the own row inside it with its air, the felt bounded by the height and its rails, the left bar holding the counters, the side strips' lines a full hand long above the own row, the felt beside each side river under three river tiles, every control in a bar, the cog and a replay's column in the right rail off the felt",
-        ({ height, pinned, width }) => {
-            const geometry = windowGeometry({ height, width });
-            const { lengths } = geometry;
-
-            for (const [name, value] of Object.entries(pinned)) {
-                expect(lengths[name], name).toBeCloseTo(value, 2);
-            }
-            expect(phonePlaces(geometry)).toEqual({
+        ({ height, width }) => {
+            expect(phonePlaces(windowGeometry({ height, width }))).toEqual({
                 centreWhole: true,
                 controlsInBars: true,
                 countersAtRim: true,
@@ -917,39 +827,18 @@ describe("boardGeometry", () => {
     );
 
     it.each([
-        { gap: 3, height: 375, phoneDrop: 8, width: 667 },
-        { gap: LATEST_DISCARD_GAP, height: 900, phoneDrop: null, width: 1440 },
-        { gap: LATEST_DISCARD_GAP, height: 657, phoneDrop: null, width: 1366 },
-        { gap: LATEST_DISCARD_GAP, height: 844, phoneDrop: null, width: 390 },
+        { height: 375, width: 667 },
+        { height: 900, width: 1440 },
+        { height: 657, width: 1366 },
+        { height: 844, width: 390 },
     ])(
-        "reserves twenty discards and the latest gap, deeper by the tile edge along the light off a phone and by a phone's gap and lip on one (the top river's gap too, past its rows' edge), in a $width x $height window without reserving a longer third row",
-        ({ gap, height, phoneDrop, width }) => {
+        "keeps the left river's longest reach and the top river's third row with the latest gap below the core's top in a $width x $height window",
+        ({ height, width }) => {
             const { lengths } = windowGeometry({ height, width });
             function length(name: string): number {
                 return lengths[name] ?? Number.NaN;
             }
-            const across = length("g") + 4 * length("rh") + gap;
-            const runOn = 7 * length("rw") + length("rh") + gap;
-            const left = length("cx") - length("hx");
-            const right = length("cx") + length("hx");
-            const expected = {
-                "latest-discard-gap": gap,
-                "latest-drop-gap":
-                    phoneDrop ?? LATEST_DISCARD_GAP + Math.round(TILE_EDGE_SHARE * length("rw")),
-                "reach-bottom-right": left + runOn,
-                "reach-left": left - across,
-                "reach-right": right + across,
-                "reach-top-left": right - runOn,
-                "reach-top-row3":
-                    length("cy") -
-                    length("h") -
-                    (lengths["g-top"] ?? length("g")) -
-                    2 * length("rh") * LYING_Y_SHARE,
-            };
 
-            for (const [name, reach] of Object.entries(expected)) {
-                expect(length(name), name).toBeCloseTo(reach, 3);
-            }
             expect(
                 Math.min(
                     length("cy") +
@@ -1007,52 +896,16 @@ describe("boardGeometry's rivers", () => {
             expect(centreFoot + length("g") - rightEdgeFoot).toBeGreaterThanOrEqual(2);
         },
     );
-
-    it("steps a 1440x900 desktop's top and bottom rivers' rows by the oblique face and reserves a tile's edge only past the bottom river's last row", () => {
-        const { lengths } = windowGeometry({ height: 900, width: 1440 });
-        function length(name: string): number {
-            return lengths[name] ?? Number.NaN;
-        }
-        const rows = 3 * length("rh") * LYING_Y_SHARE;
-
-        expect(length("river-across")).toBeCloseTo(rows, 6);
-        expect(length("river-foot")).toBeCloseTo(
-            length("cy") +
-                length("h") +
-                length("g") +
-                rows +
-                length("latest-drop-gap") +
-                Math.round(TILE_EDGE_SHARE * length("rw")),
-            6,
-        );
-    });
-
-    it("lays a 1440x900 desktop's side river's six tiles along 6 x 0.85 river tiles and its rows across at a tile's whole length", () => {
-        const { lengths } = windowGeometry({ height: 900, width: 1440 });
-        const rw = lengths["rw"] ?? Number.NaN;
-
-        expect([lengths["side-river-along"], lengths["side-river-across"]]).toEqual([
-            expect.closeTo(6 * 0.85 * rw, 6),
-            expect.closeTo(3 * (lengths["rh"] ?? Number.NaN), 6),
-        ]);
-    });
 });
 
 describe("boardGeometry's strips", () => {
     it.each([
         [1920, 1080],
         [1920, 950],
-        [1726, 1000],
-        [1536, 864],
-        [1536, 730],
         [1440, 900],
-        [1440, 790],
-        [1366, 768],
-        [1366, 650],
         [1280, 720],
         [1280, 620],
         [1280, 800],
-        [1680, 1050],
         [2560, 1440],
         [2560, 1300],
         [1502, 1551],
@@ -1326,15 +1179,6 @@ describe("boardGeometry's decisions", () => {
         },
     );
 
-    it("keeps a 640x308 phone's decisions band as wide as it stands without the top river's edge room, from the left strip's lane under the centre", () => {
-        const { lengths, tracks } = windowGeometry({ height: 308, width: 640 });
-        const [left = 0, top = 0, right = 0] = slotAreas(tracks)["actions"] ?? [];
-
-        expect(right - left).toBeCloseTo(389.8, 1);
-        expect(left).toBeLessThan((lengths["cx"] ?? 0) - (lengths["hx"] ?? 0));
-        expect(top).toBeGreaterThanOrEqual((lengths["cy"] ?? 0) + (lengths["h"] ?? 0));
-    });
-
     it.each([
         { fromLane: true, height: 375, insets: NO_INSETS, rows: 2, width: 667 },
         { fromLane: true, height: 390, insets: NO_INSETS, rows: 2, width: 750 },
@@ -1421,7 +1265,7 @@ describe("boardGeometry's decisions", () => {
         },
     );
 
-    it("keeps the three-button phone prompt spaced and fits a second row of tap targets above it for five calls", () => {
+    it("fits a 667 x 375 phone's three-button prompt in one row and five calls in two rows of tap targets", () => {
         const input = {
             appliedEdges: NO_INSETS,
             box: { height: 375, width: 667 },
@@ -1431,28 +1275,27 @@ describe("boardGeometry's decisions", () => {
         const dense = boardGeometry({ ...input, slots: { band: "play", decisionCapacity: 5 } });
         const band = dense.areas["actions"];
         assert(band !== undefined);
-        expect(sparse.lengths["call-h"]).toBeCloseTo(44.352);
         expect(callRowWidth(sparse.lengths, 4)).toBeLessThanOrEqual(band.right - band.left);
-        expect(callRowWidth(dense.lengths, 6)).toBeGreaterThan(band.right - band.left);
         expect(dense.lengths["call-h"]).toBeGreaterThanOrEqual(40);
         expect(
             2 * (dense.lengths["call-h"] ?? Infinity) + (dense.lengths["call-row-gap"] ?? Infinity),
         ).toBeLessThanOrEqual(band.bottom - band.top + 0.01);
     });
 
-    it("sizes a desktop's decision controls from its river tile, 0.95 of it and never under 52px, so a larger window never draws them smaller", () => {
-        const boards = [
+    it("never draws a desktop's decision controls under 52px, nor smaller on a larger window", () => {
+        const heights = [
             [1280, 720],
             [1920, 1080],
             [2560, 1440],
             [3440, 1440],
-        ].map(([width = 0, height = 0]) => windowGeometry({ height, width }, 10).lengths);
-        const heights = boards.map((lengths) => lengths["decision-h"] ?? 0);
-
-        expect(heights).toEqual([52, 57, 77, 77]);
-        expect(heights).toEqual(
-            boards.map((lengths) => Math.max(52, Math.floor(0.95 * (lengths["rw"] ?? 0)))),
+        ].map(
+            ([width = 0, height = 0]) =>
+                windowGeometry({ height, width }, 10).lengths["decision-h"] ?? 0,
         );
+
+        expect(
+            heights.filter((height, index) => height < Math.max(52, heights[index - 1] ?? 0)),
+        ).toEqual([]);
     });
 });
 
@@ -1545,9 +1388,7 @@ function platePlaces(board: BoardGeometry): Readonly<Record<string, boolean>> {
 describe("boardGeometry's plates", () => {
     it.each([
         [1280, 720],
-        [1366, 768],
         [1440, 900],
-        [1920, 1080],
         [2560, 1440],
         [1024, 768],
         [1366, 657],
@@ -1558,7 +1399,6 @@ describe("boardGeometry's plates", () => {
         [960, 1000],
         [768, 954],
         [667, 375],
-        [844, 390],
         [932, 430],
         [896, 275],
         [891, 331],
@@ -1616,14 +1456,12 @@ describe("boardGeometry without bars", () => {
     );
 
     it.each([
-        { arrangement: "pocket", height: 768, rw: 42, width: 1024 },
-        { arrangement: "corner", height: 660, rw: 22, width: 580 },
+        { arrangement: "pocket", height: 768, width: 1024 },
+        { arrangement: "corner", height: 660, width: 580 },
     ])(
-        "lays a $width x $height desktop out barless in the arrangement that reaches the larger river tile, the corner where the pocket does not hold its controls: $arrangement at $rw",
-        ({ arrangement, height, rw, width }) => {
-            const geometry = windowGeometry({ height, width });
-
-            expect([geometry.arrangement, geometry.lengths["rw"]]).toEqual([arrangement, rw]);
+        "lays a $width x $height desktop out barless in the arrangement that reaches the larger river tile, the corner where the pocket does not hold its controls: $arrangement",
+        ({ arrangement, height, width }) => {
+            expect(windowGeometry({ height, width }).arrangement).toBe(arrangement);
         },
     );
 
@@ -2046,29 +1884,6 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
 });
 
 describe("boardGeometry's shell tracks", () => {
-    it("stands a 667 x 375 phone's settings target in the right bar, past the right strip", () => {
-        const { lengths, tracks } = windowGeometry({ height: 375, width: 667 });
-        const areas = slotAreas(tracks);
-        const [cornerLeft = 0, , cornerRight = 0] = areas["corner"] ?? [];
-
-        expect(cornerLeft).toBeGreaterThan(areas["strip-right"]?.[2] ?? Number.NaN);
-        expect(cornerRight - cornerLeft).toBeGreaterThanOrEqual(lengths["menu-size"] ?? Infinity);
-    });
-
-    it("lays a landscape phone's slots where its board measured them", () => {
-        expect(slotAreas(windowGeometry({ height: 375, width: 667 }).tracks)).toEqual({
-            actions: [144, 223.7, 551.8, 315.7],
-            corner: [623, 4, 663, 375],
-            field: [4, 38.9, 90, 177],
-            furiten: [4, 185, 90, 203],
-            hand: [63.4, 319.7, 609, 369],
-            "strip-left": [96, 4, 138, 309.7],
-            "strip-right": [529, 4, 571, 309.7],
-            "strip-top": [138, 4, 468, 36.3],
-            switches: [4, 211, 44, 371],
-        });
-    });
-
     it("reserves a phone's own row its standing body's overhang in whole pixels where it runs deeper than the margin, the foot within a pixel of the board's bottom", () => {
         const { lengths } = windowGeometry({ height: 375, width: 667 });
         const [ow = 0, handTop = 0] = [lengths["ow"], lengths["hand-top"]];
@@ -2114,25 +1929,23 @@ describe("boardGeometry's shell tracks", () => {
 
 describe("boardGeometry's stickers button", () => {
     it.each([
-        { foot: 371, height: 375, insets: NO_INSETS, over: "the right rail", width: 667 },
+        { height: 375, insets: NO_INSETS, over: "the right rail", width: 667 },
         {
-            foot: 386,
             height: 390,
             insets: { bottom: 21, left: 47, right: 47, top: 0 },
             over: "the right rail",
             width: 844,
         },
         {
-            foot: 271,
             height: 275,
             insets: { bottom: 0, left: 44, right: 44, top: 0 },
             over: "the right rail",
             width: 808,
         },
-        { foot: 257, height: 320, insets: NO_INSETS, over: "the felt", width: 568 },
+        { height: 320, insets: NO_INSETS, over: "the felt", width: 568 },
     ])(
         "stands a seated $width x $height phone's stickers button over $over in the bottom right corner, off the own row, the room over it its popup's, everything else laid as on a spectator's board, which holds no button, nor does a replay's",
-        ({ foot, height, insets, over, width }) => {
+        ({ height, insets, over, width }) => {
             const input = windowInput({ height, width }, 0, insets);
             const seated = boardGeometry({ ...input, slots: SEATED_SLOTS });
             const spectator = boardGeometry(input);
@@ -2140,13 +1953,11 @@ describe("boardGeometry's stickers button", () => {
             const slot = stickersSquare(seated) ?? UNPLACED;
 
             expect({
-                foot: Math.round(slot.bottom),
                 onOwnRow: overlaps(slot, seated.areas["hand"] ?? UNPLACED),
                 overRail: slot.left >= (seated.lengths["felt-right"] ?? Number.NaN),
                 right: seated.box.width - slot.right,
                 room: seated.lengths["stickers-room"],
             }).toEqual({
-                foot,
                 onOwnRow: false,
                 overRail: over === "the right rail",
                 right: seated.lengths["m"],

@@ -61,11 +61,6 @@ func checkFu(t *testing.T, c fuCase, want fuResult) {
 	}
 }
 
-func TestCalculateFu_WhenSevenPairs_ShouldScoreChiitoitsuAt25(t *testing.T) {
-	checkFu(t, fuCase{concealed: "115599m6p112244s", winTile: "6p", win: WinRon, rules: defaultRules()},
-		fuResult{[]FuDetail{{Fu: 25, Reason: FuBase}}, 25})
-}
-
 func TestCalculateFu_WhenOpenHandWithAPon_ShouldScoreTheOpenBase(t *testing.T) {
 	melds := []meld.Meld{newMeld(t, meld.Pon, "222s")}
 	checkFu(t, fuCase{concealed: "123456m11p78s", winTile: "6s", win: WinRon, rules: defaultRules(), melds: melds},
@@ -94,26 +89,6 @@ func TestCalculateFu_WhenOpenPinfuShapeByRon_ShouldAddHandWithoutFu(t *testing.T
 		fuResult{[]FuDetail{{Fu: 2, Reason: FuHandWithoutFu}, {Fu: 20, Reason: FuBase}}, 30})
 }
 
-func TestCalculateFu_WhenOpenPinfuShapeByTsumo_ShouldAddTsumoFuWhateverTheOpenPinfuRule(t *testing.T) {
-	melds := []meld.Meld{newMeld(t, meld.Chi, "234s")}
-	for _, fuForOpenPinfu := range []bool{true, false} {
-		t.Run(fmt.Sprintf("FuForOpenPinfu=%t", fuForOpenPinfu), func(t *testing.T) {
-			rules := defaultRules()
-			rules.FuForOpenPinfu = fuForOpenPinfu
-			checkFu(t, fuCase{concealed: "234567m22p78s", winTile: "6s", win: WinTsumo, rules: rules, melds: melds},
-				fuResult{[]FuDetail{{Fu: 2, Reason: FuTsumo}, {Fu: 20, Reason: FuBase}}, 30})
-		})
-	}
-}
-
-func TestCalculateFu_WhenOpenPinfuShapeByRonWithoutTheOpenPinfuRule_ShouldScore20(t *testing.T) {
-	melds := []meld.Meld{newMeld(t, meld.Chi, "234s")}
-	rules := defaultRules()
-	rules.FuForOpenPinfu = false
-	checkFu(t, fuCase{concealed: "234567m22p78s", winTile: "6s", win: WinRon, rules: rules, melds: melds},
-		fuResult{[]FuDetail{{Fu: 20, Reason: FuBase}}, 20})
-}
-
 func TestCalculateFu_WhenClosedTsumoWithAPon_ShouldAddTsumoFu(t *testing.T) {
 	checkFu(t, fuCase{concealed: "123456m11p22278s", winTile: "6s", win: WinTsumo, rules: defaultRules()},
 		fuResult{[]FuDetail{{Fu: 4, Reason: FuClosedPon}, {Fu: 2, Reason: FuTsumo}, {Fu: 20, Reason: FuBase}}, 30})
@@ -129,11 +104,6 @@ func TestCalculateFu_WhenPinfuTsumoUnderThePinfuTsumoFuRule_ShouldAddTsumoFu(t *
 	rules.FuForPinfuTsumo = true
 	checkFu(t, fuCase{concealed: "123456m123p2278s", winTile: "6s", win: WinTsumo, rules: rules},
 		fuResult{[]FuDetail{{Fu: 2, Reason: FuTsumo}, {Fu: 20, Reason: FuBase}}, 30})
-}
-
-func TestCalculateFu_WhenClosedTsumoWithATerminalPon_ShouldAddTsumoFu(t *testing.T) {
-	checkFu(t, fuCase{concealed: "123456m111p2278s", winTile: "6s", win: WinTsumo, rules: defaultRules()},
-		fuResult{[]FuDetail{{Fu: 8, Reason: FuClosedTerminalPon}, {Fu: 2, Reason: FuTsumo}, {Fu: 20, Reason: FuBase}}, 30})
 }
 
 func TestCalculateFu_WhenAConcealedCopyOfAChiMeldIsWonOnTheMiddle_ShouldKeepKanchanFu(t *testing.T) {
@@ -200,13 +170,6 @@ func TestCalculateFu_WhenAConcealedPonOfTerminals_ShouldScoreItClosedUnlessARonC
 		fuResult{[]FuDetail{{Fu: 4, Reason: FuOpenTerminalPon}, {Fu: 30, Reason: FuBase}}, 40})
 }
 
-func TestCalculateFu_WhenAConcealedPonOfHonors_ShouldScoreItClosedUnlessARonCompletesIt(t *testing.T) {
-	checkFu(t, fuCase{concealed: "123456m1178s111z", winTile: "6s", win: WinRon, rules: defaultRules()},
-		fuResult{[]FuDetail{{Fu: 8, Reason: FuClosedTerminalPon}, {Fu: 30, Reason: FuBase}}, 40})
-	checkFu(t, fuCase{concealed: "123456m11678s11z", winTile: "1z", win: WinRon, rules: defaultRules()},
-		fuResult{[]FuDetail{{Fu: 4, Reason: FuOpenTerminalPon}, {Fu: 30, Reason: FuBase}}, 40})
-}
-
 func TestCalculateFu_WhenAnHonorPonIsCalled_ShouldScoreAnOpenTerminalPon(t *testing.T) {
 	melds := []meld.Meld{newMeld(t, meld.Pon, "111z")}
 	checkFu(t, fuCase{concealed: "123456m2278s", winTile: "6s", win: WinRon, rules: defaultRules(), melds: melds},
@@ -229,23 +192,6 @@ func TestCalculateFu_WhenAKanIsDeclared_ShouldScoreItByOpennessAndTerminals(t *t
 			melds := []meld.Meld{newMeld(t, tc.kind, tc.mpsz)}
 			checkFu(t, fuCase{concealed: tc.concealed, winTile: "6s", win: WinRon, rules: defaultRules(), melds: melds},
 				tc.want)
-		})
-	}
-}
-
-func TestCalculateFu_WhenPinfuRonOrAClosedPonOfSimples_ShouldScore30Or40(t *testing.T) {
-	checkFu(t, fuCase{concealed: "12345m123p123s11z", winTile: "6m", win: WinRon, rules: defaultRules()},
-		fuResult{[]FuDetail{{Fu: 30, Reason: FuBase}}, 30})
-	checkFu(t, fuCase{concealed: "33345m123p123s11z", winTile: "6m", win: WinRon, rules: defaultRules()},
-		fuResult{[]FuDetail{{Fu: 4, Reason: FuClosedPon}, {Fu: 30, Reason: FuBase}}, 40})
-}
-
-func TestNextMultipleOf_ShouldRoundUpToTheMultiple(t *testing.T) {
-	for _, tc := range []struct{ n, want int }{{0, 0}, {1, 10}, {10, 10}, {22, 30}, {25, 30}, {110, 110}} {
-		t.Run(fmt.Sprint(tc.n), func(t *testing.T) {
-			if got := nextMultipleOf(tc.n, 10); got != tc.want {
-				t.Errorf("nextMultipleOf(%d, 10) = %d, want %d", tc.n, got, tc.want)
-			}
 		})
 	}
 }

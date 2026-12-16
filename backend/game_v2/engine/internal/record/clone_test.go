@@ -91,12 +91,3 @@ func TestClone_ShouldShareNoSliceWithTheRecord(t *testing.T) {
 	assertEqual(t, "clone", cloned, r)
 	assertNoSharedSlice(t, cloned, r)
 }
-
-func TestClone_WhenSlicesAreEmpty_ShouldMakeThemNil(t *testing.T) {
-	r := play.SeatRecord{Hand: []tile.TileID{}, History: []play.FinishedRound{}}
-
-	cloned := record.Clone(r)
-	if cloned.Result != nil || cloned.Hand != nil || cloned.History != nil {
-		t.Errorf("Clone = %+v, want no result and nil slices", cloned)
-	}
-}

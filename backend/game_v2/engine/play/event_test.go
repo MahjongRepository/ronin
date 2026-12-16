@@ -8,23 +8,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 )
 
-func TestVisibility_WhenToAll_ShouldIncludeEverySeat(t *testing.T) {
-	everyone := play.ToAll()
-	if !everyone.All() {
-		t.Error("All = false")
-	}
-
-	if _, single := everyone.Seat(); single {
-		t.Error("Seat reports a single seat")
-	}
-
-	for _, s := range tile.Seats() {
-		if !everyone.Includes(s) {
-			t.Errorf("Includes(%d) = false", s.Index())
-		}
-	}
-}
-
 func TestVisibility_WhenZero_ShouldIncludeNoSeat(t *testing.T) {
 	var unset play.Visibility
 

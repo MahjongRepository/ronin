@@ -74,13 +74,6 @@ class TestSetupLogging:
         root = logging.getLogger()
         assert len(root.handlers) == 1
 
-    def test_setup_logging__when_log_level_env_set__should_apply_level(self, monkeypatch):
-        monkeypatch.setenv("LOG_LEVEL", "debug")
-
-        setup_logging()
-        root = logging.getLogger()
-        assert root.level == logging.DEBUG
-
     def test_setup_logging__when_log_level_invalid__should_raise(self, monkeypatch):
         monkeypatch.setenv("LOG_LEVEL", "bogus")
         with pytest.raises(ValueError, match="Invalid LOG_LEVEL"):

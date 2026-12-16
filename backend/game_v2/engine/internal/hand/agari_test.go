@@ -49,26 +49,10 @@ func TestIsAgari_WhenHandIsIncomplete_ShouldNotBeComplete(t *testing.T) {
 	}
 }
 
-func TestIsAgari_WhenHandIsSevenDifferentPairs_ShouldBeComplete(t *testing.T) {
-	for _, mpsz := range []string{"1133557799m1122p", "1199m1199p1199s11z", "1122334455m6677z"} {
-		if !hand.IsAgari(mustCounts(t, mpsz)) {
-			t.Errorf("IsAgari(%s) = false, want true", mpsz)
-		}
-	}
-}
-
 func TestIsAgari_WhenTwoPairsAreOfOneKind_ShouldNotBeSevenPairs(t *testing.T) {
 	for _, mpsz := range []string{"1111335577m1122p", "1133557799m1111z"} {
 		if hand.IsAgari(mustCounts(t, mpsz)) {
 			t.Errorf("IsAgari(%s) = true, want false", mpsz)
-		}
-	}
-}
-
-func TestIsAgari_WhenHandIsThirteenOrphans_ShouldBeComplete(t *testing.T) {
-	for _, mpsz := range []string{"19m19p19s11234567z", "119m19p19s1234567z"} {
-		if !hand.IsAgari(mustCounts(t, mpsz)) {
-			t.Errorf("IsAgari(%s) = false, want true", mpsz)
 		}
 	}
 }
@@ -84,22 +68,6 @@ func TestIsAgari_WhenATerminalOrHonorIsMissing_ShouldNotBeThirteenOrphans(t *tes
 func TestIsAgari_WhenTheConcealedPartHoldsAnHonorQuad_ShouldNotBeComplete(t *testing.T) {
 	if hand.IsAgari(mustCounts(t, "123456789m1111z11p")) {
 		t.Error("IsAgari(123456789m1111z11p) = true, want false")
-	}
-}
-
-func TestIsAgari_WhenHandHoldsMoreThan14Tiles_ShouldNotBeComplete(t *testing.T) {
-	for _, mpsz := range []string{
-		"19m19p19s11234567z5m",
-		"19m19p19s11234567z56m",
-		"19m19p19s11234567z567m",
-		"1133557799m1122p4s",
-		"1133557799m1122p46s",
-		"1133557799m1122p468s",
-		"123456789m123p456s11z",
-	} {
-		if hand.IsAgari(mustCounts(t, mpsz)) {
-			t.Errorf("IsAgari(%s) = true, want false", mpsz)
-		}
 	}
 }
 

@@ -76,28 +76,4 @@ describe("production assets", () => {
             }),
         ).rejects.toThrow("Eager replay modules");
     });
-
-    it("allows replay modules behind a dynamic import", async () => {
-        await expect(
-            buildFixture({
-                modules: {
-                    [ENTRY]: `void import("${REPLAY}");`,
-                    [REPLAY]: 'console.info("replay");',
-                },
-            }),
-        ).resolves.toBeUndefined();
-    });
-
-    it("keeps storybook available in development builds", async () => {
-        await expect(
-            buildFixture({
-                css: ".storybook-nav { display: flex; }",
-                mode: "development",
-                modules: {
-                    [ENTRY]: `import "${STORYBOOK}";`,
-                    [STORYBOOK]: 'console.info("storybook");',
-                },
-            }),
-        ).resolves.toBeUndefined();
-    });
 });

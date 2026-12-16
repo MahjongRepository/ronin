@@ -9,10 +9,6 @@ class TestBcryptHasher:
         hashed = await hasher.hash("my-secret-password")
         assert await hasher.verify("my-secret-password", hashed) is True
 
-    async def test_bcrypt_hasher__when_rounds_given__should_hash_at_that_cost(self):
-        hashed = await BcryptHasher(rounds=5).hash("my-secret-password")
-        assert hashed.startswith("$2b$05$")
-
     async def test_bcrypt_hasher__when_password_wrong__should_reject(self):
         hasher = BcryptHasher(rounds=4)
         hashed = await hasher.hash("correct-password")

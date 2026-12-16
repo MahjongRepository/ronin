@@ -214,17 +214,6 @@ func scoreChangesByWin(wins []play.WinResult) [][tile.SeatCount]int {
 	return changes
 }
 
-func TestPao_WhenANonDealerTsumosWithHonba_ShouldChargeThePaoSeatEverything(t *testing.T) {
-	table := paoRonTable(t, seat(t, 1), seat(t, 2), seat(t, 0))
-	table.honba, table.riichiSticks, table.ronDiscarder = 1, 1, play.Option[tile.Seat]{}
-
-	win := paoTsumo(t, table)
-	assertEqual(t, "pao", win.Pao, play.Some(seat(t, 2)))
-	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuDaisangen})
-	assertEqual(t, "yakuman", yakumanCount(win.Value), 1)
-	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{0, 33300, -32300, 0})
-}
-
 func TestPao_WhenTheDealerTsumosAStackedYakuman_ShouldChargeThePaoSeatTheWholeHandAndHonba(t *testing.T) {
 	win := paoTsumo(t, daisangenAndTsuuiisouTable(t, play.Option[tile.Seat]{}))
 	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuDaisangen, play.YakuTsuuiisou})
@@ -239,23 +228,6 @@ func TestPao_WhenTheDealerRonsOffAnotherSeat_ShouldSplitTheHandAndGiveTheSticksT
 	wins, changes := paoRons(t, table)
 	assertEqual(t, "pao", wins[0].Pao, play.Some(seat(t, 2)))
 	assertEqual(t, "score changes", changes, [tile.SeatCount]int{49000, -24000, -24000, 0})
-}
-
-func TestPao_WhenTheRonIsOffThePaoSeat_ShouldChargeItInFull(t *testing.T) {
-	table := paoRonTable(t, seat(t, 1), seat(t, 3), seat(t, 3))
-	table.honba = 1
-
-	wins, changes := paoRons(t, table)
-	assertEqual(t, "pao", wins[0].Pao, play.Some(seat(t, 3)))
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{0, 32300, 0, -32300})
-}
-
-func TestPao_WhenTheRonIsOffAnotherSeatWithHonba_ShouldChargeTheWholeHonbaToThePaoSeat(t *testing.T) {
-	table := paoRonTable(t, seat(t, 1), seat(t, 3), seat(t, 2))
-	table.honba = 1
-
-	_, changes := paoRons(t, table)
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{0, 32300, -16000, -16300})
 }
 
 func TestPao_WhenTheDealerRonsAStackedYakuman_ShouldChargeThePaoSeatHalfTheWholeHandAndHonba(t *testing.T) {

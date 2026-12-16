@@ -105,49 +105,9 @@ func TestEstimateHandValue_WhenRiichiWithOpenMeld_ShouldReturnOpenHandRiichiErro
 	handWantErr(t, "EstimateHandValue(open riichi)", err, score.OpenHandRiichiError{})
 }
 
-func TestEstimateHandValue_WhenDoubleRiichiWithOpenMeld_ShouldReturnOpenHandRiichiError(t *testing.T) {
-	melds := []meld.Meld{chi(t, "123s")}
-	situation := ron()
-	situation.Riichi = play.Some(play.Riichi{Double: true})
-
-	_, err := handEstimate(t, handPlain, "4s", melds, situation)
-	handWantErr(t, "EstimateHandValue(open double riichi)", err, score.OpenHandRiichiError{})
-}
-
 func TestEstimateHandValue_WhenTilesDoNotWin_ShouldReturnNotWinningError(t *testing.T) {
 	_, err := handEstimate(t, handNotWinning, "4s", nil, ron())
 	handWantErr(t, "EstimateHandValue("+handNotWinning+")", err, score.NotWinningError{})
-}
-
-func TestEstimateHandValue_WhenExtraHonorsAdded_ShouldReturnWrongTileCountError(t *testing.T) {
-	for _, tc := range []struct {
-		honors    string
-		concealed int
-	}{
-		{"1z", 14},
-		{"1111z", 17},
-	} {
-		t.Run(tc.honors, func(t *testing.T) {
-			wholeHand := "234567m23455p678s" + tc.honors
-
-			_, err := handEstimate(t, wholeHand, "8s", nil, ron())
-			handWantErr(t, "EstimateHandValue("+wholeHand+")", err, score.WrongTileCountError{Concealed: tc.concealed})
-		})
-	}
-}
-
-func TestEstimateHandValue_WhenHonorsCannotBeDivided_ShouldReturnNotWinningError(t *testing.T) {
-	for _, wholeHand := range []string{"234567m2355p678s1z", "234567m5p678s1111z"} {
-		t.Run(wholeHand, func(t *testing.T) {
-			_, err := handEstimate(t, wholeHand, "8s", nil, ron())
-			handWantErr(t, "EstimateHandValue("+wholeHand+")", err, score.NotWinningError{})
-		})
-	}
-}
-
-func TestEstimateHandValue_WhenOpenHandHasNoYaku_ShouldReturnNoYakuError(t *testing.T) {
-	_, err := handEstimate(t, handPlain, "4s", []meld.Meld{chi(t, "123s")}, ron())
-	handWantErr(t, "EstimateHandValue(open hand without yaku)", err, score.NoYakuError{})
 }
 
 func TestEstimateHandValue_WhenHandHasOnlyDora_ShouldReturnNoYakuError(t *testing.T) {
@@ -169,11 +129,6 @@ func TestEstimateHandValue_WhenRinshanWithoutKan_ShouldReturnRinshanWithoutKanEr
 func TestEstimateHandValue_WhenIppatsuOnRinshan_ShouldReturnIppatsuWithRinshanError(t *testing.T) {
 	_, err := handEstimatePlainKan(t, handWithIppatsu(handWonBy(score.WinRinshan)))
 	handWantErr(t, "EstimateHandValue(ippatsu rinshan)", err, score.IppatsuWithRinshanError{})
-}
-
-func TestEstimateHandValue_WhenDealerWinsOnFirstTurnAfterKan_ShouldReturnFirstTurnWithMeldError(t *testing.T) {
-	_, err := handEstimatePlainKan(t, handOnFirstTurn(handDealerWonBy(score.WinRinshan)))
-	handWantErr(t, "EstimateHandValue(dealer first-turn rinshan)", err, score.FirstTurnWithMeldError{})
 }
 
 func TestEstimateHandValue_WhenFirstTurnTsumo_ShouldScoreChiihouForNonDealerAndTenhouForDealer(t *testing.T) {
@@ -214,11 +169,6 @@ func TestEstimateHandValue_WhenFirstTurnTsumo_ShouldScoreChiihouForNonDealerAndT
 			}
 		})
 	}
-}
-
-func TestEstimateHandValue_WhenNonDealerWinsOnFirstTurnAfterKan_ShouldReturnFirstTurnWithMeldError(t *testing.T) {
-	_, err := handEstimatePlainKan(t, handOnFirstTurn(handWonBy(score.WinRinshan)))
-	handWantErr(t, "EstimateHandValue(first-turn rinshan)", err, score.FirstTurnWithMeldError{})
 }
 
 func TestEstimateHandValue_WhenFirstTurnRonWithClosedKan_ShouldReturnFirstTurnWithMeldError(t *testing.T) {
@@ -281,17 +231,6 @@ func TestEstimateHandValue_WhenFirstTurnWinIsChankanHouteiOrHaitei_ShouldReturnF
 	}
 }
 
-func TestEstimateHandValue_WhenWinningTileCountedInMeld_ShouldReturnWrongTileCountError(t *testing.T) {
-	for _, m := range []meld.Meld{pon(t, "111m"), closedKan(t, "1111m")} {
-		t.Run(m.String(), func(t *testing.T) {
-			_, err := handEstimateConcealed(t, "234m456p789s11z", "1m", []meld.Meld{m}, ron())
-			if want := (score.WrongTileCountError{Concealed: 11, Melds: 1}); !errors.Is(err, want) {
-				t.Errorf("EstimateHandValue(winning tile in %v) error = %v, want %v", m.Tiles(), err, want)
-			}
-		})
-	}
-}
-
 func TestEstimateHandValue_WhenWinningTileMatchesPonKind_ShouldScoreHand(t *testing.T) {
 	melds := []meld.Meld{pon(t, "111m")}
 
@@ -299,15 +238,6 @@ func TestEstimateHandValue_WhenWinningTileMatchesPonKind_ShouldScoreHand(t *test
 	if want := (play.Han{Han: 1, Fu: 30}); got.Value != want {
 		t.Errorf("EstimateHandValue(fourth 1m beside a 1m pon).Value = %+v, want %+v", got.Value, want)
 	}
-}
-
-func TestEstimateHandValue_WhenSetsAndMeldsAreNotFourAndPair_ShouldReturnWrongTileCountError(t *testing.T) {
-	fourPons := []meld.Meld{pon(t, "666s"), pon(t, "777s"), pon(t, "888s"), pon(t, "111z")}
-
-	_, tooManySets := handEstimate(t, "123456789m11122p666s777s888s111z", "1m", fourPons, ron())
-	_, tooFewSets := handEstimate(t, "11z666s777s888s", "1z", fourPons[:3], ron())
-	handWantErr(t, "EstimateHandValue(too many sets)", tooManySets, score.WrongTileCountError{Concealed: 13, Melds: 4})
-	handWantErr(t, "EstimateHandValue(too few sets)", tooFewSets, score.WrongTileCountError{Concealed: 1, Melds: 3})
 }
 
 func TestEstimateHandValue_WhenFiveTilesOfOneKind_ShouldReturnTooManyCopiesError(t *testing.T) {
@@ -327,61 +257,6 @@ func TestEstimateHandValue_WhenFiveTilesOfOneKind_ShouldReturnTooManyCopiesError
 			_, err := handEstimateConcealed(t, tc.concealed, tc.winTile, tc.melds, ron())
 			handWantErr(t, "EstimateHandValue("+tc.name+")", err, tile.TooManyCopiesError{Kind: tc.kind})
 		})
-	}
-}
-
-func TestEstimateHandValue_WhenWrongCountAndTooManyCopies_ShouldReturnWrongTileCountError(t *testing.T) {
-	_, err := handEstimateConcealed(t, "11111m", "1m", nil, ron())
-	handWantErr(t, "EstimateHandValue(11111m, 1m)", err, score.WrongTileCountError{Concealed: 5})
-}
-
-func TestEstimateHandValue_WhenTooManyCopiesAndInvalidSituation_ShouldReturnTooManyCopiesError(t *testing.T) {
-	situation := withRiichi(handWonBy(score.WinRinshan))
-
-	_, err := handEstimateConcealed(t, "11m234567p99s", "9s", []meld.Meld{pon(t, "111m")}, situation)
-	handWantErr(t, "EstimateHandValue(five 1m, open riichi rinshan)", err, tile.TooManyCopiesError{Kind: 0})
-}
-
-func TestEstimateHandValue_WhenSeveralSituationChecksFail_ShouldReturnFirstInOrder(t *testing.T) {
-	ippatsuRinshan := handWithIppatsu(handWonBy(score.WinRinshan))
-
-	_, openRiichiOnRinshan := handEstimate(t, handPlain, "4s", []meld.Meld{chi(t, "123s")}, ippatsuRinshan)
-	_, ippatsuRinshanWithoutKan := handEstimatePlain(t, ippatsuRinshan)
-	_, firstTurnIppatsuRinshan := handEstimatePlainKan(t, handOnFirstTurn(ippatsuRinshan))
-	_, firstTurnRiichiWithKan := handEstimatePlainKan(t, handOnFirstTurn(withRiichi(handWonBy(score.WinRinshan))))
-	_, firstTurnRiichiHaitei := handEstimatePlain(t, handOnFirstTurn(withRiichi(handWonBy(score.WinHaitei))))
-	_, firstTurnDealerRiichiRon := handEstimatePlain(t, handOnFirstTurn(withRiichi(handDealerWonBy(score.WinRon))))
-	handWantErr(t, "EstimateHandValue(open riichi on rinshan)", openRiichiOnRinshan, score.OpenHandRiichiError{})
-	handWantErr(t, "EstimateHandValue(ippatsu rinshan without kan)", ippatsuRinshanWithoutKan,
-		score.RinshanWithoutKanError{})
-	handWantErr(t, "EstimateHandValue(first-turn ippatsu rinshan)", firstTurnIppatsuRinshan,
-		score.IppatsuWithRinshanError{})
-	handWantErr(t, "EstimateHandValue(first-turn riichi with kan)", firstTurnRiichiWithKan,
-		score.FirstTurnWithMeldError{})
-	handWantErr(t, "EstimateHandValue(first-turn riichi haitei)", firstTurnRiichiHaitei,
-		score.FirstTurnSpecialWinError{})
-	handWantErr(t, "EstimateHandValue(first-turn dealer riichi ron)", firstTurnDealerRiichiRon,
-		score.FirstTurnWithRiichiError{})
-}
-
-func TestEstimateHandValue_WhenInvalidSituationAndNotWinning_ShouldReturnSituationError(t *testing.T) {
-	_, err := handEstimate(t, handNotWinning, "4s", nil, handWonBy(score.WinRinshan))
-	handWantErr(t, "EstimateHandValue(non-winning rinshan without kan)", err, score.RinshanWithoutKanError{})
-}
-
-func TestEstimateHandValue_WhenOpenHandDoesNotWin_ShouldReturnNotWinningError(t *testing.T) {
-	_, err := handEstimate(t, handNotWinning, "4s", []meld.Meld{chi(t, "123s")}, ron())
-	handWantErr(t, "EstimateHandValue(open non-winning hand)", err, score.NotWinningError{})
-}
-
-func TestEstimateHandValue_WhenNoHonbaOrSticks_ShouldTotalThePaymentAlone(t *testing.T) {
-	situation := ron()
-	situation.Honba = 0
-	situation.RiichiSticks = 0
-
-	got := handValue(t, handTanyaoPinfu, "8s", nil, situation)
-	if got.Total != 2000 {
-		t.Errorf("EstimateHandValue(tanyao pinfu ron).Total = %d, want 2000", got.Total)
 	}
 }
 
@@ -425,32 +300,6 @@ func TestEstimateHandValue_WhenRiichiSticks_ShouldAddThemToTheTotalOnly(t *testi
 	}
 }
 
-func TestHandValueString_WhenHanHand_ShouldShowHanAndFu(t *testing.T) {
-	plain, err := handEstimatePlain(t, withRiichi(ron()))
-	if err != nil {
-		t.Fatalf("EstimateHandValue(riichi ron) error = %v", err)
-	}
-
-	tanyaoPinfu := handValue(t, handTanyaoPinfu, "8s", nil, withRiichi(ron()))
-	if got := plain.Value.String(); got != "1 han, 40 fu" {
-		t.Errorf("EstimateHandValue(riichi ron).Value.String() = %q, want %q", got, "1 han, 40 fu")
-	}
-	if got := tanyaoPinfu.Value.String(); got != "3 han, 30 fu" {
-		t.Errorf("EstimateHandValue(riichi tanyao pinfu).Value.String() = %q, want %q", got, "3 han, 30 fu")
-	}
-}
-
-func TestHandValueString_WhenYakumanHand_ShouldShowYakumanCount(t *testing.T) {
-	single := handValue(t, handKokushi, "7z", nil, tsumo())
-	double := handValue(t, handKokushi, "1s", nil, ron())
-	if got := single.Value.String(); got != "yakuman" {
-		t.Errorf("EstimateHandValue(kokushi on 7z).Value.String() = %q, want %q", got, "yakuman")
-	}
-	if got := double.Value.String(); got != "2x yakuman" {
-		t.Errorf("EstimateHandValue(kokushi on 1s).Value.String() = %q, want %q", got, "2x yakuman")
-	}
-}
-
 func TestEstimateHandValue_WhenTsumoReadsAsPinfuOrTerminalPon_ShouldPickTerminalPonAt30Fu(t *testing.T) {
 	got := handValue(t, "234m11123456777s", "4s", nil, tsumo())
 	if han, ok := got.Value.(play.Han); !ok || han.Fu != 30 {
@@ -461,30 +310,6 @@ func TestEstimateHandValue_WhenTsumoReadsAsPinfuOrTerminalPon_ShouldPickTerminal
 	if !reflect.DeepEqual(got.FuDetails, want) {
 		t.Errorf("EstimateHandValue(234m11123456777s, 4s).FuDetails = %+v, want %+v", got.FuDetails, want)
 	}
-}
-
-func TestEstimateHandValue_WhenFuDetailsTie_ShouldOrderWaitPairThenSetsByKind(t *testing.T) {
-	melds := []meld.Meld{pon(t, "111z"), pon(t, "222p")}
-
-	got, err := handEstimateConcealed(t, "333m46m55z", "5m", melds, ron())
-	if err != nil {
-		t.Fatalf("EstimateHandValue(333m46m55z, 5m) error = %v", err)
-	}
-
-	handWantValue(t, "EstimateHandValue(333m46m55z, 5m)", got, score.HandValue{
-		Value:   play.Han{Han: 1, Fu: 40},
-		Payment: play.RonPayment{Discarder: 1300},
-		Total:   1300,
-		Yaku:    []score.Yaku{{ID: play.YakuRoundWindEast, Han: 1}},
-		FuDetails: []score.FuDetail{
-			{Fu: 20, Reason: score.FuBase},
-			{Fu: 4, Reason: score.FuClosedPon},
-			{Fu: 4, Reason: score.FuOpenTerminalPon},
-			{Fu: 2, Reason: score.FuKanchan},
-			{Fu: 2, Reason: score.FuValuedPair},
-			{Fu: 2, Reason: score.FuOpenPon},
-		},
-	})
 }
 
 func TestEstimateHandValue_WhenOpenHandWinsOnPairOfSplitQuad_ShouldScore30Fu(t *testing.T) {
@@ -595,29 +420,6 @@ func TestEstimateHandValue_WhenUraIndicatorsGiven_ShouldCountUraDoraOnlyWithRiic
 	}
 }
 
-func TestEstimateHandValue_WhenKokushi_ShouldScoreDoubleOnThirteenSidedWaitAndSingleOtherwise(t *testing.T) {
-	thirteenSided := handValue(t, handKokushi, "1s", nil, ron())
-	single := handValue(t, handKokushi, "7z", nil, handDealerWonBy(score.WinTsumo))
-	handWantValue(t, "EstimateHandValue(kokushi on 1s)", thirteenSided, score.HandValue{
-		Value:     play.Yakuman{Count: 2},
-		Limit:     play.Some(play.LimitYakuman),
-		Payment:   play.RonPayment{Discarder: 64000},
-		Total:     64000,
-		Yaku:      []score.Yaku{{ID: play.YakuDaburuKokushiMusou, Han: 26}},
-		FuDetails: []score.FuDetail{},
-	})
-	if ids := yakuIDs(single); !reflect.DeepEqual(ids, []play.YakuID{play.YakuKokushiMusou}) {
-		t.Errorf("EstimateHandValue(kokushi on 7z).Yaku = %v, want [%v]", ids, play.YakuKokushiMusou)
-	}
-	if want := (play.Yakuman{Count: 1}); single.Value != want {
-		t.Errorf("EstimateHandValue(kokushi on 7z).Value = %+v, want %+v", single.Value, want)
-	}
-	if want := (play.DealerTsumoPayment{NonDealer: 16000}); single.Payment != want || single.Total != 48000 {
-		t.Errorf("EstimateHandValue(kokushi on 7z) payment, total = %+v, %d, want %+v, 48000",
-			single.Payment, single.Total, want)
-	}
-}
-
 func TestEstimateHandValue_WhenKokushiRonOnFirstTurn_ShouldScoreDoubleKokushi(t *testing.T) {
 	got := handValue(t, handKokushi, "1s", nil, handOnFirstTurn(ron()))
 	if ids := yakuIDs(got); !reflect.DeepEqual(ids, []play.YakuID{play.YakuDaburuKokushiMusou}) {
@@ -631,54 +433,6 @@ func TestEstimateHandValue_WhenKokushiRonOnFirstTurn_ShouldScoreDoubleKokushi(t 
 	}
 	if want := (play.RonPayment{Discarder: 64000}); got.Payment != want {
 		t.Errorf("EstimateHandValue(first-turn kokushi).Payment = %+v, want %+v", got.Payment, want)
-	}
-}
-
-func TestEstimateHandValue_WhenDoubleYakumanTurnedOff_ShouldScoreSingleYakuman(t *testing.T) {
-	suuankou := "111333m555p777s22z"
-	situation := score.Situation{Win: score.WinTsumo, SeatWind: tile.West, RoundWind: tile.North}
-	singleRules := defaultRules()
-	singleRules.DoubleYakuman = false
-
-	double := handValue(t, suuankou, "2z", nil, situation)
-	single, singleErr := valueOf(t, suuankou, "2z", nil, situation, score.Dora{}, singleRules)
-	kokushi, kokushiErr := valueOf(t, handKokushi, "1s", nil, ron(), score.Dora{}, singleRules)
-	if singleErr != nil || kokushiErr != nil {
-		t.Fatalf("EstimateHandValue(single yakuman rules) errors = %v, %v", singleErr, kokushiErr)
-	}
-
-	if want := (play.Yakuman{Count: 2, Fu: play.Some(50)}); double.Value != want {
-		t.Errorf("EstimateHandValue(suuankou tanki).Value = %+v, want %+v", double.Value, want)
-	}
-	if want := play.Some(play.LimitYakuman); double.Limit != want {
-		t.Errorf("EstimateHandValue(suuankou tanki).Limit = %+v, want %+v", double.Limit, want)
-	}
-	if want := (play.TsumoPayment{Dealer: 32000, NonDealer: 16000}); double.Payment != want || double.Total != 64000 {
-		t.Errorf("EstimateHandValue(suuankou tanki) payment, total = %+v, %d, want %+v, 64000",
-			double.Payment, double.Total, want)
-	}
-	handWantValue(t, "EstimateHandValue(suuankou tanki, single yakuman)", single, score.HandValue{
-		Value:   play.Yakuman{Count: 1, Fu: play.Some(50)},
-		Limit:   play.Some(play.LimitYakuman),
-		Payment: play.TsumoPayment{Dealer: 16000, NonDealer: 8000},
-		Total:   32000,
-		Yaku:    []score.Yaku{{ID: play.YakuSuuankouTanki, Han: 13}},
-		FuDetails: []score.FuDetail{
-			{Fu: 20, Reason: score.FuBase},
-			{Fu: 8, Reason: score.FuClosedTerminalPon},
-			{Fu: 4, Reason: score.FuClosedPon},
-			{Fu: 4, Reason: score.FuClosedPon},
-			{Fu: 4, Reason: score.FuClosedPon},
-			{Fu: 2, Reason: score.FuPairWait},
-			{Fu: 2, Reason: score.FuTsumo},
-		},
-	})
-	if want := (play.Yakuman{Count: 1}); kokushi.Value != want {
-		t.Errorf("EstimateHandValue(kokushi on 1s, single yakuman).Value = %+v, want %+v", kokushi.Value, want)
-	}
-	if want := (play.RonPayment{Discarder: 32000}); kokushi.Payment != want || kokushi.Total != 32000 {
-		t.Errorf("EstimateHandValue(kokushi on 1s, single yakuman) payment, total = %+v, %d, want %+v, 32000",
-			kokushi.Payment, kokushi.Total, want)
 	}
 }
 

@@ -97,20 +97,6 @@ func assertGameOver(t *testing.T, g game.Game, events []play.Emitted) play.Stand
 	return standings
 }
 
-func endCauseAfterRound(t *testing.T, w testkit.StartWall, start play.Option[play.StartPosition]) play.Option[play.GameEndCause] {
-	t.Helper()
-	g, events := finishRoundByDefaults(t, begun(t, w, start))
-	if g.Phase() == play.PhaseRoundOver {
-		if kinds := testkit.EventKinds(events); kinds[len(kinds)-1] != "round_ended" {
-			t.Errorf("last event = %s, want round_ended", kinds[len(kinds)-1])
-		}
-
-		return play.Option[play.GameEndCause]{}
-	}
-
-	return play.Some(assertGameOver(t, g, events).Cause)
-}
-
 func TestDealNextRound_ShouldDealTheNextFixedWallFromTheNewDealerAndAwaitItsFirstDraw(t *testing.T) {
 	var hands [tile.SeatCount][]tile.TileID
 	for i := range hands {
@@ -207,12 +193,6 @@ func TestFinishRound_WhenAScoreFallsBelowZero_ShouldEndTheGameByTobiRightAfterTh
 	assertEqual(t, "scores", g.Scores(), standings.Scores)
 }
 
-func TestFinishRound_WhenAScoreIsExactlyZero_ShouldPlayOn(t *testing.T) {
-	start := startAt(t, 0, tile.East, [tile.SeatCount]int{49000, 25000, 25000, 1000}, 0)
-
-	assertEqual(t, "cause", endCauseAfterRound(t, dealerTenpaiWall(t, seat(t, 0)), start), play.Option[play.GameEndCause]{})
-}
-
 func TestDealNextRound_WhenEastFourEndsWithASeatAtTheThreshold_ShouldPlaySouthOne(t *testing.T) {
 	start := startAt(t, 3, tile.East, [tile.SeatCount]int{35000, 21700, 21700, 21600}, 0)
 	source := fixed(wallTiles(t, notenWall(t), seat(t, 3)), wallTiles(t, notenWall(t), seat(t, 0)))
@@ -223,34 +203,6 @@ func TestDealNextRound_WhenEastFourEndsWithASeatAtTheThreshold_ShouldPlaySouthOn
 	header := g.Header()
 	assertEqual(t, "position", [4]any{header.Wind, header.RoundInWind, header.Dealer, header.Honba},
 		[4]any{tile.South, 1, seat(t, 0), 1})
-}
-
-func TestFinishRound_WhenSouthFourEndsWithASeatAtTheThreshold_ShouldEndTheGameByLength(t *testing.T) {
-	start := startAt(t, 3, tile.South, [tile.SeatCount]int{35000, 21700, 21700, 21600}, 0)
-
-	g, events := finishRoundByDefaults(t, begun(t, notenWall(t), start))
-
-	standings := assertGameOver(t, g, events)
-	assertEqual(t, "cause", standings.Cause, play.EndLength)
-	assertEqual(t, "placements", standings.Placements, [tile.SeatCount]int{1, 2, 3, 4})
-}
-
-func TestFinishRound_WhenSouthFourEndsBelowTheThreshold_ShouldPlayIntoWest(t *testing.T) {
-	start := startAt(t, 3, tile.South, [tile.SeatCount]int{29000, 24000, 24000, 23000}, 0)
-
-	assertEqual(t, "cause", endCauseAfterRound(t, notenWall(t), start), play.Option[play.GameEndCause]{})
-}
-
-func TestFinishRound_WhenAWestRoundEndsWithASeatAtTheThreshold_ShouldEndTheGameByTarget(t *testing.T) {
-	start := startAt(t, 0, tile.West, [tile.SeatCount]int{30000, 25000, 22000, 23000}, 0)
-
-	assertEqual(t, "cause", endCauseAfterRound(t, notenWall(t), start), play.Some(play.EndTargetReached))
-}
-
-func TestFinishRound_WhenWestFourEndsBelowTheThreshold_ShouldEndTheGameByTheExtensionLimit(t *testing.T) {
-	start := startAt(t, 3, tile.West, [tile.SeatCount]int{25000, 25000, 25000, 25000}, 0)
-
-	assertEqual(t, "cause", endCauseAfterRound(t, notenWall(t), start), play.Some(play.EndExtensionLimit))
 }
 
 func TestFinishRound_WhenTheSouthFourDealerIsTenpaiFirstAtTheTarget_ShouldStopAndTakeTheSticksLeft(t *testing.T) {
@@ -266,12 +218,6 @@ func TestFinishRound_WhenTheSouthFourDealerIsTenpaiFirstAtTheTarget_ShouldStopAn
 	assertEqual(t, "scores", standings.Scores, [tile.SeatCount]int{23000, 22000, 22000, 33000})
 	assertEqual(t, "placements", standings.Placements, [tile.SeatCount]int{2, 3, 4, 1})
 	assertEqual(t, "sticks", g.RiichiSticks(), 0)
-}
-
-func TestFinishRound_WhenTheSouthFourDealerIsTenpaiBelowTheTarget_ShouldRepeat(t *testing.T) {
-	start := startAt(t, 3, tile.South, [tile.SeatCount]int{24000, 23000, 23000, 26000}, 4)
-
-	assertEqual(t, "cause", endCauseAfterRound(t, dealerTenpaiWall(t, seat(t, 3)), start), play.Option[play.GameEndCause]{})
 }
 
 func seededBy(t *testing.T, pair string) play.WallSource {

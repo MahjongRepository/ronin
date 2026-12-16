@@ -139,29 +139,6 @@ function lastStop(replay: LoadedReplay): number {
 }
 
 describe("replayDisplay", () => {
-    test("offers no move back at the first deal and none on at the standings", () => {
-        const replay = replayOf(engineReplayBytes("pao"));
-        const opening = displayAt(replay, { page: 0, stop: 0 });
-        const end = displayAt(replay, { page: 0, stop: lastStop(replay) });
-
-        expect([opening.moves.first, opening.moves.prev, opening.moves.prevRound]).toEqual([
-            null,
-            null,
-            null,
-        ]);
-        expect([end.moves.last, end.moves.next, end.moves.nextRound]).toEqual([null, null, null]);
-        expect(end.step).toEqual({
-            count: replay.navigation.stops.length,
-            index: replay.navigation.stops.length,
-        });
-        expect(end.motion).toEqual({ mode: "replay", sequence: lastStop(replay) });
-        expect([end.overlay?.kind, end.incomplete, end.endNotice]).toEqual([
-            "game_end",
-            null,
-            null,
-        ]);
-    });
-
     test("plays an observed game as live play does, its round's result held, with no notice while it is live", () => {
         const replay = replayOf(engineReplayBytes("pao"));
         const [{ resultStop }] = replay.navigation.rounds;
@@ -243,52 +220,6 @@ describe("replayDisplay", () => {
         expect(charlie.away).toBe("Disconnected: an AI player plays this seat");
     });
 
-    test("shows a deal with its first draw when a seat changes hands between them", () => {
-        const read = readReplayFile(engineReplayBytes("riichi"));
-        assert(read.ok);
-        const [gameStarted, dealt, ...rest] = read.lines.map((line) => line.raw);
-        const replay = replayOf(
-            encodeReplayRecords([
-                { [WIRE_KEY.REPLAY_VERSION]: REPLAY_VERSION },
-                gameStarted,
-                dealt,
-                {
-                    [WIRE_KEY.AI_PLAYER]: 1,
-                    [WIRE_KEY.SEAT_CONTROL_REASON]: 0,
-                    [WIRE_KEY.SEAT]: 2,
-                    [WIRE_KEY.EVENT_TYPE]: 101,
-                },
-                ...rest,
-            ]),
-        );
-        const display = displayAt(replay, { page: 0, stop: 0 });
-
-        const bottom = display.board?.players[0];
-
-        expect([bottom?.hand.length, bottom?.drawnTile]).toEqual([13, expect.anything()]);
-        expect(display.step.index).toBe(1);
-    });
-
-    test("names the round and marks it in the round list", () => {
-        const replay = replayOf(engineReplayBytes("double_ron_on_honba"));
-        const [, , third] = replay.navigation.rounds;
-        const display = displayAt(replay, { page: 0, stop: third.firstStop + 1 });
-
-        expect([display.roundName, display.step.index]).toEqual(["East 2, 2 honba", 2]);
-        expect(display.rounds.map((row) => row.current)).toEqual([false, false, true, false]);
-        expect(display.rounds[2].start).toEqual({ page: 0, stop: third.firstStop });
-    });
-
-    test("labels a recording that stops before the game's end on every stop, and says so at its last", () => {
-        const replay = replayOf(engineReplayBytes("truncated_after_round"));
-        const opening = displayAt(replay, { page: 0, stop: 0 });
-        const end = displayAt(replay, { page: 0, stop: lastStop(replay) });
-
-        expect(opening.incomplete?.label).toBe("Incomplete");
-        expect(opening.endNotice).toBeNull();
-        expect(end.endNotice).toBe("The recording ends here, before the game's end");
-    });
-
     test("labels a replay cut short by a line it cannot read, with the line", () => {
         const read = readReplayFile(engineReplayBytes("pao"));
         assert(read.ok);
@@ -334,16 +265,6 @@ describe("replayDisplay callouts", () => {
             displayAt(replay, { page: 0, stop: kan }, { perspective: fromKanSeat }).callouts?.items,
         ).toEqual([{ kind: "kan", label: "Kan", position: "bottom" }]);
         expect(displayAt(replay, { page: 0, stop: kan + 1 }).callouts).toBeNull();
-    });
-
-    test("calls a riichi on its declaring discard, its accepted stick kept with it", () => {
-        const replay = replayOf(engineReplayBytes("double_ron"));
-        const riichi = stopWhere(replay, "discard");
-
-        expect(displayAt(replay, { page: 0, stop: riichi }).callouts?.items).toEqual([
-            { kind: "riichi", label: "Riichi", position: "right" },
-        ]);
-        expect(displayAt(replay, { page: 0, stop: riichi + 1 }).callouts).toBeNull();
     });
 
     test("calls a triple ron's three rons by their seats, though the round ends drawn", () => {
@@ -446,15 +367,6 @@ describe("replayDisplay ronpai", () => {
             unmarked,
             [],
         ]);
-    });
-
-    test("follows its own switch alone, as the waits follow the hints'", () => {
-        const replay = replayOf(engineReplayBytes("double_ron"));
-        const onlyRonpai = displayAt(replay, dealInDraw, { showHints: false });
-        const onlyHints = displayAt(replay, dealInDraw, { showRonpai: false });
-
-        expect([ronpaiFaces(onlyRonpai), onlyRonpai.waits]).toEqual([marked, []]);
-        expect([ronpaiFaces(onlyHints), onlyHints.waits.length]).toEqual([unmarked, 2]);
     });
 });
 

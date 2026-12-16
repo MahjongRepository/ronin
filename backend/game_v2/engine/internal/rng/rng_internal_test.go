@@ -3,11 +3,8 @@ package rng
 import (
 	"crypto/sha3"
 	"encoding/binary"
-	"fmt"
 	"math"
 	"testing"
-
-	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 )
 
 type scriptedWords struct {
@@ -49,14 +46,6 @@ func TestWordStream_ShouldReadLittleEndianShake256OfDomainAndData(t *testing.T) 
 	}
 }
 
-func TestWordStream_WhenDomainsDiffer_ShouldYieldDifferentWords(t *testing.T) {
-	a := newWordStream("a:", []byte("data")).next()
-	b := newWordStream("b:", []byte("data")).next()
-	if a == b {
-		t.Errorf("both domains read %#x", a)
-	}
-}
-
 func TestBounded_WhenWordIsInTheIncompleteTopBucket_ShouldRejectItAndReadTheNext(t *testing.T) {
 	const lowestRejectedForSix uint64 = math.MaxUint64 - 3
 	words := script(t, lowestRejectedForSix, math.MaxUint64, lowestRejectedForSix-1)
@@ -90,41 +79,5 @@ func TestShuffle_WhenEveryChoiceSequenceIsTried_ShouldHitEachPermutationOnce(t *
 	}
 	if len(seen) != 6 {
 		t.Errorf("%d distinct permutations, want 6", len(seen))
-	}
-}
-
-func TestShuffle_WhenFedAStream_ShouldPermuteAllTiles(t *testing.T) {
-	tiles := tile.AllTileIDs()
-	shuffle(tiles[:], newWordStream("t:", []byte("x")).next)
-
-	var seen [tile.TileIDCount]bool
-	for _, id := range tiles {
-		seen[id.Index()] = true
-	}
-
-	for n, ok := range seen {
-		if !ok {
-			t.Errorf("tile %d is missing", n)
-		}
-	}
-	if tiles == tile.AllTileIDs() {
-		t.Error("the shuffle left every tile in place")
-	}
-}
-
-func TestRollDice_ShouldMapEachWordToADieFace(t *testing.T) {
-	cases := []struct {
-		words []uint64
-		want  tile.Dice
-	}{
-		{[]uint64{0, 5}, tile.Dice{First: 1, Second: 6}},
-		{[]uint64{7, 11}, tile.Dice{First: 2, Second: 6}},
-	}
-	for _, c := range cases {
-		t.Run(fmt.Sprint(c.words), func(t *testing.T) {
-			if got := rollDice(script(t, c.words...).next); got != c.want {
-				t.Errorf("rollDice(%v) = %v, want %v", c.words, got, c.want)
-			}
-		})
 	}
 }

@@ -11,7 +11,7 @@ const VIEW: TablePanelView = {
     viewerSeat: null,
 };
 
-function tableIn(phase: GamePhase, replay = "double_ron"): TableState {
+function tableIn(phase: GamePhase, replay: string): TableState {
     const table = loadEngineReplay(replay).tables.findLast(
         (candidate) => candidate.phase === phase && candidate.players.length > 0,
     );
@@ -20,22 +20,6 @@ function tableIn(phase: GamePhase, replay = "double_ron"): TableState {
 }
 
 describe("tablePanel", () => {
-    it("shows nothing of its own before the first deal or while a round plays", () => {
-        expect([
-            tablePanel(tableIn("pre_game"), VIEW),
-            tablePanel(tableIn("in_round"), VIEW),
-        ]).toEqual([null, null]);
-    });
-
-    it("shows a round's result at the page asked, the nearest past its last", () => {
-        const roundEnd = tableIn("round_ended");
-        const pages = [0, 1, 5].map((page) => tablePanel(roundEnd, { ...VIEW, page }));
-
-        expect(pages.map((panel) => panel?.kind === "result" && panel.display.page)).toEqual([
-            0, 1, 1,
-        ]);
-    });
-
     it("shows the game's end, or the last round's result over it while the view keeps it", () => {
         const ended = tableIn("game_ended", "pao");
 

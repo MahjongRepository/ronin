@@ -66,15 +66,6 @@ async function shownRonin(
 }
 
 describe("loadTileSprites", () => {
-    it("injects the fetched sprite and is ready", async () => {
-        const inject = vi.fn<(sprite: string) => void>();
-        const sprites = loadTileSprites(spriteDeps({ inject }), "ronin");
-
-        await vi.waitFor(() => expect(sprites.status()).toBe("ready"));
-
-        expect(inject).toHaveBeenCalledExactlyOnceWith(SPRITE);
-    });
-
     it("treats sprite markup the injector refuses as a failed load", async () => {
         const sprites = loadTileSprites(spriteDeps({ inject: refuseSprite }), "ronin");
 

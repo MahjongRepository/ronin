@@ -44,16 +44,6 @@ func countsOf(t *testing.T, mpsz string) [tile.KindCount]uint8 {
 	return counts.Array()
 }
 
-func kindsOf(t *testing.T, mpsz string) uint64 {
-	t.Helper()
-	var kinds uint64
-	for _, parsed := range mustTiles(t, mpsz) {
-		kinds |= uint64(1) << parsed.Kind()
-	}
-
-	return kinds
-}
-
 func newMeld(t *testing.T, kind meld.Kind, mpsz string) meld.Meld {
 	t.Helper()
 	parsed := mustTiles(t, mpsz)
@@ -94,11 +84,6 @@ func decompositionOf(t *testing.T, mpsz string, index int) hand.Decomposition {
 	}
 
 	return all[index]
-}
-
-func readingOf(t *testing.T, mpsz string, melds ...meld.Meld) hand.Reading {
-	t.Helper()
-	return decompositionOf(t, mpsz, 0).Reading(hand.MeldSetsOf(melds))
 }
 
 func defaultRules() Rules {

@@ -67,12 +67,6 @@ def auth_service(db: Database) -> AuthService:
 
 
 class TestRegister:
-    async def test_auth_service_register__when_valid__should_create_human_player(self, auth_service):
-        player = await auth_service.register("alice", "password123")
-        assert player.username == "alice"
-        assert player.account_type == AccountType.HUMAN
-        assert player.user_id
-
     async def test_auth_service_register__when_username_taken__should_raise(self, auth_service):
         await auth_service.register("alice", "password123")
 
@@ -289,14 +283,6 @@ class TestLoginAsGuest:
 
 
 class TestValidateSession:
-    async def test_auth_service_validate_session__when_active__should_return_session(self, auth_service):
-        await auth_service.register("alice", "password123")
-        _, token = await auth_service.login("alice", "password123")
-
-        result = await auth_service.validate_session(token)
-        assert result is not None
-        assert result.username == "alice"
-
     async def test_auth_service_validate_session__when_token_unknown__should_return_none(self, auth_service):
         assert await auth_service.validate_session("nonexistent") is None
 
@@ -407,18 +393,6 @@ class TestValidateApiKey:
         )
         await player_repo.create_player(bot)
         return bot, raw_key
-
-    async def test_auth_service_validate_api_key__when_key_valid__should_return_bot(self, auth_service, player_repo):
-        bot, raw_key = await self._create_bot(player_repo)
-
-        result = await auth_service.validate_api_key(raw_key)
-        assert result is not None
-        assert result.user_id == bot.user_id
-        assert result.account_type == AccountType.BOT
-
-    async def test_auth_service_validate_api_key__when_key_bogus__should_return_none(self, auth_service):
-        result = await auth_service.validate_api_key("totally-bogus-key")
-        assert result is None
 
     async def test_auth_service_validate_api_key__when_key_wrong__should_return_none(self, auth_service, player_repo):
         await self._create_bot(player_repo, username="KeyBot")

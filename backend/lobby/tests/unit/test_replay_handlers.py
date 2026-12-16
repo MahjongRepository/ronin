@@ -46,15 +46,6 @@ class TestReplayContent:
         assert response.text == ndjson
         assert response.headers["content-type"] == "application/msgpack"
 
-    def test_replay_route__should_set_gzip_content_encoding(self, setup):
-        client, replay_dir = setup
-        _write_gzip_replay(replay_dir=replay_dir, game_id="game-456", content='{"version":"0.3-dev"}')
-
-        # Use raw transport to inspect headers before decompression
-        response = client.get("/api/replays/game-456")
-        assert response.status_code == 200
-        assert response.headers["content-encoding"] == "gzip"
-
     def test_replay_route__when_url_carries_a_replay_version__should_serve_the_replay_immutable(self, setup):
         client, replay_dir = setup
         _write_gzip_replay(replay_dir=replay_dir, game_id="game-789", content='{"version":"0.3-dev"}')
@@ -306,11 +297,6 @@ class TestReplayContent:
         assert response.status_code == expected_status
         assert response.headers["cache-control"] == "no-store"
         assert asked == []
-
-    def test_replay_page_route__should_serve_play_page(self, setup):
-        client, _replay_dir = setup
-        response = client.get("/play/history/game-123")
-        assert response.status_code == 503
 
     @pytest.mark.parametrize("path", ["/play/history/game-123", "/play/observe/game-123"])
     def test_replay_page_route__when_unauthenticated__should_not_redirect_to_login(self, setup, path):

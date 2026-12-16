@@ -1,12 +1,10 @@
-import { assert, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { checkpointState, loadSeatScenario } from "#tests/fixtures/seat-transcripts";
 import {
     type LiveClient,
     decisionCountdown,
-    decisionOf,
     nextCountdownChange,
-    roundConfirmOf,
     runSeatScenario,
     scenarioStateIndex,
     stepGameClient,
@@ -32,22 +30,6 @@ describe("decisionCountdown", () => {
             move: "call",
             secondsLeft: 1,
         });
-    });
-
-    it("shows a prompt past its deadline as expired, an answered one as none, and one without a deadline as untimed", () => {
-        const prompt = decisionOf(PROMPT);
-        assert(prompt !== null);
-        const untimed: LiveClient = {
-            ...PROMPT,
-            sync: {
-                kind: "in_step",
-                pending: { decision: { ...prompt, deadline: null }, kind: "decision" },
-            },
-        };
-
-        expect(decisionCountdown(EXPIRED)).toEqual({ kind: "expired", move: "call" });
-        expect(decisionCountdown(stateAt("chi chosen"))).toBeNull();
-        expect(decisionCountdown(untimed)).toEqual({ kind: "untimed", move: "call" });
     });
 });
 
@@ -99,23 +81,5 @@ describe("decisionCountdown - a turn's base and bank", () => {
             clock: { bankSeconds: 19, baseSeconds: 0, inBank: true },
             secondsLeft: 19,
         });
-    });
-
-    it("wakes when the base or the time left shows a new second, and at the bank's start", () => {
-        expect(nextCountdownChange(FIRST_DRAW)).toBe(4000);
-        expect(nextCountdownChange(at(FIRST_DRAW, 7500))).toBe(8000);
-        expect(nextCountdownChange(at(FIRST_DRAW, 8000))).toBe(9000);
-    });
-});
-
-describe("nextCountdownChange - the start confirm", () => {
-    const DEALT = stateAt("dealt");
-
-    it("wakes as the start confirm's shown second changes, and no more once its time ran out ahead of the first draw", () => {
-        const owed = roundConfirmOf(DEALT);
-        assert(owed?.kind === "owed" && owed.deadline !== null);
-
-        expect(nextCountdownChange(DEALT)).toBe(owed.deadline - 9000);
-        expect(nextCountdownChange({ ...DEALT, now: owed.deadline })).toBeNull();
     });
 });

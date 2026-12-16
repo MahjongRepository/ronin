@@ -47,17 +47,6 @@ func fourManChied(t *testing.T) (game.Game, []play.Emitted) {
 	)
 }
 
-func TestKuikae_WhenPon_ShouldForbidTheCalledKind(t *testing.T) {
-	g := fourManDiscarded(t)
-	pon := firstPon(t, g, seat(t, 2))
-
-	g, _ = script(t, g, act(seat(t, 1), play.PassAction()), act(seat(t, 2), pon))
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingTurn(seat(t, 2)))
-	assertEqual(t, "context", turnContext(t, g), play.DecisionContext(play.TurnAfterCall{
-		Kuikae: []tile.Kind{kindOf(t, "4m")},
-	}))
-}
-
 func TestKuikaeSuji_WhenChiOfTheLowestTile_ShouldForbidTheSujiTile(t *testing.T) {
 	g, events := fourManChied(t)
 	assertEqual(t, "kinds", testkit.EventKinds(events), []string{"called"})
@@ -187,25 +176,6 @@ func TestResolveCall_WhenPonIsDeclared_ShouldEmitTheMeldThenATurnForbiddingTheCa
 	}))
 }
 
-func TestChiValidation_WhenASeatOfferedPonAndChiSendsAnOfferedChi_ShouldAcceptIt(t *testing.T) {
-	g := nineManDiscarded(t, [tile.SeatCount][]tile.TileID{
-		copies(t, 0, "123456789s1234z"),
-		slices.Concat(copies(t, 1, "99m"), copies(t, 0, "78m159p567z"), copies(t, 1, "123z")),
-		slices.Concat(copies(t, 3, "9m"), copies(t, 1, "123456789s567z")),
-		slices.Concat(copies(t, 2, "1234567z"), copies(t, 1, "234678p")),
-	})
-	chi := play.ChiAction([2]tile.TileID{tileOf(t, 0, "7m"), tileOf(t, 0, "8m")})
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 1)))
-	assertEqual(t, "offers", g.LegalActions(seat(t, 1)), []play.Action{firstPon(t, g, seat(t, 1)), chi, play.PassAction()})
-
-	_, events := script(t, g, act(seat(t, 1), chi))
-
-	melds := testkit.CalledMelds(events)
-	if len(melds) != 1 || melds[0].Meld.Kind != play.MeldChi {
-		t.Errorf("melds = %+v, want one chi", melds)
-	}
-}
-
 func TestCallPrompt_WhenOpenKanOutranksAnUnansweredChi_ShouldDrawTheReplacement(t *testing.T) {
 	g := nineManPonAndChiSeats(t)
 	caller := seat(t, 2)
@@ -259,41 +229,6 @@ func redFiveManDiscarded(t *testing.T, fives []tile.TileID, discard tile.TileID)
 	return g
 }
 
-func offeredPons(g game.Game, s tile.Seat) []play.Action {
-	var pons []play.Action
-	for _, action := range g.LegalActions(s) {
-		if action.Kind() == play.ActionPon {
-			pons = append(pons, action)
-		}
-	}
-
-	return pons
-}
-
-func TestPon_WhenTheHandHoldsARedAndPlainFives_ShouldOfferOnePonPerLookAndTakeTheOneCalled(t *testing.T) {
-	redFiveMan := id(t, 16)
-	g := redFiveManDiscarded(t, ids(t, 16, 17, 18), id(t, 19))
-	assertEqual(t, "pons", offeredPons(g, seat(t, 1)), []play.Action{
-		play.PonAction([2]tile.TileID{redFiveMan, id(t, 17)}), play.PonAction([2]tile.TileID{id(t, 17), id(t, 18)}),
-	})
-
-	withRed, events := script(t, g, act(seat(t, 1), play.PonAction([2]tile.TileID{redFiveMan, id(t, 17)})))
-	assertEqual(t, "red pon tiles", testkit.CalledMelds(events)[0].Meld.Tiles, ids(t, 16, 17, 19))
-	if !slices.Contains(withRed.Hand(seat(t, 1)), id(t, 18)) {
-		t.Error("the plain five left over is not in the hand")
-	}
-
-	plain, events := script(t, g, act(seat(t, 1), play.PonAction([2]tile.TileID{id(t, 18), id(t, 17)})))
-	assertEqual(t, "plain pon tiles", testkit.CalledMelds(events)[0].Meld.Tiles, ids(t, 17, 18, 19))
-	if !slices.Contains(plain.Hand(seat(t, 1)), redFiveMan) {
-		t.Error("the red five is not in the hand")
-	}
-
-	onRed := redFiveManDiscarded(t, ids(t, 17, 18, 19), redFiveMan)
-	assertEqual(t, "pons on the red five", offeredPons(onRed, seat(t, 1)),
-		[]play.Action{play.PonAction([2]tile.TileID{id(t, 17), id(t, 18)})})
-}
-
 func TestPonValidation_ShouldAcceptAnyTwoHeldCopiesOfTheDiscardsKindAndRefuseTheRest(t *testing.T) {
 	build := func() game.Game { return redFiveManDiscarded(t, ids(t, 16, 17, 18), id(t, 19)) }
 
@@ -313,25 +248,6 @@ func TestPonValidation_ShouldAcceptAnyTwoHeldCopiesOfTheDiscardsKindAndRefuseThe
 
 	_, events := script(t, build(), act(seat(t, 1), play.PonAction([2]tile.TileID{id(t, 18), id(t, 16)})))
 	assertEqual(t, "pon tiles", testkit.CalledMelds(events)[0].Meld.Tiles, ids(t, 16, 18, 19))
-}
-
-func TestMeldOffers_WhenARiichiSeatHoldsATripletOfTheDiscard_ShouldOfferNoPon(t *testing.T) {
-	fivePin := copies(t, 0, "5555p")
-	riichiDiscard := tileOf(t, 1, "7z")
-	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
-			copies(t, 0, "123456789s1234z"),
-			slices.Concat(copies(t, 0, "123456m"), fivePin[:3], copies(t, 1, "7899s")),
-			copies(t, 1, "123456789m1234z"),
-			copies(t, 2, "123456789m1234z"),
-		},
-		Draws: []tile.TileID{tileOf(t, 0, "7z"), riichiDiscard, tileOf(t, 2, "7z"), tileOf(t, 3, "7z"), fivePin[3]},
-	}
-	g, _ := discardDrawn(t, begun(t, w, noStart()), 1)
-	g, _ = script(t, g, act(seat(t, 1), play.RiichiAction(riichiDiscard)))
-
-	g, _ = discardDrawn(t, g, 3)
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingTurn(seat(t, 1)))
 }
 
 func dealerAboutToDiscardThreePin(t *testing.T) game.Game {

@@ -611,16 +611,6 @@ describe("stepGameClient - play switches", () => {
             [WIRE_KEY.AVAILABLE_ACTIONS]: [{ [WIRE_KEY.ACTION]: PLAYER_ACTION.RIICHI }],
             name: "a riichi with no discard",
         },
-        {
-            [WIRE_KEY.AVAILABLE_ACTIONS]: [{ [WIRE_KEY.ACTION]: PLAYER_ACTION.KAN }],
-            name: "a kan with no tile type",
-        },
-        {
-            [WIRE_KEY.AVAILABLE_ACTIONS]: [
-                { [WIRE_KEY.ACTION]: PLAYER_ACTION.RIICHI, [WIRE_KEY.TILES]: [] },
-            ],
-            name: "a riichi with an empty discard list",
-        },
     ])(
         "Auto discard never answers a draw offering $name, a loss of step instead",
         ({ [WIRE_KEY.AVAILABLE_ACTIONS]: aa }) => {

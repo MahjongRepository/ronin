@@ -89,29 +89,6 @@ func TestDoraReveals_WhenKansAndRevealsInterleave_ShouldKeepIndicatorsPairedAndO
 	}
 }
 
-func TestAddDoraIndicator_ShouldRevealSuccessiveIndicatorTops(t *testing.T) {
-	w := orderedWall(t)
-	first, second := mustAddDoraIndicator(t, &w), mustAddDoraIndicator(t, &w)
-
-	if first.Index() != 125 || second.Index() != 126 {
-		t.Errorf("revealed %d, %d; want 125, 126", first.Index(), second.Index())
-	}
-	if got := numbers(w.DoraIndicators()); !slices.Equal(got, []int{124, 125, 126}) {
-		t.Errorf("dora indicators = %v", got)
-	}
-}
-
-func TestAddDoraIndicator_WhenAllFiveAreRevealed_ShouldRefuse(t *testing.T) {
-	w := orderedWall(t)
-	for range 4 {
-		mustAddDoraIndicator(t, &w)
-	}
-
-	if _, err := w.AddDoraIndicator(); !errors.Is(err, wall.IndicatorsExhaustedError{}) {
-		t.Errorf("AddDoraIndicator error = %v, want indicators exhausted", err)
-	}
-}
-
 func TestRevealPendingDora_WhenTwoArePending_ShouldRevealBothInOrderAndClearPending(t *testing.T) {
 	w := orderedWall(t)
 	mustIncrementPendingDora(t, &w)
@@ -125,16 +102,6 @@ func TestRevealPendingDora_WhenTwoArePending_ShouldRevealBothInOrderAndClearPend
 	}
 	if got := numbers(w.DoraIndicators()); !slices.Equal(got, []int{124, 125, 126}) {
 		t.Errorf("dora indicators = %v", got)
-	}
-}
-
-func TestRevealPendingDora_WhenNoneArePending_ShouldChangeNothing(t *testing.T) {
-	w := orderedWall(t)
-	if got := w.RevealPendingDora(); len(got) != 0 {
-		t.Errorf("revealed = %v, want none", numbers(got))
-	}
-	if w != orderedWall(t) {
-		t.Error("the wall changed")
 	}
 }
 
@@ -186,14 +153,5 @@ func TestClearPendingDora_ShouldDropThemWithoutRevealing(t *testing.T) {
 	}
 	if got := numbers(w.DoraIndicators()); !slices.Equal(got, []int{124}) {
 		t.Errorf("dora indicators = %v, want [124]", got)
-	}
-}
-
-func TestUraIndicators_WhenAKanDoraIsRevealed_ShouldGiveOnePerRevealedDora(t *testing.T) {
-	w := orderedWall(t)
-	mustAddDoraIndicator(t, &w)
-
-	if got := numbers(w.UraIndicators()); !slices.Equal(got, []int{131, 132}) {
-		t.Errorf("ura indicators = %v, want [131 132]", got)
 	}
 }

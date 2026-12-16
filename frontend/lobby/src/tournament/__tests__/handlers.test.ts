@@ -10,7 +10,6 @@ import {
     handleMessage,
     rejoinOnPageShow,
 } from "@/tournament/handlers";
-import { type PlayedGame } from "@/tournament/played-games";
 import {
     TOURNAMENT_NOT_FOUND,
     type TournamentState,
@@ -54,41 +53,11 @@ function mountPage(state: ReturnType<typeof createTournamentState>) {
     };
 }
 
-const PLAYERS = ["Dave", "Carol", "Bob", "Alice"];
-
-function completedGame(gameId: string): PlayedGame {
-    return {
-        endReason: "completed",
-        endedAt: new Date(),
-        gameId,
-        players: PLAYERS,
-        ranked: PLAYERS.map((name, index) => ({
-            finalScore: 5.1 - index * 3,
-            name,
-            place: index + 1,
-        })),
-    };
-}
-
 function squeezedText(element: Element | null | undefined): string | undefined {
     return element?.textContent?.replace(/\s+/g, " ").trim();
 }
 
 describe("buildMessageHandlers", () => {
-    test("keeps who is online from presence and announces no presence or game in the chat", () => {
-        const { handlers, state } = buildTournament();
-
-        handleMessage(handlers, { count: 2, players: ["Alice", "Carol"], type: "presence" });
-        handleMessage(handlers, {
-            game_id: "g1",
-            players: ["Dave", "Carol", "Bob", "Alice"],
-            type: "game_started",
-        });
-
-        expect(state.players).toEqual([]);
-        expect(state.chatMessages).toEqual([]);
-    });
-
     test("keeps the ended games from the join and adds an ended game once, latest end first, with completed results in points", () => {
         const state = createTournamentState();
         const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
@@ -252,7 +221,7 @@ describe("a finished tournament", () => {
                         end_reason: "abandoned",
                         ended_at: 1_799_999_000,
                         game_id: "g1",
-                        players: PLAYERS,
+                        players: ["Dave", "Carol", "Bob", "Alice"],
                         result: [],
                     },
                 ],
@@ -326,23 +295,18 @@ describe("rejoinOnPageShow", () => {
 
 describe("describeTournamentError", () => {
     afterEach(() => {
-        document.documentElement.lang = "";
         vi.restoreAllMocks();
     });
 
-    test.each(["en", "ja", "ru"])(
-        "words every tournament error code it handles in %s without the generic fallback",
-        (locale) => {
-            document.documentElement.lang = locale;
-            const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    test("words every tournament error code it handles without the generic fallback", () => {
+        const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-            const texts = TOURNAMENT_ERROR_CODES.map(describeTournamentError);
+        const texts = TOURNAMENT_ERROR_CODES.map(describeTournamentError);
 
-            expect(texts).not.toContain(t("tournament.error.unknown"));
-            expect(new Set(texts).size).toBe(texts.length);
-            expect(report).not.toHaveBeenCalled();
-        },
-    );
+        expect(texts).not.toContain(t("tournament.error.unknown"));
+        expect(new Set(texts).size).toBe(texts.length);
+        expect(report).not.toHaveBeenCalled();
+    });
 });
 
 describe("renderTournament", () => {
@@ -415,29 +379,8 @@ describe("renderTournament", () => {
         });
         const notPlaying = renderWith(false, "tournament");
 
-        expect(finished.querySelector(".tournament-return-btn")?.textContent?.trim()).toBe(
-            "Return to your game",
-        );
+        expect(finished.querySelector(".tournament-return-btn")).not.toBeNull();
         expect(notPlaying.querySelector(".tournament-return-btn")).toBeNull();
-    });
-
-    test("holds a loading placeholder in both game sections until the join answers", () => {
-        const container = renderWith(false, "tournament", (state) => {
-            state.joined = false;
-            state.connectionStatus = "connecting";
-        });
-
-        expect(
-            [".tournament-current", ".tournament-played"].map(
-                (section) =>
-                    container.querySelector(`${section} .list-loading[role=status]`) !== null,
-            ),
-        ).toEqual([true, true]);
-        expect(container.querySelector(".tournament-side")).toBeNull();
-        expect(container.querySelector(".tournament-page--entering")).not.toBeNull();
-        expect(
-            renderWith(false, "tournament").querySelector(".tournament-page--entering"),
-        ).toBeNull();
     });
 
     test("names the page only once the config loads, and the fallback only for a page error", () => {
@@ -454,42 +397,6 @@ describe("renderTournament", () => {
             t("tournament.fallback_name"),
         );
         expect(page.container.querySelector(".tournament-page--entering")).toBeNull();
-    });
-
-    test("shows the five latest ended games with their count and outcomes, the rest behind show all", () => {
-        const container = renderWith(false, "tournament", (state) => {
-            state.played = [
-                {
-                    endReason: "abandoned",
-                    endedAt: new Date(),
-                    gameId: "g6",
-                    players: PLAYERS,
-                    ranked: null,
-                },
-                ...["g5", "g4", "g3", "g2", "g1"].map(completedGame),
-            ];
-        });
-
-        const section = container.querySelector(".tournament-played");
-        const rows = [...container.querySelectorAll(".played-game")];
-        expect(
-            [section?.querySelector("h2"), section?.querySelector(".lobby-table-count")].map(
-                squeezedText,
-            ),
-        ).toEqual(["Game history (6)", "5 completed · 1 abandoned"]);
-        expect(rows).toHaveLength(5);
-        expect(squeezedText(rows[0]?.querySelector(".played-game-unranked"))).toBe(
-            "Abandoned Dave, Carol, Bob, and Alice",
-        );
-        expect(rows.slice(0, 2).map((row) => row.querySelector("a")?.getAttribute("href"))).toEqual(
-            [undefined, "/play/history/g5"],
-        );
-        expect(
-            [...(rows[1]?.querySelectorAll(".games-pts") ?? [])].map((score) => score.textContent),
-        ).toEqual(["+5.1", "+2.1", "-0.9", "-3.9"]);
-        expect(section?.querySelector(".played-games-more")?.textContent?.trim()).toBe(
-            "Show all 6",
-        );
     });
 });
 

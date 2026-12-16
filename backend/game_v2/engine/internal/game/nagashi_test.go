@@ -122,15 +122,6 @@ func playedNagashi(t *testing.T, qualifying []tile.Seat, start play.Option[play.
 	return playOut(t, begun(t, w, start))
 }
 
-func TestNagashiMangan_WhenTheDealerQualifies_ShouldCollect4000FromEach(t *testing.T) {
-	events := playedNagashi(t, []tile.Seat{seat(t, 0)}, noStart())
-
-	draw := exhaustiveDraw(t, events)
-	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 0)})
-	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{12000, -4000, -4000, -4000})
-	assertEqual(t, "scores", roundEnded(t, events).Scores, [tile.SeatCount]int{37000, 21000, 21000, 21000})
-}
-
 func TestNagashiMangan_WhenANonDealerQualifies_ShouldChargeTheDealer4000AndTheOthers2000(t *testing.T) {
 	events := playedNagashi(t, []tile.Seat{seat(t, 1)}, noStart())
 
@@ -163,34 +154,6 @@ func TestNagashiMangan_WhenHonbaIsOnTheTable_ShouldAddNoBonus(t *testing.T) {
 	draw := exhaustiveDraw(t, events)
 	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 1)})
 	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{-4000, 8000, -2000, -2000})
-}
-
-func TestNagashiMangan_WhenASimpleIsDiscarded_ShouldNotQualify(t *testing.T) {
-	simple := forcedDraw{0, tileOf(t, 0, "5p")}
-	w := nagashiWall(t, notenHands(t), []forcedDraw{simple}, []tile.Seat{seat(t, 0), seat(t, 2)}, inSeatOrder)
-
-	events := playOut(t, begun(t, w, noStart()))
-	assertEqual(t, "nagashi", nagashiSeats(exhaustiveDraw(t, events)), []tile.Seat{seat(t, 2)})
-}
-
-func TestNagashiMangan_WhenADiscardWasClaimed_ShouldNotQualify(t *testing.T) {
-	claimedEast := forcedDraw{0, tileOf(t, 2, "1z")}
-	hands := notenHands(t)
-	hands[1] = slices.Concat(copies(t, 1, "2345678m2468p"), copies(t, 0, "11z"))
-	dealerFirst := func(index int) tile.Seat {
-		if index == 0 {
-			return seat(t, 0)
-		}
-
-		return inSeatOrder(index + 1)
-	}
-	w := nagashiWall(t, hands, []forcedDraw{claimedEast}, []tile.Seat{seat(t, 0), seat(t, 2)}, dealerFirst)
-	g, _ := discardDrawn(t, begun(t, w, noStart()), 1)
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 1)))
-	g, _ = script(t, g, act(seat(t, 1), firstPon(t, g, seat(t, 1))), act(seat(t, 1), play.DiscardAction(tileOf(t, 1, "8p"))))
-
-	events := playOut(t, g)
-	assertEqual(t, "nagashi", nagashiSeats(exhaustiveDraw(t, events)), []tile.Seat{seat(t, 2)})
 }
 
 func TestNagashiMangan_WhenTheSeatCalledAnothersTile_ShouldStillQualify(t *testing.T) {

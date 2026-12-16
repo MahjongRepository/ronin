@@ -216,30 +216,6 @@ func TestEstimateHandValue_WhenOpenHandIsFlushOrYakuhai_ShouldScoreTheOpenHan(t 
 	)
 }
 
-func TestEstimateHandValue_WhenChiTilesComeInAnyOrder_ShouldScoreTheSame(t *testing.T) {
-	concealed := tiles(t, "234567m99s55z")
-	chiTiles := tiles(t, "789p")
-	want := yakuHan(1, 30, play.YakuHaku)
-
-	for _, order := range [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}} {
-		t.Run(fmt.Sprint(order), func(t *testing.T) {
-			m, err := meld.NewChi([3]tile.Tile{chiTiles[order[0]], chiTiles[order[1]], chiTiles[order[2]]})
-			if err != nil {
-				t.Fatalf("NewChi(%v) error = %v", order, err)
-			}
-
-			h := score.Hand{Concealed: concealed, WinTile: oneTile(t, "5z"), Melds: []meld.Meld{m}}
-
-			value, err := score.EstimateHandValue(h, ron(), score.Dora{}, defaultRules())
-
-			got := yakuSummaryOf(value)
-			if err != nil || !reflect.DeepEqual(got, want) {
-				t.Errorf("EstimateHandValue(chi in order %v) = %+v, %v, want %+v", order, got, err, want)
-			}
-		})
-	}
-}
-
 func TestEstimateHandValue_WhenRiichiRon_ShouldScoreRiichi(t *testing.T) {
 	yakuCheckCases(t, defaultRules(), yakuCase{
 		hand: yakuHand, winTile: "4s", situation: withRiichi(ron()), want: yakuHan(1, 40, play.YakuRiichi),
@@ -365,12 +341,6 @@ func TestEstimateHandValue_WhenRiichiIsDouble_ShouldScoreDaburuRiichiAlone(t *te
 func TestEstimateHandValue_WhenSevenPairs_ShouldScoreChiitoitsuAt25Fu(t *testing.T) {
 	yakuCheckCases(t, defaultRules(), yakuCase{
 		hand: "113355m11p113355s", winTile: "1p", situation: ron(), want: yakuHan(2, 25, play.YakuChiitoitsu),
-	})
-}
-
-func TestEstimateHandValue_WhenSevenPairsRepeatAPair_ShouldNotWin(t *testing.T) {
-	yakuCheckCases(t, defaultRules(), yakuCase{
-		hand: "1133m11p11335555s", winTile: "1p", situation: ron(), wantErr: score.NotWinningError{},
 	})
 }
 
@@ -729,22 +699,6 @@ func TestEstimateHandValue_WhenIndicatorsPointAtHandTiles_ShouldCountDoraOnlyWit
 	)
 }
 
-func TestEstimateHandValue_WhenUraIndicatorsPointAtHandTiles_ShouldCountUraDoraOnlyWithRiichi(t *testing.T) {
-	hand := "123456m33p123456s"
-	dora := score.Dora{UraIndicators: tiles(t, "2p")}
-
-	yakuCheckCases(t, defaultRules(),
-		yakuCase{
-			hand: hand, winTile: "6m", situation: withRiichi(ron()), dora: dora,
-			want: yakuHanWithDora(4, 30, play.DoraCount{UraDora: 2}, play.YakuRiichi, play.YakuPinfu),
-		},
-		yakuCase{
-			hand: hand, winTile: "6m", situation: tsumo(), dora: dora,
-			want: yakuHan(2, 20, play.YakuTsumo, play.YakuPinfu),
-		},
-	)
-}
-
 func TestEstimateHandValue_WhenHanReachesKazoe_ShouldPayASingleYakuman(t *testing.T) {
 	value := yakuMustValue(
 		t, "222244466677788m", "7m", []meld.Meld{closedKan(t, "2222m")}, withRiichi(ron()),
@@ -846,37 +800,4 @@ func TestEstimateHandValue_WhenHandHoldsRedFives_ShouldCountEachAsAkaDora(t *tes
 			})
 		})
 	}
-}
-
-func TestEstimateHandValue_WhenDoraIsAHonorTheHandLacks_ShouldCountNoDora(t *testing.T) {
-	for _, indicators := range []string{"", "3z", "33z"} {
-		t.Run(fmt.Sprintf("indicators %q", indicators), func(t *testing.T) {
-			yakuCheckCases(t, defaultRules(), yakuCase{
-				hand: "12355599m456p345s", winTile: "9m", situation: tsumo(), dora: yakuIndicators(t, indicators),
-				want: yakuHan(1, 30, play.YakuTsumo),
-			})
-		})
-	}
-}
-
-func TestEstimateHandValue_WhenUraDoraIsAHonorTheHandLacks_ShouldCountNoUraDora(t *testing.T) {
-	for _, uraIndicators := range []string{"", "3z", "33z"} {
-		t.Run(fmt.Sprintf("ura indicators %q", uraIndicators), func(t *testing.T) {
-			yakuCheckCases(t, defaultRules(), yakuCase{
-				hand: "12355599m456p345s", winTile: "9m", situation: withRiichi(ron()),
-				dora: score.Dora{UraIndicators: tiles(t, uraIndicators)},
-				want: yakuHan(1, 40, play.YakuRiichi),
-			})
-		})
-	}
-}
-
-func TestEstimateHandValue_WhenIndicatorIsOneMan_ShouldMakeTwoManDoraNotNineMan(t *testing.T) {
-	situation := withRiichi(yakuWinds(tile.West, tile.North))
-
-	yakuCheckCases(t, defaultRules(), yakuCase{
-		hand: "99m456789p345s111z", winTile: "9m", situation: situation,
-		dora: score.Dora{Indicators: tiles(t, "1m"), UraIndicators: tiles(t, "11m")},
-		want: yakuHan(1, 40, play.YakuRiichi),
-	})
 }

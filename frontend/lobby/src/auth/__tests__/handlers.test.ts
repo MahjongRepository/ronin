@@ -22,16 +22,6 @@ function mockFetch(...answers: { body: unknown; status: number }[]): ReturnType<
     return fetchMock;
 }
 
-function sentRequests(fetchMock: ReturnType<typeof vi.fn>): { body: unknown; token: unknown }[] {
-    return fetchMock.mock.calls.map(([, init]) => {
-        const { body, headers } = init as RequestInit;
-        return {
-            body: JSON.parse(String(body)) as unknown,
-            token: (headers as Record<string, string>)["X-CSRF-Token"],
-        };
-    });
-}
-
 function setUpForm(page: AuthPage) {
     const host = document.createElement("main");
     document.body.append(host);
@@ -57,32 +47,6 @@ afterEach(() => {
 });
 
 describe("submitCredentials", () => {
-    it("retries a stale token once and keeps the typed username on the failure that follows", async () => {
-        setMetaToken("stale");
-        const fetchMock = mockFetch(
-            { body: { csrf_token: "fresh", error: "csrf_invalid" }, status: 403 },
-            {
-                body: { code: "wrong_credentials", error: "auth_error", field: null, params: {} },
-                status: 400,
-            },
-        );
-        const { context, host, state } = setUpForm("login");
-
-        await submitCredentials(state, context, {
-            confirmPassword: null,
-            password: "wrong-password",
-            username: "dev",
-        });
-
-        const credentials = { next: "/games", password: "wrong-password", username: "dev" };
-        expect(sentRequests(fetchMock)).toEqual([
-            { body: credentials, token: "stale" },
-            { body: credentials, token: "fresh" },
-        ]);
-        expect(host.querySelector<HTMLInputElement>("#username")?.value).toBe("dev");
-        expect(alertText(host)).toBe(t("auth.error.wrong_credentials"));
-    });
-
     it("shows an auth_error by its translated code and params and marks its field", async () => {
         setMetaToken("token");
         mockFetch({

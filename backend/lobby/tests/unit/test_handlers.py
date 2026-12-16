@@ -1,4 +1,3 @@
-import json
 from datetime import UTC, datetime
 
 import pytest
@@ -31,34 +30,8 @@ class TestLoadViteManifest:
         with pytest.raises(TypeError, match=r"must be a JSON object"):
             load_vite_manifest(str(tmp_path))
 
-    def test_load_vite_manifest__when_manifest_valid__should_return_dict(self, tmp_path):
-        vite_dir = tmp_path / ".vite"
-        vite_dir.mkdir()
-        manifest = {"src/index.ts": {"file": "assets/game-abc.js", "isEntry": True}}
-        (vite_dir / "manifest.json").write_text(json.dumps(manifest))
-
-        assert load_vite_manifest(str(tmp_path)) == manifest
-
 
 class TestResolveViteAssetUrls:
-    def test_resolve_vite_asset_urls__when_manifest_empty__should_return_empty_dict(self):
-        assert resolve_vite_asset_urls({}) == {}
-
-    def test_resolve_vite_asset_urls__when_lobby_entry_built__should_resolve_lobby_js_and_css(self):
-        manifest = {
-            "src/index.ts": {
-                "file": "assets/lobby-abc123.js",
-                "css": ["assets/lobby-def456.css"],
-                "isEntry": True,
-            },
-        }
-
-        urls = resolve_vite_asset_urls(manifest)
-        assert urls == {
-            "lobby_js": "/lobby-assets/assets/lobby-abc123.js",
-            "lobby_css": "/lobby-assets/assets/lobby-def456.css",
-        }
-
     def test_resolve_vite_asset_urls__when_entry_has_no_file__should_omit_lobby_js(self):
         manifest = {
             "src/index.ts": {"isEntry": True},
@@ -116,12 +89,6 @@ class TestHistoryEntries:
         [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
         assert entry["started_at"] == "2026-10-24T03:09:00+00:00"
         assert entry["duration_seconds"] == 2700.0
-
-    def test_history_entries__when_tonpusen__should_carry_the_east_wind(self):
-        game = PlayedGame(game_id="g", started_at=datetime.now(UTC), game_type="tonpusen")
-
-        [entry] = history_entries([HistoryGame(game=game)], user_id=_VIEWER_USER_ID)
-        assert (entry["game_type"], entry["wind"]) == ("tonpusen", "東")
 
     def test_history_entries__when_game_type_unknown__should_have_no_wind(self):
         game = PlayedGame(game_id="g", started_at=datetime.now(UTC), game_type="")

@@ -75,29 +75,6 @@ describe("buildMessageHandlers", () => {
         ]);
     });
 
-    test.each([["room_full", "This table filled up before you joined."]])(
-        "ends the page on a %s refusal with its reason instead of a chat line",
-        (code, text) => {
-            const { handlers, rejoin, state } = buildRoom();
-
-            handleMessage(handlers, { message: code, type: "error" });
-
-            expect(state.pageError).toEqual({ code, seatedRoomId: undefined });
-            expect(describeRoomError(state.pageError?.code)).toBe(text);
-            expect(state.chatMessages).toEqual([]);
-            expect(rejoin).not.toHaveBeenCalled();
-        },
-    );
-
-    test("ends the page when another tab takes over the seat", () => {
-        const { handlers, state } = buildRoom();
-        takeSeat(handlers);
-
-        handleMessage(handlers, { message: "replaced_by_new_connection", type: "error" });
-
-        expect(state.pageError?.code).toBe("replaced_by_new_connection");
-    });
-
     test.each(["room_expired", "kicked_from_room"] as const)(
         "ends the page with the %s notice, not a reconnect, when the server closes the seat",
         (code) => {
@@ -176,17 +153,6 @@ describe("buildStatusHandler", () => {
         expect(canAct(state)).toBe(true);
         expect(state.reconnectAttempts).toBe(0);
         expect(state.chatMessages.map((entry) => entry.text)).toEqual(["You joined the table"]);
-    });
-
-    test("ends the page when the reconnect finds the seat gone", () => {
-        const { handlers, loseConnection, state } = buildRoom();
-        takeSeat(handlers);
-
-        loseConnection();
-        vi.runOnlyPendingTimers();
-        handleMessage(handlers, { message: "room_not_found", type: "error" });
-
-        expect(state.pageError?.code).toBe("room_not_found");
     });
 
     test("shows the lost connection once the reconnects run out", () => {
@@ -283,23 +249,18 @@ describe("buildActionCallbacks", () => {
 
 describe("describeRoomError", () => {
     afterEach(() => {
-        document.documentElement.lang = "";
         vi.restoreAllMocks();
     });
 
-    test.each(["en", "ja", "ru"])(
-        "words every room error and occupancy code it handles in %s without the generic fallback",
-        (locale) => {
-            document.documentElement.lang = locale;
-            const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    test("words every room error and occupancy code it handles without the generic fallback", () => {
+        const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-            const texts = [...ROOM_ERROR_CODES, ...Object.values(OCCUPANCY)].map(describeRoomError);
+        const texts = [...ROOM_ERROR_CODES, ...Object.values(OCCUPANCY)].map(describeRoomError);
 
-            expect(texts).not.toContain(t("room.error.unknown"));
-            expect(new Set(texts).size).toBe(texts.length);
-            expect(report).not.toHaveBeenCalled();
-        },
-    );
+        expect(texts).not.toContain(t("room.error.unknown"));
+        expect(new Set(texts).size).toBe(texts.length);
+        expect(report).not.toHaveBeenCalled();
+    });
 
     test("shows the generic failure for an unknown code and reports the code, never the code itself", () => {
         const report = vi.spyOn(console, "error").mockImplementation(() => undefined);

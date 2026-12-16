@@ -119,14 +119,6 @@ const (
 	checkEveryBatch checking = true
 )
 
-func playRound(g *engine.Game, initial []play.Emitted, seated agents, sink eventSink) error {
-	if err := deliverEvents(initial, seated, sink); err != nil {
-		return err
-	}
-
-	return playUntil(g, seated, sink, maxRoundSteps, untilRoundOver, checkOff)
-}
-
 func playGame(g *engine.Game, initial []play.Emitted, seated agents, sink eventSink, maxSteps int) (play.Standings, error) {
 	if err := deliverEvents(initial, seated, sink); err != nil {
 		return play.Standings{}, err

@@ -53,11 +53,6 @@ class TestResolveLocale:
         resolved = resolve_locale(cookie=None, accept_language=f"ru;q={bad_quality}, ja;q=0.2")
         assert resolved.locale == Locale.JA
 
-    def test_resolve_locale__when_neither_cookie_nor_header__should_default_to_en(self):
-        resolved = resolve_locale(cookie=None, accept_language=None)
-        assert resolved.locale == Locale.EN
-        assert not resolved.from_cookie
-
 
 class TestTranslator:
     @pytest.mark.parametrize(

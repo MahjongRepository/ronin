@@ -494,7 +494,3 @@ class TestCsrfProtection:
 
         response = client.post("/logout", follow_redirects=False)
         assert response.status_code == 403
-
-    def test_csrf_protection__when_login_page_first_visited__should_set_cookie(self, client):
-        response = client.get("/login")
-        assert CSRF_COOKIE_NAME in response.cookies

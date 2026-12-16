@@ -4,10 +4,8 @@ import hashlib
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from starlette.authentication import AuthCredentials
 
 from app.auth.backend import API_KEY_SCOPE, SessionOrApiKeyBackend
-from app.auth.models import AuthenticatedPlayer
 from app.dal.models import AccountType, AuthSession, Player
 
 VALID_COOKIE = "valid-session-cookie"
@@ -74,11 +72,8 @@ class TestSessionCookieAuth:
         result = await backend.authenticate(conn)
         assert result is not None
         credentials, user = result
-        assert isinstance(credentials, AuthCredentials)
         assert credentials.scopes == ["authenticated"]
-        assert isinstance(user, AuthenticatedPlayer)
-        assert user.username == "testuser"
-        assert user.user_id == "user-1"
+        assert (user.user_id, user.username, user.account_type) == ("user-1", "testuser", AccountType.HUMAN)
 
     async def test_session_auth__when_session_id_only_in_websocket_query__should_not_authenticate(
         self,
@@ -132,11 +127,8 @@ class TestApiKeyAuth:
         result = await backend.authenticate(conn)
         assert result is not None
         credentials, user = result
-        assert isinstance(credentials, AuthCredentials)
         assert credentials.scopes == ["authenticated", "api_key"]
-        assert isinstance(user, AuthenticatedPlayer)
-        assert user.username == "TestBot"
-        assert user.user_id == "bot-1"
+        assert (user.user_id, user.username, user.account_type) == ("bot-1", "TestBot", AccountType.BOT)
 
     async def test_api_key_auth__when_key_invalid__should_return_none(
         self,
@@ -166,38 +158,6 @@ class TestApiKeyAuth:
         credentials, user = result
         assert credentials.scopes == ["authenticated", "api_key"]
         assert (user.user_id, user.username, user.account_type) == ("human-1", "Owner", AccountType.HUMAN)
-
-
-class TestAccountTypePropagation:
-    async def test_account_type__when_session_auth_human__should_be_human(
-        self,
-        backend: SessionOrApiKeyBackend,
-    ):
-        conn = MagicMock()
-        conn.cookies = {"session_id": VALID_COOKIE}
-        conn.headers = {}
-
-        result = await backend.authenticate(conn)
-        assert result is not None
-        _, user = result
-        assert user.account_type == AccountType.HUMAN
-
-    async def test_account_type__when_api_key_auth_bot__should_be_bot(
-        self,
-        auth_service: MagicMock,
-        backend: SessionOrApiKeyBackend,
-    ):
-        bot = _bot_player()
-        auth_service.validate_api_key.return_value = bot
-
-        conn = MagicMock()
-        conn.cookies = {}
-        conn.headers = {"x-api-key": "test-api-key"}
-
-        result = await backend.authenticate(conn)
-        assert result is not None
-        _, user = result
-        assert user.account_type == AccountType.BOT
 
 
 class TestSessionTakesPrecedenceOverApiKey:

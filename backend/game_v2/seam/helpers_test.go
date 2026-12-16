@@ -223,28 +223,6 @@ func turnSeat(t *testing.T, g engine.Game) tile.Seat {
 	return turn.Seat
 }
 
-func discardDrawn(t *testing.T, g engine.Game, turns int) engine.Game {
-	t.Helper()
-	for range turns {
-		s := turnSeat(t, g)
-		drawn := g.View(s).Record.Drawn
-		if !drawn.OK {
-			t.Fatalf("seat %d has drawn no tile", s.Index())
-		}
-
-		g, _ = act(t, g, s, play.DiscardAction(drawn.Value))
-	}
-
-	return g
-}
-
-func threePinWithTwoRonCallers(t *testing.T) engine.Game {
-	t.Helper()
-	g, _ := newGame(t, fixedSetup(t, threePinWall(t)))
-	g, _ = begun(t, g)
-	return discardDrawn(t, g, 3)
-}
-
 func threePinWall(t *testing.T) startWall {
 	t.Helper()
 	return startWall{

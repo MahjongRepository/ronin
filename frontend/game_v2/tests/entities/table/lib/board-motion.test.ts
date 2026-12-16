@@ -268,14 +268,6 @@ describe("motionCourse", () => {
         expect((2 * (1 - brake!.travelled)) / (1 - brake!.offset)).toBeCloseTo(cruiseSpeed);
     });
 
-    it("keeps a flight into a meld at one speed", () => {
-        expect(
-            motionCourse({ duration: BOARD_MOTION.flight, kind: "flight" }, "melds").map(
-                ({ easing }) => easing,
-            ),
-        ).toEqual(["linear", "linear"]);
-    });
-
     it.each(["return", "close"] as const)(
         "rests a %s at its start for the lead-in and releases it that much early, never before now",
         (kind) => {

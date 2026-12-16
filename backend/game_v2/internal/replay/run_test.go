@@ -9,7 +9,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
-	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replay"
 )
 
@@ -41,22 +40,6 @@ func TestRun_WhenReplayingTheRecordsOfEachReferenceGame_ShouldRecordTheSameRepla
 
 			assertSameGame(t, "final game", replayed[len(replayed)-1].Game, played[len(played)-1].Game)
 		})
-	}
-}
-
-func TestRun_WhenAnActionIsFromASeatTheGameDoesNotAwait_ShouldReturnItsRefusal(t *testing.T) {
-	seed := engine.Seed{1}
-	dealer, _, _ := engine.FirstDealer(seed)
-	notDealer := seat(t, (dealer.Index()+1)%tile.SeatCount)
-	actions := []replay.SeatAction{{Seat: notDealer, Action: play.DiscardAction(id(t, 0))}}
-
-	_, err := replay.Run(engine.Setup{Walls: play.Seeded{Seed: seed}}, actions)
-
-	want := replay.RefusedError{
-		Index: 0, Played: actions[0], Refusal: play.Refusal{Kind: play.RefusalNotAwaited, Code: play.CodeSeatNotAwaited},
-	}
-	if got, ok := errors.AsType[replay.RefusedError](err); !ok || got != want {
-		t.Errorf("Run error = %v, want %v", err, want)
 	}
 }
 

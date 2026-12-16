@@ -39,16 +39,6 @@ func mustCountsFromArray(t *testing.T, counts [tile.KindCount]uint8) tile.Counts
 	return valid
 }
 
-func mustKind(t *testing.T, mpsz string) tile.Kind {
-	t.Helper()
-	parsed, err := tile.ParseTile(mpsz)
-	if err != nil {
-		t.Fatalf("ParseTile(%q) error = %v", mpsz, err)
-	}
-
-	return parsed.Kind()
-}
-
 func kindsString(t *testing.T, kinds tile.Kinds) string {
 	t.Helper()
 	return kindListString(t, slices.Collect(kinds.All()))
@@ -114,16 +104,6 @@ func mustClosedKan(t *testing.T, mpsz string) meld.Meld {
 	m, err := meld.NewClosedKan([4]tile.Tile(mustTiles(t, mpsz)))
 	if err != nil {
 		t.Fatalf("NewClosedKan(%s) error = %v", mpsz, err)
-	}
-
-	return m
-}
-
-func mustChi(t *testing.T, mpsz string) meld.Meld {
-	t.Helper()
-	m, err := meld.NewChi([3]tile.Tile(mustTiles(t, mpsz)))
-	if err != nil {
-		t.Fatalf("NewChi(%s) error = %v", mpsz, err)
 	}
 
 	return m

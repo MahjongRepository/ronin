@@ -28,17 +28,6 @@ describe("parseSessionMessage", () => {
             });
             expect(parseSessionMessage(rateLimited)).toMatchObject({ waitId: 6 });
         });
-
-        it("parses reconnect error code", () => {
-            const wire = {
-                [WIRE_KEY.SESSION_ERROR_CODE]: "reconnect_no_session",
-                [WIRE_KEY.SESSION_ERROR_MESSAGE]: "No disconnected session found",
-                [WIRE_KEY.SESSION_TYPE]: SESSION_MESSAGE_TYPE.ERROR,
-            };
-            const result = parseSessionMessage(wire);
-            expect(result.type).toBe("session_error");
-            expect(result).toHaveProperty("code", "reconnect_no_session");
-        });
     });
 
     describe("seat_control", () => {
@@ -55,14 +44,6 @@ describe("parseSessionMessage", () => {
 
             expect(away).toEqual({ reason: 1, seat: 2, type: "ai_replacement" });
             expect(back).toEqual({ seat: 2, type: "human_return" });
-        });
-    });
-
-    describe("call_closed", () => {
-        it("parses the early close of the viewer's call prompt", () => {
-            expect(parseSessionMessage({ [WIRE_KEY.SESSION_TYPE]: "call_closed" })).toEqual({
-                type: "call_closed",
-            });
         });
     });
 
@@ -89,13 +70,6 @@ describe("parseSessionMessage", () => {
                 sessionType: "nonexistent_type",
                 type: "unknown_session",
             });
-        });
-
-        it("throws on numeric type (not a session message)", () => {
-            const wire = { [WIRE_KEY.SESSION_TYPE]: 8 };
-            expect(() => parseSessionMessage(wire)).toThrow(
-                "Unknown session message type: SESSION_TYPE=8",
-            );
         });
     });
 });

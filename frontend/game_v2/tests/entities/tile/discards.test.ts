@@ -39,22 +39,6 @@ function makeTiles(count: number, overrides?: Partial<DiscardTile>): DiscardTile
 }
 
 describe("Discards tile classes", () => {
-    test("normal tile renders .discard-tile without riichi or latest classes", () => {
-        const tiles: DiscardTile[] = [{ face: "1m" }];
-        const el = renderTo(Discards(tiles));
-        const wrapper = el.querySelector(".discard-tile");
-        expect(wrapper).not.toBeNull();
-        expect(wrapper?.classList.contains("discard-tile-riichi")).toBe(false);
-        expect(wrapper?.classList.contains("discard-tile--last")).toBe(false);
-    });
-
-    test("riichi tile has .discard-tile-riichi class", () => {
-        const tiles: DiscardTile[] = [{ face: "5s", riichi: true }];
-        const el = renderTo(Discards(tiles));
-        const wrapper = el.querySelector(".discard-tile");
-        expect(wrapper?.classList.contains("discard-tile-riichi")).toBe(true);
-    });
-
     test("reserves a riichi discard its sideways oblique slot, foreshortened along the screen's y axis in every river", () => {
         const slots = ([0, 90] as const).map((turn) => {
             const wrapper = renderTo(
@@ -98,40 +82,7 @@ describe("Discards latest discard", () => {
     });
 });
 
-describe("Discards container", () => {
-    test("renders .discards container with correct number of .discard-tile children", () => {
-        const tiles = makeTiles(4);
-        const el = renderTo(Discards(tiles));
-        const container = el.querySelector(".discards");
-        expect(container).not.toBeNull();
-        const allTiles = container?.querySelectorAll(".discard-tile");
-        expect(allTiles).toHaveLength(4);
-    });
-
-    test("empty discards renders .discards container with no rows", () => {
-        const el = renderTo(Discards([]));
-        const container = el.querySelector(".discards");
-        expect(container).not.toBeNull();
-        expect(container?.querySelectorAll(".discard-row")).toHaveLength(0);
-    });
-});
-
 describe("Discards row splitting", () => {
-    test("6 tiles produce 1 row with 6 tiles", () => {
-        const el = renderTo(Discards(makeTiles(6)));
-        const rows = el.querySelectorAll(".discard-row");
-        expect(rows).toHaveLength(1);
-        expect(rows[0].querySelectorAll(":scope > .discard-tile")).toHaveLength(6);
-    });
-
-    test("12 tiles produce 2 rows with 6 tiles each", () => {
-        const el = renderTo(Discards(makeTiles(12)));
-        const rows = el.querySelectorAll(".discard-row");
-        expect(rows).toHaveLength(2);
-        expect(rows[0].querySelectorAll(":scope > .discard-tile")).toHaveLength(6);
-        expect(rows[1].querySelectorAll(":scope > .discard-tile")).toHaveLength(6);
-    });
-
     test("a side river wraps 20 tiles into a fourth row of two, where a top or bottom river runs its third row on to eight", () => {
         function rowLengths(overflow: "run-on" | "wrap"): number[] {
             return [

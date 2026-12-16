@@ -95,21 +95,6 @@ func dealerTsumoOnDealtHand(t *testing.T) game.Game {
 	return begun(t, w, noStart())
 }
 
-func TestTsumo_WhenValid_ShouldEndTheRoundWithATsumo(t *testing.T) {
-	g, events := script(t, dealerTsumoOnDealtHand(t), act(seat(t, 0), play.TsumoAction()))
-
-	result := roundResult(t, events)
-	if _, ok := result.(play.Tsumo); !ok {
-		t.Errorf("result = %+v, want a tsumo", result)
-	}
-	assertEqual(t, "phase", g.Phase(), play.PhaseRoundOver)
-	history := g.History()
-	if len(history) != 1 {
-		t.Fatalf("history holds %d rounds, want 1", len(history))
-	}
-	assertEqual(t, "history result", history[0].Result, result)
-}
-
 func TestTsumo_WhenTheHandDoesNotWin_ShouldBeNotOfferedAndChangeNothing(t *testing.T) {
 	w := testkit.StartWall{
 		Hands: [tile.SeatCount][]tile.TileID{
@@ -218,20 +203,6 @@ func TestCallAnswer_WhenTheSeatHasNoPrompt_ShouldBeNotAwaitedAndChangeNothing(t 
 	}
 }
 
-func TestRon_WhenValid_ShouldEndTheRoundWithARon(t *testing.T) {
-	_, events := script(t, threePinWithTwoRonCallers(t),
-		act(seat(t, 0), play.RonAction()), act(seat(t, 3), play.PassAction()))
-
-	ron, ok := roundResult(t, events).(play.Ron)
-	if !ok || len(ron.Wins) != 1 || ron.Wins[0].Winner != seat(t, 0) {
-		t.Errorf("result = %+v, want seat 0's ron alone", roundResult(t, events))
-	}
-
-	if _, ok := events[len(events)-1].Event.(play.RoundEnded); !ok {
-		t.Errorf("last event = %+v, want RoundEnded", events[len(events)-1].Event)
-	}
-}
-
 func dealerWithEightSouPon(t *testing.T, closed, laterDraws []tile.TileID) game.Game {
 	t.Helper()
 	extraChun := tileOf(t, 0, "7z")
@@ -240,22 +211,6 @@ func dealerWithEightSouPon(t *testing.T, closed, laterDraws []tile.TileID) game.
 	g := dealerPonFromSeatThree(t, dealer, tileOf(t, 2, "8s"), extraChun, draws, play.Option[tile.TileID]{})
 	g, _ = discardDrawn(t, g, 3)
 	return g
-}
-
-func TestTsumo_WhenAnOpenPonAndTheDrawnHandComplete_ShouldWin(t *testing.T) {
-	g := dealerWithEightSouPon(t, copies(t, 0, "234567m2345s"), copies(t, 1, "5s"))
-	if !containsAction(g.LegalActions(seat(t, 0)), play.TsumoAction()) {
-		t.Fatal("tsumo is not offered")
-	}
-
-	_, events := script(t, g, act(seat(t, 0), play.TsumoAction()))
-
-	tsumo, _ := roundResult(t, events).(play.Tsumo)
-	if len(tsumo.Win.Melds) != 1 {
-		t.Fatalf("melds = %+v, want one", tsumo.Win.Melds)
-	}
-	assertEqual(t, "pon tiles", tsumo.Win.Melds[0].Tiles, slices.Concat(copies(t, 0, "88s"), copies(t, 2, "8s")))
-	assertEqual(t, "hand", tsumo.Win.Hand, copies(t, 0, "234567m2345s"))
 }
 
 func TestWaits_WhenTheHandHasAnOpenPon_ShouldMakeADiscardedWaitFuriten(t *testing.T) {

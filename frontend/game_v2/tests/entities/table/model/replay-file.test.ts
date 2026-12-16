@@ -2,16 +2,13 @@ import { encode } from "@msgpack/msgpack";
 import { assert, describe, expect, expectTypeOf, test } from "vitest";
 
 import { encodeReplayLines, encodeReplayRecords, joinBytes } from "#tests/fixtures/replay-records";
-import { WIRE_GAME_END, WIRE_GAME_STARTED, WIRE_ROUND_STARTED } from "#tests/fixtures/wire";
-import { type ReplayEvent, isReplayEvent, readReplayFile } from "@/entities/table";
+import { readReplayFile } from "@/entities/table";
 import {
     EVENT_TYPE,
-    type ParsedServerMessage,
     REPLAY_VERSION,
     REPLAY_WIRE_KEYS,
     WIRE_KEY,
     parseReplayLine,
-    parseServerMessage,
 } from "@/shared/protocol";
 
 // eslint-disable-next-line import/no-relative-parent-imports -- Shared backend golden pins the cross-language wire contract.
@@ -106,70 +103,6 @@ describe("readReplayFile - records", () => {
                 lineNumber: 2,
             },
         ]);
-    });
-});
-
-function parsedMessage(wirePayload: Record<string, unknown>): ParsedServerMessage {
-    const [, msg] = parseServerMessage(wirePayload);
-    if (!msg) {
-        throw new Error("Failed to parse test message");
-    }
-    return msg;
-}
-
-describe("isReplayEvent", () => {
-    test("accepts all 10 replay event types", () => {
-        const replayLines: Record<ReplayEvent["type"], Record<string, unknown>> = {
-            discard: { [WIRE_KEY.PACKED_MOVE]: 0, [WIRE_KEY.EVENT_TYPE]: 2 },
-            dora_revealed: { [WIRE_KEY.EVENT_TYPE]: 6, [WIRE_KEY.TILE_ID]: 0 },
-            draw: {
-                [WIRE_KEY.BANK_SECONDS]: 20,
-                [WIRE_KEY.PACKED_MOVE]: 136,
-                [WIRE_KEY.EVENT_TYPE]: 1,
-                [WIRE_KEY.TILES_REMAINING]: 69,
-                [WIRE_KEY.WAIT_ID]: 1,
-            },
-            game_end: WIRE_GAME_END,
-            game_started: WIRE_GAME_STARTED,
-            meld: { [WIRE_KEY.PACKED_MELD]: 24_384, [WIRE_KEY.EVENT_TYPE]: 0 },
-            pao_assigned: { [WIRE_KEY.EVENT_TYPE]: 14, [WIRE_KEY.PAO_SEAT]: 2, [WIRE_KEY.SEAT]: 0 },
-            riichi_declared: {
-                [WIRE_KEY.RIICHI_STICKS]: 1,
-                [WIRE_KEY.SEAT]: 0,
-                [WIRE_KEY.SCORE]: 240,
-                [WIRE_KEY.EVENT_TYPE]: 5,
-            },
-            round_end: {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 4,
-                [WIRE_KEY.ABORTIVE_REASON]: "four_riichi",
-                [WIRE_KEY.RESULT_TYPE]: 4,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: 4,
-            },
-            round_started: WIRE_ROUND_STARTED,
-        };
-
-        for (const [type, wire] of Object.entries(replayLines)) {
-            const msg = parsedMessage(wire);
-            expect([msg.type, isReplayEvent(msg)]).toEqual([type, true]);
-        }
-    });
-
-    test("rejects error event", () => {
-        const msg = parsedMessage({
-            [WIRE_KEY.GAME_ERROR_CODE]: "test",
-            [WIRE_KEY.GAME_ERROR_MESSAGE]: "test",
-            [WIRE_KEY.EVENT_TYPE]: 7,
-        });
-        expect(isReplayEvent(msg)).toBe(false);
-    });
-
-    test("rejects furiten event", () => {
-        const msg = parsedMessage({ [WIRE_KEY.FURITEN]: true, [WIRE_KEY.EVENT_TYPE]: 11 });
-        expect(isReplayEvent(msg)).toBe(false);
     });
 });
 

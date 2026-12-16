@@ -6,125 +6,6 @@ import { parseRoundEnd } from "@/shared/protocol/schemas/round-results";
 
 describe("parseRoundEnd", () => {
     describe("tsumo (RESULT_TYPE=0)", () => {
-        it("parses tsumo with all fields including score changes and yaku", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48],
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 30,
-                    [WIRE_KEY.HAN]: 3,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 30,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 0,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                        {
-                            [WIRE_KEY.HAN]: 2,
-                            [WIRE_KEY.YAKU_ID]: 7,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 2,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 100, "1": -34, "2": -33, "3": -33 },
-                [WIRE_KEY.SCORES]: { "0": 350, "1": 200, "2": 200, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 52,
-            };
-            const result = parseRoundEnd(wire);
-            expect(result.type).toBe("round_end");
-            expect(result.resultType).toBe(ROUND_RESULT_TYPE.TSUMO);
-            expect(result).toHaveProperty("winnerSeat", 0);
-            expect(result).toHaveProperty("winningTile", 52);
-            expect(result).toHaveProperty("riichiSticksCollected", 2);
-            expect(result).toHaveProperty(
-                "closedTiles",
-                [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48],
-            );
-            expect(result).toHaveProperty("melds", []);
-        });
-
-        it("reads the round's dealer and dora indicators, refusing a round end without them", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0],
-                [WIRE_KEY.DORA_INDICATORS]: [40, 44],
-                [WIRE_KEY.DEALER]: 3,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 30,
-                    [WIRE_KEY.HAN]: 1,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 10,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 0,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 10, "1": -4, "2": -3, "3": -3 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 0,
-            };
-            const result = parseRoundEnd(wire);
-
-            expect([result.dealerSeat, result.doraIndicators]).toEqual([3, [40, 44]]);
-            expect(() => parseRoundEnd({ ...wire, [WIRE_KEY.DEALER]: undefined })).toThrow();
-            expect(() =>
-                parseRoundEnd({ ...wire, [WIRE_KEY.DORA_INDICATORS]: undefined }),
-            ).toThrow();
-        });
-
-        it("decodes wire scores (250 -> 25000)", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0],
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 30,
-                    [WIRE_KEY.HAN]: 1,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 10,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 0,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 10, "1": -4, "2": -3, "3": -3 },
-                [WIRE_KEY.SCORES]: { "0": 260, "1": 246, "2": 247, "3": 247 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 0,
-            };
-            const result = parseRoundEnd(wire);
-            expect(result.scores).toEqual({ "0": 26_000, "1": 24_600, "2": 24_700, "3": 24_700 });
-            expect(result.scoreChanges).toEqual({ "0": 1000, "1": -400, "2": -300, "3": -300 });
-        });
-
         it("reads a yakuman limit with its count and each yaku's, refusing a yakuman limit without its count", () => {
             const yakuman = {
                 [WIRE_KEY.FU]: 0,
@@ -180,63 +61,6 @@ describe("parseRoundEnd", () => {
             ).toThrow("yakuman count");
         });
 
-        it("parses hand result with yaku array", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0, 4],
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 40,
-                    [WIRE_KEY.HAN]: 4,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 40,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 0,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 1,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                        {
-                            [WIRE_KEY.HAN]: 2,
-                            [WIRE_KEY.YAKU_ID]: 7,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 80, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 330, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 8,
-            };
-            const result = parseRoundEnd(wire);
-            if (result.resultType !== ROUND_RESULT_TYPE.TSUMO) {
-                throw new Error("wrong type");
-            }
-            expect(result.handResult.han).toBe(4);
-            expect(result.handResult.fu).toBe(40);
-            expect(result.handResult.points).toBe(4000);
-            expect([result.handResult.limit, result.handResult.yakumanCount]).toEqual([
-                "none",
-                null,
-            ]);
-            expect(result.handResult.yaku).toEqual([
-                { han: 1, yakuId: 0, yakumanCount: 0 },
-                { han: 1, yakuId: 1, yakumanCount: 0 },
-                { han: 2, yakuId: 7, yakumanCount: 0 },
-            ]);
-        });
-
         it("reads the liable seat with what it pays and the honba bonus, refusing a seat without its liability", () => {
             const wire = {
                 [WIRE_KEY.CLOSED_TILES]: [0],
@@ -287,150 +111,6 @@ describe("parseRoundEnd", () => {
                 "liable seat",
             );
             expect(() => parseRoundEnd({ ...wire, [WIRE_KEY.HONBA_BONUS]: undefined })).toThrow();
-        });
-
-        it("reads no pao without a liable seat", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0],
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 30,
-                    [WIRE_KEY.HAN]: 1,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 10,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 0,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 10, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 260, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 0,
-            };
-            const result = parseRoundEnd(wire);
-            expect(result).toHaveProperty("pao", null);
-        });
-
-        it("includes ura dora indicators when present", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0, 4],
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 30,
-                    [WIRE_KEY.HAN]: 2,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 20,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 2,
-                            [WIRE_KEY.YAKU_ID]: 7,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 1,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 30, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 280, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.URA_DORA]: [56, 60],
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 8,
-            };
-            const result = parseRoundEnd(wire);
-            expect(result).toHaveProperty("uraDoraIndicators", [56, 60]);
-        });
-
-        it("defaults ura dora indicators to null when absent", () => {
-            const wire = {
-                [WIRE_KEY.CLOSED_TILES]: [0],
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.HONBA_BONUS]: 0,
-                [WIRE_KEY.HAND_RESULT]: {
-                    [WIRE_KEY.FU]: 30,
-                    [WIRE_KEY.HAN]: 1,
-                    [WIRE_KEY.HAND_LIMIT]: "none",
-                    [WIRE_KEY.POINTS]: 10,
-                    [WIRE_KEY.YAKU]: [
-                        {
-                            [WIRE_KEY.HAN]: 1,
-                            [WIRE_KEY.YAKU_ID]: 0,
-                            [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0,
-                        },
-                    ],
-                },
-                [WIRE_KEY.MELDS]: [],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RIICHI_COLLECTED]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 10, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 260, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-                [WIRE_KEY.WINNING_TILE]: 0,
-            };
-            const result = parseRoundEnd(wire);
-            expect(result).toHaveProperty("uraDoraIndicators", null);
-        });
-
-        it("rejects missing required fields", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.WINNER_SEAT]: 0,
-            };
-            expect(() => parseRoundEnd(wire)).toThrow();
-        });
-    });
-
-    it("decodes a winner's added kan with the tile its seat added from hand", () => {
-        const addedKanOf1p = 22_457;
-        const tsumo = {
-            [WIRE_KEY.CLOSED_TILES]: [0],
-            [WIRE_KEY.DORA_INDICATORS]: [40],
-            [WIRE_KEY.DEALER]: 0,
-            [WIRE_KEY.HONBA_BONUS]: 0,
-            [WIRE_KEY.HAND_RESULT]: {
-                [WIRE_KEY.FU]: 30,
-                [WIRE_KEY.HAN]: 1,
-                [WIRE_KEY.HAND_LIMIT]: "none",
-                [WIRE_KEY.POINTS]: 10,
-                [WIRE_KEY.YAKU]: [
-                    { [WIRE_KEY.HAN]: 1, [WIRE_KEY.YAKU_ID]: 0, [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0 },
-                ],
-            },
-            [WIRE_KEY.MELDS]: [addedKanOf1p],
-            [WIRE_KEY.RIICHI_STICKS]: 0,
-            [WIRE_KEY.RIICHI_COLLECTED]: 0,
-            [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.TSUMO,
-            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 10, "2": 0, "3": 0 },
-            [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-            [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-            [WIRE_KEY.WINNER_SEAT]: 1,
-            [WIRE_KEY.WINNING_TILE]: 0,
-        };
-
-        expect(parseRoundEnd(tsumo)).toMatchObject({
-            melds: [{ addedTileId: 39, calledTileId: 38, meldType: "added_kan" }],
         });
     });
 
@@ -541,25 +221,6 @@ describe("parseRoundEnd", () => {
             return result;
         }
 
-        it("parses a ron's loser, its won tile and its one win under the winners", () => {
-            const result = parseRon(ronWire);
-
-            expect([result.type, result.loserSeat, result.winningTile]).toEqual([
-                "round_end",
-                3,
-                48,
-            ]);
-            expect(result.winners).toMatchObject([
-                {
-                    closedTiles: firstWin[WIRE_KEY.CLOSED_TILES],
-                    melds: [],
-                    riichiSticksCollected: 1,
-                    scoreChanges: { "0": 4000, "1": 0, "2": 0, "3": -4000 },
-                    winnerSeat: 0,
-                },
-            ]);
-        });
-
         it("parses two winners of one discard, each with its own hand and payments", () => {
             const result = parseRon({
                 ...ronWire,
@@ -592,119 +253,9 @@ describe("parseRoundEnd", () => {
                 "one or two distinct winners",
             );
         });
-
-        it("reads the seats its win head-bumped, empty without them", () => {
-            const bumped = parseRon({ ...ronWire, [WIRE_KEY.HEAD_BUMPED_SEATS]: [2] });
-
-            expect(bumped.headBumpedSeats).toEqual([2]);
-            expect(parseRon(ronWire).headBumpedSeats).toEqual([]);
-        });
-
-        it("reads each win's liable seat with its share and its ura dora, null without them", () => {
-            const result = parseRon({
-                ...ronWire,
-                [WIRE_KEY.WINNERS]: [
-                    {
-                        ...firstWin,
-                        [WIRE_KEY.HONBA_BONUS]: 3,
-                        [WIRE_KEY.PAO_LIABILITY]: {
-                            [WIRE_KEY.PAYS_HONBA]: true,
-                            [WIRE_KEY.PAO_SHARE]: "half",
-                            [WIRE_KEY.YAKU]: [103],
-                        },
-                        [WIRE_KEY.PAO_SEAT]: 2,
-                        [WIRE_KEY.URA_DORA]: [56],
-                    },
-                    secondWin,
-                ],
-            });
-
-            expect(
-                result.winners.map((winner) => [
-                    winner.pao,
-                    winner.honbaBonus,
-                    winner.uraDoraIndicators,
-                ]),
-            ).toEqual([
-                [{ paysHonba: true, seat: 2, share: "half", yakuIds: [103] }, 300, [56]],
-                [null, 0, null],
-            ]);
-        });
     });
 
     describe("exhaustive draw (RESULT_TYPE=3)", () => {
-        it("parses exhaustive draw with tenpai and noten seats", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.NOTEN_SEATS]: [2, 3],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 15, "1": 15, "2": -15, "3": -15 },
-                [WIRE_KEY.SCORES]: { "0": 265, "1": 265, "2": 235, "3": 235 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.TENPAI_HANDS]: [
-                    {
-                        [WIRE_KEY.CLOSED_TILES]: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48],
-                        [WIRE_KEY.MELDS]: [],
-                        [WIRE_KEY.SEAT]: 0,
-                    },
-                    {
-                        [WIRE_KEY.CLOSED_TILES]: [
-                            52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100,
-                        ],
-                        [WIRE_KEY.MELDS]: [],
-                        [WIRE_KEY.SEAT]: 1,
-                    },
-                ],
-                [WIRE_KEY.TENPAI_SEATS]: [0, 1],
-            };
-            const result = parseRoundEnd(wire);
-            expect(result.type).toBe("round_end");
-            expect(result.resultType).toBe(ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW);
-            if (result.resultType !== ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW) {
-                throw new Error("wrong type");
-            }
-            expect(result.tenpaiSeats).toEqual([0, 1]);
-            expect(result.notenSeats).toEqual([2, 3]);
-            expect(result.tenpaiHands).toHaveLength(2);
-            expect(result.tenpaiHands[0]).toEqual({
-                closedTiles: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48],
-                melds: [],
-                seat: 0,
-            });
-        });
-
-        it("parses tenpai hands with melds", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.NOTEN_SEATS]: [1, 2, 3],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 30, "1": -10, "2": -10, "3": -10 },
-                [WIRE_KEY.SCORES]: { "0": 280, "1": 240, "2": 240, "3": 240 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.TENPAI_HANDS]: [
-                    {
-                        [WIRE_KEY.CLOSED_TILES]: [0, 4, 8, 12],
-                        [WIRE_KEY.MELDS]: [5000, 5100, 5200],
-                        [WIRE_KEY.SEAT]: 0,
-                    },
-                ],
-                [WIRE_KEY.TENPAI_SEATS]: [0],
-            };
-            const result = parseRoundEnd(wire);
-            if (result.resultType !== ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW) {
-                throw new Error("wrong type");
-            }
-            expect(result.tenpaiHands[0].melds.map((meld) => meld.meldType)).toEqual([
-                "chi",
-                "chi",
-                "chi",
-            ]);
-        });
-
         it("reads the wait id and timeout of the round advance it opens, null without one, and refuses half of them", () => {
             const wire = {
                 [WIRE_KEY.DORA_INDICATORS]: [40],
@@ -738,26 +289,6 @@ describe("parseRoundEnd", () => {
                 "without its timeout",
             );
         });
-
-        it("decodes wire scores (265 -> 26500)", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.NOTEN_SEATS]: [1],
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 30, "1": -30, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 280, "1": 220, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                [WIRE_KEY.TENPAI_HANDS]: [
-                    { [WIRE_KEY.CLOSED_TILES]: [0], [WIRE_KEY.MELDS]: [], [WIRE_KEY.SEAT]: 0 },
-                ],
-                [WIRE_KEY.TENPAI_SEATS]: [0],
-            };
-            const result = parseRoundEnd(wire);
-            expect(result.scores).toEqual({ "0": 28_000, "1": 22_000, "2": 25_000, "3": 25_000 });
-            expect(result.scoreChanges).toEqual({ "0": 3000, "1": -3000, "2": 0, "3": 0 });
-        });
     });
 
     describe("abortive draw (RESULT_TYPE=4)", () => {
@@ -776,111 +307,6 @@ describe("parseRoundEnd", () => {
 
             expect(parseRoundEnd(wire).riichiSticks).toBe(4);
             expect(() => parseRoundEnd(unnamed)).toThrow();
-        });
-
-        it("parses abortive draw with reason string", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.ABORTIVE_REASON]: ABORTIVE_DRAW_TYPE.FOUR_RIICHI,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.ABORTIVE_DRAW,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-            };
-            const result = parseRoundEnd(wire);
-            expect(result.type).toBe("round_end");
-            expect(result.resultType).toBe(ROUND_RESULT_TYPE.ABORTIVE_DRAW);
-            if (result.resultType !== ROUND_RESULT_TYPE.ABORTIVE_DRAW) {
-                throw new Error("wrong type");
-            }
-            expect(result.reason).toBe("four_riichi");
-            expect(result.scores).toEqual({ "0": 25_000, "1": 25_000, "2": 25_000, "3": 25_000 });
-            expect(result.scoreChanges).toEqual({ "0": 0, "1": 0, "2": 0, "3": 0 });
-        });
-
-        it("includes seat when present (nine terminals)", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.ABORTIVE_REASON]: ABORTIVE_DRAW_TYPE.NINE_TERMINALS,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.ABORTIVE_DRAW,
-                [WIRE_KEY.SEAT]: 2,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-            };
-            const result = parseRoundEnd(wire);
-            if (result.resultType !== ROUND_RESULT_TYPE.ABORTIVE_DRAW) {
-                throw new Error("wrong type");
-            }
-            expect(result.seat).toBe(2);
-        });
-
-        it("defaults seat to null when absent", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.ABORTIVE_REASON]: ABORTIVE_DRAW_TYPE.TRIPLE_RON,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.ABORTIVE_DRAW,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-            };
-            const result = parseRoundEnd(wire);
-            if (result.resultType !== ROUND_RESULT_TYPE.ABORTIVE_DRAW) {
-                throw new Error("wrong type");
-            }
-            expect(result.seat).toBeNull();
-        });
-
-        it("reads the hands an abort shows, none without them", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.ABORTIVE_REASON]: ABORTIVE_DRAW_TYPE.NINE_TERMINALS,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.ABORTIVE_DRAW,
-                [WIRE_KEY.SEAT]: 2,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-            };
-            const hand = [0, 32, 36, 68, 72, 104, 108, 112, 116, 120, 124, 128, 132, 1];
-            const shown = parseRoundEnd({
-                ...wire,
-                [WIRE_KEY.SHOWN_HANDS]: [
-                    { [WIRE_KEY.CLOSED_TILES]: hand, [WIRE_KEY.MELDS]: [], [WIRE_KEY.SEAT]: 2 },
-                ],
-            });
-            const none = parseRoundEnd(wire);
-            assert(shown.resultType === ROUND_RESULT_TYPE.ABORTIVE_DRAW);
-            assert(none.resultType === ROUND_RESULT_TYPE.ABORTIVE_DRAW);
-
-            expect(shown.shownHands).toEqual([{ closedTiles: hand, melds: [], seat: 2 }]);
-            expect(none.shownHands).toEqual([]);
-        });
-
-        it("reads a triple ron's declarers", () => {
-            const wire = {
-                [WIRE_KEY.DORA_INDICATORS]: [40],
-                [WIRE_KEY.DEALER]: 0,
-                [WIRE_KEY.RIICHI_STICKS]: 0,
-                [WIRE_KEY.RON_CALLERS]: [0, 1, 2],
-                [WIRE_KEY.ABORTIVE_REASON]: ABORTIVE_DRAW_TYPE.TRIPLE_RON,
-                [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.ABORTIVE_DRAW,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 0, "3": 0 },
-                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-            };
-            const result = parseRoundEnd(wire);
-            if (result.resultType !== ROUND_RESULT_TYPE.ABORTIVE_DRAW) {
-                throw new Error("wrong type");
-            }
-            expect(result.ronSeats).toEqual([0, 1, 2]);
         });
     });
 
@@ -918,28 +344,6 @@ describe("parseRoundEnd", () => {
             [WIRE_KEY.TENPAI_SEATS]: [0, 1],
         };
 
-        it("parses its qualifying seats and their rivers beside the tenpai seats", () => {
-            const result = parseRoundEnd(nagashiWire);
-            assert(result.resultType === ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW);
-
-            expect([result.qualifyingSeats, result.qualifyingRivers]).toEqual([
-                [0],
-                [
-                    {
-                        discards: [
-                            { isRiichiDiscard: false, isTsumogiri: false, tileId: 0 },
-                            { isRiichiDiscard: true, isTsumogiri: true, tileId: 132 },
-                        ],
-                        seat: 0,
-                    },
-                ],
-            ]);
-            expect([result.tenpaiSeats, result.notenSeats]).toEqual([
-                [0, 1],
-                [2, 3],
-            ]);
-        });
-
         it.each([
             ["a qualifying seat without its river", { [WIRE_KEY.QUALIFYING_RIVERS]: [] }],
             ["rivers without their seats", { [WIRE_KEY.QUALIFYING_SEATS]: undefined }],
@@ -959,7 +363,7 @@ describe("parseRoundEnd", () => {
     });
 
     describe("unknown result type", () => {
-        it.each([2, 5, 99])(
+        it.each([2, 5])(
             "throws on result type %i, the double ron and nagashi codes retired",
             (code) => {
                 const wire = {

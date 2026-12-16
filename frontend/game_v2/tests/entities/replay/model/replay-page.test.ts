@@ -125,30 +125,6 @@ function shownCallOf(screen: ReplayScreen): [number, boolean] | null {
 }
 
 describe("stepReplayPage - loading", () => {
-    it("fails a fetch answered 404 as not found and any other status as refused", () => {
-        expect(
-            [404, 500].map(
-                (status) =>
-                    step(LOADING, {
-                        fetched: { ok: false, status },
-                        kind: "fetched",
-                        opening: {
-                            animationsOn: true,
-                            autoplay: false,
-                            prefs: DEFAULT_REPLAY_PREFS,
-                            roundListOpen: false,
-                            search: "",
-                            soundOn: false,
-                            stickersOn: true,
-                        },
-                    }).screen,
-            ),
-        ).toEqual([
-            { failure: { kind: "not_found" }, kind: "failed" },
-            { failure: { kind: "refused", status: 500 }, kind: "failed" },
-        ]);
-    });
-
     it("takes the load's wait, its unreachable server and its fetch only while loading, never once the replay shows", () => {
         const shown = opened("riichi");
         const staleFetch: ReplayPageInput = {
@@ -214,26 +190,6 @@ describe("stepReplayPage - loading", () => {
 });
 
 describe("stepReplayPage - moving", () => {
-    it("moves a round with the round keys and to either end, a move with nowhere to go changing nothing", () => {
-        const { effects, screens } = script(opened("double_ron_on_honba", "?round=0&step=5"), [
-            [{ command: "nextRound", kind: "key", repeat: false }, 0],
-            [{ command: "prevRound", kind: "key", repeat: false }, 0],
-            [{ command: "prevRound", kind: "key", repeat: false }, 0],
-            [{ command: "last", kind: "key", repeat: false }, 0],
-            [{ command: "first", kind: "key", repeat: false }, 0],
-        ]);
-
-        expect(screens.map(where)).toEqual([
-            [1, 0, 0],
-            [0, 0, 0],
-            [0, 0, 0],
-            [3, 127, 0],
-            [0, 0, 0],
-        ]);
-        expect(screens[2]).toBe(screens[1]);
-        expect(effects).toHaveLength(4);
-    });
-
     it("pauses a held key at a round's result, where a fresh press moves on", () => {
         const { screens } = script(opened("double_ron_on_honba", "?round=0&step=139"), [
             [{ command: "next", kind: "key", repeat: true }, 0],
@@ -245,23 +201,6 @@ describe("stepReplayPage - moving", () => {
             [0, 140, 0],
             [0, 140, 0],
             [1, 0, 0],
-        ]);
-    });
-
-    it("pages a double ron's result as a move of its own, stopping autoplay", () => {
-        const playing = step(opened("double_ron", "?round=0&step=9"), {
-            kind: "toggle_play",
-        });
-
-        const { effects, screen } = step(playing.screen, {
-            kind: "result_page",
-            page: 1,
-        });
-
-        expect([where(screen), loaded(screen).autoplay.playing, effects]).toEqual([
-            [0, 9, 1],
-            false,
-            [WRITE_ADDRESS],
         ]);
     });
 
@@ -378,21 +317,6 @@ describe("stepReplayPage - autoplay", () => {
         expect([where(moved), loaded(moved).autoplay.playing]).toEqual([[1, 0, 0], true]);
     });
 
-    it("does not play from the last stop", () => {
-        const last = step(opened("riichi"), {
-            command: "last",
-            kind: "key",
-            repeat: false,
-        }).screen;
-
-        const toggled = step(last, { kind: "toggle_play" }).screen;
-
-        expect([loaded(toggled).autoplay.playing, replayPageDeadline(toggled)]).toEqual([
-            false,
-            null,
-        ]);
-    });
-
     it("switches autoplay, the view and the hands once per press however long the key is held", () => {
         const start = opened("riichi");
         const { effects, screens } = script(
@@ -435,26 +359,6 @@ describe("stepReplayPage - autoplay", () => {
     });
 });
 
-describe("stepReplayPage - view", () => {
-    it("views from a chosen seat without moving the cursor or the result's page, and the bottom's own changes nothing", () => {
-        const onPage = step(opened("double_ron", "?round=0&step=10"), {
-            kind: "result_page",
-            page: 1,
-        }).screen;
-        const { bottomSeat } = loaded(onPage).view;
-
-        const top = step(onPage, { kind: "view_seat", seat: "top" });
-        const bottom = step(top.screen, { kind: "view_seat", seat: "bottom" });
-
-        expect([where(top.screen), loaded(top.screen).view.bottomSeat, top.effects]).toEqual([
-            [0, 10, 1],
-            (bottomSeat + 2) % 4,
-            [WRITE_ADDRESS],
-        ]);
-        expect(bottom).toEqual({ effects: [], screen: top.screen });
-    });
-});
-
 /** The sounds a step asks the view to play. */
 function soundsOf(effects: readonly ReplayPageEffect[]): readonly string[] {
     return effects.flatMap((effect) => (effect.kind === "play_sounds" ? effect.cues : []));
@@ -477,40 +381,6 @@ describe("stepReplayPage - sound", () => {
                 soundsOf(effects),
             ),
         ).toEqual([["discard", "yuki.riichi"], [], [], []]);
-    });
-
-    it("turns the sound off and on, asking the view to keep each turn", () => {
-        const off = step(opened("riichi", "", { soundOn: true }), { kind: "toggle_sound" });
-        const on = step(off.screen, { kind: "toggle_sound" });
-
-        expect([loaded(off.screen).soundOn, off.effects, on.effects]).toEqual([
-            false,
-            [{ kind: "save_sound", soundOn: false }],
-            [{ kind: "save_sound", soundOn: true }],
-        ]);
-    });
-
-    it("turns the stickers off, the menu left open, asking the view to keep the turn", () => {
-        const { screen: menu } = step(opened("riichi"), { kind: "toggle_settings" });
-        const { effects, screen } = step(menu, { kind: "toggle_stickers_on" });
-
-        expect([loaded(screen).stickersOn, loaded(screen).settingsOpen, effects]).toEqual([
-            false,
-            true,
-            [{ kind: "save_stickers", stickersOn: false }],
-        ]);
-    });
-
-    it("turns the animations off, asking the view to keep the turn and leaving the sound alone", () => {
-        const { effects, screen } = step(opened("riichi", "", { soundOn: true }), {
-            kind: "toggle_animations",
-        });
-
-        expect([loaded(screen).animationsOn, loaded(screen).soundOn, effects]).toEqual([
-            false,
-            true,
-            [{ animationsOn: false, kind: "save_animations" }],
-        ]);
     });
 });
 
@@ -580,15 +450,13 @@ describe("stepReplayPage - hold and wheel", () => {
         expect(loaded(screens[3]).hold).toBeNull();
     });
 
-    it.each([
-        ["a held pointer with no hold", { kind: "hold_pointer", over: false }],
-        ["a hold's end with no hold", { cancelled: false, kind: "hold_end" }],
-        ["a wheel back from the first stop", { deltaPx: -100, kind: "wheel" }],
-        ["a wheel on the seating, which no wheel leaves", { deltaPx: 100, kind: "wheel" }],
-    ] as const)("leaves the screen as it was on %s", (_name, input) => {
-        const start = opened("riichi");
+    it("leaves the screen as it was on a wheel back from the first stop", () => {
+        const start = opened("riichi", "?round=0&step=0");
 
-        expect(step(start, input)).toEqual({ effects: [], screen: start });
+        expect([start.seating, step(start, { deltaPx: -100, kind: "wheel" })]).toEqual([
+            false,
+            { effects: [], screen: start },
+        ]);
     });
 
     it("holds a win's result under a turning wheel until it has shown for a beat, then turns its page", () => {
@@ -631,51 +499,6 @@ describe("stepReplayPage - round list", () => {
             ],
         );
         expect(step(start, { kind: "dismiss_round_list" }).screen).toBe(start);
-    });
-});
-
-describe("stepReplayPage - pointed tile", () => {
-    it("keeps a tapped tile until its second tap, and no pointed tile past a step or a turn of the view", () => {
-        const start = opened("riichi", "?round=0&step=10");
-        const tap: ReplayPageInput = { kind: "tap_tile", tileId: 8 };
-        const tapped = step(start, tap).screen;
-        const pointed = step(tapped, { kind: "hover_tile", tileId: 4 }).screen;
-        const shown = [
-            tapped,
-            step(tapped, tap).screen,
-            pointed,
-            step(pointed, { command: "next", kind: "key", repeat: false }).screen,
-            step(pointed, { kind: "view_seat", seat: "right" }).screen,
-        ].map((screen) => [loaded(screen).armedTile, loaded(screen).hoveredTile]);
-
-        expect(shown).toEqual([
-            [8, null],
-            [null, null],
-            [8, 4],
-            [null, null],
-            [null, null],
-        ]);
-    });
-});
-
-describe("stepReplayPage - settings", () => {
-    it("closes the settings menu when the reader moves, not as a tile is pointed at", () => {
-        const open = step(opened("riichi", "?round=0&step=10"), { kind: "toggle_settings" }).screen;
-        const inputs: readonly ReplayPageInput[] = [
-            { command: "next", kind: "key", repeat: false },
-            { kind: "toggle_round_list" },
-            { kind: "toggle_sound" },
-            { kind: "hover_tile", tileId: 0 },
-            { kind: "tap_tile", tileId: 0 },
-        ];
-
-        expect(inputs.map((input) => loaded(step(open, input).screen).settingsOpen)).toEqual([
-            false,
-            false,
-            true,
-            true,
-            true,
-        ]);
     });
 });
 

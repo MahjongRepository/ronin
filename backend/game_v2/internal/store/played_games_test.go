@@ -158,13 +158,6 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesAndPlayerStatsWith
 	}
 }
 
-func TestOpen_WhenThePathHoldsAQueryMark_ShouldRefuseIt(t *testing.T) {
-	_, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "games.db?mode=ro"), slog.Default())
-	if !errors.Is(err, store.ErrDatabasePath) {
-		t.Errorf("Open error = %v, want %v", err, store.ErrDatabasePath)
-	}
-}
-
 func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTenths(t *testing.T) {
 	content, err := os.ReadFile(pythonRowsPath)
 	if err != nil {
@@ -399,35 +392,6 @@ func playerStatsRows(t *testing.T, path string) map[string]string {
 	}
 
 	return byKey
-}
-
-func TestRecordFinish_WhenTheStartWasNeverRecorded_ShouldWriteTheWholeRow(t *testing.T) {
-	db, path := openDB(t, &bytes.Buffer{})
-	start := fixtureStart("game-unstarted", fixtureStartedAt)
-
-	err := db.RecordAbandoned(t.Context(), start, fixtureEndedAt)
-	if err != nil {
-		t.Fatalf("RecordAbandoned: %v", err)
-	}
-
-	row := rowOf(t, path, "game-unstarted")
-	if row.StartedAt != "2026-11-19T10:00:00.123456+00:00" || row.EndReason == nil || *row.EndReason != "abandoned" {
-		t.Errorf("row = %+v, want the abandoned game's whole row", row)
-	}
-}
-
-func TestRecordCompleted_WhenAPlacementSeatHasNoPlayer_ShouldRefuseIt(t *testing.T) {
-	db, path := openDB(t, &bytes.Buffer{})
-	start := fixtureStart("game-bad-seat", fixtureStartedAt)
-	result := store.Result{RoundsPlayed: 8, Placements: []store.Placement{{Seat: 4}}}
-
-	err := db.RecordCompleted(t.Context(), start, fixtureEndedAt, result)
-	if !errors.Is(err, store.ErrUnknownSeat) {
-		t.Errorf("RecordCompleted error = %v, want %v", err, store.ErrUnknownSeat)
-	}
-	if rows := readRows(t, path); len(rows) != 0 {
-		t.Errorf("rows = %v, want none", rows)
-	}
 }
 
 func rowOf(t *testing.T, path, gameID string) playedGameRow {

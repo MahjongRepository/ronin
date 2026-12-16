@@ -105,19 +105,6 @@ describe("Meld - closed kan", () => {
         expect(el.querySelectorAll(".tile-back")).toHaveLength(2);
         expect(laidTiles(el)).toHaveLength(4);
     });
-
-    test("uses correct tile faces for honor tiles", () => {
-        // East wind (type34=27), tileIds 108-111
-        const input: MeldInput = {
-            calledTileId: null,
-            callerSeat: 2,
-            fromSeat: null,
-            meldType: "closed_kan",
-            tileIds: [108, 109, 110, 111],
-        };
-        const el = renderTo(Meld(meldTiles(input)));
-        expect(el.querySelectorAll(".tile-back")).toHaveLength(2);
-    });
 });
 
 describe("meldTiles - closed kan with a red five", () => {
@@ -211,22 +198,6 @@ describe("Meld - added kan", () => {
         expect(slotsWith(el, "meld-tile-stacked")).toEqual([slot]);
     });
 
-    test("stacked tile has bottom and top sideways children", () => {
-        const input: MeldInput = {
-            addedTileId: 3,
-            calledTileId: 2,
-            callerSeat: 0,
-            fromSeat: 1,
-            meldType: "added_kan",
-            tileIds: [0, 1, 2, 3],
-        };
-        const el = renderTo(Meld(meldTiles(input)));
-        const stacked = el.querySelector(".meld-tile-stacked")!;
-        expect(stacked.querySelector(".meld-tile-stacked-bottom")).not.toBeNull();
-        expect(stacked.querySelector(".meld-tile-stacked-top")).not.toBeNull();
-        expect(stacked.querySelectorAll(".meld-tile-sideways")).toHaveLength(2);
-    });
-
     test("paints an added kan's tile nearer the screen's bottom last at every seat, square-topped against the other: the called one, the added one at the top seat", () => {
         const input: MeldInput = {
             addedTileId: 3,
@@ -292,22 +263,5 @@ describe("Meld - added kan", () => {
             [1, LYING_BODY.topShare],
             [LYING_BODY.topShare, 1],
         ]);
-    });
-
-    test("lays an own meld's tiles in the common lying bodies, its called tile across", () => {
-        const input: MeldInput = {
-            calledTileId: 4,
-            callerSeat: 0,
-            fromSeat: 3,
-            meldType: "chi",
-            tileIds: [8, 4, 0],
-        };
-        const el = renderTo(Meld(meldTiles(input), { turn: 0 }));
-
-        expect(
-            [...laidTiles(el)].map((tile) =>
-                tile.querySelector('.tile__body use[href^="#body-"]')?.getAttribute("href"),
-            ),
-        ).toEqual(["#body-lying-sideways", "#body-lying", "#body-lying"]);
     });
 });

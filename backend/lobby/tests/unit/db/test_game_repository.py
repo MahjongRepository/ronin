@@ -102,13 +102,6 @@ def _select_all_games(conn: sqlite3.Connection) -> list[PlayedGame]:
 
 
 class TestRecordGame:
-    async def test_game_repository__when_game_created__should_store_it_unfinished(
-        self, repo: SqliteGameRepository, db: Database
-    ):
-        repo.create_game(_start())
-
-        assert await db.submit_read(_select_all_games) == [_start()]
-
     async def test_game_repository__when_game_created_twice__should_keep_the_first_and_warn(
         self, repo: SqliteGameRepository, db: Database, caplog: pytest.LogCaptureFixture
     ):

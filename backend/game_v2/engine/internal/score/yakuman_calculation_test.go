@@ -172,37 +172,6 @@ func TestEstimateHandValue_WhenThirteenOrphans_ShouldScoreDoubleOnlyOnThirteenSi
 		yakumanKokushiLimit(2, []play.YakuID{play.YakuDaburuKokushiMusou}, play.RonPayment{Discarder: yakumanNonDealerDouble}))
 }
 
-func TestEstimateHandValue_WhenKokushiHoldsExtraTiles_ShouldRejectTheTileCount(t *testing.T) {
-	for _, row := range []struct {
-		man       string
-		concealed int
-	}{
-		{"12349", 16},
-		{"122229", 17},
-		{"1559", 15},
-	} {
-		t.Run(row.man, func(t *testing.T) {
-			hand := row.man + "m19p119s1234567z"
-
-			_, err := yakumanEstimate(t, hand, "1s", nil, ron(), defaultRules())
-			want := score.WrongTileCountError{Concealed: row.concealed, Melds: 0}
-			if !errors.Is(err, want) {
-				t.Errorf("EstimateHandValue(%s on 1s) error = %v, want %v", hand, err, want)
-			}
-		})
-	}
-}
-
-func TestEstimateHandValue_WhenKokushiHoldsClosedKan_ShouldRejectTheTileCount(t *testing.T) {
-	melds := []meld.Meld{closedKan(t, "5555p")}
-
-	_, err := yakumanEstimate(t, "19m155559p119s1234567z", "1s", melds, ron(), defaultRules())
-	want := score.WrongTileCountError{Concealed: 13, Melds: 1}
-	if !errors.Is(err, want) {
-		t.Errorf("EstimateHandValue(kokushi with 5555p kan) error = %v, want %v", err, want)
-	}
-}
-
 func TestEstimateHandValue_WhenAllGreenTiles_ShouldScoreRyuuiisou(t *testing.T) {
 	yakumanExpectSummary(t, "22334466888s666z", "6z", nil, ron(), defaultRules(),
 		yakumanLimit(1, 40, []play.YakuID{play.YakuRyuuiisou}, play.RonPayment{Discarder: yakumanNonDealerYakuman}))

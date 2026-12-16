@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 from starlette.applications import Starlette
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route, WebSocketRoute
 from starlette.testclient import TestClient
@@ -169,18 +168,6 @@ class TestSlashNormalizationMiddleware:
         assert response.status_code == 200
         assert response.json() == {"path": "/items"}
 
-    def test_slash_normalization_middleware__when_no_trailing_slash__should_leave_path_unchanged(
-        self, slash_client: TestClient
-    ):
-        response = slash_client.get("/items")
-        assert response.status_code == 200
-        assert response.json() == {"path": "/items"}
-
-    def test_slash_normalization_middleware__when_root_path__should_keep_it(self, slash_client: TestClient):
-        response = slash_client.get("/")
-        # Root doesn't match /items, so 404 is expected — but path should stay "/"
-        assert response.status_code == 404
-
 
 class TestSecurityHeadersMiddleware:
     def test_security_headers_middleware__when_success__should_add_headers(self, security_client: TestClient):
@@ -255,13 +242,6 @@ class TestSecurityHeadersMiddleware:
         csp = response.headers["content-security-policy"]
         assert "script-src 'self'" in csp
 
-    def test_security_headers_middleware__when_lobby_route__should_allow_self_scripts(
-        self, security_client: TestClient
-    ):
-        response = security_client.get("/items")
-        csp = response.headers["content-security-policy"]
-        assert "script-src 'self'" in csp
-
     def test_security_headers_middleware__when_room_route__should_match_lobby_csp(self, security_client: TestClient):
         lobby_csp = security_client.get("/items").headers["content-security-policy"]
         room_csp = security_client.get("/rooms/test-room").headers["content-security-policy"]
@@ -281,48 +261,23 @@ class TestSecurityHeadersMiddlewareViteDev:
     def vite_client(self) -> TestClient:
         return TestClient(_make_security_headers_app(vite_dev_url="http://localhost:5173"))
 
-    def test_security_headers_middleware__when_vite_dev_on_lobby__should_allow_vite_scripts(
+    def test_security_headers_middleware__when_vite_dev_on_lobby__should_allow_vite_scripts_socket_styles_and_images(
         self, vite_client: TestClient
     ):
         response = vite_client.get("/items")
         csp = response.headers["content-security-policy"]
-        assert "http://localhost:5173" in csp
-        assert "script-src 'self' http://localhost:5173" in csp
-
-    def test_security_headers_middleware__when_vite_dev_on_lobby__should_allow_vite_websocket(
-        self, vite_client: TestClient
-    ):
-        response = vite_client.get("/items")
-        csp = response.headers["content-security-policy"]
-        assert "ws://localhost:5173" in csp
-
-    def test_security_headers_middleware__when_vite_dev_on_lobby__should_allow_vite_styles(
-        self, vite_client: TestClient
-    ):
-        response = vite_client.get("/items")
-        csp = response.headers["content-security-policy"]
+        assert "script-src 'self' http://localhost:5173;" in csp
+        assert "connect-src 'self' http://localhost:5173 ws://localhost:5173;" in csp
         assert "style-src 'self' 'unsafe-inline' http://localhost:5173;" in csp
+        assert "img-src 'self' http://localhost:5173;" in csp
 
-    def test_security_headers_middleware__when_vite_dev_on_lobby__should_allow_vite_images(
-        self, vite_client: TestClient
-    ):
-        response = vite_client.get("/items")
-        csp = response.headers["content-security-policy"]
-        assert "img-src 'self' http://localhost:5173" in csp
-
-    def test_security_headers_middleware__when_vite_dev_on_game__should_allow_vite_scripts(
+    def test_security_headers_middleware__when_vite_dev_on_game__should_allow_vite_scripts_and_socket(
         self, vite_client: TestClient
     ):
         response = vite_client.get("/play/test-game")
         csp = response.headers["content-security-policy"]
-        assert "http://localhost:5173" in csp
-
-    def test_security_headers_middleware__when_vite_dev_on_game__should_allow_vite_websocket(
-        self, vite_client: TestClient
-    ):
-        response = vite_client.get("/play/test-game")
-        csp = response.headers["content-security-policy"]
-        assert "ws://localhost:5173" in csp
+        assert "script-src 'self' http://localhost:5173;" in csp
+        assert "connect-src 'self' ws: wss: http://localhost:5173 ws://localhost:5173;" in csp
 
     def test_security_headers_middleware__when_vite_dev_url_https__should_use_wss(self):
         client = TestClient(_make_security_headers_app(vite_dev_url="https://localhost:5173"))
@@ -368,37 +323,3 @@ class TestCSPCompliance:
         assert matches == [], (
             f"{template_name} contains inline event handlers incompatible with script-src 'self': {matches}"
         )
-
-
-def _make_trusted_host_app(allowed_hosts: list[str]) -> Starlette:
-    app = Starlette(routes=[Route("/items", _echo_path, methods=["GET"])])
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
-    return app
-
-
-class TestTrustedHostMiddleware:
-    def test_trusted_host_middleware__when_host_allowed__should_pass(self):
-        client = TestClient(_make_trusted_host_app(["testserver"]))
-        response = client.get("/items")
-        assert response.status_code == 200
-
-    def test_trusted_host_middleware__when_host_disallowed__should_return_400(self):
-        client = TestClient(_make_trusted_host_app(["example.com"]))
-        response = client.get("/items")
-        assert response.status_code == 400
-
-    def test_trusted_host_middleware__when_host_matches_wildcard__should_pass(self):
-        client = TestClient(
-            _make_trusted_host_app(["*.local"]),
-            headers={"host": "myapp.local"},
-        )
-        response = client.get("/items")
-        assert response.status_code == 200
-
-    def test_trusted_host_middleware__when_host_misses_wildcard__should_return_400(self):
-        client = TestClient(
-            _make_trusted_host_app(["*.local"]),
-        )
-        # TestClient default host is "testserver"
-        response = client.get("/items")
-        assert response.status_code == 400

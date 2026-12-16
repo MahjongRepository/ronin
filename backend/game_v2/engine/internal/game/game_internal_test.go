@@ -86,32 +86,3 @@ func TestCheckInvariants_WhenTheGameIsTheZeroValue_ShouldFindTheTilesOutOfPlace(
 		t.Errorf("CheckInvariants error = %v, want an OwnershipError of tile 0 in two places", err)
 	}
 }
-
-func TestSetupAndInvariantErrors_ShouldDescribeTheirFault(t *testing.T) {
-	duplicate := wall.DuplicateTileError{}
-	for _, c := range []struct {
-		name string
-		err  error
-		want string
-	}{
-		{name: "invalid wall", err: InvalidWallError{Err: duplicate}, want: "a fixed wall is not every tile id once"},
-		{name: "no fixed wall", err: NoFixedWallError{}, want: "no fixed wall is given"},
-		{name: "start score off hundreds", err: StartScoreOffHundredsError{}, want: "a start score is not a whole number of hundreds"},
-		{name: "start score below tobi", err: StartScoreBelowTobiError{}, want: "a start score is below the tobi threshold"},
-		{name: "negative start count", err: NegativeStartCountError{}, want: "a start honba or riichi stick count is negative"},
-		{name: "start points off total", err: StartPointsOffTotalError{}, want: "the start scores and riichi sticks are off the table total"},
-		{name: "start in north", err: StartInNorthError{}, want: "a start is in North"},
-		{name: "start in west", err: StartInWestError{}, want: "a start is in West, which the ruleset never plays"},
-		{name: "ownership", err: OwnershipError{Err: wall.MissingTileError{}}, want: "tile ownership: tile 0 is nowhere"},
-		{name: "table points", err: TablePointsError{Found: 100100, Expected: 100000}, want: "scores and riichi sticks total 100100, not 100000"},
-		{name: "final scores", err: FinalScoresError{Found: 99000, Expected: 100000}, want: "final scores total 99000, not 100000"},
-		{name: "final points", err: FinalPointsError{Points: 1}, want: "final points total 1, not 0"},
-		{name: "placements", err: PlacementsError{Placements: [tile.SeatCount]int{1, 2, 2, 4}}, want: "placements [1 2 2 4] do not rank the seats 1 to 4"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			if got := c.err.Error(); got != c.want {
-				t.Errorf("%T.Error() = %q, want %q", c.err, got, c.want)
-			}
-		})
-	}
-}

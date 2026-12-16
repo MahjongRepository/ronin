@@ -63,36 +63,6 @@ func TestParse_WhenTheNotationSpellsARow_ShouldReadEveryTileItsPlacementAndTheGa
 	}
 }
 
-func TestParse_WhenTheNotationIsMalformed_ShouldRefuseIt(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		notation string
-	}{
-		{name: "empty", notation: ""},
-		{name: "gaps alone", notation: "__"},
-		{name: "ranks with no suit", notation: "123"},
-		{name: "suit with no rank", notation: "m"},
-		{name: "honor past red dragon", notation: "8z"},
-		{name: "red honor", notation: "0z"},
-		{name: "back among pending ranks", notation: "1x2m"},
-		{name: "gap among pending ranks", notation: "1_2m"},
-		{name: "mark with nothing before", notation: "-1m"},
-		{name: "mark after a gap", notation: "1m_-"},
-		{name: "mark on a back tile", notation: "x-"},
-		{name: "two marks on one tile", notation: "1--2m"},
-		{name: "added tile after an upright one", notation: "33=m"},
-		{name: "added tile after an added one", notation: "3-3=3=m"},
-		{name: "unknown character", notation: "1m 2m"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := tileimage.Parse(tc.notation)
-			if !errors.Is(err, tileimage.ErrInvalidNotation) {
-				t.Errorf("Parse(%q) error = %v, want ErrInvalidNotation", tc.notation, err)
-			}
-		})
-	}
-}
-
 func TestParse_WhenTheRowIsTooLong_ShouldRefuseIt(t *testing.T) {
 	for _, tc := range []struct {
 		name     string

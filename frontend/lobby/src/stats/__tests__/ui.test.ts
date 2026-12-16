@@ -184,12 +184,6 @@ describe("renderPlayerStats", () => {
                 figures(hanchan).get(figure),
             ),
         ).toEqual(["6,500", "3.50", "+100"]);
-        expect(hanchan.querySelector(".hint")?.closest("dt")?.textContent?.trim()).toBe(
-            "Riichi rate",
-        );
-        expect(hanchan.querySelector(".hint")?.getAttribute("aria-label")).toBe(
-            "Rounds in which you declared riichi and the stick was deposited, divided by the rounds you played. A riichi discard that dealt in doesn't count.",
-        );
     });
 
     it("shows a dash for the per-win figures of a length without wins", () => {
@@ -201,19 +195,6 @@ describe("renderPlayerStats", () => {
             ),
         ).toEqual(["—", "—", "—", "0.0%", "—"]);
         expect(figures(withoutWins).get("Avg win points")).toBe("—");
-    });
-
-    it("shows hanchan only, with tonpusen offered as coming soon", () => {
-        const drawn = renderedCategories([HANCHAN, TONPUSEN]);
-        const [hanchan] = drawn;
-
-        expect(drawn).toHaveLength(1);
-        expect(hanchan?.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe(
-            "Hanchan",
-        );
-        expect(
-            hanchan?.querySelector("button:disabled")?.textContent?.replaceAll(/\s+/gu, " ").trim(),
-        ).toBe("Tonpuu soon");
     });
 
     it("names the yaku most achieved first, ties by id", () => {
@@ -228,22 +209,6 @@ describe("renderPlayerStats", () => {
 describe("mountStatsView", () => {
     it("sends an account to its own player page", async () => {
         expect(await landedOn("/stats")).toEqual([["/stats/players/dev", { replace: true }]]);
-    });
-
-    it("sends the old all players tab to the players list with its sort", async () => {
-        expect(await landedOn("/stats?tab=all&sort=avgPlace&order=asc")).toEqual([
-            ["/stats/players?sort=avgPlace&order=asc", { replace: true }],
-        ]);
-    });
-
-    it("shows a guest the register prompt, returning to this page, without asking for stats", async () => {
-        const guest = { user: { character: null, is_guest: true, username: "Nanashi-1234" } };
-        history.replaceState(null, "", "/stats");
-
-        expect(await landedOn("/stats", guest)).toEqual([]);
-        expect(document.querySelector(".lobby-empty-hint a")?.getAttribute("href")).toBe(
-            "/register?next=%2Fstats",
-        );
     });
 });
 
@@ -280,16 +245,6 @@ describe("mountPlayersListView", () => {
         expect(playerNames(host)[0]).toBe("p00");
     });
 
-    it("lists bots only once the bots switch is on", async () => {
-        const host = await mountedList("/stats/players");
-        const botsSwitch = host.querySelector<HTMLButtonElement>(".stats-bots-switch");
-
-        expect(playerNames(host)).not.toContain("ai-hard");
-        botsSwitch?.click();
-        expect(botsSwitch?.getAttribute("aria-checked")).toBe("true");
-        expect(playerNames(host)).toEqual(["dev", "amy", "bob", "ai-hard"]);
-    });
-
     it("keeps the list's sort and bots in its URL and links a player page back there", async () => {
         const host = await mountedList("/stats/players?sort=avgPlace&order=asc&bots=1");
 
@@ -323,48 +278,5 @@ describe("mountPlayersListView paging and leaving", () => {
         await settled();
 
         expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/lobby/session"]);
-    });
-});
-
-describe("mountPlayerStatsView", () => {
-    it("shows your own page under your name as My stats", async () => {
-        const page = await mountedPlayerPage(
-            "dev",
-            Response.json({ categories: [HANCHAN], is_bot: false, username: "dev" }),
-        );
-
-        expect(currentSection(page)).toBe("My stats");
-        expect(page.querySelector(".stats-player-header h2")?.textContent).toBe("dev");
-        expect(figures(page).get("Riichi win rate")).toBe("40.0%");
-    });
-
-    it("shows another player's page under their name with a bot mark", async () => {
-        const page = await mountedPlayerPage(
-            "ai-hard",
-            Response.json({ categories: [HANCHAN], is_bot: true, username: "ai-hard" }),
-        );
-
-        expect(currentSection(page)).toBeUndefined();
-        expect(
-            page
-                .querySelector(".stats-player-header")
-                ?.textContent?.replaceAll(/\s+/gu, " ")
-                .trim(),
-        ).toBe("ai-hard Bot Player's games →");
-        expect(page.querySelector(".stats-player-games")?.getAttribute("href")).toBe(
-            "/games?scope=all&player=ai-hard&exact=1",
-        );
-        expect(figures(page).get("Riichi win rate")).toBe("40.0%");
-    });
-
-    it("says so on the page of a name no account has", async () => {
-        const page = await mountedPlayerPage(
-            "nobody",
-            Response.json({ error: "player_not_found" }, { status: 404 }),
-        );
-
-        expect(page.querySelector(".lobby-empty-title")?.textContent).toBe(
-            "No player by this name",
-        );
     });
 });

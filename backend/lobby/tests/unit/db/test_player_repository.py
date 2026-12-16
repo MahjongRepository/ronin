@@ -39,30 +39,6 @@ async def repo(tmp_path: Path) -> AsyncIterator[SqlitePlayerRepository]:
     await db.close()
 
 
-class TestCreateAndRead:
-    async def test_player_repository__when_human_created__should_find_by_username(self, repo: SqlitePlayerRepository):
-        await repo.create_player(_human())
-
-        result = await repo.get_by_username("alice")
-        assert result is not None
-        assert result.user_id == "u1"
-        assert result.username == "alice"
-
-    async def test_player_repository__when_bot_created__should_find_by_api_key_hash(self, repo: SqlitePlayerRepository):
-        await repo.create_player(_bot())
-
-        result = await repo.get_by_api_key_hash("keyhash1")
-        assert result is not None
-        assert result.username == "TestBot"
-        assert result.account_type == AccountType.BOT
-
-    async def test_player_repository__when_username_unknown__should_return_none(self, repo: SqlitePlayerRepository):
-        assert await repo.get_by_username("nobody") is None
-
-    async def test_player_repository__when_api_key_hash_unknown__should_return_none(self, repo: SqlitePlayerRepository):
-        assert await repo.get_by_api_key_hash("unknown") is None
-
-
 class TestDuplicateDetection:
     async def test_player_repository__when_user_id_duplicated__should_raise(self, repo: SqlitePlayerRepository):
         await repo.create_player(_human())

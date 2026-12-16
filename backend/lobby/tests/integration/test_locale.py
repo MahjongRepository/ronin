@@ -1,7 +1,5 @@
 import pytest
 
-from app.auth.csrf import CSRF_COOKIE_NAME
-
 
 def test_page_locale__when_resolved_from_accept_language__should_vary_on_it_and_the_cookie(client):
     from_header = client.get("/login", headers={"accept-language": "ru-RU,ru;q=0.9"})
@@ -12,21 +10,6 @@ def test_page_locale__when_resolved_from_accept_language__should_vary_on_it_and_
     assert '<html lang="ja"' in from_cookie.text
     assert "Cookie" in from_cookie.headers["vary"].split(", ")
     assert "Accept-Language" not in from_cookie.headers["vary"]
-
-
-def test_legal_page__when_lang_cookie_is_ja__should_render_a_japanese_page_with_the_chrome_mounts_and_meta(client):
-    client.cookies.set("lang", "ja")
-
-    response = client.get("/terms")
-    assert '<html lang="ja"' in response.text
-    assert '<nav class="container lobby-nav" data-lobby-nav></nav>' in response.text
-    assert '<footer class="container" data-lobby-footer></footer>' in response.text
-    assert '<main class="container"><div class="lobby-alert warning" data-browser-notice hidden></div>' in response.text
-    assert f'<meta name="csrf-token" content="{client.cookies[CSRF_COOKIE_NAME]}">' in response.text
-    assert '<meta name="ronin-app-version" content="dev">' in response.text
-    assert "<title>利用規約 · Ronin Beta</title>" in response.text
-    assert "lobby-nav-link" not in response.text
-    assert 'action="/lang"' not in response.text
 
 
 @pytest.mark.parametrize(

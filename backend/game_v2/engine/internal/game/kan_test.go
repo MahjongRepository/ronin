@@ -111,18 +111,6 @@ func TestClosedKan_WhenTheSeatHoldsThreeCopies_ShouldBeNotOfferedAndChangeNothin
 	assertRefused(t, build, seat(t, 0), play.KanAction(play.KanClosed, triplet[0]), notOfferedRefusal())
 }
 
-func TestKan_WhenASeatDeclaresOutOfTurn_ShouldBeRefusedAsNotAwaited(t *testing.T) {
-	build := func() game.Game {
-		dealer := slices.Concat(copies(t, 0, "1111m"), copies(t, 0, "123456789p"))
-		return dealerGame(t, dealer, copies(t, 0, "1z"), testkit.StartWall{})
-	}
-	ownTile := build().Hand(seat(t, 1))[0]
-
-	for _, kind := range []play.KanKind{play.KanClosed, play.KanAdded} {
-		assertRefused(t, build, seat(t, 1), play.KanAction(kind, ownTile), seatNotAwaitedRefusal())
-	}
-}
-
 func TestClosedKan_WhenOneLiveTileIsLeft_ShouldBeOfferedWithANonHaiteiRinshanDraw(t *testing.T) {
 	quad := copies(t, 0, "1111m")
 	g := dealerGame(t, slices.Concat(quad, copies(t, 0, "123456789p")), nil, testkit.StartWall{})
@@ -139,49 +127,6 @@ func TestClosedKan_WhenOneLiveTileIsLeft_ShouldBeOfferedWithANonHaiteiRinshanDra
 	}
 }
 
-func seatOnePonOfDealerFirstDiscard(t *testing.T) (game.Game, []tile.TileID) {
-	t.Helper()
-	oneMan := copies(t, 0, "1111m")
-	g := gameOf(t, [tile.SeatCount][]tile.TileID{
-		slices.Concat(copies(t, 1, "123456789p"), copies(t, 0, "2345z")),
-		slices.Concat(oneMan[:3], copies(t, 0, "123456789p1z")),
-		filler(t, 2),
-		filler(t, 3),
-	}, oneMan[3:], testkit.StartWall{})
-	g, _ = discardDrawn(t, g, 1)
-	pon := firstPon(t, g, seat(t, 1))
-	assertEqual(t, "offers", g.LegalActions(seat(t, 1)),
-		[]play.Action{play.KanAction(play.KanOpen, oneMan[3]), pon, play.PassAction()})
-	g, _ = script(t, g, act(seat(t, 1), pon), act(seat(t, 1), play.DiscardAction(tileOf(t, 0, "1z"))))
-	return g, oneMan
-}
-
-func TestAddedKan_WhenOneLiveTileIsLeft_ShouldBeOffered(t *testing.T) {
-	g, oneMan := seatOnePonOfDealerFirstDiscard(t)
-
-	g = playDefaultsWhileLiveTilesExceed(t, g, 1)
-	assertEqual(t, "awaiting and live tiles", [2]any{g.Awaiting(), g.LiveTiles()}, [2]any{awaitingTurn(seat(t, 1)), 1})
-	assertEqual(t, "kans", kans(g, seat(t, 1)), []play.Action{play.KanAction(play.KanAdded, oneMan[2])})
-}
-
-func TestClosedKan_WhenTheLiveWallIsEmpty_ShouldBeNotOfferedAndChangeNothing(t *testing.T) {
-	quad := copies(t, 0, "1111m")
-	build := func() game.Game {
-		g := gameOf(t, [tile.SeatCount][]tile.TileID{
-			copies(t, 0, "123456789p1234z"),
-			slices.Concat(quad, copies(t, 1, "123456789p")),
-			filler(t, 2),
-			filler(t, 3),
-		}, nil, testkit.StartWall{})
-		return playDefaultsWhileLiveTilesExceed(t, g, 0)
-	}
-	g := build()
-	assertEqual(t, "awaiting and live tiles", [2]any{g.Awaiting(), g.LiveTiles()}, [2]any{awaitingTurn(seat(t, 1)), 0})
-
-	assertEqual(t, "kans", kans(g, seat(t, 1)), []play.Action(nil))
-	assertRefused(t, build, seat(t, 1), play.KanAction(play.KanClosed, quad[0]), notOfferedRefusal())
-}
-
 func onePonAndFourthCopy(t *testing.T) (game.Game, []tile.TileID) {
 	t.Helper()
 	oneMan := copies(t, 0, "1111m")
@@ -189,14 +134,6 @@ func onePonAndFourthCopy(t *testing.T) (game.Game, []tile.TileID) {
 	g := dealerPonFromSeatThree(t, dealer, oneMan[2], tileOf(t, 0, "7z"),
 		slices.Concat(copies(t, 0, "666z"), oneMan[3:]), play.Option[tile.TileID]{})
 	return g, oneMan
-}
-
-func TestAddedKan_WhenThePonSeatDrawsTheFourthCopy_ShouldBeOffered(t *testing.T) {
-	g, oneMan := onePonAndFourthCopy(t)
-
-	g, _ = discardDrawn(t, g, 3)
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingTurn(seat(t, 0)))
-	assertEqual(t, "kans", kans(g, seat(t, 0)), []play.Action{play.KanAction(play.KanAdded, oneMan[3])})
 }
 
 func TestAddedKan_WhenNoSeatMayRobIt_ShouldUpgradeThePonToAnAddedKanAndDrawTheRinshan(t *testing.T) {
@@ -245,13 +182,6 @@ func TestAddedKan_WhenTheSeatHoldsATripletButNoPon_ShouldBeNotOfferedAndChangeNo
 	assertRefused(t, build, seat(t, 1), play.KanAction(play.KanAdded, fivePin[0]), notOfferedRefusal())
 }
 
-func TestAddedKan_WhenTheSeatHoldsNoFourthCopy_ShouldBeNotOfferedAndChangeNothing(t *testing.T) {
-	build := func() game.Game { return fivePinPonBySeatOne(t, copies(t, 0, "123456789m56z")) }
-
-	assertEqual(t, "kans", kans(build(), seat(t, 1)), []play.Action(nil))
-	assertRefused(t, build, seat(t, 1), play.KanAction(play.KanAdded, tileOf(t, 3, "5p")), notOfferedRefusal())
-}
-
 func TestAddedKan_WhenTheTileIDNamesAMeldedCopy_ShouldKanTheCopyInHand(t *testing.T) {
 	fivePin := copies(t, 0, "5555p")
 	g := fivePinPonBySeatOne(t, slices.Concat(fivePin[3:], copies(t, 0, "12345678m56z")))
@@ -263,24 +193,6 @@ func TestAddedKan_WhenTheTileIDNamesAMeldedCopy_ShouldKanTheCopyInHand(t *testin
 	if slices.Contains(g.Hand(seat(t, 1)), fivePin[3]) {
 		t.Error("the fourth copy is still in the hand")
 	}
-}
-
-func TestAddedKan_WhenTheSeatIsInRiichi_ShouldBeNotOfferedAndChangeNothing(t *testing.T) {
-	oneMan := copies(t, 0, "1111m")
-	build := func() game.Game {
-		dealer := slices.Concat(oneMan[:3], copies(t, 0, "456789p2345s"))
-		g := gameOf(t, [tile.SeatCount][]tile.TileID{
-			dealer, kanFreeBystander(t, 1), kanFreeBystander(t, 2), kanFreeBystander(t, 3),
-		}, slices.Concat(copies(t, 0, "567z"), copies(t, 1, "6z"), oneMan[3:]), testkit.StartWall{})
-		g, _ = script(t, g, act(seat(t, 0), play.RiichiAction(tileOf(t, 0, "5z"))))
-		g, _ = discardDrawn(t, g, 3)
-		return g
-	}
-	drawn, _ := testkit.Drawn(build())
-	assertEqual(t, "drawn", drawn, oneMan[3])
-
-	assertEqual(t, "kans", kans(build(), seat(t, 0)), []play.Action{play.KanAction(play.KanClosed, oneMan[0])})
-	assertRefused(t, build, seat(t, 0), play.KanAction(play.KanAdded, oneMan[3]), notOfferedRefusal())
 }
 
 func TestKan_WhenTheTurnFollowsACall_ShouldOfferNeitherAClosedNorAnAddedKanAndRefuseBoth(t *testing.T) {

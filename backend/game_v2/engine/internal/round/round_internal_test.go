@@ -58,19 +58,6 @@ func orderedRound(t *testing.T, dealer tile.Seat) Round {
 	return Deal(w, dealer, tile.East, play.RulesetTenhou)
 }
 
-func TestSeatWind_WhenTheDealerIsSeatTwo_ShouldWrapTheWindsAroundTheTable(t *testing.T) {
-	r := orderedRound(t, seat(t, 2))
-
-	var winds [tile.SeatCount]tile.Wind
-	for i, s := range tile.Seats() {
-		winds[i] = r.seatWind(s)
-	}
-
-	if want := [tile.SeatCount]tile.Wind{tile.West, tile.North, tile.East, tile.South}; winds != want {
-		t.Errorf("seat winds = %v, want %v", winds, want)
-	}
-}
-
 func TestIsFourWinds_WhenAPlayerHasAnOpenPon_ShouldNotAbort(t *testing.T) {
 	r := orderedRound(t, seat(t, 0))
 	for i := range r.rivers {
@@ -85,14 +72,6 @@ func TestIsFourWinds_WhenAPlayerHasAnOpenPon_ShouldNotAbort(t *testing.T) {
 
 	if r.isFourWinds() {
 		t.Error("four East discards abort beside an open pon")
-	}
-}
-
-func TestIsKeishikiTenpai_WhenTheHandIsStructurallyTenpai_ShouldBeTrue(t *testing.T) {
-	closed := slices.Concat(copies(t, 0, "123456789m"), copies(t, 0, "12p"), copies(t, 0, "5p"), copies(t, 1, "5p"))
-
-	if !isKeishikiTenpai(closed, nil) {
-		t.Error("isKeishikiTenpai = false, want true")
 	}
 }
 

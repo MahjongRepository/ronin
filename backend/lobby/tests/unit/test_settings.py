@@ -65,16 +65,6 @@ class TestLobbyServerSettings:
         with pytest.raises(ValidationError, match="game_client_v2_dev_url"):
             LobbyServerSettings()
 
-    def test_lobby_server_settings__when_log_dir_env_set__should_override_log_dir(self, monkeypatch):
-        monkeypatch.setenv("LOBBY_LOG_DIR", "custom/lobby-logs")
-        settings = LobbyServerSettings()
-        assert settings.log_dir == "custom/lobby-logs"
-
-    def test_lobby_server_settings__when_cors_origins_json_array__should_parse_list(self, monkeypatch):
-        monkeypatch.setenv("LOBBY_CORS_ORIGINS", '["http://x.com","http://y.com"]')
-        settings = LobbyServerSettings()
-        assert settings.cors_origins == ["http://x.com", "http://y.com"]
-
     def test_lobby_server_settings__when_cors_origins_csv__should_parse_list(self, monkeypatch):
         monkeypatch.setenv("LOBBY_CORS_ORIGINS", "http://x.com,http://y.com")
         settings = LobbyServerSettings()
@@ -85,34 +75,15 @@ class TestLobbyServerSettings:
         with pytest.raises(ValidationError, match="cors_origins"):
             LobbyServerSettings()
 
-    def test_lobby_server_settings__when_vite_dev_url_unset__should_be_empty(self, monkeypatch):
-        monkeypatch.delenv("LOBBY_VITE_DEV_URL", raising=False)
-        settings = LobbyServerSettings()
-        assert settings.vite_dev_url == ""
-
-    def test_lobby_server_settings__when_vite_dev_url_env_set__should_override_vite_dev_url(self, monkeypatch):
-        monkeypatch.setenv("LOBBY_VITE_DEV_URL", "http://localhost:5173")
-        settings = LobbyServerSettings()
-        assert settings.vite_dev_url == "http://localhost:5173"
-
 
 class TestParseStringList:
     def test_parse_string_list__when_json_array_string__should_return_items(self):
         result = parse_string_list('["http://a.com","http://b.com"]')
         assert result == ["http://a.com", "http://b.com"]
 
-    def test_parse_string_list__when_comma_separated__should_return_items(self):
-        result = parse_string_list("http://a.com,http://b.com")
-        assert result == ["http://a.com", "http://b.com"]
-
     def test_parse_string_list__when_comma_separated_with_whitespace__should_strip_items(self):
         result = parse_string_list("http://a.com , http://b.com")
         assert result == ["http://a.com", "http://b.com"]
-
-    def test_parse_string_list__when_list__should_pass_through(self):
-        origins = ["http://a.com", "http://b.com"]
-        result = parse_string_list(origins)
-        assert result == origins
 
     def test_parse_string_list__when_empty_string__should_raise(self):
         with pytest.raises(ValueError, match="must not be empty"):
@@ -137,10 +108,6 @@ class TestParseStringList:
     def test_parse_string_list__when_comma_separated_has_empty_segments__should_skip_them(self):
         result = parse_string_list("http://a.com,,http://b.com,")
         assert result == ["http://a.com", "http://b.com"]
-
-    def test_parse_string_list__when_single_comma__should_raise(self):
-        with pytest.raises(ValueError, match="must not be empty"):
-            parse_string_list(",")
 
     def test_parse_string_list__when_only_commas__should_raise(self):
         with pytest.raises(ValueError, match="must not be empty"):

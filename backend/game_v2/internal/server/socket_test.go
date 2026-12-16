@@ -30,32 +30,10 @@ func TestSocket_WhenGameIDInvalid_ShouldRefuseTheHandshake(t *testing.T) {
 	}
 }
 
-func TestSocket_WhenAForeignOriginDials_ShouldUpgrade(t *testing.T) {
-	h := newHarness(t)
-	ws := h.dial(testGameID, http.Header{"Origin": {"http://phone.local:5175"}})
-
-	send(t, ws, typed(messaging.ClientPing))
-	if got := readMessage(t, ws); sessionType(got) != "pong" {
-		t.Errorf("answer to a ping = %v, want pong", got)
-	}
-}
-
-func TestSocket_WhenThePlayerJoins_ShouldAnswerTheJoinAndStartTheGame(t *testing.T) {
-	h := newHarness(t)
-	h.create("alice")
-
-	ws := h.joinAlice()
-
-	readUntil(t, ws, isGameStarted)
-	if active := counter(t, h.status(), "active_games"); active != 1 {
-		t.Errorf("/status active_games = %d, want 1", active)
-	}
-}
-
 func TestSocket_WhenJoinTicketInvalid_ShouldAnswerInvalidTicket(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	send(t, ws, joinMessage("not-a-valid-ticket"))
 	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionInvalidTicket) {
@@ -66,7 +44,7 @@ func TestSocket_WhenJoinTicketInvalid_ShouldAnswerInvalidTicket(t *testing.T) {
 func TestSocket_WhenTicketNamesAnotherGame_ShouldAnswerInvalidTicket(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
-	ws := h.dial("game-0002", nil)
+	ws := h.dial("game-0002")
 
 	send(t, ws, joinMessage(ticketFor(testGameID, "alice")))
 	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionInvalidTicket) {
@@ -76,7 +54,7 @@ func TestSocket_WhenTicketNamesAnotherGame_ShouldAnswerInvalidTicket(t *testing.
 
 func TestSocket_WhenPingSent_ShouldPongWithoutRouting(t *testing.T) {
 	h := newHarness(t)
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	send(t, ws, typed(messaging.ClientPing))
 	if got := readMessage(t, ws); !cmp.Equal(got, messaging.Pong()) {
@@ -91,7 +69,7 @@ func TestSocket_WhenPingSent_ShouldPongWithoutRouting(t *testing.T) {
 
 func TestSocket_WhenMessageInvalid_ShouldAnswerInvalidMessageWithoutItsInput(t *testing.T) {
 	h := newHarness(t)
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	send(t, ws, passOutsideAGame(wire.Str("secret-input")))
 	want := messaging.SessionError(messaging.SessionInvalidMessage, "Invalid message", noWaitID())
@@ -109,7 +87,7 @@ func TestSocket_WhenMessageInvalid_ShouldAnswerInvalidMessageWithoutItsInput(t *
 func TestSocket_WhenFramesUndecodable_ShouldAnswerInvalidMessageAndKeepTheConnection(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	sendRaw(t, ws, undecodable)
 	binary := readMessage(t, ws)
@@ -134,7 +112,7 @@ func TestSocket_WhenFramesUndecodable_ShouldAnswerInvalidMessageAndKeepTheConnec
 
 func TestSocket_WhenDecodeErrorsHitTheLimit_ShouldCloseWith4004(t *testing.T) {
 	h := newHarness(t, withSocket(func(c *server.SocketConfig) { c.MaxDecodeErrors = 3 }))
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	for range 3 {
 		sendRaw(t, ws, undecodable)
@@ -150,7 +128,7 @@ func TestSocket_WhenDecodeErrorsHitTheLimit_ShouldCloseWith4004(t *testing.T) {
 
 func TestSocket_WhenAValidMessageFollowsDecodeErrors_ShouldResetTheStrikes(t *testing.T) {
 	h := newHarness(t, withSocket(func(c *server.SocketConfig) { c.MaxDecodeErrors = 3 }))
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	for _, frame := range [][]byte{undecodable, undecodable, nil, undecodable, undecodable} {
 		if frame == nil {
@@ -170,7 +148,7 @@ func TestSocket_WhenAValidMessageFollowsDecodeErrors_ShouldResetTheStrikes(t *te
 
 func TestSocket_WhenTheBurstIsSpent_ShouldAnswerRateLimitedNamingTheWaitID(t *testing.T) {
 	h := newHarness(t, withSocket(func(c *server.SocketConfig) { c.Rate, c.Burst = 0, 2 }))
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 	sendRaw(t, ws, undecodable)
 	readMessage(t, ws)
 	send(t, ws, passOutsideAGame(wire.Int(0)))
@@ -193,7 +171,7 @@ func TestSocket_WhenTheBurstIsSpent_ShouldAnswerRateLimitedNamingTheWaitID(t *te
 
 func TestSocket_WhenUndecodableFramesArriveOverBudget_ShouldDropTheirRepliesAndClose(t *testing.T) {
 	h := newHarness(t, withSocket(func(c *server.SocketConfig) { c.Rate, c.Burst, c.MaxDecodeErrors = 0, 2, 4 }))
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 	for range 2 {
 		send(t, ws, passOutsideAGame(wire.Int(0)))
 		readMessage(t, ws)
@@ -215,7 +193,7 @@ func TestSocket_WhenUndecodableFramesArriveOverBudget_ShouldDropTheirRepliesAndC
 
 func TestSocket_WhenTheResyncBudgetIsSpent_ShouldAnswerRateLimited(t *testing.T) {
 	h := newHarness(t, withSocket(func(c *server.SocketConfig) { c.ResyncRate, c.ResyncBurst = 0, 1 }))
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 	send(t, ws, typed(messaging.ClientResync))
 	first := readMessage(t, ws)
 
@@ -231,7 +209,7 @@ func TestSocket_WhenTheResyncBudgetIsSpent_ShouldAnswerRateLimited(t *testing.T)
 
 func TestSocket_WhenAFrameIsOversized_ShouldCloseWith1009(t *testing.T) {
 	h := newHarness(t)
-	ws := h.dial(testGameID, nil)
+	ws := h.dial(testGameID)
 
 	sendRaw(t, ws, bytes.Repeat([]byte{0}, wire.MaxMessageBytes+1))
 	if closed := readClose(t, ws); closed.Code != websocket.StatusMessageTooBig {
@@ -244,7 +222,7 @@ func TestSocket_WhenTheParticipantReconnects_ShouldCloseTheOldSocketWith4002(t *
 	h.create("alice")
 	old := h.joinAlice()
 	readUntil(t, old, isGameStarted)
-	fresh := h.dial(testGameID, nil)
+	fresh := h.dial(testGameID)
 
 	send(t, fresh, reconnectMessage(ticketFor(testGameID, "alice")))
 

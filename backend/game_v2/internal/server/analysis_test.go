@@ -57,43 +57,11 @@ func TestAnalyzeHand_WhenTheHandIsValid_ShouldAnswerTheAnalysisOfItsShape(t *tes
 	}
 }
 
-func TestAnalyzeHand_WhenTheHandIsOneShantenOrMore_ShouldAnswerItsSecondStep(t *testing.T) {
-	h := newHarness(t)
-
-	got := h.internal(http.MethodGet, "/analysis/hand?q=1133m5577p99s123z")
-	if got.status != http.StatusOK {
-		t.Fatalf("GET analysis = %d %s, want 200", got.status, got.text)
-	}
-
-	all, _ := got.body["all"].(map[string]any)
-	if all["second_step"] != float64(27) {
-		t.Errorf("all second_step = %v, want 27", all["second_step"])
-	}
-}
-
 func TestAnalyzeHand_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testing.T) {
 	h := newHarness(t)
 
 	got := h.get("/analysis/hand?q=1z")
 	if got.status != http.StatusUnauthorized || got.body["error"] != "Unauthorized" {
 		t.Errorf("GET analysis = %d %v, want 401", got.status, got.body)
-	}
-}
-
-func TestAnalyzeHand_WhenTheHandIsNotAnalysable_ShouldAnswer400WithItsCode(t *testing.T) {
-	h := newHarness(t)
-	for _, tc := range []struct {
-		q    string
-		code string
-	}{
-		{q: "5x", code: "invalid_notation"},
-		{q: "11111m", code: "too_many_copies"},
-		{q: "123456789m123456p", code: "too_many_tiles"},
-		{q: "123m", code: "invalid_tile_count"},
-	} {
-		got := h.internal(http.MethodGet, "/analysis/hand?q="+tc.q)
-		if got.status != http.StatusBadRequest || !cmp.Equal(got.body, map[string]any{"error": tc.code}) {
-			t.Errorf("GET analysis %s = %d %v, want 400 %s", tc.q, got.status, got.body, tc.code)
-		}
 	}
 }

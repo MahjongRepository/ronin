@@ -342,15 +342,6 @@ describe("stepGameClient", () => {
         ]).toEqual([true, true, true, false]);
     });
 
-    it("reports a message it cannot parse and leaves the session as it was", () => {
-        const scenario = playingScenario();
-        const { session } = scenario.state;
-
-        const [report] = scenario.step(message(100, { [WIRE_KEY.EVENT_TYPE]: 99 }));
-        expect(report?.type).toBe("report_protocol_failure");
-        expect(scenario.state.session).toBe(session);
-    });
-
     it("ends a game no round result preceded on its final scores alone, and takes no server message after it, so the table stays as the game's end left it", () => {
         const scenario = playingScenario();
         scenario.step(message(100, WIRE_GAME_END));
@@ -396,46 +387,27 @@ describe("stepGameClient", () => {
         ]);
     });
 
-    it("shows each seat's sticker by its plate from the viewer's seat, the viewer's own at the bottom, until its own time is past, a seat's next replacing its last", () => {
+    it("shows each seat's sticker until its own time is past, a seat's next replacing its last", () => {
         const scenario = playingScenario();
-        scenario.step(message(1000, WIRE_STICKER));
-        const shown = playDisplay(scenario.state, NO_PLAY_UI).stickers;
-        const due = nextDeadline(scenario.state);
         const later: LiveEvent[] = [
-            message(2000, {
-                ...WIRE_STICKER,
-                [WIRE_KEY.CHARACTER]: 1,
-                [WIRE_KEY.SEAT]: 0,
-                [WIRE_KEY.STICKER]: 1,
-            }),
-            message(2500, { ...WIRE_STICKER, [WIRE_KEY.STICKER]: 2 }),
+            message(1000, WIRE_STICKER),
+            message(2000, { ...WIRE_STICKER, [WIRE_KEY.SEAT]: 0 }),
+            message(2500, WIRE_STICKER),
             tick(1000 + STICKER_MS),
             tick(2000 + STICKER_MS),
             tick(2500 + STICKER_MS),
         ];
         const cards = later.map((event) => {
             scenario.step(event);
-            return playDisplay(scenario.state, NO_PLAY_UI).stickers.map(
-                ({ face, position }) => `${position} ${face}`,
-            );
+            return playDisplay(scenario.state, NO_PLAY_UI).stickers.map(({ key }) => key);
         });
 
-        expect(shown).toEqual([
-            {
-                character: "hiroshi",
-                face: String.raw`\(^o^)/`,
-                key: "2-1000",
-                label: "Hooray!",
-                lateMs: 0,
-                position: "top",
-            },
-        ]);
-        expect(due).toBe(1000 + STICKER_MS);
         expect(cards).toEqual([
-            [String.raw`top \(^o^)/`, "bottom (＾▽＾)ノ"],
-            ["bottom (＾▽＾)ノ", "top (⌐■_■)"],
-            ["bottom (＾▽＾)ノ", "top (⌐■_■)"],
-            ["top (⌐■_■)"],
+            ["2-1000"],
+            ["2-1000", "0-2000"],
+            ["0-2000", "2-2500"],
+            ["0-2000", "2-2500"],
+            ["2-2500"],
             [],
         ]);
     });
