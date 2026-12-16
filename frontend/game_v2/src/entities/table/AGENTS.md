@@ -86,7 +86,10 @@ card keeps one element per figure (an empty change hides itself).
 - The board's measurements are the slice's: `lib/board-geometry.ts`'s `boardGeometry`, a pure function from the
   board's box and the slots its page fills to a frozen result (its facts in `lib/board-constants.ts`, the river's
   rows in the tile slice's `river-shape.ts`), and `ui/board-geometry-directive.ts`'s `sizeBoard` on GameBoard's
-  root, the one place that measures the board and writes the result. What it lays out is the spec's
+  root, the one place that measures the board and writes the result. `boardGeometry` composes the
+  `lib/board-geometry-*` modules, which import downward only: the frame (the box classified, the chrome), the
+  table's measures, the decisions and the controls, the replay's controls, then each family's solving and its shell.
+  What it lays out is the spec's
   (`docs/game-client-look.md`, Composition (decisions) and Proportions); how CSS reads it is `styles/AGENTS.md`'s.
 - `lib/strip-layout.ts`'s `stripLayout` lays out a strip's melds from what it holds. `sizeBoard` takes it beside
   the slots and never hands it to `boardGeometry`, so contents never move a place.

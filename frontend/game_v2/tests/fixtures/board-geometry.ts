@@ -1,14 +1,16 @@
 import { PAGE_GUTTER } from "@/entities/table/lib/board-constants";
 import {
-    type BoardBox,
-    type BoardEdges,
     type BoardGeometry,
-    type BoardInput,
-    type BoardRect,
-    type BoardSlots,
     type BoardTracks,
     boardGeometry,
 } from "@/entities/table/lib/board-geometry";
+import {
+    type BoardBox,
+    type BoardEdges,
+    type BoardInput,
+    type BoardRect,
+    type BoardSlots,
+} from "@/entities/table/lib/board-geometry-frame";
 
 export const NO_INSETS: BoardEdges = { bottom: 0, left: 0, right: 0, top: 0 };
 export const LIVE_SLOTS: BoardSlots = { band: "play" };

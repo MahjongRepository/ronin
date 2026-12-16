@@ -1,5 +1,6 @@
 import { LYING_Y_SHARE, TILE_EDGE_SHARE } from "@/entities/table/lib/board-constants";
-import { type BoardGeometry, type BoardRect } from "@/entities/table/lib/board-geometry";
+import { type BoardGeometry } from "@/entities/table/lib/board-geometry";
+import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 
 export const RIVERS = ["river-bottom", "river-right", "river-top", "river-left"] as const;
 

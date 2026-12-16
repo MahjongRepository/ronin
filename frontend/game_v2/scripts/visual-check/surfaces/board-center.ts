@@ -247,7 +247,7 @@ export async function checkDiffLabel(page: Page, report: PageReport): Promise<vo
 
 /**
  * A landscape phone's centre at its least, whatever its river tile asks (`board-constants.ts`'s, not importable here),
- * less the 1px it may give the top river's edge (`board-geometry.ts`'s `CENTRE_EDGE_GIVE`).
+ * less the 1px it may give the top river's edge (`board-geometry-phone.ts`'s `CENTRE_EDGE_GIVE`).
  */
 const PHONE_CENTRE_LEAST: Size = { height: 68 - 1, width: 100 };
 /** A desktop's centre's height in river tiles (`board-constants.ts`'s `DESKTOP_CENTRE_TILES`, not importable here). */

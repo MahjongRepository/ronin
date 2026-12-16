@@ -22,15 +22,14 @@ import {
     SIDE_LANE_GAP,
     SMALL_CHROME_WIDTH,
 } from "@/entities/table/lib/board-constants";
+import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
+import { desktopPlanMisfits } from "@/entities/table/lib/board-geometry-desktop";
 import {
     type BoardBox,
-    type BoardGeometry,
     type BoardInput,
     type BoardRect,
     type BoardSlots,
-    boardGeometry,
-    desktopPlanMisfits,
-} from "@/entities/table/lib/board-geometry";
+} from "@/entities/table/lib/board-geometry-frame";
 import { STANDING_BODY } from "@/entities/tile";
 
 function slotsName(slots: BoardSlots): string {

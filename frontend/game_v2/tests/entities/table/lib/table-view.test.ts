@@ -1,12 +1,9 @@
 import { assert, describe, expect, it } from "vitest";
 
 import { TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "@/entities/table/lib/board-constants";
-import {
-    type BoardBox,
-    type BoardRect,
-    boardGeometry,
-    phoneBandHoldsPrompt,
-} from "@/entities/table/lib/board-geometry";
+import { boardGeometry } from "@/entities/table/lib/board-geometry";
+import { phoneBandHoldsPrompt } from "@/entities/table/lib/board-geometry-decisions";
+import { type BoardBox, type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 import {
     type TableView,
     boardViewValues,

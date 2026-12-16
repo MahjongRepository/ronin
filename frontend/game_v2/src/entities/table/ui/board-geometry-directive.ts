@@ -3,13 +3,12 @@ import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
 import { TILE_EDGE_SHARE } from "@/entities/table/lib/board-constants";
+import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import {
     type BoardBox,
-    type BoardGeometry,
     type BoardInput,
     type BoardSlots,
-    boardGeometry,
-} from "@/entities/table/lib/board-geometry";
+} from "@/entities/table/lib/board-geometry-frame";
 import {
     type MeldShape,
     type StripContent,

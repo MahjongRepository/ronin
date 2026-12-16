@@ -8,7 +8,8 @@ import {
     STACKED_DEPTH,
     UPRIGHT_DEPTH,
 } from "@/entities/table/lib/board-constants";
-import { type BoardBox, boardGeometry } from "@/entities/table/lib/board-geometry";
+import { boardGeometry } from "@/entities/table/lib/board-geometry";
+import { type BoardBox } from "@/entities/table/lib/board-geometry-frame";
 import {
     type StripContent,
     type StripRooms,

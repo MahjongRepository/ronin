@@ -19,11 +19,8 @@ import {
     PHONE_OWN_GIVEN_FOR_RIVER,
     SIDE_LANE_GAP,
 } from "@/entities/table/lib/board-constants";
-import {
-    type BoardGeometry,
-    type BoardSlots,
-    boardGeometry,
-} from "@/entities/table/lib/board-geometry";
+import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
+import { type BoardSlots } from "@/entities/table/lib/board-geometry-frame";
 import { LYING_BODY, RIVER_ROW_SIZE } from "@/entities/tile";
 
 /** The least air a phone's side strip keeps past its tiles' drawn edge above the own row (px), so they never touch. */

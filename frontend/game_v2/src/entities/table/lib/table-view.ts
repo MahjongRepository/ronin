@@ -1,7 +1,8 @@
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
 
 import { LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
-import { type BoardGeometry, type BoardRect } from "./board-geometry";
+import { type BoardGeometry } from "./board-geometry";
+import { type BoardRect } from "./board-geometry-frame";
 import { CALLOUT_SPOTS } from "./callouts";
 import {
     STICKER_MUTE_SIZE,
