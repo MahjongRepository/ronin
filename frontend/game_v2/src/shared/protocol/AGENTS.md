@@ -1,27 +1,32 @@
 # Game protocol (client side)
 
-The client mirror of the Go game server's wire protocol (`backend/game_v2/AGENTS.md`, Wire and Messaging); a
-protocol change lands here and in the backend in the same change.
+The client mirror of the Go game server's wire protocol (`backend/game_v2/AGENTS.md`, The wire and Messaging). The
+server, this client, the golden and outside consumers such as the bots read the same bytes, so a protocol change
+lands in all of them together. Key ids are only ever added, never renumbered or reused (the rule and its reasons are
+in that file).
 
-- Live frames use integer metadata map keys in both directions. `WIRE_KEY` is the one named ID
-  registry; protocol code references its constants rather than raw numeric field IDs. IDs already
-  used by replay storage never change when live fields are added. The shared Go/TypeScript
-  golden pins the live contract.
-- `encodeWireMessage` and `decodeWireMessage` own the live boundary. Parsed domain models,
-  handlers and UI keep readable field names. Duplicate and incorrectly typed keys, and a replay-only one, fail
-  decoding before a message reaches its consumer; a key this client does not know is skipped with all it holds.
-- `parseServerMessage` is the single inbound entry; the per-message parsers
-  under it throw. `parseReplayLine` is the replay file's entry.
-- A schema requires what its consumer needs rather than defaulting it, so an incomplete message fails to parse. This
-  includes the reconnect snapshot, which parses only whole.
-- A session message of an unknown type is skipped (`unknown_session`); a game event of one fails, a loss of step.
-- An offer parses only as an action or call the client knows, in the server's shape: an unknown one fails its whole
-  message (a loss of step), never a turn offering less than the server's.
-- Live and recorded parsing stay distinct: a field the live socket always stamps (seat, timers, wait id, bank) is
-  required live even though a replay reads it as null. A replay's stick value and aka-dora flag come from explicit recorded viewing fields. Its compact rules reference stays opaque to the browser; no server rules profiles are duplicated here.
-- Live draws and draw notices carry no wall count; round starts and reconnect snapshots carry it. Recorded draws
-  require their explicit count and parse with a distinct source discriminant, so the table does not invent replay data.
+- `encodeWireMessage` and `decodeWireMessage` own the live boundary, `parseServerMessage` is the one inbound entry,
+  `parseReplayLine` the replay file's and `decodeObserveAnswer` the observe stream's. Wire ids stop there: parsed
+  models, handlers and UI keep readable field names.
+- The golden `backend/game_v2/internal/wire/testdata/live-protocol-golden.json` pins the live contract for both
+  languages: a Go test owns and rewrites it, and `tests/shared/protocol/wire-codec.test.ts` holds `WIRE_KEY` and the
+  codec to it.
+- What a newer server may add is skipped, what the table or the turn depends on fails:
+  - A key this client does not know is skipped with all it holds, and so is a session message of an unknown type
+    (`unknown_session`).
+  - A game event of an unknown type fails, a loss of step, because the table would be wrong without it.
+  - An offer parses only as an action or call the client knows, in the server's shape. An unknown one fails its
+    whole message, because dropping it would show a turn offering less than the server's.
+  - A malformed, duplicate or replay-only key fails decoding before the message reaches its consumer.
+- A schema requires what its consumer needs and does not default it: a defaulted field lets the table drift silently,
+  while a failed parse forces a resync. The reconnect snapshot follows the same rule, so a partial one fails.
+- Live and recorded parsing stay distinct. A field the live socket stamps for its recipient is required live and
+  null in a replay; a new one joins `liveStamps` (`schemas/message.ts`). A replay's aka-dora flag is read from its
+  recorded game start, which the live parse does not carry. Its compact rules reference stays opaque to the browser:
+  no server rules profiles are duplicated here.
+- Live draws and draw notices carry no wall count: the table derives it between round starts and reconnect
+  snapshots, which carry it. Recorded draws require their count and parse with their own `source`, so the table does
+  not invent replay data.
 - A live wait id belongs to the recipient alone: it increases for that participant's new decisions, round confirms
-  included, and repeats on a resend. A snapshot carries the latest id even when nothing is owed; other seats' waits
-  never advance it. Never compare ids across seats or interpret them as the engine's global progress.
-- Tile id, copies and seat distance are spelled once, in `tiles.ts`.
+  included, and repeats on a resend. A snapshot carries the latest id even when nothing is owed, and other seats'
+  waits do not advance it, so ids cannot be compared across seats or read as the engine's global progress.

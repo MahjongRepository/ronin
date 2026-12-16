@@ -13,9 +13,13 @@ and the seats of the players.
 ## One seed per game
 
 Each game starts with a seed: 96 random bytes (768 bits) from the operating system (Go's
-`crypto/rand`). When the seed is shown or parsed, it is written as 192 hex characters. All random
-results of the game are computed from this seed. The replay file stores the 96 bytes, so the game
-can be replayed from them.
+`crypto/rand`). When the seed is shown or parsed, it is written as 192 hex characters. Everything
+the engine draws at random is computed from this seed: the walls, the dice, the first dealer and
+the seat order. The replay file stores the 96 bytes, so the game can be replayed from them.
+
+The session's own random choices do not come from the seed and are not reproducible from it: they
+use the server process's randomness and decide no tile, dealer or seat
+(`backend/game_v2/internal/session/AGENTS.md`, The discard hold and Hand order concealment).
 
 The seed is secret while the game runs. After the game it is public, in the replay. Anyone can then
 compute every wall from the seed and compare it with the log.
@@ -29,50 +33,73 @@ words:
 SHAKE256( domain || seed || extra )
 ```
 
-SHAKE256 is a hash function that can give as many output bytes as needed. `||` means that the parts
-are joined one after another. The domain is a fixed text, different for each use, so two uses never
-get the same words:
+The parts are joined as bytes: the domain as ASCII text, then the 96 seed bytes, then the extra
+bytes. Each word is the next 8 bytes of the output, read as a little-endian unsigned integer. The
+domain is a fixed text, different for each use, so two uses never get the same words:
 
 | use | domain | extra |
 |---|---|---|
-| wall and dice of a round | `ronin-wall-shake256-v1:` | the round number |
+| wall and dice of a round | `ronin-wall-shake256-v1:` | the round number, 4 bytes, little-endian |
 | first dealer | `ronin-dealer-shake256-v1:` | none |
 | seating | `ronin-seat-shake256-v1:` | none |
 
-The round number goes up by one after every hand, also after a renchan (a hand where the dealer
-stays). So every hand reads a different stream. The seed is secret and random, so nobody can
+The round number starts at 0 and goes up by one after every hand, also after a renchan (a hand
+where the dealer stays). So every hand reads a different stream. The seed is secret and random, so nobody can
 predict the words. This is why the seed must stay secret until the game ends.
 
 ## Uniform numbers
 
-To get a number from 0 to n-1, the engine reads a 64-bit word. The number of possible words, 2^64,
-is usually not a multiple of n, so the highest words form an incomplete group. If the word is in
-this group, the engine skips it and reads the next word. Otherwise it returns `word mod n`. This
-method is called rejection sampling. With it, every number from 0 to n-1 has exactly the same
-chance. Plain `word mod n`, without the skip, gives small numbers a slightly higher chance.
+To get a number from 0 to n-1, the engine uses rejection sampling: it reads a word, skips it and
+reads the next one while the word is above `2^64 - 1 - (2^64 mod n)`, and returns `word mod n`. So
+every number from 0 to n-1 has exactly the same chance, which plain `word mod n` does not give.
+
+A die is such a number for n = 6, plus 1. A pair of dice reads its first die, then its second.
 
 ## The wall of a round
 
 There are 136 tile ids: four copies of each of the 34 tile types. Ids 16, 52 and 88 are the red
-fives. The engine shuffles the ids with the Fisher-Yates method: for each position `i` from 0 to
-134, it picks a uniform random `j` from `i` to 135 and swaps the tiles at `i` and `j`. Because the
-picks are uniform, every order of the tiles has the same chance. After the shuffle, the engine
-rolls two dice from the same stream.
+fives. The engine starts from the ids in order, 0 to 135, and shuffles them with the Fisher-Yates
+method: for each position `i` from 0 to 134, it picks a uniform number `r` from 0 to `135 - i` and
+swaps the tiles at `i` and `i + r`. Because the picks are uniform, every order of the tiles has
+the same chance. After the shuffle, the engine rolls two dice from the same stream.
 
 The shuffled list forms a ring of 68 stacks. Stack `k` has `shuffled[2k]` on top and
 `shuffled[2k+1]` under it. Seat `s` owns stacks `17s` to `17s+16`. The dice choose where the ring
-is broken. The seven stacks that start at the break are the dead wall: first two rinshan stacks,
-then five dora stacks. The live wall starts to the left of the break. The hands are dealt from the
-front of the live wall: four tiles to each seat in turn, starting with the dealer, three times, and
-then one tile to each seat. The dealer's first draw is the next tile.
+is broken, like at a real table. With dice sum `d` and the round's dealer at seat `D`:
+
+```
+t = (D + d - 1) mod 4            the seat whose wall is broken, counted from the dealer
+b = ((t + 1) * 17 - d) mod 68    the break: d stacks from the right end of that seat's 17
+```
+
+- **Dead wall:** the seven stacks `b`, `b+1`, ..., `b+6` (mod 68). The first two are the rinshan
+  stacks, drawn in the order top of the first, bottom of the first, top of the second, bottom of
+  the second. The next five are the dora stacks: the top of the first one is the dora indicator of
+  the round, and each kan dora is the top of the next stack. The ura dora indicator of a stack is
+  its bottom tile.
+- **Live wall:** the other 61 stacks, going the other way from the break: `b-1`, `b-2`, ...,
+  `b-61` (mod 68), each stack top first, then bottom. That is 122 tiles in draw order.
+- **Deal:** from the front of the live wall, four tiles to each seat in turn, starting with the
+  dealer, three times, and then one tile to each seat. The dealer's first draw is the next tile.
+- **Rinshan draw:** each one also takes the last tile of the live wall out of play, so the dead
+  wall keeps 14 tiles.
 
 ## The first dealer
 
 The dealer stream copies the two-throw rule of a real table. Seat 0 throws two dice, and the sum
 chooses a temporary dealer. That seat throws again, and the second sum chooses the first dealer.
-Like at a real table, this is a little uneven on purpose: out of 1296 possible results, the four
-seats get 326, 324, 322 and 324. Each seat is within 0.16 percentage points of 25%. The seating is
-random too, so each player still has a 25% chance to be the first dealer.
+A sum counts seats from the thrower, the thrower being 1, in seat order:
+
+```
+thrower      = (first sum - 1) mod 4
+first dealer = (thrower + second sum - 1) mod 4
+```
+
+The stream gives the four dice in the order they are thrown. Like at a real table, this is a
+little uneven on purpose: out of 1296 possible results, the four seats get 326, 324, 322 and 324.
+Each seat is within 0.16 percentage points of 25%. In a game with random seating the seats are
+shuffled too, so each player still has a 25% chance to be the first dealer. In a game with
+`fixed_seats` the first listed player is always the first dealer (see Seating).
 
 ## Seating
 
@@ -111,8 +138,8 @@ Nobody can notice it in play, and a longer seed would not change it.
 
 The seed proves that the game matches the seed. It does not prove that the server did not choose
 the seed on purpose. To prove that, the server would have to commit to the seed before the game,
-for example by publishing a hash of the seed or a list of hashes. The session does not do this
-today.
+for example by publishing a hash of the seed or a list of hashes. The session makes no such
+commitment.
 
 ## Measured results
 
@@ -148,33 +175,39 @@ dealer hands on each side):
 | 5 | 10490 | 10419 | 1106 | 1110 |
 | 6 | 680 | 650 | 27 | 24 |
 
+The table is a short form of the report, which has one row per check and a status on each row:
+
+- **ok:** the check ran and found nothing.
+- **warn:** a statistical warning. For a family of cells (for example tile id by wall position),
+  the chance of its most extreme cell, multiplied by the number of cells, is below 0.001. For a
+  mean, it is further from its expected or control value than the same 0.1% allows.
+- **insufficient:** too little data to judge, so the row is not checked: a cell with fewer than 10
+  expected hits, or a mean over fewer than 30 games or 20 events. This is common in small runs and
+  is not a warning.
+- **degenerate:** the values have no spread at all, but do not match the expected value. It counts
+  as a warning.
+
 If the generator is correct, each family of checks warns with a chance of at most 0.1%. So a
 warning is a reason to run again with another `--experiment-seed`. It does not mean that a bug was
-found. To test a change: save a run with `--json`, change the code, then run again with
-`--baseline` and a different experiment seed.
+found, and it is never a gate: the run still exits 0. A structural failure is different. The
+report's `structure` line counts walls that do not hold every tile once, deals that are not the
+front of the live wall, and a game that does not come out the same when it is generated again.
+Any of these is a bug, and the run exits 1.
 
-## The Go sampler
+To test a change: save a run with `--json`, change the code, then run again with `--baseline` and
+a different experiment seed.
 
-`make measure-wall` runs `backend/game_v2/cmd/measurewall` over the seed functions of the Go
-engine. It takes its engine seeds and its control shuffle from a Go copy of Python's
-`random.Random`, seeded with fixed strings. So the same arguments always measure the same walls and
-hands and print the same report.
-
-The sampler was written to match the Python measurement it replaced: on the default run and on runs
-with experiment seeds 1, 2 and 5, the two reports were the same except for the timing line.
-`cmd/measurewall/testdata/python_report.txt` keeps the Python report of one small run (200 games of
-3 rounds, experiment seed 5), and the `cmd/measurewall` tests check that the Go sampler still
-prints it.
+The sampler takes its engine seeds and its control shuffle from a Go copy of Python's
+`random.Random`, seeded with fixed strings, so the same arguments always measure the same walls and
+hands and print the same report. `cmd/measurewall/testdata/python_report.txt` keeps the report of
+one small run (200 games of 3 rounds, experiment seed 5), written by a Python implementation of the
+same measurement, and the `cmd/measurewall` tests check that the sampler still prints it.
 
 ## Comparison with a naive shuffle
 
-To show what the measurement can find, the same measurement was run once on a common wrong shuffle,
-with throwaway code that is not in the repo. The wrong shuffle swaps each position `i` from 0 to
-135 with a random position from the whole wall (`randint(0, 135)`), not from `i` to 135. It looks
-random, but it has `136^136` equally likely swap sequences, and these cannot be spread evenly over
-the `136!` possible orders. Computed exactly, tile 1 lands on position 0 with 1.36 times its fair
-chance, and tile 135 with 0.74 times. The engine's Fisher-Yates gives every tile exactly a `1/136`
-chance at every position.
+A common wrong shuffle swaps each position `i` from 0 to 135 with a random position from the whole
+wall, not from `i` to 135, so its orders are not equally likely. The same measurement over it
+(the shuffle is not in the repo) gives:
 
 | statistic | engine, 20000 walls | naive, 20000 walls | naive, 100000 walls |
 |---|---|---|---|
@@ -184,9 +217,9 @@ chance at every position.
 | same-type pairs in a 13-tile hand (1.733) | 1.731 | 1.740 | 1.746, warn |
 | mean shanten of a 13-tile hand, vs control | 3.582 vs 3.574 | 3.568 vs 3.574 | 3.571 vs 3.581, warn |
 
-The naive shuffle already fails the position checks at the default size. Its effect on hands is
-small, a few hundredths of a shanten, and it shows only at 100000 walls. This is why the
-measurement checks tile positions and not only hand quality.
+The naive shuffle fails the position checks at the default size, while its effect on hands, a few
+hundredths of a shanten, shows only at 100000 walls. This is why the measurement checks tile
+positions and not only hand quality.
 
 ## Where the expected values come from
 

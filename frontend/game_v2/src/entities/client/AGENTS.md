@@ -1,7 +1,6 @@
 # Client entity
 
-The dispatcher, its state, what the seat owes, desync recovery, play switches, timelines, seat scenarios and the live
-board.
+The dispatcher, its state, what the seat owes, desync recovery, play switches, seat scenarios and the live board.
 
 ## What the seat owes
 
@@ -11,38 +10,30 @@ board.
 - A decision opens only from a message with a wait id for the viewer's seat, while a round plays; an opening anywhere
   else is a `DesyncError`. It offers exactly what the server listed; the client judges only the discard rule
   (kuikae, riichi's drawn tile). The intent gate (`takesIntent`) is the one test of what may be played, so the board
-  offers exactly what stepping the intent would send. Once answered, its controls and timer disappear;
-  the internal submitted state still prevents a second answer.
+  offers exactly what stepping the intent would send.
 - After the viewer's pon or chi, the play decision opens on the server's `turn`, never on the meld. A reconnect
   snapshot opens no play decision: the server re-sends its opening message. It may restore an owed round confirm.
 - Deadlines are display only: the client estimates the server's timer in logical time (re-sent waits backdated by
   their elapsed time) and never answers, confirms or arms a timer on expiry. An expired decision still takes one
   answer; the server decides by wait id whether it counts. Turns and calls use the same base-plus-bank
   countdown, reading the bank from each opening message rather than carrying a client-side reserve.
-- An answer is sent once and marked submitted. A refusal reopens only when it names the decision's wait id
-  (`refusalOf`).
-- A round confirm closes only on the next deal. Its deadline is the timeout the round end names, never a count of
-  result pages. A double ron confirms only from its last page. The live compass keeps the hand's pre-payment
-  scores through the result and the wait for other seats. The next deal supplies the new scores. At game end,
-  the final standings show the settled scores.
-- The start confirm is the same `RoundConfirm`, told apart by the table showing no round result
-  (`startConfirmOf`): the first deal opens it for a seat the server awaits (its wait id and whole timeout), a snapshot
-  of the first deal before its first draw restores it, owed, sent or in already, and the first draw closes it. Only
-  the opening screen's OK sends it; the result's confirm never does.
-- **Automatic discards**, after riichi or with Auto discard on, hold a fresh draw with no offers in the hand for
-  one second; a riichi hand's turn with no offers shows no timer. Riichi discards happen regardless of the play
-  switches; otherwise turning Auto discard off cancels the pending discard. The wait-bound deadline uses the dispatcher clock and is cancelled when the
-  decision is answered or lost, including on disconnect or desync. A kan or
-  win offer stays answerable by the player (Auto win can still claim a win). Auto win holds its answer the same way,
-  never sending on the message: a ron until the discard it takes has landed, a tsumo until the draw has shown
-  (`DISCARD_LANDING_MS`, `DRAW_HOLD_MS`), each plus a pause; turning Auto win off or the player's own press during the
-  hold cancels it. Turning a switch on still answers the open decision at once. `automaticStep` uses the same unseen-wait
-  guard as the switches, so a duplicate, reconnect or refusal never causes a repeated automatic answer. The locked
-  hand keeps its normal appearance; only kuikae and picking the declaration discard grey out restricted tiles.
-- **Play switches** answer a message's decision only on a wait id above `highestOpenedWaitId`, so one re-sent after
-  reconnect or one a refusal reopened is the player's. Turning a switch on (or Auto win through the keep setting)
-  answers the decision open at that moment, only when `switchAnswer` names that switch. The mark is never taken from a snapshot's `wi`.
-  `switchAnswer` is the policy; `withSwitches` (`model/dispatch.ts`) decides which deal or snapshot turns the switches off.
+- A refusal reopens a submitted decision only when it names the decision's wait id (`refusalOf`).
+- A round confirm closes only on the next deal or the game's end. Its deadline is the timeout the round end names, never a count of
+  result pages. A double ron confirms only from its last page. The compass keeps the hand's pre-payment scores
+  through the result: scores change only on the next deal or in the final standings.
+- The start confirm is the same `RoundConfirm`, told apart by the table showing no round result (`startConfirmOf`).
+  Only the opening screen's OK sends it; the result's confirm never does.
+- **Automatic answers** (riichi's discard, Auto discard, Auto win) to a wait the client first sees are held, never
+  sent on the opening message, so the board shows the tile before the answer acts on it: a plain draw stands a second
+  in the hand, Auto win's ron waits for the discard it takes to land plus a pause, its tsumo for the draw to show plus
+  a pause (`heldAnswer`, `model/intents.ts`). A held answer dies with its wait (answered, lost, disconnect, desync),
+  with its switch turned off, or on the player's own press. Riichi discards ignore the switches. A kan or win offer
+  stays the player's (Auto win may still claim the win), and a riichi turn with no offers shows no timer. The locked
+  hand keeps its normal appearance: only kuikae and picking the declaration discard grey out restricted tiles.
+- **Play switches** answer only a wait the client has not seen (`highestOpenedWaitId`, never taken from a snapshot),
+  so one re-sent after a reconnect or reopened by a refusal stays the player's and no duplicate causes a second
+  automatic answer. Turning a switch on answers the decision open at that moment. `switchAnswer` is the policy;
+  `withSwitches` (`model/dispatch.ts`) decides which deal or snapshot turns the switches off.
 
 ## Desync
 
@@ -61,13 +52,10 @@ board.
 
 ## The opening screen
 
-- The opening screen (`LiveClient.opening`) is the dispatcher's: unseen, showing, or closed, and a page shows it at
-  most once, unless a start confirm comes owed after it closed. The game's first deal opens it (`start`), never the
-  game start just before it, so its seating never grows its scores and OK once shown; so does a
-  page's first snapshot of the first deal before its first draw; the first draw closes it, never a client deadline,
-  since the server times the start confirm out. A page's first snapshot of any other round in play, when it never saw
-  the game start, opens it (`resume`) for `OPENING_SCREEN_MS` (none over a result pending). A round's or the game's
-  end closes either. A deal or snapshot under it changes only what its seating shows (`tableSeatingPanel`).
+- The opening screen (`LiveClient.opening`; which message opens or closes it is `model/opening.ts`) is the
+  dispatcher's, and a page shows it at most once, unless a start confirm comes owed after it closed. The first deal
+  opens it, never the game start just before it, so its seating never grows its scores and OK once shown. No client
+  deadline closes the start screen: the server times the start confirm out. A deal or snapshot under it changes only what its seating shows (`tableSeatingPanel`).
 - The OK is the `confirm_opening` intent: the start confirm while the seat owes it, after which the OK stays in place,
   disabled, waiting for the others with the confirm's countdown running to 0; else (the resume screen, a seat the
   server does not await, a socket that dropped the confirm) a close that sends nothing, kept so the OK is still the
@@ -79,49 +67,45 @@ board.
 ## Calls and the live board
 
 - A primary click or tap on the board's background never answers a decision or confirms or dismisses a round result.
-- Live shortcuts come from `playShortcuts` through the same intent gate as visible controls. One gesture closes only
-  the topmost UI, backs out of a selection, or answers one decision; a result always needs its explicit control, which takes the focus as it first shows so Enter or Space presses it. The
-  settings menu is the exception: it holds nothing back. A pointer's click or right-click outside it closes it and acts
-  as it would with the menu closed (a tile discards or lifts, a decision control answers, right-click passes or
-  discards), and digits and tile arrows work while it is open; only Escape closes it first.
-  Digit keys press the decision controls in the mapper's order (`DecisionAction.digit`), never a layout's; a double
-  tap never takes an unseen choice (`DIGIT_SETTLE_MS`).
-  Enter or Space outside a focused control presses the opening screen's OK (`confirm`), its only key; the board's own
-  keys (Escape's and right-click's back, pass or drawn-tile discard, tile arrows) still reach a decision under it (`leavesBoardKeys`). `playInput` owns the board's DOM listeners and cancels a press across an input scope change or disposal. A double Escape or right-click never acts twice (`SHORTCUT_SETTLE_MS`). Repeated
-  activation keys never answer again; arrow navigation (the arrows, or A and D by position) only moves focus among playable tiles, or every hand tile while none plays, wrapping round the
-  hand. The right-click
-  preference is independent of replay controls and lives in browser storage through the live driver's dependencies;
-  turned off, a right-click does nothing, yet still never opens the browser's menu where it would have acted.
-- Each meld kind has one call button. A single legal offer sends immediately. Multiple offers open a tile picker scoped to the wait, with Back beside the timer. The layout reserves the larger of the main prompt and its pickers so opening one keeps the same button size. Digits select from the visible step. Back and Escape restore focus to the call.
+- Every key, digit and right-click goes through `playShortcuts` and the same intent gate as the visible controls. One
+  gesture does one thing: it closes the topmost UI, backs out of a selection, or answers one decision, and a double
+  press or a held key never acts twice (`SHORTCUT_SETTLE_MS`, `DIGIT_SETTLE_MS`). A result needs its explicit control, which takes
+  the focus as it first shows. The settings menu is the exception and holds nothing back
+  (`docs/game-client-look.md`, Settings). Digit keys follow the mapper's order (`DecisionAction.digit`),
+  never a layout's. `playInput` owns the board's DOM listeners and cancels a press across an input scope change or
+  disposal. The right-click preference lives in browser storage through the live driver's dependencies, apart from
+  the replay's controls; turned off, a right-click does nothing, yet never opens the browser's menu where it would
+  have acted.
+- Each meld kind has one call button; several offers open a tile picker scoped to the wait
+  (`docs/game-client-look.md`, Decisions).
+- Leaving while the seat is held hands it to an AI, so the page asks first (`LeaveConfirm`); Stay is the primary
+  action and takes the focus.
 - Submission closes the controls and starts no callout: only the server's resolving event does (`eventCalls`,
   `entities/table/lib/callouts.ts`). A reconnect restores the board silently.
 - `playDisplay` maps the whole client state for the live board. `PlayBoard` only renders it; its view state is `PlayUi`, whose
   per-decision parts are keyed by wait id so a newer decision never inherits them. `PlayUi` moves only through
   `stepPlayUi`, which every driver calls after each step (a command, an intent once stepped, the client stepping on
   its own, the tile sprite) and never from a draw, so a render is a function of (state, ui) alone.
-- Focus moves by the `data-focus-key` a component renders from its command or state, a control holding its own key
-  and any group's (`focusKeys`), found under the board's own root (`focusByKey`, the sheet's focus back), never by
-  reading classes or ARIA back from the DOM.
-- The panel over the board is `PlayDisplay.overlay`, chosen by the mapper in one precedence (`PlayPanel`) with whether it blocks the board; the
-  replay's `replayDisplay` maps its own. Components only render the panel they are given; where it stands is
-  GameBoard's (the free box `boardGeometry` reserves), never a page's.
+- Focus moves by `data-focus-key`. A control renders its own key and its groups' keys (`focusKeys`); focus is found
+  by key under the board's root (`focusByKey`), never by reading classes or ARIA back from the DOM.
+- The panel over the board is `PlayDisplay.overlay`, chosen by the mapper in one precedence (`PlayPanel`) with whether
+  it blocks the board. Components only render the panel they are given; where it stands is GameBoard's, never a
+  page's.
 - Sounds are never `ClientEffect`s: `soundCues(before, after)` reads them off two consecutive states, so scenarios and timelines stay silent
   and a snapshot plays nothing. Only the live driver plays them,
   while `PlayUi.soundOn`. A move's part (`moveSoundCues`) is the replay's too.
-- The board's script measurements are the table slice's: its geometry directive (`sizeBoard`) and the notices' clamp
-  (`entities/table/ui/notice-clamp.ts`), which writes attributes only, plus its presentation-only motion snapshots.
-  The dispatcher advances the board's motion cue only when the table changes, marking reconnect snapshots and
-  loss of step as resets. A countdown or UI redraw cannot restart a tile's animation.
+- The dispatcher advances the board's motion cue only when the table changes, marking reconnect snapshots and loss of
+  step as resets, so a countdown or UI redraw cannot restart a tile's animation. The board's measurements are the
+  table slice's (`entities/table/AGENTS.md`).
 - The viewer's own sent discard is a presentation-only preview in `PlayUi` (`model/discard-preview.ts`), started by
-  `stepPlayUi` from the facts `stepPreviewedClient` adds to a live step, only while the view's motion gate (Animations
-  on, no reduced motion) is on, never from the submitted status alone (it survives a resend). `playDisplay` shows the
+  `stepPlayUi` from the facts `stepPreviewedClient` adds to a live step, only while the step's motion gate is on
+  (`views/AGENTS.md`, The live game (`game.ts`)), never from the submitted status alone (it survives a resend). `playDisplay` shows the
   table with that discard applied; `LiveClient.table` never holds it. It lives only while its wait stays submitted and
-  the table unchanged, since the projection throws on a tile not in the hand. Its step's outcome travels beside the
-  motion cue: `adopted` when the server's discard matches it in seat, tile and riichi flag, `replaced` on any other
-  exit (a different discard, a refusal or rate limit or stale answer naming its wait, any other table change, a
-  dropped socket), else `none`. A sent discard or riichi keeps its decision's `decisionCapacity` until the answer
+  the table unchanged, since the projection throws on a tile not in the hand. Its step's outcome (`stepDiscardPreview`) travels beside the
+  motion cue. A sent discard or riichi keeps its decision's `decisionCapacity` until the answer
   closes the decision, so the send re-solves no board geometry in the render its flight starts.
-- Live regions announce each notice and call once, never each second or redraw; never `role="status"` (atomic).
+- The notices' and calls' live regions announce each notice and call once, never each second or redraw, so they are
+  never `role="status"`, which is atomic and re-reads the whole region; a one-line status label may be.
   Every `GameBoard` keeps the calls' region; a showing's `announced` decides whether it is read (always on live, per
   move in a replay).
 

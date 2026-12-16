@@ -5,13 +5,14 @@ tournament's owner can call it. Error values are English and stable; match on th
 
 ## Authentication
 
-The owner generates an API token on the lobby's `/settings` page. It is shown once; generating again rotates it and
-the old token stops working. Send it as the `X-API-Key` header on both HTTP routes and on the events socket
-handshake. The token grants everything the account can do, so keep it secret.
+The owner generates an API token on the lobby's `/settings` page. It is shown once; generating again rotates it:
+the old token stops working, and every events socket opened with it is closed with code 4001. Send it as the
+`X-API-Key` header on both HTTP routes and on the events socket handshake. The token grants everything the account
+can do, so keep it secret.
 
 The two HTTP routes (`POST /api/tournaments/{id}/games` and `GET /api/tournaments/{id}`) accept only the key: a
-request without a valid `X-API-Key` gets `401 {"error": "API key required"}`. Send no session cookie: a cookie takes
-precedence over the key, so such a request gets the same 401. A tournament that does not exist, or that the key's
+request without a valid `X-API-Key` gets `401 {"error": "API key required"}`. Send no session cookie: a valid one
+is used instead of the key, so the request gets the same 401. A tournament that does not exist, or that the key's
 account does not own, gets `404 {"error": "tournament_not_found"}` on them. A deleted tournament is gone with its
 games: it answers the same 404, and its open events sockets are closed. The owner can also finish a tournament on its
 page: it then refuses `POST /api/tournaments/{id}/games` with `409 {"error": "tournament_finished"}`, while the
@@ -21,8 +22,9 @@ snapshot still answers. The events socket has its own rules (see Events).
 
 Players take part by opening the tournament's page (`/tournaments/{id}`, the shareable link); while it is open they
 are online. The API addresses them by username, matched against the online usernames ignoring case (usernames are
-unique ignoring case); responses and events name every player in their account's own spelling. A player whose game
-starts leaves the online list at once and comes back online by returning to the page.
+unique ignoring case); responses and events name every player in their account's own spelling, except that
+`players_not_online` repeats the names as the request spelled them. A player whose game starts leaves the online
+list at once and comes back online by returning to the page.
 
 ## Start games: `POST /api/tournaments/{id}/games`
 
@@ -34,8 +36,10 @@ Each table is four distinct usernames, seated in list order: the first is East, 
 manager shuffles seats itself. One request holds 1 to 40 tables, and the body may be at most 4096 bytes; a larger body
 gets `413 {"error": "Request body too large"}` and starts nothing.
 
-A malformed body (wrong shape, a table not of four non-empty names, a name repeated in one table in any case, more
-than 40 tables) gets one `400 {"error": "..."}` and starts nothing.
+A malformed body (wrong shape, a key other than `games`, a table not of four non-empty names, a name repeated in one
+table in any case, more than 40 tables) starts nothing and gets
+`400 {"error": "games must be 1 to 40 tables of 4 distinct non-empty usernames"}`. The checks run in the order 401,
+404, 409, 400, so a malformed body sent to a finished tournament gets the 409.
 
 Otherwise the answer is `200` with one result per table, in request order. The tables start one after another and
 each fails alone, so the other tables still start:
@@ -96,7 +100,8 @@ came online. `games` is oldest first, `players` East to North. `created_at` and
   place from 1, which tied players share under a ruleset that splits ties (`1, 1, 3, 4`); it is `null` for a game
   recorded before places were. For any other end it lists the four players with `null` scores and places.
 - `seat` in `result` is the game engine's seat index (0 to 3), not a wind: the first dealer's seat is drawn by the
-  game, so East may sit at any index (seat 2 in the example). Only `players` runs East to North.
+  game, so East may sit at any index (seat 2 in the example). The indexes follow the turn order from there: South is
+  East's index plus 1, West plus 2 and North plus 3, modulo 4. Only `players` runs East to North.
 - `user_id` is the player's lobby account id (empty for an AI seat).
 - A completed game has a full replay, a game that ended in `error` may have a partial one, and an abandoned game has
   none.
@@ -105,21 +110,19 @@ came online. `games` is oldest first, `players` East to North. `created_at` and
 
 A WebSocket for the owner, opened with the `X-API-Key` header (no `Origin` header is needed with a key); a signed-in
 owner's session cookie also works when the handshake carries the lobby's own `Origin`. It only sends; anything the
-client sends is ignored. Several may be open at once. Every message is a JSON object with a `type`:
+client sends is ignored. Several may be open at once. Every message is a JSON object with a `type`, one of these
+four; the page's chat never reaches it:
 
-- `presence` — `{"type": "presence", "players": [...], "count": n}`: who is online. Sent first on connect, then on
+- `{"type": "presence", "players": [...], "count": n}`: who is online. Sent first on connect, then on
   every change.
-- `game_started` — `{"type": "game_started", "game_id": "...", "players": [east, south, west, north]}`.
-- `game_ended` — `{"type": "game_ended", "game_id": "...", "players": [east, south, west, north], "ended_at": ...,
-  "end_reason": "...", "result": [...]}`, with `ended_at`, `end_reason` and `result` as in the snapshot, except that `result` entries carry no
-  `user_id` (the event also reaches every player on the tournament page). It arrives within a few seconds of the
-  game's end.
-- `error` — `{"type": "error", "message": "tournament_not_found"}`: the tournament does not exist or the socket's
-  account does not own it. The socket then closes with code 4000.
-- `error` — `{"type": "error", "message": "tournament_deleted"}`: the owner deleted the tournament on its page. The
-  socket then closes with code 4000.
-- `error` — `{"type": "error", "message": "tournament_finished"}`: the owner finished the tournament on its page, or
-  it was already finished when the socket opened. The socket then closes with code 4000.
+- `{"type": "game_started", "game_id": "...", "players": [east, south, west, north]}`.
+- `{"type": "game_ended", "game_id": "...", "players": [east, south, west, north], "ended_at": ...,
+  "end_reason": "...", "result": [...]}`, with `ended_at`, `end_reason` and `result` as in the snapshot, except that
+  `result` entries carry no `user_id`. It arrives within a few seconds of the game's end.
+- `{"type": "error", "message": "..."}`, then the socket closes with code 4000. `message` is
+  `tournament_not_found` (the tournament does not exist or the socket's account does not own it), `tournament_deleted`
+  (the owner deleted it on its page) or `tournament_finished` (the owner finished it on its page, or it was already
+  finished when the socket opened).
 
 A handshake with neither a valid key nor a session, or a cookie handshake with a foreign `Origin`, is refused with
 HTTP 403 before the socket opens; the two cases look the same on the wire.

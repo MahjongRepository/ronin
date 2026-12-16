@@ -1,8 +1,7 @@
 # Game server (Go)
 
-The game server: the engine under `engine/`, the server side and its tools under `internal/` and `cmd/`. The
-sections below say which package owns which concern; `engine/internal/record` is the seat record and view,
-`internal/pyjson` the Python-style JSON the lobby's files use.
+The Go game server: the rules engine under `engine/`, the server side under `internal/` and one binary
+per `cmd/*`. `internal/session/AGENTS.md` and `internal/tenhou/AGENTS.md` hold those packages' rules.
 
 ## The seam
 
@@ -38,14 +37,10 @@ Inside the engine, `engine/internal/*` packages import `engine/tile`, `engine/pl
 never `engine`.
 
 `internal/store`, `internal/replayfile` and `internal/pyjson` are leaves beside that line;
-`internal/replay`, `internal/tenhou` and `internal/migrate` sit beside `messaging` over the wire,
-and the live path never imports `replay` or `migrate`. No lint rule covers `cmd/`: keep
-`cmd/verify` off `store` so it links no database driver. `internal/tenhou/tenhoulog` settles
-Tenhou's rounds through the facade, so the engine holds no Tenhou format of its own.
-`internal/stats` also sits beside `messaging` over the wire and folds a game's replay records into the
-store's player counters; it also reads the engine's facade and public vocabulary (`engine`, `engine/play`,
-`engine/tile`) for waits, limit names and yaku ids. The session imports it for the live write and
-`cmd/stats-rebuild` for the rebuild. The counters type lives in `store`, so the store stays a leaf.
+`internal/replay`, `internal/tenhou`, `internal/migrate` and `internal/stats` sit beside `messaging`
+over the wire. The live path never imports `replay` or `migrate`, and the counters type lives in
+`store`, so the store stays a leaf. No lint rule covers `cmd/`: keep `cmd/verify` off `store` so it
+links no database driver.
 
 Each server package's imports of the module are a depguard rule in `.golangci.yml`, whose `desc` gives the
 reason; a new layer gets its own rule. Each
@@ -65,20 +60,21 @@ a contract.
 * Keys, event codes and result codes are only ever added: a retired one leaves its gap, never a
   reused number. The key sets and the replay schema are `key.go` and `replay_schema.go`. A new field takes its own
   key, never another's.
-* The live protocol grows by addition. A client (the browser's, the bots') skips a key or a session message it does
-  not know. The browser's fails on a game event it does not know, since its table would be wrong without it, so what
-  a client must not miss is a game event. This server reads what clients send strictly.
+* The live protocol grows by addition: a client skips a key or a session message it does not know, and
+  the browser's fails on an unknown game event (`frontend/game_v2/src/shared/protocol/AGENTS.md`), so
+  what a client must not miss is a game event. This server reads what clients send strictly.
 * `character.go` is the character catalogue: each character's integer id, the `CHARACTER` value, and its
   name, the key the clients name its voice files and texts by. Ids are stored on lobby accounts and in
   replays, so they too are only ever added, never renumbered. The live golden carries the catalogue, and
   the lobby's `Character` and `frontend/shared/src/characters.ts` are tested against it.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
-* `internal/wire/testdata/` holds the goldens a Go test owns (`go test ./internal/wire -update`
-  rewrites their bytes and key names from their payloads; review the diff), the old replays
-  that are the one home of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`), and the expected output of rewriting
-  them (`rewritten/`), which `internal/migrate` produces byte for byte (its tests' `-update` writes
-  them; review the diff).
+* `internal/wire/testdata/` holds the goldens a Go test owns, the old replays that are the one home
+  of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`) and the expected
+  output of rewriting them (`rewritten/`), which `internal/migrate` produces byte for byte.
+  `go test ./internal/wire -update` rewrites the goldens and `go test ./internal/migrate -update` the
+  rewritten replays. An update accepts whatever the code writes, so its diff is the only check that
+  the bytes changed as intended.
 
 ## Messaging
 
@@ -98,174 +94,19 @@ a contract.
   a float (timer settings, the pending game timeout, elapsed times) is a `float64`.
 * A round end's scores are those before its payments; its score changes take them to the scores
   after it.
-* A hand shown at a round's end goes out sorted by id (the hand order rule under Session). A decision's
-  opening follows every event of its call, a seat's furiten change included.
+* A hand shown at a round's end goes out sorted by id (`internal/session/AGENTS.md`, Hand order
+  concealment). A decision's opening follows every event of its call, a seat's furiten change included.
 * `ReplayLog` is the one collector of a game's replay records, kept by the session and used alike by
   the fixture generator and the replay and Tenhou tests, so what they record is what the server
   saves.
 
 ## Session
 
-`internal/session` runs the live games the lobby creates.
-
-* One goroutine owns each game, from its creation to its finalizer: participants and their
-  connections, the engine game, the wait, the pause, the timers and the replay records. Sockets,
-  timers, lobby calls and AI agent answers reach it only as steps on its channel, one at a time, so
-  no step interleaves with another and game state takes no lock. A step never blocks on a client or
-  an agent: sends and closes only queue on the `Connection`, and an agent decides on a goroutine of
-  its own. Join and Reconnect return once their step ran, bind included, so the socket's next
-  message finds its connection bound, and no game step may wait on a socket's reader.
-* The `Manager` is the registry: games, tickets, connections and the participant each is bound to,
-  behind one mutex that only its own methods take. What spans games happens under it in one step: a
-  creation with its checks, an end claim releasing the game, its tickets and its connections, a
-  binding against an eviction. No step holds it while it waits on a game.
-* A timer's firing is a step carrying the token it was armed with, and is dropped when the timer was
-  cancelled or re-armed meanwhile: in Go a cancel races its callback. Every time comes from the
-  `Clock` (`Config`), virtual in tests through `testing/synctest`.
-* The engine stops after a deal, awaiting `play.AwaitingDealt`, and `Begin` makes the dealer's
-  first draw. At the game's start the session calls `Begin` only once every seat confirmed the start
-  or its timeout confirmed for them, so the start screen shows over the dealt table.
-* A reconnect either takes a seat back from its AI player (seat_control to the others; a turn the
-  AI player had not played yet becomes the participant's new decision, keeping the deadline and
-  bank of a decision the seat left running, else timed from the reconnect)
-  or replaces the participant's still-bound connection, closed with 4002, its wait, timers and
-  bank running on. A resync re-sends the same state on the bound connection and changes nothing:
-  the snapshot, then the owed decision's opening with how long its timer has run.
-* The end is claimed once, in a step: it releases the game from the registry at once and the game's
-  goroutine then runs the finalizer (replay save, finish row, closes), each step its own panic
-  boundary, so a fault in one still lets every connection close. The start row claims the game id:
-  it is written once on the goroutine after the engine game is built and before anything of the
-  game is published, and a conflict or a failed write fails the game before play.
-* `Manager.Settle` waits until every posted step, every agent call and every claimed end's
-  finalizer ran. Only a caller that is the session's one source of work may use it: a harness
-  driving the session on a Clock whose timers it fires itself, which settles before it reads what
-  clients got or moves its clock on. Under it the agent must answer without waiting: an agent call
-  waiting on anything, its ctx included, holds Settle, since the agent's deadline fires only when
-  the harness moves the clock.
-* A step that fails or panics fails its game, the one server-fault path; a connection's failed step
-  that did not seat it is closed with 1011 on its own.
-* The session owns the seed and the roster. It draws each game's seed and seats the participants by
-  the seed's seat permutation, or, created with `fixed_seats`, in wind order from the seed's first
-  dealer, by input order either way, never by name (`docs/rng.md`); the engine gets only the seed. A
-  participant is keyed by its ticket for the whole game and seated once, at the start, and its turn
-  timer lives as long as it does, so its bank survives a disconnect.
-* The session owns the game's options (`messaging.GameOptions`), what the table's players are given that no rule of the
-  game reads: the engine never sees them, the game start and the reconnect snapshot carry them whole under
-  `GAME_OPTIONS`, and a replay records none. A new option is a field there and a key inside that map. Every game has
-  `hints` on.
-* A seat with no connected participant is an AI player's, answered through the engine like a
-  participant's answer, by `Config.Agent` (by default its decision's default: it never wins, calls
-  or declares). The game waits for one AI answer at a time, a call's AI callers in seat order and an
-  AI turn after the AI turn delay, so a human sees AI turns one at a time; the agent decides off the
-  game's goroutine and its answer comes back as a step. One agent serves every game and a dropped
-  request's call may still run beside the next, so the agent is called concurrently. Every engine
-  call, a take-back of the asked seat and the end drop the request, and an answer to a dropped one
-  is ignored. An agent error, no answer within the base turn time or an action the decision does not
-  offer plays the default, with a warning; an agent panic, a refused offered answer or a refused
-  default or timeout default is a server fault. When no connected participant remains the game is
-  abandoned, so a game is never all AI players. While any participant stays connected, human or
-  external bot account alike, the game plays on to its recorded end: no timer abandons a game
-  whose humans left, so a leave voids the result only when nobody else is connected. Every
-  handover, either way, writes the replay's seat control record and sends seat_control to the
-  connected participants ahead of the moves that follow.
-* A user plays a game from its creation, pending included, until its end is claimed or Shutdown
-  empties the registry, disconnected or not: the lobby's per-user lookup and the refusal of a user
-  already playing answer from this. A pending game starts once everyone joined, or at its timeout
-  with AI players in the absent seats; with nobody connected it is abandoned and records nothing.
-  The lobby's withdrawal ends a pending game nobody joined, and a withdrawn id is refused for a
-  ticket's lifetime (24 h).
-* A connection must authenticate (JOIN_GAME or RECONNECT) within the auth timeout or be closed. A
-  connection the server closes leaves the registry in the same step, so a pipelined join cannot pick
-  it up, and a message arriving on it afterwards gets no answer. A participant's newest connection
-  wins: the bound one is closed with 4002, which the client treats as terminal, and a connection
-  already bound is refused before anyone is replaced. A connection that brings a seat claim binds only
-  if the claim owns the seat or names its current version (which takes ownership and raises the
-  version, under the registry's lock with the bind); a stale claim is closed with 4002 and changes
-  nothing (`claim.go`, `docs/architecture.md` Seat claims). A connection with no claim, a bot's, binds as before
-  only while no claim owns the seat.
-* Every game action echoes the wait id stamped on the message that opened the participant's
-  decision. The id advances only when a new wait, or a pause opening with it, opens a decision for
-  that connected participant, or a reconnect takes back its AI player's turn; it survives
-  replacements and reconnects. A wait is kept, sending no opening and re-timing nothing, only while
-  its kind is unchanged and it awaits only seats that held their decision before the call: a partial
-  call answer keeps the other callers', a kan's replacement draw opens a new one. A seat not awaited
-  and an id not its latest get the same stale-action error and touch neither the engine nor a timer,
-  so a guessed id reveals no hidden wait; a call answer naming another tile than the open call's is
-  refused by the session.
-* A refusal is the session's policy: a rule judgment, or an action the engine does not await now,
-  answers a game error and the decision, its id and its timer go on; structurally impossible input
-  (not offered, a tile not held) closes that human with 1008 and seats an AI player.
-* The engine's awaited seats drive the timers, never the events: a new wait re-arms them for its
-  connected seats, a kept one stops the timers of all seats whose decisions have closed. A call
-  settles once no seat still owed can change its outcome (`engine.Game.Outranked`): an outranked
-  caller keeps its prompt, timer and bank charge and its answer is taken, so nothing it sees
-  shows that a ron is still owed, and it learns the outcome with everyone. An outranked AI seat is
-  never asked, and a kept wait keeps the request of an AI seat that still decides. An answer
-  already in flight to a call that timed out or settled without the seat is an ordinary race,
-  dropped with a debug line, never answered or logged as stale; the seat also gets `call_closed`
-  when its prompt would otherwise stay up, the call still open or its outcome held. The claimer itself sees its claim wait only on
-  an outstanding ron, an accepted tell since pace outranks timing tells. A
-  timeout plays the seat's default action as its own answer. Turns and calls draw from one bank after their free base time, and ending a wait
-  charges every running decision, a call another seat resolved included. Both pauses, the start
-  confirm and the round advance, go on once every seat that owed its confirmation (its connected
-  participants when the pause opened) confirmed, timed out or left; any other action in a pause is
-  stale. A round end's pause waits its timeout once per result the client shows, so a double ron
-  waits twice. `DefaultTiming` holds the values.
-* The consequences of a discard, and of a closed or added kan, are held (`Config.DiscardHold`, nil
-  for none): the discard goes out at once with the kan dora it reveals, the kan with no dora, every
-  furiten change at once whichever call answer brings it, and so does a call's prompt with its
-  timer, but the next draw, a call's outcome, a riichi deposit and the round's end wait until the
-  hold and the call window have both ended. An accepted call response from a connected client
-  (including an automatic pass) shortens the hold to its floor (`discardHoldFloor`) from the original discard or kan.
-  A server AI decision, timeout, stale action or resync leaves the sampled deadline in place.
-  A leave or a reconnect while the game end is held hands no seat over and records no seat control
-  (the returning seat's own snapshot alone shows it played by itself):
-  the game ends completed at the hold's deadline, or at once when its last connected participant
-  leaves. The replay takes the whole call's records at once, so seat control records keep their place after them, but the engine
-  is past what the clients saw, so nothing reads it for a client meanwhile: a game action is stale,
-  an AI player is not asked, and a snapshot is the last update shown plus the events shown since
-  (`engine.Follow`), with no decision. The next wait opens, and its timers start, only when the
-  held events are shown, and no seat's bank pays for the hold. The hold's randomness is the
-  process's, never the game seed's. `cmd/gameserver` holds discards even with one human at the table; local mode (Security requirements),
-  the fixtures and the benchmarks hold none.
-* What a seat sends must not show the table its hand order, which is the sorted deal with every
-  draw appended. The session shows a call's furiten changes ahead of its other consequences, held
-  or not, so their order never tells a seat whether its pass was the last answer. With
-  `Config.Pick` (nil plays everything as named) it plays a pon, a chi and a closed kan with copies
-  picked among those that look the same (`engine.Game.Disguised`), since a client names the first
-  copies in hand order, and after a seat's own chi or pon a timeout or an AI player's default
-  discards a picked legal tile, never the last in hand order. `cmd/gameserver` always picks at
-  random, from the process, never the game seed; the fixtures and the benchmarks pick nothing.
-* The finish row is built whole from the start row, never from engine or connection state at the
-  end, and the first finish wins; a game that never started, or whose start row was refused,
-  records none and saves no replay, so it never touches another game's row or replay file. The
-  replay holds the engine's events only, each draw once and no opening or notice, plus the seat
-  control records: a seat with no connection at the start is `absent` between the deal and the
-  dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
-  and a replacement or an AI player seated from the start writes none. An abandoned game's replay
-  is discarded; a failed replay save or a finish write failing every attempt turns the end into a
-  failure (1011).
-* A solo game, one participant against three AI players (a room started alone with tsumogiri seats), is
-  practice: it saves no replay, adds no stats, and its end, a failure included, deletes its start row
-  instead of finishing it, so it never reaches the history or the monitoring counts; a restart's close of
-  unfinished rows deletes a solo game's too. `cmd/prune-solo-games` removes the solo games stored before
-  this rule.
-* A playing game keeps an observer timeline: the replay's records in their order, append-only, each
-  batch stamped once with the `Clock` when the replay collected it. It shares the replay's own
-  records, which nothing writes to, except the game start, stored as a copy without the seed, so
-  nothing an observer reads can hold the seed. Each value has one lock owner: the timeline's mutex
-  guards its records and its seal, the Manager's guards the registry of timelines and their
-  expiry, and neither is taken under the other. The end claim seals it for every reason, the release sets its expiry, and a read serves only
-  the records older than the delay, off the game's goroutine. Stickers are session messages only, never
-  in `ReplayLog`: they reach spectators only as the timeline's own sticker entries, which keep their
-  place among the records and are served apart from them as `stickers`.
-* Each step logs as its own subject: every line of a game carries `game_id`, and a line about a
-  seated participant its `seat`. The messages the log gates match are named constants with fixed
-  text and level. Concealed hand tiles are logged at DEBUG only, and game tickets
-  never at INFO or above.
-* Shutdown ends no game. A graceful stop ends games only through the disconnect of each socket the
-  server closed; `Shutdown`, called after that, lets a still-registered game vanish with no finish row and
-  waits for the finalizers and store writes.
+`internal/session` runs the live games the lobby creates. Its rules are in
+`internal/session/AGENTS.md`: read it before changing anything a game's life depends on (connections,
+waits, timers, the discard hold, AI seats, the end, the observer timeline). A change in any package
+to what a seat is sent, or when, is checked against its hidden-information rules: a hand's order, a
+wait the seat is not part of, whether another seat still owes an answer.
 
 ## Server
 
@@ -285,16 +126,14 @@ a contract.
   keys, the lobby reads its game counts, and counter-reset detection keys on `started_at`, the
   process start in whole epoch seconds, so counters stay cumulative. A test holds the keys against
   `deploy/config/telegraf.conf`.
-* `/status` carries no per-user data. The list of games playing (`GET /games`) names players, East
-  to North from the first dealer as the lobby shows them, and the user ids seated in every game, pending ones
-  included, so it answers only the internal secret;
-  so does the observe route, which names them too.
+* The list of games playing (`GET /games`) names players, East to North from the first dealer as
+  the lobby shows them, and the user ids seated in every game, pending ones included, so it answers
+  only the internal secret; so does the observe route, which names them too.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
   root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every
   request, so it answers only the internal secret, and the lobby proxies it to the browser.
-* The tile image route (`internal/tileimage`) parses its own row notation, mpsz through `engine/tile` plus the
-  marks of a drawn row, and draws from `kit.svg`, which `npm run kit` in `frontend/game_v2` generates; never
-  hand-edit it. It answers only the internal secret like the hand analysis, and the lobby proxies and caches it.
+* The tile image route (`internal/tileimage`) draws from `kit.svg`, which `npm run kit` generates
+  (`frontend/game_v2/AGENTS.md`, Conventions); never hand-edit it. It answers only the internal secret like the hand analysis, and the lobby proxies and caches it.
 * A graceful stop runs on one deadline (`shutdownTimeout`, `cmd/gameserver/main.go`), which must fit
   compose's 15 s `stop_grace_period` (`deploy/docker-compose.yml`); `docs/architecture.md` gives its order.
 
@@ -303,43 +142,23 @@ a contract.
 `internal/replay` plays a replay this server wrote again through the engine, for the replay check
 and the fixture tools.
 
-* A replay records events, not actions, so the loader derives the actions: a discard or declared
-  meld is its seat's, a round end names its winners, head-bumped ron seats, kyuushu declarer and
-  triple ron declarers, and every other call answer was a pass, which the runner plays itself for
-  the seats a prompt still awaits. A recorded event the engine refuses to reproduce fails the run;
+* A replay records events, not actions, so the loader derives the actions (`load.go`) and the runner
+  answers every other call as a pass. A recorded event the engine refuses to reproduce fails the run;
   there is no lenient mode. A closed kan's record holds no copy its declarer named, which only a
   robbing ron's winning tile shows, so the loader names that copy for a robbed closed kan and the
   lowest one for any other.
 * A replay loads only under a ruleset's rules profile (`wire.RulesetOfProfile`): a replay rewritten from
   `0.4-dev` was scored under older rules and does not reproduce. A replay holds its seed and no wall, so a game staged on fixed
   walls runs again only from its own setup.
-* `cmd/verify` checks a game's stored replay, not its row: it requires the game end, records the
-  run through a fresh `messaging.ReplayLog` with the stored names and AI flags under the requested
-  game id, and compares every record but seat control byte for byte with the stored ones, so a
-  wrong draw, discard or meld fails as much as a wrong score, and so does a replay copied under
+* `cmd/verify` checks a game's stored replay, not its row: it records a rerun under the requested game id
+  and compares it with the stored records (`cmd/verify/verify.go`), so a wrong draw, discard or meld fails as much as a wrong score, and so does a replay copied under
   another id. `bin/verify_games.py` runs it per game after the script's own row
   check, which is how `make run-games` verifies its games.
 
 ## Tenhou export
 
-`internal/tenhou` writes a stored replay in two Tenhou formats for the lobby's downloads: the
-tenhou.net mjlog XML (`Convert`) and the tenhou.net/6 JSON log AI review tools read (`ConvertJSON`).
-It owns the Tenhou ids and names: each yaku's, the dora counts' and the limit codes.
-
-* It reads the records alone and never runs the engine, so a replay of any rules profile converts,
-  a rewritten `0.4-dev` one included: the rewritten robbed-kan replay converts to the XML log the
-  original exported, which `legacy_test.go` holds as a constant.
-* Every seat moves to Tenhou's as it is read: Tenhou seats its first dealer at 0, so its seat order is
-  the dealer order and each INIT's round counter counts the dealer rotations.
-* A ron writes one AGARI per win, each from the scores the win before it left, as Tenhou does: the
-  riichi sticks each win collected on its own `ba`, the honba on every win's, a winner's melds newest first.
-* A replay with no game end has no log, and a record the log cannot be written from fails the export;
-  neither ever answers a partial log. Both writers share only these input checks and the seat mapping.
-* The JSON writer walks the records on its own, beside the XML one, and tracks no hands: our own server
-  writes the replays, and only the XML's shown hands need them. It takes each win's deltas from that
-  win's record, and its point strings from the recorded hand (limit, fu, han, points), never recomputing
-  them from the yaku. A kakan's call string is rebuilt from its record alone, and an open kan's `0`
-  placeholder stays in the discard row unless it would be the row's last entry.
+`internal/tenhou` writes a stored replay in Tenhou's two log formats for the lobby's downloads, from the
+records alone. Its rules are in `internal/tenhou/AGENTS.md`: read it before changing the export.
 
 ## Seat transcripts
 
@@ -357,7 +176,7 @@ writes what each named seat's client met, the game client's end-to-end pin of th
 `cmd/fixtures` also writes the replay files the game client's replay tests and storybook read. One
 run writes or checks both sets: `make generate-fixtures` and the `make fixtures-check` gate.
 
-* A replay scenario plays the engine directly (`cmd/fixtures/replays.go`, `replay_scenarios.go`) and
+* A replay scenario plays the engine directly (`cmd/fixtures/replay_scenarios.go`, `scripted.go`, `replays.go`) and
   records each call through `messaging.ReplayLog` as the session would.
 * Each replay must end in the outcome its scenario names and reproduce its game through
   `internal/replay` from the same setup before it is written; a cut falls between engine calls, as
@@ -367,25 +186,21 @@ run writes or checks both sets: `make generate-fixtures` and the `make fixtures-
 
 `cmd/measurewall` is `make measure-wall`, the wall measurement over the facade's seed functions.
 
-* Its engine seeds and control shuffle come from a port of Python's `random.Random` seeded with fixed
-  strings, so the same arguments measure the same walls and print the same report. `testdata/python_report.txt`
+* `testdata/python_report.txt`
   holds the reference report, and a test holds the Go one to it.
 * `make profile`'s benchmarks are `BenchmarkRun_FullGame` (`internal/replay`) and
   `BenchmarkRouter_FullGame` and `BenchmarkSocket_FullGame` (`internal/server`). Each driver's pin
   test requires the session to save the fixture's exact replay, so they cannot drift into another
   game. `cpu-ns/op` (process CPU per game, clients included) is the number a socket change moves.
   They play one table at a time, so contention between games shows only in `make profile-games`.
-* The layer table charges each CPU sample to the deepest frame of this module's packages, so library
-  and runtime work counts toward its caller, except GC work (background marking, assists, sweeping,
-  scavenging), which gets its own row.
 * Regenerate `cmd/gameserver/default.pgo` (`make update-pgo`) after a large change to the hot path. Test
   binaries ignore it unless built with `-pgo`, which is why the profile scripts pass it.
 
 ## Migration
 
-`cmd/migrate` is run by hand, with both servers stopped, when a release changes the stored formats: it rewrites
-every stored `0.4-dev` and `0.5-dev` replay into the current version and converts every `played_games` row's final
-scores to tenths. A new replay version adds its step there, so one run brings a replay of any older version up.
+`cmd/migrate` is run by hand, with both servers stopped, when a release changes the stored formats
+(`docs/replay-format.md`, Migration, says what it rewrites). A new replay version adds its step there, so one
+run brings a replay of any older version up.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice (`internal/migrate`); a change to it keeps both properties.
@@ -396,28 +211,22 @@ scores to tenths. A new replay version adds its step there, so one run brings a 
 `player_stats` row from the completed games' replays with the live path's fold. Run it to backfill and after any
 change of a counter's definition, since rows merged under the old one look like genuine data.
 
-* It refuses, writing nothing, on any missing, old-format, unreadable or inconsistent replay;
-  `-skip-unreadable` skips exactly the missing, old-format and unreadable ones and prints their ids.
 * `cmd/prune-solo-games` (`make prune-solo-games PRUNE_ARGS=-apply` locally, `deploy/AGENTS.md` on production)
-  removes the finished solo games' replays, then deletes their rows, then runs the same rebuild; without `-apply`
-  it only lists them. Each step leaves a state a rerun of `-apply` finishes.
-* A completed game deleted after the snapshot fails the replace with `ErrSnapshotChanged`, writing nothing.
-* It folds its snapshot of the completed games without a lock. Only its final replace holds the write lock, and
-  folds there just the games completed since the snapshot, so the game server's writes never wait past their
+  removes the finished solo games and rebuilds `player_stats` (its `-apply` help). Each step leaves a state a rerun of `-apply` finishes.
+* `stats-rebuild` holds the write lock only for its final replace, so the game server's writes never wait past their
   busy timeout.
 
 ## Security requirements
-
-Mandatory for all server-side code; review must catch violations.
 
 * Every WebSocket frame is charged to the connection's rate limit after decoding and before
   processing, so malformed frames count too: an over-budget malformed frame gets no reply or log,
   and consecutive undecodable frames (non-binary included) close the connection. A resync, which
   costs a whole snapshot, draws on a far tighter budget of its own.
-* The server runs in production mode unless its environment names local mode, which only the bot
-  runs (`bin/run-bots-games.sh`) set, and an unknown mode refuses to start: local mode raises the
-  message budget so four bots at a table are never throttled, holds no discard (Session), and
-  changes nothing else. `make run-local-server` runs production mode.
+* The server runs in production mode unless its environment names local mode
+  (`GAME_ENVIRONMENT=local`), which only the bot runs (`bin/run-bots-games.sh`) set, and an unknown
+  mode refuses to start: local mode raises the message budget so four bots at a table are never
+  throttled, holds no discard (`internal/session/AGENTS.md`, The discard hold), and changes nothing
+  else. `make run-local-server` runs production mode.
 * A ticket's game must match the path's game id, and the path's game id is validated
   (`replayfile.IsValidGameID`) before the handshake. The socket has no Origin check: the ticket
   authenticates, and the dev hosts the client runs on would fail an origin pattern.
@@ -454,18 +263,18 @@ The lobby reads what the game server writes, and signs what it verifies, so `sto
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `PlayedGame` validates.
   It reads the lobby's `players` for one thing: which seats are accounts, human or bot, whose stats it keeps (none
   when the file has no `players` table; guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
-  `player_stats` rows in the same transaction, so a repeated finish counts nothing twice.
+  `player_stats` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats fail to fold is recorded without
+  them, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
   `final_score_unit`: every row Go writes ends with that key (`store.FinalScoreUnit`), its final scores
-  in tenths. A row without it holds the Python server's whole points until the migration converts it.
+  in tenths. A row without it holds whole points, which `cmd/migrate` converts to tenths.
 * A game's row is its id's durable claim: the start insert keeps an existing row and returns
   `store.ErrGameRecorded`, so once a game's start row is written its id is never played again. A
-  game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start
-  write failed) leaves no claim in the store.
+  game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed), and a solo game, whose row its end deletes, leave no claim in the store.
 * At startup, once its listener is bound, the server closes every row with no end as `error`, as
-  `RecordFailed` would: no game survives a restart, so such a row is a game a crash or a shutdown
+  `RecordFailed` would, and deletes a solo game's: no game survives a restart, so such a row is a game a crash or a shutdown
   left unfinished. This holds only while exactly one game server writes a database
   (`AUTH_DATABASE_PATH`): a second server on another address would have its live games closed, and
   nothing guards that; the bind only stops a second launch on the same address before the sweep.
@@ -502,8 +311,8 @@ code under `engine/`:
 * Package-level variables and `init` functions are rejected (gochecknoglobals, gochecknoinits),
   except read-only tables. Go has no constant arrays, so a small lookup table is a package-level
   `var` array in a file named `lookup_*.go`, the only engine files gochecknoglobals skips; the
-  prefix is one no domain file takes, as `table` would (a table record). Read-only there is a
-  review rule, not a lint rule: such a file holds only `var` arrays of values, and no code assigns
+  prefix is one no domain file takes, as `table` would (a table record). No lint rule
+  holds them read-only, so such a file holds only `var` arrays of values, and no code assigns
   to them. A table too large to write out is a `//go:embed` string, never a `[]byte`, which would be
   mutable state. A table's generator sits beside its package behind `//go:build ignore`.
 
@@ -511,9 +320,9 @@ code under `engine/`:
   consumes it, when one needs it. The only interfaces the engine declares are sealed sum types,
   since Go has no enum with payloads: an unexported marker method, one struct per variant, and
   `//sumtype:decl` in the interface's doc comment, the only place that directive works.
-* A switch over a sum type or an enum lists every variant; a `default:` does not cover a missing one. A
-  package that switches over a sum type imports the package that declares it, since gochecksumtype does not
-  see through a type alias.
+* A switch over a sum type or an enum lists every variant, which lint holds; a `default:` does not
+  cover a missing one. A package that switches over a sum type imports the package that declares it,
+  since gochecksumtype does not see through a type alias.
 * `Refusal` is a domain outcome, deliberately not an `error`: a player's refused action is an
   expected result. `error` stays for failures that are not one. A state the rules say cannot
   happen, such as the scorer rejecting an offered hand for anything but no yaku, a settled win for
@@ -542,23 +351,20 @@ code under `engine/`:
   kept stays as it was. A branch test plays two actions from one state and checks the state and
   both branches against fresh replays; one is written for each kind of change that touches a slice.
 * Test names follow `Test<Subject>_When<Condition>_Should<Expected>`; drop `When<Condition>` only for
-  unconditional behaviour (`TestNewGame_ShouldYieldStartedEventWithFullWall`).
-* A check too slow for every run sits in a `_test.go` file behind a build tag (`exhaustive`), outside
-  `make test-go`, and so does one over data kept only on a developer's machine (`tenhou`, the Tenhou
-  corpus); its package doc gives the command that runs it. `make lint-go` builds with every tag
-  (`run.build-tags`), so the file is type-checked and linted on every run.
-* `internal/wire` has fuzz targets for the live and replay decoders: whatever a decoder accepts must
-  re-encode to stable bytes. `internal/messaging` fuzzes `ParseClientMessage` over decoded input: it
-  parses or refuses with an `InvalidMessageError`. `go test` replays only their seeds (the goldens,
-  the rewritten replays and encoded client messages). Mutation runs take every core, so they are by
-  hand only, after a codec or parser change, capped, and their corpus is never committed:
-  `go test -run '^$' -fuzz '^FuzzDecode_' -fuzztime=30s -parallel=2 ./internal/wire`, for replays
-  `go test -run '^$' -fuzz '^FuzzDecodeReplay_' -fuzztime=30s -parallel=2 ./internal/wire`, and for the
-  parser `go test -run '^$' -fuzz '^FuzzParseClientMessage_' -fuzztime=30s -parallel=2 ./internal/messaging`.
-
-## Comments
-
-A comment explains business logic, and only where the code really cannot say it.
+  unconditional behaviour (`TestKeyString_ShouldNameTheKeyOrGiveItsNumber`).
+* A check too slow for every run sits in a `_test.go` file behind a build tag, outside `make test-go`,
+  and so does one over data kept only on a developer's machine. `make lint-go` builds with every tag
+  (`run.build-tags`), so the file is type-checked and linted on every run. By hand:
+  `mise exec -- go test -tags exhaustive ./engine/internal/hand ./engine/internal/shanten`, and for
+  the Tenhou corpus
+  `TENHOU_AGARI_DIR=<dir of agari-*.jsonl shards> mise exec -- go test -tags tenhou ./internal/tenhou/tenhoulog`
+  (`TENHOU_MAX_LOGS` caps the logs read).
+* `internal/wire` (`FuzzDecode_`, `FuzzDecodeReplay_`) and `internal/messaging`
+  (`FuzzParseClientMessage_`) have fuzz targets: whatever a decoder accepts must re-encode to stable
+  bytes, and the parser parses or refuses with an `InvalidMessageError`. `go test` replays only
+  their seeds (the goldens, the rewritten replays and encoded client messages). Mutation runs take
+  every core, so they are by hand only, after a codec or parser change, capped, and their corpus is
+  never committed: `mise exec -- go test -run '^$' -fuzz '^<prefix>' -fuzztime=30s -parallel=2 ./<pkg>`.
 
 ## Tooling
 
@@ -567,8 +373,10 @@ A comment explains business logic, and only where the code really cannot say it.
   outside `make` goes through `mise exec --`.
 * `make format-go` rewrites files. There is no Go typecheck target: `make lint-go` stands in.
   `make test-go`'s race pass leaves out the engine and `seam/`, which start no goroutine and are
-  slowest under `-race`; its shuffled pass is never cached, so a test that reads a file outside the
-  module (`telegraf.conf`) still runs every time.
+  slowest under `-race`, so an engine change runs
+  `mise exec -- go test -race ./engine/... ./seam/...` itself: the engine's facade tests live in
+  `seam/`. Its shuffled pass is never cached, so a test that reads a file outside the module
+  (`telegraf.conf`) still runs every time.
 * Go has no release-age setting like the 7-day cooldown uv and npm apply here, so it is a convention.
   Add or upgrade a dependency only at an explicit version published at least 7 days ago:
   `mise exec -- go list -m -json <module>@vX.Y.Z` prints its `Time`, then

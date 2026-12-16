@@ -1,77 +1,106 @@
 # Replay storage format
 
-Storage version `0.6-dev` is a sequence of independent MessagePack maps, compressed together with gzip
-level 9 and no modification time. Stored files use `.msgpack.gz`; HTTP serves `application/msgpack` with
-`Content-Encoding: gzip`, at a URL carrying the version (`?v=0.6-dev`) so a browser's cached copy of an
-older version is never read as this one. The browser receives the decompressed record stream. Storage
-keeps atomic replacement and owner-only file and directory permissions.
+This file is the one description of the stored replay format, how it is served, its rules profiles and
+its limits. The Go game server writes it (`backend/game_v2/internal/wire`, `internal/replayfile`) and the
+game client reads it (`frontend/game_v2/src/entities/table/model/replay-codec.ts` and `replay-file.ts`).
 
-The first record is the version map. Remaining records are the gameplay events and seat-control
-annotations in their recorded order. There is no outer array, custom action packing, or historical engine.
-Unsupported storage versions are rejected. The storage version, RNG version, and rules-profile ID have
-separate meanings; changing storage does not change the RNG stream or engine outcomes.
+## Versioning
 
-A live game's observer stream (`GET /games/{game_id}/observe`) carries the same records in the same
-encoding, delayed, except that its game start holds no `sd`: the seed derives every wall, so no observer
-answer holds it. The version map comes only ahead of the records of the first answer that holds any to a
-read from the start (`from=0`); an empty answer and every answer to a later cursor carry none, so the
-answers' records joined in order read as a replay without its seed.
+The storage version is `wire.ReplayVersion`, `0.6-dev`, mirrored by the client's `REPLAY_VERSION`. Both
+readers reject any other version. A format change bumps the version and ships with a `cmd/migrate` step
+that rewrites the stored replays: that is the normal path, and no reader carries a compatibility branch
+for an older version. Keys, event codes and result codes are never renumbered or reused, and a `-dev`
+version takes an additive change without a bump: both rules are in `backend/game_v2/AGENTS.md`, The wire.
 
-`backend/game_v2/internal/wire` declares the named key IDs shared with the live protocol, the replay key
-set (every key through `YAKU_YAKUMAN_COUNT`, plus `SHOWN_HANDS`, `PLACE`,
-`CHARACTER`, `SEAT_CONTROL_REASON` and `PAYS_HONBA`) and the replay schema: the fields each
-record and result type requires and each field's type, checked on encode and decode alike. The TypeScript
-decoder uses the same assignments, pinned together by
-`backend/game_v2/internal/wire/testdata/replay-format-golden.json`. IDs, event codes and result codes are
-never renumbered or reused. Unknown metadata keys are errors. Metadata conversion applies recursively
-except inside `gs` and score maps: settings reference keys and setting names stay strings, and score maps
-retain their string seat keys. Every list remains a MessagePack array. The sole binary value is `sd`,
-exactly 96 seed bytes; the browser's read boundary restores its hexadecimal string.
+The storage version, RNG version and rules-profile ID have separate meanings; changing storage does not
+change the RNG stream or engine outcomes.
 
-Against `0.5-dev`, two fields have keys of their own: a seat control's `SEAT_CONTROL_REASON` (119), which shared
-`RIICHI_STICKS`' number, and a pao liability's `PAYS_HONBA` (120), which shared `HONBA_BONUS`'.
+## Envelope and serving
 
-Against `0.4-dev`, the records also differ in these shapes:
+A replay is a sequence of independent MessagePack maps with no outer array, compressed together with
+gzip level 9 and no modification time. The first record is the version map. The remaining records are
+the gameplay events and seat-control annotations in their recorded order.
 
-* a ron is result type 1 holding one to three wins under `WINNERS`, each with its hand, payments and pao;
-  type 2 (double ron) is retired;
-* a nagashi mangan is an exhaustive draw naming `QUALIFYING_SEATS` and `QUALIFYING_RIVERS`; type 5 is
-  retired;
-* an abortive draw may name the hands it shows under `SHOWN_HANDS` (the kyuushu declarer's, every hand at
-  four riichi, the triple ron's callers');
-* a kan's meld event comes before the chankan decision, so a robbed kan is the meld event ahead of the
-  ron that robs it, and no round end names `ROBBED_KAN`;
-* `PAO_ASSIGNED` (event 14) follows the call that makes a seat liable;
-* a standing's `FINAL_SCORE` is the uma/oka-adjusted result in whole tenths of a point, unrounded;
-* a standing may carry its `PLACE` from 1, which tied seats share under a ruleset that splits ties; a
-  replay written before it existed has none, and its standings rank by their order;
-* a game start's player may carry its `CHARACTER`, the integer id of its character in the game server's
-  catalogue (`internal/wire/character.go`); a replay written before it existed has none, and readers play
-  the default character.
+Stored files use `.msgpack.gz`, atomic replacement and owner-only file and directory permissions. HTTP
+serves `application/msgpack` with `Content-Encoding: gzip`, so the browser receives the decompressed
+record stream. The client's URL carries the version (`?v=<version>`) so a browser's cached copy of an
+older version is never read as the current one.
 
-`backend/game_v2/cmd/migrate` rewrites every stored replay of either older version into this one. A `0.5-dev` replay
-only has those two fields moved to their keys, under the profile it names. A `0.4-dev` one keeps
-profile 1 and the game as it was scored: the old whole-point `FINAL_SCORE` times ten, no `SHOWN_HANDS` on
-an abort, a robbed kan's meld (a pon raised by the robbed tile, or the four copies of a robbed closed kan)
-right after the declarer's last record, and `PAO_ASSIGNED` after the pon or open kan that completed a
-seat's third dragon or fourth wind from another seat's discard, checked against each win's pao seat. A
-replay it cannot carry over whole is left as it was and reported.
+A live game's observer stream (`GET /games/{game_id}/observe`; `docs/architecture.md` describes its
+transport) carries the same records in the same encoding, except that its game start holds no `SEED`:
+the seed derives every wall, so no observer answer holds it. The version map comes only ahead of the
+records of the first answer that holds any to a read from the start (`from=0`); an empty answer and
+every answer to a later cursor carry none, so the answers' records joined in order read as a replay
+without its seed.
 
-`gs` contains an integer profile `id` and an empty `overrides` map. Each engine ruleset has its own
-profile ID, and the Go server records the game's: `{"id": 2, "overrides": {}}` for Tenhou and
-`{"id": 3, "overrides": {}}` for RRC. A replay rewritten from `0.4-dev` keeps profile 1, the rules it was played under, so the
-two are told apart. The Go reader accepts a ruleset's ID and profile 1 only, and no overrides; the
-browser keeps the envelope opaque and has no registry.
+## Keys and values
 
-The game-start record independently carries the viewing fields `gt` (game length), `rsv` (riichi-stick
-value in wire score units), and `aka` (boolean red-five setting). Playback uses recorded events and these
-fields; it needs neither the preset nor a running rules engine. The Tenhou export takes its game type from
-`gt` and `aka`.
+`backend/game_v2/internal/wire` declares the key IDs shared with the live protocol, the replay key set
+(`replayKeys`) and the replay schema (`replay_schema.go`): the fields each record and result type requires
+and each field's type, checked on encode and decode alike. The TypeScript decoder uses the same
+assignments, pinned together by `backend/game_v2/internal/wire/testdata/replay-format-golden.json`.
 
-A complete record is validated before being returned. Decode errors identify the record number and the
-byte offset after the last complete record. A truncated trailing MessagePack record is damaged input,
-not an intentionally unfinished game. The browser can retain the valid event prefix and display damage;
-a clean stream without a game-end event remains an unfinished replay. Gzip corruption is a separate
-transport/decompression failure. Both readers limit decompressed input to 16 MiB and bound strings,
-arrays, maps, and binary values. Fixture regeneration (`make generate-fixtures`) and its drift check use
-this same encoding.
+* Map keys are integer key IDs, and an unknown one is an error. The exceptions keep string keys:
+  everything inside `GAME_SETTINGS`, and the seat keys of the score maps (`SCORES`, `SCORE_CHANGES`).
+* Every list is a MessagePack array.
+* The sole binary value is `SEED`, exactly 96 bytes; the browser's read boundary restores its hexadecimal
+  string.
+
+## Record shapes the schema does not explain
+
+* A ron is result type 1 holding one to three wins under `WINNERS`, each with its hand, payments and pao.
+  Result types 2 and 5 are retired.
+* A nagashi mangan is an exhaustive draw naming `QUALIFYING_SEATS` and `QUALIFYING_RIVERS`.
+* An abortive draw may name the hands it shows under `SHOWN_HANDS` (the kyuushu declarer's, every hand at
+  four riichi, the triple ron's callers').
+* A kan's meld event comes before the chankan decision, so a robbed kan is the meld event ahead of the
+  ron that robs it, and no round end names `ROBBED_KAN`.
+* `PAO_ASSIGNED` (event 14) follows the call that makes a seat liable.
+* A standing's `FINAL_SCORE` is the uma/oka-adjusted result in whole tenths of a point, unrounded.
+* A standing's `PLACE` counts from 1, and tied seats share it under a ruleset that splits ties. It is
+  optional: without it the standings rank by their order.
+* A game start's player may carry its `CHARACTER`, the integer id of its character in the game server's
+  catalogue (`internal/wire/character.go`). It is optional: without it readers play the default character.
+
+## Rules profile and viewing fields
+
+`GAME_SETTINGS` contains an integer profile `id` and an empty `overrides` map. Each engine ruleset has
+its own profile ID, and the Go server records the game's: `{"id": 2, "overrides": {}}` for Tenhou and
+`{"id": 3, "overrides": {}}` for RRC. Profile 1 marks a replay rewritten from `0.4-dev`: it keeps the
+rules it was played under, which no current ruleset reproduces, so it stays readable but the replay
+loader and `cmd/verify` refuse it. The Go reader accepts a ruleset's ID and profile 1 only, and no
+overrides; the browser keeps the envelope opaque and has no registry.
+
+The game-start record independently carries the viewing fields `GAME_TYPE` (game length),
+`RIICHI_STICK_VALUE` (in wire score units) and `HAS_AKADORA` (boolean red-five setting). Playback uses
+recorded events and these fields; it needs neither the profile nor a running rules engine. The Tenhou
+export takes its game type from `GAME_TYPE` and `HAS_AKADORA`.
+
+## Migration
+
+`backend/game_v2/cmd/migrate` rewrites every stored replay of `0.4-dev` or `0.5-dev` into the current
+version, and converts the `played_games` final scores in the database from whole points to tenths.
+A replay it cannot carry over whole is left as it was and reported, and the run then exits non-zero.
+
+* A `0.5-dev` replay has `SEAT_CONTROL_REASON` and `PAYS_HONBA` moved to their own keys, under the
+  profile it names.
+* A `0.4-dev` replay takes profile 1 and keeps the game as it was scored: the whole-point `FINAL_SCORE`
+  times ten, no `SHOWN_HANDS` on an abort, a robbed kan's meld (a pon raised by the robbed tile, or the
+  four copies of a robbed closed kan) right after the declarer's last record, and `PAO_ASSIGNED` after
+  the pon or open kan that completed a seat's third dragon or fourth wind from another seat's discard,
+  checked against each win's pao seat.
+
+The old-format inputs and the expected rewrites are in `backend/game_v2/internal/wire/testdata/`
+(its `README.md`).
+
+## Damage, unfinished games and limits
+
+A complete record is validated before being returned. A decode error identifies the record number and
+the byte offset after the last complete record. A truncated trailing MessagePack record is damaged
+input, not an intentionally unfinished game: the browser keeps the valid event prefix and displays the
+damage. A clean stream without a game-end event is an unfinished replay. Gzip corruption is a separate
+transport or decompression failure.
+
+Both readers limit decompressed input to 16 MiB, strings and arrays to 4096, maps to 128 entries and
+binary values to the seed's 96 bytes. The Go store refuses to read a stored file over 1 MiB compressed.
+Fixture regeneration (`make generate-fixtures`) and its drift check use this same encoding.
