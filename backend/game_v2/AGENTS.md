@@ -176,7 +176,7 @@ writes what each named seat's client met, the game client's end-to-end pin of th
 `cmd/fixtures` also writes the replay files the game client's replay tests and storybook read. One
 run writes or checks both sets: `make generate-fixtures` and the `make fixtures-check` gate.
 
-* A replay scenario plays the engine directly (`cmd/fixtures/replay_scenarios.go`, `scripted.go`, `replays.go`) and
+* A replay scenario plays the engine directly (`cmd/fixtures/replay_scenarios*.go`, `scripted.go`, `replays.go`) and
   records each call through `messaging.ReplayLog` as the session would.
 * Each replay must end in the outcome its scenario names and reproduce its game through
   `internal/replay` from the same setup before it is written; a cut falls between engine calls, as
