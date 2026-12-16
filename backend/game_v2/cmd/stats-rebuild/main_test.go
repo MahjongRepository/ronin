@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -254,21 +255,21 @@ func TestReplacePlayerStats_WhenAGameCompletesAfterTheSnapshot_ShouldCountItExac
 	f.saveReplay(t, foldedB.GameID, contentB)
 	f.recordLive(t, foldedA)
 
-	r := rebuilder{replays: replayfile.New(f.replayDir), out: io.Discard}
+	r := stats.Rebuilder{Replays: replayfile.New(f.replayDir), Out: io.Discard}
 	snapshot, err := f.db.CompletedGames(t.Context())
 	if err != nil {
 		t.Fatalf("CompletedGames: %v", err)
 	}
 
-	totals, err := r.fold(t.Context(), snapshot)
+	totals, err := r.Fold(t.Context(), snapshot)
 	if err != nil {
 		t.Fatalf("fold the snapshot: %v", err)
 	}
 
 	f.clearPlayerStats(t)
 	f.recordLive(t, foldedB)
-	foldLate := func(late []store.CompletedGame) (store.StatsTotals, error) { return r.fold(t.Context(), late) }
-	written, err := f.db.ReplacePlayerStats(t.Context(), gameIDs(snapshot), totals, foldLate)
+	foldLate := func(late []store.CompletedGame) (store.StatsTotals, error) { return r.Fold(t.Context(), late) }
+	written, err := f.db.ReplacePlayerStats(t.Context(), stats.GameIDs(snapshot), totals, foldLate)
 	if err != nil || written != 1 {
 		t.Fatalf("ReplacePlayerStats = %d, %v; want 1 row", written, err)
 	}
@@ -280,5 +281,38 @@ func TestReplacePlayerStats_WhenAGameCompletesAfterTheSnapshot_ShouldCountItExac
 
 	if diff := cmp.Diff(map[string]string{humanKey: string(want)}, f.playerStatsRows(t)); diff != "" {
 		t.Errorf("player_stats differ from A+B (-want +got):\n%s", diff)
+	}
+}
+
+func TestReplacePlayerStats_WhenASnapshotGameIsDeletedBeforeTheReplace_ShouldRefuseAndKeepTheRows(t *testing.T) {
+	f := newFixture(t)
+	content, folded := foldFixture(t, "full_game")
+	f.saveReplay(t, folded.GameID, content)
+	f.recordLive(t, folded)
+	stored := f.playerStatsRows(t)
+
+	r := stats.Rebuilder{Replays: replayfile.New(f.replayDir), Out: io.Discard}
+	snapshot, err := f.db.CompletedGames(t.Context())
+	if err != nil {
+		t.Fatalf("CompletedGames: %v", err)
+	}
+
+	totals, err := r.Fold(t.Context(), snapshot)
+	if err != nil {
+		t.Fatalf("fold the snapshot: %v", err)
+	}
+
+	err = f.db.DeleteGames(t.Context(), []string{folded.GameID})
+	if err != nil {
+		t.Fatalf("DeleteGames: %v", err)
+	}
+
+	foldLate := func(late []store.CompletedGame) (store.StatsTotals, error) { return r.Fold(t.Context(), late) }
+	_, err = f.db.ReplacePlayerStats(t.Context(), stats.GameIDs(snapshot), totals, foldLate)
+	if !errors.Is(err, store.ErrSnapshotChanged) {
+		t.Errorf("ReplacePlayerStats error = %v, want ErrSnapshotChanged", err)
+	}
+	if diff := cmp.Diff(stored, f.playerStatsRows(t)); diff != "" {
+		t.Errorf("player_stats changed (-before +after):\n%s", diff)
 	}
 }

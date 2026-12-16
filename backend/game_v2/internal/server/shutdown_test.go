@@ -1,7 +1,6 @@
 package server_test
 
 import (
-	"database/sql"
 	"net/http"
 	"testing"
 
@@ -21,13 +20,13 @@ func TestShutdown_ShouldCloseSocketsWith1012AsDisconnectsBeforeTheSessionDrains(
 		t.Errorf("close = %d, want 1012", code)
 	}
 
-	var endReason sql.NullString
-	err := h.openDB(t).QueryRowContext(t.Context(), "SELECT end_reason FROM played_games WHERE id = ?", testGameID).Scan(&endReason)
+	var rows int
+	err := h.openDB(t).QueryRowContext(t.Context(), "SELECT COUNT(*) FROM played_games WHERE id = ?", testGameID).Scan(&rows)
 	if err != nil {
-		t.Fatalf("read the game's row: %v", err)
+		t.Fatalf("count the game's rows: %v", err)
 	}
-	if endReason.String != "abandoned" {
-		t.Errorf("end_reason = %q once Shutdown returned, want abandoned through the disconnect", endReason.String)
+	if rows != 0 {
+		t.Errorf("the solo game's row was kept once Shutdown returned, want it discarded through the disconnect")
 	}
 	if got := h.postGame(gameBody("game-0002", "bob")); got.status != http.StatusServiceUnavailable {
 		t.Errorf("POST /games after Shutdown = %d, want 503", got.status)

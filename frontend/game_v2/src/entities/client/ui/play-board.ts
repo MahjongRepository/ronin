@@ -399,8 +399,8 @@ function commandAction(action: PlayAction, onCommand: PlayBoardProps["onCommand"
 }
 
 /**
- * The game end's ways on: back to the game's last result while it can reopen, this game's replay, the game history,
- * and the lobby, the primary one.
+ * The game end's ways on: back to the game's last result while it can reopen, this game's replay when the server
+ * kept one, the game history, and the lobby, the primary one.
  */
 function gameEndActions(
     display: PlayDisplay,
@@ -411,11 +411,11 @@ function gameEndActions(
     if (display.lastResult !== null) {
         actions.push(commandAction(display.lastResult, onCommand));
     }
+    if (links !== undefined && display.replayKept) {
+        actions.push({ href: links.replay, kind: "link", label: t("game.end.replay") });
+    }
     if (links !== undefined) {
-        actions.push(
-            { href: links.replay, kind: "link", label: t("game.end.replay") },
-            { href: links.history, kind: "link", label: t("common.game_history") },
-        );
+        actions.push({ href: links.history, kind: "link", label: t("common.game_history") });
     }
     actions.push({
         kind: "button",

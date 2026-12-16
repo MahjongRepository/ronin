@@ -36,8 +36,9 @@ class GameEndReason(StrEnum):
     Why a played game ended: played to the end, abandoned, or failed on a server error.
 
     ABANDONED means nobody stayed to play, not that a player is at fault: the last connected participant left a game
-    still playing (a reload in a solo game, or a graceful stop closing the sockets), or the pending timeout found nobody
-    connected (that game never started, so it records no finish).
+    still playing (a reload, or a graceful stop closing the sockets), or the pending timeout found nobody connected
+    (that game never started, so it records no finish). A solo game, one player against three AI seats, keeps no row
+    whatever its end.
     """
 
     COMPLETED = "completed"

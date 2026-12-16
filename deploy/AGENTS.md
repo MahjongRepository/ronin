@@ -140,3 +140,7 @@ runbook for a new server and lists the targets.
   changes the stat counters (`backend/game_v2/AGENTS.md`, Stats rebuild); it is safe while games run. Without flags,
   any missing or unreadable replay makes it list their ids and write nothing; otherwise it replaces every row.
   Adding `-skip-unreadable` skips exactly those games.
+* `/app/prune-solo-games` in the same container lists the stored solo games (one player, three AI seats); with
+  `-apply` it removes their replays, deletes their rows and rebuilds `player_stats` (`-skip-unreadable` as above).
+  The user runs it once, after the deploy that stops recording them, and reruns `-apply` after any failure. Not
+  alongside `stats-rebuild`, which then fails with nothing written.

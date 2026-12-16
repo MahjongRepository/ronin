@@ -440,14 +440,17 @@ func rowOf(t *testing.T, path, gameID string) playedGameRow {
 	return row
 }
 
-func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWould(t *testing.T) {
+func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWouldAndDeleteASolosRow(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
 	failedDB, failedPath := openDB(t, &bytes.Buffer{})
 	started := fixtureStart("game-started", fixtureStartedAt)
 	completed := fixtureStart("game-completed", fixtureWholeSecond)
+	solo := fixtureStart("game-solo", fixtureStartedAt)
+	solo.Seats = []store.Player{fixtureSeats[0], fixtureSeats[1], {Name: "Tsumogiri 3"}, fixtureSeats[3]}
 	err := errors.Join(
 		db.RecordStart(t.Context(), started),
 		db.RecordStart(t.Context(), completed),
+		db.RecordStart(t.Context(), solo),
 		db.RecordCompleted(t.Context(), completed, fixtureEndedAt, fixtureResult),
 		failedDB.RecordFailed(t.Context(), started, fixtureEndedAt),
 	)
@@ -458,8 +461,11 @@ func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWould(t 
 	completedBefore := rowOf(t, path, "game-completed")
 
 	closed, err := db.CloseUnfinished(t.Context(), fixtureEndedAt)
-	if err != nil || closed != 1 {
-		t.Errorf("CloseUnfinished = %d, %v, want 1, nil", closed, err)
+	if err != nil || closed != 2 {
+		t.Errorf("CloseUnfinished = %d, %v, want 2, nil", closed, err)
+	}
+	if _, kept := readRows(t, path)["game-solo"]; kept {
+		t.Error("the unfinished solo game's row was kept, want it deleted")
 	}
 	if diff := cmp.Diff(rowOf(t, failedPath, "game-started"), rowOf(t, path, "game-started")); diff != "" {
 		t.Errorf("closed row differs from RecordFailed's (-failed +closed):\n%s", diff)

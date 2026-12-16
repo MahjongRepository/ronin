@@ -118,6 +118,27 @@ func (r Dir) Read(gameID string) (data []byte, err error) {
 	return data, nil
 }
 
+// Remove deletes a game's stored replay. A replay never stored is an error matching fs.ErrNotExist;
+// an id IsValidGameID refuses is ErrInvalidGameID.
+func (r Dir) Remove(gameID string) (err error) {
+	if !IsValidGameID(gameID) {
+		return fmt.Errorf("remove replay %q: %w", gameID, ErrInvalidGameID)
+	}
+
+	root, err := os.OpenRoot(r.dir)
+	if err != nil {
+		return fmt.Errorf("remove replay %s: %w", gameID, err)
+	}
+	defer func() { err = errors.Join(err, root.Close()) }()
+
+	err = root.Remove(Path(gameID))
+	if err != nil {
+		return fmt.Errorf("remove replay %s: %w", gameID, err)
+	}
+
+	return nil
+}
+
 func Decompress(compressed []byte, limit int) ([]byte, error) {
 	reader, err := gzip.NewReader(bytes.NewReader(compressed))
 	if err != nil {

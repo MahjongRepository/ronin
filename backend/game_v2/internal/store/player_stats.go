@@ -24,6 +24,8 @@ const (
 
 var ErrNoPlayersTable = errors.New("the database has no players table")
 
+var ErrSnapshotChanged = errors.New("a completed game of the snapshot is no longer stored")
+
 type CompletedGame struct {
 	GameID   string
 	GameType string
@@ -262,6 +264,8 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 	return games, nil
 }
 
+// ReplacePlayerStats writes totals plus foldLate's games completed since the snapshot as every row;
+// a snapshot game deleted since fails it with ErrSnapshotChanged, writing nothing.
 func (db *DB) ReplacePlayerStats(
 	ctx context.Context, snapshot []string, totals StatsTotals, foldLate FoldGames,
 ) (written int, err error) {
@@ -318,6 +322,17 @@ func replacePlayerStats(
 	known := make(map[string]bool, len(snapshot))
 	for _, id := range snapshot {
 		known[id] = true
+	}
+
+	stored := make(map[string]bool, len(games))
+	for _, game := range games {
+		stored[game.GameID] = true
+	}
+
+	for _, id := range snapshot {
+		if !stored[id] {
+			return 0, fmt.Errorf("replace player stats: game %s: %w", id, ErrSnapshotChanged)
+		}
 	}
 
 	late := slices.DeleteFunc(games, func(game CompletedGame) bool { return known[game.GameID] })

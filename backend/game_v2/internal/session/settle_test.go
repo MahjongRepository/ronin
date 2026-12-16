@@ -40,10 +40,13 @@ func TestSettle_WhenTheLastParticipantLeaves_ShouldReturnOnceTheFinalizerRecorde
 	conn := h.connect()
 	h.m.Join(conn, "ticket-Alice", noClaim)
 	h.m.Settle()
+	if !h.hasPlayedGame(t) {
+		t.Fatal("the started solo game wrote no start row")
+	}
 
 	h.m.Disconnect(conn)
 	h.m.Settle()
-	if reason, _ := h.playedGame(t); reason.String != "abandoned" {
-		t.Errorf("end reason recorded before Settle returned = %q, want abandoned", reason.String)
+	if h.hasPlayedGame(t) {
+		t.Error("the solo game's row was still there when Settle returned, want it discarded")
 	}
 }

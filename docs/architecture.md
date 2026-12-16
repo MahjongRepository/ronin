@@ -398,7 +398,9 @@ stateDiagram-v2
 The end is claimed once, synchronously, for every reason: the claim sets ENDING, drops the game and
 its tickets from the registry (so the lobby's "playing" answer flips at once) and hands the effects
 to the game's finalizer. The finalizer saves the replay (unless abandoned), posts the finish record
-(only for a game that recorded a start) and closes the sockets, then sets CLOSED. Abandoned means no
+(only for a game that recorded a start) and closes the sockets, then sets CLOSED. A solo game (one
+participant, three AI players) saves no replay and adds no stats, and its finalizer deletes its start row
+instead, whatever the end. Abandoned means no
 participant stayed connected, not that a player is at fault. While anyone stays connected, a player
 who leaves is replaced by the tsumogiri AI and the game plays on to its recorded end, whether those
 still connected are humans or bot accounts.
@@ -489,10 +491,10 @@ sequenceDiagram
 | `players` (SQLite) | Lobby: register, bot registration script | Lobby auth |
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page |
-| `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert and data update | Lobby history filters |
+| `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
 | `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `cmd/stats-rebuild` | Lobby stats API |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute; 90 days, Traefik 30 | Lobby admin monitoring page, read-only |
-| Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
+| Replay files | Game server finalizer, completed and failed games (abandoned and solo ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
 A replay file holds the game's recorded events plus replay-only annotation records the replay loader
 skips: each seat's replacement with an AI player (left, or absent at the game's start, recorded after

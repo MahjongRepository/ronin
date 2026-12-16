@@ -172,6 +172,8 @@ export interface PlayDisplay {
     readonly result: ResultControls | null;
     /** The game end's way back to the game's last result once the player dismissed it; else null. */
     readonly lastResult: PlayAction | null;
+    /** The server keeps the game's replay: false for a solo game, one player against three AI seats. */
+    readonly replayKept: boolean;
     /** The opening screen's controls while it shows; else null. */
     readonly opening: OpeningControls | null;
     /** The notices over the table, in `NoticeKind`'s order; none while a failure blocks the board. */
@@ -502,6 +504,12 @@ export function dealtGameStart(state: LiveClient): boolean {
 /** What the waiting screen shows under the page loader's line: the notices. */
 export type WaitingScreenView = Pick<PlayDisplay, "notices">;
 
+const SOLO_GAME_AI_SEATS = 3;
+
+function keepsReplay(table: LiveClient["table"]): boolean {
+    return table.players.filter((player) => player.isAiPlayer).length < SOLO_GAME_AI_SEATS;
+}
+
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const { furiten, table, viewerSeat } = state;
     const viewer = table.players.find((player) => player.seat === viewerSeat);
@@ -544,6 +552,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         opening: openingControls(state),
         overlay,
         owedCountdown: pendingCountdown(state),
+        replayKept: keepsReplay(table),
         result: resultControls(state, resultPage),
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         settingsTab: ui.settingsTab,

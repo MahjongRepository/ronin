@@ -49,7 +49,7 @@ class TestOpen:
             "tournaments",
         ]
 
-    async def test_database_open__when_game_server_wrote_rows_first__should_create_the_schema_and_index_readable_games(
+    async def test_database_open__when_game_server_wrote_rows_first__should_create_the_schema_and_index_live_rows(
         self, tmp_path: Path
     ):
         db_path = tmp_path / "test.db"
@@ -82,9 +82,14 @@ class TestOpen:
                 "SELECT game_id, user_id, name FROM played_game_players ORDER BY name"
             ).fetchall(),
         )
+        await db.submit_write(lambda conn: conn.execute("DELETE FROM played_games WHERE id = 'readable-game'"))
+        indexed_after_delete = await db.submit_read(
+            lambda conn: conn.execute("SELECT game_id FROM played_game_players").fetchall(),
+        )
         await db.close()
 
         assert indexed == [("readable-game", "", "AI"), ("readable-game", "u1", "Alice")]
+        assert indexed_after_delete == []
 
         assert sorted(tables) == [
             "played_game_players",

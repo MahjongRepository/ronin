@@ -185,6 +185,20 @@ function renderSwitches(
 
 const LINKS = { history: "/games", replay: "/play/history/g1?seat=1" };
 
+function actionLabels(host: HTMLElement): (string | undefined)[] {
+    return [...host.querySelectorAll(".seating__action")].map((action) =>
+        action.textContent?.trim(),
+    );
+}
+
+function withHumanOpponent(state: LiveClient): LiveClient {
+    const opponent = state.table.players.find((player) => player.isAiPlayer);
+    const players = state.table.players.map((player) =>
+        player === opponent ? { ...player, isAiPlayer: false } : player,
+    );
+    return { ...state, table: { ...state.table, players } };
+}
+
 function renderLiveGameEnd(
     gameEnd: LiveClient = checkpointState("final_round_seat_1", "game end"),
 ): { host: HTMLElement; commands: PlayCommand[] } {
@@ -211,8 +225,10 @@ function renderLiveGameEnd(
 }
 
 describe("PlayBoard", () => {
-    it("ranks the seats at the game's end, the viewer marked, and leads to the last result, the replay, the history and the lobby", () => {
-        const { commands, host } = renderLiveGameEnd();
+    it("ranks the seats at the game's end, the viewer marked, and leads to the last result, the replay (none in a solo game), the history and the lobby", () => {
+        const { commands, host } = renderLiveGameEnd(
+            withHumanOpponent(checkpointState("final_round_seat_1", "game end")),
+        );
         const actions = [...host.querySelectorAll<HTMLElement>(".seating__action")];
         const rows = [...host.querySelectorAll(".seating__seat:not(.seating__seat--head)")];
 
@@ -239,6 +255,12 @@ describe("PlayBoard", () => {
         expect(commands).toEqual([
             { intent: { type: "show_last_result" }, kind: "intent" },
             { intent: { type: "leave" }, kind: "intent" },
+        ]);
+
+        expect(actionLabels(renderLiveGameEnd().host)).toEqual([
+            "Last hand",
+            "Game history",
+            "Lobby",
         ]);
     });
 

@@ -55,7 +55,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	}
 
 	g.end = ending{reason: reason, conns: conns, result: result, endedAt: g.clock.Now()}
-	if g.replay != nil && reason != endAbandoned {
+	if g.replay != nil && reason != endAbandoned && !g.solo() {
 		g.end.keepReplay, g.end.records = true, g.replay.Records()
 	}
 
@@ -114,7 +114,7 @@ func (g *game) finish() {
 	}
 
 	if g.startRecorded {
-		err := retryStoreWrite(g.m.storeCtx, g.clock, func() error { return g.recordFinish(reason, e) })
+		err := retryStoreWrite(g.m.storeCtx, g.clock, func() error { return g.recordEnd(reason, e) })
 		if err != nil {
 			g.log.Error("record the finish of a game", "error", err)
 			reason = endFailed
@@ -172,6 +172,19 @@ func (g *game) saveReplay(records []wire.Map) error {
 }
 
 var errNoResult = errors.New("a completed game has no result")
+
+func (g *game) solo() bool {
+	return len(g.participants) == 1
+}
+
+func (g *game) recordEnd(reason endReason, e ending) error {
+	if g.solo() {
+		g.log.Info("solo game ended, discarding its row")
+		return g.m.cfg.DB.DiscardGame(g.m.storeCtx, g.id)
+	}
+
+	return g.recordFinish(reason, e)
+}
 
 func (g *game) recordFinish(reason endReason, e ending) error {
 	db, ctx := g.m.cfg.DB, g.m.storeCtx

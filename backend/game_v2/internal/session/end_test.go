@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/stats"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
@@ -97,6 +99,32 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 		want := []wire.EventType{wire.EventGameStarted, wire.EventRoundStarted, wire.EventSeatControl, wire.EventDraw}
 		if diff := cmp.Diff(want, kinds); diff != "" {
 			t.Errorf("replay start differs (-want +got):\n%s", diff)
+		}
+	})
+}
+
+func TestGameEnd_WhenASoloGameIsPlayedToTheEnd_ShouldCloseIt1000WithNoRowReplayOrStats(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := oneWallHarness(t)
+		h.createHumanPlayers(t, "user-Alice")
+		alice := h.start("Alice")[0]
+		sleep(3 * time.Hour)
+		if code, closed := alice.closeCode(); !closed || code != session.CloseGameEnded {
+			t.Fatalf("alice close = %v, %v, want 1000", code, closed)
+		}
+		if got := len(ofEvent(alice.messages(), wire.EventGameEnd)); got != 1 {
+			t.Errorf("alice got %d game ends, want 1", got)
+		}
+		if h.hasPlayedGame(t) {
+			t.Error("the solo game kept its played_games row, want it discarded")
+		}
+		if got := h.playerStats(t); len(got) != 0 {
+			t.Errorf("player_stats = %v, want none from a solo game", got)
+		}
+
+		_, err := replayfile.New(h.replayDir).Read(testGameID)
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("Replays.Read error = %v, want no replay stored", err)
 		}
 	})
 }

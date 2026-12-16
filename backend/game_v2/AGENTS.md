@@ -245,6 +245,11 @@ a contract.
   and a replacement or an AI player seated from the start writes none. An abandoned game's replay
   is discarded; a failed replay save or a finish write failing every attempt turns the end into a
   failure (1011).
+* A solo game, one participant against three AI players (a room started alone with tsumogiri seats), is
+  practice: it saves no replay, adds no stats, and its end, a failure included, deletes its start row
+  instead of finishing it, so it never reaches the history or the monitoring counts; a restart's close of
+  unfinished rows deletes a solo game's too. `cmd/prune-solo-games` removes the solo games stored before
+  this rule.
 * A playing game keeps an observer timeline: the replay's records in their order, append-only, each
   batch stamped once with the `Clock` when the replay collected it. It shares the replay's own
   records, which nothing writes to, except the game start, stored as a copy without the seed, so
@@ -392,6 +397,10 @@ change of a counter's definition, since rows merged under the old one look like 
 
 * It refuses, writing nothing, on any missing, old-format, unreadable or inconsistent replay;
   `-skip-unreadable` skips exactly the missing, old-format and unreadable ones and prints their ids.
+* `cmd/prune-solo-games` (`make prune-solo-games PRUNE_ARGS=-apply` locally, `deploy/AGENTS.md` on production)
+  removes the finished solo games' replays, then deletes their rows, then runs the same rebuild; without `-apply`
+  it only lists them. Each step leaves a state a rerun of `-apply` finishes.
+* A completed game deleted after the snapshot fails the replace with `ErrSnapshotChanged`, writing nothing.
 * It folds its snapshot of the completed games without a lock. Only its final replace holds the write lock, and
   folds there just the games completed since the snapshot, so the game server's writes never wait past their
   busy timeout.

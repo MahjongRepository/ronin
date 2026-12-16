@@ -191,6 +191,8 @@ func (db *DB) RecordFailed(ctx context.Context, start GameStart, endedAt time.Ti
 	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endError}, nil, seatOrderStandings(start))
 }
 
+// CloseUnfinished finishes every row a game left unfinished, as RecordFailed would, except that a
+// solo game's row, one account against three AI seats, is deleted. It returns the rows it closed.
 func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (int, error) {
 	rows, err := storedRows(ctx, db.conn, selectUnfinishedSQL)
 	if err != nil {
@@ -214,11 +216,13 @@ func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (int, erro
 
 func (db *DB) closeUnfinished(ctx context.Context, row storedRow, endedAt time.Time) (bool, error) {
 	end := finish{endedAt: endedAt, reason: endError}
-	data, err := finishedData(row.data, end)
+	data, solo, err := finishedData(row.data, end)
 
 	var result sql.Result
 
 	switch {
+	case solo:
+		result, err = db.conn.ExecContext(ctx, deleteUnfinishedSQL, row.id)
 	case err != nil:
 		db.logger.Warn("unfinished game holds unreadable data, closing only its end columns",
 			"game_id", row.id, "error", err)
@@ -241,14 +245,19 @@ func (db *DB) closeUnfinished(ctx context.Context, row storedRow, endedAt time.T
 	return written > 0, nil
 }
 
-func finishedData(data string, end finish) (string, error) {
+func finishedData(data string, end finish) (finished string, solo bool, err error) {
 	game, err := decodeGame(data)
 	if err != nil {
-		return "", err
+		return "", false, err
+	}
+
+	if isSolo(game.Standings) {
+		return "", true, nil
 	}
 
 	game.EndedAt, game.EndReason, game.FinalScoreUnit = new(jsonTime(end.endedAt)), &end.reason, FinalScoreUnit
-	return encodeGame(game)
+	finished, err = encodeGame(game)
+	return finished, false, err
 }
 
 func (db *DB) recordFinish(
