@@ -122,8 +122,8 @@ viewports a run names (each viewport names its engine: WebKit for iPhones, Chrom
   live and replay routes themselves: run them after a change to either page's shell (`_pages.scss`, the views' root
   markup, the entries' page rest). The unit tests cover the notice alone.
 * Overlap checks follow the spec's tiers: a tile or control over furniture is no failure. The one check on a plate,
-  `checkPlatesClear` (`surfaces/board.ts`), fails a plate's pill drawn within `PLATE_TILE_GAP` px of a tile.
-* The check holds a few derived proportions at the reference viewports (`DERIVED` in `surfaces/board.ts`), which
-  has their only copy: change it in the same change as an approved composition that moves them.
+  `checkPlatesClear` (`surfaces/board-badges.ts`), fails a plate's pill drawn within `PLATE_TILE_GAP` px of a tile.
+* The check holds a few derived proportions at the reference viewports (`DERIVED` in `surfaces/board-layout.ts`),
+  which has their only copy: change it in the same change as an approved composition that moves them.
 * A board state worth checking at phone size is a story (`/play/storybook/decisions?state=<story>`), not a
   hand-written board. A passing check says nothing about clarity or hierarchy.
