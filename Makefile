@@ -19,15 +19,15 @@ run-local-server:
 
 lint:
 	cd backend/lobby && uv run docformatter --check --diff $(DOCFORMATTER_PATHS)
-	cd backend/lobby && uv run ruff format --check . ../../bin
-	cd backend/lobby && uv run ruff check . ../../bin
+	cd backend/lobby && uv run ruff format --check . ../../bin ../../deploy/scripts
+	cd backend/lobby && uv run ruff check . ../../bin ../../deploy/scripts
 	cd backend/lobby && uv run lint-imports
 	$(BE_RUN) python bin/check_i18n.py
 
 format:
 	cd backend/lobby && (uv run docformatter --in-place $(DOCFORMATTER_PATHS) ; rc=$$?; [ $$rc -eq 0 ] || [ $$rc -eq 3 ])
-	cd backend/lobby && uv run ruff check --fix . ../../bin
-	cd backend/lobby && uv run ruff format . ../../bin
+	cd backend/lobby && uv run ruff check --fix . ../../bin ../../deploy/scripts
+	cd backend/lobby && uv run ruff format . ../../bin ../../deploy/scripts
 
 typecheck:
 	cd backend/lobby && uv run ty check

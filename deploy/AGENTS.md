@@ -130,7 +130,14 @@ runbook for a new server and lists the targets.
 ## Logs and backups
 
 * Containers log to **journald** only; there are no application log files on the server. The
-  Makefile's log-check target pulls errors to the workstation.
+  Makefile's log-check target pulls errors to the workstation, with the state of every game an error
+  names or that did not complete in the window (its row, live on the game server or lost, replay).
+* **The log check runs on the host, not in a container.** `scripts/check_logs.py` uses the host's
+  system python3 and the standard library only, so it works while the lobby is down; its `ruff.toml`
+  pins the host's Python version so `make lint` rejects newer syntax, and the lobby's unit tests load
+  it by path. It runs as root, so it lives in root-owned `/opt/ronin/scripts` and runs under
+  `python3 -I`, never from `/tmp`. `systemd-analyze` resolves `SINCE` once, in journalctl's own
+  grammar, and that instant bounds both the journal and the `played_games` rows.
 * A daily systemd timer backs up the database and replays with restic to a repository on the
   **same host**, so a backup does not survive the loss of the box (`README.md`).
 * **Deploy backs up first.** The lobby migrates the database on start, so `deploy` (after its

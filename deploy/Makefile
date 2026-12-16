@@ -60,23 +60,21 @@ spot-status:
 #   make spot-check-logs-errors SINCE="2 hours ago"      # last 2 hours
 #   make spot-check-logs-errors SINCE="2026-03-01"       # since a specific date
 LOGS_FILE := /tmp/ronin-errors.log
+UNSAFE_SINCE = $(findstring $$,$(value SINCE))$(findstring `,$(value SINCE))$(findstring ",$(value SINCE))
+
 spot-check-logs-errors:
-ifdef SINCE
-	$(SPOT) -t $(TARGET) -n check-logs-errors -e SINCE:"$(SINCE)" | tee $(LOGS_FILE) | grep '> '
-else
-	$(SPOT) -t $(TARGET) -n check-logs-errors | tee $(LOGS_FILE) | grep '> '
+ifneq (,$(UNSAFE_SINCE))
+	$(error SINCE must not contain a backtick, $$ or ")
 endif
-	@grep '^\[.*\] *> ' $(LOGS_FILE) | sed 's/^\[.*\] *> *//' | grep -v '^\(/bin/sh\|Checking ronin\|^$$\)' > $(LOGS_FILE).tmp && mv $(LOGS_FILE).tmp $(LOGS_FILE)
-	@echo ""
-	cat $(LOGS_FILE)
+	@$(SPOT) -t $(TARGET) -n check-logs-errors -e SINCE:"$(SINCE)" | $(SPOT_OUTPUT_LINES) | tee $(LOGS_FILE)
 	@echo "Saved to $(LOGS_FILE)"
 
 RANGE ?= 24h
 SPOT_OUTPUT_LINES = sed -n '/^\[[^]]*\] *> \/bin\/sh/d; s/^\[[^]]*\] *> //p'
 UNSAFE_SQL = $(if $(filter .%,$(firstword $(value SQL)))$(findstring $$,$(value SQL))$(findstring `,$(value SQL))$(findstring ",$(value SQL)),unsafe)
 
-spot-metrics spot-metrics-sql: SHELL := /bin/bash
-spot-metrics spot-metrics-sql: .SHELLFLAGS := -o pipefail -c
+spot-check-logs-errors spot-metrics spot-metrics-sql: SHELL := /bin/bash
+spot-check-logs-errors spot-metrics spot-metrics-sql: .SHELLFLAGS := -o pipefail -c
 
 spot-metrics:
 ifneq ($(value RANGE),$(filter 1h 24h 7d 30d 90d,$(value RANGE)))
