@@ -6,7 +6,7 @@ Keys listen on the view's root alone, so every render goes through the view's fo
 (`renderKeepingFocus` in `game.ts`, `keepFocusInside` in `replay.ts`): a render that removes or disables the
 focused control gives the focus back to the root, or every key goes dead.
 
-## The live game (`game.ts`)
+## The live game (`game.ts`, `game-page.ts`)
 
 - Until the table holds a game (the first deal or a snapshot) and while nothing ended the session, the page draws
   the client slice's `WaitingScreen` in the board's place, never an empty board: the deal brings the board in
