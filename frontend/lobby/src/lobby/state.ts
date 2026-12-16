@@ -124,9 +124,9 @@ export function parseLobbyRooms(data: unknown): LobbyRooms | null {
     return { myRoomId, rooms: rooms.filter((room) => room !== null) };
 }
 
-export function parseGamesWsUrl(data: unknown): string | null {
-    return isRecord(data) && typeof data.games_ws_url === "string" && data.games_ws_url !== ""
-        ? data.games_ws_url
+export function parseLobbyWsUrl(data: unknown): string | null {
+    return isRecord(data) && typeof data.lobby_ws_url === "string" && data.lobby_ws_url !== ""
+        ? data.lobby_ws_url
         : null;
 }
 

@@ -41,8 +41,9 @@ from app.db import (
 )
 from app.game_transition import create_game_server_client, fetch_playing_games, is_user_playing
 from app.i18n import Translator, load_catalogs
-from app.live_games.feed import PlayingGamesFeed
-from app.live_games.websocket import playing_games_websocket
+from app.lobby_feed.games import PlayingGamesFeed
+from app.lobby_feed.rooms import OpenRoomsFeed
+from app.lobby_feed.websocket import lobby_feed_websocket
 from app.occupancy import Occupancy
 from app.rate_limit import KeyedRateLimiter
 from app.rooms.manager import LobbyRoomManager
@@ -125,9 +126,10 @@ async def health(_request: Request) -> JSONResponse:
 def _create_seating(
     *,
     is_playing: Callable[[str], Awaitable[bool]],
-) -> tuple[LobbyRoomManager, BotPool, Occupancy]:
+) -> tuple[LobbyRoomManager, BotPool, Occupancy, OpenRoomsFeed]:
     """
-    Build the room manager, the bot standby pool and the occupancy rule they both enforce.
+    Build the room manager, the bot standby pool, the occupancy rule they both enforce and the lobby page's feed of the
+    manager's rooms.
     """
 
     def find_room_conflict(user_id: str, room_id: str) -> str | None:
@@ -148,12 +150,20 @@ def _create_seating(
         """
         announce_bots_available(counts, room_manager=room_manager)
 
+    def mark_rooms_changed() -> None:
+        """
+        Tell the feed built below that the rooms of the manager it reads have changed.
+        """
+        rooms_feed.mark_changed()
+
     bot_pool = BotPool(find_conflict=find_standby_conflict, on_counts_changed=announce_counts)
     room_manager = LobbyRoomManager(
         find_conflict=find_room_conflict,
         announce_departure=functools.partial(announce_departure, bot_pool=bot_pool),
         announce_expiry=announce_expiry,
+        on_rooms_changed=mark_rooms_changed,
     )
+    rooms_feed = OpenRoomsFeed(describe_rooms=room_manager.get_rooms_info, find_user_room=room_manager.find_user_room)
     occupancy = Occupancy(
         find_room=room_manager.find_user_room,
         is_seat_held=room_manager.is_seat_held,
@@ -162,7 +172,7 @@ def _create_seating(
         is_claimed=bot_pool.is_claimed,
         is_playing=is_playing,
     )
-    return room_manager, bot_pool, occupancy
+    return room_manager, bot_pool, occupancy, rooms_feed
 
 
 def create_app(  # noqa: PLR0913
@@ -198,7 +208,7 @@ def create_app(  # noqa: PLR0913
     if is_playing is None:
         is_playing = functools.partial(is_user_playing, game_server=game_server)
 
-    room_manager, bot_pool, occupancy = _create_seating(is_playing=is_playing)
+    room_manager, bot_pool, occupancy, rooms_feed = _create_seating(is_playing=is_playing)
 
     routes: list[BaseRoute] = [
         # Protected HTML routes (redirect to login when unauthenticated)
@@ -233,7 +243,7 @@ def create_app(  # noqa: PLR0913
         # WebSocket routes (auth handled inside the handlers)
         WebSocketRoute("/ws/rooms/{room_id}", room_websocket, name="room_websocket"),
         WebSocketRoute("/ws/bots/standby", standby_websocket, name="standby_websocket"),
-        WebSocketRoute("/ws/games", playing_games_websocket, name="playing_games_websocket"),
+        WebSocketRoute("/ws/lobby", lobby_feed_websocket, name="lobby_feed_websocket"),
         WebSocketRoute("/ws/tournaments/{tournament_id}", tournament_websocket, name="tournament_websocket"),
         WebSocketRoute(
             "/ws/tournaments/{tournament_id}/events", tournament_events_websocket, name="tournament_events_websocket"
@@ -396,6 +406,7 @@ def create_app(  # noqa: PLR0913
         bot_pool=bot_pool,
         occupancy=occupancy,
     )
+    app.state.open_rooms_feed = rooms_feed
 
     logger.info("lobby server ready")
     return app

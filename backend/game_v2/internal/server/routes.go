@@ -187,9 +187,9 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	started := s.cfg.Session.PlayingGames()
-	games := make([]playingGameJSON, 0, len(started))
-	for _, g := range started {
+	playing := s.cfg.Session.PlayingGames()
+	games := make([]playingGameJSON, 0, len(playing.Started))
+	for _, g := range playing.Started {
 		games = append(games, playingGameJSON{
 			GameID:    g.GameID,
 			StartedAt: float64(g.StartedAt.UnixMicro()) / float64(time.Second/time.Microsecond),
@@ -199,8 +199,9 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.writeJSON(w, http.StatusOK, struct {
-		Games []playingGameJSON `json:"games"`
-	}{Games: games})
+		Games          []playingGameJSON `json:"games"`
+		PlayingUserIDs []string          `json:"playing_user_ids"`
+	}{Games: games, PlayingUserIDs: playing.UserIDs})
 }
 
 func (s *Server) observeGame(w http.ResponseWriter, r *http.Request) {

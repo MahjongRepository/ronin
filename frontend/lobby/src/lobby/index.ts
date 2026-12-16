@@ -2,7 +2,6 @@ import { type CharacterId } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
 
 import { redrawElapsedTimes } from "@/current-games";
-import { watchCurrentGames } from "@/lobby/games-feed";
 import {
     type LobbyViewContext,
     createRoom,
@@ -10,10 +9,11 @@ import {
     loadRooms,
     pickCharacter,
 } from "@/lobby/handlers";
+import { watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { type BotLevel } from "@/room/state";
-import { checkLiveGame, returnToGame } from "@/session";
+import { returnToGame, showPlaying } from "@/session";
 
 export interface LobbyViewDeps {
     readonly navigate: (url: string) => void;
@@ -30,17 +30,25 @@ function dropNoticeFromUrl(url: URL): void {
 
 function loadLobby(state: LobbyState, context: LobbyViewContext): () => void {
     void loadAccount(state, context);
-    void checkLiveGame(state.liveGame, context);
     let stop: (() => void) | null = null;
     let stopped = false;
-    void loadRooms(state, context).then((gamesWsUrl) => {
-        if (gamesWsUrl === null || stopped) {
+    void loadRooms(state, context).then((lobbyWsUrl) => {
+        if (lobbyWsUrl === null || stopped) {
             return;
         }
-        stop = watchCurrentGames(gamesWsUrl, (games, botsAvailable) => {
-            state.games = games;
-            state.botsAvailable = botsAvailable;
-            context.render();
+        stop = watchLobbyFeed(lobbyWsUrl, {
+            showGames: (games, botsAvailable, playing) => {
+                state.games = games;
+                state.botsAvailable = botsAvailable;
+                if (playing !== null) {
+                    showPlaying(state.liveGame, playing);
+                }
+                context.render();
+            },
+            showRooms: (rooms) => {
+                state.rooms = rooms;
+                context.render();
+            },
         });
     });
     return () => {

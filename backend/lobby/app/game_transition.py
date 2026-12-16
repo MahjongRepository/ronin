@@ -131,8 +131,13 @@ class PlayingGame(BaseModel, frozen=True):
     players: tuple[str, ...]
 
 
-class _PlayingGames(BaseModel):
+class PlayingGames(BaseModel, frozen=True):
+    """
+    The games the game server plays, and every user with a seat in any of its games, pending ones included.
+    """
+
     games: tuple[PlayingGame, ...]
+    playing_user_ids: frozenset[str]
 
 
 class _LiveSeat(BaseModel):
@@ -377,11 +382,10 @@ async def fetch_game_server_status(*, game_server: httpx.AsyncClient) -> GameSer
         return None
 
 
-async def fetch_playing_games(
-    *, settings: LobbyServerSettings, game_server: httpx.AsyncClient
-) -> tuple[PlayingGame, ...]:
+async def fetch_playing_games(*, settings: LobbyServerSettings, game_server: httpx.AsyncClient) -> PlayingGames:
     """
-    Ask the game server for every game it plays, oldest first, within ``_GAME_LIST_TIMEOUT_SECONDS``.
+    Ask the game server for every game it plays, oldest first, and every user it seats, within
+    ``_GAME_LIST_TIMEOUT_SECONDS``.
 
     The list names players, so the game server answers it only for the internal API secret. Any failure raises
     ``GameListError``, so a caller never takes "could not ask" for "no games".
@@ -401,7 +405,7 @@ async def fetch_playing_games(
         raise GameListError(f"unexpected status {response.status_code}")
 
     try:
-        return _PlayingGames.model_validate_json(response.content).games
+        return PlayingGames.model_validate_json(response.content)
     except ValidationError:
         raise GameListError("malformed answer") from None
 

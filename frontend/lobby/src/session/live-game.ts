@@ -4,8 +4,12 @@ import { type GameStart, enterGame, readGameStart } from "./handoff";
 
 const NOT_PLAYING = "not_playing";
 
-/** Whether the user plays a game, and how a click taking them back into it went. */
+/**
+ * Whether the user plays a game, and how a click taking them back into it went; `attempt` counts the changes of
+ * `playing` a feed reported, so a click outlived by one drops its answer.
+ */
 export interface LiveGameReturn {
+    attempt: number;
     playing: boolean;
     returnFailed: boolean;
     returning: boolean;
@@ -22,7 +26,18 @@ type LiveGameLookup =
     | { readonly kind: "failed" };
 
 export function createLiveGameReturn(): LiveGameReturn {
-    return { playing: false, returnFailed: false, returning: false };
+    return { attempt: 0, playing: false, returnFailed: false, returning: false };
+}
+
+/** Show whether the user plays as a feed reported it; a change drops a click still waiting for its lookup. */
+export function showPlaying(live: LiveGameReturn, playing: boolean): void {
+    if (live.playing === playing) {
+        return;
+    }
+    live.attempt += 1;
+    live.playing = playing;
+    live.returnFailed = false;
+    live.returning = false;
 }
 
 async function lookUpLiveGame(): Promise<LiveGameLookup> {
@@ -58,8 +73,11 @@ function finishReturn(
         return;
     }
     live.returning = false;
-    live.playing = lookup.kind !== "none";
-    live.returnFailed = lookup.kind !== "none";
+    if (lookup.kind === "none") {
+        live.playing = false;
+    } else {
+        live.returnFailed = true;
+    }
     context.render();
 }
 
@@ -71,11 +89,12 @@ export async function returnToGame(live: LiveGameReturn, context: LiveGameContex
     if (live.returning) {
         return;
     }
+    const { attempt } = live;
     live.returning = true;
     live.returnFailed = false;
     context.render();
     const lookup = await lookUpLiveGame();
-    if (!context.isDisposed()) {
+    if (!context.isDisposed() && live.attempt === attempt) {
         finishReturn(live, lookup, context);
     }
 }

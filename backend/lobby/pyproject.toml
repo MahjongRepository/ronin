@@ -123,7 +123,7 @@ type = "layers"
 layers = [
     "app.server",
     "app.views",
-    "app.rooms | app.monitoring | app.tournaments | app.live_games | app.standby",
+    "app.rooms | app.monitoring | app.tournaments | app.lobby_feed | app.standby",
     "app.game_transition | app.websocket_utils | app.chat_messages | app.bot_pool",
     "app.occupancy | app.players",
     "app.auth | app.i18n | app.db | app.replay_storage",

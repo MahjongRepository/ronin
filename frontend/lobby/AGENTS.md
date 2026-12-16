@@ -36,11 +36,11 @@ which keep the language they arrived in.
 `lobby-socket.ts`'s close codes (leave, replace) are a contract with the server, which holds the room
 seat for a replacing socket (`backend/lobby/app/rooms/AGENTS.md`); change them only together.
 
-The room, the lobby's games feed and the tournament page reconnect with backoff, and also at once
+The room, the lobby's feed (`lobby/lobby-feed.ts`: its custom tables and current games) and the tournament page reconnect with backoff, and also at once
 (`bindToResume` in `page-lifetime.ts`) when the page returns from a long hide or the browser comes back
 online, since a socket can die without a close event while the page is in the background.
 
-`current-games.ts` reads and draws the games lists of the lobby view (`lobby/games-feed.ts`) and the tournament page.
+`current-games.ts` reads and draws the games lists of the lobby view (`lobby/lobby-feed.ts`) and the tournament page.
 
 Below 768px the nav's Stats and Tournaments links and the Tools menu's items sit in the account menu, so the signed-in bar fits in every language.
 A signed-out visitor has no account menu, so on phones Tools shrinks to its icon and the brand to its logo instead.
@@ -77,8 +77,9 @@ without a `game_id` ends the page with a way to rejoin instead. The storage key 
 handoff contract in `docs/architecture.md`; change them only together with the game client.
 
 The lobby and tournament views never leave for a running game on their own, so a second tab cannot take a seat
-over unasked. Each asks `GET /api/game-session` when it mounts (`session/live-game.ts`), and a user who plays any
-game is offered the way back: the lobby shows it as its first action and hides every way to open or join a table, the
+over unasked. The lobby learns whether its user plays any game from every games message of its feed, so a lobby
+open in another tab follows a game started or ended elsewhere; the tournament page asks `GET /api/game-session` when it
+mounts (`session/live-game.ts`). A user who plays any game is offered the way back: the lobby shows it as its first action and hides every way to open or join a table, the
 tournament page shows it above its panels, finished tournaments included. The click asks again and enters with the
 fresh handoff. A tournament's own `game_starting` still hands the player off at once.
 

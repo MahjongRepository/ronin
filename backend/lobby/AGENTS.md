@@ -131,8 +131,14 @@ package joins a layer in the contract, or gets its own contract, in the same cha
   the game server writes those rows: lobby code never writes it.
 * `player_stats` is written only by the game server (a completed game's finish and its stats rebuild); the lobby
   only reads it. Its migration keeps `IF NOT EXISTS` for the same reason as `0000_initial`.
-* `live_games/` — the lobby page's list of the games being played (`/ws/games`); like "playing" (Occupancy), it comes
-  only from the game server's in-memory sessions.
+* `lobby_feed/` — the lobby page's one socket (`/ws/lobby`), carrying two independent lists. The games being played
+  are polled from the game server while anyone watches; like "playing" (Occupancy), they come only from its in-memory
+  sessions, and each games message tells its watcher whether its own user has a seat in any game, a pending one
+  included (the game server's `playing_user_ids`, which never reaches a browser). The open rooms are pushed: the room manager reports every change of the listed rooms or of who sits in
+  them, and the changes of one event loop step make one push on the next, so a join that releases a held seat
+  elsewhere never shows the user at two tables. Each watcher's rooms message carries its own user's room
+  (`my_room`), a room mid-start included though the list hides it, and is sent only when it changed; a new watcher
+  gets the rooms at once, before the games.
 * The one game server is two settings never derived from each other: the internal URL the lobby
   calls and the public WebSocket origin it hands clients.
 

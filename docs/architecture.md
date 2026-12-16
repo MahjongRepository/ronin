@@ -26,7 +26,7 @@ flowchart LR
         Start["start_game<br/>(game_transition.py)"]
         History["History & replay pages"]
         Monitoring["Admin monitoring page"]
-        Live["Games being played<br/>(live_games/)"]
+        Live["Lobby feed<br/>(lobby_feed/): open rooms, games being played"]
     end
 
     subgraph Game["Game server"]
@@ -52,7 +52,8 @@ flowchart LR
     Start -- "POST /games" --> REST
     Occ -- "GET /players/{user_id}" --> REST
     Live -. "poll GET /games while watched<br/>(bearer secret)" .-> REST
-    Live -. "/ws/games: the whole list and idle bots<br/>per level on each change" .-> LobbyPages
+    Rooms -. "every change of the rooms" .-> Live
+    Live -. "/ws/lobby: the open rooms with the user's own, and the games<br/>with idle bots per level and whether the user plays, on each change" .-> LobbyPages
     Start -- "GET /players/{user_id}/game-session<br/>(recovery, bearer secret)" --> REST
     Start -. "game_starting:<br/>ws_url + game_ticket" .-> LobbyPages
     LobbyPages -. "navigate" .-> GameClient
@@ -272,7 +273,7 @@ client: the click creates a room (`POST /api/lobby/rooms`), keeps a one-shot sta
 level) in `sessionStorage`, and opens the room. The room page takes the intent on mount and, on its first
 `room_joined` only, if the user owns the room with three open seats, picks that level for all three and sends
 the owner's `start_game`. A reconnect or an ownership change never fires it, and the intent is not in the
-URL, so a shared link never starts a game. The tiles' availability comes from `/ws/games`, whose payload
+URL, so a shared link never starts a game. The tiles' availability comes from `/ws/lobby`, whose games message
 carries the pool's idle count per level beside the games (`bots_available`); a tile is disabled while its
 level has fewer than three idle bots.
 

@@ -7,8 +7,8 @@ import {
     type LobbyRooms,
     type LobbyState,
     parseCreatedRoomId,
-    parseGamesWsUrl,
     parseLobbyRooms,
+    parseLobbyWsUrl,
     roomPath,
 } from "@/lobby/state";
 import { saveStartIntent } from "@/room/start-intent";
@@ -21,18 +21,18 @@ export interface LobbyViewContext {
 }
 
 interface RoomsAnswer {
-    readonly gamesWsUrl: string;
+    readonly lobbyWsUrl: string;
     readonly rooms: LobbyRooms;
 }
 
 function readRoomsAnswer(result: ApiResult): RoomsAnswer | null {
     const rooms = result.ok ? parseLobbyRooms(result.data) : null;
-    const gamesWsUrl = result.ok ? parseGamesWsUrl(result.data) : null;
-    if (rooms === null || gamesWsUrl === null) {
+    const lobbyWsUrl = result.ok ? parseLobbyWsUrl(result.data) : null;
+    if (rooms === null || lobbyWsUrl === null) {
         console.error("lobby rooms not loaded", result.ok ? "invalid answer" : result.error);
         return null;
     }
-    return { gamesWsUrl, rooms };
+    return { lobbyWsUrl, rooms };
 }
 
 export async function loadRooms(
@@ -50,7 +50,7 @@ export async function loadRooms(
         state.rooms = answer.rooms;
     }
     context.render();
-    return answer?.gamesWsUrl ?? null;
+    return answer?.lobbyWsUrl ?? null;
 }
 
 async function postNewRoom(): Promise<string | null> {

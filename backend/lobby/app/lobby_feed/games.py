@@ -14,14 +14,14 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
 
     from app.bot_pool import BotLevel
-    from app.game_transition import PlayingGame
+    from app.game_transition import PlayingGames
     from app.players import LobbyPlayer
 
 logger = structlog.get_logger()
 
 PLAYING_GAMES = "games"
 
-type _Snapshot = tuple[tuple[PlayingGame, ...], dict[BotLevel, int]]
+type _Snapshot = tuple[PlayingGames, dict[BotLevel, int]]
 
 
 class PlayingGamesFeed:
@@ -30,16 +30,18 @@ class PlayingGamesFeed:
     watches them.
 
     The game server never calls the lobby, so one task polls its list every interval while anyone watches, reads the bot
-    counts beside it, and sends every watcher the whole list with the counts, encoded once, whenever either changed. A
-    new watcher gets the last list at once; with none kept (nobody watched since the last watcher left), it wakes the
-    poll, which sends it. A failed poll keeps the last list and is logged once until a poll succeeds again; the counts
-    wait for it. Every method but the poll is one synchronous step on the event loop, so no lock is needed.
+    counts beside it, and sends every watcher the whole list with the counts whenever either changed. Each message also
+    says whether the watcher's own user plays a game, pending ones included, so a page open while its user starts a game
+    elsewhere stops offering a table; it is encoded once per answer, playing or not. A new watcher gets the last list
+    kept, if any, at once, and wakes the poll, so a list from before its user started a game is corrected at once. A
+    failed poll keeps the last list and is logged once until a poll succeeds again; the counts wait for it. Every method
+    but the poll is one synchronous step on the event loop, so no lock is needed.
     """
 
     def __init__(
         self,
         *,
-        fetch: Callable[[], Awaitable[tuple[PlayingGame, ...]]],
+        fetch: Callable[[], Awaitable[PlayingGames]],
         read_bot_counts: Callable[[], Mapping[BotLevel, int]],
         interval_seconds: float,
     ) -> None:
@@ -55,15 +57,13 @@ class PlayingGamesFeed:
 
     def watch(self, watcher: LobbyPlayer) -> None:
         """
-        Send the watcher every change of the list from now on, starting with the list kept, if any.
+        Send the watcher every change of the list from now on, starting with the list kept, if any, and poll at once.
         """
         self._watchers[watcher.connection_id] = watcher
         self._watched.set()
-        if self._snapshot is None:
-            self._poll_now.set()
-            return
-
-        watcher.connection.send_text(_encode(self._snapshot))
+        self._poll_now.set()
+        if self._snapshot is not None:
+            watcher.connection.send_text(_encode(self._snapshot, playing=_plays(self._snapshot, watcher)))
 
     def unwatch(self, watcher: LobbyPlayer) -> None:
         """
@@ -94,7 +94,7 @@ class PlayingGamesFeed:
         the last watcher left is dropped.
         """
         try:
-            games = await self._fetch()
+            playing_games = await self._fetch()
         except GameListError as e:
             if not self._failing:
                 logger.warning("playing games lookup failed, keeping the last list", error=str(e))
@@ -106,14 +106,14 @@ class PlayingGamesFeed:
             logger.info("playing games lookup recovered")
 
         self._failing = False
-        snapshot = (games, dict(self._read_bot_counts()))
+        snapshot = (playing_games, dict(self._read_bot_counts()))
         if not self._watchers or snapshot == self._snapshot:
             return
 
         self._snapshot = snapshot
-        payload = _encode(snapshot)
+        payloads = {playing: _encode(snapshot, playing=playing) for playing in (False, True)}
         for watcher in self._watchers.values():
-            watcher.connection.send_text(payload)
+            watcher.connection.send_text(payloads[_plays(snapshot, watcher)])
 
     async def _poll_loop(self) -> None:
         """
@@ -133,12 +133,18 @@ class PlayingGamesFeed:
                     await self._poll_now.wait()
 
 
-def _encode(snapshot: _Snapshot) -> str:
+def _plays(snapshot: _Snapshot, watcher: LobbyPlayer) -> bool:
+    playing, _ = snapshot
+    return watcher.user_id in playing.playing_user_ids
+
+
+def _encode(snapshot: _Snapshot, *, playing: bool) -> str:
     games, bot_counts = snapshot
     return json.dumps(
         {
             "type": PLAYING_GAMES,
-            "games": [game.model_dump(mode="json") for game in games],
+            "games": [game.model_dump(mode="json") for game in games.games],
             "bots_available": bot_counts,
+            "playing": playing,
         }
     )

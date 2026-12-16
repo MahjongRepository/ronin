@@ -34,6 +34,10 @@ def _announce_no_expiry(_room: LobbyRoom) -> None:
     pass
 
 
+def _report_nothing() -> None:
+    pass
+
+
 @dataclass(frozen=True)
 class RoomJoin:
     """
@@ -64,6 +68,8 @@ class LobbyRoomManager:
     admits a user already seated in that room to take their seat over.
     ``announce_departure`` is the rooms handler's announcement of a released seat, which the reaper makes when a held
     seat's grace runs out, and ``announce_expiry`` its notice to the players of a room the reaper closed.
+    ``on_rooms_changed`` hears every change of the listed rooms or of who is seated in them (``app.lobby_feed``); it
+    must not call back into the manager, since it runs inside the manager's step.
     """
 
     def __init__(  # noqa: PLR0913
@@ -76,8 +82,10 @@ class LobbyRoomManager:
         find_conflict: Callable[[str, str], str | None] = _no_conflict,
         announce_departure: Callable[..., None] = _announce_nothing,
         announce_expiry: Callable[[LobbyRoom], None] = _announce_no_expiry,
+        on_rooms_changed: Callable[[], None] = _report_nothing,
     ) -> None:
         self._find_conflict = find_conflict
+        self._on_rooms_changed = on_rooms_changed
         self._announce_departure = announce_departure
         self._announce_expiry = announce_expiry
         self._rooms: dict[str, LobbyRoom] = {}
@@ -95,6 +103,7 @@ class LobbyRoomManager:
         room = LobbyRoom(room_id=room_id, name=name, min_human_players=min_human_players)
         self._rooms[room_id] = room
         logger.info("room created", room_id=room_id, room_name=name, min_human_players=min_human_players)
+        self._on_rooms_changed()
         return room
 
     def join_room(self, *, room_id: str, player: LobbyPlayer) -> RoomJoin | str:
@@ -128,6 +137,7 @@ class LobbyRoomManager:
             return "room_full"
 
         room.seat_player(seat, player)
+        self._on_rooms_changed()
         return RoomJoin(room=room)
 
     def _find_admitting_room(self, room_id: str, user_id: str) -> LobbyRoom | str:
@@ -167,6 +177,7 @@ class LobbyRoomManager:
         if room.is_empty:
             self._rooms.pop(room_id, None)
 
+        self._on_rooms_changed()
         return True
 
     def hold_seat(self, room_id: str, connection_id: str) -> bool:
@@ -252,6 +263,7 @@ class LobbyRoomManager:
 
         room.kicked_user_ids.add(target.player.user_id)
         room.vacate_seat(target)
+        self._on_rooms_changed()
         return RoomKick(room=room, kicked=target.player)
 
     def start_game(self, room_id: str, connection_id: str) -> str | None:
@@ -274,6 +286,7 @@ class LobbyRoomManager:
             return "not_all_ready"
 
         room.transitioning = True
+        self._on_rooms_changed()
         return None
 
     def clear_transitioning(self, room_id: str) -> None:
@@ -298,6 +311,8 @@ class LobbyRoomManager:
         if room.is_empty:
             self._rooms.pop(room_id, None)
 
+        self._on_rooms_changed()
+
     def get_room(self, room_id: str) -> LobbyRoom | None:
         return self._rooms.get(room_id)
 
@@ -309,7 +324,8 @@ class LobbyRoomManager:
 
     def get_rooms_info(self) -> list[dict]:
         """
-        Return room info for the lobby listing page.
+        Return the rooms the lobby page lists, each seat by its name and whether a bot takes it, so a ready toggle
+        changes nothing here.
         """
         return [
             {
@@ -317,7 +333,7 @@ class LobbyRoomManager:
                 "name": room.name,
                 "player_count": room.player_count,
                 "num_ai_players": room.num_ai_players,
-                "players": [p.model_dump() for p in room.get_player_info()],
+                "players": [{"name": p.name, "is_bot": p.is_bot} for p in room.get_player_info()],
             }
             for room in self._rooms.values()
             if not room.transitioning
@@ -333,7 +349,8 @@ class LobbyRoomManager:
         """
         Remove a room after game starts successfully.
         """
-        self._rooms.pop(room_id, None)
+        if self._rooms.pop(room_id, None) is not None:
+            self._on_rooms_changed()
 
     def start_reaper(self) -> None:
         """

@@ -153,24 +153,34 @@ func (m *Manager) GameCounts() GameCounts {
 	return counts
 }
 
-// PlayingGames returns every game playing, pending ones left out, oldest start first; a game leaves
-// the list the moment its end is claimed or Shutdown begins.
-func (m *Manager) PlayingGames() []StartedGame {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+// PlayingList is one read of the registry: Started holds every game playing, pending ones left out,
+// oldest start first, and UserIDs the users seated in any game, pending ones included, sorted.
+type PlayingList struct {
+	Started []StartedGame
+	UserIDs []string
+}
 
-	var games []StartedGame
+// PlayingGames returns the games playing and the users they seat; a game leaves both the moment its
+// end is claimed or Shutdown begins.
+func (m *Manager) PlayingGames() PlayingList {
+	m.mu.Lock()
+	list := PlayingList{UserIDs: []string{}}
 	for _, l := range m.games {
 		if l.started.OK {
-			games = append(games, l.started.Value)
+			list.Started = append(list.Started, l.started.Value)
+		}
+		for _, spec := range l.players {
+			list.UserIDs = append(list.UserIDs, spec.UserID)
 		}
 	}
+	m.mu.Unlock()
 
-	slices.SortFunc(games, func(a, b StartedGame) int {
+	slices.SortFunc(list.Started, func(a, b StartedGame) int {
 		return cmp.Or(a.StartedAt.Compare(b.StartedAt), strings.Compare(a.GameID, b.GameID))
 	})
+	slices.Sort(list.UserIDs)
 
-	return games
+	return list
 }
 
 func (m *Manager) PlayingGame(userID string) (Playing, bool) {

@@ -286,7 +286,8 @@ a contract.
   process start in whole epoch seconds, so counters stay cumulative. A test holds the keys against
   `deploy/config/telegraf.conf`.
 * `/status` carries no per-user data. The list of games playing (`GET /games`) names players, East
-  to North from the first dealer as the lobby shows them, so it answers only the internal secret;
+  to North from the first dealer as the lobby shows them, and the user ids seated in every game, pending ones
+  included, so it answers only the internal secret;
   so does the observe route, which names them too.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
   root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every

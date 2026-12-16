@@ -1,31 +1,56 @@
 import { type CurrentGame, readCurrentGames } from "@/current-games";
 import { LobbySocket, type SocketStatus } from "@/lobby-socket";
+import { type LobbyRooms, parseLobbyRooms } from "@/lobby/state";
 import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
 import { type BotCounts, readBotCounts } from "@/room/state";
 
 const GAMES_MESSAGE = "games";
+const ROOMS_MESSAGE = "rooms";
 const RECONNECT_FIRST_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 
-export type ShowGames = (games: CurrentGame[], botsAvailable: BotCounts) => void;
+export interface LobbyFeedListeners {
+    readonly showGames: (
+        games: CurrentGame[],
+        botsAvailable: BotCounts,
+        playing: boolean | null,
+    ) => void;
+    readonly showRooms: (rooms: LobbyRooms) => void;
+}
 
-class CurrentGamesFeed {
+function readFeedMessage(message: Record<string, unknown>, listeners: LobbyFeedListeners): void {
+    if (message.type === GAMES_MESSAGE) {
+        listeners.showGames(
+            readCurrentGames(message),
+            readBotCounts(message.bots_available),
+            typeof message.playing === "boolean" ? message.playing : null,
+        );
+        return;
+    }
+    if (message.type !== ROOMS_MESSAGE) {
+        return;
+    }
+    const rooms = parseLobbyRooms(message);
+    if (rooms === null) {
+        console.error("lobby rooms message invalid", message);
+        return;
+    }
+    listeners.showRooms(rooms);
+}
+
+class LobbyFeed {
     private attempts = 0;
     private released = false;
     private timer: ReturnType<typeof setTimeout> | null = null;
     private readonly socket: LobbySocket;
     private readonly url: string;
 
-    constructor(url: string, show: ShowGames) {
+    constructor(url: string, listeners: LobbyFeedListeners) {
         this.url = url;
         this.socket = new LobbySocket(
-            (message) => {
-                if (message.type === GAMES_MESSAGE) {
-                    show(readCurrentGames(message), readBotCounts(message.bots_available));
-                }
-            },
+            (message) => readFeedMessage(message, listeners),
             (status) => this.onStatus(status),
         );
     }
@@ -80,8 +105,8 @@ class CurrentGamesFeed {
     }
 }
 
-export function watchCurrentGames(url: string, show: ShowGames): () => void {
-    const feed = new CurrentGamesFeed(url, show);
+export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): () => void {
+    const feed = new LobbyFeed(url, listeners);
     const unbindLifetime = bindToPageLifetime({
         release: () => feed.release(),
         restore: () => feed.connect(),

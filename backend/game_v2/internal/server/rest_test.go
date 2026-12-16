@@ -171,7 +171,7 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 	}
 }
 
-func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStartedOneEastToNorthToTheInternalCallerOnly(t *testing.T) {
+func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStartedOneEastToNorthAndBothPlayersToTheInternalCallerOnly(t *testing.T) {
 	seed, err := engine.ParseSeed(strings.Repeat("ee", engine.SeedBytes))
 	if err != nil {
 		t.Fatalf("ParseSeed error = %v", err)
@@ -234,6 +234,9 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	}}
 	if listed.status != http.StatusOK || !cmp.Equal(games, want) {
 		t.Errorf("GET /games = %d %v, want 200 %v", listed.status, listed.body, want)
+	}
+	if want := []any{"user-alice", "user-bob"}; !cmp.Equal(listed.body["playing_user_ids"], want) {
+		t.Errorf("GET /games playing_user_ids = %v, want %v", listed.body["playing_user_ids"], want)
 	}
 	if got := listed.header.Get("Cache-Control"); got != "no-store" {
 		t.Errorf("GET /games Cache-Control = %q, want no-store", got)

@@ -5,4 +5,5 @@ export {
     checkLiveGame,
     createLiveGameReturn,
     returnToGame,
+    showPlaying,
 } from "./live-game";
