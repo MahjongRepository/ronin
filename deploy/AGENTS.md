@@ -133,9 +133,11 @@ runbook for a new server and lists the targets.
   Makefile's log-check target pulls errors to the workstation.
 * A daily systemd timer backs up the database and replays with restic to a repository on the
   **same host**, so a backup does not survive the loss of the box (`README.md`).
-* **Deploy backs up first.** The lobby migrates the database on start, so `deploy` and `update` run
-  `backup.sh` right after the live-game gate and stop if it fails; retention keeps every snapshot of
-  the last 7 days, so a second deploy on the same day does not prune the first one's.
+* **Deploy backs up first.** The lobby migrates the database on start, so `deploy` (after its
+  live-game gate) and `update` run `backup.sh` before touching the services and stop if it fails;
+  retention keeps every snapshot of the last 7 days, so a second deploy on the same day does not
+  prune the first one's. `backup.sh` holds a lock for its run and owns `data/backup-staging`, the path
+  `restore.sh` reads from a snapshot; anything else that stages files uses its own directory.
 
 ## Stats rebuild
 

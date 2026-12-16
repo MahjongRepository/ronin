@@ -429,7 +429,7 @@ tasks:
       - name: stage backup for download
         script: |
           set -eu
-          STAGING="/opt/ronin/data/backup-staging"
+          STAGING="/opt/ronin/data/download-staging"
           rm -rf "${STAGING}"
           mkdir -p "${STAGING}/db"
 
@@ -452,10 +452,10 @@ tasks:
           echo "Backup staged for download"
 
       - name: download backup archive
-        copy: {src: "/opt/ronin/data/backup-staging/backup.tar.gz", dst: "/tmp/ronin-backup.tar.gz", direction: "pull"}
+        copy: {src: "/opt/ronin/data/download-staging/backup.tar.gz", dst: "/tmp/ronin-backup.tar.gz", direction: "pull"}
 
       - name: cleanup staging
-        script: rm -rf /opt/ronin/data/backup-staging
+        script: rm -rf /opt/ronin/data/download-staging
 
   - name: backup-list
     commands:
