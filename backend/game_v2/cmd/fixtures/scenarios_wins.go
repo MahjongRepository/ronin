@@ -48,7 +48,7 @@ func chankanRobbed(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.confirmRound(secs(10.25), "confirmed")
 		alice.labelEvent("next round", wire.EventRoundStarted)
-		return g.transcripts("chankan_robbed", player, robber)
+		return g.transcripts(player, robber)
 	})
 }
 
@@ -85,7 +85,7 @@ func chankanPassed(ctx context.Context, e env) ([]transcript, error) {
 
 		bob.pass(secs(9.75))
 		bob.labelEvent("kan", wire.EventMeld)
-		return g.transcripts("chankan_passed", robber)
+		return g.transcripts(robber)
 	})
 }
 
@@ -122,7 +122,7 @@ func doubleRon(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.confirmRound(secs(7.75), "confirmed")
 		alice.labelEvent("next round", wire.EventRoundStarted)
-		return g.transcripts("double_ron", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -142,7 +142,7 @@ func finalRound(ctx context.Context, e env) ([]transcript, error) {
 		alice.labelEvent("game end", wire.EventGameEnd)
 
 		g.waitUntil(secs(6))
-		return g.transcripts("final_round", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -194,6 +194,6 @@ func firstTurnWin(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.tsumo(secs(8), "tsumo chosen")
 		alice.labelEvent("round end", wire.EventRoundEnd)
-		return g.transcripts("first_turn_win", player, robber)
+		return g.transcripts(player, robber)
 	})
 }

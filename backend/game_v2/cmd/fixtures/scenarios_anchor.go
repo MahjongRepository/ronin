@@ -9,6 +9,8 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
 )
 
+const anchorCharlie = "Charlie"
+
 func anchorEast1(s *staging) stagedWall {
 	return stagedWall{
 		hands: [tile.SeatCount][]tile.TileID{
@@ -152,6 +154,6 @@ func anchor(ctx context.Context, e env) ([]transcript, error) {
 		alice.pass(at + secs(1.5))
 		bob.discard(at+secs(2), "", s.id(1, "1p"))
 		alice.labelEvent("riichi offer", wire.EventDraw)
-		return g.transcripts("anchor", player)
+		return g.transcripts(player)
 	})
 }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -13,7 +12,6 @@ import (
 const (
 	player           = "Alice"
 	robber           = "Bob"
-	anchorCharlie    = "Charlie"
 	startConfirmedAt = 3 * time.Second
 )
 
@@ -58,10 +56,7 @@ func generateSeatTranscripts(ctx context.Context, logger *slog.Logger) (map[stri
 		}
 
 		for _, t := range transcripts {
-			if t.scenario != sc.name {
-				return nil, fmt.Errorf("scenario %s wrote a transcript named %s", sc.name, t.scenario)
-			}
-
+			t.scenario = sc.name
 			text, textErr := t.text()
 			if textErr != nil {
 				return nil, textErr

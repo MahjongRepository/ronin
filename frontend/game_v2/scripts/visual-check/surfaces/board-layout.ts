@@ -302,15 +302,7 @@ const PHONE_OWN_GIVEN_FOR_RIVER = 2;
 
 /** How far apart two boxes stand: the larger of their gaps across and down, 0 where they touch or overlap. */
 function separation(first: Box, second: Box): number {
-    const across = Math.max(
-        second.left - (first.left + first.width),
-        first.left - (second.left + second.width),
-    );
-    const down = Math.max(
-        second.top - (first.top + first.height),
-        first.top - (second.top + second.height),
-    );
-    return Math.max(0, across, down);
+    return Math.max(0, boxGap(first, second));
 }
 
 /** Each seat's river that holds a settled tile, by its nearest one's distance from the centre, in pixels. */

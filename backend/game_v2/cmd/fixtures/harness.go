@@ -276,7 +276,7 @@ func (g *seatedGame) requireNoRefusal() {
 	}
 }
 
-func (g *seatedGame) transcripts(scenario string, names ...string) ([]transcript, error) {
+func (g *seatedGame) transcripts(names ...string) ([]transcript, error) {
 	g.requireNoRefusal()
 	if err := g.failure(); err != nil {
 		return nil, err
@@ -291,7 +291,7 @@ func (g *seatedGame) transcripts(scenario string, names ...string) ([]transcript
 		}
 
 		transcripts = append(transcripts, transcript{
-			scenario: scenario, gameID: g.gameID, seat: seat.Value.Index(), events: events,
+			gameID: g.gameID, seat: seat.Value.Index(), events: events,
 		})
 	}
 

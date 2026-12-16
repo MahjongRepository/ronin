@@ -189,11 +189,11 @@ function desktopRiverGap(rw: number): number {
     return Math.round(DESKTOP_RIVER_GAP_SHARE * rw);
 }
 
-/** A top or bottom river's reach from the centre at its capacity: the gap and its rows. */
 function rightRiverLift(rw: number, gap: number): number {
     return Math.max(0, Math.round(TILE_EDGE_SHARE * rw) - gap + RIVER_CORNER_CLEAR);
 }
 
+/** A top or bottom river's reach from the centre at its capacity: the gap and its rows. */
 function riverRows(rw: number, gap: number): number {
     return gap + (CORE_TILES / 2 - RIVER_GAP_SHARE) * rw;
 }

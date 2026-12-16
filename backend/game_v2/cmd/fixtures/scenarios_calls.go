@@ -45,7 +45,7 @@ func callPrompt(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.pass(secs(14))
 		alice.labelEvent("next turn", wire.EventDraw)
-		return g.transcripts("call_prompt", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -69,7 +69,7 @@ func chiPrompt(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.pass(secs(5))
 		alice.labelEvent("turn", wire.EventDraw)
-		return g.transcripts("chi_prompt", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -94,7 +94,7 @@ func redFivePon(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.pon(secs(5), "pon chosen", fives[3], fives[1], fives[2])
 		alice.labelEvent("turn", wire.EventTurn)
-		return g.transcripts("red_five_pon", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -118,7 +118,7 @@ func ronCall(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.pass(secs(5))
 		alice.labelEvent("turn", wire.EventDraw)
-		return g.transcripts("ron_call", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -148,7 +148,7 @@ func addedKan(ctx context.Context, e env) ([]transcript, error) {
 		alice.discard(secs(6), "discarded", junk)
 		g.waitUntil(secs(12))
 		alice.labelEvent("kan offer", wire.EventDraw)
-		return g.transcripts("added_kan", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -175,7 +175,7 @@ func fullTurn(ctx context.Context, e env) ([]transcript, error) {
 		alice.discard(secs(5), "discarded", s.id(0, "6z"))
 		g.waitUntil(secs(12))
 		alice.labelEvent("win offer", wire.EventDraw)
-		return g.transcripts("full_turn", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -201,6 +201,6 @@ func kanChoice(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.kan(secs(5), s.id(0, "9p"), kanClosed)
 		alice.labelEvent("rinshan", wire.EventDraw)
-		return g.transcripts("kan_choice", player)
+		return g.transcripts(player)
 	})
 }

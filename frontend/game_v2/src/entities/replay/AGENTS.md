@@ -6,8 +6,9 @@ Moving through a recorded game, saved or observed live.
   address and autoplay all move through the cursor functions over `buildNavigationIndex`. What makes a stop is
   `buildActionSteps`'; a turn move is the bottom seat's, so changing the viewpoint changes where it goes.
 - The replay page's screen moves only through `stepReplayPage`: stamped input in, screen and requested IO out. It
-  reads no DOM or clock and arms no timer; autoplay, a held button's repeat and an observed game's next sticker
-  change are deadlines in the screen (`replayPageDeadline`) that come back as ticks.
+  reads no DOM or clock and arms no timer; autoplay, a held button's repeat, the copied hand's notice, the observe
+  stream's next poll, its countdown's redraw and its next sticker change are deadlines in the screen
+  (`replayPageDeadline`) that come back as ticks.
 - `ReplayBoard` assembles the replay's `GameBoard` from `replayDisplay` and the loaded screen, as `PlayBoard` does
   the live one; it decides nothing. Its controls fill the live board's slots; none places itself.
 - The opening seating (`startTable`) is never a stop. A replay whose address names no position opens on it; with the

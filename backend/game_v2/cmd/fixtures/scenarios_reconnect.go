@@ -57,7 +57,7 @@ func ownTurn(ctx context.Context, e env) ([]transcript, error) {
 		alice.confirmRound(secs(16), "confirmed")
 		alice.labelEvent("next round", wire.EventRoundStarted)
 		alice.labelEvent("dealer draw", wire.EventDraw)
-		return g.transcripts("own_turn", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -82,7 +82,7 @@ func riichiKan(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.kan(secs(6), s.id(0, "1m"), kanClosed)
 		alice.labelEvent("tsumo draw", wire.EventDraw)
-		return g.transcripts("riichi_kan", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -102,7 +102,7 @@ func bankReconnect(ctx context.Context, e env) ([]transcript, error) {
 		alice.labelEvent("draw re-sent", wire.EventDraw)
 
 		alice.discard(secs(11), "discarded", s.id(3, "1m"))
-		return g.transcripts("bank_reconnect", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -141,7 +141,7 @@ func reconnect(ctx context.Context, e env) ([]transcript, error) {
 		alice.labelEvent("round end", wire.EventRoundEnd)
 
 		alice.replacedByAnotherTab(secs(10.5), "replaced")
-		return g.transcripts("reconnect", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -173,7 +173,7 @@ func riichiReconnect(ctx context.Context, e env) ([]transcript, error) {
 
 		g.waitUntil(secs(6000))
 		alice.labelEvent("game end", wire.EventGameEnd)
-		return g.transcripts("riichi_reconnect", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -204,7 +204,7 @@ func resyncBeforeDeal(ctx context.Context, e env) ([]transcript, error) {
 
 		g.waitUntil(startConfirmTimeout + secs(1))
 		alice.labelEvent("first draw", wire.EventDraw)
-		return g.transcripts("resync_before_deal", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -234,7 +234,7 @@ func resync(ctx context.Context, e env) ([]transcript, error) {
 
 		alice.confirmRound(secs(7.5), "confirmed")
 		alice.labelEvent("next round", wire.EventRoundStarted)
-		return g.transcripts("resync", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -262,7 +262,7 @@ func gameEndReconnect(ctx context.Context, e env) ([]transcript, error) {
 		g.waitUntil(secs(6000))
 		alice.labelEvent("last round end", wire.EventRoundEnd)
 		alice.labelEvent("game end", wire.EventGameEnd)
-		return g.transcripts("game_end_reconnect", player)
+		return g.transcripts(player)
 	})
 }
 
@@ -297,6 +297,6 @@ func seatLeft(ctx context.Context, e env) ([]transcript, error) {
 		alice.labelSession("player back", seatControlType)
 
 		alice.discard(secs(5.75), "discarded", aliceDraw)
-		return g.transcripts("seat_left", player, robber)
+		return g.transcripts(player, robber)
 	})
 }

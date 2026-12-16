@@ -131,11 +131,8 @@ function probeCss(targets: ContrastTargets, batch: number): string {
  * Every text, mark and face's glyph on the board (a held-back face included) keeps 4.5:1 against what it is painted
  * on (`measureContrast`), every target collected shows its ink (each of a face's inks), and an absent mark paints
  * nothing. A small face's strokes under the floor as drawn are reported in the summary, never counted as passing.
- * The page is left as it was.
- */
-/**
- * Every shown text, glyph and mark against what it sits on. `compositor` shoots the compositor's frames (`compositorShot`),
- * for WebKit, whose software shot flattens the table's perspective.
+ * The page is left as it was. `compositor` shoots the compositor's frames (`compositorShot`), for WebKit, whose software
+ * shot flattens the table's perspective.
  */
 export async function checkContrast(
     page: Page,

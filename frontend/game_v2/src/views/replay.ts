@@ -79,8 +79,6 @@ export interface ReplayLocation {
     readonly onPageHide: (listener: () => void) => () => void;
 }
 
-export type { ReplayLinks } from "@/entities/replay";
-
 /** Fetch a game's observe stream from cursor `from`, as `fetchObserve` does. */
 export type FetchObserve = (
     gameId: string,

@@ -19,7 +19,7 @@ import {
 import { type BoardStoryHandlers, type BoardStoryState } from "./storybook-board-story";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { realisticDoubleRon, withMaxIndicators } from "./storybook-result-mocks";
-import { type ResultStory, resultStoryTable } from "./storybook-results";
+import { resultStoryTable } from "./storybook-results";
 
 /** The story's long notice, kept in the page's `?notice=long`: a message the client could not read, worded as the live board words it. */
 const LONG_NOTICE_TEXT =
@@ -116,7 +116,7 @@ export function buildOverlay(
 ): TemplateResult | undefined {
     const { overlay } = story;
     if (overlay === "round_end") {
-        const display = roundEndDisplay(storyResultTable(story.result), {
+        const display = roundEndDisplay(storyResultTable(story), {
             bottomSeat: story.viewerSeat,
             page: story.page,
         });
@@ -142,22 +142,23 @@ export function buildOverlay(
 
 /**
  * A result story's table: its fixture's round end at East 1 with no honba, but the double ron's hand-written South 2
- * whose scores read like a real game's; `?indicators=max` shows the most indicators a hand can.
+ * whose scores read like a real game's; `maxIndicators` shows the most indicators a hand can.
  */
-export function storyResultTable(story: ResultStory): RoundEndTable {
+export function storyResultTable({
+    maxIndicators,
+    result,
+}: Pick<BoardStoryState, "maxIndicators" | "result">): RoundEndTable {
     const table =
-        story === "double_ron"
+        result === "double_ron"
             ? realisticDoubleRon()
             : {
-                  ...resultStoryTable(story),
+                  ...resultStoryTable(result),
                   firstDealerSeat: 0,
                   honbaSticks: 0,
                   inStep: true,
                   roundInWind: 1,
                   roundWind: 0,
               };
-    const maxIndicators =
-        new URLSearchParams(globalThis.location.search).get("indicators") === "max";
     return maxIndicators ? { ...table, result: withMaxIndicators(table.result) } : table;
 }
 

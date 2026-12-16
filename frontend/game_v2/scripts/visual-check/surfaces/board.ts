@@ -194,11 +194,6 @@ const PAGES: readonly PageCase[] = [
 ];
 
 /**
- * The board as a whole: its content inside its box and readable, the table's surface clear of the aside, the board on
- * the page, the hovered badge's label, every badge's tap area on a supported screen, and in landscape on a supported screen the own hand, the rivers' and strips'
- * gaps, the badges, the page's corner and the side hands' reserved reach.
- */
-/**
  * Below this width a desktop window is best-effort (the spec's support tiers), and a whole name may not fit its lane;
  * a phone may shorten names too, since they matter less than the table.
  */
@@ -208,6 +203,11 @@ function keepsNamesWhole(viewport: Viewport, screen: Box): boolean {
     return viewport.desktop && screen.width >= PRIMARY_DESKTOP_WIDTH;
 }
 
+/**
+ * The board as a whole: its content inside its box and readable, the table's surface clear of the aside, the board on
+ * the page, the hovered badge's label, every badge's tap area on a supported screen, and in landscape on a supported screen the own hand, the rivers' and strips'
+ * gaps, the badges, the page's corner and the side hands' reserved reach.
+ */
 async function checkBoard({
     board,
     measure,

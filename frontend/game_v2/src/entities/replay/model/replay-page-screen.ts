@@ -46,8 +46,9 @@ export interface ReplayHandCopy {
  * The observe stream a page follows: every record received so far, the version record first; when each record after
  * the version record is due to play on the page's clock; the offset that turns a record's stamp into that due time,
  * fixed by the first answer (its receipt less its cutoff, plus `OBSERVE_PACE_BUFFER_MS`), null before it; the stickers
- * received, each at its due time on the same pace, those still to show and those the board shows (one per seat); the cursor its next request asks from; whether the stream has ended or the server no longer holds the
- * game; and when the next request is due, null while one is in flight and once the stream is done.
+ * received, each at its due time on the same pace, those still to show and those the board shows (one per seat); the
+ * cursor its next request asks from; whether the stream has ended or the server no longer holds the game; and when the
+ * next request is due, null while one is in flight and once the stream is done.
  */
 export interface ObserveStream {
     readonly content: Uint8Array;

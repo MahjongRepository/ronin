@@ -24,6 +24,8 @@ export interface BoardStoryState {
     readonly endTied: boolean;
     readonly story: BoardStory;
     readonly result: ResultStory;
+    /** The result shows the most indicators a hand can, kept in the page's `?indicators=max`. */
+    readonly maxIndicators: boolean;
     readonly page: number;
     /** The seat the result's seats are placed around, kept in the page's `?viewer=`. */
     readonly viewerSeat: number;
@@ -47,23 +49,20 @@ export interface BoardStoryState {
 
 export const DEFAULT_RESULT: ResultStory = "tsumo";
 
-export function parseResultParam(search: string): ResultStory {
-    const param = new URLSearchParams(search).get("result");
+export function parseResultParam(param: string | null): ResultStory {
     return RESULT_STORIES.find((result) => result === param) ?? DEFAULT_RESULT;
 }
 
-export function parsePageParam(search: string): number {
-    const page = Number(new URLSearchParams(search).get("page") ?? "0");
+export function parsePageParam(param: string | null): number {
+    const page = Number(param ?? "0");
     return Number.isInteger(page) && page >= 0 ? page : 0;
 }
 
-export function parseOverlayParam(search: string): OverlayMode {
-    const param = new URLSearchParams(search).get("overlay");
+export function parseOverlayParam(param: string | null): OverlayMode {
     return OVERLAY_MODES.find((mode) => mode === param) ?? "none";
 }
 
-export function parseStoryParam(search: string): BoardStory {
-    const param = new URLSearchParams(search).get("state");
+export function parseStoryParam(param: string | null): BoardStory {
     return BOARD_STORIES.find((story) => story === param) ?? DEFAULT_STORY;
 }
 

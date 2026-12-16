@@ -11,16 +11,16 @@ import {
     readMotionSetting,
     readStickerSetting,
 } from "@/entities/client";
-import { DEFAULT_REPLAY_PREFS, type ReplayPrefs, type ReplayPrefsStore } from "@/entities/replay";
+import {
+    DEFAULT_REPLAY_PREFS,
+    type ReplayLinks,
+    type ReplayPrefs,
+    type ReplayPrefsStore,
+} from "@/entities/replay";
 import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Locale } from "@/shared/i18n";
 import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
-import {
-    type FetchObserve,
-    type ReplayLinks,
-    type ReplayLocation,
-    mountReplayView,
-} from "@/views/replay";
+import { type FetchObserve, type ReplayLocation, mountReplayView } from "@/views/replay";
 
 export interface MountedReplay {
     readonly host: HTMLElement;

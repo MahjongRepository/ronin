@@ -60,10 +60,6 @@ function checkOverlay(board: BoardMeasure, viewport: Viewport, report: PageRepor
     }
 }
 
-async function checkAfterShot(page: Page, report: PageReport): Promise<void> {
-    await checkResultPaging(page, report);
-}
-
 function measureSeating(page: Page): Promise<SeatingMeasure | null> {
     return page.evaluate(() => {
         // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
@@ -210,7 +206,7 @@ function compareOpeningPanels(results: readonly TaskResult[]): string[] {
 
 /** The panels: round results, the seating (and the game's end on it), the leave question, an end, and the rotate panel. */
 export const panelsSurface: Surface = {
-    checkAfterShot,
+    checkAfterShot: checkResultPaging,
     checkBoard,
     checkResults: compareOpeningPanels,
     pages: PAGES,

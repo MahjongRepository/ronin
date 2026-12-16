@@ -22,6 +22,7 @@ deploy/spot-env.*.yml
 
 frontend/*/coverage
 backend/game_v2/gameserver
+backend/game_v2/fixtures
 
 # ---
 

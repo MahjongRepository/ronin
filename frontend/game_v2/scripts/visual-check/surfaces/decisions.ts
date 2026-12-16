@@ -200,15 +200,15 @@ function checkToggles(toggles: readonly ToggleMeasure[], report: PageReport): vo
     );
 }
 
-/**
- * A decision's controls and timer stand where they stood while it was open once it has run out
- * (`CONTROL_FAMILIES`), at each viewport.
- */
 /** A box's foot's centre, as a box of no size: a phone's timer backing grows up and out from it around what it shows. */
 function footCentre(box: Box): Box {
     return { height: 0, left: box.left + box.width / 2, top: box.top + box.height, width: 0 };
 }
 
+/**
+ * A decision's controls and timer stand where they stood while it was open once it has run out
+ * (`CONTROL_FAMILIES`), at each viewport.
+ */
 function checkControlPlaces(results: readonly TaskResult[]): string[] {
     return CONTROL_FAMILIES.flatMap((family) => {
         const members = results.flatMap(({ page, report, viewport }) => {
