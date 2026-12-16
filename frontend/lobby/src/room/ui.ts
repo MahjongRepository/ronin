@@ -25,6 +25,7 @@ import {
     isMe,
     isSeated,
     offersBots,
+    offersKick,
 } from "@/room/state";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
@@ -145,9 +146,60 @@ function seatTrailing(player: PlayerInfo, label: string, tone: string): Template
     return html`<span class="room-player-state ${tone}" aria-hidden="true">${label}</span>`;
 }
 
-function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult {
+function removeIconTemplate(): TemplateResult {
+    return html`
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+    `;
+}
+
+function kickConfirmTemplate(
+    state: RoomState,
+    actions: ActionCallbacks,
+    player: PlayerInfo,
+): TemplateResult {
+    return html`
+        <span class="room-kick-confirm">
+            <button class="lobby-small-btn room-kick-btn"
+                    title=${t("room.kick.hint")}
+                    ?disabled=${!canAct(state)}
+                    @click=${() => actions.handleKickPlayer(player.name)}>
+                ${t("room.kick.confirm")}
+            </button>
+            <button class="outline secondary lobby-small-btn room-kick-cancel-btn" @click=${actions.handleCancelKick}>
+                ${t("room.kick.cancel")}
+            </button>
+        </span>
+    `;
+}
+
+function kickAskTemplate(
+    state: RoomState,
+    actions: ActionCallbacks,
+    player: PlayerInfo,
+): TemplateResult {
+    const label = t("room.kick.ask", { name: player.name });
+    return html`
+        <button class="room-seat-remove-btn room-kick-ask-btn"
+                title=${label}
+                aria-label=${label}
+                ?disabled=${!canAct(state)}
+                @click=${() => actions.handleAskKick(player.name)}>
+            ${removeIconTemplate()}
+        </button>
+    `;
+}
+
+function playerRowTemplate(
+    state: RoomState,
+    actions: ActionCallbacks,
+    player: PlayerInfo,
+): TemplateResult {
     const { label, tone } = seatStatus(player);
     const me = isMe(state, player);
+    const kickable = offersKick(state, player);
+    const confirmingKick = kickable && state.kickCandidate === player.name;
     return html`
         <div class="room-player-item ${me ? "me" : ""}">
             <span class="room-player-status room-seat-mark person" role="img" title=${label} aria-label=${label}>
@@ -161,7 +213,8 @@ function playerRowTemplate(state: RoomState, player: PlayerInfo): TemplateResult
                       `
                     : nothing
             }
-            ${seatTrailing(player, label, tone)}
+            ${confirmingKick ? kickConfirmTemplate(state, actions, player) : seatTrailing(player, label, tone)}
+            ${kickable && !confirmingKick ? kickAskTemplate(state, actions, player) : nothing}
         </div>
     `;
 }
@@ -252,9 +305,7 @@ function pickedSeatRowTemplate(
                     aria-label=${remove}
                     ?disabled=${!canAct(state)}
                     @click=${() => actions.handleUnpickSeat(seat)}>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                    <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
+                ${removeIconTemplate()}
             </button>
         </div>
     `;
@@ -283,7 +334,7 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
     const offered = offersBots(state);
     function rowTemplate(player: PlayerInfo, seat: number): TemplateResult {
         if (!player.is_bot) {
-            return playerRowTemplate(state, player);
+            return playerRowTemplate(state, actions, player);
         }
         if (!offered) {
             return openSeatRowTemplate(nothing);

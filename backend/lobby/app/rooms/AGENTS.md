@@ -18,6 +18,11 @@ A room is a pre-game table of 4 fixed seats: `models.py` holds the room and its 
   from seat index, since a refilled low seat holds a later joiner. A user rejoining their own seat
   takes it over (`backend/lobby/AGENTS.md`, Occupancy), and the room gets a state resync, not
   `player_joined`/`player_left`.
+* The owner can kick another seated member, a held seat included, but not in a transitioning room: the seat goes back
+  to a bot, the kicked socket is told `kicked_from_room` and closed, and the room hears `player_kicked`. The room
+  never seats that user again: a join is refused as `kicked_from_room` unless the occupancy rule refuses it first (a
+  game to hand back, a place held elsewhere). The refusal is by user id, so a guest who logs in again as a new guest
+  gets past it (accepted).
 * Every room step after a join's playing lookup is synchronous because a send is an enqueue, so
   nothing interleaves inside a step and rooms take no lock.
 * The owner's start marks the room transitioning, so joins and ready toggles arriving during the

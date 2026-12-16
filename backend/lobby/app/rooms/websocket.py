@@ -10,9 +10,11 @@ from app.auth.socket_registry import REVOKED_CLOSE_CODE
 from app.game_transition import GameStartError, hand_back_live_game, start_game
 from app.occupancy import ALREADY_IN_GAME, REPLACED_BY_NEW_CONNECTION
 from app.rate_limit import TokenBucket
+from app.rooms.manager import KICKED_FROM_ROOM
 from app.rooms.messages import (
     LobbyChatMessage,
     LobbyClientMessage,
+    LobbyKickPlayerMessage,
     LobbyLeaveRoomMessage,
     LobbySetReadyMessage,
     LobbyStartGameMessage,
@@ -222,6 +224,8 @@ async def _message_loop(player: LobbyPlayer, ctx: _RoomContext) -> None:
                 return
         elif isinstance(message, LobbyChatMessage):
             _handle_chat(player, ctx, message=message)
+        elif isinstance(message, LobbyKickPlayerMessage):
+            _handle_kick_player(player, ctx, message=message)
         elif isinstance(message, LobbyLeaveRoomMessage):
             player.connection.close()
             return
@@ -359,6 +363,25 @@ def _recover_failed_start(room: LobbyRoom, ctx: _RoomContext, *, reason: str) ->
     ctx.room_manager.clear_transitioning(room.room_id)
     _send_room_state(room, ctx.bot_pool)
     _broadcast(room, {"type": "error", "message": reason})
+
+
+def _handle_kick_player(player: LobbyPlayer, ctx: _RoomContext, *, message: LobbyKickPlayerMessage) -> None:
+    """
+    Remove the player the owner named, close their socket and tell the rest of the room.
+
+    The kicked connection is told ``kicked_from_room`` before its close, so its page ends instead of reconnecting; it is
+    no longer seated, so its handler's cleanup misses. A held seat's dead connection ignores the send and the close.
+    """
+    kick_or_error = ctx.room_manager.kick_player(ctx.room_id, player.connection_id, username=message.player_name)
+    if isinstance(kick_or_error, str):
+        player.send({"type": "error", "message": kick_or_error})
+        return
+
+    room, kicked = kick_or_error.room, kick_or_error.kicked
+    kicked.send({"type": "error", "message": KICKED_FROM_ROOM})
+    kicked.connection.close(code=4000, reason=KICKED_FROM_ROOM)
+    logger.info("player kicked from room", room_id=ctx.room_id, username=kicked.username, owner=player.username)
+    _broadcast(room, {"type": "player_kicked", "player_name": kicked.username, **_room_state(room, ctx.bot_pool)})
 
 
 def _handle_chat(player: LobbyPlayer, ctx: _RoomContext, *, message: LobbyChatMessage) -> None:

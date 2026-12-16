@@ -60,6 +60,7 @@ interface RoomState {
     joinRetries: number;
     joinRetryTimer: ReturnType<typeof setTimeout> | null;
     handedOff: boolean;
+    kickCandidate: string | null;
     pageError: PageError | null;
     reconnectAttempts: number;
     reconnecting: boolean;
@@ -83,6 +84,7 @@ function createRoomState(startIntent: BotLevel | null = null): RoomState {
         isOwner: false,
         joinRetries: 0,
         joinRetryTimer: null,
+        kickCandidate: null,
         pageError: null,
         players: [],
         reconnectAttempts: 0,
@@ -124,6 +126,25 @@ function isConnectionLost(state: RoomState): boolean {
 
 function getMyReadyState(state: RoomState): boolean {
     return state.players.find((player) => isMe(state, player))?.ready ?? false;
+}
+
+function offersKick(state: RoomState, player: PlayerInfo): boolean {
+    return (
+        state.isOwner &&
+        isSeated(state) &&
+        !player.is_bot &&
+        !player.is_owner &&
+        !isMe(state, player)
+    );
+}
+
+function dropGoneKickCandidate(state: RoomState): void {
+    const candidate = state.players.find(
+        (player) => !player.is_bot && player.name === state.kickCandidate,
+    );
+    if (candidate === undefined || !offersKick(state, candidate)) {
+        state.kickCandidate = null;
+    }
 }
 
 function countOpenSeats(state: RoomState): number {
@@ -279,6 +300,7 @@ export {
     createRoomState,
     describeStartBlocker,
     dropClosedSeatPicks,
+    dropGoneKickCandidate,
     findShortLevel,
     getMyReadyState,
     hasEnded,
@@ -287,6 +309,7 @@ export {
     isSeated,
     markOpenSeats,
     offersBots,
+    offersKick,
     pickSeat,
     readBotCounts,
     readRoomConfigAnswer,

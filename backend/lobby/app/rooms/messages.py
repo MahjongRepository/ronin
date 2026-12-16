@@ -18,6 +18,11 @@ class LobbyLeaveRoomMessage(BaseModel):
     type: Literal["leave_room"]
 
 
+class LobbyKickPlayerMessage(BaseModel):
+    type: Literal["kick_player"]
+    player_name: str = Field(min_length=1)
+
+
 class LobbyStartGameMessage(BaseModel):
     """
     The owner's start: the bots picked per level and the open seats picked as tsumogiri bots.
@@ -40,7 +45,7 @@ class LobbyStartGameMessage(BaseModel):
 
 
 LobbyClientMessage = Annotated[
-    LobbySetReadyMessage | LobbyChatMessage | LobbyLeaveRoomMessage | LobbyStartGameMessage,
+    LobbySetReadyMessage | LobbyChatMessage | LobbyLeaveRoomMessage | LobbyStartGameMessage | LobbyKickPlayerMessage,
     Field(discriminator="type"),
 ]
 
@@ -49,7 +54,7 @@ _lobby_message_adapter: TypeAdapter[LobbyClientMessage] = TypeAdapter(LobbyClien
 
 def parse_lobby_message(
     raw: str,
-) -> LobbySetReadyMessage | LobbyChatMessage | LobbyLeaveRoomMessage | LobbyStartGameMessage:
+) -> LobbyClientMessage:
     """
     Parse and validate a raw JSON string into a typed lobby message.
 

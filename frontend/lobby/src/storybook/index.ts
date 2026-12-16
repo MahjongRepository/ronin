@@ -182,6 +182,11 @@ function storybookTemplate(): TemplateResult {
                                 <span class="room-player-status room-seat-mark person" role="img" title="Not ready" aria-label="Not ready">D</span>
                                 <span class="room-player-name">dev2</span>
                                 <span class="room-player-state not-ready" aria-hidden="true">Not ready</span>
+                                <button type="button" class="room-seat-remove-btn room-kick-ask-btn" title="Kick dev2" aria-label="Kick dev2">
+                                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                                        <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
                             </div>
                             <div class="room-player-item picked-bot">
                                 <span class="room-player-status room-seat-mark bot" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot">AI</span>
@@ -231,6 +236,17 @@ function storybookTemplate(): TemplateResult {
                             <button type="button" class="outline">Send</button>
                         </form>
                     </section>
+                </div>
+            </div>
+            <p class="lobby-muted storybook-caption">The host's kick, asking to confirm (<code>.room-kick-confirm</code>).</p>
+            <div class="room-player-list">
+                <div class="room-player-item">
+                    <span class="room-player-status room-seat-mark person" role="img" title="Ready" aria-label="Ready">N</span>
+                    <span class="room-player-name">Nanashi-0421</span>
+                    <span class="room-kick-confirm">
+                        <button type="button" class="lobby-small-btn room-kick-btn" title="They can't rejoin this table">Kick</button>
+                        <button type="button" class="outline secondary lobby-small-btn room-kick-cancel-btn">Cancel</button>
+                    </span>
                 </div>
             </div>
         </section>

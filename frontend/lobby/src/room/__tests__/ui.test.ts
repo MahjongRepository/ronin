@@ -285,6 +285,82 @@ function inviteStatus(container: HTMLElement): string | undefined {
     return container.querySelector(".room-title [role=status]")?.textContent?.trim();
 }
 
+function mountOwnerWithGuest(): {
+    container: HTMLElement;
+    draw: () => void;
+    send: MockInstance<LobbySocket["send"]>;
+    state: RoomState;
+} {
+    const state = seatedState();
+    state.players[1] = { is_bot: false, is_owner: false, name: "bob", ready: false };
+    state.socket = new LobbySocket(vi.fn(), vi.fn());
+    const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
+    return { ...mountDrawn(state), send, state };
+}
+
+function click(container: HTMLElement, selector: string): void {
+    const button = container.querySelector<HTMLButtonElement>(selector);
+    expect(button, selector).not.toBeNull();
+    button?.click();
+}
+
+describe("renderRoom kick", () => {
+    afterEach(() => {
+        document.body.replaceChildren();
+    });
+
+    test("offers the owner a kick on the guest only, and a Cancel that sends nothing", () => {
+        const { container, send } = mountOwnerWithGuest();
+        expect(
+            [...container.querySelectorAll(".room-kick-ask-btn")].map((button) =>
+                button.getAttribute("aria-label"),
+            ),
+        ).toEqual(["Kick bob"]);
+
+        click(container, ".room-kick-ask-btn");
+        click(container, ".room-kick-cancel-btn");
+        expect(container.querySelector(".room-kick-confirm")).toBeNull();
+        expect(send).not.toHaveBeenCalled();
+    });
+
+    test("kicks the guest once confirmed", () => {
+        const { container, send } = mountOwnerWithGuest();
+
+        click(container, ".room-kick-ask-btn");
+        click(container, ".room-kick-btn");
+        expect(send).toHaveBeenCalledExactlyOnceWith({ player_name: "bob", type: "kick_player" });
+        expect(container.querySelector(".room-kick-confirm")).toBeNull();
+    });
+
+    test("drops the kicked guest's row and logs the kick when the server confirms it", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        handleMessage(handlers, {
+            can_start: true,
+            player_name: "bob",
+            players: [
+                state.players[0],
+                { is_bot: true, is_owner: false, name: "ai-tsumogiri-2", ready: true },
+            ],
+            type: "player_kicked",
+        });
+        expect(container.querySelector(".room-kick-ask-btn")).toBeNull();
+        expect(container.querySelector(".room-chat-messages")?.textContent).toContain(
+            "The host kicked bob",
+        );
+    });
+
+    test("offers a guest no kick", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        state.players[2] = { is_bot: false, is_owner: false, name: "carol", ready: false };
+        Object.assign(state, { currentPlayerName: "bob", isOwner: false });
+        draw();
+
+        expect(container.querySelector(".room-kick-ask-btn")).toBeNull();
+    });
+});
+
 describe("renderRoom invite", () => {
     beforeEach(() => {
         vi.useFakeTimers();

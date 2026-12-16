@@ -391,6 +391,32 @@ class TestMultiPlayerWebSocket:
             msg = ws_bob.receive_json()
             assert msg["type"] == "player_left"
 
+    def test_room_websocket__when_owner_kicks_a_player__should_close_their_socket_and_refuse_their_rejoin(
+        self, app, two_user_client
+    ):
+        room = app.state.room_manager.create_room("kick-room")
+        switch_user_with_csrf(two_user_client, "alice")
+        with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_alice:
+            ws_alice.receive_json()
+            switch_user_with_csrf(two_user_client, "bob")
+            with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_bob:
+                ws_bob.receive_json()
+                ws_alice.receive_json()
+
+                ws_alice.send_text(json.dumps({"type": "kick_player", "player_name": "bob"}))
+                assert ws_bob.receive_json() == {"type": "error", "message": "kicked_from_room"}
+                with pytest.raises(WebSocketDisconnect) as closed:
+                    ws_bob.receive_json()
+                assert closed.value.code == 4000
+
+            kicked = ws_alice.receive_json()
+            assert kicked["type"] == "player_kicked"
+            assert kicked["player_name"] == "bob"
+            assert [player["is_bot"] for player in kicked["players"]] == [False, True, True, True]
+
+            with two_user_client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_bob_again:
+                assert ws_bob_again.receive_json() == {"type": "error", "message": "kicked_from_room"}
+
 
 class TestGameTransition:
     @pytest.fixture

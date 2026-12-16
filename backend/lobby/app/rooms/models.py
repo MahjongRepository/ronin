@@ -54,6 +54,7 @@ class LobbyRoom:
     ``seats`` is the one record of who is in the room: 4 fixed slots, each a seated member or None (a bot), so leaving
     seat 2 hands that exact seat back to a bot without shifting anyone. The owner is derived, never stored: the earliest
     arrival still seated. ``name`` is the label players see; ``room_id`` stays the identifier in URLs and logs.
+    ``kicked_user_ids`` are the users the owner removed, refused for the room's lifetime.
     """
 
     room_id: str
@@ -62,6 +63,7 @@ class LobbyRoom:
     min_human_players: int = 1
     created_at: float = field(default_factory=time.monotonic)
     seats: list[RoomMember | None] = field(default_factory=lambda: [None] * TOTAL_SEATS)
+    kicked_user_ids: set[str] = field(default_factory=set)
     _arrivals: Iterator[int] = field(default_factory=itertools.count, init=False, repr=False)
 
     @property
@@ -178,6 +180,12 @@ class LobbyRoom:
                 )
 
         return info
+
+    def member_named(self, username: str) -> RoomMember | None:
+        """
+        Return the member seated under this name, or None.
+        """
+        return next((member for member in self.members if member.player.username == username), None)
 
     def member_of_user(self, user_id: str) -> RoomMember | None:
         """

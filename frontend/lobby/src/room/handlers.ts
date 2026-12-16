@@ -21,11 +21,13 @@ import {
     countOpenSeats,
     countPicks,
     dropClosedSeatPicks,
+    dropGoneKickCandidate,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
     markOpenSeats,
+    offersKick,
     pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
@@ -38,6 +40,9 @@ type RenderRoom = () => void;
 type Navigate = (url: string, options?: NavigateOptions) => void;
 
 interface ActionCallbacks {
+    handleAskKick: (name: string) => void;
+    handleCancelKick: () => void;
+    handleKickPlayer: (name: string) => void;
     handleLeaveRoom: () => void;
     handlePickSeat: (seat: number, pick: SeatPick) => void;
     handleSendChat: (text: string) => boolean;
@@ -58,12 +63,14 @@ const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 const SHARE_OUTCOME_MS = 2000;
 const LOBBY_PATH = "/";
 const ROOM_EXPIRED = "room_expired";
+const KICKED_FROM_ROOM = "kicked_from_room";
 const ROOM_TRANSITIONING = "room_transitioning";
 const RETRYABLE_JOIN_ERRORS: ReadonlySet<unknown> = new Set([
     OCCUPANCY.MATCH_STARTING,
     ROOM_TRANSITIONING,
 ]);
 const SEAT_ENDING_ERRORS: ReadonlySet<unknown> = new Set([
+    KICKED_FROM_ROOM,
     OCCUPANCY.REPLACED_BY_NEW_CONNECTION,
     ROOM_EXPIRED,
 ]);
@@ -79,6 +86,8 @@ const ROOM_ERROR_CODES = [
     "game_server_full",
     "game_server_unavailable",
     "internal_error",
+    "invalid_kick_target",
+    KICKED_FROM_ROOM,
     "not_all_ready",
     "not_in_room",
     "not_owner",
@@ -132,6 +141,7 @@ function updateFromServerState(
     if (self) {
         state.isOwner = self.is_owner;
     }
+    dropGoneKickCandidate(state);
     render();
 }
 
@@ -256,24 +266,15 @@ function buildMessageHandlers(
         startFromIntent(state, render);
     }
 
-    function onPlayerJoined(message: Record<string, unknown>): void {
-        updateFromServerState(state, message, render);
-        if (message.player_name) {
-            appendChat(
-                LOG_TYPE_SYSTEM,
-                t("room.chat.player_joined", { name: String(message.player_name) }),
-            );
-        }
-    }
-
-    function onPlayerLeft(message: Record<string, unknown>): void {
-        updateFromServerState(state, message, render);
-        if (message.player_name) {
-            appendChat(
-                LOG_TYPE_SYSTEM,
-                t("room.chat.player_left", { name: String(message.player_name) }),
-            );
-        }
+    function announcePlayerChange(
+        key: "room.chat.player_joined" | "room.chat.player_kicked" | "room.chat.player_left",
+    ): (message: Record<string, unknown>) => void {
+        return (message) => {
+            updateFromServerState(state, message, render);
+            if (message.player_name) {
+                appendChat(LOG_TYPE_SYSTEM, t(key, { name: String(message.player_name) }));
+            }
+        };
     }
 
     function onOwnerChanged(message: Record<string, unknown>): void {
@@ -337,8 +338,9 @@ function buildMessageHandlers(
         error: onError,
         game_starting: onGameStarting,
         owner_changed: onOwnerChanged,
-        player_joined: onPlayerJoined,
-        player_left: onPlayerLeft,
+        player_joined: announcePlayerChange("room.chat.player_joined"),
+        player_kicked: announcePlayerChange("room.chat.player_kicked"),
+        player_left: announcePlayerChange("room.chat.player_left"),
         player_ready_changed: (msg) => updateFromServerState(state, msg, render),
         room_joined: onRoomJoined,
     };
@@ -412,7 +414,29 @@ function buildActionCallbacks(
     render: RenderRoom,
     navigate: Navigate,
 ): ActionCallbacks {
+    function findKickable(name: string): PlayerInfo | undefined {
+        return state.players.find((player) => player.name === name && offersKick(state, player));
+    }
+
     return {
+        handleAskKick(name) {
+            if (findKickable(name) !== undefined) {
+                state.kickCandidate = name;
+                render();
+            }
+        },
+        handleCancelKick() {
+            state.kickCandidate = null;
+            render();
+        },
+        handleKickPlayer(name) {
+            if (!state.socket || !canAct(state) || findKickable(name) === undefined) {
+                return;
+            }
+            state.kickCandidate = null;
+            state.socket.send({ player_name: name, type: "kick_player" });
+            render();
+        },
         handleLeaveRoom() {
             state.socket?.send({ type: "leave_room" });
             state.socket?.disconnect();

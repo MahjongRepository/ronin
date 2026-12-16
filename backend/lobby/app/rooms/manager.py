@@ -19,6 +19,8 @@ if TYPE_CHECKING:
 
 logger = structlog.get_logger()
 
+KICKED_FROM_ROOM = "kicked_from_room"
+
 
 def _no_conflict(_user_id: str, _room_id: str) -> str | None:
     return None
@@ -40,6 +42,16 @@ class RoomJoin:
 
     room: LobbyRoom
     displaced: LobbyPlayer | None = None
+
+
+@dataclass(frozen=True)
+class RoomKick:
+    """
+    A kick that removed ``kicked`` from ``room``, which still holds its owner.
+    """
+
+    room: LobbyRoom
+    kicked: LobbyPlayer
 
 
 class LobbyRoomManager:
@@ -95,18 +107,15 @@ class LobbyRoomManager:
         reopened the room. A takeover swaps only the member's connection, so the seat, the ready flag and the arrival
         (and with it the ownership order) stay, and it needs no open seat; it ends a hold on the seat. A transitioning
         room refuses every other join, takeovers included: the start has already listed its players, and their tickets
-        go to the connections it listed.
+        go to the connections it listed. A user the owner kicked is refused as ``kicked_from_room``.
         """
         conflict = self._find_conflict(player.user_id, room_id)
         if conflict is not None:
             return conflict
 
-        room = self._rooms.get(room_id)
-        if room is None:
-            return "room_not_found"
-
-        if room.transitioning:
-            return "room_transitioning"
+        room = self._find_admitting_room(room_id, player.user_id)
+        if isinstance(room, str):
+            return room
 
         member = room.member_of_user(player.user_id)
         if member is not None:
@@ -120,6 +129,19 @@ class LobbyRoomManager:
 
         room.seat_player(seat, player)
         return RoomJoin(room=room)
+
+    def _find_admitting_room(self, room_id: str, user_id: str) -> LobbyRoom | str:
+        room = self._rooms.get(room_id)
+        if room is None:
+            return "room_not_found"
+
+        if user_id in room.kicked_user_ids:
+            return KICKED_FROM_ROOM
+
+        if room.transitioning:
+            return "room_transitioning"
+
+        return room
 
     def leave_room(self, room_id: str, connection_id: str) -> bool:
         """
@@ -205,6 +227,32 @@ class LobbyRoomManager:
 
         member.ready = ready
         return room
+
+    def kick_player(self, room_id: str, connection_id: str, *, username: str) -> RoomKick | str:
+        """
+        Remove the named player when the room's owner asks, and refuse their user for the room's lifetime; return the
+        kick, or the error string.
+
+        The target must be another seated member, a held seat included; a transitioning room kicks nobody, since its
+        players' tickets are already signed.
+        """
+        room = self._rooms.get(room_id)
+        if room is None or room.member(connection_id) is None:
+            return "not_in_room"
+
+        if room.transitioning:
+            return "room_transitioning"
+
+        if not room.is_host(connection_id):
+            return "not_owner"
+
+        target = room.member_named(username)
+        if target is None or target.player.connection_id == connection_id:
+            return "invalid_kick_target"
+
+        room.kicked_user_ids.add(target.player.user_id)
+        room.vacate_seat(target)
+        return RoomKick(room=room, kicked=target.player)
 
     def start_game(self, room_id: str, connection_id: str) -> str | None:
         """

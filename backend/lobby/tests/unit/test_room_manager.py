@@ -402,6 +402,53 @@ class TestStartGame:
         assert result == "not_in_room"
 
 
+class TestKickPlayer:
+    def test_room_manager_kick_player__when_owner_kicks_a_held_seat__should_free_it_and_refuse_the_users_rejoin(self):
+        mgr = LobbyRoomManager()
+        room = mgr.create_room("room-1")
+        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
+        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
+        assert mgr.hold_seat("room-1", "conn-2")
+
+        kick = mgr.kick_player("room-1", "conn-1", username="Bob")
+        assert not isinstance(kick, str)
+        assert kick.kicked.connection_id == "conn-2"
+        assert _seated_connections(room) == ["conn-1", None, None, None]
+
+        rejoin = _join(mgr, room_id="room-1", connection_id="conn-3", user_id="user-2", username="Robert")
+        assert rejoin == "kicked_from_room"
+        assert _join(mgr, room_id="room-1", connection_id="conn-4", user_id="user-3", username="Carol") is room
+        assert _seated_connections(room) == ["conn-1", "conn-4", None, None]
+
+    def test_room_manager_kick_player__when_not_owner__should_return_not_owner_and_keep_everyone(self):
+        mgr = LobbyRoomManager()
+        room = mgr.create_room("room-1")
+        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
+        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
+
+        assert mgr.kick_player("room-1", "conn-2", username="Owner") == "not_owner"
+        assert _seated_connections(room) == ["conn-1", "conn-2", None, None]
+
+    def test_room_manager_kick_player__when_owner_names_themself__should_return_invalid_kick_target(self):
+        mgr = LobbyRoomManager()
+        room = mgr.create_room("room-1")
+        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
+
+        assert mgr.kick_player("room-1", "conn-1", username="Owner") == "invalid_kick_target"
+        assert _seated_connections(room) == ["conn-1", None, None, None]
+
+    def test_room_manager_kick_player__when_room_transitioning__should_kick_nobody(self):
+        mgr = LobbyRoomManager()
+        room = mgr.create_room("room-1")
+        _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
+        _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
+        mgr.set_ready("room-1", "conn-2", ready=True)
+        mgr.start_game("room-1", "conn-1")
+
+        assert mgr.kick_player("room-1", "conn-1", username="Bob") == "room_transitioning"
+        assert _seated_connections(room) == ["conn-1", "conn-2", None, None]
+
+
 class TestClearTransitioning:
     def test_room_manager_clear_transitioning__should_reset_transitioning_and_ready(self):
         mgr = LobbyRoomManager()
