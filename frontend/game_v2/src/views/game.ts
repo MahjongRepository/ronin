@@ -19,13 +19,13 @@ import {
     applyKeepAutoWin,
     awaitsTable,
     dealtGameStart,
-    decisionOf,
     failGameClient,
     intentCommand,
     nextCountdownChange,
     nextDeadline,
     serverSilenceLimitMs,
     soundCues,
+    staleSounds,
     startGameClient,
     stepPlayUi,
     stepPreviewedClient,
@@ -477,11 +477,11 @@ class GameViewController {
 
     /** Play the sounds a step made, while the player keeps the sound on. */
     private playSounds(before: LiveClient, after: LiveClient, landing: DiscardLanding): void {
-        if (after.boardMotion !== before.boardMotion && after.boardMotion.mode === "reset") {
+        const stale = staleSounds(before, after);
+        if (stale.all) {
             this.clacks.cancel();
         }
-        const decision = decisionOf(after);
-        if (decision?.status.kind !== "open" || decision.waitId !== decisionOf(before)?.waitId) {
+        if (stale.decisionChime) {
             this.clacks.cancelDecision();
         }
         if (!this.ui.soundOn) {

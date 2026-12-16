@@ -56,7 +56,10 @@ describe("stepGameClient - generated riichi reconnect", () => {
             [0, 1000],
         ]);
         assert(result !== null);
-        const { body } = roundEndDisplay({ ...table, result }, { bottomSeat: 0, page: 0 });
+        const { body } = roundEndDisplay(
+            { ...table, result },
+            { bottomSeat: 0, page: 0, viewer: null },
+        );
         expect(body.kind === "win" && body.pages[0]?.sticks).toEqual({
             bonus: 1000,
             honba: 0,

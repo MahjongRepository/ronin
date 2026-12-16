@@ -1,6 +1,6 @@
 /**
- * Throwaway: `?zones=1` paints the space the board reserves for each zone, whatever tiles are on the table. Seats are
- * numbered 0 bottom, 1 right, 2 top, 3 left. `window.RONIN_ZONES` holds the same rects.
+ * Development only: `?zones=1` paints the space the board reserves for each zone, whatever tiles are on the table.
+ * Seats are numbered 0 bottom, 1 right, 2 top, 3 left. `window.RONIN_ZONES` holds the same rects.
  */
 const COLORS = {
     bar: "#8e8e93",
@@ -343,7 +343,7 @@ function currentZones(): Zone[] {
     return board === null ? [] : boardZones(board);
 }
 
-function startZones(): void {
+export function startZones(): void {
     const layer = document.createElement("div");
     layer.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none";
     let drawn = "";
@@ -361,8 +361,4 @@ function startZones(): void {
         layer.replaceChildren(...zones.map(paintZone));
         Object.assign(window, { RONIN_ZONES: rects });
     }, 250);
-}
-
-if (new URLSearchParams(location.search).has("zones")) {
-    startZones();
 }

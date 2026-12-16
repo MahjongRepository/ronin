@@ -2,6 +2,8 @@ import { z } from "zod/mini";
 
 import { type GameSessionData, claimGameSession } from "@/shared/session";
 
+import { requestWithDeadline } from "./request-deadline";
+
 const GAME_SESSION_URL = "/api/game-session";
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
@@ -29,10 +31,20 @@ export type HandoffRecovery =
     | { readonly kind: "missing" }
     | { readonly kind: "failed"; readonly detail: string };
 
-/** Ask the lobby for the handoff; rejects on a network failure, and with an `AbortError` once `signal` aborts. */
+/**
+ * Ask the lobby for the handoff; rejects on a network failure, with a `TimeoutError` once
+ * `HANDOFF_REQUEST_TIMEOUT_MS` passes without the whole answer, and with an `AbortError` once `signal` aborts.
+ */
 export type RecoverHandoff = (signal: AbortSignal) => Promise<HandoffRecovery>;
 
-export async function fetchGameHandoff(signal: AbortSignal): Promise<HandoffRecovery> {
+/** How long the handoff lookup may take, its body included, before it fails as a `TimeoutError`. */
+export const HANDOFF_REQUEST_TIMEOUT_MS = 10_000;
+
+export function fetchGameHandoff(signal: AbortSignal): Promise<HandoffRecovery> {
+    return requestWithDeadline(requestHandoff, signal, HANDOFF_REQUEST_TIMEOUT_MS);
+}
+
+async function requestHandoff(signal: AbortSignal): Promise<HandoffRecovery> {
     const response = await fetch(GAME_SESSION_URL, {
         cache: "no-store",
         credentials: "same-origin",

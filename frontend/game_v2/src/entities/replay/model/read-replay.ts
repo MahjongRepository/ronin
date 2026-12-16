@@ -1,5 +1,6 @@
 import {
     type ClientTimeline,
+    type ReplayTimelineRead,
     type TimelineEntry,
     readReplayTimeline,
     timelineStates,
@@ -108,12 +109,8 @@ function loadedReplay(
     };
 }
 
-/**
- * Read replay records for the page, an archive's file or the observe stream's bytes so far: the timeline, its stops by
- * round from the first deal, and where it broke off.
- */
-export function readReplay(content: Uint8Array, origin: ReplayOrigin): ReplayRead {
-    const read = readReplayTimeline(content, origin);
+/** A timeline read for the page: its stops by round from the first deal, and where it broke off. */
+export function replayOfTimeline(read: ReplayTimelineRead): ReplayRead {
     if (!read.ok) {
         return { ok: false, unshowable: read.refusal };
     }
@@ -121,4 +118,9 @@ export function readReplay(content: Uint8Array, origin: ReplayOrigin): ReplayRea
     return replay === null
         ? { ok: false, unshowable: { damage: read.damage, kind: "no_deal" } }
         : { ok: true, replay };
+}
+
+/** Read a saved game's replay file for the page (`replayOfTimeline`). */
+export function readReplay(content: Uint8Array, origin: ReplayOrigin): ReplayRead {
+    return replayOfTimeline(readReplayTimeline(content, origin));
 }

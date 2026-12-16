@@ -11,16 +11,20 @@ Moving through a recorded game, saved or observed live.
   (`replayPageDeadline`) that come back as ticks.
 - `ReplayBoard` assembles the replay's `GameBoard` from `replayDisplay` and the loaded screen, as `PlayBoard` does
   the live one; it decides nothing. Its controls fill the live board's slots; none places itself.
+- A loaded screen maps to its display through `loadedReplayDisplay`, and which of its fields the page draws is
+  `screensDrawAlike`'s, beside `LoadedReplayScreen`: a field redraws the page unless named there as never drawn.
 - The opening seating (`startTable`) is never a stop. A replay whose address names no position opens on it; with the
   sound on every replay does, a linked one included, and the wheel never leaves it (the reason is
   `docs/game-client-look.md`'s, Sound).
 - A step on to the next stop plays that move's sounds; a jump, a step back or a result's page plays none
-  (`moveEffects`). The sound setting is the live game's (`save_sound`), never one of the reader's settings.
+  (`moveEffects`). On the same step-on test, `pendingSoundsAfter` says whether sounds still to sound land, stay or
+  drop as the page moves. The sound setting is the live game's (`save_sound`), never one of the reader's settings.
 - Which moves announce the calls they show (`ShownReplayCall.announce`) follows `docs/game-client-look.md`, Notices:
   none while the reader jumps, holds a step or turns the wheel. It is not `moveEffects`' step-on test, which a held
   Next and the wheel pass, so the two never share a condition.
 - A result stages only where a move of one stop forward arrived (`steppedStop`); a jump, a link or a step back shows
-  it settled (`docs/game-client-look.md`, Results). Autoplay and a held button or key pause on every result page
+  it settled (`docs/game-client-look.md`, Results). `resultPresentationAt` is that rule for the board, the wheel's
+  hold and observe autoplay alike. Autoplay and a held button or key pause on every result page
   and at the last stop (`isPauseStop`), so a result is read before the next deal.
 - Tile motion settles the previous stop before measuring the next, so rapid navigation never queues behind movement;
   backward steps, jumps and round changes show their destination at once (`docs/game-client-look.md`, Tile motion).
@@ -47,8 +51,12 @@ The page's query names what it shows, `/play/history/{game_id}?seat=&round=&step
 ## Observed game
 
 The observe page plays the same replay, read from the observe stream (`docs/architecture.md`, Game client contract,
-Observing) and rebuilt as records arrive, keeping the view, the reader's settings and autoplay.
+Observing) and read on as records arrive, keeping the view, the reader's settings and autoplay.
 
+- Each answer decodes and steps only its own records (`readReplayTimelineOn`), never the stream from its start again;
+  the result equals a read of the same bytes whole.
+- Every record it plays has its stamp: an answer whose stamps do not match its records ends the stream, cut at that
+  answer's first record as at a damaged one.
 - Only that source may lack the seed.
 - It never reads or writes the address, opens with autoplay on and no seating, and takes no move of the cursor from
   the viewer (keys, wheel, round list, result pages).
@@ -60,3 +68,6 @@ Observing) and rebuilt as records arrive, keeping the view, the reader's setting
   the newest stop of a stream that has not ended. Nothing the viewer does pauses it, the page hiding included.
 - Its seats' stickers live on the `ObserveStream` and run on the page's clock apart from the cursor and autoplay, so
   one may show over a held result page, by design.
+- Which key runs which command is `REPLAY_KEYS` (`model/replay-keys.ts`, the copy's `REPLAY_COPY_KEY` beside it): the
+  page's key map, the controls' tips and the tools' hints and `aria-keyshortcuts` all read it, so a rebinding changes
+  it alone.

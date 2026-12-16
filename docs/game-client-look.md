@@ -494,8 +494,11 @@ without opening the menu.
 - Two tabs: Game (where it opens) holds sound, animations, stickers, language, help and the connection status; Board
   holds the tile indices, the dora's place, the winds and the Surface choices. Every change applies at once.
 - The menu holds nothing on the board back: a tap or right-click outside it closes it and still does what it would with
-  the menu closed, the keys keep working while it is open, and Escape closes it back to the cog. The sticker popup
-  behaves the same way, and the two close each other.
+  the menu closed, the keys keep working while it is open, and Escape closes it. It never takes the focus: a press on
+  it leaves the focus on the board, so arrows, digits and a replay's keys act on the board as with the menu closed; Tab
+  still reaches its controls, and Escape from one of them closes it back to the cog. Its tabs are a group of pressed
+  buttons, not a tab list that would take the arrows. The sticker popup behaves the same way, and the two close each
+  other.
 - A replay has the same cog and tabs, with a link back to the lobby. Its menu closes on the reader's own keys and
   moves (`KEEPS_SETTINGS`), unlike live play's.
 

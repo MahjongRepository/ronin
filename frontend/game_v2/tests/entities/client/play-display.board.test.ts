@@ -2,20 +2,23 @@ import { describe, expect, it } from "vitest";
 
 import { compassScores } from "#tests/fixtures/play-display";
 import {
+    branchAfter,
     checkpointState,
     loadSeatScenario,
     receivedPayload,
 } from "#tests/fixtures/seat-transcripts";
+import { wireNumberList, wireTenpaiDraw } from "#tests/fixtures/wire";
 import {
     type LiveClient,
     NO_PLAY_UI,
     type PlayDisplay,
     nextDeadline,
     playDisplay,
+    scenarioCheckpoint,
     stepGameClient,
 } from "@/entities/client";
 import { CALLOUT_MS, type ResultPresentation } from "@/entities/table";
-import { WIRE_KEY } from "@/shared/protocol";
+import { NUM_TILES, WIRE_KEY, buildDiscardAction } from "@/shared/protocol";
 
 const CLOSED_KAN_OFFSET = 6888;
 
@@ -59,6 +62,69 @@ describe("playDisplay result hold", () => {
             presentation(checkpointState("double_ron_seat_1", "round end")),
             presentation(checkpointState("double_ron_seat_1", "reconnected")),
         ]).toEqual(["held", "held", "settled"]);
+    });
+});
+
+/** Each hand the shown result reveals as `[name, furiten]`: a win's winners, a draw's tenpai hands. */
+function resultFuriten(state: LiveClient): [string, boolean][] {
+    const panel = playDisplay(state, NO_PLAY_UI).overlay?.panel;
+    if (panel?.kind !== "result") {
+        return [];
+    }
+    const { body } = panel.display;
+    if (body.kind === "win") {
+        return body.pages.map((page) => [page.winnerName, page.isFuriten]);
+    }
+    return body.kind === "draw" ? body.hands.map((hand) => [hand.name, hand.isFuriten]) : [];
+}
+
+describe("playDisplay result furiten", () => {
+    it("names the viewer's riichi furiten a reconnect's snapshot kept on its tsumo or tenpai draw, never past the deal", () => {
+        const { scenario, transcript } = loadSeatScenario("furiten_reconnect_seat_1");
+        const draw = receivedPayload(transcript, "tsumo draw re-sent");
+        const drawnTile = Number(draw[WIRE_KEY.PACKED_MOVE]) % NUM_TILES;
+        const waitId = Number(draw[WIRE_KEY.WAIT_ID]);
+        const hand = wireNumberList(
+            receivedPayload(transcript, "round end"),
+            WIRE_KEY.CLOSED_TILES,
+        );
+        const drawnOut = branchAfter(scenario, "tsumo draw re-sent", [
+            {
+                effects: [{ message: buildDiscardAction(drawnTile, waitId), type: "send" }],
+                event: {
+                    at: 8500,
+                    intent: { tileId: drawnTile, type: "discard" },
+                    kind: "intent",
+                },
+            },
+            {
+                event: {
+                    at: 9000,
+                    kind: "server_message",
+                    raw: wireTenpaiDraw(1, hand, waitId + 1),
+                },
+                label: "draw",
+            },
+        ]);
+        const nextDeal = branchAfter(scenario, "next round", [
+            {
+                event: {
+                    at: 11_000,
+                    kind: "server_message",
+                    raw: receivedPayload(transcript, "riichi accepted"),
+                },
+            },
+            {
+                event: { at: 12_000, kind: "server_message", raw: wireTenpaiDraw(1, hand, 100) },
+                label: "draw",
+            },
+        ]);
+
+        expect(resultFuriten(checkpointState("furiten_reconnect_seat_1", "round end"))).toEqual([
+            ["Alice", true],
+        ]);
+        expect(resultFuriten(scenarioCheckpoint(drawnOut, "draw"))).toEqual([["Alice", true]]);
+        expect(resultFuriten(scenarioCheckpoint(nextDeal, "draw"))).toEqual([["Alice", false]]);
     });
 });
 

@@ -56,13 +56,6 @@ function reachableByTab(control: HTMLButtonElement): boolean {
     return !control.disabled && control.tabIndex >= 0 && control.closest("[inert]") === null;
 }
 
-/** Press the button `selector` names, and the class of the element focused once the render settles. */
-async function pressFocused(host: HTMLElement, selector: string): Promise<string | undefined> {
-    host.querySelector<HTMLButtonElement>(selector)?.click();
-    await Promise.resolve();
-    return document.activeElement?.className;
-}
-
 /** A live board in the document whose commands change its view's `ui` and redraw it, as the game view does. */
 function mountLive(
     state: LiveClient,
@@ -101,13 +94,6 @@ function mountLive(
     return { commands, host, show };
 }
 
-/** Let every render's queued focus settle, as the page would before the player's next key. */
-function settled(): Promise<void> {
-    return new Promise((resolve) => {
-        setTimeout(resolve, 0);
-    });
-}
-
 describe("PlayBoard", () => {
     it("steps back from riichi's pick of a discard on Escape, the focus kept on the riichi toggle it turns off", () => {
         const { commands, host } = mountLive(
@@ -130,20 +116,6 @@ describe("PlayBoard", () => {
             toggle?.getAttribute("aria-pressed"),
             document.activeElement === toggle,
         ]).toEqual(["true", "false", true]);
-        host.remove();
-    });
-
-    it("gives the focus back to the hand, never the page's body, when the sheet closes as its last notice goes", async () => {
-        const turn = checkpointState("call_prompt_seat_1", "turn");
-        const failed: PlayUi = { ...NO_PLAY_UI, tileSprite: "failed" };
-        const { host, show } = mountLive(turn, failed);
-        const focusedOnOpen = await pressFocused(host, ".board-notice__more");
-        show({ ...failed, noticeSheet: "tile_sprite", tileSprite: "ready" });
-        await settled();
-
-        expect(focusedOnOpen).toBe("notice-sheet__close");
-        expect(host.querySelector(".notice-sheet")).toBeNull();
-        expect(document.activeElement).toBe(host.querySelector(".board-local .hand-tile"));
         host.remove();
     });
 

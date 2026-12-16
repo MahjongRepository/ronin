@@ -242,7 +242,7 @@ section {
         background-color: var(--ronin-action-quiet-hover);
     }
 
-    &[aria-selected="true"] {
+    &[aria-pressed="true"] {
         color: var(--ronin-accent);
         text-decoration: underline 2px;
         text-underline-offset: 0.25em;

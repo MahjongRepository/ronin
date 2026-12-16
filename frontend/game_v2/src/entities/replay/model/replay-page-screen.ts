@@ -1,14 +1,20 @@
-import { type SettingsTab, type SoundCue } from "@/entities/client";
-import { type ReplayMoves } from "@/entities/replay/lib/replay-display";
+import { type ReplayTimelineProgress, type SettingsTab, type SoundCue } from "@/entities/client";
+import {
+    type ReplayDisplay,
+    type ReplayMoves,
+    type ReplayPlace,
+    replayDisplay,
+} from "@/entities/replay/lib/replay-display";
 import { type LoadedReplay, type ReplayUnshowable } from "@/entities/replay/model/read-replay";
 import { type ReplayView } from "@/entities/replay/model/replay-address";
 import { type AutoplayState } from "@/entities/replay/model/replay-autoplay";
 import { type ShownReplayCall } from "@/entities/replay/model/replay-calls";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
-import { type SeatPosition, type SeatSticker } from "@/entities/table";
+import { type ReplayLineError, type SeatPosition, type SeatSticker } from "@/entities/table";
 import { type ObserveFetch, type ReplayFetch } from "@/shared/api";
 import { type WheelGesture } from "@/shared/lib";
+import { type GameType } from "@/shared/protocol";
 
 /** The way a step button steps, which a pointer may hold to repeat. */
 export type StepDirection = "next" | "prev";
@@ -43,15 +49,19 @@ export interface ReplayHandCopy {
 }
 
 /**
- * The observe stream a page follows: every record received so far, the version record first; when each record after
- * the version record is due to play on the page's clock; the offset that turns a record's stamp into that due time,
- * fixed by the first answer (its receipt less its cutoff, plus `OBSERVE_PACE_BUFFER_MS`), null before it; the stickers
- * received, each at its due time on the same pace, those still to show and those the board shows (one per seat); the
- * cursor its next request asks from; whether the stream has ended or the server no longer holds the game; and when the
- * next request is due, null while one is in flight and once the stream is done.
+ * The observe stream a page follows: every record received so far, the version record first, and its read so far,
+ * null before the first answer, which each answer reads on from; when each record after the version record is due to
+ * play on the page's clock; the offset that turns a record's stamp into that due time, fixed by the first answer (its
+ * receipt less its cutoff, plus `OBSERVE_PACE_BUFFER_MS`), null before it; the stickers received, each at its due time
+ * on the same pace, those still to show and those the board shows (one per seat); the cursor its next request asks
+ * from; whether the stream has ended (or was cut, where an answer's stamps did not match its records, `cut` saying where)
+ * or the server no longer holds the game; and when the next request is due, null while one is in flight and once the
+ * stream is done.
  */
 export interface ObserveStream {
     readonly content: Uint8Array;
+    readonly progress: ReplayTimelineProgress | null;
+    readonly cut: ReplayLineError | null;
     readonly dueAts: readonly number[];
     readonly paceOffset: number | null;
     readonly pendingStickers: readonly SeatSticker[];
@@ -68,7 +78,7 @@ export interface ObserveStream {
  */
 export interface ObserveCountdown {
     readonly players: readonly string[];
-    readonly gameType: string;
+    readonly gameType: GameType | null;
     readonly availableAt: number;
     readonly remainingMs: number;
     readonly redrawAt: number | null;
@@ -81,6 +91,10 @@ export interface ObserveWaitingScreen {
     readonly countdown: ObserveCountdown | null;
 }
 
+/**
+ * A replay's page with its replay read. Every field is drawn, so a change to it redraws the page, unless
+ * `screensDrawAlike` names it among what the screen keeps but never draws.
+ */
 export interface LoadedReplayScreen {
     readonly kind: "loaded";
     readonly replay: LoadedReplay;
@@ -133,6 +147,95 @@ export type ReplayScreen =
     | ObserveWaitingScreen
     | { readonly kind: "observe_gone" }
     | LoadedReplayScreen;
+
+/** Whether a move of one stop forward arrived at the stop shown (`steppedStop`), so its result stages. */
+export function isSteppedOnto({
+    steppedStop,
+    view,
+}: Pick<LoadedReplayScreen, "steppedStop" | "view">): boolean {
+    return steppedStop === view.cursor.stop;
+}
+
+/** The tile the pointer rests on as the board draws it: the hints' count reads it, so it is drawn only with them on. */
+function drawnHover({ hoveredTile, showHints }: LoadedReplayScreen): number | null {
+    return showHints ? hoveredTile : null;
+}
+
+/** Where a loaded screen stands, as `replayDisplay` maps it to its board. */
+function loadedReplayPlace(screen: LoadedReplayScreen): ReplayPlace {
+    const { observe, view } = screen;
+    return {
+        armedTile: screen.armedTile,
+        cursor: view.cursor,
+        hoveredTile: drawnHover(screen),
+        observe,
+        perspective: { bottomSeat: view.bottomSeat, reveal: screen.hideHands ? "bottom" : "all" },
+        seating: screen.seating,
+        showHints: screen.showHints,
+        showRonpai: screen.showRonpai,
+        shownCall: screen.shownCall,
+        steppedOnto: isSteppedOnto(screen),
+        stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
+    };
+}
+
+/** What a loaded screen shows: its replay's board, panel and moves at the place it stands. */
+export function loadedReplayDisplay(screen: LoadedReplayScreen): ReplayDisplay {
+    return replayDisplay(screen.replay, loadedReplayPlace(screen));
+}
+
+/** What a loaded screen keeps but never draws: the hold, the click a press drops and the wheel's gesture. */
+const UNDRAWN = { hold: null, pressedStep: null, wheel: null } as const;
+
+/** What autoplay keeps but never draws: its next move's time. */
+const UNDRAWN_AUTOPLAY = { dueAt: null } as const;
+
+/** What an observe stream keeps but never draws: the cursor and time of its next request, and stickers still to show. */
+const UNDRAWN_OBSERVE = { next: null, pendingStickers: null, pollAt: null } as const;
+
+/** Whether two objects hold the same fields, each the same value. */
+function sameFields(first: object, second: object): boolean {
+    const other = new Map(Object.entries(second));
+    const fields = Object.entries(first);
+    return (
+        fields.length === other.size &&
+        fields.every(([name, value]) => other.has(name) && Object.is(value, other.get(name)))
+    );
+}
+
+function drawnFields(screen: LoadedReplayScreen): object {
+    return {
+        ...screen,
+        ...UNDRAWN,
+        autoplay: null,
+        hoveredTile: drawnHover(screen),
+        observe: null,
+    };
+}
+
+/**
+ * Whether two screens draw the same page: they differ in nothing but what a screen keeps and never draws, so a change
+ * to those alone draws nothing.
+ */
+export function screensDrawAlike(shown: ReplayScreen, next: ReplayScreen): boolean {
+    if (shown === next) {
+        return true;
+    }
+    if (shown.kind !== "loaded" || next.kind !== "loaded") {
+        return false;
+    }
+    return (
+        sameFields(drawnFields(shown), drawnFields(next)) &&
+        sameFields(
+            { ...shown.autoplay, ...UNDRAWN_AUTOPLAY },
+            { ...next.autoplay, ...UNDRAWN_AUTOPLAY },
+        ) &&
+        sameFields(
+            { ...shown.observe, ...UNDRAWN_OBSERVE },
+            { ...next.observe, ...UNDRAWN_OBSERVE },
+        )
+    );
+}
 
 /**
  * The key commands that act once per press however long the key is held: autoplay's switch, the next seat's view, the
@@ -223,8 +326,8 @@ export type ToolsInput =
     | { readonly kind: "toggle_tsumogiri" };
 
 /**
- * The seating's start, the options, a seat chosen to view from (its plate or score, by board position), the page
- * hiding, and the settings menu opened or closed and its sound switch.
+ * The seating's start, the options, a seat chosen to view from (its plate by board position, its row of the seating by
+ * the table's seat), the page hiding, and the settings menu opened or closed and its sound switch.
  */
 export type OptionInput =
     | { readonly kind: "start" }
@@ -232,7 +335,8 @@ export type OptionInput =
     | { readonly kind: "analyze_hand" }
     | { readonly kind: "hand_copy"; readonly outcome: ReplayHandCopy["outcome"] }
     | { readonly kind: "toggle_play" }
-    | { readonly kind: "view_seat"; readonly seat: SeatPosition }
+    | { readonly kind: "view_position"; readonly position: SeatPosition }
+    | { readonly kind: "view_seat"; readonly seat: number }
     | { readonly kind: "toggle_hands" }
     | { readonly kind: "page_hide" }
     | { readonly kind: "toggle_settings" }

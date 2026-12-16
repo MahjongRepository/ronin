@@ -30,6 +30,24 @@ function releaseKey(target: EventTarget, key: string, init: KeyboardEventInit = 
     );
 }
 
+/** A primary mouse button's press on `target`, before its click: whether the page kept the focus where it was. */
+function mouseDown(target: EventTarget): boolean {
+    return !target.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, button: 0, cancelable: true }),
+    );
+}
+
+function menuOpen(host: HTMLElement): boolean {
+    return host.querySelector(".game-menu__panel") !== null;
+}
+
+/** A mouse's press and click on `control`: whether the press kept the focus where it was. */
+function pointerPress(control: HTMLButtonElement): boolean {
+    const kept = mouseDown(control);
+    control.click();
+    return kept;
+}
+
 const SPACE: KeyboardEventInit = { code: "Space" };
 const COPY: KeyboardEventInit = { code: "KeyC", ctrlKey: true };
 
@@ -132,14 +150,37 @@ describe("mountReplayView - keys", () => {
         expect(logged).toHaveBeenCalledOnce();
     });
 
-    it("ignores keys typed into a field, composed by an input method or held with a modifier", async () => {
+    it("leaves the keys on the page while the settings menu is open: a press in it takes no focus, Escape from the page closes it, and an arrow steps", async () => {
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+        const pressed = [".game-menu__toggle", '.game-menu__tab[data-tab="board"]'].map(
+            (selector) => pointerPress(button(host, selector)),
+        );
+        const held = [document.activeElement === rootOf(host), position(host), menuOpen(host)];
+        pressKey(rootOf(host), "Escape");
+        const closed = menuOpen(host);
+        button(host, ".game-menu__toggle").click();
+        button(host, ".game-menu__sound").focus();
+        const returned = [
+            mouseDown(button(host, '.game-menu__tab[data-tab="game"]')),
+            document.activeElement === rootOf(host),
+        ];
+        pressKey(rootOf(host), "ArrowRight");
+
+        expect([pressed, held, closed, returned, position(host)]).toEqual([
+            [true, true],
+            [true, "East 1 Step 3 of 28", true],
+            false,
+            [true, true],
+            "East 1 Step 4 of 28",
+        ]);
+    });
+
+    it("ignores keys typed into a field or held with a modifier", async () => {
         const { host } = await mountLoadedReplay();
         const input = document.createElement("input");
         rootOf(host).append(input);
 
         pressKey(input, "ArrowRight");
-        pressKey(rootOf(host), "ArrowRight", { isComposing: true });
-        pressKey(rootOf(host), "Process", { code: "ArrowRight" });
         pressKey(rootOf(host), "ArrowRight", { ctrlKey: true });
         pressKey(rootOf(host), "End", { metaKey: true });
 

@@ -11,7 +11,7 @@ import {
     type ReplayFailure,
     type ReplayLinks,
     type ReplayScreen,
-    replayDisplay,
+    loadedReplayDisplay,
 } from "@/entities/replay";
 import { type MessageKey, t } from "@/shared/i18n";
 import { type ShortcutKeys, assertNever } from "@/shared/lib";
@@ -110,45 +110,6 @@ function failureText(failure: ReplayFailure): FailureText {
     }
 }
 
-/** What a loaded screen keeps but never draws: the hold, the click a press drops and the wheel's gesture. */
-const UNDRAWN = { hold: null, hoveredTile: null, pressedStep: null, wheel: null } as const;
-
-/** Whether two objects hold the same fields, each the same value. */
-function sameFields(first: object, second: object): boolean {
-    const other = new Map(Object.entries(second));
-    const fields = Object.entries(first);
-    return (
-        fields.length === other.size &&
-        fields.every(([name, value]) => other.has(name) && Object.is(value, other.get(name)))
-    );
-}
-
-/**
- * Whether two screens draw the same page: they differ in nothing but what a screen keeps and never draws (the hold,
- * the click a press drops, the wheel's gesture, autoplay's next move and the observe stream's cursor, next request
- * and stickers still to show), so a change to those alone draws nothing.
- */
-export function drawsAlike(shown: ReplayScreen, next: ReplayScreen): boolean {
-    if (shown === next) {
-        return true;
-    }
-    if (shown.kind !== "loaded" || next.kind !== "loaded") {
-        return false;
-    }
-    return (
-        sameFields(
-            { ...shown, ...UNDRAWN, autoplay: null, observe: null },
-            { ...next, ...UNDRAWN, autoplay: null, observe: null },
-        ) &&
-        (!next.showHints || shown.hoveredTile === next.hoveredTile) &&
-        sameFields({ ...shown.autoplay, dueAt: null }, { ...next.autoplay, dueAt: null }) &&
-        sameFields(
-            { ...shown.observe, next: null, pendingStickers: null, pollAt: null },
-            { ...next.observe, next: null, pendingStickers: null, pollAt: null },
-        )
-    );
-}
-
 /** What the page draws beside its screen: the ways out and whose shortcut names it shows. */
 interface ReplayChrome {
     readonly links: ReplayLinks;
@@ -160,24 +121,7 @@ function loadedTemplate(
     { links, shortcuts }: ReplayChrome,
     handlers: ReplayHandlers,
 ): TemplateResult {
-    const { hideHands, observe, replay, view } = screen;
-    const perspective = {
-        bottomSeat: view.bottomSeat,
-        reveal: hideHands ? "bottom" : "all",
-    } as const;
-    const display = replayDisplay(replay, {
-        armedTile: screen.armedTile,
-        cursor: view.cursor,
-        hoveredTile: screen.hoveredTile,
-        observe,
-        perspective,
-        seating: screen.seating,
-        showHints: screen.showHints,
-        showRonpai: screen.showRonpai,
-        shownCall: screen.shownCall,
-        steppedOnto: screen.steppedStop === view.cursor.stop,
-        stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
-    });
+    const display = loadedReplayDisplay(screen);
     return html`
         <div class="board-page__board">
             ${ReplayBoard({ display, handlers, links, screen, shortcuts })}

@@ -15,7 +15,7 @@ import {
     createInitialTableState,
 } from "@/entities/table";
 import { assertNever } from "@/shared/lib";
-import { type ParsedServerMessage, parseServerMessage } from "@/shared/protocol";
+import { type ParsedServerMessage, isSnapshotFrame, parseServerMessage } from "@/shared/protocol";
 import { type GameSessionData } from "@/shared/session";
 
 import { callsAt, liveCalls } from "./calls";
@@ -29,7 +29,6 @@ import {
 import {
     desyncDeadline,
     desyncStep,
-    isSnapshotPayload,
     recoveryFailedStep,
     refusesResyncRequest,
     requestAfterDropped,
@@ -362,7 +361,7 @@ function onServerMessage(state: LiveClient, raw: Record<string, unknown>): Trace
     const [error, message] = parseServerMessage(raw);
     if (error) {
         return untraced(
-            isSnapshotPayload(raw)
+            isSnapshotFrame(raw)
                 ? recoveryFailedStep(state, "unreadable_message", error.message)
                 : desyncStep(state, "unreadable_message", error.message),
         );

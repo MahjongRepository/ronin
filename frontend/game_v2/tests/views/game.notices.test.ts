@@ -2,6 +2,7 @@ import { type MockInstance, describe, expect, it, onTestFinished, vi } from "vit
 
 import {
     FULL_TURN_TILE,
+    mountInDocument,
     mountWithFakes,
     openFullTurn,
     press,
@@ -154,5 +155,80 @@ describe("mountGameView view state", () => {
             null,
         ]);
         expect(spriteNotice(host)).toMatch(/^Tiles shown as text/);
+    });
+});
+
+/** Let every render's queued focus settle, as the page would before the player's next key. */
+function settleFocus(): Promise<void> {
+    return new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+/** Close the open sheet by its Close or by Escape where the focus is. */
+function closeSheet(host: HTMLElement, way: "Close" | "Escape"): void {
+    if (way === "Close") {
+        press(host, ".notice-sheet__close");
+        return;
+    }
+    document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" }),
+    );
+}
+
+/** A turn with a notice the page cannot read, its sheet opened from its Show all: the host, the socket and the opener. */
+async function openedSheet(): Promise<{
+    connection: ReturnType<typeof mountInDocument>["connections"][number];
+    host: HTMLElement;
+    opener: Element | null;
+}> {
+    const { connections, host } = mountInDocument();
+    const [connection] = connections;
+    openFullTurn(connection);
+    connection.handlers.onMessage({ [WIRE_KEY.EVENT_TYPE]: 999 });
+    const opener = host.querySelector(".game__play .board-notice__more");
+    press(host, ".board-notice__more");
+    await settleFocus();
+    return { connection, host, opener };
+}
+
+describe("mountGameView notices' sheet focus", () => {
+    it.each(["Close", "Escape"] as const)(
+        "gives the focus back to the Show all that opened the sheet on %s",
+        async (way) => {
+            const { host, opener } = await openedSheet();
+            const onOpen = document.activeElement?.className;
+
+            closeSheet(host, way);
+            await settleFocus();
+
+            expect([onOpen, host.querySelector(".game__play .notice-sheet")]).toEqual([
+                "notice-sheet__close",
+                null,
+            ]);
+            expect(document.activeElement).toBe(opener);
+        },
+    );
+
+    it("gives the focus to the hand once its last notice takes the opener away", async () => {
+        const { connection } = await openedSheet();
+
+        connection.handlers.onMessage(WIRE_GAME_RECONNECTED);
+        await settleFocus();
+
+        expect(document.activeElement?.closest(".game__play .board-local .hand-tile")).toBe(
+            document.activeElement,
+        );
+    });
+
+    it("leaves a focus another control took as the sheet closed", async () => {
+        const { host } = await openedSheet();
+        const cog = host.querySelector<HTMLElement>(".game__play .game-menu__toggle");
+
+        press(host, ".notice-sheet__close");
+        cog?.focus();
+        await settleFocus();
+
+        expect(document.activeElement).toBe(cog);
     });
 });

@@ -8,7 +8,9 @@ import { type PlayCommand } from "@/entities/client/model/play-ui";
 import { DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
 import { HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
-import { focusByKey, keyedControls } from "@/shared/lib";
+import { focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
+
+import { GAME_MENU_SELECTOR } from "./game-menu";
 
 type CommandHandler = (command: PlayCommand) => void;
 
@@ -54,17 +56,12 @@ function actionDigit(event: KeyboardEvent): number | null {
     return pad !== undefined && event.key === pad ? Number(pad) : null;
 }
 
-function isModified(event: MouseEvent | KeyboardEvent): boolean {
+function isModified(event: MouseEvent): boolean {
     return event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 }
 
-function isField(target: EventTarget | null): boolean {
-    return (
-        target instanceof Element &&
-        target.closest(
-            'input, textarea, select, [contenteditable]:not([contenteditable="false"])',
-        ) !== null
-    );
+function inGameMenu(element: Element | null): boolean {
+    return (element?.closest(GAME_MENU_SELECTOR) ?? null) !== null;
 }
 
 function consume(event: Event): void {
@@ -118,6 +115,26 @@ function moveTileFocus(board: HTMLElement, target: EventTarget | null, key: stri
               stops.at(-1));
     next?.focus();
     return stops.length > 0;
+}
+
+/**
+ * Whether a shortcut gives the focus to its control: a popup's close always does, the settings menu's only from inside
+ * the menu, which never takes the focus from the board otherwise, and any other only from a hand tile or a decision
+ * control.
+ */
+function restoresFocus(shortcut: PlayShortcut, focused: Element | null): boolean {
+    switch (shortcut.command.kind) {
+        case "close_settings": {
+            return inGameMenu(focused);
+        }
+        case "close_stickers":
+        case "close_plate_menu": {
+            return true;
+        }
+        default: {
+            return isPlayControl(focused);
+        }
+    }
 }
 
 /** Whether a click landed on the sticker button or its picker, which leave an armed tile and the picker as they are. */
@@ -256,26 +273,24 @@ class PlayInput extends AsyncDirective {
         if (board === null) {
             return;
         }
-        const restore =
-            shortcut.command.kind === "close_settings" ||
-            shortcut.command.kind === "close_stickers" ||
-            shortcut.command.kind === "close_plate_menu" ||
-            isPlayControl(board.ownerDocument.activeElement);
+        const restore = restoresFocus(shortcut, board.ownerDocument.activeElement);
         this.onCommand?.(shortcut.command);
         if (restore && shortcut.focusKey !== null) {
             focusByKey(board, shortcut.focusKey);
         }
     }
 
-    /** Whether a key is none of the board's: before it is set up, already handled, composing, modified or typing. */
+    /**
+     * Whether a key is none of the board's: before it is set up, already handled, or another's (`isOthersKey`), and
+     * held with Shift too, which would turn a digit into its symbol.
+     */
     private ignoresKey(event: KeyboardEvent): boolean {
         return (
             this.board === null ||
             this.display === null ||
             event.defaultPrevented ||
-            event.isComposing ||
-            isModified(event) ||
-            isField(event.target)
+            isOthersKey(event) ||
+            event.shiftKey
         );
     }
 
@@ -581,7 +596,7 @@ class PlayInput extends AsyncDirective {
         if (event.detail === 0 || !(target instanceof Element)) {
             return;
         }
-        if (this.display?.settingsOpen === true && target.closest(".game-menu") === null) {
+        if (this.display?.settingsOpen === true && !inGameMenu(target)) {
             this.onCommand?.({ kind: "close_settings" });
         }
         if (this.display?.stickerPicker?.open === true && !inStickerPicker(target)) {

@@ -31,8 +31,8 @@ gives way.
   (`tableStateToDisplayState`, `tablePanel`, `playDisplay`, `replayDisplay`), never computed in a view or component.
   Every playable tile is a native button whatever its state.
 * A new route also needs its path in the lobby's game page list (`backend/lobby/app/server/app.py`), which 404s others.
-  The replay is a lazy route. Storybook routes, fixtures and styles are development-only and the
-  production build rejects their modules, markup and styles, and any replay-only module reachable through an
+  The replay is a lazy route. Storybook routes, fixtures and styles and the zones overlay (`?zones=1`) are
+  development-only and the production build rejects their modules, markup and styles, and any replay-only module reachable through an
   entry's static imports. `npm run build:dev` builds storybooks into `dist-dev/` for visual checks;
   `npm run build` keeps `dist/` production-only.
   Pico form rules and theme tokens, non-button links and the board debug overlay belong to the storybook stylesheet.

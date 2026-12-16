@@ -1,3 +1,5 @@
+import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
+
 import { type GameSound, type PreviewOutcome, type SoundCue } from "@/entities/client";
 import { discardLanding, drawTickWait, landingWait } from "@/entities/table";
 import { type CancelTimer, type Clock } from "@/shared/clock";
@@ -6,10 +8,17 @@ import { type CancelTimer, type Clock } from "@/shared/clock";
 export const TILE_SOUND_MERGE_MS = 80;
 
 const TILE_CUES: ReadonlySet<SoundCue> = new Set(["discard", "draw"]);
-const YAKUMAN_DELAY_MS = new Map<SoundCue, number>([
-    ["hiroshi.yakuman", 520],
-    ["yuki.yakuman", 440],
-]);
+/** How long each character's yakuman announcement waits after its winning voice. */
+const YAKUMAN_VOICE_DELAY_MS: Readonly<Record<CharacterName, number>> = {
+    hiroshi: 520,
+    yuki: 440,
+};
+const YAKUMAN_DELAY_MS: ReadonlyMap<SoundCue, number> = new Map(
+    CHARACTER_IDS.map((id) => {
+        const name = characterName(id);
+        return [`${name}.yakuman`, YAKUMAN_VOICE_DELAY_MS[name]] as const;
+    }),
+);
 
 function near(at: number, other: number): boolean {
     return Math.abs(at - other) < TILE_SOUND_MERGE_MS;

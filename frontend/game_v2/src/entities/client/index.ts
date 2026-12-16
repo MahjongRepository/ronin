@@ -66,8 +66,8 @@ export { stepPlayUi } from "./model/play-ui-reducer";
 export type { SettingsMenuCommand, SettingsTab } from "./model/settings-menu";
 export { SETTINGS_FOCUS_KEY, stepSettingsMenu } from "./model/settings-menu";
 export { STICKER_COOLDOWN_MS } from "./model/stickers";
-export type { GameSound, SoundCue, VoiceCue, VoiceKind } from "./model/sounds";
-export { VOICE_KINDS, moveSoundCues, soundCues } from "./model/sounds";
+export type { GameSound, SoundCue, StaleSounds, VoiceCue, VoiceKind } from "./model/sounds";
+export { VOICE_KINDS, moveSoundCues, soundCues, staleSounds } from "./model/sounds";
 export type { SoundSetting } from "@ronin/shared/sound-setting";
 export {
     DEFAULT_SOUND_SETTING,
@@ -86,8 +86,8 @@ export { WaitingScreen } from "./ui/waiting-screen";
 export { describeClientStatus } from "./model/client-status";
 export type { ClientTimeline, TimelineEntry } from "./model/timeline";
 export { buildClientTimeline, timelineStates } from "./model/timeline";
-export type { ReplayTimelineRead } from "./model/replay";
-export { readReplayTimeline } from "./model/replay";
+export type { ReplayTimelineProgress, ReplayTimelineRead } from "./model/replay";
+export { readReplayTimeline, readReplayTimelineOn } from "./model/replay";
 export type {
     ScenarioEvent,
     ScenarioMismatch,

@@ -1,7 +1,7 @@
 import { type Plugin } from "vite";
 
 const DEVELOPMENT_TEXT = /storybook|game-board--debug|footer-dev-links/;
-const DEVELOPMENT_MODULE = /\/src\/(?:views\/storybook[^/]*|fixtures\/)/;
+const DEVELOPMENT_MODULE = /\/src\/(?:views\/storybook[^/]*|fixtures\/|zones-overlay\.ts)/;
 const REPLAY_MODULE =
     /\/src\/(?:replay-entry\.ts|views\/replay(?:-input)?\.ts|entities\/replay\/|entities\/client\/model\/replay(?:-dispatch)?\.ts|entities\/table\/model\/replay-file\.ts|shared\/(?:api\/replays|protocol\/schemas\/replay)\.ts)/;
 

@@ -6,6 +6,7 @@ import {
     type ReplayMoves,
 } from "@/entities/replay/lib/replay-display";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
+import { REPLAY_KEYS, type ReplayKeyNames } from "@/entities/replay/model/replay-keys";
 import {
     type ReplayHandCopy,
     type StepDirection,
@@ -90,15 +91,10 @@ const MOVE_LABELS: Readonly<Record<MoveName, MessageKey>> = {
     prevTurn: "replay.jump.prev_turn",
 };
 
-/** The key each move's tip names beside its label. */
-const MOVE_KEYS: Readonly<Record<MoveName, string>> = {
-    next: "→",
-    nextRound: "PgDn",
-    nextTurn: "↓",
-    prev: "←",
-    prevRound: "PgUp",
-    prevTurn: "↑",
-};
+/** A key's name as a tip or a hint shows it, in the reader's language. */
+export function shownKey({ shown }: ReplayKeyNames): string {
+    return typeof shown === "string" ? shown : t(shown.message);
+}
 
 const OPTION_ICONS = {
     pause: "M9 5v14M15 5v14",
@@ -133,7 +129,7 @@ function moveLabel(name: MoveName, turnsOf: string | null): string {
 }
 
 function moveTip(name: MoveName, turnsOf: string | null = null): string {
-    return tip(moveLabel(name, turnsOf), MOVE_KEYS[name]);
+    return tip(moveLabel(name, turnsOf), shownKey(REPLAY_KEYS[name]));
 }
 
 /** A step's button, which steps from a pointer's press and repeats while held; the view takes its click. */
@@ -176,7 +172,7 @@ function PlayButton(props: ReplayControlsProps): TemplateResult {
     return html`<button
         type="button"
         class="replay-controls__play"
-        data-tip=${tip(t("replay.autoplay"), t("replay.key.space"))}
+        data-tip=${tip(t("replay.autoplay"), shownKey(REPLAY_KEYS.play))}
         aria-label=${t("replay.autoplay")}
         aria-pressed=${String(playing)}
         ?disabled=${!playing && props.moves.next === null}
@@ -248,7 +244,7 @@ export function ReplayControls(props: ReplayControlsProps): TemplateResult {
         kind: "view",
         label: t("replay.options.next_view"),
         onClick: props.onNextView,
-        tip: tip(t("replay.options.next_view"), "V"),
+        tip: tip(t("replay.options.next_view"), shownKey(REPLAY_KEYS.view)),
     });
     if (props.observing) {
         return html`<div class="replay-controls__options" role="group" aria-label=${t("replay.controls.view")}>

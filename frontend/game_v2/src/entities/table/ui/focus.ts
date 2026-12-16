@@ -34,12 +34,14 @@ function isReachable(element: Element, board: Element): boolean {
 
 /**
  * Give a focus the page lost back to the board: the first reachable, enabled control holding one of the focus `keys`,
- * in their order, that takes it, else the board itself, made focusable for it (never in the Tab order). A focus
- * something took meanwhile (an end's or the leave question's own) is left alone.
+ * in their order, that takes it, else the board itself, made focusable for it (never in the Tab order). Lost is on
+ * the page's body, or on the board itself, where a page's own guard sends a focus its render took; a focus a control
+ * took meanwhile (an end's or the leave question's own) is left alone.
  */
 function refocusBoard(board: Element, keys: readonly string[]): void {
     const page = board.ownerDocument;
-    if (!board.isConnected || (page.activeElement !== null && page.activeElement !== page.body)) {
+    const focused = page.activeElement;
+    if (!board.isConnected || (focused !== null && focused !== page.body && focused !== board)) {
         return;
     }
     const candidates = keys
@@ -58,7 +60,7 @@ function refocusBoard(board: Element, keys: readonly string[]): void {
 /**
  * On the element of a modal over the board: once it leaves the page (closed by its control, by a key, or by the state
  * moving on), and every other render's focus has settled (a clamp, a panel's own focus), give the focus back to the
- * board if it fell to the page's body (`refocusBoard`, with its focus keys).
+ * board's controls if it fell to the page's body or the board itself (`refocusBoard`, with its focus keys).
  */
 class FocusBackOnClose extends AsyncDirective {
     private board: Element | null = null;

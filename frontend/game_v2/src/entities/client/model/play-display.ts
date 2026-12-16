@@ -20,7 +20,7 @@ import {
     characterStickerFaces,
     copiesLeft,
     handAfterDiscard,
-    isFuriten,
+    isViewerFuriten,
     seatEntry,
     seenTiles,
     settledWaits,
@@ -402,6 +402,7 @@ function tableOverlay(
         overGameEnd: state.showsLastResult,
         page: resultPage,
         resultPresentation: state.boardMotion.mode === "step" ? "held" : "settled",
+        viewerFuriten: state.furiten,
         viewerSeat: state.viewerSeat,
     });
     return panel === null ? null : { blocksBoard: false, panel };
@@ -457,7 +458,7 @@ function waitsAfterDiscard(
     }
     const seen = seenTiles(table, viewer.seat);
     return {
-        isFuriten: (viewer.isRiichi && furiten) || isFuriten(kinds, left),
+        isFuriten: isViewerFuriten(kinds, left, { isFuriten: furiten, isRiichi: viewer.isRiichi }),
         tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
     };
 }

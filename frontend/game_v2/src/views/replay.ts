@@ -22,8 +22,10 @@ import {
     TOOLS_FIRST_FOCUS_KEY,
     TOOLS_TOGGLE_FOCUS_KEY,
     canStep,
+    pendingSoundsAfter,
     replayAddressSearch,
     replayPageDeadline,
+    screensDrawAlike,
     showsHand,
     stepReplayPage,
 } from "@/entities/replay";
@@ -56,18 +58,14 @@ import {
     bottomHandTileId,
     holdInput,
     isCopyKey,
+    isEscapeKey,
     isOutsideRoundList,
     isOutsideTools,
     keyCommand,
     pressedStepButton,
     stepKeyDirection,
 } from "@/views/replay-input";
-import {
-    type ReplayHandlers,
-    brokenTemplate,
-    drawsAlike,
-    replayTemplate,
-} from "@/views/replay-screens";
+import { type ReplayHandlers, brokenTemplate, replayTemplate } from "@/views/replay-screens";
 
 /** The page's address, which the view reads once and keeps on the position it shows. */
 export interface ReplayLocation {
@@ -214,6 +212,7 @@ class ReplayViewController {
         toggleTools: () => this.dispatch({ kind: "toggle_tools" }),
         toggleTsumogiri: () => this.dispatch({ kind: "toggle_tsumogiri" }),
         unhover: () => this.dispatch({ kind: "hover_tile", tileId: null }),
+        viewPosition: (position) => this.dispatch({ kind: "view_position", position }),
         viewSeat: (seat) => this.dispatch({ kind: "view_seat", seat }),
         wheel: { handleEvent: (event) => this.onWheel(event), passive: false },
     };
@@ -327,7 +326,7 @@ class ReplayViewController {
      */
     private apply({ effects, screen }: ReplayPageStep): void {
         this.followClacks(screen);
-        if (drawsAlike(this.screen, screen)) {
+        if (screensDrawAlike(this.screen, screen)) {
             this.screen = screen;
         } else {
             this.show(screen);
@@ -342,17 +341,20 @@ class ReplayViewController {
     }
 
     private followClacks(next: ReplayScreen): void {
-        const shown = this.screen;
-        if (next.kind !== "loaded" || !next.soundOn || shown.kind !== "loaded") {
-            this.clacks.cancel();
-            return;
-        }
-        const [from, to] = [shown.view.cursor.stop, next.view.cursor.stop];
-        const steppedOn = to === from + 1;
-        if (steppedOn && next.observe === null) {
-            this.clacks.landNow();
-        } else if (!steppedOn && to !== from) {
-            this.clacks.cancel();
+        const pending = pendingSoundsAfter(this.screen, next);
+        switch (pending) {
+            case "land": {
+                return this.clacks.landNow();
+            }
+            case "drop": {
+                return this.clacks.cancel();
+            }
+            case "keep": {
+                return;
+            }
+            default: {
+                return assertNever(pending);
+            }
         }
     }
 
@@ -485,18 +487,29 @@ class ReplayViewController {
 
     /**
      * A key the page takes, prevented while a replay shows: Enter and Space on a step button are prevented, so the
-     * button's own click never repeats the step the key took.
+     * button's own click never repeats the step the key took. Escape closes the settings menu wherever the focus is,
+     * since the menu never holds it.
      */
     private onKeydown(event: KeyboardEvent): void {
         if (isCopyKey(event)) {
             this.onCopyKey(event);
             return;
         }
+        if (isEscapeKey(event)) {
+            this.closeSettings(event);
+        }
         const command = keyCommand(event);
         if (command !== null && this.screen.kind === "loaded") {
             event.preventDefault();
         }
         this.dispatch({ command, kind: "key", repeat: event.repeat });
+    }
+
+    private closeSettings(event: KeyboardEvent): void {
+        if (this.screen.kind === "loaded" && this.screen.settingsOpen) {
+            event.preventDefault();
+            this.dispatch({ kind: "close_settings" });
+        }
     }
 
     /** Ctrl+C or Cmd+C copies the hand shown, unless text is selected, which the browser copies as ever. */

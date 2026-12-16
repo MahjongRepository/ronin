@@ -119,6 +119,7 @@ export function buildOverlay(
         const display = roundEndDisplay(storyResultTable(story), {
             bottomSeat: story.viewerSeat,
             page: story.page,
+            viewer: null,
         });
         return RoundEndDisplay({
             controls: StoryResultControls(display, story.resultConfirmed, handlers),
@@ -135,6 +136,7 @@ export function buildOverlay(
         overGameEnd: false,
         page: 0,
         resultPresentation: "settled",
+        viewerFuriten: false,
         viewerSeat: 0,
     });
     return panel === null ? undefined : TablePanelDisplay(panel, { endActions: gameEndActions() });

@@ -34,6 +34,7 @@ func seatScenarios() []scenario {
 		{"bank_reconnect", bankReconnect},
 		{"reconnect", reconnect},
 		{"riichi_reconnect", riichiReconnect},
+		{"furiten_reconnect", furitenReconnect},
 		{"chankan_robbed", chankanRobbed},
 		{"chankan_passed", chankanPassed},
 		{"double_ron", doubleRon},

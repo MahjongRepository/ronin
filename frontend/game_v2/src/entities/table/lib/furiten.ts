@@ -25,6 +25,25 @@ export function isFuriten(
     );
 }
 
+/** The server's furiten flag for the live viewer's seat, with whether that seat is in riichi. */
+export interface ServerFuriten {
+    readonly isRiichi: boolean;
+    readonly isFuriten: boolean;
+}
+
+/**
+ * The live viewer's furiten on `waits`: `isFuriten`'s, or the server's flag while in riichi. The flag is the furiten
+ * last shown to the seat, so it outlives the passes a reconnect's snapshot leaves out; it is sent only while the round
+ * goes on, so only a riichi hand's, whose waits and furiten hold to the round's end, still holds after its own discard.
+ */
+export function isViewerFuriten(
+    waits: readonly number[],
+    hand: Pick<FuritenHand, "discards" | keyof MissedWin>,
+    server: ServerFuriten,
+): boolean {
+    return waits.length > 0 && ((server.isRiichi && server.isFuriten) || isFuriten(waits, hand));
+}
+
 export function handAfterDiscard(player: PlayerState, discarded: number): FuritenHand {
     return {
         discards: [...player.discards, { tileId: discarded }],

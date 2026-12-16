@@ -274,6 +274,33 @@ export function wireRoundEnd(
           };
 }
 
+/** An exhaustive draw on wait `waitId` where only `seat` was tenpai, showing `closedTiles`, with East 1's dealer. */
+export function wireTenpaiDraw(
+    seat: number,
+    closedTiles: readonly number[],
+    waitId: number,
+): WirePayload {
+    const noten = [0, 1, 2, 3].filter((other) => other !== seat);
+    return {
+        [WIRE_KEY.DORA_INDICATORS]: [40],
+        [WIRE_KEY.DEALER]: 0,
+        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
+        [WIRE_KEY.NOTEN_SEATS]: noten,
+        [WIRE_KEY.RESULT_TYPE]: ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW,
+        [WIRE_KEY.RIICHI_STICKS]: 1,
+        [WIRE_KEY.ROUND_ADVANCE_SECONDS]: WIRE_ROUND_ADVANCE_SECONDS,
+        [WIRE_KEY.SCORE_CHANGES]: Object.fromEntries(
+            [0, 1, 2, 3].map((other) => [String(other), other === seat ? 30 : -10]),
+        ),
+        [WIRE_KEY.SCORES]: { "0": 250, "1": 240, "2": 250, "3": 250 },
+        [WIRE_KEY.TENPAI_HANDS]: [
+            { [WIRE_KEY.CLOSED_TILES]: closedTiles, [WIRE_KEY.MELDS]: [], [WIRE_KEY.SEAT]: seat },
+        ],
+        [WIRE_KEY.TENPAI_SEATS]: [seat],
+        [WIRE_KEY.WAIT_ID]: waitId,
+    };
+}
+
 /**
  * The snapshot during the second deal's round advance (its result `wireRoundEnd`'s, its history both deals'), the
  * seat's confirm owed or not, on the advance's wait.

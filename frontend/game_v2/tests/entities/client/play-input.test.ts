@@ -474,10 +474,7 @@ describe("live board gesture guards", () => {
         const field = document.createElement("input");
         board.append(field);
         key(field, { key: "Escape" });
-        keys(board, [
-            { ctrlKey: true, key: "Escape" },
-            { isComposing: true, key: "Escape" },
-        ]);
+        key(board, { ctrlKey: true, key: "Escape" });
         pointer(board, "pointerdown", { shiftKey: true });
         pointer(board, "pointerup", { shiftKey: true });
         sendPreventedEscape(board);

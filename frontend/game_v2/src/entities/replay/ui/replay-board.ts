@@ -13,7 +13,6 @@ import {
     GameBoard,
     GameStartDisplay,
     type PanelAction,
-    SEAT_POSITIONS,
     type SeatPosition,
     type TablePanelControls,
     TablePanelDisplay,
@@ -44,7 +43,10 @@ export interface ReplayLinks {
 export interface ReplayBoardHandlers {
     readonly move: (cursor: ReplayCursor) => void;
     readonly showResultPage: (page: number) => void;
-    readonly viewSeat: (seat: SeatPosition) => void;
+    /** Views the board from the seat at a board position, a nameplate's. */
+    readonly viewPosition: (position: SeatPosition) => void;
+    /** Views the board from a table's seat, the seating's. */
+    readonly viewSeat: (seat: number) => void;
     readonly nextView: () => void;
     readonly toggleRoundList: () => void;
     /** Opens the round list on why the replay is not the whole game, or closes it. */
@@ -163,12 +165,6 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
     })}${roundList}${toolsTemplate(props)}</div>`;
 }
 
-/** Where a table's seat stands on the board as the screen views it. */
-function positionOf(seat: number, { replay, view }: LoadedReplayScreen): SeatPosition {
-    const { seatCount } = replay;
-    return SEAT_POSITIONS[(seat - view.bottomSeat + seatCount) % seatCount];
-}
-
 /** The ways back from the game's end: the lobby and the game history. */
 function endActions(lobby: string, history: string): readonly PanelAction[] {
     return [
@@ -191,7 +187,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         animationsOn: screen.animationsOn,
         endActions: endActions(lobby, links.history),
         onPage: observing ? undefined : handlers.showResultPage,
-        onPickSeat: (seat) => handlers.viewSeat(positionOf(seat, screen)),
+        onPickSeat: handlers.viewSeat,
         seatingActions: [
             {
                 focusKey: SEATING_START_FOCUS_KEY,
@@ -229,7 +225,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             tab: screen.settingsTab,
         }),
         motion: display.motion,
-        onViewSeat: handlers.viewSeat,
+        onViewSeat: handlers.viewPosition,
         overlay: overlay === null ? undefined : TablePanelDisplay(overlay, controls),
         overlayHoldMs: panelHoldMs(overlay),
         overlayKey: overlay?.kind === "seating" ? "seating" : "table",

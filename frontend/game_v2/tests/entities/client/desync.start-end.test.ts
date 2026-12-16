@@ -70,6 +70,7 @@ describe("stepGameClient - desync around the game's start and end", () => {
             overGameEnd: true,
             page: 0,
             resultPresentation: "settled",
+            viewerFuriten: state.furiten,
             viewerSeat: state.viewerSeat,
         });
         assert(panel !== null);

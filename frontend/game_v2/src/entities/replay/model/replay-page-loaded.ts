@@ -37,6 +37,7 @@ import { type PlayerState, SEAT_POSITIONS, type TableState } from "@/entities/ta
 import { type TileFace, tile136toString } from "@/entities/tile";
 import { handAnalysisPageUrl } from "@/shared/config";
 import { assertNever } from "@/shared/lib";
+import { seatDistance } from "@/shared/protocol";
 
 /** How long the page says a copy of the hand went through, or did not. */
 export const HAND_COPY_NOTICE_MS = 2000;
@@ -371,8 +372,11 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         case "toggle_play": {
             return togglePlay(screen, event.at);
         }
+        case "view_position": {
+            return switchView(screen, SEAT_POSITIONS.indexOf(event.position));
+        }
         case "view_seat": {
-            return switchView(screen, SEAT_POSITIONS.indexOf(event.seat));
+            return switchView(screen, seatDistance(screen.view.bottomSeat, event.seat));
         }
         case "toggle_hands": {
             return toggleHands(screen);

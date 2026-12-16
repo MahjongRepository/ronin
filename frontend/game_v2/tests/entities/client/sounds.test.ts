@@ -15,6 +15,7 @@ import {
     runSeatScenario,
     scenarioStateIndex,
     soundCues,
+    staleSounds,
     stepGameClient,
     timelineStates,
 } from "@/entities/client";
@@ -160,6 +161,28 @@ describe("soundCues", () => {
         expect(confirmed.table.players[1].melds).toHaveLength(1);
         expect(confirmed.calls?.calls).toEqual([{ kind: "chi", seat: 1 }]);
         expect(soundCues(expired, confirmed)).toEqual(["yuki.chi"]);
+    });
+});
+
+describe("staleSounds", () => {
+    it("leaves every sound stale on a reconnect's snapshot alone, and a decision's chime once it is answered, not while it stays open", () => {
+        const { scenario } = loadSeatScenario("riichi_reconnect_seat_1");
+        const states = timelineStates(runSeatScenario(scenario).timeline);
+        const [dropped, resent] = ["dropped", "ron prompt re-sent"].map((label) =>
+            scenarioStateIndex(scenario, label),
+        );
+        const resets = states
+            .slice(dropped, resent)
+            .filter((before, index) => staleSounds(before, states[dropped + index + 1]).all);
+        const opened = checkpointState("call_prompt_seat_1", "prompt");
+        const chosen = checkpointState("call_prompt_seat_1", "chi chosen");
+        const ticked = stepGameClient(opened, { at: opened.now + 50, kind: "tick" }).state;
+
+        expect(resets).toHaveLength(1);
+        expect([staleSounds(opened, ticked), staleSounds(opened, chosen)]).toEqual([
+            { all: false, decisionChime: false },
+            { all: false, decisionChime: true },
+        ]);
     });
 });
 

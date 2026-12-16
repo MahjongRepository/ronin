@@ -105,10 +105,15 @@ function parseGameEvent(raw: Record<string, unknown>, t: number): GameEvent {
 
 // --- Try-parse wrapper ---
 
+/** Whether a decoded live frame is the reconnect snapshot, whether or not it parses. */
+export function isSnapshotFrame(raw: Readonly<Record<string, unknown>>): boolean {
+    return raw[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.GAME_RECONNECTED;
+}
+
 function tryParse(raw: Record<string, unknown>): ParsedServerMessage {
     const eventType = raw[WIRE_KEY.EVENT_TYPE];
     if (typeof raw[WIRE_KEY.SESSION_TYPE] === "string") {
-        if (raw[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.GAME_RECONNECTED) {
+        if (isSnapshotFrame(raw)) {
             return gameReconnectedSchema.parse(raw);
         }
         return parseSessionMessage(raw);

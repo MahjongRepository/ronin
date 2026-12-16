@@ -65,7 +65,10 @@ function pageEdges(board: HTMLElement): PageEdges | null {
     };
 }
 
-/** Throwaway (zones overlay): the opponents' strip lines and the hand a four-meld seat keeps, for `zones-overlay.ts`. */
+/**
+ * Development only (zones overlay): the opponents' strip lines and the hand a four-meld seat keeps, for
+ * `zones-overlay.ts`.
+ */
 function zoneLengths({ strips }: BoardGeometry): (readonly [string, string])[] {
     if (strips === null) {
         return [];
@@ -259,7 +262,7 @@ class SizeBoard extends AsyncDirective {
                 ["--own-meld-w", `${ownTile}px`],
                 ["--tile-edge-share", String(TILE_EDGE_SHARE)],
                 ["--standing-body-corner", String(STANDING_BODY.cornerRadius)],
-                ...zoneLengths(geometry),
+                ...(import.meta.env.DEV ? zoneLengths(geometry) : []),
                 ...Object.entries(laid).map(
                     ([name, length]) => [`--${name}`, `${length}px`] as const,
                 ),

@@ -8,6 +8,7 @@ import {
     type ReplayPageEffect,
     type ReplayScreen,
     WHEEL_RESULT_HOLD_MS,
+    pendingSoundsAfter,
     replayPageDeadline,
 } from "@/entities/replay";
 import { HELD_PANEL_DELAY_MS } from "@/entities/table";
@@ -82,7 +83,7 @@ function soundsOf(effects: readonly ReplayPageEffect[]): readonly string[] {
 }
 
 describe("stepReplayPage - sound", () => {
-    it("plays a step on's sounds, a riichi's with its discard's click, and none for a step back, a jump or with the sound off", () => {
+    it("plays a step on's sounds, a riichi's with its discard's click, and none for a step back, a jump or with the sound off, landing those still to sound on the next step on and dropping them on any other move", () => {
         function atStep(soundOn: boolean): LoadedReplayScreen {
             return opened("riichi", "?round=0&step=10", { soundOn });
         }
@@ -98,6 +99,15 @@ describe("stepReplayPage - sound", () => {
                 soundsOf(effects),
             ),
         ).toEqual([["discard", "yuki.riichi"], [], [], []]);
+        expect(
+            [
+                [atStep(true), stepped.screen],
+                [stepped.screen, back.screen],
+                [atStep(true), jumped.screen],
+                [atStep(true), atStep(true)],
+                [atStep(false), step(atStep(false), next).screen],
+            ].map(([shown, moved]) => pendingSoundsAfter(shown, moved)),
+        ).toEqual(["land", "drop", "drop", "keep", "drop"]);
     });
 });
 

@@ -19,7 +19,13 @@ import {
 } from "@/entities/replay";
 import { HELD_PANEL_DELAY_MS, STICKER_MS, readReplayFile } from "@/entities/table";
 import { type ObserveFetch } from "@/shared/api";
-import { EVENT_TYPE, type ObserveAnswer, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
+import {
+    EVENT_TYPE,
+    GAME_TYPE,
+    type ObserveAnswer,
+    REPLAY_VERSION,
+    WIRE_KEY,
+} from "@/shared/protocol";
 
 const OBSERVE_OPENING: ObserveOpening = {
     animationsOn: true,
@@ -70,12 +76,13 @@ interface AnswerOptions {
     readonly stamp?: (index: number) => number;
     readonly cutoffMs?: number;
     readonly stickers?: ObserveAnswer["stickers"];
+    readonly stampedRecords?: number;
 }
 
 /**
  * An observe answer carrying records `from` up to `to` of the stream, the version record first when from 0, each
- * stamped by its index in the stream, its cutoff unless given the newest carried record's stamp, or with none the wait
- * left before the start.
+ * stamped by its index in the stream (only the first `stampedRecords` where given), its cutoff unless given the newest
+ * carried record's stamp, or with none the wait left before the start.
  */
 function answer(
     records: readonly Uint8Array[],
@@ -86,9 +93,11 @@ function answer(
         stamp = evenStamp,
         cutoffMs,
         stickers = [],
+        stampedRecords,
     }: AnswerOptions = {},
 ): ReplayPageInput {
     const carried = records.slice(from, to);
+    const stamped = carried.slice(0, stampedRecords);
     const bytes = joinBytes(
         from === 0 && carried.length > 0 ? [VERSION_RECORD, ...carried] : carried,
     );
@@ -97,11 +106,11 @@ function answer(
             availableInMs,
             cutoffMs: cutoffMs ?? (carried.length === 0 ? -availableInMs : stamp(to - 1)),
             ended,
-            gameType: "hanchan",
+            gameType: GAME_TYPE.HANCHAN,
             next: from + carried.length,
             players: PLAYERS,
             records: bytes,
-            stamps: carried.map((_record, index) => stamp(from + index)),
+            stamps: stamped.map((_record, index) => stamp(from + index)),
             startedAt: 0,
             stickers,
         },
@@ -184,7 +193,7 @@ function extendedScenario(): {
         step(LOADING, { kind: "observe_started" }).screen,
         answer(records, [0, roundEnd]),
     );
-    const { screen: viewed } = step(first, { kind: "view_seat", seat: "right" }, 10);
+    const { screen: viewed } = step(first, { kind: "view_position", position: "right" }, 10);
     const waiting = step(viewed, { kind: "tick" }, replayPageDeadline(viewed) ?? 0);
     const extended = step(
         waiting.screen,
@@ -477,6 +486,25 @@ describe("stepReplayPage - observe", () => {
             loaded(gone).autoplay.playing,
             replayPageDeadline(gone),
         ]).toEqual([loaded(waiting.screen).replay, loaded(waiting.screen).view, true, false, null]);
+    });
+
+    it("cuts the stream before an answer stamping fewer records than it carries, the board kept, saying where, its autoplay stopped with nothing due", () => {
+        const { records, roundEnd, waiting } = waitingAtNewest();
+        const short = step(
+            waiting,
+            answer(records, [roundEnd, records.length], { stampedRecords: 1 }),
+            3000,
+        );
+        const { autoplay, replay } = loaded(short.screen);
+
+        expect([
+            replay.navigation,
+            replay.damage?.lineNumber,
+            observeOf(short.screen).ended,
+            autoplay.playing,
+            replayPageDeadline(short.screen),
+            polls(short.effects),
+        ]).toEqual([loaded(waiting).replay.navigation, roundEnd + 2, true, false, null, []]);
     });
 });
 

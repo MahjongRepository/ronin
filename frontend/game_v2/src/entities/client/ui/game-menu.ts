@@ -18,7 +18,7 @@ import {
 } from "@/entities/client/model/settings-menu";
 import { type SessionStatusDisplay } from "@/entities/session";
 import { type Locale, type MessageKey, type WindScript, t } from "@/shared/i18n";
-import { type SetBoardAppearance, focusByKey } from "@/shared/lib";
+import { type SetBoardAppearance, focusByKey, isField, isInputMethodKey } from "@/shared/lib";
 import { BoardSettingsRows } from "@/shared/ui";
 
 interface GameMenuProps {
@@ -57,6 +57,9 @@ interface GameMenuProps {
 }
 
 const MENU_BLOCK = "game-menu";
+
+/** What the menu renders, its cog included, so a click inside it is told from one outside. */
+const GAME_MENU_SELECTOR = ".game-menu";
 
 const SETTINGS_PANEL_SELECTOR = ".game-menu__panel";
 
@@ -120,18 +123,18 @@ function ConnectionRow(
     </div>`;
 }
 
+/** The tabs: a group of buttons, the shown one pressed, which leave the arrow keys to the board. */
 function SettingsTabs(
     current: SettingsTab,
     onSelectTab: (tab: SettingsTab) => void,
 ): TemplateResult {
-    return html`<div class="game-menu__tabs" role="tablist" aria-label=${t("game.settings.title")}>
+    return html`<div class="game-menu__tabs" role="group" aria-label=${t("game.settings.title")}>
         ${SETTINGS_TABS.map(
             (tab) => html`<button
                 type="button"
-                role="tab"
                 class="secondary game-menu__tab"
                 data-tab=${tab}
-                aria-selected=${String(tab === current)}
+                aria-pressed=${String(tab === current)}
                 @click=${() => onSelectTab(tab)}
             >${t(TAB_LABELS[tab])}</button>`,
         )}
@@ -156,7 +159,7 @@ function SettingsPanel(props: GameMenuProps): TemplateResult {
     return html`${backdrop ? html`<div class="game-menu__backdrop" aria-hidden="true" @click=${onClose}></div>` : nothing}
         <div class="game-menu__panel" role="group" aria-label=${t("game.settings.title")}>
             ${SettingsTabs(tab, onSelectTab)}
-            <div class="game-menu__tabpanel" role="tabpanel" data-tab=${tab} aria-label=${t(TAB_LABELS[tab])}>
+            <div class="game-menu__tabpanel" role="group" data-tab=${tab} aria-label=${t(TAB_LABELS[tab])}>
                 ${tab === "board" ? BoardSettingsRows(MENU_BLOCK, { onBoardAppearance, onWinds }) : GameSettingsRows(props)}
             </div>
             <span class="game-menu__more" aria-hidden="true">${MoreIcon()}</span>
@@ -205,15 +208,50 @@ function ControlsRow(onShowControls: () => void): TemplateResult {
 }
 
 /**
+ * A pointer's press on a control of the menu takes no focus, so the page's keys go on acting on the board: the focus
+ * stays where it was, or, from the menu's own controls or the page's body, goes to the focusable element around the
+ * menu that holds those keys. A field keeps its press, since it takes the keys it types.
+ */
+function keepFocusOffMenu(event: MouseEvent): void {
+    const menu = event.currentTarget;
+    const { target } = event;
+    if (
+        !(menu instanceof HTMLElement) ||
+        !(target instanceof Element) ||
+        isField(target) ||
+        target.closest("button, a[href]") === null
+    ) {
+        return;
+    }
+    event.preventDefault();
+    const { activeElement, body } = menu.ownerDocument;
+    if (activeElement === null || activeElement === body || menu.contains(activeElement)) {
+        menu.parentElement?.closest<HTMLElement>("[tabindex]")?.focus({ preventScroll: true });
+    }
+}
+
+/** An Escape an input method holds or one with Ctrl, Alt or Meta, which the browser's or the system's shortcut owns. */
+function heldByOthers(event: KeyboardEvent): boolean {
+    return isInputMethodKey(event) || event.ctrlKey || event.altKey || event.metaKey;
+}
+
+/**
  * The page's own controls in the board's corner: a cog that opens the settings (the sound, and a live game's session
  * status), marked while the status has a word to say (a drop, an end) or the round trip is slow, and the status read
- * out as it changes whether the menu is open or not. Escape closes the open menu and focuses the cog back.
+ * out as it changes whether the menu is open or not. The menu never takes the focus from the board
+ * (`keepFocusOffMenu`), and Tab still reaches its controls; Escape from inside it closes it and focuses the cog back.
  */
 function GameMenu(props: GameMenuProps): TemplateResult {
     const { extra, onClose, onToggleOpen, open, status } = props;
     const alert = props.alert ?? null;
     function onKeydown(event: KeyboardEvent): void {
-        if (event.key !== "Escape" || !open || !(event.currentTarget instanceof HTMLElement)) {
+        if (
+            event.key !== "Escape" ||
+            !open ||
+            event.defaultPrevented ||
+            heldByOthers(event) ||
+            !(event.currentTarget instanceof HTMLElement)
+        ) {
             return;
         }
         event.preventDefault();
@@ -221,7 +259,12 @@ function GameMenu(props: GameMenuProps): TemplateResult {
         onClose();
         focusByKey(nav, SETTINGS_FOCUS_KEY);
     }
-    return html`<nav class="game-menu" aria-label=${t("game.menu.label")} @keydown=${onKeydown}>
+    return html`<nav
+        class="game-menu"
+        aria-label=${t("game.menu.label")}
+        @keydown=${onKeydown}
+        @mousedown=${keepFocusOffMenu}
+    >
         ${extra ?? nothing}
         ${
             status === null
@@ -247,5 +290,5 @@ function GameMenu(props: GameMenuProps): TemplateResult {
     </nav>`;
 }
 
-export { GameMenu, SETTINGS_PANEL_SELECTOR };
+export { GAME_MENU_SELECTOR, GameMenu, SETTINGS_PANEL_SELECTOR };
 export type { GameMenuProps };

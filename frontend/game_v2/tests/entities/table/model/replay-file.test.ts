@@ -78,9 +78,7 @@ describe("readReplayFile - records", () => {
                 },
             },
         ]);
-        expect(read.ok && read.errors).toEqual([
-            { detail: "Incomplete MessagePack record 3", lineNumber: 3 },
-        ]);
+        expect(read.ok && read.failure).toEqual({ kind: "incomplete_record", record: 3 });
     });
 
     test.each([
@@ -97,12 +95,11 @@ describe("readReplayFile - records", () => {
                 record,
             ]),
         );
-        expect(read.ok && read.errors).toEqual([
-            {
-                detail: `Invalid MessagePack record 2: ${detail}`,
-                lineNumber: 2,
-            },
-        ]);
+        expect(read.ok && read.failure).toEqual({
+            cause: new Error(detail),
+            kind: "invalid_record",
+            record: 2,
+        });
     });
 });
 
@@ -119,7 +116,7 @@ describe("readReplayFile - shared format contract", () => {
                 Object.entries(WIRE_KEY).filter(([, id]) => REPLAY_WIRE_KEYS.has(id)),
             ),
         ).toEqual(golden.named_keys);
-        expect(read.errors).toEqual([]);
+        expect(read.failure).toBeNull();
         expect(read.lines.map((line) => line.raw)).toEqual(golden.records.slice(1));
         expect(read.lines.map((line) => parseReplayLine(line.raw, "archive")[0])).toEqual(
             read.lines.map(() => null),
@@ -157,12 +154,11 @@ describe("readReplayFile - shared format contract", () => {
             );
             assert(read.ok);
             expect(read.lines).toEqual([]);
-            expect(read.errors).toEqual([
-                {
-                    detail: "Invalid MessagePack record 2: Replay seed must contain exactly 96 binary bytes",
-                    lineNumber: 2,
-                },
-            ]);
+            expect(read.failure).toEqual({
+                cause: new Error("Replay seed must contain exactly 96 binary bytes"),
+                kind: "invalid_record",
+                record: 2,
+            });
         },
     );
 });

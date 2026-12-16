@@ -20,16 +20,20 @@ export { ponOfType, seatEntry } from "./model/helpers";
 export { extractRoundEndResult, roundEndPages } from "./model/handlers/round-end";
 export type { RoundEndContext } from "./model/handlers/round-end";
 export {
+    decodeRecordsFrom,
     isReplayEvent,
     isSeatControlLine,
     readReplayFile,
+    recordFailureError,
     replayLineTableEvent,
 } from "./model/replay-file";
+export { MAX_REPLAY_BYTES } from "./model/replay-codec";
 export type {
     ReplayFileLine,
     ReplayFileLines,
     ReplayFileRead,
     ReplayLineError,
+    ReplayRecordFailure,
     ReplayRefusal,
 } from "./model/replay-file";
 export { roundResultSummary } from "./lib/round-summary";
@@ -57,6 +61,7 @@ export {
     HELD_PANEL_DELAY_MS,
     panelHoldMs,
     replaySeatingPanel,
+    resultHoldMs,
     tablePanel,
     tableSeatingPanel,
 } from "./lib/table-panel";
@@ -82,7 +87,7 @@ export type {
 } from "./model/board-types";
 export { isFaceUp, tableStateToDisplayState } from "./lib/board-mapper";
 export { sampleBoardState } from "./lib/sample-board";
-export { handAfterDiscard, isFuriten } from "./lib/furiten";
+export { handAfterDiscard, isFuriten, isViewerFuriten } from "./lib/furiten";
 export { copiesLeft, seenTiles, settledWaits } from "./lib/seat-waits";
 export type { Call } from "./lib/callouts";
 export { CALLOUT_MS, boardCallouts, eventCalls, isWinCall } from "./lib/callouts";

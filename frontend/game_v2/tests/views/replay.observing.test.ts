@@ -14,6 +14,7 @@ import { engineReplayBytes } from "#tests/fixtures/replays";
 import { OBSERVE_PACE_BUFFER_MS, OBSERVE_POLL_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
 import { type ObserveFetch } from "@/shared/api";
+import { GAME_TYPE } from "@/shared/protocol";
 import { type FetchObserve } from "@/views/replay";
 
 interface FakeObserve {
@@ -84,7 +85,7 @@ function observeAnswer(
             availableInMs,
             cutoffMs,
             ended,
-            gameType: "hanchan",
+            gameType: GAME_TYPE.HANCHAN,
             next,
             players: ["Akagi", "Washizu", "Ten", "Hiro"],
             records,

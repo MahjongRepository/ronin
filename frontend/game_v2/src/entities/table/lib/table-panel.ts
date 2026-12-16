@@ -7,6 +7,7 @@ import {
 import { type RoundEndDisplayState, roundEndDisplay } from "@/entities/table/lib/round-end-display";
 import { type TableState } from "@/entities/table/model/types";
 import { assertNever } from "@/shared/lib";
+import { ABORTIVE_DRAW_TYPE } from "@/shared/protocol";
 
 /** How long a held result's panel stays hidden once it appears over the board, before it fades in. */
 export const HELD_PANEL_DELAY_MS = 1500;
@@ -30,12 +31,9 @@ export type TablePanel =
       }
     | { readonly kind: "game_end"; readonly display: GameEndDisplayState };
 
-/** How long the panel stays hidden before it fades in, on its first showing; null for a panel shown without a fade. */
-export function panelHoldMs(panel: TablePanel | null): number | null {
-    if (panel?.kind !== "result") {
-        return null;
-    }
-    switch (panel.presentation) {
+/** How long a result shown as `presentation` stays hidden before it fades in, on its first showing; null shows it final. */
+export function resultHoldMs(presentation: ResultPresentation): number | null {
+    switch (presentation) {
         case "held": {
             return HELD_PANEL_DELAY_MS;
         }
@@ -46,15 +44,22 @@ export function panelHoldMs(panel: TablePanel | null): number | null {
             return null;
         }
         default: {
-            return assertNever(panel.presentation);
+            return assertNever(presentation);
         }
     }
+}
+
+/** How long the panel stays hidden before it fades in, on its first showing; null for a panel shown without a fade. */
+export function panelHoldMs(panel: TablePanel | null): number | null {
+    return panel?.kind === "result" ? resultHoldMs(panel.presentation) : null;
 }
 
 /** How a view reads the table's panel: from whose seat, at which result page, and how a result shows. */
 export interface TablePanelView {
     /** The viewer's seat, which the game's end marks; null in a replay. */
     readonly viewerSeat: number | null;
+    /** The server's furiten flag for the viewer's own hand, which its shown hand in a result may take; false in a replay. */
+    readonly viewerFuriten: boolean;
     /** The seat at the board's bottom, which a result's seats are placed around. */
     readonly bottomSeat: number;
     /** The page of a round's result shown; one out of range shows the nearest. */
@@ -62,6 +67,17 @@ export interface TablePanelView {
     /** The game's last result still shows over the game's end (the live game's, until the player dismisses it). */
     readonly overGameEnd: boolean;
     readonly resultPresentation: ResultPresentation;
+}
+
+/**
+ * Whether `seat`'s own riichi declaration ended the round (the fourth riichi; its declarer is the table's current
+ * seat). The server sends no furiten after a discard that ends the round, so its flag then tells the hand before it.
+ */
+function endedByOwnRiichi(table: TableState, seat: number): boolean {
+    return (
+        table.roundEndResult?.draw?.kind === ABORTIVE_DRAW_TYPE.FOUR_RIICHI &&
+        table.currentPlayerSeat === seat
+    );
 }
 
 function resultPanel(table: TableState, view: TablePanelView): TablePanel | null {
@@ -73,7 +89,18 @@ function resultPanel(table: TableState, view: TablePanelView): TablePanel | null
     return {
         display: roundEndDisplay(
             { ...table, result: table.roundEndResult },
-            { bottomSeat: view.bottomSeat, page: view.page },
+            {
+                bottomSeat: view.bottomSeat,
+                page: view.page,
+                viewer:
+                    view.viewerSeat === null
+                        ? null
+                        : {
+                              isFuriten:
+                                  view.viewerFuriten && !endedByOwnRiichi(table, view.viewerSeat),
+                              seat: view.viewerSeat,
+                          },
+            },
             table.hasAkadora,
         ),
         kind: "result",

@@ -177,6 +177,38 @@ func riichiReconnect(ctx context.Context, e env) ([]transcript, error) {
 	})
 }
 
+func furitenReconnect(ctx context.Context, e env) ([]transcript, error) {
+	var s staging
+	staged := ownTurnWall(&s)
+
+	return e.play(ctx, &s, alone("seat-furiten-reconnect", staged), func(g *seatedGame) ([]transcript, error) {
+		alice := g.client(player)
+		joinAndConfirm(g, player)
+		g.waitUntil(secs(4))
+		alice.labelEvent("first draw", wire.EventDraw)
+
+		alice.riichi(secs(5), "riichi chosen", s.id(0, "1m"))
+		alice.labelEvent("riichi accepted", wire.EventRiichiDeclared)
+		alice.labelEvent("ron prompt", wire.EventCallPrompt)
+
+		alice.pass(secs(6))
+		alice.labelEvent("furiten", wire.EventFuriten)
+		alice.labelEvent("tsumo draw", wire.EventDraw)
+
+		alice.dropUnseen(secs(7))
+		alice.reconnect(secs(8))
+		alice.labelSession("reconnected", gameReconnectedType)
+		alice.labelEvent("tsumo draw re-sent", wire.EventDraw)
+
+		alice.tsumo(secs(9), "furiten tsumo chosen")
+		alice.labelEvent("round end", wire.EventRoundEnd)
+
+		alice.confirmRound(secs(10), "confirmed")
+		alice.labelEvent("next round", wire.EventRoundStarted)
+		return g.transcripts(player)
+	})
+}
+
 func kyuushuWall(s *staging) stagedWall {
 	return stagedWall{
 		hands: [tile.SeatCount][]tile.TileID{

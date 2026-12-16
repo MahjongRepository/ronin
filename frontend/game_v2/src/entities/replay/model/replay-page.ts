@@ -17,6 +17,7 @@ import {
     outcomeOf,
     polled,
     stickersChangeAt,
+    streamReplay,
 } from "@/entities/replay/model/replay-page-observe-stream";
 import { NO_POINTED_TILE, armed, pacedObserve } from "@/entities/replay/model/replay-page-playback";
 import {
@@ -189,7 +190,7 @@ function onWaitingRecords(
     at: number,
 ): ReplayPageStep {
     const stream = answeredStream(screen.stream, answer, at);
-    const read = readReplay(stream.content, "observe");
+    const read = streamReplay(stream);
     if (read.ok) {
         return observedScreen(read.replay, stream, {
             at,
@@ -229,12 +230,15 @@ function onLoadedAnswer(
     return extendedScreen(screen, answeredStream(stream, outcome.answer, event.at));
 }
 
-/** The replay rebuilt from the stream's records when an answer brought new ones, the view and autoplay kept. */
+/**
+ * The replay extended from the stream's records read on when an answer brought new ones or cut the stream, the view and
+ * autoplay kept.
+ */
 function extendedScreen(screen: LoadedReplayScreen, observe: ObserveStream): ReplayPageStep {
-    if (observe.content === screen.observe?.content) {
+    if (observe.progress === screen.observe?.progress && observe.cut === screen.observe.cut) {
         return quiet(resumedAutoplay({ ...screen, observe }, observe));
     }
-    const read = readReplay(observe.content, "observe");
+    const read = streamReplay(observe);
     if (!read.ok) {
         return quiet({ failure: read.unshowable, kind: "failed" });
     }

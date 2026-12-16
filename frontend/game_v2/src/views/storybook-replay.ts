@@ -8,7 +8,7 @@ import { type Clock, browserClock } from "@/shared/clock";
 import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, shortcutKeysOf } from "@/shared/lib";
-import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
+import { GAME_TYPE, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 import { type FetchObserve } from "@/views/replay";
 
 /** A storybook replay plays no sound, with the sound off. */
@@ -204,7 +204,7 @@ function observesOnce(load: LoadReplay): FetchObserve {
                 availableInMs: 0,
                 cutoffMs: 0,
                 ended: false,
-                gameType: "hanchan",
+                gameType: GAME_TYPE.HANCHAN,
                 next: file.lines.length,
                 players: OBSERVED_PLAYERS,
                 records: loaded.content,

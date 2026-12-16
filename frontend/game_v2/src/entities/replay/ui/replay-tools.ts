@@ -1,9 +1,14 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
+import {
+    REPLAY_COPY_KEY,
+    REPLAY_KEYS,
+    type ReplayKeyNames,
+} from "@/entities/replay/model/replay-keys";
 import { t } from "@/shared/i18n";
 import { type ShortcutKeys } from "@/shared/lib";
 
-import { REPLAY_TOOLS_ID } from "./replay-controls";
+import { REPLAY_TOOLS_ID, shownKey } from "./replay-controls";
 
 export interface ReplayToolsProps {
     /** Whether a hand shows to copy or analyse: none under the seating. */
@@ -41,24 +46,11 @@ function onToolsKeydown(event: KeyboardEvent, onClose: () => void): void {
     onClose();
 }
 
-/** A tool's keys: shown at its row's end on a screen with a keyboard, named for assistive technology. */
-interface ToolKeys {
-    readonly shown: string;
-    readonly aria: string;
-}
-
-/** The copy's keys in each convention. */
-const COPY_KEYS: Readonly<Record<ShortcutKeys, ToolKeys>> = {
-    apple: { aria: "Meta+C", shown: "⌘C" },
-    other: { aria: "Control+C", shown: "Ctrl+C" },
-};
-const ANALYZE_KEYS: ToolKeys = { aria: "A", shown: "A" };
-const HANDS_KEYS: ToolKeys = { aria: "H", shown: "H" };
-
-function KeyHint(keys: ToolKeys | null): TemplateResult | typeof nothing {
+/** A tool's key, shown at its row's end on a screen with a keyboard and named for assistive technology. */
+function KeyHint(keys: ReplayKeyNames | null): TemplateResult | typeof nothing {
     return keys === null
         ? nothing
-        : html`<span class="replay-tools__key" aria-hidden="true">${keys.shown}</span>`;
+        : html`<span class="replay-tools__key" aria-hidden="true">${shownKey(keys)}</span>`;
 }
 
 function onOff(on: boolean): string {
@@ -71,7 +63,7 @@ interface ToolSwitchProps {
     readonly on: boolean;
     readonly onToggle: () => void;
     readonly focusKey: string | null;
-    readonly keys: ToolKeys | null;
+    readonly keys: ReplayKeyNames | null;
 }
 
 /** A switch of the menu, its key and state at its row's end. */
@@ -116,7 +108,7 @@ function AiReviewLink(url: string | null, first: boolean): TemplateResult | type
  * review, the other hands hidden (H), the rivers' tsumogiri marked and the hand's hints shown.
  */
 export function ReplayTools(props: ReplayToolsProps): TemplateResult {
-    const copyKeys = COPY_KEYS[props.shortcuts];
+    const copyKeys = REPLAY_COPY_KEY.names[props.shortcuts];
     const aiReviewFirst = !props.showsHand && props.aiReviewUrl !== null;
     return html`<section
         class="replay-tools"
@@ -138,16 +130,16 @@ export function ReplayTools(props: ReplayToolsProps): TemplateResult {
         <button
             type="button"
             class="secondary replay-tools__item replay-tools__analyze"
-            aria-keyshortcuts=${ANALYZE_KEYS.aria}
+            aria-keyshortcuts=${REPLAY_KEYS.analyze.aria}
             ?disabled=${!props.showsHand}
             @click=${props.onAnalyzeHand}
         >
-            <span>${t("replay.tools.analyze_hand")}</span>${KeyHint(ANALYZE_KEYS)}
+            <span>${t("replay.tools.analyze_hand")}</span>${KeyHint(REPLAY_KEYS.analyze)}
         </button>
         ${AiReviewLink(props.aiReviewUrl, aiReviewFirst)}
         ${ToolSwitch({
             focusKey: props.showsHand || aiReviewFirst ? null : TOOLS_FIRST_FOCUS_KEY,
-            keys: HANDS_KEYS,
+            keys: REPLAY_KEYS.hands,
             kind: "hands",
             label: t("replay.options.hide_hands"),
             on: props.hideHands,

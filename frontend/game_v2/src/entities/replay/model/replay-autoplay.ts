@@ -1,8 +1,7 @@
-import { HELD_PANEL_DELAY_MS } from "@/entities/table";
-
 import { type StepEvent } from "./action-steps";
 import { type NavigationIndex } from "./navigation-index";
 import { type ReplayCursor, nextCursor } from "./replay-cursor";
+import { OBSERVED_RESULT_PRESENTATION, resultPanelWaitMs } from "./replay-result";
 
 /** Whether autoplay runs: a view's state. */
 export interface AutoplayState {
@@ -55,21 +54,26 @@ export function autoplayStep(
 
 /**
  * When observe autoplay moves on from the cursor shown to `next`: once the move `next` stops on is due, by `dueAts`
- * (each timeline entry's due time), and not before `heldUntil`, a result page's hold.
+ * (each timeline entry's due time), and not before `heldUntil`, a result page's hold. The stream stamps every record
+ * it plays (`answeredStream`), so a move with no due time is a bug, and throws.
  */
 export function observeAutoplayDueAt(
     nav: NavigationIndex,
     dueAts: readonly number[],
     { heldUntil, next }: { readonly heldUntil: number | null; readonly next: ReplayCursor },
 ): number {
-    const due = dueAts[nav.stops[next.stop].moveEntry];
+    const { moveEntry } = nav.stops[next.stop];
+    const due = dueAts.at(moveEntry);
+    if (due === undefined) {
+        throw new Error(`The observed move at entry ${moveEntry} has no due time`);
+    }
     return heldUntil === null ? due : Math.max(due, heldUntil);
 }
 
 /**
  * Until when observe autoplay holds the cursor shown from `at`: a page of a round's result `OBSERVE_RESULT_HOLD_MS`
- * once it can be read, after the held panel's delay where its panel appears, on the result's first page or on any
- * page the board `opened` at; a later page keeps the panel already shown.
+ * once it can be read, after the wait of an observed game's result where its panel appears, on the result's first
+ * page or on any page the board `opened` at; a later page keeps the panel already shown.
  */
 export function observeHeldUntil(
     nav: NavigationIndex,
@@ -80,5 +84,5 @@ export function observeHeldUntil(
         return null;
     }
     const appears = opened || cursor.page === 0;
-    return at + (appears ? HELD_PANEL_DELAY_MS : 0) + OBSERVE_RESULT_HOLD_MS;
+    return at + resultPanelWaitMs(OBSERVED_RESULT_PRESENTATION, appears) + OBSERVE_RESULT_HOLD_MS;
 }

@@ -1,4 +1,9 @@
-import { type ReplayUnshowable } from "@/entities/replay/model/read-replay";
+import { type ReplayTimelineProgress, readReplayTimelineOn } from "@/entities/client";
+import {
+    type ReplayRead,
+    type ReplayUnshowable,
+    replayOfTimeline,
+} from "@/entities/replay/model/read-replay";
 import {
     type ObserveCountdown,
     type ObserveEvent,
@@ -6,7 +11,7 @@ import {
     type ObserveStream,
     type ReplayPageEffect,
 } from "@/entities/replay/model/replay-page-screen";
-import { STICKER_MS, type SeatSticker } from "@/entities/table";
+import { type ReplayLineError, STICKER_MS, type SeatSticker } from "@/entities/table";
 import { type ObserveAnswer } from "@/shared/protocol";
 
 export const HTTP_NOT_FOUND = 404;
@@ -79,6 +84,7 @@ export function polled(
 
 export const STREAM_START: ObserveStream = {
     content: new Uint8Array(),
+    cut: null,
     dueAts: [],
     ended: false,
     gone: false,
@@ -86,6 +92,7 @@ export const STREAM_START: ObserveStream = {
     paceOffset: null,
     pendingStickers: [],
     pollAt: null,
+    progress: null,
     shownStickers: [],
 };
 
@@ -97,15 +104,59 @@ function appendBytes(head: Uint8Array, tail: Uint8Array): Uint8Array {
 }
 
 /**
- * The stream after an answer received at `at`: its records appended with their due times, its stickers with theirs and
- * shown or gone at `at`, the pace fixed by the first answer, its cursor moved on, the next request due unless it ended.
+ * Where an answer's records do not match its stamps, one per record after the version record, so a record would play
+ * with no due time: the record the answer starts at, as damage cutting the game there; null where every record decoded
+ * has its stamp and, decoded to the end, every stamp its record.
+ */
+function stampsMismatch(
+    progress: ReplayTimelineProgress,
+    stamps: number,
+    answerFirstRecord: number,
+): ReplayLineError | null {
+    const records = Math.max(0, progress.records - 1);
+    const matches = progress.stop === "end" ? records === stamps : records <= stamps;
+    return matches
+        ? null
+        : {
+              detail: `The observe stream sent ${stamps} stamps for ${records} records`,
+              lineNumber: answerFirstRecord,
+          };
+}
+
+/** The stream refusing an answer whose stamps do not match its records: done, cut where that answer starts. */
+function cutStream(stream: ObserveStream, cut: ReplayLineError): ObserveStream {
+    return { ...stream, cut, ended: true, pollAt: null };
+}
+
+/**
+ * The stream after an answer received at `at`: its records appended with their due times and read on, its stickers with
+ * theirs and shown or gone at `at`, the pace fixed by the first answer, its cursor moved on, the next request due unless
+ * it ended; or, where the answer's stamps do not match its records, cut before them.
  */
 export function answeredStream(
     stream: ObserveStream,
     answer: ObserveAnswer,
     at: number,
 ): ObserveStream {
+    const content =
+        answer.records.length === 0 ? stream.content : appendBytes(stream.content, answer.records);
+    const progress =
+        content === stream.content && stream.progress !== null
+            ? stream.progress
+            : readReplayTimelineOn(stream.progress, content, "observe");
     const paceOffset = stream.paceOffset ?? at - answer.cutoffMs + OBSERVE_PACE_BUFFER_MS;
+    const dueAts =
+        answer.stamps.length === 0
+            ? stream.dueAts
+            : [...stream.dueAts, ...answer.stamps.map((stamp) => stamp + paceOffset)];
+    const cut = stampsMismatch(
+        progress,
+        dueAts.length,
+        Math.max(stream.progress?.records ?? 0, 1) + 1,
+    );
+    if (cut !== null) {
+        return cutStream(stream, cut);
+    }
     const received = answer.stickers.map(({ character, seat, stampMs, sticker }) => ({
         at: stampMs + paceOffset,
         character,
@@ -115,24 +166,37 @@ export function answeredStream(
     }));
     return stickersAt(
         {
-            content:
-                answer.records.length === 0
-                    ? stream.content
-                    : appendBytes(stream.content, answer.records),
-            dueAts:
-                answer.stamps.length === 0
-                    ? stream.dueAts
-                    : [...stream.dueAts, ...answer.stamps.map((stamp) => stamp + paceOffset)],
+            content,
+            cut: null,
+            dueAts,
             ended: answer.ended,
             gone: false,
             next: answer.next,
             paceOffset,
             pendingStickers: [...stream.pendingStickers, ...received],
             pollAt: answer.ended ? null : at + OBSERVE_POLL_MS,
+            progress,
             shownStickers: stream.shownStickers,
         },
         at,
     );
+}
+
+/** The stream's records read for the page, cut where it refused an answer. */
+export function streamReplay({ cut, progress }: ObserveStream): ReplayRead {
+    const read: ReplayRead =
+        progress === null
+            ? { ok: false, unshowable: { kind: "empty" } }
+            : replayOfTimeline(progress.read);
+    if (cut === null) {
+        return read;
+    }
+    if (read.ok) {
+        return { ok: true, replay: { ...read.replay, damage: read.replay.damage ?? cut } };
+    }
+    return awaitsPlayable(read.unshowable)
+        ? { ok: false, unshowable: { damage: cut, kind: "no_deal" } }
+        : read;
 }
 
 /** The stream after a request that failed: what it holds kept, asked again after the poll's wait, or gone on a 404. */

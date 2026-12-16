@@ -1,5 +1,6 @@
 import { SETTINGS_PANEL_SELECTOR } from "@/entities/client";
 import {
+    REPLAY_COPY_KEY,
     ROUND_LIST_SELECTOR,
     ROUND_LIST_TOGGLE_SELECTOR,
     type ReplayKeyCommand,
@@ -7,13 +8,14 @@ import {
     type StepDirection,
     TOOLS_SELECTOR,
     TOOLS_TOGGLE_SELECTOR,
+    replayKeyCommand,
 } from "@/entities/replay";
 import {
     BOARD_NOTICES_SELECTOR,
     BOARD_PANEL_SELECTOR,
     BOTTOM_HAND_TILE_SELECTOR,
 } from "@/entities/table";
-import { wheelPixels } from "@/shared/lib";
+import { isField, isInputMethodKey, isOthersKey, wheelPixels } from "@/shared/lib";
 
 /** The moves a scrolling round result keeps for itself: they would scroll it. */
 const SCROLL_COMMANDS: ReadonlySet<ReplayKeyCommand> = new Set([
@@ -25,24 +27,6 @@ const SCROLL_COMMANDS: ReadonlySet<ReplayKeyCommand> = new Set([
     "prevTurn",
 ]);
 
-/** By `key`, or by `code` for the letters, so a layout that types other letters keeps them. */
-const KEY_COMMANDS: ReadonlyMap<string, ReplayKeyCommand> = new Map([
-    ["ArrowDown", "nextTurn"],
-    ["ArrowLeft", "prev"],
-    ["ArrowRight", "next"],
-    ["ArrowUp", "prevTurn"],
-    ["End", "last"],
-    ["Home", "first"],
-    ["KeyA", "analyze"],
-    ["KeyH", "hands"],
-    ["KeyV", "view"],
-    ["PageDown", "nextRound"],
-    ["PageUp", "prevRound"],
-    ["Space", "play"],
-]);
-
-/** Where a key belongs to something else: a field typed into, the round list's own keys. */
-const OWN_KEYS_SELECTOR = `input, textarea, select, [contenteditable], ${ROUND_LIST_SELECTOR}`;
 /** Where Space and Enter activate the focused control itself, which the page must not repeat. */
 const ACTIVATED_SELECTOR = "button, a[href], summary, [role='button']";
 /** Where a click leaves the round list open: the list itself and its toggle. */
@@ -73,14 +57,13 @@ function elementOf(target: EventTarget | null): Element | null {
     return target instanceof Element ? target : null;
 }
 
-function isModified(event: KeyboardEvent): boolean {
-    return (
-        event.isComposing ||
-        event.key === "Process" ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey
-    );
+function inRoundList(target: EventTarget | null): boolean {
+    return (elementOf(target)?.closest(ROUND_LIST_SELECTOR) ?? null) !== null;
+}
+
+/** Whether the key is another's (`isOthersKey`) or the round list's own; Shift leaves a key the page's. */
+function isNotPagesKey(event: KeyboardEvent): boolean {
+    return isOthersKey(event) || inRoundList(event.target);
 }
 
 /**
@@ -88,7 +71,7 @@ function isModified(event: KeyboardEvent): boolean {
  * held key pauses where a result shows, as an arrow key does, rather than repeating the button's clicks past it.
  */
 export function stepKeyDirection(event: KeyboardEvent): StepDirection | null {
-    if (isModified(event) || (event.key !== "Enter" && event.key !== " ")) {
+    if (isOthersKey(event) || (event.key !== "Enter" && event.key !== " ")) {
         return null;
     }
     const step = elementOf(event.target)
@@ -131,10 +114,16 @@ export function isCopyKey(event: KeyboardEvent): boolean {
         (event.ctrlKey || event.metaKey) &&
         !event.altKey &&
         !event.shiftKey &&
-        !event.isComposing &&
-        event.code === "KeyC" &&
-        !elementOf(event.target)?.closest(OWN_KEYS_SELECTOR)
+        !isInputMethodKey(event) &&
+        event.code === REPLAY_COPY_KEY.code &&
+        !isField(event.target) &&
+        !inRoundList(event.target)
     );
+}
+
+/** Whether the key is an Escape of the page's: none a nested control (the round list, the tools' menu) took. */
+export function isEscapeKey(event: KeyboardEvent): boolean {
+    return event.key === "Escape" && !event.defaultPrevented && !isNotPagesKey(event);
 }
 
 /**
@@ -147,11 +136,11 @@ export function keyCommand(event: KeyboardEvent): ReplayKeyCommand | null {
     if (step !== null) {
         return step;
     }
-    const target = elementOf(event.target);
-    if (isModified(event) || target?.closest(OWN_KEYS_SELECTOR)) {
+    if (isNotPagesKey(event)) {
         return null;
     }
-    const command = KEY_COMMANDS.get(event.key) ?? KEY_COMMANDS.get(event.code) ?? null;
+    const target = elementOf(event.target);
+    const command = replayKeyCommand(event);
     if (command === "play" && target?.closest(ACTIVATED_SELECTOR)) {
         return null;
     }

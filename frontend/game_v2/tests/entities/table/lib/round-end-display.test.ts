@@ -38,7 +38,10 @@ function doubleRonOnHonba(): TableState {
 
 function displayAt(table: TableState, page = 0, bottomSeat = 0): RoundEndDisplayState {
     assert(table.roundEndResult !== null);
-    return roundEndDisplay({ ...table, result: table.roundEndResult }, { bottomSeat, page });
+    return roundEndDisplay(
+        { ...table, result: table.roundEndResult },
+        { bottomSeat, page, viewer: null },
+    );
 }
 
 function winPage(table: TableState, page = 0): WinPageDisplay {
@@ -93,7 +96,7 @@ function headBumpNotes(headBumpedSeats: number[]): readonly string[] {
         roundInWind: 1,
         roundWind: 0,
     };
-    const { body } = roundEndDisplay(table, { bottomSeat: 0, page: 0 });
+    const { body } = roundEndDisplay(table, { bottomSeat: 0, page: 0, viewer: null });
     assert(body.kind === "win" && body.pages[0] !== undefined);
     return body.pages[0].notes;
 }

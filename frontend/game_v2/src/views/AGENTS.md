@@ -32,4 +32,5 @@ focused control gives the focus back to the root, or every key goes dead.
   its component's markup together.
 - What the address carries is the replay slice's rule (`entities/replay/AGENTS.md`).
 - A step button's press acts on pointer down or the key, so the click that follows is dropped: a step never fires
-  twice. Fields, input-method composition, modifiers and nested controls' own keys are never the page's.
+  twice. Fields, input-method composition, modifiers and nested controls' own keys are never the page's: both pages
+  ask `shared/lib`'s `isOthersKey`, and Shift, which the replay takes and live play leaves alone, is each router's own.

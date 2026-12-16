@@ -1,7 +1,8 @@
-export { fetchGameHandoff } from "./game-session";
+export { HANDOFF_REQUEST_TIMEOUT_MS, fetchGameHandoff } from "./game-session";
 export type { HandoffRecovery, RecoverHandoff } from "./game-session";
 export {
     OBSERVE_REQUEST_TIMEOUT_MS,
+    REPLAY_REQUEST_TIMEOUT_MS,
     fetchObserve,
     fetchReplay,
     loadReplayUntilFound,

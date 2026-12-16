@@ -160,6 +160,11 @@ function decisionCues(before: LiveClient, after: LiveClient): readonly SoundCue[
         : [];
 }
 
+/** Whether a step resets the board's motion (a reconnect's snapshot, a loss of step): its picture is replaced whole. */
+function resetsBoard(before: LiveClient, after: LiveClient): boolean {
+    return before.boardMotion !== after.boardMotion && after.boardMotion.mode === "reset";
+}
+
 /**
  * The sounds one step of the live client makes, from the state it found (`before`) to the one it left (`after`):
  * a discard's click, the voice of each call the board starts showing in its caller's character's voice (a riichi's
@@ -168,11 +173,28 @@ function decisionCues(before: LiveClient, after: LiveClient): readonly SoundCue[
  */
 export function soundCues(before: LiveClient, after: LiveClient): readonly SoundCue[] {
     const calls = after.calls !== before.calls ? (after.calls?.calls ?? []) : [];
-    const reset = before.boardMotion !== after.boardMotion && after.boardMotion.mode === "reset";
-    const move = reset
+    const move = resetsBoard(before, after)
         ? callCues(calls, after.table)
         : moveSoundCues(before.table, after.table, calls);
     return [...move, ...decisionCues(before, after), ...beepCues(before, after)];
+}
+
+/** Which sounds still to sound a step of the live client leaves stale. */
+export interface StaleSounds {
+    /** Every one: the board reset, so the moves they follow are no longer what it shows. */
+    readonly all: boolean;
+    /** A decision's chime: the decision it announced no longer stands open, or another took its place. */
+    readonly decisionChime: boolean;
+}
+
+/** Which sounds still to sound the step from `before` to `after` leaves stale, so the page drops them unplayed. */
+export function staleSounds(before: LiveClient, after: LiveClient): StaleSounds {
+    const decision = decisionOf(after);
+    return {
+        all: resetsBoard(before, after),
+        decisionChime:
+            decision?.status.kind !== "open" || decision.waitId !== decisionOf(before)?.waitId,
+    };
 }
 
 /** The game's sounds as a page plays them: the setting this browser keeps for them, and their player. */

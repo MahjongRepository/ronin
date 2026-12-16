@@ -92,7 +92,7 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   it blocks the board. Components only render the panel they are given; where it stands is GameBoard's, never a
   page's.
 - Sounds are never `ClientEffect`s: `soundCues(before, after)` reads them off two consecutive states, so scenarios and timelines stay silent
-  and a snapshot plays nothing. Only the live driver plays them,
+  and a snapshot plays nothing; `staleSounds(before, after)` says which sounds still to sound a step leaves stale. Only the live driver plays them,
   while `PlayUi.soundOn`. A move's part (`moveSoundCues`) is the replay's too.
 - The dispatcher advances the board's motion cue only when the table changes, marking reconnect snapshots and loss of
   step as resets, so a countdown or UI redraw cannot restart a tile's animation. The board's measurements are the

@@ -63,6 +63,49 @@ function mountInputMenu(
     return mounted;
 }
 
+/** A mouse's press and click on the control: whether the press kept the focus where it was. */
+function pointerPress(host: HTMLElement, selector: string): boolean {
+    const control = host.querySelector(`.game__play ${selector}`);
+    if (control === null) {
+        throw new Error(`nothing matches ${selector}`);
+    }
+    const kept = !control.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, button: 0, cancelable: true }),
+    );
+    press(host, selector);
+    return kept;
+}
+
+function pressedTab(host: HTMLElement): string | null | undefined {
+    return host
+        .querySelector('.game__play .game-menu__tab[aria-pressed="true"]')
+        ?.getAttribute("data-tab");
+}
+
+/** Press `key` where the focus is. */
+function keyOnFocus(key: string): void {
+    document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
+    );
+}
+
+/** Whether the menu stays open after Ctrl+Escape and an input method's Escape on one of its controls. */
+function menuOpenAfterHeldEscapes(host: HTMLElement): boolean {
+    const gameTab = host.querySelector<HTMLElement>('.game__play .game-menu__tab[data-tab="game"]');
+    gameTab?.focus();
+    for (const held of [{ ctrlKey: true }, { isComposing: true }]) {
+        gameTab?.dispatchEvent(
+            new KeyboardEvent("keydown", {
+                bubbles: true,
+                cancelable: true,
+                key: "Escape",
+                ...held,
+            }),
+        );
+    }
+    return host.querySelector(".game__play .game-menu__panel") !== null;
+}
+
 function openBoardSettings(host: HTMLElement): void {
     press(host, ".game-menu__toggle");
     press(host, '.game-menu__tab[data-tab="board"]');
@@ -132,6 +175,27 @@ describe("mountGameView settings", () => {
             keepSwitch(next.host),
             autoWinSwitchOn(next.host),
         ]).toEqual(["false", "true", { keepBetweenRounds: true }, "true", true]);
+    });
+
+    it("leaves the keys on the board while the menu is open: a press in it takes no focus, an arrow moves along the hand, and Escape closes it there", () => {
+        const { host } = mountInDocumentAtCallPrompt();
+        const board = host.querySelector<HTMLElement>(".game__play .game-board");
+        const opened = pointerPress(host, ".game-menu__toggle");
+        const openAfterHeldEscapes = menuOpenAfterHeldEscapes(host);
+        pointerPress(host, '.game-menu__tab[data-tab="board"]');
+        const afterTab = [document.activeElement === board, pressedTab(host)];
+        keyOnFocus("ArrowRight");
+        const tile = document.activeElement;
+        keyOnFocus("Escape");
+
+        expect([
+            opened,
+            openAfterHeldEscapes,
+            afterTab,
+            tile?.closest(".game__play .board-local .hand-tile") === tile,
+            host.querySelector(".game__play .game-menu__panel"),
+            document.activeElement === tile,
+        ]).toEqual([true, true, [true, "board"], true, null, true]);
     });
 
     it("switches the page to Russian in place while a call waits, its menu open, sending nothing and reloading nothing", () => {

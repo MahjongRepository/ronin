@@ -27,11 +27,15 @@ The game table model and board UI. `entities/client` steps it; views read the ta
 - A result's dealer, dora indicators and nagashi seats come from the round end, never the table, so a result shown
   out of step (`inStep`) is still right. The client computes only three things of a result: a ron's robbed kan, read
   from the loser's melds (a table out of step that missed the kan's meld shows that ron as dealt in); a shown hand's
-  furiten, `isFuriten` over the seat's discards and passed tiles, which a table out of step leaves unnamed; and the
-  waits a draw or a win shows, from the round end's own hands.
-- The live furiten mark is the server's. A replay's and a pointed discard's are `isFuriten`'s, which must agree with the
-  engine: a tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted
-  riichi), never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand
+  furiten, `isFuriten` over the seat's discards and passed tiles (the live viewer's by `isViewerFuriten`), which a
+  table out of step leaves unnamed; and the waits a draw or a win shows, from the round end's own hands.
+- The live furiten mark is the server's. A reconnect's snapshot carries the viewer's flag but none of the passes, so
+  the live viewer's own shown hand and pointed discard take `isViewerFuriten`: `isFuriten`, or the server's flag while
+  the seat is in riichi. The server sends the flag only while the round goes on, so after the seat's own discard ends
+  the round it can predate that discard; only a riichi hand's waits and furiten hold to the round's end, and the
+  declarer whose fourth riichi ended the round takes no flag in its result. Another seat's shown hand keeps the passes the table saw. `isFuriten`, a replay's whole rule, must agree with the engine: a
+  tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted riichi),
+  never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand
   they passed, so the seat's own kan first turns a wait among them into `hasMissedWin` and empties them, and a pointed
   discard never judges them by the hand it leaves. Passing a tile computes no waits: a replay's load pays for every tile.
 - The latest discard is the server's on reconnect (the snapshot's `latestDiscardSeat`,

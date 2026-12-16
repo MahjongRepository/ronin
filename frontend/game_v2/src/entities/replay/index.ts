@@ -31,7 +31,7 @@ export {
     resolveReplayAddress,
 } from "./model/replay-address";
 export type { LoadedReplay, ReplayRead, ReplayUnshowable } from "./model/read-replay";
-export { readReplay, timelineStepEvents } from "./model/read-replay";
+export { readReplay, replayOfTimeline, timelineStepEvents } from "./model/read-replay";
 export type {
     ReplayDisplay,
     ReplayIncompleteness,
@@ -40,6 +40,7 @@ export type {
     ReplaySource,
 } from "./lib/replay-display";
 export { replayDisplay, replayMoves } from "./lib/replay-display";
+export { REPLAY_COPY_KEY, replayKeyCommand } from "./model/replay-keys";
 export type {
     LoadedReplayScreen,
     ObserveCountdown,
@@ -56,13 +57,16 @@ export type {
     ReplayScreen,
     StepDirection,
 } from "./model/replay-page-screen";
+export { loadedReplayDisplay, screensDrawAlike } from "./model/replay-page-screen";
 export { HAND_COPY_NOTICE_MS, showsHand } from "./model/replay-page-loaded";
 export { OBSERVE_PACE_BUFFER_MS, OBSERVE_POLL_MS } from "./model/replay-page-observe-stream";
+export type { PendingSounds } from "./model/replay-page-playback";
 export {
     HOLD_DELAY_MS,
     WHEEL_RESULT_HOLD_MS,
     HOLD_REPEAT_MS,
     canStep,
+    pendingSoundsAfter,
 } from "./model/replay-page-playback";
 export { replayPageDeadline, stepReplayPage } from "./model/replay-page";
 export {

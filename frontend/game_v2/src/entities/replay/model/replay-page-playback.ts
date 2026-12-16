@@ -22,9 +22,10 @@ import {
     type StepInput,
     type Timed,
     WRITE_ADDRESS,
+    isSteppedOnto,
     quiet,
 } from "@/entities/replay/model/replay-page-screen";
-import { HELD_PANEL_DELAY_MS, isWinCall } from "@/entities/table";
+import { resultPanelWaitMs, resultPresentationAt } from "@/entities/replay/model/replay-result";
 import { assertNever, holdWheel, wheelStep } from "@/shared/lib";
 
 /** A held step button steps from its press, again after this delay, then every `HOLD_REPEAT_MS`. */
@@ -63,12 +64,17 @@ type CursorMove = Omit<CallMove, "from">;
 
 export const NO_POINTED_TILE = { armedTile: null, hoveredTile: null } as const;
 
+/** Whether a move from `from` to `to` steps on to the next stop: the move that plays its sounds and stages a result. */
+function stepsOn(from: ReplayCursor, to: ReplayCursor): boolean {
+    return to.stop === from.stop + 1;
+}
+
 function steppedStopAfter(screen: LoadedReplayScreen, move: CursorMove): number | null {
-    const from = screen.view.cursor.stop;
-    if (move.to.stop === from) {
+    const from = screen.view.cursor;
+    if (move.to.stop === from.stop) {
         return screen.steppedStop;
     }
-    return move.to.stop === from + 1 ? move.to.stop : null;
+    return stepsOn(from, move.to) ? move.to.stop : null;
 }
 
 function withCursor(screen: LoadedReplayScreen, move: CursorMove): LoadedReplayScreen {
@@ -88,13 +94,32 @@ function withCursor(screen: LoadedReplayScreen, move: CursorMove): LoadedReplayS
  */
 function moveEffects(screen: LoadedReplayScreen, to: ReplayCursor): readonly ReplayPageEffect[] {
     const from = screen.view.cursor;
-    if (!screen.soundOn || to.stop !== from.stop + 1) {
+    if (!screen.soundOn || !stepsOn(from, to)) {
         return [WRITE_ADDRESS];
     }
     const { calls, navigation, tables } = screen.replay;
     const [before, after] = [from, to].map((cursor) => navigation.stops[cursor.stop].stateIndex);
     const cues = moveSoundCues(tables[before], tables[after], calls[after]);
     return cues.length === 0 ? [WRITE_ADDRESS] : [WRITE_ADDRESS, { cues, kind: "play_sounds" }];
+}
+
+/** What becomes of the sounds a step on asked to play that have yet to sound, once the page moves on. */
+export type PendingSounds = "land" | "drop" | "keep";
+
+/**
+ * What the page going from `shown` to `next` makes of the sounds still to sound: a saved replay's step on lands them at
+ * once, so they never trail the new move's own; an observed game's keeps them on the table's pace, as a page turn or
+ * a redraw does; any other move of the stop, the sound turned off or the replay gone drops them.
+ */
+export function pendingSoundsAfter(shown: ReplayScreen, next: ReplayScreen): PendingSounds {
+    if (shown.kind !== "loaded" || next.kind !== "loaded" || !next.soundOn) {
+        return "drop";
+    }
+    const [from, to] = [shown.view.cursor, next.view.cursor];
+    if (stepsOn(from, to)) {
+        return next.observe === null ? "land" : "keep";
+    }
+    return to.stop === from.stop ? "keep" : "drop";
 }
 
 export function withoutPressedStep(screen: LoadedReplayScreen): LoadedReplayScreen {
@@ -229,14 +254,14 @@ function onHoldEnd(screen: LoadedReplayScreen, cancelled: boolean): LoadedStep {
 /** How long a turning wheel holds a result's page once it shows before it steps on. */
 export const WHEEL_RESULT_HOLD_MS = 500;
 
-/** How long the result's page shown waits before its panel opens: a win's first page, stepped onto, after its call. */
-function resultWaitMs({ replay, steppedStop, view }: LoadedReplayScreen): number {
-    const { page, stop } = view.cursor;
-    if (steppedStop !== stop || page !== 0) {
-        return 0;
-    }
-    const calls = replay.calls[replay.navigation.stops[stop].stateIndex] ?? [];
-    return calls.some(isWinCall) ? HELD_PANEL_DELAY_MS : 0;
+/** How long the result's page shown waits before its panel opens: the board's wait for its result, on its first page. */
+function resultWaitMs(screen: LoadedReplayScreen): number {
+    const { observe, replay, view } = screen;
+    const presentation = resultPresentationAt(replay, view.cursor, {
+        observing: observe !== null,
+        steppedOnto: isSteppedOnto(screen),
+    });
+    return resultPanelWaitMs(presentation, view.cursor.page === 0);
 }
 
 /**

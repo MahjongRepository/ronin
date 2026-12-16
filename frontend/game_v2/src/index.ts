@@ -4,7 +4,6 @@ import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/
 import "@/zod-setup";
 
 import "@/styles/game-app.scss";
-import "@/zones-overlay";
 import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 
@@ -456,6 +455,9 @@ restoreTablePattern();
 restoreTableImage();
 restoreTileSet();
 document.title = t("game.page.title");
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("zones")) {
+    void import("@/zones-overlay").then(({ startZones }) => startZones());
+}
 
 const app = document.getElementById("app");
 if (app && !supportsBoardCss()) {

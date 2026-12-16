@@ -14,6 +14,7 @@ import {
     roundPosition,
     roundStartCursor,
 } from "@/entities/replay/model/replay-cursor";
+import { resultPresentationAt } from "@/entities/replay/model/replay-result";
 import {
     type BoardCallouts,
     type BoardDisplayState,
@@ -25,7 +26,6 @@ import {
     type Call,
     type PlayerState,
     type ReplayLineError,
-    type ResultPresentation,
     SEAT_POSITIONS,
     type SeatSticker,
     type TablePanel,
@@ -214,36 +214,13 @@ function roundRows(nav: NavigationIndex, current: number): ReplayRoundRow[] {
     });
 }
 
-/** Whether the calls shown are a win's (ron, tsumo), whose result waits until they have been seen. */
-function callsAWin(callouts: BoardCallouts | null): boolean {
-    return callouts?.items.some(isWinCall) ?? false;
-}
-
-/**
- * How the stop's result shows: an observed game's as a live game's, held; a saved replay's stages only where a single
- * step forward arrived (a key, a button, autoplay, the wheel), held after a win's call, at once after a draw, which a
- * stop of its own past the move that ended the round shows; a jump, a link or a step back shows it settled.
- */
-function replayResultPresentation(
-    observing: boolean,
-    steppedOnto: boolean,
-    callouts: BoardCallouts | null,
-): ResultPresentation {
-    if (observing) {
-        return "held";
-    }
-    if (!steppedOnto) {
-        return "settled";
-    }
-    return callsAWin(callouts) ? "held" : "staged";
-}
-
 /** The calls shown over the stop's panel: none over a win's result shown at once, which tells the win itself. */
 function calloutsOver(
     overlay: TablePanel | null,
     callouts: BoardCallouts | null,
 ): BoardCallouts | null {
-    return overlay?.kind === "result" && overlay.presentation === "settled" && callsAWin(callouts)
+    const win = callouts?.items.some(isWinCall) ?? false;
+    return overlay?.kind === "result" && overlay.presentation === "settled" && win
         ? null
         : callouts;
 }
@@ -446,7 +423,11 @@ function stopBoard(
         bottomSeat: perspective.bottomSeat,
         overGameEnd: false,
         page: cursor.page,
-        resultPresentation: replayResultPresentation(observe !== null, steppedOnto, callouts),
+        resultPresentation: resultPresentationAt(source, cursor, {
+            observing: observe !== null,
+            steppedOnto,
+        }),
+        viewerFuriten: false,
         viewerSeat: null,
     });
     const seats = showHints || showRonpai ? faceUpSeats(table, perspective) : [];

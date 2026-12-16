@@ -10,8 +10,6 @@ import { assertNever } from "@/shared/lib";
 import {
     type ParsedServerMessage,
     SESSION_ERROR_CODE,
-    SESSION_MESSAGE_TYPE,
-    WIRE_KEY,
     buildResyncMessage,
 } from "@/shared/protocol";
 
@@ -55,11 +53,6 @@ function failStep(state: LiveClient, detail: string): ClientStep<LiveClient> {
         effects: hasSocket(state.session) ? [{ type: "close_socket" }] : [],
         state: failGameClient(state, detail),
     };
-}
-
-/** Whether a server payload is the snapshot, whether or not it parses. */
-export function isSnapshotPayload(raw: Readonly<Record<string, unknown>>): boolean {
-    return raw[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.GAME_RECONNECTED;
 }
 
 /**

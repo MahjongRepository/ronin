@@ -1,7 +1,7 @@
 import { yakuName } from "@ronin/shared/yaku-names";
 
 import { drawName, isAbortiveDraw } from "@/entities/table/lib/draw-name";
-import { isFuriten } from "@/entities/table/lib/furiten";
+import { isFuriten, isViewerFuriten } from "@/entities/table/lib/furiten";
 import { handLimitName, isYakumanHand, yakumanName } from "@/entities/table/lib/hand-limit";
 import { formatRoundName } from "@/entities/table/lib/round-name";
 import { settledWaits } from "@/entities/table/lib/seat-waits";
@@ -182,10 +182,20 @@ export interface RoundEndTable extends Pick<
     readonly result: RoundEndResult;
 }
 
-/** How the panel reads a result: at which page, and from which seat, the diamond's bottom. */
+/**
+ * How the panel reads a result: at which page, from which seat, the diamond's bottom, and for a live viewer the server's
+ * furiten flag for its own hand (`ResultViewer`); null in a replay.
+ */
 export interface RoundEndView {
     readonly page: number;
     readonly bottomSeat: number;
+    readonly viewer: ResultViewer | null;
+}
+
+/** A live viewer's seat and the server's furiten flag for its hand. */
+export interface ResultViewer {
+    readonly seat: number;
+    readonly isFuriten: boolean;
 }
 
 /** One page of a round's result as the panel shows it, with where it stands among the result's pages. */
@@ -249,18 +259,29 @@ interface ShownWaits {
 
 /**
  * A shown hand's waits and whether its seat was furiten on them, by the table's discards and passed tiles as a
- * replay judges them; a table out of step names no furiten.
+ * replay judges them, and for the live viewer's own hand by the server's flag too (`isViewerFuriten`), which a
+ * reconnect's snapshot keeps while the passes it saw are lost; a table out of step names no furiten.
  */
 function shownWaits(
     seat: number,
     hand: { readonly closedTiles: readonly number[]; readonly melds: readonly MeldRecord[] },
-    players: readonly PlayerState[] | null,
+    { players, viewer }: Pick<Viewing, "players" | "viewer">,
 ): ShownWaits {
     const kinds = settledWaits({ drawnTileId: null, melds: hand.melds, tiles: hand.closedTiles });
     const player = players?.find((candidate) => candidate.seat === seat);
+    const waits = kinds.map(kindFace);
+    if (player === undefined) {
+        return { isFuriten: false, waits };
+    }
     return {
-        isFuriten: player !== undefined && isFuriten(kinds, player),
-        waits: kinds.map(kindFace),
+        isFuriten:
+            viewer?.seat === seat
+                ? isViewerFuriten(kinds, player, {
+                      isFuriten: viewer.isFuriten,
+                      isRiichi: player.isRiichi,
+                  })
+                : isFuriten(kinds, player),
+        waits,
     };
 }
 
@@ -420,6 +441,7 @@ interface Viewing {
     readonly honbaSticks: number | null;
     /** The table's seats, to judge a shown hand's furiten by; null on a table out of step. */
     readonly players: readonly PlayerState[] | null;
+    readonly viewer: ResultViewer | null;
 }
 
 function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing): WinPageDisplay {
@@ -436,7 +458,7 @@ function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing)
         sticks: winnerSticks(winner, viewing.honbaSticks),
         title: winTitle(result),
         uraIndicators: winner.uraDoraIndicators.map((tile) => tile136toString(tile, hasAkadora)),
-        ...shownWaits(winner.seat, winner, viewing.players),
+        ...shownWaits(winner.seat, winner, viewing),
         winnerName: names.name(winner.seat),
         winnerSeat: winner.seat,
         winningTile: handTile(winner.winningTile, hasAkadora),
@@ -470,7 +492,7 @@ function shownHand(hand: ShownHandResult, viewing: Viewing): DrawPageDisplay["ha
     return {
         hand: resultHand(hand.closedTiles, hand.melds, viewing.hasAkadora),
         name: viewing.names.name(hand.seat),
-        ...shownWaits(hand.seat, hand, viewing.players),
+        ...shownWaits(hand.seat, hand, viewing),
     };
 }
 
@@ -670,6 +692,7 @@ export function roundEndDisplay(
         honbaSticks: table.inStep ? table.honbaSticks : null,
         names,
         players: table.inStep ? players : null,
+        viewer: view.viewer,
     };
     return {
         body: resultBody(table, shown.page, viewing),

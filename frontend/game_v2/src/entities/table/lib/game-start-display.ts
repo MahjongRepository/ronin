@@ -10,11 +10,6 @@ const GAME_TYPE_NAMES: Readonly<Record<GameType, MessageKey>> = {
     [GAME_TYPE.TONPUSEN]: "game.type.tonpuu",
 };
 
-const WIRE_GAME_TYPES: ReadonlyMap<string, GameType> = new Map([
-    ["hanchan", GAME_TYPE.HANCHAN],
-    ["tonpusen", GAME_TYPE.TONPUSEN],
-]);
-
 /** A seat at the table: its seat wind, its player, and whether it deals, is the viewer's or AI. */
 export interface GameStartSeat {
     readonly seat: number;
@@ -114,11 +109,10 @@ export function replaySeatingDisplay(
 
 export function observeSeatingDisplay(
     players: readonly string[],
-    wireGameType: string,
+    gameType: GameType | null,
 ): GameStartDisplayState {
-    const gameType = WIRE_GAME_TYPES.get(wireGameType);
     return {
-        gameType: gameType === undefined ? null : t(GAME_TYPE_NAMES[gameType]),
+        gameType: gameType === null ? null : t(GAME_TYPE_NAMES[gameType]),
         round: roundName(WIND.EAST, 1),
         seats: players.map((name, wind) => ({
             isAiPlayer: false,

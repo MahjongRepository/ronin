@@ -33,10 +33,10 @@ export interface ReplayLineError {
     readonly detail: string;
 }
 
-/** A replay file's event records, beside its first damaged record. */
+/** Records decoded in order, each with its record number, up to the first that could not be decoded, the failure. */
 export interface ReplayFileLines {
     readonly lines: readonly ReplayFileLine[];
-    readonly errors: readonly ReplayLineError[];
+    readonly failure: ReplayRecordFailure | null;
 }
 
 export type ReplayRecordFailure =
@@ -75,14 +75,13 @@ export function replayLineTableEvent(line: ReplayLine): TableEvent | null {
     return isReplayEvent(line) || isSeatControlLine(line) ? line : null;
 }
 
-interface DecodedRecords {
-    readonly lines: readonly ReplayFileLine[];
-    readonly failure: ReplayRecordFailure | null;
-}
-
-function readRecords(content: Uint8Array): DecodedRecords {
+/**
+ * Decode `content`'s records, numbering them from `firstNumber`, up to the first that is cut short or invalid, which is
+ * the failure; the ones after it are not read.
+ */
+export function decodeRecordsFrom(content: Uint8Array, firstNumber: number): ReplayFileLines {
     const lines: ReplayFileLine[] = [];
-    let lineNumber = 1;
+    let lineNumber = firstNumber;
     try {
         for (const value of decodeReplayRecords(content)) {
             lines.push({ lineNumber, raw: value });
@@ -98,6 +97,11 @@ function readRecords(content: Uint8Array): DecodedRecords {
     return { failure: null, lines };
 }
 
+/** A record that could not be decoded, as the line error a reader reports. */
+export function recordFailureError(failure: ReplayRecordFailure): ReplayLineError {
+    return { detail: recordFailureDetail(failure), lineNumber: failure.record };
+}
+
 function recordFailureDetail(failure: ReplayRecordFailure): string {
     if (failure.kind === "incomplete_record") {
         return `Incomplete MessagePack record ${failure.record}`;
@@ -106,7 +110,7 @@ function recordFailureDetail(failure: ReplayRecordFailure): string {
     return `Invalid MessagePack record ${failure.record}: ${cause instanceof Error ? cause.message : String(cause)}`;
 }
 
-function versionRefusal(records: DecodedRecords): ReplayRefusal | null {
+function versionRefusal(records: ReplayFileLines): ReplayRefusal | null {
     const [first] = records.lines;
     if (first === undefined) {
         return records.failure ?? { kind: "empty" };
@@ -125,15 +129,10 @@ export function readReplayFile(content: Uint8Array): ReplayFileRead {
     if (content.length > MAX_REPLAY_BYTES) {
         return { ok: false, refusal: { kind: "too_large" } };
     }
-    const records = readRecords(content);
+    const records = decodeRecordsFrom(content, 1);
     const refusal = versionRefusal(records);
     if (refusal !== null) {
         return { ok: false, refusal };
     }
-    const { failure } = records;
-    const errors =
-        failure === null
-            ? []
-            : [{ detail: recordFailureDetail(failure), lineNumber: failure.record }];
-    return { errors, lines: records.lines.slice(1), ok: true };
+    return { failure: records.failure, lines: records.lines.slice(1), ok: true };
 }

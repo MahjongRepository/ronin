@@ -25,6 +25,7 @@ function renderResult(table: TableState, page = 0, onPage?: (page: number) => vo
         overGameEnd: false,
         page,
         resultPresentation: "settled",
+        viewerFuriten: false,
         viewerSeat: null,
     });
     assert(panel !== null);
@@ -60,6 +61,7 @@ async function mountResultOnBoard(table: TableState): Promise<HTMLElement> {
         overGameEnd: false,
         page: 0,
         resultPresentation: "settled",
+        viewerFuriten: false,
         viewerSeat: null,
     });
     assert(panel !== null);
@@ -82,6 +84,7 @@ function heldResultPanel(table: TableState, page: number, bottomSeat = 0): Table
         overGameEnd: false,
         page,
         resultPresentation: "held",
+        viewerFuriten: false,
         viewerSeat: null,
     });
     assert(panel !== null);
