@@ -1,0 +1,257 @@
+import { html, nothing, render } from "lit-html";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+    animations,
+    draw,
+    drawn,
+    getAnimationFrames,
+    hiddenTiles,
+    host,
+    movingHand,
+    perspective,
+    renderHand,
+    setUpBoardMotion,
+    show,
+    table,
+    tearDownBoardMotion,
+    tileBoxReads,
+} from "#tests/fixtures/board-motion";
+import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
+import { planTileMotion } from "@/entities/table/lib/board-motion";
+import { type BoardMotionCue, type BoardPerspective } from "@/entities/table/model/board-types";
+import { type TableState } from "@/entities/table/model/types";
+import { animateBoard } from "@/entities/table/ui/board-motion-directive";
+import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
+import { snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
+import { Hand, type HandTile } from "@/entities/tile";
+
+beforeEach(setUpBoardMotion);
+
+afterEach(tearDownBoardMotion);
+
+async function showMovingHand(
+    tiles: readonly HandTile[],
+    sequence: number,
+    mode: BoardMotionCue["mode"] = "step",
+): Promise<void> {
+    const state = tableStateToDisplayState(table(true), perspective);
+    render(
+        html`<div
+      class="game-board"
+      ${animateBoard(state, { cue: { mode, sequence }, preview: undefined }, true)}
+    >
+      <div data-area="bottom-hand">${Hand({ tiles })}</div>
+    </div>`,
+        host,
+    );
+    await Promise.resolve();
+}
+
+function getMovingFace(): HTMLElement {
+    const face = host.querySelector<HTMLElement>(".hand-tile[data-tile-id='4'] > .tile");
+    if (face === null) {
+        throw new Error("Expected a moving tile");
+    }
+    return face;
+}
+
+async function startRevealingHand(): Promise<{
+    state: TableState;
+    view: BoardPerspective;
+}> {
+    const view = { bottomSeat: 0, reveal: "bottom" } as const;
+    const dealt = table(true);
+    await show(dealt, { mode: "reset", sequence: 0 }, { view });
+    const state = { ...dealt, revealedSeats: [1] };
+    await show(state, { mode: "step", sequence: 1 }, { view });
+    return { state, view };
+}
+
+describe("moving hand feedback", () => {
+    it("updates disabled and selected feedback without restarting a tile's movement", async () => {
+        const tiles = [
+            { face: "1m", show: "face", state: "waiting", tileId: 0 },
+            { face: "2m", show: "face", state: "waiting", tileId: 4 },
+        ] as const satisfies readonly HandTile[];
+        host.insertAdjacentHTML(
+            "beforeend",
+            `<style>
+            .hand-tile--disabled .tile { filter: grayscale(1) brightness(0.82); }
+            .hand-tile--selected .tile { outline: 3px solid red; outline-offset: 2px; }
+        </style>`,
+        );
+        await showMovingHand(tiles, 0);
+        await showMovingHand(tiles.toReversed(), 1);
+        const moving = getMovingFace();
+        animations.forEach((animation) => {
+            animation.currentTime = 60;
+        });
+        await showMovingHand(
+            tiles.toReversed().map((tile) => ({ ...tile, state: "disabled" })),
+            1,
+        );
+        expect(getComputedStyle(moving).filter).toBe("grayscale(1) brightness(0.82)");
+        await showMovingHand(
+            tiles.toReversed().map((tile) => ({ ...tile, state: "selected" })),
+            1,
+        );
+        expect([
+            getMovingFace(),
+            getComputedStyle(moving).filter,
+            getComputedStyle(moving).outline,
+            getComputedStyle(moving).outlineOffset,
+            animations.map((animation) => animation.currentTime),
+            hiddenTiles(),
+            host.querySelector(".board-motion"),
+        ]).toEqual([moving, "", "red solid 3px", "2px", [60, 60], 0, null]);
+    });
+});
+
+describe("shared tile depth", () => {
+    it("stages a revealed hand inside its native slots and keeps its timing through redraws, which measure no tile", async () => {
+        const { state, view } = await startRevealingHand();
+        expect([
+            animations.length,
+            host.querySelectorAll(".hand-tile > .board-reveal-back").length,
+            host.querySelector(".board-motion"),
+        ]).toEqual([13, 13, null]);
+        animations[0].finish();
+        animations[5].currentTime = 90;
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
+        await show(state, { mode: "step", sequence: 1 }, { view });
+        expect([
+            animations.length,
+            animations[5].currentTime,
+            host.querySelectorAll(".hand-tile > .board-reveal-back").length,
+            tileBoxReads(),
+        ]).toEqual([13, 90, 12, 0]);
+        render(nothing, host);
+        expect(animations.map((animation) => animation.playState)).toEqual(Array(13).fill("idle"));
+    });
+
+    it("covers a hand revealed in the same task as an earlier update with the backs it showed before both", async () => {
+        const view = { bottomSeat: 0, reveal: "bottom" } as const;
+        const dealt = table(true);
+        await show(dealt, { mode: "reset", sequence: 0 }, { view });
+        draw(drawn(dealt), { mode: "step", sequence: 1 }, { view });
+        await show(
+            { ...drawn(dealt), revealedSeats: [1] },
+            { mode: "step", sequence: 2 },
+            { view },
+        );
+        const backs = [...host.querySelectorAll(".hand-tile > .board-reveal-back")];
+        expect([backs.length, backs.every((back) => back.classList.contains("tile-back"))]).toEqual(
+            [13, true],
+        );
+    });
+});
+
+describe("side hand depth", () => {
+    it.each(["left", "right"] as const)(
+        "moves the %s hand in its rotated frame on translate alone, leaving the lift's transform free",
+        (seat) => {
+            const { player } = movingHand(seat);
+            const [start, end] = getAnimationFrames(animations[0]);
+            expect(animations).toHaveLength(2);
+            expect([hiddenTiles(), host.querySelector(".board-motion")]).toEqual([0, null]);
+            expect([start.left, start.top, start.transform]).toEqual([
+                undefined,
+                undefined,
+                undefined,
+            ]);
+            const [across, down] = String(start.translate).split(" ").map(Number.parseFloat);
+            expect([across, down]).toEqual([
+                expect.closeTo(0),
+                expect.closeTo(seat === "left" ? -32 : 32),
+            ]);
+            expect(end.translate).toBe("0px 0px");
+            player.cancel();
+        },
+    );
+});
+
+describe("own hand sort", () => {
+    it("slides a closing slot along the row alone when the hover over its reused button lifted its destination", () => {
+        const tiles = [0, 4, 8, 12].map((tileId): HandTile => ({
+            face: "1m",
+            show: "face",
+            state: "selectable",
+            tileId,
+        }));
+        renderHand(tiles, vi.fn());
+        const before = snapshotTiles(host);
+        renderHand(
+            tiles.filter(({ tileId }) => tileId !== 4),
+            vi.fn(),
+        );
+        const after = snapshotTiles(host).map((tile, index) =>
+            index === 1
+                ? {
+                      ...tile,
+                      rect: {
+                          height: tile.rect.height,
+                          left: tile.rect.left,
+                          top: tile.rect.top - 10,
+                          width: tile.rect.width,
+                      },
+                  }
+                : tile,
+        );
+        const player = new BoardMotionPlayer(host);
+        player.play(planTileMotion(before, after), before, after);
+        expect(
+            animations.map((animation) => String(getAnimationFrames(animation)[0].translate)),
+        ).toEqual(["32px 0px", "32px 0px"]);
+        player.cancel();
+    });
+});
+
+describe("replay motion", () => {
+    const tiles = [
+        { face: "1m", show: "face", tileId: 0 },
+        { face: "2m", show: "face", tileId: 4 },
+        { face: "3m", show: "face", tileId: 8 },
+    ] as const satisfies readonly HandTile[];
+
+    it("settles the previous hand before measuring the next move", async () => {
+        await showMovingHand(tiles, 0, "replay");
+        await showMovingHand(tiles.toReversed(), 1, "replay");
+        expect([animations.length, host.querySelectorAll(".hand-tile--parted").length]).toEqual([
+            2, 2,
+        ]);
+        await showMovingHand(tiles, 2, "replay");
+        expect(animations.map((animation) => animation.playState)).toEqual([
+            "idle",
+            "idle",
+            "paused",
+            "paused",
+        ]);
+        expect(getAnimationFrames(animations[2])[0].translate).toBe("64px 0px");
+        expect([hiddenTiles(), host.querySelector(".board-motion")]).toEqual([0, null]);
+        animations.forEach((animation) => {
+            animation.finish();
+        });
+        await Promise.resolve();
+        expect(host.querySelectorAll(".hand-tile--parted")).toHaveLength(0);
+    });
+
+    it("unmarks its parted slots on cancel though a moving slot's tile was replaced", async () => {
+        await showMovingHand(tiles, 0, "replay");
+        await showMovingHand(tiles.toReversed(), 1, "replay");
+        const slot = host.querySelector(".hand-tile");
+        host.querySelector(".hand-tile > .tile")?.replaceWith(document.createElement("span"));
+        const marked = slot?.classList.contains("hand-tile--parted");
+        render(nothing, host);
+        expect([marked, slot?.classList.contains("hand-tile--parted")]).toEqual([true, false]);
+    });
+
+    it("animates only the newest move when replay steps share a render task", async () => {
+        await showMovingHand(tiles, 0, "replay");
+        const pending = showMovingHand(tiles.toReversed(), 1, "replay");
+        await showMovingHand([tiles[1], tiles[2], tiles[0]], 2, "replay");
+        await pending;
+        expect(animations).toHaveLength(2);
+        expect(getAnimationFrames(animations[0])[0].translate).toBe("32px 0px");
+    });
+});

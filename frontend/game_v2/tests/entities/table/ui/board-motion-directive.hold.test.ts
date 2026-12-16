@@ -1,0 +1,245 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+    animations,
+    bottomOnly,
+    discardDraw,
+    draw,
+    drawn,
+    getAnimationFrames,
+    getBox,
+    host,
+    opponentDrew,
+    setUpBoardMotion,
+    show,
+    table,
+    targetOf,
+    tearDownBoardMotion,
+} from "#tests/fixtures/board-motion";
+import { BOARD_MOTION } from "@/entities/table/lib/board-motion";
+import { type TableState } from "@/entities/table/model/types";
+
+beforeEach(setUpBoardMotion);
+
+afterEach(tearDownBoardMotion);
+
+async function showHeldDraw(): Promise<TableState> {
+    const view = { view: bottomOnly };
+    const dealt = table(true);
+    await show(drawn(dealt), { mode: "reset", sequence: 0 }, view);
+    await show(discardDraw(dealt), { mode: "step", sequence: 1 }, view);
+    const after = opponentDrew(discardDraw(dealt));
+    await show(after, { mode: "step", sequence: 2 }, view);
+    return after;
+}
+
+function heldTile(): Element | null {
+    return host.querySelector("[data-area='right-hand'] .hand-drawn-gap > .tile");
+}
+
+function indicatorShift(animation: Animation | undefined): readonly unknown[] {
+    const [start] = animation === undefined ? [] : getAnimationFrames(animation);
+    return [targetOf(animation), start?.left, start?.top, start?.translate, start?.transform];
+}
+
+function measureShiftedIndicator(this: HTMLElement): DOMRect {
+    if (!this.matches(".board-dora__tile > .tile")) {
+        return getBox(this);
+    }
+    return new DOMRect(this.classList.contains("tile-back") ? 500 : 510, 100, 30, 40);
+}
+
+describe("opponent draw hold", () => {
+    it("holds a round's opening draw shown after its deal for the deal hold", async () => {
+        const dealt = table(true);
+        await show(dealt, { mode: "reset", sequence: 0 }, { view: bottomOnly });
+        await show(opponentDrew(dealt), { mode: "step", sequence: 1 }, { view: bottomOnly });
+        const hold = animations.at(-1);
+        expect([animations.length, targetOf(hold), hold?.effect?.getTiming().duration]).toEqual([
+            1,
+            heldTile(),
+            BOARD_MOTION.dealHold,
+        ]);
+    });
+
+    it("holds an opponent's draw after a discard through a redraw, ends the hold at the next cue and slides a moved indicator", async () => {
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+            measureShiftedIndicator,
+        );
+        const after = await showHeldDraw();
+        const hold = animations.at(-1);
+        expect([animations.length, targetOf(hold)]).toEqual([3, heldTile()]);
+        await show(after, { mode: "step", sequence: 2 }, { view: bottomOnly });
+        expect([hold?.playState, targetOf(hold)]).toEqual(["paused", heldTile()]);
+        await show(
+            { ...after, doraIndicators: [24] },
+            { mode: "step", sequence: 3 },
+            { view: bottomOnly },
+        );
+        expect([animations.length, hold?.playState]).toEqual([4, "idle"]);
+        expect(indicatorShift(animations.at(-1))).toEqual([
+            host.querySelector(".board-dora__tile"),
+            undefined,
+            undefined,
+            undefined,
+            "translate(-10px, 0px) scale(1)",
+        ]);
+    });
+
+    it("holds an opponent's draw committed with the discard until the discard lands and the pause passes", async () => {
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+        const view = { view: bottomOnly };
+        const dealt = table(true);
+        await show(drawn(dealt), { mode: "reset", sequence: 0 }, view);
+        draw(discardDraw(dealt), { mode: "step", sequence: 1 }, view);
+        await show(opponentDrew(discardDraw(dealt)), { mode: "step", sequence: 2 }, view);
+        const hold = animations.at(-1);
+        expect([animations.length, hold?.effect?.getTiming().duration]).toEqual([
+            2,
+            BOARD_MOTION.landing + BOARD_MOTION.drawHold,
+        ]);
+    });
+});
+
+function anonymousOpponent(state: TableState): TableState {
+    return {
+        ...state,
+        players: state.players.map((player) =>
+            player.seat === 1 ? { ...player, concealedCount: 13, tiles: [] } : player,
+        ),
+    };
+}
+
+function opponentTedashi(state: TableState): TableState {
+    return {
+        ...state,
+        lastDiscardSeat: 1,
+        players: state.players.map((player) =>
+            player.seat === 1
+                ? {
+                      ...player,
+                      concealedCount: player.concealedCount - 1,
+                      discards: [
+                          ...player.discards,
+                          { isRiichi: false, isTsumogiri: false, tileId: 121 },
+                      ],
+                      drawnConcealed: false,
+                  }
+                : player,
+        ),
+    };
+}
+
+function movesOpponentHandSlot(animation: Animation): boolean {
+    const target = targetOf(animation);
+    return target?.matches("[data-area='right-hand'] [data-tile-id]") === true;
+}
+
+async function showOpponentTedashi(): Promise<TableState> {
+    const view = { view: bottomOnly };
+    const dealt = anonymousOpponent(table(true));
+    await show(dealt, { mode: "reset", sequence: 0 }, view);
+    await show(opponentDrew(dealt), { mode: "step", sequence: 1 }, view);
+    const discarded = opponentTedashi(opponentDrew(dealt));
+    await show(discarded, { mode: "step", sequence: 2 }, view);
+    return discarded;
+}
+
+describe("opponent tedashi hole", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+    });
+
+    it("keeps the hole through another seat's draw and closes it at once when the discarder draws again", async () => {
+        const view = { view: bottomOnly };
+        const discarded = await showOpponentTedashi();
+        const closes = animations.filter(movesOpponentHandSlot);
+        expect([
+            closes.length > 1,
+            closes[0] && getAnimationFrames(closes[0]).map((frame) => frame.easing),
+            vi.getTimerCount(),
+        ]).toEqual([true, ["linear", BOARD_MOTION.settleEasing, "linear"], 1]);
+        const nextDrew = opponentDrew(discarded, 2);
+        await show(nextDrew, { mode: "step", sequence: 3 }, view);
+        expect([
+            closes.filter((animation) => animation.playState === "idle"),
+            vi.getTimerCount(),
+        ]).toEqual([[], 2]);
+        await show(opponentDrew(nextDrew), { mode: "step", sequence: 4 }, view);
+        expect([
+            closes.every((animation) => animation.playState === "idle"),
+            animations.filter(
+                (animation) => animation.playState !== "idle" && movesOpponentHandSlot(animation),
+            ),
+            vi.getTimerCount(),
+        ]).toEqual([true, [], 1]);
+    });
+});
+
+function leftSeatDiscarded(dealt: TableState): TableState {
+    return {
+        ...dealt,
+        lastDiscardSeat: 3,
+        players: dealt.players.map((player) =>
+            player.seat === 3
+                ? {
+                      ...player,
+                      discards: [{ isRiichi: false, isTsumogiri: false, tileId: 100 }],
+                      tiles: player.tiles.filter((tileId) => tileId !== 100),
+                  }
+                : player,
+        ),
+    };
+}
+
+function cueOf(animation: Animation | undefined): readonly unknown[] {
+    const frames = animation ? getAnimationFrames(animation) : [];
+    return [
+        targetOf(animation),
+        animation?.effect?.getTiming().duration,
+        frames.map((frame) => [frame.visibility, frame.translate, frame.easing]),
+    ];
+}
+
+describe("own draw hold", () => {
+    const QUADRATIC_OUT = "cubic-bezier(0.333, 0.667, 0.667, 1)";
+    const raised = `0 ${-100 * BOARD_MOTION.drawCueDrop}%`;
+
+    it("hides the viewer's draw committed with the left seat's discard until it lands and the draw hold passes, a step and never a blend into view, then settles it from just above its slot", async () => {
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+        const view = { view: bottomOnly };
+        const discarded = leftSeatDiscarded(table(true));
+        await show(table(true), { mode: "reset", sequence: 0 }, view);
+        draw(discarded, { mode: "step", sequence: 1 }, view);
+        await show(drawn(discarded), { mode: "step", sequence: 2 }, view);
+        expect(cueOf(animations.at(-1))).toEqual([
+            host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
+            BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
+            [
+                ["hidden", raised, "step-end"],
+                ["visible", raised, QUADRATIC_OUT],
+                ["visible", "0 0", "linear"],
+            ],
+        ]);
+    });
+
+    it("shows the viewer's draw at once when it comes after the draw hold has passed, resting raised before it settles", async () => {
+        const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+        const view = { view: bottomOnly };
+        const discarded = leftSeatDiscarded(table(true));
+        await show(table(true), { mode: "reset", sequence: 0 }, view);
+        await show(discarded, { mode: "step", sequence: 1 }, view);
+        now.mockReturnValue(1000 + BOARD_MOTION.landing + BOARD_MOTION.drawHold + 1);
+        await show(drawn(discarded), { mode: "step", sequence: 2 }, view);
+        expect(cueOf(animations.at(-1))).toEqual([
+            host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
+            BOARD_MOTION.leadIn + BOARD_MOTION.drawCue,
+            [
+                ["visible", raised, "linear"],
+                ["visible", raised, QUADRATIC_OUT],
+                ["visible", "0 0", "linear"],
+            ],
+        ]);
+    });
+});

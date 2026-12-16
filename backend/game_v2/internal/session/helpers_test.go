@@ -503,3 +503,61 @@ func seedSeating(t *testing.T, seats ...int) engine.Seed {
 	t.Fatalf("no seed seats players at %v", seats)
 	return seed
 }
+
+func noWaits(timing *session.Timing) {
+	timing.GameStartConfirm = 0
+	timing.AITurnDelay = 0
+}
+
+func soloDealer(t *testing.T, options ...option) (*harness, *fakeConn) {
+	t.Helper()
+	seed := seedSeating(t, 0)
+	h := newHarness(t, append([]option{withSeed(seed), withWalls(shuffledWall(seed, 0), shuffledWall(seed, 1))},
+		options...)...)
+	return h, h.start("Alice")[0]
+}
+
+func lastDraw(t *testing.T, conn *fakeConn) wire.Map {
+	t.Helper()
+	draws := ofEvent(conn.messages(), wire.EventDraw)
+	if len(draws) == 0 {
+		t.Fatalf("%s got no draw", conn.id)
+	}
+
+	return draws[len(draws)-1]
+}
+
+func lastOpening(t *testing.T, conn *fakeConn) wire.Map {
+	t.Helper()
+	for _, m := range slices.Backward(conn.messages()) {
+		if _, ok := m.Get(wire.KeyBankSeconds); ok && sessionType(m) == "" {
+			return m
+		}
+	}
+	t.Fatalf("%s got no opening", conn.id)
+	return nil
+}
+
+func threeHumans(t *testing.T, wall [tile.TileIDCount]tile.TileID) (*harness, [3]*fakeConn) {
+	t.Helper()
+	h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(wall), withTiming(noWaits))
+	conns := h.start("Alice", "Bob", "Carol")
+	return h, [3]*fakeConn{conns[0], conns[1], conns[2]}
+}
+
+func callPrompt(t *testing.T, conn *fakeConn) wire.Map {
+	t.Helper()
+	prompts := ofEvent(conn.messages(), wire.EventCallPrompt)
+	if len(prompts) != 1 {
+		t.Fatalf("%s got %d call prompts, want 1", conn.id, len(prompts))
+	}
+
+	return prompts[0]
+}
+
+func answer(waitID int, action play.Action) messaging.GameActionMessage {
+	kinds := map[play.ActionKind]messaging.GameAction{
+		play.ActionPass: messaging.GameActionPass, play.ActionRon: messaging.GameActionRon,
+	}
+	return messaging.GameActionMessage{Action: kinds[action.Kind()], WaitID: waitID, Play: play.Some(action)}
+}

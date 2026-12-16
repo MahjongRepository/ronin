@@ -78,7 +78,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   insets a phone board honours is `src/styles/AGENTS.md`). The geometry must lay out whole and tappable in the
   shown-bars boxes: an iPhone 11's Safari (896x275) and an Android Chrome's (891x331) are the visual check's
   `BROWSER_PHONES` (`scripts/visual-check/viewports.ts`), and the floor display's Safari box (667x236) is pinned by
-  `tests/entities/table/lib/board-geometry.test.ts` alone. The rotate panel is a media query's choice alone; the session runs on under it.
+  `tests/entities/table/lib/board-geometry-*.test.ts` alone. The rotate panel is a media query's choice alone; the session runs on under it.
   `supportsBoardCss` checks the CSS features the board cannot lay out without, and a browser lacking one gets a
   notice instead of any page (the lobby shows a banner). A new CSS feature the layout depends on joins that check.
 * `npm run sprite` rebuilds each tile set's committed sprite and its settings preview after a tile SVG

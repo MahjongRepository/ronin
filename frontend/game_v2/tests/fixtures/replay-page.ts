@@ -1,0 +1,92 @@
+import { assert } from "vitest";
+
+import { engineReplayBytes } from "#tests/fixtures/replays";
+import {
+    DEFAULT_REPLAY_PREFS,
+    type LoadedReplayScreen,
+    type ReplayPageEffect,
+    type ReplayPageInput,
+    type ReplayPrefs,
+    type ReplayScreen,
+    roundPosition,
+    stepReplayPage,
+} from "@/entities/replay";
+
+export const LOADING: ReplayScreen = { kind: "loading", waiting: false };
+
+interface OpenOptions {
+    readonly autoplay?: boolean;
+    readonly prefs?: ReplayPrefs;
+    readonly soundOn?: boolean;
+    readonly animationsOn?: boolean;
+}
+
+export function opened(
+    name: string,
+    search = "",
+    {
+        animationsOn = true,
+        autoplay = false,
+        prefs = DEFAULT_REPLAY_PREFS,
+        soundOn = false,
+    }: OpenOptions = {},
+): LoadedReplayScreen {
+    const { screen } = stepReplayPage(LOADING, {
+        at: 0,
+        fetched: { content: engineReplayBytes(name), ok: true },
+        kind: "fetched",
+        opening: {
+            animationsOn,
+            autoplay,
+            prefs,
+            roundListOpen: false,
+            search,
+            soundOn,
+            stickersOn: true,
+        },
+    });
+    assert(screen.kind === "loaded");
+    return screen;
+}
+
+export function step(
+    screen: ReplayScreen,
+    input: ReplayPageInput,
+    at = 0,
+): ReturnType<typeof stepReplayPage> {
+    return stepReplayPage(screen, { ...input, at });
+}
+
+export function loaded(screen: ReplayScreen): LoadedReplayScreen {
+    assert(screen.kind === "loaded");
+    return screen;
+}
+
+/** The screen's position as the address names it, with the result's page. */
+export function where(screen: ReplayScreen): [number, number, number] {
+    const { replay, view } = loaded(screen);
+    const { round, step: at } = roundPosition(replay.navigation, view.cursor);
+    return [round, at, view.cursor.page];
+}
+
+/** Step each input in turn at its time, returning every screen and all the effects asked. */
+export function script(
+    start: ReplayScreen,
+    inputs: readonly (readonly [ReplayPageInput, number])[],
+): {
+    readonly screens: readonly ReplayScreen[];
+    readonly effects: readonly ReplayPageEffect[];
+} {
+    const [first, ...rest] = inputs;
+    if (first === undefined) {
+        return { effects: [], screens: [] };
+    }
+    const next = step(start, ...first);
+    const later = script(next.screen, rest);
+    return {
+        effects: [...next.effects, ...later.effects],
+        screens: [next.screen, ...later.screens],
+    };
+}
+
+export const WRITE_ADDRESS = { kind: "write_address" };

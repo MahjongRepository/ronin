@@ -1,0 +1,298 @@
+import { type MockInstance, describe, expect, it, onTestFinished, vi } from "vitest";
+
+import {
+    FULL_TURN_TILE,
+    type FakeConnection,
+    type FakeOverrides,
+    JOIN,
+    PROMPT_WAIT_ID,
+    mountInDocument,
+    mountInDocumentAtCallPrompt,
+    mountWithFakes,
+    openCallPrompt,
+    openFullTurn,
+    press,
+    riverTile,
+} from "#tests/fixtures/game-view";
+import {
+    loadSeatScenario,
+    receivedPayload,
+    receivedThrough,
+} from "#tests/fixtures/seat-transcripts";
+import {
+    type ClientMessage,
+    NUM_TILES,
+    WIRE_KEY,
+    buildChiAction,
+    buildConfirmRoundAction,
+    buildDiscardAction,
+    buildPassAction,
+} from "@/shared/protocol";
+
+/** The first tile of the turn's hand that kuikae lets go, 4m, and the turn's wait id. */
+const FIRST_FREE_TILE = 12;
+const TURN_WAIT_ID = 3;
+const ROUND_END_WAIT_ID = 3;
+
+/** Join, then receive the double ron scenario's messages through its round end. */
+function openDoubleRonEnd(socket: FakeConnection): void {
+    const { transcript } = loadSeatScenario("double_ron_seat_1");
+    socket.handlers.onOpen();
+    for (const payload of receivedThrough(transcript, "round end")) {
+        socket.handlers.onMessage(payload);
+    }
+}
+
+/** Join, then receive the call prompt scenario's messages through its turn after the chi (kuikae blocks 3m). */
+function openKuikaeTurn(socket: FakeConnection): void {
+    const { transcript } = loadSeatScenario("call_prompt_seat_1");
+    socket.handlers.onOpen();
+    for (const payload of receivedThrough(transcript, "turn")) {
+        socket.handlers.onMessage(payload);
+    }
+}
+
+function openPlainRiichiDraw(connection: FakeConnection): ClientMessage {
+    const { transcript } = loadSeatScenario("own_turn_seat_1");
+    connection.handlers.onOpen();
+    for (const payload of receivedThrough(transcript, "furiten")) {
+        connection.handlers.onMessage(payload);
+    }
+
+    const { [WIRE_KEY.AVAILABLE_ACTIONS]: _offers, ...plain } = receivedPayload(
+        transcript,
+        "tsumo draw",
+    );
+    connection.handlers.onMessage(plain);
+    return buildDiscardAction(
+        Number(plain[WIRE_KEY.PACKED_MOVE]) % NUM_TILES,
+        Number(plain[WIRE_KEY.WAIT_ID]),
+    );
+}
+
+function openAutoDiscardDraw(connection: FakeConnection, host: HTMLElement): ClientMessage {
+    const { transcript } = loadSeatScenario("anchor_seat_1");
+    connection.handlers.onOpen();
+    for (const payload of receivedThrough(transcript, "own turn").slice(0, -1)) {
+        connection.handlers.onMessage(payload);
+    }
+
+    press(host, '.play-switch[title="Auto discard"]');
+    const draw = receivedPayload(transcript, "own turn");
+    connection.handlers.onMessage(draw);
+    return buildDiscardAction(
+        Number(draw[WIRE_KEY.PACKED_MOVE]) % NUM_TILES,
+        Number(draw[WIRE_KEY.WAIT_ID]),
+    );
+}
+
+function animationsSetting(animations: boolean): FakeOverrides {
+    return { motionSetting: { load: () => ({ animations }), save: () => {} } };
+}
+
+function sentTileShows(host: HTMLElement, discard: ClientMessage): readonly number[] {
+    const tileId = WIRE_KEY.TILE_ID in discard ? discard[WIRE_KEY.TILE_ID] : Number.NaN;
+    return [
+        host.querySelectorAll(".board-local .hand-tile--selected").length,
+        riverTile(host, tileId),
+    ];
+}
+
+function measureByArea(this: HTMLElement): DOMRect {
+    const area = this.closest<HTMLElement>("[data-area]")?.dataset.area ?? "";
+    return new DOMRect(0, area.endsWith("hand") ? 600 : 300, 30, 40);
+}
+
+function recordTileMotion(): MockInstance<HTMLElement["animate"]> {
+    const { animate: nativeAnimate } = HTMLElement.prototype;
+    const animate = vi
+        .spyOn(HTMLElement.prototype, "animate")
+        .mockImplementation(function animateQuietly(this: HTMLElement, frames, options) {
+            const animation = nativeAnimate.call(this, frames, options);
+            void animation.finished.catch(() => {});
+            return animation;
+        });
+    const measure = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(measureByArea);
+    onTestFinished(() => {
+        animate.mockRestore();
+        measure.mockRestore();
+    });
+    return animate;
+}
+
+/** Let the motion a render queued play, then count only what plays from here on. */
+async function restartMotionCount(animate: MockInstance<HTMLElement["animate"]>): Promise<void> {
+    await Promise.resolve();
+    animate.mockClear();
+}
+
+async function flightShows(
+    host: HTMLElement,
+    animate: MockInstance<HTMLElement["animate"]>,
+): Promise<readonly unknown[]> {
+    await Promise.resolve();
+    return [
+        animate.mock.calls.length,
+        host.querySelector(".board-motion__tile"),
+        riverTile(host, FULL_TURN_TILE),
+    ];
+}
+
+describe("mountGameView board", () => {
+    it.each([
+        { animations: true, shows: [0, 1] },
+        { animations: false, shows: [1, 0] },
+    ])(
+        "holds an Auto discard draw for one second before the driver sends it, its tile then selected and in the river as $shows with animations $animations",
+        ({ animations, shows }) => {
+            const { connections, clock, host } = mountWithFakes(animationsSetting(animations));
+            const [connection] = connections;
+            const discard = openAutoDiscardDraw(connection, host);
+            expect(connection.sent).toEqual([JOIN]);
+            expect(host.querySelectorAll(".board-local .hand-tile--selectable")).toHaveLength(14);
+
+            clock.advanceTo(999);
+            expect(connection.sent).toEqual([JOIN]);
+
+            clock.advanceTo(1000);
+            expect(connection.sent).toEqual([JOIN, discard]);
+            expect(sentTileShows(host, discard)).toEqual(shows);
+        },
+    );
+
+    it.each([
+        { animations: true, shows: [0, 1] },
+        { animations: false, shows: [1, 0] },
+    ])(
+        "shows a post-riichi draw for one second before the driver sends its discard, its tile then selected and in the river as $shows with animations $animations",
+        ({ animations, shows }) => {
+            const { connections, clock, host } = mountWithFakes(animationsSetting(animations));
+            const [connection] = connections;
+            const discard = openPlainRiichiDraw(connection);
+            expect([
+                connection.sent,
+                host.querySelectorAll(".board-local .hand-tile--selectable").length,
+            ]).toEqual([[JOIN], 1]);
+
+            clock.advanceTo(999);
+            expect(connection.sent).toEqual([JOIN]);
+
+            clock.advanceTo(1000);
+            expect(connection.sent).toEqual([JOIN, discard]);
+            expect(sentTileShows(host, discard)).toEqual(shows);
+        },
+    );
+
+    it("flies a tapped discard at once and keeps that one flight through the server's matching answer", async () => {
+        const animate = recordTileMotion();
+        const { connections, host } = mountInDocument();
+        const [answer] = openFullTurn(connections[0]);
+        await restartMotionCount(animate);
+        press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
+        const launched = await flightShows(host, animate);
+        connections[0].handlers.onMessage(answer);
+        const adopted = await flightShows(host, animate);
+
+        expect([launched[0], launched[1] instanceof HTMLElement, launched[2]]).toEqual([
+            1,
+            true,
+            1,
+        ]);
+        expect([adopted[0], adopted[1] === launched[1], adopted[2]]).toEqual([1, true, 1]);
+    });
+
+    it("sends one discard with the turn's wait id for a tapped tile, and nothing for a kuikae-blocked one or a second tap", () => {
+        const { connections, host } = mountWithFakes(animationsSetting(false));
+        openKuikaeTurn(connections[0]);
+
+        for (const tile of ["disabled", "selectable", "selected"]) {
+            press(host, `.board-local .hand-tile--${tile}`);
+        }
+
+        expect(connections[0].sent).toEqual([
+            JOIN,
+            buildDiscardAction(FIRST_FREE_TILE, TURN_WAIT_ID),
+        ]);
+        expect(
+            host.querySelectorAll('.game__play button.hand-tile:not([aria-disabled="true"])'),
+        ).toHaveLength(0);
+    });
+
+    it("pages a double ron by the next winner's name, its button focused for Enter or Space, sends one confirm on OK, then waits for the others, counting down", async () => {
+        const { connections, host } = mountInDocument();
+        openDoubleRonEnd(connections[0]);
+        await Promise.resolve();
+
+        const labels = [0, 1].map(() => {
+            const label = host.querySelector(
+                ".game__play .round-end-result__confirm-label",
+            )?.textContent;
+            const focused = document.activeElement?.classList.contains("round-end-result__confirm");
+            press(host, ".round-end-result__confirm");
+            return [label?.trim(), focused];
+        });
+
+        expect(labels).toEqual([
+            ["Bob›", true],
+            ["OK", true],
+        ]);
+        expect(connections[0].sent).toEqual([JOIN, buildConfirmRoundAction(ROUND_END_WAIT_ID)]);
+        expect(
+            host.querySelector(
+                ".game__play .round-end-result__confirm:not(.round-end-result__ghost)",
+            ),
+        ).toBeNull();
+        expect(
+            [".round-end-result__waiting", ".round-end-result__countdown"].map(
+                (part) =>
+                    host.querySelector(
+                        `.game__play .round-end-result__wait:not(.round-end-result__ghost) ${part}`,
+                    )?.textContent,
+            ),
+        ).toEqual(["Waiting for others", expect.stringMatching(/^\d+s left$/)]);
+    });
+
+    it("lets a seat that confirmed a double ron turn back to the first winner and on again, sending nothing more", async () => {
+        const { connections, host } = mountInDocument();
+        openDoubleRonEnd(connections[0]);
+        await Promise.resolve();
+        press(host, ".round-end-result__confirm");
+        press(host, ".round-end-result__confirm");
+
+        press(host, ".round-end-result__prev");
+        const onFirst = host
+            .querySelector(".game__play .round-end-result__confirm:not(.round-end-result__ghost)")
+            ?.getAttribute("aria-label");
+        press(host, ".round-end-result__confirm");
+
+        expect([
+            onFirst,
+            host.querySelector(".game__play .round-end-result__prev") !== null,
+        ]).toEqual(["Show Bob's win", true]);
+        expect(connections[0].sent).toEqual([JOIN, buildConfirmRoundAction(ROUND_END_WAIT_ID)]);
+    });
+
+    it("sends a pass with the prompt's wait id when the call prompt's Pass is pressed", () => {
+        const { connections, host } = mountWithFakes();
+        openCallPrompt(connections[0]);
+
+        press(host, ".decision-controls__action--pass");
+
+        expect(connections[0].sent).toEqual([JOIN, buildPassAction(PROMPT_WAIT_ID)]);
+    });
+
+    it("sends the selected chi once and stays quiet while the meld is pending", () => {
+        const { connections, host, sound } = mountInDocumentAtCallPrompt();
+        press(host, '.decision-controls__action[aria-label="Chii"]');
+        press(host, '.decision-controls__action[aria-label="Chii 2-man and 4-man"]');
+        expect(host.querySelector(".decision-controls")).toBeNull();
+        expect([
+            host.querySelector(".board-callout"),
+            sound.played.filter((cue) => cue.endsWith(".chi")),
+        ]).toEqual([null, []]);
+
+        expect(connections[0].sent).toEqual([JOIN, buildChiAction(8, [4, 12], PROMPT_WAIT_ID)]);
+    });
+});

@@ -1,6 +1,8 @@
 package score_test
 
 import (
+	"errors"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -153,4 +155,84 @@ func yakuIDs(value score.HandValue) []play.YakuID {
 	}
 
 	return ids
+}
+
+type yakuSummary struct {
+	Value play.Value
+	Yaku  []play.YakuID
+	Dora  play.DoraCount
+}
+
+type yakuCase struct {
+	hand      string
+	winTile   string
+	melds     []meld.Meld
+	situation score.Situation
+	dora      score.Dora
+	want      yakuSummary
+	wantErr   error
+}
+
+func yakuSummaryOf(value score.HandValue) yakuSummary {
+	return yakuSummary{Value: value.Value, Yaku: yakuIDs(value), Dora: value.Dora}
+}
+
+func yakuCheckCases(t *testing.T, rules score.Rules, cases ...yakuCase) {
+	t.Helper()
+	for _, c := range cases {
+		t.Run(c.hand+" on "+c.winTile, func(t *testing.T) {
+			value, err := valueOf(t, c.hand, c.winTile, c.melds, c.situation, c.dora, rules)
+			if c.wantErr != nil {
+				if !errors.Is(err, c.wantErr) {
+					t.Errorf("EstimateHandValue(%s on %s) error = %v, want %v", c.hand, c.winTile, err, c.wantErr)
+				}
+
+				return
+			}
+
+			got := yakuSummaryOf(value)
+			if err != nil || !reflect.DeepEqual(got, c.want) {
+				t.Errorf("EstimateHandValue(%s on %s) = %+v, %v, want %+v", c.hand, c.winTile, got, err, c.want)
+			}
+		})
+	}
+}
+
+func yakuHan(han, fu int, yaku ...play.YakuID) yakuSummary {
+	return yakuSummary{Value: play.Han{Han: han, Fu: fu}, Yaku: yaku}
+}
+
+func yakuHanWithDora(han, fu int, dora play.DoraCount, yaku ...play.YakuID) yakuSummary {
+	return yakuSummary{Value: play.Han{Han: han, Fu: fu}, Yaku: yaku, Dora: dora}
+}
+
+func yakuIndicators(t *testing.T, mpsz string) score.Dora {
+	t.Helper()
+	return score.Dora{Indicators: tiles(t, mpsz)}
+}
+
+func yakuWinds(seatWind, roundWind tile.Wind) score.Situation {
+	return score.Situation{Win: score.WinRon, SeatWind: seatWind, RoundWind: roundWind}
+}
+
+func yakuWith(situation score.Situation, win score.Win) score.Situation {
+	situation.Win = win
+	return situation
+}
+
+func yakuMustValue(
+	t *testing.T,
+	wholeHand, winTile string,
+	melds []meld.Meld,
+	situation score.Situation,
+	dora score.Dora,
+	rules score.Rules,
+) score.HandValue {
+	t.Helper()
+	value, err := valueOf(t, wholeHand, winTile, melds, situation, dora, rules)
+	if err != nil {
+		t.Fatalf("EstimateHandValue(%s on %s) error = %v", wholeHand, winTile, err)
+	}
+
+	return value
 }

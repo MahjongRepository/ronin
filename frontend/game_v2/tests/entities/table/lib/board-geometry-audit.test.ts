@@ -1,0 +1,384 @@
+import { describe, expect, it } from "vitest";
+
+import {
+    LIVE_SLOTS,
+    NO_INSETS,
+    REPLAY_SLOTS,
+    SEATED_SLOTS,
+    UNPLACED,
+    displacesNothing,
+    overlaps,
+    shownPlate,
+    slotAreas,
+    stickersSquare,
+    tenths,
+} from "#tests/fixtures/board-geometry";
+import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
+import {
+    LARGE_CHROME_HEIGHT,
+    LARGE_CHROME_WIDTH,
+    PAGE_GUTTER,
+    PHONE_HEIGHT,
+    SIDE_LANE_GAP,
+    SMALL_CHROME_WIDTH,
+} from "@/entities/table/lib/board-constants";
+import {
+    type BoardBox,
+    type BoardGeometry,
+    type BoardInput,
+    type BoardRect,
+    type BoardSlots,
+    boardGeometry,
+    desktopPlanMisfits,
+} from "@/entities/table/lib/board-geometry";
+import { STANDING_BODY } from "@/entities/tile";
+
+function slotsName(slots: BoardSlots): string {
+    return slots.stickers === true ? "seated" : slots.band;
+}
+
+const AUDIT_WIDTHS = Array.from({ length: 56 }, (_unused, step) => 800 + 32 * step);
+
+const AUDIT_HEIGHTS = Array.from({ length: 34 }, (_unused, step) => 544 + 32 * step);
+
+const AUDIT_SLOTS = [LIVE_SLOTS, SEATED_SLOTS, REPLAY_SLOTS] as const;
+
+const FAMILY_EDGE = [PHONE_HEIGHT + 2 * PAGE_GUTTER - 1, PHONE_HEIGHT + 2 * PAGE_GUTTER] as const;
+
+function crossing(axis: "height" | "width", threshold: number, across: number): BoardBox[] {
+    return Array.from({ length: 33 }, (_unused, step) => {
+        const along = threshold + 2 * PAGE_GUTTER - 16 + step;
+        return axis === "height"
+            ? { height: along, width: across }
+            : { height: across, width: along };
+    });
+}
+
+const AUDIT_LINES: readonly (readonly BoardBox[])[] = [
+    ...AUDIT_HEIGHTS.map((height) => AUDIT_WIDTHS.map((width) => ({ height, width }))),
+    ...AUDIT_WIDTHS.map((width) => AUDIT_HEIGHTS.map((height) => ({ height, width }))),
+    ...[640, 900, 1200].map((height) => crossing("width", SMALL_CHROME_WIDTH, height)),
+    ...[1240, 1440, 1600].map((height) => crossing("width", LARGE_CHROME_WIDTH, height)),
+    ...[2100, 2400, 2560].map((width) => crossing("height", LARGE_CHROME_HEIGHT, width)),
+];
+
+function auditInput(window: BoardBox, slots: BoardSlots): BoardInput {
+    return { appliedEdges: NO_INSETS, box: window, safeInsets: NO_INSETS, slots };
+}
+
+const auditSolved = new Map<string, BoardGeometry>();
+
+function audited(window: BoardBox, slots: BoardSlots): BoardGeometry {
+    const key = `${window.width}x${window.height} ${slotsName(slots)}`;
+    const solved = auditSolved.get(key) ?? boardGeometry(auditInput(window, slots));
+    auditSolved.set(key, solved);
+    return solved;
+}
+
+function auditedBoards(): readonly (readonly [string, BoardGeometry])[] {
+    const windows = new Map(
+        [
+            ...AUDIT_LINES.flat(),
+            ...AUDIT_WIDTHS.map((width) => ({ height: FAMILY_EDGE[1], width })),
+        ].map((window) => [`${window.width}x${window.height}`, window]),
+    );
+    return AUDIT_SLOTS.flatMap((slots) =>
+        [...windows].map(
+            ([size, window]) => [`${size} (${slotsName(slots)})`, audited(window, slots)] as const,
+        ),
+    );
+}
+
+function tileReserves(geometry: BoardGeometry): readonly (readonly [string, BoardRect])[] {
+    const { areas, lengths, strips } = geometry;
+    function length(name: string): number {
+        return lengths[name] ?? Number.NaN;
+    }
+    const lane = length("strip-depth") + SIDE_LANE_GAP;
+    const start = length("lines-start");
+    function line(seat: "left" | "right"): number {
+        return start + Math.max(length("full-reach"), strips?.[seat].line ?? Number.NaN);
+    }
+    return [
+        [
+            "left line",
+            {
+                bottom: line("left"),
+                left: length("col-left"),
+                right: length("col-left") + lane,
+                top: start,
+            },
+        ],
+        [
+            "right line",
+            {
+                bottom: line("right"),
+                left: length("col-right") - lane,
+                right: length("col-right"),
+                top: start,
+            },
+        ],
+        ["top strip", areas["strip-top"] ?? UNPLACED],
+        [
+            "centre",
+            {
+                bottom: length("cy") + length("h"),
+                left: length("cx") - length("hx"),
+                right: length("cx") + length("hx"),
+                top: length("cy") - length("h"),
+            },
+        ],
+        ...Object.entries(riverReserves(geometry)),
+    ];
+}
+
+function barlessControls(
+    geometry: BoardGeometry,
+): readonly (readonly [string, BoardRect | undefined])[] {
+    const { areas, arrangement, lengths } = geometry;
+    function length(name: string): number {
+        return lengths[name] ?? Number.NaN;
+    }
+    const fixed = [
+        [
+            "counters",
+            {
+                bottom: length("counters-top") + length("counters-h"),
+                left: length("counters-x"),
+                right: length("counters-x") + length("counters-w"),
+                top: length("counters-top"),
+            },
+        ],
+        ["cog", cogSquare(geometry)],
+    ] as const;
+    return arrangement === "pocket"
+        ? [
+              ...fixed,
+              ...(["switches", "furiten", "field"] as const).map(
+                  (slot) => [slot, areas[slot]] as const,
+              ),
+          ]
+        : fixed;
+}
+
+function inWindow(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    const tableTop = lengths["table-top"] ?? 0;
+    return (
+        rect.left >= 0 &&
+        rect.right <= box.width &&
+        rect.top + tableTop >= 0 &&
+        rect.bottom + tableTop <= box.height + PAGE_GUTTER
+    );
+}
+
+function levelWithOwnTiles(rect: BoardRect, { areas, lengths }: BoardGeometry): boolean {
+    const drawnFoot =
+        (areas["hand"]?.top ?? Number.NaN) + STANDING_BODY.height * (lengths["ow"] ?? Number.NaN);
+    return Math.abs(rect.bottom - drawnFoot) <= 0.001;
+}
+
+function centredUnderFelt(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    const tableHeight = lengths["table-h"] ?? box.height;
+    const over = rect.top - (tableHeight + PAGE_GUTTER);
+    const under = box.height + PAGE_GUTTER - (lengths["table-top"] ?? 0) - rect.bottom;
+    return over > 0 && Math.abs(over - under) <= 0.001;
+}
+
+function underFelt(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    return rect.top >= (lengths["table-h"] ?? box.height) + PAGE_GUTTER;
+}
+
+function barlessContent(geometry: BoardGeometry): readonly (readonly [string, BoardRect])[] {
+    const controls = [...Object.entries(geometry.areas), ...barlessControls(geometry)].filter(
+        ([name]) => !["corner", "cog"].includes(name),
+    );
+    return [
+        ...controls.flatMap(([name, rect]) => (rect === undefined ? [] : [[name, rect] as const])),
+        ...tileReserves(geometry),
+    ];
+}
+
+function inTable(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
+    return (
+        rect.left >= -0.001 &&
+        rect.top >= -0.001 &&
+        rect.right <= box.width + 0.001 &&
+        rect.bottom <= (lengths["table-h"] ?? box.height) + 0.001
+    );
+}
+
+function fitsUnderFelt({ arrangement, lengths }: BoardGeometry): boolean {
+    const spare = (lengths["table-below"] ?? 0) - (lengths["menu-size"] ?? Number.NaN);
+    return arrangement !== "bars" && spare >= 12;
+}
+
+function stickersPlaceFaults(geometry: BoardGeometry): string[] {
+    const slot = stickersSquare(geometry) ?? UNPLACED;
+    const cog = cogSquare(geometry) ?? UNPLACED;
+    const covered = [
+        ["cog", cog] as const,
+        ["hand", geometry.areas["hand"] ?? UNPLACED] as const,
+        ...(geometry.arrangement === "bars" ? tileReserves(geometry) : barlessContent(geometry)),
+    ];
+    const placed = {
+        "centred under the felt where it fits, else level with the own tiles": fitsUnderFelt(
+            geometry,
+        )
+            ? centredUnderFelt(slot, geometry)
+            : levelWithOwnTiles(slot, geometry),
+        "in the cog's column": Math.abs(slot.left - cog.left) <= 0.001,
+        "in the window": inWindow(slot, geometry),
+    };
+    return [
+        ...Object.entries(placed).flatMap(([place, held]) => (held ? [] : [`not ${place}`])),
+        ...covered
+            .filter(([, rect]) => overlaps(slot, rect))
+            .map(([content]) => `stickers on ${content}`),
+    ];
+}
+
+const CONTROL_SLOTS = ["switches", "furiten", "field", "corner", "actions"] as const;
+
+function controlAreaFaults(geometry: BoardGeometry): string[] {
+    const tracked = slotAreas(geometry.tracks);
+    return CONTROL_SLOTS.flatMap((slot) => {
+        const area = geometry.areas[slot];
+        if (area === undefined) {
+            return [];
+        }
+        const edges = [area.left, area.top, area.right, area.bottom];
+        const lines = tracked[slot] ?? [];
+        return [
+            edges.every(Number.isFinite) && area.left < area.right && area.top < area.bottom
+                ? []
+                : [`${slot} not a box`],
+            inTable(area, geometry) ? [] : [`${slot} off the table`],
+            tenths(edges).every(
+                (edge, index) => Math.abs(edge - (lines[index] ?? Number.NaN)) <= 0.11,
+            )
+                ? []
+                : [`${slot} off its tracks`],
+        ].flat();
+    });
+}
+
+describe("boardGeometry over desktop windows 32px apart and 1px across the chrome tiers' edges", () => {
+    it("never shrinks the river tile from a window to its wider or taller neighbour, live and replay", () => {
+        const shrinks = AUDIT_SLOTS.flatMap((slots) =>
+            AUDIT_LINES.flatMap((line) =>
+                line.slice(1).flatMap((window, step) => {
+                    const before = line[step] ?? window;
+                    const [smaller = Number.NaN, larger = Number.NaN] = [
+                        audited(before, slots),
+                        audited(window, slots),
+                    ].map(({ lengths }) => lengths["rw"]);
+                    if (larger >= smaller) {
+                        return [];
+                    }
+                    const misfits = desktopPlanMisfits(auditInput(window, slots), smaller).map(
+                        ({ misfits: why, plan }, order) =>
+                            `${order + 1}. ${plan.arrangement}/${plan.counters}/${plan.bar}: ${why.join(",") || "none"}`,
+                    );
+                    return [
+                        `rw ${smaller} at ${before.width}x${before.height} -> ${larger} at ${window.width}x${window.height} (${slotsName(slots)}); full-height misfits at rw ${smaller}: ${misfits.join("; ")}`,
+                    ];
+                }),
+            ),
+        );
+
+        expect(shrinks).toStrictEqual([]);
+    });
+
+    it("keeps a barless desktop's counters, cog and pocket controls in its table, off the side lines' full reach, the top strip, the centre and the rivers' reserves, live and replay", () => {
+        const barless = auditedBoards().filter(
+            ([, geometry]) =>
+                geometry.arrangement === "corner" || geometry.arrangement === "pocket",
+        );
+        const covered = barless.flatMap(([size, geometry]) => {
+            const reserves = tileReserves(geometry);
+            return barlessControls(geometry).flatMap(([control, rect]) =>
+                rect === undefined
+                    ? [`${control} missing at ${size}`]
+                    : [
+                          ...(inTable(rect, geometry)
+                              ? []
+                              : [`${control} off the table at ${size}`]),
+                          ...reserves
+                              .filter(
+                                  ([, reserve]) =>
+                                      !Object.values(reserve).every(Number.isFinite) ||
+                                      overlaps(rect, reserve),
+                              )
+                              .map(([reserve]) => `${control} on ${reserve} at ${size}`),
+                      ],
+            );
+        });
+
+        expect(new Set(barless.map(([, geometry]) => geometry.arrangement))).toStrictEqual(
+            new Set(["corner", "pocket"]),
+        );
+        expect(covered).toStrictEqual([]);
+    });
+
+    it("keeps a desktop replay's row of controls off both plates beside it", () => {
+        const rows = auditedBoards().filter(
+            ([size, { family, replay }]) =>
+                size.endsWith("(replay)") && family === "desktop" && replay === "row",
+        );
+        const covered = rows.flatMap(([size, geometry]) =>
+            (["bottom", "right"] as const)
+                .filter((seat) =>
+                    overlaps(geometry.areas["actions"] ?? UNPLACED, shownPlate(geometry, seat)),
+                )
+                .map((seat) => `the ${seat} plate at ${size}`),
+        );
+
+        expect(rows.length).toBeGreaterThan(0);
+        expect(covered).toStrictEqual([]);
+    });
+
+    it("stands a seated desktop's stickers button under its cog at the own row's foot, or under a barless board's felt where the window holds it, off every tile's reserve and control, without displacing the layout", () => {
+        const boards = new Map(auditedBoards());
+        const seated = [...boards].filter(([size]) => size.endsWith("(seated)"));
+        const places = seated.map(([, geometry]) => {
+            const slot = stickersSquare(geometry) ?? UNPLACED;
+            const bars = geometry.arrangement === "bars" ? "bars" : "barless";
+            return `${bars}, ${underFelt(slot, geometry) ? "under the felt" : "own row"}`;
+        });
+        const faults = seated.flatMap(([size, geometry]) =>
+            [
+                ...stickersPlaceFaults(geometry),
+                ...(displacesNothing(geometry, boards.get(size.replace("(seated)", "(play)")))
+                    ? []
+                    : ["layout displaced"]),
+            ].map((fault) => `${fault} at ${size}`),
+        );
+
+        expect(new Set(places)).toStrictEqual(
+            new Set(["bars, own row", "barless, own row", "barless, under the felt"]),
+        );
+        expect(faults).toStrictEqual([]);
+    });
+
+    it("lays every occupied control area as a box inside the table on the tracks' lines, either side of the family switch", () => {
+        const phoneSide = AUDIT_SLOTS.flatMap((slots) =>
+            AUDIT_WIDTHS.map(
+                (width) =>
+                    [
+                        `${width}x${FAMILY_EDGE[0]} (${slotsName(slots)})`,
+                        audited({ height: FAMILY_EDGE[0], width }, slots),
+                    ] as const,
+            ),
+        );
+        const boards = [...auditedBoards(), ...phoneSide];
+        const faults = boards.flatMap(([size, geometry]) =>
+            controlAreaFaults(geometry).map((fault) => `${fault} at ${size} (${geometry.family})`),
+        );
+        const occupied = boards.flatMap(([, { areas }]) =>
+            CONTROL_SLOTS.filter((slot) => areas[slot] !== undefined),
+        );
+
+        expect(new Set(occupied)).toStrictEqual(new Set(CONTROL_SLOTS));
+        expect(faults).toStrictEqual([]);
+    });
+});

@@ -1,0 +1,320 @@
+import { onTestFinished, vi } from "vitest";
+
+import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
+import { GAME_ID, HANDOFF } from "#tests/fixtures/scenario";
+import { loadSeatScenario, receivedThrough } from "#tests/fixtures/seat-transcripts";
+import { WIRE_GAME_JOINED, WIRE_GAME_STARTED, WIRE_ROUND_STARTED } from "#tests/fixtures/wire";
+import {
+    DEFAULT_AUTO_WIN_SETTING,
+    DEFAULT_INPUT_SETTING,
+    DEFAULT_MOTION_SETTING,
+    DEFAULT_STICKER_SETTING,
+    type SoundCue,
+    type SoundSetting,
+} from "@/entities/client";
+import { type TileSprite, type TileSpriteStatus } from "@/entities/tile";
+import { type ClientMessage, buildJoinGameMessage } from "@/shared/protocol";
+import { type GameConnection, type SocketHandlers } from "@/shared/websocket";
+import { type BrowserBars, type GameViewDeps, mountGameView } from "@/views/game";
+
+export class FakeConnection implements GameConnection {
+    readonly sent: ClientMessage[] = [];
+    disconnected = false;
+    silenceLimitMs: number | null = null;
+
+    constructor(
+        readonly url: string,
+        readonly handlers: SocketHandlers,
+    ) {}
+
+    send(message: ClientMessage): void {
+        this.sent.push(message);
+    }
+
+    disconnect(): void {
+        this.disconnected = true;
+    }
+
+    setSilenceLimit(limitMs: number): void {
+        this.silenceLimitMs = limitMs;
+    }
+}
+
+/** A tile sprite whose load a test moves by hand. */
+class FakeTileSprite implements TileSprite {
+    private current: TileSpriteStatus = "ready";
+    private readonly listeners = new Set<(status: TileSpriteStatus) => void>();
+
+    status = (): TileSpriteStatus => this.current;
+
+    subscribe = (listener: (status: TileSpriteStatus) => void): (() => void) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    moveTo(status: TileSpriteStatus): void {
+        this.current = status;
+        for (const listener of this.listeners) {
+            listener(status);
+        }
+    }
+}
+
+class FakeBrowserBars implements BrowserBars {
+    private current = false;
+    private readonly listeners = new Set<(shown: boolean) => void>();
+    readonly enterFullscreen = vi.fn();
+
+    constructor(private readonly fullscreenAvailable: boolean) {}
+
+    canEnterFullscreen = (): boolean => this.fullscreenAvailable;
+
+    shown = (): boolean => this.current;
+
+    subscribe = (listener: (shown: boolean) => void): (() => void) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    moveTo(shown: boolean): void {
+        this.current = shown;
+        for (const listener of this.listeners) {
+            listener(shown);
+        }
+    }
+}
+
+export interface FakeOverrides {
+    readonly canEnterFullscreen?: boolean;
+    readonly connect?: GameViewDeps["connect"];
+    readonly debug?: boolean;
+    readonly clearHandoff?: () => void;
+    readonly handoff?: GameViewDeps["handoff"];
+    readonly recoverHandoff?: GameViewDeps["recoverHandoff"];
+    readonly soundSetting?: SoundSetting;
+    readonly inputSetting?: GameViewDeps["inputSetting"];
+    readonly motionSetting?: GameViewDeps["motionSetting"];
+    readonly stickerSetting?: GameViewDeps["stickerSetting"];
+    readonly prefersReducedMotion?: boolean;
+    readonly pageLoaderShownMs?: number;
+    readonly autoWinSetting?: GameViewDeps["autoWinSetting"];
+    readonly setLanguage?: GameViewDeps["setLanguage"];
+    readonly setWinds?: GameViewDeps["setWinds"];
+    readonly setBoardAppearance?: GameViewDeps["setBoardAppearance"];
+}
+
+/** The game's sounds as a test hears them: each cue played, and the setting as this browser would keep it. */
+interface FakeSound {
+    readonly played: SoundCue[];
+    setting: SoundSetting;
+}
+
+/** A socket factory that keeps every connection it opens. */
+function fakeConnector(): { connections: FakeConnection[]; connect: GameViewDeps["connect"] } {
+    const connections: FakeConnection[] = [];
+    function connect(url: string, handlers: SocketHandlers): FakeConnection {
+        const connection = new FakeConnection(url, handlers);
+        connections.push(connection);
+        return connection;
+    }
+    return { connect, connections };
+}
+
+export function mountWithFakes(overrides: FakeOverrides = {}): {
+    browserBars: FakeBrowserBars;
+    clock: ManualClock;
+    connections: FakeConnection[];
+    host: HTMLElement;
+    sink: GameViewDeps["sink"];
+    sound: FakeSound;
+    tileSprite: FakeTileSprite;
+    throwOnDraws: (count: number) => void;
+    dispose: () => void;
+} {
+    const clock = new ManualClock();
+    const [tileSprite, browserBars] = [
+        new FakeTileSprite(),
+        new FakeBrowserBars(overrides.canEnterFullscreen ?? false),
+    ];
+    const draws = { throwing: 0 };
+    const { connect, connections } = fakeConnector();
+    const sink = {
+        clearHandoff: vi.fn(overrides.clearHandoff),
+        leaveToLobby: vi.fn(),
+        openGame: vi.fn(),
+        reload: vi.fn(),
+        storeHandoff: vi.fn(),
+    };
+    const sound: FakeSound = { played: [], setting: overrides.soundSetting ?? { sound_on: true } };
+    const host = document.createElement("div");
+    const dispose = mountGameView(host, GAME_ID, {
+        autoWinSetting: overrides.autoWinSetting ?? {
+            load: () => DEFAULT_AUTO_WIN_SETTING,
+            save: () => {},
+        },
+        browserBars,
+        clock: steadyClockOn(clock),
+        connect: overrides.connect ?? connect,
+        debug: overrides.debug ?? false,
+        handoff: overrides.handoff === undefined ? HANDOFF : overrides.handoff,
+        inputSetting: overrides.inputSetting ?? {
+            load: () => DEFAULT_INPUT_SETTING,
+            save: () => {},
+        },
+        links: {
+            history: "/games",
+            replay: (seat) => {
+                if (draws.throwing > 0) {
+                    draws.throwing -= 1;
+                    throw new Error("the board broke");
+                }
+                return `/play/history/${GAME_ID}?seat=${String(seat)}`;
+            },
+        },
+        motionSetting: overrides.motionSetting ?? {
+            load: () => DEFAULT_MOTION_SETTING,
+            save: () => {},
+        },
+        pageLoaderShownMs: overrides.pageLoaderShownMs ?? 1000,
+        prefersReducedMotion: () => overrides.prefersReducedMotion ?? false,
+        recoverHandoff:
+            overrides.recoverHandoff ??
+            (() => Promise.reject(new Error("the tab holds a handoff"))),
+        setBoardAppearance: overrides.setBoardAppearance ?? (() => {}),
+        setLanguage: overrides.setLanguage ?? (() => {}),
+        setWinds: overrides.setWinds ?? (() => {}),
+        sink,
+        sound: {
+            play: (cue) => sound.played.push(cue),
+            setting: {
+                load: () => sound.setting,
+                save: (setting) => {
+                    sound.setting = setting;
+                },
+            },
+        },
+        stickerSetting: overrides.stickerSetting ?? {
+            load: () => DEFAULT_STICKER_SETTING,
+            save: () => {},
+        },
+        tileSprite,
+    });
+    /** Make the next `count` draws throw, as a bug the view meets mid-draw would: every draw asks for the replay link. */
+    function throwOnDraws(count: number): void {
+        draws.throwing = count;
+    }
+    return {
+        browserBars,
+        clock,
+        connections,
+        dispose,
+        host,
+        sink,
+        sound,
+        throwOnDraws,
+        tileSprite,
+    };
+}
+
+/** The server's answer to the join, then the game's start. */
+export function seeGameStart(socket: FakeConnection): void {
+    socket.handlers.onMessage(WIRE_GAME_JOINED);
+    socket.handlers.onMessage(WIRE_GAME_STARTED);
+}
+
+/** Join, see the game start, then its first deal, which brings the board in. */
+export function seeFirstDeal(socket: FakeConnection): void {
+    socket.handlers.onOpen();
+    seeGameStart(socket);
+    socket.handlers.onMessage(WIRE_ROUND_STARTED);
+}
+
+export function waitingNotices(host: HTMLElement): (string | null)[] {
+    return [...host.querySelectorAll(".game__play .waiting-screen__notice-text")].map(
+        (notice) => notice.textContent,
+    );
+}
+
+/** Join, then receive what the generated call prompt scenario's seat did up to its prompt (a 5 s meld timer). */
+export function openCallPrompt(socket: FakeConnection): void {
+    const { transcript } = loadSeatScenario("call_prompt_seat_1");
+    socket.handlers.onOpen();
+    for (const payload of receivedThrough(transcript, "prompt")) {
+        socket.handlers.onMessage(payload);
+    }
+}
+
+export function press(host: HTMLElement, selector: string): void {
+    const element = host.querySelector(`.game__play ${selector}`);
+    if (element === null) {
+        throw new Error(`nothing matches ${selector}`);
+    }
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+}
+
+export function pressKey(host: HTMLElement, selector: string, key: string): void {
+    host.querySelector(`.game__play ${selector}`)?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, key }),
+    );
+}
+
+export const JOIN = buildJoinGameMessage(HANDOFF);
+export const FULL_TURN_TILE = 128;
+export const PROMPT_WAIT_ID = 2;
+
+/** Mount into the document, where focus works; the test's end disposes it and takes it out. */
+export function mountInDocument(overrides: FakeOverrides = {}): ReturnType<typeof mountWithFakes> {
+    const mounted = mountWithFakes(overrides);
+    document.body.append(mounted.host);
+    onTestFinished(() => {
+        mounted.dispose();
+        mounted.host.remove();
+    });
+    return mounted;
+}
+
+/** Mount into the document at the call prompt. */
+export function mountInDocumentAtCallPrompt(overrides: FakeOverrides = {}): {
+    clock: ManualClock;
+    connections: FakeConnection[];
+    host: HTMLElement;
+    lobby: HTMLElement;
+    sound: FakeSound;
+} {
+    const { clock, connections, host, sound } = mountInDocument(overrides);
+    openCallPrompt(connections[0]);
+    return { clock, connections, host, lobby: rotateLeave(host), sound };
+}
+
+/** The rotate panel's way back to the lobby. */
+export function rotateLeave(host: HTMLElement): HTMLElement {
+    const lobby = host.querySelector<HTMLElement>(".game__rotate .rotate-panel__leave");
+    if (lobby === null) {
+        throw new Error("no Lobby button");
+    }
+    return lobby;
+}
+
+export function riverTile(host: HTMLElement, tileId: number): number {
+    return host.querySelectorAll(
+        `.game__play [data-area="bottom-discards"] [data-tile-id="${tileId}"]`,
+    ).length;
+}
+
+export function openFullTurn(
+    connection: FakeConnection,
+): readonly Readonly<Record<string, unknown>>[] {
+    const { transcript } = loadSeatScenario("full_turn_seat_1");
+    const sentAt = transcript.events.findIndex((event) => event.label === "discarded");
+    const [before, after] = [
+        transcript.events.slice(0, sentAt),
+        transcript.events.slice(sentAt),
+    ].map((events) =>
+        events.filter((event) => event.kind === "received").map((event) => event.payload),
+    );
+    connection.handlers.onOpen();
+    for (const payload of before) {
+        connection.handlers.onMessage(payload);
+    }
+    return after.slice(0, 2);
+}
