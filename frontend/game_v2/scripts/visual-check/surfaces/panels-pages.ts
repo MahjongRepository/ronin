@@ -274,7 +274,7 @@ export const PAGES: readonly PageCase[] = [
         ]),
     },
     decisionCase("waiting", [".round-end-result__waiting"]),
-    decisionCase("game_end", [".seating__result--positive", ".seating__actions a[href*='seat=1']"]),
+    decisionCase("game_end", [".seating__result--positive", ".seating__actions a[href]"]),
     {
         ...decisionCase("out_of_step_result", [
             ".round-end-result__confirm",

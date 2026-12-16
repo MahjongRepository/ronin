@@ -164,7 +164,10 @@ async function stepReplayToLocalMelds(page: Page): Promise<void> {
 
 async function toggleCompassDora(page: Page, from: boolean): Promise<void> {
     await page.getByRole("button", { exact: true, name: "Settings" }).click();
-    await page.getByRole("tab", { name: "Board" }).click();
+    await page
+        .locator(".game-menu__tabs")
+        .getByRole("button", { exact: true, name: "Board" })
+        .click();
     await page.getByRole("switch", { checked: from, name: /Dora inside compass/u }).click();
     await page
         .getByRole("switch", { checked: !from, name: /Dora inside compass/u })
