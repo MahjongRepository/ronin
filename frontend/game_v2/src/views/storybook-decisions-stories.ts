@@ -135,7 +135,6 @@ export const STORY_KEYS = [
     "connection_lost",
     "move_refused",
     "faces_missing",
-    "move_refused",
     "notices_stacked",
     "notice_long",
     "notice_over_confirm",
