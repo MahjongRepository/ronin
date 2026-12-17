@@ -1,7 +1,12 @@
-import { type MockInstance, afterEach, describe, expect, test, vi } from "vitest";
+import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { LobbySocket } from "@/lobby-socket";
-import { buildActionCallbacks, buildMessageHandlers, handleMessage } from "@/room/handlers";
+import {
+    buildActionCallbacks,
+    buildMessageHandlers,
+    buildStatusHandler,
+    handleMessage,
+} from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
@@ -264,6 +269,15 @@ describe("renderRoom bot seats", () => {
         pickButtons(container, "hard")[0]?.click();
         pickButtons(container, "tsumogiri")[0]?.click();
         clickStart(container);
+        clickStart(container);
+        const pendingStart = [
+            startButton(container)?.getAttribute("aria-busy"),
+            startButton(container)?.disabled,
+        ];
+        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            message: "bots_unavailable",
+            type: "error",
+        });
         container.querySelector<HTMLButtonElement>('[aria-label="Remove bot"]')?.click();
         clickStart(container);
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
@@ -279,11 +293,37 @@ describe("renderRoom bot seats", () => {
         });
         clickStart(container);
 
+        expect(pendingStart).toEqual(["true", true]);
         expect(seatLabels(container)).toEqual(["Host", "Ready", TSUMOGIRI_SEAT, "Medium bot"]);
         expect(send.mock.calls).toEqual([
             [{ bots: { hard: 1, medium: 1 }, tsumogiri: 1, type: "start_game" }],
             [{ bots: { medium: 1 }, tsumogiri: 1, type: "start_game" }],
         ]);
+    });
+
+    test("keeps Start pending with the seats locked through another request's refusal, and drops it once the connection is lost", () => {
+        vi.useFakeTimers();
+        onTestFinished(() => {
+            vi.useRealTimers();
+        });
+        const { container, draw, state } = mountOwnerWithThreeOpenSeats({ hard: 3, medium: 3 });
+        pickEveryOpenSeat(container, "tsumogiri");
+        clickStart(container);
+
+        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            message: "invalid_kick_target",
+            type: "error",
+        });
+        const afterRefusal = {
+            busy: startButton(container)?.getAttribute("aria-busy"),
+            seatsLocked: [
+                ...container.querySelectorAll<HTMLButtonElement>(".room-seat-remove-btn"),
+            ].every((remove) => remove.disabled),
+        };
+        buildStatusHandler(state, draw, vi.fn())("disconnected");
+
+        expect(afterRefusal).toEqual({ busy: "true", seatsLocked: true });
+        expect(startButton(container)?.getAttribute("aria-busy")).toBe("false");
     });
 
     test("counts each level's free bots net of the other seats' picks, disables a level with none free and blocks Start on a shortage", () => {

@@ -50,6 +50,7 @@ function finishSignIn(state: AuthState, context: AuthViewContext, result: ApiRes
         return;
     }
     state.submitting = false;
+    state.startingGuest = false;
     state.error = describeAuthFailure(result);
     context.showError();
 }
@@ -84,6 +85,11 @@ export function submitCredentials(
     });
 }
 
-export function startGuestSession(state: AuthState, context: AuthViewContext): Promise<void> {
-    return signIn(state, context, { body: {}, path: AUTH_API.guest });
+export async function startGuestSession(state: AuthState, context: AuthViewContext): Promise<void> {
+    if (state.submitting) {
+        return;
+    }
+    state.startingGuest = true;
+    context.render();
+    await signIn(state, context, { body: {}, path: AUTH_API.guest });
 }

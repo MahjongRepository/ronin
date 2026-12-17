@@ -10,6 +10,7 @@ const RECONNECT_FIRST_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
+const FIRST_GAMES_DEADLINE_MS = 15_000;
 
 export interface LobbyFeedListeners {
     readonly showGames: (
@@ -18,6 +19,12 @@ export interface LobbyFeedListeners {
         playing: boolean | null,
     ) => void;
     readonly showRooms: (rooms: LobbyRooms) => void;
+    readonly showUnavailable: () => void;
+}
+
+export interface LobbyFeedWatch {
+    readonly retry: () => void;
+    readonly stop: () => void;
 }
 
 function readFeedMessage(message: Record<string, unknown>, listeners: LobbyFeedListeners): void {
@@ -105,8 +112,33 @@ class LobbyFeed {
     }
 }
 
-export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): () => void {
-    const feed = new LobbyFeed(url, listeners);
+export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): LobbyFeedWatch {
+    let gamesShown = false;
+    let firstGamesDeadline: ReturnType<typeof setTimeout> | null = null;
+    function clearFirstGamesDeadline(): void {
+        if (firstGamesDeadline !== null) {
+            clearTimeout(firstGamesDeadline);
+            firstGamesDeadline = null;
+        }
+    }
+    function armFirstGamesDeadline(): void {
+        clearFirstGamesDeadline();
+        if (gamesShown) {
+            return;
+        }
+        firstGamesDeadline = setTimeout(() => {
+            firstGamesDeadline = null;
+            listeners.showUnavailable();
+        }, FIRST_GAMES_DEADLINE_MS);
+    }
+    const feed = new LobbyFeed(url, {
+        ...listeners,
+        showGames: (games, botsAvailable, playing) => {
+            gamesShown = true;
+            clearFirstGamesDeadline();
+            listeners.showGames(games, botsAvailable, playing);
+        },
+    });
     const unbindLifetime = bindToPageLifetime({
         release: () => feed.release(),
         restore: () => feed.connect(),
@@ -115,10 +147,18 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): () =
         () => feed.reconnectOnResume(),
         RESUME_RECONNECT_AFTER_HIDDEN_MS,
     );
+    armFirstGamesDeadline();
     feed.connect();
-    return () => {
-        feed.release();
-        unbindLifetime();
-        unbindResume();
+    return {
+        retry: () => {
+            armFirstGamesDeadline();
+            feed.reconnectOnResume();
+        },
+        stop: () => {
+            clearFirstGamesDeadline();
+            feed.release();
+            unbindLifetime();
+            unbindResume();
+        },
     };
 }

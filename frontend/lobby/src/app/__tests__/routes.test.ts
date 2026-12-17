@@ -32,6 +32,7 @@ function startedRouter(): Router {
         host,
         lobbyRoutes({
             navigate: (url, options) => router.navigate(url, options),
+            sessionSeed: () => null,
             setLanguage: () => {},
         }),
         () => {},

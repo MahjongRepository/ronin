@@ -4,6 +4,7 @@ import { type ApiResult, apiGet, apiPost } from "@/api";
 import { type SessionUser, fetchSession } from "@/app/session";
 import { saveCharacter } from "@/character/picker";
 import {
+    CUSTOM_TABLE,
     type LobbyRooms,
     type LobbyState,
     parseCreatedRoomId,
@@ -11,8 +12,9 @@ import {
     parseLobbyWsUrl,
     roomPath,
 } from "@/lobby/state";
+import { handOverCreatedRoom } from "@/room/created-room";
 import { saveStartIntent } from "@/room/start-intent";
-import { type BotLevel } from "@/room/state";
+import { type BotLevel, type RoomConfig, parseRoomConfig } from "@/room/state";
 
 export interface LobbyViewContext {
     readonly isDisposed: () => boolean;
@@ -53,31 +55,48 @@ export async function loadRooms(
     return answer?.lobbyWsUrl ?? null;
 }
 
-async function postNewRoom(): Promise<string | null> {
+interface NewRoom {
+    readonly config: RoomConfig | null;
+    readonly roomId: string;
+}
+
+async function postNewRoom(): Promise<NewRoom | null> {
     const result = await apiPost("/api/lobby/rooms", {});
     const roomId = result.ok ? parseCreatedRoomId(result.data) : null;
     if (roomId === null) {
         console.error("room not created", result.ok ? "invalid answer" : result.error);
+        return null;
     }
-    return roomId;
+    return { config: parseRoomConfig(result.data), roomId };
+}
+
+function accountName(state: LobbyState): string | null {
+    return state.account.kind === "loaded" ? (state.account.user?.username ?? null) : null;
 }
 
 function enterCreatedRoom(
     state: LobbyState,
     context: LobbyViewContext,
-    roomId: string | null,
+    room: NewRoom | null,
     botLevel: BotLevel | null,
 ): void {
-    state.creating = false;
-    if (roomId === null) {
+    if (room === null) {
+        state.creating = null;
         state.createFailed = true;
         context.render();
         return;
     }
     if (botLevel !== null) {
-        saveStartIntent(roomId, botLevel);
+        saveStartIntent(room.roomId, botLevel);
     }
-    context.navigate(roomPath(roomId));
+    if (room.config !== null) {
+        const playerName = accountName(state);
+        handOverCreatedRoom(room.roomId, {
+            config: room.config,
+            preview: playerName === null ? null : { playerName },
+        });
+    }
+    context.navigate(roomPath(room.roomId));
 }
 
 export async function createRoom(
@@ -85,15 +104,15 @@ export async function createRoom(
     context: LobbyViewContext,
     botLevel: BotLevel | null = null,
 ): Promise<void> {
-    if (state.creating) {
+    if (state.creating !== null) {
         return;
     }
-    state.creating = true;
+    state.creating = { kind: botLevel ?? CUSTOM_TABLE, shownRooms: state.rooms };
     state.createFailed = false;
     context.render();
-    const roomId = await postNewRoom();
+    const room = await postNewRoom();
     if (!context.isDisposed()) {
-        enterCreatedRoom(state, context, roomId, botLevel);
+        enterCreatedRoom(state, context, room, botLevel);
     }
 }
 

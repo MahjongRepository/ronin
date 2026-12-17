@@ -9,6 +9,7 @@ const NO_ACTIONS = {
     pickCharacter: () => {},
     playWithBots: () => {},
     reloadAccount: () => {},
+    retryGames: () => {},
     returnToGame: () => {},
 };
 

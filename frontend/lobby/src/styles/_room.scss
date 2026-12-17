@@ -12,6 +12,10 @@
         margin: 0;
         font-size: 1.4rem;
         overflow-wrap: anywhere;
+
+        &.room-name-unknown {
+            min-width: min(8em, 100%);
+        }
     }
 }
 
@@ -259,6 +263,10 @@
     &:last-child {
         margin-inline-start: auto;
     }
+
+    &--unconfirmed {
+        visibility: hidden;
+    }
 }
 
 .room-player-state {
@@ -476,4 +484,18 @@
             padding-inline: 1rem;
         }
     }
+}
+
+html:has(.page-loader-backdrop) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+}
+
+.room-game-reopen-btn {
+    position: fixed;
+    top: calc(50dvh + 48px);
+    right: 0;
+    left: 0;
+    width: fit-content;
+    margin-inline: auto;
 }

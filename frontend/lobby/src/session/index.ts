@@ -1,4 +1,4 @@
-export { type GameStart, enterGame, readGameStart } from "./handoff";
+export { type GameStart, enterGame, gamePageUrl, readGameStart } from "./handoff";
 export {
     type LiveGameContext,
     type LiveGameReturn,

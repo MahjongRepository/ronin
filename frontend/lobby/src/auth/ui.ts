@@ -134,10 +134,15 @@ function loginForm(state: AuthState, actions: AuthActions): TemplateResult {
     </form>`;
 }
 
-function guestForm(actions: AuthActions): TemplateResult {
+function guestForm(state: AuthState, actions: AuthActions): TemplateResult {
     return html`<form class="auth-guest" @submit=${onGuest(actions)}>
-        <button type="submit" class="outline" aria-describedby="guest-note"
-            >${t("auth.guest.button")}</button
+        <button
+            type="submit"
+            class="outline"
+            aria-describedby="guest-note"
+            aria-busy=${state.startingGuest ? "true" : "false"}
+            aria-disabled=${state.startingGuest ? "true" : "false"}
+            >${state.startingGuest ? t("auth.guest.starting") : t("auth.guest.button")}</button
         >
         <p class="auth-note" id="guest-note">${t("auth.guest.note")}</p>
     </form>`;
@@ -151,7 +156,7 @@ function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
             null,
         )}
         ${errorAlert(state)}
-        ${loginForm(state, actions)} ${guestForm(actions)} ${legalNotice()}
+        ${loginForm(state, actions)} ${guestForm(state, actions)} ${legalNotice()}
     </article>`;
 }
 

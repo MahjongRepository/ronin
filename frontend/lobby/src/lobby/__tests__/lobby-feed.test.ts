@@ -50,8 +50,10 @@ interface Watching {
     readonly bots: BotCounts[];
     readonly playing: (boolean | null)[];
     readonly rooms: LobbyRooms[];
+    readonly retry: () => void;
     readonly shown: string[][];
     readonly stop: () => void;
+    readonly unavailable: { count: number };
 }
 
 function startWatching(): Watching {
@@ -61,15 +63,17 @@ function startWatching(): Watching {
     const bots: BotCounts[] = [];
     const rooms: LobbyRooms[] = [];
     const playing: (boolean | null)[] = [];
-    const stop = watchLobbyFeed("ws://test/ws/lobby", {
+    const unavailable = { count: 0 };
+    const { retry, stop } = watchLobbyFeed("ws://test/ws/lobby", {
         showGames: (games: CurrentGame[], botsAvailable: BotCounts, plays: boolean | null) => {
             shown.push(games.map((game) => game.gameId));
             bots.push(botsAvailable);
             playing.push(plays);
         },
         showRooms: (listed) => rooms.push(listed),
+        showUnavailable: () => (unavailable.count += 1),
     });
-    return { bots, playing, rooms, shown, stop };
+    return { bots, playing, retry, rooms, shown, stop, unavailable };
 }
 
 function loseConnection(ws: FakeWebSocket): FakeWebSocket {
@@ -147,5 +151,41 @@ describe("watchLobbyFeed", () => {
             [null, []],
         ]);
         expect(shown).toEqual([["g1"]]);
+    });
+
+    it("reports the feed unavailable once while its reconnects fail, and shows the games after a retry reconnects", () => {
+        const { retry, shown, stop, unavailable } = startWatching();
+        let ws = FakeWebSocket.instances[0];
+        for (let failures = 0; failures < 30; failures += 1) {
+            ws = loseConnection(ws);
+        }
+        const unavailableBeforeRetry = unavailable.count;
+
+        retry();
+        FakeWebSocket.instances.at(-1)?.receive(gamesMessage("g1"));
+        stop();
+
+        expect(unavailableBeforeRetry).toBe(1);
+        expect(shown).toEqual([["g1"]]);
+    });
+
+    it("reports the feed unavailable when an open socket sends no games in time, and shows a late games message", () => {
+        const { rooms, shown, stop, unavailable } = startWatching();
+        const [ws] = FakeWebSocket.instances;
+        ws.dispatchEvent(new Event("open"));
+        ws.receive(roomsMessage(null, "r1"));
+
+        vi.advanceTimersByTime(14_000);
+        const unavailableBeforeDeadline = unavailable.count;
+        vi.advanceTimersByTime(1000);
+        const unavailableAtDeadline = unavailable.count;
+        ws.receive(gamesMessage("g1"));
+        vi.advanceTimersByTime(60_000);
+        stop();
+
+        expect([unavailableBeforeDeadline, unavailableAtDeadline]).toEqual([0, 1]);
+        expect(rooms).toHaveLength(1);
+        expect(shown).toEqual([["g1"]]);
+        expect(unavailable.count).toBe(1);
     });
 });

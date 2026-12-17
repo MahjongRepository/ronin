@@ -7,13 +7,16 @@ import { currentGamesTemplate } from "@/current-games";
 import { hintedText } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
 import {
+    CUSTOM_TABLE,
     type LobbyRoom,
     type LobbyRooms,
     type LobbyState,
     type SeatedTable,
+    type TableKind,
     needsCharacter,
     roomPath,
     seatedTable,
+    shownRooms,
 } from "@/lobby/state";
 import { SHORTCUT_BOT_COUNT } from "@/room/start-intent";
 import { BOT_LEVELS, type BotCounts, type BotLevel, ROOM_SEATS } from "@/room/state";
@@ -24,12 +27,13 @@ export interface LobbyActions {
     readonly pickCharacter: (character: CharacterId) => void;
     readonly playWithBots: (level: BotLevel) => void;
     readonly reloadAccount: () => void;
+    readonly retryGames: () => void;
     readonly returnToGame: () => void;
 }
 
 interface ActionsView {
     readonly botsAvailable: BotCounts | null;
-    readonly creating: boolean;
+    readonly creating: TableKind | null;
     readonly held: boolean;
     readonly playing: boolean;
     readonly returning: boolean;
@@ -42,20 +46,21 @@ function alertTemplate(tone: "error" | "warning", key: MessageKey): TemplateResu
     </div>`;
 }
 
-function seatedHint(room: SeatedTable): TemplateResult {
+function seatedHint(room: SeatedTable, creating: boolean): TemplateResult {
     const name = room.name ?? t("room.fallback_name");
     const table = html`<strong class="lobby-table-name">${name}</strong>`;
-    return html`<p class="lobby-seated-hint">
+    return html`<p class="lobby-seated-hint" ?inert=${creating}>
         ${tParts("lobby.seated_hint", { table })}
         <a href=${roomPath(room.roomId)}>${t("lobby.back_to_table")}</a>
     </p>`;
 }
 
-function returnToGameTile(returning: boolean, actions: LobbyActions): TemplateResult {
+function returnToGameTile(view: ActionsView, actions: LobbyActions): TemplateResult {
+    const { returning } = view;
     return html`<button
         type="button"
         class="lobby-action-tile lobby-action-tile--primary lobby-return-btn"
-        ?disabled=${returning}
+        ?disabled=${returning || view.creating !== null}
         aria-busy=${returning ? "true" : "false"}
         @click=${actions.returnToGame}
     >
@@ -90,17 +95,28 @@ function botsFreeHint(botsAvailable: BotCounts | null, level: BotLevel): string 
         : t("lobby.action.bots_free", { count: botsAvailable[level] });
 }
 
+function isCreatingOther(view: ActionsView, kind: TableKind): boolean {
+    return view.creating !== null && view.creating !== kind;
+}
+
+function tileHint(view: ActionsView, kind: TableKind, idle: string): string {
+    return view.creating === kind ? t("lobby.action.opening_table") : idle;
+}
+
 function playWithBotsTile(
     level: BotLevel,
     view: ActionsView,
     actions: LobbyActions,
 ): TemplateResult {
     const free = view.botsAvailable?.[level] ?? 0;
+    const busy = view.creating === level;
     return html`<button
         type="button"
         class="lobby-action-tile lobby-bots-btn${level === "medium" ? " lobby-action-tile--primary" : ""}"
         data-level=${level}
-        ?disabled=${view.creating || free < SHORTCUT_BOT_COUNT}
+        ?disabled=${!busy && (isCreatingOther(view, level) || free < SHORTCUT_BOT_COUNT)}
+        aria-busy=${busy ? "true" : "false"}
+        aria-disabled=${busy ? "true" : nothing}
         @click=${() => actions.playWithBots(level)}
     >
         <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -111,7 +127,9 @@ function playWithBotsTile(
         </svg>
         <span class="lobby-action-text">
             <span class="lobby-action-label">${t(PLAY_WITH_BOTS_LABEL[level])}</span>
-            <span class="lobby-action-hint">${botsFreeHint(view.botsAvailable, level)}</span>
+            <span class="lobby-action-hint"
+                >${tileHint(view, level, botsFreeHint(view.botsAvailable, level))}</span
+            >
         </span>
     </button>`;
 }
@@ -140,18 +158,26 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
     >
         ${
             view.playing
-                ? returnToGameTile(view.returning, actions)
+                ? returnToGameTile(view, actions)
                 : BOT_LEVELS.map((level) => playWithBotsTile(level, view, actions))
         }
 
         <form class="lobby-action-form" @submit=${submitCreate}>
-            <button type="submit" class="lobby-action-tile lobby-create-btn" ?disabled=${view.playing}>
+            <button
+                type="submit"
+                class="lobby-action-tile lobby-create-btn"
+                ?disabled=${view.playing || isCreatingOther(view, CUSTOM_TABLE)}
+                aria-busy=${view.creating === CUSTOM_TABLE ? "true" : "false"}
+                aria-disabled=${view.creating === CUSTOM_TABLE ? "true" : nothing}
+            >
                 <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
                 </svg>
                 <span class="lobby-action-text">
                     <span class="lobby-action-label">${t("lobby.action.custom_table")}</span>
-                    <span class="lobby-action-hint">${t("lobby.action.custom_table_hint")}</span>
+                    <span class="lobby-action-hint"
+                        >${tileHint(view, CUSTOM_TABLE, t("lobby.action.custom_table_hint"))}</span
+                    >
                 </span>
             </button>
         </form>
@@ -191,11 +217,12 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
 function tablesTemplate(
     rooms: LobbyRooms | null,
     playing: boolean,
+    creating: boolean,
 ): TemplateResult | typeof nothing {
     if (rooms === null || rooms.rooms.length === 0) {
         return nothing;
     }
-    return html`<section class="lobby-section lobby-tables">
+    return html`<section class="lobby-section lobby-tables" ?inert=${creating}>
         <div class="lobby-section-header">
             <h2>${t("lobby.tables.title")}</h2>
             <small class="lobby-table-count"
@@ -242,17 +269,17 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
         return characterPromptTemplate(state, actions);
     }
     const held = state.account.kind !== "loaded";
-    const rooms = held ? null : state.rooms;
+    const rooms = held ? null : shownRooms(state);
     const seated = rooms && !state.liveGame.playing ? seatedTable(rooms) : null;
     return html`${state.account.kind === "failed" ? accountFailedAlert(actions) : nothing}
         ${state.notice ? alertTemplate("warning", state.notice) : nothing}
         ${state.createFailed ? alertTemplate("error", "lobby.error.create_failed") : nothing}
         ${state.liveGame.returnFailed ? alertTemplate("error", "common.return_failed") : nothing}
-        ${seated ? seatedHint(seated) : nothing}
+        ${seated ? seatedHint(seated, state.creating !== null) : nothing}
         ${actionsTemplate(
             {
                 botsAvailable: state.botsAvailable,
-                creating: state.creating,
+                creating: state.creating?.kind ?? null,
                 held,
                 playing: state.liveGame.playing,
                 returning: state.liveGame.returning,
@@ -260,8 +287,12 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
             },
             actions,
         )}
-        ${tablesTemplate(rooms, state.liveGame.playing)}
-        ${currentGamesTemplate(held ? null : state.games, "lobby-games-title")}`;
+        ${tablesTemplate(rooms, state.liveGame.playing, state.creating !== null)}
+        ${currentGamesTemplate(
+            held ? null : state.games,
+            "lobby-games-title",
+            state.gamesUnavailable ? actions.retryGames : null,
+        )}`;
 }
 
 export function renderLobby(host: HTMLElement, state: LobbyState, actions: LobbyActions): void {

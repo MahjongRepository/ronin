@@ -3,6 +3,7 @@ import { resolve } from "path";
 import { deprecations } from "sass";
 import { defineConfig } from "vite";
 
+import { inlinePageLoaderStyle } from "./scripts/page-loader-style.ts";
 import { createProductionAssetCheck } from "./scripts/production-assets.ts";
 
 const activeSassDeprecations = Object.values(deprecations).filter((d) => d.status === "active");
@@ -37,7 +38,7 @@ export default defineConfig({
             },
         },
     },
-    plugins: [createProductionAssetCheck()],
+    plugins: [inlinePageLoaderStyle(), createProductionAssetCheck()],
     publicDir: "legal",
     resolve: {
         alias: {

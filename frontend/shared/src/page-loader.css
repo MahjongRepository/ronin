@@ -1,0 +1,104 @@
+#page-loader::before {
+    --back: var(--ronin-back, #dcb547);
+    --face: var(--ronin-tile-face, #e6e5d8);
+
+    content: "";
+    position: fixed;
+    top: calc(50dvh - 44px);
+    left: calc(50% - 90px);
+    width: 28px;
+    height: 38px;
+    border-radius: 4px;
+    pointer-events: none;
+    box-shadow:
+        38px 0 0 var(--back),
+        38px 4px 0 var(--face),
+        76px 0 0 var(--back),
+        76px 4px 0 var(--face),
+        114px 0 0 var(--back),
+        114px 4px 0 var(--face);
+    animation: page-loader-draw 1.6s ease-in-out 0.2s infinite;
+}
+
+#page-loader::after {
+    content: attr(data-loading);
+    position: fixed;
+    top: calc(50dvh + 12px);
+    right: 0;
+    left: 0;
+    font:
+        15px / 21px system-ui,
+        -apple-system,
+        "Segoe UI",
+        sans-serif;
+    color: #a8bab4;
+    text-align: center;
+    pointer-events: none;
+}
+
+[lang="ja"] #page-loader::after {
+    font-family:
+        system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic",
+        meiryo, "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+}
+
+#page-loader[data-motion="off"]::before {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #page-loader::before {
+        animation: none;
+    }
+}
+
+.page-loader-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: #183735;
+}
+
+@keyframes page-loader-draw {
+    0%,
+    48%,
+    100% {
+        box-shadow:
+            38px 0 0 var(--back),
+            38px 4px 0 var(--face),
+            76px 0 0 var(--back),
+            76px 4px 0 var(--face),
+            114px 0 0 var(--back),
+            114px 4px 0 var(--face);
+    }
+
+    12% {
+        box-shadow:
+            38px -8px 0 var(--back),
+            38px -4px 0 var(--face),
+            76px 0 0 var(--back),
+            76px 4px 0 var(--face),
+            114px 0 0 var(--back),
+            114px 4px 0 var(--face);
+    }
+
+    24% {
+        box-shadow:
+            38px 0 0 var(--back),
+            38px 4px 0 var(--face),
+            76px -8px 0 var(--back),
+            76px -4px 0 var(--face),
+            114px 0 0 var(--back),
+            114px 4px 0 var(--face);
+    }
+
+    36% {
+        box-shadow:
+            38px 0 0 var(--back),
+            38px 4px 0 var(--face),
+            76px 0 0 var(--back),
+            76px 4px 0 var(--face),
+            114px -8px 0 var(--back),
+            114px -4px 0 var(--face);
+    }
+}

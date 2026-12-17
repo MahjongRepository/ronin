@@ -80,7 +80,9 @@ below. A new package joins a layer in the contract, or gets its own contract, in
 ## Invariants by area
 
 * Pages: every lobby page route answers `shell.html` (`views/spa_handlers.py`) under its own policy decorator,
-  and the lobby app (`frontend/lobby/`) draws the page from `/api/lobby/*`. Only terms, privacy and error pages
+  and the lobby app (`frontend/lobby/`) draws the page from `/api/lobby/*`. The shell carries the session
+  (`describe_session`, the session API's answer, never a credential) in a meta tag, so the app draws its first frame
+  without asking, and every shell is `Cache-Control: no-store`. Only terms, privacy and error pages
   render server content, through `base.html`, which holds the chrome's mounts and no navigation of its own. The
   chrome's POST `/logout` is the one HTML form; a new one validates CSRF (Security requirements).
   `views/error_pages.py` produces every error answer, the failed CSRF check included.

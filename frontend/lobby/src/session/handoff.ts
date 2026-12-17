@@ -32,18 +32,18 @@ export function readGameStart(message: Record<string, unknown>): GameStart | nul
     };
 }
 
+/** The game page a start leads to, which carries no credential: the game client finds its session in storage. */
+export function gamePageUrl({ gameClientUrl, gameId }: GameStart): string {
+    return `${gameClientUrl}/${encodeURIComponent(gameId)}`;
+}
+
 /** Store the session the game client joins with and leave for the game, so Back skips this page. */
-export function enterGame({
-    gameClientUrl,
-    gameId,
-    gameTicket,
-    seatVersion,
-    wsUrl,
-}: GameStart): void {
+export function enterGame(start: GameStart): void {
+    const { gameId, gameTicket, seatVersion, wsUrl } = start;
     if (wsUrl && gameTicket) {
         storeGameSession(gameId, claimGameSession(wsUrl, gameTicket, seatVersion));
     }
-    window.location.replace(`${gameClientUrl}/${encodeURIComponent(gameId)}`);
+    window.location.replace(gamePageUrl(start));
 }
 
 export type { GameStart };

@@ -41,6 +41,18 @@ function currentSection(path: string, href: string): "page" | "true" | typeof no
     return current.startsWith(`${href}/`) ? "true" : nothing;
 }
 
+function isSameAccount(shown: Session | undefined, loaded: Session): boolean {
+    if (shown === undefined) {
+        return false;
+    }
+    if (shown.user === null || loaded.user === null) {
+        return shown.user === loaded.user;
+    }
+    return (
+        shown.user.username === loaded.user.username && shown.user.isGuest === loaded.user.isGuest
+    );
+}
+
 function nextQuery(url: URL): string {
     const next = url.searchParams.get("next");
     return next ? `?${new URLSearchParams({ next }).toString()}` : "";
@@ -314,7 +326,8 @@ function navTemplate(session: Session | undefined, url: URL, menus: Menus): Temp
     return html`<ul class=${session?.user === null ? "lobby-nav-visitor" : nothing}>
             <li>
                 <a href="/" class="lobby-brand" aria-label="Ronin"
-                    ><span class="lobby-logo" aria-hidden="true"></span
+                    ><span class="lobby-logo" aria-hidden="true"
+                        ><svg viewBox="0 0 1024 1024"><use href="#ronin-logo"></use></svg></span
                     ><span class="lobby-wordmark">Ronin <span class="lobby-beta">${t("nav.beta")}</span></span></a
                 >
             </li>
@@ -382,8 +395,9 @@ export function startChrome(
     mounts: ChromeMounts,
     meta: PageMeta,
     onLanguageSwitched: () => void,
+    seededSession: Session | null,
 ): Chrome {
-    let session: Session | undefined = undefined;
+    let session: Session | undefined = seededSession ?? undefined;
     let openMenu: MenuName | null = null;
 
     function setOpenMenu(name: MenuName | null): void {
@@ -444,8 +458,11 @@ export function startChrome(
     return {
         render: renderChrome,
         showSession(loaded) {
+            const unchanged = isSameAccount(session, loaded);
             session = loaded;
-            renderChrome();
+            if (!unchanged) {
+                renderChrome();
+            }
         },
         switchLanguage,
     };

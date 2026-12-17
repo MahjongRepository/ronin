@@ -186,6 +186,10 @@
         padding: 0.75rem;
     }
 
+    &[aria-busy="true"] {
+        cursor: progress;
+    }
+
     &:disabled {
         --lobby-tile-label: var(--pico-muted-color);
         --lobby-tile-hint: var(--pico-muted-color);
@@ -461,6 +465,42 @@
         p:last-child {
             margin-bottom: 0;
         }
+    }
+}
+
+.current-games-pending {
+    position: relative;
+
+    .current-games-pending-note {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--pico-muted-color);
+        animation: appear-late 0.2s ease-out 0.4s both;
+    }
+}
+
+.current-games-pending-lines {
+    visibility: hidden;
+}
+
+.lobby-empty .current-games-retry {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+    font-weight: 400;
+    color: var(--pico-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:hover {
+        color: var(--pico-primary-hover);
     }
 }
 

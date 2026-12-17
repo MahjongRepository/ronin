@@ -1,6 +1,7 @@
 import { type CharacterId } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
 
+import { type Session } from "@/app/session";
 import { redrawElapsedTimes } from "@/current-games";
 import {
     type LobbyViewContext,
@@ -9,7 +10,7 @@ import {
     loadRooms,
     pickCharacter,
 } from "@/lobby/handlers";
-import { watchLobbyFeed } from "@/lobby/lobby-feed";
+import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { type BotLevel } from "@/room/state";
@@ -17,6 +18,7 @@ import { returnToGame, showPlaying } from "@/session";
 
 export interface LobbyViewDeps {
     readonly navigate: (url: string) => void;
+    readonly seededSession: Session | null;
 }
 
 function dropNoticeFromUrl(url: URL): void {
@@ -28,17 +30,20 @@ function dropNoticeFromUrl(url: URL): void {
     window.history.replaceState(window.history.state, "", clean);
 }
 
-function loadLobby(state: LobbyState, context: LobbyViewContext): () => void {
-    void loadAccount(state, context);
-    let stop: (() => void) | null = null;
+function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch {
+    if (state.account.kind !== "loaded") {
+        void loadAccount(state, context);
+    }
+    let feed: LobbyFeedWatch | null = null;
     let stopped = false;
     void loadRooms(state, context).then((lobbyWsUrl) => {
         if (lobbyWsUrl === null || stopped) {
             return;
         }
-        stop = watchLobbyFeed(lobbyWsUrl, {
+        feed = watchLobbyFeed(lobbyWsUrl, {
             showGames: (games, botsAvailable, playing) => {
                 state.games = games;
+                state.gamesUnavailable = false;
                 state.botsAvailable = botsAvailable;
                 if (playing !== null) {
                     showPlaying(state.liveGame, playing);
@@ -49,17 +54,34 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): () => void {
                 state.rooms = rooms;
                 context.render();
             },
+            showUnavailable: () => {
+                if (state.games === null) {
+                    state.gamesUnavailable = true;
+                    context.render();
+                }
+            },
         });
     });
-    return () => {
-        stopped = true;
-        stop?.();
+    return {
+        retry: () => {
+            state.gamesUnavailable = false;
+            context.render();
+            feed?.retry();
+        },
+        stop: () => {
+            stopped = true;
+            feed?.stop();
+        },
     };
 }
 
 export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps): MountedView {
     const state = createLobbyState(noticeFromUrl(url));
+    if (deps.seededSession !== null) {
+        state.account = { kind: "loaded", user: deps.seededSession.user };
+    }
     let disposed = false;
+    let gamesFeed: LobbyFeedWatch | null = null;
     const context = {
         isDisposed: () => disposed,
         navigate: deps.navigate,
@@ -70,6 +92,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         pickCharacter: (character: CharacterId) => void pickCharacter(state, context, character),
         playWithBots: (level: BotLevel) => void createRoom(state, context, level),
         reloadAccount: () => void loadAccount(state, context),
+        retryGames: () => gamesFeed?.retry(),
         returnToGame: () => void returnToGame(state.liveGame, context),
     };
 
@@ -79,13 +102,13 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
 
     dropNoticeFromUrl(url);
     render();
-    const stopWatchingGames = loadLobby(state, context);
+    gamesFeed = loadLobby(state, context);
     const stopElapsedRedraw = redrawElapsedTimes(render);
     return {
         rerender: render,
         unmount: () => {
             disposed = true;
-            stopWatchingGames();
+            gamesFeed?.stop();
             stopElapsedRedraw();
         },
     };

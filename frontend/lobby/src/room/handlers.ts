@@ -17,6 +17,7 @@ import {
     type ShareOutcome,
     TSUMOGIRI,
     canAct,
+    canEditSeats,
     canSendStart,
     countOpenSeats,
     countPicks,
@@ -33,7 +34,7 @@ import {
     readRoomConfigAnswer,
     resetSeat,
 } from "@/room/state";
-import { enterGame, readGameStart } from "@/session";
+import { enterGame, gamePageUrl, readGameStart } from "@/session";
 
 type RenderRoom = () => void;
 
@@ -45,6 +46,7 @@ interface ActionCallbacks {
     handleKickPlayer: (name: string) => void;
     handleLeaveRoom: () => void;
     handlePickSeat: (seat: number, pick: SeatPick) => void;
+    handleReopenGame: () => void;
     handleSendChat: (text: string) => boolean;
     handleShareRoom: (text: string) => void;
     handleStartGame: () => void;
@@ -61,6 +63,7 @@ const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 const SHARE_OUTCOME_MS = 2000;
+const GAME_REOPEN_OFFER_MS = 3000;
 const LOBBY_PATH = "/";
 const ROOM_EXPIRED = "room_expired";
 const KICKED_FROM_ROOM = "kicked_from_room";
@@ -68,6 +71,10 @@ const ROOM_TRANSITIONING = "room_transitioning";
 const RETRYABLE_JOIN_ERRORS: ReadonlySet<unknown> = new Set([
     OCCUPANCY.MATCH_STARTING,
     ROOM_TRANSITIONING,
+]);
+const OTHER_THAN_START_ERRORS: ReadonlySet<unknown> = new Set([
+    "invalid_kick_target",
+    "owner_cannot_ready",
 ]);
 const SEAT_ENDING_ERRORS: ReadonlySet<unknown> = new Set([
     KICKED_FROM_ROOM,
@@ -191,6 +198,9 @@ function buildStatusHandler(
     rejoin: () => void,
 ): (status: SocketStatus) => void {
     return (status) => {
+        if (status !== "connected") {
+            state.startPending = false;
+        }
         if (status !== "connected" && isSeated(state) && state.joinRetryTimer === null) {
             scheduleReconnect(state, render, rejoin);
             return;
@@ -210,8 +220,8 @@ function reconnectOnResume(state: RoomState, rejoin: () => void): void {
     rejoin();
 }
 
-function sendStartGame(state: RoomState): void {
-    if (!state.socket || !canAct(state) || !canSendStart(state)) {
+function sendStartGame(state: RoomState, render: RenderRoom): void {
+    if (!state.socket || state.startPending || !canAct(state) || !canSendStart(state)) {
         return;
     }
     const bots = Object.fromEntries(
@@ -219,7 +229,12 @@ function sendStartGame(state: RoomState): void {
             ([, count]) => count !== 0,
         ),
     );
-    state.socket.send({ bots, tsumogiri: countPicks(state, TSUMOGIRI), type: "start_game" });
+    state.startPending = state.socket.send({
+        bots,
+        tsumogiri: countPicks(state, TSUMOGIRI),
+        type: "start_game",
+    });
+    render();
 }
 
 function startFromIntent(state: RoomState, render: RenderRoom): void {
@@ -229,8 +244,7 @@ function startFromIntent(state: RoomState, render: RenderRoom): void {
         return;
     }
     markOpenSeats(state, level);
-    render();
-    sendStartGame(state);
+    sendStartGame(state, render);
 }
 
 function buildMessageHandlers(
@@ -257,6 +271,8 @@ function buildMessageHandlers(
         const reconnected = state.reconnecting;
         state.reconnecting = false;
         state.reconnectAttempts = 0;
+        state.preview = null;
+        state.startPending = false;
         state.currentPlayerName = (message.player_name as string) ?? "";
         state.isOwner = (message.is_owner as boolean) ?? false;
         updateFromServerState(state, message, render);
@@ -301,6 +317,9 @@ function buildMessageHandlers(
 
     function onError(message: Record<string, unknown>): void {
         const code = message.message;
+        if (!OTHER_THAN_START_ERRORS.has(code)) {
+            state.startPending = false;
+        }
         const joined = state.currentPlayerName !== "" && !state.reconnecting;
         if (!joined && RETRYABLE_JOIN_ERRORS.has(code)) {
             scheduleRejoin(code);
@@ -313,6 +332,15 @@ function buildMessageHandlers(
         appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
     }
 
+    function offerGameReopen(url: string): void {
+        state.gameReopen = { offered: false, url };
+        state.gameReopenTimer = setTimeout(() => {
+            state.gameReopenTimer = null;
+            state.gameReopen = { offered: true, url };
+            render();
+        }, GAME_REOPEN_OFFER_MS);
+    }
+
     function onGameStarting(message: Record<string, unknown>): void {
         state.socket?.disconnect();
         const start = readGameStart(message);
@@ -321,8 +349,9 @@ function buildMessageHandlers(
             return;
         }
         cancelJoinRetry(state);
-        appendChat(LOG_TYPE_SYSTEM, t("room.chat.game_starting"));
         state.handedOff = true;
+        offerGameReopen(gamePageUrl(start));
+        render();
         afterGameStartSound(() => enterGame(start));
     }
 
@@ -365,6 +394,14 @@ function rejoinOnPageShow(state: RoomState, rejoin: () => void): void {
     cancelJoinRetry(state);
     resetSeat(state);
     rejoin();
+}
+
+function cancelGameReopen(state: RoomState): void {
+    state.gameReopen = null;
+    if (state.gameReopenTimer !== null) {
+        clearTimeout(state.gameReopenTimer);
+        state.gameReopenTimer = null;
+    }
 }
 
 function cancelShare(state: RoomState): void {
@@ -430,7 +467,7 @@ function buildActionCallbacks(
             render();
         },
         handleKickPlayer(name) {
-            if (!state.socket || !canAct(state) || findKickable(name) === undefined) {
+            if (!state.socket || !canEditSeats(state) || findKickable(name) === undefined) {
                 return;
             }
             state.kickCandidate = null;
@@ -443,8 +480,16 @@ function buildActionCallbacks(
             navigate(LOBBY_PATH, { replace: true });
         },
         handlePickSeat(seat, pick) {
+            if (!canEditSeats(state)) {
+                return;
+            }
             pickSeat(state, seat, pick);
             render();
+        },
+        handleReopenGame() {
+            if (state.gameReopen?.offered === true) {
+                window.location.replace(state.gameReopen.url);
+            }
         },
         handleSendChat(text) {
             const trimmed = text.trim();
@@ -457,7 +502,7 @@ function buildActionCallbacks(
             void shareRoom(state, render, text);
         },
         handleStartGame() {
-            sendStartGame(state);
+            sendStartGame(state, render);
         },
         handleToggleReady() {
             if (!state.socket || !canAct(state)) {
@@ -466,6 +511,9 @@ function buildActionCallbacks(
             state.socket.send({ ready: !getMyReadyState(state), type: "set_ready" });
         },
         handleUnpickSeat(seat) {
+            if (!canEditSeats(state)) {
+                return;
+            }
             state.seatPicks.delete(seat);
             render();
         },
@@ -473,6 +521,7 @@ function buildActionCallbacks(
 }
 
 export {
+    GAME_REOPEN_OFFER_MS,
     JOIN_RETRY_DELAY_MS,
     MAX_JOIN_RETRIES,
     MAX_RECONNECT_ATTEMPTS,
@@ -482,6 +531,7 @@ export {
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
+    cancelGameReopen,
     cancelShare,
     describeRoomError,
     fetchRoomConfig,

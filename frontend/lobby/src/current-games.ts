@@ -3,7 +3,6 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { isRecord } from "@/api";
 import { gameTypeNameKey, gameTypeWind } from "@/game-types";
 import { formatTime, t } from "@/i18n";
-import { listLoadingTemplate } from "@/list-loading";
 import { readString } from "@/lobby-socket";
 import { seatNamesTemplate } from "@/seat-names";
 
@@ -103,12 +102,38 @@ export function currentGameRowsTemplate(games: readonly CurrentGame[]): Template
     </ul>`;
 }
 
+function emptyGamesLines(): TemplateResult {
+    return html`<p class="lobby-empty-title">${t("current_games.empty")}</p>
+        <p class="lobby-empty-hint">${t("current_games.empty_hint")}</p>`;
+}
+
+function gamesPendingTemplate(): TemplateResult {
+    return html`<div class="lobby-empty lobby-empty--boxed current-games-pending" role="status">
+        <p class="current-games-pending-note">${t("common.loading")}</p>
+        <div class="current-games-pending-lines" aria-hidden="true">${emptyGamesLines()}</div>
+    </div>`;
+}
+
+function gamesUnavailableTemplate(retry: () => void): TemplateResult {
+    return html`<div class="lobby-empty lobby-empty--boxed" role="alert">
+        <p class="lobby-empty-title">${t("current_games.unavailable")}</p>
+        <p class="lobby-empty-hint">
+            <button type="button" class="current-games-retry" @click=${retry}>
+                ${t("current_games.retry")}
+            </button>
+        </p>
+    </div>`;
+}
+
+function unknownGamesTemplate(retryUnavailable: (() => void) | null): TemplateResult {
+    return retryUnavailable === null
+        ? gamesPendingTemplate()
+        : gamesUnavailableTemplate(retryUnavailable);
+}
+
 function gamesListTemplate(games: readonly CurrentGame[]): TemplateResult {
     if (games.length === 0) {
-        return html`<div class="lobby-empty lobby-empty--boxed">
-            <p class="lobby-empty-title">${t("current_games.empty")}</p>
-            <p class="lobby-empty-hint">${t("current_games.empty_hint")}</p>
-        </div>`;
+        return html`<div class="lobby-empty lobby-empty--boxed">${emptyGamesLines()}</div>`;
     }
     return currentGameRowsTemplate(games);
 }
@@ -116,12 +141,13 @@ function gamesListTemplate(games: readonly CurrentGame[]): TemplateResult {
 export function currentGamesTemplate(
     games: readonly CurrentGame[] | null,
     titleId: string,
+    retryUnavailable: (() => void) | null = null,
 ): TemplateResult {
     return html`<section class="lobby-section current-games" aria-labelledby=${titleId}>
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
             <button type="button" class="hint" aria-label=${t("current_games.delay_hint")}></button>
         </div>
-        ${games === null ? listLoadingTemplate("rows", 2) : gamesListTemplate(games)}
+        ${games === null ? unknownGamesTemplate(retryUnavailable) : gamesListTemplate(games)}
     </section>`;
 }

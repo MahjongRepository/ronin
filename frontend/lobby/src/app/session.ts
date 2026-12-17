@@ -38,11 +38,51 @@ export function parseSession(data: unknown): Session | null {
     return user === undefined ? null : { user };
 }
 
-export async function fetchSession(): Promise<Session | null> {
+const sessionWatchers = new Set<(session: Session) => void>();
+
+export function watchLoadedSessions(watcher: (session: Session) => void): () => void {
+    sessionWatchers.add(watcher);
+    return () => sessionWatchers.delete(watcher);
+}
+
+async function requestSession(): Promise<Session | null> {
     const result = await apiGet("/api/lobby/session");
     const session = result.ok ? parseSession(result.data) : null;
     if (session === null) {
         console.error("lobby session not loaded", result.ok ? "invalid answer" : result.error);
+        return null;
+    }
+    for (const watcher of sessionWatchers) {
+        watcher(session);
     }
     return session;
+}
+
+let sessionInFlight: Promise<Session | null> | null = null;
+
+export function fetchSession(): Promise<Session | null> {
+    if (sessionInFlight === null) {
+        sessionInFlight = requestSession().finally(() => {
+            sessionInFlight = null;
+        });
+    }
+    return sessionInFlight;
+}
+
+const SESSION_SEED_META = "ronin-session";
+
+export function readSessionSeed(): unknown {
+    const content = document.querySelector<HTMLMetaElement>(
+        `meta[name="${SESSION_SEED_META}"]`,
+    )?.content;
+    if (content === undefined) {
+        return null;
+    }
+    try {
+        const seed: unknown = JSON.parse(content);
+        return seed;
+    } catch {
+        console.error("lobby session seed is not JSON");
+        return null;
+    }
 }

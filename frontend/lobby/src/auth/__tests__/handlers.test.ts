@@ -1,7 +1,7 @@
 import { claimGameSession, getGameSession, storeGameSession } from "@ronin/shared/session-storage";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { submitCredentials } from "@/auth/handlers";
+import { startGuestSession, submitCredentials } from "@/auth/handlers";
 import { type AuthPage, createAuthState } from "@/auth/state";
 import { renderAuth } from "@/auth/ui";
 import { t } from "@/i18n";
@@ -25,7 +25,7 @@ function mockFetch(...answers: { body: unknown; status: number }[]): ReturnType<
 function setUpForm(page: AuthPage) {
     const host = document.createElement("main");
     document.body.append(host);
-    const state = createAuthState(page, new URL("http://localhost/login?next=%2Fgames"));
+    const state = createAuthState(page, new URL("http://localhost/login?next=%2Fgames"), null);
     const actions = { startGuest: () => {}, submit: () => {} };
     function render(): void {
         renderAuth(host, state, actions);
@@ -91,5 +91,28 @@ describe("submitCredentials", () => {
 
         expect(handoffsAtSend).toEqual([null]);
         expect(replace).toHaveBeenCalledWith("/games");
+    });
+});
+
+describe("startGuestSession", () => {
+    it("shows the guest button busy until the answer, then its own label again beside the refusal", async () => {
+        setMetaToken("token");
+        mockFetch({ body: { error: "guest_rate_limited" }, status: 429 });
+        const { context, host, state } = setUpForm("login");
+        function guestButton(): HTMLButtonElement | null {
+            return host.querySelector<HTMLButtonElement>(".auth-guest button");
+        }
+
+        const started = startGuestSession(state, context);
+        const busy = {
+            disabled: guestButton()?.getAttribute("aria-disabled"),
+            label: guestButton()?.textContent,
+        };
+        await started;
+
+        expect(busy).toEqual({ disabled: "true", label: t("auth.guest.starting") });
+        expect(guestButton()?.textContent).toBe(t("auth.guest.button"));
+        expect(guestButton()?.getAttribute("aria-disabled")).toBe("false");
+        expect(alertText(host)).toBe(t("auth.form.guest_rate_limited"));
     });
 });

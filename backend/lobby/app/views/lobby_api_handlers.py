@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from app.dal.game_repository import GameRepository
     from app.dal.models import PlayerStats
     from app.rooms.manager import LobbyRoomManager
+    from app.rooms.models import LobbyRoom
 
 _LEADING_GAME_TYPES = ("hanchan", "tonpusen")
 _PLAYERS_TABLE_COUNTERS = {
@@ -37,12 +38,12 @@ _PLAYERS_TABLE_COUNTERS = {
 }
 
 
-async def lobby_session(request: Request) -> JSONResponse:
+async def describe_session(request: Request) -> dict[str, object]:
     """
-    GET /api/lobby/session - the signed-in user, if any, and the account limits the auth forms enforce.
+    Describe the signed-in user, if any, and the account limits the auth forms enforce; never a credential.
 
-    The character is read from the account on every request, so a change applies at once; a guest has no account,
-    so no character.
+    The character is read from the account on every request, so a change applies at once; a guest has no account, so no
+    character.
     """
     user = None
     if request.user.is_authenticated:
@@ -53,7 +54,14 @@ async def lobby_session(request: Request) -> JSONResponse:
             "character": account.character if account is not None else None,
         }
 
-    return JSONResponse({"user": user, "limits": ACCOUNT_RULES}, headers=NO_STORE_HEADERS)
+    return {"user": user, "limits": ACCOUNT_RULES}
+
+
+async def lobby_session(request: Request) -> JSONResponse:
+    """
+    GET /api/lobby/session - the session ``describe_session`` describes, for a page whose shell did not carry it.
+    """
+    return JSONResponse(await describe_session(request), headers=NO_STORE_HEADERS)
 
 
 async def lobby_rooms(request: Request) -> JSONResponse:
@@ -72,9 +80,21 @@ async def lobby_rooms(request: Request) -> JSONResponse:
     )
 
 
+def _room_view_config(request: Request, room: LobbyRoom) -> dict[str, object]:
+    """
+    Return what the room view opens the room's socket with: its name, socket and chat limit.
+    """
+    return {
+        "room_name": room.name,
+        "ws_url": lobby_websocket_url(request, f"/ws/rooms/{room.room_id}"),
+        "chat_max_length": CHAT_MAX_LENGTH,
+    }
+
+
 async def lobby_create_room(request: Request) -> Response:
     """
-    POST /api/lobby/rooms - create a local room and answer its id.
+    POST /api/lobby/rooms - create a local room and answer its id with what the room view opens it with, so the view
+    needs no second request.
     """
     if await parse_json_body(request) is None:
         return JSONResponse({"error": "invalid_body"}, status_code=HTTPStatus.BAD_REQUEST, headers=NO_STORE_HEADERS)
@@ -82,8 +102,12 @@ async def lobby_create_room(request: Request) -> Response:
     if not is_csrf_valid(request):
         return json_csrf_rejection(request)
 
-    room_id = open_new_room(request.app.state.room_manager)
-    return JSONResponse({"room_id": room_id}, status_code=HTTPStatus.CREATED, headers=NO_STORE_HEADERS)
+    room = open_new_room(request.app.state.room_manager)
+    return JSONResponse(
+        {"room_id": room.room_id, **_room_view_config(request, room)},
+        status_code=HTTPStatus.CREATED,
+        headers=NO_STORE_HEADERS,
+    )
 
 
 async def lobby_room(request: Request) -> JSONResponse:
@@ -104,14 +128,7 @@ async def lobby_room(request: Request) -> JSONResponse:
             headers=NO_STORE_HEADERS,
         )
 
-    return JSONResponse(
-        {
-            "room_name": room.name,
-            "ws_url": lobby_websocket_url(request, f"/ws/rooms/{room_id}"),
-            "chat_max_length": CHAT_MAX_LENGTH,
-        },
-        headers=NO_STORE_HEADERS,
-    )
+    return JSONResponse(_room_view_config(request, room), headers=NO_STORE_HEADERS)
 
 
 async def lobby_history(request: Request) -> JSONResponse:

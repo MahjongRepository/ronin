@@ -35,6 +35,15 @@ interface RoomConfig {
     readonly wsUrl: string;
 }
 
+interface GameReopen {
+    readonly offered: boolean;
+    readonly url: string;
+}
+
+interface RoomPreview {
+    readonly playerName: string;
+}
+
 type RoomConfigAnswer =
     | { readonly kind: "open"; readonly config: RoomConfig }
     | { readonly kind: "gone"; readonly gameUrl: string | null }
@@ -57,8 +66,11 @@ interface RoomState {
     isOwner: boolean;
     canStart: boolean;
     currentPlayerName: string;
+    preview: RoomPreview | null;
     joinRetries: number;
     joinRetryTimer: ReturnType<typeof setTimeout> | null;
+    gameReopen: GameReopen | null;
+    gameReopenTimer: ReturnType<typeof setTimeout> | null;
     handedOff: boolean;
     kickCandidate: string | null;
     pageError: PageError | null;
@@ -68,18 +80,24 @@ interface RoomState {
     seatPicks: Map<number, SeatPick>;
     botsAvailable: BotCounts;
     startIntent: BotLevel | null;
+    startPending: boolean;
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
     shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
 }
 
-function createRoomState(startIntent: BotLevel | null = null): RoomState {
+function createRoomState(
+    startIntent: BotLevel | null = null,
+    preview: RoomPreview | null = null,
+): RoomState {
     return {
         botsAvailable: { hard: 0, medium: 0 },
         canStart: false,
         chatMessages: [],
         connectionStatus: "connecting",
         currentPlayerName: "",
+        gameReopen: null,
+        gameReopenTimer: null,
         handedOff: false,
         isOwner: false,
         joinRetries: 0,
@@ -87,6 +105,7 @@ function createRoomState(startIntent: BotLevel | null = null): RoomState {
         kickCandidate: null,
         pageError: null,
         players: [],
+        preview,
         reconnectAttempts: 0,
         reconnecting: false,
         seatPicks: new Map(),
@@ -95,6 +114,7 @@ function createRoomState(startIntent: BotLevel | null = null): RoomState {
         shareOutcomeTimer: null,
         socket: null,
         startIntent,
+        startPending: false,
     };
 }
 
@@ -122,6 +142,11 @@ function canAct(state: RoomState): boolean {
 function isConnectionLost(state: RoomState): boolean {
     const closed = state.connectionStatus === "disconnected" || state.connectionStatus === "error";
     return closed && state.pageError === null && state.joinRetryTimer === null;
+}
+
+/** Whether the owner may change the seats (bot picks, kicks): never while the start that sent them is pending. */
+function canEditSeats(state: RoomState): boolean {
+    return canAct(state) && !state.startPending;
 }
 
 function getMyReadyState(state: RoomState): boolean {
@@ -295,6 +320,7 @@ export {
     ROOM_SEATS,
     TSUMOGIRI,
     canAct,
+    canEditSeats,
     canSendStart,
     countFreeBots,
     countOpenSeats,
@@ -312,6 +338,7 @@ export {
     markOpenSeats,
     offersBots,
     offersKick,
+    parseRoomConfig,
     pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
@@ -321,10 +348,12 @@ export type {
     BotCounts,
     BotLevel,
     ConnectionStatus,
+    GameReopen,
     PageError,
     PlayerInfo,
     RoomConfig,
     RoomConfigAnswer,
+    RoomPreview,
     RoomState,
     SeatPick,
     ShareOutcome,

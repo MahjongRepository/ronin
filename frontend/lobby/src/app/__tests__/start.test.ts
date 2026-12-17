@@ -2,6 +2,46 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { startLobbyApp } from "@/app/start";
 
+function seedSession(session: unknown): void {
+    const meta = document.createElement("meta");
+    meta.name = "ronin-session";
+    meta.content = JSON.stringify(session);
+    document.head.append(meta);
+}
+
+const LIMITS = {
+    password_max_length: 72,
+    password_min_length: 8,
+    username_max_length: 16,
+    username_min_length: 3,
+};
+
+async function freshStartLobbyApp(): Promise<typeof startLobbyApp> {
+    vi.resetModules();
+    const fresh = await import("@/app/start");
+    return fresh.startLobbyApp;
+}
+
+function canCreateTable(host: HTMLElement): boolean {
+    const tile = host.querySelector<HTMLButtonElement>(".lobby-create-btn");
+    return tile !== null && !tile.disabled && tile.closest("[inert]") === null;
+}
+
+function shownAccountName(): string | null | undefined {
+    return document.querySelector(".lobby-username")?.textContent;
+}
+
+function answerSessionWith(user: unknown): void {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn((path: string) =>
+            path === "/api/lobby/session"
+                ? Promise.resolve(Response.json({ limits: LIMITS, user }))
+                : new Promise<Response>(() => {}),
+        ),
+    );
+}
+
 const SHELL_META = `
     <meta name="csrf-token" content="token">
     <meta name="ronin-app-version" content="dev">
@@ -41,5 +81,43 @@ describe("startLobbyApp", () => {
 
         expect(reload).not.toHaveBeenCalled();
         expect(host.querySelector(".lobby-alert")?.textContent).toBe("This page failed to load.");
+    });
+
+    it("draws the seeded account at once, and both the nav and the lobby follow a different account found later", async () => {
+        const host = shellHost();
+        seedSession({
+            limits: LIMITS,
+            user: { character: null, is_guest: true, username: "Nanashi-1" },
+        });
+        answerSessionWith({ character: null, is_guest: false, username: "dev" });
+        const start = await freshStartLobbyApp();
+
+        start(host);
+        const firstDraw = { canCreate: canCreateTable(host), name: shownAccountName() };
+        history.pushState(null, "", "/games");
+        dispatchEvent(new PopStateEvent("popstate"));
+        history.pushState(null, "", "/");
+        dispatchEvent(new PopStateEvent("popstate"));
+
+        expect(firstDraw).toEqual({ canCreate: true, name: "Nanashi-1" });
+        await vi.waitFor(() => {
+            expect(shownAccountName()).toBe("dev");
+        });
+        expect(host.querySelector(".character-picker")).not.toBeNull();
+        expect(canCreateTable(host)).toBe(false);
+    });
+
+    it("draws an unseeded session in both the nav and the lobby once it is answered", async () => {
+        const host = shellHost();
+        answerSessionWith({ character: null, is_guest: true, username: "Nanashi-2" });
+        const start = await freshStartLobbyApp();
+
+        start(host);
+
+        expect(canCreateTable(host)).toBe(false);
+        await vi.waitFor(() => {
+            expect(shownAccountName()).toBe("Nanashi-2");
+        });
+        expect(canCreateTable(host)).toBe(true);
     });
 });

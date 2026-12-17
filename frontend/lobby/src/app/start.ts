@@ -5,7 +5,7 @@ import { type Chrome, type ChromeMounts, startChrome } from "@/app/chrome";
 import { pageFailedView } from "@/app/page-failed";
 import { type PageMeta, readPageMeta } from "@/app/page-meta";
 import { lobbyRoutes } from "@/app/routes";
-import { fetchSession } from "@/app/session";
+import { fetchSession, parseSession, readSessionSeed, watchLoadedSessions } from "@/app/session";
 import { startLobbySounds } from "@/lobby-sounds";
 import { readErrorPage, renderErrorView } from "@/retained/error-view";
 import { startLegalSwap } from "@/retained/legal-swap";
@@ -19,10 +19,15 @@ function findChromeMounts(host: HTMLElement): ChromeMounts | null {
     return { footer, nav, notice: host.querySelector<HTMLElement>("[data-browser-notice]") };
 }
 
-function withChromeRender(routes: readonly Route[], chrome: Chrome): Route[] {
+function withChromeRender(
+    routes: readonly Route[],
+    chrome: Chrome,
+    afterMount: () => void,
+): Route[] {
     return routes.map((route) => ({
         mount(host, params, url) {
             const mounted = route.mount(host, params, url);
+            afterMount();
             chrome.render();
             return mounted;
         },
@@ -38,13 +43,20 @@ async function showSession(chrome: Chrome): Promise<void> {
 }
 
 function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): void {
-    const chrome = startChrome(mounts, meta, () => router.rerender());
+    let firstViewSeed = readSessionSeed();
+    const seededSession = parseSession(firstViewSeed);
+    const chrome = startChrome(mounts, meta, () => router.rerender(), seededSession);
+    watchLoadedSessions(chrome.showSession);
     const routes = withChromeRender(
         lobbyRoutes({
             navigate: (url, options) => router.navigate(url, options),
+            sessionSeed: () => firstViewSeed,
             setLanguage: chrome.switchLanguage,
         }),
         chrome,
+        () => {
+            firstViewSeed = null;
+        },
     );
     let started = false;
     function showUnmatched(): void {
@@ -58,7 +70,9 @@ function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): vo
     const router = startRouter(host, routes, showUnmatched);
     started = true;
     interceptLinks(router, routes);
-    void showSession(chrome);
+    if (seededSession === null) {
+        void fetchSession();
+    }
 }
 
 export function startLobbyApp(host: HTMLElement): void {
@@ -95,7 +109,7 @@ export function startRetainedPage(): void {
         console.error("lobby page is missing its page meta or chrome mounts");
         return;
     }
-    const chrome = startChrome(mounts, meta, startRetainedContent(main));
+    const chrome = startChrome(mounts, meta, startRetainedContent(main), null);
     chrome.render();
     void showSession(chrome);
 }

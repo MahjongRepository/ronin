@@ -10,7 +10,7 @@ function settingsPage(path = "/settings"): HTMLElement {
     const footer = document.createElement("footer");
     document.body.append(nav, host, footer);
     const meta = { appVersion: "dev", currentYear: 2026, devMode: false, releaseUrl: "" };
-    const chrome = startChrome({ footer, nav, notice: null }, meta, () => view.rerender());
+    const chrome = startChrome({ footer, nav, notice: null }, meta, () => view.rerender(), null);
     const view = mountSettingsView(host, new URL(path, "http://localhost"), {
         setLanguage: chrome.switchLanguage,
     });

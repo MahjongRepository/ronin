@@ -6,7 +6,8 @@ import type * as LobbySocketModule from "@/lobby-socket";
 import { type SocketStatus } from "@/lobby-socket";
 import type * as PageLifetimeModule from "@/page-lifetime";
 import { type PageLifetime } from "@/page-lifetime";
-import { JOIN_RETRY_DELAY_MS } from "@/room/handlers";
+import { handOverCreatedRoom } from "@/room/created-room";
+import { GAME_REOPEN_OFFER_MS, JOIN_RETRY_DELAY_MS } from "@/room/handlers";
 
 let capturedMessageHandler: ((message: Record<string, unknown>) => void) | null = null;
 let capturedStatusHandler: ((status: SocketStatus) => void) | null = null;
@@ -197,7 +198,47 @@ describe("mountRoomView", () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect(mockSocketCreated).not.toHaveBeenCalled();
-        expect(host.querySelector(".room h2")?.textContent).toBe("Table");
+        expect(host.querySelector(".room h2")?.textContent?.trim()).toBe("");
+    });
+
+    test("opens a table the lobby just created at once with its name and the user's seat, then shows the seats the server confirms", () => {
+        vi.stubGlobal("fetch", vi.fn());
+        handOverCreatedRoom("room-1", {
+            config: { chatMaxLength: 1000, roomName: "Jade Crane", wsUrl: WS_URL },
+            preview: { playerName: "dev" },
+        });
+        const host = mountRoom();
+        const firstPaint = readRoom(host);
+
+        capturedStatusHandler?.("connected");
+        receive({
+            can_start: false,
+            is_owner: false,
+            player_name: "dev",
+            players: [
+                { is_bot: false, is_owner: true, name: "rival", ready: true },
+                { is_bot: false, is_owner: false, name: "dev", ready: false },
+            ],
+            type: "room_joined",
+        });
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(mockConnect).toHaveBeenCalledExactlyOnceWith(WS_URL);
+        expect(firstPaint).toMatchObject({
+            chat: [],
+            seats: [
+                ["dev", null],
+                [undefined, "Open seat"],
+                [undefined, "Open seat"],
+                [undefined, "Open seat"],
+            ],
+            status: "Connecting…",
+            title: "Jade Crane · Ronin Beta",
+        });
+        expect(readRoom(host).seats).toEqual([
+            ["rival", "Host"],
+            ["dev", "Not ready"],
+        ]);
     });
 
     test("closes the socket on unmount and a later online event does not reconnect", async () => {
@@ -247,10 +288,12 @@ describe("mountRoomView", () => {
         ["after taking a seat", joinAsHost],
         ["as the join's first and only message", () => {}],
     ])(
-        "hands the game session to the game client %s and stays out of the room when the back-forward cache restores the page",
+        "hands the game session to the game client %s, offers to open it again while the page stays, and never rejoins the room",
         async (_when, before) => {
             const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
-            await openRoom();
+            const nav = document.createElement("nav");
+            document.body.append(nav);
+            const host = await openRoom();
             before();
 
             receive({
@@ -262,7 +305,8 @@ describe("mountRoomView", () => {
                 ws_url: "ws://game/ws",
             });
 
-            expect(JSON.parse(sessionStorage.getItem("game_session:game-1") ?? "null")).toEqual({
+            const storedSession = sessionStorage.getItem("game_session:game-1");
+            expect(JSON.parse(storedSession ?? "null")).toEqual({
                 claimId: expect.any(String),
                 gameTicket: "ticket-1",
                 seatVersion: 2,
@@ -270,10 +314,28 @@ describe("mountRoomView", () => {
             });
             expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
             expect(mockDisconnect).toHaveBeenCalledTimes(1);
+            expect(host.querySelector(".room")).toBeNull();
+            expect(host.querySelector("#page-loader")?.getAttribute("data-loading")).toBe(
+                "Loading…",
+            );
+            expect(nav.inert).toBe(true);
 
             window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+            vi.advanceTimersByTime(GAME_REOPEN_OFFER_MS);
+            const reopen = host.querySelector<HTMLButtonElement>(".room-game-reopen-btn");
+            reopen?.click();
 
             expect(mockConnect).toHaveBeenCalledTimes(1);
+            expect(replace.mock.calls).toEqual([["/play/game-1"], ["/play/game-1"]]);
+            expect(sessionStorage.getItem("game_session:game-1")).toBe(storedSession);
+
+            mounted?.unmount();
+            mounted = null;
+            reopen?.click();
+            vi.runOnlyPendingTimers();
+
+            expect(replace).toHaveBeenCalledTimes(2);
+            expect(nav.inert).toBe(false);
         },
     );
 

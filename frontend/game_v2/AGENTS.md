@@ -72,7 +72,8 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
 * Lint and format follow the lobby's config; keep them in sync.
 * `index.html` gives `body` the same flex column `styles/_theme.scss` gives it; keep the two in step. WebKit restarts
   a running animation when its box is rebuilt, which a change to `body`'s or `#app`'s `display` does, so a mismatch
-  makes the page loader (`#page-loader`) fade out and in again when the client's styles land.
+  makes the page loader (`#page-loader`) restart its tiles when the client's styles land. The loader paints opaque
+  from its first frame, moving only its tiles, since the room page hands off showing the same loader.
 * Supported floor: Safari 16.4, Chrome/Edge 108, Firefox 128 (the build's `target` in `vite.config.ts`) and a
   667x375 landscape phone. That is a display: its
   browser boxes the board shorter while its bars show (how the pages let a swipe collapse the bars and which safe

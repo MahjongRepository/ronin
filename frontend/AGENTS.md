@@ -3,7 +3,9 @@
 No app imports from another; a module both need lives in `shared/`, and each app bundles its own
 copy of what it imports. At runtime they still meet only at the contract in `docs/architecture.md`
 (*Game client contract*), so the game client can be replaced by any app that honours it. Pico copies
-and styles stay per app.
+and styles stay per app, except the page loader (`shared/src/page-loader.css`): the game page inlines it at build
+(`game_v2/scripts/page-loader-style.ts`) and the lobby's room draws the same loader over the page while it hands a
+starting game off, so the two pages meet without a blank or a different frame.
 
 Both apps draw corners with the same two radii, each from its own `_theme.scss`: `--ronin-corner-label`
 for a small label, badge, chip or key hint, `--ronin-corner-panel` for a panel, card, menu or control.

@@ -1,14 +1,17 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { t } from "@/i18n";
+import { makeInertOutside } from "@/inert-outside";
 import { LobbySocket } from "@/lobby-socket";
 import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
+import { takeCreatedRoom } from "@/room/created-room";
 import {
     type Navigate,
     RESUME_RECONNECT_AFTER_HIDDEN_MS,
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
+    cancelGameReopen,
     cancelShare,
     fetchRoomConfig,
     handleMessage,
@@ -24,6 +27,7 @@ import {
     type PageError,
     type RoomConfig,
     type RoomConfigAnswer,
+    type RoomPreview,
     type RoomState,
     createRoomState,
 } from "@/room/state";
@@ -34,6 +38,7 @@ export interface RoomViewDeps {
 }
 
 interface OpenRoomDeps extends RoomViewDeps {
+    readonly preview: RoomPreview | null;
     readonly roomUrl: string;
     readonly startIntent: BotLevel | null;
 }
@@ -52,7 +57,7 @@ function showRoomFrame(
             actions: buildActionCallbacks(state, draw, navigate),
             chatMaxLength: 0,
             container: host,
-            roomName: t("room.fallback_name"),
+            roomName: pageError === null ? null : t("room.fallback_name"),
             roomUrl: null,
             state,
         });
@@ -86,7 +91,7 @@ function bindRoomToPage(state: RoomState, rejoin: () => void): () => void {
 }
 
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
-    const state = createRoomState(deps.startIntent);
+    const state = createRoomState(deps.startIntent, deps.preview);
     const page = {
         actions: buildActionCallbacks(state, draw, deps.navigate),
         chatMaxLength: config.chatMaxLength,
@@ -96,9 +101,14 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         state,
     };
     let disposed = false;
+    let freeCoveredPage: (() => void) | null = null;
     function draw(): void {
-        if (!disposed) {
-            renderRoom(page);
+        if (disposed) {
+            return;
+        }
+        renderRoom(page);
+        if (state.handedOff && state.pageError === null && freeCoveredPage === null) {
+            freeCoveredPage = makeInertOutside(host);
         }
     }
     function rejoin(): void {
@@ -118,8 +128,10 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         unmount: () => {
             disposed = true;
             cancelShare(state);
+            cancelGameReopen(state);
             leaveOnPageExit(state);
             unbindPage();
+            freeCoveredPage?.();
         },
     };
 }
@@ -139,13 +151,18 @@ function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, deps: OpenRoomD
 }
 
 export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewDeps): MountedView {
-    let disposed = false;
-    let shown = showRoomFrame(host, deps.navigate, null);
+    const created = takeCreatedRoom(roomId);
     const openDeps = {
         navigate: deps.navigate,
+        preview: created?.preview ?? null,
         roomUrl: new URL(`/rooms/${encodeURIComponent(roomId)}`, window.location.origin).href,
         startIntent: takeStartIntent(roomId),
     };
+    if (created !== null) {
+        return openRoom(host, created.config, openDeps);
+    }
+    let disposed = false;
+    let shown = showRoomFrame(host, deps.navigate, null);
 
     async function load(): Promise<void> {
         const answer = await fetchRoomConfig(roomId);

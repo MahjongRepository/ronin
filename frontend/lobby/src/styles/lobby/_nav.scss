@@ -81,11 +81,13 @@
     width: 2.2rem;
     height: 2.2rem;
     flex-shrink: 0;
-    background-color: var(--pico-primary);
-    mask-image: url("@/assets/logo.svg");
-    mask-size: contain;
-    mask-repeat: no-repeat;
-    mask-position: center;
+    color: var(--pico-primary);
+
+    svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
 
     @media (width <= 576px) {
         width: 1.75rem;

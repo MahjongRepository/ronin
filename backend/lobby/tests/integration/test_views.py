@@ -1,5 +1,8 @@
 import json
+import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
+from html.parser import HTMLParser
 from http import HTTPStatus
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
@@ -10,7 +13,7 @@ from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from app.auth.csrf import CSRF_COOKIE_NAME
+from app.auth.csrf import CSRF_COOKIE_NAME, CSRF_HEADER_NAME
 from app.dal.models import GameEndReason, PlayedGame, PlayedGameStanding
 from tests.conftest import open_client
 from tests.integration.conftest import grant_admin, register_with_csrf, session_user_id
@@ -73,6 +76,24 @@ def app(make_app, tmp_path, monkeypatch):
     )
 
 
+class _MetaContents(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.contents: dict[str, list[str]] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        found = dict(attrs)
+        if tag == "meta" and found.get("name") is not None:
+            self.contents.setdefault(str(found["name"]), []).append(str(found.get("content")))
+
+
+def _session_seed(page: str) -> dict:
+    parser = _MetaContents()
+    parser.feed(page)
+    (seed,) = parser.contents["ronin-session"]
+    return json.loads(seed)
+
+
 _SPA_SHELL_ROUTES = [
     *(
         (path, HTTPStatus.SEE_OTHER)
@@ -116,6 +137,32 @@ def test_spa_shell_route__when_requested__should_answer_the_shell_and_send_signe
     assert '<link rel="stylesheet" href="/lobby-assets/assets/lobby-test.css">' in response.text
     assert '<script type="module" src="/lobby-assets/assets/lobby-test.js"></script>' in response.text
     assert "lobby-nav-link" not in response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert _session_seed(response.text) == {
+        "user": {"username": "shelluser", "is_guest": False, "character": None},
+        "limits": {
+            "username_min_length": 3,
+            "username_max_length": 16,
+            "password_min_length": 8,
+            "password_max_length": 72,
+        },
+    }
+
+
+def test_spa_shell_route__when_user_name_is_hostile_markup__should_carry_it_as_data_without_breaking_out(
+    client: TestClient,
+):
+    hostile_name = """Nanashi-1"><script>alert(1)</script></head>'&amp;"""
+    client.get("/login")
+    client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})
+    with closing(sqlite3.connect(client.app.state.auth_settings.database_path)) as conn, conn:
+        conn.execute("UPDATE sessions SET username = ?", (hostile_name,))
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "<script>alert(1)" not in response.text
+    assert _session_seed(response.text)["user"] == {"username": hostile_name, "is_guest": True, "character": None}
 
 
 @pytest.mark.parametrize(

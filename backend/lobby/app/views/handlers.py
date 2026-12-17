@@ -13,18 +13,17 @@ if TYPE_CHECKING:
     from starlette.requests import Request
 
     from app.rooms.manager import LobbyRoomManager
+    from app.rooms.models import LobbyRoom
     from app.settings import LobbyServerSettings
 
 logger = structlog.get_logger()
 
 
-def open_new_room(room_manager: LobbyRoomManager) -> str:
+def open_new_room(room_manager: LobbyRoomManager) -> LobbyRoom:
     """
-    Create a local room under a fresh id and return the id.
+    Create a local room under a fresh id and return it.
     """
-    room_id = str(uuid.uuid4())
-    room_manager.create_room(room_id)
-    return room_id
+    return room_manager.create_room(str(uuid.uuid4()))
 
 
 def lobby_websocket_url(request: Request, path: str) -> str:

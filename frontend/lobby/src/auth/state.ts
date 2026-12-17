@@ -31,6 +31,7 @@ export interface AuthState {
     limits: AccountLimits | null;
     readonly next: string | null;
     readonly page: AuthPage;
+    startingGuest: boolean;
     submitting: boolean;
     username: string;
 }
@@ -61,12 +62,13 @@ const DEFAULT_ERROR_FIELD: Readonly<Record<AuthPage, AuthField>> = {
     register: AUTH_FIELD.USERNAME,
 };
 
-export function createAuthState(page: AuthPage, url: URL): AuthState {
+export function createAuthState(page: AuthPage, url: URL, sessionSeed: unknown): AuthState {
     return {
         error: null,
-        limits: null,
+        limits: parseAccountLimits(sessionSeed),
         next: url.searchParams.get("next"),
         page,
+        startingGuest: false,
         submitting: false,
         username: "",
     };

@@ -9,7 +9,7 @@ import pytest
 from app.auth.csrf import CSRF_COOKIE_NAME, CSRF_HEADER_NAME
 from app.dal.models import GameEndReason, PlayedGame, PlayedGameStanding
 from app.views.history_handlers import HISTORY_PAGE_SIZE
-from tests.integration.conftest import register_with_csrf, session_user_id
+from tests.integration.conftest import post_lobby_json, register_with_csrf, session_user_id
 
 
 class TestLobbySessionRoute:
@@ -60,6 +60,14 @@ class TestLobbyRoomsRoute:
         assert [room["room_id"] for room in client.app.state.room_manager.get_rooms_info()] == [
             retried.json()["room_id"]
         ]
+
+    def test_lobby_create_room_route__should_answer_the_new_room_with_the_config_the_room_route_serves(self, client):
+        register_with_csrf(client, "alice")
+
+        created = post_lobby_json(client, "/api/lobby/rooms").json()
+        served = client.get(f"/api/lobby/rooms/{created['room_id']}").json()
+
+        assert created == {"room_id": created["room_id"], **served}
 
     @pytest.mark.parametrize(
         ("fetch_site", "sets_cookie"), [("same-origin", True), ("cross-site", False)], ids=["same_origin", "cross_site"]

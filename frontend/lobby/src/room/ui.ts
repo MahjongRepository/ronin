@@ -1,3 +1,9 @@
+import { localStore } from "@ronin/shared/local-store";
+import {
+    DEFAULT_MOTION_SETTING,
+    MOTION_SETTING_KEY,
+    readMotionSetting,
+} from "@ronin/shared/motion-setting";
 import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
@@ -11,11 +17,13 @@ import {
     type PageError,
     type PlayerInfo,
     ROOM_SEATS,
+    type RoomPreview,
     type RoomState,
     type SeatPick,
     type ShareOutcome,
     TSUMOGIRI,
     canAct,
+    canEditSeats,
     canSendStart,
     countFreeBots,
     describeStartBlocker,
@@ -52,11 +60,13 @@ const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
     failed: "room.share.failed",
 };
 
+const motionSetting = localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING);
+
 interface RoomPage {
     actions: ActionCallbacks;
     chatMaxLength: number;
     container: HTMLElement;
-    roomName: string;
+    roomName: string | null;
     roomUrl: string | null;
     state: RoomState;
 }
@@ -163,7 +173,7 @@ function kickConfirmTemplate(
         <span class="room-kick-confirm">
             <button class="lobby-small-btn room-kick-btn"
                     title=${t("room.kick.hint")}
-                    ?disabled=${!canAct(state)}
+                    ?disabled=${!canEditSeats(state)}
                     @click=${() => actions.handleKickPlayer(player.name)}>
                 ${t("room.kick.confirm")}
             </button>
@@ -184,7 +194,7 @@ function kickAskTemplate(
         <button class="room-seat-remove-btn room-kick-ask-btn"
                 title=${label}
                 aria-label=${label}
-                ?disabled=${!canAct(state)}
+                ?disabled=${!canEditSeats(state)}
                 @click=${() => actions.handleAskKick(player.name)}>
             ${removeIconTemplate()}
         </button>
@@ -249,19 +259,24 @@ function seatChoices(state: RoomState): SeatChoice[] {
     ];
 }
 
+const UNCOUNTED_SEAT_CHOICES: readonly SeatChoice[] = [
+    { available: false, freeLabel: null, pick: TSUMOGIRI },
+    ...BOT_LEVELS.map((level) => ({ available: false, freeLabel: "\u00a0", pick: level })),
+];
+
 function seatChoicesTemplate(
-    state: RoomState,
-    actions: ActionCallbacks,
-    seat: number,
+    choices: readonly SeatChoice[],
+    enabled: boolean,
+    onPick: (pick: SeatPick) => void,
 ): TemplateResult {
     return html`
         <div class="room-seat-picks">
-            ${seatChoices(state).map(
+            ${choices.map(
                 ({ available, freeLabel, pick }) => html`
                     <button class="room-seat-pick-btn"
                             data-pick=${pick}
-                            ?disabled=${!canAct(state) || !available}
-                            @click=${() => actions.handlePickSeat(seat, pick)}>
+                            ?disabled=${!enabled || !available}
+                            @click=${() => onPick(pick)}>
                         <span class="room-seat-pick-name">${t(PICK_CHOICE[pick])}</span>
                         ${
                             freeLabel === null
@@ -303,7 +318,7 @@ function pickedSeatRowTemplate(
             <button class="room-seat-remove-btn"
                     title=${remove}
                     aria-label=${remove}
-                    ?disabled=${!canAct(state)}
+                    ?disabled=${!canEditSeats(state)}
                     @click=${() => actions.handleUnpickSeat(seat)}>
                 ${removeIconTemplate()}
             </button>
@@ -327,9 +342,28 @@ function pendingSeatsTemplate(): TemplateResult {
     `;
 }
 
+function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
+    const openSeat = openSeatRowTemplate(
+        seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {}),
+    );
+    return html`
+        <div class="room-player-list" aria-busy="true">
+            <div class="room-player-item me">
+                <span class="room-player-status room-seat-mark person">${initialOf(playerName)}</span>
+                <span class="room-player-name">${playerName}</span>
+                <span class="room-player-badge you">${t("room.badge.you")}</span>
+                <span class="room-player-badge room-player-badge--unconfirmed" aria-hidden="true">${t("room.seat.host")}</span>
+            </div>
+            ${Array.from({ length: ROOM_SEATS - 1 }, () => openSeat)}
+        </div>
+    `;
+}
+
 function playerListTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
     if (state.players.length === 0) {
-        return pendingSeatsTemplate();
+        return state.preview === null
+            ? pendingSeatsTemplate()
+            : previewSeatsTemplate(state.preview);
     }
     const offered = offersBots(state);
     function rowTemplate(player: PlayerInfo, seat: number): TemplateResult {
@@ -341,7 +375,11 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
         }
         const pick = state.seatPicks.get(seat);
         return pick === undefined
-            ? openSeatRowTemplate(seatChoicesTemplate(state, actions, seat))
+            ? openSeatRowTemplate(
+                  seatChoicesTemplate(seatChoices(state), canEditSeats(state), (choice) =>
+                      actions.handlePickSeat(seat, choice),
+                  ),
+              )
             : pickedSeatRowTemplate(state, actions, { pick, seat });
     }
     return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
@@ -361,13 +399,19 @@ function actionTemplate(
     }
     const enabled = canAct(state);
     if (state.isOwner) {
-        const blocker = enabled ? describeStartBlocker(state) : null;
+        const blocker = enabled && !state.startPending ? describeStartBlocker(state) : null;
         return html`
             <button class="room-start-btn"
-                    ?disabled=${!enabled || !canSendStart(state) || findShortLevel(state) !== undefined}
+                    ?disabled=${
+                        !enabled ||
+                        state.startPending ||
+                        !canSendStart(state) ||
+                        findShortLevel(state) !== undefined
+                    }
+                    aria-busy=${state.startPending ? "true" : "false"}
                     aria-describedby=${blocker ? "room-action-hint" : nothing}
                     @click=${actions.handleStartGame}>
-                ${t("room.start")}
+                ${state.startPending ? t("room.starting") : t("room.start")}
             </button>
             ${actionHintTemplate(blocker)}
         `;
@@ -443,7 +487,7 @@ function shareButtonTemplate(page: RoomPage): TemplateResult {
     const { actions, roomName, roomUrl, state } = page;
     const outcome = state.shareOutcome === null ? null : t(SHARE_OUTCOME_LABEL[state.shareOutcome]);
     const text =
-        roomUrl === null
+        roomUrl === null || roomName === null
             ? null
             : t("room.share.text", { name: roomName, rules: t("game_type.hanchan"), url: roomUrl });
     return html`
@@ -465,7 +509,11 @@ function headerTemplate(page: RoomPage): TemplateResult {
     return html`
         <header class="room-header">
             <div class="room-title">
-                <h2>${roomName}</h2>
+                ${
+                    roomName === null
+                        ? html`<h2 class="room-name-unknown">\u00a0</h2>`
+                        : html`<h2>${roomName}</h2>`
+                }
                 ${state.pageError ? nothing : shareButtonTemplate(page)}
             </div>
             ${
@@ -482,19 +530,45 @@ function headerTemplate(page: RoomPage): TemplateResult {
     `;
 }
 
+function gameLoaderTemplate(page: RoomPage): TemplateResult {
+    const loading = t("common.loading");
+    const reopen = page.state.gameReopen?.offered === true;
+    return html`
+        <div class="page-loader-backdrop">
+            <div id="page-loader"
+                 role="status"
+                 aria-label=${loading}
+                 data-loading=${loading}
+                 data-motion=${motionSetting.load().animations ? "on" : "off"}></div>
+            ${
+                reopen
+                    ? html`<button type="button" class="outline room-game-reopen-btn" @click=${page.actions.handleReopenGame}>
+                          ${t("room.open_game")}
+                      </button>`
+                    : nothing
+            }
+        </div>
+    `;
+}
+
+function roomTemplate(page: RoomPage): TemplateResult {
+    const { state } = page;
+    if (state.handedOff && state.pageError === null) {
+        return gameLoaderTemplate(page);
+    }
+    return html`
+        <div class="room">
+            ${headerTemplate(page)}
+            ${noticeTemplate(state)}
+            ${state.pageError ? nothing : panelsTemplate(page)}
+        </div>
+    `;
+}
+
 function renderRoom(page: RoomPage): void {
     const { container, roomName, state } = page;
-    document.title = t("page.title.with_page", { page: roomName });
-    render(
-        html`
-            <div class="room">
-                ${headerTemplate(page)}
-                ${noticeTemplate(state)}
-                ${state.pageError ? nothing : panelsTemplate(page)}
-            </div>
-        `,
-        container,
-    );
+    document.title = t("page.title.with_page", { page: roomName ?? t("room.fallback_name") });
+    render(roomTemplate(page), container);
     scrollChatToLatest(container, state.chatMessages.length);
 }
 

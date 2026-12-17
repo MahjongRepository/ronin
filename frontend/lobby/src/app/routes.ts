@@ -7,7 +7,7 @@ import {
 } from "@ronin/shared/router";
 
 import { pageFailedView } from "@/app/page-failed";
-import { fetchSession } from "@/app/session";
+import { fetchSession, parseSession } from "@/app/session";
 import { mountLoginView, mountRegisterView } from "@/auth";
 import { mountHistoryView } from "@/history";
 import { mountLobbyView } from "@/lobby";
@@ -19,13 +19,15 @@ import { mountTournamentsView } from "@/tournaments";
 
 export interface RouteDeps {
     readonly navigate: (url: string, options?: NavigateOptions) => void;
+    readonly sessionSeed: () => unknown;
     readonly setLanguage: (locale: Locale) => void;
 }
 
 function mountSignedInOnly(url: URL, deps: RouteDeps, mountView: () => MountedView): MountedView {
     let disposed = false;
+    const seededSession = parseSession(deps.sessionSeed());
     async function sendSignedOutToLogin(): Promise<void> {
-        const session = await fetchSession();
+        const session = seededSession ?? (await fetchSession());
         if (disposed || session === null || session.user !== null) {
             return;
         }
@@ -63,7 +65,11 @@ function developmentRoutes(): Route[] {
 export function lobbyRoutes(deps: RouteDeps): Route[] {
     return [
         {
-            mount: (host, _params, url) => mountLobbyView(host, url, { navigate: deps.navigate }),
+            mount: (host, _params, url) =>
+                mountLobbyView(host, url, {
+                    navigate: deps.navigate,
+                    seededSession: parseSession(deps.sessionSeed()),
+                }),
             pattern: /^\/$/,
         },
         {
@@ -85,11 +91,11 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             pattern: /^\/games\/?$/,
         },
         {
-            mount: (host, _params, url) => mountLoginView(host, url),
+            mount: (host, _params, url) => mountLoginView(host, url, deps.sessionSeed()),
             pattern: /^\/login\/?$/,
         },
         {
-            mount: (host, _params, url) => mountRegisterView(host, url),
+            mount: (host, _params, url) => mountRegisterView(host, url, deps.sessionSeed()),
             pattern: /^\/register\/?$/,
         },
         {

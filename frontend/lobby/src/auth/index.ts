@@ -4,8 +4,13 @@ import { loadLimits, startGuestSession, submitCredentials } from "@/auth/handler
 import { type AuthFields, type AuthPage, createAuthState } from "@/auth/state";
 import { clearPasswordsAndFocusErrorField, focusUsername, renderAuth } from "@/auth/ui";
 
-function mountAuthView(host: HTMLElement, page: AuthPage, url: URL): MountedView {
-    const state = createAuthState(page, url);
+function mountAuthView(
+    host: HTMLElement,
+    page: AuthPage,
+    url: URL,
+    sessionSeed: unknown,
+): MountedView {
+    const state = createAuthState(page, url, sessionSeed);
     let disposed = false;
     const context = {
         isDisposed: () => disposed,
@@ -26,7 +31,9 @@ function mountAuthView(host: HTMLElement, page: AuthPage, url: URL): MountedView
 
     render();
     focusUsername(host);
-    void loadLimits(state, context);
+    if (state.limits === null) {
+        void loadLimits(state, context);
+    }
     return {
         rerender: render,
         unmount: () => {
@@ -35,10 +42,10 @@ function mountAuthView(host: HTMLElement, page: AuthPage, url: URL): MountedView
     };
 }
 
-export function mountLoginView(host: HTMLElement, url: URL): MountedView {
-    return mountAuthView(host, "login", url);
+export function mountLoginView(host: HTMLElement, url: URL, sessionSeed: unknown): MountedView {
+    return mountAuthView(host, "login", url, sessionSeed);
 }
 
-export function mountRegisterView(host: HTMLElement, url: URL): MountedView {
-    return mountAuthView(host, "register", url);
+export function mountRegisterView(host: HTMLElement, url: URL, sessionSeed: unknown): MountedView {
+    return mountAuthView(host, "register", url, sessionSeed);
 }

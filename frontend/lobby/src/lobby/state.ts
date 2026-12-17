@@ -1,7 +1,7 @@
 import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
-import { type BotCounts } from "@/room/state";
+import { type BotCounts, type BotLevel } from "@/room/state";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 
 export interface LobbyPlayer {
@@ -27,14 +27,24 @@ export type LobbyAccount =
     | { readonly kind: "failed" }
     | { readonly kind: "loaded"; readonly user: SessionUser | null };
 
+export const CUSTOM_TABLE = "custom";
+
+export type TableKind = BotLevel | typeof CUSTOM_TABLE;
+
+export interface TableCreation {
+    readonly kind: TableKind;
+    readonly shownRooms: LobbyRooms | null;
+}
+
 export interface LobbyState {
     account: LobbyAccount;
     botsAvailable: BotCounts | null;
     characterSaveFailed: boolean;
     characterSaving: boolean;
-    creating: boolean;
+    creating: TableCreation | null;
     createFailed: boolean;
     games: CurrentGame[] | null;
+    gamesUnavailable: boolean;
     loadFailed: boolean;
     readonly notice: MessageKey | null;
     readonly liveGame: LiveGameReturn;
@@ -52,13 +62,19 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         characterSaveFailed: false,
         characterSaving: false,
         createFailed: false,
-        creating: false,
+        creating: null,
         games: null,
+        gamesUnavailable: false,
         liveGame: createLiveGameReturn(),
         loadFailed: false,
         notice,
         rooms: null,
     };
+}
+
+/** The rooms the page lists: while a table is being created, the list as it was when the creation began. */
+export function shownRooms(state: LobbyState): LobbyRooms | null {
+    return state.creating === null ? state.rooms : state.creating.shownRooms;
 }
 
 export function needsCharacter(account: LobbyAccount): boolean {

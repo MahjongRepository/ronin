@@ -17,7 +17,15 @@ navigation.
   `list-loading.ts`'s placeholder, sized like its loaded rows or cards and fading in only after a short
   delay, and loaded rows and cards draw without an entrance animation. The tournament page fades in the
   same way until its socket joins, so a fast load shows only the final page and never the fallback
-  name or a lone *Connecting…*.
+  name or a lone *Connecting…*. The lobby's current games, empty
+  more often than not, instead wait in their empty box with its lines hidden under a late muted loading line,
+  grow only for real rows, and say they are unavailable, with Try again, once a first-games deadline passes
+  without a games message. The deadline runs apart from the socket's opens, from the view's start or an explicit
+  retry until the first games message or stop; the feed keeps reconnecting meanwhile, and a late games message
+  still replaces the unavailable box. An unknown list never reads as empty.
+* The first view of a page load and the chrome draw from the session the shell carries (`app/session.ts`,
+  `readSessionSeed`); any later view asks the server, since the user may have changed it meanwhile, and the chrome
+  follows every session the app loads. Concurrent session requests share one.
 * **Data** goes through `api.ts`, which carries the CSRF rotation and the login redirect, and is
   validated before use. The log export copied in `games-history.ts` is the one direct `fetch`.
 * **Settings** (`settings/`) writes the same localStorage keys the game client reads, only through the
@@ -75,7 +83,11 @@ Use the system font stacks in `styles/_theme.scss`; the lobby makes no external 
 ## Handoff
 
 When a game starts, the room and tournament pages hand off only through `session/`
-(`enterGame`). The storage key and shape are the
+(`enterGame`). Once a valid `game_starting` arrives, the room draws the game page's own loader
+(`@ronin/shared/page-loader.css`) in its place and makes the chrome it covers inert. Should the page stay (the user
+stopped the navigation), the loader offers to open the game again after a few seconds: the same credential-free URL with
+the claim already stored, never a second claim or start. Start shows its pending state from the send until the game
+starts, an error that may answer it arrives or the connection drops, and the seats stay locked meanwhile. The storage key and shape are the
 handoff contract in `docs/architecture.md`; change them only together with the game client.
 
 The lobby and tournament views never leave for a running game on their own, so a second tab cannot take a seat
@@ -88,6 +100,14 @@ closed socket never reconnects.
 A join refused as `already_in_game` can be answered with `game_starting` as its first and only message
 (`docs/architecture.md`, Recovering a lost handoff), so each page handles `game_starting` the same way
 whether or not it was ever seated.
+
+## Creating a table
+
+While its create request runs, the lobby lists the tables as they were when it began, keeps the feed's latest list
+for a failure to reveal, and disables every other way to open or join a table. The create answer carries the config the
+room's GET serves; the lobby hands it to the room view in memory (`room/created-room.ts`), so the room opens its socket
+at once and draws the user's own seat as a preview. The preview is never room state: nothing is derived from it,
+the server's `room_joined` replaces it whole, and a direct link, reload or missing config loads through the GET.
 
 ## Bot shortcut
 
