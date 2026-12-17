@@ -155,11 +155,8 @@ async def lobby_player_stats(request: Request) -> JSONResponse:
     """
     GET /api/lobby/stats/players/{username} - one account's stat counters per game type, as ``/api/lobby/stats``.
 
-    An unknown username gets a 404 ``player_not_found``; a guest asking gets a 403 ``guest_account``.
+    Open to guests too. An unknown username gets a 404 ``player_not_found``.
     """
-    if await find_account(request) is None:
-        return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
-
     game_repo: GameRepository = request.app.state.game_repo
     card = await game_repo.get_player_stats_card(request.path_params["username"])
     if card is None:
@@ -180,11 +177,8 @@ async def lobby_stats_players(request: Request) -> JSONResponse:
     """
     GET /api/lobby/stats/players - the players table: every account's main counters per game type, bots marked.
 
-    A guest gets a 403 ``guest_account``, as on ``/api/lobby/stats``.
+    Open to guests too.
     """
-    if await find_account(request) is None:
-        return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
-
     game_repo: GameRepository = request.app.state.game_repo
     rows = sorted(await game_repo.get_all_player_stats(), key=lambda row: row.username)
     players = [

@@ -5,13 +5,11 @@ import { fetchSession } from "@/app/session";
 import { type PlayerStatsState, createPlayerStatsState, parsePlayerStatsCard } from "@/stats/state";
 import { renderPlayerStats } from "@/stats/ui";
 
-const GUEST_ACCOUNT = "guest_account";
 const PLAYER_NOT_FOUND = "player_not_found";
 
 function keepLoadError(state: PlayerStatsState, error: string): void {
-    state.guest = error === GUEST_ACCOUNT;
     state.notFound = error === PLAYER_NOT_FOUND;
-    state.loadFailed = !state.guest && !state.notFound;
+    state.loadFailed = !state.notFound;
     if (state.loadFailed) {
         console.error("player stats not loaded", error);
     }

@@ -522,7 +522,7 @@ function landingTemplate(state: StatsLandingState): TemplateResult {
         return pageFailedView();
     }
     if (state.guest) {
-        return guestTemplate();
+        return html`${sectionsNav("mine")} ${guestTemplate()}`;
     }
     return html`${sectionsNav("mine")} ${listLoadingTemplate("cards", 2)}`;
 }
@@ -534,9 +534,6 @@ export function renderStatsLanding(host: HTMLElement, state: StatsLandingState):
 function playersListTemplate(state: PlayersListState, actions: PlayersListActions): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
-    }
-    if (state.guest) {
-        return guestTemplate();
     }
     return html`${sectionsNav("all")} ${playersTemplate(state, actions)}`;
 }
@@ -601,9 +598,6 @@ function playerStatsTemplate(state: PlayerStatsState): TemplateResult {
 function playerPageTemplate(state: PlayerStatsState): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
-    }
-    if (state.guest) {
-        return guestTemplate();
     }
     return html`${sectionsNav(isOwnCard(state) ? "mine" : null)} ${playerStatsTemplate(state)}`;
 }

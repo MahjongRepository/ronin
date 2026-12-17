@@ -19,6 +19,7 @@ import {
 } from "@/history/state";
 import { type MessageKey, formatDateTime, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { statsPathOfPlayer } from "@/stats/state";
 
 function finalScoreClass(finalScore: number): string {
     if (finalScore > 0) {
@@ -38,10 +39,17 @@ function standingClass(player: HistoryPlayer): string {
     }`;
 }
 
+function playerNameTemplate(name: string): TemplateResult {
+    const statsPath = statsPathOfPlayer(name);
+    return statsPath === null
+        ? html`<span class="games-name">${name}</span>`
+        : html`<span class="games-name"><a href=${statsPath}>${name}</a></span>`;
+}
+
 function standingTemplate(player: HistoryPlayer, rank: number): TemplateResult {
     return html`<div class=${standingClass(player)}>
         <span class="games-rank">${rank}</span>
-        <span class="games-name">${player.name}</span>
+        ${playerNameTemplate(player.name)}
         ${player.isViewer ? html`<span class="games-you">${t("history.you")}</span>` : nothing}
         ${
             player.score === null

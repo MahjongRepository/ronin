@@ -155,7 +155,6 @@ export interface PlayersPage {
 }
 
 export interface PlayersListState {
-    guest: boolean;
     loadFailed: boolean;
     players: readonly StatsPlayer[] | null;
     playersPage: number;
@@ -197,7 +196,6 @@ function playersListParams(params: URLSearchParams): PlayersListParams {
 
 export function createPlayersListState(url: URL): PlayersListState {
     return {
-        guest: false,
         loadFailed: false,
         players: null,
         ...playersListParams(url.searchParams),
@@ -232,6 +230,12 @@ export function playersListAddress(list: PlayersListParams): string {
 
 export function playerStatsPath(username: string): string {
     return `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`;
+}
+
+const GUEST_NAME = /^Nanashi-\d+$/u;
+
+export function statsPathOfPlayer(name: string): string | null {
+    return GUEST_NAME.test(name) ? null : playerStatsPath(name);
 }
 
 export function nextPlayersSort(current: PlayersSort, column: PlayerColumn): PlayersSort {
@@ -509,14 +513,13 @@ export interface PlayerStatsCard {
 
 export interface PlayerStatsState {
     card: PlayerStatsCard | null;
-    guest: boolean;
     loadFailed: boolean;
     notFound: boolean;
     viewer: string | null;
 }
 
 export function createPlayerStatsState(): PlayerStatsState {
-    return { card: null, guest: false, loadFailed: false, notFound: false, viewer: null };
+    return { card: null, loadFailed: false, notFound: false, viewer: null };
 }
 
 export function isOwnCard(state: PlayerStatsState): boolean {

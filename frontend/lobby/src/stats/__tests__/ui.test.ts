@@ -62,6 +62,7 @@ const PLAYERS = {
 };
 
 const DEV_SESSION = { user: { character: 1, is_guest: false, username: "dev" } };
+const GUEST_SESSION = { user: { character: null, is_guest: true, username: "Nanashi-4821" } };
 
 function renderedCategories(categories: readonly object[]): Element[] {
     const state = createPlayerStatsState();
@@ -135,8 +136,15 @@ function newHost(): HTMLElement {
     return host;
 }
 
-async function mountedList(path: string, players: object = PLAYERS): Promise<HTMLElement> {
-    stubApi({ "/api/lobby/stats/players": Response.json(players) });
+async function mountedList(
+    path: string,
+    players: object = PLAYERS,
+    session: object = DEV_SESSION,
+): Promise<HTMLElement> {
+    stubApi({
+        "/api/lobby/session": Response.json(session),
+        "/api/lobby/stats/players": Response.json(players),
+    });
     window.history.replaceState(null, "", path);
     const host = newHost();
     mountPlayersListView(host, new URL(window.location.href));
@@ -231,8 +239,12 @@ describe("mountPlayersListView", () => {
         expect(playerNames(host)).toEqual(["bob", "dev", "amy"]);
     });
 
-    it("pages the players by 50, numbering on, and goes back to the first page on a re-sort", async () => {
-        const host = await mountedList("/stats/players", { players: crowdOfPlayers(51) });
+    it("pages the players by 50 for a guest too, numbering on, and goes back to the first page on a re-sort", async () => {
+        const host = await mountedList(
+            "/stats/players",
+            { players: crowdOfPlayers(51) },
+            GUEST_SESSION,
+        );
         const [previous, next] = host.querySelectorAll<HTMLButtonElement>(".stats-pager button");
 
         expect(playerNames(host)).toHaveLength(50);

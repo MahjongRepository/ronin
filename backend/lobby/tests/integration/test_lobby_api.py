@@ -353,7 +353,10 @@ class TestLobbyStatsRoute:
         assert response.status_code == 404
         assert response.json() == {"error": "player_not_found"}
 
-    def test_lobby_stats__when_guest__should_answer_403_guest_account(self, client):
+    def test_lobby_stats__when_guest__should_refuse_own_stats_and_serve_other_players(self, client):
+        register_with_csrf(client, "Zed")
+        _insert_player_stats(client, user_id=session_user_id(client), game_type="hanchan", data={"riichi": 3})
+        client.cookies.clear()
         client.get("/login")
         client.post("/api/lobby/auth/guest", json={}, headers={CSRF_HEADER_NAME: client.cookies[CSRF_COOKIE_NAME]})
 
@@ -362,3 +365,5 @@ class TestLobbyStatsRoute:
         assert response.status_code == 403
         assert response.json() == {"error": "guest_account"}
         assert response.headers["cache-control"] == "no-store"
+        assert [player["username"] for player in client.get("/api/lobby/stats/players").json()["players"]] == ["Zed"]
+        assert client.get("/api/lobby/stats/players/Zed").json()["username"] == "Zed"

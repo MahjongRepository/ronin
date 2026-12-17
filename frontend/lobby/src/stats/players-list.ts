@@ -30,8 +30,7 @@ async function loadList(state: PlayersListState, isDisposed: () => boolean): Pro
     }
     const user = session?.user ?? null;
     state.loadFailed = session === null;
-    state.guest = user?.isGuest ?? false;
-    if (user === null || user.isGuest) {
+    if (user === null) {
         return;
     }
     state.username = user.username;
