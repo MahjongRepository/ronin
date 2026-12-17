@@ -14,7 +14,7 @@ func (m *Manager) Reconnect(conn Connection, ticket string, claim play.Option[me
 	case !registered:
 		return
 	case refused.OK:
-		sendSessionError(m.log, conn, refused.Value.code, refused.Value.message)
+		sendSessionError(m.connLog(conn), conn, refused.Value.code, refused.Value.message)
 		return
 	}
 
@@ -22,7 +22,7 @@ func (m *Manager) Reconnect(conn Connection, ticket string, claim play.Option[me
 		g.serve(conn, "reconnect failed", func() error { return g.reconnect(conn, ticket, claim) })
 	})
 	if !posted {
-		sendSessionError(m.log, conn, messaging.SessionReconnectNoSession, noLiveGame)
+		sendSessionError(m.connLog(conn), conn, messaging.SessionReconnectNoSession, noLiveGame)
 	}
 }
 

@@ -341,7 +341,7 @@ func (m *Manager) Join(conn Connection, ticket string, claim play.Option[messagi
 		g.serve(conn, "join failed", func() error { return g.join(conn, ticket, claim) })
 	})
 	if !posted {
-		sendSessionError(m.log, conn, messaging.SessionJoinGameNotFound, "Game not found")
+		sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameNotFound, "Game not found")
 	}
 }
 
@@ -549,7 +549,7 @@ func (m *Manager) boundGame(conn Connection) *game {
 	case !registered:
 		return nil
 	case bound == nil:
-		sendSessionError(m.log, conn, messaging.SessionNotInGame, "You must join a game first")
+		sendSessionError(m.connLog(conn), conn, messaging.SessionNotInGame, "You must join a game first")
 		return nil
 	}
 
@@ -619,10 +619,23 @@ func send(conn Connection, m wire.Map) error {
 	return nil
 }
 
+func (m *Manager) connLog(conn Connection) *slog.Logger {
+	return m.log.With("game_id", conn.GameID(), "connection_id", conn.ID())
+}
+
 func sendSessionError(log *slog.Logger, conn Connection, code messaging.SessionErrorCode, message string) {
-	log.Warn(logSessionErrorSent, "error_code", string(code), "error_message", message)
+	if redirectsIdentity(code) {
+		log.Info(logSessionErrorSent, "error_code", string(code), "error_message", message)
+	} else {
+		log.Warn(logSessionErrorSent, "error_code", string(code), "error_message", message)
+	}
+
 	err := send(conn, messaging.SessionError(code, message, play.Option[int]{}))
 	if err != nil {
 		log.Error("encode session error", "error", err)
 	}
+}
+
+func redirectsIdentity(code messaging.SessionErrorCode) bool {
+	return code == messaging.SessionJoinGameAlreadyStarted || code == messaging.SessionReconnectRetryLater
 }

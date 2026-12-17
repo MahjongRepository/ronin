@@ -205,6 +205,16 @@ func (h *harness) assertSeatLogged(t *testing.T, message string) {
 	t.Errorf("no %q in the logs", message)
 }
 
+func logLineWith(logs, field string) string {
+	for line := range strings.Lines(logs) {
+		if strings.Contains(line, " "+field+" ") {
+			return line
+		}
+	}
+
+	return ""
+}
+
 func specs(names ...string) []session.PlayerSpec {
 	players := make([]session.PlayerSpec, 0, len(names))
 	for _, name := range names {

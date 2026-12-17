@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -277,6 +278,15 @@ func TestReconnect_WhenItCannotTakeASeat_ShouldAnswerWhy(t *testing.T) {
 		}
 		if _, closed := bob.closeCode(); closed {
 			t.Error("a refused reconnect closed the seat's connection")
+		}
+		noSession := logLineWith(h.logs.String(), "error_code=reconnect_no_session")
+		for _, want := range []string{"level=WARN", "game_id=" + testGameID, "connection_id=" + stranger.id} {
+			if !strings.Contains(noSession, " "+want+" ") {
+				t.Errorf("reconnect_no_session line %q lacks %s", noSession, want)
+			}
+		}
+		if retry := logLineWith(h.logs.String(), "error_code=reconnect_retry_later"); !strings.Contains(retry, " level=INFO ") {
+			t.Errorf("reconnect_retry_later line %q is not at INFO", retry)
 		}
 	})
 }
