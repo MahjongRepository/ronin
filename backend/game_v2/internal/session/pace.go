@@ -94,6 +94,7 @@ func (g *game) timedOut(p *participant, kind timeoutKind, token uint64) error {
 	}
 
 	p.log.Info(message, "action", actionName(action))
+	g.recordTimeout(p.seat)
 	events, err := g.requireAct(p.seat, action)
 	if err != nil {
 		return err

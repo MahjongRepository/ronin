@@ -75,11 +75,20 @@ func (t *turnTimer) startFixed(after time.Duration, fire func(token uint64)) {
 }
 
 func (t *turnTimer) elapsed() play.Option[float64] {
-	if !t.running.armed {
+	ran := t.ran()
+	if !ran.OK {
 		return play.Option[float64]{}
 	}
 
-	return play.Some(t.clock.Now().Sub(t.startedAt).Seconds())
+	return play.Some(ran.Value.Seconds())
+}
+
+func (t *turnTimer) ran() play.Option[time.Duration] {
+	if !t.running.armed {
+		return play.Option[time.Duration]{}
+	}
+
+	return play.Some(t.clock.Now().Sub(t.startedAt))
 }
 
 func (t *turnTimer) suspend() {

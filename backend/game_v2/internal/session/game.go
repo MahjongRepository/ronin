@@ -101,6 +101,7 @@ type game struct {
 	asked         agentRequest
 	hold          discardHold
 	end           ending
+	answerTimes   [tile.SeatCount]answerTimes
 
 	drawNoticeFrameByDrawingSeat [tile.SeatCount][]byte
 }

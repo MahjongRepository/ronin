@@ -48,6 +48,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 
 	g.lifecycle = lifecycleEnding
 	g.m.inFlight.Add(1)
+	g.logAnswerTimes()
 
 	conns := make([]Connection, 0, len(g.participants))
 	for p := range g.connected() {

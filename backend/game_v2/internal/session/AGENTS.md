@@ -109,6 +109,10 @@ order.
 * A timeout plays the seat's default action as its own answer. Turns and calls draw from one bank
   after their free base time, and ending a wait charges every running decision, a call another seat
   resolved included. `DefaultTiming` holds the values.
+* The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's
+  start to its accepted answer; an AI player's moves are not timed.
+  The client's play switches answer at once and the server cannot tell them apart, so the median
+  says more than the mean.
 * Both pauses, the start confirm and the round advance, go on once every seat that owed its
   confirmation (its connected participants when the pause opened) confirmed, timed out or left; any
   other action in a pause is stale. A round end's pause waits its timeout once per result the client
