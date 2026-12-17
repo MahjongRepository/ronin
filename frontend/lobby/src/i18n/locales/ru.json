@@ -24,6 +24,7 @@
     "auth.legal.terms_link": "условия использования",
     "auth.login.register_link": "Регистрация",
     "auth.login.submit": "Войти",
+    "auth.login.submitting": "Входим…",
     "auth.login.title": "Вход",
     "auth.register.log_in_link": "Вход",
     "auth.register.password_help": {
@@ -33,6 +34,7 @@
         "other": "Не менее {count} символа."
     },
     "auth.register.submit": "Зарегистрироваться",
+    "auth.register.submitting": "Регистрируем…",
     "auth.register.subtitle": "С аккаунтом доступны статистика и все настройки.",
     "auth.register.title": "Регистрация",
     "auth.register.username_help": "{min}–{max} символов из A–Z, a–z, 0–9 и _.",

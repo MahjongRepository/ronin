@@ -12,7 +12,6 @@ if TYPE_CHECKING:
         HistoryPage,
         NamedPlayerStats,
         PlayedGame,
-        PlayerStats,
         PlayerStatsCard,
     )
 
@@ -56,12 +55,6 @@ class GameRepository(ABC):
     async def get_games_summary(self, *, since: datetime) -> GamesSummary:
         """
         Summarize the games started at or after ``since``, a UTC-aware datetime.
-        """
-
-    @abstractmethod
-    async def get_player_stats(self, user_id: str) -> list[PlayerStats]:
-        """
-        Return the user's stat counters, one per game type they completed a counted game of, in no set order.
         """
 
     @abstractmethod

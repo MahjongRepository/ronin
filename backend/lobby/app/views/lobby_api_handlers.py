@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from starlette.responses import Response
 
     from app.dal.game_repository import GameRepository
-    from app.dal.models import PlayerStats
+    from app.dal.models import PlayerStats, PlayerStatsCard
     from app.rooms.manager import LobbyRoomManager
     from app.rooms.models import LobbyRoom
 
@@ -157,28 +157,30 @@ def _category_order(stats: PlayerStats) -> tuple[int, str]:
 
 async def lobby_stats(request: Request) -> JSONResponse:
     """
-    GET /api/lobby/stats - the user's own stat counters per game type: hanchan, then tonpusen, then the rest by name.
+    GET /api/lobby/stats - the user's own card, as ``/api/lobby/stats/players/{username}`` serves it for their name.
 
     A guest has no account to collect stats for and gets a 403 ``guest_account``.
     """
-    if await find_account(request) is None:
+    account = await find_account(request)
+    if account is None:
         return JSONResponse({"error": "guest_account"}, status_code=HTTPStatus.FORBIDDEN, headers=NO_STORE_HEADERS)
 
     game_repo: GameRepository = request.app.state.game_repo
-    categories = sorted(await game_repo.get_player_stats(request.user.user_id), key=_category_order)
-    return JSONResponse(
-        {"categories": [stats.model_dump(mode="json") for stats in categories]}, headers=NO_STORE_HEADERS
-    )
+    return _player_card_response(await game_repo.get_player_stats_card(account.username))
 
 
 async def lobby_player_stats(request: Request) -> JSONResponse:
     """
-    GET /api/lobby/stats/players/{username} - one account's stat counters per game type, as ``/api/lobby/stats``.
+    GET /api/lobby/stats/players/{username} - one account's stat counters per game type.
 
-    Open to guests too. An unknown username gets a 404 ``player_not_found``.
+    The categories run hanchan, then tonpusen, then the rest by name. Open to guests too. An unknown username gets
+    a 404 ``player_not_found``.
     """
     game_repo: GameRepository = request.app.state.game_repo
-    card = await game_repo.get_player_stats_card(request.path_params["username"])
+    return _player_card_response(await game_repo.get_player_stats_card(request.path_params["username"]))
+
+
+def _player_card_response(card: PlayerStatsCard | None) -> JSONResponse:
     if card is None:
         return JSONResponse({"error": "player_not_found"}, status_code=HTTPStatus.NOT_FOUND, headers=NO_STORE_HEADERS)
 

@@ -24,6 +24,7 @@
     "auth.legal.terms_link": "Terms of Service",
     "auth.login.register_link": "Register",
     "auth.login.submit": "Log in",
+    "auth.login.submitting": "Logging in…",
     "auth.login.title": "Log in",
     "auth.register.log_in_link": "Log in",
     "auth.register.password_help": {
@@ -31,6 +32,7 @@
         "other": "At least {count} characters."
     },
     "auth.register.submit": "Register",
+    "auth.register.submitting": "Registering…",
     "auth.register.subtitle": "Track your stats and unlock all settings.",
     "auth.register.title": "Register",
     "auth.register.username_help": "{min}–{max} letters, numbers or underscores.",

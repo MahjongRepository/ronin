@@ -131,6 +131,31 @@ describe("startRouter", () => {
         expect(history.length).toBe(historyLength);
     });
 
+    it("hands a view that takes updates its route's new address in place, and remounts on another route", () => {
+        const view = { rerender: vi.fn(), unmount: vi.fn(), update: vi.fn<(url: URL) => void>() };
+        const mount = vi.fn<Route["mount"]>(() => view);
+        const otherMount = vi.fn<Route["mount"]>(() => () => {});
+        history.replaceState(null, "", "/games");
+        const router = startRouter(
+            document.createElement("div"),
+            [
+                { mount, pattern: /^\/games$/ },
+                { mount: otherMount, pattern: /^\/stats$/ },
+            ],
+            vi.fn(),
+        );
+
+        router.navigate("/games?scope=all");
+        history.replaceState(null, "", "/games");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+
+        expect(mount).toHaveBeenCalledOnce();
+        expect(view.update.mock.calls.map(([url]) => url.search)).toEqual(["?scope=all", ""]);
+        router.navigate("/stats");
+        expect(view.unmount).toHaveBeenCalledOnce();
+        expect(otherMount).toHaveBeenCalledOnce();
+    });
+
     it("redraws the mounted view in place on rerender", () => {
         const view = { rerender: vi.fn(), unmount: vi.fn() };
         const mount = vi.fn<Route["mount"]>(() => view);

@@ -4,6 +4,7 @@ import { type ApiResult, apiGet } from "@/api";
 import {
     type HistoryFilters,
     type HistoryPage,
+    type HistoryState,
     appendHistoryPage,
     createHistoryState,
     historyFilters,
@@ -36,41 +37,66 @@ function loadedPage(result: ApiResult): HistoryPage | null {
 }
 
 function historyFilterActions(
-    filters: HistoryFilters,
+    state: HistoryState,
     navigate: (url: string) => void,
 ): Omit<HistoryActions, "loadMore"> {
     return {
         searchPlayer: (player) => {
-            navigate(historyUrl({ ...filters, player: player.trim(), playerExact: false }));
+            navigate(historyUrl({ ...state.filters, player: player.trim(), playerExact: false }));
         },
         selectGameType: (gameType) => {
             navigate(
-                historyUrl({ ...filters, gameType: isHistoryGameType(gameType) ? gameType : null }),
+                historyUrl({
+                    ...state.filters,
+                    gameType: isHistoryGameType(gameType) ? gameType : null,
+                }),
             );
         },
         toggleTournament: () => {
-            navigate(historyUrl({ ...filters, tournamentOnly: !filters.tournamentOnly }));
+            navigate(
+                historyUrl({ ...state.filters, tournamentOnly: !state.filters.tournamentOnly }),
+            );
         },
     };
 }
 
 export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewDeps): MountedView {
     const state = createHistoryState(historyFilters(url));
-    const filterActions = historyFilterActions(state.filters, deps.navigate);
+    const filterActions = historyFilterActions(state, deps.navigate);
     let disposed = false;
+    let firstPageRequest = 0;
 
     function render(): void {
         renderHistory(host, state, { loadMore, ...filterActions });
     }
 
     async function loadFirstPage(): Promise<void> {
+        firstPageRequest += 1;
+        const request = firstPageRequest;
         const result = await apiGet(historyApiPath(state.filters, null));
-        if (disposed) {
+        if (disposed || request !== firstPageRequest) {
             return;
         }
         state.page = loadedPage(result);
         state.loadFailed = state.page === null;
+        state.updating = false;
         render();
+    }
+
+    function update(address: URL): void {
+        const filters = historyFilters(address);
+        if (!state.loadFailed && historyUrl(filters) === historyUrl(state.filters)) {
+            return;
+        }
+        state.filters = filters;
+        state.updating = (state.page?.games.length ?? 0) > 0;
+        if (!state.updating) {
+            state.page = null;
+        }
+        state.loadFailed = false;
+        state.moreGames = "idle";
+        render();
+        void loadFirstPage();
     }
 
     function showMorePage(current: HistoryPage, next: HistoryPage | null): void {
@@ -86,8 +112,9 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         }
         state.moreGames = "loading";
         render();
+        const request = firstPageRequest;
         const result = await apiGet(historyApiPath(state.filters, current.nextBefore));
-        if (!disposed) {
+        if (!disposed && request === firstPageRequest) {
             showMorePage(current, loadedPage(result));
         }
     }
@@ -99,5 +126,6 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         unmount: () => {
             disposed = true;
         },
+        update,
     };
 }

@@ -58,9 +58,6 @@ class SqliteGameRepository(GameRepository):
     async def get_games_summary(self, *, since: datetime) -> GamesSummary:
         return await self._db.submit_read(partial(_summarize_games_since, since=since))
 
-    async def get_player_stats(self, user_id: str) -> list[PlayerStats]:
-        return await self._db.submit_read(partial(_select_player_stats, user_id=user_id))
-
     async def get_player_stats_card(self, username: str) -> PlayerStatsCard | None:
         return await self._db.submit_read(partial(_select_player_stats_card, username=username))
 

@@ -20,6 +20,7 @@ export interface HistoryTournament {
 export interface HistoryGame {
     readonly aiReviewUrl: string;
     readonly durationSeconds: number | null;
+    readonly gameId: string;
     readonly gameType: string;
     readonly numRoundsPlayed: number | null;
     readonly players: readonly HistoryPlayer[];
@@ -54,14 +55,16 @@ export interface HistoryFilters {
 export type MoreGamesStatus = "idle" | "loading" | "failed";
 
 export interface HistoryState {
-    readonly filters: HistoryFilters;
+    filters: HistoryFilters;
     loadFailed: boolean;
     moreGames: MoreGamesStatus;
     page: HistoryPage | null;
+    /** The page shown is of the previous filters while the current filters' first page loads. */
+    updating: boolean;
 }
 
 export function createHistoryState(filters: HistoryFilters): HistoryState {
-    return { filters, loadFailed: false, moreGames: "idle", page: null };
+    return { filters, loadFailed: false, moreGames: "idle", page: null, updating: false };
 }
 
 export function isHistoryGameType(value: string | null): value is HistoryGameType {
@@ -186,6 +189,7 @@ function parseGame(value: unknown): HistoryGame | null {
     const {
         ai_review_url: aiReviewUrl,
         duration_seconds: durationSeconds,
+        game_id: gameId,
         game_type: gameType,
         num_rounds_played: numRoundsPlayed,
         viewer_replay_url: viewerReplayUrl,
@@ -197,6 +201,7 @@ function parseGame(value: unknown): HistoryGame | null {
     if (
         startedAt === null ||
         tournament === undefined ||
+        typeof gameId !== "string" ||
         typeof gameType !== "string" ||
         !isStringOrNull(wind) ||
         !isNumberOrNull(numRoundsPlayed) ||
@@ -210,6 +215,7 @@ function parseGame(value: unknown): HistoryGame | null {
     return {
         aiReviewUrl,
         durationSeconds,
+        gameId,
         gameType,
         numRoundsPlayed,
         players: players.filter((player) => player !== null),

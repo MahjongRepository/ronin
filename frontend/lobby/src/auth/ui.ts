@@ -8,7 +8,7 @@ import {
     errorField,
     nextQuery,
 } from "@/auth/state";
-import { t, tParts } from "@/i18n";
+import { type MessageKey, t, tParts } from "@/i18n";
 
 export interface AuthActions {
     readonly startGuest: () => void;
@@ -98,6 +98,21 @@ function legalNotice(): TemplateResult {
     </p>`;
 }
 
+function credentialsButton(
+    state: AuthState,
+    label: MessageKey,
+    busyLabel: MessageKey,
+): TemplateResult {
+    const busy = state.submitting && !state.startingGuest;
+    return html`<button
+        type="submit"
+        aria-busy=${busy ? "true" : "false"}
+        aria-disabled=${state.submitting ? "true" : "false"}
+    >
+        ${t(busy ? busyLabel : label)}
+    </button>`;
+}
+
 function loginForm(state: AuthState, actions: AuthActions): TemplateResult {
     const { limits } = state;
     return html`<form @submit=${onSubmit(actions)}>
@@ -130,7 +145,7 @@ function loginForm(state: AuthState, actions: AuthActions): TemplateResult {
                 aria-describedby=${describedBy(errorId(state, AUTH_FIELD.PASSWORD))}
                 ?autofocus=${autofocused(state, AUTH_FIELD.PASSWORD)}
         /></label>
-        <button type="submit">${t("auth.login.submit")}</button>
+        ${credentialsButton(state, "auth.login.submit", "auth.login.submitting")}
     </form>`;
 }
 
@@ -141,7 +156,7 @@ function guestForm(state: AuthState, actions: AuthActions): TemplateResult {
             class="outline"
             aria-describedby="guest-note"
             aria-busy=${state.startingGuest ? "true" : "false"}
-            aria-disabled=${state.startingGuest ? "true" : "false"}
+            aria-disabled=${state.submitting ? "true" : "false"}
             >${state.startingGuest ? t("auth.guest.starting") : t("auth.guest.button")}</button
         >
         <p class="auth-note" id="guest-note">${t("auth.guest.note")}</p>
@@ -229,7 +244,7 @@ function registerForm(state: AuthState, actions: AuthActions): TemplateResult {
             >${t("auth.field.confirm_password")}
             ${newPasswordInput(state, AUTH_FIELD.CONFIRM_PASSWORD, null)}
         </label>
-        <button type="submit">${t("auth.register.submit")}</button>
+        ${credentialsButton(state, "auth.register.submit", "auth.register.submitting")}
     </form>`;
 }
 

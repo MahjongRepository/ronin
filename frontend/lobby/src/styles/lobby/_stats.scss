@@ -487,3 +487,33 @@
         color: var(--pico-color);
     }
 }
+
+.list-loading--stats {
+    .stats-loading-heading {
+        min-height: 1.5rem;
+        align-items: center;
+    }
+
+    .stats-loading-switch {
+        width: 17.75rem;
+        max-width: 100%;
+        height: 3rem;
+        border-radius: var(--ronin-corner-panel);
+
+        @media (width <= 576px) {
+            height: 3.375rem;
+        }
+    }
+
+    .stats-loading-panel {
+        min-height: 14.25rem;
+    }
+
+    .stats-loading-details {
+        min-height: 15.5rem;
+
+        @media (width <= 768px) {
+            min-height: 37rem;
+        }
+    }
+}

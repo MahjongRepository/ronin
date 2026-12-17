@@ -208,15 +208,46 @@ describe("renderPlayerStats", () => {
 });
 
 describe("mountStatsView", () => {
-    it("sends an account to its own player page", async () => {
-        const fetchMock = stubApi({ "/api/lobby/session": Response.json(DEV_SESSION) });
-        const navigate = vi.fn();
+    it("shows an account its own card at its player page, the card requested with the session", async () => {
+        const fetchMock = stubApi({
+            "/api/lobby/session": Response.json(DEV_SESSION),
+            "/api/lobby/stats": Response.json({
+                categories: [HANCHAN],
+                is_bot: false,
+                username: "dev",
+            }),
+        });
+        const host = newHost();
 
-        mountStatsView(newHost(), new URL("/stats", "http://localhost"), navigate);
+        mountStatsView(host);
+        expect(fetchMock.mock.calls.map(([apiPath]) => apiPath)).toEqual([
+            "/api/lobby/session",
+            "/api/lobby/stats",
+        ]);
         await settled();
 
-        expect(fetchMock.mock.calls.map(([apiPath]) => apiPath)).toEqual(["/api/lobby/session"]);
-        expect(navigate).toHaveBeenCalledExactlyOnceWith("/stats/players/dev", { replace: true });
+        expect(window.location.pathname).toBe("/stats/players/dev");
+        expect(currentSection(host)).toBe("My stats");
+        expect(host.querySelector(".stats-player-header h2")?.textContent).toBe("dev");
+    });
+
+    it("fails rather than show another account's card at the session's own address", async () => {
+        stubApi({
+            "/api/lobby/session": Response.json(DEV_SESSION),
+            "/api/lobby/stats": Response.json({
+                categories: [HANCHAN],
+                is_bot: false,
+                username: "bob",
+            }),
+        });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const host = newHost();
+
+        mountStatsView(host);
+        await settled();
+
+        expect(window.location.pathname).toBe("/");
+        expect(host.querySelector(".stats-player-header")).toBeNull();
     });
 });
 
@@ -283,12 +314,17 @@ describe("mountPlayersListView paging and leaving", () => {
         );
     });
 
-    it("asks for no players once the list is left before the session answers", async () => {
+    it("asks for the players together with the session and draws nothing once left", async () => {
         const fetchMock = stubApi({ "/api/lobby/stats/players": Response.json(PLAYERS) });
+        const host = newHost();
 
-        mountPlayersListView(newHost(), new URL("/stats/players", "http://localhost")).unmount();
+        mountPlayersListView(host, new URL("/stats/players", "http://localhost")).unmount();
+        expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+            "/api/lobby/session",
+            "/api/lobby/stats/players",
+        ]);
         await settled();
 
-        expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/lobby/session"]);
+        expect(host.querySelector(".stats-players")).toBeNull();
     });
 });

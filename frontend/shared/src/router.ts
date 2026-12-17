@@ -6,6 +6,8 @@ export type Unmount = () => void;
 export interface MountedView {
     readonly rerender: () => void;
     readonly unmount: Unmount;
+    /** Take a new address of the same route in place, keeping what the view shows, instead of a remount. */
+    readonly update?: (url: URL) => void;
 }
 
 export type Mount = (
@@ -124,7 +126,8 @@ function moveInPlace(target: URL, replace: boolean): void {
 
 /**
  * Mount the route matching the location into `host`, unmounting the previous one first, and again on every
- * history navigation; a path no route matches goes to `onUnmatched`.
+ * history navigation; a path no route matches goes to `onUnmatched`. A view that takes updates gets a new address of
+ * its own route through `update` instead.
  */
 export function startRouter(
     host: HTMLElement,
@@ -132,17 +135,24 @@ export function startRouter(
     onUnmatched: () => void,
 ): Router {
     let mounted: MountedView | null = null;
+    let mountedRoute: Route | null = null;
 
     function resolve(): void {
+        const matched = matchRoute(routes, window.location.pathname);
+        const url = new URL(window.location.href);
+        if (matched?.route === mountedRoute && mounted?.update) {
+            mounted.update(url);
+            return;
+        }
         mounted?.unmount();
         mounted = null;
-        const matched = matchRoute(routes, window.location.pathname);
+        mountedRoute = null;
         if (!matched) {
             onUnmatched();
             return;
         }
-        const url = new URL(window.location.href);
         mounted = asMountedView(matched.route.mount(host, matched.params, url));
+        mountedRoute = matched.route;
     }
 
     function navigate(url: string, options: NavigateOptions = {}): void {

@@ -23,18 +23,10 @@ async function loadPlayers(state: PlayersListState): Promise<void> {
     state.loadFailed = state.players === null;
 }
 
-async function loadList(state: PlayersListState, isDisposed: () => boolean): Promise<void> {
-    const session = await fetchSession();
-    if (isDisposed()) {
-        return;
-    }
-    const user = session?.user ?? null;
-    state.loadFailed = session === null;
-    if (user === null) {
-        return;
-    }
-    state.username = user.username;
-    await loadPlayers(state);
+async function loadList(state: PlayersListState): Promise<void> {
+    const [session] = await Promise.all([fetchSession(), loadPlayers(state)]);
+    state.username = session?.user?.username ?? null;
+    state.loadFailed ||= session === null;
 }
 
 function settleLoadedPage(state: PlayersListState): void {
@@ -87,7 +79,7 @@ export function mountPlayersListView(host: HTMLElement, url: URL): MountedView {
 
     showAddress(state);
     render();
-    void loadList(state, () => disposed).then(() => {
+    void loadList(state).then(() => {
         if (!disposed) {
             settleLoadedPage(state);
             render();

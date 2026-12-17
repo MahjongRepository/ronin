@@ -1,43 +1,65 @@
-import { type MountedView, type NavigateOptions } from "@ronin/shared/router";
+import { type MountedView } from "@ronin/shared/router";
 
-import { fetchSession } from "@/app/session";
-import { createPlayersListState, playerStatsPath, playersListAddress } from "@/stats/state";
-import { type StatsLandingState, renderStatsLanding } from "@/stats/ui";
+import { type ApiResult, apiGet } from "@/api";
+import { type Session, fetchSession } from "@/app/session";
+import {
+    type PlayerStatsCard,
+    createPlayerStatsState,
+    parsePlayerStatsCard,
+    playerStatsPath,
+} from "@/stats/state";
+import { type StatsLandingState, renderPlayerStats, renderStatsLanding } from "@/stats/ui";
 
 export { mountPlayerStatsView } from "@/stats/player";
 export { mountPlayersListView } from "@/stats/players-list";
 
-type Navigate = (url: string, options?: NavigateOptions) => void;
+const OWN_STATS_API = "/api/lobby/stats";
 
-function landingTarget(url: URL, username: string | null): string | null {
-    if (url.searchParams.get("tab") === "all") {
-        return playersListAddress(createPlayersListState(url));
+function ownCard(viewer: string, result: ApiResult): PlayerStatsCard | null {
+    const card = result.ok ? parsePlayerStatsCard(result.data) : null;
+    if (card?.username !== viewer) {
+        const reason = card === null ? "invalid answer" : "not the session's account";
+        console.error("own stats not loaded", result.ok ? reason : result.error);
+        return null;
     }
-    return username === null ? null : playerStatsPath(username);
+    return card;
 }
 
-export function mountStatsView(host: HTMLElement, url: URL, navigate: Navigate): MountedView {
-    const state: StatsLandingState = { guest: false, loadFailed: false };
+/** The viewer's own stats, loaded together with the session and shown at their canonical address without a remount. */
+export function mountStatsView(host: HTMLElement): MountedView {
+    const landing: StatsLandingState = { guest: false, loadFailed: false };
+    let own: PlayerStatsCard | null = null;
     let disposed = false;
     function render(): void {
-        renderStatsLanding(host, state);
+        if (own === null) {
+            renderStatsLanding(host, landing);
+            return;
+        }
+        const state = { ...createPlayerStatsState(), card: own, viewer: own.username };
+        renderPlayerStats(host, state, own.username);
+    }
+
+    function settle(session: Session | null, result: ApiResult): void {
+        const user = session?.user ?? null;
+        if (user === null || user.isGuest) {
+            landing.loadFailed = session === null;
+            landing.guest = user?.isGuest ?? false;
+            render();
+            return;
+        }
+        own = ownCard(user.username, result);
+        landing.loadFailed = own === null;
+        if (own !== null) {
+            window.history.replaceState(window.history.state, "", playerStatsPath(own.username));
+        }
+        render();
     }
 
     render();
-    void fetchSession().then((session) => {
-        if (disposed) {
-            return;
+    void Promise.all([fetchSession(), apiGet(OWN_STATS_API)]).then(([session, result]) => {
+        if (!disposed) {
+            settle(session, result);
         }
-        const user = session?.user ?? null;
-        const username = user === null || user.isGuest ? null : user.username;
-        const target = landingTarget(url, username);
-        if (target !== null) {
-            navigate(target, { replace: true });
-            return;
-        }
-        state.loadFailed = session === null;
-        state.guest = user?.isGuest ?? false;
-        render();
     });
     return {
         rerender: render,

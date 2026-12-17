@@ -262,6 +262,8 @@ class TestLobbyStatsRoute:
 
         assert response.headers["cache-control"] == "no-store"
         assert response.json() == {
+            "username": "statsuser",
+            "is_bot": False,
             "categories": [
                 {
                     "game_type": "hanchan",
@@ -298,7 +300,7 @@ class TestLobbyStatsRoute:
                     "riichi_multi_wait": 0,
                     "riichi_furiten": 0,
                 }
-            ]
+            ],
         }
 
     def test_lobby_stats_players__when_accounts_have_stats__should_list_every_account_by_name_with_bots_marked(

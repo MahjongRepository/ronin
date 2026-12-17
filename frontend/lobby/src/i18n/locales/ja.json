@@ -24,12 +24,14 @@
     "auth.legal.terms_link": "利用規約",
     "auth.login.register_link": "アカウント登録",
     "auth.login.submit": "ログイン",
+    "auth.login.submitting": "ログイン中…",
     "auth.login.title": "ログイン",
     "auth.register.log_in_link": "ログイン",
     "auth.register.password_help": {
         "other": "{count}文字以上です。"
     },
     "auth.register.submit": "登録する",
+    "auth.register.submitting": "登録中…",
     "auth.register.subtitle": "成績を記録し、すべての設定を使えます。",
     "auth.register.title": "登録",
     "auth.register.username_help": "英数字とアンダースコア（_）で{min}～{max}文字です。",

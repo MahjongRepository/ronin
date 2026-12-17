@@ -64,6 +64,7 @@ async function signIn(
         return;
     }
     state.submitting = true;
+    context.render();
     clearAllGameSessions();
     const result = await apiPost(request.path, { ...request.body, next: state.next });
     finishSignIn(state, context, result);
@@ -90,6 +91,5 @@ export async function startGuestSession(state: AuthState, context: AuthViewConte
         return;
     }
     state.startingGuest = true;
-    context.render();
     await signIn(state, context, { body: {}, path: AUTH_API.guest });
 }

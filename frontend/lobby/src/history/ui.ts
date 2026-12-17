@@ -1,4 +1,6 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
+import { live } from "lit-html/directives/live.js";
+import { repeat } from "lit-html/directives/repeat.js";
 
 import { pageFailedView } from "@/app/page-failed";
 import { formatDuration } from "@/format-duration";
@@ -226,7 +228,11 @@ function typeSelect(filters: HistoryFilters, actions: HistoryActions): TemplateR
         }
     }
     return html`<span class="games-select" data-active=${filters.gameType !== null}>
-        <select aria-label=${t("history.filter.type_label")} @change=${change}>
+        <select
+            aria-label=${t("history.filter.type_label")}
+            .value=${live(filters.gameType ?? "")}
+            @change=${change}
+        >
             ${typeOption(filters, null)} ${HISTORY_GAME_TYPES.map((gameType) => typeOption(filters, gameType))}
         </select>
     </span>`;
@@ -332,7 +338,13 @@ function gamesTemplate(
     if (page.games.length === 0) {
         return emptyTemplate(state.filters);
     }
-    return html`<div class="games-list">${page.games.map((game, index) => gameCard(game, index))}</div>
+    return html`<div class="games-list">
+            ${repeat(
+                page.games,
+                (game) => game.gameId,
+                (game, index) => gameCard(game, index),
+            )}
+        </div>
         ${moreGamesTemplate(state, page, actions)}`;
 }
 
@@ -347,7 +359,7 @@ function historyTemplate(state: HistoryState, actions: HistoryActions): Template
         return pageFailedView();
     }
     const { page } = state;
-    return html`<section class="lobby-section">
+    return html`<section class="lobby-section games-history" aria-busy=${state.updating ? "true" : "false"}>
         <div class="lobby-section-header">
             <h2>${t("history.recent_games")}</h2>
             ${
@@ -357,7 +369,9 @@ function historyTemplate(state: HistoryState, actions: HistoryActions): Template
             }
         </div>
         ${filtersTemplate(state.filters, actions)}
-        ${page ? gamesTemplate(state, page, actions) : listLoadingTemplate("cards", 4)}
+        <div class="games-results" ?inert=${state.updating}>
+            ${page ? gamesTemplate(state, page, actions) : listLoadingTemplate("cards", 4)}
+        </div>
     </section>`;
 }
 

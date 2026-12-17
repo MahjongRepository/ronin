@@ -106,8 +106,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             pattern: /^\/settings\/?$/,
         },
         {
-            mount: (host, _params, url) =>
-                mountSignedInOnly(url, deps, () => mountStatsView(host, url, deps.navigate)),
+            mount: (host, _params, url) => mountSignedInOnly(url, deps, () => mountStatsView(host)),
             pattern: /^\/stats\/?$/,
         },
         {

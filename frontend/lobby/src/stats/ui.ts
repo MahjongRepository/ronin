@@ -13,7 +13,6 @@ import {
     type PlayerColumn,
     type PlayerFigure,
     type PlayerRow,
-    type PlayerStatsCard,
     type PlayerStatsState,
     type PlayersListState,
     type PlayersPage,
@@ -524,7 +523,7 @@ function landingTemplate(state: StatsLandingState): TemplateResult {
     if (state.guest) {
         return html`${sectionsNav("mine")} ${guestTemplate()}`;
     }
-    return html`${sectionsNav("mine")} ${listLoadingTemplate("cards", 2)}`;
+    return html`${sectionsNav("mine")} ${statsLoadingTemplate(null)}`;
 }
 
 export function renderStatsLanding(host: HTMLElement, state: StatsLandingState): void {
@@ -572,15 +571,45 @@ function playerGamesUrl(username: string): string {
     });
 }
 
-function playerHeader(card: PlayerStatsCard): TemplateResult {
+function playerHeader(username: string, isBot: boolean): TemplateResult {
     return html`<div class="lobby-section-header stats-player-header">
-        <h2>${card.username}</h2>
-        ${card.isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
-        <a class="stats-player-games" href=${playerGamesUrl(card.username)}>${t("stats.player.games")}</a>
+        <h2>${username}</h2>
+        ${isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
+        <a class="stats-player-games" href=${playerGamesUrl(username)}>${t("stats.player.games")}</a>
     </div>`;
 }
 
-function playerStatsTemplate(state: PlayerStatsState): TemplateResult {
+function loadingPanel(className: string): TemplateResult {
+    return html`<div class="list-loading-card ${className}">
+        <span class="list-loading-bar list-loading-bar--lead"></span>
+        ${[1, 2, 3, 4].map(() => html`<span class="list-loading-bar list-loading-bar--body"></span>`)}
+    </div>`;
+}
+
+function statsLoadingTemplate(username: string | null): TemplateResult {
+    return html`${username === null ? nothing : playerHeader(username, false)}
+        <div class="list-loading list-loading--stats" role="status">
+            <span class="lobby-visually-hidden">${t("common.loading")}</span>
+            <div class="list-loading-items" aria-hidden="true">
+                ${
+                    username === null
+                        ? html`<div class="lobby-section-header stats-player-header stats-loading-heading">
+                              <span class="list-loading-bar list-loading-bar--lead"></span>
+                          </div>`
+                        : nothing
+                }
+                <div class="lobby-section-header stats-category-header">
+                    <span class="list-loading-bar stats-loading-switch"></span>
+                </div>
+                <div class="stats-overview">
+                    ${loadingPanel("stats-loading-panel")} ${loadingPanel("stats-loading-panel")}
+                </div>
+                ${loadingPanel("stats-loading-details")}
+            </div>
+        </div>`;
+}
+
+function playerStatsTemplate(state: PlayerStatsState, username: string): TemplateResult {
     if (state.notFound) {
         return html`<div class="lobby-empty lobby-empty--boxed">
             <p class="lobby-empty-title">${t("stats.player.not_found")}</p>
@@ -588,18 +617,18 @@ function playerStatsTemplate(state: PlayerStatsState): TemplateResult {
     }
     const { card } = state;
     if (card === null) {
-        return listLoadingTemplate("cards", 2);
+        return statsLoadingTemplate(username);
     }
     const hanchan = card.categories.find((category) => category.gameType === STATS_GAME_TYPE);
-    return html`${playerHeader(card)}
+    return html`${playerHeader(card.username, card.isBot)}
     ${isOwnCard(state) ? ownCardTemplate(hanchan) : otherCardTemplate(hanchan)}`;
 }
 
-function playerPageTemplate(state: PlayerStatsState): TemplateResult {
+function playerPageTemplate(state: PlayerStatsState, username: string): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
-    return html`${sectionsNav(isOwnCard(state) ? "mine" : null)} ${playerStatsTemplate(state)}`;
+    return html`${sectionsNav(isOwnCard(state) ? "mine" : null)} ${playerStatsTemplate(state, username)}`;
 }
 
 export function renderPlayerStats(
@@ -608,5 +637,5 @@ export function renderPlayerStats(
     username: string,
 ): void {
     const title = isOwnCard(state) ? t("nav.stats") : username;
-    renderStatsPage(host, title, playerPageTemplate(state));
+    renderStatsPage(host, title, playerPageTemplate(state, username));
 }

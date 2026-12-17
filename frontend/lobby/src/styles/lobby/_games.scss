@@ -577,3 +577,8 @@
         }
     }
 }
+
+.games-history[aria-busy="true"] :is(.lobby-table-count, .games-results) {
+    opacity: 0.5;
+    transition: opacity 0.2s ease-out 0.2s;
+}

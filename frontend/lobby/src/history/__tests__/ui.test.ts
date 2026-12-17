@@ -20,10 +20,16 @@ const VIEWER_GAME = {
 };
 
 function mountHistory(address: string, navigate: (url: string) => void = () => {}): HTMLElement {
+    return mountHistoryWithView(address, navigate).host;
+}
+
+function mountHistoryWithView(
+    address: string,
+    navigate: (url: string) => void = () => {},
+): { host: HTMLElement; view: ReturnType<typeof mountHistoryView> } {
     const host = document.createElement("main");
     document.body.append(host);
-    mountHistoryView(host, new URL(address), { navigate });
-    return host;
+    return { host, view: mountHistoryView(host, new URL(address), { navigate }) };
 }
 
 function answerHistory(...bodies: unknown[]): ReturnType<typeof vi.fn> {
@@ -112,5 +118,107 @@ describe("mountHistoryView", () => {
             ["/games?tournament=1&player=bob&exact=1"],
             ["/games?type=tonpusen&player=bob&exact=1"],
         ]);
+    });
+
+    it("keeps the shown games, inert, while new filters load and shows only the latest filters' answer", async () => {
+        const answers: ((body: unknown) => void)[] = [];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(
+                () =>
+                    new Promise<Response>((resolve) => {
+                        answers.push((body) => {
+                            resolve(Response.json(body));
+                        });
+                    }),
+            ),
+        );
+        const { host, view } = mountHistoryWithView("https://ronin.test/games");
+        answers[0]?.({ games: [VIEWER_GAME], next_before: null, total: 1 });
+        await settled();
+
+        view.update?.(new URL("https://ronin.test/games?scope=all"));
+        view.update?.(new URL("https://ronin.test/games?scope=all&tournament=1"));
+        expect(host.querySelector(".games-history")?.getAttribute("aria-busy")).toBe("true");
+        expect(host.querySelector(".games-results")?.hasAttribute("inert")).toBe(true);
+        expect(host.querySelectorAll(".games-card")).toHaveLength(1);
+        answers[2]?.({ games: [], next_before: null, total: 0 });
+        await settled();
+        answers[1]?.({
+            games: [VIEWER_GAME, { ...VIEWER_GAME, game_id: "g2" }],
+            next_before: null,
+            total: 2,
+        });
+        await settled();
+
+        expect(host.querySelector(".games-history")?.getAttribute("aria-busy")).toBe("false");
+        expect(host.querySelectorAll(".games-card")).toHaveLength(0);
+        expect(host.querySelector(".lobby-empty")).not.toBeNull();
+        view.update?.(new URL("https://ronin.test/games?scope=all"));
+        expect(host.querySelector(".lobby-empty")).toBeNull();
+        expect(host.querySelector(".list-loading")).not.toBeNull();
+    });
+
+    it("loads the same filters again after their load failed", async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(Response.json({ error: "internal" }, { status: 500 }))
+            .mockResolvedValueOnce(
+                Response.json({ games: [VIEWER_GAME], next_before: null, total: 1 }),
+            );
+        vi.stubGlobal("fetch", fetchMock);
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const { host, view } = mountHistoryWithView("https://ronin.test/games");
+        await settled();
+        expect(host.querySelector(".games-card")).toBeNull();
+
+        view.update?.(new URL("https://ronin.test/games"));
+        await settled();
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(host.querySelectorAll(".games-card")).toHaveLength(1);
+    });
+
+    it("shows a copy's outcome on the game it was copied for after new filters reorder the cards", async () => {
+        const second = {
+            ...VIEWER_GAME,
+            ai_review_url: "/api/replays/g2/tenhou.json",
+            game_id: "g2",
+        };
+        const copies: (() => void)[] = [];
+        vi.stubGlobal("ClipboardItem", vi.fn());
+        vi.stubGlobal("navigator", {
+            clipboard: {
+                write: () =>
+                    new Promise<void>((resolve) => {
+                        copies.push(resolve);
+                    }),
+            },
+        });
+        const pages = [
+            { games: [VIEWER_GAME, second], next_before: null, total: 2 },
+            { games: [second, VIEWER_GAME], next_before: null, total: 2 },
+        ];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((path: string) =>
+                Promise.resolve(
+                    path.startsWith("/api/lobby/history")
+                        ? Response.json(pages.shift())
+                        : new Response("{}"),
+                ),
+            ),
+        );
+        const { host, view } = mountHistoryWithView("https://ronin.test/games");
+        await settled();
+        host.querySelector<HTMLButtonElement>(".games-copy-btn")?.click();
+        view.update?.(new URL("https://ronin.test/games?scope=all"));
+        await settled();
+        copies[0]?.();
+        await settled();
+
+        expect(
+            [...host.querySelectorAll(".games-copy-status")].map((status) => status.textContent),
+        ).toEqual(["", "Copied"]);
     });
 });
