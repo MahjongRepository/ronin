@@ -1,4 +1,5 @@
 export PATH := $(shell mise bin-paths node go golangci-lint 2>/dev/null | tr '\n' ':')$(PATH)
+unexport GOROOT GOBIN
 
 BE_RUN := uv run --project backend/lobby
 

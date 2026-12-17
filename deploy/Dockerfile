@@ -1,8 +1,7 @@
-ARG PYTHON_VERSION=3.14.10
-ARG PYTHON_MINOR=3.14
+ARG PYTHON_VERSION=3.14.11
 ARG ALPINE_VERSION=3.24
 ARG NODE_VERSION=26.13.0
-ARG UV_VERSION=0.13.7
+ARG UV_VERSION=0.13.13
 ARG GO_VERSION
 
 # =============================================================================
@@ -109,16 +108,18 @@ RUN apk add --no-cache binutils \
 # Stage 3: Trim unused modules from the Python base image
 # =============================================================================
 FROM python:${PYTHON_VERSION}-alpine${ALPINE_VERSION} AS python-slim
-ARG PYTHON_MINOR
+ARG PYTHON_VERSION
 
 # Remove stdlib modules unused in a headless web server container.
 # The trimmed /usr/local is COPY'd into the runtime stage so deleted files
 # never appear in any layer of the final image.
-RUN rm -rf /usr/local/lib/python${PYTHON_MINOR}/site-packages/pip* \
-           /usr/local/lib/python${PYTHON_MINOR}/ensurepip \
-           /usr/local/lib/python${PYTHON_MINOR}/idlelib \
-           /usr/local/lib/python${PYTHON_MINOR}/tkinter \
-           /usr/local/lib/python${PYTHON_MINOR}/config-*
+RUN lib=/usr/local/lib/python${PYTHON_VERSION%.*} && \
+    test -d "$lib" && \
+    rm -rf "$lib"/site-packages/pip* \
+           "$lib"/ensurepip \
+           "$lib"/idlelib \
+           "$lib"/tkinter \
+           "$lib"/config-*
 
 # =============================================================================
 # Stage 4: Minimal runtime image

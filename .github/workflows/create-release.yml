@@ -25,7 +25,7 @@ concurrency:
 jobs:
   release:
     name: Tag and Publish Release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     permissions:
       contents: write
@@ -45,7 +45,7 @@ jobs:
           echo "::error::Run this workflow from main, not ${GITHUB_REF}"
           exit 1
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0

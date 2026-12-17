@@ -3,15 +3,15 @@ name = "ronin"
 version = "0.39.0"
 requires-python = ">=3.14"
 dependencies = [
-    "starlette==1.8.0",
-    "uvicorn[standard]==0.54.0",
-    "pydantic==2.14.1",
-    "pydantic-settings==2.15.0",
-    "httpx==0.28.1",
+    "starlette==1.10.0",
+    "uvicorn[standard]==0.56.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "httpx==0.29.0",
     "jinja2==3.1.6",
-    "python-multipart==0.0.32",
-    "bcrypt==5.0.0",
-    "anyio==4.15.1",
+    "python-multipart==0.0.34",
+    "bcrypt==5.1.0",
+    "anyio==4.16.0",
     "structlog==26.1.0",
     "markupsafe==3.0.4",
 ]
@@ -19,15 +19,15 @@ dependencies = [
 [dependency-groups]
 dev = [
     "docformatter==1.7.8",
-    "httpx2==2.13.1",
-    "import-linter==2.15",
-    "pytest==9.1.1",
-    "pytest-asyncio==1.4.0",
+    "httpx2==2.18.1",
+    "import-linter==2.17",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "pytest-timeout==2.4.0",
     "python-dotenv==1.2.4",
-    "ruff==0.17.0",
-    "ty==0.0.87",
+    "ruff==0.17.6",
+    "ty==1.3.0",
 ]
 
 [tool.uv]
@@ -42,6 +42,7 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 addopts = "--no-header --tb=short -qq"
 timeout = 10
 
@@ -93,7 +94,8 @@ include = ["**/test_*.py", "**/conftest.py"]
 
 [tool.ty.overrides.rules]
 invalid-argument-type = "ignore"
-unresolved-attribute = "ignore"
+missing-attribute = "ignore"
+missing-union-attribute = "ignore"
 
 [tool.coverage.run]
 source = ["app"]
