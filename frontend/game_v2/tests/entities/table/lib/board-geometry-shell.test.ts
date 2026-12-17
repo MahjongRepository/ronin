@@ -23,7 +23,8 @@ import { STANDING_BODY, STANDING_OVERHANG } from "@/entities/tile";
 describe("boardGeometry's shell tracks", () => {
     it("reserves a phone's own row its standing body's overhang in whole pixels where it runs deeper than the margin, the foot within a pixel of the board's bottom", () => {
         const { lengths } = windowGeometry({ height: 375, width: 667 });
-        const [ow = 0, handTop = 0] = [lengths["ow"], lengths["hand-top"]];
+        const ow = lengths["ow"] ?? 0;
+        const handTop = lengths["hand-top"] ?? 0;
         const foot = handTop + STANDING_BODY.height * ow;
 
         expect(375 - (handTop + (lengths["oh"] ?? 0))).toBe(Math.floor(STANDING_OVERHANG * ow));
@@ -33,7 +34,8 @@ describe("boardGeometry's shell tracks", () => {
 
     it("takes a phone's own melds larger than its river tile, at one tile four open kans keep in the row, lifted by what their edge passes the hand's foot", () => {
         const { lengths } = windowGeometry({ height: 375, width: 667 });
-        const [ow = 0, meld = 0] = [lengths["ow"], lengths["own-meld-tile"]];
+        const ow = lengths["ow"] ?? 0;
+        const meld = lengths["own-meld-tile"] ?? 0;
         const row = { cap: meld, gap: lengths["g"] ?? 0, ow, width: lengths["own-row-w"] ?? 0 };
         const openKan = { depth: UPRIGHT_DEPTH, units: 3 + SIDEWAYS_UNITS };
 

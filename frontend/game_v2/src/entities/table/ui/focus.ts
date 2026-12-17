@@ -47,11 +47,13 @@ function refocusBoard(board: Element, keys: readonly string[]): void {
     const candidates = keys
         .flatMap((key) => keyedControls(board, key))
         .filter((element) => isReachable(element, board));
-    const taken = candidates.some((element) => {
+    for (const element of candidates) {
         element.focus();
-        return page.activeElement === element;
-    });
-    if (!taken && board instanceof HTMLElement) {
+        if (page.activeElement === element) {
+            return;
+        }
+    }
+    if (board instanceof HTMLElement) {
         board.tabIndex = -1;
         board.focus();
     }

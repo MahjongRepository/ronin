@@ -41,13 +41,14 @@ function cuesBeforeDeadline(
     if (deadline === null || deadline === undefined) {
         throw new Error("no timed decision");
     }
+    const cues: (readonly SoundCue[])[] = [];
     let before = state;
-    return offsets.map((offset) => {
+    for (const offset of offsets) {
         const after = stepGameClient(before, { at: deadline - offset, kind: "tick" }).state;
-        const cues = soundCues(before, after);
+        cues.push(soundCues(before, after));
         before = after;
-        return cues;
-    });
+    }
+    return cues;
 }
 
 describe("soundCues", () => {
@@ -90,7 +91,8 @@ describe("soundCues", () => {
             raw: wireRuleRefusal(decision.waitId),
         }).state;
         expect(decisionOf(refused)?.status.kind).toBe("open");
-        expect([refused.calls, soundCues(chosen, refused)]).toEqual([null, []]);
+        expect(refused.calls).toBeNull();
+        expect(soundCues(chosen, refused)).toEqual([]);
     });
 
     it.each([
@@ -112,28 +114,17 @@ describe("soundCues", () => {
             const declared = stepGameClient(before, event);
             expect(declared.state.table).toBe(before.table);
             const display = playDisplay(declared.state, NO_PLAY_UI);
-            expect({
-                actions: display.actions,
-                calls: display.callouts,
-                countdown: display.countdown,
-                decision: display.decisionStanding,
-                sends: declared.effects.length,
-                sounds: soundCues(before, declared.state),
-            }).toEqual({
-                actions: [],
-                calls: playDisplay(before, NO_PLAY_UI).callouts,
-                countdown: null,
-                decision: null,
-                sends: 1,
-                sounds: [],
-            });
+            expect(display.actions).toEqual([]);
+            expect(display.callouts).toEqual(playDisplay(before, NO_PLAY_UI).callouts);
+            expect(display.countdown).toBeNull();
+            expect(display.decisionStanding).toBeNull();
+            expect(declared.effects).toHaveLength(1);
+            expect(soundCues(before, declared.state)).toEqual([]);
 
             const repeated = stepGameClient(declared.state, event);
-            expect([
-                repeated.effects,
-                repeated.state.calls === declared.state.calls,
-                soundCues(declared.state, repeated.state),
-            ]).toEqual([[], true, []]);
+            expect(repeated.effects).toEqual([]);
+            expect(repeated.state.calls).toBe(declared.state.calls);
+            expect(soundCues(declared.state, repeated.state)).toEqual([]);
         },
     );
 
@@ -228,7 +219,8 @@ describe("contested calls", () => {
             intent: { offer, type: "choose" },
             kind: "intent",
         }).state;
-        expect([submitted.calls, soundCues(before, submitted)]).toEqual([null, []]);
+        expect(submitted.calls).toBeNull();
+        expect(soundCues(before, submitted)).toEqual([]);
 
         const seatTwoPonOnThreeMan = 16_530;
         const resolved = stepGameClient(submitted, {

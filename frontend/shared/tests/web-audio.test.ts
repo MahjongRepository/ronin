@@ -20,6 +20,7 @@ describe("webAudioOutput", () => {
             isActive: false,
         }).unlock();
 
-        expect([untracked, beforeGesture]).toEqual([true, false]);
+        expect(untracked).toBe(true);
+        expect(beforeGesture).toBe(false);
     });
 });

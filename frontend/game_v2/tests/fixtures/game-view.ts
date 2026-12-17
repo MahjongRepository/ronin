@@ -132,10 +132,8 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     dispose: () => void;
 } {
     const clock = new ManualClock();
-    const [tileSprite, browserBars] = [
-        new FakeTileSprite(),
-        new FakeBrowserBars(overrides.canEnterFullscreen ?? false),
-    ];
+    const tileSprite = new FakeTileSprite();
+    const browserBars = new FakeBrowserBars(overrides.canEnterFullscreen ?? false);
     const draws = { throwing: 0 };
     const { connect, connections } = fakeConnector();
     const sink = {
@@ -306,15 +304,14 @@ export function openFullTurn(
 ): readonly Readonly<Record<string, unknown>>[] {
     const { transcript } = loadSeatScenario("full_turn_seat_1");
     const sentAt = transcript.events.findIndex((event) => event.label === "discarded");
-    const [before, after] = [
-        transcript.events.slice(0, sentAt),
-        transcript.events.slice(sentAt),
-    ].map((events) =>
-        events.filter((event) => event.kind === "received").map((event) => event.payload),
-    );
+    function receivedPayloads(
+        events: typeof transcript.events,
+    ): readonly Readonly<Record<string, unknown>>[] {
+        return events.filter((event) => event.kind === "received").map((event) => event.payload);
+    }
     connection.handlers.onOpen();
-    for (const payload of before) {
+    for (const payload of receivedPayloads(transcript.events.slice(0, sentAt))) {
         connection.handlers.onMessage(payload);
     }
-    return after.slice(0, 2);
+    return receivedPayloads(transcript.events.slice(sentAt)).slice(0, 2);
 }

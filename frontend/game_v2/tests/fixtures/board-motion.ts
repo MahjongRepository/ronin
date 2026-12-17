@@ -1,5 +1,5 @@
 import { html, nothing, render } from "lit-html";
-import { expect, vi } from "vitest";
+import { type Mock, expect, vi } from "vitest";
 
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
 import { planTileMotion } from "@/entities/table/lib/board-motion";
@@ -15,7 +15,7 @@ import {
 } from "@/entities/table/model/initial-state";
 import { type TableState } from "@/entities/table/model/types";
 import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
-import { snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
+import { type TileSnapshot, snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
 import { GameBoard } from "@/entities/table/ui/game-board";
 import { Hand, type HandTile } from "@/entities/tile";
 
@@ -172,8 +172,12 @@ export function renderHand(
     render(html`<div data-area=${`${seat}-hand`}>${Hand({ onTile, tiles })}</div>`, host);
 }
 
-export function movingHand(seat: SeatPosition = "bottom") {
-    const onTile = vi.fn();
+export function movingHand(seat: SeatPosition = "bottom"): {
+    readonly onTile: Mock<(id: number) => void>;
+    readonly player: BoardMotionPlayer;
+    readonly target: TileSnapshot;
+} {
+    const onTile = vi.fn<(id: number) => void>();
     const tiles: HandTile[] = [
         { face: "1m", show: "face", state: "selectable", tileId: 0 },
         { face: "2m", show: "face", state: "selectable", tileId: 4 },

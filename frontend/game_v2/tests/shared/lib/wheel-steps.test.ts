@@ -41,6 +41,8 @@ describe("wheelStep", () => {
 
     it("counts no distance while held, so a momentum tail after the hold steps only once it runs a stretch again", () => {
         const first = wheelStep(null, 100, 0);
+        expect(first.step).toBe(1);
+
         const afterHold = steps(
             [
                 [100, 150],
@@ -54,7 +56,7 @@ describe("wheelStep", () => {
             holdWheel(first.gesture, 500),
         );
 
-        expect([first.step, ...afterHold]).toEqual([1, 0, 0, 0, 0, 0, 0, 1]);
+        expect(afterHold).toEqual([0, 0, 0, 0, 0, 0, 1]);
     });
 
     it("steps back at once when the wheel turns back during a hold", () => {

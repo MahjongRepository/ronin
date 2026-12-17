@@ -140,7 +140,8 @@ function phoneControls(room: ShellRoom): ControlSlots {
     const { height, width } = frame.box;
     const m = at("m");
     const replaying = frame.slots.band === "replay";
-    const [feltLeft, feltRight] = [at("felt-left"), at("felt-right")];
+    const feltLeft = at("felt-left");
+    const feltRight = at("felt-right");
     const lanesBeside = at("lines-end") >= height - m - 0.001;
     const leftBarRight = at("col-left") - FIELD_GAP;
     const railFoot = height - m;

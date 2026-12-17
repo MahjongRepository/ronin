@@ -78,13 +78,6 @@ function pendingDeadline(scenario: SessionScenario): number {
     return deadline;
 }
 
-function deadlineAfter(scenario: SessionScenario, inputs: readonly SessionInput[]): number {
-    for (const input of inputs) {
-        scenario.step(input);
-    }
-    return pendingDeadline(scenario);
-}
-
 /**
  * Raise `cause` at each retry's due time, `times` times, check what each due tick does, and return the delays
  * the session waited and the time of the last due tick.
@@ -145,10 +138,9 @@ describe("stepSession", () => {
         const scenario = waitingToStart();
         expect(scenario.state).toMatchObject({ gameStarted: false, status: "playing" });
 
-        const rejoined = [closed(100, 1006), tick(1100), opened(1200)].map((input) =>
-            scenario.step(input),
-        );
-        expect(rejoined).toEqual([[], [OPEN], [JOIN]]);
+        expect(scenario.step(closed(100, 1006))).toEqual([]);
+        expect(scenario.step(tick(1100))).toEqual([OPEN]);
+        expect(scenario.step(opened(1200))).toEqual([JOIN]);
         expect(scenario.state).toMatchObject({ identity: { kind: "join" }, status: "identifying" });
         const alreadyStarted = message(1300, wireSessionError("join_game_already_started"));
         expect(scenario.step(alreadyStarted)).toEqual([RECONNECT]);
@@ -194,17 +186,15 @@ describe("stepSession", () => {
             expect(scenario.step(tick(1100))).toEqual([OPEN]);
             expect(sessionDeadline(scenario.state)).toBe(11_100);
 
-            const steps = [tick(11_099), tick(11_100)].map((input) => scenario.step(input));
-            expect(steps).toEqual([[], [{ type: "close_socket" }]]);
+            expect(scenario.step(tick(11_099))).toEqual([]);
+            expect(scenario.step(tick(11_100))).toEqual([{ type: "close_socket" }]);
             expect(scenario.state).toMatchObject({
                 identity: { kind: "reconnect", lostSeat: true },
                 status: "awaiting_retry",
             });
             expect(sessionDeadline(scenario.state)).toBe(13_100);
-            expect([scenario.step(tick(13_100)), scenario.step(opened(13_200))]).toEqual([
-                [OPEN],
-                [RECONNECT],
-            ]);
+            expect(scenario.step(tick(13_100))).toEqual([OPEN]);
+            expect(scenario.step(opened(13_200))).toEqual([RECONNECT]);
             expect(sessionDeadline(scenario.state)).toBeNull();
         });
     });
@@ -218,8 +208,9 @@ describe("stepSession", () => {
                 message(20, wireGameError("not_your_turn", 1)),
                 message(30, WIRE_GAME_STARTED),
             ];
-            const effects = gameMessages.map((input) => scenario.step(input));
-            expect(effects).toEqual([[], [], []]);
+            for (const input of gameMessages) {
+                expect(scenario.step(input)).toEqual([]);
+            }
             expect(scenario.state).toMatchObject({ status: "identifying" });
             expect(scenario.step(message(40, WIRE_GAME_JOINED))).toEqual([]);
             expect(scenario.state).toMatchObject({ status: "playing" });
@@ -328,17 +319,15 @@ describe("stepSession", () => {
         it("starts its backoff over once the seat is held again, so the next drop waits the first step's 1 s", () => {
             const scenario = awaitingRetry();
 
-            const deadlines = [
-                deadlineAfter(scenario, []),
-                deadlineAfter(scenario, [tick(1100), dropped(1200)]),
-                deadlineAfter(scenario, [
-                    tick(3200),
-                    opened(3300),
-                    message(3400, WIRE_GAME_RECONNECTED),
-                    dropped(3500),
-                ]),
-            ];
-            expect(deadlines).toEqual([1100, 3200, 4500]);
+            expect(sessionDeadline(scenario.state)).toBe(1100);
+            scenario.step(tick(1100));
+            scenario.step(dropped(1200));
+            expect(sessionDeadline(scenario.state)).toBe(3200);
+            scenario.step(tick(3200));
+            scenario.step(opened(3300));
+            scenario.step(message(3400, WIRE_GAME_RECONNECTED));
+            scenario.step(dropped(3500));
+            expect(sessionDeadline(scenario.state)).toBe(4500);
         });
 
         it("replaces a session retry with a transport retry on a drop, whose reopened socket resends RECONNECT", () => {
@@ -474,10 +463,8 @@ describe("handoff recovery", () => {
 
         expect(scenario.step(failed)).toEqual([]);
         expect(sessionDeadline(scenario.state)).toBe(2200);
-        expect([scenario.step(tick(2199)), scenario.step(tick(2200))]).toEqual([
-            [],
-            [{ type: "recover_handoff" }],
-        ]);
+        expect(scenario.step(tick(2199))).toEqual([]);
+        expect(scenario.step(tick(2200))).toEqual([{ type: "recover_handoff" }]);
         expect(scenario.step({ ...failed, at: 2300 })).toEqual([]);
         expect(scenario.state).toMatchObject({ reason: { kind: "recovery_failed" } });
         expect(scenario.step(leave(2400))).toEqual([{ type: "close_socket" }, ...LEAVE_FOR_LOBBY]);

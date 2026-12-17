@@ -226,19 +226,20 @@ function concealedShifts(
     after: readonly MotionTile[],
 ): ReadonlyMap<string, MotionTile> {
     const shifts = new Map<string, MotionTile>();
-    for (const discard of after.filter(
+    const handDiscards = after.filter(
         (tile) =>
             tile.region === "discards" && !tile.tsumogiri && findSource(tile, before) === undefined,
-    )) {
+    );
+    for (const discard of handDiscards) {
         const hand = concealedHand(discard, before);
         const kept = hand.filter((tile) => !tile.drawn);
         const movers = [...kept.slice(middleSlot(kept) + 1), ...hand.filter((tile) => tile.drawn)];
-        kept.slice(middleSlot(kept)).forEach((slot, index) => {
+        for (const [index, slot] of kept.slice(middleSlot(kept)).entries()) {
             const mover = movers[index];
             if (mover !== undefined) {
                 shifts.set(slot.key, mover);
             }
-        });
+        }
     }
     return shifts;
 }

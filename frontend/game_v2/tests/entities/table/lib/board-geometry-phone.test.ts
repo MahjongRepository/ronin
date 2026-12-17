@@ -42,7 +42,9 @@ function feltPlaces(
     const { corner = [], hand = [] } = slotAreas(tracks);
     const { actions = [] } = slotAreas(replay.tracks);
     const [replayLeft = 0] = actions;
-    const [feltLeft, feltRight] = [length("felt-left"), length("felt-right")];
+    const [cornerLeft = 0] = corner;
+    const feltLeft = length("felt-left");
+    const feltRight = length("felt-right");
     const [handLeft = 0, , handRight = 0] = hand;
     const panelRight = box.width - (replay.lengths["overlay-right"] ?? 0);
     return {
@@ -65,8 +67,7 @@ function feltPlaces(
             Math.abs(handRight - (feltRight - PAGE_GUTTER)) <= 0.1 &&
             handRight - handLeft >= FULL_HAND * length("ow") - 0.1,
         railsOffFelt:
-            (corner[0] ?? 0) >= feltRight &&
-            (replay.replay !== "column" || replayLeft >= feltRight),
+            cornerLeft >= feltRight && (replay.replay !== "column" || replayLeft >= feltRight),
         replayPanelClear: panelRight <= replayLeft - 8 + 0.1,
     };
 }
@@ -88,11 +89,13 @@ function phonePlaces(geometry: BoardGeometry): Record<string, boolean> {
     function area(slot: string): readonly number[] {
         return areas[slot] ?? [];
     }
-    const [rw, colLeft, colRight] = [length("rw"), length("col-left"), length("col-right")];
-    const [lane, rowTop] = [
-        length("strip-depth") + SIDE_LANE_GAP,
-        length("hand-top") - length("own-meld-rise"),
-    ];
+    const rw = length("rw");
+    const colLeft = length("col-left");
+    const colRight = length("col-right");
+    const lane = length("strip-depth") + SIDE_LANE_GAP;
+    const rowTop = length("hand-top") - length("own-meld-rise");
+    const leftStripFoot = area("strip-left")[3] ?? Infinity;
+    const rightStripFoot = area("strip-right")[3] ?? Infinity;
     const replay = boardGeometry({
         appliedEdges: NO_INSETS,
         box,
@@ -105,7 +108,7 @@ function phonePlaces(geometry: BoardGeometry): Record<string, boolean> {
         ...feltPlaces(geometry, replay),
         centreWhole: length("w") >= Math.max(RIVER_ROW_SIZE * rw, 100) && length("c") >= 68,
         controlsInBars: [area("field"), area("furiten"), area("switches")].every(
-            ([, , right = Infinity]) => right <= colLeft,
+            (place) => (place[2] ?? Infinity) <= colLeft,
         ),
         countersInLeftBar:
             length("counters-x") + length("counters-w") <= colLeft - 6 + 0.1 &&
@@ -115,8 +118,7 @@ function phonePlaces(geometry: BoardGeometry): Record<string, boolean> {
             colRight - lane - length("reach-right") <= 3 * rw,
         fullHandAboveOwnRow:
             Math.min(strips?.left.line ?? 0, strips?.right.line ?? 0) >= length("full-reach") &&
-            Math.max(area("strip-left")[3] ?? Infinity, area("strip-right")[3] ?? Infinity) +
-                LYING_BODY.edge * rw <=
+            Math.max(leftStripFoot, rightStripFoot) + LYING_BODY.edge * rw <=
                 rowTop - SIDE_STRIP_OWN_AIR,
         replayInRightBar:
             replayLeft >= colRight - 0.1 &&

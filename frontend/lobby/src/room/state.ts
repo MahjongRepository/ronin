@@ -166,7 +166,9 @@ function pickSeat(state: RoomState, seat: number, pick: SeatPick): void {
 }
 
 function markOpenSeats(state: RoomState, level: BotLevel): void {
-    state.players.forEach((_player, seat) => pickSeat(state, seat, level));
+    for (const seat of state.players.keys()) {
+        pickSeat(state, seat, level);
+    }
 }
 
 function dropClosedSeatPicks(state: RoomState): void {

@@ -31,10 +31,9 @@ async function answerNotFound(
     retries: readonly number[],
 ): Promise<void> {
     await answer({ ok: false, status: 404 });
-    const [at, ...later] = retries;
-    if (at !== undefined) {
+    for (const at of retries) {
         clock.advanceTo(at);
-        await answerNotFound(answer, clock, later);
+        await answer({ ok: false, status: 404 });
     }
 }
 
@@ -81,19 +80,18 @@ describe("mountReplayView - address", () => {
 describe("mountReplayView - loading", () => {
     it("waits for a replay not saved yet and shows it once it is", async () => {
         const { answer, clock, host } = mountReplay();
-        const opening = [textOf(host, "[role=status]"), loaderKept(host)];
+        expect(textOf(host, "[role=status]")).toBe("Loading the replay…");
+        expect(loaderKept(host)).toBe(true);
+
         await answer({ ok: false, status: 404 });
-        expect([...opening, textOf(host, "[role=status]"), loaderKept(host)]).toEqual([
-            "Loading the replay…",
-            true,
-            "Waiting for the replay to be saved…",
-            true,
-        ]);
+        expect(textOf(host, "[role=status]")).toBe("Waiting for the replay to be saved…");
+        expect(loaderKept(host)).toBe(true);
 
         clock.advanceTo(500);
         await answer({ content: engineReplayBytes("riichi"), ok: true });
 
-        expect([position(host), loaderKept(host)]).toEqual(["East 1 Step 1 of 28", false]);
+        expect(position(host)).toBe("East 1 Step 1 of 28");
+        expect(loaderKept(host)).toBe(false);
     });
 
     it("says the replay was not found once its retries are spent, with a way to try again and back", async () => {
@@ -106,11 +104,11 @@ describe("mountReplayView - loading", () => {
                 link.getAttribute("href"),
             ),
         ).toEqual(["/games", "/"]);
+        expect(loaderKept(host)).toBe(false);
 
-        const failedUnderLoader = loaderKept(host);
         button(host, ".replay-state__links button").click();
         expect(signals).toHaveLength(5);
-        expect([failedUnderLoader, loaderKept(host)]).toEqual([false, true]);
+        expect(loaderKept(host)).toBe(true);
     });
 
     it("refuses a replay of another version or an undecodable one without offering to try again, its cause on the console alone", async () => {
@@ -128,10 +126,8 @@ describe("mountReplayView - loading", () => {
         const undecodable = mountReplay();
         await undecodable.answer({ content: new Uint8Array([129, 161, 49, 1]), ok: true });
 
-        expect([
-            textOf(host, ".replay-state__title"),
-            host.querySelector(".replay-rotate"),
-        ]).toEqual(["This replay cannot be shown", null]);
+        expect(textOf(host, ".replay-state__title")).toBe("This replay cannot be shown");
+        expect(host.querySelector(".replay-rotate")).toBeNull();
         expect(textOf(host, ".replay-state__detail")).toBe(
             'It was recorded in format "0.1", which this page cannot read.',
         );
@@ -193,22 +189,17 @@ describe("mountReplayView - loading", () => {
         });
 
         button(host, ".replay-controls__move--next").dispatchEvent(pointer("pointerdown"));
-        const pressed = position(host);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
+
         reads.throwing = 1;
         clock.advanceTo(HOLD_DELAY_MS);
-        const shown = [
-            pressed,
-            textOf(host, ".replay-state__title"),
+        expect(textOf(host, ".replay-state__title")).toBe("This replay cannot be shown");
+        expect(
             clock.timers.find((timer) => timer.at === HOLD_DELAY_MS + HOLD_REPEAT_MS),
-        ];
-        dispose();
+        ).toBeUndefined();
 
-        expect([...shown, clock.timers.filter((timer) => !timer.cancelled)]).toEqual([
-            "East 1 Step 2 of 28",
-            "This replay cannot be shown",
-            undefined,
-            [],
-        ]);
+        dispose();
+        expect(clock.timers.filter((timer) => !timer.cancelled)).toEqual([]);
     });
 
     it("says a replay that throws while autoplay steps cannot be shown, its timers stopped and the error on the console", async () => {
@@ -243,7 +234,8 @@ describe("mountReplayView - loading", () => {
         waiting.dispose();
         waiting.clock.advanceTo(10_000);
         await settle();
-        expect([waiting.signals.length, waiting.signals[0].aborted]).toEqual([1, true]);
+        expect(waiting.signals).toHaveLength(1);
+        expect(waiting.signals[0].aborted).toBe(true);
 
         const loading = mountReplay();
         loading.dispose();

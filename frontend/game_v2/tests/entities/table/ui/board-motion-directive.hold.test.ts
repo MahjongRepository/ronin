@@ -37,9 +37,15 @@ function heldTile(): Element | null {
     return host.querySelector("[data-area='right-hand'] .hand-drawn-gap > .tile");
 }
 
-function indicatorShift(animation: Animation | undefined): readonly unknown[] {
+function indicatorShift(animation: Animation | undefined): Record<string, unknown> {
     const [start] = animation === undefined ? [] : getAnimationFrames(animation);
-    return [targetOf(animation), start?.left, start?.top, start?.translate, start?.transform];
+    return {
+        left: start?.left,
+        target: targetOf(animation),
+        top: start?.top,
+        transform: start?.transform,
+        translate: start?.translate,
+    };
 }
 
 function measureShiftedIndicator(this: HTMLElement): DOMRect {
@@ -55,11 +61,9 @@ describe("opponent draw hold", () => {
         await show(dealt, { mode: "reset", sequence: 0 }, { view: bottomOnly });
         await show(opponentDrew(dealt), { mode: "step", sequence: 1 }, { view: bottomOnly });
         const hold = animations.at(-1);
-        expect([animations.length, targetOf(hold), hold?.effect?.getTiming().duration]).toEqual([
-            1,
-            heldTile(),
-            BOARD_MOTION.dealHold,
-        ]);
+        expect(animations).toHaveLength(1);
+        expect(targetOf(hold)).toBe(heldTile());
+        expect(hold?.effect?.getTiming().duration).toBe(BOARD_MOTION.dealHold);
     });
 
     it("holds an opponent's draw after a discard through a redraw, ends the hold at the next cue and slides a moved indicator", async () => {
@@ -68,22 +72,25 @@ describe("opponent draw hold", () => {
         );
         const after = await showHeldDraw();
         const hold = animations.at(-1);
-        expect([animations.length, targetOf(hold)]).toEqual([3, heldTile()]);
+        expect(animations).toHaveLength(3);
+        expect(targetOf(hold)).toBe(heldTile());
         await show(after, { mode: "step", sequence: 2 }, { view: bottomOnly });
-        expect([hold?.playState, targetOf(hold)]).toEqual(["paused", heldTile()]);
+        expect(hold?.playState).toBe("paused");
+        expect(targetOf(hold)).toBe(heldTile());
         await show(
             { ...after, doraIndicators: [24] },
             { mode: "step", sequence: 3 },
             { view: bottomOnly },
         );
-        expect([animations.length, hold?.playState]).toEqual([4, "idle"]);
-        expect(indicatorShift(animations.at(-1))).toEqual([
-            host.querySelector(".board-dora__tile"),
-            undefined,
-            undefined,
-            undefined,
-            "translate(-10px, 0px) scale(1)",
-        ]);
+        expect(animations).toHaveLength(4);
+        expect(hold?.playState).toBe("idle");
+        expect(indicatorShift(animations.at(-1))).toEqual({
+            left: undefined,
+            target: host.querySelector(".board-dora__tile"),
+            top: undefined,
+            transform: "translate(-10px, 0px) scale(1)",
+            translate: undefined,
+        });
     });
 
     it("holds an opponent's draw committed with the discard until the discard lands and the pause passes", async () => {
@@ -94,10 +101,10 @@ describe("opponent draw hold", () => {
         draw(discardDraw(dealt), { mode: "step", sequence: 1 }, view);
         await show(opponentDrew(discardDraw(dealt)), { mode: "step", sequence: 2 }, view);
         const hold = animations.at(-1);
-        expect([animations.length, hold?.effect?.getTiming().duration]).toEqual([
-            2,
+        expect(animations).toHaveLength(2);
+        expect(hold?.effect?.getTiming().duration).toBe(
             BOARD_MOTION.landing + BOARD_MOTION.drawHold,
-        ]);
+        );
     });
 });
 
@@ -155,25 +162,27 @@ describe("opponent tedashi hole", () => {
         const view = { view: bottomOnly };
         const discarded = await showOpponentTedashi();
         const closes = animations.filter(movesOpponentHandSlot);
-        expect([
-            closes.length > 1,
-            closes[0] && getAnimationFrames(closes[0]).map((frame) => frame.easing),
-            vi.getTimerCount(),
-        ]).toEqual([true, ["linear", BOARD_MOTION.settleEasing, "linear"], 1]);
+        expect(closes.length).toBeGreaterThan(1);
+        expect(getAnimationFrames(closes[0]!).map((frame) => frame.easing)).toEqual([
+            "linear",
+            BOARD_MOTION.settleEasing,
+            "linear",
+        ]);
+        expect(vi.getTimerCount()).toBe(1);
         const nextDrew = opponentDrew(discarded, 2);
         await show(nextDrew, { mode: "step", sequence: 3 }, view);
-        expect([
-            closes.filter((animation) => animation.playState === "idle"),
-            vi.getTimerCount(),
-        ]).toEqual([[], 2]);
+        expect(closes.filter((animation) => animation.playState === "idle")).toEqual([]);
+        expect(vi.getTimerCount()).toBe(2);
         await show(opponentDrew(nextDrew), { mode: "step", sequence: 4 }, view);
-        expect([
-            closes.every((animation) => animation.playState === "idle"),
+        for (const close of closes) {
+            expect(close.playState).toBe("idle");
+        }
+        expect(
             animations.filter(
                 (animation) => animation.playState !== "idle" && movesOpponentHandSlot(animation),
             ),
-            vi.getTimerCount(),
-        ]).toEqual([true, [], 1]);
+        ).toEqual([]);
+        expect(vi.getTimerCount()).toBe(1);
     });
 });
 
@@ -193,13 +202,13 @@ function leftSeatDiscarded(dealt: TableState): TableState {
     };
 }
 
-function cueOf(animation: Animation | undefined): readonly unknown[] {
+function cueOf(animation: Animation | undefined): Record<string, unknown> {
     const frames = animation ? getAnimationFrames(animation) : [];
-    return [
-        targetOf(animation),
-        animation?.effect?.getTiming().duration,
-        frames.map((frame) => [frame.visibility, frame.translate, frame.easing]),
-    ];
+    return {
+        duration: animation?.effect?.getTiming().duration,
+        frames: frames.map((frame) => [frame.visibility, frame.translate, frame.easing]),
+        target: targetOf(animation),
+    };
 }
 
 describe("own draw hold", () => {
@@ -213,15 +222,15 @@ describe("own draw hold", () => {
         await show(table(true), { mode: "reset", sequence: 0 }, view);
         draw(discarded, { mode: "step", sequence: 1 }, view);
         await show(drawn(discarded), { mode: "step", sequence: 2 }, view);
-        expect(cueOf(animations.at(-1))).toEqual([
-            host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
-            BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
-            [
+        expect(cueOf(animations.at(-1))).toEqual({
+            duration: BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
+            frames: [
                 ["hidden", raised, "step-end"],
                 ["visible", raised, QUADRATIC_OUT],
                 ["visible", "0 0", "linear"],
             ],
-        ]);
+            target: host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
+        });
     });
 
     it("shows the viewer's draw at once when it comes after the draw hold has passed, resting raised before it settles", async () => {
@@ -232,14 +241,14 @@ describe("own draw hold", () => {
         await show(discarded, { mode: "step", sequence: 1 }, view);
         now.mockReturnValue(1000 + BOARD_MOTION.landing + BOARD_MOTION.drawHold + 1);
         await show(drawn(discarded), { mode: "step", sequence: 2 }, view);
-        expect(cueOf(animations.at(-1))).toEqual([
-            host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
-            BOARD_MOTION.leadIn + BOARD_MOTION.drawCue,
-            [
+        expect(cueOf(animations.at(-1))).toEqual({
+            duration: BOARD_MOTION.leadIn + BOARD_MOTION.drawCue,
+            frames: [
                 ["visible", raised, "linear"],
                 ["visible", raised, QUADRATIC_OUT],
                 ["visible", "0 0", "linear"],
             ],
-        ]);
+            target: host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
+        });
     });
 });

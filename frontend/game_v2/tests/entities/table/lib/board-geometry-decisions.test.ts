@@ -28,7 +28,7 @@ function bandPlace(geometry: BoardGeometry): Record<string, boolean> {
     }
     const areas = slotAreas(tracks);
     const [left = 0, top = 0, right = 0, bottom = 0] = areas["actions"] ?? [];
-    const [, , toastsRight = Infinity] = areas["toasts"] ?? [];
+    const toastsRight = areas["toasts"]?.[2] ?? Infinity;
     const riverStart = length("cx") - length("hx");
     return {
         clear:

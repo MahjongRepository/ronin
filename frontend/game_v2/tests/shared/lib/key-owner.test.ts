@@ -29,37 +29,37 @@ function mounted(markup: string): HTMLElement {
 describe("isOthersKey", () => {
     it("gives an input method's keys and those held with Ctrl, Alt or Meta to others, leaving Shift to the page", () => {
         const board = mounted("<div></div>");
-        expect(
-            [
-                { isComposing: true, key: "ArrowRight" },
-                { code: "Digit1", key: "Process" },
-                { ctrlKey: true, key: "ArrowRight" },
-                { altKey: true, key: "ArrowRight" },
-                { key: "ArrowRight", metaKey: true },
-                { key: "ArrowRight", shiftKey: true },
-                { key: "ArrowRight" },
-            ].map((init) => keyOn(board, init)),
-        ).toEqual([true, true, true, true, true, false, false]);
+        const keys: readonly (readonly [KeyboardEventInit, boolean])[] = [
+            [{ isComposing: true, key: "ArrowRight" }, true],
+            [{ code: "Digit1", key: "Process" }, true],
+            [{ ctrlKey: true, key: "ArrowRight" }, true],
+            [{ altKey: true, key: "ArrowRight" }, true],
+            [{ key: "ArrowRight", metaKey: true }, true],
+            [{ key: "ArrowRight", shiftKey: true }, false],
+            [{ key: "ArrowRight" }, false],
+        ];
+        for (const [init, others] of keys) {
+            expect(keyOn(board, init), JSON.stringify(init)).toBe(others);
+        }
     });
 
     it("gives the keys typed into a field or an editable region to it, but not a region marked not editable", () => {
         const host = mounted(
             '<input><textarea></textarea><select></select><div contenteditable><b></b></div><div contenteditable="false"><b></b></div>',
         );
-        expect(
-            [
-                "input",
-                "textarea",
-                "select",
-                "[contenteditable] b",
-                '[contenteditable="false"] b',
-            ].map((selector) => {
-                const target = host.querySelector(selector);
-                if (target === null) {
-                    throw new Error(`no ${selector}`);
-                }
-                return keyOn(target, { key: "ArrowRight" });
-            }),
-        ).toEqual([true, true, true, true, false]);
+        const targets: readonly (readonly [string, boolean])[] = [
+            ["input", true],
+            ["textarea", true],
+            ["select", true],
+            ["[contenteditable] b", true],
+            ['[contenteditable="false"] b', false],
+        ];
+        for (const [selector, others] of targets) {
+            const target = host.querySelector(selector);
+            if (target === null) {
+                throw new Error(`no ${selector}`);
+            }
+            expect(keyOn(target, { key: "ArrowRight" }), selector).toBe(others);
+        }
     });
 });

@@ -112,34 +112,23 @@ describe("automatic discards", () => {
     it.each([false, true])(
         "holds a plain riichi draw for one second with no timer before discarding once (Auto discard: %s)",
         (autoDiscard) => {
-            const { branch, run: unswitchedRun, tileId } = runPlainRiichiDraw(autoDiscard);
-            const waiting = stateAt(branch, unswitchedRun, "waiting");
+            const { branch, run, tileId } = runPlainRiichiDraw(autoDiscard);
+            const waiting = stateAt(branch, run, "waiting");
             expect(nextDeadline(waiting)).toBe(14_000);
-            expect([
-                decisionOf(waiting)?.status.kind,
-                playDisplay(waiting, NO_PLAY_UI).countdown,
-            ]).toEqual(["open", null]);
+            expect(decisionOf(waiting)?.status.kind).toBe("open");
+            expect(playDisplay(waiting, NO_PLAY_UI).countdown).toBeNull();
             expect(
                 waiting.table.players.find((player) => player.seat === waiting.viewerSeat)
                     ?.drawnTileId,
             ).toBe(tileId);
-            const submitted = stateAt(branch, unswitchedRun, "sent");
+            const submitted = stateAt(branch, run, "sent");
             const display = playDisplay(submitted, NO_PLAY_UI);
-            expect([
-                bySwitch(submitted),
-                submitted.switches,
-                display.actions,
-                display.countdown,
-            ]).toEqual([
-                autoDiscard ? "auto_discard" : null,
-                { ...ALL_OFF, auto_discard: autoDiscard },
-                [],
-                null,
-            ]);
-            expect(decisionOf(stateAt(branch, unswitchedRun, "repeated"))).toEqual(
-                decisionOf(submitted),
-            );
-            expect(bySwitch(stateAt(branch, unswitchedRun, "refused"))).toBe("open");
+            expect(bySwitch(submitted)).toBe(autoDiscard ? "auto_discard" : null);
+            expect(submitted.switches).toEqual({ ...ALL_OFF, auto_discard: autoDiscard });
+            expect(display.actions).toEqual([]);
+            expect(display.countdown).toBeNull();
+            expect(decisionOf(stateAt(branch, run, "repeated"))).toEqual(decisionOf(submitted));
+            expect(bySwitch(stateAt(branch, run, "refused"))).toBe("open");
         },
     );
 
@@ -169,12 +158,10 @@ describe("automatic discards", () => {
         expect(
             offered.table.players.find((player) => player.seat === offered.viewerSeat)?.isRiichi,
         ).toBe(true);
-        expect([
-            bySwitch(offered),
-            display.actions.map((action) => action.label),
-            display.tileIntents.size,
-            display.countdown?.kind,
-        ]).toEqual(["open", ["Kan"], 1, "running"]);
+        expect(bySwitch(offered)).toBe("open");
+        expect(display.actions.map((action) => action.label)).toEqual(["Kan"]);
+        expect(display.tileIntents.size).toBe(1);
+        expect(display.countdown?.kind).toBe("running");
         expect(display.board?.players[0].hand.map((tile) => tile.state)).toEqual(
             Array(13).fill("waiting"),
         );

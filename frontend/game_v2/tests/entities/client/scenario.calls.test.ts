@@ -68,10 +68,10 @@ describe("stepGameClient - generated call prompt", () => {
             receivedPayload(transcript, "dealt")[WIRE_KEY.MY_TILES],
         );
         expect(seatsAt(prompt)).toEqual([
-            [0, 13, [CALLED_THREE_MAN]],
-            [13, 0, []],
-            [0, 13, []],
-            [0, 13, []],
+            { concealed: 13, discards: [CALLED_THREE_MAN], tiles: 0 },
+            { concealed: 0, discards: [], tiles: 13 },
+            { concealed: 13, discards: [], tiles: 0 },
+            { concealed: 13, discards: [], tiles: 0 },
         ]);
         expect(prompt.table.tilesRemaining).toBe(69);
         expect(nextDeadline(prompt)).toBe(28_000);
@@ -130,9 +130,8 @@ describe("stepGameClient - generated call prompt", () => {
             waitId: receivedPayload(transcript, "turn")[WIRE_KEY.WAIT_ID],
         });
         expect(resent.table.players[1].melds.map((meld) => meld.tileIds)).toEqual([[0, 4, 8]]);
-        expect([resent.table.players[1].tiles.length, resent.table.players[1].drawnTileId]).toEqual(
-            [11, null],
-        );
+        expect(resent.table.players[1].tiles).toHaveLength(11);
+        expect(resent.table.players[1].drawnTileId).toBeNull();
     });
 
     it("keeps a decision open on an intent it does not take, sending nothing: a discard kuikae forbids or a pass on the turn, a discard on the prompt", () => {
@@ -149,12 +148,11 @@ describe("stepGameClient - generated call prompt", () => {
         const turn = decisionOf(stateAt(kuikae, run, "turn"));
         const prompt = decisionOf(stateAt(onPrompt, promptRun, "pon prompt"));
 
-        expect([turn?.status.kind, prompt?.kind]).toEqual(["open", "call"]);
-        expect([
-            decisionOf(stateAt(kuikae, run, "kuikae discard")),
-            decisionOf(stateAt(kuikae, run, "pass")),
-            decisionOf(stateAt(onPrompt, promptRun, "prompt discard")),
-        ]).toEqual([turn, turn, prompt]);
+        expect(turn?.status.kind).toBe("open");
+        expect(prompt?.kind).toBe("call");
+        expect(decisionOf(stateAt(kuikae, run, "kuikae discard"))).toEqual(turn);
+        expect(decisionOf(stateAt(kuikae, run, "pass"))).toEqual(turn);
+        expect(decisionOf(stateAt(onPrompt, promptRun, "prompt discard"))).toEqual(prompt);
     });
 
     it("closes a prompt left open when the next seat's draw notice shows the server passed for it", () => {
@@ -222,13 +220,17 @@ describe("stepGameClient - generated call prompt", () => {
 });
 
 /** The wall, then the kan declarer's (seat 1's) closed hand size, its melds' types and tile ids. */
-function declarerAt(state: LiveClient): unknown[] {
+function declarerAt(state: LiveClient): {
+    readonly tilesRemaining: number;
+    readonly handSize: number;
+    readonly melds: unknown[];
+} {
     const [, declarer] = state.table.players;
-    return [
-        state.table.tilesRemaining,
-        declarer.tiles.length + declarer.concealedCount,
-        declarer.melds.map((meld) => [meld.meldType, meld.tileIds]),
-    ];
+    return {
+        handSize: declarer.tiles.length + declarer.concealedCount,
+        melds: declarer.melds.map((meld) => [meld.meldType, meld.tileIds]),
+        tilesRemaining: state.table.tilesRemaining,
+    };
 }
 
 /** The state after the step labelled `label`, stepped once more with the same event, as no transcript sends it. */
@@ -244,15 +246,19 @@ describe("stepGameClient - generated chankan", () => {
         const run = runClean(scenario);
         const prompt = stateAt(scenario, run, "chankan prompt");
         const roundEnd = stateAt(scenario, run, "round end");
-        const kan = [10, [["closed_kan", NINE_MAN_COPIES]]];
+        const kan = { handSize: 10, melds: [["closed_kan", NINE_MAN_COPIES]], tilesRemaining: 64 };
 
-        expect(declarerAt(stateAt(scenario, run, "discarded"))).toEqual([66, 13, []]);
-        expect(declarerAt(prompt)).toEqual([64, ...kan]);
+        expect(declarerAt(stateAt(scenario, run, "discarded"))).toEqual({
+            handSize: 13,
+            melds: [],
+            tilesRemaining: 66,
+        });
+        expect(declarerAt(prompt)).toEqual(kan);
         expect(decisionOf(prompt)).toMatchObject({
             callType: CALL_TYPE.CHANKAN,
             offers: [{ kind: "ron" }],
         });
-        expect(declarerAt(roundEnd)).toEqual([64, ...kan]);
+        expect(declarerAt(roundEnd)).toEqual(kan);
         expect(roundEnd.table.roundEndResult?.winners).toMatchObject([
             { seat: 3, winningTile: 32 },
         ]);
@@ -264,11 +270,15 @@ describe("stepGameClient - generated chankan", () => {
         const kanDraw = stateAt(scenario, run, "kan draw");
         const roundEnd = stateAt(scenario, run, "round end");
 
-        expect(declarerAt(kanDraw)).toEqual([64, 14, []]);
+        expect(declarerAt(kanDraw)).toEqual({ handSize: 14, melds: [], tilesRemaining: 64 });
         expect(decisionOf(kanDraw)?.offers).toEqual([
             { kanType: KAN_TYPE.CLOSED, kind: "kan", tileId: 32 },
         ]);
-        expect(declarerAt(roundEnd)).toEqual([64, 10, [["closed_kan", NINE_MAN_COPIES]]]);
+        expect(declarerAt(roundEnd)).toEqual({
+            handSize: 10,
+            melds: [["closed_kan", NINE_MAN_COPIES]],
+            tilesRemaining: 64,
+        });
         expect(roundEnd.table.players[1].tiles).not.toContain(35);
     });
 
@@ -287,13 +297,14 @@ describe("stepGameClient - generated chankan", () => {
     it("robber who passes: the kan's meld shows the added kan before its prompt, and a reconnect's snapshot shows it declared", () => {
         const { scenario } = CHANKAN_PASSED;
         const run = runClean(scenario);
-        const kan = [65, 10, [["added_kan", [56, 57, 58, 59]]]];
+        const kan = { handSize: 10, melds: [["added_kan", [56, 57, 58, 59]]], tilesRemaining: 65 };
+        const promptAgain = steppedAgain(scenario, run, "chankan prompt");
 
         expect(
             [
                 stateAt(scenario, run, "kan"),
                 stateAt(scenario, run, "chankan prompt"),
-                steppedAgain(scenario, run, "chankan prompt"),
+                promptAgain,
                 stateAt(scenario, run, "reconnected"),
                 stateAt(scenario, run, "prompt re-sent"),
             ].map(declarerAt),

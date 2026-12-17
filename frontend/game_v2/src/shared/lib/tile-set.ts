@@ -31,7 +31,9 @@ export function applyTileSet(set: TileSet): void {
     showTileSet(set);
     store.save(set);
     if (changed) {
-        listeners.forEach((listener) => listener(set));
+        for (const listener of listeners) {
+            listener(set);
+        }
     }
 }
 

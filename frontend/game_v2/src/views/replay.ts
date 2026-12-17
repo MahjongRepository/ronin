@@ -397,10 +397,12 @@ class ReplayViewController {
     private runEffect(effect: ReplayPageEffect): void {
         switch (effect.kind) {
             case "write_address": {
-                return this.writeAddress();
+                this.writeAddress();
+                return;
             }
             case "play_sounds": {
-                return this.clacks.play(effect.cues, discardLandingOf(this.motionEffective()));
+                this.clacks.play(effect.cues, discardLandingOf(this.motionEffective()));
+                return;
             }
             case "save_prefs":
             case "save_sound":
@@ -410,16 +412,20 @@ class ReplayViewController {
                 return;
             }
             case "focus": {
-                return this.focus(effect.target);
+                this.focus(effect.target);
+                return;
             }
             case "copy_text": {
-                return void this.copyText(effect.text);
+                void this.copyText(effect.text);
+                return;
             }
             case "open_url": {
-                return this.deps.openUrl(effect.url);
+                this.deps.openUrl(effect.url);
+                return;
             }
             case "fetch_observe": {
-                return void this.pollObserve(effect.from);
+                void this.pollObserve(effect.from);
+                return;
             }
             default: {
                 assertNever(effect);

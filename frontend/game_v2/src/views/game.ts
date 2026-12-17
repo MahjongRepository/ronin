@@ -193,11 +193,9 @@ class GameViewController {
         this.host = host;
         this.deps = deps;
         this.log = deps.debug ? [] : null;
-        [this.timer, this.clacks, this.loaderShownAt] = [
-            createDeadlineTimer(deps.clock, (at) => this.dispatch({ at, kind: "tick" })),
-            new LandingClacks(deps.clock, deps.sound),
-            deps.clock.now() - deps.pageLoaderShownMs,
-        ];
+        this.timer = createDeadlineTimer(deps.clock, (at) => this.dispatch({ at, kind: "tick" }));
+        this.clacks = new LandingClacks(deps.clock, deps.sound);
+        this.loaderShownAt = deps.clock.now() - deps.pageLoaderShownMs;
         this.ui = {
             ...NO_PLAY_UI,
             animationsOn: deps.motionSetting.load().animations,

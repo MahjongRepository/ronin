@@ -76,9 +76,12 @@ describe("Discards latest discard", () => {
     }
 
     test("is bordered along a side river's column past its first tile, and across a top or bottom row only where the row before reaches under it, a sideways riichi tile widening that row", () => {
-        expect([latestBordered(3, 90), latestBordered(7, 270)]).toEqual([true, false]);
-        expect([latestBordered(3, 0), latestBordered(8, 180)]).toEqual([false, true]);
-        expect([latestBordered(19, 0), latestBordered(19, 0, 8)]).toEqual([false, true]);
+        expect(latestBordered(3, 90)).toBe(true);
+        expect(latestBordered(7, 270)).toBe(false);
+        expect(latestBordered(3, 0)).toBe(false);
+        expect(latestBordered(8, 180)).toBe(true);
+        expect(latestBordered(19, 0)).toBe(false);
+        expect(latestBordered(19, 0, 8)).toBe(true);
     });
 });
 

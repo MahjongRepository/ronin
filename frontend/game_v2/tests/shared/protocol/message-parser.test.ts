@@ -117,7 +117,8 @@ describe("parseServerMessage", () => {
             ],
         ])("refuses a %s, which the live socket always stamps", (_name, raw, key) => {
             const [err, parsed] = parseServerMessage(raw);
-            expect([err?.message, parsed]).toEqual([expect.stringContaining(`no ${key},`), null]);
+            expect(err?.message).toContain(`no ${key},`);
+            expect(parsed).toBeNull();
         });
     });
 });

@@ -19,7 +19,8 @@ function ownRowDepth(lengths: Readonly<Record<string, number>>): number {
 
 /** Whether a desktop's own tile is 1.2 to 1.45 river tiles, floored to a pixel. */
 function ownTileByRiver(lengths: Readonly<Record<string, number>>): boolean {
-    const [rw = 0, ow = 0] = [lengths["rw"], lengths["ow"]];
+    const rw = lengths["rw"] ?? 0;
+    const ow = lengths["ow"] ?? 0;
     return ow >= 1.2 * rw && ow <= Math.floor(1.45 * rw);
 }
 

@@ -19,7 +19,8 @@ describe("stepGameClient - generated own turn", () => {
         const resent = stateAt(scenario, run, "draw re-sent");
         const [, alice] = resent.table.players;
 
-        expect([decisionOf(dropped), dropped.session?.status]).toEqual([null, "awaiting_retry"]);
+        expect(decisionOf(dropped)).toBeNull();
+        expect(dropped.session?.status).toBe("awaiting_retry");
         expect(decisionOf(stateAt(scenario, run, "reconnected"))).toBeNull();
         expect(decisionOf(resent)).toMatchObject({
             deadline: 3000 + (5 + 20) * 1000,
@@ -30,9 +31,9 @@ describe("stepGameClient - generated own turn", () => {
         expect(decisionOf(resent)?.offers).toEqual(
             decisionOf(stateAt(scenario, run, "first draw"))?.offers,
         );
-        expect([alice.tiles.length, alice.drawnTileId, resent.table.tilesRemaining]).toEqual([
-            14, 3, 68,
-        ]);
+        expect(alice.tiles).toHaveLength(14);
+        expect(alice.drawnTileId).toBe(3);
+        expect(resent.table.tilesRemaining).toBe(68);
     });
 
     it("declares the closed kan, and the rinshan draw opens the next turn on its own wait", () => {
@@ -47,9 +48,9 @@ describe("stepGameClient - generated own turn", () => {
         expect(alice.melds.map((meld) => [meld.meldType, meld.tileIds])).toEqual([
             ["closed_kan", [0, 1, 2, 3]],
         ]);
-        expect([alice.tiles.length, alice.drawnTileId, rinshan.table.tilesRemaining]).toEqual([
-            11, 120, 67,
-        ]);
+        expect(alice.tiles).toHaveLength(11);
+        expect(alice.drawnTileId).toBe(120);
+        expect(rinshan.table.tilesRemaining).toBe(67);
     });
 
     it("offers only ron on a ron prompt in riichi, and passing it leaves the seat furiten", () => {
@@ -111,7 +112,8 @@ describe("stepGameClient - generated own turn", () => {
         const run = runClean(scenario);
         const nextRound = stateAt(scenario, run, "next round");
 
-        expect([nextRound.table.dealerSeat, nextRound.furiten]).toEqual([1, false]);
+        expect(nextRound.table.dealerSeat).toBe(1);
+        expect(nextRound.furiten).toBe(false);
         expect(tableStateToDisplayState(nextRound.table, ALICE_VIEW)?.center.roundDisplay).toBe(
             "East 2",
         );
@@ -128,18 +130,16 @@ describe("stepGameClient - generated first turns", () => {
     const KYUUSHU = { offer: { kind: "kyuushu" }, type: "choose" } as const;
 
     /** Each seat's river as its tiles' ids, and the open decision's offers. */
-    function firstTurnAt(state: LiveClient): unknown[] {
-        return [
-            state.table.players.map((player) => player.discards.map((discard) => discard.tileId)),
-            decisionOf(state)?.offers,
-        ];
-    }
-
-    function winnersAndScores(state: LiveClient): unknown[] {
-        return [
-            state.table.roundEndResult?.winners.map((winner) => winner.seat),
-            state.table.players.map((player) => player.score),
-        ];
+    function firstTurnAt(state: LiveClient): {
+        readonly rivers: (number | undefined)[][];
+        readonly offers: unknown;
+    } {
+        return {
+            offers: decisionOf(state)?.offers,
+            rivers: state.table.players.map((player) =>
+                player.discards.map((discard) => discard.tileId),
+            ),
+        };
     }
 
     it("offers kyuushu alone on the first draw and sends it once: pressed again before the round end, nothing", () => {
@@ -155,10 +155,10 @@ describe("stepGameClient - generated first turns", () => {
             kind: "submitted",
         };
 
-        expect(firstTurnAt(stateAt(twice, run, "first draw"))).toEqual([
-            [[124], [], [], []],
-            [{ kind: "kyuushu" }],
-        ]);
+        expect(firstTurnAt(stateAt(twice, run, "first draw"))).toEqual({
+            offers: [{ kind: "kyuushu" }],
+            rivers: [[124], [], [], []],
+        });
         expect(decisionOf(stateAt(twice, run, "kyuushu chosen"))?.status).toEqual(submitted);
         expect(decisionOf(stateAt(twice, run, "kyuushu again"))?.status).toEqual(submitted);
     });
@@ -167,13 +167,14 @@ describe("stepGameClient - generated first turns", () => {
         const { scenario } = FIRST_TURN_WIN_DEALER;
         const run = runClean(scenario);
 
-        const [discards, offers] = firstTurnAt(stateAt(scenario, run, "tenhou draw"));
+        const { offers, rivers } = firstTurnAt(stateAt(scenario, run, "tenhou draw"));
+        const roundEnd = stateAt(scenario, run, "round end");
 
-        expect(discards).toEqual([[], [], [], []]);
+        expect(rivers).toEqual([[], [], [], []]);
         expect(offers).toContainEqual({ kind: "tsumo" });
-        expect(winnersAndScores(stateAt(scenario, run, "round end"))).toEqual([
-            [1],
-            [1000, 65_000, 1000, 33_000],
+        expect(roundEnd.table.roundEndResult?.winners.map((winner) => winner.seat)).toEqual([1]);
+        expect(roundEnd.table.players.map((player) => player.score)).toEqual([
+            1000, 65_000, 1000, 33_000,
         ]);
     });
 });
@@ -184,32 +185,29 @@ describe("stepGameClient - generated anchor", () => {
     const CHUN_PON = [["pon", [132, 133, 134]]];
     const BOB_IN_RIICHI = [false, false, false, true];
 
-    /** The round shown, the viewer, each seat's river length, Charlie's melds, who is in riichi and the viewer's melds. */
-    function boardAt(state: LiveClient): unknown[] {
-        const { players } = state.table;
-        return [
-            tableStateToDisplayState(state.table, ALICE_VIEW)?.center.roundDisplay,
-            state.viewerSeat,
-            players.map((player) => player.discards.length),
-            players[2].melds.map((meld) => [meld.meldType, meld.tileIds]),
-            players.map((player) => player.isRiichi),
-            players[1].melds,
-        ];
-    }
-
     it("own turn: East 2 dealt from the staged wall, the tenth draw opens a plain turn, nine discards a seat", () => {
         const run = runClean(scenario);
         const dealt = stateAt(scenario, run, "east 2 dealt");
         const turn = stateAt(scenario, run, "own turn");
+        const { players } = turn.table;
 
         expect(dealt.table.players[1].tiles).toEqual(
             receivedPayload(transcript, "east 2 dealt")[WIRE_KEY.MY_TILES],
         );
-        expect([dealt.table.dealerSeat, dealt.table.players.map((player) => player.score)]).toEqual(
-            [1, [23_000, 25_000, 25_000, 27_000]],
+        expect(dealt.table.dealerSeat).toBe(1);
+        expect(dealt.table.players.map((player) => player.score)).toEqual([
+            23_000, 25_000, 25_000, 27_000,
+        ]);
+        expect(tableStateToDisplayState(turn.table, ALICE_VIEW)?.center.roundDisplay).toBe(
+            "East 2",
         );
-        expect(boardAt(turn)).toEqual(["East 2", 1, [9, 9, 9, 9], CHUN_PON, BOB_IN_RIICHI, []]);
-        expect([turn.now, turn.table.players[1].drawnTileId]).toEqual([20_000, SIX_PIN]);
+        expect(turn.viewerSeat).toBe(1);
+        expect(players.map((player) => player.discards.length)).toEqual([9, 9, 9, 9]);
+        expect(players[2].melds.map((meld) => [meld.meldType, meld.tileIds])).toEqual(CHUN_PON);
+        expect(players.map((player) => player.isRiichi)).toEqual(BOB_IN_RIICHI);
+        expect(players[1].melds).toEqual([]);
+        expect(turn.now).toBe(20_000);
+        expect(players[1].drawnTileId).toBe(SIX_PIN);
         expect(decisionOf(turn)).toMatchObject({
             baseDeadline: 20_000 + 5000,
             deadline: 20_000 + (5 + 20) * 1000,

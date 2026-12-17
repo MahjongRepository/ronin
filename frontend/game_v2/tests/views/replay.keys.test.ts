@@ -76,16 +76,13 @@ describe("mountReplayView - moving", () => {
         const { host } = await mountLoadedReplay("double_ron", "?round=0&step=9", {
             soundOn: true,
         });
-        const seating = host.querySelector(".board-overlay .seating") !== null;
+        expect(host.querySelector(".board-overlay .seating")).not.toBeNull();
 
         pressKey(rootOf(host), "ArrowRight");
         const overlay = host.querySelector<HTMLElement>(".board-overlay");
 
-        expect([
-            seating,
-            overlay?.classList.contains("board-overlay--held"),
-            overlay?.style.getPropertyValue("--overlay-hold-ms"),
-        ]).toEqual([true, true, "1500ms"]);
+        expect(overlay?.classList.contains("board-overlay--held")).toBe(true);
+        expect(overlay?.style.getPropertyValue("--overlay-hold-ms")).toBe("1500ms");
     });
 
     it("leaves the wheel to the status's place and to where no step goes", async () => {
@@ -119,13 +116,13 @@ describe("mountReplayView - keys", () => {
     it("copies the bottom seat's closed hand on Ctrl+C and Cmd+C, its draw last, and none under the seating", async () => {
         const { copied, host } = await mountLoadedReplay();
 
-        const underSeating = await pressCopy(host);
+        expect(await pressCopy(host)).toBe(false);
+
         pressKey(rootOf(host), "ArrowRight");
         pressKey(rootOf(host), "ArrowDown");
-        const prevented = await pressCopy(host);
-        await pressCopy(host, { code: "KeyC", metaKey: true });
+        expect(await pressCopy(host)).toBe(true);
 
-        expect([underSeating, prevented]).toEqual([false, true]);
+        await pressCopy(host, { code: "KeyC", metaKey: true });
         expect(copied).toEqual(["1308m268p168s234z2m", "1308m268p168s234z2m"]);
     });
 
@@ -152,27 +149,23 @@ describe("mountReplayView - keys", () => {
 
     it("leaves the keys on the page while the settings menu is open: a press in it takes no focus, Escape from the page closes it, and an arrow steps", async () => {
         const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
-        const pressed = [".game-menu__toggle", '.game-menu__tab[data-tab="board"]'].map(
-            (selector) => pointerPress(button(host, selector)),
-        );
-        const held = [document.activeElement === rootOf(host), position(host), menuOpen(host)];
+        for (const selector of [".game-menu__toggle", '.game-menu__tab[data-tab="board"]']) {
+            expect(pointerPress(button(host, selector)), selector).toBe(true);
+        }
+        expect(document.activeElement).toBe(rootOf(host));
+        expect(position(host)).toBe("East 1 Step 3 of 28");
+        expect(menuOpen(host)).toBe(true);
+
         pressKey(rootOf(host), "Escape");
-        const closed = menuOpen(host);
+        expect(menuOpen(host)).toBe(false);
+
         button(host, ".game-menu__toggle").click();
         button(host, ".game-menu__sound").focus();
-        const returned = [
-            mouseDown(button(host, '.game-menu__tab[data-tab="game"]')),
-            document.activeElement === rootOf(host),
-        ];
-        pressKey(rootOf(host), "ArrowRight");
+        expect(mouseDown(button(host, '.game-menu__tab[data-tab="game"]'))).toBe(true);
+        expect(document.activeElement).toBe(rootOf(host));
 
-        expect([pressed, held, closed, returned, position(host)]).toEqual([
-            [true, true],
-            [true, "East 1 Step 3 of 28", true],
-            false,
-            [true, true],
-            "East 1 Step 4 of 28",
-        ]);
+        pressKey(rootOf(host), "ArrowRight");
+        expect(position(host)).toBe("East 1 Step 4 of 28");
     });
 
     it("ignores keys typed into a field or held with a modifier", async () => {
@@ -196,19 +189,18 @@ describe("mountReplayView - keys", () => {
         const field = openTableImageField(host);
         field.value = "https://example.com/dra";
 
-        const prevented = ["ArrowRight", "End", " ", "n"].map((key) => pressKey(field, key));
-        button(host, '.board-pattern [data-pattern="flowers"]').click();
+        for (const key of ["ArrowRight", "End", " ", "n"]) {
+            expect(pressKey(field, key), key).toBe(false);
+        }
+        expect(position(host)).toBe("East 1 Step 1 of 28");
+        expect(playing(host)).toBe(false);
 
-        expect([prevented, position(host), playing(host)]).toEqual([
-            [false, false, false, false],
-            "East 1 Step 1 of 28",
-            false,
-        ]);
-        expect([
+        button(host, '.board-pattern [data-pattern="flowers"]').click();
+        expect(
             element(host, '.board-pattern [aria-pressed="true"]').getAttribute("data-pattern"),
-            element(host, ".board-image__url") === field,
-            field.value,
-        ]).toEqual(["flowers", true, "https://example.com/dra"]);
+        ).toBe("flowers");
+        expect(element(host, ".board-image__url")).toBe(field);
+        expect(field.value).toBe("https://example.com/dra");
     });
 
     it("leaves Space to a focused button, which activates itself, and takes it as autoplay's switch elsewhere", async () => {
@@ -217,10 +209,10 @@ describe("mountReplayView - keys", () => {
         view.focus();
 
         pressKey(view, " ", SPACE);
-        const onButton = [position(host), playing(host)];
-        pressKey(rootOf(host), " ", SPACE);
+        expect(position(host)).toBe("East 1 Step 1 of 28");
+        expect(playing(host)).toBe(false);
 
-        expect(onButton).toEqual(["East 1 Step 1 of 28", false]);
+        pressKey(rootOf(host), " ", SPACE);
         expect(playing(host)).toBe(true);
     });
 
@@ -229,12 +221,13 @@ describe("mountReplayView - keys", () => {
         const next = button(host, ".replay-controls__move--next");
         next.focus();
 
-        const prevented = [false, true, true].map((repeat) => pressKey(next, "Enter", { repeat }));
-        const held = [position(host), textOf(host, ".round-end-result__winner")];
-        pressKey(next, "Enter");
+        for (const repeat of [false, true, true]) {
+            expect(pressKey(next, "Enter", { repeat })).toBe(true);
+        }
+        expect(position(host)).toBe("East 1 Step 11 of 11");
+        expect(textOf(host, ".round-end-result__winner")).toBe("Alice");
 
-        expect(prevented).toEqual([true, true, true]);
-        expect(held).toEqual(["East 1 Step 11 of 11", "Alice"]);
+        pressKey(next, "Enter");
         expect(textOf(host, ".round-end-result__winner")).toBe("Charlie");
     });
 
@@ -243,12 +236,12 @@ describe("mountReplayView - keys", () => {
         const next = button(host, ".replay-controls__move--next");
         next.focus();
 
-        const prevented = [pressKey(next, " ", SPACE), releaseKey(next, " ", SPACE)];
-        const afterSpace = [position(host), playing(host)];
-        click(next, 0);
+        expect(pressKey(next, " ", SPACE)).toBe(true);
+        expect(releaseKey(next, " ", SPACE)).toBe(true);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
+        expect(playing(host)).toBe(false);
 
-        expect(prevented).toEqual([true, true]);
-        expect(afterSpace).toEqual(["East 1 Step 2 of 28", false]);
+        click(next, 0);
         expect(position(host)).toBe("East 1 Step 3 of 28");
     });
 });

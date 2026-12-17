@@ -188,10 +188,8 @@ describe("sizeBoard", () => {
         observer.resize(0, 0);
 
         expect(element.dataset.boardFamily).toBeUndefined();
-        expect([element.style.getPropertyValue("--geo-rw"), observer.disconnected]).toEqual([
-            "",
-            false,
-        ]);
+        expect(element.style.getPropertyValue("--geo-rw")).toBe("");
+        expect(observer.disconnected).toBe(false);
 
         observer.resize(1420, 880);
 
@@ -211,42 +209,21 @@ describe("sizeBoard", () => {
 
         latestObserver().resize(647, 355);
 
-        expect({
-            ...written(element),
-            rw: element.style.getPropertyValue("--geo-rw"),
-            stickers: stickerCardPlacement(lengthOn(element)),
-        }).toEqual({
-            chrome: "regular",
-            family: "desktop",
-            rw,
-            stickers: EVERY_CARD_PLACED,
-        });
+        expect(written(element)).toEqual({ chrome: "regular", family: "desktop" });
+        expect(element.style.getPropertyValue("--geo-rw")).toBe(rw);
+        expect(stickerCardPlacement(lengthOn(element))).toEqual(EVERY_CARD_PLACED);
 
         nextFrame();
 
-        expect({
-            ...written(element),
-            ownEnd: element.style.getPropertyValue("--geo-own-end") !== "",
-            stickers: stickerCardPlacement(lengthOn(element)),
-        }).toEqual({
-            chrome: "small",
-            family: "phone",
-            ownEnd: true,
-            stickers: EVERY_CARD_PLACED,
-        });
+        expect(written(element)).toEqual({ chrome: "small", family: "phone" });
+        expect(element.style.getPropertyValue("--geo-own-end")).not.toBe("");
+        expect(stickerCardPlacement(lengthOn(element))).toEqual(EVERY_CARD_PLACED);
 
         latestObserver().resize(526, 520);
 
-        expect({
-            ...written(element),
-            ownEnd: element.style.getPropertyValue("--geo-own-end"),
-            stickers: stickerCardPlacement(lengthOn(element)),
-        }).toEqual({
-            chrome: "small",
-            family: "desktop",
-            ownEnd: "",
-            stickers: EVERY_CARD_PLACED,
-        });
+        expect(written(element)).toEqual({ chrome: "small", family: "desktop" });
+        expect(element.style.getPropertyValue("--geo-own-end")).toBe("");
+        expect(stickerCardPlacement(lengthOn(element))).toEqual(EVERY_CARD_PLACED);
     });
 
     it("keeps a notched phone's family and sizes through the page baring the board's bottom edge", async () => {
@@ -264,26 +241,23 @@ describe("sizeBoard", () => {
         setPage({ gutter: 0, padding: { bottom: 0, left: 47, right: 47, top: 0 }, safe });
         latestObserver().resize(750, 390);
 
-        expect([settled(), frames.size]).toEqual([before, 0]);
+        expect(settled()).toEqual(before);
+        expect(frames.size).toBe(0);
     });
 
     it("keeps the written sizes through a re-render that adds the overlay, and makes the sticker slot as one adds the button", async () => {
         box = { height: 880, width: 1420 };
         const { element } = await renderBoard();
-        const [slotBefore, rw] = [
-            element.dataset.boardStickers,
-            element.style.getPropertyValue("--geo-rw"),
-        ];
+        expect(element.dataset.boardStickers).toBeUndefined();
+        const rw = element.style.getPropertyValue("--geo-rw");
 
         await renderBoard(html`<p>Panel</p>`, null, html`<button>Stickers</button>`);
 
         expect(host.querySelector(".board-overlay")).not.toBeNull();
         expect(host.querySelector(".game-board")).toBe(element);
-        expect([element.dataset.boardFamily, element.style.getPropertyValue("--geo-rw")]).toEqual([
-            "desktop",
-            rw,
-        ]);
-        expect([slotBefore, element.dataset.boardStickers]).toEqual([undefined, ""]);
+        expect(element.dataset.boardFamily).toBe("desktop");
+        expect(element.style.getPropertyValue("--geo-rw")).toBe(rw);
+        expect(element.dataset.boardStickers).toBe("");
     });
 
     it("lays a strip's melds out again when what it holds changes, without a resize", async () => {
@@ -296,14 +270,16 @@ describe("sizeBoard", () => {
 
         await renderBoard(undefined, rightMelds(2));
 
-        expect([first, along(1)].every((length) => length.endsWith("px"))).toBe(true);
+        expect(first).toMatch(/px$/u);
+        expect(along(1)).toMatch(/px$/u);
         expect(along(0)).not.toBe(first);
     });
 
     it("stops observing a removed board, even through a re-render, and measures it again once it is back", async () => {
         box = { height: 880, width: 1420 };
         const { element, part } = await renderBoard();
-        const [first, rw] = [latestObserver(), element.style.getPropertyValue("--geo-rw")];
+        const first = latestObserver();
+        const rw = element.style.getPropertyValue("--geo-rw");
 
         part.setConnected(false);
         box = { height: 780, width: 1420 };

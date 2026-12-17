@@ -74,15 +74,13 @@ describe("stepGameClient - a late second snapshot", () => {
         const reopened = run(expired, [message(resentAt + shift, RESENT_DRAW)]);
 
         expect(decisionOf(expired)?.status.kind).toBe("expired");
-        expect([reopened.effects, decisionOf(reopened.state)]).toEqual([
-            [],
-            {
-                ...first,
-                baseDeadline: first.baseDeadline + shift,
-                deadline: first.deadline + shift,
-                openedAt: resentAt + shift,
-            },
-        ]);
+        expect(reopened.effects).toEqual([]);
+        expect(decisionOf(reopened.state)).toEqual({
+            ...first,
+            baseDeadline: first.baseDeadline + shift,
+            deadline: first.deadline + shift,
+            openedAt: resentAt + shift,
+        });
     });
 
     it("keeps the answer the player sent to the first snapshot's wait when a second repeats it", () => {
@@ -112,10 +110,8 @@ describe("stepGameClient - a late second snapshot", () => {
 describe("stepGameClient - out of step while the reconnect identifies", () => {
     it("asks for a snapshot on the open socket once the reconnect's own goes unanswered, and is admitted by it", () => {
         const lost = lostWhileIdentifying();
-        expect([lost.session?.status, desyncOf(lost)?.cause]).toEqual([
-            "identifying",
-            "undecodable_frame",
-        ]);
+        expect(lost.session?.status).toBe("identifying");
+        expect(desyncOf(lost)?.cause).toBe("undecodable_frame");
         const due = LOST_AT + RESYNC_ANSWER_MS;
         expect(nextDeadline(lost)).toBe(due);
 
@@ -125,10 +121,8 @@ describe("stepGameClient - out of step while the reconnect identifies", () => {
             message(due + 100, SNAPSHOT),
             message(due + 100, RESENT_DRAW),
         ]);
-        expect([admitted.state.session?.status, desyncOf(admitted.state)]).toEqual([
-            "playing",
-            null,
-        ]);
+        expect(admitted.state.session?.status).toBe("playing");
+        expect(desyncOf(admitted.state)).toBeNull();
         expect(decisionOf(admitted.state)).toMatchObject({ status: { kind: "open" } });
     });
 
@@ -138,7 +132,7 @@ describe("stepGameClient - out of step while the reconnect identifies", () => {
             const due = nextDeadline(state) ?? 0;
             const asked = run(state, [tick(due), undecodable(due + 10), drawNotice(due + 20)]);
             expect(sends(asked.effects)).toEqual([RESYNC]);
-            ({ state } = asked);
+            state = asked.state;
         }
 
         const spent = run(state, [tick(nextDeadline(state) ?? 0)]);
@@ -159,10 +153,8 @@ describe("stepGameClient - out of step while the reconnect identifies", () => {
         const resent = run(refused.state, [tick(nextDeadline(refused.state) ?? 0)]);
         expect(sends(resent.effects)).toEqual([RECONNECT]);
         const admitted = run(resent.state, [message(due + 2000, SNAPSHOT)]);
-        expect([admitted.state.session?.status, desyncOf(admitted.state)]).toEqual([
-            "playing",
-            null,
-        ]);
+        expect(admitted.state.session?.status).toBe("playing");
+        expect(desyncOf(admitted.state)).toBeNull();
     });
 
     it("takes a rate limit while its request is outstanding as the request's, asking again when it comes due and never resending the identity", () => {
@@ -174,7 +166,8 @@ describe("stepGameClient - out of step while the reconnect identifies", () => {
         const limited = run(asked.state, [
             message(due + 1, wireSessionError(SESSION_ERROR_CODE.RATE_LIMITED)),
         ]);
-        expect([limited.effects, limited.state.session]).toEqual([[], asked.state.session]);
+        expect(limited.effects).toEqual([]);
+        expect(limited.state.session).toEqual(asked.state.session);
         const later = run(limited.state, [
             tick(due + 1001),
             tick(due + RESYNC_ANSWER_MS - 1),
@@ -195,7 +188,8 @@ describe("stepGameClient - out of step while the reconnect identifies", () => {
         const waiting = run(later, [tick(due), tick(retryAt - 1)]);
         expect(sends(waiting.effects)).toEqual([]);
         const resent = run(waiting.state, [tick(retryAt)]);
-        expect([sends(resent.effects), resent.state.resyncRequests]).toEqual([[RECONNECT], 0]);
+        expect(sends(resent.effects)).toEqual([RECONNECT]);
+        expect(resent.state.resyncRequests).toBe(0);
         expect(nextDeadline(resent.state)).toBe(retryAt + RESYNC_ANSWER_MS);
     });
 });

@@ -36,15 +36,13 @@ function spriteDeps(overrides: Partial<TileSpriteDeps>): TileSpriteDeps {
     };
 }
 
-async function spendRetries(clock: ManualClock, fail: () => void, tries = 0): Promise<void> {
-    fail();
-    const delay = LOAD_RETRY_DELAYS_MS[tries];
-    if (delay === undefined) {
-        return;
+async function spendRetries(clock: ManualClock, fail: () => void): Promise<void> {
+    for (const delay of LOAD_RETRY_DELAYS_MS) {
+        fail();
+        await vi.waitFor(() => expect(clock.timers.at(-1)?.cancelled).toBe(false));
+        clock.advanceTo(clock.elapsedNow() + delay);
     }
-    await vi.waitFor(() => expect(clock.timers.at(-1)?.cancelled).toBe(false));
-    clock.advanceTo(clock.elapsedNow() + delay);
-    await spendRetries(clock, fail, tries + 1);
+    fail();
 }
 
 function refuseSprite(): void {
@@ -98,6 +96,7 @@ describe("loadTileSprites", () => {
         );
 
         await vi.waitFor(() => expect(keepShown).toHaveBeenCalledExactlyOnceWith("ronin"));
-        expect([sprites.status(), statuses]).toEqual(["ready", []]);
+        expect(sprites.status()).toBe("ready");
+        expect(statuses).toEqual([]);
     });
 });

@@ -14,15 +14,15 @@ describe("autoplayStep", () => {
     it("pauses on each page of a double ron's result and goes no further from the last", () => {
         const { navigation } = loaded("double_ron");
 
-        expect([
-            autoplayStep(navigation, { page: 0, stop: 9 }),
-            autoplayStep(navigation, { page: 0, stop: 10 }),
-            autoplayStep(navigation, { page: 1, stop: 10 }),
-        ]).toEqual([
-            { cursor: { page: 0, stop: 10 }, pause: true },
-            { cursor: { page: 1, stop: 10 }, pause: true },
-            null,
-        ]);
+        expect(autoplayStep(navigation, { page: 0, stop: 9 })).toEqual({
+            cursor: { page: 0, stop: 10 },
+            pause: true,
+        });
+        expect(autoplayStep(navigation, { page: 0, stop: 10 })).toEqual({
+            cursor: { page: 1, stop: 10 },
+            pause: true,
+        });
+        expect(autoplayStep(navigation, { page: 1, stop: 10 })).toBeNull();
     });
 });
 
@@ -32,11 +32,15 @@ describe("observeHeldUntil", () => {
         const at = 1000;
         const revealed = at + HELD_PANEL_DELAY_MS + OBSERVE_RESULT_HOLD_MS;
 
-        expect([
-            observeHeldUntil(navigation, { page: 0, stop: 10 }, { at, opened: false }),
-            observeHeldUntil(navigation, { page: 1, stop: 10 }, { at, opened: false }),
-            observeHeldUntil(navigation, { page: 1, stop: 10 }, { at, opened: true }),
-            observeHeldUntil(navigation, { page: 0, stop: 9 }, { at, opened: true }),
-        ]).toEqual([revealed, at + OBSERVE_RESULT_HOLD_MS, revealed, null]);
+        expect(observeHeldUntil(navigation, { page: 0, stop: 10 }, { at, opened: false })).toBe(
+            revealed,
+        );
+        expect(observeHeldUntil(navigation, { page: 1, stop: 10 }, { at, opened: false })).toBe(
+            at + OBSERVE_RESULT_HOLD_MS,
+        );
+        expect(observeHeldUntil(navigation, { page: 1, stop: 10 }, { at, opened: true })).toBe(
+            revealed,
+        );
+        expect(observeHeldUntil(navigation, { page: 0, stop: 9 }, { at, opened: true })).toBeNull();
     });
 });

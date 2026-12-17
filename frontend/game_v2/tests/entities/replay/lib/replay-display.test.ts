@@ -160,16 +160,12 @@ describe("replayDisplay", () => {
         const watched = replayDisplay(replay, { ...place, observe: { ended: false, gone: false } });
 
         assert(archived.overlay?.kind === "result" && watched.overlay?.kind === "result");
-        expect([archived.motion.mode, archived.overlay.presentation]).toEqual([
-            "replay",
-            "settled",
-        ]);
-        expect([
-            watched.motion,
-            watched.overlay.presentation,
-            watched.incomplete,
-            watched.stream,
-        ]).toEqual([{ mode: "observe", sequence: cursor.stop }, "held", null, "live"]);
+        expect(archived.motion.mode).toBe("replay");
+        expect(archived.overlay.presentation).toBe("settled");
+        expect(watched.motion).toEqual({ mode: "observe", sequence: cursor.stop });
+        expect(watched.overlay.presentation).toBe("held");
+        expect(watched.incomplete).toBeNull();
+        expect(watched.stream).toBe("live");
     });
 
     test("shows the seating at the starting scores over the table as the game started, then the stop's own panel, staged only when stepped onto", () => {
@@ -183,14 +179,13 @@ describe("replayDisplay", () => {
         expect(seating.overlay.display.seats.map((seat) => seat.score)).toEqual(
             Array.from({ length: 4 }, () => "25,000"),
         );
-        expect([seating.callouts, seating.board === null]).toEqual([null, false]);
+        expect(seating.callouts).toBeNull();
+        expect(seating.board).not.toBeNull();
         assert(shown.overlay?.kind === "result");
-        expect([
-            shown.overlay.display.page,
-            shown.overlay.presentation,
-            jumped.overlay?.kind === "result" ? jumped.overlay.presentation : jumped.overlay?.kind,
-            jumped.callouts,
-        ]).toEqual([1, "held", "settled", null]);
+        expect(shown.overlay.display.page).toBe(1);
+        expect(shown.overlay.presentation).toBe("held");
+        expect(jumped.overlay).toMatchObject({ kind: "result", presentation: "settled" });
+        expect(jumped.callouts).toBeNull();
     });
 
     test("stages a draw stepped onto at once, with no wait for a call", () => {
@@ -212,11 +207,9 @@ describe("replayDisplay", () => {
         assert(display.board !== null);
         const [, alice, charlie] = display.board.nameplates;
 
-        expect([display.board.center.riichiSticks, alice.score, alice.isRiichi]).toEqual([
-            1,
-            "24000",
-            true,
-        ]);
+        expect(display.board.center.riichiSticks).toBe(1);
+        expect(alice.score).toBe("24000");
+        expect(alice.isRiichi).toBe(true);
         expect(charlie.away).toBe("Disconnected: an AI player plays this seat");
     });
 

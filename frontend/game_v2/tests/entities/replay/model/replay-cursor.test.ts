@@ -39,10 +39,8 @@ describe("roundResultCursor", () => {
             page: 0,
             stop: nav.stops.length - 2,
         });
-        expect([roundResultCursor(nav, -1), roundResultCursor(nav, nav.rounds.length)]).toEqual([
-            null,
-            null,
-        ]);
+        expect(roundResultCursor(nav, -1)).toBeNull();
+        expect(roundResultCursor(nav, nav.rounds.length)).toBeNull();
         expect(roundResultCursor(navigationOf("truncated_mid_round"), 0)).toBeNull();
     });
 });
@@ -154,15 +152,9 @@ describe("turn cursors", () => {
                     }).length,
             ),
         ).toEqual(visited.slice(1).map(() => 1));
-        expect([
-            nextTurnCursor(nav, { page: 0, stop: visited.at(-1) ?? -1 }, seat),
-            nextTurnCursor(nav, result, seat),
-            prevTurnCursor(nav, result, seat),
-        ]).toEqual([
-            result,
-            { page: 0, stop: nextRound.firstStop },
-            { page: 0, stop: visited.at(-1) },
-        ]);
+        expect(nextTurnCursor(nav, { page: 0, stop: visited.at(-1) ?? -1 }, seat)).toEqual(result);
+        expect(nextTurnCursor(nav, result, seat)).toEqual({ page: 0, stop: nextRound.firstStop });
+        expect(prevTurnCursor(nav, result, seat)).toEqual({ page: 0, stop: visited.at(-1) });
     });
 
     test("step back from a seat's first turn to the deal, then the round before's last stop, and nowhere from the first deal", () => {

@@ -108,17 +108,25 @@ function findRoundEnd(timeline: EngineReplay): { event: RoundEndEvent; index: nu
     return { event, index };
 }
 
+interface KanStop {
+    readonly event: string | undefined;
+    readonly phase: TableState["phase"];
+    readonly tilesRemaining: number;
+    readonly handSize: number;
+    readonly melds: string[];
+}
+
 /** A stop's event type, phase, wall, and the given seat's closed hand size and meld types. */
-function kanStop({ events, tables }: EngineReplay, step: ActionStep, seat: number): unknown[] {
+function kanStop({ events, tables }: EngineReplay, step: ActionStep, seat: number): KanStop {
     const table = tables[step.stateIndex];
     const player = table.players[seat];
-    return [
-        events[step.moveEntry]?.type,
-        table.phase,
-        table.tilesRemaining,
-        player.tiles.length + player.concealedCount,
-        player.melds.map((meld) => meld.meldType),
-    ];
+    return {
+        event: events[step.moveEntry]?.type,
+        handSize: player.tiles.length + player.concealedCount,
+        melds: player.melds.map((meld) => meld.meldType),
+        phase: table.phase,
+        tilesRemaining: table.tilesRemaining,
+    };
 }
 
 function rightRiverSideways(state: TableState): boolean[] {
@@ -185,10 +193,19 @@ function pairRevealedHands(name: string): HandCheck[] {
     );
 }
 
+interface Settlement {
+    scores: number[];
+    sticks: number;
+}
+
+function settlementOf(state: TableState): Settlement {
+    return { scores: scoresOf(state), sticks: state.riichiSticks };
+}
+
 interface SettlementCheck {
     label: string;
-    nextRound: (number | number[])[];
-    settled: (number | number[])[];
+    nextRound: Settlement;
+    settled: Settlement;
 }
 
 function pairSettlements(name: string): SettlementCheck[] {
@@ -201,8 +218,8 @@ function pairSettlements(name: string): SettlementCheck[] {
         return [
             {
                 label: `${name}, event ${index}`,
-                nextRound: [scoresOf(tables[next + 1]), tables[next + 1].riichiSticks],
-                settled: [scoresOf(tables[index + 1]), tables[index + 1].riichiSticks],
+                nextRound: settlementOf(tables[next + 1]),
+                settled: settlementOf(tables[index + 1]),
             },
         ];
     });
@@ -273,9 +290,21 @@ describe("readReplayTimeline - engine replays", () => {
         const lastStops = buildNavigationIndex(replay.events, tables).stops.slice(-3);
 
         expect(lastStops.map((step) => kanStop(replay, step, 1))).toEqual([
-            ["draw", "in_round", 65, 11, ["pon"]],
-            ["meld", "in_round", 65, 10, ["added_kan"]],
-            ["round_end", "round_ended", 65, 10, ["added_kan"]],
+            { event: "draw", handSize: 11, melds: ["pon"], phase: "in_round", tilesRemaining: 65 },
+            {
+                event: "meld",
+                handSize: 10,
+                melds: ["added_kan"],
+                phase: "in_round",
+                tilesRemaining: 65,
+            },
+            {
+                event: "round_end",
+                handSize: 10,
+                melds: ["added_kan"],
+                phase: "round_ended",
+                tilesRemaining: 65,
+            },
         ]);
         const end = tables.at(-1);
         expect(end?.players[1].melds[0]).toMatchObject({
@@ -292,10 +321,28 @@ describe("readReplayTimeline - engine replays", () => {
         const lastStops = buildNavigationIndex(replay.events, tables).stops.slice(-4);
 
         expect(lastStops.map((step) => kanStop(replay, step, 1))).toEqual([
-            ["draw", "in_round", 64, 14, []],
-            ["meld", "in_round", 64, 10, ["closed_kan"]],
-            ["round_end", "round_ended", 64, 10, ["closed_kan"]],
-            ["game_end", "game_ended", 64, 10, ["closed_kan"]],
+            { event: "draw", handSize: 14, melds: [], phase: "in_round", tilesRemaining: 64 },
+            {
+                event: "meld",
+                handSize: 10,
+                melds: ["closed_kan"],
+                phase: "in_round",
+                tilesRemaining: 64,
+            },
+            {
+                event: "round_end",
+                handSize: 10,
+                melds: ["closed_kan"],
+                phase: "round_ended",
+                tilesRemaining: 64,
+            },
+            {
+                event: "game_end",
+                handSize: 10,
+                melds: ["closed_kan"],
+                phase: "game_ended",
+                tilesRemaining: 64,
+            },
         ]);
         const end = tables.at(-1);
         expect(end?.players[1].melds[0].tileIds).toEqual([32, 33, 34, 35]);
@@ -409,20 +456,22 @@ describe("readReplayTimeline - riichi deposits", () => {
         const declared = findEventIndex(timeline, "riichi_declared");
         const declaredAgain = findEventIndex(timeline, "riichi_declared", declared);
         const onDiscard = timeline.tables[declared];
+        const passed = stateAfter(timeline, declared);
+        const passedAgain = stateAfter(timeline, declaredAgain);
 
         expect(onDiscard.players[1].discards.at(-1)?.isRiichi).toBe(true);
-        expect([scoresOf(onDiscard), onDiscard.riichiSticks]).toEqual([
-            [25_000, 25_000, 25_000, 25_000],
-            0,
-        ]);
-        expect([
-            scoresOf(stateAfter(timeline, declared)),
-            stateAfter(timeline, declared).riichiSticks,
-        ]).toEqual([[25_000, 24_000, 25_000, 25_000], 1]);
-        expect([
-            scoresOf(stateAfter(timeline, declaredAgain)),
-            stateAfter(timeline, declaredAgain).riichiSticks,
-        ]).toEqual([[25_000, 24_000, 25_000, 24_000], 2]);
+        expect(settlementOf(onDiscard)).toEqual({
+            scores: [25_000, 25_000, 25_000, 25_000],
+            sticks: 0,
+        });
+        expect(settlementOf(passed)).toEqual({
+            scores: [25_000, 24_000, 25_000, 25_000],
+            sticks: 1,
+        });
+        expect(settlementOf(passedAgain)).toEqual({
+            scores: [25_000, 24_000, 25_000, 24_000],
+            sticks: 2,
+        });
         expect(stateAfter(timeline, findRoundEnd(timeline).index).riichiSticks).toBe(0);
     });
 
@@ -450,8 +499,8 @@ describe("readReplayTimeline - riichi deposits", () => {
         const drawn = stateAfter(timeline, index);
         const end = stateAfter(timeline, timeline.events.length - 1);
 
-        expect([scoresOf(drawn), drawn.riichiSticks]).toEqual([[23_500, 25_500, 50_500, -500], 1]);
-        expect([scoresOf(end), end.riichiSticks]).toEqual([[23_500, 25_500, 51_500, -500], 0]);
+        expect(settlementOf(drawn)).toEqual({ scores: [23_500, 25_500, 50_500, -500], sticks: 1 });
+        expect(settlementOf(end)).toEqual({ scores: [23_500, 25_500, 51_500, -500], sticks: 0 });
         expect(end.gameEndResult?.winnerSeat).toBe(2);
     });
 
@@ -498,7 +547,7 @@ describe("readReplayTimeline - engine fixtures", () => {
                 tableStateToDisplayState(tables[step.stateIndex], REPLAY_VIEW),
             );
             expect(boards.length, name).toBeGreaterThan(1);
-            expect(boards.indexOf(null), name).toBe(-1);
+            expect(boards, name).not.toContain(null);
         }
     });
 });
@@ -596,11 +645,9 @@ function divergenceAt(
 
 /** A seat's live client holding its seat: its socket open and its join admitted. */
 function seatedClient(): LiveClient {
-    const { state } = startGameClient(GAME_ID, HANDOFF, 0);
-    return [clientEvent.opened(0), clientEvent.message(0, WIRE_GAME_JOINED)].reduce(
-        (client, event) => stepGameClient(client, event).state,
-        state,
-    );
+    const started = startGameClient(GAME_ID, HANDOFF, 0).state;
+    const opened = stepGameClient(started, clientEvent.opened(0)).state;
+    return stepGameClient(opened, clientEvent.message(0, WIRE_GAME_JOINED)).state;
 }
 
 function firstDivergence(timeline: ClientTimeline, seat: number): string | null {

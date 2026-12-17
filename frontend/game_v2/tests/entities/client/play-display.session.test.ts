@@ -67,15 +67,14 @@ describe("playDisplay notices", () => {
         scenario.step(clientEvent.message(4100, wireGameError("stale_action", 5)));
         expect(noticeKinds(scenario.state)).toEqual([]);
         scenario.step(clientEvent.message(4200, wireGameError("invalid_action", 5)));
-        expect([noticeKinds(scenario.state), nextDeadline(scenario.state)]).toEqual([
-            ["refused"],
-            8200,
-        ]);
+        expect(noticeKinds(scenario.state)).toEqual(["refused"]);
+        expect(nextDeadline(scenario.state)).toBe(8200);
         scenario.step(clientEvent.confirm(4250));
         scenario.step(clientEvent.message(4300, wireSessionError("rate_limited", 5)));
         expect(noticeKinds(scenario.state)).toEqual(["refused"]);
         scenario.step(clientEvent.tick(8300));
-        expect([noticeKinds(scenario.state), nextDeadline(scenario.state)]).toEqual([[], null]);
+        expect(noticeKinds(scenario.state)).toEqual([]);
+        expect(nextDeadline(scenario.state)).toBeNull();
     });
 
     it("keeps a server message it cannot read on the board until a reconnect's snapshot rebuilds the table", () => {
@@ -83,10 +82,8 @@ describe("playDisplay notices", () => {
 
         scenario.step(clientEvent.message(100, { [WIRE_KEY.EVENT_TYPE]: 999 }));
         scenario.step(clientEvent.message(200, { [WIRE_KEY.EVENT_TYPE]: 999 }));
-        expect([noticeKinds(scenario.state), desyncOf(scenario.state)?.unreadMessages]).toEqual([
-            ["unread"],
-            2,
-        ]);
+        expect(noticeKinds(scenario.state)).toEqual(["unread"]);
+        expect(desyncOf(scenario.state)?.unreadMessages).toBe(2);
         scenario.step(clientEvent.closed(300, 1006));
         scenario.step(clientEvent.tick(1300));
         scenario.step(clientEvent.opened(1400));

@@ -125,11 +125,9 @@ describe("stepGameClient - desync", () => {
                 request: { due: AT + RESYNC_ANSWER_MS, kind: "sent" },
                 since: AT,
             });
-            expect([
-                decisionOf(failed.state),
-                failed.state.resyncRequests,
-                desyncOf(failed.state)?.unreadMessages ?? 0,
-            ]).toEqual([null, 1, 1]);
+            expect(decisionOf(failed.state)).toBeNull();
+            expect(failed.state.resyncRequests).toBe(1);
+            expect(desyncOf(failed.state)?.unreadMessages).toBe(1);
             expect(stepGameClient(failed.state, discardIntent(AT + 10, tile)).effects).toEqual([]);
             expect(failed.state.session).toBe(turn.session);
         },
@@ -143,7 +141,8 @@ describe("stepGameClient - desync", () => {
         );
 
         expect(effects).toEqual([]);
-        expect([state.sync, decisionOf(state)]).toEqual([turn.sync, decisionOf(turn)]);
+        expect(state.sync).toEqual(turn.sync);
+        expect(decisionOf(state)).toEqual(decisionOf(turn));
     });
 
     it("drops a delta while out of step, leaving the table it lost step on", () => {
@@ -216,7 +215,8 @@ describe("stepGameClient - desync", () => {
             message(5500, payload),
         ]);
         expect(desyncOf(lost.state)).toMatchObject({ cause: "unreadable_message" });
-        expect([roundConfirmOf(lost.state), lost.state.table.phase]).toEqual([null, "in_round"]);
+        expect(roundConfirmOf(lost.state)).toBeNull();
+        expect(lost.state.table.phase).toBe("in_round");
     });
 
     it("asks again when its request goes unanswered past its due time", () => {
@@ -228,10 +228,11 @@ describe("stepGameClient - desync", () => {
         expect(sends(early.effects)).toEqual([]);
         const late = run(early.state, [tick(due)]);
         expect(sends(late.effects)).toEqual([RESYNC]);
-        expect([late.state.resyncRequests, desyncOf(late.state)?.request]).toEqual([
-            2,
-            { due: due + RESYNC_ANSWER_MS, kind: "sent" },
-        ]);
+        expect(late.state.resyncRequests).toBe(2);
+        expect(desyncOf(late.state)?.request).toEqual({
+            due: due + RESYNC_ANSWER_MS,
+            kind: "sent",
+        });
     });
 
     it("ends the page once it lost step more often than its budget, however many snapshots rebuilt it", () => {
@@ -244,7 +245,7 @@ describe("stepGameClient - desync", () => {
             ]);
             expect(sends(recovered.effects)).toEqual([RESYNC]);
             expect(desyncOf(recovered.state)).toBeNull();
-            ({ state } = recovered);
+            state = recovered.state;
         }
 
         const failed = run(state, [message(AT + 10_000, { [WIRE_KEY.EVENT_TYPE]: 999 })]);
@@ -266,7 +267,8 @@ describe("stepGameClient - desync", () => {
         expect(sends(reconnected.effects)).toEqual([
             { message: buildReconnectMessage(HANDOFF), type: "send" },
         ]);
-        expect([desyncOf(reconnected.state), reconnected.state.resyncRequests]).toEqual([null, 1]);
+        expect(desyncOf(reconnected.state)).toBeNull();
+        expect(reconnected.state.resyncRequests).toBe(1);
         expect(reconnected.state.session).toMatchObject({ status: "playing" });
     });
 });

@@ -63,10 +63,14 @@ export function loaded(screen: ReplayScreen): LoadedReplayScreen {
 }
 
 /** The screen's position as the address names it, with the result's page. */
-export function where(screen: ReplayScreen): [number, number, number] {
+export function where(screen: ReplayScreen): {
+    readonly page: number;
+    readonly round: number;
+    readonly step: number;
+} {
     const { replay, view } = loaded(screen);
     const { round, step: at } = roundPosition(replay.navigation, view.cursor);
-    return [round, at, view.cursor.page];
+    return { page: view.cursor.page, round, step: at };
 }
 
 /** Step each input in turn at its time, returning every screen and all the effects asked. */
@@ -77,16 +81,16 @@ export function script(
     readonly screens: readonly ReplayScreen[];
     readonly effects: readonly ReplayPageEffect[];
 } {
-    const [first, ...rest] = inputs;
-    if (first === undefined) {
-        return { effects: [], screens: [] };
+    const screens: ReplayScreen[] = [];
+    const effects: ReplayPageEffect[] = [];
+    let current = start;
+    for (const [input, at] of inputs) {
+        const next = step(current, input, at);
+        screens.push(next.screen);
+        effects.push(...next.effects);
+        current = next.screen;
     }
-    const next = step(start, ...first);
-    const later = script(next.screen, rest);
-    return {
-        effects: [...next.effects, ...later.effects],
-        screens: [next.screen, ...later.screens],
-    };
+    return { effects, screens };
 }
 
 export const WRITE_ADDRESS = { kind: "write_address" };

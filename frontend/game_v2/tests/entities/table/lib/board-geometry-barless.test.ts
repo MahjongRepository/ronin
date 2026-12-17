@@ -24,7 +24,9 @@ function barlessPlaces({ box, lengths, tracks }: BoardGeometry): Record<string, 
     const [, furitenTop = 0, , furitenBottom = 0] = areas["furiten"] ?? [];
     const spareAbove = length("table-top");
     const spareBelow = box.height - spareAbove - length("table-h");
-    const linesEnd = Math.max(areas["strip-left"]?.[3] ?? 0, areas["strip-right"]?.[3] ?? 0);
+    const leftLineEnd = areas["strip-left"]?.[3] ?? 0;
+    const rightLineEnd = areas["strip-right"]?.[3] ?? 0;
+    const linesEnd = Math.max(leftLineEnd, rightLineEnd);
     return {
         cogOverRightLane:
             cogLeft >= length("col-right") - lane - 0.001 &&

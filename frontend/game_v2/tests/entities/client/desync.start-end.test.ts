@@ -46,14 +46,12 @@ describe("stepGameClient - a game's end its table refuses in step", () => {
         const ended = run(checkpointState("final_round_seat_1", "ron chosen"), [gameEnd]);
         const { session, table } = ended.state;
         expect(session).toMatchObject({ reason: { kind: "game_ended" }, status: "ended" });
-        expect([
-            table.phase,
-            table.gameEndResult?.standings.length,
-            table.roundEndResult,
-            roundConfirmOf(ended.state),
-            sends(ended.effects),
-            table.inStep,
-        ]).toEqual(["game_ended", 4, null, null, [], false]);
+        expect(table.phase).toBe("game_ended");
+        expect(table.gameEndResult?.standings).toHaveLength(4);
+        expect(table.roundEndResult).toBeNull();
+        expect(roundConfirmOf(ended.state)).toBeNull();
+        expect(sends(ended.effects)).toEqual([]);
+        expect(table.inStep).toBe(false);
     });
 });
 
@@ -86,7 +84,8 @@ describe("stepGameClient - desync around the game's start and end", () => {
     it("ends on the server's last result and final scores out of step, the result read from the server alone", () => {
         const inStep = checkpointState(FINAL, "game end");
         const dealer = resultDealerName(inStep);
-        expect([inStep.table.inStep, dealer === null]).toEqual([true, false]);
+        expect(inStep.table.inStep).toBe(true);
+        expect(dealer).not.toBeNull();
         const desynced = run(checkpointState(FINAL, "ron chosen"), [
             message(5000, { [WIRE_KEY.EVENT_TYPE]: 999 }),
         ]).state;
@@ -96,12 +95,11 @@ describe("stepGameClient - desync around the game's start and end", () => {
             reason: { kind: "game_ended" },
             status: "ended",
         });
-        expect([ended.state.table.phase, ended.state.showsLastResult]).toEqual([
-            "game_ended",
-            true,
-        ]);
+        expect(ended.state.table.phase).toBe("game_ended");
+        expect(ended.state.showsLastResult).toBe(true);
+        expect(ended.state.table.inStep).toBe(false);
         const stale = { ...ended.state, table: { ...ended.state.table, dealerSeat: 3 } };
-        expect([ended.state.table.inStep, resultDealerName(stale)]).toEqual([false, dealer]);
+        expect(resultDealerName(stale)).toBe(dealer);
     });
 
     it("never shows an earlier hand's result as the last one when the page lost step after it", () => {
@@ -119,10 +117,8 @@ describe("stepGameClient - desync around the game's start and end", () => {
             message(5200, receivedPayload(reconnectGame, "game end")),
         ]);
         expect(ended.state.session).toMatchObject({ reason: { kind: "game_ended" } });
-        expect([ended.state.table.roundEndResult, ended.state.showsLastResult]).toEqual([
-            null,
-            false,
-        ]);
+        expect(ended.state.table.roundEndResult).toBeNull();
+        expect(ended.state.showsLastResult).toBe(false);
         expect(ended.state.table.inStep).toBe(false);
     });
 
@@ -139,10 +135,8 @@ describe("stepGameClient - desync around the game's start and end", () => {
             reason: { kind: "game_ended" },
             status: "ended",
         });
-        expect([ended.state.table.phase, ended.state.table.roundEndResult]).toEqual([
-            "game_ended",
-            null,
-        ]);
+        expect(ended.state.table.phase).toBe("game_ended");
+        expect(ended.state.table.roundEndResult).toBeNull();
         expect(ended.state.table.inStep).toBe(false);
     });
 });
@@ -157,28 +151,6 @@ function refusedBeforeStart(): { state: LiveClient; effects: ClientEffect[] } {
     ]);
 }
 
-/**
- * The seat after its socket drops at `at` and reopens, joined again with JOIN_GAME and admitted, a resync answer's wait
- * later; the effects follow those it had.
- */
-function rejoinedAfterDrop(
-    before: { state: LiveClient; effects: ClientEffect[] },
-    at: number,
-): { state: LiveClient; effects: ClientEffect[] } {
-    const dropped = run(before.state, [closed(at, 1006)]);
-    const retryAt = nextDeadline(dropped.state) ?? 0;
-    const rejoined = run(dropped.state, [
-        tick(retryAt),
-        opened(retryAt),
-        message(retryAt, WIRE_GAME_JOINED),
-        tick(retryAt + RESYNC_ANSWER_MS),
-    ]);
-    return {
-        effects: [...before.effects, ...dropped.effects, ...rejoined.effects],
-        state: rejoined.state,
-    };
-}
-
 describe("stepGameClient - desync before the game starts", () => {
     it("asks again only once the game starts when the server says it has not, so a long wait for the players spends no requests", () => {
         const refused = refusedBeforeStart();
@@ -188,8 +160,10 @@ describe("stepGameClient - desync before the game starts", () => {
         ]);
 
         expect(sends(refused.effects).slice(1)).toEqual([RESYNC]);
-        expect([waited.effects, nextDeadline(waited.state)]).toEqual([[], null]);
-        expect([sends(started.effects), started.state.resyncRequests]).toEqual([[RESYNC], 2]);
+        expect(waited.effects).toEqual([]);
+        expect(nextDeadline(waited.state)).toBeNull();
+        expect(sends(started.effects)).toEqual([RESYNC]);
+        expect(started.state.resyncRequests).toBe(2);
     });
 
     it("keeps a game start's timer settings while out of step, so the socket waits through a long start confirm", () => {
@@ -247,21 +221,28 @@ describe("stepGameClient - desync before the game starts", () => {
     });
 
     it("spends no request on a JOIN_GAME's answer however often the socket drops before the game starts, asking as it starts", () => {
-        const drops = Array.from({ length: MAX_RESYNC_REQUESTS }, (_unused, index) => index + 1);
-        const { effects, state } = drops.reduce(
-            (before, drop) => rejoinedAfterDrop(before, drop * 60_000),
-            refusedBeforeStart(),
-        );
-        const resent = sends(effects.slice(refusedBeforeStart().effects.length)).filter(isNoJoin);
+        let { state } = refusedBeforeStart();
+        const effects: ClientEffect[] = [];
+        for (let drop = 1; drop <= MAX_RESYNC_REQUESTS; drop += 1) {
+            const dropped = run(state, [closed(drop * 60_000, 1006)]);
+            const retryAt = nextDeadline(dropped.state) ?? 0;
+            const rejoined = run(dropped.state, [
+                tick(retryAt),
+                opened(retryAt),
+                message(retryAt, WIRE_GAME_JOINED),
+                tick(retryAt + RESYNC_ANSWER_MS),
+            ]);
+            effects.push(...dropped.effects, ...rejoined.effects);
+            state = rejoined.state;
+        }
         const started = run(state, [
             message(400_000, { ...WIRE_GAME_STARTED, [WIRE_KEY.SEAT]: 0 }),
         ]);
 
-        expect([resent, state.resyncRequests, desyncOf(state)?.request.kind]).toEqual([
-            [],
-            1,
-            "on_game_message",
-        ]);
-        expect([sends(started.effects), started.state.resyncRequests]).toEqual([[RESYNC], 2]);
+        expect(sends(effects).filter(isNoJoin)).toEqual([]);
+        expect(state.resyncRequests).toBe(1);
+        expect(desyncOf(state)?.request.kind).toBe("on_game_message");
+        expect(sends(started.effects)).toEqual([RESYNC]);
+        expect(started.state.resyncRequests).toBe(2);
     });
 });

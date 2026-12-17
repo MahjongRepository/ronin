@@ -55,10 +55,8 @@ describe("buildNavigationIndex", () => {
         const midRound = navigationOf("truncated_mid_round");
         const afterRound = navigationOf("truncated_after_round");
 
-        expect([midRound.complete, midRound.rounds.map((round) => round.result)]).toEqual([
-            false,
-            [null],
-        ]);
+        expect(midRound.complete).toBe(false);
+        expect(midRound.rounds.map((round) => round.result)).toEqual([null]);
         expect(afterRound.complete).toBe(false);
         expect(afterRound.rounds.every((round) => round.result !== null)).toBe(true);
     });

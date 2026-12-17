@@ -1,0 +1,73 @@
+{
+    "$schema": "./lobby/node_modules/oxlint/configuration_schema.json",
+    "categories": {
+        "correctness": "error",
+        "suspicious": "warn",
+        "perf": "warn",
+        "style": "warn"
+    },
+    "plugins": ["typescript", "unicorn", "oxc", "import"],
+    "rules": {
+        "import/no-relative-parent-imports": "error",
+        "import/no-named-export": "off",
+        "import/prefer-default-export": "off",
+        "import/no-unassigned-import": "off",
+        "import/max-dependencies": "off",
+        "import/no-namespace": "off",
+        "import/group-exports": "off",
+        "import/exports-last": "off",
+        "import/consistent-type-specifier-style": ["warn", "prefer-inline"],
+        "func-style": ["error", "declaration"],
+        "new-cap": [
+            "warn",
+            {
+                "capIsNew": false
+            }
+        ],
+        "capitalized-comments": "off",
+        "no-magic-numbers": "off",
+        "no-ternary": "off",
+        "one-var": "off",
+        "unicorn/no-null": "off",
+        "unicorn/prefer-global-this": "off",
+        "unicorn/prefer-add-event-listener": "warn",
+        "sort-imports": [
+            "warn",
+            {
+                "ignoreDeclarationSort": true
+            }
+        ],
+        "max-statements": [
+            "warn",
+            {
+                "max": 20
+            }
+        ],
+        "max-params": [
+            "warn",
+            {
+                "max": 4
+            }
+        ],
+        "prefer-destructuring": [
+            "warn",
+            {
+                "VariableDeclarator": {
+                    "array": false,
+                    "object": true
+                },
+                "AssignmentExpression": {
+                    "array": false,
+                    "object": false
+                }
+            }
+        ],
+        "id-length": [
+            "warn",
+            {
+                "exceptions": ["t", "s", "d", "m", "p", "f", "w", "h", "r", "z", "i"]
+            }
+        ],
+        "import/no-default-export": "warn"
+    }
+}

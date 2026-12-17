@@ -126,11 +126,9 @@ describe("stepGameClient - play switches", () => {
         const resentLate = stateAt(switchedLate, runClean(switchedLate), "prompt re-sent");
 
         expect(bySwitch(stateAt(switched, run, "prompt"))).toBe("no_calls");
-        expect([bySwitch(resent), bySwitch(resentLate), resent.switches.no_calls]).toEqual([
-            "open",
-            "open",
-            true,
-        ]);
+        expect(bySwitch(resent)).toBe("open");
+        expect(bySwitch(resentLate)).toBe("open");
+        expect(resent.switches.no_calls).toBe(true);
         expect(playDisplay(resent, NO_PLAY_UI).decisionStanding).toBe("open");
     });
 
@@ -184,17 +182,14 @@ describe("stepGameClient - play switches", () => {
             identity: { kind: "reconnect" },
             status: "identifying",
         });
-        expect([before.switches.no_calls, before.highestOpenedWaitId, decisionOf(before)]).toEqual([
-            true,
-            waitId,
-            null,
-        ]);
-        expect([roundEnd.session.status, roundEnd.table.phase, roundConfirmOf(roundEnd)]).toEqual([
-            "identifying",
-            "round_ended",
-            null,
-        ]);
-        expect([resent.switches.no_calls, bySwitch(resent)]).toEqual([true, "open"]);
+        expect(before.switches.no_calls).toBe(true);
+        expect(before.highestOpenedWaitId).toBe(waitId);
+        expect(decisionOf(before)).toBeNull();
+        expect(roundEnd.session.status).toBe("identifying");
+        expect(roundEnd.table.phase).toBe("round_ended");
+        expect(roundConfirmOf(roundEnd)).toBeNull();
+        expect(resent.switches.no_calls).toBe(true);
+        expect(bySwitch(resent)).toBe("open");
         expect(decisionOf(stateAt(early, run, "prompt again"))?.status).toMatchObject({
             bySwitch: null,
             intent: { type: "pass" },
@@ -214,12 +209,12 @@ describe("stepGameClient - play switches", () => {
             kind: "transport_closed",
             reason: "",
         }).state;
+        const toggled = stepGameClient(ended, toggle);
 
-        expect([ended.session.status, ended.table.phase]).toEqual(["ended", "in_round"]);
-        expect([takesIntent(ended, toggle.intent), stepGameClient(ended, toggle)]).toEqual([
-            false,
-            { effects: [], state: { ...ended, now: 4000 } },
-        ]);
+        expect(ended.session.status).toBe("ended");
+        expect(ended.table.phase).toBe("in_round");
+        expect(takesIntent(ended, toggle.intent)).toBe(false);
+        expect(toggled).toEqual({ effects: [], state: { ...ended, now: 4000 } });
         expectTypeOf<ReplayClient>().not.toExtend<Parameters<typeof takesIntent>[0]>();
         expectTypeOf<ReplayClient>().not.toExtend<Parameters<typeof stepGameClient>[0]>();
     });
@@ -244,31 +239,26 @@ describe("stepGameClient - play switches", () => {
                 intent: { playSwitch: "auto_discard", type: "toggle_switch" },
                 kind: "intent",
             }).state;
-            function drawOffering(offers: unknown): ReturnType<typeof stepGameClient> {
-                return stepGameClient(switchedOn, {
-                    at: 3200,
-                    kind: "server_message",
-                    raw: {
-                        [WIRE_KEY.AVAILABLE_ACTIONS]: offers,
-                        [WIRE_KEY.BANK_SECONDS]: 30,
-                        [WIRE_KEY.PACKED_MOVE]: seat * NUM_TILES + drawnTile,
-                        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW,
-                        [WIRE_KEY.TILES_REMAINING]: 69,
-                        [WIRE_KEY.WAIT_ID]: 999,
-                    },
-                });
-            }
 
-            const unreadable = drawOffering(aa);
+            const unreadable = stepGameClient(switchedOn, {
+                at: 3200,
+                kind: "server_message",
+                raw: {
+                    [WIRE_KEY.AVAILABLE_ACTIONS]: aa,
+                    [WIRE_KEY.BANK_SECONDS]: 30,
+                    [WIRE_KEY.PACKED_MOVE]: seat * NUM_TILES + drawnTile,
+                    [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW,
+                    [WIRE_KEY.TILES_REMAINING]: 69,
+                    [WIRE_KEY.WAIT_ID]: 999,
+                },
+            });
             expect(unreadable.effects.map((effect) => effect.type)).toEqual([
                 "report_protocol_failure",
                 "send",
             ]);
             expect(unreadable.effects[1]).toEqual(sent(buildResyncMessage()));
-            expect([decisionOf(unreadable.state), desyncOf(unreadable.state)?.cause]).toEqual([
-                null,
-                "unreadable_message",
-            ]);
+            expect(decisionOf(unreadable.state)).toBeNull();
+            expect(desyncOf(unreadable.state)?.cause).toBe("unreadable_message");
         },
     );
 

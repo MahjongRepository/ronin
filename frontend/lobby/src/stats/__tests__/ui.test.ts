@@ -152,15 +152,6 @@ async function mountedPlayerPage(username: string, card: Response): Promise<HTML
     return host;
 }
 
-async function landedOn(path: string, session: object = DEV_SESSION): Promise<unknown[]> {
-    const fetchMock = stubApi({ "/api/lobby/session": Response.json(session) });
-    const navigate = vi.fn();
-    mountStatsView(newHost(), new URL(path, "http://localhost"), navigate);
-    await settled();
-    expect(fetchMock.mock.calls.map(([apiPath]) => apiPath)).toEqual(["/api/lobby/session"]);
-    return navigate.mock.calls;
-}
-
 afterEach(() => {
     document.body.replaceChildren();
     window.history.replaceState(null, "", "/");
@@ -169,32 +160,34 @@ afterEach(() => {
 
 describe("renderPlayerStats", () => {
     it("derives a length's place rates, averages and win shares from its counters", () => {
-        const hanchan = renderedCategory(HANCHAN);
+        const shown = figures(renderedCategory(HANCHAN));
 
         expect(
             ["1st", "Top-2 rate", "Avg place", "Win rate", "Draw rate", "Avg points per round"].map(
-                (figure) => figures(hanchan).get(figure),
+                (figure) => shown.get(figure),
             ),
         ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "-53"]);
-        expect(["Riichi", "Open hand", "Dama"].map((share) => figures(hanchan).get(share))).toEqual(
-            ["50.0%", "25.0%", "25.0%"],
-        );
+        expect(["Riichi", "Open hand", "Dama"].map((share) => shown.get(share))).toEqual([
+            "50.0%",
+            "25.0%",
+            "25.0%",
+        ]);
         expect(
             ["Avg win points", "Avg han", "Hand balance per round"].map((figure) =>
-                figures(hanchan).get(figure),
+                shown.get(figure),
             ),
         ).toEqual(["6,500", "3.50", "+100"]);
     });
 
     it("shows a dash for the per-win figures of a length without wins", () => {
-        const withoutWins = renderedCategory(HANCHAN_WITHOUT_WINS);
+        const shown = figures(renderedCategory(HANCHAN_WITHOUT_WINS));
 
         expect(
             ["Riichi", "Avg win turn", "Tsumo rate", "Win rate", "Tenpai at draw"].map((figure) =>
-                figures(withoutWins).get(figure),
+                shown.get(figure),
             ),
         ).toEqual(["—", "—", "—", "0.0%", "—"]);
-        expect(figures(withoutWins).get("Avg win points")).toBe("—");
+        expect(shown.get("Avg win points")).toBe("—");
     });
 
     it("names the yaku most achieved first, ties by id", () => {
@@ -208,7 +201,14 @@ describe("renderPlayerStats", () => {
 
 describe("mountStatsView", () => {
     it("sends an account to its own player page", async () => {
-        expect(await landedOn("/stats")).toEqual([["/stats/players/dev", { replace: true }]]);
+        const fetchMock = stubApi({ "/api/lobby/session": Response.json(DEV_SESSION) });
+        const navigate = vi.fn();
+
+        mountStatsView(newHost(), new URL("/stats", "http://localhost"), navigate);
+        await settled();
+
+        expect(fetchMock.mock.calls.map(([apiPath]) => apiPath)).toEqual(["/api/lobby/session"]);
+        expect(navigate).toHaveBeenCalledExactlyOnceWith("/stats/players/dev", { replace: true });
     });
 });
 

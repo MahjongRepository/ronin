@@ -90,12 +90,17 @@ function animationsSetting(animations: boolean): FakeOverrides {
     return { motionSetting: { load: () => ({ animations }), save: () => {} } };
 }
 
-function sentTileShows(host: HTMLElement, discard: ClientMessage): readonly number[] {
+interface SentTileShows {
+    readonly selected: number;
+    readonly inRiver: number;
+}
+
+function sentTileShows(host: HTMLElement, discard: ClientMessage): SentTileShows {
     const tileId = WIRE_KEY.TILE_ID in discard ? discard[WIRE_KEY.TILE_ID] : Number.NaN;
-    return [
-        host.querySelectorAll(".board-local .hand-tile--selected").length,
-        riverTile(host, tileId),
-    ];
+    return {
+        inRiver: riverTile(host, tileId),
+        selected: host.querySelectorAll(".board-local .hand-tile--selected").length,
+    };
 }
 
 function measureByArea(this: HTMLElement): DOMRect {
@@ -128,22 +133,28 @@ async function restartMotionCount(animate: MockInstance<HTMLElement["animate"]>)
     animate.mockClear();
 }
 
+interface FlightShows {
+    readonly animations: number;
+    readonly flyingTile: Element | null;
+    readonly inRiver: number;
+}
+
 async function flightShows(
     host: HTMLElement,
     animate: MockInstance<HTMLElement["animate"]>,
-): Promise<readonly unknown[]> {
+): Promise<FlightShows> {
     await Promise.resolve();
-    return [
-        animate.mock.calls.length,
-        host.querySelector(".board-motion__tile"),
-        riverTile(host, FULL_TURN_TILE),
-    ];
+    return {
+        animations: animate.mock.calls.length,
+        flyingTile: host.querySelector(".board-motion__tile"),
+        inRiver: riverTile(host, FULL_TURN_TILE),
+    };
 }
 
 describe("mountGameView board", () => {
     it.each([
-        { animations: true, shows: [0, 1] },
-        { animations: false, shows: [1, 0] },
+        { animations: true, shows: { inRiver: 1, selected: 0 } },
+        { animations: false, shows: { inRiver: 0, selected: 1 } },
     ])(
         "holds an Auto discard draw for one second before the driver sends it, its tile then selected and in the river as $shows with animations $animations",
         ({ animations, shows }) => {
@@ -163,18 +174,16 @@ describe("mountGameView board", () => {
     );
 
     it.each([
-        { animations: true, shows: [0, 1] },
-        { animations: false, shows: [1, 0] },
+        { animations: true, shows: { inRiver: 1, selected: 0 } },
+        { animations: false, shows: { inRiver: 0, selected: 1 } },
     ])(
         "shows a post-riichi draw for one second before the driver sends its discard, its tile then selected and in the river as $shows with animations $animations",
         ({ animations, shows }) => {
             const { connections, clock, host } = mountWithFakes(animationsSetting(animations));
             const [connection] = connections;
             const discard = openPlainRiichiDraw(connection);
-            expect([
-                connection.sent,
-                host.querySelectorAll(".board-local .hand-tile--selectable").length,
-            ]).toEqual([[JOIN], 1]);
+            expect(connection.sent).toEqual([JOIN]);
+            expect(host.querySelectorAll(".board-local .hand-tile--selectable")).toHaveLength(1);
 
             clock.advanceTo(999);
             expect(connection.sent).toEqual([JOIN]);
@@ -195,12 +204,10 @@ describe("mountGameView board", () => {
         connections[0].handlers.onMessage(answer);
         const adopted = await flightShows(host, animate);
 
-        expect([launched[0], launched[1] instanceof HTMLElement, launched[2]]).toEqual([
-            1,
-            true,
-            1,
-        ]);
-        expect([adopted[0], adopted[1] === launched[1], adopted[2]]).toEqual([1, true, 1]);
+        expect(launched).toMatchObject({ animations: 1, inRiver: 1 });
+        expect(launched.flyingTile).toBeInstanceOf(HTMLElement);
+        expect(adopted).toMatchObject({ animations: 1, inRiver: 1 });
+        expect(adopted.flyingTile).toBe(launched.flyingTile);
     });
 
     it("sends one discard with the turn's wait id for a tapped tile, and nothing for a kuikae-blocked one or a second tap", () => {
@@ -267,10 +274,8 @@ describe("mountGameView board", () => {
             ?.getAttribute("aria-label");
         press(host, ".round-end-result__confirm");
 
-        expect([
-            onFirst,
-            host.querySelector(".game__play .round-end-result__prev") !== null,
-        ]).toEqual(["Show Bob's win", true]);
+        expect(onFirst).toBe("Show Bob's win");
+        expect(host.querySelector(".game__play .round-end-result__prev")).not.toBeNull();
         expect(connections[0].sent).toEqual([JOIN, buildConfirmRoundAction(ROUND_END_WAIT_ID)]);
     });
 
@@ -288,10 +293,8 @@ describe("mountGameView board", () => {
         press(host, '.decision-controls__action[aria-label="Chii"]');
         press(host, '.decision-controls__action[aria-label="Chii 2-man and 4-man"]');
         expect(host.querySelector(".decision-controls")).toBeNull();
-        expect([
-            host.querySelector(".board-callout"),
-            sound.played.filter((cue) => cue.endsWith(".chi")),
-        ]).toEqual([null, []]);
+        expect(host.querySelector(".board-callout")).toBeNull();
+        expect(sound.played.filter((cue) => cue.endsWith(".chi"))).toEqual([]);
 
         expect(connections[0].sent).toEqual([JOIN, buildChiAction(8, [4, 12], PROMPT_WAIT_ID)]);
     });

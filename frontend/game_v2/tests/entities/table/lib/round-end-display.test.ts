@@ -137,13 +137,10 @@ describe("roundEndDisplay - a win", () => {
             title: "Ron",
             winnerName: "Charlie",
         });
-        expect(
-            [page.yaku, kokushi.yaku].map((yaku) => yaku.some((line) => line.name === "Chankan")),
-        ).toEqual([true, false]);
-        expect([page.notes, kokushi.notes]).toEqual([
-            [],
-            [expect.stringMatching(/^Robbed .+'s kan$/)],
-        ]);
+        expect(page.yaku.map((line) => line.name)).toContain("Chankan");
+        expect(page.notes).toEqual([]);
+        expect(kokushi.yaku.map((line) => line.name)).not.toContain("Chankan");
+        expect(kokushi.notes).toEqual([expect.stringMatching(/^Robbed .+'s kan$/)]);
     });
 
     test("a ron: the closed hand sorted, the winning tile apart under its label among the waits, the dora and ura as faces", () => {
@@ -295,7 +292,8 @@ describe("roundEndDisplay - the server's facts, never the table's or arithmetic"
     test("tied scores place by seat distance from the game's first dealer, not the round's dealer", () => {
         const table = lastRoundEndTable("full_game");
 
-        expect([table.firstDealerSeat, table.roundEndResult?.dealerSeat]).toEqual([3, 2]);
+        expect(table.firstDealerSeat).toBe(3);
+        expect(table.roundEndResult?.dealerSeat).toBe(2);
         expect(
             displayAt(table).seats.map((seat) => [seat.after, seat.rank, seat.rankShort]),
         ).toEqual([
@@ -313,7 +311,9 @@ describe("roundEndDisplay - a double ron", () => {
         const first = displayAt(table, 0);
         const second = displayAt(table, 1);
 
-        expect([first.page, first.pageCount, second.page]).toEqual([0, 2, 1]);
+        expect(first.page).toBe(0);
+        expect(first.pageCount).toBe(2);
+        expect(second.page).toBe(1);
         expect(first.pageNames).toEqual(["Alice", "Charlie"]);
         expect([winPage(table, 0).winnerName, winPage(table, 1).winnerName]).toEqual([
             "Alice",

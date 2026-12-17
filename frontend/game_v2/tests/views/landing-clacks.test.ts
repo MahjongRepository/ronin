@@ -5,17 +5,6 @@ import { type SoundCue } from "@/entities/client";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
 import { type DiscardLanding, LandingClacks, TILE_SOUND_MERGE_MS } from "@/views/landing-clacks";
 
-function heardBy(
-    clock: ManualClock,
-    played: readonly SoundCue[],
-    times: readonly number[],
-): readonly SoundCue[][] {
-    return times.map((at) => {
-        clock.advanceTo(at);
-        return [...played];
-    });
-}
-
 function setupPlayback() {
     const clock = new ManualClock();
     const played: SoundCue[] = [];
@@ -37,11 +26,13 @@ describe("LandingClacks", () => {
         const { clock, clacks, played } = setupPlayback();
 
         clacks.play([win, announcement], { kind: "motionless" });
-        expect(heardBy(clock, played, [0, delay - 1, delay])).toEqual([
-            [win],
-            [win],
-            [win, announcement],
-        ]);
+        expect(played).toEqual([win]);
+
+        clock.advanceTo(delay - 1);
+        expect(played).toEqual([win]);
+
+        clock.advanceTo(delay);
+        expect(played).toEqual([win, announcement]);
     });
 
     it("drops a pending yakuman when the replay steps past the win", () => {
@@ -129,13 +120,10 @@ describe("LandingClacks", () => {
             clock.advanceTo(drawAt ?? answerAt);
             clacks.play(["draw"], landing);
 
-            expect(
-                heardBy(
-                    clock,
-                    played,
-                    heard.map(([at]) => at),
-                ),
-            ).toEqual(heard.map(([, cues]) => cues));
+            for (const [at, cues] of heard) {
+                clock.advanceTo(at);
+                expect(played, `at ${at} ms`).toEqual(cues);
+            }
         },
     );
 
@@ -184,13 +172,10 @@ describe("LandingClacks", () => {
             clacks.play([cue], { kind: "flight" });
         }
 
-        expect(
-            heardBy(
-                clock,
-                played,
-                heard.map(([at]) => at),
-            ),
-        ).toEqual(heard.map(([, cues]) => cues));
+        for (const [at, cues] of heard) {
+            clock.advanceTo(at);
+            expect(played, `at ${at} ms`).toEqual(cues);
+        }
     });
 
     it.each<{
@@ -198,45 +183,45 @@ describe("LandingClacks", () => {
         readonly landing: DiscardLanding;
         readonly gapMs: number;
         readonly stallUntil: number;
-        readonly heard: readonly [number, number];
+        readonly heard: { readonly clacks: number; readonly ticks: number };
     }>([
         {
             case: "flying discards handled at once",
             gapMs: 0,
-            heard: [1, 1],
+            heard: { clacks: 1, ticks: 1 },
             landing: { kind: "flight" },
             stallUntil: 0,
         },
         {
             case: "motionless discards handled at once",
             gapMs: 0,
-            heard: [1, 1],
+            heard: { clacks: 1, ticks: 1 },
             landing: { kind: "motionless" },
             stallUntil: 0,
         },
         {
             case: "flying discards just inside the window",
             gapMs: TILE_SOUND_MERGE_MS - 1,
-            heard: [1, 1],
+            heard: { clacks: 1, ticks: 1 },
             landing: { kind: "flight" },
             stallUntil: 0,
         },
         {
             case: "flying discards a window apart",
             gapMs: TILE_SOUND_MERGE_MS,
-            heard: [2, 2],
+            heard: { clacks: 2, ticks: 2 },
             landing: { kind: "flight" },
             stallUntil: 0,
         },
         {
             case: "two landings a page stall releases together",
             gapMs: 100,
-            heard: [1, 2],
+            heard: { clacks: 1, ticks: 2 },
             landing: { kind: "flight" },
             stallUntil: 100 + LANDING + 50,
         },
     ])(
-        "hears $heard.0 clack(s) and $heard.1 tick(s) for $case",
+        "hears $heard.clacks clack(s) and $heard.ticks tick(s) for $case",
         ({ gapMs, heard, landing, stallUntil }) => {
             const { clock, clacks, played } = setupPlayback();
 
@@ -248,10 +233,10 @@ describe("LandingClacks", () => {
                 clock.advanceTo(at);
             }
 
-            expect([
-                played.filter((cue) => cue === "discard").length,
-                played.filter((cue) => cue === "draw").length,
-            ]).toEqual(heard);
+            expect({
+                clacks: played.filter((cue) => cue === "discard").length,
+                ticks: played.filter((cue) => cue === "draw").length,
+            }).toEqual(heard);
         },
     );
 });

@@ -41,9 +41,7 @@ describe("tablePanel", () => {
         const declarer = table.currentPlayerSeat;
         const earlier = (declarer + 1) % table.players.length;
 
-        expect([viewerHandFuriten(table, declarer), viewerHandFuriten(table, earlier)]).toEqual([
-            false,
-            true,
-        ]);
+        expect(viewerHandFuriten(table, declarer)).toBe(false);
+        expect(viewerHandFuriten(table, earlier)).toBe(true);
     });
 });

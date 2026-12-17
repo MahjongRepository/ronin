@@ -4,7 +4,6 @@ import { WRITE_ADDRESS, loaded, opened, script, step, where } from "#tests/fixtu
 import {
     HOLD_DELAY_MS,
     HOLD_REPEAT_MS,
-    type LoadedReplayScreen,
     type ReplayPageEffect,
     type ReplayScreen,
     WHEEL_RESULT_HOLD_MS,
@@ -31,8 +30,10 @@ describe("stepReplayPage - autoplay", () => {
         const moved = tickThrough(step(paused, { kind: "toggle_play" }, 10_000).screen, 1);
 
         expect(early).toBe(start);
-        expect([where(paused), loaded(paused).autoplay.playing]).toEqual([[0, 140, 0], false]);
-        expect([where(moved), loaded(moved).autoplay.playing]).toEqual([[1, 0, 0], true]);
+        expect(where(paused)).toEqual({ page: 0, round: 0, step: 140 });
+        expect(loaded(paused).autoplay.playing).toBe(false);
+        expect(where(moved)).toEqual({ page: 0, round: 1, step: 0 });
+        expect(loaded(moved).autoplay.playing).toBe(true);
     });
 
     it("switches autoplay, the view and the hands once per press however long the key is held", () => {
@@ -46,11 +47,9 @@ describe("stepReplayPage - autoplay", () => {
         );
         const end = loaded(screens.at(-1) ?? start);
 
-        expect([end.autoplay.playing, end.hideHands, end.view.bottomSeat]).toEqual([
-            true,
-            true,
-            (start.view.bottomSeat + 1) % start.replay.seatCount,
-        ]);
+        expect(end.autoplay.playing).toBe(true);
+        expect(end.hideHands).toBe(true);
+        expect(end.view.bottomSeat).toBe((start.view.bottomSeat + 1) % start.replay.seatCount);
         expect(effects).toEqual([
             {
                 kind: "save_prefs",
@@ -84,28 +83,30 @@ function soundsOf(effects: readonly ReplayPageEffect[]): readonly string[] {
 
 describe("stepReplayPage - sound", () => {
     it("plays a step on's sounds, a riichi's with its discard's click, and none for a step back, a jump or with the sound off, landing those still to sound on the next step on and dropping them on any other move", () => {
-        function atStep(soundOn: boolean): LoadedReplayScreen {
-            return opened("riichi", "?round=0&step=10", { soundOn });
-        }
+        const soundOn = opened("riichi", "?round=0&step=10", { soundOn: true });
+        const soundOff = opened("riichi", "?round=0&step=10", { soundOn: false });
         const next = { command: "next", kind: "key", repeat: false } as const;
-        const stepped = step(atStep(true), next);
+        const stepped = step(soundOn, next);
         const back = step(stepped.screen, { command: "prev", kind: "key", repeat: false });
-        const jumpTo = { page: 0, stop: atStep(true).view.cursor.stop + 2 };
-        const jumped = step(atStep(true), { cursor: jumpTo, kind: "move" });
+        const jumpTo = { page: 0, stop: soundOn.view.cursor.stop + 2 };
+        const jumped = step(soundOn, { cursor: jumpTo, kind: "move" });
+        const silent = step(soundOff, next);
 
-        expect([atStep(true).seating, atStep(false).seating]).toEqual([true, false]);
-        expect(
-            [stepped, back, jumped, step(atStep(false), next)].map(({ effects }) =>
-                soundsOf(effects),
-            ),
-        ).toEqual([["discard", "yuki.riichi"], [], [], []]);
+        expect(soundOn.seating).toBe(true);
+        expect(soundOff.seating).toBe(false);
+        expect([stepped, back, jumped, silent].map(({ effects }) => soundsOf(effects))).toEqual([
+            ["discard", "yuki.riichi"],
+            [],
+            [],
+            [],
+        ]);
         expect(
             [
-                [atStep(true), stepped.screen],
+                [soundOn, stepped.screen],
                 [stepped.screen, back.screen],
-                [atStep(true), jumped.screen],
-                [atStep(true), atStep(true)],
-                [atStep(false), step(atStep(false), next).screen],
+                [soundOn, jumped.screen],
+                [soundOn, soundOn],
+                [soundOff, silent.screen],
             ].map(([shown, moved]) => pendingSoundsAfter(shown, moved)),
         ).toEqual(["land", "drop", "drop", "keep", "drop"]);
     });
@@ -127,13 +128,14 @@ describe("stepReplayPage - hold and wheel", () => {
             [{ kind: "tick" }, HOLD_DELAY_MS + 3 * HOLD_REPEAT_MS],
         ]);
 
-        expect([where(pressed), replayPageDeadline(pressed)]).toEqual([[0, 137, 0], HOLD_DELAY_MS]);
+        expect(where(pressed)).toEqual({ page: 0, round: 0, step: 137 });
+        expect(replayPageDeadline(pressed)).toBe(HOLD_DELAY_MS);
         expect(screens.map((screen) => [where(screen), replayPageDeadline(screen)])).toEqual([
-            [[0, 137, 0], HOLD_DELAY_MS],
-            [[0, 138, 0], HOLD_DELAY_MS + HOLD_REPEAT_MS],
-            [[0, 139, 0], HOLD_DELAY_MS + 2 * HOLD_REPEAT_MS],
-            [[0, 140, 0], HOLD_DELAY_MS + 3 * HOLD_REPEAT_MS],
-            [[0, 140, 0], null],
+            [{ page: 0, round: 0, step: 137 }, HOLD_DELAY_MS],
+            [{ page: 0, round: 0, step: 138 }, HOLD_DELAY_MS + HOLD_REPEAT_MS],
+            [{ page: 0, round: 0, step: 139 }, HOLD_DELAY_MS + 2 * HOLD_REPEAT_MS],
+            [{ page: 0, round: 0, step: 140 }, HOLD_DELAY_MS + 3 * HOLD_REPEAT_MS],
+            [{ page: 0, round: 0, step: 140 }, null],
         ]);
     });
 
@@ -151,12 +153,11 @@ describe("stepReplayPage - hold and wheel", () => {
         ]);
         const [, moved, , playing] = screens.map(loaded);
 
-        expect([where(moved), moved.hold, replayPageDeadline(moved)]).toEqual([
-            [0, 5, 0],
-            null,
-            null,
-        ]);
-        expect([playing.hold, playing.autoplay.playing]).toEqual([null, true]);
+        expect(where(moved)).toEqual({ page: 0, round: 0, step: 5 });
+        expect(moved.hold).toBeNull();
+        expect(replayPageDeadline(moved)).toBeNull();
+        expect(playing.hold).toBeNull();
+        expect(playing.autoplay.playing).toBe(true);
     });
 
     it("leaves the click to step after a cancelled press, and takes no step from a press of another button", () => {
@@ -169,21 +170,20 @@ describe("stepReplayPage - hold and wheel", () => {
         ]);
 
         expect(screens.map(where)).toEqual([
-            [0, 1, 0],
-            [0, 1, 0],
-            [0, 2, 0],
-            [0, 2, 0],
+            { page: 0, round: 0, step: 1 },
+            { page: 0, round: 0, step: 1 },
+            { page: 0, round: 0, step: 2 },
+            { page: 0, round: 0, step: 2 },
         ]);
         expect(loaded(screens[3]).hold).toBeNull();
     });
 
     it("leaves the screen as it was on a wheel back from the first stop", () => {
         const start = opened("riichi", "?round=0&step=0");
+        const wheeled = step(start, { deltaPx: -100, kind: "wheel" });
 
-        expect([start.seating, step(start, { deltaPx: -100, kind: "wheel" })]).toEqual([
-            false,
-            { effects: [], screen: start },
-        ]);
+        expect(start.seating).toBe(false);
+        expect(wheeled).toEqual({ effects: [], screen: start });
     });
 
     it("holds a win's result under a turning wheel until it has shown for a beat, then turns its page", () => {
@@ -195,10 +195,8 @@ describe("stepReplayPage - hold and wheel", () => {
         );
         const pages = screens.map(where);
 
-        expect([
-            pages[0],
-            times[pages.findIndex(([, , page]) => page === 1)],
-            pages.at(-1),
-        ]).toEqual([[0, 10, 0], shown, [0, 10, 1]]);
+        expect(pages[0]).toEqual({ page: 0, round: 0, step: 10 });
+        expect(times[pages.findIndex(({ page }) => page === 1)]).toBe(shown);
+        expect(pages.at(-1)).toEqual({ page: 1, round: 0, step: 10 });
     });
 });

@@ -72,13 +72,6 @@ function startWatching(): Watching {
     return { bots, playing, rooms, shown, stop };
 }
 
-function openWithLists(ws: FakeWebSocket, ...lists: string[][]): void {
-    ws.dispatchEvent(new Event("open"));
-    for (const gameIds of lists) {
-        ws.receive(gamesMessage(...gameIds));
-    }
-}
-
 function loseConnection(ws: FakeWebSocket): FakeWebSocket {
     ws.dispatchEvent(new Event("close"));
     vi.advanceTimersByTime(60_000);
@@ -95,7 +88,9 @@ describe("watchLobbyFeed", () => {
     it("shows every list the socket pushes, reconnects after a lost connection and stops once unwatched", () => {
         const { shown, stop } = startWatching();
         const [first] = FakeWebSocket.instances;
-        openWithLists(first, ["g1"], ["g1", "g2"]);
+        first.dispatchEvent(new Event("open"));
+        first.receive(gamesMessage("g1"));
+        first.receive(gamesMessage("g1", "g2"));
 
         const second = loseConnection(first);
         second.receive(gamesMessage("g2"));
@@ -103,7 +98,8 @@ describe("watchLobbyFeed", () => {
         loseConnection(second);
 
         expect(shown).toEqual([["g1"], ["g1", "g2"], ["g2"]]);
-        expect([second.url, second.close.mock.calls]).toEqual(["ws://test/ws/lobby", [[1000]]]);
+        expect(second.url).toBe("ws://test/ws/lobby");
+        expect(second.close).toHaveBeenCalledExactlyOnceWith(1000);
         expect(FakeWebSocket.instances).toHaveLength(2);
     });
 

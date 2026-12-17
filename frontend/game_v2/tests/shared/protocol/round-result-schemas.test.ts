@@ -42,10 +42,7 @@ describe("parseRoundEnd", () => {
                 throw new Error("wrong type");
             }
 
-            expect([result.handResult.limit, result.handResult.yakumanCount]).toEqual([
-                "yakuman",
-                2,
-            ]);
+            expect(result.handResult).toMatchObject({ limit: "yakuman", yakumanCount: 2 });
             expect(result.handResult.yaku).toEqual([{ han: 26, yakuId: 113, yakumanCount: 2 }]);
             expect(() =>
                 parseRoundEnd({

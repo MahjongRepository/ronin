@@ -4,19 +4,20 @@ import { DEFAULT_REPLAY_PREFS, readReplayPrefs } from "@/entities/replay";
 
 describe("readReplayPrefs", () => {
     it("keeps only the readable fields of what was stored, the defaults for the rest", () => {
-        expect([
-            readReplayPrefs({ hideHands: true, speed: 2 }),
+        expect(readReplayPrefs({ hideHands: true, speed: 2 })).toEqual({
+            hideHands: true,
+            showHints: true,
+            showRonpai: true,
+            showTsumogiri: true,
+        });
+        expect(
             readReplayPrefs({
                 hideHands: "yes",
                 showHints: false,
                 showRonpai: false,
                 showTsumogiri: false,
             }),
-            readReplayPrefs("not settings"),
-        ]).toEqual([
-            { hideHands: true, showHints: true, showRonpai: true, showTsumogiri: true },
-            { hideHands: false, showHints: false, showRonpai: false, showTsumogiri: false },
-            DEFAULT_REPLAY_PREFS,
-        ]);
+        ).toEqual({ hideHands: false, showHints: false, showRonpai: false, showTsumogiri: false });
+        expect(readReplayPrefs("not settings")).toEqual(DEFAULT_REPLAY_PREFS);
     });
 });

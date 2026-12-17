@@ -199,11 +199,14 @@ describe("a finished tournament", () => {
 
         expect(reload).toHaveBeenCalledOnce();
         expect(state.reconnectTimer).toBeNull();
-        expect(
-            [".tournament-current", ".tournament-online", ".tournament-chat", "[role=alert]"].map(
-                (selector) => container.querySelector(selector) !== null,
-            ),
-        ).toEqual([false, false, false, false]);
+        for (const gone of [
+            ".tournament-current",
+            ".tournament-online",
+            ".tournament-chat",
+            "[role=alert]",
+        ]) {
+            expect(container.querySelector(gone), gone).toBeNull();
+        }
         expect(container.querySelector(".tournament-played")).not.toBeNull();
         expect(container.querySelector(".tournament-finished")).not.toBeNull();
     });
@@ -275,7 +278,8 @@ describe("buildStatusHandler", () => {
         vi.runAllTimers();
 
         expect(afterGameStartSound).toHaveBeenCalledWith(expect.any(Function));
-        expect([state.reconnectTimer, rejoin.mock.calls.length]).toEqual([null, 0]);
+        expect(state.reconnectTimer).toBeNull();
+        expect(rejoin).not.toHaveBeenCalled();
     });
 });
 
@@ -362,14 +366,10 @@ describe("renderTournament", () => {
         ).toBe(true);
         expect(ownerSettings.querySelector(".tournament-delete")).not.toBeNull();
         expect(ownerSettings.querySelector(".tournament-chat")).toBeNull();
-        expect(
-            [
-                '[role="tab"]',
-                ".tournament-delete",
-                ".tournament-start-game",
-                ".tournament-chat",
-            ].map((selector) => player.querySelector(selector) !== null),
-        ).toEqual([false, false, false, true]);
+        expect(player.querySelector('[role="tab"]')).toBeNull();
+        expect(player.querySelector(".tournament-delete")).toBeNull();
+        expect(player.querySelector(".tournament-start-game")).toBeNull();
+        expect(player.querySelector(".tournament-chat")).not.toBeNull();
     });
 
     test("offers a player of a live game the way back into it, on a finished tournament too", () => {
@@ -387,12 +387,11 @@ describe("renderTournament", () => {
         const state = createTournamentState();
         const page = mountPage(state);
         page.render();
-        const loadingName = squeezedText(page.container.querySelector(".tournament-name"));
+        expect(squeezedText(page.container.querySelector(".tournament-name"))).toBe("");
 
         state.pageError = TOURNAMENT_NOT_FOUND;
         page.render();
 
-        expect(loadingName).toBe("");
         expect(squeezedText(page.container.querySelector(".tournament-name"))).toBe(
             t("tournament.fallback_name"),
         );
@@ -409,6 +408,7 @@ describe("readTournamentConfigAnswer", () => {
         });
         const failed = readTournamentConfigAnswer({ data: { name: "Cup" }, ok: true });
 
-        expect([gone.kind, failed.kind]).toEqual(["gone", "failed"]);
+        expect(gone.kind).toBe("gone");
+        expect(failed.kind).toBe("failed");
     });
 });

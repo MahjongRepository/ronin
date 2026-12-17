@@ -186,8 +186,7 @@ function tileButton(host: HTMLElement, tileId: number): HTMLElement {
     return element(host, `[data-tile-id="${tileId}"]`);
 }
 
-function armedAfterTap(host: HTMLElement, target: HTMLElement): number[] {
-    fingerTap(target);
+function armedTiles(host: HTMLElement): number[] {
     return [...host.querySelectorAll<HTMLElement>(".hand-tile--armed")].map((button) =>
         Number(button.dataset.tileId),
     );
@@ -290,11 +289,12 @@ describe("live board input", () => {
         const state = checkpointState("own_turn_seat_1", "rinshan");
         const [first, second] = discardableTiles(state);
         const { board, effects, host } = mountInput(state);
-        expect([
-            armedAfterTap(host, tileButton(host, first)),
-            armedAfterTap(host, tileButton(host, second)),
-            armedAfterTap(host, board),
-        ]).toEqual([[first], [second], []]);
+        fingerTap(tileButton(host, first));
+        expect(armedTiles(host)).toEqual([first]);
+        fingerTap(tileButton(host, second));
+        expect(armedTiles(host)).toEqual([second]);
+        fingerTap(board);
+        expect(armedTiles(host)).toEqual([]);
         expect(messages(effects)).toEqual([]);
 
         fingerTap(tileButton(host, first));
@@ -310,16 +310,12 @@ describe("live board input", () => {
         rightClick(element(picker.host, ".sticker-picker__panel"));
         const inside = messages(picker.effects);
         rightClick(picker.board);
-        expect([
-            messages(effects),
-            commands.at(-1),
-            host.querySelector(".game-menu__panel"),
-        ]).toEqual([[buildPassAction(waitId(state))], { kind: "close_settings" }, null]);
-        expect([inside, messages(picker.effects), picker.commands.at(-1)]).toEqual([
-            [],
-            [buildPassAction(waitId(state))],
-            { kind: "close_stickers" },
-        ]);
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
+        expect(commands.at(-1)).toEqual({ kind: "close_settings" });
+        expect(host.querySelector(".game-menu__panel")).toBeNull();
+        expect(inside).toEqual([]);
+        expect(messages(picker.effects)).toEqual([buildPassAction(waitId(state))]);
+        expect(picker.commands.at(-1)).toEqual({ kind: "close_stickers" });
     });
 });
 
@@ -377,12 +373,10 @@ describe("live board keys", () => {
         key(board, { code: "KeyD", key: "в" });
         const first = document.activeElement;
         key(all[0], { code: "KeyA", key: "ф" });
-        expect([
-            keyedControls(board, PLAYABLE_TILE_FOCUS_KEY).length,
-            first,
-            document.activeElement,
-            messages(effects),
-        ]).toEqual([0, all[0], all.at(-1), []]);
+        expect(keyedControls(board, PLAYABLE_TILE_FOCUS_KEY)).toHaveLength(0);
+        expect(first).toBe(all[0]);
+        expect(document.activeElement).toBe(all.at(-1));
+        expect(messages(effects)).toEqual([]);
     });
 
     it("presses a control by its digit, dropping a quick second tap of any digit", () => {
@@ -458,15 +452,14 @@ describe("live board gesture guards", () => {
         const all = keyedControls(board, HAND_TILE_FOCUS_KEY);
         const playable = keyedControls(board, PLAYABLE_TILE_FOCUS_KEY);
         key(all[0], { key: "ArrowRight" });
-        expect([all.length > playable.length, document.activeElement]).toEqual([true, playable[0]]);
+        expect(all.length).toBeGreaterThan(playable.length);
+        expect(document.activeElement).toBe(playable[0]);
         key(playable[0], { key: "ArrowLeft" });
         const wrappedLeft = document.activeElement;
         key(playable.at(-1) ?? board, { key: "ArrowRight" });
-        expect([wrappedLeft, document.activeElement, messages(effects)]).toEqual([
-            playable.at(-1),
-            playable[0],
-            [],
-        ]);
+        expect(wrappedLeft).toBe(playable.at(-1));
+        expect(document.activeElement).toBe(playable[0]);
+        expect(messages(effects)).toEqual([]);
     });
 
     it("leaves modified shortcuts, field typing, and prevented events alone", () => {
@@ -489,7 +482,8 @@ describe("live board gesture guards", () => {
         rightClick(board);
         const menu = new MouseEvent("contextmenu", { bubbles: true, button: 2, cancelable: true });
         board.dispatchEvent(menu);
-        expect([menu.defaultPrevented, messages(effects)]).toEqual([true, []]);
+        expect(menu.defaultPrevented).toBe(true);
+        expect(messages(effects)).toEqual([]);
     });
 
     it("blocks a canceled primary press even after it returns to a new decision", () => {

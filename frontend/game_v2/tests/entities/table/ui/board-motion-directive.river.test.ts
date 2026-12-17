@@ -47,29 +47,37 @@ function renderLatestRiver(tileIds: readonly number[]): void {
     );
 }
 
-function returnOf(animation: Animation | undefined): readonly unknown[] {
-    const frames = animation ? getAnimationFrames(animation) : [];
-    const timing = animation?.effect?.getTiming();
-    return [
-        frames.slice(0, -1).map((frame) => translationOf(frame.transform)),
-        frames.at(-1)?.transform,
-        timing?.delay,
-        timing?.duration,
-        frames.map((frame) => frame.easing),
-    ];
+interface SlotReturn {
+    readonly path: readonly (readonly number[])[];
+    readonly end: unknown;
+    readonly delay: number | undefined;
+    readonly duration: unknown;
+    readonly easings: readonly unknown[];
 }
 
-function gapReturn(): readonly unknown[] {
-    return [
-        [
+function returnOf(animation: Animation | undefined): SlotReturn {
+    const frames = animation ? getAnimationFrames(animation) : [];
+    const timing = animation?.effect?.getTiming();
+    return {
+        delay: timing?.delay,
+        duration: timing?.duration,
+        easings: frames.map((frame) => frame.easing),
+        end: frames.at(-1)?.transform,
+        path: frames.slice(0, -1).map((frame) => translationOf(frame.transform)),
+    };
+}
+
+function gapReturn(): SlotReturn {
+    return {
+        delay: 0,
+        duration: BOARD_MOTION.leadIn + BOARD_MOTION.gapReturn,
+        easings: ["linear", BOARD_MOTION.settleEasing, "linear"],
+        end: "translate(0px, 0px)",
+        path: [
             [LATEST_GAP, LATEST_GAP],
             [LATEST_GAP, LATEST_GAP],
         ],
-        "translate(0px, 0px)",
-        0,
-        BOARD_MOTION.leadIn + BOARD_MOTION.gapReturn,
-        ["linear", BOARD_MOTION.settleEasing, "linear"],
-    ];
+    };
 }
 
 describe("latest discard gap", () => {
@@ -98,21 +106,14 @@ describe("latest discard gap", () => {
         const flight = [...animations];
         now.mockReturnValue(1050);
         await show(opponentDrew(riichi), { mode: "step", sequence: 2 }, view);
-        expect([
-            animations.length,
-            flight.map((animation) => animation.playState),
-            returnOf(animations[flight.length]),
-            animations.at(-1)?.effect?.getTiming().duration,
-            flightCentres(),
-            hiddenTiles(),
-        ]).toEqual([
-            flight.length + 2,
-            flight.map(() => "paused"),
-            gapReturn(),
+        expect(animations).toHaveLength(flight.length + 2);
+        expect(flight.map((animation) => animation.playState)).toEqual(flight.map(() => "paused"));
+        expect(returnOf(animations[flight.length])).toEqual(gapReturn());
+        expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
             BOARD_MOTION.landing + BOARD_MOTION.drawHold - 50,
-            [[`${115 + LATEST_GAP}px`, `${320 + LATEST_GAP}px`]],
-            1,
-        ]);
+        );
+        expect(flightCentres()).toEqual([[`${115 + LATEST_GAP}px`, `${320 + LATEST_GAP}px`]]);
+        expect(hiddenTiles()).toBe(1);
     });
 });
 
@@ -141,15 +142,6 @@ async function startPendingReturn(sequence: number): Promise<() => Promise<void>
     return () => show(opponentDrew(riichi), cue, view);
 }
 
-async function cancelledReturnStates(): Promise<readonly (AnimationPlayState | undefined)[]> {
-    await startPendingReturn(3);
-    const pending = riverSlotAnimations().at(-1);
-    const waiting = pending?.playState;
-    render(nothing, host);
-    vi.advanceTimersByTime(PENDING_RETURN_MS + 1);
-    return [waiting, pending?.playState];
-}
-
 describe("delayed slot release", () => {
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -159,30 +151,25 @@ describe("delayed slot release", () => {
     it("holds a delayed return paused at its start until its deadline, starts the same animation through a redraw at the timeline's time of release, and never releases one cancelled", async () => {
         const redraw = await startPendingReturn(0);
         const [pending] = riverSlotAnimations();
-        const waiting = [
-            pending?.effect?.getTiming().delay,
-            pending?.currentTime,
-            pending?.playState,
-        ];
+        expect(pending?.effect?.getTiming().delay).toBe(0);
+        expect(pending?.currentTime).toBe(0);
+        expect(pending?.playState).toBe("paused");
         vi.advanceTimersByTime(PENDING_RETURN_MS - 1);
         await redraw();
-        const beforeDeadline = pending?.playState;
+        expect(pending?.playState).toBe("paused");
         vi.spyOn(pending!, "play").mockImplementation(() => {});
         vi.mocked(performance.now).mockReturnValue(1050 + PENDING_RETURN_MS);
         vi.advanceTimersByTime(1);
-        expect([
-            waiting,
-            beforeDeadline,
-            riverSlotAnimations(),
-            [pending?.startTime, document.timeline.currentTime],
-            await cancelledReturnStates(),
-        ]).toEqual([
-            [0, 0, "paused"],
-            "paused",
-            [pending],
-            [1050 + PENDING_RETURN_MS, 1050 + PENDING_RETURN_MS],
-            ["paused", "idle"],
-        ]);
+        expect(riverSlotAnimations()).toEqual([pending]);
+        expect(pending?.startTime).toBe(1050 + PENDING_RETURN_MS);
+        expect(document.timeline.currentTime).toBe(1050 + PENDING_RETURN_MS);
+
+        await startPendingReturn(3);
+        const cancelled = riverSlotAnimations().at(-1);
+        expect(cancelled?.playState).toBe("paused");
+        render(nothing, host);
+        vi.advanceTimersByTime(PENDING_RETURN_MS + 1);
+        expect(cancelled?.playState).toBe("idle");
     });
 });
 

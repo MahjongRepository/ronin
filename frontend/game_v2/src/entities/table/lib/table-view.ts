@@ -74,7 +74,11 @@ function rect([left, top, width, height]: readonly [number, number, number, numb
 
 function tablePieces(plane: BoardGeometry): Record<TablePiece, BoardRect> {
     const at = lengthOf(plane);
-    const [cx, cy, hx, h, gap] = [at("cx"), at("cy"), at("hx"), at("h"), at("g")];
+    const cx = at("cx");
+    const cy = at("cy");
+    const hx = at("hx");
+    const h = at("h");
+    const gap = at("g");
     const along = at("river-along");
     const across = at("river-across");
     const sideAlong = at("side-river-along");
@@ -140,7 +144,8 @@ function calloutSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const at = lengthOf(plane);
     const [along, across] = CALLOUT_SPOTS[seat];
     const [cx, cy, hx, h, gap, rw, rh] = ["cx", "cy", "hx", "h", "g", "rw", "rh"].map(at);
-    const [downRw, downRh] = [rw * LYING_Y_SHARE, rh * LYING_Y_SHARE];
+    const downRw = rw * LYING_Y_SHARE;
+    const downRh = rh * LYING_Y_SHARE;
     const spots: Readonly<Record<SeatPosition, PlanePoint>> = {
         bottom: { left: cx - hx + along * rw, top: cy + h + gap + across * downRh },
         left: { left: cx - hx - gap - across * rh, top: cy - h + along * downRw },

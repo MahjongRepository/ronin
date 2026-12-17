@@ -218,9 +218,11 @@ describe("buildMessageHandlers start intent", () => {
             [2, "hard"],
             [3, "hard"],
         ]);
-        expect(send.mock.calls).toEqual([
-            [{ bots: { hard: 3 }, tsumogiri: 0, type: "start_game" }],
-        ]);
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            bots: { hard: 3 },
+            tsumogiri: 0,
+            type: "start_game",
+        });
     });
 
     test("does not start for a user who does not own the room", () => {

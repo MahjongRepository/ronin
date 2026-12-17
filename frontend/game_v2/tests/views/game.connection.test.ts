@@ -76,7 +76,9 @@ describe("mountGameView", () => {
         dispose();
         retry.callback();
 
-        expect([retry.cancelled, connections.length, host.childElementCount]).toEqual([true, 1, 0]);
+        expect(retry.cancelled).toBe(true);
+        expect(connections).toHaveLength(1);
+        expect(host.childElementCount).toBe(0);
     });
 
     it("lets no retry callback resend RECONNECT after a terminal close", () => {
@@ -88,11 +90,9 @@ describe("mountGameView", () => {
         socket.handlers.onClose(4002, "replaced_by_new_connection");
         retry.callback();
 
-        expect([retry.cancelled, socket.sent, connections.length]).toEqual([
-            true,
-            [JOIN, RECONNECT],
-            1,
-        ]);
+        expect(retry.cancelled).toBe(true);
+        expect(socket.sent).toEqual([JOIN, RECONNECT]);
+        expect(connections).toHaveLength(1);
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
     });
 
@@ -138,10 +138,12 @@ describe("mountGameView", () => {
         connections[0].handlers.onOpen();
 
         connections[0].handlers.onMessage(wireSessionError("reconnect_no_session"));
-        expect([
-            host.querySelector(".game-menu__status-label")?.textContent,
-            host.querySelector(".game-menu__toggle")?.getAttribute("aria-label"),
-        ]).toEqual(["Something went wrong", "Settings, Error"]);
+        expect(host.querySelector(".game-menu__status-label")?.textContent).toBe(
+            "Something went wrong",
+        );
+        expect(host.querySelector(".game-menu__toggle")?.getAttribute("aria-label")).toBe(
+            "Settings, Error",
+        );
 
         press(host, ".failure-panel__reload");
         host.querySelector<HTMLElement>(".game__rotate .failure-panel__leave")?.click();
@@ -151,6 +153,7 @@ describe("mountGameView", () => {
 
     it("reports a server message it cannot read on the console and the board, without the debug log, and asks the open socket for a snapshot", () => {
         const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        onTestFinished(() => consoleError.mockRestore());
         const {
             connections: [socket],
             host,
@@ -161,12 +164,12 @@ describe("mountGameView", () => {
         socket.handlers.onUndecodableFrame("Received a non-binary frame");
 
         expect(consoleError).toHaveBeenCalledTimes(2);
-        expect([
+        expect(
             host.querySelector(".game__play .board-notice--error .board-notice__body")?.textContent,
-            host.querySelector(".log-entry"),
-        ]).toEqual(["2 messages unread", null]);
-        expect([socket.sent, socket.disconnected]).toEqual([[JOIN, buildResyncMessage()], false]);
-        consoleError.mockRestore();
+        ).toBe("2 messages unread");
+        expect(host.querySelector(".log-entry")).toBeNull();
+        expect(socket.sent).toEqual([JOIN, buildResyncMessage()]);
+        expect(socket.disconnected).toBe(false);
     });
 
     it("ignores a late callback from a socket it already replaced", () => {
@@ -187,14 +190,15 @@ describe("mountGameView round trip", () => {
         const { clock, connections, host } = gameWithMenuOpen();
 
         connections[0].handlers.onRoundTrip(47.6);
-        const connected = roundTrip(host);
+        expect(roundTrip(host)).toBe("48 ms");
+
         connections[0].handlers.onClose(1006, "");
-        const dropped = roundTrip(host);
+        expect(roundTrip(host)).toBeUndefined();
+
         clock.advanceTo(1000);
         connections[0].handlers.onRoundTrip(30);
         connections[1].handlers.onOpen();
-
-        expect([connected, dropped, roundTrip(host)]).toEqual(["48 ms", undefined, undefined]);
+        expect(roundTrip(host)).toBeUndefined();
     });
 });
 
@@ -227,9 +231,11 @@ describe("mountGameView connection", () => {
         const { connections } = mountWithFakes();
         const [socket] = connections;
         socket.handlers.onOpen();
-        const identifying = socket.silenceLimitMs;
+        expect(socket.silenceLimitMs).toBe(90_000);
+
         socket.handlers.onMessage({ ...WIRE_GAME_JOINED, [WIRE_KEY.PENDING_GAME_TIMEOUT]: 300 });
-        const joined = socket.silenceLimitMs;
+        expect(socket.silenceLimitMs).toBe(325_000);
+
         const timer = {
             [WIRE_KEY.BANK_SECONDS]: 120,
             [WIRE_KEY.GAME_START_CONFIRM]: 3,
@@ -243,7 +249,7 @@ describe("mountGameView connection", () => {
             [WIRE_KEY.TIMER_SETTINGS]: timer,
         });
 
-        expect([identifying, joined, socket.silenceLimitMs]).toEqual([90_000, 325_000, 215_000]);
+        expect(socket.silenceLimitMs).toBe(215_000);
     });
 
     it("stamps a close on running time after the wall clock stepped back an hour, so its retry comes due on time", () => {

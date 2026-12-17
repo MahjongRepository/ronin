@@ -265,7 +265,8 @@ function meldActions(offers: readonly Offer[], waitId: number): DecisionAction[]
 
 function offerActions(
     offers: readonly Offer[],
-    { picking, waitId }: { readonly picking: boolean; readonly waitId: number },
+    picking: boolean,
+    waitId: number,
     takes: IntentJudge,
 ): DecisionAction[] {
     const wins = offers
@@ -320,11 +321,8 @@ export function decisionActions(
     const takes = judgeNow(state);
     const offers = takenOffers(state, takes);
     const pick = pickedMeld(state, ui);
-    const main = offerActions(
-        offers,
-        { picking: pickingRiichiBy(state, ui, takes), waitId: decision.waitId },
-        takes,
-    );
+    const picking = pickingRiichiBy(state, ui, takes);
+    const main = offerActions(offers, picking, decision.waitId, takes);
     const variantCounts = main.flatMap(({ command }) =>
         command.kind === "pick_meld"
             ? [1 + offers.filter((offer) => offer.kind === command.meld).length]

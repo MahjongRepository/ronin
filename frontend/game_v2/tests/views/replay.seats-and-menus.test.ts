@@ -4,7 +4,6 @@ import { resetPageLanguage } from "#tests/fixtures/language";
 import { encodeReplayRecords } from "#tests/fixtures/replay-records";
 import {
     LINKS,
-    type MountedReplay,
     button,
     element,
     mountLoadedReplay,
@@ -17,21 +16,10 @@ import {
     wheel,
 } from "#tests/fixtures/replay-view";
 import { engineReplayBytes } from "#tests/fixtures/replays";
-import { type SoundCue } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 import { REPLAY_URL_WRITE_INTERVAL_MS } from "@/views/replay";
-
-function soundsAfter(
-    sound: MountedReplay["sound"],
-    actions: readonly (() => void)[],
-): SoundCue[][] {
-    return actions.map((action) => {
-        action();
-        return [...sound.played];
-    });
-}
 
 /** Press `key` on the focused element and return the element focused after it. */
 function pressOnFocus(host: HTMLElement, key: string): Element | null {
@@ -40,11 +28,11 @@ function pressOnFocus(host: HTMLElement, key: string): Element | null {
 }
 
 /** A seat's hand on the board as its tile count and how many of them are backs. */
-function handTiles(host: HTMLElement, seat: string): [number, number] {
-    return [
-        host.querySelectorAll(`.board-area--${seat}-hand .tile`).length,
-        host.querySelectorAll(`.board-area--${seat}-hand .tile-back`).length,
-    ];
+function handTiles(host: HTMLElement, seat: string): { tiles: number; backs: number } {
+    return {
+        backs: host.querySelectorAll(`.board-area--${seat}-hand .tile-back`).length,
+        tiles: host.querySelectorAll(`.board-area--${seat}-hand .tile`).length,
+    };
 }
 
 afterEach(() => {
@@ -74,22 +62,20 @@ describe("mountReplayView - view", () => {
 
     it("views from the seat whose name the seating's row is pressed on, and from the next seat on the view button, moving turns as that seat's", async () => {
         const { host } = await mountLoadedReplay("double_ron");
-        const [, , pick] = host.querySelectorAll<HTMLButtonElement>(".seating__pick");
+        const pick = host.querySelectorAll<HTMLButtonElement>(".seating__pick")[2];
 
         pick.click();
-        const marked = host.querySelector(".seating__seat--viewer .seating__name")?.textContent;
-        button(host, ".seating__action").click();
-        const names = [".nameplate--bottom", ".nameplate--right"].map((place) =>
-            textOf(host, `${place} .nameplate__name`),
+        expect(host.querySelector(".seating__seat--viewer .seating__name")?.textContent).toBe(
+            pick.textContent,
         );
+
+        button(host, ".seating__action").click();
+        expect(textOf(host, ".nameplate--bottom .nameplate__name")).toBe(pick.textContent);
+        const nextSeat = textOf(host, ".nameplate--right .nameplate__name");
+
         button(host, ".replay-controls__option--view").click();
         button(host, ".replay-controls__move--nextTurn").click();
-
-        expect([marked, names[0], textOf(host, ".nameplate--bottom .nameplate__name")]).toEqual([
-            pick.textContent,
-            pick.textContent,
-            names[1],
-        ]);
+        expect(textOf(host, ".nameplate--bottom .nameplate__name")).toBe(nextSeat);
         expect(host.querySelectorAll(".board-local .hand .tile").length).toBe(14);
     });
 
@@ -97,29 +83,24 @@ describe("mountReplayView - view", () => {
         const { clock, host, sound } = await mountLoadedReplay("riichi", "?round=0&step=10", {
             soundOn: true,
         });
-        const held = [
-            wheel(element(host, ".game-board"), 100),
-            position(host),
-            document.activeElement === button(host, ".seating__action"),
-        ];
+        expect(wheel(element(host, ".game-board"), 100)).toBe(false);
+        expect(position(host)).toBe("East 1 Step 11 of 28");
+        expect(document.activeElement).toBe(button(host, ".seating__action"));
 
         button(host, ".seating__action").click();
-        const heard = soundsAfter(sound, [
-            () => button(host, ".replay-controls__move--next").click(),
-            () => clock.advanceTo(clock.elapsedNow() + DISCARD_LANDING_MS),
-        ]);
+        button(host, ".replay-controls__move--next").click();
+        expect(sound.played).toEqual(["yuki.riichi"]);
+
+        clock.advanceTo(clock.elapsedNow() + DISCARD_LANDING_MS);
+        expect(sound.played).toEqual(["yuki.riichi", "discard"]);
+
         button(host, ".game-menu__toggle").click();
-        const statusRows = host.querySelectorAll(".game-menu__status-row").length;
+        expect(host.querySelectorAll(".game-menu__status-row")).toHaveLength(0);
+
         button(host, ".game-menu__sound").click();
         button(host, ".replay-controls__move--next").click();
-
-        expect(held).toEqual([false, "East 1 Step 11 of 28", true]);
-        expect([heard, sound.played, sound.setting, statusRows]).toEqual([
-            [["yuki.riichi"], ["yuki.riichi", "discard"]],
-            ["yuki.riichi", "discard"],
-            { sound_on: false },
-            0,
-        ]);
+        expect(sound.played).toEqual(["yuki.riichi", "discard"]);
+        expect(sound.setting).toEqual({ sound_on: false });
     });
 
     it("plays a landing clack at once when the reader steps on, and drops it when they step back before its tile lands", async () => {
@@ -127,22 +108,23 @@ describe("mountReplayView - view", () => {
             soundOn: true,
         });
         button(host, ".seating__action").click();
-        function next(): void {
-            button(host, ".replay-controls__move--next").click();
-        }
+        const next = button(host, ".replay-controls__move--next");
 
-        const heard = soundsAfter(sound, [
-            next,
-            next,
-            next,
-            () => button(host, ".replay-controls__move--prev").click(),
-            () => clock.advanceTo(clock.elapsedNow() + DISCARD_LANDING_MS),
-        ]);
+        next.click();
+        expect(sound.played).toEqual([]);
 
-        expect([heard, position(host)]).toEqual([
-            [[], ["discard"], ["discard"], ["discard"], ["discard"]],
-            "East 1 Step 3 of 28",
-        ]);
+        next.click();
+        expect(sound.played).toEqual(["discard"]);
+
+        next.click();
+        expect(sound.played).toEqual(["discard"]);
+
+        button(host, ".replay-controls__move--prev").click();
+        expect(sound.played).toEqual(["discard"]);
+
+        clock.advanceTo(clock.elapsedNow() + DISCARD_LANDING_MS);
+        expect(sound.played).toEqual(["discard"]);
+        expect(position(host)).toBe("East 1 Step 3 of 28");
     });
 
     it("shows the hands a round's result reveals face up while the other hands hide", async () => {
@@ -151,9 +133,9 @@ describe("mountReplayView - view", () => {
         });
         expect(textOf(host, ".round-end-result__winner")).toBe("Alice");
         expect(["right", "top", "left"].map((seat) => handTiles(host, seat))).toEqual([
-            [13, 0],
-            [13, 0],
-            [13, 13],
+            { backs: 0, tiles: 13 },
+            { backs: 0, tiles: 13 },
+            { backs: 13, tiles: 13 },
         ]);
     });
 });
@@ -177,12 +159,10 @@ describe("mountReplayView - seating and game end", () => {
     it("closes the seating on the first step, and with the sound off never opens it where the address names a position", async () => {
         const { host } = await mountLoadedReplay("riichi", "");
         pressKey(rootOf(host), "ArrowRight");
-        const deepLinked = await mountLoadedReplay("riichi", "?round=0&step=0");
+        expect(position(host)).toBe("East 1 Step 2 of 28");
+        expect(host.querySelector(".seating")).toBeNull();
 
-        expect([position(host), host.querySelector(".seating")]).toEqual([
-            "East 1 Step 2 of 28",
-            null,
-        ]);
+        const deepLinked = await mountLoadedReplay("riichi", "?round=0&step=0");
         expect(deepLinked.host.querySelector(".seating")).toBeNull();
     });
 });
@@ -228,13 +208,10 @@ describe("mountReplayView - tools", () => {
 
         button(host, ".replay-controls__option--tools").click();
         button(host, ".replay-controls__option--rounds").click();
-        const listOpened = [
-            host.querySelector(".replay-tools"),
-            host.querySelector(".round-list") !== null,
-        ];
-        button(host, ".replay-controls__option--tools").click();
+        expect(host.querySelector(".replay-tools")).toBeNull();
+        expect(host.querySelector(".round-list")).not.toBeNull();
 
-        expect(listOpened).toEqual([null, true]);
+        button(host, ".replay-controls__option--tools").click();
         expect(host.querySelector(".round-list")).toBeNull();
         expect(host.querySelector(".replay-tools")).not.toBeNull();
     });

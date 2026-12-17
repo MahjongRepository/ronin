@@ -133,17 +133,17 @@ function ownRowPlace({ box, lengths, strips, tracks }: BoardGeometry): Record<st
             underCounters
         );
     }
-    const [leftInner = 0, rightInner = 0] = [left[2], right[0]];
+    const [leftOuter = 0, , leftInner = 0] = left;
+    const [rightInner = 0, , rightOuter = 0] = right;
     return {
         barsEqual: Math.abs(box.width - length("col-right") - length("col-left")) <= 0.001,
         kansOnLines: (["left", "right", "top"] as const).map(
             (seat) => strips !== null && holdsFourKans(strips, seat, length("strip-depth")),
         ),
         lanesAtEdges:
-            Math.abs((left[0] ?? 0) - length("col-left")) <= 0.1 &&
-            Math.abs((right[2] ?? 0) - length("col-right")) <= 0.1,
-        lanesDeep:
-            Math.min(leftInner - (left[0] ?? 0), (right[2] ?? 0) - rightInner) >= 2 * length("rw"),
+            Math.abs(leftOuter - length("col-left")) <= 0.1 &&
+            Math.abs(rightOuter - length("col-right")) <= 0.1,
+        lanesDeep: Math.min(leftInner - leftOuter, rightOuter - rightInner) >= 2 * length("rw"),
         linesCentred: centred(left) && centred(right),
         rowBetweenLanes: (hand[0] ?? 0) >= leftInner && (hand[2] ?? Infinity) <= rightInner,
         rowHoldsHand: (hand[2] ?? 0) - (hand[0] ?? 0) >= FULL_HAND * length("ow") - 0.1,
@@ -294,41 +294,63 @@ describe("boardGeometry's strips", () => {
             function length(name: string): number {
                 return live.lengths[name] ?? Number.NaN;
             }
-            const { field, furiten, switches: switchesArea } = slotAreas(live.tracks);
-            const { corner } = slotAreas(replay.tracks);
-            const [colLeft, colRight] = [length("col-left"), length("col-right")];
+            const areas = slotAreas(live.tracks);
+            const [
+                fieldLeft = Number.NaN,
+                fieldTop = Number.NaN,
+                fieldRight = Number.NaN,
+                fieldBottom = Number.NaN,
+            ] = areas["field"] ?? [];
+            const [
+                furitenLeft = Number.NaN,
+                furitenTop = Number.NaN,
+                furitenRight = Number.NaN,
+                furitenBottom = Number.NaN,
+            ] = areas["furiten"] ?? [];
+            const [
+                switchesLeft = Number.NaN,
+                switchesTop = Number.NaN,
+                switchesRight = Number.NaN,
+                switchesBottom = Number.NaN,
+            ] = areas["switches"] ?? [];
+            const replayAreas = slotAreas(replay.tracks);
+            const [cornerLeft = Number.NaN, , cornerRight = Number.NaN] =
+                replayAreas["corner"] ?? [];
+            const [replayActionsLeft = Number.NaN] = replayAreas["actions"] ?? [];
+            const colLeft = length("col-left");
+            const colRight = length("col-right");
             function panel(lengths: Readonly<Record<string, number>>): (number | undefined)[] {
                 return [lengths["overlay-left"], lengths["overlay-right"]];
             }
 
             expect({
                 barsOffFelt:
-                    (switchesArea?.[2] ?? Infinity) <= length("felt-left") - 6 + 0.1 &&
-                    ((corner?.[0] ?? 0) + (corner?.[2] ?? 0) - length("menu-size")) / 2 >=
+                    switchesRight <= length("felt-left") - 6 + 0.1 &&
+                    (cornerLeft + cornerRight - length("menu-size")) / 2 >=
                         length("felt-right") - 0.1 &&
                     length("felt-left") >= colLeft - PAGE_GUTTER - 0.1 &&
                     (replay.replay === "row" ||
-                        (slotAreas(replay.tracks)["actions"]?.[0] ?? 0) >=
-                            (replay.lengths["felt-right"] ?? Infinity) - 0.1),
-                countersOverField:
-                    length("counters-top") + length("counters-h") <= (field?.[1] ?? 0),
+                        replayActionsLeft >= (replay.lengths["felt-right"] ?? Infinity) - 0.1),
+                countersOverField: length("counters-top") + length("counters-h") <= fieldTop,
                 form: live.switches,
-                leftBar: [field, furiten, switchesArea].every(
-                    (area) => (area?.[0] ?? -1) >= 0 && (area?.[2] ?? Infinity) <= colLeft,
+                leftBar: [
+                    [fieldLeft, fieldRight],
+                    [furitenLeft, furitenRight],
+                    [switchesLeft, switchesRight],
+                ].every(
+                    ([areaLeft = Number.NaN, areaRight = Number.NaN]) =>
+                        areaLeft >= 0 && areaRight <= colLeft,
                 ),
-                leftBarDown:
-                    (field?.[3] ?? Infinity) <= (furiten?.[1] ?? 0) &&
-                    (furiten?.[3] ?? Infinity) <= (switchesArea?.[1] ?? 0),
+                leftBarDown: fieldBottom <= furitenTop && furitenBottom <= switchesTop,
                 panel: [panel(live.lengths), panel(replay.lengths)],
-                rightBar: (corner?.[0] ?? 0) >= colRight,
-                rightBarNearColumn:
-                    (corner?.[2] ?? Infinity) <= colRight + 6 + 6 * length("rw") + 0.1,
+                rightBar: cornerLeft >= colRight,
+                rightBarNearColumn: cornerRight <= colRight + 6 + 6 * length("rw") + 0.1,
                 switchesOverRowFoot:
-                    (switchesArea?.[3] ?? Infinity) <=
+                    switchesBottom <=
                     length("hand-top") + length("oh") - length("pill-h") - 6 + 0.1,
                 switchesWide:
-                    (switchesArea?.[2] ?? 0) -
-                    (switchesArea?.[0] ?? 0) -
+                    switchesRight -
+                    switchesLeft -
                     (switches === "names" ? length("switch-label-w") : length("switch-h")),
                 toasts: toastsPlace(live),
             }).toEqual({
@@ -351,7 +373,7 @@ describe("boardGeometry's strips", () => {
                 toasts: true,
             });
             expect(
-                Object.values(slotAreas(live.tracks)).filter(
+                Object.values(areas).filter(
                     ([areaLeft, areaTop, areaRight, areaBottom]) =>
                         !(areaLeft < areaRight && areaTop < areaBottom),
                 ),

@@ -62,26 +62,22 @@ async function postNewRoom(): Promise<string | null> {
     return roomId;
 }
 
-interface CreatedRoom {
-    readonly botLevel: BotLevel | null;
-    readonly roomId: string;
-}
-
 function enterCreatedRoom(
     state: LobbyState,
     context: LobbyViewContext,
-    created: CreatedRoom | null,
+    roomId: string | null,
+    botLevel: BotLevel | null,
 ): void {
     state.creating = false;
-    if (created === null) {
+    if (roomId === null) {
         state.createFailed = true;
         context.render();
         return;
     }
-    if (created.botLevel !== null) {
-        saveStartIntent(created.roomId, created.botLevel);
+    if (botLevel !== null) {
+        saveStartIntent(roomId, botLevel);
     }
-    context.navigate(roomPath(created.roomId));
+    context.navigate(roomPath(roomId));
 }
 
 export async function createRoom(
@@ -97,7 +93,7 @@ export async function createRoom(
     context.render();
     const roomId = await postNewRoom();
     if (!context.isDisposed()) {
-        enterCreatedRoom(state, context, roomId === null ? null : { botLevel, roomId });
+        enterCreatedRoom(state, context, roomId, botLevel);
     }
 }
 
@@ -110,11 +106,6 @@ export async function loadAccount(state: LobbyState, context: LobbyViewContext):
     }
     state.account = session === null ? { kind: "failed" } : { kind: "loaded", user: session.user };
     context.render();
-}
-
-function savingUser(state: LobbyState): SessionUser | null {
-    const { account } = state;
-    return state.characterSaving || account.kind !== "loaded" ? null : account.user;
 }
 
 function showSavedCharacter(state: LobbyState, user: SessionUser, saved: CharacterId | null): void {
@@ -130,10 +121,11 @@ export async function pickCharacter(
     context: LobbyViewContext,
     character: CharacterId,
 ): Promise<void> {
-    const user = savingUser(state);
-    if (user === null) {
+    const { account } = state;
+    if (state.characterSaving || account.kind !== "loaded" || account.user === null) {
         return;
     }
+    const { user } = account;
     state.characterSaving = true;
     state.characterSaveFailed = false;
     context.render();

@@ -45,19 +45,15 @@ function wireDiscard(
     };
 }
 
-function play(played: Played, event: LiveEvent, motion = true): Played {
+function play(played: Played, event: LiveEvent): Played {
     const { preview, state } = stepPreviewedClient(played.state, event);
-    const ui = stepPlayUi(state, played.ui, { ...preview, kind: "discard_preview", motion });
+    const ui = stepPlayUi(state, played.ui, { ...preview, kind: "discard_preview", motion: true });
     return { state, ui };
 }
 
-function sent(tileId: number, motion = true): Played {
+function sent(tileId: number): Played {
     const start = { state: checkpointState("call_prompt_seat_1", "turn re-sent"), ui: NO_PLAY_UI };
-    return play(
-        start,
-        { at: SENT_AT, intent: { tileId, type: "discard" }, kind: "intent" },
-        motion,
-    );
+    return play(start, { at: SENT_AT, intent: { tileId, type: "discard" }, kind: "intent" });
 }
 
 function sentRiichi(): Played {
@@ -70,22 +66,27 @@ function answered(played: Played, raw: WirePayload): Played {
     return play(played, clientEvent.message(SENT_AT + 100, raw));
 }
 
-function resolved({ ui }: Played): readonly unknown[] {
-    return [ui.discardPreview?.waitId ?? null, ui.previewOutcome];
+interface Resolution {
+    readonly waitId: number | null;
+    readonly outcome: PlayUi["previewOutcome"];
 }
 
-function resolvedBy(event: LiveEvent): readonly unknown[] {
+function resolved({ ui }: Played): Resolution {
+    return { outcome: ui.previewOutcome, waitId: ui.discardPreview?.waitId ?? null };
+}
+
+function resolvedBy(event: LiveEvent): Resolution {
     return resolved(play(sent(TEDASHI_TILE), event));
 }
 
-function answeredBy(raw: WirePayload): readonly unknown[] {
+function answeredBy(raw: WirePayload): Resolution {
     return resolvedBy(clientEvent.message(SENT_AT + 100, raw));
 }
 
 describe("stepDiscardPreview", () => {
     it.each([false, true])("adopts the identical discard, tsumogiri flag %s alike", (tsumogiri) => {
         const discard = wireDiscard(TEDASHI_TILE, { tsumogiri });
-        expect(answeredBy(discard)).toEqual([null, "adopted"]);
+        expect(answeredBy(discard)).toEqual({ outcome: "adopted", waitId: null });
     });
 
     it("adopts a riichi declaration's discard and replaces it by the same tile without riichi", () => {
@@ -93,16 +94,14 @@ describe("stepDiscardPreview", () => {
         const unflagged = wireDiscard(RIICHI_TILE, { tsumogiri: true });
         const declared = answered(sentRiichi(), declaration);
         const plain = answered(sentRiichi(), unflagged);
-        expect([
-            sentRiichi().ui.discardPreview?.waitId,
-            resolved(declared),
-            resolved(plain),
-        ]).toEqual([RIICHI_WAIT, [null, "adopted"], [null, "replaced"]]);
+        expect(sentRiichi().ui.discardPreview?.waitId).toBe(RIICHI_WAIT);
+        expect(resolved(declared)).toEqual({ outcome: "adopted", waitId: null });
+        expect(resolved(plain)).toEqual({ outcome: "replaced", waitId: null });
     });
 
     it("replaces it by another tile of the seat", () => {
         const discard = wireDiscard(12, {});
-        expect(answeredBy(discard)).toEqual([null, "replaced"]);
+        expect(answeredBy(discard)).toEqual({ outcome: "replaced", waitId: null });
     });
 
     it.each([
@@ -117,16 +116,16 @@ describe("stepDiscardPreview", () => {
             receivedPayload(loadSeatScenario("call_prompt_seat_1").transcript, "reconnected"),
         ],
     ])("replaces it on %s", (_case, raw) => {
-        expect(answeredBy(raw)).toEqual([null, "replaced"]);
+        expect(answeredBy(raw)).toEqual({ outcome: "replaced", waitId: null });
     });
 
     it("replaces it when the socket drops", () => {
         const dropped = clientEvent.closed(SENT_AT + 100, 1006);
-        expect(resolvedBy(dropped)).toEqual([null, "replaced"]);
+        expect(resolvedBy(dropped)).toEqual({ outcome: "replaced", waitId: null });
     });
 
     it("keeps it through an error of an older wait", () => {
         const older = wireGameError("invalid_action", TURN_WAIT - 1);
-        expect(answeredBy(older)).toEqual([TURN_WAIT, "none"]);
+        expect(answeredBy(older)).toEqual({ outcome: "none", waitId: TURN_WAIT });
     });
 });

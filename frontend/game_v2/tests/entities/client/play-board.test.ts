@@ -29,29 +29,6 @@ function drawPlay(host: HTMLElement, state: LiveClient, ui: PlayUi = NO_PLAY_UI)
     );
 }
 
-/** Focus the hand's first tile on a board in the document at `before`, redraw it at `after`: what holds the focus then. */
-function focusThrough(
-    before: LiveClient,
-    after: LiveClient,
-): {
-    readonly tile: HTMLButtonElement | null;
-    readonly focused: Element | null;
-    readonly controls: HTMLButtonElement[];
-} {
-    const host = document.createElement("div");
-    document.body.append(host);
-    drawPlay(host, before);
-    const tile = host.querySelector<HTMLButtonElement>(".board-local .hand-tile");
-    tile?.focus();
-    drawPlay(host, after);
-    const focused = document.activeElement;
-    const controls = [
-        ...host.querySelectorAll<HTMLButtonElement>(".board-actions .decision-controls__action"),
-    ];
-    host.remove();
-    return { controls, focused, tile };
-}
-
 function reachableByTab(control: HTMLButtonElement): boolean {
     return !control.disabled && control.tabIndex >= 0 && control.closest("[inert]") === null;
 }
@@ -63,16 +40,11 @@ function mountLive(
 ): {
     readonly host: HTMLElement;
     readonly commands: PlayCommand[];
-    readonly show: (next: PlayUi) => void;
 } {
     const host = document.createElement("div");
     document.body.append(host);
     const commands: PlayCommand[] = [];
     let ui = initial;
-    function show(next: PlayUi): void {
-        ui = next;
-        draw();
-    }
     function draw(): void {
         render(
             PlayBoard({
@@ -91,7 +63,7 @@ function mountLive(
         );
     }
     draw();
-    return { commands, host, show };
+    return { commands, host };
 }
 
 describe("PlayBoard", () => {
@@ -111,23 +83,29 @@ describe("PlayBoard", () => {
         );
 
         expect(commands).toEqual([{ kind: "toggle_riichi_pick" }, { kind: "step_back" }]);
-        expect([
-            picked,
-            toggle?.getAttribute("aria-pressed"),
-            document.activeElement === toggle,
-        ]).toEqual(["true", "false", true]);
+        expect(picked).toBe("true");
+        expect(toggle?.getAttribute("aria-pressed")).toBe("false");
+        expect(document.activeElement).toBe(toggle);
         host.remove();
     });
 
     it("keeps the focus on the hand's tile as a call offer opens, its controls reachable by Tab without moving it", () => {
-        const { controls, focused, tile } = focusThrough(
-            checkpointState("call_prompt_seat_1", "seat 2 drew"),
-            checkpointState("call_prompt_seat_1", "pon prompt"),
-        );
+        const host = document.createElement("div");
+        document.body.append(host);
+        drawPlay(host, checkpointState("call_prompt_seat_1", "seat 2 drew"));
+        const tile = host.querySelector<HTMLButtonElement>(".board-local .hand-tile");
+        tile?.focus();
+        drawPlay(host, checkpointState("call_prompt_seat_1", "pon prompt"));
+        const controls = [
+            ...host.querySelectorAll<HTMLButtonElement>(
+                ".board-actions .decision-controls__action",
+            ),
+        ];
 
         expect(tile).not.toBeNull();
-        expect(focused).toBe(tile);
+        expect(document.activeElement).toBe(tile);
         expect(controls.map(reachableByTab)).toEqual(controls.map(() => true));
         expect(controls.length).toBeGreaterThan(0);
+        host.remove();
     });
 });

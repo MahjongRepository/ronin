@@ -115,7 +115,8 @@ export function pendingSoundsAfter(shown: ReplayScreen, next: ReplayScreen): Pen
     if (shown.kind !== "loaded" || next.kind !== "loaded" || !next.soundOn) {
         return "drop";
     }
-    const [from, to] = [shown.view.cursor, next.view.cursor];
+    const from = shown.view.cursor;
+    const to = next.view.cursor;
     if (stepsOn(from, to)) {
         return next.observe === null ? "land" : "keep";
     }

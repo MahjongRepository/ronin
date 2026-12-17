@@ -97,11 +97,8 @@ describe("startChrome", () => {
 
         expect(document.cookie).toContain("lang=ja");
         expect(document.documentElement.lang).toBe("ja");
-        expect({ ...counts, winds: document.documentElement.dataset.winds }).toEqual({
-            mounts: 1,
-            rerenders: 1,
-            winds: "kanji",
-        });
+        expect(counts).toEqual({ mounts: 1, rerenders: 1 });
+        expect(document.documentElement.dataset.winds).toBe("kanji");
         expect(
             document.querySelector('footer button[aria-current="true"]')?.getAttribute("lang"),
         ).toBe("ja");

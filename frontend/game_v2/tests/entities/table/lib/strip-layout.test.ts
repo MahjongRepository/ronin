@@ -57,10 +57,8 @@ describe("stripLayout", () => {
             handLength({ drawn: true, rw: rooms.rw, seat: "left", tiles: 8 }) + MELD_GAP_TIGHT,
         );
         for (const [index, meld] of melds.entries()) {
-            const [depth, end] = [
-                ADDED_KAN.depth * meld.tile,
-                meld.along + ADDED_KAN.units * LYING_Y_SHARE * meld.tile,
-            ];
+            const depth = ADDED_KAN.depth * meld.tile;
+            const end = meld.along + ADDED_KAN.units * LYING_Y_SHARE * meld.tile;
             for (const obstacle of rooms.left.obstacles) {
                 expect(
                     depth > obstacle.depth && meld.along < obstacle.to && end > obstacle.from,
@@ -138,7 +136,7 @@ describe("stripLayout", () => {
                         0.001,
                 );
                 expect(melds.every((meld) => meld.tile >= FACE_FLOOR)).toBe(atFloor);
-                const [, , , oldest] = melds;
+                const oldest = melds[3];
                 expect(
                     (oldest?.along ?? Number.NaN) +
                         OPEN_KAN.units * LYING_Y_SHARE * (oldest?.tile ?? Number.NaN),

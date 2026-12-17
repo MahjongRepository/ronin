@@ -63,11 +63,9 @@ describe("injectTileBodies", () => {
         injectTileBodies(BODIES);
 
         const sprite = document.querySelector("symbol#body-standing")?.closest("svg");
-        expect([sprite?.style.display, sprite?.style.width, sprite?.style.height]).toEqual([
-            "",
-            "0px",
-            "0px",
-        ]);
+        expect(sprite?.style.display).toBe("");
+        expect(sprite?.style.width).toBe("0px");
+        expect(sprite?.style.height).toBe("0px");
         expect(sprite?.getAttribute("aria-hidden")).toBe("true");
     });
 });
@@ -155,14 +153,12 @@ describe("Tile labels", () => {
         applyTileLabels(true);
         delete document.documentElement.dataset.tileLabels;
         restoreTileLabels();
-        const restoredOn = labels();
+        expect(labels()).toEqual(["5 on red", "9", "S", "Wh", "R on red"]);
+
         applyTileLabels(false);
         restoreTileLabels();
 
-        expect([restoredOn, labels()]).toEqual([
-            ["5 on red", "9", "S", "Wh", "R on red"],
-            [null, null, null, null, null],
-        ]);
+        expect(labels()).toEqual([null, null, null, null, null]);
     });
 });
 

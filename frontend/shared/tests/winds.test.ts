@@ -24,15 +24,14 @@ describe("pageWindScript", () => {
     it("drops the chosen script for the new language's default when the language switches", () => {
         document.documentElement.lang = "ru";
         applyWindScript("kanji");
-        const chosen = pageWindScript();
+        expect(pageWindScript()).toBe("kanji");
 
         switchLocale("en");
-        const switched = pageWindScript();
-        switchLocale("ru");
+        expect(pageWindScript()).toBe("latin");
 
-        expect([chosen, switched, pageWindScript(), localStorage.getItem(WIND_SCRIPT_KEY)]).toEqual(
-            ["kanji", "latin", "latin", null],
-        );
+        switchLocale("ru");
+        expect(pageWindScript()).toBe("latin");
+        expect(localStorage.getItem(WIND_SCRIPT_KEY)).toBeNull();
     });
 });
 
@@ -43,11 +42,11 @@ describe("restoreWindScript", () => {
         delete document.documentElement.dataset.winds;
 
         restoreWindScript();
-        const sameLanguage = pageWindScript();
+        expect(pageWindScript()).toBe("cyrillic");
+
         delete document.documentElement.dataset.winds;
         document.documentElement.lang = "ja";
         restoreWindScript();
-
-        expect([sameLanguage, pageWindScript()]).toEqual(["cyrillic", "kanji"]);
+        expect(pageWindScript()).toBe("kanji");
     });
 });

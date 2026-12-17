@@ -84,9 +84,8 @@ export function drawnLinks(): {
 }
 
 export async function settle(turns = 6): Promise<void> {
-    if (turns > 0) {
+    for (let turn = 0; turn < turns; turn += 1) {
         await Promise.resolve();
-        await settle(turns - 1);
     }
 }
 
@@ -226,11 +225,6 @@ interface MountOptions {
     readonly setLanguage?: (locale: Locale) => void;
 }
 
-function remembered(mounted: MountedReplay): MountedReplay {
-    mounts.push(mounted);
-    return mounted;
-}
-
 /** Mount a replay view at `search` whose every load waits until the test answers it. */
 export function mountReplay(
     search = "",
@@ -274,7 +268,7 @@ export function mountReplay(
             DEFAULT_STICKER_SETTING,
         ),
     });
-    return remembered({
+    const mounted: MountedReplay = {
         answer,
         clock,
         copied,
@@ -289,7 +283,9 @@ export function mountReplay(
         signals,
         sound,
         written,
-    });
+    };
+    mounts.push(mounted);
+    return mounted;
 }
 
 export async function mountLoadedReplay(

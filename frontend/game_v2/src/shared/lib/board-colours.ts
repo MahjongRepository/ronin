@@ -133,18 +133,20 @@ function previewTableColour(colour: string, isDefault: boolean): void {
     const { style } = document.documentElement;
     if (isDefault) {
         style.removeProperty(TABLE_PROPERTY);
-        PATTERN_INK_PROPERTIES.forEach((property) => style.removeProperty(property));
+        for (const property of PATTERN_INK_PROPERTIES) {
+            style.removeProperty(property);
+        }
         return;
     }
     style.setProperty(TABLE_PROPERTY, colour);
     const light = lumaOf(colour) > LIGHT_TABLE_LUMA;
-    PATTERN_INK_PROPERTIES.forEach((property) => {
+    for (const property of PATTERN_INK_PROPERTIES) {
         if (light) {
             style.setProperty(property, PATTERN_INK_ON_LIGHT);
         } else {
             style.removeProperty(property);
         }
-    });
+    }
 }
 
 function previewBackColour(colour: string, isDefault: boolean): void {

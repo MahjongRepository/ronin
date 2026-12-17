@@ -336,16 +336,12 @@ describe("stepReplayPage - observe", () => {
             remainingMs: 500,
         });
         const { autoplay, observe, replay, seating, view } = loaded(shown);
-        expect([view.cursor, view.bottomSeat, autoplay.playing, seating]).toEqual([
-            replay.opening,
-            replay.firstDealerSeat,
-            true,
-            false,
-        ]);
-        expect([observe?.pollAt, loaded(hidden.screen).autoplay]).toEqual([
-            2200 + OBSERVE_POLL_MS,
-            autoplay,
-        ]);
+        expect(view.cursor).toEqual(replay.opening);
+        expect(view.bottomSeat).toBe(replay.firstDealerSeat);
+        expect(autoplay.playing).toBe(true);
+        expect(seating).toBe(false);
+        expect(observe?.pollAt).toBe(2200 + OBSERVE_POLL_MS);
+        expect(loaded(hidden.screen).autoplay).toEqual(autoplay);
     });
 
     it("plays each stop once the table's pace has it due and not before, keeping the countdown answer's anchor past a slow first record, and stops sharing a stamp back to back", () => {
@@ -380,10 +376,8 @@ describe("stepReplayPage - observe", () => {
         const viewed = step(shown, { command: "view", kind: "key", repeat: false }, 2300);
 
         expect(moves.filter((input) => step(shown, input, 2300).screen !== shown)).toEqual([]);
-        expect([canStep(shown, "next"), loaded(viewed.screen).view.bottomSeat]).toEqual([
-            false,
-            (loaded(shown).view.bottomSeat + 1) % 4,
-        ]);
+        expect(canStep(shown, "next")).toBe(false);
+        expect(loaded(viewed.screen).view.bottomSeat).toBe((loaded(shown).view.bottomSeat + 1) % 4);
     });
 
     it("extends the replay in place, autoplay crossing a round's result and the next deal, waiting at the newest stop until the stream ends", () => {
@@ -391,34 +385,24 @@ describe("stepReplayPage - observe", () => {
         const { atResult, crossed, ended, newest } = playedOnScenario(extension);
         const { extended, first, roundEnd, viewed, waiting } = extension;
 
-        expect([
-            loaded(first).view.cursor,
-            polls(waiting.effects),
-            loaded(waiting.screen).autoplay,
-        ]).toEqual([
-            lastCursor(first),
-            [{ from: roundEnd, kind: "fetch_observe" }],
-            { dueAt: null, heldUntil: null, playing: true },
-        ]);
-        expect([loaded(extended).view, loaded(extended).autoplay.dueAt]).toEqual([
-            loaded(viewed).view,
-            RESULT_DUE,
-        ]);
-        expect([loaded(atResult).view.cursor.stop, loaded(atResult).autoplay.dueAt]).toEqual([
+        const waitingAutoplay = { dueAt: null, heldUntil: null, playing: true };
+
+        expect(loaded(first).view.cursor).toEqual(lastCursor(first));
+        expect(polls(waiting.effects)).toEqual([{ from: roundEnd, kind: "fetch_observe" }]);
+        expect(loaded(waiting.screen).autoplay).toEqual(waitingAutoplay);
+        expect(loaded(extended).view).toEqual(loaded(viewed).view);
+        expect(loaded(extended).autoplay.dueAt).toBe(RESULT_DUE);
+        expect(loaded(atResult).view.cursor.stop).toBe(
             loaded(atResult).replay.navigation.rounds[0].resultStop,
-            RESULT_DUE + RESULT_SHOWN,
-        ]);
-        expect([where(crossed), where(newest)[0], loaded(newest).autoplay]).toEqual([
-            [1, 0, 0],
-            1,
-            { dueAt: null, heldUntil: null, playing: true },
-        ]);
+        );
+        expect(loaded(atResult).autoplay.dueAt).toBe(RESULT_DUE + RESULT_SHOWN);
+        expect(where(crossed)).toEqual({ page: 0, round: 1, step: 0 });
+        expect(where(newest).round).toBe(1);
+        expect(loaded(newest).autoplay).toEqual(waitingAutoplay);
         const { autoplay, replay, view } = loaded(ended.screen);
-        expect([view.cursor, replay.navigation.complete, autoplay.playing]).toEqual([
-            lastCursor(ended.screen),
-            true,
-            false,
-        ]);
+        expect(view.cursor).toEqual(lastCursor(ended.screen));
+        expect(replay.navigation.complete).toBe(true);
+        expect(autoplay.playing).toBe(false);
         expect(polls(ended.effects)).toEqual([]);
     });
 
@@ -459,9 +443,9 @@ describe("stepReplayPage - observe", () => {
             { character: 2, seat: 2, stampMs: cutoffMs - OBSERVE_PACE_BUFFER_MS - 500, sticker: 5 },
         ]);
 
-        expect([observeOf(first).pendingStickers, observeOf(first).shownStickers]).toEqual([
-            [],
-            [{ at: -500, character: 2, lateMs: 500, seat: 2, sticker: 5 }],
+        expect(observeOf(first).pendingStickers).toEqual([]);
+        expect(observeOf(first).shownStickers).toEqual([
+            { at: -500, character: 2, lateMs: 500, seat: 2, sticker: 5 },
         ]);
     });
 
@@ -469,23 +453,17 @@ describe("stepReplayPage - observe", () => {
         const { played, whole } = endedScenario();
         const { gone, roundEnd, waiting } = goneScenario();
 
-        expect([observeOf(whole).pollAt, loaded(whole).view.cursor]).toEqual([
-            null,
-            loaded(whole).replay.opening,
-        ]);
-        expect([polls(played.effects), loaded(played.screen).autoplay.playing]).toEqual([
-            [],
-            false,
-        ]);
+        expect(observeOf(whole).pollAt).toBeNull();
+        expect(loaded(whole).view.cursor).toEqual(loaded(whole).replay.opening);
+        expect(polls(played.effects)).toEqual([]);
+        expect(loaded(played.screen).autoplay.playing).toBe(false);
         expect(loaded(played.screen).view.cursor).toEqual(lastCursor(played.screen));
         expect(polls(waiting.effects)).toEqual([{ from: roundEnd, kind: "fetch_observe" }]);
-        expect([
-            loaded(gone).replay,
-            loaded(gone).view,
-            observeOf(gone).gone,
-            loaded(gone).autoplay.playing,
-            replayPageDeadline(gone),
-        ]).toEqual([loaded(waiting.screen).replay, loaded(waiting.screen).view, true, false, null]);
+        expect(loaded(gone).replay).toEqual(loaded(waiting.screen).replay);
+        expect(loaded(gone).view).toEqual(loaded(waiting.screen).view);
+        expect(observeOf(gone).gone).toBe(true);
+        expect(loaded(gone).autoplay.playing).toBe(false);
+        expect(replayPageDeadline(gone)).toBeNull();
     });
 
     it("cuts the stream before an answer stamping fewer records than it carries, the board kept, saying where, its autoplay stopped with nothing due", () => {
@@ -497,14 +475,12 @@ describe("stepReplayPage - observe", () => {
         );
         const { autoplay, replay } = loaded(short.screen);
 
-        expect([
-            replay.navigation,
-            replay.damage?.lineNumber,
-            observeOf(short.screen).ended,
-            autoplay.playing,
-            replayPageDeadline(short.screen),
-            polls(short.effects),
-        ]).toEqual([loaded(waiting).replay.navigation, roundEnd + 2, true, false, null, []]);
+        expect(replay.navigation).toEqual(loaded(waiting).replay.navigation);
+        expect(replay.damage?.lineNumber).toBe(roundEnd + 2);
+        expect(observeOf(short.screen).ended).toBe(true);
+        expect(autoplay.playing).toBe(false);
+        expect(replayPageDeadline(short.screen)).toBeNull();
+        expect(polls(short.effects)).toEqual([]);
     });
 });
 

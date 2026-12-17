@@ -25,28 +25,37 @@ const FINAL_ROUND = loadSeatScenario("final_round_seat_1");
 describe("stepGameClient - generated riichi reconnect", () => {
     const { scenario } = RIICHI_RECONNECT;
 
-    function sticksAndScores(state: LiveClient): (number | number[])[] {
-        return [state.table.riichiSticks, state.table.players.map((player) => player.score)];
+    function sticksAndScores(state: LiveClient): {
+        readonly sticks: number;
+        readonly scores: number[];
+    } {
+        return {
+            scores: state.table.players.map((player) => player.score),
+            sticks: state.table.riichiSticks,
+        };
     }
 
     it("deposits the 1,000 riichi cost once the riichi passes; the snapshot already holds it and the ron settles once", () => {
         const run = runClean(scenario);
         const reconnected = stateAt(scenario, run, "reconnected");
 
-        expect(sticksAndScores(stateAt(scenario, run, "riichi chosen"))).toEqual([
-            0,
-            [32_000, 24_000, 23_000, 21_000],
-        ]);
-        expect(sticksAndScores(stateAt(scenario, run, "riichi accepted"))).toEqual([
-            1,
-            [32_000, 23_000, 23_000, 21_000],
-        ]);
-        expect(sticksAndScores(reconnected)).toEqual([1, [32_000, 23_000, 23_000, 21_000]]);
+        expect(sticksAndScores(stateAt(scenario, run, "riichi chosen"))).toEqual({
+            scores: [32_000, 24_000, 23_000, 21_000],
+            sticks: 0,
+        });
+        expect(sticksAndScores(stateAt(scenario, run, "riichi accepted"))).toEqual({
+            scores: [32_000, 23_000, 23_000, 21_000],
+            sticks: 1,
+        });
+        expect(sticksAndScores(reconnected)).toEqual({
+            scores: [32_000, 23_000, 23_000, 21_000],
+            sticks: 1,
+        });
         expect(reconnected.table.players[1].isRiichi).toBe(true);
-        expect(sticksAndScores(stateAt(scenario, run, "round end"))).toEqual([
-            0,
-            [32_000, 29_200, 17_800, 21_000],
-        ]);
+        expect(sticksAndScores(stateAt(scenario, run, "round end"))).toEqual({
+            scores: [32_000, 29_200, 17_800, 21_000],
+            sticks: 0,
+        });
     });
 
     it("pays the stick the ron collected at its 1,000 value, apart from the cost and from honba", () => {
@@ -60,7 +69,8 @@ describe("stepGameClient - generated riichi reconnect", () => {
             { ...table, result },
             { bottomSeat: 0, page: 0, viewer: null },
         );
-        expect(body.kind === "win" && body.pages[0]?.sticks).toEqual({
+        assert(body.kind === "win");
+        expect(body.pages[0]?.sticks).toEqual({
             bonus: 1000,
             honba: 0,
             riichi: 1,
@@ -156,10 +166,12 @@ describe("stepGameClient - generated round advance", () => {
         });
 
         expect(roundConfirmOf(roundEnd)).toBeNull();
-        expect([gameEnd.showsLastResult, gameEnd.table.phase]).toEqual([true, "game_ended"]);
+        expect(gameEnd.showsLastResult).toBe(true);
+        expect(gameEnd.table.phase).toBe("game_ended");
         expect(gameEnd.table.roundEndResult).toBe(roundEnd.table.roundEndResult);
         expect(lastState(run).session?.status).toBe("ended");
-        expect([dismissed.effects, dismissed.state.showsLastResult]).toEqual([[], false]);
+        expect(dismissed.effects).toEqual([]);
+        expect(dismissed.state.showsLastResult).toBe(false);
     });
 
     it("keeps the last win's call through the game's end and the socket's close, until its own time ends it", () => {
@@ -173,7 +185,9 @@ describe("stepGameClient - generated round advance", () => {
 
         expect(stateAt(scenario, run, "round end").calls).toEqual(ron);
         expect(stateAt(scenario, run, "game end").calls).toEqual(ron);
-        expect([afterClose.calls, nextDeadline(afterClose)]).toEqual([ron, ron.until]);
-        expect(stepGameClient(afterClose, { at: ron.until, kind: "tick" }).state.calls).toBeNull();
+        expect(afterClose.calls).toEqual(ron);
+        expect(nextDeadline(afterClose)).toBe(ron.until);
+        const expired = stepGameClient(afterClose, { at: ron.until, kind: "tick" }).state;
+        expect(expired.calls).toBeNull();
     });
 });

@@ -55,12 +55,10 @@ describe("playDisplay - own waits", () => {
 
     it("shows the waits of the hand a sent discard leaves before the server answers", () => {
         const turn = checkpointState("full_turn_seat_1", "win offer");
+        const sent = sentDiscardOf(turn, "9p");
 
-        expect(
-            [playDisplay(turn, NO_PLAY_UI), sentDiscardOf(turn, "9p")].map((display) =>
-                display.waits.flatMap((row) => row.tiles),
-            ),
-        ).toEqual([["9s"], ["3p", "6p", "9p"]]);
+        expect(playDisplay(turn, NO_PLAY_UI).waits.flatMap((row) => row.tiles)).toEqual(["9s"]);
+        expect(sent.waits.flatMap((row) => row.tiles)).toEqual(["3p", "6p", "9p"]);
     });
 });
 

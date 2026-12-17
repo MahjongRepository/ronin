@@ -263,7 +263,9 @@ describe("motionCourse", () => {
         );
         const cruiseSpeed =
             (brake!.travelled - cruise!.travelled) / (brake!.offset - cruise!.offset);
-        expect([start!.travelled, end!.travelled, end!.offset]).toEqual([0, 1, 1]);
+        expect(start!.travelled).toBe(0);
+        expect(end!.travelled).toBe(1);
+        expect(end!.offset).toBe(1);
         expect((2 * cruise!.travelled) / cruise!.offset).toBeCloseTo(cruiseSpeed);
         expect((2 * (1 - brake!.travelled)) / (1 - brake!.offset)).toBeCloseTo(cruiseSpeed);
     });
@@ -273,45 +275,34 @@ describe("motionCourse", () => {
         (kind) => {
             const motion = { delay: 20, duration: 120, kind };
             const [, moving] = motionCourse(motion, "hand");
-            expect([
-                moving?.travelled,
-                moving?.offset,
-                motionLength(motion),
-                releaseWait(motion),
-                releaseWait({ ...motion, delay: 400 }),
-            ]).toEqual([
-                0,
-                BOARD_MOTION.leadIn / (120 + BOARD_MOTION.leadIn),
-                120 + BOARD_MOTION.leadIn,
-                0,
-                400 - BOARD_MOTION.leadIn,
-            ]);
+            expect(moving?.travelled).toBe(0);
+            expect(moving?.offset).toBe(BOARD_MOTION.leadIn / (120 + BOARD_MOTION.leadIn));
+            expect(motionLength(motion)).toBe(120 + BOARD_MOTION.leadIn);
+            expect(releaseWait(motion)).toBe(0);
+            expect(releaseWait({ ...motion, delay: 400 })).toBe(400 - BOARD_MOTION.leadIn);
         },
     );
 
     it("gives a rearranged hand no rest and its whole delay", () => {
         const motion = { delay: 300, duration: BOARD_MOTION.handReflow, kind: "reflow" } as const;
-        expect([motionLength(motion), releaseWait(motion)]).toEqual([BOARD_MOTION.handReflow, 300]);
+        expect(motionLength(motion)).toBe(BOARD_MOTION.handReflow);
+        expect(releaseWait(motion)).toBe(300);
     });
 });
 
 describe("holdLeft", () => {
     it("counts down from the landing and is over once the hold has passed or nothing is landing", () => {
-        expect([
-            holdLeft(1000, 330, 1100),
-            holdLeft(1000, 330, 1400),
-            holdLeft(null, 330, 1100),
-        ]).toEqual([230, 0, 0]);
+        expect(holdLeft(1000, 330, 1100)).toBe(230);
+        expect(holdLeft(1000, 330, 1400)).toBe(0);
+        expect(holdLeft(null, 330, 1100)).toBe(0);
     });
 });
 
 describe("landingWait and drawTickWait", () => {
     it("clicks at once on an answer after the landing and holds the draw tick from the landing, not the answer", () => {
-        expect([
-            landingWait(BOARD_MOTION.landing, 500),
-            drawTickWait(BOARD_MOTION.landing, 500),
-            landingWait(BOARD_MOTION.landing, 50),
-            drawTickWait(BOARD_MOTION.landing, 50),
-        ]).toEqual([0, 150, 150, 600]);
+        expect(landingWait(BOARD_MOTION.landing, 500)).toBe(0);
+        expect(drawTickWait(BOARD_MOTION.landing, 500)).toBe(150);
+        expect(landingWait(BOARD_MOTION.landing, 50)).toBe(150);
+        expect(drawTickWait(BOARD_MOTION.landing, 50)).toBe(600);
     });
 });

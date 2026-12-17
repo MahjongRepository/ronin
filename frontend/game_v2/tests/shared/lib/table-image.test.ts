@@ -64,12 +64,10 @@ describe("table image", () => {
         const outcome = await loading;
         applyTableImage(raw);
 
-        expect([
-            images.made[0]?.getAttribute("src"),
-            outcome,
-            JSON.parse(localStorage.getItem(KEY) ?? "null"),
-            shown(),
-        ]).toEqual([safe, { href: safe, kind: "loaded" }, safe, `url("${safe}")`]);
+        expect(images.made[0]?.getAttribute("src")).toBe(safe);
+        expect(outcome).toEqual({ href: safe, kind: "loaded" });
+        expect(JSON.parse(localStorage.getItem(KEY) ?? "null")).toBe(safe);
+        expect(shown()).toBe(`url("${safe}")`);
     });
 
     it("reports the image shown even when storage refuses to keep it", () => {
@@ -79,10 +77,8 @@ describe("table image", () => {
 
         applyTableImage("https://example.com/felt.jpg");
 
-        expect([pageTableImage(), shown()]).toEqual([
-            "https://example.com/felt.jpg",
-            'url("https://example.com/felt.jpg")',
-        ]);
+        expect(pageTableImage()).toBe("https://example.com/felt.jpg");
+        expect(shown()).toBe('url("https://example.com/felt.jpg")');
     });
 
     it("reports a load that a newer load or a removal overtook as superseded", async () => {

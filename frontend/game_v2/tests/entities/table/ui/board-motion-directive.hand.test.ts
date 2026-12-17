@@ -84,9 +84,9 @@ describe("moving hand feedback", () => {
         await showMovingHand(tiles, 0);
         await showMovingHand(tiles.toReversed(), 1);
         const moving = getMovingFace();
-        animations.forEach((animation) => {
+        for (const animation of animations) {
             animation.currentTime = 60;
-        });
+        }
         await showMovingHand(
             tiles.toReversed().map((tile) => ({ ...tile, state: "disabled" })),
             1,
@@ -96,36 +96,30 @@ describe("moving hand feedback", () => {
             tiles.toReversed().map((tile) => ({ ...tile, state: "selected" })),
             1,
         );
-        expect([
-            getMovingFace(),
-            getComputedStyle(moving).filter,
-            getComputedStyle(moving).outline,
-            getComputedStyle(moving).outlineOffset,
-            animations.map((animation) => animation.currentTime),
-            hiddenTiles(),
-            host.querySelector(".board-motion"),
-        ]).toEqual([moving, "", "red solid 3px", "2px", [60, 60], 0, null]);
+        expect(getMovingFace()).toBe(moving);
+        expect(getComputedStyle(moving).filter).toBe("");
+        expect(getComputedStyle(moving).outline).toBe("red solid 3px");
+        expect(getComputedStyle(moving).outlineOffset).toBe("2px");
+        expect(animations.map((animation) => animation.currentTime)).toEqual([60, 60]);
+        expect(hiddenTiles()).toBe(0);
+        expect(host.querySelector(".board-motion")).toBeNull();
     });
 });
 
 describe("shared tile depth", () => {
     it("stages a revealed hand inside its native slots and keeps its timing through redraws, which measure no tile", async () => {
         const { state, view } = await startRevealingHand();
-        expect([
-            animations.length,
-            host.querySelectorAll(".hand-tile > .board-reveal-back").length,
-            host.querySelector(".board-motion"),
-        ]).toEqual([13, 13, null]);
+        expect(animations).toHaveLength(13);
+        expect(host.querySelectorAll(".hand-tile > .board-reveal-back")).toHaveLength(13);
+        expect(host.querySelector(".board-motion")).toBeNull();
         animations[0].finish();
         animations[5].currentTime = 90;
         vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
         await show(state, { mode: "step", sequence: 1 }, { view });
-        expect([
-            animations.length,
-            animations[5].currentTime,
-            host.querySelectorAll(".hand-tile > .board-reveal-back").length,
-            tileBoxReads(),
-        ]).toEqual([13, 90, 12, 0]);
+        expect(animations).toHaveLength(13);
+        expect(animations[5].currentTime).toBe(90);
+        expect(host.querySelectorAll(".hand-tile > .board-reveal-back")).toHaveLength(12);
+        expect(tileBoxReads()).toBe(0);
         render(nothing, host);
         expect(animations.map((animation) => animation.playState)).toEqual(Array(13).fill("idle"));
     });
@@ -141,9 +135,10 @@ describe("shared tile depth", () => {
             { view },
         );
         const backs = [...host.querySelectorAll(".hand-tile > .board-reveal-back")];
-        expect([backs.length, backs.every((back) => back.classList.contains("tile-back"))]).toEqual(
-            [13, true],
-        );
+        expect(backs).toHaveLength(13);
+        for (const back of backs) {
+            expect(back.classList).toContain("tile-back");
+        }
     });
 });
 
@@ -154,7 +149,8 @@ describe("side hand depth", () => {
             const { player } = movingHand(seat);
             const [start, end] = getAnimationFrames(animations[0]);
             expect(animations).toHaveLength(2);
-            expect([hiddenTiles(), host.querySelector(".board-motion")]).toEqual([0, null]);
+            expect(hiddenTiles()).toBe(0);
+            expect(host.querySelector(".board-motion")).toBeNull();
             expect([start.left, start.top, start.transform]).toEqual([
                 undefined,
                 undefined,
@@ -217,9 +213,8 @@ describe("replay motion", () => {
     it("settles the previous hand before measuring the next move", async () => {
         await showMovingHand(tiles, 0, "replay");
         await showMovingHand(tiles.toReversed(), 1, "replay");
-        expect([animations.length, host.querySelectorAll(".hand-tile--parted").length]).toEqual([
-            2, 2,
-        ]);
+        expect(animations).toHaveLength(2);
+        expect(host.querySelectorAll(".hand-tile--parted")).toHaveLength(2);
         await showMovingHand(tiles, 2, "replay");
         expect(animations.map((animation) => animation.playState)).toEqual([
             "idle",
@@ -228,10 +223,11 @@ describe("replay motion", () => {
             "paused",
         ]);
         expect(getAnimationFrames(animations[2])[0].translate).toBe("64px 0px");
-        expect([hiddenTiles(), host.querySelector(".board-motion")]).toEqual([0, null]);
-        animations.forEach((animation) => {
+        expect(hiddenTiles()).toBe(0);
+        expect(host.querySelector(".board-motion")).toBeNull();
+        for (const animation of animations) {
             animation.finish();
-        });
+        }
         await Promise.resolve();
         expect(host.querySelectorAll(".hand-tile--parted")).toHaveLength(0);
     });
@@ -241,9 +237,9 @@ describe("replay motion", () => {
         await showMovingHand(tiles.toReversed(), 1, "replay");
         const slot = host.querySelector(".hand-tile");
         host.querySelector(".hand-tile > .tile")?.replaceWith(document.createElement("span"));
-        const marked = slot?.classList.contains("hand-tile--parted");
+        expect(slot?.classList.contains("hand-tile--parted")).toBe(true);
         render(nothing, host);
-        expect([marked, slot?.classList.contains("hand-tile--parted")]).toEqual([true, false]);
+        expect(slot?.classList.contains("hand-tile--parted")).toBe(false);
     });
 
     it("animates only the newest move when replay steps share a render task", async () => {

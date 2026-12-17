@@ -142,9 +142,9 @@ describe("applyEvent - draw", () => {
         const next = applyEvent(state, makeLiveDrawEvent({ seat: 2, tileId: 60 }));
 
         expect(next.players[2].tiles).toEqual([...state.players[2].tiles, 60]);
-        expect([next.players[2].drawnTileId, next.currentPlayerSeat, next.tilesRemaining]).toEqual([
-            60, 2, 69,
-        ]);
+        expect(next.players[2].drawnTileId).toBe(60);
+        expect(next.currentPlayerSeat).toBe(2);
+        expect(next.tilesRemaining).toBe(69);
     });
 
     test("keeps a replay draw's recorded count", () => {
@@ -184,15 +184,11 @@ describe("applyEvent - hidden hands", () => {
         const drawn = applyEvent(liveDeal(), makeDrawNoticeEvent(1));
         const next = applyEvent(drawn, makeDiscardEvent({ seat: 1, tileId: 100 }));
 
-        expect([
-            drawn.currentPlayerSeat,
-            drawn.players[1].concealedCount,
-            drawn.tilesRemaining,
-        ]).toEqual([1, 14, 69]);
-        expect([drawn.players[1].drawnConcealed, next.players[1].drawnConcealed]).toEqual([
-            true,
-            false,
-        ]);
+        expect(drawn.currentPlayerSeat).toBe(1);
+        expect(drawn.players[1].concealedCount).toBe(14);
+        expect(drawn.players[1].drawnConcealed).toBe(true);
+        expect(drawn.tilesRemaining).toBe(69);
+        expect(next.players[1].drawnConcealed).toBe(false);
         expect(next.players[1].concealedCount).toBe(13);
         expect(next.players[1].discards.map((d) => d.tileId)).toEqual([100]);
         expect(next.tilesRemaining).toBe(69);
@@ -297,7 +293,8 @@ describe("applyEvent - riichi_declared", () => {
             makeRiichiDeclaredEvent({ riichiSticks: 3, score: 23_000, seat: 1 }),
         );
 
-        expect([next.players[1].score, next.riichiSticks]).toEqual([23_000, 3]);
+        expect(next.players[1].score).toBe(23_000);
+        expect(next.riichiSticks).toBe(3);
     });
 });
 
@@ -451,7 +448,8 @@ describe("applyEvent - game_reconnected", () => {
 
         const table = applyEvent(createInitialTableState(), later);
 
-        expect([shownRound(table), table.firstDealerSeat]).toEqual(["South 3", 3]);
+        expect(shownRound(table)).toBe("South 3");
+        expect(table.firstDealerSeat).toBe(3);
     });
 });
 

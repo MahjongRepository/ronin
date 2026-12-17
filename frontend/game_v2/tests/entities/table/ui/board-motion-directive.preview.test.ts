@@ -97,14 +97,16 @@ function startsAfter(ms: number): readonly (CSSNumberish | null)[] {
     return animations.filter(inBottomHand).map((animation) => animation.startTime);
 }
 
-function runningMotion(): readonly unknown[] {
-    return [
-        host.querySelectorAll(".board-motion__tile").length,
-        animations.filter((animation) => animation.playState !== "idle").length,
-        vi.getTimerCount(),
-        hiddenTiles(),
-    ];
+function runningMotion(): Record<string, number> {
+    return {
+        flyingCopies: host.querySelectorAll(".board-motion__tile").length,
+        hiddenTiles: hiddenTiles(),
+        running: animations.filter((animation) => animation.playState !== "idle").length,
+        timers: vi.getTimerCount(),
+    };
 }
+
+const NO_MOTION = { flyingCopies: 0, hiddenTiles: 0, running: 0, timers: 0 };
 
 describe("own discard preview", () => {
     beforeEach(() => {
@@ -119,11 +121,9 @@ describe("own discard preview", () => {
         draw(discardDraw(dealt), RESET, PREVIEWED);
         await show(discardDraw(dealt), ANSWERED, ADOPTED);
         const flight = flightAnimation();
-        expect([
-            animations.length,
-            flight === undefined ? null : getAnimationFrames(flight)[0].translate,
-            hiddenTiles(),
-        ]).toEqual([1, "409px 293px", 1]);
+        expect(animations).toHaveLength(1);
+        expect(getAnimationFrames(flight!)[0].translate).toBe("409px 293px");
+        expect(hiddenTiles()).toBe(1);
     });
 
     it("keeps the flying copy, its hidden slot and the hand's close deadline when the matching answer comes mid-flight", async () => {
@@ -131,14 +131,13 @@ describe("own discard preview", () => {
         const started = animations.length;
         vi.advanceTimersByTime(100);
         await show(sent, ANSWERED, ADOPTED);
-        const kept = [host.querySelector(".board-motion__tile") === flight, animations.length];
-        const [waiting, released] = [CLOSE_RELEASE_MS - 101, 1].map((ms) => startsAfter(ms));
-        expect([kept, hiddenTiles(), waiting, released]).toEqual([
-            [true, started],
-            1,
-            Array.from(closes, () => 9000),
-            Array.from(closes, () => RELEASED_AT),
-        ]);
+        expect(host.querySelector(".board-motion__tile")).toBe(flight);
+        expect(animations).toHaveLength(started);
+        const waiting = startsAfter(CLOSE_RELEASE_MS - 101);
+        expect(waiting).toEqual(Array.from(closes, () => 9000));
+        const released = startsAfter(1);
+        expect(released).toEqual(Array.from(closes, () => RELEASED_AT));
+        expect(hiddenTiles()).toBe(1);
     });
 
     it("leaves the hand's close running when the matching answer comes inside it", async () => {
@@ -148,12 +147,12 @@ describe("own discard preview", () => {
         vi.advanceTimersByTime(CLOSE_RELEASE_MS + 50);
         const started = animations.length;
         await show(sent, ANSWERED, ADOPTED);
-        const running = closes.map((animation) => [animation.playState, animation.startTime]);
-        expect([animations.length - started, closes.length, running]).toEqual([
-            0,
-            8,
-            Array.from(closes, () => ["paused", 9500]),
-        ]);
+        expect(animations).toHaveLength(started);
+        expect(closes).toHaveLength(8);
+        for (const close of closes) {
+            expect(close.playState).toBe("paused");
+            expect(close.startTime).toBe(9500);
+        }
     });
 
     it("starts nothing when the matching answer comes after the landing, and holds the next draw from the preview's landing", async () => {
@@ -162,27 +161,26 @@ describe("own discard preview", () => {
         const sent = await landPreviewedTsumogiri();
         now.mockReturnValue(1300);
         await show(sent, ANSWERED, { ...ADOPTED, ...view });
-        const landed = [animations.length, hiddenTiles()];
+        expect(animations).toHaveLength(1);
+        expect(hiddenTiles()).toBe(0);
         await show(opponentDrew(sent), { mode: "step", sequence: 2 }, view);
-        expect([landed, animations.at(-1)?.effect?.getTiming().duration]).toEqual([
-            [1, 0],
+        expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
             BOARD_MOTION.landing + BOARD_MOTION.drawHold - 300,
-        ]);
+        );
     });
 
     it("puts a refused tile back in the hand at once, with no copy left flying and no close to come", async () => {
         await sendTedashi();
         await show(drawn(table(true)), RESET, REPLACED);
-        expect([
-            host.querySelectorAll(`[data-area='bottom-hand'] [data-tile-id='${TEDASHI_TILE}']`)
-                .length,
-            runningMotion(),
-        ]).toEqual([1, [0, 0, 0, 0]]);
+        expect(
+            host.querySelectorAll(`[data-area='bottom-hand'] [data-tile-id='${TEDASHI_TILE}']`),
+        ).toHaveLength(1);
+        expect(runningMotion()).toEqual(NO_MOTION);
     });
 
     it("snaps to another tile the answer discards, with no motion running", async () => {
         await sendTedashi();
         await show(discardDraw(table(true)), ANSWERED, REPLACED);
-        expect(runningMotion()).toEqual([0, 0, 0, 0]);
+        expect(runningMotion()).toEqual(NO_MOTION);
     });
 });

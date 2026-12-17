@@ -80,18 +80,6 @@ function socketError(at: number): LiveEvent {
     return { at, detail: "", kind: "transport_error" };
 }
 
-/** What `event` asks for at the connect deadline of a socket that never opened. */
-function connectTimeoutEffects(event: (at: number) => LiveEvent): readonly ClientEffect[] {
-    const { state } = clientScenario();
-    return stepGameClient(state, event(nextDeadline(state) ?? 0)).effects;
-}
-
-/** What a socket error asks for once the resync request of a client that lost step at 5000 comes due. */
-function resyncDueEffects(state: LiveClient): readonly ClientEffect[] {
-    const desynced = stepGameClient(state, message(5000, { [WIRE_KEY.EVENT_TYPE]: 999 })).state;
-    return stepGameClient(desynced, socketError(5000 + RESYNC_ANSWER_MS)).effects;
-}
-
 function playingScenario(): ReturnType<typeof clientScenario> {
     const scenario = clientScenario();
     scenario.step(opened(0));
@@ -107,10 +95,8 @@ describe("stepGameClient - round confirm", () => {
         const roundEnd = message(100, wireRoundEnd(5));
         const sent = { message: buildConfirmRoundAction(5), type: "send" } as const;
 
-        expect([scenario.step(roundEnd), nextDeadline(scenario.state)]).toEqual([
-            [],
-            100 + CALLOUT_MS,
-        ]);
+        expect(scenario.step(roundEnd)).toEqual([]);
+        expect(nextDeadline(scenario.state)).toBe(100 + CALLOUT_MS);
         expect(scenario.step(tick(60_000))).toEqual([]);
         expect(scenario.step(confirm(60_100))).toEqual([sent]);
         expect(roundConfirmOf(scenario.state)).toEqual({
@@ -137,10 +123,8 @@ describe("stepGameClient - round confirm", () => {
         scenario.step(message(100, wireRoundEnd(5)));
 
         scenario.step(message(600, WIRE_ROUND_STARTED));
-        expect([roundConfirmOf(scenario.state), scenario.state.table.phase]).toEqual([
-            null,
-            "in_round",
-        ]);
+        expect(roundConfirmOf(scenario.state)).toBeNull();
+        expect(scenario.state.table.phase).toBe("in_round");
         expect(scenario.step(confirm(700))).toEqual([]);
     });
 
@@ -205,15 +189,13 @@ describe("stepGameClient - opening screen", () => {
         const scenario = startConfirmScenario();
         const seating = shownSeating(scenario.state);
 
-        expect([
-            scenario.state.opening,
-            roundConfirmOf(scenario.state),
-            nextDeadline(scenario.state),
-        ]).toEqual([
-            { cause: "start", kind: "showing" },
-            { deadline: 10_000, kind: "owed", waitId: 1 },
-            null,
-        ]);
+        expect(scenario.state.opening).toEqual({ cause: "start", kind: "showing" });
+        expect(roundConfirmOf(scenario.state)).toEqual({
+            deadline: 10_000,
+            kind: "owed",
+            waitId: 1,
+        });
+        expect(nextDeadline(scenario.state)).toBeNull();
         expect(seating).toEqual([
             "Hanchan",
             "East 1",
@@ -224,18 +206,17 @@ describe("stepGameClient - opening screen", () => {
                 ["N", "P3", "25,000"],
             ],
         ]);
-        expect([scenario.step(tick(12_000)), shownSeating(scenario.state)]).toEqual([[], seating]);
+        expect(scenario.step(tick(12_000))).toEqual([]);
+        expect(shownSeating(scenario.state)).toEqual(seating);
         expect(openingControlsOf(scenario.state)).toEqual({
             action: "OK",
             secondsLeft: 0,
             waiting: false,
         });
         scenario.step(message(12_100, WIRE_FIRST_DRAW));
-        expect([
-            scenario.state.opening,
-            shownSeating(scenario.state),
-            decisionOf(scenario.state)?.waitId,
-        ]).toEqual([{ kind: "closed" }, null, 2]);
+        expect(scenario.state.opening).toEqual({ kind: "closed" });
+        expect(shownSeating(scenario.state)).toBeNull();
+        expect(decisionOf(scenario.state)?.waitId).toBe(2);
     });
 
     it("sends the start confirm on the OK once by its wait id, then waits for the others with its time still counting, and a refusal naming it reopens the OK", () => {
@@ -244,34 +225,38 @@ describe("stepGameClient - opening screen", () => {
         expect(scenario.step(confirmOpening(1000))).toEqual([
             { message: buildConfirmRoundAction(1), type: "send" },
         ]);
-        expect([openingControlsOf(scenario.state), scenario.step(confirmOpening(1100))]).toEqual([
-            { action: null, secondsLeft: 9, waiting: true },
-            [],
-        ]);
+        expect(openingControlsOf(scenario.state)).toEqual({
+            action: null,
+            secondsLeft: 9,
+            waiting: true,
+        });
+        expect(scenario.step(confirmOpening(1100))).toEqual([]);
         expect(scenario.step(confirm(1200))).toEqual([]);
         scenario.step(message(1300, wireSessionError(SESSION_ERROR_CODE.RATE_LIMITED, 1)));
-        expect([roundConfirmOf(scenario.state), openingControlsOf(scenario.state)]).toEqual([
-            { deadline: 10_000, kind: "owed", waitId: 1 },
-            { action: "OK", secondsLeft: 9, waiting: false },
-        ]);
+        expect(roundConfirmOf(scenario.state)).toEqual({
+            deadline: 10_000,
+            kind: "owed",
+            waitId: 1,
+        });
+        expect(openingControlsOf(scenario.state)).toEqual({
+            action: "OK",
+            secondsLeft: 9,
+            waiting: false,
+        });
     });
 
     it("closes the start screen on the OK of a seat the first deal awaits no confirm of, sending nothing, and opens none on a reconnect after it", () => {
         const scenario = playingScenario();
 
         expect(scenario.step(confirmOpening(1000))).toEqual([]);
-        expect([
-            scenario.state.opening,
-            takesIntent(scenario.state, { type: "confirm_opening" }),
-        ]).toEqual([{ kind: "closed" }, false]);
+        expect(scenario.state.opening).toEqual({ kind: "closed" });
+        expect(takesIntent(scenario.state, { type: "confirm_opening" })).toBe(false);
         scenario.step(closed(4000, 1006));
         scenario.step(tick(5000));
         scenario.step(opened(5000));
         scenario.step(message(5100, WIRE_GAME_RECONNECTED));
-        expect([scenario.state.notice?.kind, shownSeating(scenario.state)]).toEqual([
-            "reconnected",
-            null,
-        ]);
+        expect(scenario.state.notice?.kind).toBe("reconnected");
+        expect(shownSeating(scenario.state)).toBeNull();
     });
 
     it("shows the start screen on a fresh page's snapshot of the start confirm, the OK owed on the time the server's elapsed time leaves, or waiting once the seat confirmed", () => {
@@ -282,17 +267,17 @@ describe("stepGameClient - opening screen", () => {
         confirmed.step(opened(0));
         confirmed.step(message(100, wireStartConfirmSnapshot(false, 4, 0)));
 
-        expect([owed.state.opening, roundConfirmOf(owed.state)]).toEqual([
-            { cause: "start", kind: "showing" },
-            { deadline: 7100, kind: "owed", waitId: 4 },
-        ]);
+        expect(owed.state.opening).toEqual({ cause: "start", kind: "showing" });
+        expect(roundConfirmOf(owed.state)).toEqual({ deadline: 7100, kind: "owed", waitId: 4 });
         expect(owed.step(confirmOpening(200))).toEqual([
             { message: buildConfirmRoundAction(4), type: "send" },
         ]);
-        expect([confirmed.state.opening, openingControlsOf(confirmed.state)]).toEqual([
-            { cause: "start", kind: "showing" },
-            { action: null, secondsLeft: null, waiting: true },
-        ]);
+        expect(confirmed.state.opening).toEqual({ cause: "start", kind: "showing" });
+        expect(openingControlsOf(confirmed.state)).toEqual({
+            action: null,
+            secondsLeft: null,
+            waiting: true,
+        });
     });
 
     it("opens the resume screen on a fresh page's first snapshot with the game type, round, dealer and scores now, for its own time, and not on a second reconnect", () => {
@@ -300,46 +285,39 @@ describe("stepGameClient - opening screen", () => {
         scenario.step(opened(0));
         scenario.step(message(100, WIRE_SECOND_DEALER_SNAPSHOT));
 
-        expect([shownSeating(scenario.state), nextDeadline(scenario.state)]).toEqual([
+        expect(shownSeating(scenario.state)).toEqual([
+            "Hanchan",
+            "East 2, 1 honba",
             [
-                "Hanchan",
-                "East 2, 1 honba",
-                [
-                    ["E", "P2", "27,000"],
-                    ["S", "B1", "26,000"],
-                    ["W", "B2", "25,000"],
-                    ["N", "P1", "28,000"],
-                ],
+                ["E", "P2", "27,000"],
+                ["S", "B1", "26,000"],
+                ["W", "B2", "25,000"],
+                ["N", "P1", "28,000"],
             ],
-            5100,
         ]);
+        expect(nextDeadline(scenario.state)).toBe(5100);
         scenario.step(tick(5100));
         scenario.step(closed(6000, 1006));
         scenario.step(tick(7000));
         scenario.step(opened(7000));
         scenario.step(message(7100, WIRE_SECOND_DEALER_SNAPSHOT));
-        expect([scenario.state.notice?.kind, shownSeating(scenario.state)]).toEqual([
-            "reconnected",
-            null,
-        ]);
+        expect(scenario.state.notice?.kind).toBe("reconnected");
+        expect(shownSeating(scenario.state)).toBeNull();
     });
 });
 
 describe("stepGameClient", () => {
     it("keeps the furiten last reported to the seat until a new deal clears it", () => {
         const scenario = playingScenario();
-        function furitenAfter(event: LiveEvent): boolean {
-            scenario.step(event);
-            return scenario.state.furiten;
-        }
-        const roundEnd = message(250, wireRoundEnd(5));
 
-        expect([
-            furitenAfter(message(100, { [WIRE_KEY.FURITEN]: true, [WIRE_KEY.EVENT_TYPE]: 11 })),
-            furitenAfter(message(200, WIRE_DRAW)),
-            furitenAfter(roundEnd),
-            furitenAfter(message(300, WIRE_ROUND_STARTED)),
-        ]).toEqual([true, true, true, false]);
+        scenario.step(message(100, { [WIRE_KEY.FURITEN]: true, [WIRE_KEY.EVENT_TYPE]: 11 }));
+        expect(scenario.state.furiten).toBe(true);
+        scenario.step(message(200, WIRE_DRAW));
+        expect(scenario.state.furiten).toBe(true);
+        scenario.step(message(250, wireRoundEnd(5)));
+        expect(scenario.state.furiten).toBe(true);
+        scenario.step(message(300, WIRE_ROUND_STARTED));
+        expect(scenario.state.furiten).toBe(false);
     });
 
     it("ends a game no round result preceded on its final scores alone, and takes no server message after it, so the table stays as the game's end left it", () => {
@@ -352,8 +330,9 @@ describe("stepGameClient", () => {
         expect(scenario.step(message(200, WIRE_ROUND_STARTED))).toEqual([]);
         expect(scenario.step(message(300, { [WIRE_KEY.EVENT_TYPE]: 99 }))).toEqual([]);
         expect(scenario.state.table).toBe(ended.table);
-        expect([scenario.state.table.phase, desyncOf(scenario.state)?.unreadMessages ?? 0]).toEqual(
-            ["game_ended", desyncOf(ended)?.unreadMessages ?? 0],
+        expect(scenario.state.table.phase).toBe("game_ended");
+        expect(desyncOf(scenario.state)?.unreadMessages ?? 0).toBe(
+            desyncOf(ended)?.unreadMessages ?? 0,
         );
     });
 
@@ -367,24 +346,27 @@ describe("stepGameClient", () => {
             confirm(800),
         ];
 
-        expect(ignored.map((event) => scenario.step(event))).toEqual([[], [], [], []]);
-        expect([scenario.state, before.now]).toEqual([{ ...before, now: 800 }, 0]);
+        for (const event of ignored) {
+            expect(scenario.step(event)).toEqual([]);
+        }
+        expect(before.now).toBe(0);
+        expect(scenario.state).toEqual({ ...before, now: 800 });
         scenario.step(message(1000, wireRoundEnd(5)));
         const called = scenario.state;
+        expect(called.calls).not.toBeNull();
         scenario.step(socketError(1000 + CALLOUT_MS));
-        expect([called.calls === null, scenario.state]).toEqual([
-            false,
-            { ...called, calls: null, now: 1000 + CALLOUT_MS },
+        expect(scenario.state).toEqual({ ...called, calls: null, now: 1000 + CALLOUT_MS });
+        scenario.step(message(5000, { [WIRE_KEY.EVENT_TYPE]: 999 }));
+        expect(scenario.step(socketError(5000 + RESYNC_ANSWER_MS))).toEqual([
+            { message: buildResyncMessage(), type: "send" },
         ]);
-        expect([
-            connectTimeoutEffects(tick),
-            connectTimeoutEffects(socketError),
-            resyncDueEffects(scenario.state),
-        ]).toEqual([
-            [{ type: "close_socket" }],
-            [],
-            [{ message: buildResyncMessage(), type: "send" }],
+
+        const unopened = clientScenario().state;
+        const connectDeadline = nextDeadline(unopened) ?? 0;
+        expect(stepGameClient(unopened, tick(connectDeadline)).effects).toEqual([
+            { type: "close_socket" },
         ]);
+        expect(stepGameClient(unopened, socketError(connectDeadline)).effects).toEqual([]);
     });
 
     it("shows each seat's sticker until its own time is past, a seat's next replacing its last", () => {

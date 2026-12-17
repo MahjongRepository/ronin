@@ -71,15 +71,31 @@ function editImage(host: HTMLElement, url: string): void {
     );
 }
 
-function imageState(host: HTMLElement): unknown[] {
-    return [
-        document.documentElement.style.getPropertyValue("--ronin-table-image"),
-        localStorage.getItem("ronin.v2.table-image"),
-        host.querySelector<HTMLButtonElement>(".board-image__apply")?.disabled,
-        host.querySelector<HTMLElement>(".board-image__error")?.hidden,
-        host.querySelector(".board-image__remove") !== null,
-    ];
+interface ImageState {
+    readonly shown: string;
+    readonly stored: string | null;
+    readonly applyDisabled: boolean | undefined;
+    readonly errorHidden: HTMLElement["hidden"] | undefined;
+    readonly removable: boolean;
 }
+
+function imageState(host: HTMLElement): ImageState {
+    return {
+        applyDisabled: host.querySelector<HTMLButtonElement>(".board-image__apply")?.disabled,
+        errorHidden: host.querySelector<HTMLElement>(".board-image__error")?.hidden,
+        removable: host.querySelector(".board-image__remove") !== null,
+        shown: document.documentElement.style.getPropertyValue("--ronin-table-image"),
+        stored: localStorage.getItem("ronin.v2.table-image"),
+    };
+}
+
+const NO_IMAGE: ImageState = {
+    applyDisabled: true,
+    errorHidden: true,
+    removable: false,
+    shown: "",
+    stored: null,
+};
 
 function tableColourLocked(host: HTMLElement): boolean[] {
     return Array.from(
@@ -109,12 +125,13 @@ describe("board preview", () => {
         await settle(PendingImage.made[0], "error");
 
         resetBoard(host);
-        const [, , , afterFailure] = imageState(host);
+        const afterFailure = imageState(host);
         submitImage(host, "https://example.com/slow.jpg");
         resetBoard(host);
         await settle(PendingImage.made[1], "load");
 
-        expect([afterFailure, imageState(host)[2]]).toEqual([true, false]);
+        expect(afterFailure.errorHidden).toBe(true);
+        expect(imageState(host).applyDisabled).toBe(false);
     });
 
     it("marks Ronin pressed again when a failed FluffyStuff load hands the choice back, with no redraw", () => {
@@ -126,7 +143,8 @@ describe("board preview", () => {
         const picked = pressedTileSets(host);
         applyTileSet("ronin");
 
-        expect([picked, pressedTileSets(host)]).toEqual([["fluffy-stuff"], ["ronin"]]);
+        expect(picked).toEqual(["fluffy-stuff"]);
+        expect(pressedTileSets(host)).toEqual(["ronin"]);
     });
 
     it("applies a table image only once it has loaded, and keeps the table when one fails to load", async () => {
@@ -134,30 +152,26 @@ describe("board preview", () => {
         const host = mountPage();
 
         submitImage(host, "https://example.com/felt.jpg");
-        const loading = [...imageState(host), tableColourLocked(host)];
+        const loading = imageState(host);
+        const lockedWhileLoading = tableColourLocked(host);
         await settle(PendingImage.made[0], "load");
-        const loaded = [...imageState(host), tableColourLocked(host)];
+        const loaded = imageState(host);
+        const lockedOnceLoaded = tableColourLocked(host);
         submitImage(host, "https://example.com/missing.jpg");
         await settle(PendingImage.made[1], "error");
 
-        expect([loading, loaded, imageState(host)]).toEqual([
-            ["", null, true, true, false, Array(6).fill(false)],
-            [
-                'url("https://example.com/felt.jpg")',
-                '"https://example.com/felt.jpg"',
-                false,
-                true,
-                true,
-                Array(6).fill(true),
-            ],
-            [
-                'url("https://example.com/felt.jpg")',
-                '"https://example.com/felt.jpg"',
-                false,
-                false,
-                true,
-            ],
-        ]);
+        const felt: ImageState = {
+            applyDisabled: false,
+            errorHidden: true,
+            removable: true,
+            shown: 'url("https://example.com/felt.jpg")',
+            stored: '"https://example.com/felt.jpg"',
+        };
+        expect(loading).toEqual(NO_IMAGE);
+        expect(lockedWhileLoading).toEqual(Array(6).fill(false));
+        expect(loaded).toEqual(felt);
+        expect(lockedOnceLoaded).toEqual(Array(6).fill(true));
+        expect(imageState(host)).toEqual({ ...felt, errorHidden: false });
     });
 
     it("drops a slow load once the address is edited and loads the edited one on Enter", async () => {
@@ -171,21 +185,18 @@ describe("board preview", () => {
         const afterSlow = imageState(host);
         await settle(PendingImage.made[1], "load");
 
-        expect([editing, afterSlow]).toEqual([
-            ["", null, true, true, false],
-            ["", null, true, true, false],
-        ]);
-        expect([
-            ...imageState(host),
-            host.querySelector<HTMLInputElement>(".board-image__url")?.value,
-        ]).toEqual([
-            'url("https://example.com/edited.jpg")',
-            '"https://example.com/edited.jpg"',
-            false,
-            true,
-            true,
+        expect(editing).toEqual(NO_IMAGE);
+        expect(afterSlow).toEqual(NO_IMAGE);
+        expect(imageState(host)).toEqual({
+            applyDisabled: false,
+            errorHidden: true,
+            removable: true,
+            shown: 'url("https://example.com/edited.jpg")',
+            stored: '"https://example.com/edited.jpg"',
+        });
+        expect(host.querySelector<HTMLInputElement>(".board-image__url")?.value).toBe(
             "https://example.com/edited.jpg",
-        ]);
+        );
     });
 
     it("applies nothing from a load that finishes after the page is gone", async () => {
@@ -196,10 +207,8 @@ describe("board preview", () => {
         mounted.at(-1)?.dispose();
         await settle(PendingImage.made[0], "load");
 
-        expect([
-            document.documentElement.style.getPropertyValue("--ronin-table-image"),
-            localStorage.getItem("ronin.v2.table-image"),
-            host.childElementCount,
-        ]).toEqual(["", null, 0]);
+        expect(document.documentElement.style.getPropertyValue("--ronin-table-image")).toBe("");
+        expect(localStorage.getItem("ronin.v2.table-image")).toBeNull();
+        expect(host.childElementCount).toBe(0);
     });
 });

@@ -44,16 +44,6 @@ function renderListedFor(user: SessionUser): HTMLElement {
     return host;
 }
 
-function renderPlaying(returnToGame: () => void): HTMLElement {
-    const state = lobbyStateOf(ACCOUNT);
-    state.liveGame.playing = true;
-    state.rooms = { myRoomId: "r1", rooms: LISTED_ROOMS };
-    const host = document.createElement("main");
-    document.body.append(host);
-    renderLobby(host, state, { ...NO_ACTIONS, returnToGame });
-    return host;
-}
-
 afterEach(() => {
     document.body.replaceChildren();
 });
@@ -61,7 +51,12 @@ afterEach(() => {
 describe("renderLobby", () => {
     it("offers a playing user only the way back into their game, even over the table whose game it is", () => {
         const returnToGame = vi.fn();
-        const host = renderPlaying(returnToGame);
+        const state = lobbyStateOf(ACCOUNT);
+        state.liveGame.playing = true;
+        state.rooms = { myRoomId: "r1", rooms: LISTED_ROOMS };
+        const host = document.createElement("main");
+        document.body.append(host);
+        renderLobby(host, state, { ...NO_ACTIONS, returnToGame });
 
         host.querySelector<HTMLButtonElement>(".lobby-return-btn")?.click();
 
@@ -81,7 +76,9 @@ describe("renderLobby", () => {
         renderLobby(host, state, { ...NO_ACTIONS, playWithBots });
 
         const tiles = [...host.querySelectorAll<HTMLButtonElement>(".lobby-bots-btn")];
-        tiles.forEach((tile) => tile.click());
+        for (const tile of tiles) {
+            tile.click();
+        }
 
         expect(
             tiles.map((tile) => [
@@ -92,7 +89,7 @@ describe("renderLobby", () => {
             ["2 bots free", true],
             ["3 bots free", false],
         ]);
-        expect(playWithBots.mock.calls).toEqual([["hard"]]);
+        expect(playWithBots).toHaveBeenCalledExactlyOnceWith("hard");
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

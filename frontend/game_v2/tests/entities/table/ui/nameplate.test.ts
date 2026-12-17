@@ -65,14 +65,13 @@ describe("Nameplates", () => {
         });
         const right = plate(host, "right");
         right.click();
-        expect([
-            right.tagName,
-            right.getAttribute("aria-expanded"),
-            right.querySelector(".nameplate__muted") !== null,
-            plate(host, "top").getAttribute("aria-expanded"),
-            plate(host, "top").querySelector(".nameplate__muted"),
-            plate(host, "bottom").tagName,
-            onToggleMenu.mock.calls,
-        ]).toEqual(["BUTTON", "true", true, "false", null, "DIV", [[1]]]);
+        expect(right.tagName).toBe("BUTTON");
+        expect(right.getAttribute("aria-expanded")).toBe("true");
+        expect(right.querySelector(".nameplate__muted")).not.toBeNull();
+        const top = plate(host, "top");
+        expect(top.getAttribute("aria-expanded")).toBe("false");
+        expect(top.querySelector(".nameplate__muted")).toBeNull();
+        expect(plate(host, "bottom").tagName).toBe("DIV");
+        expect(onToggleMenu).toHaveBeenCalledExactlyOnceWith(1);
     });
 });

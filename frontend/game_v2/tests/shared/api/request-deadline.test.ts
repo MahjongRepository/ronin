@@ -72,10 +72,8 @@ describe.each(DEADLINED_REQUESTS)("$name", ({ request, timeoutMs }) => {
             caller.abort();
         });
 
-        expect([timedOut, aborted]).toEqual([
-            expect.objectContaining({ name: "TimeoutError" }),
-            expect.objectContaining({ name: "AbortError" }),
-        ]);
+        expect(timedOut).toMatchObject({ name: "TimeoutError" });
+        expect(aborted).toMatchObject({ name: "AbortError" });
         expect(vi.getTimerCount()).toBe(0);
     });
 });

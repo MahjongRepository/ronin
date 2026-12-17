@@ -53,11 +53,9 @@ describe("playDisplay", () => {
         expect(display.tileIntents.size).toBe(0);
         expect(handMarks(display).every(([, mark]) => mark === "waiting")).toBe(true);
         expect(expired.actions).toEqual(display.actions);
-        expect([display.decisionStanding, expired.decisionStanding, expired.countdown]).toEqual([
-            "open",
-            "expired",
-            { kind: "expired", move: "call" },
-        ]);
+        expect(display.decisionStanding).toBe("open");
+        expect(expired.decisionStanding).toBe("expired");
+        expect(expired.countdown).toEqual({ kind: "expired", move: "call" });
     });
 
     it("on the turn after a chi disables the types kuikae blocks and lets every other tile discard, expired too", () => {
@@ -111,21 +109,17 @@ describe("playDisplay", () => {
         expect(handMarks(display).filter(([, mark]) => mark !== "disabled")).toEqual([
             [120, "declaring"],
         ]);
-        expect([display.tileAction, display.actions[0].pressed]).toEqual(["riichi_discard", true]);
-        expect([
-            stepPlayUi(state, picking, toggle),
-            display.shortcuts.escape,
-            stepPlayUi(state, picking, { kind: "step_back" }),
-        ]).toEqual([
-            NO_PLAY_UI,
-            { command: { kind: "step_back" }, focusKey: "riichi-pick" },
-            NO_PLAY_UI,
-        ]);
-        expect([stale.tileAction, stale.tileIntents.get(120), stale.tileIntents.size]).toEqual([
-            "discard",
-            { tileId: 120, type: "discard" },
-            viewerTiles(state).length,
-        ]);
+        expect(display.tileAction).toBe("riichi_discard");
+        expect(display.actions[0].pressed).toBe(true);
+        expect(stepPlayUi(state, picking, toggle)).toEqual(NO_PLAY_UI);
+        expect(display.shortcuts.escape).toEqual({
+            command: { kind: "step_back" },
+            focusKey: "riichi-pick",
+        });
+        expect(stepPlayUi(state, picking, { kind: "step_back" })).toEqual(NO_PLAY_UI);
+        expect(stale.tileAction).toBe("discard");
+        expect(stale.tileIntents.get(120)).toEqual({ tileId: 120, type: "discard" });
+        expect(stale.tileIntents.size).toBe(viewerTiles(state).length);
     });
 
     it("turns a double ron's result to the page asked for, kept through a reconnect's copy of its deal, not by another deal", () => {
@@ -201,10 +195,8 @@ describe("playDisplay", () => {
         });
         const turned = { ...NO_PLAY_UI, resultPage: { page: 1, round: "any" } };
 
-        expect([playDisplay(gameEnd, NO_PLAY_UI).lastResult, lastResult.label]).toEqual([
-            null,
-            "Last hand",
-        ]);
+        expect(playDisplay(gameEnd, NO_PLAY_UI).lastResult).toBeNull();
+        expect(lastResult.label).toBe("Last hand");
         expect(reopened.effects).toEqual([]);
         expect(playDisplay(reopened.state, NO_PLAY_UI)).toMatchObject({
             lastResult: null,
@@ -229,17 +221,16 @@ function bottomRiver(display: PlayDisplay): readonly (number | undefined)[] {
 
 describe("playDisplay discard preview", () => {
     it("shows the sent discard in the river and out of the hand, naming the preview beside the cue, but never once motion is off", () => {
-        const [previewed, still] = [sentTurnDiscard(true), sentTurnDiscard(false)];
+        const previewed = sentTurnDiscard(true);
+        const still = sentTurnDiscard(false);
 
-        expect([
-            bottomRiver(previewed).at(-1),
-            handMarks(previewed).some(([tileId]) => tileId === 116),
-            previewed.motionPreview,
-        ]).toEqual([116, false, { id: 3, outcome: "none" }]);
-        expect([
-            bottomRiver(still).includes(116),
-            still.motionPreview,
-            handMarks(still).filter(([, mark]) => mark !== "waiting"),
-        ]).toEqual([false, { id: null, outcome: "none" }, [[116, "selected"]]]);
+        expect(bottomRiver(previewed).at(-1)).toBe(116);
+        expect(handMarks(previewed).map(([tileId]) => tileId)).not.toContain(116);
+        expect(previewed.motionPreview).toEqual({ id: 3, outcome: "none" });
+        expect(bottomRiver(still)).not.toContain(116);
+        expect(still.motionPreview).toEqual({ id: null, outcome: "none" });
+        expect(handMarks(still).filter(([, mark]) => mark !== "waiting")).toEqual([
+            [116, "selected"],
+        ]);
     });
 });

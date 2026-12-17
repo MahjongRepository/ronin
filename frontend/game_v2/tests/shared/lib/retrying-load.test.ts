@@ -62,17 +62,16 @@ function holdTries(load: Harness["load"]): (value: string) => void {
     };
 }
 
-/** Fire each retry the backoff arms from the `index`th on, letting the try it starts fail first. */
-async function spendRetries(harness: Harness, index = 0, at = 0): Promise<void> {
-    const delay = LOAD_RETRY_DELAYS_MS[index];
-    if (delay === undefined) {
-        return;
-    }
+/** Fire each retry the backoff arms, letting the try it starts fail first. */
+async function spendRetries(harness: Harness): Promise<void> {
     const { clock, load } = harness;
-    await vi.waitFor(() => expect(clock.timers).toHaveLength(index + 1));
-    clock.advanceTo(at + delay);
-    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(index + 2));
-    await spendRetries(harness, index + 1, at + delay);
+    let at = 0;
+    for (const [index, delay] of LOAD_RETRY_DELAYS_MS.entries()) {
+        await vi.waitFor(() => expect(clock.timers).toHaveLength(index + 1));
+        at += delay;
+        clock.advanceTo(at);
+        await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(index + 2));
+    }
 }
 
 describe("startRetryingLoad", () => {
@@ -130,11 +129,9 @@ describe("startRetryingLoad", () => {
         clock.advanceTo(LOAD_RETRY_DELAYS_MS[0]);
         await Promise.resolve();
 
-        expect([load.mock.calls.length, started.status(), started.value(), statuses]).toEqual([
-            2,
-            "retrying",
-            null,
-            ["retrying"],
-        ]);
+        expect(load).toHaveBeenCalledTimes(2);
+        expect(started.status()).toBe("retrying");
+        expect(started.value()).toBeNull();
+        expect(statuses).toEqual(["retrying"]);
     });
 });

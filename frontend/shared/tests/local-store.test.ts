@@ -15,12 +15,13 @@ afterEach(() => {
 describe("localStore", () => {
     it("reads back what it saved through its reader, and gives the fallback for nothing stored or no JSON", () => {
         const store = countStore();
-        const empty = store.load();
-        store.save(3);
-        const saved = store.load();
-        localStorage.setItem(KEY, "{broken");
+        expect(store.load()).toBe(0);
 
-        expect([empty, saved, store.load()]).toEqual([0, 3, 0]);
+        store.save(3);
+        expect(store.load()).toBe(3);
+
+        localStorage.setItem(KEY, "{broken");
+        expect(store.load()).toBe(0);
     });
 
     it("gives the fallback and keeps nothing where storage is blocked", () => {

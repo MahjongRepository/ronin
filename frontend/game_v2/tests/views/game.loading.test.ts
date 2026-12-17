@@ -51,22 +51,17 @@ describe("mountGameView waiting screen", () => {
         connections[0].handlers.onOpen();
         seeGameStart(connections[0]);
         tileSprite.moveTo("failed");
-        const waiting = [
-            host.querySelector(".game--loading") instanceof HTMLElement,
-            host.querySelector(".game__play .game-board"),
-            waitingNotices(host),
-        ];
+        expect(host.querySelector(".game--loading")).toBeInstanceOf(HTMLElement);
+        expect(host.querySelector(".game__play .game-board")).toBeNull();
+        expect(waitingNotices(host)).toEqual(["Tile images did not load; tiles show their names"]);
+
         press(host, ".waiting-screen__action");
+        expect(sink.reload).toHaveBeenCalledOnce();
 
         connections[0].handlers.onMessage(WIRE_ROUND_STARTED);
-
-        expect(waiting).toEqual([true, null, ["Tile images did not load; tiles show their names"]]);
-        expect(sink.reload).toHaveBeenCalledOnce();
-        expect([
-            host.querySelector(".game--loading"),
-            host.querySelector(".game__play .waiting-screen"),
-            host.querySelector(".game__play .game-board") instanceof HTMLElement,
-        ]).toEqual([null, null, true]);
+        expect(host.querySelector(".game--loading")).toBeNull();
+        expect(host.querySelector(".game__play .waiting-screen")).toBeNull();
+        expect(host.querySelector(".game__play .game-board")).toBeInstanceOf(HTMLElement);
     });
 });
 
@@ -74,16 +69,13 @@ describe("mountGameView loader's minimum showing", () => {
     it("keeps a game start's board under a loader shown just before the first deal until it has shown 200 ms", () => {
         const { clock, connections, host } = mountWithFakes({ pageLoaderShownMs: 50 });
         seeFirstDeal(connections[0]);
-        const held = [
-            host.querySelector(".game--loading") !== null,
-            host.querySelector(".game__play .game-board"),
-        ];
+        expect(host.querySelector(".game--loading")).not.toBeNull();
+        expect(host.querySelector(".game__play .game-board")).toBeNull();
+
         clock.advanceTo(149);
-        const stillHeld = host.querySelector(".game__play .game-board");
+        expect(host.querySelector(".game__play .game-board")).toBeNull();
 
         clock.advanceTo(150);
-
-        expect([...held, stillHeld]).toEqual([true, null, null]);
         expect(host.querySelector(".game__play .game-board")).toBeInstanceOf(HTMLElement);
     });
 
@@ -93,10 +85,8 @@ describe("mountGameView loader's minimum showing", () => {
 
         connections[0].handlers.onMessage(wireStartConfirmSnapshot(true, 1, 9));
 
-        expect([
-            host.querySelector(".game--loading"),
-            host.querySelector(".game__play .game-board") instanceof HTMLElement,
-        ]).toEqual([null, true]);
+        expect(host.querySelector(".game--loading")).toBeNull();
+        expect(host.querySelector(".game__play .game-board")).toBeInstanceOf(HTMLElement);
     });
 
     it("drops the hold and shows why at once when a terminal close ends the session under it", () => {
@@ -105,10 +95,8 @@ describe("mountGameView loader's minimum showing", () => {
 
         connections[0].handlers.onClose(4002, "replaced_by_new_connection");
 
-        expect([
-            host.querySelector(".game--loading"),
-            host.querySelector(".game__play .failure-panel") instanceof HTMLElement,
-        ]).toEqual([null, true]);
+        expect(host.querySelector(".game--loading")).toBeNull();
+        expect(host.querySelector(".game__play .failure-panel")).toBeInstanceOf(HTMLElement);
     });
 });
 

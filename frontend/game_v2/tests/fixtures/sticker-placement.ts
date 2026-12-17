@@ -75,9 +75,11 @@ export function stickerCardPlacement(
 ): Readonly<Record<string, { readonly clearOfPills: boolean; readonly fieldSide: boolean }>> {
     const pills = SEATS.map((seat) => pillBox(length, seat));
     const half = length("sticker-side") / 2;
-    const [cx, cy] = [length("cx"), length("cy")];
+    const cx = length("cx");
+    const cy = length("cy");
     const placements = SEATS.map((seat) => {
-        const [left, top] = [length(`sticker-${seat}-x`), length(`sticker-${seat}-y`)];
+        const left = length(`sticker-${seat}-x`);
+        const top = length(`sticker-${seat}-y`);
         const card = { bottom: top + half, left: left - half, right: left + half, top: top - half };
         const pill = pillBox(length, seat);
         return [

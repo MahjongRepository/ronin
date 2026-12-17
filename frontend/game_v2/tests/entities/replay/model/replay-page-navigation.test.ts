@@ -81,9 +81,11 @@ describe("stepReplayPage - loading", () => {
             },
         });
 
-        expect([where(paused), replayPageDeadline(paused)]).toEqual([[0, 5, 0], null]);
+        expect(where(paused)).toEqual({ page: 0, round: 0, step: 5 });
+        expect(replayPageDeadline(paused)).toBeNull();
         expect(effects).toEqual([WRITE_ADDRESS]);
-        expect([loaded(screen).hideHands, replayPageDeadline(screen)]).toEqual([true, 2600]);
+        expect(loaded(screen).hideHands).toBe(true);
+        expect(replayPageDeadline(screen)).toBe(2600);
     });
 
     it("shows the failure screen from a playing replay, its deadline dropped, and loads again on a retry", () => {
@@ -91,10 +93,8 @@ describe("stepReplayPage - loading", () => {
 
         const failed = step(playing, { kind: "show_failed" }).screen;
 
-        expect([failed, replayPageDeadline(failed)]).toEqual([
-            { failure: { kind: "show_failed" }, kind: "failed" },
-            null,
-        ]);
+        expect(failed).toEqual({ failure: { kind: "show_failed" }, kind: "failed" });
+        expect(replayPageDeadline(failed)).toBeNull();
         expect(step(failed, { kind: "load_started" }).screen).toEqual(LOADING);
     });
 });
@@ -108,9 +108,9 @@ describe("stepReplayPage - moving", () => {
         ]);
 
         expect(screens.map(where)).toEqual([
-            [0, 140, 0],
-            [0, 140, 0],
-            [1, 0, 0],
+            { page: 0, round: 0, step: 140 },
+            { page: 0, round: 0, step: 140 },
+            { page: 0, round: 1, step: 0 },
         ]);
     });
 

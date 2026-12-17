@@ -41,10 +41,14 @@ export function discardAt(at: number, tileId: number): ScenarioStep["event"] {
 }
 
 /** The table's seats as their known tiles, concealed count, then the tile ids of their discards. */
-export function seatsAt(state: LiveClient): (number | number[])[][] {
-    return state.table.players.map((player) => [
-        player.tiles.length,
-        player.concealedCount,
-        player.discards.map((discard) => discard.tileId),
-    ]);
+export function seatsAt(state: LiveClient): {
+    readonly concealed: number;
+    readonly discards: number[];
+    readonly tiles: number;
+}[] {
+    return state.table.players.map((player) => ({
+        concealed: player.concealedCount,
+        discards: player.discards.map((discard) => discard.tileId),
+        tiles: player.tiles.length,
+    }));
 }

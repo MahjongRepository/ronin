@@ -19,17 +19,6 @@ import {
 } from "#tests/fixtures/replay-view";
 import { HOLD_DELAY_MS, HOLD_REPEAT_MS } from "@/entities/replay";
 
-/** Run each action in turn and return the position shown after each. */
-function positionsAfter(
-    host: HTMLElement,
-    actions: readonly (() => void)[],
-): (string | undefined)[] {
-    return actions.map((action) => {
-        action();
-        return position(host);
-    });
-}
-
 /** Give `target` the layout of a box that scrolls: `scroll` pixels of content in `client` pixels shown. */
 function overflow(
     target: HTMLElement,
@@ -56,12 +45,11 @@ describe("mountReplayView - autoplay", () => {
         const firstDue = clock.lastTimer().at;
         clock.stepWall(-3_600_000);
 
-        expect(
-            positionsAfter(host, [
-                () => clock.advanceTo(firstDue),
-                () => clock.advanceTo(firstDue + 20_000),
-            ]),
-        ).toEqual(["East 1 Step 2 of 28", "East 1 Step 3 of 28"]);
+        clock.advanceTo(firstDue);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
+
+        clock.advanceTo(firstDue + 20_000);
+        expect(position(host)).toBe("East 1 Step 3 of 28");
     });
 
     it.each([
@@ -77,15 +65,12 @@ describe("mountReplayView - autoplay", () => {
             button(host, ".replay-controls__play").click();
             const firstDue = clock.lastTimer().at;
 
-            expect(
-                positionsAfter(host, [
-                    () => {
-                        sleep(clock);
-                        clock.advanceTo(Math.max(clock.elapsedNow(), firstDue));
-                    },
-                    () => clock.advanceTo(clock.elapsedNow() + 20_000),
-                ]),
-            ).toEqual(["East 1 Step 2 of 28", "East 1 Step 3 of 28"]);
+            sleep(clock);
+            clock.advanceTo(Math.max(clock.elapsedNow(), firstDue));
+            expect(position(host)).toBe("East 1 Step 2 of 28");
+
+            clock.advanceTo(clock.elapsedNow() + 20_000);
+            expect(position(host)).toBe("East 1 Step 3 of 28");
         },
     );
 
@@ -94,12 +79,11 @@ describe("mountReplayView - autoplay", () => {
         button(host, ".replay-controls__play").click();
         hidePage();
         runTimers(clock);
-        const hidden = [playing(host), position(host)];
+        expect(playing(host)).toBe(false);
+        expect(position(host)).toBe("East 1 Step 1 of 28");
 
         button(host, ".replay-controls__play").click();
         dispose();
-
-        expect(hidden).toEqual([false, "East 1 Step 1 of 28"]);
         expect(clock.timers.filter((timer) => !timer.cancelled)).toEqual([]);
     });
 
@@ -132,12 +116,14 @@ describe("mountReplayView - autoplay", () => {
         clock.advanceTo(clock.lastTimer().at);
         hidePage();
 
-        expect([
-            textOf(host, ".replay-state--broken"),
+        expect(textOf(host, ".replay-state--broken")).toBe(
+            "The replay page ran into an error. Game history Lobby",
+        );
+        expect(
             [...host.querySelectorAll(".replay-state__links a")].map((link) =>
                 link.getAttribute("href"),
             ),
-        ]).toEqual(["The replay page ran into an error. Game history Lobby", ["/games", "/"]]);
+        ).toEqual(["/games", "/"]);
         expect(logged).toHaveBeenLastCalledWith(
             "The failed replay page could not be drawn:",
             expect.any(Error),
@@ -153,19 +139,14 @@ describe("mountReplayView - wheel and hold", () => {
             '.round-end-result__layer[aria-hidden="false"] .round-end-result__yaku-scroll';
         overflow(element(host, shownYaku), { client: 60, scroll: 200 });
         const yaku = element(host, `${shownYaku} li`);
-        const inYaku = [
-            wheel(yaku, 100),
-            ...["PageDown", "ArrowDown", "Home", "End"].map((key) => pressKey(yaku, key)),
-        ];
+        expect(wheel(yaku, 100)).toBe(false);
+        for (const key of ["PageDown", "ArrowDown", "Home", "End"]) {
+            expect(pressKey(yaku, key), key).toBe(false);
+        }
+
         overflow(element(host, ".board-overlay__panel"), { client: 300, scroll: 600 });
-        const next = button(host, ".round-end-result__next");
-
-        const inPanel = [wheel(element(host, ".round-end-result"), -100), pressKey(next, "Home")];
-
-        expect([inYaku, inPanel]).toEqual([
-            [false, false, false, false, false],
-            [false, false],
-        ]);
+        expect(wheel(element(host, ".round-end-result"), -100)).toBe(false);
+        expect(pressKey(button(host, ".round-end-result__next"), "Home")).toBe(false);
         expect(position(host)).toBe("East 1 Step 11 of 11");
     });
 
@@ -175,15 +156,14 @@ describe("mountReplayView - wheel and hold", () => {
         const board = element(host, ".game-board");
         reads.count = 0;
 
-        const taken = [wheel(board, 12), wheel(board, 12)];
-        const before = [position(host), reads.count];
-        wheel(board, 12);
+        expect(wheel(board, 12)).toBe(true);
+        expect(wheel(board, 12)).toBe(true);
+        expect(position(host)).toBe("East 1 Step 1 of 28");
+        expect(reads.count).toBe(0);
 
-        expect([taken, before]).toEqual([
-            [true, true],
-            ["East 1 Step 1 of 28", 0],
-        ]);
-        expect([position(host), reads.count]).toEqual(["East 1 Step 2 of 28", 1]);
+        wheel(board, 12);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
+        expect(reads.count).toBe(1);
     });
 
     it("repeats a held step button on its timer, dropping the click its press ends in", async () => {
@@ -193,12 +173,11 @@ describe("mountReplayView - wheel and hold", () => {
         next.dispatchEvent(pointer("pointerdown"));
         next.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 
-        expect(
-            positionsAfter(
-                host,
-                [HOLD_DELAY_MS - 1, HOLD_DELAY_MS].map((at) => () => clock.advanceTo(at)),
-            ),
-        ).toEqual(["East 1 Step 138 of 141", "East 1 Step 139 of 141"]);
+        clock.advanceTo(HOLD_DELAY_MS - 1);
+        expect(position(host)).toBe("East 1 Step 138 of 141");
+
+        clock.advanceTo(HOLD_DELAY_MS);
+        expect(position(host)).toBe("East 1 Step 139 of 141");
     });
 
     it("ends a hold when the press ends, dropping only the click that press ends in", async () => {
@@ -206,17 +185,14 @@ describe("mountReplayView - wheel and hold", () => {
         const next = button(host, ".replay-controls__move--next");
         const capture = vi.spyOn(next, "setPointerCapture");
 
-        const shown = positionsAfter(host, [
-            () => {
-                next.dispatchEvent(pointer("pointerdown"));
-                next.dispatchEvent(pointer("pointerup"));
-                click(next, 1);
-                clock.advanceTo(10_000);
-            },
-            () => click(next, 0),
-        ]);
+        next.dispatchEvent(pointer("pointerdown"));
+        next.dispatchEvent(pointer("pointerup"));
+        click(next, 1);
+        clock.advanceTo(10_000);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
 
-        expect(shown).toEqual(["East 1 Step 2 of 28", "East 1 Step 3 of 28"]);
+        click(next, 0);
+        expect(position(host)).toBe("East 1 Step 3 of 28");
         expect(capture).not.toHaveBeenCalled();
     });
 
@@ -227,20 +203,16 @@ describe("mountReplayView - wheel and hold", () => {
 
         next.dispatchEvent(pointer("pointerdown"));
 
-        expect(
-            positionsAfter(
-                host,
-                (
-                    [
-                        [{ clientX: 200 }, 5000],
-                        [{ clientX: 20 }, 5000 + HOLD_REPEAT_MS],
-                        [{ buttons: 0, clientX: 20 }, 10_000],
-                    ] satisfies [PointerEventInit, number][]
-                ).map(([init, at]) => () => {
-                    next.dispatchEvent(pointer("pointermove", { clientY: 20, ...init }));
-                    clock.advanceTo(at);
-                }),
-            ),
-        ).toEqual(["East 1 Step 2 of 28", "East 1 Step 3 of 28", "East 1 Step 3 of 28"]);
+        next.dispatchEvent(pointer("pointermove", { clientX: 200, clientY: 20 }));
+        clock.advanceTo(5000);
+        expect(position(host)).toBe("East 1 Step 2 of 28");
+
+        next.dispatchEvent(pointer("pointermove", { clientX: 20, clientY: 20 }));
+        clock.advanceTo(5000 + HOLD_REPEAT_MS);
+        expect(position(host)).toBe("East 1 Step 3 of 28");
+
+        next.dispatchEvent(pointer("pointermove", { buttons: 0, clientX: 20, clientY: 20 }));
+        clock.advanceTo(10_000);
+        expect(position(host)).toBe("East 1 Step 3 of 28");
     });
 });

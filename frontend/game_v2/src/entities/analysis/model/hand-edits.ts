@@ -53,7 +53,9 @@ export function randomHandNotation(random: RandomSource): string {
     const ids = Array.from({ length: WALL_TILES }, (_unused, id) => id);
     for (let index = ids.length - 1; index > 0; index -= 1) {
         const swap = Math.floor(random() * (index + 1));
-        [ids[index], ids[swap]] = [ids[swap], ids[index]];
+        const picked = ids[swap];
+        ids[swap] = ids[index];
+        ids[index] = picked;
     }
     const faces = ids.slice(0, RANDOM_HAND_TILES).map((id) => tile136toString(id, true));
     return facesNotation(sortedFaces(faces.slice(0, -1)), faces[RANDOM_HAND_TILES - 1]);

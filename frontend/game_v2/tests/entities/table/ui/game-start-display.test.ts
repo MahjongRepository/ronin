@@ -31,12 +31,23 @@ function renderBoard(state: LiveClient): HTMLElement {
     return host;
 }
 
-function seatRows(host: HTMLElement): string[][] {
-    return [...host.querySelectorAll(".seating__seat")].map((row) =>
-        [".seating__wind", ".seating__name", ".seating__marks"].map(
-            (part) => row.querySelector(part)?.textContent?.replace(/\s+/gu, " ").trim() ?? "",
-        ),
-    );
+interface SeatRow {
+    readonly wind: string;
+    readonly name: string;
+    readonly marks: string;
+}
+
+function seatRows(host: HTMLElement): SeatRow[] {
+    return [...host.querySelectorAll(".seating__seat")].map((row) => {
+        function text(part: string): string {
+            return row.querySelector(part)?.textContent?.replace(/\s+/gu, " ").trim() ?? "";
+        }
+        return {
+            marks: text(".seating__marks"),
+            name: text(".seating__name"),
+            wind: text(".seating__wind"),
+        };
+    });
 }
 
 describe("GameStartDisplay", () => {
@@ -44,13 +55,14 @@ describe("GameStartDisplay", () => {
         const host = renderBoard({ ...DEALT, table: { ...DEALT.table, dealerSeat: 2 } });
         const names = DEALT.table.players.map((player) => player.name);
 
-        expect(seatRows(host).map(([wind, name]) => [wind, name])).toEqual([
-            ["E", names[2]],
-            ["S", names[3]],
-            ["W", names[0]],
-            ["N", names[1]],
+        const rows = seatRows(host);
+        expect(rows).toMatchObject([
+            { name: names[2], wind: "E" },
+            { name: names[3], wind: "S" },
+            { name: names[0], wind: "W" },
+            { name: names[1], wind: "N" },
         ]);
-        expect(seatRows(host)[0][2]).toMatch(/^Dealer/u);
+        expect(rows[0].marks).toMatch(/^Dealer/u);
     });
 
     it("stays over the dealt board with each seat's score, its OK counting the start confirm down, then disabled while waiting for the others, gone by the first draw", () => {
@@ -66,16 +78,13 @@ describe("GameStartDisplay", () => {
         const waiting =
             renderBoard(confirmed).querySelector<HTMLButtonElement>(".seating__confirm");
 
-        expect([DEALT.table.phase, dealt.querySelectorAll(".seating__score").length]).toEqual([
-            "in_round",
-            4,
-        ]);
+        expect(DEALT.table.phase).toBe("in_round");
+        expect(dealt.querySelectorAll(".seating__score")).toHaveLength(4);
         expect(dealt.querySelector(".seating__confirm-label")?.textContent).toBe("OK");
-        expect([countdown(0), countdown(2500)]).toEqual(["10s left", "8s left"]);
-        expect([waiting?.textContent?.replace(/\s+/gu, " ").trim(), waiting?.disabled]).toEqual([
-            "Waiting… 9s left",
-            true,
-        ]);
+        expect(countdown(0)).toBe("10s left");
+        expect(countdown(2500)).toBe("8s left");
+        expect(waiting?.textContent?.replace(/\s+/gu, " ").trim()).toBe("Waiting… 9s left");
+        expect(waiting?.disabled).toBe(true);
         expect(
             renderBoard(checkpointState("own_turn_seat_1", "first draw")).querySelector(".seating"),
         ).toBeNull();

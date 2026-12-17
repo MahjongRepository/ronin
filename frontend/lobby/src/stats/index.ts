@@ -29,7 +29,8 @@ export function mountStatsView(host: HTMLElement, url: URL, navigate: Navigate):
             return;
         }
         const user = session?.user ?? null;
-        const target = landingTarget(url, user === null || user.isGuest ? null : user.username);
+        const username = user === null || user.isGuest ? null : user.username;
+        const target = landingTarget(url, username);
         if (target !== null) {
             navigate(target, { replace: true });
             return;

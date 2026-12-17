@@ -8,10 +8,8 @@ function command(key: string, code = ""): ReturnType<typeof keyCommand> {
 
 describe("keyCommand", () => {
     it("takes the letters by their key's position, whatever letters the layout types", () => {
-        expect([command("р", "KeyH"), command("м", "KeyV"), command(" ", "Space")]).toEqual([
-            "hands",
-            "view",
-            "play",
-        ]);
+        expect(command("р", "KeyH")).toBe("hands");
+        expect(command("м", "KeyV")).toBe("view");
+        expect(command(" ", "Space")).toBe("play");
     });
 });

@@ -52,21 +52,20 @@ describe("backShadesOf", () => {
             (value, index) => value <= (channels("#1f2a44")[index] ?? 0),
         );
 
-        expect([blue > green && green > red, shadeDarker]).toEqual([true, true]);
+        expect(blue).toBeGreaterThan(green);
+        expect(green).toBeGreaterThan(red);
+        expect(shadeDarker).toBe(true);
     });
 
     it("lifts a near-black lying side as far as a pure black one", () => {
-        const sides = ["#000000", "#030604"].map((base) => channels(backShadesOf(base).side));
+        const black = channels(backShadesOf("#000000").side);
+        const nearBlack = channels(backShadesOf("#030604").side);
         const shade = channels(backShadesOf("#030604").shade);
 
         expect(
-            Math.max(
-                ...(sides[0] ?? []).map((value, index) =>
-                    Math.abs(value - (sides[1]?.[index] ?? 0)),
-                ),
-            ),
+            Math.max(...black.map((value, index) => Math.abs(value - (nearBlack[index] ?? 0)))),
         ).toBeLessThanOrEqual(8);
-        expect((sides[1] ?? []).every((value, index) => value > (shade[index] ?? 0))).toBe(true);
+        expect(nearBlack.every((value, index) => value > (shade[index] ?? 0))).toBe(true);
     });
 
     it("moves the shades smoothly between neighbouring backs, dark and saturated alike", () => {

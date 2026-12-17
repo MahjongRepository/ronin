@@ -67,10 +67,10 @@ describe("automatic answers", () => {
         const run = runClean(switched);
         const drawn = stateAt(switched, run, "tsumo draw");
 
-        expect([bySwitch(drawn), nextDeadline(drawn)]).toEqual([
-            "open",
+        expect(bySwitch(drawn)).toBe("open");
+        expect(nextDeadline(drawn)).toBe(
             stepAt(switched, "tsumo draw").at + AUTO_WIN_TSUMO_HOLD_MS,
-        ]);
+        );
         expect(bySwitch(stateAt(switched, run, "held answer"))).toBe("auto_win");
         expect(decisionOf(stateAt(switched, run, "tsumo chosen"))?.status).toEqual(
             decisionOf(stateAt(switched, run, "held answer"))?.status,
@@ -151,7 +151,8 @@ describe("automatic answers", () => {
         const display = playDisplay(prompt, NO_PLAY_UI);
 
         expect(bySwitch(prompt)).toBe("no_calls");
-        expect([display.actions, display.decisionStanding]).toEqual([[], null]);
+        expect(display.actions).toEqual([]);
+        expect(display.decisionStanding).toBeNull();
         expect(
             soundCues(
                 timelineStates(run.timeline)[scenarioStateIndex(passed, "prompt") - 1],

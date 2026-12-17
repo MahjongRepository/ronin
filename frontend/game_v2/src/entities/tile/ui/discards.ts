@@ -3,6 +3,7 @@ import { html, nothing } from "lit-html";
 import { RIVER_ROWS, RIVER_ROW_SIZE, type RiverOverflow } from "@/entities/tile/lib/river-shape";
 import { type SeatTurn, TILE_BOX_ASPECT } from "@/entities/tile/lib/tile-body";
 import { type TileFace } from "@/entities/tile/lib/tile-utils";
+import { assertNever } from "@/shared/lib";
 
 import { Tile, lyingSlotStyle } from "./tile";
 
@@ -45,14 +46,23 @@ function joinedInRiver(
     rows: readonly (readonly DiscardTile[])[],
     { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
 ): boolean {
-    const row = rows[rowIndex] ?? [];
-    const joinedBy: Readonly<Record<SeatTurn, () => boolean>> = {
-        0: () => index < (rows[rowIndex - 1]?.length ?? 0),
-        180: () => index < (rows[rowIndex + 1]?.length ?? 0),
-        270: () => index < row.length - 1,
-        90: () => index > 0,
-    };
-    return joinedBy[turn]();
+    switch (turn) {
+        case 0: {
+            return index < (rows[rowIndex - 1]?.length ?? 0);
+        }
+        case 180: {
+            return index < (rows[rowIndex + 1]?.length ?? 0);
+        }
+        case 270: {
+            return index < (rows[rowIndex]?.length ?? 0) - 1;
+        }
+        case 90: {
+            return index > 0;
+        }
+        default: {
+            return assertNever(turn);
+        }
+    }
 }
 
 function rowSpan(tiles: readonly DiscardTile[]): number {
@@ -113,7 +123,8 @@ function Discards(
                             tilesAfter: row.length - 1 - index,
                         });
                         const paint = t.riichi === true ? riichiSlotStyle(turn, order) : order;
-                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { joined: joinedInRiver(turn, rows, { index, rowIndex }), sideways: t.riichi === true, turn })}</span>`;
+                        const joined = joinedInRiver(turn, rows, { index, rowIndex });
+                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { joined, sideways: t.riichi === true, turn })}</span>`;
                     })}</span
                 >`,
         )}</span

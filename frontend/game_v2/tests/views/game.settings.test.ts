@@ -89,23 +89,6 @@ function keyOnFocus(key: string): void {
     );
 }
 
-/** Whether the menu stays open after Ctrl+Escape and an input method's Escape on one of its controls. */
-function menuOpenAfterHeldEscapes(host: HTMLElement): boolean {
-    const gameTab = host.querySelector<HTMLElement>('.game__play .game-menu__tab[data-tab="game"]');
-    gameTab?.focus();
-    for (const held of [{ ctrlKey: true }, { isComposing: true }]) {
-        gameTab?.dispatchEvent(
-            new KeyboardEvent("keydown", {
-                bubbles: true,
-                cancelable: true,
-                key: "Escape",
-                ...held,
-            }),
-        );
-    }
-    return host.querySelector(".game__play .game-menu__panel") !== null;
-}
-
 function openBoardSettings(host: HTMLElement): void {
     press(host, ".game-menu__toggle");
     press(host, '.game-menu__tab[data-tab="board"]');
@@ -138,16 +121,14 @@ describe("mountGameView settings", () => {
         });
 
         const next = mountInputMenu(inputSetting);
-        const nextChecked = next.host
-            .querySelector(".game-menu__right-click")
-            ?.getAttribute("aria-checked");
+        expect(
+            next.host.querySelector(".game-menu__right-click")?.getAttribute("aria-checked"),
+        ).toBe("false");
+
         pressKey(next.host, ".game-menu__right-click", "Escape");
         next.clock.advanceTo(next.clock.elapsedNow() + SHORTCUT_SETTLE_MS);
         pressKey(next.host, ".board-local .hand-tile", "Escape");
-        expect([nextChecked, next.connections[0].sent]).toEqual([
-            "false",
-            [JOIN, buildPassAction(PROMPT_WAIT_ID)],
-        ]);
+        expect(next.connections[0].sent).toEqual([JOIN, buildPassAction(PROMPT_WAIT_ID)]);
     });
 
     it("defaults keeping Auto win off over a bad stored value and starts the next game with Auto win kept on", () => {
@@ -163,39 +144,52 @@ describe("mountGameView settings", () => {
         );
         const first = mountInDocumentAtCallPrompt({ autoWinSetting });
         press(first.host, ".game-menu__toggle");
-        const before = keepSwitch(first.host);
+        expect(keepSwitch(first.host)).toBe("false");
+
         press(first.host, ".game-menu__keep-auto-win");
+        expect(keepSwitch(first.host)).toBe("true");
+        expect(JSON.parse(localStorage.getItem(AUTO_WIN_SETTING_KEY) ?? "null")).toEqual({
+            keepBetweenRounds: true,
+        });
+
         const next = mountInDocumentAtCallPrompt({ autoWinSetting });
         press(next.host, ".game-menu__toggle");
-
-        expect([
-            before,
-            keepSwitch(first.host),
-            JSON.parse(localStorage.getItem(AUTO_WIN_SETTING_KEY) ?? "null"),
-            keepSwitch(next.host),
-            autoWinSwitchOn(next.host),
-        ]).toEqual(["false", "true", { keepBetweenRounds: true }, "true", true]);
+        expect(keepSwitch(next.host)).toBe("true");
+        expect(autoWinSwitchOn(next.host)).toBe(true);
     });
 
     it("leaves the keys on the board while the menu is open: a press in it takes no focus, an arrow moves along the hand, and Escape closes it there", () => {
         const { host } = mountInDocumentAtCallPrompt();
         const board = host.querySelector<HTMLElement>(".game__play .game-board");
-        const opened = pointerPress(host, ".game-menu__toggle");
-        const openAfterHeldEscapes = menuOpenAfterHeldEscapes(host);
+        expect(pointerPress(host, ".game-menu__toggle")).toBe(true);
+
+        const gameTab = host.querySelector<HTMLElement>(
+            '.game__play .game-menu__tab[data-tab="game"]',
+        );
+        gameTab?.focus();
+        for (const held of [{ ctrlKey: true }, { isComposing: true }]) {
+            gameTab?.dispatchEvent(
+                new KeyboardEvent("keydown", {
+                    bubbles: true,
+                    cancelable: true,
+                    key: "Escape",
+                    ...held,
+                }),
+            );
+        }
+        expect(host.querySelector(".game__play .game-menu__panel")).not.toBeNull();
+
         pointerPress(host, '.game-menu__tab[data-tab="board"]');
-        const afterTab = [document.activeElement === board, pressedTab(host)];
+        expect(document.activeElement).toBe(board);
+        expect(pressedTab(host)).toBe("board");
+
         keyOnFocus("ArrowRight");
         const tile = document.activeElement;
-        keyOnFocus("Escape");
+        expect(tile?.closest(".game__play .board-local .hand-tile")).toBe(tile);
 
-        expect([
-            opened,
-            openAfterHeldEscapes,
-            afterTab,
-            tile?.closest(".game__play .board-local .hand-tile") === tile,
-            host.querySelector(".game__play .game-menu__panel"),
-            document.activeElement === tile,
-        ]).toEqual([true, true, [true, "board"], true, null, true]);
+        keyOnFocus("Escape");
+        expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
+        expect(document.activeElement).toBe(tile);
     });
 
     it("switches the page to Russian in place while a call waits, its menu open, sending nothing and reloading nothing", () => {
@@ -207,16 +201,18 @@ describe("mountGameView settings", () => {
         press(host, ".game-menu__toggle");
         press(host, '.game-menu__language-option[lang="ru"]');
 
-        expect([
-            languages.chosen,
-            document.documentElement.lang,
-            document.title,
+        expect(languages.chosen).toEqual(["ru"]);
+        expect(document.documentElement.lang).toBe("ru");
+        expect(document.title).toBe("Ronin - Игра");
+        expect(
             host.querySelector(".game__play .decision-controls__action--pass")?.textContent?.trim(),
+        ).toBe("Пас");
+        expect(
             host.querySelector('.game__play .game-menu__language-option[aria-current="true"]')
                 ?.textContent,
-            host.querySelector(".game__play .game-menu__panel") !== null,
-            connections[0].sent,
-        ]).toEqual([["ru"], "ru", "Ronin - Игра", "Пас", "Русский", true, [JOIN]]);
+        ).toBe("Русский");
+        expect(host.querySelector(".game__play .game-menu__panel")).not.toBeNull();
+        expect(connections[0].sent).toEqual([JOIN]);
         expect(sink.reload).not.toHaveBeenCalled();
     });
 
@@ -227,20 +223,18 @@ describe("mountGameView settings", () => {
         const field = promptWithImageDraft(connections[0], host, "https://example.com/dra");
         const sentBefore = connections[0].sent.length;
 
-        const prevented = ["1", " ", "ArrowLeft", "ArrowRight"].map(
-            (key) =>
-                !field.dispatchEvent(
-                    new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
-                ),
-        );
-        const sent = connections[0].sent.length - sentBefore;
-        receiveThroughTurn(connections[0]);
+        for (const key of ["1", " ", "ArrowLeft", "ArrowRight"]) {
+            const notPrevented = field.dispatchEvent(
+                new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
+            );
+            expect(notPrevented, key).toBe(true);
+        }
+        expect(connections[0].sent).toHaveLength(sentBefore);
 
-        expect([
-            prevented,
-            sent,
-            host.querySelector<HTMLInputElement>(".game__play .board-image__url")?.value,
-        ]).toEqual([[false, false, false, false], 0, "https://example.com/dra"]);
+        receiveThroughTurn(connections[0]);
+        expect(host.querySelector<HTMLInputElement>(".game__play .board-image__url")?.value).toBe(
+            "https://example.com/dra",
+        );
     });
 });
 
@@ -248,12 +242,13 @@ describe("mountGameView sounds", () => {
     it("plays the discard that offers the player a chi with one clack as its tile lands, its decision chime with it", () => {
         const { clock, connections, sound } = mountWithFakes();
         openCallPrompt(connections[0]);
-        const atOnce = [...sound.played];
-        clock.advanceTo(DISCARD_LANDING_MS - 1);
-        const beforeLanding = [...sound.played];
-        clock.advanceTo(DISCARD_LANDING_MS);
+        expect(sound.played).toEqual([]);
 
-        expect([atOnce, beforeLanding, sound.played]).toEqual([[], [], ["discard", "decision"]]);
+        clock.advanceTo(DISCARD_LANDING_MS - 1);
+        expect(sound.played).toEqual([]);
+
+        clock.advanceTo(DISCARD_LANDING_MS);
+        expect(sound.played).toEqual(["discard", "decision"]);
     });
 
     it("plays no sound once the player turns it off, not even a clack whose tile is still landing", () => {
@@ -306,17 +301,14 @@ describe("mountGameView sounds", () => {
             const heardBefore = sound.played.length;
             press(host, `.board-local [data-tile-id="${tileId}"]`);
             clock.advanceTo(1100);
-            const unconfirmed = sound.played.slice(heardBefore);
+            expect(sound.played.slice(heardBefore)).toEqual([]);
+
             connections[0].handlers.onMessage(answer);
             connections[0].handlers.onMessage(draw);
-
-            expect([
-                unconfirmed,
-                heard.map(([at]) => {
-                    clock.advanceTo(at);
-                    return sound.played.slice(heardBefore);
-                }),
-            ]).toEqual([[], heard.map(([, cues]) => cues)]);
+            for (const [at, cues] of heard) {
+                clock.advanceTo(at);
+                expect(sound.played.slice(heardBefore), `at ${at} ms`).toEqual(cues);
+            }
         },
     );
 });

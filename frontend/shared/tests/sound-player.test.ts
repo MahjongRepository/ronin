@@ -67,17 +67,22 @@ describe("createSoundPlayer", () => {
 
         player.play("ron");
         await settle(() => loads[0]?.resolve());
-        await settle(() => (["ron", "ron", "ron"] as const).forEach(player.play));
+        await settle(() => {
+            for (let play = 0; play < 3; play += 1) {
+                player.play("ron");
+            }
+        });
         await settle(() => {
             readies[0]?.reject(new DOMException("no gesture", "NotAllowedError"));
             readies[1]?.reject(readyFailure);
             readies[2]?.resolve();
         });
 
-        expect([started, consoleError.mock.calls]).toEqual([
-            [["clip:/ron.wav", 0.2]],
-            [['The sound "ron" failed to play:', readyFailure]],
-        ]);
+        expect(started).toEqual([["clip:/ron.wav", 0.2]]);
+        expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+            'The sound "ron" failed to play:',
+            readyFailure,
+        );
     });
 
     it("loads a sound whose load failed again at its next play, and starts it once that load succeeds", async () => {
@@ -92,11 +97,12 @@ describe("createSoundPlayer", () => {
         player.play("ron");
         await settle(() => readies[0]?.resolve());
 
-        expect([loads.length, started, consoleError.mock.calls]).toEqual([
-            2,
-            [["clip:/ron.wav", 0.2]],
-            [['The sound "ron" failed to load:', loadFailure]],
-        ]);
+        expect(loads).toHaveLength(2);
+        expect(started).toEqual([["clip:/ron.wav", 0.2]]);
+        expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+            'The sound "ron" failed to load:',
+            loadFailure,
+        );
     });
 
     it("drops a play its output became ready for more than half a second after it was asked, so a resumed output plays no backlog", async () => {
@@ -109,7 +115,11 @@ describe("createSoundPlayer", () => {
         now = 400;
         player.play("ron");
         now = 800;
-        await settle(() => readies.forEach((ready) => ready.resolve()));
+        await settle(() => {
+            for (const ready of readies) {
+                ready.resolve();
+            }
+        });
 
         expect(started).toEqual([["clip:/ron.wav", 0.2]]);
     });
@@ -123,9 +133,9 @@ describe("createSoundPlayer", () => {
         await settle(() => loads[0]?.resolve());
         await settle(() => void player.play("ron").then(() => settled.push("played")));
         await settle(() => readies[0]?.resolve());
-        const beforeEnd = [...settled];
+        expect(settled).toEqual(["while loading"]);
         await settle(() => endings[0]?.resolve());
 
-        expect([beforeEnd, settled]).toEqual([["while loading"], ["while loading", "played"]]);
+        expect(settled).toEqual(["while loading", "played"]);
     });
 });

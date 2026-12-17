@@ -108,7 +108,9 @@ export class LandingClacks {
         this.clackAt = clackAt;
         const cues = new Set<SoundCue>();
         for (const landing of landings) {
-            landing.cues.forEach((cue) => cues.add(cue));
+            for (const cue of landing.cues) {
+                cues.add(cue);
+            }
         }
         this.hear(cues);
     }

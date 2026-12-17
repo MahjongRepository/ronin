@@ -1,10 +1,4 @@
-import {
-    type Route,
-    type Router,
-    interceptLinks,
-    lazyRoute,
-    startRouter,
-} from "@ronin/shared/router";
+import { type Route, interceptLinks, lazyRoute, startRouter } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,11 +29,6 @@ function clickRecordingIntercepts(root: HTMLElement, selectors: readonly string[
         );
     }
     return intercepted;
-}
-
-function startRouterAt(path: string, route: Route): Router {
-    history.replaceState(null, "", path);
-    return startRouter(document.createElement("div"), [route], vi.fn());
 }
 
 beforeEach(() => {
@@ -121,10 +110,12 @@ describe("startRouter", () => {
     it("remounts the route on a navigation that changes only the query", () => {
         const unmount = vi.fn();
         const mount = vi.fn<Route["mount"]>(() => unmount);
-        const router = startRouterAt("/admin/monitoring", {
-            mount,
-            pattern: /^\/admin\/monitoring$/,
-        });
+        history.replaceState(null, "", "/admin/monitoring");
+        const router = startRouter(
+            document.createElement("div"),
+            [{ mount, pattern: /^\/admin\/monitoring$/ }],
+            vi.fn(),
+        );
 
         router.navigate("/admin/monitoring?range=7d");
         const historyLength = history.length;

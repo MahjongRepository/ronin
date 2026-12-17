@@ -97,13 +97,10 @@ describe("match result motion", () => {
         await showPanel(false, false);
         const leaving = host.querySelector(".board-overlay--leaving");
         expect(leaving).not.toBeNull();
-        expect([
-            leaving?.textContent?.trim(),
-            leaving?.classList.contains("board-overlay--held"),
-            host
-                .querySelector(".board-overlay:not(.board-overlay--leaving)")
-                ?.classList.contains("board-overlay--held"),
-        ]).toEqual(["Standings", false, true]);
+        expect(leaving?.textContent?.trim()).toBe("Standings");
+        expect(leaving?.classList.contains("board-overlay--held")).toBe(false);
+        const staying = host.querySelector(".board-overlay:not(.board-overlay--leaving)");
+        expect(staying?.classList.contains("board-overlay--held")).toBe(true);
         expect(animations).toHaveLength(1);
         finishAll();
         expect(host.querySelector(".board-overlay--leaving")).toBeNull();
@@ -113,11 +110,9 @@ describe("match result motion", () => {
 describe("board motion", () => {
     it("keeps a rearranging hand tile visible and clickable through its native button", () => {
         const { onTile, player, target } = movingHand();
-        expect([target.id, hiddenTiles(), host.querySelector(".board-motion")]).toEqual([
-            "0",
-            0,
-            null,
-        ]);
+        expect(target.id).toBe("0");
+        expect(hiddenTiles()).toBe(0);
+        expect(host.querySelector(".board-motion")).toBeNull();
         target.element.closest("button")?.click();
         expect(onTile).toHaveBeenCalledExactlyOnceWith(0);
         player.cancel();
@@ -139,12 +134,12 @@ describe("board motion", () => {
                 sequence: 2,
             });
             const hold = animations.at(-1);
-            expect([animations.length, targetOf(hold), hold?.effect?.getTiming().duration]).toEqual(
-                [
-                    1,
-                    host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
-                    BOARD_MOTION.dealHold + BOARD_MOTION.drawCue,
-                ],
+            expect(animations).toHaveLength(1);
+            expect(targetOf(hold)).toBe(
+                host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
+            );
+            expect(hold?.effect?.getTiming().duration).toBe(
+                BOARD_MOTION.dealHold + BOARD_MOTION.drawCue,
             );
         },
     );
@@ -155,11 +150,8 @@ describe("board motion", () => {
         await show(discardDraw(dealt), { mode: "step", sequence: 1 });
         expect(hiddenTiles()).toBe(1);
         await show({ ...dealt, roundNumber: dealt.roundNumber + 1 }, { mode: "step", sequence: 2 });
-        expect([
-            hiddenTiles(),
-            animations.length,
-            animations.every((animation) => animation.playState === "idle"),
-        ]).toEqual([0, 1, true]);
+        expect(hiddenTiles()).toBe(0);
+        expect(animations.map((animation) => animation.playState)).toEqual(["idle"]);
     });
 
     it.each([
@@ -176,11 +168,8 @@ describe("board motion", () => {
             await show(after, { mode, sequence: 1 });
             expect(animations.every((animation) => animation.playState === "paused")).toBe(true);
             await show({ ...after, doraIndicators: [24] }, { mode, sequence: 2 });
-            expect([
-                animations.length,
-                animations.every((animation) => animation.playState === nextState),
-                hiddenTiles(),
-            ]).toEqual([1, true, mode === "replay" ? 0 : 1]);
+            expect(animations.map((animation) => animation.playState)).toEqual([nextState]);
+            expect(hiddenTiles()).toBe(mode === "replay" ? 0 : 1);
         },
     );
 
@@ -189,11 +178,8 @@ describe("board motion", () => {
         await show(drawn(dealt), { mode: "reset", sequence: 0 });
         draw(discardDraw(dealt), { mode: "step", sequence: 1 });
         await show(discardDraw(dealt), { mode: "step", sequence: 1 });
-        expect([
-            animations.length,
-            hiddenTiles(),
-            animations.every((animation) => animation.playState === "paused"),
-        ]).toEqual([1, 1, true]);
+        expect(animations.map((animation) => animation.playState)).toEqual(["paused"]);
+        expect(hiddenTiles()).toBe(1);
     });
 
     it("snaps a reconnect without replaying it and restores every hidden tile", async () => {
@@ -202,11 +188,8 @@ describe("board motion", () => {
         await show(discardDraw(dealt), { mode: "step", sequence: 1 });
         expect(hiddenTiles()).toBe(1);
         await show(discardDraw(dealt), { mode: "reset", sequence: 2 });
-        expect([
-            animations.length,
-            hiddenTiles(),
-            animations.every((animation) => animation.playState === "idle"),
-        ]).toEqual([1, 0, true]);
+        expect(animations.map((animation) => animation.playState)).toEqual(["idle"]);
+        expect(hiddenTiles()).toBe(0);
     });
 
     it("cancels a flight on replay jumps or viewpoint changes and starts no new flights", async () => {
@@ -220,7 +203,8 @@ describe("board motion", () => {
             { mode: "step", sequence: 9 },
             { view: { bottomSeat: 1, reveal: "all" } },
         );
-        expect([animations.length, hiddenTiles()]).toEqual([1, 0]);
+        expect(animations).toHaveLength(1);
+        expect(hiddenTiles()).toBe(0);
     });
 
     it("cancels every flight when its board unmounts", async () => {
@@ -239,7 +223,9 @@ describe("board motion", () => {
         await show(drawn(table(true)), { mode: "reset", sequence: 0 });
         vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
         await show(discardDraw(table(true)), { mode: "step", sequence: 1 });
-        expect([animations.length, hiddenTiles(), tileBoxReads()]).toEqual([0, 0, 0]);
+        expect(animations).toHaveLength(0);
+        expect(hiddenTiles()).toBe(0);
+        expect(tileBoxReads()).toBe(0);
     });
 });
 
@@ -270,10 +256,10 @@ describe("riichi stick", () => {
             host.querySelector(".board-center__seat--bottom > .board-center__riichi"),
         ]);
         await show(riichiAccepted(declared, [0, 1]), { mode: "reset", sequence: 3 });
-        expect([
-            stickDrops().length,
-            animations.every((animation) => animation.playState === "idle"),
-        ]).toEqual([1, true]);
+        expect(stickDrops()).toHaveLength(1);
+        for (const animation of animations) {
+            expect(animation.playState).toBe("idle");
+        }
     });
 });
 
@@ -287,13 +273,10 @@ describe("animations switch", () => {
         vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
         await show(drawn(table(true)), { mode: "step", sequence: 2 }, off);
 
-        expect([
-            animations.length,
-            animations.every((animation) => animation.playState === "idle"),
-            hiddenTiles(),
-            host.querySelector(".game-board")?.getAttribute("data-motion"),
-            tileBoxReads(),
-        ]).toEqual([1, true, 0, "off", 0]);
+        expect(animations.map((animation) => animation.playState)).toEqual(["idle"]);
+        expect(hiddenTiles()).toBe(0);
+        expect(host.querySelector(".game-board")?.getAttribute("data-motion")).toBe("off");
+        expect(tileBoxReads()).toBe(0);
     });
 });
 
@@ -304,21 +287,20 @@ describe("late flight start", () => {
     ])(
         "restarts a flight from its source when its first frame comes $elapsed ms after it began: $restarted",
         ({ elapsed, restarted }) => {
-            const frames = queuedFrames();
+            const frames: FrameRequestCallback[] = [];
+            vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+                frames.push(frame),
+            );
             const player = startRiichiFlight();
             const [flight] = animations;
             flight!.currentTime = elapsed;
             vi.spyOn(document.timeline, "currentTime", "get").mockReturnValue(9000);
-            frames.forEach((frame) => frame(0));
+            for (const frame of frames) {
+                frame(0);
+            }
             expect(flight!.startTime === 9000).toBe(restarted);
             player.cancel();
             vi.unstubAllGlobals();
         },
     );
 });
-
-function queuedFrames(): FrameRequestCallback[] {
-    const frames: FrameRequestCallback[] = [];
-    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
-    return frames;
-}

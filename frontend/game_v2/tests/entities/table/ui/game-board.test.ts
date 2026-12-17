@@ -69,13 +69,15 @@ describe("GameBoard announcements", () => {
         expect(redrawn).toEqual([]);
         expect(added).toEqual(["That move was refused", "Pon"]);
         expect(again).toEqual([]);
-        expect([
-            host.querySelector(".board-notices [aria-live]"),
-            host.querySelector(".board-callouts")?.getAttribute("aria-hidden"),
-            ...[...host.querySelectorAll("[aria-live]")].map((region) =>
-                ["role", "aria-atomic", "aria-relevant"].map((name) => region.getAttribute(name)),
-            ),
-        ]).toEqual([null, "true", [null, "false", "additions"], [null, "false", "additions"]]);
+        expect(host.querySelector(".board-notices [aria-live]")).toBeNull();
+        expect(host.querySelector(".board-callouts")?.getAttribute("aria-hidden")).toBe("true");
+        const regions = [...host.querySelectorAll("[aria-live]")];
+        expect(regions).toHaveLength(2);
+        for (const region of regions) {
+            expect(region.getAttribute("role")).toBeNull();
+            expect(region.getAttribute("aria-atomic")).toBe("false");
+            expect(region.getAttribute("aria-relevant")).toBe("additions");
+        }
     });
 });
 
@@ -142,10 +144,8 @@ describe("GameBoard callouts", () => {
         }
 
         expect(panel).not.toBeNull();
-        expect([
-            held.querySelector(".board-overlay--held") === panel,
-            panel?.style.getPropertyValue("--overlay-hold-ms"),
-        ]).toEqual([true, "0ms"]);
+        expect(held.querySelector(".board-overlay--held")).toBe(panel);
+        expect(panel?.style.getPropertyValue("--overlay-hold-ms")).toBe("0ms");
         expect(open.querySelector(".board-overlay--held")).toBeNull();
     });
 
@@ -155,6 +155,7 @@ describe("GameBoard callouts", () => {
         const panel = held.querySelector(".board-overlay--held");
         panel?.dispatchEvent(new AnimationEvent("animationend", { animationName: "overlay-held" }));
 
-        expect([panel === null, held.querySelector(".board-overlay--held")]).toEqual([false, null]);
+        expect(panel).not.toBeNull();
+        expect(held.querySelector(".board-overlay--held")).toBeNull();
     });
 });

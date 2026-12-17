@@ -108,13 +108,16 @@ describe("GameSocket silence watchdog", () => {
         clock.advanceTo(60_000);
         ws.receiveFrame();
         clock.advanceTo(145_000);
-        expect([ws.closed, closes]).toEqual([false, []]);
+        expect(ws.closed).toBe(false);
+        expect(closes).toEqual([]);
 
         clock.advanceTo(155_000);
-        expect([ws.closed, closes]).toEqual([true, [[1006, "server_silent"]]]);
+        expect(ws.closed).toBe(true);
+        expect(closes).toEqual([[1006, "server_silent"]]);
 
         clock.advanceTo(275_000);
-        expect([FakeWebSocket.created.length, closes.length]).toEqual([1, 1]);
+        expect(FakeWebSocket.created).toHaveLength(1);
+        expect(closes).toHaveLength(1);
     });
 
     it("waits out the silence limit the client sets, so a longer time control's turn is never taken for a lost connection", () => {
@@ -122,10 +125,12 @@ describe("GameSocket silence watchdog", () => {
         socket?.setSilenceLimit(150_000);
 
         clock.advanceTo(145_000);
-        expect([ws.closed, closes]).toEqual([false, []]);
+        expect(ws.closed).toBe(false);
+        expect(closes).toEqual([]);
 
         clock.advanceTo(155_000);
-        expect([ws.closed, closes]).toEqual([true, [[1006, "server_silent"]]]);
+        expect(ws.closed).toBe(true);
+        expect(closes).toEqual([[1006, "server_silent"]]);
     });
 
     it.each([
@@ -141,7 +146,8 @@ describe("GameSocket silence watchdog", () => {
 
             sleep(clock);
             clock.advanceTo(clock.elapsedNow() + 5000);
-            expect([ws.closed, closes]).toEqual([true, [[1006, "server_silent"]]]);
+            expect(ws.closed).toBe(true);
+            expect(closes).toEqual([[1006, "server_silent"]]);
         },
     );
 
@@ -150,10 +156,12 @@ describe("GameSocket silence watchdog", () => {
         clock.stepWall(-HOUR_MS);
 
         clock.advanceTo(90_000);
-        expect([ws.closed, closes]).toEqual([false, []]);
+        expect(ws.closed).toBe(false);
+        expect(closes).toEqual([]);
 
         clock.advanceTo(95_000);
-        expect([ws.closed, closes]).toEqual([true, [[1006, "server_silent"]]]);
+        expect(ws.closed).toBe(true);
+        expect(closes).toEqual([[1006, "server_silent"]]);
     });
 
     it("keeps a socket that hears from the server when the wall clock steps back an hour and is set right again", () => {
@@ -164,7 +172,8 @@ describe("GameSocket silence watchdog", () => {
 
         clock.stepWall(HOUR_MS);
         clock.advanceTo(10_000);
-        expect([ws.closed, closes]).toEqual([false, []]);
+        expect(ws.closed).toBe(false);
+        expect(closes).toEqual([]);
     });
 });
 
@@ -222,26 +231,24 @@ describe("GameSocket pings", () => {
 
         answerPings(clock, ws, [10, 10, 10, 10, 1000, 1000, 1000, 1000]);
 
-        expect([roundTrips, messages]).toEqual([[10, 10, 10, 10, 10, 10, 1000, 1000], []]);
+        expect(roundTrips).toEqual([10, 10, 10, 10, 10, 10, 1000, 1000]);
+        expect(messages).toEqual([]);
     });
 
     it("pings on open, sends no ping while one is unanswered until it counts as lost, and stops once disconnected", () => {
         const { clock, ws } = pingingSocket();
 
         clock.advanceTo(PING_INTERVAL_MS * 5);
-        const unanswered = ws.sent.length;
+        expect(ws.sent).toHaveLength(1);
+        expect(decodeWireMessage(ws.sent[0])).toEqual(buildPingMessage());
+
         clock.advanceTo(PING_INTERVAL_MS * 6);
-        const resent = ws.sent.length;
+        expect(ws.sent).toHaveLength(2);
+
         receivePong(ws);
         socket?.disconnect();
         clock.advanceTo(PING_INTERVAL_MS * 12);
-
-        expect([decodeWireMessage(ws.sent[0]), unanswered, resent, ws.sent.length]).toEqual([
-            buildPingMessage(),
-            1,
-            2,
-            2,
-        ]);
+        expect(ws.sent).toHaveLength(2);
     });
 
     it("reports a server that answers its pings but sends nothing else past the silence limit as silent", () => {

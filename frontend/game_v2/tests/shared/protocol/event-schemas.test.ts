@@ -248,7 +248,8 @@ describe("gameEndSchema", () => {
         const result = gameEndSchema.parse(wire);
         expect(result.type).toBe("game_end");
         expect(result.winnerSeat).toBe(0);
-        expect([result.numRounds, result.endCause]).toEqual([8, "target_reached"]);
+        expect(result.numRounds).toBe(8);
+        expect(result.endCause).toBe("target_reached");
         expect(result.standings[0]).toEqual({ finalScore: 42.3, place: 1, score: 35_000, seat: 0 });
         expect(result.standings[2]).toEqual({
             finalScore: -18.3,

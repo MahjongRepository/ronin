@@ -66,12 +66,16 @@ function withoutKey(key: number): (raw: WirePayload) => WirePayload {
 }
 
 /** What the run's step labelled `label` described, by effect type, and every message the run sent from it on. */
-function effectsFrom(scenario: SeatScenario, run: ScenarioRun, label: string): unknown[] {
+function effectsFrom(
+    scenario: SeatScenario,
+    run: ScenarioRun,
+    label: string,
+): { readonly types: string[] | undefined; readonly sent: unknown[] } {
     const entries = run.timeline.entries.slice(scenarioStateIndex(scenario, label) - 1);
     const sent = entries.flatMap(({ effects }) =>
         effects.flatMap((effect) => (effect.type === "send" ? [effect.message] : [])),
     );
-    return [entries[0]?.effects.map((effect) => effect.type), sent];
+    return { sent, types: entries[0]?.effects.map((effect) => effect.type) };
 }
 
 describe("stepGameClient - incomplete or out-of-row live messages", () => {
@@ -81,9 +85,9 @@ describe("stepGameClient - incomplete or out-of-row live messages", () => {
         const noHand = editedAt(ANCHOR.scenario, "east 2 dealt", withoutKey(WIRE_KEY.MY_TILES));
         const variant = switchedOnBefore(noHand, "own turn", ["auto_discard"]);
         const run = runSeatScenario(variant);
-        const [dealt, sent] = effectsFrom(variant, run, "east 2 dealt");
+        const { sent, types } = effectsFrom(variant, run, "east 2 dealt");
 
-        expect(dealt).toEqual(["report_protocol_failure", "send"]);
+        expect(types).toEqual(["report_protocol_failure", "send"]);
         expect(sent).toEqual([RESYNC_MESSAGE, RESYNC_MESSAGE]);
         expect(decisionOf(stateAt(variant, run, "own turn"))).toBeNull();
     });
@@ -101,14 +105,12 @@ describe("stepGameClient - incomplete or out-of-row live messages", () => {
         const prompted = stateAt(variant, run, "stale prompt");
 
         expect(roundConfirmOf(stateAt(variant, run, "round end"))?.kind).toBe("owed");
-        expect(effectsFrom(variant, run, "stale prompt")).toEqual([
-            ["report_protocol_failure", "send"],
-            [RESYNC_MESSAGE],
-        ]);
-        expect([roundConfirmOf(prompted), desyncOf(prompted)?.cause]).toEqual([
-            null,
-            "impossible_state",
-        ]);
+        expect(effectsFrom(variant, run, "stale prompt")).toEqual({
+            sent: [RESYNC_MESSAGE],
+            types: ["report_protocol_failure", "send"],
+        });
+        expect(roundConfirmOf(prompted)).toBeNull();
+        expect(desyncOf(prompted)?.cause).toBe("impossible_state");
     });
 });
 
@@ -131,13 +133,15 @@ describe("stepGameClient - generated reconnect", () => {
         const resent = stateAt(scenario, run, "prompt re-sent");
 
         expect(decisionOf(stateAt(scenario, run, "prompt"))?.deadline).toBe(28_000);
-        expect([decisionOf(dropped), dropped.session?.status]).toEqual([null, "awaiting_retry"]);
-        expect([decisionOf(reconnected), reconnected.session?.status]).toEqual([null, "playing"]);
+        expect(decisionOf(dropped)).toBeNull();
+        expect(dropped.session?.status).toBe("awaiting_retry");
+        expect(decisionOf(reconnected)).toBeNull();
+        expect(reconnected.session?.status).toBe("playing");
         expect(seatsAt(reconnected)).toEqual([
-            [0, 13, [HAKU]],
-            [13, 0, []],
-            [0, 13, []],
-            [0, 13, []],
+            { concealed: 13, discards: [HAKU], tiles: 0 },
+            { concealed: 0, discards: [], tiles: 13 },
+            { concealed: 13, discards: [], tiles: 0 },
+            { concealed: 13, discards: [], tiles: 0 },
         ]);
         expect(decisionOf(resent)).toMatchObject({
             deadline: 28_000,
@@ -173,11 +177,9 @@ describe("stepGameClient - generated reconnect", () => {
             reason: { code: 4002, kind: "closed", reason: "replaced_by_new_connection" },
             status: "ended",
         });
-        expect([decisionOf(last), roundConfirmOf(last), nextDeadline(last)]).toEqual([
-            null,
-            null,
-            null,
-        ]);
+        expect(decisionOf(last)).toBeNull();
+        expect(roundConfirmOf(last)).toBeNull();
+        expect(nextDeadline(last)).toBeNull();
     });
 
     it("reopens an answer the game refused or the rate limit dropped, not one refused as stale", () => {
@@ -257,10 +259,8 @@ describe("stepGameClient - generated resync", () => {
         const resent = stateAt(scenario, run, "draw re-sent");
 
         expect(decisionOf(stateAt(scenario, run, "first draw"))?.status.kind).toBe("open");
-        expect([decisionOf(asked), desyncOf(asked)?.request]).toEqual([
-            null,
-            { due: 4000 + 10_000, kind: "sent" },
-        ]);
+        expect(decisionOf(asked)).toBeNull();
+        expect(desyncOf(asked)?.request).toEqual({ due: 4000 + 10_000, kind: "sent" });
         expect(desyncOf(stateAt(scenario, run, "turn snapshot"))).toBeNull();
         expect(decisionOf(resent)).toMatchObject({
             baseDeadline: 3000 + 5000,
@@ -270,7 +270,8 @@ describe("stepGameClient - generated resync", () => {
             status: { kind: "open" },
             waitId: receivedPayload(transcript, "first draw")[WIRE_KEY.WAIT_ID],
         });
-        expect([resent.session?.status, resent.resyncRequests]).toEqual(["playing", 1]);
+        expect(resent.session?.status).toBe("playing");
+        expect(resent.resyncRequests).toBe(1);
     });
 
     it("owes the round confirm again after a resync during the round advance, on the deadline the server's elapsed time and timeout name", () => {
@@ -287,11 +288,9 @@ describe("stepGameClient - generated resync", () => {
             kind: "sent",
         });
         const next = stateAt(scenario, run, "next round");
-        expect([roundConfirmOf(next), next.table.phase, next.resyncRequests]).toEqual([
-            null,
-            "in_round",
-            2,
-        ]);
+        expect(roundConfirmOf(next)).toBeNull();
+        expect(next.table.phase).toBe("in_round");
+        expect(next.resyncRequests).toBe(2);
     });
 
     it("owes the start confirm again after a resync during it, on the deadline the server's elapsed time and timeout name, until the first draw", () => {
@@ -302,13 +301,13 @@ describe("stepGameClient - generated resync", () => {
         const snapshot = stateAt(before, run, "start snapshot");
         const drawn = stateAt(before, run, "first draw");
 
-        expect([roundConfirmOf(stateAt(before, run, "dealt")), snapshot.opening]).toEqual([
-            owed,
-            { cause: "start", kind: "showing" },
-        ]);
+        expect(roundConfirmOf(stateAt(before, run, "dealt"))).toEqual(owed);
+        expect(snapshot.opening).toEqual({ cause: "start", kind: "showing" });
         expect(roundConfirmOf(stateAt(before, run, "resync asked"))).toBeNull();
-        expect([roundConfirmOf(snapshot), snapshot.resyncRequests]).toEqual([owed, 1]);
-        expect([roundConfirmOf(drawn), drawn.opening]).toEqual([null, { kind: "closed" }]);
+        expect(roundConfirmOf(snapshot)).toEqual(owed);
+        expect(snapshot.resyncRequests).toBe(1);
+        expect(roundConfirmOf(drawn)).toBeNull();
+        expect(drawn.opening).toEqual({ kind: "closed" });
     });
 
     function receivedAt4000(label: string): ScenarioStep {
@@ -354,20 +353,14 @@ describe("stepGameClient - generated resync", () => {
         const started = stateAt(branch, run, "game started");
         const resent = stateAt(branch, run, "draw re-sent");
 
-        expect([joined.session?.status, desyncOf(joined)?.request]).toEqual([
-            "identifying",
-            { kind: "on_game_message" },
-        ]);
-        expect([started.session?.status, desyncOf(started)?.request]).toEqual([
-            "identifying",
-            { due: 10_000, kind: "sent" },
-        ]);
+        expect(joined.session?.status).toBe("identifying");
+        expect(desyncOf(joined)?.request).toEqual({ kind: "on_game_message" });
+        expect(started.session?.status).toBe("identifying");
+        expect(desyncOf(started)?.request).toEqual({ due: 10_000, kind: "sent" });
         expect(decisionOf(stateAt(branch, run, "first draw"))).toBeNull();
-        expect([resent.session?.status, desyncOf(resent), resent.resyncRequests]).toEqual([
-            "playing",
-            null,
-            1,
-        ]);
+        expect(resent.session?.status).toBe("playing");
+        expect(desyncOf(resent)).toBeNull();
+        expect(resent.resyncRequests).toBe(1);
         expect(decisionOf(resent)).toMatchObject({
             offers: [{ kind: "kyuushu" }],
             waitId: receivedPayload(transcript, "first draw")[WIRE_KEY.WAIT_ID],

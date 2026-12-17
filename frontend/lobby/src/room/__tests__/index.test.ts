@@ -103,13 +103,10 @@ function stubPendingClipboardWrite(): () => void {
         },
     });
     return () => {
-        writes.forEach((finish) => finish());
+        for (const finish of writes) {
+            finish();
+        }
     };
-}
-
-function showNextPage(host: HTMLElement): void {
-    host.replaceChildren("next page");
-    document.title = "Next";
 }
 
 function refuseWhileTheGameStarts(): void {
@@ -185,7 +182,8 @@ describe("mountRoomView", () => {
                 expect(replace.mock.calls.length + navigate.mock.calls.length).toBe(1),
             );
 
-            expect([replace.mock.calls, navigate.mock.calls]).toEqual([replaced, navigated]);
+            expect(replace.mock.calls).toEqual(replaced);
+            expect(navigate.mock.calls).toEqual(navigated);
             expect(mockSocketCreated).not.toHaveBeenCalled();
         },
     );
@@ -223,15 +221,14 @@ describe("mountRoomView", () => {
         host.querySelector<HTMLButtonElement>(".room-share-btn")?.click();
 
         mounted?.unmount();
-        showNextPage(host);
+        host.replaceChildren("next page");
+        document.title = "Next";
         finishWrite();
         await vi.advanceTimersByTimeAsync(0);
 
-        expect([host.textContent, document.title, vi.getTimerCount()]).toEqual([
-            "next page",
-            "Next",
-            0,
-        ]);
+        expect(host.textContent).toBe("next page");
+        expect(document.title).toBe("Next");
+        expect(vi.getTimerCount()).toBe(0);
     });
 
     test("shows the lost connection with a reload when the retried join fails", async () => {
@@ -363,8 +360,8 @@ describe("mountRoomView language switch", () => {
             status: "Подключено",
             title: "Jade Crane · Ronin Beta",
         });
-        expect(
-            [mockSocketCreated, mockConnect, mockDisconnect].map((mock) => mock.mock.calls.length),
-        ).toEqual([1, 1, 0]);
+        expect(mockSocketCreated).toHaveBeenCalledOnce();
+        expect(mockConnect).toHaveBeenCalledOnce();
+        expect(mockDisconnect).not.toHaveBeenCalled();
     });
 });

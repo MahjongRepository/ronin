@@ -139,30 +139,37 @@ const COUNT_SAMPLE_MS = 40;
  * The double ron's first page sampled every `COUNT_SAMPLE_MS` for `forMs`, redrawn each time as a live page redraws:
  * the dealer-in's and the winner's share of their changes, and the score before each change.
  */
+interface CountSample {
+    readonly dealtInShare: number;
+    readonly winnerShare: number;
+    readonly dealtInBefore: number;
+    readonly winnerBefore: number;
+}
+
 async function countSamples(
     el: HTMLElement,
     table: TableState,
     forMs: number,
-): Promise<number[][]> {
-    if (forMs <= 0) {
-        return [];
+): Promise<CountSample[]> {
+    const samples: CountSample[] = [];
+    for (let left = forMs; left > 0; left -= COUNT_SAMPLE_MS) {
+        await vi.advanceTimersByTimeAsync(COUNT_SAMPLE_MS);
+        showHeldResult(el, table, { page: 0 });
+        const [dealtIn = countedFigures(""), winner = countedFigures("")] =
+            shownFigures(el).map(countedFigures);
+        samples.push({
+            dealtInBefore: dealtIn.after - dealtIn.delta,
+            dealtInShare: dealtIn.delta / -12_000,
+            winnerBefore: winner.after - winner.delta,
+            winnerShare: winner.delta / 14_000,
+        });
     }
-    await vi.advanceTimersByTimeAsync(COUNT_SAMPLE_MS);
-    showHeldResult(el, table, { page: 0 });
-    const [dealtIn = countedFigures(""), winner = countedFigures("")] =
-        shownFigures(el).map(countedFigures);
-    const sample = [
-        dealtIn.delta / -12_000,
-        winner.delta / 14_000,
-        dealtIn.after - dealtIn.delta,
-        winner.after - winner.delta,
-    ];
-    return [sample, ...(await countSamples(el, table, forMs - COUNT_SAMPLE_MS))];
+    return samples;
 }
 
-async function midCountSamples(el: HTMLElement, forMs: number): Promise<number[][]> {
+async function midCountSamples(el: HTMLElement, forMs: number): Promise<CountSample[]> {
     const samples = await countSamples(el, lastRoundEndTable("double_ron"), forMs);
-    return samples.filter(([share = 1]) => share > 0 && share < 1);
+    return samples.filter(({ dealtInShare }) => dealtInShare > 0 && dealtInShare < 1);
 }
 
 async function heldResultsShown(table: TableState, count: number): Promise<HTMLElement[]> {
@@ -184,18 +191,20 @@ describe("RoundEndDisplay - the staged first showing", () => {
             page: 0,
         });
         await vi.advanceTimersByTimeAsync(0);
-        const before = [staged(el), shownFigures(el), texts(el, ".round-end-result__seat").at(0)];
+        expect(staged(el)).toBe(true);
+        expect(shownFigures(el)).toEqual(["25,000", "24,000", "24,000", "25,000"]);
+        expect(texts(el, ".round-end-result__seat").at(0)).toBe(
+            "Dealt in East Diana 4th −12,000 13,000",
+        );
+
         const counting = await midCountSamples(el, HELD_PANEL_DELAY_MS + 3000);
 
-        expect(before).toEqual([
-            true,
-            ["25,000", "24,000", "24,000", "25,000"],
-            "Dealt in East Diana 4th −12,000 13,000",
-        ]);
         expect(counting.length).toBeGreaterThan(3);
-        expect(counting.map(([dealtIn, winner, ...rest]) => [dealtIn === winner, ...rest])).toEqual(
-            counting.map(() => [true, 25_000, 24_000]),
-        );
+        for (const sample of counting) {
+            expect(sample.winnerShare).toBe(sample.dealtInShare);
+            expect(sample.dealtInBefore).toBe(25_000);
+            expect(sample.winnerBefore).toBe(24_000);
+        }
         expect(shownFigures(el)).toEqual(SETTLED_FIRST_PAGE);
     });
 
@@ -224,27 +233,30 @@ describe("RoundEndDisplay - the staged first showing", () => {
             host,
         );
         await Promise.resolve();
-        const seen = [staged(host), shownFigures(host)];
+        const wasStaged = staged(host);
+        const figures = shownFigures(host);
         render(html``, host);
         host.remove();
 
-        expect(seen).toEqual([false, SETTLED_FIRST_PAGE]);
+        expect(wasStaged).toBe(false);
+        expect(figures).toEqual(SETTLED_FIRST_PAGE);
     });
 });
 
 describe("RoundEndDisplay", () => {
     test("a press beside the result shows the board under it until the press ends, never one on the result", async () => {
         const host = await mountResultOnBoard(lastRoundEndTable("double_ron"));
-        const seen = [
-            peekingAfter(host, ".round-end-result", "pointerdown"),
-            peekingAfter(host, ".board-overlay", "pointerdown"),
-            peekingAfter(host, ".board-overlay", "pointermove"),
-            peekingAfter(host, ".board-overlay", "pointerup"),
-        ];
+        const pressedOnResult = peekingAfter(host, ".round-end-result", "pointerdown");
+        const pressedBeside = peekingAfter(host, ".board-overlay", "pointerdown");
+        const movedBeside = peekingAfter(host, ".board-overlay", "pointermove");
+        const released = peekingAfter(host, ".board-overlay", "pointerup");
         render(html``, host);
         host.remove();
 
-        expect(seen).toEqual([false, true, true, false]);
+        expect(pressedOnResult).toBe(false);
+        expect(pressedBeside).toBe(true);
+        expect(movedBeside).toBe(true);
+        expect(released).toBe(false);
     });
 
     test("a double ron: one layer per winner, only the shown one heard", () => {
@@ -269,10 +281,8 @@ describe("RoundEndDisplay", () => {
         next.click();
         previous.click();
 
-        expect([
-            first.querySelector(".round-end-result__prev"),
-            second.querySelector(".round-end-result__next"),
-        ]).toEqual([null, null]);
+        expect(first.querySelector(".round-end-result__prev")).toBeNull();
+        expect(second.querySelector(".round-end-result__next")).toBeNull();
         expect(
             [next, previous].map((button) => [button.getAttribute("aria-label"), heard(button)]),
         ).toEqual([

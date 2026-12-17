@@ -335,13 +335,13 @@ function clampToasts(notices: readonly HTMLElement[], place: NoticePlace): void 
     }
     const toasts = measures.filter((measure) => measure !== null);
     const { clamped, shown } = planToastStack(place.room, place.gap, toasts);
-    notices.forEach((notice, index) => {
+    for (const [index, notice] of notices.entries()) {
         writeClamp(notice, {
             left: index >= shown,
             lines: clamped[index] === true ? (toasts[index]?.clampedLines ?? 1) : null,
             more: index === shown - 1 ? notices.length - shown : 0,
         });
-    });
+    }
 }
 
 function clampWrapped(notices: readonly HTMLElement[], place: NoticePlace): void {
@@ -350,13 +350,13 @@ function clampWrapped(notices: readonly HTMLElement[], place: NoticePlace): void
         return;
     }
     const { lines, shown } = planNoticeClamp(place.room, place.gap, measures);
-    notices.forEach((notice, index) => {
+    for (const [index, notice] of notices.entries()) {
         writeClamp(notice, {
             left: index >= shown,
             lines: lines[index] ?? null,
             more: index === shown - 1 ? notices.length - shown : 0,
         });
-    });
+    }
 }
 
 /**

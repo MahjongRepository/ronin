@@ -32,15 +32,14 @@ describe("mountGameView tile faces", () => {
         const { connections, host, sink, tileSprite } = mountWithFakes();
         seeFirstDeal(connections[0]);
 
-        const shown = (["retrying", "failed"] as const).map((status) => {
+        for (const status of ["retrying", "failed"] as const) {
             tileSprite.moveTo(status);
-            return spriteNotice(host);
-        });
+            expect(spriteNotice(host), status).toMatch(/^Tiles shown as text\s*Reload$/);
+        }
+
         press(host, ".board-notice__action");
         tileSprite.moveTo("ready");
 
-        const notice = /^Tiles shown as text\s*Reload$/;
-        expect(shown).toEqual([expect.stringMatching(notice), expect.stringMatching(notice)]);
         expect(sink.reload).toHaveBeenCalledOnce();
         expect(spriteNotice(host)).toBeUndefined();
     });
@@ -81,10 +80,8 @@ describe("mountGameView failure boundary", () => {
 
         connections[0].handlers.onMessage(wireRoundEnd(null));
 
-        expect([statusLabel(host), connections[0].disconnected]).toEqual([
-            "Something went wrong",
-            true,
-        ]);
+        expect(statusLabel(host)).toBe("Something went wrong");
+        expect(connections[0].disconnected).toBe(true);
         expect(consoleError.mock.calls.map(([text]) => text)).toEqual(["The game page failed:"]);
     });
 
@@ -93,21 +90,18 @@ describe("mountGameView failure boundary", () => {
         const { connections, host, throwOnDraws } = mountWithFakes();
         openFullTurn(connections[0]);
         press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
-        const sentInRiver = riverTile(host, FULL_TURN_TILE);
+        expect(riverTile(host, FULL_TURN_TILE)).toBe(1);
         throwOnDraws(1);
 
         press(host, ".game-menu__toggle");
 
-        expect([statusLabel(host), connections[0].disconnected]).toEqual([
-            "Something went wrong",
-            true,
-        ]);
+        expect(statusLabel(host)).toBe("Something went wrong");
+        expect(connections[0].disconnected).toBe(true);
         expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
-        expect([
-            sentInRiver,
-            riverTile(host, FULL_TURN_TILE),
-            host.querySelectorAll(`.board-local [data-tile-id="${FULL_TURN_TILE}"]`).length,
-        ]).toEqual([1, 0, 1]);
+        expect(riverTile(host, FULL_TURN_TILE)).toBe(0);
+        expect(
+            host.querySelectorAll(`.board-local [data-tile-id="${FULL_TURN_TILE}"]`),
+        ).toHaveLength(1);
     });
 
     it("shows a bare notice with a reload, and nothing of the board, when even the failed state cannot be drawn", () => {
@@ -119,17 +113,12 @@ describe("mountGameView failure boundary", () => {
         connections[0].handlers.onMessage(wireRoundEnd(null));
         host.querySelector<HTMLElement>(".game--broken button")?.click();
 
-        expect([
-            host.querySelector(".game--broken")?.textContent?.trim(),
-            host.querySelector(".game-board"),
-            connections[0].disconnected,
-            vi.mocked(sink.reload).mock.calls.length,
-        ]).toEqual([
-            expect.stringMatching(/^The game page ran into an error\.\s*Reload$/),
-            null,
-            true,
-            1,
-        ]);
+        expect(host.querySelector(".game--broken")?.textContent?.trim()).toMatch(
+            /^The game page ran into an error\.\s*Reload$/,
+        );
+        expect(host.querySelector(".game-board")).toBeNull();
+        expect(connections[0].disconnected).toBe(true);
+        expect(sink.reload).toHaveBeenCalledOnce();
         expect(consoleError.mock.calls.map(([text]) => text)).toEqual([
             "The game page failed:",
             "The failed game page could not be drawn:",
@@ -143,17 +132,13 @@ describe("mountGameView view state", () => {
         seeFirstDeal(connections[0]);
         connections[0].handlers.onMessage({ [WIRE_KEY.EVENT_TYPE]: 999 });
         press(host, ".board-notice__more");
-        const opened = host.querySelector(".game__play .notice-sheet") !== null;
+        expect(host.querySelector(".game__play .notice-sheet")).not.toBeNull();
 
         connections[0].handlers.onMessage(WIRE_GAME_RECONNECTED);
-        const closed = host.querySelector(".game__play .notice-sheet");
-        tileSprite.moveTo("failed");
+        expect(host.querySelector(".game__play .notice-sheet")).toBeNull();
 
-        expect([opened, closed, host.querySelector(".game__play .notice-sheet")]).toEqual([
-            true,
-            null,
-            null,
-        ]);
+        tileSprite.moveTo("failed");
+        expect(host.querySelector(".game__play .notice-sheet")).toBeNull();
         expect(spriteNotice(host)).toMatch(/^Tiles shown as text/);
     });
 });
@@ -197,15 +182,12 @@ describe("mountGameView notices' sheet focus", () => {
         "gives the focus back to the Show all that opened the sheet on %s",
         async (way) => {
             const { host, opener } = await openedSheet();
-            const onOpen = document.activeElement?.className;
+            expect(document.activeElement?.className).toBe("notice-sheet__close");
 
             closeSheet(host, way);
             await settleFocus();
 
-            expect([onOpen, host.querySelector(".game__play .notice-sheet")]).toEqual([
-                "notice-sheet__close",
-                null,
-            ]);
+            expect(host.querySelector(".game__play .notice-sheet")).toBeNull();
             expect(document.activeElement).toBe(opener);
         },
     );

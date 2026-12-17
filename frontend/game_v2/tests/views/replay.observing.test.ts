@@ -100,18 +100,17 @@ function observeAnswer(
 
 /** Fire each live timer due by `at` at its own time, the ones they arm included, then move the clock to `at`. */
 function advanceThrough(clock: ManualClock, at: number): void {
-    const due = clock.timers.filter((timer) => !timer.cancelled && timer.at <= at);
-    if (due.length === 0) {
-        clock.advanceTo(at);
-        return;
+    for (;;) {
+        const due = clock.timers.filter((timer) => !timer.cancelled && timer.at <= at);
+        if (due.length === 0) {
+            break;
+        }
+        clock.advanceTo(Math.min(...due.map((timer) => timer.at)));
     }
-    clock.advanceTo(Math.min(...due.map((timer) => timer.at)));
-    advanceThrough(clock, at);
+    clock.advanceTo(at);
 }
 
-/** How many discard clacks a mounted view played once its clock ran through `at`. */
-function discardClacksBy(mounted: MountedReplay, at: number): number {
-    advanceThrough(mounted.clock, at);
+function discardClacks(mounted: MountedReplay): number {
     return mounted.sound.played.filter((cue) => cue === "discard").length;
 }
 
@@ -129,7 +128,7 @@ describe("mountReplayView - observing", () => {
         const stream = fakeObserve();
         const watched = mountReplay("", { fetchObserve: stream.fetchObserve });
         await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
-        const live = textOf(watched.host, ".board-center__live");
+        expect(textOf(watched.host, ".board-center__live")).toBe("Live");
 
         watched.clock.advanceTo(OBSERVE_POLL_MS);
         await stream.answer(observeAnswer(new Uint8Array(), 7, { ended: true }));
@@ -137,16 +136,17 @@ describe("mountReplayView - observing", () => {
         await settle();
 
         expect(stream.requests.map(({ from }) => from)).toEqual([0, 7]);
-        expect([live, textOf(watched.host, ".board-center__live")]).toEqual(["Live", undefined]);
+        expect(textOf(watched.host, ".board-center__live")).toBeUndefined();
     });
 
     it("keeps the page loader up, its line told to assistive tech, until the stream brings the game", async () => {
         const stream = fakeObserve();
         const watched = mountReplay("", { fetchObserve: stream.fetchObserve });
-        const opening = [textOf(watched.host, "[role=status]"), loaderKept(watched.host)];
-        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
+        expect(textOf(watched.host, "[role=status]")).toBe("Loading the game…");
+        expect(loaderKept(watched.host)).toBe(true);
 
-        expect([...opening, loaderKept(watched.host)]).toEqual(["Loading the game…", true, false]);
+        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
+        expect(loaderKept(watched.host)).toBe(false);
     });
 
     it("lets a discard's clack land on time when the next stop follows before its tile lands", async () => {
@@ -160,12 +160,11 @@ describe("mountReplayView - observing", () => {
             observeAnswer(engineReplayBytes("pao"), 0, { stamp: paoStampThroughDraw }),
         );
         const drawDue = 1000 + OBSERVE_PACE_BUFFER_MS + PAO_DRAW_STAMP;
-        const [atDraw, landed] = [
-            discardClacksBy(watched, drawDue),
-            discardClacksBy(watched, drawDue + DISCARD_LANDING_MS),
-        ];
+        advanceThrough(watched.clock, drawDue);
+        const atDraw = discardClacks(watched);
+        advanceThrough(watched.clock, drawDue + DISCARD_LANDING_MS);
 
-        expect(landed - atDraw).toBe(1);
+        expect(discardClacks(watched) - atDraw).toBe(1);
     });
 
     it("aborts the request in flight on dispose and asks nothing afterwards", async () => {

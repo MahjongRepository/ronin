@@ -98,25 +98,15 @@ const NOT_FOUND: ReplayFetch = { ok: false, status: 404 };
 const FOUND: ReplayFetch = { content: new Uint8Array([1, 2, 3]), ok: true };
 
 async function settle(turns = 5): Promise<void> {
-    if (turns > 0) {
+    for (let turn = 0; turn < turns; turn += 1) {
         await Promise.resolve();
-        await settle(turns - 1);
     }
 }
 
-/** Move the clock to each time in turn, letting the load go on after each, and read `probe` there. */
-async function readAt<Value>(
-    clock: ManualClock,
-    times: readonly number[],
-    probe: () => Value,
-): Promise<Value[]> {
-    const [at, ...later] = times;
-    if (at === undefined) {
-        return [];
-    }
+/** Move the clock to `at` and let the load go on. */
+async function advanceTo(clock: ManualClock, at: number): Promise<void> {
     clock.advanceTo(at);
     await settle();
-    return [probe(), ...(await readAt(clock, later, probe))];
 }
 
 function retryOn(clock: ManualClock, onWaiting = (): void => {}): ReplayLoadRetry {
@@ -136,9 +126,21 @@ describe("loadReplayUntilFound", () => {
             }),
         );
 
-        const calls = await readAt(clock, [0, 499, 500, 1499, 1500, 3499, 3500], scripted.calls);
+        await advanceTo(clock, 0);
+        expect(scripted.calls()).toBe(1);
+        await advanceTo(clock, 499);
+        expect(scripted.calls()).toBe(1);
+        await advanceTo(clock, 500);
+        expect(scripted.calls()).toBe(2);
+        await advanceTo(clock, 1499);
+        expect(scripted.calls()).toBe(2);
+        await advanceTo(clock, 1500);
+        expect(scripted.calls()).toBe(3);
+        await advanceTo(clock, 3499);
+        expect(scripted.calls()).toBe(3);
+        await advanceTo(clock, 3500);
+        expect(scripted.calls()).toBe(4);
 
-        expect(calls).toEqual([1, 1, 2, 2, 3, 3, 4]);
         expect(await loading).toEqual(FOUND);
         expect(waiting).toBe(1);
     });
@@ -146,7 +148,10 @@ describe("loadReplayUntilFound", () => {
     test("settles on 404 once its retries are spent, and at once on any other answer", async () => {
         const clock = new ManualClock();
         const missing = loadReplayUntilFound(scriptedLoad([NOT_FOUND]).load, "g1", retryOn(clock));
-        await readAt(clock, [0, 500, 1500, 3500], () => null);
+        await advanceTo(clock, 0);
+        await advanceTo(clock, 500);
+        await advanceTo(clock, 1500);
+        await advanceTo(clock, 3500);
         const refused = scriptedLoad([{ ok: false, status: 500 }]);
 
         expect(await missing).toEqual(NOT_FOUND);

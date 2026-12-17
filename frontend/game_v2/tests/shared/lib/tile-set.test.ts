@@ -12,10 +12,10 @@ describe("tile set", () => {
         applyTileSet("fluffy-stuff");
         document.documentElement.removeAttribute("data-tile-set");
         restoreTileSet();
-        const kept = pageTileSet();
+        expect(pageTileSet()).toBe("fluffy-stuff");
+
         localStorage.setItem("ronin.v2.tile-set", '"mystery"');
         restoreTileSet();
-
-        expect([kept, pageTileSet()]).toEqual(["fluffy-stuff", "ronin"]);
+        expect(pageTileSet()).toBe("ronin");
     });
 });

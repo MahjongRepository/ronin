@@ -127,11 +127,9 @@ describe("playDisplay decisions", () => {
         const sent = playDisplay(passed, NO_PLAY_UI);
 
         expect(sent.actions).toEqual([]);
-        expect([sent.decisionStanding, sent.countdown, sent.shortcuts.escape]).toEqual([
-            null,
-            null,
-            null,
-        ]);
+        expect(sent.decisionStanding).toBeNull();
+        expect(sent.countdown).toBeNull();
+        expect(sent.shortcuts.escape).toBeNull();
         expect(passed.table).toBe(state.table);
         expect(passed.calls).toBe(state.calls);
     });
