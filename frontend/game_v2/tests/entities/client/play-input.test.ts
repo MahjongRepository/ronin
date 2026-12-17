@@ -1,5 +1,5 @@
 import { nothing, render } from "lit-html";
-import { assert, describe, expect, it, onTestFinished } from "vitest";
+import { assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import {
@@ -22,7 +22,7 @@ import {
     stepPlayUi,
 } from "@/entities/client";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
-import { HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
+import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { keyedControls } from "@/shared/lib";
 import {
     type ClientMessage,
@@ -338,6 +338,127 @@ describe("live board pointed tile", () => {
             { kind: "hover_tile", tileId: null },
         ]);
         expect(host.querySelector(".board-tile-counts")).toBeNull();
+    });
+});
+
+const SLOT_PITCH = 40;
+
+/** Lay every slot of a row out `SLOT_PITCH` apart by its place, as a browser would draw the hand. */
+function layRowsOut(): void {
+    const spy = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function slotBox(this: HTMLElement) {
+            const place = [...(this.parentElement?.children ?? [])].indexOf(this);
+            return new DOMRect(place * SLOT_PITCH, 0, SLOT_PITCH - 2, 52);
+        });
+    onTestFinished(() => spy.mockRestore());
+}
+
+function rowIds(host: HTMLElement): number[] {
+    return [...host.querySelectorAll<HTMLElement>(".board-area--bottom-hand .hand-tile")]
+        .filter((slot) => !slot.classList.contains(DRAWN_SLOT_CLASS))
+        .map((slot) => Number(slot.dataset.tileId));
+}
+
+interface Glide {
+    readonly endWith?: "release" | "escape" | "keys";
+    readonly pointerType?: string;
+}
+
+/** Press a tile, move through `path` (offsets from the press), release where it ends, and click as a browser would. */
+function glide(
+    tile: HTMLElement,
+    path: readonly (readonly [number, number])[],
+    { endWith = "release", pointerType = "mouse" }: Glide = {},
+): void {
+    const press = { button: 0, clientX: 10, clientY: 20, pointerType };
+    function at([across, down]: readonly [number, number]): PointerEventInit {
+        return { ...press, clientX: press.clientX + across, clientY: press.clientY + down };
+    }
+    pointer(tile, "pointerdown", press);
+    for (const step of path) {
+        pointer(tile, "pointermove", at(step));
+    }
+    if (endWith === "escape") {
+        key(tile, { key: "Escape" });
+    }
+    if (endWith === "keys") {
+        key(tile, { key: "Enter", shiftKey: true });
+        key(tile, { key: " " });
+        tile.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 0 }));
+    }
+    pointer(tile, "pointerup", at(path.at(-1) ?? [0, 0]));
+    tile.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+}
+
+function drag(tile: HTMLElement, across: number, options: Glide = {}): void {
+    glide(
+        tile,
+        [
+            [across / 2, 0],
+            [across, 0],
+        ],
+        options,
+    );
+}
+
+function sortSwitchOn(host: HTMLElement): string | null {
+    return element(host, ".play-switch--auto-sort").getAttribute("aria-checked");
+}
+
+describe("live board hand drag", () => {
+    it("lays a row tile in a new place by mouse or finger without lifting or playing it, puts it back on Escape, and takes no key while held", () => {
+        layRowsOut();
+        const state = checkpointState("own_turn_seat_1", "first draw");
+        const { effects, host } = mountInput(state);
+        const [first, second, third, ...rest] = rowIds(host);
+        assert(first !== undefined && second !== undefined && third !== undefined);
+
+        drag(tileButton(host, first), 2 * SLOT_PITCH);
+        expect(rowIds(host)).toEqual([second, third, first, ...rest]);
+        expect(sortSwitchOn(host)).toBe("false");
+
+        drag(tileButton(host, third), -SLOT_PITCH, { pointerType: "touch" });
+        expect(rowIds(host)).toEqual([third, second, first, ...rest]);
+        expect(armedTiles(host)).toEqual([]);
+
+        drag(tileButton(host, first), 3 * SLOT_PITCH, { endWith: "escape" });
+        expect(rowIds(host)).toEqual([third, second, first, ...rest]);
+
+        drag(tileButton(host, second), SLOT_PITCH, { endWith: "keys" });
+        expect(rowIds(host)).toEqual([third, first, second, ...rest]);
+        expect(messages(effects)).toEqual([]);
+    });
+
+    it("plays nothing on a press that strayed without dragging, and drops a finger's lift once a drag starts", () => {
+        layRowsOut();
+        const state = checkpointState("own_turn_seat_1", "first draw");
+        const { effects, host } = mountInput(state);
+        const row = rowIds(host);
+        const [first] = row;
+        assert(first !== undefined);
+
+        glide(tileButton(host, first), [
+            [5, -12],
+            [5, -32],
+        ]);
+        expect(rowIds(host)).toEqual(row);
+
+        fingerTap(tileButton(host, first));
+        glide(
+            tileButton(host, first),
+            [
+                [2 * SLOT_PITCH, 0],
+                [0, 0],
+            ],
+            { pointerType: "touch" },
+        );
+        expect(armedTiles(host)).toEqual([]);
+        expect(sortSwitchOn(host)).toBe("true");
+
+        fingerTap(tileButton(host, first));
+        expect(armedTiles(host)).toEqual([first]);
+        expect(messages(effects)).toEqual([]);
     });
 });
 

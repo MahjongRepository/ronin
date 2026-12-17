@@ -23,7 +23,7 @@ export type {
     TileSprites,
 } from "./lib/sprite-loader";
 export { loadTileSprites } from "./lib/sprite-loader";
-export { HAND_TILE_FOCUS_KEY, Hand } from "./ui/hand";
+export { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, Hand } from "./ui/hand";
 export type { HandProps, HandTile, PlayableState, TileAction } from "./ui/hand";
 export { Meld } from "./ui/meld";
 export { meldTiles } from "./lib/meld-tiles";

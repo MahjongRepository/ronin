@@ -1,4 +1,5 @@
 import { type TemplateResult, html, nothing } from "lit-html";
+import { repeat } from "lit-html/directives/repeat.js";
 
 import { type SeatTurn, type StandingBackEnd } from "@/entities/tile/lib/tile-body";
 import { type TileFace, spokenTileName } from "@/entities/tile/lib/tile-utils";
@@ -107,10 +108,13 @@ function runSlotPlace(props: HandProps, index: number, count: number): SlotPlace
     };
 }
 
+/** The class of the draw's slot, standing apart from the row. */
+export const DRAWN_SLOT_CLASS = "hand-drawn-gap";
+
 function drawnSlotPlace(props: HandProps): SlotPlace {
     return {
         end: "shown",
-        extraClass: " hand-drawn-gap",
+        extraClass: ` ${DRAWN_SLOT_CLASS}`,
         joined: false,
         paint: slotPaint(props, 1),
     };
@@ -152,12 +156,27 @@ function HandSlot(tile: HandTile, place: SlotPlace, props: HandProps): TemplateR
     >${TileFaceView(tile, place, props)}</button>`;
 }
 
+/**
+ * The row's slots. A standing hand keeps each tile's slot by its id, so a tile the player moved takes its slot, and
+ * the focus on it, along; a lying hand keeps its slots by place, so a reveal shows on the backs it turns.
+ */
+function RowSlots(props: HandProps, count: number): unknown {
+    const { tiles } = props;
+    function slot(tile: HandTile, index: number): TemplateResult {
+        return HandSlot(tile, runSlotPlace(props, index, count), props);
+    }
+    if (props.standing !== true) {
+        return tiles.map(slot);
+    }
+    return repeat(tiles, (tile, index) => tile.tileId ?? `place-${index}`, slot);
+}
+
 /** Render a horizontal row of mahjong tiles with an optional drawn tile separated by a gap. */
 function Hand(props: HandProps): TemplateResult {
     const { drawnTile, tiles } = props;
     const count = tiles.length + (drawnTile === undefined ? 0 : 1);
     return html`<span class="hand"
-        >${tiles.map((tile, index) => HandSlot(tile, runSlotPlace(props, index, count), props))}${
+        >${RowSlots(props, count)}${
             drawnTile ? HandSlot(drawnTile, drawnSlotPlace(props), props) : ""
         }</span
     >`;

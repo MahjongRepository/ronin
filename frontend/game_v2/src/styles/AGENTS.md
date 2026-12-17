@@ -19,7 +19,8 @@ below).
   board itself.
 - **A choice between placements is made in TS**, never with a length switch (`clamp(0px, x * 1000, 1px)` as a 0/1
   boolean) or a `9999px` sentinel. The only layout measurements are the geometry directive's and the notices' clamp;
-  motion snapshots measure existing tile positions for temporary copies and never feed the layout.
+  motion snapshots measure existing tile positions for temporary copies, and a hand drag its row's slots for their
+  temporary `translate`, and neither feeds the layout.
 - **The shell is a grid from the geometry's tracks; the pinwheel is local.** A slot takes the `grid-area` the
   geometry names; its place is never a CSS formula, and what its contents read comes from the geometry too. The
   core's pinwheel, the nameplates, the counters and a replay's status over a smaller board's panel stand absolutely

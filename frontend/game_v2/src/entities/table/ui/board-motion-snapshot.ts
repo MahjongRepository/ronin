@@ -1,5 +1,6 @@
 import { type MotionRect, type MotionTile } from "@/entities/table/lib/board-motion";
 import { SEAT_POSITIONS, SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
+import { DRAWN_SLOT_CLASS } from "@/entities/tile";
 
 export interface TilePose {
     readonly width: number;
@@ -124,7 +125,7 @@ function nameTile(
     location: TileLocation,
 ): Pick<MotionTile, "drawn" | "id" | "key"> {
     const id = element.dataset.tileId ?? "";
-    const drawn = element.classList.contains("hand-drawn-gap");
+    const drawn = element.classList.contains(DRAWN_SLOT_CLASS);
     const slot = drawn ? "drawn" : `slot-${location.index}`;
     return { drawn, id, key: `${location.seat}-${location.region}-${id === "" ? slot : id}` };
 }

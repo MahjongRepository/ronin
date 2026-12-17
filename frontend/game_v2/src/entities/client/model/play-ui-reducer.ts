@@ -3,6 +3,7 @@ import { assertNever } from "@/shared/lib";
 import { boardNotices } from "./board-notices";
 import { pickedMeld, pickingRiichi } from "./decision-controls";
 import { stepDiscardPreview } from "./discard-preview";
+import { arrangedHandOrder, settledHandOrder, toggledAutoSort } from "./hand-order";
 import { decisionOf } from "./pending";
 import { type PlayCommand, type PlayUi, type PlayUiInput } from "./play-ui";
 import { resultRound } from "./result-controls";
@@ -12,10 +13,12 @@ import { type LiveClient, type LocalIntent } from "./types";
 
 /**
  * The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens, the
- * sticker picker closes once the seat may send none, and a plate's sticker control once stickers are off.
+ * sticker picker closes once the seat may send none, a plate's sticker control once stickers are off, and the hand's
+ * order follows the row (`settledHandOrder`).
  */
 function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
     const meldPick = pickedMeld(state, ui);
+    const handOrder = settledHandOrder(state, ui.handOrder, ui.discardPreview);
     const noticeSheet =
         ui.noticeSheet !== null && boardNotices(state, ui).length === 0 ? null : ui.noticeSheet;
     const stickersOpen = ui.stickersOpen && takesSticker(state);
@@ -23,9 +26,10 @@ function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
     return meldPick === ui.meldPick &&
         noticeSheet === ui.noticeSheet &&
         stickersOpen === ui.stickersOpen &&
-        plateMenu === ui.plateMenu
+        plateMenu === ui.plateMenu &&
+        handOrder === ui.handOrder
         ? ui
-        : { ...ui, meldPick, noticeSheet, plateMenu, stickersOpen };
+        : { ...ui, handOrder, meldPick, noticeSheet, plateMenu, stickersOpen };
 }
 
 /** Whether the open decision was answered, so its steps stay as they were while the server answers. */
@@ -232,7 +236,8 @@ function toggledInputSetting(ui: PlayUi, kind: "toggle_right_click" | "toggle_ke
  * decision, and an answered decision keeps it as it was; stepping back turns the riichi pick off; the result's panel turns to a page of the result showing, and the game's last
  * result reopens on its first; the play switches' names show or hide; a notice opens whole in its sheet, or the sheet closes;
  * the settings menu or the sticker picker opens or closes, the settings menu closing as the leave question or a notice's
- * sheet opens; a sent sticker closes its picker; the sound turns on or off.
+ * sheet opens; a sent sticker closes its picker; the sound turns on or off; the hand's row takes the order a drag left
+ * it in, dropping a finger's lift so the next tap only lifts again, or its sorting turns on or off.
  */
 function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): PlayUi {
     switch (command.kind) {
@@ -283,6 +288,12 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         }
         case "toggle_switch_names": {
             return { ...ui, switchNames: !ui.switchNames };
+        }
+        case "arrange_hand": {
+            return { ...ui, armedTile: null, handOrder: arrangedHandOrder(state, command.tileIds) };
+        }
+        case "toggle_auto_sort": {
+            return { ...ui, handOrder: toggledAutoSort(state, ui.handOrder, ui.discardPreview) };
         }
         default: {
             return assertNever(command);

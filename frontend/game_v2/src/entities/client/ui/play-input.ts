@@ -11,6 +11,7 @@ import { type Clock } from "@/shared/clock";
 import { focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
 
 import { GAME_MENU_SELECTOR } from "./game-menu";
+import { HandDrag } from "./hand-drag";
 
 type CommandHandler = (command: PlayCommand) => void;
 
@@ -158,6 +159,14 @@ class PlayInput extends AsyncDirective {
     private lastRightClickAt = Number.NEGATIVE_INFINITY;
     private lastEscapeAt = Number.NEGATIVE_INFINITY;
     private lastDigit: DigitPress | null = null;
+    private readonly handDrag = new HandDrag({
+        onArrange: (tileIds) => this.onCommand?.({ kind: "arrange_hand", tileIds }),
+        onLift: () => {
+            if ((this.display?.armedTile ?? null) !== null) {
+                this.onCommand?.({ kind: "arm_tile", tileId: null });
+            }
+        },
+    });
 
     constructor(partInfo: PartInfo) {
         super(partInfo);
@@ -210,7 +219,7 @@ class PlayInput extends AsyncDirective {
         this.board?.addEventListener("pointercancel", this.cancelPointer, options);
         this.board?.addEventListener("pointerleave", this.cancelPointer, options);
         this.board?.addEventListener("pointerover", this.onMouseOver, options);
-        this.board?.addEventListener("pointermove", this.onMouseOver, options);
+        this.board?.addEventListener("pointermove", this.onPointermove, options);
         this.board?.addEventListener("contextmenu", this.onContextmenu, options);
         this.board?.addEventListener("click", this.onClick, options);
     }
@@ -225,16 +234,31 @@ class PlayInput extends AsyncDirective {
     }
 
     private readonly cancelPointer = (event: PointerEvent): void => {
-        if (event.type === "pointerleave" && event.target !== this.board) {
+        if (
+            (event.type === "pointerleave" && event.target !== this.board) ||
+            (event.type === "pointercancel" && !event.isPrimary)
+        ) {
             return;
+        }
+        if (event.type === "pointercancel" || !this.handDrag.dragging) {
+            this.handDrag.cancel();
         }
         this.blockClick ||= this.pointer !== null;
         this.pointer = null;
         this.hover(null);
     };
 
+    /** A move drags a row tile once it travels far enough; otherwise a mouse points at the tile under it. */
+    private readonly onPointermove = (event: PointerEvent): void => {
+        if (this.handDrag.move(event)) {
+            this.hover(null);
+            return;
+        }
+        this.onMouseOver(event);
+    };
+
     private readonly onMouseOver = (event: PointerEvent): void => {
-        if (event.pointerType === "mouse") {
+        if (event.pointerType === "mouse" && !this.handDrag.dragging) {
             this.hover(tileAt(event.target, HAND_TILE_FOCUS_KEY));
         }
     };
@@ -263,6 +287,7 @@ class PlayInput extends AsyncDirective {
     };
 
     private readonly cancelPresses = (): void => {
+        this.handDrag.cancel();
         this.blockClick ||= this.pointer !== null || this.activation !== null;
         this.pointer = null;
         this.activation = null;
@@ -294,7 +319,19 @@ class PlayInput extends AsyncDirective {
         );
     }
 
+    /**
+     * While a tile is dragged no key acts, modified or not, so none presses the tile held under the pointer; Escape puts
+     * it back. Otherwise a key of the board's goes to what it does.
+     */
     private readonly onKeydown = (event: KeyboardEvent): void => {
+        if (this.handDrag.dragging) {
+            consume(event);
+            this.activation = null;
+            if (event.key === "Escape") {
+                this.handDrag.cancel();
+            }
+            return;
+        }
         if (!this.ignoresKey(event)) {
             this.routeKey(event);
         }
@@ -409,6 +446,10 @@ class PlayInput extends AsyncDirective {
     }
 
     private readonly onKeyup = (event: KeyboardEvent): void => {
+        if (this.handDrag.dragging) {
+            consume(event);
+            return;
+        }
         const press = this.activation;
         if (press === null || press.key !== event.key) {
             return;
@@ -456,17 +497,20 @@ class PlayInput extends AsyncDirective {
         );
     }
 
+    /** A primary press; another finger's touches leave the one in progress, and any drag, alone. */
     private readonly onPointerdown = (event: PointerEvent): void => {
+        if (!event.isPrimary) {
+            return;
+        }
         this.blockClick = false;
         this.fingerTap = false;
         this.pointer = null;
-        if (
-            !event.isPrimary ||
-            event.defaultPrevented ||
-            isModified(event) ||
-            isField(event.target)
-        ) {
+        this.handDrag.cancel();
+        if (event.defaultPrevented || isModified(event) || isField(event.target)) {
             return;
+        }
+        if (event.button === 0) {
+            this.handDrag.begin(event);
         }
         if (
             event.button !== 0 &&
@@ -499,6 +543,16 @@ class PlayInput extends AsyncDirective {
     }
 
     private readonly onPointerup = (event: PointerEvent): void => {
+        if (!event.isPrimary) {
+            return;
+        }
+        if (this.handDrag.release(event)) {
+            this.pointer = null;
+            this.blockClick = true;
+            this.fingerTap = false;
+            consume(event);
+            return;
+        }
         const press = this.pointer;
         this.pointer = null;
         if (
@@ -573,6 +627,10 @@ class PlayInput extends AsyncDirective {
     private readonly onClick = (event: MouseEvent): void => {
         const { fingerTap } = this;
         this.fingerTap = false;
+        if (this.handDrag.dragging) {
+            consume(event);
+            return;
+        }
         if (
             this.blockClick ||
             (this.activation !== null && this.activation.revision !== this.revision)

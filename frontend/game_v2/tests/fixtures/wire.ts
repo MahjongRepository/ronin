@@ -1,4 +1,4 @@
-import { EVENT_TYPE, ROUND_RESULT_TYPE, WIRE_KEY } from "@/shared/protocol";
+import { EVENT_TYPE, NUM_TILES, ROUND_RESULT_TYPE, WIRE_KEY } from "@/shared/protocol";
 
 export type WirePayload = Record<string, unknown>;
 
@@ -335,6 +335,24 @@ export function wireGameError(code: string, waitId: number): WirePayload {
         [WIRE_KEY.GAME_ERROR_MESSAGE]: `server said ${code}`,
         [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ERROR,
         [WIRE_KEY.WAIT_ID]: waitId,
+    };
+}
+
+export interface DiscardFlags {
+    readonly tsumogiri?: boolean;
+    readonly riichi?: boolean;
+}
+
+/** A discard event by `seat`, packed as the server sends it, with its tsumogiri and riichi flags. */
+export function wireSeatDiscard(
+    seat: number,
+    tileId: number,
+    { riichi = false, tsumogiri = false }: DiscardFlags,
+): WirePayload {
+    const flags = (riichi ? 2 : 0) + (tsumogiri ? 1 : 0);
+    return {
+        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DISCARD,
+        [WIRE_KEY.PACKED_MOVE]: (flags * 4 + seat) * NUM_TILES + tileId,
     };
 }
 

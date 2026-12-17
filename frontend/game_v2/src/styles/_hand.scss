@@ -41,7 +41,7 @@ button.hand-tile {
     font: inherit;
     line-height: 0;
     cursor: pointer;
-    touch-action: manipulation;
+    touch-action: pan-y;
 
     &:focus-visible {
         outline: 3px solid var(--ronin-accent);
@@ -132,4 +132,39 @@ button.hand-tile {
 
 .hand-tile--selected {
     @include lift(max(33.333%, 20px));
+}
+
+/* While a drag lays the row, the held tile rides above it, raised and casting farther, and follows the pointer at
+   once; its neighbours slide aside to open its place. */
+.hand[data-hand-drag] {
+    cursor: grabbing;
+
+    > .hand-tile {
+        cursor: grabbing;
+        transition: translate 0.12s ease;
+
+        @include reduced-motion {
+            transition: none;
+        }
+    }
+
+    > .hand-tile[data-hand-drag="held"] {
+        z-index: 2;
+        transition: transform 0.12s ease;
+
+        @include lift(max(22%, 12px));
+
+        @media (hover: hover) {
+            @include lift(max(32%, 12px));
+        }
+
+        @include reduced-motion {
+            transition: none;
+        }
+
+        .tile--standing {
+            --tile-lift: calc(var(--tile-w) * 0.2) calc(var(--tile-w) * 0.42)
+                calc(var(--tile-w) * 0.4) calc(var(--tile-w) * -0.04) var(--ronin-tile-shadow);
+        }
+    }
 }

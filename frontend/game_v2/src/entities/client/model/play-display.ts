@@ -58,7 +58,8 @@ import {
     pickingRiichi,
     tilePlays,
 } from "./decision-controls";
-import { type DiscardPreview, projectedTable } from "./discard-preview";
+import { projectedTable } from "./discard-preview";
+import { type HandOrder, arrangedHand, currentHandOrder } from "./hand-order";
 import { takesIntent } from "./intents";
 import { startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
@@ -80,19 +81,19 @@ import {
 import { type SettingsTab } from "./settings-menu";
 import { type LiveClient, type LocalIntent, type PlayIntent, type PlaySwitch } from "./types";
 
-/** A switch on the board: a play switch, or the hand's sorting, which the player cannot turn off yet. */
+/** A switch on the board: a play switch, or the hand's sorting, which is the view's alone. */
 export type BoardSwitch = PlaySwitch | "auto_sort";
 
 /**
  * A switch on the board: its letter, its label, whether it is on, and the command turning it, which turned on answers
- * the open decision the switch answers; null for a switch the player cannot turn.
+ * the open decision the switch answers.
  */
 export interface SwitchControl {
     readonly id: BoardSwitch;
     readonly letter: string;
     readonly label: string;
     readonly on: boolean;
-    readonly command: PlayCommand | null;
+    readonly command: PlayCommand;
 }
 
 /**
@@ -254,7 +255,7 @@ function tableForCompass(table: TableState): TableState {
 function viewerBoard(
     { viewerSeat }: LiveClient,
     table: TableState,
-    plays: ReadonlyMap<number, TilePlay>,
+    { order, plays }: { order: HandOrder | null; plays: ReadonlyMap<number, TilePlay> },
 ): BoardDisplayState | null {
     if (viewerSeat === null) {
         return null;
@@ -267,7 +268,12 @@ function viewerBoard(
         return null;
     }
     const [bottom, right, top, left] = board.players;
-    const players: BoardDisplayState["players"] = [playHand(bottom, plays), right, top, left];
+    const players: BoardDisplayState["players"] = [
+        playHand(arrangedHand(bottom, order), plays),
+        right,
+        top,
+        left,
+    ];
     return { ...board, players };
 }
 
@@ -283,21 +289,28 @@ export function switchControl(playSwitch: PlaySwitch, on: boolean): SwitchContro
     };
 }
 
-/** The hand's sorting as the board shows it: on, since the hand is always sorted, and not turned by the player. */
-export function sortControl(): SwitchControl {
+/** The hand's sorting as the board shows it: on until the player lays the row by hand or turns it off. */
+export function sortControl(on: boolean): SwitchControl {
     const { label, letter } = SWITCH_LABELS.auto_sort;
-    return { command: null, id: "auto_sort", label: t(label), letter: t(letter), on: true };
+    return {
+        command: { kind: "toggle_auto_sort" },
+        id: "auto_sort",
+        label: t(label),
+        letter: t(letter),
+        on,
+    };
 }
 
 /**
  * The switches as the board shows them, the sorting first, then each play switch turned by its intent, while the
  * dispatcher takes that; none while it takes no play switch.
  */
-function switchControls(state: LiveClient): SwitchControl[] {
+function switchControls(state: LiveClient, ui: PlayUi): SwitchControl[] {
     const plays = PLAY_SWITCHES.filter((playSwitch) =>
         takesIntent(state, { playSwitch, type: "toggle_switch" }),
     ).map((playSwitch) => switchControl(playSwitch, state.switches[playSwitch]));
-    return plays.length === 0 ? [] : [sortControl(), ...plays];
+    const sorting = currentHandOrder(state, ui.handOrder) === null;
+    return plays.length === 0 ? [] : [sortControl(sorting), ...plays];
 }
 
 const CONFIRM_OPENING: PlayIntent = { type: "confirm_opening" };
@@ -488,14 +501,19 @@ function viewerWaits({ viewerSeat }: LiveClient, table: TableState): BoardWaits[
         : [{ isFuriten: false, position: "bottom", tiles: kinds.map(kindFace) }];
 }
 
-/** The board and the viewer's waits, both from the table as a sent discard not yet answered leaves it. */
+/**
+ * The board and the viewer's waits, both from the table as a sent discard not yet answered leaves it, the hand's row
+ * in the player's order.
+ */
 function shownBoard(
     state: LiveClient,
     plays: ReadonlyMap<number, TilePlay>,
-    preview: DiscardPreview | null,
+    { discardPreview, handOrder }: Pick<PlayUi, "discardPreview" | "handOrder">,
 ): Pick<PlayDisplay, "board" | "waits"> {
-    const table = preview === null ? state.table : projectedTable(state.table, preview);
-    return { board: viewerBoard(state, table, plays), waits: viewerWaits(state, table) };
+    const table =
+        discardPreview === null ? state.table : projectedTable(state.table, discardPreview);
+    const order = currentHandOrder(state, handOrder);
+    return { board: viewerBoard(state, table, { order, plays }), waits: viewerWaits(state, table) };
 }
 
 /** The open decision's controls and the shortcuts that reach them and the page's own controls. */
@@ -570,7 +588,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         animationsOn: ui.animationsOn,
         armedTile,
         awaitingTable: awaitsTable(state),
-        ...shownBoard(state, plays, ui.discardPreview),
+        ...shownBoard(state, plays, ui),
         callouts: liveCallouts(state),
         countdown: decisionCountdown(state),
         decisionCapacity,
@@ -600,7 +618,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         stickers: liveStickers(state, ui),
         stickersOn: ui.stickersOn,
         switchNames: ui.switchNames,
-        switches: switchControls(state),
+        switches: switchControls(state, ui),
         tileAction: picking ? "riichi_discard" : "discard",
         tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
         tileIntents: intentsOf(plays),

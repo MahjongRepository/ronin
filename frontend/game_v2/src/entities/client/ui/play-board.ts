@@ -210,19 +210,13 @@ function SwitchButton(
     control: SwitchControl,
     onCommand: PlayBoardProps["onCommand"],
 ): TemplateResult {
-    const { command } = control;
     return html`<button
         type="button"
         role="switch"
-        class="play-switch ${control.on ? "play-switch--on" : ""}"
+        class="play-switch play-switch--${control.id.replaceAll("_", "-")} ${control.on ? "play-switch--on" : ""}"
         aria-checked=${String(control.on)}
         title=${control.label}
-        ?disabled=${command === null}
-        @click=${() => {
-            if (command !== null) {
-                onCommand(command);
-            }
-        }}
+        @click=${() => onCommand(control.command)}
     >
         <span class="play-switch__letter" aria-hidden="true">${control.letter}</span
         ><span class="play-switch__lamp" aria-hidden="true"></span

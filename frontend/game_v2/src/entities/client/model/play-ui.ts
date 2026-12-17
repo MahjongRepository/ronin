@@ -5,6 +5,7 @@ import { DEFAULT_STICKER_SETTING } from "@ronin/shared/sticker-setting";
 import { type TileFace, type TileSpriteStatus } from "@/entities/tile";
 
 import { type DiscardPreview, type PreviewInput, type PreviewOutcome } from "./discard-preview";
+import { type HandOrder } from "./hand-order";
 import { type SettingsTab } from "./settings-menu";
 import { type LocalIntent } from "./types";
 
@@ -28,7 +29,8 @@ export interface MeldPick {
 
 /**
  * What a control of the page does: send the client an intent, turn picking riichi's discard on or off, step back
- * from it (Escape), arm a tile for a second finger tap (or none), turn the round result's panel to a page, show or hide the play switches' names, ask to leave mid-game
+ * from it (Escape), arm a tile for a second finger tap (or none), lay the hand's row in the order a drag left it, turn
+ * the hand's sorting on or off, turn the round result's panel to a page, show or hide the play switches' names, ask to leave mid-game
  * or take that back, open a notice whole in its sheet or close it, open or close the controls' help, open or close the
  * settings menu, the sticker picker or an opponent's plate's sticker control, turn the sound on or off, or reload the
  * page after a failure.
@@ -41,6 +43,8 @@ export type PlayCommand =
     | { readonly kind: "show_result_page"; readonly page: number }
     | { readonly kind: "arm_tile"; readonly tileId: number | null }
     | { readonly kind: "hover_tile"; readonly tileId: number | null }
+    | { readonly kind: "arrange_hand"; readonly tileIds: readonly number[] }
+    | { readonly kind: "toggle_auto_sort" }
     | { readonly kind: "toggle_switch_names" }
     | { readonly kind: "ask_leave" }
     | { readonly kind: "cancel_leave" }
@@ -129,6 +133,8 @@ export interface PlayUi {
     readonly roundTripMs: number | null;
     readonly discardPreview: DiscardPreview | null;
     readonly previewOutcome: PreviewOutcome;
+    /** The order the player laid the hand's row in this deal; null while it sorts itself. */
+    readonly handOrder: HandOrder | null;
 }
 
 export const NO_PLAY_UI: PlayUi = {
@@ -139,6 +145,7 @@ export const NO_PLAY_UI: PlayUi = {
     confirmingLeave: false,
     controlsHelp: false,
     discardPreview: null,
+    handOrder: null,
     hoveredTileId: null,
     keyHints: DEFAULT_INPUT_SETTING.keyHints,
     meldPick: null,

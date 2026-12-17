@@ -273,7 +273,7 @@ function storybookBoardTemplate(
                     stickers: storyBoardStickers(story.story === "stickers", story.stickers),
                     switches: PlaySwitchBar(
                         [
-                            sortControl(),
+                            sortControl(true),
                             ...PLAY_SWITCHES.map((playSwitch) =>
                                 switchControl(playSwitch, story.switches[playSwitch]),
                             ),

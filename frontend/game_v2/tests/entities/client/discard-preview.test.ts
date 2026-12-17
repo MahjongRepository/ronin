@@ -6,7 +6,12 @@ import {
     loadSeatScenario,
     receivedPayload,
 } from "#tests/fixtures/seat-transcripts";
-import { type WirePayload, wireGameError } from "#tests/fixtures/wire";
+import {
+    type DiscardFlags,
+    type WirePayload,
+    wireGameError,
+    wireSeatDiscard,
+} from "#tests/fixtures/wire";
 import {
     type LiveClient,
     type LiveEvent,
@@ -15,7 +20,7 @@ import {
     stepPlayUi,
     stepPreviewedClient,
 } from "@/entities/client";
-import { EVENT_TYPE, NUM_TILES, WIRE_KEY } from "@/shared/protocol";
+import { EVENT_TYPE, WIRE_KEY } from "@/shared/protocol";
 
 const TURN_WAIT = 3;
 const TEDASHI_TILE = 116;
@@ -29,20 +34,8 @@ interface Played {
     readonly ui: PlayUi;
 }
 
-interface DiscardFlags {
-    readonly tsumogiri?: boolean;
-    readonly riichi?: boolean;
-}
-
-function wireDiscard(
-    tileId: number,
-    { riichi = false, tsumogiri = false }: DiscardFlags,
-): WirePayload {
-    const flags = (riichi ? 2 : 0) + (tsumogiri ? 1 : 0);
-    return {
-        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DISCARD,
-        [WIRE_KEY.PACKED_MOVE]: (flags * 4 + VIEWER_SEAT) * NUM_TILES + tileId,
-    };
+function wireDiscard(tileId: number, flags: DiscardFlags): WirePayload {
+    return wireSeatDiscard(VIEWER_SEAT, tileId, flags);
 }
 
 function play(played: Played, event: LiveEvent): Played {

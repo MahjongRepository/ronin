@@ -186,7 +186,7 @@ face unreadable at river scale is reported, not redrawn.
 ### Out of scope
 
 Not built, by decision: avatars, titles and identity decoration beyond the badge; hints that judge the
-hand for the player (shanten counts and, in a live game, safe tiles); turning the hand's sorting off; a
+hand for the player (shanten counts and, in a live game, safe tiles); a
 forced auto-discard after idleness (the server's timeout and the AI stand-in cover an absent player); a replay speed
 control; a per-round ledger at the game's end. The client is localized (ja, en, ru) under `docs/i18n.md`; this document
 names its English text.
@@ -264,7 +264,7 @@ instead.
   apart. A visible gap separates the hand from its melds and each meld from the next. Melds stay in one line, never
   wrapping, and a call moves no meld already laid. A kan just declared, while a chankan may still rob it, reads as
   declared, not completed.
-- **Own hand.** Sorted, from the fixed start of its full reach, the drawn tile set apart at the right (nothing is set
+- **Own hand.** Sorted unless the player laid it by hand (Input), from the fixed start of its full reach, the drawn tile set apart at the right (nothing is set
   apart after a pon or chi), its melds at the row's right end. After riichi the locked hand keeps its normal colours.
   Tile states are told apart at a glance: selectable, selected, held back by a rule (kuikae, a riichi discard that
   breaks tenpai) and the tile an answer already played. Decision: a held-back tile is greyed, never darkened or hidden,
@@ -346,6 +346,16 @@ seat's river.
 - Decision: a finger discards in two taps, since a phone's tiles sit close enough for a wrong one to be tapped and a
   discard cannot be taken back. The first tap lifts the tile as a hover does, a second on it sends it, one on another
   tile moves the lift, one elsewhere drops it. A riichi declaration's pick takes the same two taps.
+- A live game's own row is laid by dragging a tile sideways along it, by mouse or finger, at any time. The press drags
+  only once it has travelled a quarter of a tile across (less is still a press, so a tap's jitter stays a tap). The held
+  tile rides raised over the row, casting farther, following the pointer within the row's ends, and its neighbours
+  slide aside to open its place; the release lays it there and turns *Auto sort* off.
+- Decision: a drag never plays a tile. Its start drops a finger's lift, and its release sends nothing and lifts nothing,
+  wherever it ends, back at its start included; there is no drag up to discard. A press that travels that far any
+  other way (up, down) without dragging is no press either and sends nothing. While a tile is held no key acts (Escape
+  puts it back), and another finger's touches leave it alone. Escape, a cancelled pointer or the row changing under it puts the tile back,
+  and that release sends nothing either. The draw set apart is not dragged and takes no tile: a kept draw joins the
+  row at its right end.
 - An expired decision still takes one answer, since the server alone decides whether it counts. A refused answer reopens
   the decision, with the refusal as a notice.
 - The viewer's own discard flies as it is sent; a different answer from the server snaps the board to the truth.
@@ -354,10 +364,12 @@ seat's river.
 
 Three toggles at one fixed place in the left bar, outside the table and away from the decisions, one press away and
 never behind a panel. They are the client's standing answers, sent exactly where the player's press would be. Above
-them *Auto sort* shows on and locked, as in the mobile references' first slot: the hand is always sorted. It looks like
-any switch that is on; a press does nothing. A block of letters takes three columns where its room holds them, else two, its
-names' cell across what the last row leaves; a phone too short for that and the notices' field drops the locked chip
-into a two-by-two.
+them *Auto sort*, as in the mobile references' first slot, is the view's alone and sends nothing: on, the row sorts
+itself; a drag turns it off, and off, the row keeps the order it lies in, a kept draw joining at its right end. Turning
+it off freezes the row as it lies; turning it on sorts it again. Each deal comes sorted with it on. A block of letters
+takes three columns where its room holds them, else two, its names' cell across what the last row leaves; a phone too
+short for that and the notices' field drops the sorting's chip into a two-by-two, where a drag still lays the row and
+the next deal sorts it again.
 
 - *Auto win* takes a ron once the discard it takes has landed and a tsumo once the draw has shown, each after a short
   pause, so the move is seen before the claim. *No calls* passes a prompt that offers only chi, pon or open kan and

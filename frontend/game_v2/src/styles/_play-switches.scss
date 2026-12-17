@@ -138,12 +138,6 @@ $radius: var(--ronin-corner-panel);
     }
 }
 
-.play-switches .play-switch:disabled {
-    cursor: default;
-    opacity: 1;
-    pointer-events: auto;
-}
-
 /* The label names the switch for assistive technology; the strip shows only its letter. */
 .play-switch__label {
     position: absolute;
@@ -306,7 +300,7 @@ $radius: var(--ronin-corner-panel);
     @include short-block-switches-board {
         @include block-chips;
 
-        .play-switch:disabled {
+        .play-switch--auto-sort {
             display: none;
         }
 

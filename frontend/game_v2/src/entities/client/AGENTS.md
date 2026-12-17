@@ -104,6 +104,15 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   the table unchanged, since the projection throws on a tile not in the hand. Its step's outcome (`stepDiscardPreview`) travels beside the
   motion cue. A sent discard or riichi keeps its decision's `decisionCapacity` until the answer
   closes the decision, so the send re-solves no board geometry in the render its flight starts.
+- The own row's order is the view's (`PlayUi.handOrder`, `model/hand-order.ts`), keyed by the deal, never the table's
+  or the server's: a drag (`ui/hand-drag.ts`, driven by `playInput`) or turning *Auto sort* sets it, and `playDisplay`
+  lays the row by it. A drag sends nothing: the click its release brings, the release of one put back and that of a
+  press that strayed past the drag's threshold without dragging are dropped, no key or click acts while a tile is
+  held, another finger's touches leave the drag alone, and its start drops a finger's lift, so it never plays or lifts
+  a tile. The order follows the row as the board shows it, a sent discard's projection included, and keeps the place
+  of a tile that left, so a refused discard comes back where it was, unless a drag or turning sorting off while it
+  was pending replaced the order with the row as shown; then it rejoins at the right end. The standing hand keys its slots by tile id, so a moved tile keeps its
+  node and the focus on it.
 - The notices' and calls' live regions announce each notice and call once, never each second or redraw, so they are
   never `role="status"`, which is atomic and re-reads the whole region; a one-line status label may be.
   Every `GameBoard` keeps the calls' region; a showing's `announced` decides whether it is read (always on live, per
