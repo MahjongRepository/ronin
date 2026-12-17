@@ -94,15 +94,18 @@ def _room_view_config(request: Request, room: LobbyRoom) -> dict[str, object]:
 async def lobby_create_room(request: Request) -> Response:
     """
     POST /api/lobby/rooms - create a local room and answer its id with what the room view opens it with, so the view
-    needs no second request.
+    needs no second request. ``"listed": false`` keeps the room off the lobby's list, for a table its creator starts
+    at once.
     """
-    if await parse_json_body(request) is None:
+    body = await parse_json_body(request)
+    listed = None if body is None else body.get("listed", True)
+    if not isinstance(listed, bool):
         return JSONResponse({"error": "invalid_body"}, status_code=HTTPStatus.BAD_REQUEST, headers=NO_STORE_HEADERS)
 
     if not is_csrf_valid(request):
         return json_csrf_rejection(request)
 
-    room = open_new_room(request.app.state.room_manager)
+    room = open_new_room(request.app.state.room_manager, listed=listed)
     return JSONResponse(
         {"room_id": room.room_id, **_room_view_config(request, room)},
         status_code=HTTPStatus.CREATED,

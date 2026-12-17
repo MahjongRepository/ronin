@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 logger = structlog.get_logger()
 
 
-def open_new_room(room_manager: LobbyRoomManager) -> LobbyRoom:
+def open_new_room(room_manager: LobbyRoomManager, *, listed: bool) -> LobbyRoom:
     """
     Create a local room under a fresh id and return it.
     """
-    return room_manager.create_room(str(uuid.uuid4()))
+    return room_manager.create_room(str(uuid.uuid4()), listed=listed)
 
 
 def lobby_websocket_url(request: Request, path: str) -> str:

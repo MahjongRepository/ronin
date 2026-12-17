@@ -118,6 +118,10 @@ first `room_joined` only.
 * The intent is spent whether or not it fires, so a reconnect or an ownership change never starts a game.
 * It is not in the URL, so a shared room link never starts one.
 * Storage the browser refuses keeps or returns nothing, so the room opens for manual play.
+* The tile creates its room unlisted, so other lobby pages never see a table flash in and out before
+  its game starts. A start the server rolls back after the room began starting lists the room; a room
+  whose intent never fires (storage refused, a reload after the room page took the intent and before
+  `room_joined`) stays reachable by its link only.
 * A tile is disabled while its level has fewer than three idle bots, a count the lobby feed's games
   message carries as `bots_available`.
 

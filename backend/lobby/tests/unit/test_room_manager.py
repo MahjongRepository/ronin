@@ -324,9 +324,9 @@ class TestKickPlayer:
 
 
 class TestClearTransitioning:
-    def test_room_manager_clear_transitioning__should_reset_transitioning_and_ready(self):
+    def test_room_manager_clear_transitioning__should_reset_transitioning_and_ready_and_list_the_room(self):
         mgr = LobbyRoomManager()
-        mgr.create_room("room-1")
+        mgr.create_room("room-1", listed=False)
         _join(mgr, room_id="room-1", connection_id="conn-1", user_id="user-1", username="Owner")
         _join(mgr, room_id="room-1", connection_id="conn-2", user_id="user-2", username="Bob")
         mgr.set_ready("room-1", "conn-2", ready=True)
@@ -338,6 +338,7 @@ class TestClearTransitioning:
         mgr.clear_transitioning("room-1")
         assert room.transitioning is False
         assert room.member("conn-2").ready is False
+        assert [info["room_id"] for info in mgr.get_rooms_info()] == ["room-1"]
 
     def test_room_manager_clear_transitioning__when_host_and_guest_left_through_the_manager__should_drop_room(self):
         mgr = LobbyRoomManager()
@@ -359,10 +360,11 @@ class TestClearTransitioning:
 
 
 class TestGetRoomsInfo:
-    def test_room_manager_get_rooms_info__when_room_transitioning__should_exclude_it(self):
+    def test_room_manager_get_rooms_info__when_room_transitioning_or_unlisted__should_exclude_it(self):
         mgr = LobbyRoomManager()
         mgr.create_room("room-1")
         mgr.create_room("room-2")
+        mgr.create_room("room-3", listed=False)
         room1 = mgr.get_room("room-1")
         assert room1 is not None
         room1.transitioning = True

@@ -60,8 +60,8 @@ interface NewRoom {
     readonly roomId: string;
 }
 
-async function postNewRoom(): Promise<NewRoom | null> {
-    const result = await apiPost("/api/lobby/rooms", {});
+async function postNewRoom(startsAtOnce: boolean): Promise<NewRoom | null> {
+    const result = await apiPost("/api/lobby/rooms", { listed: !startsAtOnce });
     const roomId = result.ok ? parseCreatedRoomId(result.data) : null;
     if (roomId === null) {
         console.error("room not created", result.ok ? "invalid answer" : result.error);
@@ -110,7 +110,7 @@ export async function createRoom(
     state.creating = { kind: botLevel ?? CUSTOM_TABLE, shownRooms: state.rooms };
     state.createFailed = false;
     context.render();
-    const room = await postNewRoom();
+    const room = await postNewRoom(botLevel !== null);
     if (!context.isDisposed()) {
         enterCreatedRoom(state, context, room, botLevel);
     }

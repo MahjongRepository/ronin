@@ -95,14 +95,14 @@ class LobbyRoomManager:
         self._reaper_interval_seconds = reaper_interval_seconds
         self._reaper_task: asyncio.Task[None] | None = None
 
-    def create_room(self, room_id: str, *, min_human_players: int = 1) -> LobbyRoom:
+    def create_room(self, room_id: str, *, min_human_players: int = 1, listed: bool = True) -> LobbyRoom:
         """
         Create a new room with 4 bot seats, named apart from every open room.
         """
         name = pick_room_name({room.name for room in self._rooms.values()})
-        room = LobbyRoom(room_id=room_id, name=name, min_human_players=min_human_players)
+        room = LobbyRoom(room_id=room_id, name=name, min_human_players=min_human_players, listed=listed)
         self._rooms[room_id] = room
-        logger.info("room created", room_id=room_id, room_name=name, min_human_players=min_human_players)
+        logger.info("room created", room_id=room_id, room_name=name, min_human_players=min_human_players, listed=listed)
         self._on_rooms_changed()
         return room
 
@@ -294,14 +294,16 @@ class LobbyRoomManager:
         Undo a game start that failed before the game was created.
 
         Reset the transitioning flag and every ready state, release the seats of players who left during the transition,
-        and drop the room if none is left. The rooms handler never empties a room this way (its host runs the transition
-        and cannot leave during it), so the drop is the manager's own rule.
+        list the room, since it now waits for players like any other, and drop it if none is left. The rooms handler
+        never empties a room this way (its host runs the transition and cannot leave during it), so the drop is the
+        manager's own rule.
         """
         room = self._rooms.get(room_id)
         if room is None:
             return
 
         room.transitioning = False
+        room.listed = True
         for member in room.members:
             if member.departed:
                 room.vacate_seat(member)
@@ -324,8 +326,8 @@ class LobbyRoomManager:
 
     def get_rooms_info(self) -> list[dict]:
         """
-        Return the rooms the lobby page lists, each seat by its name and whether a bot takes it, so a ready toggle
-        changes nothing here.
+        Return the rooms the lobby page lists, the listed ones not starting, each seat by its name and whether a bot
+        takes it, so a ready toggle changes nothing here.
         """
         return [
             {
@@ -336,7 +338,7 @@ class LobbyRoomManager:
                 "players": [{"name": p.name, "is_bot": p.is_bot} for p in room.get_player_info()],
             }
             for room in self._rooms.values()
-            if not room.transitioning
+            if room.listed and not room.transitioning
         ]
 
     def find_user_room(self, user_id: str) -> str | None:

@@ -69,6 +69,16 @@ class TestLobbyRoomsRoute:
 
         assert created == {"room_id": created["room_id"], **served}
 
+    def test_lobby_create_room_route__when_unlisted__should_open_the_room_off_the_lobby_list(self, client):
+        register_with_csrf(client, "alice")
+
+        created = post_lobby_json(client, "/api/lobby/rooms", {"listed": False})
+        listed = client.get("/api/lobby/rooms").json()["rooms"]
+
+        assert created.status_code == 201
+        assert client.get(f"/api/lobby/rooms/{created.json()['room_id']}").status_code == 200
+        assert listed == []
+
     @pytest.mark.parametrize(
         ("fetch_site", "sets_cookie"), [("same-origin", True), ("cross-site", False)], ids=["same_origin", "cross_site"]
     )
