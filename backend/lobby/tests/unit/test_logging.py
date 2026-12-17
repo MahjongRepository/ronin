@@ -3,11 +3,15 @@ import logging
 import logging.handlers
 import warnings
 from enum import Enum
+from typing import TYPE_CHECKING
 
 import pytest
 import structlog
 
 from app.server.logging import _serialize_enums, setup_logging
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.fixture(autouse=True)
@@ -49,6 +53,21 @@ class TestSetupLogging:
         assert "[warning  ]" in warning_line
         assert warning_line.endswith("RuntimeWarning: coroutine was never awaited")
         assert log_path.read_text().endswith(" [py.warnings]\n")
+
+    def test_setup_logging__when_uvicorn_logs_health_checks__should_drop_only_local_successes(self, tmp_path: Path):
+        log_path = setup_logging(log_dir=tmp_path / "lobby")
+
+        access = logging.getLogger("uvicorn.access")
+        access_format = '%s - "%s %s HTTP/%s" %d'
+        access.info(access_format, "127.0.0.1:40522", "GET", "/health", "1.1", 200)
+        access.info(access_format, "127.0.0.1:40523", "GET", "/health", "1.1", 503)
+        access.info(access_format, "127.0.0.1:40525", "GET", "/health", "1.1", 302)
+        access.info(access_format, "203.0.113.7:51000", "GET", "/health", "1.1", 200)
+        access.info(access_format, "127.0.0.1:40524", "GET", "/api/lobby/session", "1.1", 200)
+        assert log_path is not None
+        logged = log_path.read_text()
+        assert "40522" not in logged
+        assert all(port in logged for port in ("40523", "40525", "51000", "40524"))
 
     def test_setup_logging__when_log_dir_missing__should_create_it(self, tmp_path):
         log_dir = tmp_path / "nested" / "dir"

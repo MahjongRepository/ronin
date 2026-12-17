@@ -4,6 +4,7 @@ import logging
 import logging.handlers
 import sys
 from enum import Enum
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,6 +18,8 @@ if TYPE_CHECKING:
 
 _VALID_LOG_FORMATS = {"json", "console", ""}
 _VALID_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1"}
+_UVICORN_ACCESS_ARG_COUNT = 5
 
 
 def _serialize_enums(
@@ -34,6 +37,28 @@ def _serialize_enums(
             event_dict[key] = {k: v.value if isinstance(v, Enum) else v for k, v in value.items()}
 
     return event_dict
+
+
+def is_local_health_check_success(record: logging.LogRecord) -> bool:
+    """
+    Tell a successful GET /health from this host (the container's healthcheck) in a Uvicorn access record.
+    """
+    args = record.args
+    if not isinstance(args, tuple) or len(args) != _UVICORN_ACCESS_ARG_COUNT:
+        return False
+
+    client, method, path, _http_version, status = args
+    succeeded = status == HTTPStatus.OK
+    from_this_host = str(client).rpartition(":")[0] in _LOOPBACK_HOSTS
+    return method == "GET" and path == "/health" and succeeded and from_this_host
+
+
+class _DropLocalHealthCheckSuccesses(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not is_local_health_check_success(record)
+
+
+_LOCAL_HEALTH_CHECK_FILTER = _DropLocalHealthCheckSuccesses()
 
 
 class LoggingSettings(BaseSettings):
@@ -141,6 +166,7 @@ def setup_logging(
     # httpcore logs raw TCP send/receive details).
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
+    logging.getLogger("uvicorn.access").addFilter(_LOCAL_HEALTH_CHECK_FILTER)
     logging.captureWarnings(capture=True)
 
     stdout_formatter = _build_stdlib_formatter(json_mode=json_mode, colors=sys.stdout.isatty())

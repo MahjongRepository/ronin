@@ -136,6 +136,13 @@ tasks:
 
   - name: deploy
     commands:
+      - name: refuse without the ronin journal
+        script: |
+          if ! systemctl is-active --quiet systemd-journald@ronin.socket; then
+            echo "ERROR: the ronin journal socket is missing, containers could not log; run setup-journald first"
+            exit 1
+          fi
+
       - name: refuse while games are live
         script: |
           curl_exit=0
@@ -366,19 +373,61 @@ tasks:
 
   - name: setup-journald
     commands:
-      - name: configure journald retention
+      - name: configure the host journal
         script: |
           mkdir -p /etc/systemd/journald.conf.d
           cat > /etc/systemd/journald.conf.d/ronin.conf << 'CONF'
           [Journal]
           Storage=persistent
-          SystemMaxUse=500M
+          SystemMaxUse=1G
           MaxRetentionSec=30day
+          MaxFileSec=1day
           Compress=yes
           CONF
           mkdir -p /var/log/journal
           systemd-tmpfiles --create --prefix /var/log/journal
           systemctl restart systemd-journald
+
+      - name: configure the ronin journal
+        script: |
+          cat > /etc/systemd/journald@ronin.conf << 'CONF'
+          [Journal]
+          Storage=persistent
+          SystemMaxUse=2G
+          MaxRetentionSec=60day
+          MaxFileSec=1day
+          Compress=yes
+          ForwardToSyslog=no
+          CONF
+          mkdir -p /etc/systemd/system/systemd-journald@ronin.socket.d
+          cat > /etc/systemd/system/systemd-journald@ronin.socket.d/ronin.conf << 'CONF'
+          [Unit]
+          StopWhenUnneeded=no
+          CONF
+          mkdir -p /etc/systemd/system/docker.service.d
+          cat > /etc/systemd/system/docker.service.d/ronin-journal.conf << 'CONF'
+          [Unit]
+          Wants=systemd-journald@ronin.socket
+          After=systemd-journald@ronin.socket
+          CONF
+          systemctl daemon-reload
+          systemctl start systemd-journald@ronin.socket
+          if systemctl is-active --quiet systemd-journald@ronin.service; then
+            systemctl restart systemd-journald@ronin.service
+          fi
+
+      - name: verify the ronin journal takes syslog lines
+        script: |
+          mark="ronin-journal-check-$(date +%s)"
+          logger --socket-errors=on -u /run/systemd/journal.ronin/dev-log -t ronin-journal-check "$mark"
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            if journalctl --namespace=ronin -t ronin-journal-check -o cat --no-pager | grep -qx "$mark"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "ERROR: a test line sent to the ronin journal did not arrive"
+          exit 1
 
   - name: backup
     commands:

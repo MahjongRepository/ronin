@@ -19,7 +19,8 @@ and Go panics with their goroutine traces. `GAME_ISSUE_PATTERN` in `bin/run-bots
 game server forms the bot-games gate treats as issues.
 
 If the directories are missing or empty, say so instead of treating that as "no errors". Production
-logs go to journald on the server, not to files: `make -C deploy spot-check-logs-errors SINCE="1 day ago"`.
+logs go to the `ronin` journald namespace on the server (`journalctl --namespace=ronin -t ronin-game-1`), not to
+files: `make -C deploy spot-check-logs-errors SINCE="1 day ago"`.
 
 ## Step 2: Find errors in bot logs
 

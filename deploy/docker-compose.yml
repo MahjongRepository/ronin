@@ -41,9 +41,10 @@ services:
       - "--metrics.prometheus.addentrypointslabels=false"
       - "--metrics.prometheus.addserviceslabels=false"
     logging:
-      driver: journald
+      driver: syslog
       options:
-        tag: "ronin"
+        syslog-address: "unixgram:///run/systemd/journal.ronin/dev-log"
+        tag: "{{.Name}}"
 
   lobby:
     image: ghcr.io/mahjongrepository/ronin:latest
@@ -90,9 +91,10 @@ services:
       retries: 3
       start_period: 10s
     logging:
-      driver: journald
+      driver: syslog
       options:
-        tag: "ronin"
+        syslog-address: "unixgram:///run/systemd/journal.ronin/dev-log"
+        tag: "{{.Name}}"
 
   game:
     image: ghcr.io/mahjongrepository/ronin:latest
@@ -120,6 +122,7 @@ services:
       retries: 3
       start_period: 10s
     logging:
-      driver: journald
+      driver: syslog
       options:
-        tag: "ronin"
+        syslog-address: "unixgram:///run/systemd/journal.ronin/dev-log"
+        tag: "{{.Name}}"

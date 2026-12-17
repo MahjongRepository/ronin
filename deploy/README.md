@@ -171,28 +171,37 @@ The spot tasks (`spot-update`, `spot-stop`, etc.) call the same server Makefile 
 
 ## Logging
 
-All container logs (app output + crash traces + OOM kills) go to journald via Docker's `journald` logging driver. journald provides persistent storage, time-based querying, and automatic rotation (500MB max, 30-day retention).
+The containers log to their own journald namespace, `ronin`, through Docker's `syslog` driver
+(`unixgram:///run/systemd/journal.ronin/dev-log`, each line tagged with its container name). It keeps 60 days within
+2 GB, apart from the host journal (sshd, kernel, systemd, Docker itself), which keeps 30 days within 1 GB, so host
+noise never shortens the app's history. `setup-journald` creates both, and `deploy` refuses to start while the
+`ronin` journal's socket is down, since Docker cannot start a container whose log socket is missing. Lines from
+before the switch stay in the host journal under `CONTAINER_TAG=ronin` until its 30 days pass. On a server
+provisioned before the `ronin` journal existed, run `make -C deploy spot-run TASK=setup-journald` once before the
+next `spot-deploy`. `docker compose logs` and `make logs` read Docker's own small cache of recent lines, which
+lies outside the 60-day policy.
 
 ### Querying logs
 
 ```bash
 # Follow all ronin logs
-journalctl CONTAINER_TAG=ronin -f
+journalctl --namespace=ronin -f
 
 # Lobby logs from last 24 hours
-journalctl CONTAINER_NAME=ronin-lobby-1 --since "1 day ago"
+journalctl --namespace=ronin -t ronin-lobby-1 --since "1 day ago"
 
-# Errors only from last day
-journalctl CONTAINER_NAME=ronin-lobby-1 --since "1 day ago" -p err
+# Errors, from the workstation: the checker, not -p err, which only tells stderr from stdout
+make -C deploy spot-check-logs-errors SINCE="1 day ago"
 
 # Game server logs for a specific date range
-journalctl CONTAINER_NAME=ronin-game-1 --since "2026-03-01" --until "2026-03-02"
+journalctl --namespace=ronin -t ronin-game-1 --since "2026-03-01" --until "2026-03-02"
 
-# Export as JSON
-journalctl CONTAINER_TAG=ronin --since "1 day ago" -o json --no-pager
+# Export as JSON (--all keeps lines over 4 KiB, which JSON output otherwise prints as null)
+journalctl --namespace=ronin --since "1 day ago" -o json --all --no-pager
+
+# Lines written before the switch to the ronin journal
+journalctl CONTAINER_TAG=ronin --since "1 day ago"
 ```
-
-`docker compose logs` and `make logs` still work as before.
 
 ### Local development
 

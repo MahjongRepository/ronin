@@ -135,7 +135,19 @@ the user's request.
 
 ## Logs and backups
 
-* Containers log to **journald** only; there are no application log files on the server.
+* Containers log to **journald** only; there are no application log files on the server. They write to
+  their own journal namespace, `ronin`, through Docker's `syslog` driver (Docker's `journald` driver has no
+  namespace), so its size and age caps are the app's alone: host noise (sshd, UFW, systemd) never evicts app
+  lines. Docker fails to start a container whose syslog socket is missing, and the namespace's socket unit
+  stops itself when nothing needs it, so `setup-journald` pins it (`StopWhenUnneeded=no`), orders Docker after
+  it, and `deploy` refuses while it is down. The namespace forwards nothing to rsyslog, so its 60 days
+  are the app's one long-term store; Docker's own bounded cache behind `docker compose logs` (dual
+  logging) is a short second copy outside that policy.
+* `check_logs.py` reads both journals, the `ronin` namespace and the host journal's `CONTAINER_TAG=ronin`
+  lines from before the switch, until those age out. JSON output from `journalctl` needs `--all`, or a
+  line over 4 KiB reads as null.
+* The lobby drops the access log lines of its own successful `/health` checks (the compose healthcheck,
+  every 30 s); a failed check or one from another host is still logged.
 * **The log check runs on the host, not in a container.** `scripts/check_logs.py` uses the host's
   system python3 and the standard library only, so it works while the lobby is down; its `ruff.toml`
   pins the host's Python version so `make lint` rejects newer syntax, and the lobby's unit tests load

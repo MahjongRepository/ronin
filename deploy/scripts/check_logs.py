@@ -1,10 +1,15 @@
 """
 Report the ronin containers' errors from journald and the state of every game they name or that did not complete.
 
+The containers log to the ronin journal namespace (Docker's syslog driver, named by SYSLOG_IDENTIFIER). Lines written
+before that switch sit in the host journal under CONTAINER_TAG=ronin (Docker's journald driver, named by
+CONTAINER_NAME) until its retention drops them, so both journals are read and their errors merged by time.
+
 Runs on the production host under the system python3 with the standard library only, so it works while the lobby is
 down. An error is a JSON log line at error or critical level (the lobby writes the level lower-case, the game server
 upper-case), a plain-text Uvicorn ERROR or CRITICAL line, or a Python traceback or exception line. Syslog priority is
-no guide: Uvicorn writes everything to stderr, which journald files at err priority whatever the level.
+no guide: it says which stream a line came from (Uvicorn's own lines go to stderr, filed at err whatever their level),
+not its level.
 
 The window's start is resolved once by systemd-analyze, the grammar journalctl itself reads, and the same instant
 bounds both the journal and the played_games rows. A game is reported when an error names its game_id or when its row
@@ -55,6 +60,7 @@ GAME_ID_PATTERN = re.compile(
     r"game_id['\"]?\s*[:=]\s*['\"]?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
 )
 UNIX_SECONDS_PATTERN = re.compile(r"^\s*UNIX seconds:\s*@(\d+(?:\.\d+)?)\s*$", re.MULTILINE)
+JOURNAL_SELECTORS = (("--namespace=ronin",), ("CONTAINER_TAG=ronin",))
 
 
 @dataclass(frozen=True)
@@ -65,7 +71,7 @@ class Cutoff:
 
 @dataclass(frozen=True)
 class LogError:
-    timestamp: str
+    at: datetime
     container: str
     message: str
     game_id: str | None
@@ -127,7 +133,12 @@ def find_game_id(message: str) -> str | None:
 
 
 def read_log_errors(cutoff: Cutoff) -> list[LogError]:
-    command = ["/usr/bin/journalctl", "CONTAINER_TAG=ronin", "--since", cutoff.journal_since, "--no-pager", "--all"]
+    errors = [error for selector in JOURNAL_SELECTORS for error in read_journal_errors(selector, cutoff)]
+    return sorted(errors, key=lambda error: error.at)
+
+
+def read_journal_errors(selector: tuple[str, ...], cutoff: Cutoff) -> list[LogError]:
+    command = ["/usr/bin/journalctl", *selector, "--since", cutoff.journal_since, "--no-pager", "--all"]
     with (
         tempfile.TemporaryFile(mode="w+") as stderr_file,
         subprocess.Popen(  # noqa: S603
@@ -143,7 +154,7 @@ def read_log_errors(cutoff: Cutoff) -> list[LogError]:
         stderr = stderr_file.read()
 
     if journal.returncode != 0:
-        raise RuntimeError(f"journalctl exited {journal.returncode}: {stderr.strip()}")
+        raise RuntimeError(f"journalctl {' '.join(selector)} exited {journal.returncode}: {stderr.strip()}")
 
     return errors
 
@@ -159,8 +170,8 @@ def parse_journal_line(line: str) -> LogError | None:
         return None
 
     return LogError(
-        timestamp=str(entry.get("SYSLOG_TIMESTAMP", ""))[:19],
-        container=str(entry.get("CONTAINER_NAME", "")),
+        at=datetime.fromtimestamp(int(entry["__REALTIME_TIMESTAMP"]) / 1_000_000, tz=timezone.utc),
+        container=str(entry.get("CONTAINER_NAME") or entry.get("SYSLOG_IDENTIFIER", "")),
         message=message,
         game_id=find_game_id(message),
     )
@@ -278,7 +289,7 @@ def print_errors(errors: list[LogError]) -> None:
         print("No application errors found.")
 
     for error in errors:
-        print(f"{error.timestamp} [{error.container}] {error.message}")
+        print(f"{error.at.isoformat(timespec='seconds')} [{error.container}] {error.message}")
 
 
 def print_game_server(view: GameServerView) -> None:

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import ModuleType
 
 CHECK_LOGS_PATH = Path(__file__).resolve().parents[4] / "deploy" / "scripts" / "check_logs.py"
@@ -34,20 +35,38 @@ def load_check_logs() -> ModuleType:
 check_logs = load_check_logs()
 
 
-def journal_entry(message: str) -> str:
-    return json.dumps({"MESSAGE": message, "SYSLOG_TIMESTAMP": "2026-12-16T03:30:16.72Z", "CONTAINER_NAME": "game"})
+REALTIME_MICROSECONDS = "1797391816720000"
 
 
-def test_journal_line__when_game_server_logs_upper_case_levels__should_report_only_the_error_with_its_game_id():
+def journald_driver_entry(message: str) -> str:
+    return json.dumps(
+        {"MESSAGE": message, "__REALTIME_TIMESTAMP": REALTIME_MICROSECONDS, "CONTAINER_NAME": "ronin-game-1"},
+    )
+
+
+def syslog_driver_entry(message: str) -> str:
+    return json.dumps(
+        {"MESSAGE": message, "__REALTIME_TIMESTAMP": REALTIME_MICROSECONDS, "SYSLOG_IDENTIFIER": "ronin-game-1"},
+    )
+
+
+@pytest.mark.parametrize("entry", [journald_driver_entry, syslog_driver_entry])
+def test_journal_line__when_game_server_logs_upper_case_levels__should_report_only_the_error_with_its_game_id(
+    entry: Callable[[str], str],
+):
     error_line = json.dumps({"level": "ERROR", "msg": "game failed", "game_id": GAME_ID, "error": "boom"})
     warning_line = json.dumps(
         {"level": "WARN", "msg": "session error sent to client", "game_id": GAME_ID, "error_code": "x"},
     )
 
-    error = check_logs.parse_journal_line(journal_entry(error_line))
+    error = check_logs.parse_journal_line(entry(error_line))
     assert error is not None
-    assert (error.timestamp, error.container, error.game_id) == ("2026-12-16T03:30:16", "game", GAME_ID)
-    assert check_logs.parse_journal_line(journal_entry(warning_line)) is None
+    assert (error.at.isoformat(), error.container, error.game_id) == (
+        "2026-12-16T03:30:16.720000+00:00",
+        "ronin-game-1",
+        GAME_ID,
+    )
+    assert check_logs.parse_journal_line(entry(warning_line)) is None
 
 
 def test_cutoff__when_systemd_analyze_resolves_since__should_bound_journal_and_rows_at_the_same_instant():
