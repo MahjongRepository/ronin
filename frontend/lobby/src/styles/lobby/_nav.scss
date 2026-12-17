@@ -54,7 +54,7 @@
 .lobby-wordmark {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.3rem;
 
     @media (width <= 576px) {
         flex-direction: column;
@@ -65,15 +65,17 @@
 }
 
 .lobby-beta {
-    padding: 0.15rem 0.3rem;
-    border: 1px solid color-mix(in srgb, var(--ronin-gold) 45%, transparent);
-    border-radius: var(--ronin-corner-label);
-    background: color-mix(in srgb, var(--ronin-gold) 8%, transparent);
-    font-size: 0.625rem;
+    font-size: 0.6rem;
     font-weight: 600;
     line-height: 1;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.12em;
     color: var(--ronin-gold);
+
+    @media (width <= 576px) {
+        font-size: 0.5625rem;
+        letter-spacing: 0.14em;
+        color: color-mix(in srgb, var(--ronin-gold) 90%, transparent);
+    }
 }
 
 .lobby-logo {
@@ -191,8 +193,11 @@
 }
 
 @media (width <= 576px) {
+    .lobby-nav-register {
+        display: none;
+    }
+
     .lobby-nav-visitor {
-        .lobby-wordmark,
         .lobby-tools-label,
         .lobby-tools-toggle .lobby-menu-chevron {
             display: none;

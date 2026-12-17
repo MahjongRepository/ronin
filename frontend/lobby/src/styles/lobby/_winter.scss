@@ -1,0 +1,36 @@
+$santa-fur: #f7fbfc;
+$santa-red: #df3544;
+$santa-red-shade: #aa2034;
+$santa-outline: #0b1112;
+
+.lobby-wordmark-name {
+    position: relative;
+}
+
+.lobby-santa-hat {
+    position: absolute;
+    top: -0.36em;
+    left: -0.2em;
+    width: 1.02em;
+    height: 0.87em;
+    transform: rotate(-8deg);
+    filter: drop-shadow(0 0.045em 0 $santa-outline);
+    pointer-events: none;
+
+    @media (width <= 576px) {
+        top: -0.49em;
+        left: -0.24em;
+    }
+}
+
+.lobby-santa-hat-cap {
+    fill: $santa-red;
+}
+
+.lobby-santa-hat-fold {
+    fill: $santa-red-shade;
+}
+
+.lobby-santa-hat-fur {
+    fill: $santa-fur;
+}

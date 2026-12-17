@@ -167,6 +167,15 @@ function wrenchIcon(): TemplateResult {
     </svg>`;
 }
 
+function santaHat(): TemplateResult {
+    return html`<svg class="lobby-santa-hat" viewBox="0 0 40 34" aria-hidden="true">
+        <path class="lobby-santa-hat-cap" d="M4 25C5 14 12 5 22 4c7-1 13 4 14 11l-5 8Z" />
+        <path class="lobby-santa-hat-fold" d="M24 5c6 0 11 4 12 10l-5 8c0-7-2-13-7-18Z" />
+        <path class="lobby-santa-hat-fur" d="M3 24q14-4 28-2 3 1 2 5-1 3-4 3-12-2-24 2-4 0-4-4 0-3 2-4Z" />
+        <circle class="lobby-santa-hat-fur" cx="35.5" cy="16" r="4.5" />
+    </svg>`;
+}
+
 function logoutIcon(): TemplateResult {
     return html`<svg
         class="lobby-menu-item-icon"
@@ -303,7 +312,7 @@ function signInItems(url: URL): TemplateResult | typeof nothing {
     return html`<li>
             <a href="/login${query}" class="lobby-nav-link">${t("nav.log_in")}</a>
         </li>
-        <li>
+        <li class="lobby-nav-register">
             <a href="/register${query}" role="button" class="outline lobby-small-btn"
                 >${t("nav.register")}</a
             >
@@ -328,7 +337,7 @@ function navTemplate(session: Session | undefined, url: URL, menus: Menus): Temp
                 <a href="/" class="lobby-brand" aria-label="Ronin"
                     ><span class="lobby-logo" aria-hidden="true"
                         ><svg viewBox="0 0 1024 1024"><use href="#ronin-logo"></use></svg></span
-                    ><span class="lobby-wordmark">Ronin <span class="lobby-beta">${t("nav.beta")}</span></span></a
+                    ><span class="lobby-wordmark"><span class="lobby-wordmark-name">${santaHat()}Ronin</span> <span class="lobby-beta">${t("nav.beta")}</span></span></a
                 >
             </li>
             ${user ? userLinks(url.pathname) : nothing}
