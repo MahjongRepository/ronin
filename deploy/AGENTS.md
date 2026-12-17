@@ -46,6 +46,12 @@ the user's request.
   * `--ws-per-message-deflate false`: frames average about 13 bytes, so deflate costs CPU per frame
     and saves nothing, and with it off browsers get what the bot client (which never offers it) gets,
     so bot runs measure production's send path.
+* **Traefik routes only known socket paths.** `game-ws` matches `/ws/` plus a lowercase UUID, the
+  form of every game id the lobby creates, `lobby-ws` matches exactly the lobby's socket routes
+  (`backend/lobby/app/server/app.py`), and the lobby catch-all excludes `/ws/`, so any other
+  socket path gets Traefik's own 404 and reaches no service: a socket path an app drops stops at the
+  proxy, not at the game server's auth timeout. A new socket path, or another game id form, needs
+  its router changed with it.
 * **HTTP compression is Traefik's.** The `compress-text` middleware (`config/traefik-dynamic.yml`)
   compresses an allowlist of static text types and sits only on the routers
   serving them, never the WebSocket ones; the apps add no GZip middleware. HTML and JSON stay out of

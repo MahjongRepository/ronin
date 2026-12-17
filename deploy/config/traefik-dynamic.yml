@@ -21,7 +21,7 @@ http:
       priority: 20
 
     lobby-ws:
-      rule: "Host(`%%DOMAIN%%`) && (PathPrefix(`/ws/rooms/`) || Path(`/ws/bots/standby`) || Path(`/ws/lobby`) || PathPrefix(`/ws/tournaments/`))"
+      rule: "Host(`%%DOMAIN%%`) && (PathRegexp(`^/ws/rooms/[^/]+$`) || Path(`/ws/bots/standby`) || Path(`/ws/lobby`) || PathRegexp(`^/ws/tournaments/[^/]+(/events)?$`))"
       entryPoints: ["websecure"]
       service: lobby
       tls:
@@ -29,9 +29,8 @@ http:
       middlewares: ["security-headers"]
       priority: 15
 
-    # Game WebSocket — all other /ws/ paths go to game server
     game-ws:
-      rule: "Host(`%%DOMAIN%%`) && PathPrefix(`/ws/`)"
+      rule: "Host(`%%DOMAIN%%`) && PathRegexp(`^/ws/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)"
       entryPoints: ["websecure"]
       service: game
       tls:
@@ -78,7 +77,7 @@ http:
 
     # Lobby catch-all (all other paths) — lowest priority
     lobby:
-      rule: "Host(`%%DOMAIN%%`)"
+      rule: "Host(`%%DOMAIN%%`) && !PathPrefix(`/ws/`)"
       entryPoints: ["websecure"]
       service: lobby
       tls:
