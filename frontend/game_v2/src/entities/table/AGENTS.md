@@ -56,10 +56,13 @@ Its look is `docs/game-client-look.md` (Tile motion).
   input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one.
 - The mapper preserves physical tile ids across hands, rivers and both tiles of an added-kan stack; concealed hands
   keep anonymous slots, never invented ids, and an id reused in a new round never animates from its place in the
-  previous round.
+  previous round. Motion keys a face-down hand tile by its slot even when a replay or a watched game knows its id, so
+  a hidden seat moves the same in live play, watching and replay.
 - `animateBoard` follows `sizeBoard` on GameBoard's root, so destinations are measured after the geometry is
   written. How a live board's own-discard preview starts, keeps or cancels motion is `followPreview`
   (`ui/board-motion-directive.ts`).
+- Motion is planned only when the cue's sequence moves on. A board that changes under the same cue (a watched game's
+  stop gaining a later record) lays the sticks of newly accepted riichi and moves no tile.
 - Native effects detach before lit changes the DOM and rebind by physical tile key with their timing preserved; a
   concealed hand's pending close ends at once when that seat's hand changes.
 - A delayed slot motion is never a WAAPI `delay`: it waits paused at its start and a cancellable timer releases it,

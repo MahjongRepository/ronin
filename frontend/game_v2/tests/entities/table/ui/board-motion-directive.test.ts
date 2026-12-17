@@ -12,6 +12,7 @@ import {
     hiddenTiles,
     host,
     movingHand,
+    opponentDrew,
     paintsGap,
     setUpBoardMotion,
     show,
@@ -261,6 +262,26 @@ describe("riichi stick", () => {
             expect(animation.playState).toBe("idle");
         }
     });
+
+    it.each([false, true])(
+        "drops a watched seat's stick once when its acceptance joins the stop already shown, the next draw following in the same task: %s",
+        async (drawFollows) => {
+            const dealt = table(true);
+            await show(drawn(dealt), { mode: "observe", sequence: 0 });
+            const declared = discardDraw(dealt, true);
+            await show(declared, { mode: "observe", sequence: 1 });
+            expect(stickDrops()).toEqual([]);
+            const accepted = riichiAccepted(declared, [0]);
+            draw(accepted, { mode: "observe", sequence: 1 });
+            await show(drawFollows ? opponentDrew(accepted) : accepted, {
+                mode: "observe",
+                sequence: drawFollows ? 2 : 1,
+            });
+            expect(stickDrops()).toEqual([
+                host.querySelector(".board-center__seat--bottom > .board-center__riichi"),
+            ]);
+        },
+    );
 });
 
 describe("animations switch", () => {

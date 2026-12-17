@@ -171,7 +171,7 @@ describe("planTileMotion", () => {
         ).toEqual([{ ...flight, source: "drawn" }]);
     });
 
-    it("holds the viewer's and an opponent's concealed draw in step and observe mode, the viewer's own with a cue in live play alone, and nothing in a replay", () => {
+    it("holds the viewer's and an opponent's concealed draw in step and observe mode, the viewer's own with a cue in both, and nothing in a replay", () => {
         const own = tile("own");
         const ownDrawn = tile("own-drawn", { drawn: true, id: "9" });
         const opponent = tile("right-slot", {
@@ -194,7 +194,7 @@ describe("planTileMotion", () => {
             ),
         ).toEqual([
             [cued(heldDraw("own-drawn")), heldDraw("right-drawn")],
-            [heldDraw("own-drawn"), heldDraw("right-drawn")],
+            [cued(heldDraw("own-drawn")), heldDraw("right-drawn")],
             [],
         ]);
     });

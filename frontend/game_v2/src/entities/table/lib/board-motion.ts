@@ -337,7 +337,7 @@ function opensRound(after: readonly MotionTile[]): boolean {
 }
 
 function drawCue(target: MotionTile, mode: BoardMotionCue["mode"]): number {
-    return mode === "step" && target.seat === "bottom" && !target.concealed
+    return (mode === "step" || mode === "observe") && target.seat === "bottom" && !target.concealed
         ? BOARD_MOTION.drawCue
         : 0;
 }

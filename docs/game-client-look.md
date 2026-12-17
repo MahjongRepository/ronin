@@ -469,17 +469,19 @@ usable beside it.
 
 Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions:
 
-- A draw appears in its slot without travelling, after the preceding discard has landed. A discard travels from hand to
-  river. Calls assemble their meld from the tiles' original places. There is no drawn wall; starting hands and
-  indicators appear at once at each deal, and the dealer's opening draw after a short hold, so the dealt tiles are seen
-  alone first.
+- A draw appears in its slot without travelling, after the preceding discard has landed; the bottom seat's face-up draw
+  settles into it from just above. A discard travels from hand to river. Calls assemble their meld from the tiles'
+  original places. There is no drawn wall; starting hands and indicators appear at once at each deal, and the dealer's
+  opening draw after a short hold, so the dealt tiles are seen alone first. Live play and a watched game show draws
+  alike; a replay shows every draw at once, the dealer's opening draw included, since the reader steps onto it.
 - A travelling tile is one solid copy in its destination's look from take-off: nothing resizes or turns in flight. A
   flight whose first frame comes late starts again from its source (`lateStart`), so it is never first seen halfway
   across.
-- In live play an opponent's tedashi leaves a hole in the hand that closes a beat later; a tsumogiri leaves none. The
-  hole is visual only and delays nothing.
+- An opponent's face-down tedashi leaves a hole in the middle of the hand that closes a beat later; a tsumogiri leaves
+  none. Live play, a watched game and a replay show it alike. The hole is visual only and delays nothing.
 - A riichi stick the server has just accepted drops into its place, never crossing the seat's score, so the acceptance
-  reads apart from the declaration. Revealed hands replace their backs tile by tile, without a flip.
+  reads apart from the declaration. A replay and a watched game show the acceptance on its discard's stop, and the
+  stick drops whether it came with the discard or after it. Revealed hands replace their backs tile by tile, without a flip.
 - Reduced motion, asked by the system or the Animations switch, disables travel and staged reveals. A fresh page, a
   reconnect, a replay jump or a viewpoint change shows the requested position at once. A replay settles the previous
   stop before the next move, so rapid stepping never waits for a backlog.

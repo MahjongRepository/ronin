@@ -36,6 +36,7 @@ class AnimateBoard extends AsyncDirective {
     private cue: BoardMotionCue | undefined;
     private previewId: number | null = null;
     private queued: PendingMotion | null = null;
+    private stickPlates: readonly BoardNameplate[] | null = null;
     private player: BoardMotionPlayer | null = null;
     private media: MediaQueryList | null = null;
     private observer: ResizeObserver | null = null;
@@ -95,9 +96,13 @@ class AnimateBoard extends AsyncDirective {
             return;
         }
         const frame = this.queued;
+        const plates = this.stickPlates;
         this.queued = null;
+        this.stickPlates = null;
         if (frame !== null) {
             this.animate(frame);
+        } else if (plates !== null) {
+            this.layNewSticks(plates);
         }
         this.player?.finishRender();
     }
@@ -118,7 +123,24 @@ class AnimateBoard extends AsyncDirective {
             prior.cue?.mode !== cue?.mode
         ) {
             this.schedule(prior, false);
+            return;
         }
+        this.followStop(prior.state);
+    }
+
+    private followStop(previous: BoardDisplayState | null): void {
+        const { cue, state } = this;
+        if (
+            previous === null ||
+            state === null ||
+            cue === undefined ||
+            cue.mode === "reset" ||
+            this.stickPlates !== null ||
+            previous.motionRound !== state.motionRound
+        ) {
+            return;
+        }
+        this.stickPlates = previous.nameplates;
     }
 
     private followPreview(
@@ -162,12 +184,14 @@ class AnimateBoard extends AsyncDirective {
             this.cancel();
         }
         const priorFrame = this.priorFrame(cue);
+        const unlaidPlates = this.stickPlates;
+        this.stickPlates = null;
         this.queued = {
             before: this.motionSources(board, continuesRound, priorFrame),
             enabled,
             mode: entering ? "step" : cue?.mode,
             plates: continuesRound
-                ? (priorFrame?.plates ?? previous.nameplates)
+                ? (priorFrame?.plates ?? unlaidPlates ?? previous.nameplates)
                 : (state?.nameplates ?? []),
         };
     }
@@ -195,6 +219,13 @@ class AnimateBoard extends AsyncDirective {
         const after = snapshotPlaces(board);
         this.player?.play(planTileMotion(before, after, mode), before, after);
         this.player?.laySticks(laidSticks(plates, state.nameplates));
+    }
+
+    private layNewSticks(plates: readonly BoardNameplate[]): void {
+        const { board, state } = this;
+        if (state !== null && this.motionAllowed(board)) {
+            this.player?.laySticks(laidSticks(plates, state.nameplates));
+        }
     }
 
     private motionAllowed(board: HTMLElement | null): board is HTMLElement {
@@ -240,6 +271,7 @@ class AnimateBoard extends AsyncDirective {
 
     protected override disconnected(): void {
         this.queued = null;
+        this.stickPlates = null;
         this.cancel();
         this.observer?.disconnect();
         this.observer = null;

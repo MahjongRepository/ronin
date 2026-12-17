@@ -6,6 +6,7 @@ import {
     animations,
     bottomOnly,
     discardDraw,
+    draw,
     drawn,
     finishAll,
     getAnimationFrames,
@@ -20,8 +21,9 @@ import {
     tearDownBoardMotion,
 } from "#tests/fixtures/board-motion";
 import { BOARD_MOTION, planTileMotion } from "@/entities/table/lib/board-motion";
+import { type TableState } from "@/entities/table/model/types";
 import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
-import { snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
+import { snapshotPlaces, snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
 import { Discards, Hand } from "@/entities/tile";
 
 beforeEach(setUpBoardMotion);
@@ -79,6 +81,63 @@ function gapReturn(): SlotReturn {
         ],
     };
 }
+
+function withRight(state: TableState, changes: Partial<TableState["players"][number]>): TableState {
+    return {
+        ...state,
+        players: state.players.map((player) =>
+            player.seat === 1 ? { ...player, ...changes } : player,
+        ),
+    };
+}
+
+function rightDiscardPlan(
+    before: TableState,
+    after: TableState,
+    mode: "step" | "observe" | "replay",
+): ReturnType<typeof planTileMotion> {
+    draw(before, { mode, sequence: 0 }, { animationsOn: false, view: bottomOnly });
+    const tiles = snapshotTiles(host);
+    draw(after, { mode, sequence: 1 }, { animationsOn: false, view: bottomOnly });
+    return planTileMotion(tiles, snapshotPlaces(host), mode);
+}
+
+describe("hidden opponent discard", () => {
+    it("moves the same tiles for a tedashi off the hand's centre and a tsumogiri whether the seat's tiles are known or not", () => {
+        const dealt = table(true);
+        const known = dealt.players[1].tiles;
+        const drawnId = 120;
+        for (const [tileId, isTsumogiri] of [
+            [known[2], false],
+            [drawnId, true],
+        ] as const) {
+            const river = {
+                discards: [{ isRiichi: false, isTsumogiri, tileId }],
+                drawnConcealed: false,
+                drawnTileId: null,
+            };
+            const live = rightDiscardPlan(
+                withRight(dealt, { concealedCount: 14, drawnConcealed: true, tiles: [] }),
+                withRight(
+                    { ...dealt, lastDiscardSeat: 1 },
+                    { ...river, concealedCount: 13, tiles: [] },
+                ),
+                "step",
+            );
+            const watchedBefore = withRight(dealt, {
+                drawnTileId: drawnId,
+                tiles: [...known, drawnId],
+            });
+            const watchedAfter = withRight(
+                { ...dealt, lastDiscardSeat: 1 },
+                { ...river, tiles: [...known, drawnId].filter((id) => id !== tileId) },
+            );
+            expect(live.some((motion) => motion.kind === "close")).toBe(!isTsumogiri);
+            expect(rightDiscardPlan(watchedBefore, watchedAfter, "observe")).toEqual(live);
+            expect(rightDiscardPlan(watchedBefore, watchedAfter, "replay")).toEqual(live);
+        }
+    });
+});
 
 describe("latest discard gap", () => {
     it("moves a discard that stays the latest by its grid displacement alone, its gap left to the stylesheet", () => {

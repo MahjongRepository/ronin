@@ -120,11 +120,16 @@ function measurePlace(slot: HTMLElement, tile: HTMLElement): TilePlace {
 
 type TileLocation = Pick<MotionTile, "seat" | "region" | "index">;
 
+function isHiddenHandTile(tile: HTMLElement, { region }: TileLocation): boolean {
+    return region === "hand" && tile.classList.contains("tile-back");
+}
+
 function nameTile(
     element: HTMLElement,
+    tile: HTMLElement,
     location: TileLocation,
 ): Pick<MotionTile, "drawn" | "id" | "key"> {
-    const id = element.dataset.tileId ?? "";
+    const id = isHiddenHandTile(tile, location) ? "" : (element.dataset.tileId ?? "");
     const drawn = element.classList.contains(DRAWN_SLOT_CLASS);
     const slot = drawn ? "drawn" : `slot-${location.index}`;
     return { drawn, id, key: `${location.seat}-${location.region}-${id === "" ? slot : id}` };
@@ -138,7 +143,7 @@ function locateTile(element: HTMLElement, location: TileLocation): TileSite[] {
               {
                   concealed: tile.classList.contains("tile-back"),
                   element: tile,
-                  key: nameTile(element, location).key,
+                  key: nameTile(element, tile, location).key,
                   region: location.region,
                   seat: location.seat,
               },
@@ -154,7 +159,7 @@ function captureTile(
     if (tile === null) {
         return [];
     }
-    const { drawn, id, key } = nameTile(element, location);
+    const { drawn, id, key } = nameTile(element, tile, location);
     const place = measurePlace(element, tile);
     const pose = capturePose(tile, place.rect, location.seat);
     const concealed = tile.classList.contains("tile-back");
