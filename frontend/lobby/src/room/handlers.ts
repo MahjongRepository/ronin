@@ -21,13 +21,13 @@ import {
     canSendStart,
     countOpenSeats,
     countPicks,
-    dropClosedSeatPicks,
     dropGoneKickCandidate,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
     markOpenSeats,
+    moveClosedSeatPicks,
     offersKick,
     pickSeat,
     readBotCounts,
@@ -141,7 +141,7 @@ function updateFromServerState(
     state.players = (message.players as PlayerInfo[]) ?? state.players;
     state.canStart = (message.can_start as boolean) ?? false;
     state.botsAvailable = readBotCounts(message.bots_available);
-    dropClosedSeatPicks(state);
+    moveClosedSeatPicks(state);
     // Derive isOwner from the authoritative player list as a fallback,
     // so ownership is corrected even if the owner_changed message was missed.
     const self = state.players.find((player) => isMe(state, player));

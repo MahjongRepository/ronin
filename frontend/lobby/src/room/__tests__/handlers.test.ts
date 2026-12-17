@@ -235,6 +235,46 @@ describe("buildMessageHandlers start intent", () => {
     });
 });
 
+function buildGuest(name: string) {
+    return { is_bot: false, is_owner: false, name, ready: false };
+}
+
+describe("buildMessageHandlers seat picks", () => {
+    test("moves a picked seat's bot to an open seat when a guest takes it, dropping it once none is left", () => {
+        const { handlers, state } = buildRoom();
+        const host = { is_bot: false, is_owner: true, name: "Alice", ready: true };
+        const bot = { is_bot: true, is_owner: false, name: "ai", ready: true };
+        handleMessage(handlers, {
+            can_start: true,
+            is_owner: true,
+            player_name: "Alice",
+            players: [host, bot, bot, bot],
+            type: "room_joined",
+        });
+        state.seatPicks.set(1, "hard");
+        state.seatPicks.set(2, "medium");
+
+        handleMessage(handlers, {
+            player_name: "Bob",
+            players: [host, buildGuest("Bob"), bot, bot],
+            type: "player_joined",
+        });
+        expect(state.seatPicks).toEqual(
+            new Map([
+                [2, "medium"],
+                [3, "hard"],
+            ]),
+        );
+
+        handleMessage(handlers, {
+            player_name: "Carol",
+            players: [host, buildGuest("Bob"), buildGuest("Carol"), bot],
+            type: "player_joined",
+        });
+        expect(state.seatPicks).toEqual(new Map([[3, "hard"]]));
+    });
+});
+
 describe("buildActionCallbacks", () => {
     afterEach(() => {
         vi.restoreAllMocks();

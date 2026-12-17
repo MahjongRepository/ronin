@@ -196,10 +196,17 @@ function markOpenSeats(state: RoomState, level: BotLevel): void {
     }
 }
 
-function dropClosedSeatPicks(state: RoomState): void {
-    for (const seat of state.seatPicks.keys()) {
-        if (!isOpenSeat(state, seat)) {
-            state.seatPicks.delete(seat);
+function moveClosedSeatPicks(state: RoomState): void {
+    const displaced = [...state.seatPicks.entries()]
+        .filter(([seat]) => !isOpenSeat(state, seat))
+        .toSorted(([left], [right]) => left - right);
+    for (const [seat, pick] of displaced) {
+        state.seatPicks.delete(seat);
+        const free = state.players.findIndex(
+            (player, index) => player.is_bot && !state.seatPicks.has(index),
+        );
+        if (free !== -1) {
+            state.seatPicks.set(free, pick);
         }
     }
 }
@@ -327,7 +334,6 @@ export {
     countPicks,
     createRoomState,
     describeStartBlocker,
-    dropClosedSeatPicks,
     dropGoneKickCandidate,
     findShortLevel,
     getMyReadyState,
@@ -336,6 +342,7 @@ export {
     isMe,
     isSeated,
     markOpenSeats,
+    moveClosedSeatPicks,
     offersBots,
     offersKick,
     parseRoomConfig,
