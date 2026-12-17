@@ -1,0 +1,98 @@
+---
+name: flow-video
+description: Record a screen video of a ronin user flow (by default a new guest from opening the site to the game board) under a throttled network such as Slow 4G, on a temporary production-build stack, then cut it into frames to find flashes, layout jumps and slow steps, or to compare before/after. Use for "record a video", "screen recording", "how does it load on a slow network", "find flashes/jumps", or a before/after video of a UI change.
+---
+
+# Recording a flow video
+
+Two scripts beside this file. Both work from the git checkout of the current directory, so a copy of this directory
+works in any checkout or worktree.
+
+| Script | Does |
+|---|---|
+| `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby (`:8720`) and game server (`:8722`), opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
+| `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser` |
+| `frames.sh VIDEO OUT_DIR [THRESHOLD]` | one PNG per visual change (ffmpeg scene detection), `index.txt` (frame → seconds) and a `sheet.png` contact sheet |
+
+```bash
+S=$(mktemp -d)
+.claude/skills/flow-video/record.py record "thoughts/screenshots/guest-flow" --network all
+.claude/skills/flow-video/frames.sh "thoughts/screenshots/guest-flow/flow-slow-4g.mp4" "$S/frames-slow-4g"
+```
+
+`OUT_DIR` must be new or empty; `frames.sh` refuses an existing `OUT_DIR`. Save videos under
+`thoughts/screenshots/<topic>/`, frames in a scratch directory. Read `sheet.png` first, then single frames for detail.
+
+**Prerequisites**: Linux, `uv`, Go and Node through `mise`, `make install-frontend`, ffmpeg with libx264, and the
+browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0 playwright install chromium`
+(`record.py` runs through `uv` itself, PEP 723).
+
+## The stack
+
+- **Never record the Vite dev stack (`:8710`) throttled.** Dev serves every source module as its own request, so Slow 4G
+  (≈560 ms per round trip) turns the module graph into tens of seconds no player ever sees. `record.py` serves the
+  `npm run build` output, like production. `--skip-build` reuses `dist/`; rebuild after any frontend change.
+- **Compression approximates production.** Traefik compresses only CSS, JS, SVG and XML above 1 KB with br, zstd or
+  gzip, never HTML or JSON; the lobby here gzips the same content types, so transfer sizes are close but not equal.
+- **Isolated and owned.** Ports are fixed; if `:8720` or `:8722` is taken, `record.py` names the port and stops, it
+  never kills a listener. Each mode gets an empty database (a first visit on an empty server, no previous game in the
+  lobby's lists) in a fresh `var/video-stack/run-*/` directory, fresh secrets, settings from no `.env.local` and
+  production timing (no `GAME_ENVIRONMENT=local`). The run directory is removed after a clean run and kept, with its
+  logs (`<mode>/lobby.out`, `<mode>/game.out`, `build.log`), after any failure; the path is printed.
+- **A failed mode** (a step timing out, a server dying) is marked `FAILED` in the timeline's status row, the other
+  modes still run, its partial video is kept, and the exit code is 1.
+
+## Recording
+
+- **A fresh browser context is a new visitor**: no cookies, no cache, no local storage. The guest flow creates a new
+  `Nanashi-NNNN` each run.
+- **Network modes** are Chrome DevTools' presets: `none` (loopback), `fast-4g` 165 ms / 1 MB/s down, `slow-4g`
+  562.5 ms / 180 kB/s, `3g` 2 s / 50 kB/s; `all` runs the four (about 70 s of flow, plus the build and a stack start per mode). Flashes too short
+  to see on `none` stretch out on `slow-4g`; `3g` exposes what has no placeholder.
+- **WebSockets are partly throttled** (measured on Playwright 1.63's Chromium; other versions may differ): opening a
+  socket and large frames pay the profile (socket open ≈0.6 s and a 32 kB echo ≈0.7 s on Slow 4G), but a small message
+  exchange does not pay its latency each time (≈17 ms). Room actions and game messages look faster than on a real
+  slow network.
+- **Milestones** mark when a control turned live, each click (`guest click`, `create click`, `start click`), each bot
+  pick once the open-seat count dropped (else the mode fails), the game page and `board ready` (the board in the DOM
+  and the tile sprite loaded, not a measured paint).
+- **Wait for live, enabled elements**, never just visible ones: the selectors carry
+  `:not([disabled]):not([aria-disabled="true"])` and skip `[inert]` containers, because previews and placeholders draw
+  the same buttons disabled before the app or the server confirms them.
+- **Human pauses** (0.5–0.7 s before each click) keep the video watchable. Keep them identical between runs you compare,
+  and subtract them when quoting durations.
+- **Polling, not `wait_for_function(<string>)`**: the lobby CSP has no `unsafe-eval`; `poll()` uses `page.evaluate`.
+- **Another flow**: copy this directory to the scratchpad and replace `play_guest_to_game`; run the copy from the
+  checkout. Take selectors from the source (`frontend/lobby/src/**/ui.ts`, routes in `frontend/lobby/src/app/routes.ts`)
+  and `clock.mark()` each milestone.
+- **Failure paths**: block a resource with `page.route("**/lobby-assets/**/*.js", lambda r: r.abort())`; hold a loading
+  state by pointing a socket at a dead path from `context.add_init_script`.
+
+## Before/after
+
+1. `git worktree add <base-dir> <base-commit>`; copy this skill directory into `<base-dir>/.claude/skills/` (the base
+   may not have it, or have an older one).
+2. In the base worktree root: `make install-frontend` (and `mise trust` if asked), then
+   `.claude/skills/flow-video/record.py record "<abs-dir>/base" <flags>`.
+3. In the working tree root: the same command with the same flags into `"<abs-dir>/after"`.
+
+Output directories are absolute and outside the worktree, so removing the worktree keeps them. Keep selectors valid on
+both versions, note the base commit, and run one stack at a time (the ports are shared).
+
+## Reading the video
+
+- **Video time ≠ script time.** The video starts when the page is created, before navigation; the first frame may be
+  blank or already the first paint. Align video and script on a visible event (the login card appearing) before
+  comparing, and align two videos the same way.
+- **The scene detector misses small changes** (a badge, a nav link, a 7 px shift). Around a suspicious moment, dump every
+  frame: `mkdir "$S/raw" && ffmpeg -ss 9.5 -to 13 -i run.mp4 "$S/raw/f%06d.png"` (25 fps, 40 ms apart). Raise
+  sensitivity with a lower `THRESHOLD` (default `0.003`).
+- **Measure, don't eyeball, a jump**: the scene PNGs are scaled to 960 px wide, so measure on full-resolution frames
+  pulled from the mp4. Crop the region with pillow (`uv run --no-project --with pillow python -I …`) and compare the
+  bounding box of a colour, or the edge brightness, across the swap.
+- **Encoder artefacts**: a single frame of whole-screen softening, or dimming at the very end as the browser closes, is
+  most likely the encoder, not a page state; confirm on the neighbouring frames before reporting it.
+- **One run is one sample.** Repeat a run before calling a small timing difference real.
+- **Sharing**: the frames directory with `index.txt`, plus the timeline, is the cheap way to hand a video to another
+  agent. Before/after stills for the human: pull matching frames (`ffmpeg -ss <t> -i run.mp4 -frames:v 1 out.png`) and
+  build collages with `.claude/skills/app-browser/collage.py`.
