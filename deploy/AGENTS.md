@@ -26,6 +26,10 @@ the user's request.
 * **Deploy never goes through `down`.** `docker compose up -d --remove-orphans` recreates only the
   changed services; a change to service names or port bindings needs a manual `down` first. Every
   deploy also uploads `Makefile.server` as `/opt/ronin/Makefile`, the box's manual controls.
+* **Deploy prunes unused images.** Once the new services are healthy, deploy removes every image no
+  container, running or stopped, uses, so no local copy of the previous release survives: a rollback
+  pulls its version tag from ghcr and tags it `:latest`, which both services run, before
+  `docker compose up -d`.
 * **Deploy refuses live games.** Recreating the game container drops every game on it, so
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
   deploy's first command). It interrupts no game running when it starts; only one created during the

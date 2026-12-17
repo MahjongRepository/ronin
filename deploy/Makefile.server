@@ -1,12 +1,15 @@
 # Server-side Makefile for manual service control.
 # Deployed to /opt/ronin/Makefile by the deploy task.
 
-.PHONY: update stop restart down status logs shell
+.PHONY: update prune-images stop restart down status logs shell
 
 # Pull latest images and restart changed services
 update:
 	docker compose pull
 	docker compose up -d --remove-orphans
+
+prune-images:
+	docker image prune -af
 
 # Stop all services (containers preserved)
 stop:

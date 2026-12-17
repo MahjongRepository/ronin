@@ -211,6 +211,9 @@ tasks:
       - name: verify traefik is running
         wait: {cmd: "cd /opt/ronin && docker compose ps traefik --format json | grep -q running", timeout: "30s", interval: "5s"}
 
+      - name: prune unused images
+        script: cd /opt/ronin && make prune-images
+
   - name: update
     commands:
       - name: back up before update
