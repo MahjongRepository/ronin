@@ -116,7 +116,7 @@ Restore stops the lobby and game containers, copies data from the snapshot, remo
 
 ## Monitoring
 
-Provisioning installs a host metrics collector: Telegraf 1.40.3 (the release binary, checksum-pinned in `spot.yml`) run once a minute by `ronin-metrics.timer` through `/opt/ronin/scripts/collect-metrics.sh`. It samples host CPU, memory, disk, network and pressure, each service's cgroup slice, the game server's `/status`, Traefik's loopback metrics endpoint (`127.0.0.1:8082`), the database and replay sizes, and the last backup time, into `/opt/ronin/data/metrics/metrics.db` (90 days; Traefik 30 days). The database is not backed up.
+Provisioning installs a host metrics collector: Telegraf 1.40.4 (the release binary, checksum-pinned in `spot.yml`) run once a minute by `ronin-metrics.timer` through `/opt/ronin/scripts/collect-metrics.sh`. It samples host CPU, memory, disk, network and pressure, each service's cgroup slice, the game server's `/status`, Traefik's loopback metrics endpoint (`127.0.0.1:8082`), the database and replay sizes, and the last backup time, into `/opt/ronin/data/metrics/metrics.db` (90 days; Traefik 30 days). The database is not backed up.
 
 `spot-deploy` does not touch the collector. After changing `config/telegraf.conf`, `scripts/collect-metrics.sh` or the `ronin-metrics` units, re-apply them:
 

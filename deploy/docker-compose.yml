@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:v3.7
+    image: traefik:v3.8.2
     restart: unless-stopped
     cgroup_parent: ronin-traefik.slice
     depends_on:

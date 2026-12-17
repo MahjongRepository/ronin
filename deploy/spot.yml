@@ -268,14 +268,19 @@ tasks:
     commands:
       - name: install restic
         script: |
-          RESTIC_VERSION=0.19.1
-          if restic version 2>/dev/null | grep -q "$RESTIC_VERSION"; then
-            echo "restic $RESTIC_VERSION already installed"
+          RESTIC_VERSION=0.20.0
+          RESTIC_SHA256=0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7
+          if restic version 2>/dev/null | grep -q "^restic ${RESTIC_VERSION} "; then
+            echo "restic ${RESTIC_VERSION} already installed"
           else
             apt-get update && apt-get install -y bzip2
-            curl -fsSL "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2" \
-              | bunzip2 > /usr/local/bin/restic
-            chmod +x /usr/local/bin/restic
+            ARCHIVE="restic_${RESTIC_VERSION}_linux_amd64.bz2"
+            WORK_DIR="$(mktemp -d)"
+            curl -fsSL "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/${ARCHIVE}" -o "${WORK_DIR}/${ARCHIVE}"
+            echo "${RESTIC_SHA256}  ${WORK_DIR}/${ARCHIVE}" | sha256sum -c -
+            bunzip2 "${WORK_DIR}/${ARCHIVE}"
+            install -m 0755 "${WORK_DIR}/restic_${RESTIC_VERSION}_linux_amd64" /usr/local/bin/restic
+            rm -rf "${WORK_DIR}"
           fi
 
       - name: create backup directory
@@ -325,8 +330,8 @@ tasks:
     commands:
       - name: install telegraf
         script: |
-          TELEGRAF_VERSION=1.40.3
-          TELEGRAF_SHA256=cbb95c43303db6e75e129a4eb8888ab1468009e61f6615e64a1cb82f50b0f4ce
+          TELEGRAF_VERSION=1.40.4
+          TELEGRAF_SHA256=f7f255210961a6dc1601b3ef987c6547116d88a8d64438a5a0b644b8357d577b
           if /usr/local/bin/telegraf --version 2>/dev/null | grep -q "^Telegraf ${TELEGRAF_VERSION} "; then
             echo "telegraf ${TELEGRAF_VERSION} already installed"
           else
