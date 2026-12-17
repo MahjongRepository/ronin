@@ -2,7 +2,7 @@
 @use "@/styles/game-board/grid" as *;
 
 $ring-radius: 10.5;
-$sticker-side: 84px;
+$sticker-side: var(--geo-sticker-picker-side, 84px);
 $panel-gap: 0.35rem;
 $ring-length: 2 * math.$pi * $ring-radius;
 

@@ -21,7 +21,7 @@ const HELD_STICKERS: readonly SeatSticker[] = [
     { at: 0, character: VIEWER_CHARACTER, lateMs: 0, seat: 0, sticker: 2 },
     { at: 0, character: 2, lateMs: 0, seat: 1, sticker: 6 },
     { at: 0, character: 1, lateMs: 0, seat: 2, sticker: 5 },
-    { at: 0, character: 2, lateMs: 0, seat: 3, sticker: 5 },
+    { at: 0, character: 2, lateMs: 0, seat: 3, sticker: 4 },
 ];
 
 /**

@@ -417,8 +417,8 @@ describe("stepGameClient", () => {
         });
 
         expect(shown).toEqual([
-            [[String.raw`top \(^o^)/`], []],
-            [[String.raw`top \(^o^)/`, "right (´∀｀)♡"], []],
+            [[String.raw`top ¯\_(ツ)_/¯`], []],
+            [[String.raw`top ¯\_(ツ)_/¯`, "right (´∀｀)♡"], []],
             [["right (´∀｀)♡"], ["top"]],
             [["right (´∀｀)♡"], ["top"]],
             [["right (´∀｀)♡"], []],

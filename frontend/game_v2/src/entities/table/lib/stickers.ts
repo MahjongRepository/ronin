@@ -29,11 +29,23 @@ export const STICKER_PLATE_GAP = 6;
  */
 export const STICKER_MUTE_SIZE = 28;
 
-/** A sticker's card's side, in river tiles: one square for every sticker, the widest kaomoji on one line inside it. */
-export const STICKER_SIDE_TILES = 5;
+/**
+ * The smallest side any sticker is drawn at: the widest kaomoji at the text's 10px floor, inside both rims, with room
+ * to spare for the players' system fonts (px).
+ */
+export const STICKER_SIDE_MIN = 64;
+
+/** A sticker's card's side, in river tiles, less STICKER_SIDE_OFFSET: it grows faster than the board. */
+export const STICKER_SIDE_TILES = 3.8;
+
+/** What a card's side gives back from its river tiles, so laptop cards stay smaller than desktop ones (px). */
+export const STICKER_SIDE_OFFSET = 55;
 
 /** The largest a sticker's card's side grows on a large board (px). */
-export const STICKER_SIDE_MAX = 160;
+export const STICKER_SIDE_MAX = 216;
+
+/** A picker sticker's side as a share of the card's: six of them share the room, each still a tap target. */
+export const STICKER_PICKER_SHARE = 2 / 3;
 
 /** A sticker of a character's set as it is drawn: its id, its kaomoji and its spoken label. */
 export interface StickerFace {

@@ -6,8 +6,11 @@ import { type BoardRect } from "./board-geometry-frame";
 import { CALLOUT_SPOTS } from "./callouts";
 import {
     STICKER_MUTE_SIZE,
+    STICKER_PICKER_SHARE,
     STICKER_PLATE_GAP,
     STICKER_SIDE_MAX,
+    STICKER_SIDE_MIN,
+    STICKER_SIDE_OFFSET,
     STICKER_SIDE_TILES,
 } from "./stickers";
 
@@ -176,7 +179,12 @@ const PLATE_AXES: Readonly<Record<SeatPosition, readonly [PlanePoint, PlanePoint
 };
 
 function stickerSide(plane: BoardGeometry): number {
-    return Math.min(STICKER_SIDE_TILES * (plane.lengths["rw"] ?? 0), STICKER_SIDE_MAX);
+    const grown = STICKER_SIDE_TILES * (plane.lengths["rw"] ?? 0) - STICKER_SIDE_OFFSET;
+    return Math.min(Math.max(grown, STICKER_SIDE_MIN), STICKER_SIDE_MAX);
+}
+
+function stickerPickerSide(plane: BoardGeometry): number {
+    return Math.max(stickerSide(plane) * STICKER_PICKER_SHARE, STICKER_SIDE_MIN);
 }
 
 /**
@@ -374,6 +382,7 @@ function boardViewValues(view: TableView): [string, string][] {
             pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
         ),
         ["--geo-sticker-side", px(stickerSide(view.plane))],
+        ["--geo-sticker-picker-side", px(stickerPickerSide(view.plane))],
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-sticker-mute-${seat}`, stickerMuteSpot(view.plane, seat)),
         ),

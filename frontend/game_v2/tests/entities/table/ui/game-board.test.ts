@@ -85,9 +85,9 @@ describe("GameBoard callouts", () => {
     const STICKERS: BoardStickers = [
         {
             character: "yuki",
-            face: "٩(◕‿◕)۶",
+            face: "Σ(°ロ°)",
             key: "1-500",
-            label: "Yay!",
+            label: "Whoa!",
             lateMs: 1200,
             position: "right",
         },
