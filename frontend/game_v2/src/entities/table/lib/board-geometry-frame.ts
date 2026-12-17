@@ -287,8 +287,11 @@ interface ShellRoom {
 
 const PHONE_CALL_W = 78;
 
-/** The play switches' form: each switch showing its name, the letters' joined column, or a phone's two-by-two block. */
-type SwitchesForm = "names" | "letters" | "block";
+/**
+ * The play switches' form: each switch showing its name, the letters' joined column, a block of two or, wide, three
+ * columns, or a short phone's two by two without the locked sorting.
+ */
+type SwitchesForm = "names" | "letters" | "block" | "wide-block" | "short-block";
 
 /**
  * A replay's controls' form: one row over the own row, or in the right bar one column or two, the moves there paired

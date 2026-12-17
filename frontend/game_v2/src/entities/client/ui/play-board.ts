@@ -210,13 +210,19 @@ function SwitchButton(
     control: SwitchControl,
     onCommand: PlayBoardProps["onCommand"],
 ): TemplateResult {
+    const { command } = control;
     return html`<button
         type="button"
         role="switch"
         class="play-switch ${control.on ? "play-switch--on" : ""}"
         aria-checked=${String(control.on)}
         title=${control.label}
-        @click=${() => onCommand(control.command)}
+        ?disabled=${command === null}
+        @click=${() => {
+            if (command !== null) {
+                onCommand(command);
+            }
+        }}
     >
         <span class="play-switch__letter" aria-hidden="true">${control.letter}</span
         ><span class="play-switch__lamp" aria-hidden="true"></span
@@ -224,15 +230,14 @@ function SwitchButton(
     </button>`;
 }
 
-/** What each letter stands for, with its lamp as the strip shows it, over the switches while the player keeps it open. */
+/** What each letter stands for, over the switches while the player keeps it open; the keys show which are on. */
 function SwitchNames(switches: readonly SwitchControl[]): TemplateResult {
     return html`<ul class="play-switches__names" aria-hidden="true">
         ${switches.map(
             (control) =>
-                html`<li class=${control.on ? "play-switches__name--on" : ""}>
+                html`<li>
                     <span class="play-switches__names-letter">${control.letter}</span
-                    ><span class="play-switches__names-label">${control.label}</span
-                    ><span class="play-switch__lamp"></span>
+                    ><span class="play-switches__names-label">${control.label}</span>
                 </li>`,
         )}
     </ul>`;
@@ -268,7 +273,7 @@ export function PlaySwitches(
     return html`<div class="play-switches" role="group" aria-label=${t("game.switches.label")}>
         ${repeat(
             switches,
-            (control) => control.playSwitch,
+            (control) => control.id,
             (control) => SwitchButton(control, onCommand),
         )}<button
             type="button"

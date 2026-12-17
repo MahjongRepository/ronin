@@ -97,7 +97,7 @@ describe("boardGeometry without bars", () => {
 
     it.each([
         { arrangement: "pocket", height: 768, width: 1024 },
-        { arrangement: "corner", height: 660, width: 580 },
+        { arrangement: "corner", height: 740, width: 580 },
     ])(
         "lays a $width x $height desktop out barless in the arrangement that reaches the larger river tile, the corner where the pocket does not hold its controls: $arrangement",
         ({ arrangement, height, width }) => {

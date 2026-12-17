@@ -61,7 +61,13 @@ export type { NoticeSheetDisplay, PlayNotice } from "./model/board-notices";
 export type { LeaveControls } from "./model/session-end";
 export { failureDisplay } from "./model/session-end";
 export type { PlayDisplay, StickerPickerDisplay, SwitchControl } from "./model/play-display";
-export { awaitsTable, dealtGameStart, playDisplay, switchControl } from "./model/play-display";
+export {
+    awaitsTable,
+    dealtGameStart,
+    playDisplay,
+    sortControl,
+    switchControl,
+} from "./model/play-display";
 export { stepPlayUi } from "./model/play-ui-reducer";
 export type { SettingsMenuCommand, SettingsTab } from "./model/settings-menu";
 export { SETTINGS_FOCUS_KEY, stepSettingsMenu } from "./model/settings-menu";

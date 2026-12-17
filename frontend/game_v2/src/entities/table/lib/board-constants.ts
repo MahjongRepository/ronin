@@ -144,7 +144,7 @@ const REGULAR_CHROME: TierChrome = {
     pillH: 30,
     replayGap: 6,
     switchH: 40,
-    switchLabelW: 112,
+    switchLabelW: 140.8,
     switchText: 22,
     text: 17,
 };
@@ -158,7 +158,7 @@ const TIER_CHROME: Readonly<Record<ChromeTier, TierChrome>> = {
         pillH: 42,
         replayGap: 8,
         switchH: 44,
-        switchLabelW: 124,
+        switchLabelW: 153.6,
         switchText: 24,
         text: 24,
     },

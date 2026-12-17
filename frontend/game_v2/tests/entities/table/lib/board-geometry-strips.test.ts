@@ -210,8 +210,8 @@ describe("boardGeometry's strips", () => {
     it.each([
         { foot: "rail", form: "letters", height: 375, width: 667 },
         { foot: "rail", form: "letters", height: 414, width: 896 },
-        { foot: "rail", form: "block", height: 331, width: 891 },
-        { foot: "line", form: "block", height: 236, width: 667 },
+        { foot: "rail", form: "wide-block", height: 331, width: 891 },
+        { foot: "line", form: "short-block", height: 236, width: 667 },
     ])(
         "stands a $width x $height phone's play switches as $form at the $foot's foot, in a rail against the felt's border, the counters at the top and the notices' field over the furiten mark between them",
         ({ foot, form, height, width }) => {
@@ -224,11 +224,16 @@ describe("boardGeometry's strips", () => {
                 areas["switches"] ?? [];
             const [, fieldTop = 0, , fieldBottom = 0] = areas["field"] ?? [];
             const [, furitenTop = 0, furitenRight = 0, furitenBottom = 0] = areas["furiten"] ?? [];
-            const columns = form === "block" ? 2 : 1;
+            const columns =
+                { block: 2, letters: 1, "short-block": 2, "wide-block": 3 }[form] ?? Number.NaN;
+            const chips = form === "short-block" ? 4 : 5;
 
             expect(switches).toBe(form);
             expect(tenths([switchesRight - switchesLeft, switchesBottom - switchesTop])).toEqual(
-                tenths([columns * length("switch-h"), (4 / columns) * length("switch-h")]),
+                tenths([
+                    columns * length("switch-h"),
+                    Math.ceil(chips / columns) * length("switch-h"),
+                ]),
             );
             expect({
                 atFoot:
@@ -262,6 +267,7 @@ describe("boardGeometry's strips", () => {
             [1536, 864],
             [1920, 1080],
             [2560, 1440],
+            [3440, 1440],
         ].map(([width = 0, height = 0]) => windowGeometry({ height, width }, 10).lengths);
         const labels = boards.map((lengths) => lengths["switch-name-text"] ?? 0);
 
@@ -271,7 +277,7 @@ describe("boardGeometry's strips", () => {
                     label >= Math.max(14, 0.75 * (boards[index]?.["text"] ?? Infinity)) &&
                     label >= (labels[index - 1] ?? 0),
             ),
-        ).toEqual([true, true, true, true, true]);
+        ).toEqual([true, true, true, true, true, true]);
         expect(labels.at(-1)).toBeCloseTo(boards.at(-1)?.["text"] ?? 0);
     });
 

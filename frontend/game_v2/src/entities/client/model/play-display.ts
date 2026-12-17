@@ -80,16 +80,19 @@ import {
 import { type SettingsTab } from "./settings-menu";
 import { type LiveClient, type LocalIntent, type PlayIntent, type PlaySwitch } from "./types";
 
+/** A switch on the board: a play switch, or the hand's sorting, which the player cannot turn off yet. */
+export type BoardSwitch = PlaySwitch | "auto_sort";
+
 /**
- * A play switch on the board: its letter, its label, whether it is on, and the command turning it, which turned on
- * answers the open decision the switch answers.
+ * A switch on the board: its letter, its label, whether it is on, and the command turning it, which turned on answers
+ * the open decision the switch answers; null for a switch the player cannot turn.
  */
 export interface SwitchControl {
-    readonly playSwitch: PlaySwitch;
+    readonly id: BoardSwitch;
     readonly letter: string;
     readonly label: string;
     readonly on: boolean;
-    readonly command: PlayCommand;
+    readonly command: PlayCommand | null;
 }
 
 /**
@@ -209,9 +212,10 @@ export interface PlayDisplay {
 }
 
 const SWITCH_LABELS: Readonly<
-    Record<PlaySwitch, { readonly letter: MessageKey; readonly label: MessageKey }>
+    Record<BoardSwitch, { readonly letter: MessageKey; readonly label: MessageKey }>
 > = {
     auto_discard: { label: "game.auto.discard", letter: "game.auto.discard_letter" },
+    auto_sort: { label: "game.auto.sort", letter: "game.auto.sort_letter" },
     auto_win: { label: "game.auto.win", letter: "game.auto.win_letter" },
     no_calls: { label: "game.auto.no_call", letter: "game.auto.no_call_letter" },
 };
@@ -272,18 +276,28 @@ export function switchControl(playSwitch: PlaySwitch, on: boolean): SwitchContro
     const { label, letter } = SWITCH_LABELS[playSwitch];
     return {
         command: intentCommand({ playSwitch, type: "toggle_switch" }),
+        id: playSwitch,
         label: t(label),
         letter: t(letter),
         on,
-        playSwitch,
     };
 }
 
-/** The play switches as the board shows them, each turned by its intent, while the dispatcher takes that. */
+/** The hand's sorting as the board shows it: on, since the hand is always sorted, and not turned by the player. */
+export function sortControl(): SwitchControl {
+    const { label, letter } = SWITCH_LABELS.auto_sort;
+    return { command: null, id: "auto_sort", label: t(label), letter: t(letter), on: true };
+}
+
+/**
+ * The switches as the board shows them, the sorting first, then each play switch turned by its intent, while the
+ * dispatcher takes that; none while it takes no play switch.
+ */
 function switchControls(state: LiveClient): SwitchControl[] {
-    return PLAY_SWITCHES.filter((playSwitch) =>
+    const plays = PLAY_SWITCHES.filter((playSwitch) =>
         takesIntent(state, { playSwitch, type: "toggle_switch" }),
     ).map((playSwitch) => switchControl(playSwitch, state.switches[playSwitch]));
+    return plays.length === 0 ? [] : [sortControl(), ...plays];
 }
 
 const CONFIRM_OPENING: PlayIntent = { type: "confirm_opening" };

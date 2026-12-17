@@ -7,6 +7,7 @@ import {
     PLAY_SWITCHES,
     PlaySwitchBar,
     SWITCHES_OFF,
+    sortControl,
     switchControl,
 } from "@/entities/client";
 import {
@@ -271,9 +272,12 @@ function storybookBoardTemplate(
                     }),
                     stickers: storyBoardStickers(story.story === "stickers", story.stickers),
                     switches: PlaySwitchBar(
-                        PLAY_SWITCHES.map((playSwitch) =>
-                            switchControl(playSwitch, story.switches[playSwitch]),
-                        ),
+                        [
+                            sortControl(),
+                            ...PLAY_SWITCHES.map((playSwitch) =>
+                                switchControl(playSwitch, story.switches[playSwitch]),
+                            ),
+                        ],
                         story.switchNames,
                         handlers.playSwitchCommand,
                     ),

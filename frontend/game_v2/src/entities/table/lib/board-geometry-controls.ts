@@ -16,11 +16,11 @@ import {
 } from "./board-geometry-frame";
 import { sideLane } from "./board-geometry-table";
 
-/** The play switches' strip: three square chips and the names' button. */
-const SWITCH_CHIPS = 4;
+/** The play switches' strip: four square chips and the names' button. */
+const SWITCH_CHIPS = 5;
 
 /** The play switches where they show their whole names, with no names' button. */
-const LABELLED_SWITCHES = 3;
+const LABELLED_SWITCHES = 4;
 
 /** The furiten mark's reserve, its gap to what it stands past and its height (px). */
 const FURITEN_RESERVE = 88;
@@ -99,6 +99,30 @@ const FIELD_GAP = 6;
 
 /** A phone's play switches stand in rows of this many chips, a block short enough to leave the notices their field. */
 const PHONE_SWITCH_COLUMNS = 2;
+
+/** The play switches' block's columns, widest first: two rows of three where the room holds them, else three of two. */
+const SWITCH_BLOCK_COLUMNS = [3, PHONE_SWITCH_COLUMNS] as const;
+
+/** The rows of a phone's short block: its two columns without the locked sorting, the names' button in the last cell. */
+const SHORT_BLOCK_ROWS = Math.ceil((SWITCH_CHIPS - 1) / PHONE_SWITCH_COLUMNS);
+
+/** The rows of the play switches in so many columns, the names' button across what the last row leaves. */
+function switchRows(columns: number): number {
+    return Math.ceil(SWITCH_CHIPS / columns);
+}
+
+/** The form of the play switches standing in so many columns. */
+function switchesForm(columns: number): SwitchesForm {
+    if (columns === 1) {
+        return "letters";
+    }
+    return columns === PHONE_SWITCH_COLUMNS ? "block" : "wide-block";
+}
+
+/** The most columns of the play switches' block a room `width` wide holds; null where it holds none (px). */
+function switchBlockColumns(width: number, switchH: number): number | null {
+    return SWITCH_BLOCK_COLUMNS.find((columns) => columns * switchH <= width) ?? null;
+}
 
 /**
  * A bar's contents keep this far off its edges and each other; the counters and the field under them this far off the
@@ -357,17 +381,19 @@ function plateTopAtRowFoot({
 }
 
 /**
- * The play switches in a barless desktop's room `width` wide (the left lane's within its gaps, or the pocket's): two by
- * two where it holds the block, else the letters' column.
+ * The play switches in a barless desktop's room `width` wide (the left lane's within its gaps, or the pocket's): the
+ * widest block it holds, else the letters' column.
  */
 function barlessSwitches(
     tier: TierChrome,
     width: number,
 ): Readonly<{ form: SwitchesForm; height: number; width: number }> {
-    if (2 * tier.switchH <= width) {
-        return { form: "block", height: 2 * tier.switchH, width: 2 * tier.switchH };
-    }
-    return { form: "letters", height: SWITCH_CHIPS * tier.switchH, width: tier.switchH };
+    const columns = switchBlockColumns(width, tier.switchH) ?? 1;
+    return {
+        form: switchesForm(columns),
+        height: switchRows(columns) * tier.switchH,
+        width: columns * tier.switchH,
+    };
 }
 
 /** The left lane's room for a barless desktop's play switches: the lane within a bar's gap on each side (px). */
@@ -525,6 +551,7 @@ export {
     NOTICE_TEXT_MIN,
     NOTICE_TEXT_SHARE,
     PHONE_SWITCH_COLUMNS,
+    SHORT_BLOCK_ROWS,
     PLATE_GAP,
     SWITCH_CHIPS,
     barlessSwitches,
@@ -542,6 +569,9 @@ export {
     laneSwitchesRoom,
     namedSwitches,
     namedSwitchesBar,
+    switchBlockColumns,
+    switchRows,
+    switchesForm,
     noticeText,
     plateBoxHeight,
     pocketHolds,

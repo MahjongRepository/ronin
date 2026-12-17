@@ -7,18 +7,22 @@ import {
     FURITEN_RESERVE,
     NOTICE_TEXT_MIN,
     PHONE_SWITCH_COLUMNS,
-    SWITCH_CHIPS,
+    SHORT_BLOCK_ROWS,
     countersAt,
     countersLengths,
     doraFitting,
     noticeText,
     stickersLengths,
+    switchBlockColumns,
+    switchRows,
+    switchesForm,
 } from "./board-geometry-controls";
 import { ownThirteenthEnd, phoneActions, phoneTimer } from "./board-geometry-decisions";
 import {
     type BoardShell,
     PANEL_GAP,
     type ShellRoom,
+    type SwitchesForm,
     menuSize,
     phoneChrome,
 } from "./board-geometry-frame";
@@ -51,9 +55,10 @@ const PHONE_FIELD_LEAST =
 
 /**
  * A phone's play switches: at the left rail's foot, their right edge on the rail's own (`railRight`, a gap off the
- * felt's border), the two-by-two block where the rail holds it, else a column where that leaves the notices' field over the furiten
- * mark `PHONE_FIELD_LEAST` tall under `fieldTop`; else the block at the left bar's foot above the own row, at `lineEnd`,
- * at the felt's edge. Their columns and box (px).
+ * felt's border), the widest block the rail holds, else a column, each where it leaves the notices' field over the
+ * furiten mark `PHONE_FIELD_LEAST` tall under `fieldTop`; else the block at the left bar's foot above the own row, at
+ * `lineEnd`, at the felt's edge, the short block, without the locked sorting, where the whole one leaves no such field.
+ * Their form, columns and box (px).
  */
 function phoneSwitches({
     fieldTop,
@@ -64,35 +69,30 @@ function phoneSwitches({
     switchH,
 }: Readonly<
     Record<"fieldTop" | "lineEnd" | "m" | "railFoot" | "railRight" | "switchH", number>
->): Readonly<Record<"bottom" | "columns" | "left" | "top", number>> {
-    const blockRows = SWITCH_CHIPS / PHONE_SWITCH_COLUMNS;
-    const blockWidth = PHONE_SWITCH_COLUMNS * switchH;
-    if (railRight - m >= blockWidth) {
-        return {
-            bottom: railFoot,
-            columns: PHONE_SWITCH_COLUMNS,
-            left: railRight - blockWidth,
-            top: railFoot - blockRows * switchH,
-        };
+>): Readonly<Record<"bottom" | "columns" | "left" | "top", number> & { form: SwitchesForm }> {
+    function leavesField(top: number): boolean {
+        return top - 2 * FURITEN_GAP - FURITEN_H - fieldTop >= PHONE_FIELD_LEAST;
     }
-    const columnTop = railFoot - SWITCH_CHIPS * switchH;
-    if (
-        railRight - m >= switchH &&
-        columnTop - 2 * FURITEN_GAP - FURITEN_H - fieldTop >= PHONE_FIELD_LEAST
-    ) {
+    const railColumns = switchBlockColumns(railRight - m, switchH) ?? 1;
+    const railTop = railFoot - switchRows(railColumns) * switchH;
+    if (railRight - m >= switchH && leavesField(railTop)) {
         return {
             bottom: railFoot,
-            columns: 1,
-            left: railRight - switchH,
-            top: columnTop,
+            columns: railColumns,
+            form: switchesForm(railColumns),
+            left: railRight - railColumns * switchH,
+            top: railTop,
         };
     }
     const foot = Math.max(m, lineEnd);
+    const wholeTop = foot - switchRows(PHONE_SWITCH_COLUMNS) * switchH;
+    const whole = leavesField(wholeTop);
     return {
         bottom: foot,
         columns: PHONE_SWITCH_COLUMNS,
+        form: whole ? "block" : "short-block",
         left: m,
-        top: foot - blockRows * switchH,
+        top: whole ? wholeTop : foot - SHORT_BLOCK_ROWS * switchH,
     };
 }
 
@@ -240,7 +240,7 @@ function phoneControls(room: ShellRoom): ControlSlots {
             right: Math.min(feltLeft, width - feltRight),
             top: m + Math.max(counters.counters.height, menuSize(at("rw"))),
         },
-        switches: switches.columns === 1 ? "letters" : "block",
+        switches: switches.form,
     };
 }
 

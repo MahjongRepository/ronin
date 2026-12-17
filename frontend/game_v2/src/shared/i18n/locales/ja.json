@@ -55,6 +55,8 @@
     "game.auto.discard_letter": "切",
     "game.auto.no_call": "鳴きなし",
     "game.auto.no_call_letter": "鳴",
+    "game.auto.sort": "自動理牌",
+    "game.auto.sort_letter": "理",
     "game.auto.win": "自動和了",
     "game.auto.win_letter": "和",
     "game.board.call": "{name}: {call}",

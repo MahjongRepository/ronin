@@ -186,7 +186,7 @@ face unreadable at river scale is reported, not redrawn.
 ### Out of scope
 
 Not built, by decision: avatars, titles and identity decoration beyond the badge; hints that judge the
-hand for the player (shanten counts and, in a live game, safe tiles); an auto-sort switch (the hand is always sorted); a
+hand for the player (shanten counts and, in a live game, safe tiles); turning the hand's sorting off; a
 forced auto-discard after idleness (the server's timeout and the AI stand-in cover an absent player); a replay speed
 control; a per-round ledger at the game's end. The client is localized (ja, en, ru) under `docs/i18n.md`; this document
 names its English text.
@@ -353,7 +353,11 @@ seat's river.
 ### Play switches
 
 Three toggles at one fixed place in the left bar, outside the table and away from the decisions, one press away and
-never behind a panel. They are the client's standing answers, sent exactly where the player's press would be.
+never behind a panel. They are the client's standing answers, sent exactly where the player's press would be. Above
+them *Auto sort* shows on and locked, as in the mobile references' first slot: the hand is always sorted. It looks like
+any switch that is on; a press does nothing. A block of letters takes three columns where its room holds them, else two, its
+names' cell across what the last row leaves; a phone too short for that and the notices' field drops the locked chip
+into a two-by-two.
 
 - *Auto win* takes a ron once the discard it takes has landed and a tsumo once the draw has shown, each after a short
   pause, so the move is seen before the claim. *No calls* passes a prompt that offers only chi, pon or open kan and
@@ -364,7 +368,8 @@ never behind a panel. They are the client's standing answers, sent exactly where
 - Decision: all three reset at each deal, since a switch is an instruction about this hand. One setting, off by default,
   keeps Auto win across deals.
 - A bar too narrow for names shows letters with a cell that opens their names. A visible live board never hides them; a
-  replay has none.
+  replay has none. A switch that is on colours its letter and lights a dot in its key's corner; the names are a plain legend, the keys
+  under them showing which are on.
 - **Furiten.** A small neutral label (a dot and the word) over the switches, taking no room so the hand never moves. It
   is not button-shaped, gives no reason the state did not supply and never implies that tsumo is unavailable.
 
