@@ -29,7 +29,7 @@ GAME_PORT = 8722
 BASE_URL = f"http://localhost:{LOBBY_PORT}"
 GAME_URL = f"http://localhost:{GAME_PORT}"
 STACK_PREFIXES = ("LOBBY_", "GAME_", "AUTH_")
-UNSET_VARIABLES = ("LOG_FORMAT", "APP_VERSION", "GIT_COMMIT", "PYTHONPATH")
+UNSET_VARIABLES = ("LOG_FORMAT", "APP_VERSION", "GIT_COMMIT")
 STARTUP_DEADLINE_S = 90
 STOP_DEADLINE_S = 15
 PICK_DEADLINE_S = 30
@@ -44,79 +44,6 @@ NETWORKS: dict[str, dict[str, float] | None] = {
 }
 LIVE = ':not([disabled]):not([aria-disabled="true"])'
 BOARD_READY = "() => !!document.querySelector('.game-board') && document.documentElement.dataset.tileSprite === 'ready'"
-
-LOBBY_FACTORY = """
-import gzip
-
-from app.server.app import get_app as get_lobby_app
-
-COMPRESSED_TYPES = frozenset(
-    {"text/css", "text/javascript", "application/javascript", "image/svg+xml", "application/xml", "text/xml"}
-)
-MINIMUM_SIZE = 1024
-
-
-def accepts_gzip(scope):
-    return any(name == b"accept-encoding" and b"gzip" in value for name, value in scope["headers"])
-
-
-def is_compressible(message):
-    headers = dict(message.get("headers", []))
-    content_type = headers.get(b"content-type", b"").split(b";")[0].strip().decode().lower()
-    return message["status"] == 200 and content_type in COMPRESSED_TYPES and b"content-encoding" not in headers
-
-
-def compress_text(app):
-    async def compressed_app(scope, receive, send):
-        if scope["type"] != "http" or not accepts_gzip(scope):
-            await app(scope, receive, send)
-            return
-
-        held = None
-        chunks = []
-
-        async def send_compressed(message):
-            nonlocal held
-            if message["type"] == "http.response.start":
-                if is_compressible(message):
-                    held = message
-                    return
-
-                await send(message)
-                return
-
-            if held is None or message["type"] != "http.response.body":
-                await send(message)
-                return
-
-            chunks.append(message.get("body", b""))
-            if message.get("more_body", False):
-                return
-
-            body = b"".join(chunks)
-            if len(body) < MINIMUM_SIZE:
-                await send(held)
-                await send({"type": "http.response.body", "body": body})
-                return
-
-            body = gzip.compress(body, compresslevel=6)
-            headers = [(name, value) for name, value in held["headers"] if name not in (b"content-length", b"vary")]
-            headers += [
-                (b"content-encoding", b"gzip"),
-                (b"content-length", str(len(body)).encode()),
-                (b"vary", b"Accept-Encoding"),
-            ]
-            await send({**held, "headers": headers})
-            await send({"type": "http.response.body", "body": body})
-
-        await app(scope, receive, send_compressed)
-
-    return compressed_app
-
-
-def get_app():
-    return compress_text(get_lobby_app())
-"""
 
 
 class StackError(Exception):
@@ -156,7 +83,7 @@ def find_checkout() -> Path:
         raise StackError(f"run this from inside a ronin checkout: {result.stderr.strip()}")
 
     root = Path(result.stdout.strip())
-    if not (root / "backend/lobby").is_dir() or not (root / "backend/game_v2").is_dir():
+    if not (root / "backend/game_v2/cmd/lobby").is_dir() or not (root / "backend/game_v2/cmd/gameserver").is_dir():
         raise StackError(f"{root} is not a ronin checkout")
 
     return root
@@ -205,17 +132,28 @@ def build(root: Path, run_dir: Path, *, skip_frontend: bool) -> Path:
         if not entry.is_file():
             raise StackError(f"missing {entry}; build the frontends (drop --skip-build)")
 
-    binary = run_dir / "gameserver"
+    binaries = run_dir / "bin"
     run_step(
-        ["mise", "exec", "--", "go", "build", "-C", "backend/game_v2", "-o", str(binary), "./cmd/gameserver"],
+        [
+            "mise",
+            "exec",
+            "--",
+            "go",
+            "build",
+            "-C",
+            "backend/game_v2",
+            "-o",
+            f"{binaries}/",
+            "./cmd/gameserver",
+            "./cmd/lobby",
+        ],
         cwd=root,
         log=log,
     )
-    (run_dir / "video_lobby.py").write_text(LOBBY_FACTORY)
-    return binary
+    return binaries
 
 
-def stack_environment(root: Path, run_dir: Path, data: Path) -> dict[str, str]:
+def stack_environment(root: Path, data: Path) -> dict[str, str]:
     env = {
         name: value
         for name, value in os.environ.items()
@@ -224,9 +162,7 @@ def stack_environment(root: Path, run_dir: Path, data: Path) -> dict[str, str]:
     replays = data / "replays"
     return {
         **env,
-        "PYTHONPATH": f"{run_dir}{os.pathsep}{root / 'backend/lobby'}",
         "LOG_LEVEL": "INFO",
-        "AUTH_GAME_TICKET_SECRET": secrets.token_urlsafe(32),
         "AUTH_INTERNAL_API_SECRET": secrets.token_urlsafe(32),
         "AUTH_COOKIE_SECURE": "false",
         "AUTH_DATABASE_PATH": str(data / "storage.db"),
@@ -327,41 +263,17 @@ def wait_ports_released() -> None:
 
 
 @contextlib.contextmanager
-def running_stack(root: Path, run_dir: Path, binary: Path, data: Path) -> Iterator[list[Child]]:
+def running_stack(root: Path, binaries: Path, data: Path) -> Iterator[list[Child]]:
     require_free_ports()
     for directory in ("replays", "metrics", "logs/lobby", "logs/game"):
         (data / directory).mkdir(parents=True)
 
-    env = stack_environment(root, run_dir, data)
+    env = stack_environment(root, data)
     children: list[Child] = []
     try:
         lobby = start_child(
             "lobby",
-            [
-                "uv",
-                "run",
-                "--project",
-                "backend/lobby",
-                "uvicorn",
-                "--factory",
-                "video_lobby:get_app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(LOBBY_PORT),
-                "--timeout-graceful-shutdown",
-                "5",
-                "--ws",
-                "websockets-sansio",
-                "--ws-per-message-deflate",
-                "false",
-                "--ws-ping-interval",
-                "20",
-                "--ws-ping-timeout",
-                "20",
-                "--ws-max-size",
-                "8192",
-            ],
+            [str(binaries / "lobby"), "-addr", f"127.0.0.1:{LOBBY_PORT}"],
             cwd=root,
             env=env,
             log=data / "lobby.out",
@@ -370,7 +282,11 @@ def running_stack(root: Path, run_dir: Path, binary: Path, data: Path) -> Iterat
         wait_healthy(lobby, f"{BASE_URL}/health", [])
 
         game = start_child(
-            "game server", [str(binary), "-addr", f"127.0.0.1:{GAME_PORT}"], cwd=root, env=env, log=data / "game.out"
+            "game server",
+            [str(binaries / "gameserver"), "-addr", f"127.0.0.1:{GAME_PORT}"],
+            cwd=root,
+            env=env,
+            log=data / "game.out",
         )
         children.append(game)
         wait_healthy(game, f"{GAME_URL}/health", [lobby])
@@ -582,7 +498,7 @@ def make_run_dir(root: Path) -> Path:
 
 def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -> bool:
     networks = list(NETWORKS) if "all" in args.network else list(dict.fromkeys(args.network))
-    binary = build(root, run_dir, skip_frontend=args.skip_build)
+    binaries = build(root, run_dir, skip_frontend=args.skip_build)
 
     results: dict[str, ModeResult] = {}
     try:
@@ -592,7 +508,7 @@ def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -
                 mp4 = out_dir / f"{args.name}-{network}.mp4"
                 print(f"== {network} -> {mp4}", flush=True)
                 try:
-                    with running_stack(root, run_dir, binary, run_dir / network) as children:
+                    with running_stack(root, binaries, run_dir / network) as children:
                         results[network] = record_mode(
                             browser, network=network, mp4=mp4, size=args.size, hold_s=args.hold
                         )
@@ -614,8 +530,8 @@ def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -
 
 
 def serve(args: argparse.Namespace, root: Path, run_dir: Path) -> bool:
-    binary = build(root, run_dir, skip_frontend=args.skip_build)
-    with running_stack(root, run_dir, binary, run_dir / "serve") as children:
+    binaries = build(root, run_dir, skip_frontend=args.skip_build)
+    with running_stack(root, binaries, run_dir / "serve") as children:
         print(f"serving {BASE_URL} until Ctrl+C", flush=True)
         try:
             while True:

@@ -42,7 +42,7 @@ language they arrived in.
 `lobby-socket.ts`'s close codes are a contract with the server; change them only together. The page
 closes with one code when the user leaves and with another when it replaces its own socket to reconnect,
 and it may rejoin after a transport loss. The server decides from the code whether the seat is given up
-or held (`backend/lobby/app/rooms/AGENTS.md` has the classification and the closes that are final for
+or held (`backend/game_v2/internal/lobby/AGENTS.md`, Rooms, has the classification and the closes that are final for
 the page), and a rejoin takes the held seat over (`docs/architecture.md`, Occupancy: one place per
 user). A `replaced_by_new_connection` error is final
 for the page: a newer connection of the same user took its place, so the page ends and does not
@@ -73,7 +73,7 @@ for a language change.
 ## Build
 
 The lobby backend maps `src/index.ts`'s script and stylesheet from the Vite manifest into its templates
-(`backend/lobby/app/views/assets.py`), so the build keeps that one entry.
+(`backend/game_v2/internal/lobby/web/assets.go`), so the build keeps that one entry.
 Development-only styles go through `styles/development.scss`; `scripts/check-build.ts` (run by `lint`)
 rejects them and any light-theme CSS in the production build.
 Pico's form styles are trimmed to the lobby's inputs and chat composer. Extend this local subset

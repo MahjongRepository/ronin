@@ -6,7 +6,7 @@ Ronin is in an early stage of development, the first version of the server is re
 
 ## Backend
 
-The game server is a WebSocket app written in Go; the lobby is Python + Starlette.
+The game server (a WebSocket app) and the lobby are written in Go.
 
 ## Frontend
 

@@ -34,25 +34,22 @@ the user's request.
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
   deploy's first command). It interrupts no game running when it starts; only one created during the
   deploy can fall to the recreate, so report a game as interrupted only with evidence from that deploy.
-* **Bounded shutdown.** The lobby's uvicorn command passes a graceful-shutdown timeout (uvicorn
-  otherwise waits forever for a client whose transport is stalled), and `stop_grace_period` leaves
-  room after it for the lifespan shutdown and the database drain before docker's SIGKILL. The game
-  server's stop fits the same grace period; `docs/architecture.md` gives its bound and order.
-* **The lobby's uvicorn `--ws` flags carry behaviour** and are the same in compose and in every local
-  launcher that starts the lobby (`bin/`); change them together. The game server sets the same three
-  things in its own code.
-  * Ping interval and timeout are the only liveness check: the lobby runs no ping of its own, so
-    without them dead sockets stay open.
-  * `--ws-max-size` caps a frame before buffering: uvicorn otherwise buffers a 16 MiB frame before
-    the app's own size checks run. The cap is twice the room message limit; keep it in step with that
-    limit. An oversized frame closes the socket with 1009. TestClient bypasses uvicorn, so no test
-    pins this.
-  * `--ws-per-message-deflate false`: frames average about 13 bytes, so deflate costs CPU per frame
-    and saves nothing, and with it off browsers get what the bot client (which never offers it) gets,
-    so bot runs measure production's send path.
+* **Bounded shutdown.** Each server bounds its own graceful stop inside compose's `stop_grace_period`
+  of 15 s, before docker's SIGKILL: the lobby drains its HTTP server, closes its sockets with 1012 and
+  closes the database last within 14 s (`backend/game_v2/cmd/lobby`); `docs/architecture.md` gives the
+  game server's bound and order.
+* **The WebSocket settings carry behaviour** and live in each server's code, not in compose or a
+  launcher: the lobby's in `backend/game_v2/internal/lobby/socket`, the game server's in its own.
+  * The lobby's ping every 20 s with a 20 s timeout is its only liveness check: without it dead sockets stay
+    open.
+  * The lobby's read limit of 8192 bytes caps a frame before buffering. The cap is twice the room
+    message limit; keep it in step with that limit. An oversized frame closes the socket with 1009.
+  * No per-message deflate: frames average about 13 bytes, so deflate costs CPU per frame and saves
+    nothing, and with it off browsers get what the bot client (which never offers it) gets, so bot
+    runs measure production's send path.
 * **Traefik routes only known socket paths.** `game-ws` matches `/ws/` plus a lowercase UUID, the
   form of every game id the lobby creates, `lobby-ws` matches exactly the lobby's socket routes
-  (`backend/lobby/app/server/app.py`), and the lobby catch-all excludes `/ws/`, so any other
+  (the `router.Socket` routes under `backend/game_v2/internal/lobby`), and the lobby catch-all excludes `/ws/`, so any other
   socket path gets Traefik's own 404 and reaches no service: a socket path an app drops stops at the
   proxy, not at the game server's auth timeout. A new socket path, or another game id form, needs
   its router changed with it.
@@ -65,7 +62,7 @@ the user's request.
   and game client, whose filenames contain content hashes. Entry HTML, manifests and public files
   outside those directories must not receive that policy.
 * Per-service settings live in compose `environment:`, secrets only in `.env`. A deployment-specific
-  setting has no default (`backend/lobby/AGENTS.md`, Configuration;
+  setting has no default (`backend/game_v2/cmd/lobby/config.go`,
   `backend/game_v2/cmd/gameserver/config.go`), so a new one is added here or the service fails to
   start and the deploy's health gate stops. A release that adds, renames or removes a required
   setting needs the new image and the new compose together: ship it with `spot-deploy`, which uploads

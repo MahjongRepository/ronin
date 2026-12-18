@@ -2,34 +2,32 @@
 
 The lobby server: accounts and auth, rooms and the bot standby, tournaments, the lobby pages and the
 API they draw from. `cmd/lobby` is its composition root and `cmd/lobby-admin` its admin CLI; the code
-lives under `internal/lobby/`. It replaces the Python lobby under `backend/lobby/`, whose code on `main`
-is the behaviour reference until the cut-over.
+lives under `internal/lobby/`.
 
-## Porting from Python
+## Contracts
 
-* Port behaviour, not structure. For each Python module, read its contract (routes, status codes, JSON
-  keys, cookies, headers, close codes, timers, SQL) and implement the behaviour in idiomatic Go.
-* A contract may change where that simplifies; keep it when changing it buys little. A change updates
-  every client in the same change: `frontend/lobby`, `frontend/game_v2`, `frontend/shared` and their
-  tests, `docs/architecture.md`, `docs/tournament-api.md`, the paths and rate limits in
+* A contract change (a route, status code, JSON key, cookie, header, close code, timer or table)
+  updates every client in the same change: `frontend/lobby`, `frontend/game_v2`, `frontend/shared` and
+  their tests, `docs/architecture.md`, `docs/tournament-api.md`, the paths and rate limits in
   `deploy/config/traefik-dynamic.yml`, the `bin/` shell parsers and the Go tools. A bot-facing change
   also adapts `~/work/mahjong-bot` on a branch of the same name, checked with its `make check`.
-* Drop Python-only layering: no repository interfaces or protocols, no model classes mirroring rows, no
-  database worker thread or job queue, no structlog, templating, HTTP client or multipart libraries
-  ported for their own sake.
 
 ## Schema
 
 * The database file is shared with the game server. The lobby embeds its migrations
   (`db/migrations/*.sql`) and keeps the Python lobby's ledger, `schema_migrations(name, applied_at)`
   keyed by file stem, applying every pending file in name order in one `BEGIN IMMEDIATE` transaction.
-  A failed migration stops the lobby from starting.
+  A failed migration stops the lobby from starting, and a migration file holds no transaction control.
 * The schema only moves forward. An applied migration file is never edited; a change appends the next
   numbered file, which converts the existing data, and extends
   `TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData` over the Python-written
   fixture in `db/testdata/` (`python_lobby.sql`, its raw credentials in `python_lobby_secrets.json`).
 * The game server's tables (`played_games`, `player_stats`, `played_game_players` and its triggers) and
-  the replay files stay as they are unless a change migrates them on purpose.
+  the replay files stay as they are unless a change migrates them on purpose. The game server creates
+  `played_games` and `player_stats` on its own and may start first, so `0000_initial` and
+  `0003_player_stats` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
+  each game, is kept by triggers on `played_games`, and `player_stats` is written only by the game
+  server: lobby code writes neither.
 
 ## Patterns
 
@@ -37,7 +35,9 @@ Follow the game server's (`backend/game_v2/AGENTS.md`):
 
 * Stdlib `http.ServeMux` with method patterns. Configuration is read once, in `cmd/lobby/config.go`,
   from an injected `getenv`; each error names its variable, and the rest of the lobby only reads
-  `app.Config`.
+  `app.Config`. A deployment-specific value has no default: `deploy/docker-compose.yml` supplies it in
+  production, `bin/local-settings.sh` locally. The one game server is two settings never derived from
+  each other: the internal URL the lobby calls and the public WebSocket origin it hands clients.
 * `log/slog`, text or JSON by `LOG_FORMAT`, level by `LOG_LEVEL` in any letter case; `app.log` under
   `LOBBY_LOG_DIR`, reopened after rotation (`internal/logfile`, shared with the game server).
 * `signal.NotifyContext` and a graceful stop that fits compose's 15 s grace: the HTTP server drains,
@@ -91,7 +91,16 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   may hold one API token, stored as a bot's key is; rotating it revokes the old one. A guest is a
   session without a `players` row: a fresh user id and a `Nanashi-NNNN` name unique among live guest
   sessions, picked and inserted in one write transaction because the game server rejects a table
-  with duplicate names.
+  with duplicate names. Accepted limit: a guest who logs out, logs in to an account or expires while
+  still seated frees the name, and a new guest drawing it at that table breaks the game start.
+* Bots register through `lobby-admin register-bot` under an `ai-` name and get an API key, printed
+  once and never stored; run again for an existing bot, it rotates the key. `lobby-admin grant-admin`
+  (`-revoke` takes it back) sets the admin flag, the only admin concept.
+* A registered human gets one API token on the settings page, shown once; generating again rotates it.
+  The token grants everything the account can do. A guest has no account, so no token and no
+  character.
+* The character is the one user setting stored server-side, on the player row; every other setting
+  lives in the browser.
 * Session tokens and API keys are stored only as the SHA-256 hex of the raw token. Stored digests
   cannot be rehashed into another verifier, so this stays as long as existing credentials must work.
 * Authentication reads the session cookie first, then `X-API-Key`; a valid cookie wins. A session is
@@ -102,8 +111,9 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   or a change applies at once.
 * Logout, a replaced session and a rotated key close the sockets that credential admitted
   (`account.Sockets`). A session that merely expires keeps its open sockets.
-* Guest login is rate-limited per client IP in process memory. The client IP is the leftmost
-  `X-Forwarded-For` entry (Traefik sets it), else the connection's address.
+* Guest login is rate-limited per client IP in process memory, because each guest holds one of the
+  9000 names for up to 7 idle days and an exhausted pool fails every guest login. The client IP is the
+  leftmost `X-Forwarded-For` entry (Traefik sets it), else the connection's address.
 
 ## Security
 
@@ -119,8 +129,35 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 * A login `next` is followed only when it is a same-site path: it starts with `/` but not `//`, holds
   no backslash and only printable characters; anything else goes to `/`.
 * Admin policies answer anyone without the flag, a guest included, with a 404, so the pages stay
-  hidden.
+  hidden. No page links an admin route: an admin opens `/admin/monitoring` by address.
+* `ProtectedJSON` and `AdminJSON` serve JSON a page script fetches: an anonymous caller gets a JSON 401,
+  never a login redirect.
+* Unknown `Host` headers are refused; a new deployment host goes in `LOBBY_ALLOWED_HOSTS`.
+* Never raise the body cap for one route: it also keeps bot JSON far below the parser's depth. A
+  handler reads its body before any side effect, so a refused body changes nothing.
+* Credentials never travel in a URL: Traefik logs every path with its query string. An answer carrying
+  a credential (a game ticket) is `Cache-Control: no-store`. The internal API secret goes only to the
+  game server, as a bearer header; no page or browser answer holds it.
+* A new route fits one of the two CSP tiers (lobby and game paths, `web/middleware.go`) or gets an
+  explicit policy.
+* Replay files are read only through `internal/replayfile`, which keeps the id checks, the path
+  confinement and the size limit.
+* The `lang` cookie is the one cookie that is not HttpOnly: it carries no credential and the game
+  client reads it at page load; every reader validates it against the supported locales.
 * Passwords, API keys, session tokens and game tickets are never logged.
+
+## Pages and language
+
+* Every lobby page route answers the SPA shell (`shell.html`) under its own policy, and the lobby app
+  (`frontend/lobby/`) draws the page from `/api/lobby/*`. The shell carries the session (the session
+  API's answer, never a credential) in a meta tag, so the app draws its first frame without asking.
+  Only the terms, privacy and error pages render server content, through `base.html`, which holds the
+  chrome's mounts and no navigation of its own. The chrome's POST `/logout` is the one HTML form; a new
+  one checks CSRF the same way.
+* The game client's pages stay on the lobby's origin, which the `sessionStorage` handoff needs
+  (`docs/architecture.md`, Game client contract).
+* `docs/i18n.md` is the language contract. The server sends codes (auth errors, error codes, room
+  errors), never English prose, and never writes the `lang` cookie.
 
 ## Seating
 
@@ -139,17 +176,39 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   A creation that got no answer is withdrawn (`DELETE /games/{id}`) before the players are told
   `game_server_unavailable`, since the game may exist anyway; any answer, a refused secret included, is
   definite and withdraws nothing.
-* `/ws/bots/standby` is the contract with the external bot (`backend/lobby/AGENTS.md`, Bot standby):
-  bot accounts only, a declared level, `standby_joined`, frames read and discarded, and after it only
-  `game_starting` with its close, a takeover's refusal, or the bare 1000 close of a failed start.
+
+## Bot standby
+
+`/ws/bots/standby` is the contract with the external bot, so a change to it is a change to that bot.
+
+* The socket is for bot accounts only. A human's API token passes the same key check, so the handler
+  refuses any other account itself: `error {message: bot_account_required}` and a 4000 close.
+* A bot declares its level in the handshake (`?level=medium|hard`), and the lobby trusts it; an unknown
+  or missing level gets `error {message: bot_level_invalid}` and a 4000 close.
+* An admitted bot is answered `standby_joined` and waits idle in the pool at its level, in memory only.
+  It sends nothing and its frames are read and discarded; the socket's pings keep it alive.
+* After `standby_joined` the socket is sent only `game_starting` and its close, or
+  `replaced_by_new_connection` and a 4000 close when a newer connection of the account takes its entry
+  over. Room errors never reach it, because the bot ends its wait on any `error`.
+* A bot claimed for a start that fails gets only the 1000 close, which the bot treats as a retryable
+  lobby close.
+* A join refused as `already_in_game` whose live game the lobby finds is handed that game:
+  `game_starting` and a 1000 close, never `standby_joined`. Any other refused join gets an `error`
+  frame and a 4000 close.
+* A claimed bot stays in flight until its start settles, refused everywhere as `match_starting`, so a
+  second socket of the account cannot re-enter idle during the game server call.
 
 ## Rooms
 
 * A room is a pre-game table of four fixed seats; an open seat is a tsumogiri bot (`ai-tsumogiri-{n}`).
   Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
-  Players see a room by its name; the room id stays the identifier in URLs, sockets and logs.
+  Players see a room by its name; the room id stays the identifier in URLs, sockets and logs, and pages
+  never show it.
 * Only the owner's `start_game` starts a game, which a browser's one-shot start intent may send for the
-  owner. The owner always shows as ready, and a start checks readiness before the bot picks. The picks
+  owner. The owner always shows as ready, and a start checks readiness before the bot picks: a start
+  with a member not ready is refused as `not_all_ready` to the owner alone, and the ready flags stay. The
+  owner's bot picks live on the owner's page while they choose; only a follow room carries picks, as its
+  settings, which the owner's page preselects and never starts by itself. The picks
   (bots per level plus tsumogiri) must name every open seat, else the start fails as `seats_changed`;
   a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
@@ -158,8 +217,12 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 * A start not marked `quick` is remembered by game id for a day, in memory, with the room's humans,
   listing and settings. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's
   one follow room in one locked step, so two Confirms never open two rooms; it is held off the lobby's
-  list until every remembered human is seated at once or its `time.AfterFunc` hold runs out.
-* A kick bans the user id for the room's lifetime, checked after the occupancy rule.
+  list until every remembered human is seated at once or its `time.AfterFunc` hold runs out. The hold
+  compares the whole remembered set with the members seated now, never subtracting arrivals, so a
+  player who joined and left does not count as arrived.
+* A kick bans the user id for the room's lifetime, checked after the occupancy rule, so a kicked user
+  with a game to hand back or a place held elsewhere hears that reason first. A guest who logs in again
+  as a new guest gets past the ban (accepted).
 * A socket the client closed with 1000 or 1001, or cut off by a revoked credential (4001), is a leave
   (`socket.Conn.EndStatus`). Any other end holds the seat for its user's reconnect without telling the
   room; the reaper releases it after its grace, and the user's successful join anywhere else releases
@@ -188,17 +251,34 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   by `ended_at IS NULL` is the dedup, so only the pass that finished the row publishes `game_ended`,
   whose result carries no `user_id`. Finishing or deleting a tournament closes its sockets with 4000;
   deleting also stops watching its games, which play on.
-* `/games/{id}/exit` and `/continue` decide by the stored rows: a tournament's game goes to its page,
-  continue even in maintenance mode; otherwise exit goes to the lobby and continue to
-  `Seating.FollowRoom`'s room, or to the lobby in maintenance mode or when there is none.
-* Creation from the lobby stays closed (`tournamentCreationClosed`); `tournament.Create` is the
-  storage step the admin CLI calls.
+* `/games/{id}/exit` and `/continue` decide by the game id, the user and the stored rows: a
+  tournament's game goes to its page, continue even in maintenance mode; otherwise exit goes to the
+  lobby and continue to `Seating.FollowRoom`'s room, or to the lobby in maintenance mode or when there
+  is none. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload
+  on the end screen still finds it.
+* A tournament's page, the shareable link, opens for anyone signed in, guests included. Being online
+  on it holds no occupancy place. `tournament_games` lists the players East to North. A rename reaches
+  no other open page: no event carries it.
+* Creation from the lobby stays closed (`tournamentCreationClosed`), and a guest never creates one;
+  `tournament.Create` is the storage step the admin CLI calls.
+
+## Maintenance mode
+
+* The flag is the `ronin_settings` row's, switched only from the shell (`lobby-admin maintenance`,
+  `make maintenance-on|off|status`, on the server `make -C /opt/ronin maintenance-on`). While it is on,
+  every way to a new game refuses with `maintenance_mode`: room creation, a room's start, the
+  tournament API's start and Confirm's follow room (the continue route sends the player to the lobby
+  instead). Running games and open rooms are left alone.
+* It is read from the database on each of those requests, never cached, because the CLI writes it
+  from another process. The lobby page reads it from `/api/lobby/rooms` (or a refused creation) and
+  shows the notice.
 
 ## Monitoring and the admin CLI
 
 * `metrics.db` belongs to the collector: the lobby opens it read-only (`mode=ro`, a 2 s busy timeout)
   once per page read, never through `db`. A missing file, table or column is `never_collected`, any
-  other failure `unavailable`, and one chart's failure leaves the others intact. A missing value, an
+  other failure `unavailable`, and one chart's failure leaves the others intact. Reductions run in
+  SQL, so a long range never loads raw samples. A missing value, an
   empty bucket or an unknown age is `null`, never 0. The JSON of `/api/lobby/monitoring` and of
   `lobby-admin monitoring-report` (what `spot-metrics` prints, without the plots) is one document,
   read by the monitoring page and the `read-metrics` skill.
@@ -241,8 +321,7 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   revoked during its accept is never served. Shutdown closes every socket with 1012. Inbound frames
   are JSON text of at most 4096 bytes; `socket.Conn.Receive` refuses binary and longer ones.
 * Templates are `html/template` over an `embed.FS`. The Vite manifest is read once at startup in
-  production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A rendered page must look the same as the
-  Python lobby's. A page's catalog keys are Go constants checked when the catalogs load, so a missing
+  production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A page's catalog keys are Go constants checked when the catalogs load, so a missing
   key stops the lobby from starting; templates reach them only through `pageData` methods.
 * `web.Site.Handler` wraps the router, outermost first: trusted hosts, security headers, panic
   recovery, the 4096-byte body cap, CORS. Every answer past the host check therefore carries the
@@ -265,5 +344,4 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 
 * Names follow `Test<Subject>_When<Condition>_Should<Expected>`; assertions use go-cmp, no testify.
   Tests run at the `httptest` layer on a real SQLite file in `t.TempDir()`.
-* One test per contract or invariant. No test restates the implementation, and no Python test is ported
-  line by line.
+* One test per contract or invariant. No test restates the implementation.

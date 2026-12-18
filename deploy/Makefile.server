@@ -36,4 +36,4 @@ shell:
 	docker compose exec lobby sh
 
 maintenance-on maintenance-off maintenance-status: maintenance-%:
-	docker compose exec lobby python backend/lobby/scripts/maintenance_mode.py $*
+	docker compose exec lobby /app/lobby-admin maintenance $*

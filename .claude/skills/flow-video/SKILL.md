@@ -32,8 +32,9 @@ browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0
 - **Never record the Vite dev stack (`:8710`) throttled.** Dev serves every source module as its own request, so Slow 4G
   (≈560 ms per round trip) turns the module graph into tens of seconds no player ever sees. `record.py` serves the
   `npm run build` output, like production. `--skip-build` reuses `dist/`; rebuild after any frontend change.
-- **Compression approximates production.** Traefik compresses only CSS, JS, SVG and XML above 1 KB with br, zstd or
-  gzip, never HTML or JSON; the lobby here gzips the same content types, so transfer sizes are close but not equal.
+- **No compression.** Traefik compresses CSS, JS, SVG and XML above 1 KB with br, zstd or gzip in production, never
+  HTML or JSON; the stack here runs the lobby binary without Traefik, so those transfers are larger than production's
+  and a throttled mode is slower by their difference.
 - **Isolated and owned.** Ports are fixed; if `:8720` or `:8722` is taken, `record.py` names the port and stops, it
   never kills a listener. Each mode gets an empty database (a first visit on an empty server, no previous game in the
   lobby's lists) in a fresh `var/video-stack/run-*/` directory, fresh secrets, settings from no `.env.local` and

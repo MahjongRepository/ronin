@@ -49,13 +49,7 @@ services:
   lobby:
     image: ghcr.io/mahjongrepository/ronin:latest
     cgroup_parent: ronin-lobby.slice
-    command: >
-      uvicorn --factory app.server.app:get_app
-      --host 0.0.0.0 --port 8710
-      --proxy-headers --forwarded-allow-ips=*
-      --timeout-graceful-shutdown 5
-      --ws websockets-sansio --ws-per-message-deflate false --ws-ping-interval 20 --ws-ping-timeout 20 --ws-max-size 8192
-      --log-level info
+    command: ["/app/lobby", "-addr", ":8710"]
     stop_grace_period: 15s
     ports:
       - "127.0.0.1:8710:8710"
@@ -84,7 +78,7 @@ services:
         condition: service_started
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8710/health')"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8710/health"]
       interval: 30s
       timeout: 5s
       retries: 3

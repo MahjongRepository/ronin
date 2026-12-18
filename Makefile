@@ -1,37 +1,19 @@
 export PATH := $(shell mise bin-paths node go golangci-lint 2>/dev/null | tr '\n' ':')$(PATH)
 unexport GOROOT GOBIN
 
-BE_RUN := uv run --project backend/lobby
-
-DOCFORMATTER_PATHS := app scripts tests
-
 FRONTEND_APPS := lobby game_v2
 
-.PHONY: test coverage-branches run-local-server run-debug lint format typecheck install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games maintenance-on maintenance-off maintenance-status run-game-v2-docker stop-game-v2-docker
+.PHONY: test run-local-server lint check-i18n install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games maintenance-on maintenance-off maintenance-status run-game-v2-docker stop-game-v2-docker
 
-test:
-	cd backend/lobby && uv run pytest -v --cov --cov-report=
-
-coverage-branches:
-	cd backend/lobby && uv run pytest --cov --cov-branch --cov-report=term-missing:skip-covered
+test: test-go
 
 run-local-server:
 	@DOCKER=$(DOCKER) bash ./bin/run-local-server.sh
 
-lint:
-	cd backend/lobby && uv run docformatter --check --diff $(DOCFORMATTER_PATHS)
-	cd backend/lobby && uv run ruff format --check . ../../bin
-	cd backend/lobby && uv run ruff check . ../../bin
-	cd backend/lobby && uv run lint-imports
+lint: lint-go check-i18n
+
+check-i18n:
 	go -C backend/game_v2 run ./cmd/check-i18n
-
-format:
-	cd backend/lobby && (uv run docformatter --in-place $(DOCFORMATTER_PATHS) ; rc=$$?; [ $$rc -eq 0 ] || [ $$rc -eq 3 ])
-	cd backend/lobby && uv run ruff check --fix . ../../bin
-	cd backend/lobby && uv run ruff format . ../../bin
-
-typecheck:
-	cd backend/lobby && uv run ty check
 
 install-frontend:
 	for app in $(FRONTEND_APPS); do (cd frontend/$$app && npm ci) || exit 1; done
@@ -61,9 +43,6 @@ test-go:
 
 vuln-go:
 	cd backend/game_v2 && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-
-run-debug:
-	$(BE_RUN) python backend/lobby/debug.py
 
 run-all-checks:
 	@bash ./bin/run-all-checks.sh|| true
@@ -108,12 +87,14 @@ prune-solo-games:
 		. ./bin/local-settings.sh && "$$bin_dir/prune-solo-games" $(PRUNE_ARGS)
 
 maintenance-on maintenance-off maintenance-status: maintenance-%:
-	@set -a && { [ ! -f .env.local ] || . ./.env.local; } && set +a && . ./bin/local-settings.sh && \
-		$(BE_RUN) python backend/lobby/scripts/maintenance_mode.py $*
+	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
+		go build -C backend/game_v2 -o "$$bin_dir/lobby-admin" ./cmd/lobby-admin && \
+		set -a && { [ ! -f .env.local ] || . ./.env.local; } && set +a && . ./bin/local-settings.sh && \
+		"$$bin_dir/lobby-admin" maintenance $*
 
 GAME_V2_COMPOSE = set -a && . ./.env.local && set +a && \
 	GO_VERSION=$$(sed -n 's/^go = "\(.*\)"$$/\1/p' mise.toml) \
-	APP_VERSION=$$(sed -n 's/^version = "\(.*\)"$$/\1/p' backend/lobby/pyproject.toml) \
+	APP_VERSION=$$(cat VERSION) \
 	GIT_COMMIT=$$(git rev-parse --short=7 HEAD) \
 	GAME_V2_UID=$$(id -u) GAME_V2_GID=$$(id -g) \
 	docker compose -f backend/game_v2/docker-compose.local.yml

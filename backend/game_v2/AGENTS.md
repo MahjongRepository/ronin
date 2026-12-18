@@ -1,9 +1,10 @@
-# Game server (Go)
+# Game server and lobby (Go)
 
-The Go game server: the rules engine under `engine/`, the server side under `internal/` and one binary
-per `cmd/*`. `internal/session/AGENTS.md` and `internal/tenhou/AGENTS.md` hold those packages' rules.
-The module also holds the Go lobby (`cmd/lobby`, `internal/lobby/`), whose rules are in
-`internal/lobby/AGENTS.md`.
+The Go module holds both servers. The game server: the rules engine under `engine/`, the server side
+under `internal/` and one binary per `cmd/*`. `internal/session/AGENTS.md` and `internal/tenhou/AGENTS.md`
+hold those packages' rules. The lobby (`cmd/lobby`, its admin CLI `cmd/lobby-admin`, `internal/lobby/`)
+has its rules in `internal/lobby/AGENTS.md`; the rest of this file is the game server's unless it names
+the lobby, and its Tooling covers the whole module.
 
 ## The seam
 
@@ -267,7 +268,7 @@ change of a counter's definition, since rows merged under the old one look like 
 The lobby reads what the game server writes, so `store` and `replayfile` keep the formats the lobby reads.
 
 * The SQLite file is shared. The game server creates only `played_games`, its index and `player_stats`, in the
-  lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `PlayedGame` validates.
+  lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   It reads the lobby's `players` for one thing: which seats are accounts, human or bot, whose stats it keeps (none
   when the file has no `players` table; guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
   `player_stats` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats fail to fold is recorded without
@@ -383,7 +384,7 @@ code under `engine/`:
   `mise exec -- go test -race ./engine/... ./seam/...` itself: the engine's facade tests live in
   `seam/`. Its shuffled pass is never cached, so a test that reads a file outside the module
   (`telegraf.conf`) still runs every time.
-* Go has no release-age setting like the 7-day cooldown uv and npm apply here, so it is a convention.
+* Go has no release-age setting like the 7-day cooldown npm applies here, so it is a convention.
   Add or upgrade a dependency only at an explicit version published at least 7 days ago:
   `mise exec -- go list -m -json <module>@vX.Y.Z` prints its `Time`, then
   `mise exec -- go get <module>@vX.Y.Z`, one module at a time. Never `go get <module>@latest` or

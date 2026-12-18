@@ -14,9 +14,9 @@ empty); `.env.local`, which `make run-local-server` sources, points them at `var
 grep -r -i -n -E "exception|error|warning|traceback|critical|level=WARN|panic:|^goroutine " var/logs/ | tail -50
 ```
 
-The lobby logs Python lines and tracebacks; the Go game server logs slog lines (`level=WARN|ERROR`)
-and Go panics with their goroutine traces. `GAME_ISSUE_PATTERN` in `bin/run-bots-games.sh` lists the
-game server forms the bot-games gate treats as issues.
+Both Go servers log slog lines (`level=WARN|ERROR`)
+and Go panics with their goroutine traces. `LOBBY_ISSUE_PATTERN` and `GAME_ISSUE_PATTERN` in `bin/run-bots-games.sh` list the
+forms the bot-games gate treats as issues.
 
 If the directories are missing or empty, say so instead of treating that as "no errors". Production
 logs go to the `ronin` journald namespace on the server (`journalctl --namespace=ronin -t ronin-game-1`), not to

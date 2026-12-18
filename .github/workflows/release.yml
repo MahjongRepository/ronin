@@ -37,7 +37,7 @@ jobs:
       - name: Extract version
         id: version
         run: |
-          VERSION=$(grep '^version' backend/lobby/pyproject.toml | sed 's/version = "\(.*\)"/\1/')
+          VERSION=$(cat VERSION)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "go=$(sed -n 's/^go = "\(.*\)"$/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

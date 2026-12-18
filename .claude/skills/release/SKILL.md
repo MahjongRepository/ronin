@@ -6,7 +6,7 @@ disable-model-invocation: true
 allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git *), Bash(gh *), Bash(ssh *), Bash(sed *), Bash(grep *), Bash(rm *), Bash(make run-all-checks), Bash(bash bin/set-version.sh *)
 ---
 
-Choose the release version, set it on `main`, write the release summary and hand both to the `Create Release` workflow (`.github/workflows/create-release.yml`). The workflow never commits to `main`: it refuses a version that differs from `backend/lobby/pyproject.toml` on `origin/main`, builds the notes (`bin/release-notes.sh`: the summary, commits grouped by prefix, code stats), fast-forwards `release`, creates the GitHub release and tag, and builds the image (`release.yml`). Between releases `main` stays at the last released version. Before the release starts, the skill turns on maintenance mode on the production server; deploying and turning it off stay manual.
+Choose the release version, set it on `main`, write the release summary and hand both to the `Create Release` workflow (`.github/workflows/create-release.yml`). The workflow never commits to `main`: it refuses a version that differs from the root `VERSION` file on `origin/main`, builds the notes (`bin/release-notes.sh`: the summary, commits grouped by prefix, code stats), fast-forwards `release`, creates the GitHub release and tag, and builds the image (`release.yml`). Between releases `main` stays at the last released version. Before the release starts, the skill turns on maintenance mode on the production server; deploying and turning it off stay manual.
 
 Run every step through to the end without asking the user for confirmation; stop only when a check fails.
 
@@ -67,11 +67,11 @@ Then set it on `main`:
 
 ```bash
 bash bin/set-version.sh <version>
-git add backend/lobby/pyproject.toml backend/lobby/uv.lock
+git add VERSION
 git commit -m "chore: set version to <version>"
 ```
 
-When `backend/lobby/pyproject.toml` is already at that version, the script changes nothing and `git status --porcelain` stays empty: skip the commit.
+When `VERSION` is already at that version, the script changes nothing and `git status --porcelain` stays empty: skip the commit.
 
 ## Step 6: Write the summary
 

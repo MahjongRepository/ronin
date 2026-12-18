@@ -23,14 +23,10 @@ run_check() {
 
 echo "❯ Running all checks..."
 
-# --- Python Checks ---
-run_check "Format" "make format"
-run_check "Lint" "make lint"
-run_check "Typecheck" "make typecheck"
-run_check "Test" "make test"
 run_check "Go format" "make format-go"
 run_check "Go lint" "make lint-go"
 run_check "Go test" "make test-go"
+run_check "i18n" "make check-i18n"
 run_check "Fixtures" "make fixtures-check"
 
 # --- Frontend Checks ---

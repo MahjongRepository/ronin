@@ -2,11 +2,11 @@
 
 How the lobby, its rooms and tournaments, the game server and the game client fit together. The `AGENTS.md`
 files hold the rules of each package; this document is the map of what spans them. The code (route tables,
-message models, settings classes) stays the reference for anything not drawn here.
+message types, config loaders) stays the reference for anything not drawn here.
 
 ## Components
 
-The Python/Starlette lobby and the Go game server share one SQLite database and one internal API secret (the
+The lobby and the game server, two Go processes from one module (`backend/game_v2`), share one SQLite database and one internal API secret (the
 lobby's bearer token on the game server's internal routes, game creation included); game tickets are opaque
 tokens the lobby mints and hands the game server in the game's creation. The lobby is the only public HTTP surface; the game server exposes REST to
 the lobby only and a WebSocket to players. In production Traefik fronts both services from one compose file
@@ -21,14 +21,14 @@ flowchart LR
 
     subgraph Lobby["Lobby server"]
         Auth["Auth<br/>session cookie or X-API-Key"]
-        Rooms["Rooms<br/>LobbyRoomManager"]
-        Standby["Bot standby<br/>/ws/bots/standby, BotPool"]
-        Tour["Tournaments<br/>TournamentHub (online players, chat)"]
+        Rooms["Rooms<br/>seating.Seating"]
+        Standby["Bot standby<br/>/ws/bots/standby, the standby pool"]
+        Tour["Tournaments<br/>tournament.Tournaments (online players, chat)"]
         Occ["Occupancy<br/>one place per user"]
-        Start["start_game<br/>(game_transition.py)"]
+        Start["seating.StartGame"]
         History["History & replay pages"]
         Monitoring["Admin monitoring page"]
-        Live["Lobby feed<br/>(lobby_feed/): open rooms, games being played"]
+        Live["Lobby feed<br/>(seating): open rooms, games being played"]
     end
 
     subgraph Game["Game server"]
@@ -77,9 +77,9 @@ Key facts the diagram cannot show:
 
 * **The lobby is a single-page app behind one shell**, drawn by the lobby app (`frontend/lobby/`) from
   `/api/lobby/*` JSON. It and the game client build separately and share source in `frontend/shared/`.
-* **Each server serialises its state transitions.** The lobby is single-process asyncio: every
-  transition (seat, stand by, join, action, disconnect) is one synchronous step on the event loop, so it
-  holds no lock. The game server gives each game one goroutine, and sockets, timers, lobby calls and AI
+* **Each server serialises its state transitions.** In the lobby one mutex guards all seating state:
+  every transition (seat, stand by, join, start, disconnect) is one step under it, and no step holds it
+  across I/O (the tournament hub has its own mutex, never held while calling seating). The game server gives each game one goroutine, and sockets, timers, lobby calls and AI
   answers reach it only as steps on its channel, so game state takes no lock. Neither server waits on a
   slow client: sends and closes only enqueue onto a per-connection writer.
 * **No shared in-memory state between the two servers.** The lobby learns "who is playing" by
@@ -91,8 +91,8 @@ Key facts the diagram cannot show:
 * **The engine sits behind one seam.** Everything else reaches the rules engine only through the `engine/`
   facade, and the engine never learns who answers a seat: the session owns who plays each seat, the timers,
   the seed and the roster (`backend/game_v2/AGENTS.md`, The seam).
-* **The lobby's SQLite is behind one worker thread**, and the game server's record writes are
-  logged on failure (the finish row is retried).
+* **The lobby's SQLite is one connection**, every write an immediate transaction, and the game server's
+  record writes are logged on failure (the finish row is retried).
 * **Monitoring is a host-side collector, not a service.** A systemd timer runs Telegraf once a minute into
   `metrics.db`, which only the lobby's admin page reads (`deploy/AGENTS.md`, Metrics collector).
 
@@ -100,11 +100,11 @@ Key facts the diagram cannot show:
 
 The lobby authenticates a request or a WebSocket handshake by its `session_id` cookie first and, when that is
 absent or invalid, by the `X-API-Key` header of any account: a bot's key or a human account's API token
-(`auth/backend.py`). A bot runs the human code path from there. Every HTTP route carries exactly one policy
-decorator (`auth/policy.py`): an anonymous caller of a protected page gets a login redirect and of a protected
-API a JSON 401, while a public route (the replay and observe pages among them) serves anyone. The rules are in `backend/lobby/AGENTS.md` (Auth model, Security requirements); what spans components:
+(`internal/lobby/account`). A bot runs the human code path from there. Every route is registered through
+exactly one policy helper of `account.Router`: an anonymous caller of a protected page gets a login redirect and of a protected
+API a JSON 401, while a public route (the replay and observe pages among them) serves anyone. The rules are in `backend/game_v2/internal/lobby/AGENTS.md` (Auth model, Security); what spans components:
 
-* A lobby WebSocket authenticates inside its handler through one prologue (`websocket_utils.py`): an
+* A lobby WebSocket authenticates in one prologue (`internal/lobby/socket`) before its handler runs: an
   unauthenticated socket, then a cookie-authenticated one with a foreign `Origin`, is refused before the
   accept, which a client sees as HTTP 403 either way. A key-authenticated handshake skips the `Origin`
   check, which defends only the cookie a browser attaches on its own.
@@ -118,8 +118,8 @@ API a JSON 401, while a public route (the replay and observe pages among them) s
 ## Occupancy: one place per user
 
 A user is in at most one of: a room seat, the bot standby pool (idle or claimed, bot accounts only), or a
-live game. Rooms and the standby socket never import each other; each receives the rule as an injected
-callable. The WebSocket joins are the only gates: room creation does not check. The tournament socket is
+live game. Rooms and the standby socket apply the one rule through `seating`'s admission step. The
+WebSocket joins are the only gates: room creation does not check. The tournament socket is
 outside the rule: being online on a tournament page holds no place.
 
 ```mermaid
@@ -128,20 +128,18 @@ sequenceDiagram
     participant O as Occupancy
     participant G as Game server
 
-    H->>O: admitting(user_id) opens
-    H->>O: find_game_conflict(user_id)
-    O->>G: GET /players/{user_id} (2s timeout, fails open)
+    H->>O: admit(user_id) opens an admission
+    O->>G: GET /players/{user_id} (2s timeout, fails open), outside the lock
     G-->>O: 200 playing / 404 not playing
-    Note over H,O: one synchronous step
-    H->>O: find_room_conflict / find_standby_conflict
-    O-->>H: conflict reason or None
+    Note over H,O: one step under the seating lock
+    O->>O: close the admission; playing or handed to a game → already_in_game
+    H->>H: room or standby conflict check
     H->>H: seat or stand by the user, or take over their own place
-    H->>O: admitting closes
 ```
 
 The lookup can go stale: a game start may hand the user to a game while the request is in flight.
-`start_game` therefore marks every open admission of its players, and every conflict check rejects
-a marked one as `already_in_game` in the same synchronous step that would seat or stand by.
+`seating.StartGame` therefore marks every open admission of its players, and every conflict check rejects
+a marked one as `already_in_game` in the same locked step that would seat or stand by.
 
 A join to the place the user already holds (their seat in that room, full or not, or their idle standby
 entry) is admitted and takes the place over: the new connection keeps the seat, readiness and arrival order
@@ -153,7 +151,7 @@ keyed by connection (ready, start, leave, chat, cleanup) misses for a taken-over
 input and late cleanup change nothing.
 
 A place is never traded for another, except a room seat held for a lost connection, which a successful join
-elsewhere releases (`backend/lobby/app/rooms/AGENTS.md`). Once the place's game is being created nothing is
+elsewhere releases (`backend/game_v2/internal/lobby/AGENTS.md`, Rooms). Once the place's game is being created nothing is
 taken over: a transitioning room refuses the join as `room_transitioning` and a claimed bot gets
 `match_starting`, from every socket; a standing-by bot's room join is refused as `already_in_standby`. A
 later join finds the game and is handed it (below). The room page retries such a join on its own after a
@@ -178,7 +176,7 @@ re-minted, cached or rotated:
   as a bearer token (the game server's CORS lets the lobby origin read its GETs in development, so network
   isolation alone is not enough), never through Traefik, and every credential-bearing answer is
   `Cache-Control: no-store`.
-* The lobby asks it only for the authenticated user (`find_game_handoff`), never for a client-given
+* The lobby asks it only for the authenticated user (`gameserver.Client.SeatOf`), never for a client-given
   id, and adds the `ws_url` and `game_client_url` a start would send (a start's own `game_starting`
   carries `seat_version` 0). A lookup failure is an error,
   not "not playing": unlike the occupancy lookup it never fails open.
@@ -214,37 +212,37 @@ What the rest of the system depends on:
 * The owner's `start_game` names a bot (tsumogiri, medium or hard) for every open seat. A start with a
   member not ready is refused as `not_all_ready` to the owner alone and changes nothing. Otherwise the room
   turns `transitioning`, which refuses joins and ready toggles as `room_transitioning`, then claims exactly
-  that many idle standby bots of each level, all or none, and calls the shared `start_game` (Game start).
+  that many idle standby bots of each level, all or none, and calls the shared `seating.StartGame` (Game start).
   The tsumogiri picks become the game's AI seats.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
-  `GameStartError`, or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
+  failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
 * A successful start the client did not mark `quick` (only the bot shortcut does) leaves a record in the
-  room manager's memory for 24 h: the game's humans, the room's listing and its `settings` (today the bot
+  seating's memory for 24 h: the game's humans, the room's listing and its `settings` (today the bot
   picks, as counts per level). The first of those humans to confirm the game's end (Game client contract,
   Continue) opens the game's one follow room with those settings, which every room state message carries
   so the owner's page preselects them. The follow room stays off the lobby's list until all those humans
   are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
-The seat, ready, ownership, kick and seat-hold mechanics are in the docstrings of `backend/lobby/app/rooms/`;
-its `AGENTS.md` holds the decisions and the close-code contract with the room page. The home page's "Play with
+The seat, ready, ownership, kick and seat-hold mechanics are in `backend/game_v2/internal/lobby/seating`; the
+lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with the room page. The home page's "Play with
 3 bots" tiles drive this same flow from the client (`frontend/lobby/AGENTS.md`, Bot shortcut).
 
 ## Bot standby
 
 `/ws/bots/standby` is a bot-only lobby socket where a bot account declares its level and waits idle in
-`BotPool`, in memory only. A room's start claims idle bots of the asked levels at random for its open seats;
+the standby pool, in memory only. A room's start claims idle bots of the asked levels at random for its open seats;
 a claimed bot leaves idle for good and stays in flight until that start settles, refused everywhere as
 `match_starting` meanwhile. The socket's messages and closes are the contract with the external bot, in
-`backend/lobby/AGENTS.md` (Bot standby).
+`backend/game_v2/internal/lobby/AGENTS.md` (Bot standby).
 
 ## Tournaments
 
 A tournament is a stored row; the users online on its page (`/ws/tournaments/{id}`) and the page's recent
-events are only in memory, in the lobby's `TournamentHub`, and lost on a restart.
+events are only in memory, in the lobby's `tournament.Tournaments`, and lost on a restart.
 
 * An external manager starts the games over a JSON API only the tournament's owner can call, by API token
-  (`docs/tournament-api.md`). Each table goes through the shared `start_game` with `fixed_seats`, after the
+  (`docs/tournament-api.md`). Each table goes through the shared `seating.StartGame` with `fixed_seats`, after the
   same playing lookup a room join makes, and is recorded in `tournament_games`.
 * The game server never calls the lobby about a game's end. A lobby background task polls the
   `played_games` record of each unfinished tournament game every few seconds; once the game server's
@@ -257,43 +255,43 @@ events are only in memory, in the lobby's `TournamentHub`, and lost on a restart
 
 ## Game start (shared by rooms and tournaments)
 
-`start_game` in `backend/lobby/app/game_transition.py` is the one handoff.
+`seating.StartGame` (`backend/game_v2/internal/lobby/seating/start.go`) is the one handoff.
 
 ```mermaid
 sequenceDiagram
     participant C as Room handler or tournament API
-    participant T as start_game
+    participant T as seating.StartGame
     participant O as Occupancy
     participant GS as Game server REST
     participant SM as Manager
     actor P as Each player
 
-    C->>T: start_game(players, num_ai_players)
-    T->>T: game_id = uuid4 (fresh per attempt)
+    C->>T: StartGame(players, numAIPlayers, fixedSeats)
+    T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
     T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?}
     GS->>GS: bind tickets, refuse user already playing (409), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
         GS-->>T: 201
-        T->>O: hand_to_game(user_ids)
+        T->>O: handToGame(user_ids)
         T-->>P: game_starting {ws_url, game_ticket, seat_version: 0, game_id, game_client_url}
         T-->>P: close 1000
         Note over P: lobby page stores the handoff, navigates to /play/{game_id}
     else refused (409, 503, any other status)
         GS-->>T: refusal
-        T->>O: hand_to_game(user_ids)
-        T-->>C: GameStartError
+        T->>O: handToGame(user_ids)
+        T-->>C: StartError
     else no answer (timeout, transport error)
         T->>GS: DELETE /games/{game_id} (internal secret, 2s, best effort)
         GS->>SM: WithdrawGame (abandon if nobody joined, refuse the id from then on)
-        T->>O: hand_to_game(user_ids)
-        T-->>C: GameStartError
+        T->>O: handToGame(user_ids)
+        T-->>C: StartError
     end
 ```
 
 Every outcome hands the players to the game in occupancy; only a 201 delivers tickets and closes the
-sockets. A refusal or no answer raises `GameStartError` and the caller recovers (the room reopens, the
+sockets. A refusal or no answer returns a `seating.StartError` and the caller recovers (the room reopens, the
 tournament table fails). A fresh id per attempt means a timed-out request that did create the game leaves an
 orphan instead of colliding with a retry. The orphan would hold its players as playing until its pending
 timeout (a room's retry refused as `player_in_game`),
@@ -356,7 +354,7 @@ deadline the sockets still open are dropped and the store's context is cancelled
 
 | Store | Written by | Read by |
 |---|---|---|
-| `players` (SQLite) | Lobby: register, bot registration script | Lobby auth; game server, to tell which seats are accounts |
+| `players` (SQLite) | Lobby: register, `lobby-admin register-bot` | Lobby auth; game server, to tell which seats are accounts |
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page, tournament game-end poller |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
@@ -380,8 +378,8 @@ honours this contract can replace it.
 
 * **Hosting:** the lobby answers the game client's pages with the app's built `index.html`
   (`LOBBY_GAME_CLIENT_V2_DIR`) and serves that directory under `/game-assets/v2/`, so the app builds with
-  that base path; the app routes the path itself. The pages are an explicit list in the lobby's
-  route table (`backend/lobby/app/server/app.py`), each with its login policy: `/play/{game_id}` requires a
+  that base path; the app routes the path itself. The pages are an explicit list of the lobby's
+  `GET /play/…` routes (`internal/lobby/web/site.go`, `internal/lobby/games/games.go`), each with its login policy: `/play/{game_id}` requires a
   login, and the other `/play/` pages there (replay, observe, hand analysis, board preview, storybooks) do
   not. Any other path is a 404, so a new client route needs its path added there.
 * **Handoff:** before navigating to `{game_client_url}/{game_id}`, the lobby page writes
@@ -440,7 +438,7 @@ honours this contract can replace it.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the
   game server's internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last
-  drawn images in memory until it restarts (`tile_image_cache.py`), its 400 error codes (`invalid_notation`,
+  drawn images in memory until it restarts (`internal/lobby/games/tiles.go`), its 400 error codes (`invalid_notation`,
   `too_many_tiles`, `invalid_height`) passed through, 502 when the call failed. The notation is mpsz (`0`
   the red five) plus `x` a face-down tile, `_` a gap, `-` after a tile laying it sideways as a called tile
   and `=` after a tile stacking it on the sideways tile before it as an added kan:
@@ -467,6 +465,6 @@ honours this contract can replace it.
   `'self'` and any `https:` host (a player's own table image; `http:`, `data:` and `blob:` stay blocked, and
   game pages send `Referrer-Policy: no-referrer`, so that host learns no game id) and WebSocket connections
   to any host; no `eval`, so a library that compiles code at runtime must run without it. A client needing
-  more changes `SecurityHeadersMiddleware` in the lobby. The CSP goes by path, so a lobby error page
+  more changes the lobby's security headers (`internal/lobby/web/middleware.go`). The CSP goes by path, so a lobby error page
   answered on a game path (a 404 under `/play/` or `/game-assets/`, the 502/503 when the game client is
   unavailable, any 500) gets the game tier. Neither app loads fonts from a third-party service.

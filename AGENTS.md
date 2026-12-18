@@ -10,11 +10,10 @@ planning work, read every `AGENTS.md` on the path to the code it touches
 
 Ronin is a Riichi Mahjong game server and browser client.
 
-* `backend/`: the two servers, each its own project with its own toolchain; `docs/architecture.md` says what
-  they share.
-  * `backend/lobby/`: the lobby server (Python 3.14 / Starlette: auth, rooms, tournaments, the API the
-    lobby pages draw from) and its admin scripts, a uv project.
-  * `backend/game_v2/`: the game server (WebSocket, MessagePack; Go), its own Go module.
+* `backend/game_v2/`: one Go module holding both servers; `docs/architecture.md` says what they share.
+  * The game server (WebSocket, MessagePack): `cmd/gameserver`, the engine and `internal/`.
+  * The lobby server (auth, rooms, tournaments, the API the lobby pages draw from): `cmd/lobby`, its code
+    under `internal/lobby/` and its admin CLI `cmd/lobby-admin`.
 * `frontend/`: Vite / npm on Node. Two apps, each its own package built separately, sharing source from
   `frontend/shared/`.
   * `frontend/lobby/`: the lobby's single-page app (TypeScript / lit-html).
@@ -47,8 +46,7 @@ The `Makefile` lists the targets; the non-obvious ones:
   present. `DOCKER=1` runs the game server as its container (`backend/game_v2/AGENTS.md`, Tooling).
   To see the app in a browser, drive it with the `agent-browser` skill plus this project's
   `app-browser` skill (`.claude/skills/app-browser/`).
-* `make test`: the lobby's pytest only, with line coverage that gates nothing: no threshold is set, so
-  only a failing test fails it.
+* `make test`: the Go tests of both servers, an alias of `make test-go`.
 * `make profile [BENCH=engine|router|socket]`: benchmark and profile the Go game server's full game;
   `make profile-compare BASE=<checkout>` is the A/B against a baseline checkout. The `optimize-engine`
   skill drives both, and `make update-pgo` regenerates the shipped profile they build with.
@@ -81,9 +79,9 @@ The `Makefile` lists the targets; the non-obvious ones:
 ## Workflow
 
 * While iterating, run only the tests your change touches (a frontend file:
-  `cd frontend/<app> && npx vitest run <path>`), plus the lint and typecheck targets: `make lint` and
-  `make typecheck` are backend only and run without `make install-frontend`, which
-  `make lint-frontend` and `make typecheck-frontend` need; `make lint-go` covers Go.
+  `cd frontend/<app> && npx vitest run <path>`), plus the lint and typecheck targets: `make lint` (`make lint-go` plus
+  `make check-i18n`) is backend only and runs without `make install-frontend`, which
+  `make lint-frontend` and `make typecheck-frontend` need.
   `make test` and `make run-all-checks` are slow, and the latter rewrites files, so they run once, at
   the end. A `go` command outside `make` goes through `mise exec --`, and a Go engine change has its
   own race run (`backend/game_v2/AGENTS.md`, Tooling).
@@ -127,9 +125,7 @@ The `Makefile` lists the targets; the non-obvious ones:
 * Keep committed suites lean: essential flows and fixed bugs, one scenario per test, no scenario
   twice. Before adding a test, extend the scenario's existing test with an assertion. To probe a
   nuance, write a throwaway test or script in the scratchpad and delete it once answered.
-* Test names follow each area's pattern: `backend/lobby/AGENTS.md` (Tests) for Python,
-  `backend/game_v2/AGENTS.md` (Tests) for Go, `frontend/AGENTS.md` for the apps.
-* Never wait out a real timer or delay in a test; shorten it via settings or `monkeypatch`, and
-  cover the deadline itself once.
-* `except ValueError, KeyError:` (no parentheses) is valid Python 3.14 syntax (PEP 758), not a
-  Python 2 leftover; don't "fix" it.
+* Test names follow each area's pattern: `backend/game_v2/AGENTS.md` (Tests) for Go,
+  `frontend/AGENTS.md` for the apps.
+* Never wait out a real timer or delay in a test; shorten it through configuration or an injected
+  value, and cover the deadline itself once.
