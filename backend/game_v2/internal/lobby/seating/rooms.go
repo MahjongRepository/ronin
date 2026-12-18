@@ -54,9 +54,9 @@ var (
 	}
 )
 
-// RoomSettings are the game settings a room's game started with, which its follow room offers again: bot
+// roomSettings are the game settings a room's game started with, which its follow room offers again: bot
 // counts per level, not seats, since the game server seats everyone by the seed.
-type RoomSettings struct {
+type roomSettings struct {
 	Bots      map[BotLevel]int `json:"bots"`
 	Tsumogiri int              `json:"tsumogiri"`
 }
@@ -83,7 +83,7 @@ type room struct {
 	createdAt     time.Time
 	seats         [totalSeats]*member
 	kicked        map[string]struct{}
-	settings      *RoomSettings
+	settings      *roomSettings
 	holdFor       map[string]struct{}
 	holdTimer     *time.Timer
 	arrivals      int
@@ -92,7 +92,7 @@ type room struct {
 type roomGame struct {
 	humans       map[string]struct{}
 	listed       bool
-	settings     RoomSettings
+	settings     roomSettings
 	followRoomID string
 	createdAt    time.Time
 }
@@ -277,7 +277,7 @@ type listedSeat struct {
 	IsBot bool   `json:"is_bot"`
 }
 
-func (s *Seating) createRoomLocked(listed bool, settings *RoomSettings, holdFor map[string]struct{}) *room {
+func (s *Seating) createRoomLocked(listed bool, settings *roomSettings, holdFor map[string]struct{}) *room {
 	taken := map[string]struct{}{}
 	for _, r := range s.rooms {
 		taken[r.name] = struct{}{}
@@ -296,15 +296,6 @@ func (s *Seating) createRoomLocked(listed bool, settings *RoomSettings, holdFor 
 	s.logAfterUnlock(s.log.Info, "room created", "room_id", r.id, "room_name", r.name, "listed", listed)
 	s.roomsChangedLocked()
 	return r
-}
-
-// CreateRoom opens a room under a fresh id; an unlisted one stays off the lobby's list.
-func (s *Seating) CreateRoom(listed bool) (roomID, name string) {
-	s.mu.Lock()
-	defer s.unlock()
-
-	r := s.createRoomLocked(listed, nil, nil)
-	return r.id, r.name
 }
 
 func (s *Seating) roomName(roomID string) (string, bool) {
@@ -477,7 +468,7 @@ func hasKey(set map[string]struct{}, key string) bool {
 	return ok
 }
 
-func (s *Seating) rememberGameLocked(gameID string, r *room, settings RoomSettings) {
+func (s *Seating) rememberGameLocked(gameID string, r *room, settings roomSettings) {
 	humans := map[string]struct{}{}
 	for _, m := range r.members() {
 		humans[m.conn.Principal.UserID] = struct{}{}

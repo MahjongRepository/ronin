@@ -15,6 +15,7 @@ const (
 type chartState string
 
 const (
+	stateReadable       chartState = ""
 	stateCurrent        chartState = "current"
 	stateStale          chartState = "stale"
 	stateNeverCollected chartState = "never_collected"
@@ -87,12 +88,12 @@ func counterRetention(c counter, chartedSeconds int64) *int {
 
 func (m metricsReader) read(ctx context.Context, selected monitoringRange, now int64) metricsReadings {
 	metricsDB, conn, failure := m.open(ctx)
-	if failure == failureNone {
+	if failure == stateReadable {
 		defer closeQuietly(metricsDB, conn)
 	}
 
 	var collectedFrom *int64
-	if failure == failureNone {
+	if failure == stateReadable {
 		oldest, err := readCollectedFrom(ctx, conn)
 		if err != nil {
 			m.failureOf(err)
@@ -122,7 +123,7 @@ func (m metricsReader) read(ctx context.Context, selected monitoringRange, now i
 		chartedTo:            w.end(),
 		startsAtOldestSample: collectedFrom != nil && *collectedFrom > now-int64(selected.duration().Seconds()),
 	}
-	if failure == failureNone {
+	if failure == stateReadable {
 		stampedAt, err := readBackupStamp(ctx, conn)
 		if err != nil {
 			m.failureOf(err)
@@ -138,25 +139,25 @@ func (m metricsReader) read(ctx context.Context, selected monitoringRange, now i
 }
 
 func (m metricsReader) gaugeChart(
-	ctx context.Context, conn *sql.Conn, failure readFailure, g gauge, w window, now int64,
+	ctx context.Context, conn *sql.Conn, failure chartState, g gauge, w window, now int64,
 ) chart {
-	if failure != failureNone {
-		return emptyChart(g.chartSpec, chartState(failure))
+	if failure != stateReadable {
+		return emptyChart(g.chartSpec, failure)
 	}
 
 	rows, err := readGauge(ctx, conn, g, w)
 	if err != nil {
-		return emptyChart(g.chartSpec, chartState(m.failureOf(err)))
+		return emptyChart(g.chartSpec, m.failureOf(err))
 	}
 
 	return chartOf(g.chartSpec, rows, now, nil)
 }
 
 func (m metricsReader) counterCharts(
-	ctx context.Context, conn *sql.Conn, failure readFailure, family []counter, w window, now, chartedSeconds int64,
+	ctx context.Context, conn *sql.Conn, failure chartState, family []counter, w window, now, chartedSeconds int64,
 ) []chart {
 	var rows []seriesRows
-	if failure == failureNone {
+	if failure == stateReadable {
 		var err error
 		rows, err = readCounterFamily(ctx, conn, family, w)
 		if err != nil {
@@ -166,8 +167,8 @@ func (m metricsReader) counterCharts(
 
 	charts := make([]chart, len(family))
 	for i, c := range family {
-		if failure != failureNone {
-			charts[i] = emptyChart(c.chartSpec, chartState(failure))
+		if failure != stateReadable {
+			charts[i] = emptyChart(c.chartSpec, failure)
 			continue
 		}
 

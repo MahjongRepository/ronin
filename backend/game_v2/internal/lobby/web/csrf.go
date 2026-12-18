@@ -53,10 +53,10 @@ func isCrossSitePost(r *http.Request) bool {
 		return true
 	}
 
-	return parsed.Scheme != RequestScheme(r) || parsed.Host != r.Host
+	return parsed.Scheme != requestScheme(r) || parsed.Host != r.Host
 }
 
-func RequestScheme(r *http.Request) string {
+func requestScheme(r *http.Request) string {
 	switch proto := r.Header.Get("X-Forwarded-Proto"); proto {
 	case "http", "https":
 		return proto
@@ -71,7 +71,7 @@ func RequestScheme(r *http.Request) string {
 
 func LobbyWebSocketURL(r *http.Request, path string) string {
 	scheme := "ws"
-	if RequestScheme(r) == "https" {
+	if requestScheme(r) == "https" {
 		scheme = "wss"
 	}
 
@@ -98,9 +98,7 @@ type csrfRejection struct {
 }
 
 func (s *Site) RejectCSRF(w http.ResponseWriter, r *http.Request) {
-	token := s.csrfToken(w, r)
-	w.Header().Set("Cache-Control", NoStore)
-	JSON(w, http.StatusForbidden, csrfRejection{Error: "csrf_invalid", CSRFToken: token})
+	NoStoreJSON(w, http.StatusForbidden, csrfRejection{Error: "csrf_invalid", CSRFToken: s.csrfToken(w, r)})
 }
 
 const NoStore = "no-store"

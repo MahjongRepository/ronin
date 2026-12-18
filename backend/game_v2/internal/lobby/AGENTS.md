@@ -225,7 +225,8 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   mutex is a leaf taken under it. No nested locks: the rooms feed has no mutex of its
   own, seating wakes it through a coalesced non-blocking signal (a `chan struct{}` of capacity 1), and
   the feed snapshots the rooms and each watcher's room under the one seating lock. The tournament hub
-  has its own mutex and never calls seating while holding it.
+  has its own mutex and never calls seating while holding it; it sends under it too, the socket's
+  mutex being a leaf under both.
 * WebSockets use `github.com/coder/websocket`: read limit 8192, no compression, a ping every 20 s with a
   20 s timeout, `InsecureSkipVerify` on accept because the lobby checks `Origin` itself. Every socket
   runs a read loop and a writer goroutine with a bounded queue of 256 and a 10 s send deadline; the close

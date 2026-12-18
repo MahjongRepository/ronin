@@ -64,7 +64,7 @@ func parseName(raw *string) (string, bool) {
 
 func (t *Tournaments) fail(w http.ResponseWriter, msg string, err error) {
 	t.log.Error(msg, "error", err)
-	noStoreJSON(w, http.StatusInternalServerError, errorAnswer{Error: internalError})
+	web.NoStoreJSON(w, http.StatusInternalServerError, web.ErrorAnswer{Error: internalError})
 }
 
 func (t *Tournaments) listTournaments(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -93,7 +93,7 @@ func (t *Tournaments) listTournaments(w http.ResponseWriter, r *http.Request, p 
 		}
 	}
 
-	noStoreJSON(w, http.StatusOK, answer)
+	web.NoStoreJSON(w, http.StatusOK, answer)
 }
 
 func (t *Tournaments) readCheckedBody(w http.ResponseWriter, r *http.Request) (nameBody, bool) {
@@ -104,7 +104,7 @@ func (t *Tournaments) readCheckedBody(w http.ResponseWriter, r *http.Request) (n
 
 	var body nameBody
 	if json.Unmarshal(raw, &body) != nil {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_body"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return nameBody{}, false
 	}
 
@@ -124,16 +124,16 @@ func (t *Tournaments) createTournament(w http.ResponseWriter, r *http.Request, p
 
 	switch {
 	case p.IsGuest:
-		noStoreJSON(w, http.StatusForbidden, errorAnswer{Error: "guest_account"})
+		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "guest_account"})
 		return
 	case tournamentCreationClosed:
-		noStoreJSON(w, http.StatusForbidden, errorAnswer{Error: "tournament_creation_closed"})
+		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "tournament_creation_closed"})
 		return
 	}
 
 	name, valid := parseName(body.Name)
 	if !valid {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_name"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_name"})
 		return
 	}
 
@@ -143,7 +143,7 @@ func (t *Tournaments) createTournament(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 
-	noStoreJSON(w, http.StatusCreated, map[string]string{"tournament_id": id})
+	web.NoStoreJSON(w, http.StatusCreated, map[string]string{"tournament_id": id})
 }
 
 func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -153,7 +153,7 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 		t.fail(w, "read a tournament", err)
 		return
 	case found == nil:
-		noStoreJSON(w, http.StatusNotFound, errorAnswer{Error: tournamentNotFound})
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: tournamentNotFound})
 		return
 	}
 
@@ -175,7 +175,7 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 		answer.Played = playedGames(games)
 	}
 
-	noStoreJSON(w, http.StatusOK, answer)
+	web.NoStoreJSON(w, http.StatusOK, answer)
 }
 
 func (t *Tournaments) ownedTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) (*tournament, bool) {
@@ -185,7 +185,7 @@ func (t *Tournaments) ownedTournament(w http.ResponseWriter, r *http.Request, p 
 		t.fail(w, "read a tournament", err)
 		return nil, false
 	case found == nil || found.OwnerUserID != p.UserID:
-		noStoreJSON(w, http.StatusNotFound, errorAnswer{Error: tournamentNotFound})
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: tournamentNotFound})
 		return nil, false
 	}
 
@@ -205,7 +205,7 @@ func (t *Tournaments) renameTournament(w http.ResponseWriter, r *http.Request, p
 
 	name, valid := parseName(body.Name)
 	if !valid {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_name"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_name"})
 		return
 	}
 
@@ -214,7 +214,7 @@ func (t *Tournaments) renameTournament(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 
-	noStoreJSON(w, http.StatusOK, map[string]string{"name": name})
+	web.NoStoreJSON(w, http.StatusOK, map[string]string{"name": name})
 }
 
 func (t *Tournaments) finishTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -234,13 +234,13 @@ func (t *Tournaments) finishTournament(w http.ResponseWriter, r *http.Request, p
 		t.fail(w, "finish a tournament", err)
 		return
 	case !finished:
-		noStoreJSON(w, http.StatusConflict, errorAnswer{Error: tournamentFinished})
+		web.NoStoreJSON(w, http.StatusConflict, web.ErrorAnswer{Error: tournamentFinished})
 		return
 	}
 
 	t.closeTournament(found.ID, tournamentFinished)
 	t.log.Info("tournament finished", "tournament_id", found.ID)
-	noStoreJSON(w, http.StatusOK, map[string]float64{"finished_at": finishedAt})
+	web.NoStoreJSON(w, http.StatusOK, map[string]float64{"finished_at": finishedAt})
 }
 
 func (t *Tournaments) deleteTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -261,7 +261,7 @@ func (t *Tournaments) deleteTournament(w http.ResponseWriter, r *http.Request, p
 	t.closeTournament(found.ID, tournamentDeleted)
 	t.untrackTournament(found.ID)
 	t.log.Info("tournament deleted", "tournament_id", found.ID)
-	noStoreJSON(w, http.StatusOK, struct{}{})
+	web.NoStoreJSON(w, http.StatusOK, struct{}{})
 }
 
 func (t *Tournaments) tournamentPageOf(r *http.Request) (string, bool) {

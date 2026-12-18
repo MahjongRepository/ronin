@@ -15,7 +15,7 @@ const (
 	endError     = "error"
 )
 
-type DurationStats struct {
+type durationStats struct {
 	MeanSeconds   float64 `json:"mean_seconds"`
 	MedianSeconds float64 `json:"median_seconds"`
 	P90Seconds    float64 `json:"p90_seconds"`
@@ -27,7 +27,7 @@ type Summary struct {
 	Abandoned          int            `json:"abandoned"`
 	Error              int            `json:"error"`
 	Unfinished         int            `json:"unfinished"`
-	CompletedDurations *DurationStats `json:"completed_durations"`
+	CompletedDurations *durationStats `json:"completed_durations"`
 }
 
 // SummarizeStartedSince counts the games started at or after since by how each ended, a game with no end
@@ -93,7 +93,7 @@ func durationSeconds(startedAt, endedAt string) (float64, error) {
 	return float64(end.Sub(start).Microseconds()) / 1e6, nil
 }
 
-func durationStatsOf(durations []float64) *DurationStats {
+func durationStatsOf(durations []float64) *durationStats {
 	if len(durations) == 0 {
 		return nil
 	}
@@ -104,7 +104,7 @@ func durationStatsOf(durations []float64) *DurationStats {
 		total += d
 	}
 
-	return &DurationStats{
+	return &durationStats{
 		MeanSeconds:   total / float64(len(durations)),
 		MedianSeconds: nearestRankPercentile(durations, 50),
 		P90Seconds:    nearestRankPercentile(durations, 90),

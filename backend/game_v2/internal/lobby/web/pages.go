@@ -198,11 +198,11 @@ func writePlainText(w http.ResponseWriter, status int) {
 	_, _ = w.Write([]byte(http.StatusText(status)))
 }
 
-func (s *Site) Terms(w http.ResponseWriter, r *http.Request) {
+func (s *Site) terms(w http.ResponseWriter, r *http.Request) {
 	s.legal(w, r, legalTerms)
 }
 
-func (s *Site) Privacy(w http.ResponseWriter, r *http.Request) {
+func (s *Site) privacy(w http.ResponseWriter, r *http.Request) {
 	s.legal(w, r, legalPrivacy)
 }
 

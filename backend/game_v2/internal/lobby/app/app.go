@@ -59,8 +59,6 @@ func (c Config) DevMode() bool {
 }
 
 type App struct {
-	cfg    Config
-	logger *slog.Logger
 	db     *sql.DB
 	site   *web.Site
 	mux    *http.ServeMux
@@ -105,7 +103,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		DevMode:         cfg.DevMode(),
 		WSAllowedOrigin: cfg.WSAllowedOrigin,
 		Now:             cfg.Now,
-	}, logger)
+	})
 	mux := http.NewServeMux()
 	router := account.NewRouter(mux, accounts)
 	router.Public("GET /health", health(cfg))
@@ -143,7 +141,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	}
 
 	return &App{
-		cfg: cfg, logger: logger, db: conn, site: site, mux: mux, router: router, sockets: sockets, seating: seats,
+		db: conn, site: site, mux: mux, router: router, sockets: sockets, seating: seats,
 		tournaments: tournaments, loops: append(seats.Loops(), tournaments.Loops()...),
 	}, nil
 }

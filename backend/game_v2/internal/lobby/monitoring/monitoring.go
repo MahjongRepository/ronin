@@ -16,14 +16,13 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
-var ErrUnknownRange = errors.New("unknown range")
+var errUnknownRange = errors.New("unknown range")
 
 type Monitoring struct {
 	db         *sql.DB
 	gameServer *gameserver.Client
 	metrics    metricsReader
 	site       *web.Site
-	logger     *slog.Logger
 }
 
 func New(
@@ -31,7 +30,6 @@ func New(
 ) *Monitoring {
 	return &Monitoring{
 		db: conn, gameServer: gameServer, metrics: metricsReader{path: metricsDBPath, logger: logger}, site: site,
-		logger: logger,
 	}
 }
 
@@ -63,13 +61,11 @@ func (m *Monitoring) monitoringData(w http.ResponseWriter, r *http.Request, _ *a
 
 	p, err := m.assemble(r.Context(), selected)
 	if err != nil {
-		m.logger.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-		m.site.Error(w, r, http.StatusInternalServerError)
+		m.site.Fail(w, r, err)
 		return
 	}
 
-	w.Header().Set("Cache-Control", web.NoStore)
-	web.JSON(w, http.StatusOK, reportOf(p, selected, true))
+	web.NoStoreJSON(w, http.StatusOK, reportOf(p, selected, true))
 }
 
 func RangeNames() string {
@@ -91,11 +87,11 @@ func DefaultRange() string {
 }
 
 // Report answers the monitoring page's data for rangeName as the JSON document monitoring-report prints,
-// without the plots; ErrUnknownRange for a range the page does not offer.
+// without the plots, failing for a range the page does not offer.
 func (m *Monitoring) Report(ctx context.Context, rangeName string) (any, error) {
 	selected, known := rangeOf(rangeName)
 	if !known {
-		return nil, fmt.Errorf("%q: %w", rangeName, ErrUnknownRange)
+		return nil, fmt.Errorf("%q: %w", rangeName, errUnknownRange)
 	}
 
 	p, err := m.assemble(ctx, selected)

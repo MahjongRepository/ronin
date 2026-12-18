@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"io"
 	"time"
 )
 
@@ -144,8 +143,4 @@ func readBackupStamp(ctx context.Context, conn *sql.Conn) (*int64, error) {
 
 	seconds := modified.Int64 / int64(time.Second)
 	return &seconds, nil
-}
-
-func joinClose(err error, closer io.Closer) error {
-	return errors.Join(err, closer.Close())
 }

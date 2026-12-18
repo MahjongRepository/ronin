@@ -25,15 +25,7 @@ func (rt *Router) Public(pattern string, handler http.Handler) {
 }
 
 func (rt *Router) PublicMaybeSignedIn(pattern string, handler AuthenticatedHandler) {
-	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		p, err := rt.accounts.authenticate(r.Context(), r)
-		if err != nil {
-			rt.accounts.fail(w, r, err)
-			return
-		}
-
-		handler(w, r, p)
-	})
+	rt.mux.HandleFunc(pattern, rt.withPrincipal(handler))
 }
 
 func (rt *Router) ProtectedHTML(pattern string, handler AuthenticatedHandler) {
@@ -63,32 +55,38 @@ func (rt *Router) AdminHTML(pattern string, handler AuthenticatedHandler) {
 
 func (rt *Router) AdminJSON(pattern string, handler AuthenticatedHandler) {
 	rt.authenticated(pattern, rt.adminOnly(handler, func(w http.ResponseWriter, _ *http.Request) {
-		noStoreJSON(w, http.StatusNotFound, errorAnswer{Error: "not_found"})
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: "not_found"})
 	}), unauthenticatedJSON)
 }
 
 func (rt *Router) authenticated(pattern string, handler AuthenticatedHandler, refuse http.HandlerFunc) {
-	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		p, err := rt.accounts.authenticate(r.Context(), r)
-		if err != nil {
-			rt.accounts.fail(w, r, err)
-			return
-		}
-
+	rt.mux.HandleFunc(pattern, rt.withPrincipal(func(w http.ResponseWriter, r *http.Request, p *Principal) {
 		if p == nil {
 			refuse(w, r)
 			return
 		}
 
 		handler(w, r, p)
-	})
+	}))
+}
+
+func (rt *Router) withPrincipal(handler AuthenticatedHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, err := rt.accounts.authenticate(r.Context(), r)
+		if err != nil {
+			rt.accounts.site.Fail(w, r, err)
+			return
+		}
+
+		handler(w, r, p)
+	}
 }
 
 func (rt *Router) adminOnly(handler AuthenticatedHandler, refuse http.HandlerFunc) AuthenticatedHandler {
 	return func(w http.ResponseWriter, r *http.Request, p *Principal) {
 		account, err := rt.accounts.accountOf(r.Context(), p)
 		if err != nil {
-			rt.accounts.fail(w, r, err)
+			rt.accounts.site.Fail(w, r, err)
 			return
 		}
 
@@ -115,38 +113,23 @@ func loginRedirect(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/login?"+url.Values{"next": {next}}.Encode(), http.StatusSeeOther)
 }
 
-type errorAnswer struct {
-	Error string `json:"error"`
-}
-
 func unauthenticatedJSON(w http.ResponseWriter, _ *http.Request) {
-	web.JSON(w, http.StatusUnauthorized, errorAnswer{Error: "Authentication required"})
+	web.JSON(w, http.StatusUnauthorized, web.ErrorAnswer{Error: "Authentication required"})
 }
 
 func apiKeyRequired(w http.ResponseWriter, _ *http.Request) {
-	web.JSON(w, http.StatusUnauthorized, errorAnswer{Error: "API key required"})
-}
-
-func noStoreJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Cache-Control", web.NoStore)
-	web.JSON(w, status, body)
+	web.JSON(w, http.StatusUnauthorized, web.ErrorAnswer{Error: "API key required"})
 }
 
 // Socket registers a WebSocket route: an unauthenticated handshake, and a cookie-authenticated one whose
 // Origin is not the allowed one, are refused with 403 before any upgrade; a key skips the Origin check.
 func (rt *Router) Socket(pattern string, handler AuthenticatedHandler) {
-	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		p, err := rt.accounts.authenticate(r.Context(), r)
-		if err != nil {
-			rt.accounts.fail(w, r, err)
-			return
-		}
-
+	rt.mux.HandleFunc(pattern, rt.withPrincipal(func(w http.ResponseWriter, r *http.Request, p *Principal) {
 		if p == nil || (!p.ByAPIKey && r.Header.Get("Origin") != rt.accounts.cfg.WSAllowedOrigin) {
 			rt.accounts.site.Error(w, r, http.StatusForbidden)
 			return
 		}
 
 		handler(w, r, p)
-	})
+	}))
 }

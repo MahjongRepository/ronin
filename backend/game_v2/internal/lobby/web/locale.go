@@ -1,7 +1,6 @@
 package web
 
 import (
-	"cmp"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -38,32 +37,18 @@ func requestLocale(r *http.Request) (locale string, fromCookie bool) {
 }
 
 func preferredLocale(acceptLanguage string) string {
-	type ranked struct {
-		quality  float64
-		position int
-		locale   string
-	}
-
-	var candidates []ranked
-	for position, entry := range strings.Split(acceptLanguage, ",") {
+	best, bestQuality := defaultLocale, 0.0
+	for entry := range strings.SplitSeq(acceptLanguage, ",") {
 		tag, params, _ := strings.Cut(entry, ";")
 		primary, _, _ := strings.Cut(strings.TrimSpace(tag), "-")
 		locale := strings.ToLower(primary)
 		quality, ok := qualityOf(params)
-		if !isLocale(locale) || !ok || quality <= 0 {
-			continue
+		if isLocale(locale) && ok && quality > bestQuality {
+			best, bestQuality = locale, quality
 		}
-
-		candidates = append(candidates, ranked{quality: quality, position: position, locale: locale})
 	}
 
-	if len(candidates) == 0 {
-		return defaultLocale
-	}
-
-	return slices.MinFunc(candidates, func(a, b ranked) int {
-		return cmp.Or(cmp.Compare(b.quality, a.quality), cmp.Compare(a.position, b.position))
-	}).locale
+	return best
 }
 
 func qualityOf(params string) (float64, bool) {

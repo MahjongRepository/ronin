@@ -141,7 +141,7 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	t.mu.Lock()
 	online := t.online[tournamentID]
 	if i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID }); i >= 0 {
-		refuse(online[i], replacedByNewConnection)
+		refuse(online[i], socket.ReplacedByNewConnection)
 		online[i] = c
 	} else {
 		t.online[tournamentID] = append(online, c)

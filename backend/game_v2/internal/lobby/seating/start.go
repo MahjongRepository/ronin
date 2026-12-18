@@ -44,7 +44,7 @@ func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPl
 	}
 
 	log := s.log.With("game_id", gameID)
-	log.Info("game transition starting", "players", usernames(players))
+	log.Info("game transition starting", "players", socket.Usernames(players))
 	characters, err := account.Characters(ctx, s.db, userIDs)
 	if err != nil {
 		s.handToGame(userIDs)
@@ -108,13 +108,4 @@ func newTicket() string {
 	raw := make([]byte, ticketBytes)
 	_, _ = rand.Read(raw)
 	return base64.RawURLEncoding.EncodeToString(raw)
-}
-
-func usernames(players []*socket.Conn) []string {
-	names := make([]string, len(players))
-	for i, p := range players {
-		names[i] = p.Principal.Username
-	}
-
-	return names
 }

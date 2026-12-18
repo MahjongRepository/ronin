@@ -33,7 +33,7 @@ type Player struct {
 
 const selectPlayerSQL = "SELECT id, username, password_hash, account_type, api_key_hash, is_admin, character FROM players "
 
-var ErrHumanAccount = errors.New("the username belongs to a human account")
+var errHumanAccount = errors.New("the username belongs to a human account")
 
 func findPlayer(ctx context.Context, conn *sql.DB, where string, value string) (*Player, error) {
 	var p Player
@@ -107,7 +107,7 @@ func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string
 }
 
 // IssueBotAPIKey gives the bot named name a fresh API key, registering it when missing, and returns the
-// raw key, which is never stored; ErrHumanAccount when the name is a human's.
+// raw key, which is never stored; a human's name is refused.
 func IssueBotAPIKey(ctx context.Context, conn *sql.DB, name string) (string, error) {
 	existing, err := playerByUsername(ctx, conn, name)
 	if err != nil {
@@ -131,16 +131,16 @@ func IssueBotAPIKey(ctx context.Context, conn *sql.DB, name string) (string, err
 	}
 
 	if existing.AccountType != accountBot {
-		return "", ErrHumanAccount
+		return "", errHumanAccount
 	}
 
 	return key, setAPIKeyHash(ctx, conn, existing.UserID, keyHash)
 }
 
-var ErrBotAccount = errors.New("the username belongs to a bot account")
+var errBotAccount = errors.New("the username belongs to a bot account")
 
 // IssueHumanAPIKey gives the human named username a fresh API token, registering it with a random password
-// nobody knows when missing, and returns its user id and the raw token; ErrBotAccount for a bot's name.
+// nobody knows when missing, and returns its user id and the raw token; a bot's name is refused.
 func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcryptCost int) (userID, key string, err error) {
 	existing, err := playerByUsername(ctx, conn, username)
 	if err != nil {
@@ -150,7 +150,7 @@ func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcrypt
 	key, keyHash := newToken()
 	if existing != nil {
 		if existing.AccountType != accountHuman {
-			return "", "", ErrBotAccount
+			return "", "", errBotAccount
 		}
 
 		return existing.UserID, key, setAPIKeyHash(ctx, conn, existing.UserID, keyHash)
@@ -178,9 +178,9 @@ func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcrypt
 	})
 }
 
-var ErrNoAccount = errors.New("no account has this username")
+var errNoAccount = errors.New("no account has this username")
 
-// SetAdmin grants or revokes the admin flag of the account named username; ErrNoAccount when none has it.
+// SetAdmin grants or revokes the admin flag of the account named username, failing when none has it.
 func SetAdmin(ctx context.Context, conn *sql.DB, username string, isAdmin bool) error {
 	return db.Write(ctx, conn, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, "UPDATE players SET is_admin = ? WHERE username = ? COLLATE NOCASE",
@@ -195,7 +195,7 @@ func SetAdmin(ctx context.Context, conn *sql.DB, username string, isAdmin bool) 
 		}
 
 		if changed == 0 {
-			return fmt.Errorf("%s: %w", username, ErrNoAccount)
+			return fmt.Errorf("%s: %w", username, errNoAccount)
 		}
 
 		return nil

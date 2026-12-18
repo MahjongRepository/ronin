@@ -18,7 +18,7 @@ func (g *Games) replayPage(w http.ResponseWriter, r *http.Request, p *account.Pr
 
 	game, err := playedGameByID(r.Context(), g.db, r.PathValue("game_id"))
 	if err != nil {
-		g.fail(w, r, err)
+		g.site.Fail(w, r, err)
 		return
 	}
 
@@ -55,12 +55,12 @@ func (g *Games) gameSession(w http.ResponseWriter, r *http.Request, p *account.P
 	seat, err := g.gameServer.SeatOf(r.Context(), p.UserID)
 	switch {
 	case errors.Is(err, gameserver.ErrNotFound):
-		noStoreJSON(w, http.StatusNotFound, errorAnswer{Error: "not_playing"})
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: "not_playing"})
 	case err != nil:
 		if g.warnUnlessClientGone(r, "game handoff lookup failed", "username", p.Username, "error", err) {
-			noStoreJSON(w, http.StatusServiceUnavailable, errorAnswer{Error: "game_lookup_failed"})
+			web.NoStoreJSON(w, http.StatusServiceUnavailable, web.ErrorAnswer{Error: "game_lookup_failed"})
 		}
 	default:
-		noStoreJSON(w, http.StatusOK, seat.Handoff(g.cfg.GameServerWSURL, g.cfg.GameClientURL))
+		web.NoStoreJSON(w, http.StatusOK, seat.Handoff(g.cfg.GameServerWSURL, g.cfg.GameClientURL))
 	}
 }

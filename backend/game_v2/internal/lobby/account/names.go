@@ -80,7 +80,7 @@ func newAuthError(code string, params map[string]any) *authError {
 	return &authError{Code: code, Params: params}
 }
 
-func validateUsername(username string) *authError {
+func validateUsername(username string) error {
 	if prefix := reservedPrefixOf(username); prefix != "" {
 		return newAuthError(codeReservedPrefix, map[string]any{"prefix": prefix})
 	}
@@ -96,7 +96,7 @@ func validateUsername(username string) *authError {
 	return nil
 }
 
-func validateBotName(name string) *authError {
+func validateBotName(name string) error {
 	if err := validateNameLength(name); err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func validateBotName(name string) *authError {
 	return nil
 }
 
-func validateNameLength(name string) *authError {
+func validateNameLength(name string) error {
 	length := utf8.RuneCountInString(name)
 	if length < usernameMinLength || length > usernameMaxLength {
 		return newAuthError(codeUsernameLength, map[string]any{"min": usernameMinLength, "max": usernameMaxLength})
@@ -138,7 +138,7 @@ func isAISeparator(r rune) bool {
 	return r == '_' || r == '\u2212' || r == '\u30fc' || unicode.Is(unicode.Pd, r)
 }
 
-func validatePassword(password string) *authError {
+func validatePassword(password string) error {
 	length := utf8.RuneCountInString(password)
 	if length < passwordMinLength || length > passwordMaxLength {
 		return newAuthError(codePasswordLength, map[string]any{"min": passwordMinLength, "max": passwordMaxLength})

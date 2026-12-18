@@ -73,7 +73,7 @@ func Open(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
 		return nil, errors.Join(fmt.Errorf("create schema in %s: %w", path, err), conn.Close())
 	}
 
-	hardenPermissions(path, logger)
+	HardenPermissions(path, logger)
 
 	return &DB{conn: conn, logger: logger}, nil
 }
@@ -83,7 +83,8 @@ func (db *DB) Close() error {
 	return db.conn.Close()
 }
 
-func hardenPermissions(path string, logger *slog.Logger) {
+// HardenPermissions makes the database file at path and its WAL files owner-only, logging what it cannot.
+func HardenPermissions(path string, logger *slog.Logger) {
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		file := path + suffix
 		err := os.Chmod(file, databaseFileMode)

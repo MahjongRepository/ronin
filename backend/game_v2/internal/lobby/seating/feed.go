@@ -28,7 +28,6 @@ type gamesSnapshot struct {
 	games          []gameserver.PlayingGame
 	playingUserIDs []string
 	bots           map[BotLevel]int
-	maintenance    bool
 	encoded        [2][]byte
 }
 
@@ -201,7 +200,7 @@ func (s *Seating) publishGamesLocked(
 		return
 	}
 
-	snapshot := &gamesSnapshot{games: games, playingUserIDs: playingUserIDs, bots: bots, maintenance: maintenance}
+	snapshot := &gamesSnapshot{games: games, playingUserIDs: playingUserIDs, bots: bots}
 	for i, playing := range [...]bool{false, true} {
 		encoded, err := json.Marshal(gamesMessage{
 			Type: "games", Games: games, BotsAvailable: bots, Playing: playing, Maintenance: maintenance,

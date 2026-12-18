@@ -3,6 +3,7 @@ package monitoring
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -245,7 +246,7 @@ func queryBucketValues(ctx context.Context, conn *sql.Conn, columns int, query s
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = joinClose(err, rows) }()
+	defer func() { err = errors.Join(err, rows.Close()) }()
 
 	values = make([]map[int]float64, columns)
 	for i := range values {

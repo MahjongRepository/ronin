@@ -131,7 +131,7 @@ func (s *Seating) seatLocked(r *room, c *socket.Conn) string {
 		displaced := m.conn
 		m.conn, m.disconnectedAt = c, time.Time{}
 		c.SendJSON(s.joinedLocked(r, c))
-		refuse(displaced, replacedByNewConnection)
+		refuse(displaced, socket.ReplacedByNewConnection)
 		s.logAfterUnlock(s.log.Info, "room seat taken over by a new connection", "room_id", r.id, "username", c.Principal.Username)
 		s.broadcastLocked(r, s.roomStateLocked(r, "player_ready_changed", nil), c)
 		return ""
@@ -332,11 +332,11 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 	}
 
 	if !req.Quick {
-		s.rememberGameLocked(gameID, r, RoomSettings{Bots: req.Bots, Tsumogiri: req.Tsumogiri})
+		s.rememberGameLocked(gameID, r, roomSettings{Bots: req.Bots, Tsumogiri: req.Tsumogiri})
 	}
 
 	s.removeRoomLocked(r)
-	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "bots", usernames(claimed))
+	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "bots", socket.Usernames(claimed))
 	return true
 }
 

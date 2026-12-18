@@ -13,10 +13,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
-type errorAnswer struct {
-	Error string `json:"error"`
-}
-
 type roomsAnswer struct {
 	Rooms       []roomSummary `json:"rooms"`
 	MyRoom      *string       `json:"my_room"`
@@ -36,11 +32,6 @@ type roomGoneAnswer struct {
 	GameURL *string `json:"game_url"`
 }
 
-func noStoreJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Cache-Control", web.NoStore)
-	web.JSON(w, status, body)
-}
-
 func roomConfigOf(r *http.Request, roomID, name string) roomConfig {
 	return roomConfig{
 		RoomName:      name,
@@ -51,7 +42,7 @@ func roomConfigOf(r *http.Request, roomID, name string) roomConfig {
 
 func (s *Seating) failMaintenanceRead(w http.ResponseWriter, err error) {
 	s.log.Error("read maintenance mode", "error", err)
-	noStoreJSON(w, http.StatusInternalServerError, errorAnswer{Error: internalError})
+	web.NoStoreJSON(w, http.StatusInternalServerError, web.ErrorAnswer{Error: internalError})
 }
 
 func (s *Seating) listRooms(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -70,7 +61,7 @@ func (s *Seating) listRooms(w http.ResponseWriter, r *http.Request, p *account.P
 	}
 	s.unlock()
 
-	noStoreJSON(w, http.StatusOK, answer)
+	web.NoStoreJSON(w, http.StatusOK, answer)
 }
 
 func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.Principal) {
@@ -83,7 +74,7 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 		Listed *bool `json:"listed"`
 	}
 	if json.Unmarshal(raw, &body) != nil {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_body"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return
 	}
 
@@ -98,20 +89,23 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 		s.failMaintenanceRead(w, err)
 		return
 	case maintenance:
-		noStoreJSON(w, http.StatusServiceUnavailable, errorAnswer{Error: maintenanceMode})
+		web.NoStoreJSON(w, http.StatusServiceUnavailable, web.ErrorAnswer{Error: maintenanceMode})
 		return
 	}
 
-	roomID, name := s.CreateRoom(body.Listed == nil || *body.Listed)
-	config := roomConfigOf(r, roomID, name)
-	config.RoomID = roomID
-	noStoreJSON(w, http.StatusCreated, config)
+	s.mu.Lock()
+	created := s.createRoomLocked(body.Listed == nil || *body.Listed, nil, nil)
+	config := roomConfigOf(r, created.id, created.name)
+	s.unlock()
+
+	config.RoomID = created.id
+	web.NoStoreJSON(w, http.StatusCreated, config)
 }
 
 func (s *Seating) roomConfig(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	roomID := r.PathValue("room_id")
 	if name, ok := s.roomName(roomID); ok {
-		noStoreJSON(w, http.StatusOK, roomConfigOf(r, roomID, name))
+		web.NoStoreJSON(w, http.StatusOK, roomConfigOf(r, roomID, name))
 		return
 	}
 
@@ -125,5 +119,5 @@ func (s *Seating) roomConfig(w http.ResponseWriter, r *http.Request, p *account.
 		s.log.Warn("game handoff lookup failed", "username", p.Username, "error", err)
 	}
 
-	noStoreJSON(w, http.StatusNotFound, answer)
+	web.NoStoreJSON(w, http.StatusNotFound, answer)
 }

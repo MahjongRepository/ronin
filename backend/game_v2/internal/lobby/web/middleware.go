@@ -155,15 +155,15 @@ func ReadBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 
 	switch _, tooLarge := errors.AsType[*http.MaxBytesError](err); {
 	case tooLarge:
-		JSON(w, http.StatusRequestEntityTooLarge, errorBody{Error: "Request body too large"})
+		JSON(w, http.StatusRequestEntityTooLarge, ErrorAnswer{Error: "Request body too large"})
 	case r.Context().Err() == nil:
-		JSON(w, http.StatusBadRequest, errorBody{Error: "invalid_body"})
+		JSON(w, http.StatusBadRequest, ErrorAnswer{Error: "invalid_body"})
 	}
 
 	return nil, false
 }
 
-type errorBody struct {
+type ErrorAnswer struct {
 	Error string `json:"error"`
 }
 
@@ -176,4 +176,14 @@ func JSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_, _ = w.Write(encoded)
+}
+
+func NoStoreJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Cache-Control", NoStore)
+	JSON(w, status, body)
+}
+
+func (s *Site) Fail(w http.ResponseWriter, r *http.Request, err error) {
+	s.logger.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+	s.Error(w, r, http.StatusInternalServerError)
 }

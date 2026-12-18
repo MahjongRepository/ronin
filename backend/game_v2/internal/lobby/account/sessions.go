@@ -99,13 +99,13 @@ func insertSession(ctx context.Context, tx *sql.Tx, s session) error {
 	return err
 }
 
-func (a *Accounts) startSession(ctx context.Context, p *Player, replacing string, insertFirst *Player) (string, error) {
+func (a *Accounts) startSession(ctx context.Context, p *Player, replacing string, isNewPlayer bool) (string, error) {
 	token, tokenHash := newToken()
 	now := a.now()
 	replacingHash := hashOptionalToken(replacing)
 	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
-		if insertFirst != nil {
-			if err := insertPlayer(ctx, tx, *insertFirst); err != nil {
+		if isNewPlayer {
+			if err := insertPlayer(ctx, tx, *p); err != nil {
 				return err
 			}
 		}
@@ -222,6 +222,6 @@ func hashOptionalToken(token string) string {
 
 func (a *Accounts) revoke(credentialHash string) {
 	if credentialHash != "" {
-		a.sockets.CloseAll(credentialHash)
+		a.sockets.closeAll(credentialHash)
 	}
 }

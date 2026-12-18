@@ -18,14 +18,6 @@ import (
 
 const metricsBusyTimeout = 2 * time.Second
 
-type readFailure string
-
-const (
-	failureNone           readFailure = ""
-	failureNeverCollected readFailure = "never_collected"
-	failureUnavailable    readFailure = "unavailable"
-)
-
 // metricsReader reads the collector's metrics.db read-only through one short-lived connection per page,
 // never through the lobby's own database handle.
 type metricsReader struct {
@@ -33,16 +25,16 @@ type metricsReader struct {
 	logger *slog.Logger
 }
 
-func (m metricsReader) open(ctx context.Context) (*sql.DB, *sql.Conn, readFailure) {
+func (m metricsReader) open(ctx context.Context) (*sql.DB, *sql.Conn, chartState) {
 	_, err := os.Stat(m.path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, failureNeverCollected
+		return nil, nil, stateNeverCollected
 	}
 
 	absolute, err := filepath.Abs(m.path)
 	if err != nil {
 		m.logger.Warn("metrics database could not be opened", "path", m.path, "error", err)
-		return nil, nil, failureUnavailable
+		return nil, nil, stateUnavailable
 	}
 
 	dsn := fmt.Sprintf("file:%s?mode=ro&_busy_timeout=%d", (&url.URL{Path: absolute}).EscapedPath(),
@@ -50,7 +42,7 @@ func (m metricsReader) open(ctx context.Context) (*sql.DB, *sql.Conn, readFailur
 	metricsDB, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		m.logger.Warn("metrics database could not be opened", "path", m.path, "error", err)
-		return nil, nil, failureUnavailable
+		return nil, nil, stateUnavailable
 	}
 
 	conn, err := metricsDB.Conn(ctx)
@@ -61,10 +53,10 @@ func (m metricsReader) open(ctx context.Context) (*sql.DB, *sql.Conn, readFailur
 	if err != nil {
 		m.logger.Warn("metrics database could not be opened", "path", m.path, "error", err)
 		closeQuietly(metricsDB, conn)
-		return nil, nil, failureUnavailable
+		return nil, nil, stateUnavailable
 	}
 
-	return metricsDB, conn, failureNone
+	return metricsDB, conn, stateReadable
 }
 
 func closeQuietly(metricsDB *sql.DB, conn *sql.Conn) {
@@ -87,11 +79,11 @@ func isNotYetCreated(err error) bool {
 
 // failureOf classifies a failed query: a missing table or column was never collected, anything else
 // (locked, malformed, corrupt) is unavailable and logged.
-func (m metricsReader) failureOf(err error) readFailure {
+func (m metricsReader) failureOf(err error) chartState {
 	if isNotYetCreated(err) {
-		return failureNeverCollected
+		return stateNeverCollected
 	}
 
 	m.logger.Warn("metrics database read failed", "path", m.path, "error", err)
-	return failureUnavailable
+	return stateUnavailable
 }

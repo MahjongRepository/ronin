@@ -47,8 +47,8 @@ func (s *Sockets) Add(credentialHash string, closeSocket func()) (remove func())
 	}
 }
 
-// CloseAll calls the closer of every socket credentialHash admitted, outside the lock.
-func (s *Sockets) CloseAll(credentialHash string) {
+// closeAll calls the closer of every socket credentialHash admitted, outside the lock.
+func (s *Sockets) closeAll(credentialHash string) {
 	s.mu.Lock()
 	held := s.byCredential[credentialHash]
 	delete(s.byCredential, credentialHash)

@@ -81,7 +81,7 @@ func (s *Seating) standBy(r *http.Request, c *socket.Conn, level BotLevel) bool 
 
 	c.SendJSON(map[string]string{"type": "standby_joined"})
 	if displaced != nil {
-		refuse(displaced, replacedByNewConnection)
+		refuse(displaced, socket.ReplacedByNewConnection)
 		s.log.Info("standby entry taken over by a new connection", "username", c.Principal.Username)
 		return true
 	}

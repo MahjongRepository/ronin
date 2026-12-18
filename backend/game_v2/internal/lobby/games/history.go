@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
 const historyPageSize = 24
@@ -222,7 +223,7 @@ func (g *Games) history(w http.ResponseWriter, r *http.Request, p *account.Princ
 	query := r.URL.Query()
 	page, err := completedGames(r.Context(), g.db, historyFilterOf(query, p.UserID), query.Get("before"))
 	if err != nil {
-		g.fail(w, r, err)
+		g.site.Fail(w, r, err)
 		return
 	}
 
@@ -230,7 +231,7 @@ func (g *Games) history(w http.ResponseWriter, r *http.Request, p *account.Princ
 	for _, entry := range page.games {
 		view, viewErr := historyEntryOf(entry, p.UserID)
 		if viewErr != nil {
-			g.fail(w, r, viewErr)
+			g.site.Fail(w, r, viewErr)
 			return
 		}
 
@@ -241,7 +242,7 @@ func (g *Games) history(w http.ResponseWriter, r *http.Request, p *account.Princ
 		answer.NextBefore = &page.games[len(page.games)-1].game.GameID
 	}
 
-	noStoreJSON(w, http.StatusOK, answer)
+	web.NoStoreJSON(w, http.StatusOK, answer)
 }
 
 func replayPageURL(gameID string, seat *int) string {

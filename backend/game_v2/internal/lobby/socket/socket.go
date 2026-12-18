@@ -29,9 +29,11 @@ const (
 )
 
 const (
-	StatusRevoked  websocket.StatusCode = 4001
-	revokedReason                       = "credential_revoked"
-	shutdownStatus                      = websocket.StatusServiceRestart
+	StatusRefused           websocket.StatusCode = 4000
+	StatusRevoked           websocket.StatusCode = 4001
+	ReplacedByNewConnection                      = "replaced_by_new_connection"
+	revokedReason                                = "credential_revoked"
+	shutdownStatus                               = websocket.StatusServiceRestart
 )
 
 var (
@@ -202,6 +204,15 @@ func newConn(p *account.Principal, logger *slog.Logger) *Conn {
 	}
 	c.clientCloseStatus.Store(-1)
 	return c
+}
+
+func Usernames(conns []*Conn) []string {
+	names := make([]string, len(conns))
+	for i, c := range conns {
+		names[i] = c.Principal.Username
+	}
+
+	return names
 }
 
 // SendJSON encodes v and queues it; dropped once the socket closed or was dropped.

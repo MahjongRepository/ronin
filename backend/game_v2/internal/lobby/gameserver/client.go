@@ -170,20 +170,17 @@ func (c *Client) CreateGame(ctx context.Context, game NewGame) error {
 
 // WithdrawGame drops a game whose creation went unanswered, at best effort and even once ctx is done:
 // a failure is logged and leaves an orphan, if any, to the game server's pending timeout.
-func (c *Client) WithdrawGame(ctx context.Context, gameID string) bool {
+func (c *Client) WithdrawGame(ctx context.Context, gameID string) {
 	a, err := c.call(context.WithoutCancel(ctx), withdrawTimeout, http.MethodDelete, gamePath(gameID), nil, nil)
 	switch {
 	case err != nil:
 		c.logger.Warn("game withdrawal failed, an orphan holds its players until its pending timeout",
 			"game_id", gameID, "error", err)
-		return false
 	case a.status != http.StatusNoContent:
 		c.logger.Warn("game server kept the withdrawn game", "game_id", gameID, "status", a.status)
-		return false
+	default:
+		c.logger.Info("game withdrawn", "game_id", gameID)
 	}
-
-	c.logger.Info("game withdrawn", "game_id", gameID)
-	return true
 }
 
 // IsPlaying reports whether the user has a seat in a game. It fails open: a failed lookup is logged

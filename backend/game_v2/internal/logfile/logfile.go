@@ -20,7 +20,7 @@ const (
 	movedCheckInterval = time.Second
 )
 
-type File struct {
+type rotatingFile struct {
 	mu        sync.Mutex
 	path      string
 	file      *os.File
@@ -28,13 +28,13 @@ type File struct {
 	checkedAt time.Time
 }
 
-func Open(dir string, now func() time.Time) (*File, error) {
+func openRotating(dir string, now func() time.Time) (*rotatingFile, error) {
 	err := os.MkdirAll(dir, dirMode)
 	if err != nil {
 		return nil, fmt.Errorf("create log dir %s: %w", dir, err)
 	}
 
-	w := &File{path: filepath.Join(dir, fileName), now: now, checkedAt: now()}
+	w := &rotatingFile{path: filepath.Join(dir, fileName), now: now, checkedAt: now()}
 	err = w.reopen()
 	if err != nil {
 		return nil, err
@@ -43,7 +43,7 @@ func Open(dir string, now func() time.Time) (*File, error) {
 	return w, nil
 }
 
-func (w *File) reopen() error {
+func (w *rotatingFile) reopen() error {
 	file, err := os.OpenFile(w.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, fileMode)
 	if err != nil {
 		return fmt.Errorf("open log file %s: %w", w.path, err)
@@ -63,7 +63,7 @@ func (w *File) reopen() error {
 	return nil
 }
 
-func (w *File) reopenIfMoved() error {
+func (w *rotatingFile) reopenIfMoved() error {
 	now := w.now()
 	if now.Sub(w.checkedAt) < movedCheckInterval {
 		return nil
@@ -77,7 +77,7 @@ func (w *File) reopenIfMoved() error {
 	return w.reopen()
 }
 
-func (w *File) moved() bool {
+func (w *rotatingFile) moved() bool {
 	onDisk, err := os.Stat(w.path)
 	if err != nil {
 		return true
@@ -87,7 +87,7 @@ func (w *File) moved() bool {
 	return err != nil || !os.SameFile(onDisk, open)
 }
 
-func (w *File) Write(p []byte) (int, error) {
+func (w *rotatingFile) Write(p []byte) (int, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
@@ -99,7 +99,7 @@ func (w *File) Write(p []byte) (int, error) {
 	return w.file.Write(p)
 }
 
-func (w *File) Close() error {
+func (w *rotatingFile) Close() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
@@ -110,7 +110,7 @@ func NewLogger(dir string, level slog.Level, json bool) (*slog.Logger, func() er
 	var out io.Writer = os.Stdout
 	closeLog := func() error { return nil }
 	if dir != "" {
-		file, err := Open(dir, time.Now)
+		file, err := openRotating(dir, time.Now)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -128,7 +128,7 @@ func NewLogger(dir string, level slog.Level, json bool) (*slog.Logger, func() er
 
 var errLevel = errors.New("must be one of CRITICAL, DEBUG, ERROR, INFO, WARNING")
 
-const LevelCritical = slog.LevelError + 4
+const levelCritical = slog.LevelError + 4
 
 func ParseLevel(value string) (slog.Level, error) {
 	switch strings.ToUpper(strings.TrimSpace(value)) {
@@ -141,7 +141,7 @@ func ParseLevel(value string) (slog.Level, error) {
 	case "ERROR":
 		return slog.LevelError, nil
 	case "CRITICAL":
-		return LevelCritical, nil
+		return levelCritical, nil
 	}
 
 	return 0, errLevel

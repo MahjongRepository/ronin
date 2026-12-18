@@ -21,8 +21,6 @@ const (
 	pluralParam  = "count"
 )
 
-var locales = []string{"en", "ja", "ru"}
-
 var pluralCategories = map[string][]string{
 	"en": {"one", "other"},
 	"ja": {"other"},
@@ -30,9 +28,10 @@ var pluralCategories = map[string][]string{
 }
 
 var (
+	locales     = slices.Sorted(maps.Keys(pluralCategories))
 	placeholder = regexp.MustCompile(`\{([a-z][a-z0-9_]*)\}`)
 	htmlTag     = regexp.MustCompile(`<[A-Za-z/]`)
-	keyShape    = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`)
+	keyShape    = regexp.MustCompile("^" + keyPattern + "$")
 )
 
 type problem struct {

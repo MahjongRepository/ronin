@@ -107,13 +107,13 @@ func (g *Games) observe(w http.ResponseWriter, r *http.Request) {
 
 func (g *Games) answerRefusable(w http.ResponseWriter, r *http.Request, err error, failure string) bool {
 	if refusal, refused := errors.AsType[*gameserver.RefusedError](err); refused {
-		web.JSON(w, http.StatusBadRequest, errorAnswer{Error: refusal.Code})
+		web.JSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: refusal.Code})
 		return false
 	}
 
 	if err != nil {
 		if g.warnUnlessClientGone(r, failure, "error", err) {
-			web.JSON(w, http.StatusBadGateway, errorAnswer{Error: "unavailable"})
+			web.JSON(w, http.StatusBadGateway, web.ErrorAnswer{Error: "unavailable"})
 		}
 
 		return false
@@ -139,12 +139,12 @@ func (g *Games) tileImage(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	key := tileImageKey{notation: notation, height: query.Get("h"), hasHeight: query.Has("h")}
 	if utf8.RuneCountInString(notation) > maxTileNotationChars {
-		web.JSON(w, http.StatusBadRequest, errorAnswer{Error: "too_many_tiles"})
+		web.JSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "too_many_tiles"})
 		return
 	}
 
 	if utf8.RuneCountInString(key.height) > maxTileHeightChars {
-		web.JSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_height"})
+		web.JSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_height"})
 		return
 	}
 

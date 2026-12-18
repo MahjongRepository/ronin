@@ -6,11 +6,8 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
-	"net/http"
 	"sync"
 	"time"
-
-	"github.com/coder/websocket"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
@@ -20,13 +17,10 @@ import (
 )
 
 const (
-	tournamentNotFound      = "tournament_not_found"
-	tournamentFinished      = "tournament_finished"
-	tournamentDeleted       = "tournament_deleted"
-	replacedByNewConnection = "replaced_by_new_connection"
-	internalError           = "internal_error"
-
-	statusRefused websocket.StatusCode = 4000
+	tournamentNotFound = "tournament_not_found"
+	tournamentFinished = "tournament_finished"
+	tournamentDeleted  = "tournament_deleted"
+	internalError      = "internal_error"
 
 	defaultPollInterval = 3 * time.Second
 )
@@ -109,15 +103,6 @@ func (t *Tournaments) Loops() []func(context.Context) {
 	return []func(context.Context){t.pollGameEnds}
 }
 
-func noStoreJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Cache-Control", web.NoStore)
-	web.JSON(w, status, body)
-}
-
-type errorAnswer struct {
-	Error string `json:"error"`
-}
-
 type errorMessage struct {
 	Type    string `json:"type"`
 	Message string `json:"message"`
@@ -125,7 +110,7 @@ type errorMessage struct {
 
 func refuse(c *socket.Conn, reason string) {
 	c.SendJSON(errorMessage{Type: "error", Message: reason})
-	c.Close(statusRefused, reason)
+	c.Close(socket.StatusRefused, reason)
 }
 
 func epochSeconds(t time.Time) float64 {

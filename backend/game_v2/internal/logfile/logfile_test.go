@@ -10,7 +10,7 @@ import (
 func TestFile_WhenTheLogIsRotatedAway_ShouldReopenItsPath(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Unix(0, 0)
-	w, err := Open(dir, func() time.Time { return now })
+	w, err := openRotating(dir, func() time.Time { return now })
 	if err != nil {
 		t.Fatalf("Open error = %v", err)
 	}

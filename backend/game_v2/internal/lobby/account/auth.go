@@ -2,11 +2,14 @@ package account
 
 import (
 	"context"
+	"maps"
 	"net"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
 const (
@@ -99,35 +102,26 @@ func hostOf(hostPort string) string {
 }
 
 const (
-	guestLoginBurst       = 10
-	guestLoginRefillEvery = 360 * time.Second
-	rateLimitPruneEvery   = time.Minute
+	guestLoginBurst      = 10
+	guestLoginsPerSecond = 1.0 / 360
+	rateLimitPruneEvery  = time.Minute
 )
 
-type tokenBucket struct {
-	tokens     float64
-	lastRefill time.Time
-}
-
 type keyedRateLimiter struct {
-	mu          sync.Mutex
-	refillEvery time.Duration
-	burst       float64
-	buckets     map[string]*tokenBucket
-	nextPrune   time.Time
+	mu        sync.Mutex
+	perSecond float64
+	burst     float64
+	buckets   map[string]*web.TokenBucket
+	nextPrune time.Time
 }
 
-func newKeyedRateLimiter(refillEvery time.Duration, burst int) *keyedRateLimiter {
+func newKeyedRateLimiter(perSecond, burst float64) *keyedRateLimiter {
 	return &keyedRateLimiter{
-		refillEvery: refillEvery,
-		burst:       float64(burst),
-		buckets:     map[string]*tokenBucket{},
-		nextPrune:   time.Now().Add(rateLimitPruneEvery),
+		perSecond: perSecond,
+		burst:     burst,
+		buckets:   map[string]*web.TokenBucket{},
+		nextPrune: time.Now().Add(rateLimitPruneEvery),
 	}
-}
-
-func (l *keyedRateLimiter) refilled(b *tokenBucket, now time.Time) float64 {
-	return min(l.burst, b.tokens+float64(now.Sub(b.lastRefill))/float64(l.refillEvery))
 }
 
 func (l *keyedRateLimiter) consume(key string) bool {
@@ -136,27 +130,15 @@ func (l *keyedRateLimiter) consume(key string) bool {
 
 	now := time.Now()
 	if !now.Before(l.nextPrune) {
-		for k, b := range l.buckets {
-			if l.refilled(b, now) >= l.burst {
-				delete(l.buckets, k)
-			}
-		}
-
+		maps.DeleteFunc(l.buckets, func(_ string, b *web.TokenBucket) bool { return b.IsFull(now) })
 		l.nextPrune = now.Add(rateLimitPruneEvery)
 	}
 
 	b, ok := l.buckets[key]
 	if !ok {
-		b = &tokenBucket{tokens: l.burst, lastRefill: now}
+		b = web.NewTokenBucket(l.perSecond, l.burst, now)
 		l.buckets[key] = b
 	}
 
-	b.tokens = l.refilled(b, now)
-	b.lastRefill = now
-	if b.tokens < 1 {
-		return false
-	}
-
-	b.tokens--
-	return true
+	return b.Allow(now)
 }

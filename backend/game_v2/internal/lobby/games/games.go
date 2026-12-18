@@ -69,20 +69,6 @@ func (g *Games) warnUnlessClientGone(r *http.Request, msg string, args ...any) b
 	return true
 }
 
-func (g *Games) fail(w http.ResponseWriter, r *http.Request, err error) {
-	g.logger.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-	g.site.Error(w, r, http.StatusInternalServerError)
-}
-
-type errorAnswer struct {
-	Error string `json:"error"`
-}
-
-func noStoreJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Cache-Control", web.NoStore)
-	web.JSON(w, status, body)
-}
-
 func writeBytes(w http.ResponseWriter, contentType, cacheControl string, body []byte) {
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Cache-Control", cacheControl)

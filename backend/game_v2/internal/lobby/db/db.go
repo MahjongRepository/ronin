@@ -20,7 +20,6 @@ import (
 )
 
 const (
-	fileMode    = 0o600
 	dirMode     = 0o750
 	busyTimeout = 5 * time.Second
 )
@@ -62,7 +61,7 @@ func Open(ctx context.Context, dbPath string, logger *slog.Logger) (*sql.DB, err
 		logger.Info("database migrated", "migrations", applied)
 	}
 
-	hardenPermissions(dbPath, logger)
+	store.HardenPermissions(dbPath, logger)
 
 	return conn, nil
 }
@@ -164,15 +163,4 @@ func ledger(ctx context.Context, tx *sql.Tx) (done map[string]bool, err error) {
 	}
 
 	return done, rows.Err()
-}
-
-func hardenPermissions(dbPath string, logger *slog.Logger) {
-	for _, suffix := range []string{"", "-wal", "-shm"} {
-		file := dbPath + suffix
-		err := os.Chmod(file, fileMode)
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			logger.Warn("could not set file permissions",
-				"permissions", fmt.Sprintf("%O", fileMode), "path", file, "error", err)
-		}
-	}
 }

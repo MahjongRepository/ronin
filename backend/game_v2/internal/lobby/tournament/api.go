@@ -52,10 +52,10 @@ func (t *Tournaments) apiOwnedTournament(w http.ResponseWriter, r *http.Request,
 	switch {
 	case err != nil:
 		t.log.Error("read a tournament", "error", err)
-		web.JSON(w, http.StatusInternalServerError, errorAnswer{Error: internalError})
+		web.JSON(w, http.StatusInternalServerError, web.ErrorAnswer{Error: internalError})
 		return nil, false
 	case found == nil || found.OwnerUserID != p.UserID:
-		web.JSON(w, http.StatusNotFound, errorAnswer{Error: tournamentNotFound})
+		web.JSON(w, http.StatusNotFound, web.ErrorAnswer{Error: tournamentNotFound})
 		return nil, false
 	}
 
@@ -71,7 +71,7 @@ func (t *Tournaments) snapshot(w http.ResponseWriter, r *http.Request, p *accoun
 	games, err := listGames(r.Context(), t.db, found.ID)
 	if err != nil {
 		t.log.Error("list a tournament's games", "tournament_id", found.ID, "error", err)
-		web.JSON(w, http.StatusInternalServerError, errorAnswer{Error: internalError})
+		web.JSON(w, http.StatusInternalServerError, web.ErrorAnswer{Error: internalError})
 		return
 	}
 
@@ -126,7 +126,7 @@ func (t *Tournaments) startGames(w http.ResponseWriter, r *http.Request, p *acco
 	}
 
 	if found.FinishedAt != nil {
-		web.JSON(w, http.StatusConflict, errorAnswer{Error: tournamentFinished})
+		web.JSON(w, http.StatusConflict, web.ErrorAnswer{Error: tournamentFinished})
 		return
 	}
 
@@ -137,7 +137,7 @@ func (t *Tournaments) startGames(w http.ResponseWriter, r *http.Request, p *acco
 
 	tables, ok := parseTables(raw)
 	if !ok {
-		web.JSON(w, http.StatusBadRequest, errorAnswer{Error: invalidGames})
+		web.JSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: invalidGames})
 		return
 	}
 
@@ -196,7 +196,7 @@ func (t *Tournaments) startTable(ctx context.Context, tournamentID string, names
 		return tableResult{Error: reason}
 	}
 
-	started := game{GameID: gameID, TournamentID: tournamentID, Players: usernames(players), CreatedAt: epochSeconds(time.Now())}
+	started := game{GameID: gameID, TournamentID: tournamentID, Players: socket.Usernames(players), CreatedAt: epochSeconds(time.Now())}
 	if err = addGame(context.WithoutCancel(ctx), t.db, started); err != nil {
 		t.log.Error("record a tournament game", "tournament_id", tournamentID, "game_id", gameID, "error", err)
 	}
@@ -251,13 +251,4 @@ func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 	t.tracked[started.GameID] = started
 	t.publishLocked(started.TournamentID, gameStarted{Type: "game_started", GameID: started.GameID, Players: started.Players}, nil)
 	t.publishLocked(started.TournamentID, t.presenceLocked(started.TournamentID), nil)
-}
-
-func usernames(players []*socket.Conn) []string {
-	names := make([]string, len(players))
-	for i, c := range players {
-		names[i] = c.Principal.Username
-	}
-
-	return names
 }

@@ -11,10 +11,9 @@ import (
 	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 )
-
-const accountBot = "bot"
 
 var leadingGameTypes = [...]string{"hanchan", "tonpusen"}
 
@@ -52,10 +51,10 @@ type statsCard struct {
 }
 
 func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (card *statsCard, err error) {
-	var userID, accountType string
+	var userID string
 	card = &statsCard{Categories: []statsCategory{}}
-	err = conn.QueryRowContext(ctx, "SELECT id, username, account_type FROM players WHERE "+where, value).
-		Scan(&userID, &card.Username, &accountType)
+	err = conn.QueryRowContext(ctx, "SELECT id, username, account_type = 'bot' FROM players WHERE "+where, value).
+		Scan(&userID, &card.Username, &card.IsBot)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -64,7 +63,6 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 		return nil, fmt.Errorf("read a stats card's player: %w", err)
 	}
 
-	card.IsBot = accountType == accountBot
 	rows, err := conn.QueryContext(ctx, "SELECT game_type, data FROM player_stats WHERE user_id = ?", userID)
 	if err != nil {
 		return nil, fmt.Errorf("read the stats of %s: %w", card.Username, err)
@@ -93,17 +91,17 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 func (g *Games) answerCard(w http.ResponseWriter, r *http.Request, card *statsCard, err error) {
 	switch {
 	case err != nil:
-		g.fail(w, r, err)
+		g.site.Fail(w, r, err)
 	case card == nil:
-		noStoreJSON(w, http.StatusNotFound, errorAnswer{Error: "player_not_found"})
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: "player_not_found"})
 	default:
-		noStoreJSON(w, http.StatusOK, card)
+		web.NoStoreJSON(w, http.StatusOK, card)
 	}
 }
 
 func (g *Games) ownStats(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	if p.IsGuest {
-		noStoreJSON(w, http.StatusForbidden, errorAnswer{Error: "guest_account"})
+		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "guest_account"})
 		return
 	}
 
@@ -136,7 +134,7 @@ type playersTableAnswer struct {
 }
 
 func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRow, err error) {
-	rows, err := conn.QueryContext(ctx, "SELECT p.username, p.account_type, s.game_type, s.data "+
+	rows, err := conn.QueryContext(ctx, "SELECT p.username, p.account_type = 'bot', s.game_type, s.data "+
 		"FROM player_stats s JOIN players p ON p.id = s.user_id ORDER BY p.username, s.game_type")
 	if err != nil {
 		return nil, fmt.Errorf("read the players table: %w", err)
@@ -145,8 +143,9 @@ func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRo
 
 	table = []playersTableRow{}
 	for rows.Next() {
-		var username, accountType, gameType, data string
-		err = rows.Scan(&username, &accountType, &gameType, &data)
+		var username, gameType, data string
+		var isBot bool
+		err = rows.Scan(&username, &isBot, &gameType, &data)
 		if err != nil {
 			return nil, fmt.Errorf("read the players table: %w", err)
 		}
@@ -158,7 +157,7 @@ func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRo
 
 		s := category.PlayerStats
 		table = append(table, playersTableRow{
-			Username: username, IsBot: accountType == accountBot, GameType: gameType, Places: s.Places,
+			Username: username, IsBot: isBot, GameType: gameType, Places: s.Places,
 			Rounds: s.Rounds, WinsRiichi: s.WinsRiichi, WinsOpen: s.WinsOpen, WinsDama: s.WinsDama, DealIns: s.DealIns,
 			Riichi: s.Riichi, Called: s.Called, ScoreDelta: s.ScoreDelta,
 		})
@@ -170,9 +169,9 @@ func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRo
 func (g *Games) playersTable(w http.ResponseWriter, r *http.Request, _ *account.Principal) {
 	rows, err := playersTableRows(r.Context(), g.db)
 	if err != nil {
-		g.fail(w, r, err)
+		g.site.Fail(w, r, err)
 		return
 	}
 
-	noStoreJSON(w, http.StatusOK, playersTableAnswer{Players: rows})
+	web.NoStoreJSON(w, http.StatusOK, playersTableAnswer{Players: rows})
 }

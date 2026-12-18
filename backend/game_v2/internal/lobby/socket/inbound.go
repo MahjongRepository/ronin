@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 	"unicode/utf8"
+
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
 const (
@@ -20,25 +22,8 @@ const (
 	messageBurst = 10.0
 )
 
-// RateLimit is one connection's token bucket for the frames it sends: 5 a second, bursts of 10.
-type RateLimit struct {
-	tokens     float64
-	lastRefill time.Time
-}
-
-func NewRateLimit() *RateLimit {
-	return &RateLimit{tokens: messageBurst, lastRefill: time.Now()}
-}
-
-func (b *RateLimit) Allow(now time.Time) bool {
-	b.tokens = min(messageBurst, b.tokens+now.Sub(b.lastRefill).Seconds()*messageRate)
-	b.lastRefill = now
-	if b.tokens < 1 {
-		return false
-	}
-
-	b.tokens--
-	return true
+func NewRateLimit() *web.TokenBucket {
+	return web.NewTokenBucket(messageRate, messageBurst, time.Now())
 }
 
 // FrameProblem answers the error the client is told for a frame Receive refused or one that is not

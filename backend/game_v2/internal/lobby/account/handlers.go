@@ -2,6 +2,7 @@ package account
 
 import (
 	"bytes"
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -29,7 +30,7 @@ func readJSONObject(w http.ResponseWriter, r *http.Request) (jsonBody, bool) {
 	decoder.UseNumber()
 	var body jsonBody
 	if decoder.Decode(&body) != nil || body == nil || !errors.Is(decoder.Decode(&struct{}{}), io.EOF) {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_body"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return nil, false
 	}
 
@@ -58,7 +59,7 @@ func (a *Accounts) readCredentials(w http.ResponseWriter, r *http.Request, field
 
 	values, ok := body.strings(fields...)
 	if !ok {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_body"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return nil, nil, false
 	}
 
@@ -92,12 +93,13 @@ type authErrorAnswer struct {
 	Field  *string        `json:"field"`
 }
 
-func answerAuthError(w http.ResponseWriter, err *authError) {
-	noStoreJSON(w, http.StatusBadRequest, authErrorAnswer{
+func answerAuthError(w http.ResponseWriter, err error) {
+	invalid, _ := errors.AsType[*authError](err)
+	web.NoStoreJSON(w, http.StatusBadRequest, authErrorAnswer{
 		Error:  "auth_error",
-		Code:   err.Code,
-		Params: err.Params,
-		Field:  err.field(),
+		Code:   invalid.Code,
+		Params: invalid.Params,
+		Field:  invalid.field(),
 	})
 }
 
@@ -115,7 +117,7 @@ func (a *Accounts) answerSignedIn(w http.ResponseWriter, token string, next any)
 		Secure:   a.cfg.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
-	noStoreJSON(w, http.StatusOK, nextAnswer{Next: nextPath(next)})
+	web.NoStoreJSON(w, http.StatusOK, nextAnswer{Next: nextPath(next)})
 }
 
 func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +128,7 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 
 	p, err := playerByUsername(r.Context(), a.db, credentials[0])
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
@@ -135,9 +137,9 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := a.startSession(r.Context(), p, sessionToken(r), nil)
+	token, err := a.startSession(r.Context(), p, sessionToken(r), false)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
@@ -157,23 +159,18 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 
 	username, password := credentials[0], credentials[1]
 	if password != credentials[2] {
-		noStoreJSON(w, http.StatusBadRequest, mismatchAnswer{Error: "passwords_mismatch", Field: "confirm_password"})
+		web.NoStoreJSON(w, http.StatusBadRequest, mismatchAnswer{Error: "passwords_mismatch", Field: "confirm_password"})
 		return
 	}
 
-	if invalid := validateUsername(username); invalid != nil {
-		answerAuthError(w, invalid)
-		return
-	}
-
-	if invalid := validatePassword(password); invalid != nil {
+	if invalid := cmp.Or(validateUsername(username), validatePassword(password)); invalid != nil {
 		answerAuthError(w, invalid)
 		return
 	}
 
 	existing, err := playerByUsername(r.Context(), a.db, username)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
@@ -184,7 +181,7 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 
 	passwordHash, err := hashPassword(password, a.cfg.BcryptCost)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
@@ -194,40 +191,34 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 		AccountType:  accountHuman,
 	}
-	token, err := a.startSession(r.Context(), p, sessionToken(r), p)
+	token, err := a.startSession(r.Context(), p, sessionToken(r), true)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
 	a.answerSignedIn(w, token, body["next"])
 }
 
-func (a *Accounts) guestLogin(w http.ResponseWriter, r *http.Request) {
+func (a *Accounts) guestLogin(w http.ResponseWriter, r *http.Request, p *Principal) {
 	body, _, ok := a.readCredentials(w, r)
 	if !ok {
 		return
 	}
 
-	p, err := a.authenticate(r.Context(), r)
-	if err != nil {
-		a.fail(w, r, err)
-		return
-	}
-
 	if p != nil {
-		noStoreJSON(w, http.StatusOK, nextAnswer{Next: nextPath(body["next"])})
+		web.NoStoreJSON(w, http.StatusOK, nextAnswer{Next: nextPath(body["next"])})
 		return
 	}
 
 	if !a.guests.consume(clientIP(r)) {
-		noStoreJSON(w, http.StatusTooManyRequests, errorAnswer{Error: "guest_rate_limited"})
+		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "guest_rate_limited"})
 		return
 	}
 
 	token, err := a.startGuestSession(r.Context(), sessionToken(r))
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
@@ -248,7 +239,7 @@ func (a *Accounts) logout(w http.ResponseWriter, r *http.Request) {
 
 	if token := sessionToken(r); token != "" {
 		if err = a.endSession(r.Context(), token); err != nil {
-			a.fail(w, r, err)
+			a.site.Fail(w, r, err)
 			return
 		}
 	}
@@ -299,46 +290,30 @@ func (a *Accounts) describe(r *http.Request, p *Principal) (sessionDescription, 
 	return described, nil
 }
 
-func (a *Accounts) session(w http.ResponseWriter, r *http.Request) {
-	p, err := a.authenticate(r.Context(), r)
-	if err != nil {
-		a.fail(w, r, err)
-		return
-	}
-
+func (a *Accounts) session(w http.ResponseWriter, r *http.Request, p *Principal) {
 	described, err := a.describe(r, p)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
-	noStoreJSON(w, http.StatusOK, described)
+	web.NoStoreJSON(w, http.StatusOK, described)
 }
 
 func (a *Accounts) shell(w http.ResponseWriter, r *http.Request, p *Principal) {
 	described, err := a.describe(r, p)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
 	seed, err := json.Marshal(described)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
 	a.site.RenderShell(w, r, string(seed))
-}
-
-func (a *Accounts) publicShell(w http.ResponseWriter, r *http.Request) {
-	p, err := a.authenticate(r.Context(), r)
-	if err != nil {
-		a.fail(w, r, err)
-		return
-	}
-
-	a.shell(w, r, p)
 }
 
 type apiTokenState struct {
@@ -350,11 +325,11 @@ type apiTokenState struct {
 func (a *Accounts) apiTokenState(w http.ResponseWriter, r *http.Request, p *Principal) {
 	account, err := a.accountOf(r.Context(), p)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
-	noStoreJSON(w, http.StatusOK, apiTokenState{
+	web.NoStoreJSON(w, http.StatusOK, apiTokenState{
 		HasAccount: account != nil,
 		HasToken:   account != nil && account.APIKeyHash.Valid,
 		Header:     apiKeyHeader,
@@ -374,12 +349,12 @@ func (a *Accounts) accountForSetting(w http.ResponseWriter, r *http.Request, p *
 
 	account, err := a.accountOf(r.Context(), p)
 	if err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return nil, nil, false
 	}
 
 	if account == nil {
-		noStoreJSON(w, http.StatusForbidden, errorAnswer{Error: "guest_account"})
+		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "guest_account"})
 		return nil, nil, false
 	}
 
@@ -398,7 +373,7 @@ func (a *Accounts) issueAPIToken(w http.ResponseWriter, r *http.Request, p *Prin
 
 	token, tokenHash := newToken()
 	if err := setAPIKeyHash(r.Context(), a.db, account.UserID, tokenHash); err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
@@ -406,7 +381,7 @@ func (a *Accounts) issueAPIToken(w http.ResponseWriter, r *http.Request, p *Prin
 		a.revoke(account.APIKeyHash.String)
 	}
 
-	noStoreJSON(w, http.StatusCreated, tokenAnswer{Token: token})
+	web.NoStoreJSON(w, http.StatusCreated, tokenAnswer{Token: token})
 }
 
 type characterAnswer struct {
@@ -422,14 +397,14 @@ func (a *Accounts) setCharacter(w http.ResponseWriter, r *http.Request, p *Princ
 	number, _ := body["character"].(json.Number)
 	character, err := strconv.Atoi(string(number))
 	if err != nil || !wire.IsKnownCharacter(character) {
-		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "unknown_character"})
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "unknown_character"})
 		return
 	}
 
 	if err = setCharacter(r.Context(), a.db, account.UserID, character); err != nil {
-		a.fail(w, r, err)
+		a.site.Fail(w, r, err)
 		return
 	}
 
-	noStoreJSON(w, http.StatusOK, characterAnswer{Character: character})
+	web.NoStoreJSON(w, http.StatusOK, characterAnswer{Character: character})
 }

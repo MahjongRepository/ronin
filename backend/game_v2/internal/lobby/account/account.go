@@ -2,7 +2,6 @@ package account
 
 import (
 	"database/sql"
-	"log/slog"
 	"net/http"
 	"time"
 
@@ -20,13 +19,12 @@ type Config struct {
 type Accounts struct {
 	db      *sql.DB
 	site    *web.Site
-	logger  *slog.Logger
 	cfg     Config
 	sockets *Sockets
 	guests  *keyedRateLimiter
 }
 
-func New(conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config, logger *slog.Logger) *Accounts {
+func New(conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config) *Accounts {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
@@ -34,10 +32,9 @@ func New(conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config, logger *slo
 	return &Accounts{
 		db:      conn,
 		site:    site,
-		logger:  logger,
 		cfg:     cfg,
 		sockets: sockets,
-		guests:  newKeyedRateLimiter(guestLoginRefillEvery, guestLoginBurst),
+		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
 	}
 }
 
@@ -50,17 +47,17 @@ func (a *Accounts) Register(router *Router) {
 	}
 
 	router.AdminHTML("GET /admin/monitoring", a.shell)
-	router.Public("GET /login", http.HandlerFunc(a.publicShell))
-	router.Public("GET /register", http.HandlerFunc(a.publicShell))
+	router.PublicMaybeSignedIn("GET /login", a.shell)
+	router.PublicMaybeSignedIn("GET /register", a.shell)
 	if a.cfg.DevMode {
-		router.Public("GET /storybook", http.HandlerFunc(a.publicShell))
+		router.PublicMaybeSignedIn("GET /storybook", a.shell)
 	}
 
 	router.Public("POST /logout", http.HandlerFunc(a.logout))
 	router.Public("POST /api/lobby/auth/login", http.HandlerFunc(a.login))
 	router.Public("POST /api/lobby/auth/register", http.HandlerFunc(a.register))
-	router.Public("POST /api/lobby/auth/guest", http.HandlerFunc(a.guestLogin))
-	router.Public("GET /api/lobby/session", http.HandlerFunc(a.session))
+	router.PublicMaybeSignedIn("POST /api/lobby/auth/guest", a.guestLogin)
+	router.PublicMaybeSignedIn("GET /api/lobby/session", a.session)
 	router.ProtectedJSON("GET /api/lobby/api-token", a.apiTokenState)
 	router.ProtectedJSON("POST /api/lobby/api-token", a.issueAPIToken)
 	router.ProtectedJSON("POST /api/lobby/character", a.setCharacter)
@@ -72,9 +69,4 @@ func (a *Accounts) now() float64 {
 
 func unixSeconds(t time.Time) float64 {
 	return float64(t.UnixNano()) / float64(time.Second)
-}
-
-func (a *Accounts) fail(w http.ResponseWriter, r *http.Request, err error) {
-	a.logger.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-	a.site.Error(w, r, http.StatusInternalServerError)
 }

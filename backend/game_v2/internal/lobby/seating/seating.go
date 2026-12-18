@@ -18,12 +18,10 @@ import (
 )
 
 const (
-	alreadyInGame           = "already_in_game"
-	matchStarting           = "match_starting"
-	replacedByNewConnection = "replaced_by_new_connection"
+	alreadyInGame = "already_in_game"
+	matchStarting = "match_starting"
 
-	statusRefused websocket.StatusCode = 4000
-	statusNormal                       = websocket.StatusNormalClosure
+	statusNormal = websocket.StatusNormalClosure
 )
 
 const defaultPlayingGamesPollInterval = 5 * time.Second
@@ -129,7 +127,7 @@ func refuse(c *socket.Conn, reason string) {
 
 func refuseJoin(c *socket.Conn, reason, seatedRoomID string) {
 	c.SendJSON(errorMessage{Type: "error", Message: reason, RoomID: seatedRoomID})
-	c.Close(statusRefused, reason)
+	c.Close(socket.StatusRefused, reason)
 }
 
 type gameStarting struct {
