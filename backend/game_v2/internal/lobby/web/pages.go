@@ -2,10 +2,12 @@ package web
 
 import (
 	"bytes"
+	"cmp"
 	"embed"
 	"fmt"
 	"html/template"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -116,6 +118,7 @@ func (s *Site) render(w http.ResponseWriter, r *http.Request, status int, name s
 	data.pageGlobals = s.globals
 	data.Locale = locale
 	data.catalogs = s.catalogs
+	data.CSRFToken = s.csrfToken(w, r)
 
 	var page bytes.Buffer
 	err := s.pages[name].ExecuteTemplate(&page, layoutTemplate, data)
@@ -138,15 +141,39 @@ func (s *Site) render(w http.ResponseWriter, r *http.Request, status int, name s
 }
 
 func (s *Site) RenderShell(w http.ResponseWriter, r *http.Request, sessionSeed string) {
+	w.Header().Set("Cache-Control", NoStore)
 	s.render(w, r, http.StatusOK, shellPage, pageData{SessionSeed: sessionSeed})
 }
 
 const (
-	errorCodeNotFound = "not_found"
-	errorCodeServer   = "server"
-	errorCodeRefused  = "refused"
-	lobbyPath         = "/"
+	errorCodeNotFound       = "not_found"
+	errorCodeServer         = "server"
+	errorCodeRefused        = "refused"
+	errorCodeSessionExpired = "session_expired"
+	lobbyPath               = "/"
 )
+
+func (s *Site) SessionExpired(w http.ResponseWriter, r *http.Request) {
+	s.render(w, r, http.StatusForbidden, errorPage, pageData{
+		ErrorStatus: http.StatusForbidden,
+		ErrorCode:   errorCodeSessionExpired,
+		ErrorAction: cmp.Or(sameOriginRefererPath(r), lobbyPath),
+	})
+}
+
+func sameOriginRefererPath(r *http.Request) string {
+	referer, err := url.Parse(r.Header.Get("Referer"))
+	if err != nil || referer.Scheme != "http" && referer.Scheme != "https" || referer.Host != r.Host {
+		return ""
+	}
+
+	path := "/" + strings.TrimLeft(referer.EscapedPath(), "/\\")
+	if referer.RawQuery != "" {
+		return path + "?" + referer.RawQuery
+	}
+
+	return path
+}
 
 func (s *Site) Error(w http.ResponseWriter, r *http.Request, status int) {
 	if !strings.Contains(r.Header.Get("Accept"), "text/html") {

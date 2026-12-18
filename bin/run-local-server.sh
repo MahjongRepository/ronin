@@ -22,15 +22,6 @@ case "$DOCKER" in
         ;;
 esac
 
-LOBBY=${LOBBY:-}
-case "$LOBBY" in
-    "" | go) ;;
-    *)
-        echo "unknown LOBBY=$LOBBY, expected go or nothing"
-        exit 1
-        ;;
-esac
-
 # Kill any already-running servers on our ports
 for port in $GAME_PORT $LOBBY_PORT $VITE_PORT $GAME_V2_VITE_PORT; do
     pids=$(lsof -ti tcp:"$port" -sTCP:LISTEN 2>/dev/null || true)
@@ -194,10 +185,6 @@ fi
 
 echo "Starting lobby server on port $LOBBY_PORT..."
 echo "Open http://localhost:$LOBBY_PORT in your browser"
-if [ "$LOBBY" = go ]; then
-    LOBBY_BUILD_DIR=$(mktemp -d)
-    go build -C backend/game_v2 -o "$LOBBY_BUILD_DIR/lobby" ./cmd/lobby
-    "$LOBBY_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT"
-else
-    uv run --project backend/lobby uvicorn --factory app.server.app:get_app --reload --host 0.0.0.0 --port $LOBBY_PORT --timeout-graceful-shutdown 5 --ws websockets-sansio --ws-per-message-deflate false --ws-ping-interval 20 --ws-ping-timeout 20 --ws-max-size 8192
-fi
+LOBBY_BUILD_DIR=$(mktemp -d)
+go build -C backend/game_v2 -o "$LOBBY_BUILD_DIR/lobby" ./cmd/lobby
+"$LOBBY_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT"

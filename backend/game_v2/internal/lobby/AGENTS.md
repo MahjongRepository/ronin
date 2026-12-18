@@ -54,9 +54,10 @@ package only when one is needed.
 * `db`: opening the file, the embedded migrations and ledger, the write-transaction helper, the
   `ronin_settings` read.
 * `web`: JSON and error responses, middleware, templates, locale and server catalog, Vite assets,
-  static mounts, game-client hosting, legal pages.
-* `account`: players, passwords, tokens, sessions, guests, CSRF, cookie-then-key authentication, the
-  route policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
+  static mounts, game-client hosting, legal pages, the CSRF cookie and check (every rendered page
+  carries the token, so the page renderer owns it).
+* `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
+  policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
   registry.
 * `gameserver`: the game server's REST client.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
@@ -79,6 +80,44 @@ package only when one is needed.
 (the character catalogue), never the engine, `internal/server`, `internal/session` or
 `internal/messaging`; no game server package and no other `cmd/*` imports the lobby. depguard holds
 both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
+
+## Auth model
+
+* Humans log in with a username and a bcrypt password and get a session cookie; bots (`ai-` names, a
+  prefix no human can register) have no password and authenticate with an API key. A registered human
+  may hold one API token, stored as a bot's key is; rotating it revokes the old one. A guest is a
+  session without a `players` row: a fresh user id and a `Nanashi-NNNN` name unique among live guest
+  sessions, picked and inserted in one write transaction because the game server rejects a table
+  with duplicate names.
+* Session tokens and API keys are stored only as the SHA-256 hex of the raw token. Stored digests
+  cannot be rehashed into another verifier, so this stays as long as existing credentials must work.
+* Authentication reads the session cookie first, then `X-API-Key`; a valid cookie wins. A session is
+  read on every authenticated request and slides to the idle timeout from now, capped at its absolute
+  age, written only once it fell a day behind; an expired row is never extended. Creating a session
+  purges expired rows and deletes the session it replaces in the same transaction.
+* The admin flag and the character live on the player row and are read on every request, so a grant
+  or a change applies at once.
+* Logout, a replaced session and a rotated key close the sockets that credential admitted
+  (`account.Sockets`). A session that merely expires keeps its open sockets.
+* Guest login is rate-limited per client IP in process memory. The client IP is the leftmost
+  `X-Forwarded-For` entry (Traefik sets it), else the connection's address.
+
+## Security
+
+* Every lobby JSON POST reads its body (`web.ReadBody`), then checks the `X-CSRF-Token` header
+  against the `csrf_token` cookie, then acts; a failed check answers 403 `csrf_invalid` with the
+  token a single retry sends (`web.Site.RejectCSRF`). The logout form checks its `csrf_token` field
+  and answers the `session_expired` page. `APIKeyJSON` routes need no CSRF check: a cookie never
+  authenticates them. No answer sets a new CSRF cookie on a cross-site POST.
+* Session and CSRF cookies are HttpOnly, SameSite=Lax, Path `/`, and Secure unless
+  `AUTH_COOKIE_SECURE` turns it off for local HTTP.
+* Every answer of a lobby auth, session or settings API, and every SPA shell, is
+  `Cache-Control: no-store`: they name the user or carry a credential.
+* A login `next` is followed only when it is a same-site path: it starts with `/` but not `//`, holds
+  no backslash and only printable characters; anything else goes to `/`.
+* Admin policies answer anyone without the flag, a guest included, with a 404, so the pages stay
+  hidden.
+* Passwords, API keys, session tokens and game tickets are never logged.
 
 ## Rules
 

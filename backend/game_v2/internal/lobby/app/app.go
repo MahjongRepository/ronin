@@ -3,11 +3,13 @@ package app
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
@@ -39,6 +41,8 @@ type Config struct {
 	LogJSON      bool
 	Version      string
 	Commit       string
+
+	Now func() time.Time
 }
 
 const devVersion = "dev"
@@ -53,6 +57,7 @@ type App struct {
 	db     *sql.DB
 	site   *web.Site
 	mux    *http.ServeMux
+	router *account.Router
 
 	loops     []func(context.Context)
 	running   sync.WaitGroup
@@ -71,14 +76,8 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		Version:            cfg.Version,
 		Commit:             cfg.Commit,
 		DevMode:            cfg.DevMode(),
+		CookieSecure:       cfg.CookieSecure,
 	}, logger)
-	if err != nil {
-		return nil, err
-	}
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", health(cfg))
-	err = site.Register(mux)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +87,26 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		return nil, err
 	}
 
-	return &App{cfg: cfg, logger: logger, db: conn, site: site, mux: mux}, nil
+	accounts := account.New(conn, site, account.NewSockets(), account.Config{
+		BcryptCost:   cfg.BcryptRounds,
+		CookieSecure: cfg.CookieSecure,
+		DevMode:      cfg.DevMode(),
+		Now:          cfg.Now,
+	}, logger)
+	mux := http.NewServeMux()
+	router := account.NewRouter(mux, accounts)
+	router.Public("GET /health", health(cfg))
+	accounts.Register(router)
+	err = site.Register(router.Public)
+	if err != nil {
+		return nil, errors.Join(err, conn.Close())
+	}
+
+	return &App{cfg: cfg, logger: logger, db: conn, site: site, mux: mux, router: router}, nil
+}
+
+func (a *App) Router() *account.Router {
+	return a.router
 }
 
 func (a *App) Handler() http.Handler {

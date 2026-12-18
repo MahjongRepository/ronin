@@ -66,13 +66,13 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 	want := map[string][][]any{
 		"SELECT name FROM schema_migrations ORDER BY name": rowsOf(
 			"0000_initial", "0001_tournaments_finished_at", "0002_played_game_players", "0003_player_stats",
-			"0004_played_game_players_delete", "0005_ronin_settings",
+			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
 		),
-		"SELECT id, username, api_key_hash, json_extract(data, '$.is_admin') FROM players ORDER BY username": {
-			{s.OtherBots[0].UserID, s.OtherBots[0].Username, sha(s.OtherBots[0].APIKey), int64(0)},
-			{s.OtherBots[1].UserID, s.OtherBots[1].Username, sha(s.OtherBots[1].APIKey), int64(0)},
-			{s.Bot.UserID, "ai-fixture-bot", sha(s.Bot.APIKey), int64(0)},
-			{s.Human.UserID, "fixture_human", sha(s.Human.APIToken), int64(1)},
+		"SELECT id, username, password_hash IS NULL, account_type, api_key_hash, is_admin, character FROM players ORDER BY username": {
+			{s.OtherBots[0].UserID, s.OtherBots[0].Username, int64(1), "bot", sha(s.OtherBots[0].APIKey), int64(0), nil},
+			{s.OtherBots[1].UserID, s.OtherBots[1].Username, int64(1), "bot", sha(s.OtherBots[1].APIKey), int64(0), nil},
+			{s.Bot.UserID, "ai-fixture-bot", int64(1), "bot", sha(s.Bot.APIKey), int64(0), nil},
+			{s.Human.UserID, "fixture_human", int64(0), "human", sha(s.Human.APIToken), int64(1), int64(1)},
 		},
 		"SELECT token_hash, user_id, is_guest FROM sessions ORDER BY is_guest": {
 			{sha(s.Human.SessionToken), s.Human.UserID, int64(0)},

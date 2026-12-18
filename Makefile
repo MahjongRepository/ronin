@@ -16,7 +16,7 @@ coverage-branches:
 	cd backend/lobby && uv run pytest --cov --cov-branch --cov-report=term-missing:skip-covered
 
 run-local-server:
-	@DOCKER=$(DOCKER) LOBBY=$(LOBBY) bash ./bin/run-local-server.sh
+	@DOCKER=$(DOCKER) bash ./bin/run-local-server.sh
 
 lint:
 	cd backend/lobby && uv run docformatter --check --diff $(DOCFORMATTER_PATHS)

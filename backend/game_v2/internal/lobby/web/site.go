@@ -18,6 +18,7 @@ type Config struct {
 	Version            string
 	Commit             string
 	DevMode            bool
+	CookieSecure       bool
 }
 
 type Site struct {
@@ -69,22 +70,22 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 	}, nil
 }
 
-func (s *Site) Register(mux *http.ServeMux) error {
-	mux.HandleFunc("GET /terms", s.Terms)
-	mux.HandleFunc("GET /privacy", s.Privacy)
-	mux.HandleFunc("GET /play/history/{game_id}", s.PlayPage)
-	mux.HandleFunc("GET /play/observe/{game_id}", s.PlayPage)
-	mux.HandleFunc("GET /play/analysis", s.PlayPage)
-	mux.HandleFunc("GET /play/board", s.PlayPage)
-	mux.HandleFunc("GET /play/storybook", s.storybookPlayPage)
-	mux.HandleFunc("GET /play/storybook/{page}", s.storybookPlayPage)
+func (s *Site) Register(route func(pattern string, handler http.Handler)) error {
+	route("GET /terms", http.HandlerFunc(s.Terms))
+	route("GET /privacy", http.HandlerFunc(s.Privacy))
+	route("GET /play/history/{game_id}", http.HandlerFunc(s.PlayPage))
+	route("GET /play/observe/{game_id}", http.HandlerFunc(s.PlayPage))
+	route("GET /play/analysis", http.HandlerFunc(s.PlayPage))
+	route("GET /play/board", http.HandlerFunc(s.PlayPage))
+	route("GET /play/storybook", http.HandlerFunc(s.storybookPlayPage))
+	route("GET /play/storybook/{page}", http.HandlerFunc(s.storybookPlayPage))
 
 	if isDir(s.cfg.StaticDir) {
-		mux.Handle("GET /static/", s.filesUnder("/static/", s.cfg.StaticDir))
+		route("GET /static/", s.filesUnder("/static/", s.cfg.StaticDir))
 	}
 
 	if isDir(s.cfg.AssetsDir) {
-		mux.Handle("GET "+lobbyAssetsPath+"/", s.filesUnder(lobbyAssetsPath+"/", s.cfg.AssetsDir))
+		route("GET "+lobbyAssetsPath+"/", s.filesUnder(lobbyAssetsPath+"/", s.cfg.AssetsDir))
 	} else {
 		s.logger.Warn("lobby assets directory not found, /lobby-assets/ will not be served", "path", s.cfg.AssetsDir)
 	}
@@ -100,7 +101,7 @@ func (s *Site) Register(mux *http.ServeMux) error {
 		return err
 	}
 
-	mux.Handle("GET "+gameAssetsPath+"/", gameAssets)
+	route("GET "+gameAssetsPath+"/", gameAssets)
 	return nil
 }
 
