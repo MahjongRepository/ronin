@@ -15,7 +15,13 @@ import {
     handleMessage,
     reconnectOnResume,
 } from "@/room/handlers";
-import { type BotLevel, canAct, createRoomState, isConnectionLost } from "@/room/state";
+import {
+    type BotLevel,
+    type SeatPick,
+    canAct,
+    createRoomState,
+    isConnectionLost,
+} from "@/room/state";
 
 function buildRoom() {
     const state = createRoomState();
@@ -273,6 +279,56 @@ describe("buildMessageHandlers seat picks", () => {
             type: "player_joined",
         });
         expect(state.seatPicks).toEqual(new Map([[3, "hard"]]));
+    });
+
+    test("seeds a remembered table's picks for the owner before the first render, without starting, and keeps edits on a rejoin", () => {
+        const state = createRoomState();
+        state.connectionStatus = "connected";
+        state.socket = new LobbySocket(vi.fn(), vi.fn());
+        const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
+        const renderedPicks: Map<number, SeatPick>[] = [];
+        const handlers = buildMessageHandlers(
+            state,
+            () => renderedPicks.push(new Map(state.seatPicks)),
+            vi.fn(),
+        );
+        const bot = { is_bot: true, is_owner: false, name: "ai", ready: true };
+        function roomJoined(): void {
+            handleMessage(handlers, {
+                can_start: true,
+                is_owner: true,
+                player_name: "Alice",
+                players: [
+                    { is_bot: false, is_owner: true, name: "Alice", ready: true },
+                    bot,
+                    bot,
+                    bot,
+                ],
+                settings: { bots: { hard: 1, medium: 1 }, tsumogiri: 1 },
+                type: "room_joined",
+            });
+        }
+
+        roomJoined();
+        expect(renderedPicks[0]).toEqual(
+            new Map([
+                [1, "medium"],
+                [2, "hard"],
+                [3, "tsumogiri"],
+            ]),
+        );
+        expect(send).not.toHaveBeenCalled();
+
+        state.seatPicks.set(3, "hard");
+        state.reconnecting = true;
+        roomJoined();
+        expect(state.seatPicks).toEqual(
+            new Map([
+                [1, "medium"],
+                [2, "hard"],
+                [3, "hard"],
+            ]),
+        );
     });
 });
 

@@ -16,6 +16,7 @@ import {
     type SeatPick,
     type ShareOutcome,
     TSUMOGIRI,
+    applyPresetPicks,
     canAct,
     canEditSeats,
     canSendStart,
@@ -32,6 +33,7 @@ import {
     pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
+    readRoomSettings,
     resetSeat,
 } from "@/room/state";
 import { enterGame, gamePageUrl, readGameStart } from "@/session";
@@ -148,6 +150,10 @@ function updateFromServerState(
     const self = state.players.find((player) => isMe(state, player));
     if (self) {
         state.isOwner = self.is_owner;
+    }
+    const settings = readRoomSettings(message.settings);
+    if (state.isOwner && settings !== null) {
+        applyPresetPicks(state, settings);
     }
     dropGoneKickCandidate(state);
     render();

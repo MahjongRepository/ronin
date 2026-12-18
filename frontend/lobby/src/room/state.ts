@@ -22,6 +22,11 @@ const TSUMOGIRI = "tsumogiri";
 
 type SeatPick = BotLevel | typeof TSUMOGIRI;
 
+interface RoomSettings {
+    readonly bots: BotCounts;
+    readonly tsumogiri: number;
+}
+
 type ShareOutcome = "copied" | "failed";
 
 interface PageError {
@@ -61,6 +66,7 @@ const PAGE_ERROR = {
 
 interface RoomState {
     players: PlayerInfo[];
+    presetPicksApplied: boolean;
     chatMessages: ChatEntry[];
     connectionStatus: ConnectionStatus;
     isOwner: boolean;
@@ -105,6 +111,7 @@ function createRoomState(
         kickCandidate: null,
         pageError: null,
         players: [],
+        presetPicksApplied: false,
         preview,
         reconnectAttempts: 0,
         reconnecting: false,
@@ -196,6 +203,25 @@ function markOpenSeats(state: RoomState, level: BotLevel): void {
     }
 }
 
+/** Seeds a remembered table's picks into the open seats in seat order, as many as fit, once, so a rejoin keeps the owner's edits. */
+function applyPresetPicks(state: RoomState, settings: RoomSettings): void {
+    if (state.presetPicksApplied) {
+        return;
+    }
+    const picks: SeatPick[] = [
+        ...BOT_LEVELS.flatMap((level) => Array<SeatPick>(settings.bots[level]).fill(level)),
+        ...Array<SeatPick>(settings.tsumogiri).fill(TSUMOGIRI),
+    ];
+    const openSeats = [...state.players.keys()].filter((seat) => isOpenSeat(state, seat));
+    for (const [index, seat] of openSeats.entries()) {
+        const pick = picks[index];
+        if (pick !== undefined) {
+            pickSeat(state, seat, pick);
+        }
+    }
+    state.presetPicksApplied = true;
+}
+
 function moveClosedSeatPicks(state: RoomState): void {
     const displaced = [...state.seatPicks.entries()]
         .filter(([seat]) => !isOpenSeat(state, seat))
@@ -234,6 +260,10 @@ function canSendStart(state: RoomState): boolean {
     return state.canStart && countUnpickedSeats(state) === 0;
 }
 
+function isCount(value: unknown): value is number {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
 function readBotCounts(data: unknown): BotCounts {
     const counts: BotCounts = { hard: 0, medium: 0 };
     if (!isRecord(data)) {
@@ -241,11 +271,18 @@ function readBotCounts(data: unknown): BotCounts {
     }
     for (const level of BOT_LEVELS) {
         const count = data[level];
-        if (typeof count === "number" && Number.isInteger(count) && count >= 0) {
+        if (isCount(count)) {
             counts[level] = count;
         }
     }
     return counts;
+}
+
+function readRoomSettings(data: unknown): RoomSettings | null {
+    if (!isRecord(data) || !isRecord(data.bots) || !isCount(data.tsumogiri)) {
+        return null;
+    }
+    return { bots: readBotCounts(data.bots), tsumogiri: data.tsumogiri };
 }
 
 const SHORT_BOTS_BLOCKER = {
@@ -326,6 +363,7 @@ export {
     PAGE_ERROR,
     ROOM_SEATS,
     TSUMOGIRI,
+    applyPresetPicks,
     canAct,
     canEditSeats,
     canSendStart,
@@ -349,6 +387,7 @@ export {
     pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
+    readRoomSettings,
     resetSeat,
 };
 export type {
