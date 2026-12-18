@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/logfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
 )
@@ -19,8 +20,6 @@ const (
 	defaultCapacity  = 100
 	defaultVersion   = "dev"
 	shortCommitChars = 7
-	logFormatJSON    = "json"
-	logFormatConsole = "console"
 	environmentLocal = "local"
 	environmentProd  = "prod"
 	localSocketRate  = 1000
@@ -74,12 +73,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return config{}, fmt.Errorf("GAME_CORS_ORIGINS: %w", err)
 	}
 
-	cfg.logLevel, err = logLevelOf(getenv("LOG_LEVEL"))
+	cfg.logLevel, err = logfile.ParseLevel(getenv("LOG_LEVEL"))
 	if err != nil {
 		return config{}, fmt.Errorf("LOG_LEVEL: %w", err)
 	}
 
-	cfg.logJSON, err = logJSONOf(getenv("LOG_FORMAT"))
+	cfg.logJSON, err = logfile.IsJSONFormat(getenv("LOG_FORMAT"))
 	if err != nil {
 		return config{}, fmt.Errorf("LOG_FORMAT: %w", err)
 	}
@@ -154,40 +153,6 @@ func stringListOf(value string) ([]string, error) {
 	}
 
 	return list, nil
-}
-
-var errLogLevel = errors.New("must be one of CRITICAL, DEBUG, ERROR, INFO, WARNING")
-
-const levelCritical = slog.LevelError + 4
-
-func logLevelOf(value string) (slog.Level, error) {
-	switch strings.ToUpper(strings.TrimSpace(value)) {
-	case "", "INFO":
-		return slog.LevelInfo, nil
-	case "DEBUG":
-		return slog.LevelDebug, nil
-	case "WARNING":
-		return slog.LevelWarn, nil
-	case "ERROR":
-		return slog.LevelError, nil
-	case "CRITICAL":
-		return levelCritical, nil
-	}
-
-	return 0, errLogLevel
-}
-
-var errLogFormat = errors.New("must be 'json', 'console', or unset")
-
-func logJSONOf(value string) (bool, error) {
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case logFormatJSON:
-		return true, nil
-	case logFormatConsole, "":
-		return false, nil
-	}
-
-	return false, errLogFormat
 }
 
 var errEnvironment = errors.New("must be 'local', 'prod', or unset")

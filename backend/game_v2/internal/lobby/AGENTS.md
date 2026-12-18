@@ -1,0 +1,117 @@
+# Lobby (Go)
+
+The lobby server: accounts and auth, rooms and the bot standby, tournaments, the lobby pages and the
+API they draw from. `cmd/lobby` is its composition root and `cmd/lobby-admin` its admin CLI; the code
+lives under `internal/lobby/`. It replaces the Python lobby under `backend/lobby/`, whose code on `main`
+is the behaviour reference until the cut-over.
+
+## Porting from Python
+
+* Port behaviour, not structure. For each Python module, read its contract (routes, status codes, JSON
+  keys, cookies, headers, close codes, timers, SQL) and implement the behaviour in idiomatic Go.
+* A contract may change where that simplifies; keep it when changing it buys little. A change updates
+  every client in the same change: `frontend/lobby`, `frontend/game_v2`, `frontend/shared` and their
+  tests, `docs/architecture.md`, `docs/tournament-api.md`, the paths and rate limits in
+  `deploy/config/traefik-dynamic.yml`, the `bin/` shell parsers and the Go tools. A bot-facing change
+  also adapts `~/work/mahjong-bot` on a branch of the same name, checked with its `make check`.
+* Drop Python-only layering: no repository interfaces or protocols, no model classes mirroring rows, no
+  database worker thread or job queue, no structlog, templating, HTTP client or multipart libraries
+  ported for their own sake.
+
+## Schema
+
+* The database file is shared with the game server. The lobby embeds its migrations
+  (`db/migrations/*.sql`) and keeps the Python lobby's ledger, `schema_migrations(name, applied_at)`
+  keyed by file stem, applying every pending file in name order in one `BEGIN IMMEDIATE` transaction.
+  A failed migration stops the lobby from starting.
+* The schema only moves forward. An applied migration file is never edited; a change appends the next
+  numbered file, which converts the existing data, and extends
+  `TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData` over the Python-written
+  fixture in `db/testdata/` (`python_lobby.sql`, its raw credentials in `python_lobby_secrets.json`).
+* The game server's tables (`played_games`, `player_stats`, `played_game_players` and its triggers) and
+  the replay files stay as they are unless a change migrates them on purpose.
+
+## Patterns
+
+Follow the game server's (`backend/game_v2/AGENTS.md`):
+
+* Stdlib `http.ServeMux` with method patterns. Configuration is read once, in `cmd/lobby/config.go`,
+  from an injected `getenv`; each error names its variable, and the rest of the lobby only reads
+  `app.Config`.
+* `log/slog`, text or JSON by `LOG_FORMAT`, level by `LOG_LEVEL` in any letter case; `app.log` under
+  `LOBBY_LOG_DIR`, reopened after rotation (`internal/logfile`, shared with the game server).
+* `signal.NotifyContext` and a graceful stop that fits compose's 15 s grace: the HTTP server drains,
+  then `app.Shutdown` closes the sockets (1012), stops the background loops and closes the database last.
+* SQLite through `modernc.org/sqlite` and `database/sql`: WAL, a 5 s busy timeout, foreign keys, one
+  connection, every write in an immediate transaction (`db.Write`), owner-only file modes.
+* No per-request access log: the lobby logs failed requests and its own events.
+
+## Packages
+
+All under `internal/lobby/`. Merge two when a split forces a cycle or leaves a one-file package; add a
+package only when one is needed.
+
+* `db`: opening the file, the embedded migrations and ledger, the write-transaction helper, the
+  `ronin_settings` read.
+* `web`: JSON and error responses, middleware, templates, locale and server catalog, Vite assets,
+  static mounts, game-client hosting, legal pages.
+* `account`: players, passwords, tokens, sessions, guests, CSRF, cookie-then-key authentication, the
+  route policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
+  registry.
+* `gameserver`: the game server's REST client.
+* `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
+  game-session recovery.
+* `socket`: the socket prologue, the queued writer, keepalive.
+* `seating`: occupancy, the bot pool, rooms, game start and ticket minting, standby, the lobby feed,
+  the follow room.
+* `tournament`: tournament SQL, the lobby JSON, the external API, the hub, its sockets, the game-end
+  poller, the `/games/{id}/exit` and `/continue` handlers. Tournament calls seating, never the reverse.
+* `monitoring`: the `metrics.db` reader, its page data and report.
+* `app`: wires the config, database, game-server client, routes and background loops (`New`,
+  `Handler`, `Run`, `Shutdown`).
+* `lobbytest`: the test harness (the app on a temporary database, an `httptest` game server, login and
+  socket helpers), used from external `_test` packages.
+
+## Layers
+
+`internal/lobby/**` and `cmd/lobby*` import of the module only `internal/lobby/...`, `internal/auth`
+(the bearer check), `internal/replayfile`, `internal/store`, `internal/logfile` and `internal/wire`
+(the character catalogue), never the engine, `internal/server`, `internal/session` or
+`internal/messaging`; no game server package imports the lobby. depguard holds both directions
+(`lobby-layer`, `gameserver-cmd` in `.golangci.yml`).
+
+## Rules
+
+* Every route goes through a typed helper of its policy on `account.Router`: `Public`,
+  `ProtectedHTML`, `ProtectedJSON`, `APIKeyJSON`, `AdminHTML`, `AdminJSON`, and `Socket` for WebSockets,
+  authenticated in the socket prologue. The raw mux is not exposed, so no route exists without a policy.
+* A struct lives next to the SQL that reads and writes it. No interface unless a test needs a fake: the
+  game server in tests is an `httptest.Server`, and a blocking lookup a test controls is an injected
+  function field.
+* Concurrency: one `sync.Mutex` guards all seating state. Admission is marked per attempt (one room or
+  standby join across its awaited lookup), and a game start that claims users invalidates all their
+  open attempts before it frees seats or claims. No lock is held across I/O (database, game server,
+  socket send): decide under the lock, act after it. No nested locks: the rooms feed has no mutex of its
+  own, seating wakes it through a coalesced non-blocking signal (a `chan struct{}` of capacity 1), and
+  the feed snapshots the rooms and each watcher's room under the one seating lock. The tournament hub
+  has its own mutex and never calls seating while holding it.
+* WebSockets use `github.com/coder/websocket`: read limit 8192, no compression, a ping every 20 s with a
+  20 s timeout, `InsecureSkipVerify` on accept because the lobby checks `Origin` itself. Every socket
+  runs a read loop and a writer goroutine with a bounded queue of 256 and a 10 s send deadline; the close
+  frame is the last item, and an overflow or a stalled send terminates without one (`CloseNow`). A
+  socket is registered in the credential registry before it is accepted, and a handshake refusal is an
+  HTTP 403 without the upgrade.
+* Templates are `html/template` over an `embed.FS`. The Vite manifest is read once at startup in
+  production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A rendered page must look the same as the
+  Python lobby's.
+* Background loops (room reaper, tournament poller, playing-games feed) are goroutines `app.Run` starts
+  with the server's context and `app.Shutdown` stops before the database closes. One-shot timers use
+  `time.AfterFunc`; a clock is injected only where a test needs one.
+* No new code comments (a commit hook rejects them): hazards go in names, history in commit bodies.
+
+## Tests
+
+* Names follow `Test<Subject>_When<Condition>_Should<Expected>`; assertions use go-cmp, no testify.
+  Tests run at the `httptest` layer on a real SQLite file in `t.TempDir()`.
+* One test per contract or invariant. No test restates the implementation, and no Python test is ported
+  line by line.

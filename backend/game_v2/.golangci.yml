@@ -231,6 +231,35 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
               desc: tileimage draws tile rows for the server and reads only the engine's tile notation
+        logfile-leaf:
+          files:
+            - "**/game_v2/internal/logfile/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend/game_v2
+              desc: logfile is a leaf both servers' composition roots use for their log, so it imports nothing of the module
+        lobby-layer:
+          list-mode: lax
+          files:
+            - "**/game_v2/internal/lobby/**"
+            - "**/game_v2/cmd/lobby/**"
+            - "**/game_v2/cmd/lobby-admin/**"
+          allow:
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/auth$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/store$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/logfile$
+            - github.com/MahjongRepository/ronin/backend/game_v2/internal/wire$
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend/game_v2
+              desc: the lobby shares only the leaves and the wire's character catalogue with the game server, never the engine, the server, the session or messaging
+        gameserver-cmd:
+          files:
+            - "**/game_v2/cmd/gameserver/**"
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby
+              desc: the game server never imports the lobby; they meet only through the shared database and the REST routes
         pyjson-leaf:
           files:
             - "**/game_v2/internal/pyjson/**"

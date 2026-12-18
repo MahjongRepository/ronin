@@ -2,6 +2,8 @@
 
 The Go game server: the rules engine under `engine/`, the server side under `internal/` and one binary
 per `cmd/*`. `internal/session/AGENTS.md` and `internal/tenhou/AGENTS.md` hold those packages' rules.
+The module also holds the Go lobby (`cmd/lobby`, `internal/lobby/`), whose rules are in
+`internal/lobby/AGENTS.md`.
 
 ## The seam
 
@@ -36,11 +38,16 @@ cmd -> internal/server -> session -> messaging -> wire -> engine -> engine/inter
 Inside the engine, `engine/internal/*` packages import `engine/tile`, `engine/play` and each other,
 never `engine`.
 
-`internal/store`, `internal/replayfile` and `internal/pyjson` are leaves beside that line;
+`internal/store`, `internal/replayfile`, `internal/logfile` and `internal/pyjson` are leaves beside that line;
 `internal/replay`, `internal/tenhou`, `internal/migrate` and `internal/stats` sit beside `messaging`
 over the wire. The live path never imports `replay` or `migrate`, and the counters type lives in
-`store`, so the store stays a leaf. No lint rule covers `cmd/`: keep `cmd/verify` off `store` so it
+`store`, so the store stays a leaf. Lint covers only `cmd/gameserver` and `cmd/lobby*`: keep `cmd/verify` off `store` so it
 links no database driver.
+
+The lobby (`internal/lobby/**`, `cmd/lobby*`) is a second stack beside the game server in the same
+module. It imports of the module only its own packages, the leaves (`auth`, `replayfile`, `store`,
+`logfile`) and `wire` for the character catalogue; no game server package or `cmd/gameserver` imports
+it. The two meet only through the shared database and the game server's REST routes.
 
 Each server package's imports of the module are a depguard rule in `.golangci.yml`, whose `desc` gives the
 reason; a new layer gets its own rule. Each

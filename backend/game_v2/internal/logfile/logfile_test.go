@@ -1,4 +1,4 @@
-package main
+package logfile
 
 import (
 	"os"
@@ -7,14 +7,19 @@ import (
 	"time"
 )
 
-func TestWatchedFile_WhenTheLogIsRotatedAway_ShouldReopenItsPath(t *testing.T) {
+func TestFile_WhenTheLogIsRotatedAway_ShouldReopenItsPath(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Unix(0, 0)
-	w, err := openWatchedFile(dir, func() time.Time { return now })
+	w, err := Open(dir, func() time.Time { return now })
 	if err != nil {
-		t.Fatalf("openWatchedFile error = %v", err)
+		t.Fatalf("Open error = %v", err)
 	}
-	t.Cleanup(func() { closeChecked(t, w) })
+	t.Cleanup(func() {
+		closeErr := w.Close()
+		if closeErr != nil {
+			t.Errorf("close: %v", closeErr)
+		}
+	})
 	path := filepath.Join(dir, "app.log")
 
 	_, err = w.Write([]byte("before\n"))

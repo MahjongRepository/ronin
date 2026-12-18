@@ -5,7 +5,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/logfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -79,7 +79,7 @@ func run(ctx context.Context, getenv func(string) string, addr string) (err erro
 		return fmt.Errorf("config: %w", err)
 	}
 
-	logger, closeLog, err := newLogger(cfg)
+	logger, closeLog, err := logfile.NewLogger(cfg.logDir, cfg.logLevel, cfg.logJSON)
 	if err != nil {
 		return err
 	}
@@ -124,26 +124,6 @@ func startServer(storeCtx context.Context, cfg config, db *store.DB, logger *slo
 
 	logger.Info("closed unfinished games", "count", closed)
 	return newServer(storeCtx, cfg, db, logger)
-}
-
-func newLogger(cfg config) (*slog.Logger, func() error, error) {
-	var out io.Writer = os.Stdout
-	closeLog := func() error { return nil }
-	if cfg.logDir != "" {
-		file, err := openWatchedFile(cfg.logDir, time.Now)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		out, closeLog = io.MultiWriter(os.Stdout, file), file.Close
-	}
-
-	options := &slog.HandlerOptions{Level: cfg.logLevel}
-	if cfg.logJSON {
-		return slog.New(slog.NewJSONHandler(out, options)), closeLog, nil
-	}
-
-	return slog.New(slog.NewTextHandler(out, options)), closeLog, nil
 }
 
 func newServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.Logger) (*server.Server, error) {
