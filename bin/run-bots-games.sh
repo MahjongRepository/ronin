@@ -15,8 +15,7 @@ GO_LOCAL_BOT_SEND_BURST=1800
 
 . "$SCRIPT_DIR/bad-network.sh"
 
-PYTHON_WARNING_PATTERN=':[0-9]+: [A-Za-z]*Warning: '
-LOBBY_ISSUE_PATTERN="\\[(warning|error|critical) *\\]|^(WARNING|ERROR|CRITICAL):|Traceback|$PYTHON_WARNING_PATTERN|timeout, auto-|auth timeout,|replaced player with AI|player reconnected|connection taken over|stale game action"
+LOBBY_ISSUE_PATTERN='level=(WARN|ERROR)|^panic: |^fatal error: |^goroutine [0-9]+ \['
 BOT_CONSOLE_NOISE_PATTERN='^(.\[[0-9]+m)?[0-9-]{10} [0-9:,]{8,12} [^ ]+ (DEBUG|INFO): '
 BOT_ISSUE_PATTERN="ERROR|WARNING|CRITICAL|panicked"
 CHAOS_EXPECTED_SESSION_ERRORS="reconnect_no_session"
@@ -225,7 +224,7 @@ wait_for_server() {
 
 start_lobby_server() {
     echo "starting lobby server on port $LOBBY_PORT..."
-    cd "$PROJECT_ROOT" && uv run --project backend/lobby uvicorn --factory app.server.app:get_app --host 0.0.0.0 --port "$LOBBY_PORT" --timeout-graceful-shutdown 5 --ws websockets-sansio --ws-per-message-deflate false --ws-ping-interval 20 --ws-ping-timeout 20 --ws-max-size 8192 > "$LOBBY_LOG_DIR/stdout.log" 2> "$LOBBY_LOG_DIR/stderr.log" &
+    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log" &
     SERVER_PIDS+=($!)
     await_server lobby "$LOBBY_PORT" "$LOBBY_LOG_DIR"
 }
@@ -256,9 +255,10 @@ await_server() {
 
 build_go_tools() {
     GO_BUILD_DIR=$(mktemp -d)
-    echo "building the Go game server and replay check..."
-    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/verify; then
-        echo "building the Go game server failed"
+    echo "building the Go game server, lobby, lobby admin and replay check..."
+    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/lobby ./cmd/lobby-admin \
+        ./cmd/verify; then
+        echo "building the Go servers failed"
         exit 1
     fi
 }
@@ -481,12 +481,10 @@ register_bots() {
 
     local output
     local status=0
-    output=$(cd "$PROJECT_ROOT" && uv run --project backend/lobby python backend/lobby/scripts/register_bot.py "${names[@]}" 2>&1) ||
-        status=$?
-    mapfile -t BOT_KEYS < <(sed -n 's/^API key: //p' <<< "$output")
+    output=$(cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby-admin" register-bot "${names[@]}") || status=$?
+    mapfile -t BOT_KEYS < <(awk 'NF == 2 { print $2 }' <<< "$output")
     if [[ $status -ne 0 || ${#BOT_KEYS[@]} -ne ${#names[@]} ]]; then
-        echo "registering bots failed with status $status:"
-        grep -v '^API key: ' <<< "$output" || true
+        echo "registering bots failed with status $status"
         exit 1
     fi
 
@@ -496,13 +494,12 @@ register_bots() {
 create_tournament() {
     local output
     local status=0
-    output=$(cd "$PROJECT_ROOT" && uv run --project backend/lobby python backend/lobby/scripts/create_tournament.py \
-        "$OWNER_NAME" "$TOURNAMENT_NAME" 2>&1) || status=$?
-    OWNER_KEY=$(sed -n 's/^API key: //p' <<< "$output")
-    TOURNAMENT_ID=$(sed -n 's/^Tournament id: //p' <<< "$output")
+    output=$(cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby-admin" create-tournament "$OWNER_NAME" "$TOURNAMENT_NAME") ||
+        status=$?
+    OWNER_KEY=$(sed -n 's/^owner_api_key //p' <<< "$output")
+    TOURNAMENT_ID=$(sed -n 's/^tournament_id //p' <<< "$output")
     if [[ $status -ne 0 || -z $OWNER_KEY || -z $TOURNAMENT_ID ]]; then
-        echo "creating the tournament failed with status $status:"
-        grep -v '^API key: ' <<< "$output" || true
+        echo "creating the tournament failed with status $status"
         exit 1
     fi
     echo "tournament '$TOURNAMENT_NAME' ($TOURNAMENT_ID) owned by $OWNER_NAME"
@@ -702,9 +699,9 @@ exec > >(tee "$HARNESS_LOG") 2>&1
 
 build_bot
 check_bot_args
+build_go_tools
 register_bots
 create_tournament
-build_go_tools
 
 free_port "$LOBBY_PORT"
 if [[ $DOCKER == 1 ]]; then

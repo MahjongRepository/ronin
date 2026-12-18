@@ -67,18 +67,15 @@ await_server() {
 
 start_lobby_server() {
     echo "starting lobby server on port $LOBBY_PORT..."
-    (cd "$PROJECT_ROOT" && uv run --project backend/lobby uvicorn --factory app.server.app:get_app --host 0.0.0.0 \
-        --port "$LOBBY_PORT" --timeout-graceful-shutdown 5 --ws websockets-sansio --ws-per-message-deflate false \
-        --ws-ping-interval 20 --ws-ping-timeout 20 --ws-max-size 8192 > "$LOBBY_LOG_DIR/stdout.log" \
-        2> "$LOBBY_LOG_DIR/stderr.log") &
+    (cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log") &
     SERVER_PIDS+=($!)
     await_server lobby "$LOBBY_PORT" "$LOBBY_LOG_DIR"
 }
 
-build_game_server() {
+build_go_servers() {
     GO_BUILD_DIR=$(mktemp -d)
-    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver; then
-        echo "building the Go game server failed"
+    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/lobby ./cmd/lobby-admin; then
+        echo "building the Go servers failed"
         exit 1
     fi
 }
@@ -118,12 +115,10 @@ build_bot() {
 register_bots() {
     local output
     local status=0
-    output=$(cd "$PROJECT_ROOT" && uv run --project backend/lobby python backend/lobby/scripts/register_bot.py "${BOT_NAMES[@]}" \
-        2>&1) || status=$?
-    mapfile -t BOT_KEYS < <(sed -n 's/^API key: //p' <<< "$output")
+    output=$(cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby-admin" register-bot "${BOT_NAMES[@]}") || status=$?
+    mapfile -t BOT_KEYS < <(awk 'NF == 2 { print $2 }' <<< "$output")
     if [[ $status -ne 0 || ${#BOT_KEYS[@]} -ne ${#BOT_NAMES[@]} ]]; then
-        echo "registering bots failed with status $status:"
-        grep -v '^API key: ' <<< "$output" || true
+        echo "registering bots failed with status $status"
         exit 1
     fi
 }
@@ -131,13 +126,12 @@ register_bots() {
 create_tournament() {
     local output
     local status=0
-    output=$(cd "$PROJECT_ROOT" && uv run --project backend/lobby python backend/lobby/scripts/create_tournament.py \
-        "$OWNER_NAME" "$TOURNAMENT_NAME" 2>&1) || status=$?
-    OWNER_KEY=$(sed -n 's/^API key: //p' <<< "$output")
-    TOURNAMENT_ID=$(sed -n 's/^Tournament id: //p' <<< "$output")
+    output=$(cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby-admin" create-tournament "$OWNER_NAME" "$TOURNAMENT_NAME") ||
+        status=$?
+    OWNER_KEY=$(sed -n 's/^owner_api_key //p' <<< "$output")
+    TOURNAMENT_ID=$(sed -n 's/^tournament_id //p' <<< "$output")
     if [[ $status -ne 0 || -z $OWNER_KEY || -z $TOURNAMENT_ID ]]; then
-        echo "creating the tournament failed with status $status:"
-        grep -v '^API key: ' <<< "$output" || true
+        echo "creating the tournament failed with status $status"
         exit 1
     fi
     echo "tournament '$TOURNAMENT_NAME' ($TOURNAMENT_ID) owned by $OWNER_NAME"
@@ -190,7 +184,7 @@ export GAME_LOG_DIR="$RUN_LOG_DIR/game"
 export LOBBY_LOG_DIR="$RUN_LOG_DIR/lobby"
 
 build_bot
-build_game_server
+build_go_servers
 
 rm -rf "$RUN_LOG_DIR"
 mkdir -p "$GAME_LOG_DIR" "$LOBBY_LOG_DIR" "$RUN_LOG_DIR/bots"

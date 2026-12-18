@@ -131,10 +131,51 @@ func IssueBotAPIKey(ctx context.Context, conn *sql.DB, name string) (string, err
 	}
 
 	if existing.AccountType != accountBot {
-		return "", fmt.Errorf("%s: %w", name, ErrHumanAccount)
+		return "", ErrHumanAccount
 	}
 
 	return key, setAPIKeyHash(ctx, conn, existing.UserID, keyHash)
+}
+
+var ErrBotAccount = errors.New("the username belongs to a bot account")
+
+// IssueHumanAPIKey gives the human named username a fresh API token, registering it with a random password
+// nobody knows when missing, and returns its user id and the raw token; ErrBotAccount for a bot's name.
+func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcryptCost int) (userID, key string, err error) {
+	existing, err := playerByUsername(ctx, conn, username)
+	if err != nil {
+		return "", "", err
+	}
+
+	key, keyHash := newToken()
+	if existing != nil {
+		if existing.AccountType != accountHuman {
+			return "", "", ErrBotAccount
+		}
+
+		return existing.UserID, key, setAPIKeyHash(ctx, conn, existing.UserID, keyHash)
+	}
+
+	if invalid := validateUsername(username); invalid != nil {
+		return "", "", invalid
+	}
+
+	password, _ := newToken()
+	passwordHash, err := hashPassword(password, bcryptCost)
+	if err != nil {
+		return "", "", err
+	}
+
+	userID = uuid.NewV4().String()
+	return userID, key, db.Write(ctx, conn, func(tx *sql.Tx) error {
+		return insertPlayer(ctx, tx, Player{
+			UserID:       userID,
+			Username:     username,
+			PasswordHash: sql.NullString{String: passwordHash, Valid: true},
+			AccountType:  accountHuman,
+			APIKeyHash:   sql.NullString{String: keyHash, Valid: true},
+		})
+	})
 }
 
 var ErrNoAccount = errors.New("no account has this username")

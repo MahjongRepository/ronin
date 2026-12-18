@@ -193,6 +193,17 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 * Creation from the lobby stays closed (`tournamentCreationClosed`); `tournament.Create` is the
   storage step the admin CLI calls.
 
+## Monitoring and the admin CLI
+
+* `metrics.db` belongs to the collector: the lobby opens it read-only (`mode=ro`, a 2 s busy timeout)
+  once per page read, never through `db`. A missing file, table or column is `never_collected`, any
+  other failure `unavailable`, and one chart's failure leaves the others intact. A missing value, an
+  empty bucket or an unknown age is `null`, never 0. The JSON of `/api/lobby/monitoring` and of
+  `lobby-admin monitoring-report` (what `spot-metrics` prints, without the plots) is one document,
+  read by the monitoring page and the `read-metrics` skill.
+* `lobby-admin` writes its results to stdout and its notes and errors to stderr; the `bin/` scripts
+  parse stdout only, so a key never reaches a failure message.
+
 ## Rules
 
 * Every route goes through a typed helper of its policy on `account.Router`: `Public`,

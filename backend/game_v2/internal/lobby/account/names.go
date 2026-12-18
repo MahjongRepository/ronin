@@ -44,7 +44,18 @@ type authError struct {
 }
 
 func (e *authError) Error() string {
-	return fmt.Sprintf("%s %v", e.Code, e.Params)
+	switch e.Code {
+	case codeUsernameLength:
+		return fmt.Sprintf("Username must be between %v and %v characters", e.Params["min"], e.Params["max"])
+	case codeReservedPrefix:
+		return fmt.Sprintf("Usernames starting with '%v' are reserved", e.Params["prefix"])
+	case codeUsernamePattern:
+		return "Username must contain only letters, numbers, and underscores"
+	case codeBotNamePattern:
+		return "Bot names must start with 'ai-' and contain only lowercase letters, numbers, hyphens and underscores"
+	default:
+		return fmt.Sprintf("%s %v", e.Code, e.Params)
+	}
 }
 
 func (e *authError) field() *string {

@@ -14,6 +14,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/games"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/monitoring"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/seating"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/socket"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/tournament"
@@ -115,6 +116,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		GameServerWSURL: cfg.GameServerWSURL,
 		GameClientURL:   cfg.GameClientURL,
 	}, logger).Register(router)
+	monitoring.New(conn, gameServer, cfg.MetricsDBPath, site, logger).Register(router)
 	sockets := socket.NewServer(accounts, logger)
 	seats := seating.New(conn, gameServer, sockets, site, seating.Config{
 		GameServerWSURL:          cfg.GameServerWSURL,
