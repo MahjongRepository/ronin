@@ -14,13 +14,12 @@ func NewTokenBucket(perSecond, burst float64, now time.Time) *TokenBucket {
 	return &TokenBucket{perSecond: perSecond, burst: burst, tokens: burst, lastRefill: now}
 }
 
-func (b *TokenBucket) refill(now time.Time) {
-	b.tokens = min(b.burst, b.tokens+now.Sub(b.lastRefill).Seconds()*b.perSecond)
-	b.lastRefill = now
+func (b *TokenBucket) tokensAt(now time.Time) float64 {
+	return min(b.burst, b.tokens+now.Sub(b.lastRefill).Seconds()*b.perSecond)
 }
 
 func (b *TokenBucket) Allow(now time.Time) bool {
-	b.refill(now)
+	b.tokens, b.lastRefill = b.tokensAt(now), now
 	if b.tokens < 1 {
 		return false
 	}
@@ -30,6 +29,5 @@ func (b *TokenBucket) Allow(now time.Time) bool {
 }
 
 func (b *TokenBucket) IsFull(now time.Time) bool {
-	b.refill(now)
-	return b.tokens >= b.burst
+	return b.tokensAt(now) >= b.burst
 }

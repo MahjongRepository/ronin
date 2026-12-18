@@ -56,7 +56,8 @@ package only when one is needed.
   `ronin_settings` read.
 * `web`: JSON and error responses, middleware, templates, locale and server catalog, Vite assets,
   static mounts, game-client hosting, legal pages, the CSRF cookie and check (every rendered page
-  carries the token, so the page renderer owns it).
+  carries the token, so the page renderer owns it), the token bucket behind the guest-login and
+  per-socket rate limits.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
   registry.
@@ -64,7 +65,7 @@ package only when one is needed.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
   game-session recovery.
 * `socket`: the socket prologue, the queued writer, keepalive, and the inbound checks the room and
-  tournament sockets share (frame problems, the per-connection rate limit, chat text).
+  tournament sockets share (frame problems, the per-connection rate limit's settings, chat text).
 * `seating`: occupancy, the bot pool, rooms, game start and ticket minting, standby, the lobby feed,
   the follow room.
 * `tournament`: tournament SQL, the lobby JSON, the external API, the hub, its sockets, the game-end

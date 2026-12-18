@@ -93,8 +93,7 @@ type authErrorAnswer struct {
 	Field  *string        `json:"field"`
 }
 
-func answerAuthError(w http.ResponseWriter, err error) {
-	invalid, _ := errors.AsType[*authError](err)
+func answerAuthError(w http.ResponseWriter, invalid *authError) {
 	web.NoStoreJSON(w, http.StatusBadRequest, authErrorAnswer{
 		Error:  "auth_error",
 		Code:   invalid.Code,
@@ -163,7 +162,13 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if invalid := cmp.Or(validateUsername(username), validatePassword(password)); invalid != nil {
+	if err := cmp.Or(validateUsername(username), validatePassword(password)); err != nil {
+		invalid, isAuthError := errors.AsType[*authError](err)
+		if !isAuthError {
+			a.site.Fail(w, r, err)
+			return
+		}
+
 		answerAuthError(w, invalid)
 		return
 	}
