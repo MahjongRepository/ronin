@@ -159,8 +159,8 @@ and the fixture tools.
   walls runs again only from its own setup.
 * `cmd/verify` checks a game's stored replay, not its row: it records a rerun under the requested game id
   and compares it with the stored records (`cmd/verify/verify.go`), so a wrong draw, discard or meld fails as much as a wrong score, and so does a replay copied under
-  another id. `bin/verify_games.py` runs it per game after the script's own row
-  check, which is how `make run-games` verifies its games.
+  another id. `bin/run-bots-games.sh` runs it on the games whose row `lobby-admin verify-games` found
+  completed, which is how `make run-games` verifies its games.
 
 ## Tenhou export
 

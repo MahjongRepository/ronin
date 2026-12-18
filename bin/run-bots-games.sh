@@ -255,9 +255,9 @@ await_server() {
 
 build_go_tools() {
     GO_BUILD_DIR=$(mktemp -d)
-    echo "building the Go game server, lobby, lobby admin and replay check..."
+    echo "building the Go game server, lobby, lobby admin, tournament client and replay check..."
     if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/lobby ./cmd/lobby-admin \
-        ./cmd/verify; then
+        ./cmd/tournament-client ./cmd/verify; then
         echo "building the Go servers failed"
         exit 1
     fi
@@ -374,9 +374,26 @@ verify_games() {
 
     local new_ids
     new_ids=$(comm -13 <(sed '/^$/d' <<< "$VERIFIED_GAMES") <(echo "$game_ids"))
+
+    local failed=0
+    local end_output
     # shellcheck disable=SC2086
-    (cd "$PROJECT_ROOT" && uv run --project backend/lobby python bin/verify_games.py "$GO_BUILD_DIR/verify" $new_ids) || return 1
-    VERIFIED_GAMES="$game_ids"
+    end_output=$(cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby-admin" verify-games $new_ids) || failed=1
+    echo "$end_output"
+
+    local completed_ids
+    completed_ids=$(sed -n 's/^ok      //p' <<< "$end_output")
+    if [[ -z $completed_ids ]]; then
+        return 1
+    fi
+
+    local replay_output
+    # shellcheck disable=SC2086
+    replay_output=$(cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/verify" $completed_ids) || failed=1
+    echo "$replay_output"
+
+    VERIFIED_GAMES=$(printf '%s\n' "$VERIFIED_GAMES" "$(sed -n 's/^ok      //p' <<< "$replay_output")" | sed '/^$/d' | sort -u)
+    return $failed
 }
 
 VERIFIED_GAMES=""
@@ -520,10 +537,10 @@ start_bots() {
 
 start_tables() {
     local tables="$1"
-    (cd "$PROJECT_ROOT" && uv run --project backend/lobby python bin/start_tournament_tables.py \
-        --lobby-url="http://localhost:$LOBBY_PORT" --tournament="$TOURNAMENT_ID" --api-key="$OWNER_KEY" \
-        --online-timeout="$(( BATCH_TIMEOUT < MAX_ONLINE_TIMEOUT ? BATCH_TIMEOUT : MAX_ONLINE_TIMEOUT ))" \
-        -- "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}")
+    "$GO_BUILD_DIR/tournament-client" start-tables \
+        -lobby-url="http://localhost:$LOBBY_PORT" -tournament="$TOURNAMENT_ID" -api-key="$OWNER_KEY" \
+        -online-timeout="$(( BATCH_TIMEOUT < MAX_ONLINE_TIMEOUT ? BATCH_TIMEOUT : MAX_ONLINE_TIMEOUT ))" \
+        -- "${BOT_ACCOUNTS[@]:0:$((tables * ${#BOT_NAMES[@]}))}"
 }
 
 any_bot_running() {

@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -27,6 +29,8 @@ const (
 	exitUsage  = 2
 
 	defaultBcryptRounds = 12
+
+	completedEndReason = "completed"
 )
 
 const usage = `usage: lobby-admin <command> [arguments]
@@ -37,6 +41,8 @@ const usage = `usage: lobby-admin <command> [arguments]
   create-tournament <owner> <name>   create a tournament owned by a human account, registering it if missing;
                                      prints "tournament_id <id>" and "owner_api_key <key>" (the previous key stops working)
   monitoring-report [-range <r>]     print the monitoring page's data for a range as one JSON document
+  verify-games <game_id>...          check each game's row ended completed, read-only; prints "ok" or "FAILED"
+                                     per game and the count that passed
 
 Every command reads the database at AUTH_DATABASE_PATH; create-tournament hashes with AUTH_BCRYPT_ROUNDS;
 monitoring-report also reads LOBBY_METRICS_DB_PATH, LOBBY_GAME_SERVER_URL and AUTH_INTERNAL_API_SECRET.
@@ -83,6 +89,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		err = c.createTournament(rest)
 	case "monitoring-report":
 		err = c.monitoringReport(rest)
+	case "verify-games":
+		err = c.verifyGames(rest)
 	default:
 		err = fmt.Errorf("unknown command %q: %w", name, errUsage)
 	}
@@ -307,4 +315,69 @@ func (c command) monitoringReport(args []string) error {
 	}
 
 	return c.printf("%s\n", encoded)
+}
+
+func (c command) verifyGames(gameIDs []string) (err error) {
+	if len(gameIDs) == 0 {
+		return errors.New("no game ids to verify")
+	}
+
+	path, err := c.env("AUTH_DATABASE_PATH")
+	if err != nil {
+		return err
+	}
+
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+
+	conn, err := sql.Open("sqlite", "file:"+(&url.URL{Path: absolute}).EscapedPath()+"?mode=ro&_busy_timeout=5000")
+	if err != nil {
+		return fmt.Errorf("open database %s: %w", path, err)
+	}
+	defer func() { err = errors.Join(err, conn.Close()) }()
+
+	failures := 0
+	for _, gameID := range gameIDs {
+		problem, checkErr := c.endReasonProblem(conn, gameID)
+		if checkErr != nil {
+			return checkErr
+		}
+
+		if problem == "" {
+			err = c.printf("ok      %s\n", gameID)
+		} else {
+			failures++
+			err = c.printf("FAILED  %s: %s\n", gameID, problem)
+		}
+
+		if err != nil {
+			return err
+		}
+	}
+
+	err = c.printf("%d/%d game(s) passed the end reason check\n", len(gameIDs)-failures, len(gameIDs))
+	if err != nil || failures == 0 {
+		return err
+	}
+
+	return fmt.Errorf("%d game(s) did not end %s", failures, completedEndReason)
+}
+
+func (c command) endReasonProblem(conn *sql.DB, gameID string) (string, error) {
+	var endReason sql.NullString
+	err := conn.QueryRowContext(c.ctx, "SELECT end_reason FROM played_games WHERE id = ?", gameID).Scan(&endReason)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return "no played_games row", nil
+	case err != nil:
+		return "", fmt.Errorf("read the end reason of %s: %w", gameID, err)
+	case !endReason.Valid:
+		return fmt.Sprintf("end reason is NULL, expected %q", completedEndReason), nil
+	case endReason.String != completedEndReason:
+		return fmt.Sprintf("end reason is %q, expected %q", endReason.String, completedEndReason), nil
+	default:
+		return "", nil
+	}
 }

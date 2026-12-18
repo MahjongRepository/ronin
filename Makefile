@@ -23,7 +23,7 @@ lint:
 	cd backend/lobby && uv run ruff format --check . ../../bin ../../deploy/scripts
 	cd backend/lobby && uv run ruff check . ../../bin ../../deploy/scripts
 	cd backend/lobby && uv run lint-imports
-	$(BE_RUN) python bin/check_i18n.py
+	go -C backend/game_v2 run ./cmd/check-i18n
 
 format:
 	cd backend/lobby && (uv run docformatter --in-place $(DOCFORMATTER_PATHS) ; rc=$$?; [ $$rc -eq 0 ] || [ $$rc -eq 3 ])

@@ -74,7 +74,8 @@ start_lobby_server() {
 
 build_go_servers() {
     GO_BUILD_DIR=$(mktemp -d)
-    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/lobby ./cmd/lobby-admin; then
+    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/lobby ./cmd/lobby-admin \
+        ./cmd/tournament-client; then
         echo "building the Go servers failed"
         exit 1
     fi
@@ -140,7 +141,7 @@ create_tournament() {
 start_bots() {
     for idx in "${!BOT_NAMES[@]}"; do
         local name="${BOT_NAMES[$idx]}"
-        "$BOT_BIN" -p "$name" -k "${BOT_KEYS[$idx]}" --lobby-url "http://localhost:$LOBBY_PORT" \
+        "$BOT_BIN" -p "$name" --api-key="${BOT_KEYS[$idx]}" --lobby-url "http://localhost:$LOBBY_PORT" \
             -t "$TOURNAMENT_ID" > "$RUN_LOG_DIR/bots/$name.log" 2>&1 &
         BOT_PIDS+=($!)
     done
@@ -200,9 +201,9 @@ start_lobby_server
 start_bots
 
 MANAGER_STATUS=0
-(cd "$PROJECT_ROOT" && uv run --project backend/lobby python bin/tournament_manager.py \
-    --lobby-url "http://localhost:$LOBBY_PORT" --tournament "$TOURNAMENT_ID" --api-key "$OWNER_KEY" \
-    --log "$RUN_LOG_DIR/manager.log" "${BOT_NAMES[@]}") || MANAGER_STATUS=$?
+"$GO_BUILD_DIR/tournament-client" manage \
+    -lobby-url="http://localhost:$LOBBY_PORT" -tournament="$TOURNAMENT_ID" -api-key="$OWNER_KEY" \
+    -log="$RUN_LOG_DIR/manager.log" -- "${BOT_NAMES[@]}" || MANAGER_STATUS=$?
 
 BOTS_STATUS=0
 if [[ $MANAGER_STATUS -eq 0 ]]; then

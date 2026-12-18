@@ -65,7 +65,7 @@ The `Makefile` lists the targets; the non-obvious ones:
   with the game server's profiles: where real games spend the server's CPU. `make profile` measures
   changes.
 * `make run-tournament`: eight bots on a new tournament's page, fresh servers and the dev database,
-  managed by `bin/tournament_manager.py` through the tournament API (two shuffled tables, both followed
+  managed by `backend/game_v2/cmd/tournament-client` through the tournament API (two shuffled tables, both followed
   to their end); every API response and event goes to `var/logs/tournament/manager.log`. It wipes only
   `var/logs/tournament` and kills whatever holds `:8710`/`:8712`.
 * `make measure-wall [MEASURE_ARGS=...]`: the statistics of the engine's seeds, dealers and walls
