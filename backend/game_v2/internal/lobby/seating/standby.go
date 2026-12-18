@@ -192,17 +192,16 @@ func (s *Seating) claimBotsLocked(counts map[BotLevel]int) []*socket.Conn {
 	return claimed
 }
 
-// ReleaseBots closes the claimed bots' standby sockets, a no-op after their game_starting, and clears
-// them from flight once their start settled.
+// ReleaseBots clears the claimed bots from flight once their start settled, then closes their standby
+// sockets, a no-op after their game_starting.
 func (s *Seating) ReleaseBots(bots []*socket.Conn) {
-	for _, bot := range bots {
-		bot.Close(statusNormal, "")
-	}
-
 	s.mu.Lock()
-	defer s.unlock()
-
 	for _, bot := range bots {
 		delete(s.claimed, bot.Principal.UserID)
+	}
+	s.unlock()
+
+	for _, bot := range bots {
+		bot.Close(statusNormal, "")
 	}
 }

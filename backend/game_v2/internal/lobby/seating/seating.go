@@ -26,6 +26,8 @@ const (
 	statusNormal                       = websocket.StatusNormalClosure
 )
 
+const defaultPlayingGamesPollInterval = 5 * time.Second
+
 type Config struct {
 	GameServerWSURL          string
 	GameClientURL            string
@@ -60,6 +62,10 @@ type Seating struct {
 func New(
 	conn *sql.DB, gameServer *gameserver.Client, sockets *socket.Server, site *web.Site, cfg Config, logger *slog.Logger,
 ) *Seating {
+	if cfg.PlayingGamesPollInterval <= 0 {
+		cfg.PlayingGamesPollInterval = defaultPlayingGamesPollInterval
+	}
+
 	return &Seating{
 		db:           conn,
 		gameServer:   gameServer,

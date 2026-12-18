@@ -63,6 +63,8 @@ func (s *Server) Serve(w http.ResponseWriter, r *http.Request, p *account.Princi
 	defer remove()
 
 	switch {
+	case err != nil && r.Context().Err() != nil:
+		return
 	case err != nil:
 		c.log.Error("recheck the socket's credential", "error", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -280,12 +282,12 @@ func (c *Conn) EndStatus() websocket.StatusCode {
 // refuses, ErrGone once the socket is gone, revoked or dropped.
 func (c *Conn) Receive() ([]byte, error) {
 	if c.isCutOff() {
-		return nil, ErrGone
+		return nil, c.gone()
 	}
 
 	select {
 	case <-c.cutOff:
-		return nil, ErrGone
+		return nil, c.gone()
 	case frame, ok := <-c.received:
 		switch {
 		case !ok:
@@ -298,6 +300,15 @@ func (c *Conn) Receive() ([]byte, error) {
 
 		return frame.data, nil
 	}
+}
+
+func (c *Conn) gone() error {
+	if !c.revoked.Load() {
+		for range c.received {
+		}
+	}
+
+	return ErrGone
 }
 
 func (c *Conn) isCutOff() bool {
