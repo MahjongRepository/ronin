@@ -196,7 +196,7 @@ describe("sizeBoard", () => {
         expect(element.dataset).toMatchObject({
             boardChrome: "regular",
             boardFamily: "desktop",
-            boardSwitches: "names",
+            boardSwitches: "letters",
         });
         expect(element.style.getPropertyValue("--geo-rw")).not.toBe("");
     });

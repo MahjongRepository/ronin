@@ -85,13 +85,13 @@
 }
 
 .game__rotate,
-.replay-rotate {
+.page-rotate {
     display: none;
 }
 
 @media (orientation: portrait) and (width < 768px) {
     .game__rotate,
-    .replay-rotate {
+    .page-rotate {
         display: block;
         position: fixed;
         inset: 0;
@@ -100,7 +100,7 @@
     }
 
     .game__play,
-    .replay-rotate + .replay-board-mode {
+    .page-rotate + :not(.page-rotate) {
         display: none;
     }
 }

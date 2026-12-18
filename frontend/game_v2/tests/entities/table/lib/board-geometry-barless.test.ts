@@ -7,6 +7,7 @@ import {
     TILE_EDGE_SHARE,
 } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry } from "@/entities/table/lib/board-geometry";
+import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 
 /**
  * Whether a barless desktop lays its felt edge to edge: the cog over the right lane's top above the side lines, the
@@ -59,21 +60,52 @@ function pocketEdges(
     };
 }
 
-function pocketPlaces({ areas, box, lengths }: BoardGeometry): Record<string, boolean> {
+/** Whether `area` stands, a real box, within a pocket desktop's pocket. */
+function inPocket(geometry: BoardGeometry, area: BoardRect | undefined): boolean {
+    const pocket = pocketEdges(geometry.lengths);
+    return (
+        area !== undefined &&
+        area.left >= pocket.left - 0.001 &&
+        area.right <= pocket.right + 0.001 &&
+        area.top >= pocket.top - 0.001 &&
+        area.bottom <= pocket.bottom + 0.001 &&
+        area.top < area.bottom
+    );
+}
+
+/**
+ * Whether a pocket desktop's play switches stand as a column at the pocket's left, under the centre's middle and over
+ * the own row, the furiten mark and the notices beside them.
+ */
+function switchesLow({ areas, lengths }: BoardGeometry): boolean {
     function length(name: string): number {
         return lengths[name] ?? Number.NaN;
     }
-    const pocket = pocketEdges(lengths);
-    const { switches } = areas;
+    const { furiten, switches, toasts } = areas;
+    return (
+        switches !== undefined &&
+        furiten !== undefined &&
+        toasts !== undefined &&
+        Math.abs(switches.left - pocketEdges(lengths).left) < 0.001 &&
+        switches.top >= length("cy") &&
+        switches.bottom <= length("hand-top") - length("own-meld-rise") &&
+        furiten.top >= length("cy") &&
+        furiten.left >= switches.right &&
+        toasts.left >= switches.right
+    );
+}
+
+function pocketPlaces(geometry: BoardGeometry): Record<string, boolean> {
+    const { areas, box, lengths } = geometry;
+    function length(name: string): number {
+        return lengths[name] ?? Number.NaN;
+    }
     const linesEnd = Math.max(areas["strip-left"]?.bottom ?? 0, areas["strip-right"]?.bottom ?? 0);
     return {
         feltEdgeToEdge: length("felt-left") <= 0 && length("felt-right") >= box.width,
         linesToOwnPill:
-            linesEnd > (switches?.bottom ?? Infinity) &&
             linesEnd <= length("hand-top") + length("oh") - length("pill-h") - 2 + 0.001,
-        switchesOnPocketFoot:
-            Math.abs((switches?.bottom ?? 0) - pocket.bottom) < 0.001 &&
-            Math.abs((switches?.left ?? 0) - pocket.left) < 0.001,
+        switchesLow: switchesLow(geometry),
     };
 }
 
@@ -105,37 +137,45 @@ describe("boardGeometry without bars", () => {
         },
     );
 
-    it("lays a 1024x768 pocket desktop's felt edge to edge, its play switches at the pocket's bottom-left and its side strips' lines down to the own pill", () => {
-        expect(pocketPlaces(windowGeometry({ height: 768, width: 1024 }))).toEqual({
+    it("lays a 1024x768 pocket desktop's felt edge to edge, its play switches a column of every chip low at the pocket's left and its side strips' lines down to the own pill", () => {
+        const geometry = windowGeometry({ height: 768, width: 1024 });
+
+        expect({ ...pocketPlaces(geometry), switches: geometry.switches }).toEqual({
             feltEdgeToEdge: true,
             linesToOwnPill: true,
-            switchesOnPocketFoot: true,
+            switches: "letters",
+            switchesLow: true,
         });
     });
 
-    it("keeps a width-bound 864x736 pocket desktop's switches, furiten and field in the pocket of its shortened table, live and replay", () => {
+    it("keeps a width-bound 864x736 pocket desktop's field in the pocket of its shortened table and its play switches low, live and replay", () => {
         const live = windowGeometry({ height: 736, width: 864 });
         for (const geometry of [live, replayOf(live)]) {
-            const pocket = pocketEdges(geometry.lengths);
-            const stack = [
-                geometry.areas["switches"],
-                geometry.areas["furiten"],
-                geometry.areas["field"],
-            ];
-
             expect({
                 arrangement: geometry.arrangement,
+                fieldInPocket: inPocket(geometry, geometry.areas["field"]),
                 shortened: (geometry.lengths["table-h"] ?? Infinity) < geometry.box.height,
-                stackInPocket: stack.every(
-                    (area) =>
-                        area !== undefined &&
-                        area.left >= pocket.left - 0.001 &&
-                        area.right <= pocket.right + 0.001 &&
-                        area.top >= pocket.top - 0.001 &&
-                        area.bottom <= pocket.bottom + 0.001 &&
-                        area.top < area.bottom,
-                ),
-            }).toEqual({ arrangement: "pocket", shortened: true, stackInPocket: true });
+                switchesLow: switchesLow(geometry),
+            }).toEqual({
+                arrangement: "pocket",
+                fieldInPocket: true,
+                shortened: true,
+                switchesLow: true,
+            });
         }
+    });
+
+    it("keeps a 700x540 window's live desktop in the pocket, its play switches a low column without the locked sorting", () => {
+        const geometry = windowGeometry({ height: 540, width: 700 }, 10);
+
+        expect({
+            arrangement: geometry.arrangement,
+            switches: geometry.switches,
+            switchesLow: switchesLow(geometry),
+        }).toEqual({
+            arrangement: "pocket",
+            switches: "short-letters",
+            switchesLow: true,
+        });
     });
 });

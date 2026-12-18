@@ -19,18 +19,10 @@ import { sideLane } from "./board-geometry-table";
 /** The play switches' strip: four square chips and the names' button. */
 const SWITCH_CHIPS = 5;
 
-/** The play switches where they show their whole names, with no names' button. */
-const LABELLED_SWITCHES = 4;
-
 /** The furiten mark's reserve, its gap to what it stands past and its height (px). */
 const FURITEN_RESERVE = 88;
 const FURITEN_GAP = 8;
 const FURITEN_H = 18;
-
-/** A row of controls this many and this large, this far apart. */
-function rowWidth(count: number, size: number, gap: number): number {
-    return count * size + (count - 1) * gap;
-}
 
 /**
  * The stickers' button's place, where the board has one: the cog's square at its top left corner, and the room over it
@@ -59,6 +51,16 @@ type CountersPlace = "bar" | "lane" | "shrunk" | "corner";
 /** The px the left bar takes to hold the counters' one row at their least indicator, their gaps counted. */
 function countersBar(rw: number): number {
     return BAR_GAP + countersAt(leastDora(rw)).width + FIELD_STRIP_GAP;
+}
+
+/**
+ * The least px each bar takes so that the table column, filling the rest, leaves the counters' one row at their least
+ * indicator over the left strip's lane (`countersHold`'s lane).
+ */
+function laneCountersBar(rw: number): number {
+    return Math.ceil(
+        countersAt(leastDora(rw)).width + BAR_GAP + COUNTERS_AIR_BY_RIVER * rw - sideLane(rw),
+    );
 }
 
 /** Whether the counters' one row at their least indicator stands where `place` puts it. */
@@ -157,49 +159,10 @@ function furitenHeight({ text }: TierChrome): number {
     return FURITEN_EMS * Math.max(FURITEN_TEXT_MIN, text);
 }
 
-/**
- * A tier's named play switch is as wide as its label at this share of its switch's text, its width in the label's ems
- * fixed by that pair; a label shows only at `SWITCH_NAME_FLOOR` (px) and `SWITCH_NAME_LEAST_SHARE` of the board's text
- * or larger, and the bars are held wide enough for it where the own tile keeps its share.
- */
-const SWITCH_NAME_SHARE = 0.64;
-const SWITCH_NAME_FLOOR = 14;
-const SWITCH_NAME_LEAST_SHARE = 0.75;
-
 /** A notice's text is this share of the board's, never under this size (px); a phone's field is at least this many ems wide. */
 const NOTICE_TEXT_SHARE = 0.92;
 const NOTICE_TEXT_MIN = 11;
 const NOTICE_FIELD_EMS = 7.5;
-
-/**
- * The least bar the table column leaves a tier that names its switches: their width at the least label `namedSwitches`
- * shows and a bar's gaps, to a whole pixel; 0 off a tier that names none (px).
- */
-function namedSwitchesBar({ switchLabelW, switchText, text }: TierChrome): number {
-    if (switchLabelW <= 0) {
-        return 0;
-    }
-    const label = Math.max(SWITCH_NAME_FLOOR, SWITCH_NAME_LEAST_SHARE * text);
-    return Math.ceil((switchLabelW * label) / (SWITCH_NAME_SHARE * switchText)) + 2 * BAR_GAP;
-}
-
-/**
- * The play switches named where the bar holds one: the label at the board's text (the plates'), smaller to fit the bar,
- * never under `SWITCH_NAME_FLOOR` nor `SWITCH_NAME_LEAST_SHARE` of that text, so a larger board never names them
- * smaller; null where the tier shows letters or the bar holds no label that large.
- */
-function namedSwitches(
-    tier: TierChrome,
-    barWidth: number,
-): Readonly<Record<"text" | "width", number>> | null {
-    if (tier.switchLabelW <= 0) {
-        return null;
-    }
-    const ems = tier.switchLabelW / (SWITCH_NAME_SHARE * tier.switchText);
-    const text = Math.min(tier.text, barWidth / ems);
-    const least = Math.max(SWITCH_NAME_FLOOR, SWITCH_NAME_LEAST_SHARE * tier.text);
-    return text >= least ? { text, width: text * ems } : null;
-}
 
 /** A notice's text: the board's share, small enough that the field is `ems` wide, never under the floor. */
 function noticeText(text: number, fieldWidth: number, ems = NOTICE_FIELD_EMS): number {
@@ -375,7 +338,9 @@ function plateTopAtRowFoot({
     height,
     oh,
     tier,
-}: Readonly<Record<"handTop" | "height" | "oh", number>> & { readonly tier: TierChrome }): number {
+}: Readonly<Record<"handTop" | "height" | "oh", number>> & {
+    readonly tier: TierChrome;
+}): number {
     const pad = (plateBoxHeight(tier) - tier.pillH) / 2;
     return Math.min(handTop + oh - tier.pillH - pad, height - plateBoxHeight(tier));
 }
@@ -417,16 +382,24 @@ function pocketRect(at: (name: string) => number): BoardRect {
 }
 
 /**
- * Whether a pocket holds its stack: the play switches as wide as it lets them (`barlessSwitches`) within its width, and
- * they, the furiten mark and its gaps short of its height, so the field above them keeps some.
+ * The letters' column a pocket desktop stands over its own row's start, in `room` of height: every chip where that holds
+ * them, else without the locked sorting, as a short phone's block drops it.
  */
-function pocketHolds(tier: TierChrome, pocket: BoardRect): boolean {
-    const width = pocket.right - pocket.left;
-    const switches = barlessSwitches(tier, width);
-    return (
-        switches.width <= width &&
-        switches.height + 2 * FURITEN_GAP + furitenHeight(tier) < pocket.bottom - pocket.top
-    );
+function pocketSwitches(
+    tier: TierChrome,
+    room: number,
+): Readonly<{ form: SwitchesForm; height: number; width: number }> {
+    const whole = SWITCH_CHIPS * tier.switchH <= room;
+    return {
+        form: whole ? "letters" : "short-letters",
+        height: (whole ? SWITCH_CHIPS : SWITCH_CHIPS - 1) * tier.switchH,
+        width: tier.switchH,
+    };
+}
+
+/** Whether a pocket keeps a field for a replay's status. */
+function pocketHolds(pocket: BoardRect): boolean {
+    return pocket.bottom > pocket.top && pocket.right > pocket.left;
 }
 
 /**
@@ -457,6 +430,34 @@ const PLATE_EMS = 8;
 /** A phone's plate is an em longer, the room its pill's wider padding takes. */
 const PHONE_PLATE_EMS = 9;
 const HAND_PLATE_AIR = 0.2;
+
+/** The air between the own plate's pill and its row (px). */
+function plateAir(rw: number): number {
+    return Math.max(PLATE_GAP, Math.round(HAND_PLATE_AIR * rw));
+}
+
+/** Where the own plate's pill's top stands: its box over the own row, its melds' rise and its air (px). */
+function ownPlatePillTop(room: ShellRoom): number {
+    const { at } = room;
+    const { clearance, pillFoot, pillHeight } = plateHeights(room);
+    return (
+        Math.floor(at("hand-top") - at("own-meld-rise")) -
+        clearance -
+        plateAir(at("rw")) +
+        pillFoot -
+        pillHeight
+    );
+}
+
+/** Where a plate's box at `box` starts: there, or a plate's gap past the play switches where they reach into it (px). */
+function clearOfSwitches(switches: BoardRect, box: BoardRect): number {
+    const overlaps =
+        switches.bottom > box.top &&
+        switches.top < box.bottom &&
+        switches.right > box.left &&
+        switches.left < box.right;
+    return overlaps ? switches.right + PLATE_GAP : box.left;
+}
 
 /** A plate's pill's height, its foot under its box's top, and how far over its hand that box starts (px). */
 function plateHeights({
@@ -494,11 +495,17 @@ function handPlateLengths(
     const wanted = (phone ? PHONE_PLATE_EMS : PLATE_EMS) * text;
     const { clearance, pillFoot, pillHeight } = plateHeights({ frame, tier });
 
-    const air = Math.max(PLATE_GAP, Math.round(HAND_PLATE_AIR * at("rw")));
+    const air = plateAir(at("rw"));
     const ownRowTop = Math.floor(hand.top - at("own-meld-rise"));
     const ownStart = lengths.find(([name]) => name === "own-start")?.[1] ?? hand.left;
-    const ownX = Math.max(ownStart + (at("ow") - wanted) / 2, left.right + PLATE_GAP);
     const ownY = ownRowTop - clearance - air;
+    const centredX = Math.max(ownStart + (at("ow") - wanted) / 2, left.right + PLATE_GAP);
+    const ownX = clearOfSwitches(areas.switches, {
+        bottom: ownY + plateBoxHeight(tier),
+        left: centredX,
+        right: centredX + wanted,
+        top: ownY,
+    });
     const sideDepth = STACKED_DEPTH * at("rw");
     const topFoot = (TILE_ASPECT + TOP_HAND_EDGE_SHARE) * at("rw");
     const topStart = at("cx") + at("hx") + PLATE_GAP;
@@ -546,7 +553,6 @@ export {
     FURITEN_GAP,
     FURITEN_H,
     FURITEN_RESERVE,
-    LABELLED_SWITCHES,
     NOTICE_FIELD_EMS,
     NOTICE_TEXT_MIN,
     NOTICE_TEXT_SHARE,
@@ -565,19 +571,19 @@ export {
     fieldRight,
     furitenHeight,
     handPlateLengths,
+    laneCountersBar,
     laneFootTop,
     laneSwitchesRoom,
-    namedSwitches,
-    namedSwitchesBar,
     switchBlockColumns,
     switchRows,
     switchesForm,
     noticeText,
+    ownPlatePillTop,
     plateBoxHeight,
     pocketHolds,
     pocketRect,
+    pocketSwitches,
     rowFootPlateTop,
-    rowWidth,
     sidePlateReach,
     stickersLengths,
 };

@@ -87,7 +87,7 @@ export { GameMenu, SETTINGS_PANEL_SELECTOR } from "./ui/game-menu";
 export { StickerPicker } from "./ui/sticker-picker";
 export { connectionDisplay } from "./model/round-trip";
 export type { RotatePanelView } from "./ui/rotate-panel";
-export { ReplayRotatePanel, RotatePanel } from "./ui/rotate-panel";
+export { PageRotatePanel, RotatePanel } from "./ui/rotate-panel";
 export { WaitingScreen } from "./ui/waiting-screen";
 export { describeClientStatus } from "./model/client-status";
 export type { ClientTimeline, TimelineEntry } from "./model/timeline";

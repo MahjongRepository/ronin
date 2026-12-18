@@ -60,8 +60,14 @@ function pillGap(board: BoardGeometry, seat: PlateSeat, handEdge: number): numbe
 
 /** Where a board's plates stand against their own hands and the other seats' tiles. */
 function platePlaces(board: BoardGeometry): Readonly<Record<string, boolean>> {
-    const { hand, "strip-left": left, "strip-right": right, "strip-top": top } = board.areas;
-    assert(hand && left && right && top);
+    const {
+        hand,
+        "strip-left": left,
+        "strip-right": right,
+        "strip-top": top,
+        switches,
+    } = board.areas;
+    assert(hand && left && right && top && switches);
     const ownRowTop = Math.floor(hand.top - lengthOf(board, "own-meld-rise"));
     const laneDepth = lengthOf(board, "strip-depth");
     const own = shownPlate(board, "bottom");
@@ -72,7 +78,10 @@ function platePlaces(board: BoardGeometry): Readonly<Record<string, boolean>> {
         lengthOf(board, "own-start") + (lengthOf(board, "ow") - (own.right - own.left)) / 2;
     return {
         ownAiry: pillGap(board, "bottom", ownRowTop) >= 12,
-        ownOnFirstTile: Math.abs(own.left - Math.max(centred, left.right + 6)) < 0.01,
+        ownOffSwitches: !overlaps(own, switches),
+        ownOnFirstTile:
+            Math.abs(own.left - Math.max(centred, left.right + 6)) < 0.01 ||
+            Math.abs(own.left - (switches.right + 6)) < 0.01,
         sidesOffStackedMelds:
             pillGap(board, "left", left.left + laneDepth) >= 6 &&
             pillGap(board, "right", right.right - laneDepth) >= 6,
@@ -113,10 +122,11 @@ describe("boardGeometry's plates", () => {
         [808, 275],
         [844, 251],
     ])(
-        "stands a %ix%i board's every name by its own hand, the own and top ones with more air, the top one's end level with the right one's outer edge, none under another seat's tiles",
+        "stands a %ix%i board's every name by its own hand, the own and top ones with more air, the own one clear of the play switches, the top one's end level with the right one's outer edge, none under another seat's tiles",
         (width, height) => {
             expect(platePlaces(windowGeometry({ height, width }))).toEqual({
                 ownAiry: true,
+                ownOffSwitches: true,
                 ownOnFirstTile: true,
                 sidesOffStackedMelds: true,
                 sidesUncovered: true,

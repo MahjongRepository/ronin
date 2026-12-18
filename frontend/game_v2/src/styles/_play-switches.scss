@@ -3,21 +3,6 @@
 $gap: 6px;
 $radius: var(--ronin-corner-panel);
 
-@mixin named-chips($size) {
-    .play-switch__letter {
-        display: none;
-    }
-
-    .play-switch__label {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        clip-path: none;
-        font-size: $size;
-    }
-}
-
 .play-switches {
     position: relative;
     grid-area: switches;
@@ -26,7 +11,6 @@ $radius: var(--ronin-corner-panel);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: var(--chip-gap);
     font-size: var(--switch-text);
 
     @include phone-board {
@@ -130,11 +114,16 @@ $radius: var(--ronin-corner-panel);
 
     .play-switch__lamp {
         position: absolute;
-        inset-inline: 0;
-        bottom: 0;
+        inset: 4px 4px auto auto;
         display: block;
-        height: var(--cue-w);
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
         background: var(--ronin-switch-on);
+    }
+
+    .play-switch__letter {
+        color: var(--ronin-switch-on);
     }
 }
 
@@ -200,45 +189,8 @@ $radius: var(--ronin-corner-panel);
     text-align: center;
 }
 
-@mixin inset-switch-lamps {
-    .play-switch .play-switch__lamp {
-        display: none;
-    }
-
-    .play-switch--on .play-switch__lamp {
-        position: absolute;
-        inset: 4px 4px auto auto;
-        display: block;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: var(--ronin-switch-on);
-    }
-
-    .play-switch--on .play-switch__letter {
-        color: var(--ronin-switch-on);
-    }
-}
-
 .play-switches {
-    @include named-switches-board {
-        .play-switches__names-toggle,
-        .play-switches__names {
-            display: none;
-        }
-
-        @include named-chips(var(--switch-name-text));
-
-        .play-switch {
-            width: var(--switch-label-w);
-        }
-    }
-
     @include letter-switches-board {
-        gap: 0;
-
-        @include inset-switch-lamps;
-
         :is(.play-switch, .play-switches__names-toggle) {
             --key-drop: 0 0 transparent;
         }
@@ -258,13 +210,19 @@ $radius: var(--ronin-corner-panel);
             border-radius: 0 0 $radius $radius;
         }
     }
+
+    @include short-letters-switches-board {
+        .play-switch--auto-sort {
+            display: none;
+        }
+
+        .play-switch:nth-child(2) {
+            border-radius: $radius $radius 0 0;
+        }
+    }
 }
 
 @mixin block-chips {
-    gap: 0;
-
-    @include inset-switch-lamps;
-
     :is(.play-switch, .play-switches__names-toggle) {
         --key-drop: 0 0 transparent;
     }

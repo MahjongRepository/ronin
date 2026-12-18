@@ -232,8 +232,6 @@ function chromeLengths(tier: TierChrome): [string, number][] {
     return [
         ["action-min-w", tier.actionMinW],
         ["callout-cap", tier.calloutCap],
-        ["chip-gap", tier.chipGap],
-        ["switch-label-w", tier.switchLabelW],
         ["cue-w", tier.cueW],
         ["moves-h", tier.movesH],
         ["pill-h", tier.pillH],
@@ -288,10 +286,10 @@ interface ShellRoom {
 const PHONE_CALL_W = 78;
 
 /**
- * The play switches' form: each switch showing its name, the letters' joined column, a block of two or, wide, three
- * columns, or a short phone's two by two without the locked sorting.
+ * The play switches' form, always letters: their joined column, or a short room's column without the sorting, a block
+ * of two or, wide, three columns, or a short room's two by two without the sorting.
  */
-type SwitchesForm = "names" | "letters" | "block" | "wide-block" | "short-block";
+type SwitchesForm = "letters" | "short-letters" | "block" | "wide-block" | "short-block";
 
 /**
  * A replay's controls' form: one row over the own row, or in the right bar one column or two, the moves there paired

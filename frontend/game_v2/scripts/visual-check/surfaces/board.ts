@@ -13,7 +13,6 @@ import {
     SAFARI_PHONE,
     SQUARE_DESKTOP,
     ULTRAWIDE,
-    UPRIGHT_PHONE,
     WIDER_PHONES,
     WORST_CASES,
 } from "../viewports.ts";
@@ -44,8 +43,6 @@ import {
 } from "./board-layout.ts";
 import { checkSeparatedHandDepth } from "./hand-depth.ts";
 
-const DOCUMENT_AT = { at: [UPRIGHT_PHONE] } as const;
-
 /**
  * The board's worst cases. The full hands with five offers bind the decisions' band and the worst case is the densest table, so
  * both stand at the viewports guarding a path of the layout, as the longest strips (four open kans a seat) do where a
@@ -62,10 +59,9 @@ const PAGES: readonly PageCase[] = [
         path: `/play/storybook/board?state=${state}`,
         required: { visible: [".board-strip--right .hand .tile"] },
     })),
-    { ...documentCase("storybook", "/play/storybook", ".storybook .tile"), ...DOCUMENT_AT },
+    { ...documentCase("storybook", "/play/storybook", ".storybook .tile") },
     {
         ...documentCase("storybook-hand", "/play/storybook/hand", ".storybook .hand .tile"),
-        ...DOCUMENT_AT,
     },
     {
         ...documentCase(
@@ -73,14 +69,11 @@ const PAGES: readonly PageCase[] = [
             "/play/storybook/discards",
             ".storybook .discards .tile",
         ),
-        ...DOCUMENT_AT,
     },
     {
         ...documentCase("storybook-melds", "/play/storybook/melds", ".storybook .meld .tile"),
-        ...DOCUMENT_AT,
     },
     {
-        ...DOCUMENT_AT,
         kind: "document",
         name: "storybook-stickers",
         path: "/play/storybook/stickers",

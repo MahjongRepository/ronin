@@ -4,6 +4,7 @@ import { type Ref, ref } from "lit-html/directives/ref.js";
 import {
     type LiveClient,
     type LiveEvent,
+    PageRotatePanel,
     PlayBoard,
     type PlayCommand,
     type PlayDisplay,
@@ -206,6 +207,7 @@ export function gameTemplate(props: GameViewProps): TemplateResult {
 /** The page once even its failed state could not be drawn: why, and a reload, with nothing of the board. */
 export function brokenTemplate(onReload: () => void): TemplateResult {
     return html`
+        ${PageRotatePanel()}
         <div class="game game--broken" role="alert">
             <p>${t("game.page.broken")}</p>
             <button type="button" @click=${onReload}>${t("common.reload")}</button>

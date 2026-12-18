@@ -1,6 +1,6 @@
 import { type Page } from "playwright";
 
-import { BOARD_VISIBLE, expectTexts } from "../cases.ts";
+import { BOARD_VISIBLE, expectAnnounced, expectTexts } from "../cases.ts";
 import { type BoardCase, GAME_ID, type PageCase, SELECTOR_TIMEOUT_MS } from "../model.ts";
 import {
     FLOOR,
@@ -32,37 +32,61 @@ function replayCase(story: string, extra: readonly string[]): BoardCase {
 }
 
 /**
- * A replay page story that shows no board, loading or why the replay cannot be shown: its screen must read the words of
- * its own state, its retry offered exactly where one may help.
+ * A replay page story still loading: the page loader stays up over it (drawn by its pseudo-elements, so an element of
+ * no height that only its display hides), its status reading its own words, shown under the loader's line (`shown`)
+ * or told to assistive tech alone (`announced`).
  */
-function replayStateCase(
+function replayLoadingCase(
     story: string,
-    texts: Readonly<Record<string, string>>,
-    retry: boolean | null,
+    {
+        announced = {},
+        shown = {},
+    }: Partial<Record<"announced" | "shown", Readonly<Record<string, string>>>>,
 ): PageCase {
     return {
-        at: [UPRIGHT_PHONE],
         async check({ measure, page, report }) {
-            await expectTexts(page, texts);
-            if (retry !== null) {
-                const offered = (await page.getByRole("button", { name: "Try again" }).count()) > 0;
-                report.expect(
-                    offered === retry,
-                    retry
-                        ? "the failure screen offers no retry"
-                        : "the failure screen offers a retry",
-                );
-            }
+            await expectTexts(page, shown);
+            await expectAnnounced(page, announced);
+            const loaderShown = await page
+                .locator("#page-loader")
+                .evaluate((loader) => getComputedStyle(loader).display !== "none");
+            report.expect(loaderShown, "the page loader gave way before the replay loaded");
             return `page ${measure.scrollWidth}x${measure.scrollHeight}`;
         },
         kind: "own",
         name: `replay-${story.replaceAll("_", "-")}`,
         path: `/play/storybook/replay?state=${story}`,
         required: {
-            visible: [
-                retry === null ? ".replay-state" : ".replay-state--failed .replay-state__links a",
-                ...Object.keys(texts),
-            ],
+            attached: ["#page-loader", ...Object.keys(announced)],
+            visible: Object.keys(shown),
+        },
+    };
+}
+
+/**
+ * A replay page story that shows why the replay cannot be shown: its screen must read the words of its own state, its
+ * retry offered exactly where one may help.
+ */
+function replayStateCase(
+    story: string,
+    texts: Readonly<Record<string, string>>,
+    retry: boolean,
+): PageCase {
+    return {
+        async check({ measure, page, report }) {
+            await expectTexts(page, texts);
+            const offered = (await page.getByRole("button", { name: "Try again" }).count()) > 0;
+            report.expect(
+                offered === retry,
+                retry ? "the failure screen offers no retry" : "the failure screen offers a retry",
+            );
+            return `page ${measure.scrollWidth}x${measure.scrollHeight}`;
+        },
+        kind: "own",
+        name: `replay-${story.replaceAll("_", "-")}`,
+        path: `/play/storybook/replay?state=${story}`,
+        required: {
+            visible: [".replay-state--failed .replay-state__links a", ...Object.keys(texts)],
         },
     };
 }
@@ -232,7 +256,7 @@ export const PAGES: readonly PageCase[] = [
         kind: "own",
         name: "replay-rotate",
         path: "/play/storybook/replay?state=start",
-        required: { visible: [".replay-rotate .rotate-panel__leave"] },
+        required: { visible: [".page-rotate .rotate-panel__leave"] },
     },
     {
         ...replayCase("start", []),
@@ -272,12 +296,10 @@ export const PAGES: readonly PageCase[] = [
         prepare: expectHandsHidden,
     },
     replayCase("game_end", [".seating__result--positive"]),
-    replayStateCase("loading", { ".replay-state__detail": "Loading the replay…" }, null),
-    replayStateCase(
-        "waiting",
-        { ".replay-state__detail": "Waiting for the replay to be saved…" },
-        null,
-    ),
+    replayLoadingCase("loading", { announced: { "#replay-loading": "Loading the replay…" } }),
+    replayLoadingCase("waiting", {
+        shown: { "#replay-loading": "Waiting for the replay to be saved…" },
+    }),
     replayStateCase("not_found", { ".replay-state__title": "Replay not found" }, true),
     replayStateCase(
         "unreachable",

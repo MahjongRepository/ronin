@@ -94,16 +94,23 @@ export function RotatePanel(
     </div>`;
 }
 
-/** The notice a replay shows instead of its board in a portrait viewport: rotate, or leave for the game history. */
-export function ReplayRotatePanel(historyHref: string): TemplateResult {
-    return html`<div class="replay-rotate">
+/**
+ * The notice any other game page (a replay, the board's settings, a broken page) shows instead of itself in a portrait
+ * viewport: rotate, or follow its way out where it has one.
+ */
+export function PageRotatePanel(leave?: Readonly<{ href: string; label: string }>): TemplateResult {
+    return html`<div class="page-rotate">
         <div class="rotate-panel">
             ${rotateIcon()}
             <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
-            <p class="rotate-panel__hint">${t("game.rotate.replay_hint")}</p>
-            <a class="rotate-panel__leave" href=${historyHref} role="button">
-                ${t("common.game_history")}
-            </a>
+            <p class="rotate-panel__hint">${t("game.rotate.page_hint")}</p>
+            ${
+                leave === undefined
+                    ? nothing
+                    : html`<a class="rotate-panel__leave" href=${leave.href} role="button">
+                      ${leave.label}
+                  </a>`
+            }
         </div>
     </div>`;
 }

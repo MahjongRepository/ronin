@@ -16,15 +16,14 @@ import {
     TOP_HAND_AIR,
     TOP_HAND_BACK_EDGE_SHARE,
     TOP_HAND_GAP,
-    type TierChrome,
 } from "./board-constants";
 import {
     type CountersPlace,
     countersBar,
     countersHold,
     desktopCounters,
+    laneCountersBar,
     laneFootTop,
-    namedSwitchesBar,
     plateBoxHeight,
     pocketHolds,
     pocketRect,
@@ -193,15 +192,14 @@ function leastHeight(frame: BoardFrame, holds: (table: BoardFrame) => boolean): 
 /**
  * Why a desktop plan's controls do not stand where it puts them: a barless replay's band holds no replay row; the side
  * strips' lines cannot start below the counters; the counters' one row does not hold at their place; the side lines do
- * not fit between their start and end; or the pocket (`pocketRect`) does not hold the play switches, the furiten mark
- * and a field above them.
+ * not fit between their start and end; or the pocket (`pocketRect`) keeps no field for a replay's status.
  */
 type DesktopMisfit =
     | "replay-row"
     | "lines-under-counters"
     | "counters-row"
     | "lines-fit"
-    | "pocket-stack";
+    | "pocket-field";
 
 interface DesktopLayout {
     readonly lengths: BoardLengths;
@@ -222,30 +220,30 @@ interface DesktopPlan {
 
 /**
  * The plans a desktop tries, best first, each with the share of the river tile its own tile asks (the wanted share,
- * then the least): barred at each share, the play switches named, then lettered at the least bar, the counters' one row
- * over the lane, then in a bar widened to hold it; then barless, at the corner at both shares before the pocket at
+ * then the least): barred at each share, the counters' one row over the lane with each bar as wide as that leaves them,
+ * then in a bar widened to hold it; then barless, at the corner at both shares before the pocket at
  * both. Only `arrangement`'s plans where it is given.
  */
 function desktopPlans(
-    tier: TierChrome,
     rw: number,
     arrangement?: DesktopArrangement,
 ): readonly (DesktopPlan & { readonly share: number })[] {
-    const named = Math.max(BAR_MIN, namedSwitchesBar(tier));
     const countersRoom = countersBar(rw);
-    const bars = named > BAR_MIN ? [named, BAR_MIN] : [BAR_MIN];
     const shares = [OWN_BY_RIVER_WANTED, OWN_BY_RIVER_LEAST];
-    const barred = shares.flatMap((share) =>
-        bars.flatMap((bar) => [
-            { arrangement: "bars" as const, bar, counters: "lane" as const, share },
-            {
-                arrangement: "bars" as const,
-                bar: Math.max(bar, countersRoom),
-                counters: "bar" as const,
-                share,
-            },
-        ]),
-    );
+    const barred = shares.flatMap((share) => [
+        {
+            arrangement: "bars" as const,
+            bar: Math.max(BAR_MIN, laneCountersBar(rw)),
+            counters: "lane" as const,
+            share,
+        },
+        {
+            arrangement: "bars" as const,
+            bar: Math.max(BAR_MIN, countersRoom),
+            counters: "bar" as const,
+            share,
+        },
+    ]);
     const barless = (["corner", "pocket"] as const).flatMap((barlessArrangement) =>
         shares.map((share) => ({
             arrangement: barlessArrangement,
@@ -269,8 +267,7 @@ function desktopLayout(
     rw: number,
     fits: (layout: DesktopLayout) => boolean = fitsDesktop,
 ): DesktopLayout {
-    const tier = grownChrome(frame.tier, chromeGrowth(frame.chrome, rw));
-    const plans = desktopPlans(tier, rw, frame.arrangement).filter(
+    const plans = desktopPlans(rw, frame.arrangement).filter(
         (plan) => desktopOwnTile({ bar: plan.bar, rw, width: frame.box.width }) >= plan.share * rw,
     );
     for (const plan of plans) {
@@ -279,17 +276,23 @@ function desktopLayout(
             return layout;
         }
     }
-    return desktopAt(frame, rw, { arrangement: "bars", bar: BAR_MIN, counters: "shrunk" });
+    return desktopAt(frame, rw, {
+        arrangement: "bars",
+        bar: BAR_MIN,
+        counters: "shrunk",
+    });
 }
 
 /** Each plan a desktop tries at a river tile, whatever its own tile's share, with why its controls misfit there. */
 function desktopPlanMisfits(
     input: BoardInput,
     rw: number,
-): readonly { readonly plan: DesktopPlan; readonly misfits: readonly DesktopMisfit[] }[] {
+): readonly {
+    readonly plan: DesktopPlan;
+    readonly misfits: readonly DesktopMisfit[];
+}[] {
     const frame = boardFrame(input);
-    const tier = grownChrome(frame.tier, chromeGrowth(frame.chrome, rw));
-    return desktopPlans(tier, rw).map((plan) => ({
+    return desktopPlans(rw).map((plan) => ({
         misfits: desktopAt(frame, rw, plan).misfits,
         plan,
     }));
@@ -356,13 +359,23 @@ function desktopAt(
     const reach = sideStripReach(rw);
     const place = plan.counters;
     const cog = menuSize(rw, MENU_MAX * growth);
-    const { linesFloor } = desktopCounters({ cog, colLeft: column.left, place, rw });
+    const { linesFloor } = desktopCounters({
+        cog,
+        colLeft: column.left,
+        place,
+        rw,
+    });
     const laneFoot =
         plan.arrangement === "corner"
             ? laneFootTop({ handTop, height, oh, rw, tier }) - LINE_PLATE_GAP
             : height;
     const linesFoot = Math.min(laneFoot, height);
-    const linesStart = sideLinesStart({ countersFoot: linesFloor, cy, height: linesFoot, reach });
+    const linesStart = sideLinesStart({
+        countersFoot: linesFloor,
+        cy,
+        height: linesFoot,
+        reach,
+    });
     const ownPill = handTop + oh - tier.pillH;
 
     const lengths = Object.fromEntries([
@@ -409,12 +422,8 @@ function desktopAt(
         ["counters-row", countersHold({ colLeft: column.left, place, rw })],
         ["lines-fit", linesFloor === 0 || linesStart + reach <= linesEnd],
         [
-            "pocket-stack",
-            plan.arrangement !== "pocket" ||
-                pocketHolds(
-                    tier,
-                    pocketRect((name) => lengths[name] ?? 0),
-                ),
+            "pocket-field",
+            plan.arrangement !== "pocket" || pocketHolds(pocketRect((name) => lengths[name] ?? 0)),
         ],
     ];
     return {

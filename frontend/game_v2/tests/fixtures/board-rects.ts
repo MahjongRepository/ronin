@@ -1,8 +1,18 @@
-import { LYING_Y_SHARE, TILE_EDGE_SHARE } from "@/entities/table/lib/board-constants";
+import {
+    LYING_Y_SHARE,
+    TILE_EDGE_SHARE,
+    WRAP_LAST_ROW_TILES,
+} from "@/entities/table/lib/board-constants";
 import { type BoardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 
-export const RIVERS = ["river-bottom", "river-right", "river-top", "river-left"] as const;
+export const RIVERS = [
+    "river-bottom",
+    "river-right",
+    "river-top",
+    "river-left",
+    "river-left-wrap",
+] as const;
 
 export function riverReserves({
     lengths,
@@ -22,6 +32,7 @@ export function riverReserves({
     const edge = TILE_EDGE_SHARE * length("rw");
     const down = rh * LYING_Y_SHARE;
     const sideRow = 5 * length("rw") * LYING_Y_SHARE + down + drop;
+    const wrapRow = (WRAP_LAST_ROW_TILES - 1) * length("rw") * LYING_Y_SHARE + down + drop;
     return {
         "river-bottom": {
             bottom: cy + h + gap + 3 * down + drop + edge,
@@ -31,8 +42,14 @@ export function riverReserves({
         },
         "river-left": {
             bottom: cy - h + sideRow + edge,
-            left: length("reach-left"),
+            left: length("reach-left") + rh,
             right: cx - hx - gap,
+            top: cy - h,
+        },
+        "river-left-wrap": {
+            bottom: cy - h + wrapRow + edge,
+            left: length("reach-left"),
+            right: length("reach-left") + rh,
             top: cy - h,
         },
         "river-right": {

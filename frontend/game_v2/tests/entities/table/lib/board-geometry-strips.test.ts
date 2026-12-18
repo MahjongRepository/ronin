@@ -260,40 +260,19 @@ describe("boardGeometry's strips", () => {
         },
     );
 
-    it("names the play switches at the plates' text where the bar holds it, never under 14px or three quarters of it, nor smaller on a larger board", () => {
-        const boards = [
-            [1280, 720],
-            [1366, 768],
-            [1536, 864],
-            [1920, 1080],
-            [2560, 1440],
-            [3440, 1440],
-        ].map(([width = 0, height = 0]) => windowGeometry({ height, width }, 10).lengths);
-        const labels = boards.map((lengths) => lengths["switch-name-text"] ?? 0);
-
-        expect(
-            labels.map(
-                (label, index) =>
-                    label >= Math.max(14, 0.75 * (boards[index]?.["text"] ?? Infinity)) &&
-                    label >= (labels[index - 1] ?? 0),
-            ),
-        ).toEqual([true, true, true, true, true, true]);
-        expect(labels.at(-1)).toBeCloseTo(boards.at(-1)?.["text"] ?? 0);
-    });
-
     it.each([
-        { height: 720, switches: "names", width: 1280 },
-        { height: 600, switches: "names", width: 1366 },
-        { height: 1080, switches: "names", width: 1920 },
-        { height: 900, switches: "names", width: 1440 },
-        { height: 800, switches: "letters", width: 1280 },
-        { height: 1440, switches: "names", width: 2560 },
-        { height: 1440, switches: "names", width: 3440 },
-        { height: 576, switches: "letters", width: 960 },
-        { height: 544, switches: "letters", width: 864 },
+        { height: 720, width: 1280 },
+        { height: 600, width: 1366 },
+        { height: 1080, width: 1920 },
+        { height: 900, width: 1440 },
+        { height: 800, width: 1280 },
+        { height: 1440, width: 2560 },
+        { height: 1440, width: 3440 },
+        { height: 576, width: 960 },
+        { height: 544, width: 864 },
     ])(
-        "keeps a $width x $height desktop's controls in the bars: the counters over the field, furiten and $switches switches down the left one to the own row's foot, the cog in the right one near the column, every bar's control off the felt, whose air beside the column gives way to them, the panel in the column, and the notices' toasts in the core's bottom-left corner",
-        ({ height, switches, width }) => {
+        "keeps a $width x $height desktop's controls in the bars: the counters over the field, furiten and the letters' switches down the left one to the own row's foot, the cog in the right one near the column, every bar's control off the felt, whose air beside the column gives way to them, the panel in the column, and the notices' toasts in the core's bottom-left corner",
+        ({ height, width }) => {
             const live = windowGeometry({ height, width });
             const { box } = live;
             const replay = replayOf(live);
@@ -354,15 +333,12 @@ describe("boardGeometry's strips", () => {
                 switchesOverRowFoot:
                     switchesBottom <=
                     length("hand-top") + length("oh") - length("pill-h") - 6 + 0.1,
-                switchesWide:
-                    switchesRight -
-                    switchesLeft -
-                    (switches === "names" ? length("switch-label-w") : length("switch-h")),
+                switchesWide: switchesRight - switchesLeft - length("switch-h"),
                 toasts: toastsPlace(live),
             }).toEqual({
                 barsOffFelt: true,
                 countersOverField: true,
-                form: switches,
+                form: "letters",
                 leftBar: true,
                 leftBarDown: true,
                 panel: [

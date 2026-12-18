@@ -243,14 +243,18 @@ function viewportsOf(pageCase: PageCase): readonly string[] {
     return pageCase.at ?? [FLOOR];
 }
 
-/** The selected pages at each of an engine's selected viewports that the page names, or every one (`anyViewport`). */
+/**
+ * The selected pages at each of an engine's selected viewports that the page names, or every one (`anyViewport`) but a
+ * portrait one, where a game page shows only the rotate panel, unless the page names it.
+ */
 function tasksOf(engine: BrowserType, selection: Selection): PageTask[] {
     const viewports = selection.viewports.filter((viewport) => viewport.engine === engine);
     return viewports.flatMap((viewport) =>
         selection.pages
             .filter(
                 (pageCase) =>
-                    selection.anyViewport || viewportsOf(pageCase).includes(viewport.name),
+                    viewportsOf(pageCase).includes(viewport.name) ||
+                    (selection.anyViewport && !viewport.portrait),
             )
             .map((pageCase) => ({ pageCase, viewport })),
     );

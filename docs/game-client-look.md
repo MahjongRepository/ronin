@@ -38,10 +38,11 @@ Anything else describes the current form.
   decremented wall, no deposited stick, no indicator before the event that reveals it. A local countdown is an estimate;
   the server's move is the fact.
 - **Pace first.** Motion never blocks input, delays game state or invents a hidden tile's identity.
-- **Landscape only** (decision), the live game and the replay. A portrait viewport under 768px wide sees the rotate
-  panel, which says that play goes on (a replay's offers the game history); a wider one keeps the landscape board. A
-  phone's board ignores the bottom safe inset (the owner's decision), so the hand sits on the screen's edge. The page
-  mechanics are `frontend/game_v2/src/styles/AGENTS.md`'s.
+- **Landscape only** (decision), every game page: the live game, the replay, the board's settings, a broken page;
+  the hand analysis, not part of the game, reads upright too. A portrait viewport under 768px wide sees the rotate
+  panel in the page's place, which says that play goes on (a replay's offers the game history); a wider one, such as
+  a tall desktop window, keeps the page. A phone's board ignores the bottom safe inset (the owner's decision), so the
+  hand sits on the screen's edge. The page mechanics are `frontend/game_v2/src/styles/AGENTS.md`'s.
 
 ## Three tiers
 
@@ -156,7 +157,7 @@ The sizing rule is `boardGeometry`'s, its results per viewport pinned in
 tile, except in a tight box: there a strip's melds close their gaps, then shrink together, to fit beside the hand's full
 reach, and the concealed hand keeps its size and place (`strip-layout.ts`). The centre is a rectangle at least as wide
 as a six-tile discard row. A board is a phone's under `PHONE_HEIGHT`. The few derived ratios the visual check holds at
-the reference viewports are `DERIVED` in `frontend/game_v2/scripts/visual-check/surfaces/board.ts`; this document keeps
+the reference viewports are `DERIVED` in `frontend/game_v2/scripts/visual-check/surfaces/board-layout.ts`; this document keeps
 no table of them.
 
 ### States
@@ -199,8 +200,10 @@ names its English text.
   centred, framed by the surround on all four sides.
 - **A barless desktop.** Where the width binds the river tile and standing the controls over the table reaches a larger
   tile, the felt runs edge to edge: the counters at the table's top-left corner, the cog at the right lane's top, the
-  switches and the furiten mark at the left lane's foot or in the free pocket left of the top river. There they may
-  stand over the left plate, which is furniture.
+  switches and the furiten mark at the left lane's foot, or, where the lane's foot cannot hold them (a squarish
+  window), the switches' letter column over the own row's start, under the left river's wrapped last row, with the own
+  plate and the furiten mark over it beside the column's foot; a replay's status then stands in the free pocket left of
+  the top river, never the switches. There they may stand over the left plate, which is furniture.
 - **A phone in landscape** keeps the composition on a bounded felt between two rails of the surround, which hold what a
   desktop's bars hold. Where a browser's box is too short for the side lines above the own row, the lanes stand beside
   the own row instead. The felt holds still as the browser's bars come and go.
@@ -369,8 +372,9 @@ them *Auto sort*, as in the mobile references' first slot, is the view's alone a
 itself; a drag turns it off, and off, the row keeps the order it lies in, a kept draw joining at its right end. Turning
 it off freezes the row as it lies; turning it on sorts it again. Each deal comes sorted with it on. A block of letters
 takes three columns where its room holds them, else two, its names' cell across what the last row leaves; a phone too
-short for that and the notices' field drops the sorting's chip into a two-by-two, where a drag still lays the row and
-the next deal sorts it again.
+short for that and the notices' field drops the sorting's chip into a two-by-two, and a squarish desktop's column too
+short under the left river drops it too, where a drag still lays the row and the next deal sorts it again. The
+switches never stand at the board's top.
 
 - *Auto win* takes a ron once the discard it takes has landed and a tsumo once the draw has shown, each after a short
   pause, so the move is seen before the claim. *No calls* passes a prompt that offers only chi, pon or open kan and
@@ -380,8 +384,8 @@ the next deal sorts it again.
   time the client sees it, never one re-sent after a reconnect or reopened by a refusal: those are the player's.
 - Decision: all three reset at each deal, since a switch is an instruction about this hand. One setting, off by default,
   keeps Auto win across deals.
-- A bar too narrow for names shows letters with a cell that opens their names. A visible live board never hides them; a
-  replay has none. A switch that is on colours its letter and lights a dot in its key's corner; the names are a plain legend, the keys
+- The switches show letters on every board, with a cell that opens their names. A visible live board never hides them;
+  a replay has none. A switch that is on colours its letter and lights a dot in its key's corner; the names are a plain legend, the keys
   under them showing which are on.
 - **Furiten.** A small neutral label (a dot and the word) over the switches, taking no room so the hand never moves. It
   is not button-shaped, gives no reason the state did not supply and never implies that tsumo is unavailable.
@@ -408,8 +412,8 @@ Reconnecting, a lost seat, a refused move, an unreadable message, tile faces tha
 taking room a swipe would give back. They are worded for a player, and a recoverable interruption looks different from
 an end.
 
-- Decision: off a phone they are toasts in the core's bottom-left corner, on felt no tile or control reaches, because a
-  bar is too narrow for readable text. On a phone their place is the left rail's top, under the dora card. Either way
+- Decision: off a phone they are toasts in the core's bottom-left corner, on felt no tile or control reaches, past the
+  play switches' column where it stands there, because a bar is too narrow for readable text. On a phone their place is the left rail's top, under the dora card. Either way
   they float (What may cover what).
 - An ongoing condition stays until it recovers or ends, and nothing dismisses it; an acknowledgement (the seat back, a
   refused move) leaves on its own. An end says why and offers the way back; a connection replaced by another tab is an

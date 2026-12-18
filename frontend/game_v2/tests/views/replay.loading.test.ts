@@ -127,7 +127,7 @@ describe("mountReplayView - loading", () => {
         await undecodable.answer({ content: new Uint8Array([129, 161, 49, 1]), ok: true });
 
         expect(textOf(host, ".replay-state__title")).toBe("This replay cannot be shown");
-        expect(host.querySelector(".replay-rotate")).toBeNull();
+        expect(host.querySelector(".page-rotate")).not.toBeNull();
         expect(textOf(host, ".replay-state__detail")).toBe(
             'It was recorded in format "0.1", which this page cannot read.',
         );

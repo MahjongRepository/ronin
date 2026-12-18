@@ -1,6 +1,7 @@
 import "@/styles/board-preview-page.scss";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
+import { PageRotatePanel } from "@/entities/client";
 import { GameBoard, sampleBoardState } from "@/entities/table";
 import { getLobbySettingsUrl } from "@/shared/config";
 import { type WindScript, t } from "@/shared/i18n";
@@ -103,7 +104,7 @@ function BoardPreviewDialog(held: boolean, handlers: PreviewHandlers): TemplateR
 }
 
 function BoardPreviewPage(held: boolean, handlers: PreviewHandlers): TemplateResult {
-    return html`<div class="board-page">
+    return html`${PageRotatePanel()}<div class="board-page">
         <div class="board-page__board">${GameBoard({
             debug: false,
             inert: true,

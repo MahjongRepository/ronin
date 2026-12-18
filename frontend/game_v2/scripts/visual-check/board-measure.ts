@@ -10,13 +10,13 @@ import {
 } from "./boxes.ts";
 
 /**
- * A play switch: its box, the state it announces, and how it shows it apart from colour (its lamp a bar, wider than
- * tall, only while on) and by its fill (the lamp's background not transparent).
+ * A shown play switch: its box, the state it announces, and how it shows it apart from colour (its lamp, the key's
+ * corner dot, drawn only while on) and by its fill (the lamp's background not transparent).
  */
 export interface SwitchMeasure {
     readonly box: Box;
     readonly checked: boolean;
-    readonly bar: boolean;
+    readonly lit: boolean;
     readonly filled: boolean;
 }
 
@@ -259,7 +259,9 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
         ]) {
             grouped.push({ box: action, group: "actions" });
         }
-        const switchElements = [...board.querySelectorAll(".play-switch")];
+        const switchElements = [...board.querySelectorAll(".play-switch")].filter(
+            (element) => element.getClientRects().length > 0,
+        );
         for (const element of switchElements) {
             grouped.push({ box: box(element), group: "switches" });
         }
@@ -268,10 +270,10 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             const lampBox = lamp?.getBoundingClientRect();
             const fill = lamp === null ? "" : getComputedStyle(lamp).backgroundColor;
             return {
-                bar: lampBox !== undefined && lampBox.width > 1.5 * lampBox.height,
                 box: box(element),
                 checked: element.getAttribute("aria-checked") === "true",
                 filled: fill !== "" && fill !== "transparent" && fill !== "rgba(0, 0, 0, 0)",
+                lit: lampBox !== undefined && lampBox.width > 0 && lampBox.height > 0,
             };
         });
         const zones = board.querySelector(".board-zones");

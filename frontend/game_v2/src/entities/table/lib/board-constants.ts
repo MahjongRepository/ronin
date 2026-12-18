@@ -1,6 +1,7 @@
 import {
     LYING_BODY,
     RIVER_ROWS,
+    RIVER_ROW_SIZE,
     STANDING_BACK_EDGE_SHARE,
     UPRIGHT_BACK_EDGE,
 } from "@/entities/tile";
@@ -74,6 +75,9 @@ const RESERVED_THIRD_ROW = 8;
 const ROWS_BEFORE_RUN_ON = (RIVER_ROWS["run-on"] - 1) * TILE_ASPECT * LYING_Y_SHARE;
 const RUN_ON_REACH_TILES = RESERVED_THIRD_ROW - 1 + TILE_ASPECT;
 
+/** A side river's wrapped last row reserves what those twenty discards leave past its full rows. */
+const WRAP_LAST_ROW_TILES = RESERVED_THIRD_ROW - RIVER_ROW_SIZE;
+
 /** The latest discard's gap from the tile before it and the row above (px), across the light; along it, the geometry
  * adds the tile edge that falls into it. */
 const LATEST_DISCARD_GAP = 7;
@@ -110,13 +114,12 @@ const LARGE_CHROME_HEIGHT = 1200;
 type ChromeTier = "small" | "regular" | "large";
 
 /**
- * A board's chrome px: the decisions' least control, the switches (their chips' size and gap), the replay's controls,
+ * A board's chrome px: the decisions' least control, the switches' chip size, the replay's controls,
  * the opponents' badges and the decisions' least widths.
  */
 interface TierChrome {
     readonly controlH: number;
     readonly switchH: number;
-    readonly chipGap: number;
     readonly movesH: number;
     readonly replayGap: number;
     /** A plate's one-line pill, every seat's alike. */
@@ -128,8 +131,6 @@ interface TierChrome {
     readonly cueW: number;
     /** The play switches' letter size. */
     readonly switchText: number;
-    /** A play switch's width where it shows its whole name; 0 on a tier that shows letters. */
-    readonly switchLabelW: number;
     /** A call's word's cap on the river tile height that sets its size. */
     readonly calloutCap: number;
 }
@@ -137,14 +138,12 @@ interface TierChrome {
 const REGULAR_CHROME: TierChrome = {
     actionMinW: 96,
     calloutCap: 40,
-    chipGap: 6,
     controlH: 48,
     cueW: 3,
     movesH: 52,
     pillH: 30,
     replayGap: 6,
     switchH: 40,
-    switchLabelW: 140.8,
     switchText: 22,
     text: 17,
 };
@@ -158,7 +157,6 @@ const TIER_CHROME: Readonly<Record<ChromeTier, TierChrome>> = {
         pillH: 42,
         replayGap: 8,
         switchH: 44,
-        switchLabelW: 153.6,
         switchText: 24,
         text: 24,
     },
@@ -171,7 +169,6 @@ const TIER_CHROME: Readonly<Record<ChromeTier, TierChrome>> = {
         pillH: 24,
         replayGap: 4,
         switchH: 44,
-        switchLabelW: 0,
         switchText: 17,
         text: 12,
     },
@@ -184,7 +181,7 @@ const MENU_MAX = 56;
 
 /**
  * Off a phone the own tile is at most this many river tiles (floored to a pixel), so the own hand reads as the table's
- * largest; the bars give up their named switches and the counters' row before it goes under the wanted share, and it
+ * largest; the bars give up the counters' row before it goes under the wanted share, and it
  * never goes under the least, which a window whose width binds its river tile reaches, its side felt down to the side
  * rivers' fourth rows' reserve.
  */
@@ -240,7 +237,6 @@ interface PhoneChrome extends TierChrome {
  */
 const PHONE_CHROME: PhoneChrome = {
     ...TIER_CHROME.small,
-    chipGap: 4,
     controlH: 40,
     coreGap: 6,
     doraW: 15,
@@ -317,5 +313,6 @@ export {
     TOP_HAND_EDGE_SHARE,
     TOP_HAND_GAP,
     UPRIGHT_DEPTH,
+    WRAP_LAST_ROW_TILES,
 };
 export type { ChromeTier, PhoneChrome, TierChrome };

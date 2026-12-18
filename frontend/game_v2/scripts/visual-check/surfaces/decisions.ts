@@ -135,16 +135,19 @@ function checkActions(board: BoardMeasure, screen: Box, report: PageReport): voi
     );
 }
 
-/** The columns and rows four play switches stand in by the form the geometry emitted: a phone's block, else a column. */
-const SWITCH_GRID: Readonly<Record<string, Readonly<Record<"columns" | "rows", number>>>> = {
-    block: { columns: 2, rows: 2 },
+/** The columns each form of the play switches the geometry emits stands their shown switches in, a row at a time. */
+const SWITCH_COLUMNS: Readonly<Record<string, number>> = {
+    block: 2,
+    letters: 1,
+    "short-block": 2,
+    "short-letters": 1,
+    "wide-block": 3,
 };
-const SWITCH_COLUMN = { columns: 1, rows: 4 };
 
 /**
  * The play switches sit wholly on the board and the screen, each large enough to tap, clear of every tile by the gap
  * a decision control keeps and off every decision control and the timer, and each shows the state it announces apart
- * from colour (its lamp's shape) and by its fill.
+ * from colour (its lamp drawn only while on) and by its fill.
  */
 function checkSwitches(board: BoardMeasure, screen: Box, report: PageReport): void {
     const { switches } = board;
@@ -154,9 +157,10 @@ function checkSwitches(board: BoardMeasure, screen: Box, report: PageReport): vo
     const boxes = switches.map((control) => control.box);
     const columns = new Set(boxes.map((box) => Math.round(box.left)));
     const rows = new Set(boxes.map((box) => Math.round(box.top)));
-    const wanted = SWITCH_GRID[board.switchesForm] ?? SWITCH_COLUMN;
+    const formColumns = SWITCH_COLUMNS[board.switchesForm] ?? Number.NaN;
     report.expect(
-        columns.size === wanted.columns && rows.size === Math.min(wanted.rows, boxes.length),
+        columns.size === Math.min(formColumns, boxes.length) &&
+            rows.size === Math.ceil(boxes.length / formColumns),
         `play switches stand in ${columns.size} column(s) and ${rows.size} row(s), not as their ${board.switchesForm} form`,
     );
     const outside = boxes.filter((box) => !contains(board.board, box) || !contains(screen, box));
@@ -183,7 +187,7 @@ function checkSwitches(board: BoardMeasure, screen: Box, report: PageReport): vo
         `play switch(es) within ${MIN_CONTROL_TILE_GAP}px of a tile or over a decision control: ${crowded.map(describeBox).join(", ")}`,
     );
     const misread = switches.filter(
-        (control) => control.bar !== control.checked || control.filled !== control.checked,
+        (control) => control.lit !== control.checked || control.filled !== control.checked,
     );
     report.expect(
         misread.length === 0,
@@ -202,7 +206,12 @@ function checkToggles(toggles: readonly ToggleMeasure[], report: PageReport): vo
 
 /** A box's foot's centre, as a box of no size: a phone's timer backing grows up and out from it around what it shows. */
 function footCentre(box: Box): Box {
-    return { height: 0, left: box.left + box.width / 2, top: box.top + box.height, width: 0 };
+    return {
+        height: 0,
+        left: box.left + box.width / 2,
+        top: box.top + box.height,
+        width: 0,
+    };
 }
 
 /**

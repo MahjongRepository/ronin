@@ -61,7 +61,8 @@ async function checkKanChoiceSizes(page: Page): Promise<void> {
  * story opened.
  */
 async function checkSwitchKeys(page: Page): Promise<void> {
-    await page.waitForSelector(".play-switch", { timeout: SELECTOR_TIMEOUT_MS });
+    const autoWin = page.getByRole("switch", { name: "Auto win" });
+    await autoWin.waitFor({ timeout: SELECTOR_TIMEOUT_MS });
     await page.locator(".board-local .hand-tile").first().focus();
     let reached = false;
     for (let press = 0; press < 4 && !reached; press += 1) {
@@ -73,7 +74,6 @@ async function checkSwitchKeys(page: Page): Promise<void> {
     if (!reached) {
         throw new Error("Shift+Tab from the hand never reached a play switch");
     }
-    const autoWin = page.getByRole("switch", { name: "Auto win" });
     for (const [key, expected] of [
         [" ", false],
         ["Enter", true],

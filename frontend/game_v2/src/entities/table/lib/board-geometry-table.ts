@@ -24,6 +24,7 @@ import {
     TILE_ASPECT,
     TILE_EDGE_SHARE,
     TOP_CORE_CLEAR,
+    WRAP_LAST_ROW_TILES,
 } from "./board-constants";
 import { type BoardRect, type BoardShell, type ShellRoom } from "./board-geometry-frame";
 import { type StripSeat, drawnGap, handLength } from "./strip-layout";
@@ -80,7 +81,12 @@ const ORDINARY_PONS = 3;
  */
 function meldsReach(rw: number, { count, floor, gap, share, upright }: MeldsLine): number {
     return (
-        handLength({ drawn: true, rw, seat: "left", tiles: HAND_TILES - 3 * count }) +
+        handLength({
+            drawn: true,
+            rw,
+            seat: "left",
+            tiles: HAND_TILES - 3 * count,
+        }) +
         count * (gap + (upright + SIDEWAYS_UNITS) * share * (floor ?? FACE_FLOOR))
     );
 }
@@ -98,7 +104,12 @@ function kansReach(
     count: number,
     line: Omit<MeldsLine, "count" | "gap" | "upright">,
 ): number {
-    return meldsReach(rw, { ...line, count, gap: riverGap(rw) + MELD_GAP_EXTRA, upright: 3 });
+    return meldsReach(rw, {
+        ...line,
+        count,
+        gap: riverGap(rw) + MELD_GAP_EXTRA,
+        upright: 3,
+    });
 }
 
 function ponsReach(rw: number, floor?: number): number {
@@ -269,17 +280,22 @@ function coreLengths(
 }
 
 /**
- * The left river's longest reach under the centre's middle: its rows from the centre's top, a sideways riichi tile, the
- * latest discard's gap and a tile's edge (px).
+ * The left river's longest reach under the centre's middle: a row of `tiles` from the centre's top, its last a sideways
+ * riichi tile, the latest discard's gap and a tile's edge (px); a full row unless told.
  */
-function leftRiverReach(rw: number, drop: number): number {
+function leftRiverReach(rw: number, drop: number, tiles: number = RIVER_ROW_SIZE): number {
     return (
         -(DESKTOP_CENTRE_TILES / 2) * rw +
-        ROW_BEFORE_SIDEWAYS * LYING_Y_SHARE * rw +
+        (tiles - 1) * LYING_Y_SHARE * rw +
         rw * TILE_ASPECT * LYING_Y_SHARE +
         drop +
         TILE_EDGE_SHARE * rw
     );
+}
+
+/** How far under the centre's middle the left river's wrapped last row reaches, its reserved discards one sideways (px). */
+function leftWrapReach(rw: number, drop: number): number {
+    return leftRiverReach(rw, drop, WRAP_LAST_ROW_TILES);
 }
 
 /** The own row at an own tile: its top, its tile's height, its melds' tile and the rise two of them take over the hand. */
@@ -350,7 +366,9 @@ interface StripPlaces {
 function opponentStrips(
     { at, frame }: ShellRoom,
     places: StripPlaces,
-): Pick<BoardShell, "strips"> & { readonly areas: Record<`strip-${StripSeat}`, BoardRect> } {
+): Pick<BoardShell, "strips"> & {
+    readonly areas: Record<`strip-${StripSeat}`, BoardRect>;
+} {
     const m = at("m");
     const rw = at("rw");
     const colLeft = at("col-left");
@@ -457,6 +475,7 @@ export {
     kansLineReach,
     latestDropGap,
     leftRiverReach,
+    leftWrapReach,
     opponentStrips,
     ownRow,
     ownRowSlot,

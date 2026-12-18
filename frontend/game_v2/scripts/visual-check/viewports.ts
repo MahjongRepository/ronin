@@ -33,7 +33,7 @@ export const FLOOR = "phone-se-landscape";
 
 /** The notched landscape phone, whose insets and capture model only it emulates. */
 export const NOTCH_PHONE = "phone-notch-landscape";
-/** The upright phone, where the live game and a replay show the rotate panel. */
+/** The upright phone, where every game page shows the rotate panel in its place. */
 export const UPRIGHT_PHONE = "phone-portrait";
 /** The narrowest portrait viewport that keeps the board (768x954): a small tablet under its browser's bars, or a tall window. */
 export const TALL_WINDOW = "window-tall";

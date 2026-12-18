@@ -81,11 +81,10 @@ describe("boardGeometry", () => {
     );
 
     it.each([
-        [816, 544, "bars"],
         [1024, 1366, "corner"],
         [800, 672, "pocket"],
     ])(
-        "stands a width-bound %ix%i %s desktop's table no taller than its stack or its side strips' lines under the counters need, centred in the window: a barred one's own row hugging the bottom river and its top hand the core, the spare height lies above and below the table, every slot inside it",
+        "stands a width-bound %ix%i %s desktop's table no taller than its stack or its side strips' lines under the counters need, centred in the window: the spare height lies above and below the table, every slot inside it",
         (width, height, arrangement) => {
             const geometry = windowGeometry({ height, width });
             const { box, lengths, tracks } = geometry;
@@ -93,7 +92,6 @@ describe("boardGeometry", () => {
                 return lengths[name] ?? Number.NaN;
             }
             const table = length("table-h");
-            const barless = geometry.arrangement !== "bars";
             const slotBottoms = Object.values(slotAreas(tracks)).map((area) => area[3] ?? 0);
             const spareAbove = length("table-top");
             const spareBelow = box.height - spareAbove - table;
@@ -101,22 +99,14 @@ describe("boardGeometry", () => {
             expect(geometry.arrangement).toBe(arrangement);
             expect({
                 ownRowOnTableBottom: length("hand-top") + length("oh") + ownRowDepth(lengths),
-                ownRowToCore:
-                    length("hand-top") - length("own-meld-rise") - length("river-foot") < 1 ||
-                    barless,
                 slotsInTable: Math.max(...slotBottoms) <= table,
                 spareOutside: Math.min(spareAbove, spareBelow) > 0,
                 spareSplit: Math.abs(spareAbove - spareBelow) <= 1,
-                topHandToCore:
-                    length("core-top") - length("rh") - TOP_HAND_BACK_EDGE_SHARE * length("rw") <
-                        0.5 * length("rw") || barless,
             }).toEqual({
                 ownRowOnTableBottom: expect.closeTo(table, 6),
-                ownRowToCore: true,
                 slotsInTable: true,
                 spareOutside: true,
                 spareSplit: true,
-                topHandToCore: true,
             });
         },
     );

@@ -6,7 +6,6 @@ import {
     type ControlSlots,
     FIELD_STRIP_GAP,
     FURITEN_GAP,
-    LABELLED_SWITCHES,
     NOTICE_TEXT_SHARE,
     PLATE_GAP,
     SWITCH_CHIPS,
@@ -16,10 +15,10 @@ import {
     fieldRight,
     furitenHeight,
     laneSwitchesRoom,
-    namedSwitches,
+    ownPlatePillTop,
     pocketRect,
+    pocketSwitches,
     rowFootPlateTop,
-    rowWidth,
     stickersLengths,
 } from "./board-geometry-controls";
 import { ACTIONS_GAP, desktopActions } from "./board-geometry-decisions";
@@ -29,11 +28,13 @@ import {
     type DesktopArrangement,
     PANEL_GAP,
     type ShellRoom,
+    type SwitchesForm,
 } from "./board-geometry-frame";
 import { REPLAY_GROUP_GAPS, replayColumn, replayRow } from "./board-geometry-replay";
 import {
     STRIP_ROOM_GAP,
     leftRiverReach,
+    leftWrapReach,
     opponentStrips,
     ownRowSlot,
     sideLane,
@@ -79,36 +80,81 @@ const TOAST_TEXT_MIN = 14;
 /** The cog stands centred within this many river tiles off the table column, however wide the bar. */
 const BAR_REACH_RIVER_TILES = 6;
 
-/**
- * Where a barless desktop's play switches, furiten mark and field stand: `rect`, from the field's top to the switches'
- * foot, the switches centred across it (the left lane's) or at its left (the pocket's).
- */
+/** Where a barless desktop's play switches, in the form they take, its furiten mark and its field stand. */
 interface BarlessStack {
-    readonly rect: BoardRect;
-    readonly centred: boolean;
+    readonly field: BoardRect;
+    readonly form: SwitchesForm;
+    readonly furiten: BoardRect;
+    readonly switches: BoardRect;
+}
+
+/**
+ * A pocket desktop's stack: the letters' column (`pocketSwitches`) at the pocket's left, its foot level with the notices'
+ * over the own row, up to a gap under the left river's wrapped last row where the column reaches past that row's start,
+ * else under the pocket; the furiten mark over the own plate beside the column's foot; the field the pocket
+ * (`pocketRect`), for a replay's status.
+ */
+function pocketStack(room: ShellRoom): BarlessStack {
+    const { at, tier } = room;
+    const rw = at("rw");
+    const pocket = pocketRect(at);
+    const { left } = pocket;
+    const right = left + tier.switchH;
+    const foot = at("hand-top") - at("own-meld-rise") - ACTIONS_GAP;
+    const ceiling =
+        right > at("reach-left") - TOASTS_RIVER_GAP
+            ? at("cy") + leftWrapReach(rw, at("latest-drop-gap")) + TOASTS_RIVER_GAP
+            : pocket.bottom + PLATE_GAP;
+    const column = pocketSwitches(tier, foot - ceiling);
+    const furitenBottom = ownPlatePillTop(room) - FURITEN_GAP;
+    return {
+        field: pocket,
+        form: column.form,
+        furiten: {
+            bottom: furitenBottom,
+            left: right + PLATE_GAP,
+            right: at("cx") - at("hx") - ACTIONS_GAP,
+            top: furitenBottom - furitenHeight(tier),
+        },
+        switches: { bottom: foot, left, right, top: foot - column.height },
+    };
 }
 
 /**
  * A barless desktop's stack: at the corner the left lane within its gaps, from the field under the counters
- * (`fieldTop`) to the switches' foot over the own row's plate foot (`switchesFoot`); in the pocket the pocket
- * (`pocketRect`).
+ * (`fieldTop`) to the switches' foot over the own row's plate foot (`switchesFoot`), the widest switches the lane holds
+ * (`barlessSwitches`) centred at its foot, the furiten mark over them and the field above; in the pocket `pocketStack`.
  */
 function barlessStack(
-    { at }: ShellRoom,
+    room: ShellRoom,
     arrangement: Exclude<DesktopArrangement, "bars">,
     { fieldTop, switchesFoot }: Readonly<Record<"fieldTop" | "switchesFoot", number>>,
 ): BarlessStack {
     if (arrangement === "pocket") {
-        return { centred: false, rect: pocketRect(at) };
+        return pocketStack(room);
     }
-    const colLeft = at("col-left");
+    const { at, tier } = room;
+    const laneLeft = at("col-left") + BAR_GAP;
+    const laneRoom = laneSwitchesRoom(at("rw"));
+    const across = { left: laneLeft, right: laneLeft + laneRoom };
+    const switches = barlessSwitches(tier, laneRoom);
+    const switchesLeft = laneLeft + (laneRoom - switches.width) / 2;
+    const switchesTop = switchesFoot - switches.height;
+    const furitenBottom = switchesTop - FURITEN_GAP;
+    const furiten = {
+        ...across,
+        bottom: furitenBottom,
+        top: furitenBottom - furitenHeight(tier),
+    };
     return {
-        centred: true,
-        rect: {
+        field: { ...across, bottom: furiten.top - FURITEN_GAP, top: fieldTop },
+        form: switches.form,
+        furiten,
+        switches: {
             bottom: switchesFoot,
-            left: colLeft + BAR_GAP,
-            right: colLeft + BAR_GAP + laneSwitchesRoom(at("rw")),
-            top: fieldTop,
+            left: switchesLeft,
+            right: switchesLeft + switches.width,
+            top: switchesTop,
         },
     };
 }
@@ -136,20 +182,11 @@ function desktopLaneControls(
     const rw = at("rw");
     const lane = sideLane(rw);
     const colRight = at("col-right");
-    const rightLane = { left: colRight - lane + BAR_GAP, right: colRight - BAR_GAP };
-    const { rect } = stack;
-    const across = { left: rect.left, right: rect.right };
-    const switches = barlessSwitches(tier, rect.right - rect.left);
-    const switchesLeft = stack.centred ? (rect.left + rect.right - switches.width) / 2 : rect.left;
-    const switchesFoot = rect.bottom;
-    const switchesTop = switchesFoot - switches.height;
-    const furitenBottom = switchesTop - FURITEN_GAP;
-    const furiten = {
-        ...across,
-        bottom: furitenBottom,
-        top: furitenBottom - furitenHeight(tier),
+    const rightLane = {
+        left: colRight - lane + BAR_GAP,
+        right: colRight - BAR_GAP,
     };
-    const field = { ...across, bottom: furiten.top - FURITEN_GAP, top: rect.top };
+    const { field, furiten, switches } = stack;
     const replaying = frame.slots.band === "replay";
     const row = replayRow(room, decisions.rect, linesEnd);
     const replay =
@@ -166,19 +203,19 @@ function desktopLaneControls(
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
     const cogLeft = colRight - at("menu-size");
-    const corner = { bottom: height, left: cogLeft, right: colRight, top: BAR_GAP };
+    const corner = {
+        bottom: height,
+        left: cogLeft,
+        right: colRight,
+        top: BAR_GAP,
+    };
     return {
         areas: {
             actions,
             corner,
             field,
             furiten,
-            switches: {
-                bottom: switchesFoot,
-                left: switchesLeft,
-                right: switchesLeft + switches.width,
-                top: switchesTop,
-            },
+            switches,
         },
         cogLeft,
         felt: { left: -PAGE_GUTTER, right: width + PAGE_GUTTER },
@@ -192,11 +229,14 @@ function desktopLaneControls(
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],
             ...replayPanel,
-            ...stickersLengths(room, { left: cogLeft, top: barlessStickersTop(room) }),
+            ...stickersLengths(room, {
+                left: cogLeft,
+                top: barlessStickersTop(room),
+            }),
         ],
         replay: replay.form,
         sideNameRail: null,
-        switches: switches.form,
+        switches: stack.form,
     };
 }
 
@@ -250,17 +290,17 @@ function desktopBars(
         right: width - BAR_GAP,
         top: BAR_GAP,
     };
-    const named = namedSwitches(tier, leftBar.right - leftBar.left);
-    const switchesW = named === null ? tier.switchH : named.width;
-    const switchesH =
-        named === null
-            ? SWITCH_CHIPS * tier.switchH
-            : rowWidth(LABELLED_SWITCHES, tier.switchH, tier.chipGap);
+    const switchesW = tier.switchH;
+    const switchesH = SWITCH_CHIPS * tier.switchH;
     const spareWidth = leftBar.right - switchesW;
     const centredLeft = (leftBar.left + spareWidth) / 2;
     const switchesLeft = Math.max(0, Math.min(centredLeft, spareWidth - BAR_GAP));
     const furitenBottom = leftBar.bottom - switchesH - FURITEN_GAP;
-    const furiten = { ...leftBar, bottom: furitenBottom, top: furitenBottom - furitenHeight(tier) };
+    const furiten = {
+        ...leftBar,
+        bottom: furitenBottom,
+        top: furitenBottom - furitenHeight(tier),
+    };
     const field = {
         ...leftBar,
         bottom: furiten.top - FURITEN_GAP,
@@ -284,13 +324,6 @@ function desktopBars(
         replaying && inRow
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
-    const namedLengths: [string, number][] =
-        named === null
-            ? []
-            : [
-                  ["switch-label-w", named.width],
-                  ["switch-name-text", named.text],
-              ];
     const cogLeft = barCogLeft(room, rightBar.left);
     return {
         areas: {
@@ -322,7 +355,6 @@ function desktopBars(
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],
             ...replayPanel,
-            ...namedLengths,
             ...stickersLengths(room, { left: cogLeft, top: ownRowStickersTop(room) }),
         ],
         replay: replay.form,
@@ -332,23 +364,28 @@ function desktopBars(
             right: Math.min(leftBar.right, width - rightBar.left),
             top: Math.max(fieldTop, BAR_GAP + at("menu-size")),
         },
-        switches: named === null ? "letters" : "names",
+        switches: "letters",
     };
 }
 
 /**
  * A desktop's notices' place, their toasts stacked as lines: the core's bottom-left corner, past the left strip's lane
- * to short of the bottom river's first tile, under the left river's longest reach and over the own row's melds' rise,
- * where no tile or control reaches; they stand over the left plate (px).
+ * and the play switches where they stand in it, to short of the bottom river's first tile, under the left river's
+ * longest reach and over the own row's melds' rise, where no tile or control reaches; they stand over the left plate
+ * (px).
  */
-function desktopToasts(room: ShellRoom): BoardRect {
+function desktopToasts(room: ShellRoom, switches: BoardRect): BoardRect {
     const { at } = room;
     const rw = at("rw");
+    const top = at("cy") + leftRiverReach(rw, at("latest-drop-gap")) + TOASTS_RIVER_GAP;
+    const bottom = at("hand-top") - at("own-meld-rise") - ACTIONS_GAP;
+    const laneLeft = at("col-left") + sideLane(rw) + ACTIONS_GAP;
+    const beside = switches.bottom > top && switches.top < bottom && switches.right > laneLeft;
     return {
-        bottom: at("hand-top") - at("own-meld-rise") - ACTIONS_GAP,
-        left: at("col-left") + sideLane(rw) + ACTIONS_GAP,
+        bottom,
+        left: beside ? switches.right + ACTIONS_GAP : laneLeft,
         right: at("cx") - at("hx") - ACTIONS_GAP,
-        top: at("cy") + leftRiverReach(rw, at("latest-drop-gap")) + TOASTS_RIVER_GAP,
+        top,
     };
 }
 
@@ -400,7 +437,7 @@ function desktopShell(room: ShellRoom, arrangement: DesktopArrangement): BoardSh
         lineEnd: sideLineEnd(at("hand-top"), at("own-meld-rise"), STRIP_ROOM_GAP),
         start: ownStart,
     });
-    const toasts = desktopToasts(room);
+    const toasts = desktopToasts(room, controls.areas.switches);
     return {
         areas: { ...controls.areas, hand: own.area, ...strips.areas, toasts },
         lengths: [

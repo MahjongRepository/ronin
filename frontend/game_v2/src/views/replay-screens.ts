@@ -1,7 +1,7 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 import { type Ref, ref } from "lit-html/directives/ref.js";
 
-import { ReplayRotatePanel } from "@/entities/client";
+import { PageRotatePanel } from "@/entities/client";
 import {
     type LoadedReplayScreen,
     ObserveWaitingBoard,
@@ -224,12 +224,6 @@ function screenTemplate(
     }
 }
 
-function showsBoard(screen: ReplayScreen): boolean {
-    return (
-        screen.kind === "loaded" || (screen.kind === "observe_waiting" && screen.countdown !== null)
-    );
-}
-
 function isLoading(screen: ReplayScreen): boolean {
     return (
         screen.kind === "loading" ||
@@ -244,7 +238,11 @@ export function replayTemplate(
 ): TemplateResult {
     const loading = isLoading(screen);
     return html`
-        ${showsBoard(screen) ? ReplayRotatePanel(chrome.links.history) : nothing}
+        ${
+            loading
+                ? nothing
+                : PageRotatePanel({ href: chrome.links.history, label: t("common.game_history") })
+        }
         <div
             class="board-page replay-board-mode ${loading ? "page-loading" : ""}"
             aria-describedby=${loading ? LOADING_STATUS_ID : nothing}
