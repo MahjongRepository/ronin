@@ -1,0 +1,155 @@
+// Package seating owns who sits where in the lobby: occupancy and its admission attempts, the bot
+// standby pool, rooms and their follow rooms, the lobby feed, and the one game start path.
+package seating
+
+import (
+	"context"
+	"database/sql"
+	"log/slog"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
+)
+
+const (
+	alreadyInGame = "already_in_game"
+	matchStarting = "match_starting"
+
+	statusNormal = websocket.StatusNormalClosure
+)
+
+const defaultPlayingGamesPollInterval = 5 * time.Second
+
+type Config struct {
+	GameServerWSURL          string
+	GameClientURL            string
+	PlayingGamesPollInterval time.Duration
+}
+
+// Seating is the lobby's seating state behind one mutex, never held across I/O. Safe for concurrent
+// use.
+type Seating struct {
+	db         *sql.DB
+	gameServer *gameserver.Client
+	sockets    *socket.Server
+	site       *web.Site
+	cfg        Config
+	log        *slog.Logger
+
+	roomsChanged chan struct{}
+	pollGames    chan struct{}
+
+	mu           sync.Mutex
+	pendingLogs  []func()
+	admissions   map[string]map[*admission]struct{}
+	idle         []idleBot
+	claimed      map[string]struct{}
+	rooms        map[string]*room
+	roomGames    map[string]*roomGame
+	feedWatchers map[*socket.Conn]*feedWatcher
+	games        *gamesSnapshot
+	gamesFailing bool
+}
+
+func New(
+	conn *sql.DB, gameServer *gameserver.Client, sockets *socket.Server, site *web.Site, cfg Config, logger *slog.Logger,
+) *Seating {
+	if cfg.PlayingGamesPollInterval <= 0 {
+		cfg.PlayingGamesPollInterval = defaultPlayingGamesPollInterval
+	}
+
+	return &Seating{
+		db:           conn,
+		gameServer:   gameServer,
+		sockets:      sockets,
+		site:         site,
+		cfg:          cfg,
+		log:          logger,
+		roomsChanged: make(chan struct{}, 1),
+		pollGames:    make(chan struct{}, 1),
+		admissions:   map[string]map[*admission]struct{}{},
+		claimed:      map[string]struct{}{},
+		rooms:        map[string]*room{},
+		roomGames:    map[string]*roomGame{},
+		feedWatchers: map[*socket.Conn]*feedWatcher{},
+	}
+}
+
+func (s *Seating) Register(router *account.Router) {
+	router.Socket("GET /ws/bots/standby", s.standby)
+	router.Socket("GET /ws/rooms/{room_id}", s.roomSocket)
+	router.Socket("GET /ws/lobby", s.lobbyFeed)
+	router.ProtectedJSON("GET /api/lobby/rooms", s.listRooms)
+	router.ProtectedJSON("POST /api/lobby/rooms", s.createRoom)
+	router.ProtectedJSON("GET /api/lobby/rooms/{room_id}", s.roomConfig)
+}
+
+// Loops are the background loops app.Run starts: the room reaper and the two halves of the lobby feed.
+func (s *Seating) Loops() []func(context.Context) {
+	return []func(context.Context){s.reapRooms, s.pushRoomsOnChange, s.pollPlayingGames}
+}
+
+type errorMessage struct {
+	Type    string `json:"type"`
+	Message string `json:"message"`
+	RoomID  string `json:"room_id,omitempty"`
+}
+
+func (s *Seating) logAfterUnlock(log func(string, ...any), msg string, args ...any) {
+	s.pendingLogs = append(s.pendingLogs, func() { log(msg, args...) })
+}
+
+func (s *Seating) unlock() {
+	logs := s.pendingLogs
+	s.pendingLogs = nil
+	s.mu.Unlock()
+	for _, write := range logs {
+		write()
+	}
+}
+
+func wake(signal chan struct{}) {
+	select {
+	case signal <- struct{}{}:
+	default:
+	}
+}
+
+func refuse(c *socket.Conn, reason string) {
+	refuseJoin(c, reason, "")
+}
+
+func refuseJoin(c *socket.Conn, reason, seatedRoomID string) {
+	c.SendJSON(errorMessage{Type: "error", Message: reason, RoomID: seatedRoomID})
+	c.Close(socket.StatusRefused, reason)
+}
+
+type gameStarting struct {
+	Type string `json:"type"`
+	gameserver.Handoff
+}
+
+func handOff(c *socket.Conn, handoff gameserver.Handoff) {
+	c.SendJSON(gameStarting{Type: "game_starting", Handoff: handoff})
+	c.Close(statusNormal, "")
+}
+
+// handBackLiveGame sends a user refused as already_in_game the game they play, with its live ticket, and
+// reports whether it could; on false the caller refuses the join as before.
+func (s *Seating) handBackLiveGame(ctx context.Context, c *socket.Conn) bool {
+	seat, err := s.gameServer.SeatOf(ctx, c.Principal.UserID)
+	if err != nil {
+		s.log.Info("no live game to hand back", "username", c.Principal.Username, "error", err)
+		return false
+	}
+
+	handOff(c, seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL))
+	s.log.Info("live game handed back", "username", c.Principal.Username, "game_id", seat.GameID)
+	return true
+}

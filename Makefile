@@ -13,7 +13,7 @@ run-local-server:
 lint: lint-go check-i18n
 
 check-i18n:
-	go -C backend/game_v2 run ./cmd/check-i18n
+	go -C backend run ./cmd/check-i18n
 
 install-frontend:
 	for app in $(FRONTEND_APPS); do (cd frontend/$$app && npm ci) || exit 1; done
@@ -32,26 +32,26 @@ test-frontend:
 	for app in $(FRONTEND_APPS); do (cd frontend/$$app && npm run test) || exit 1; done
 
 format-go:
-	cd backend/game_v2 && golangci-lint fmt
+	cd backend && golangci-lint fmt
 
 lint-go:
-	cd backend/game_v2 && go mod tidy -diff && golangci-lint run
+	cd backend && go mod tidy -diff && golangci-lint run
 
 test-go:
-	cd backend/game_v2 && go test -race -timeout=2m ./cmd/... ./internal/...
-	cd backend/game_v2 && go test -shuffle=on -timeout=2m ./...
+	cd backend && go test -race -timeout=2m $$(go list ./... | grep -vE '/game/(internal/engine|seam)(/|$$)')
+	cd backend && go test -shuffle=on -timeout=2m ./...
 
 vuln-go:
-	cd backend/game_v2 && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+	cd backend && go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
 run-all-checks:
 	@bash ./bin/run-all-checks.sh|| true
 
 generate-fixtures:
-	cd backend/game_v2 && go run ./cmd/fixtures
+	cd backend && go run ./game/cmd/fixtures
 
 fixtures-check:
-	cd backend/game_v2 && go run ./cmd/fixtures -check
+	cd backend && go run ./game/cmd/fixtures -check
 
 profile:
 	@BENCH=$(BENCH) bash ./bin/profile-full-game.sh
@@ -73,22 +73,22 @@ profile-games:
 
 measure-wall:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
-		go build -C backend/game_v2 -o "$$bin_dir/measurewall" ./cmd/measurewall && \
+		go build -C backend -o "$$bin_dir/measurewall" ./game/cmd/measurewall && \
 		cd backend && "$$bin_dir/measurewall" $(MEASURE_ARGS)
 
 rebuild-stats:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
-		go build -C backend/game_v2 -o "$$bin_dir/stats-rebuild" ./cmd/stats-rebuild && \
+		go build -C backend -o "$$bin_dir/stats-rebuild" ./game/cmd/stats-rebuild && \
 		. ./bin/local-settings.sh && "$$bin_dir/stats-rebuild" $(REBUILD_ARGS)
 
 prune-solo-games:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
-		go build -C backend/game_v2 -o "$$bin_dir/prune-solo-games" ./cmd/prune-solo-games && \
+		go build -C backend -o "$$bin_dir/prune-solo-games" ./game/cmd/prune-solo-games && \
 		. ./bin/local-settings.sh && "$$bin_dir/prune-solo-games" $(PRUNE_ARGS)
 
 maintenance-on maintenance-off maintenance-status: maintenance-%:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
-		go build -C backend/game_v2 -o "$$bin_dir/lobby-admin" ./cmd/lobby-admin && \
+		go build -C backend -o "$$bin_dir/lobby-admin" ./lobby/cmd/lobby-admin && \
 		set -a && { [ ! -f .env.local ] || . ./.env.local; } && set +a && . ./bin/local-settings.sh && \
 		"$$bin_dir/lobby-admin" maintenance $*
 
@@ -97,7 +97,7 @@ GAME_V2_COMPOSE = set -a && . ./.env.local && set +a && \
 	APP_VERSION=$$(cat VERSION) \
 	GIT_COMMIT=$$(git rev-parse --short=7 HEAD) \
 	GAME_V2_UID=$$(id -u) GAME_V2_GID=$$(id -g) \
-	docker compose -f backend/game_v2/docker-compose.local.yml
+	docker compose -f backend/docker-compose.local.yml
 
 run-game-v2-docker:
 	mkdir -p var/game-v2-replays

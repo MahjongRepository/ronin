@@ -12,7 +12,7 @@ import {
 } from "@/shared/protocol";
 
 // eslint-disable-next-line import/no-relative-parent-imports -- Shared backend golden pins the cross-language wire contract.
-import golden from "../../../../../../backend/game_v2/internal/wire/testdata/replay-format-golden.json";
+import golden from "../../../../../../backend/game/internal/wire/testdata/replay-format-golden.json";
 
 const VERSION_LINE = JSON.stringify({ [WIRE_KEY.REPLAY_VERSION]: REPLAY_VERSION });
 const drawLine = JSON.stringify({

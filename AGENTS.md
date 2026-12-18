@@ -10,10 +10,13 @@ planning work, read every `AGENTS.md` on the path to the code it touches
 
 Ronin is a Riichi Mahjong game server and browser client.
 
-* `backend/game_v2/`: one Go module holding both servers; `docs/architecture.md` says what they share.
-  * The game server (WebSocket, MessagePack): `cmd/gameserver`, the engine and `internal/`.
-  * The lobby server (auth, rooms, tournaments, the API the lobby pages draw from): `cmd/lobby`, its code
-    under `internal/lobby/` and its admin CLI `cmd/lobby-admin`.
+* `backend/`: one Go module holding both servers, split into `game/`, `lobby/` and the leaves both share
+  (`backend/AGENTS.md`); `docs/architecture.md` says what they share.
+  * `backend/game/`: the game server (WebSocket, MessagePack): `game/cmd/gameserver`, its tools, the
+    engine and the server side under `game/internal/`.
+  * `backend/lobby/`: the lobby server (auth, rooms, tournaments, the API the lobby pages draw from):
+    `lobby/cmd/lobby`, its admin CLI `lobby/cmd/lobby-admin` and its code under `lobby/internal/`.
+  * `backend/internal/`: the leaves both servers use; `backend/cmd/`: the repo-wide tools.
 * `frontend/`: Vite / npm on Node. Two apps, each its own package built separately, sharing source from
   `frontend/shared/`.
   * `frontend/lobby/`: the lobby's single-page app (TypeScript / lit-html).
@@ -28,7 +31,7 @@ Ronin is a Riichi Mahjong game server and browser client.
 * `docs/game-rules.md`: the Riichi ruleset the engine implements; read before rule work.
 * `docs/rng.md`: how the seed becomes the walls, the first dealer and the seating, and what
   `make measure-wall` reports for it; update it with any change to the Go engine's
-  `engine/internal/rng`.
+  `backend/game/internal/engine/internal/rng`.
 * `docs/i18n.md`: the language contract and the ja/en/ru glossary.
 * `docs/game-client-look.md`: the v2 game client's look. Before any v2 board work, read its core (the
   principles and the composition decisions) plus the section for the zone you touch, and change it where
@@ -43,7 +46,7 @@ The `Makefile` lists the targets; the non-obvious ones:
 
 * `make run-local-server [DOCKER=1]`: the Go game server (`:8712`), the lobby (`:8710`) and a Vite dev
   server per frontend app (`:5173` lobby, `:5175` game client) together, with `.env.local` sourced when
-  present. `DOCKER=1` runs the game server as its container (`backend/game_v2/AGENTS.md`, Tooling).
+  present. `DOCKER=1` runs the game server as its container (`backend/AGENTS.md`, Tooling).
   To see the app in a browser, drive it with the `agent-browser` skill plus this project's
   `app-browser` skill (`.claude/skills/app-browser/`).
 * `make test`: the Go tests of both servers, an alias of `make test-go`.
@@ -63,13 +66,13 @@ The `Makefile` lists the targets; the non-obvious ones:
   with the game server's profiles: where real games spend the server's CPU. `make profile` measures
   changes.
 * `make run-tournament`: eight bots on a new tournament's page, fresh servers and the dev database,
-  managed by `backend/game_v2/cmd/tournament-client` through the tournament API (two shuffled tables, both followed
+  managed by `backend/lobby/cmd/tournament-client` through the tournament API (two shuffled tables, both followed
   to their end); every API response and event goes to `var/logs/tournament/manager.log`. It wipes only
   `var/logs/tournament` and kills whatever holds `:8710`/`:8712`.
 * `make measure-wall [MEASURE_ARGS=...]`: the statistics of the engine's seeds, dealers and walls
   (`docs/rng.md`). A statistical warning is printed, never a gate.
 * `make generate-fixtures`: regenerate the v2 game client's replay fixtures and seat transcripts from
-  the Go server's `cmd/fixtures` (`backend/game_v2/AGENTS.md`, Seat transcripts and Replay fixtures).
+  the Go server's `backend/game/cmd/fixtures` (`backend/game/AGENTS.md`, Seat transcripts and Replay fixtures).
   `make fixtures-check` (a `run-all-checks` gate) fails when a committed file no longer matches what
   the Go server records or sends a seat.
 * `make run-all-checks`: every gate in order, stopping at the first failure. It **rewrites files**
@@ -84,7 +87,7 @@ The `Makefile` lists the targets; the non-obvious ones:
   `make lint-frontend` and `make typecheck-frontend` need.
   `make test` and `make run-all-checks` are slow, and the latter rewrites files, so they run once, at
   the end. A `go` command outside `make` goes through `mise exec --`, and a Go engine change has its
-  own race run (`backend/game_v2/AGENTS.md`, Tooling).
+  own race run (`backend/AGENTS.md`, Tooling).
 * When wrapping up work that changed files, run `make run-all-checks` and report which checks ran.
 * A visual change is checked in the browser (`frontend/AGENTS.md`, UI changes).
 * When a step needs no input from the user, keep going. The local stack is disposable: restart
@@ -95,7 +98,7 @@ The `Makefile` lists the targets; the non-obvious ones:
   * every `make -C deploy` target, because each acts on the production server (`TARGET` defaults to
     `prod`), except the read-only `spot-status`, `spot-check-logs-errors`, `spot-metrics`,
     `spot-metrics-sql` and `spot-backup-list`. `spot-check-logs-errors` builds the working tree's
-    `backend/game_v2/cmd/check-logs`, uploads it and runs it on the server, so it is read-only only while that
+    `backend/cmd/check-logs`, uploads it and runs it on the server, so it is read-only only while that
     tool is.
   * anything destructive outside the disposable local stack.
 * After a structural change, update the nearest `AGENTS.md` it invalidates; after a rule change,
@@ -125,7 +128,7 @@ The `Makefile` lists the targets; the non-obvious ones:
 * Keep committed suites lean: essential flows and fixed bugs, one scenario per test, no scenario
   twice. Before adding a test, extend the scenario's existing test with an assertion. To probe a
   nuance, write a throwaway test or script in the scratchpad and delete it once answered.
-* Test names follow each area's pattern: `backend/game_v2/AGENTS.md` (Tests) for Go,
+* Test names follow each area's pattern: `backend/AGENTS.md` (Tests) for Go,
   `frontend/AGENTS.md` for the apps.
 * Never wait out a real timer or delay in a test; shorten it through configuration or an injected
   value, and cover the deadline itself once.

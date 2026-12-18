@@ -7,10 +7,6 @@
 *.pyo
 __pycache__
 
-.pytest_cache
-.ruff_cache
-
-.coverage
 /var/
 
 deploy/assets/
@@ -20,8 +16,8 @@ deploy/spot-env.*.yml
 !deploy/spot-env.example.yml
 
 frontend/*/coverage
-backend/game_v2/gameserver
-backend/game_v2/fixtures
+backend/gameserver
+backend/fixtures
 
 # ---
 

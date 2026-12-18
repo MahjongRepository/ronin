@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 . "$SCRIPT_DIR/full-game-benchmarks.sh"
 
-if [[ $# -ne 1 || ! -d $1/backend/game_v2 ]]; then
+if [[ $# -ne 1 || ! -d $1/backend/game ]]; then
     echo "usage: $0 <baseline checkout of this repo, such as a git worktree of the base commit>"
     exit 2
 fi
@@ -48,7 +48,7 @@ run_side() {
     local package="$3"
     local benchmark="$4"
     local output
-    output=$(cd "$(side_root "$side")/backend/game_v2/${package#./}" && "$OUT/$name.$side.test" -test.run '^$' \
+    output=$(cd "$(side_root "$side")/backend/${package#./}" && "$OUT/$name.$side.test" -test.run '^$' \
         -test.bench "^$benchmark\$" -test.benchmem -test.count "$BENCH_COUNT")
     if ! grep -q "^$benchmark" <<< "$output"; then
         echo "the $side checkout has no $benchmark in $package"
@@ -71,14 +71,14 @@ for name in "${FULL_GAME_BENCHMARK_ORDER[@]}"; do
     read -r package benchmark <<< "${FULL_GAME_BENCHMARKS[$name]}"
     echo "=== $name: $benchmark ($package) ==="
     for side in base head; do
-        go test -C "$(side_root "$side")/backend/game_v2" -c "$PGO_FLAG" -o "$OUT/$name.$side.test" "$package"
+        go test -C "$(side_root "$side")/backend" -c "$PGO_FLAG" -o "$OUT/$name.$side.test" "$package"
     done
     for side in "${SIDE_ORDER[@]}"; do
         echo "  running $side..."
         run_side "$name" "$side" "$package" "$benchmark"
     done
     echo ""
-    (cd "$PROJECT_ROOT/backend/game_v2" && go tool benchstat base="$OUT/$name.base.txt" head="$OUT/$name.head.txt")
+    (cd "$PROJECT_ROOT/backend" && go tool benchstat base="$OUT/$name.base.txt" head="$OUT/$name.head.txt")
     echo ""
 done
 

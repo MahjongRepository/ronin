@@ -6,7 +6,7 @@ message types, config loaders) stays the reference for anything not drawn here.
 
 ## Components
 
-The lobby and the game server, two Go processes from one module (`backend/game_v2`), share one SQLite database and one internal API secret (the
+The lobby and the game server, two Go processes from one module (`backend/`, `backend/AGENTS.md`), share one SQLite database and one internal API secret (the
 lobby's bearer token on the game server's internal routes, game creation included); game tickets are opaque
 tokens the lobby mints and hands the game server in the game's creation. The lobby is the only public HTTP surface; the game server exposes REST to
 the lobby only and a WebSocket to players. In production Traefik fronts both services from one compose file
@@ -32,7 +32,7 @@ flowchart LR
     end
 
     subgraph Game["Game server"]
-        REST["REST for the lobby<br/>(routes in internal/server/server.go)"]
+        REST["REST for the lobby<br/>(routes in backend/game/internal/server/server.go)"]
         WS["WebSocket /ws/{game_id}<br/>MessagePack"]
         SM["Manager<br/>live games, timers, AI players"]
         Engine["Engine facade<br/>rules engine"]
@@ -88,9 +88,9 @@ Key facts the diagram cannot show:
   synchronous and stateless across games and knows nothing of sockets, accounts or time. A game
   server restart loses every live game: the SQLite records and replay files are history, not
   checkpoints.
-* **The engine sits behind one seam.** Everything else reaches the rules engine only through the `engine/`
+* **The engine sits behind one seam.** Everything else reaches the rules engine only through the `backend/game/internal/engine/`
   facade, and the engine never learns who answers a seat: the session owns who plays each seat, the timers,
-  the seed and the roster (`backend/game_v2/AGENTS.md`, The seam).
+  the seed and the roster (`backend/game/AGENTS.md`, The seam).
 * **The lobby's SQLite is one connection**, every write an immediate transaction, and the game server's
   record writes are logged on failure (the finish row is retried).
 * **Monitoring is a host-side collector, not a service.** A systemd timer runs Telegraf once a minute into
@@ -100,11 +100,11 @@ Key facts the diagram cannot show:
 
 The lobby authenticates a request or a WebSocket handshake by its `session_id` cookie first and, when that is
 absent or invalid, by the `X-API-Key` header of any account: a bot's key or a human account's API token
-(`internal/lobby/account`). A bot runs the human code path from there. Every route is registered through
+(`backend/lobby/internal/account`). A bot runs the human code path from there. Every route is registered through
 exactly one policy helper of `account.Router`: an anonymous caller of a protected page gets a login redirect and of a protected
-API a JSON 401, while a public route (the replay and observe pages among them) serves anyone. The rules are in `backend/game_v2/internal/lobby/AGENTS.md` (Auth model, Security); what spans components:
+API a JSON 401, while a public route (the replay and observe pages among them) serves anyone. The rules are in `backend/lobby/AGENTS.md` (Auth model, Security); what spans components:
 
-* A lobby WebSocket authenticates in one prologue (`internal/lobby/socket`) before its handler runs: an
+* A lobby WebSocket authenticates in one prologue (`backend/lobby/internal/socket`) before its handler runs: an
   unauthenticated socket, then a cookie-authenticated one with a foreign `Origin`, is refused before the
   accept, which a client sees as HTTP 403 either way. A key-authenticated handshake skips the `Origin`
   check, which defends only the cookie a browser attaches on its own.
@@ -151,7 +151,7 @@ keyed by connection (ready, start, leave, chat, cleanup) misses for a taken-over
 input and late cleanup change nothing.
 
 A place is never traded for another, except a room seat held for a lost connection, which a successful join
-elsewhere releases (`backend/game_v2/internal/lobby/AGENTS.md`, Rooms). Once the place's game is being created nothing is
+elsewhere releases (`backend/lobby/AGENTS.md`, Rooms). Once the place's game is being created nothing is
 taken over: a transitioning room refuses the join as `room_transitioning` and a claimed bot gets
 `match_starting`, from every socket; a standing-by bot's room join is refused as `already_in_standby`. A
 later join finds the game and is handed it (below). The room page retries such a join on its own after a
@@ -224,7 +224,7 @@ What the rest of the system depends on:
   so the owner's page preselects them. The follow room stays off the lobby's list until all those humans
   are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
-The seat, ready, ownership, kick and seat-hold mechanics are in `backend/game_v2/internal/lobby/seating`; the
+The seat, ready, ownership, kick and seat-hold mechanics are in `backend/lobby/internal/seating`; the
 lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with the room page. The home page's "Play with
 3 bots" tiles drive this same flow from the client (`frontend/lobby/AGENTS.md`, Bot shortcut).
 
@@ -234,7 +234,7 @@ lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with
 the standby pool, in memory only. A room's start claims idle bots of the asked levels at random for its open seats;
 a claimed bot leaves idle for good and stays in flight until that start settles, refused everywhere as
 `match_starting` meanwhile. The socket's messages and closes are the contract with the external bot, in
-`backend/game_v2/internal/lobby/AGENTS.md` (Bot standby).
+`backend/lobby/AGENTS.md` (Bot standby).
 
 ## Tournaments
 
@@ -255,7 +255,7 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
 
 ## Game start (shared by rooms and tournaments)
 
-`seating.StartGame` (`backend/game_v2/internal/lobby/seating/start.go`) is the one handoff.
+`seating.StartGame` (`backend/lobby/internal/seating/start.go`) is the one handoff.
 
 ```mermaid
 sequenceDiagram
@@ -319,7 +319,7 @@ stateDiagram-v2
     CLOSED --> [*]
 ```
 
-`backend/game_v2/internal/session/AGENTS.md` is the reference for each of these; what the lobby and the
+`backend/game/internal/session/AGENTS.md` is the reference for each of these; what the lobby and the
 clients rely on:
 
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so
@@ -338,8 +338,8 @@ clients rely on:
 * The game start waits for its players to confirm the first deal, up to `session.Timing.GameStartConfirm`,
   and AI turns play one at a time after `session.Timing.AITurnDelay`, so a human can follow them.
 * Liveness is the game server's own WebSocket ping. Its rules, with the rate limits and decode strikes, are
-  in `backend/game_v2/AGENTS.md` (Security requirements); the detailed life of a game, the auth timeout
-  included, is in `backend/game_v2/internal/session/AGENTS.md`.
+  in `backend/game/AGENTS.md` (Security requirements); the detailed life of a game, the auth timeout
+  included, is in `backend/game/internal/session/AGENTS.md`.
 
 A graceful stop (SIGTERM) runs inside compose's 15 s grace period, on one deadline: the HTTP server
 stops taking connections, `Server.Shutdown` closes every socket with 1012 and waits until each ran its
@@ -358,17 +358,17 @@ deadline the sockets still open are dropped and the store's context is cancelled
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page, tournament game-end poller |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
-| `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `cmd/stats-rebuild` | Lobby stats API |
+| `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild` | Lobby stats API |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute | Lobby admin monitoring page, read-only |
 | Replay files | Game server finalizer, completed and failed games (abandoned and solo ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
 A replay file is the game's recorded events plus seat-control annotations (a seat's replacement with an AI
 player and its human's return). Its encoding, versions, rules profiles and limits are `docs/replay-format.md`.
 
-The finish record is built from the start record (`backend/game_v2/internal/session/AGENTS.md`, The end,
+The finish record is built from the start record (`backend/game/internal/session/AGENTS.md`, The end,
 the rows and the replay). A crash leaves `ended_at` NULL until the game server starts again and ends every
 such row as `error`, deleting a solo game's instead, which is why "playing" is never derived from
-this table and why only one game server may write a database (`backend/game_v2/AGENTS.md`, Persistence and
+this table and why only one game server may write a database (`backend/game/AGENTS.md`, Persistence and
 credentials).
 
 ## Game client contract
@@ -379,7 +379,7 @@ honours this contract can replace it.
 * **Hosting:** the lobby answers the game client's pages with the app's built `index.html`
   (`LOBBY_GAME_CLIENT_V2_DIR`) and serves that directory under `/game-assets/v2/`, so the app builds with
   that base path; the app routes the path itself. The pages are an explicit list of the lobby's
-  `GET /play/…` routes (`internal/lobby/web/site.go`, `internal/lobby/games/games.go`), each with its login policy: `/play/{game_id}` requires a
+  `GET /play/…` routes (`backend/lobby/internal/web/site.go`, `backend/lobby/internal/games/games.go`), each with its login policy: `/play/{game_id}` requires a
   login, and the other `/play/` pages there (replay, observe, hand analysis, board preview, storybooks) do
   not. Any other path is a 404, so a new client route needs its path added there.
 * **Handoff:** before navigating to `{game_client_url}/{game_id}`, the lobby page writes
@@ -393,9 +393,9 @@ honours this contract can replace it.
   so a ticket never seats the next account to use that tab.
 * **Game server:** the client joins `wsUrl` with the ticket and its seat claim (`SEAT_VERSION`,
   `CLAIM_ID`) and speaks the MessagePack protocol, reusing the same ticket and claim to reconnect. Both
-  directions use integer keys from one named registry, `wire.Key` in Go (`internal/wire/key.go`) and
+  directions use integer keys from one named registry, `wire.Key` in Go (`backend/game/internal/wire/key.go`) and
   `WIRE_KEY` in the browser; backend, browser and external bot codecs share golden frames and change
-  together (`backend/game_v2/AGENTS.md`, The wire; `frontend/game_v2/src/shared/protocol/AGENTS.md`). A
+  together (`backend/game/AGENTS.md`, The wire; `frontend/game_v2/src/shared/protocol/AGENTS.md`). A
   client that lost step with the messages may send RESYNC on its open socket for the reconnect's snapshot
   and re-sent wait, keeping the seat; closing to reconnect would hand the seat to an AI for the gap.
 * **Closes:** the client reconnects after any close but two terminal ones, after which it stops
@@ -438,7 +438,7 @@ honours this contract can replace it.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the
   game server's internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last
-  drawn images in memory until it restarts (`internal/lobby/games/tiles.go`), its 400 error codes (`invalid_notation`,
+  drawn images in memory until it restarts (`backend/lobby/internal/games/tiles.go`), its 400 error codes (`invalid_notation`,
   `too_many_tiles`, `invalid_height`) passed through, 502 when the call failed. The notation is mpsz (`0`
   the red five) plus `x` a face-down tile, `_` a gap, `-` after a tile laying it sideways as a called tile
   and `=` after a tile stacking it on the sideways tile before it as an added kan:
@@ -465,6 +465,6 @@ honours this contract can replace it.
   `'self'` and any `https:` host (a player's own table image; `http:`, `data:` and `blob:` stay blocked, and
   game pages send `Referrer-Policy: no-referrer`, so that host learns no game id) and WebSocket connections
   to any host; no `eval`, so a library that compiles code at runtime must run without it. A client needing
-  more changes the lobby's security headers (`internal/lobby/web/middleware.go`). The CSP goes by path, so a lobby error page
+  more changes the lobby's security headers (`backend/lobby/internal/web/middleware.go`). The CSP goes by path, so a lobby error page
   answered on a game path (a 404 under `/play/` or `/game-assets/`, the 502/503 when the game client is
   unavailable, any 500) gets the game tier. Neither app loads fonts from a third-party service.

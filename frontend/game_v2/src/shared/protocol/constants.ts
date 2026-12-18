@@ -255,7 +255,7 @@ export const SESSION_ERROR_CODE = {
 export type SessionErrorCode = (typeof SESSION_ERROR_CODE)[keyof typeof SESSION_ERROR_CODE];
 
 /**
- * The game `error` event codes the client tells apart (`backend/game_v2/internal/messaging/errors.go`
+ * The game `error` event codes the client tells apart (`backend/game/internal/messaging/errors.go`
  * `GameErrorCode`): every code refuses the action and changes nothing, and `stale_action` answers one that echoed
  * the id of a wait that ended.
  */
@@ -265,7 +265,7 @@ export const GAME_ERROR_CODE = {
 } as const;
 
 /**
- * The WebSocket close codes the client acts on, as `backend/game_v2/internal/session/session.go` sends them, and
+ * The WebSocket close codes the client acts on, as `backend/game/internal/session/session.go` sends them, and
  * 1006, what a browser reports for a connection lost without a close frame, which the client reports for its own
  * failed connects.
  */

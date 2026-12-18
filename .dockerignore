@@ -3,9 +3,6 @@
 .claude
 .idea
 **/.venv
-**/.pytest_cache
-**/.ruff_cache
-**/.coverage
 thoughts
 *.pyc
 **/__pycache__
@@ -17,12 +14,12 @@ frontend/*/.oxlintrc.json
 frontend/*/.stylelintrc.json
 var
 deploy/build
-backend/game_v2/**/*_test.go
-backend/game_v2/**/testdata
-backend/game_v2/seam
-backend/game_v2/docker-compose.local.yml
+backend/**/*_test.go
+backend/**/testdata
+backend/game/seam
+backend/docker-compose.local.yml
 **/*.md
-!backend/game_v2/THIRD-PARTY-NOTICES.md
+!backend/THIRD-PARTY-NOTICES.md
 bin
 data
 .DS_Store

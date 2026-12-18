@@ -74,8 +74,8 @@ start_lobby_server() {
 
 build_go_servers() {
     GO_BUILD_DIR=$(mktemp -d)
-    if ! go build -C "$PROJECT_ROOT/backend/game_v2" -o "$GO_BUILD_DIR/" ./cmd/gameserver ./cmd/lobby ./cmd/lobby-admin \
-        ./cmd/tournament-client; then
+    if ! go build -C "$PROJECT_ROOT/backend" -o "$GO_BUILD_DIR/" ./game/cmd/gameserver ./lobby/cmd/lobby ./lobby/cmd/lobby-admin \
+        ./lobby/cmd/tournament-client; then
         echo "building the Go servers failed"
         exit 1
     fi

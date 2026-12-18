@@ -9,7 +9,7 @@ import { acceptedKinds, countKinds, shanten, waits } from "@/entities/tile";
 
 const REFERENCE = resolve(
     import.meta.dirname,
-    "../../../../../../backend/game_v2/engine/internal/shanten/testdata/reference.txt.gz",
+    "../../../../../../backend/game/internal/engine/internal/shanten/testdata/reference.txt.gz",
 );
 const NO_MELDS = countKinds([]);
 

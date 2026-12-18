@@ -66,7 +66,7 @@ spot-check-logs-errors:
 ifneq (,$(UNSAFE_SINCE))
 	$(error SINCE must not contain a backtick, $$ or ")
 endif
-	@CGO_ENABLED=0 GOOS=linux GOARCH=amd64 mise exec -- go -C ../backend/game_v2 build -o $(CURDIR)/build/check-logs ./cmd/check-logs
+	@CGO_ENABLED=0 GOOS=linux GOARCH=amd64 mise exec -- go -C ../backend build -o $(CURDIR)/build/check-logs ./cmd/check-logs
 	@$(SPOT) -t $(TARGET) -n check-logs-errors -e SINCE:"$(SINCE)" | $(SPOT_OUTPUT_LINES) | tee $(LOGS_FILE)
 	@echo "Saved to $(LOGS_FILE)"
 

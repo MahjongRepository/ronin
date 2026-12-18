@@ -123,7 +123,7 @@ export LOBBY_GAME_CLIENT_URL="/play"
 start_game_server() {
     echo "Building the Go game server..."
     GAME_BUILD_DIR=$(mktemp -d)
-    go build -C backend/game_v2 -o "$GAME_BUILD_DIR/gameserver" ./cmd/gameserver
+    go build -C backend -o "$GAME_BUILD_DIR/gameserver" ./game/cmd/gameserver
 
     echo "Starting game server on port $GAME_PORT..."
     "$GAME_BUILD_DIR/gameserver" -addr "0.0.0.0:$GAME_PORT" &
@@ -186,5 +186,5 @@ fi
 echo "Starting lobby server on port $LOBBY_PORT..."
 echo "Open http://localhost:$LOBBY_PORT in your browser"
 LOBBY_BUILD_DIR=$(mktemp -d)
-go build -C backend/game_v2 -o "$LOBBY_BUILD_DIR/lobby" ./cmd/lobby
+go build -C backend -o "$LOBBY_BUILD_DIR/lobby" ./lobby/cmd/lobby
 "$LOBBY_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT"

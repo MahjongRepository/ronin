@@ -45,13 +45,13 @@ WORKDIR /src
 COPY mise.toml /tmp/mise.toml
 RUN grep -qx "go = \"${GO_VERSION}\"" /tmp/mise.toml || { echo "GO_VERSION ${GO_VERSION} is not the Go pinned in mise.toml" >&2; exit 1; }
 
-COPY backend/game_v2/go.mod backend/game_v2/go.sum ./
+COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
-COPY backend/game_v2/ ./
+COPY backend/ ./
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/ ./cmd/gameserver ./cmd/migrate ./cmd/stats-rebuild ./cmd/prune-solo-games \
-        ./cmd/lobby ./cmd/lobby-admin
+    CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/ ./game/cmd/gameserver ./game/cmd/migrate ./game/cmd/stats-rebuild ./game/cmd/prune-solo-games \
+        ./lobby/cmd/lobby ./lobby/cmd/lobby-admin
 
 FROM alpine:${ALPINE_VERSION} AS game
 
@@ -60,7 +60,7 @@ RUN addgroup -g 1000 app && adduser -u 1000 -G app -s /bin/sh -D app
 WORKDIR /app
 
 COPY --from=game-builder /out/gameserver /app/gameserver
-COPY backend/game_v2/THIRD-PARTY-NOTICES.md /app/THIRD-PARTY-NOTICES.md
+COPY backend/THIRD-PARTY-NOTICES.md /app/THIRD-PARTY-NOTICES.md
 
 RUN mkdir -p /app/data/replays /app/data/db && chown -R app:app /app/data
 
@@ -87,7 +87,7 @@ RUN addgroup -g 1000 app && adduser -u 1000 -G app -s /bin/sh -D app
 
 COPY --from=game-builder /out/gameserver /out/migrate /out/stats-rebuild /out/prune-solo-games \
     /out/lobby /out/lobby-admin /app/
-COPY backend/game_v2/THIRD-PARTY-NOTICES.md /app/THIRD-PARTY-NOTICES.md
+COPY backend/THIRD-PARTY-NOTICES.md /app/THIRD-PARTY-NOTICES.md
 
 COPY --from=lobby-builder /app/frontend/lobby/dist /app/frontend/lobby/dist
 COPY --from=game-v2-builder /app/frontend/game_v2/dist /app/frontend/game_v2/dist

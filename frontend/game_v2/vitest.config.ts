@@ -15,7 +15,7 @@ export default defineConfig({
         fs: {
             allow: [
                 resolve(import.meta.dirname, ".."),
-                resolve(import.meta.dirname, "../../backend/game_v2/internal/wire/testdata"),
+                resolve(import.meta.dirname, "../../backend/game/internal/wire/testdata"),
             ],
         },
     },

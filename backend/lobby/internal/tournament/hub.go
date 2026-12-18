@@ -1,0 +1,372 @@
+package tournament
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
+)
+
+const (
+	historyMaxAge     = 24 * time.Hour
+	historyMaxEntries = 1000
+)
+
+type chatMessage struct {
+	Type       string  `json:"type"`
+	PlayerName string  `json:"player_name"`
+	Text       string  `json:"text"`
+	Time       float64 `json:"time"`
+}
+
+type historyMessage struct {
+	Type     string        `json:"type"`
+	Messages []chatMessage `json:"messages"`
+}
+
+type joinedMessage struct {
+	Type    string        `json:"type"`
+	Players []string      `json:"players"`
+	Games   []currentGame `json:"games"`
+	Played  []playedGame  `json:"played"`
+}
+
+type presenceMessage struct {
+	Type    string   `json:"type"`
+	Players []string `json:"players"`
+	Count   int      `json:"count"`
+}
+
+type currentGame struct {
+	GameID    string   `json:"game_id"`
+	Players   []string `json:"players"`
+	StartedAt float64  `json:"started_at"`
+}
+
+type playedGame struct {
+	GameID    string        `json:"game_id"`
+	Players   []string      `json:"players"`
+	EndedAt   float64       `json:"ended_at"`
+	EndReason *string       `json:"end_reason"`
+	Result    []resultEntry `json:"result"`
+}
+
+func currentGames(games []game) []currentGame {
+	current := []currentGame{}
+	for _, g := range games {
+		if g.EndedAt == nil {
+			current = append(current, currentGame{GameID: g.GameID, Players: g.Players, StartedAt: g.CreatedAt})
+		}
+	}
+
+	return current
+}
+
+func playedGames(games []game) []playedGame {
+	played := []playedGame{}
+	for _, g := range games {
+		if g.EndedAt != nil {
+			played = append(played, playedGame{
+				GameID: g.GameID, Players: g.Players, EndedAt: *g.EndedAt, EndReason: g.EndReason, Result: publicResult(g.Result),
+			})
+		}
+	}
+
+	slices.SortStableFunc(played, func(a, b playedGame) int { return cmp.Compare(b.EndedAt, a.EndedAt) })
+	return played
+}
+
+func publicResult(standings []standing) []resultEntry {
+	entries := make([]resultEntry, len(standings))
+	for i, s := range standings {
+		entries[i] = s.resultEntry
+	}
+
+	return entries
+}
+
+func (t *Tournaments) pageSocket(w http.ResponseWriter, r *http.Request, p *account.Principal) {
+	tournamentID := r.PathValue("tournament_id")
+	t.sockets.Serve(w, r, p, func(c *socket.Conn) {
+		if !t.join(r.Context(), c, tournamentID) {
+			return
+		}
+
+		t.serveChat(c, tournamentID)
+		t.leave(c, tournamentID)
+	})
+}
+
+func (t *Tournaments) refusalOf(ctx context.Context, c *socket.Conn, tournamentID string, ownerOnly bool) string {
+	found, err := findTournament(ctx, t.db, tournamentID)
+	switch {
+	case err != nil:
+		t.log.Error("read the tournament of a socket", "tournament_id", tournamentID, "error", err)
+		return internalError
+	case found == nil, ownerOnly && found.OwnerUserID != c.Principal.UserID:
+		return tournamentNotFound
+	case found.FinishedAt != nil:
+		return tournamentFinished
+	}
+
+	return ""
+}
+
+func (t *Tournaments) refuseSocket(c *socket.Conn, tournamentID, reason string) {
+	t.log.Info("tournament socket refused", "tournament_id", tournamentID, "username", c.Principal.Username, "reason", reason)
+	refuse(c, reason)
+}
+
+func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID string) bool {
+	if refusal := t.refusalOf(ctx, c, tournamentID, false); refusal != "" {
+		t.refuseSocket(c, tournamentID, refusal)
+		return false
+	}
+
+	games, err := listGames(ctx, t.db, tournamentID)
+	if err != nil {
+		t.log.Error("list the games of a tournament page", "tournament_id", tournamentID, "error", err)
+		t.refuseSocket(c, tournamentID, internalError)
+		return false
+	}
+
+	joined := joinedMessage{Type: "joined", Games: currentGames(games), Played: playedGames(games)}
+	t.mu.Lock()
+	online := t.online[tournamentID]
+	if i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID }); i >= 0 {
+		refuse(online[i], socket.ReplacedByNewConnection)
+		online[i] = c
+	} else {
+		t.online[tournamentID] = append(online, c)
+	}
+
+	c.SendJSON(historyMessage{Type: "history", Messages: t.historyLocked(tournamentID)})
+	joined.Players = t.onlineNamesLocked(tournamentID)
+	c.SendJSON(joined)
+	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
+	t.mu.Unlock()
+
+	t.log.Info("player online in tournament", "tournament_id", tournamentID, "username", c.Principal.Username)
+	return true
+}
+
+func (t *Tournaments) serveChat(c *socket.Conn, tournamentID string) {
+	limit := socket.NewRateLimit()
+	for {
+		data, err := c.Receive()
+		if errors.Is(err, socket.ErrGone) {
+			return
+		}
+
+		if !limit.Allow(time.Now()) {
+			c.SendJSON(errorMessage{Type: "error", Message: socket.RateLimited})
+			continue
+		}
+
+		if problem := socket.FrameProblem(data, err); problem != "" {
+			c.SendJSON(errorMessage{Type: "error", Message: problem})
+			continue
+		}
+
+		var chat struct {
+			Type string  `json:"type"`
+			Text *string `json:"text"`
+		}
+		if json.Unmarshal(data, &chat) != nil || chat.Type != "chat" || chat.Text == nil || !socket.IsChatText(*chat.Text) {
+			c.SendJSON(errorMessage{Type: "error", Message: socket.InvalidMessage})
+			continue
+		}
+
+		t.chat(c, tournamentID, *chat.Text)
+	}
+}
+
+func (t *Tournaments) chat(c *socket.Conn, tournamentID, text string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	message := t.recordLocked(tournamentID, chatMessage{Type: "chat", PlayerName: c.Principal.Username, Text: text})
+	t.sendToPlayersLocked(tournamentID, message, nil)
+}
+
+func (t *Tournaments) leave(c *socket.Conn, tournamentID string) {
+	t.mu.Lock()
+	wasOnline := t.disconnectLocked(tournamentID, c)
+	if wasOnline {
+		t.publishLocked(tournamentID, t.presenceLocked(tournamentID), nil)
+	}
+	t.mu.Unlock()
+
+	if wasOnline {
+		t.log.Info("player offline in tournament", "tournament_id", tournamentID, "username", c.Principal.Username,
+			"close_code", int(c.EndStatus()))
+	}
+}
+
+func (t *Tournaments) eventsSocket(w http.ResponseWriter, r *http.Request, p *account.Principal) {
+	tournamentID := r.PathValue("tournament_id")
+	t.sockets.Serve(w, r, p, func(c *socket.Conn) {
+		if refusal := t.refusalOf(r.Context(), c, tournamentID, true); refusal != "" {
+			t.refuseSocket(c, tournamentID, refusal)
+			return
+		}
+
+		t.subscribe(c, tournamentID)
+		for {
+			if _, err := c.Receive(); errors.Is(err, socket.ErrGone) {
+				break
+			}
+		}
+
+		t.unsubscribe(c, tournamentID)
+	})
+}
+
+func (t *Tournaments) subscribe(c *socket.Conn, tournamentID string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	subscribers := t.subscribers[tournamentID]
+	if subscribers == nil {
+		subscribers = map[*socket.Conn]struct{}{}
+		t.subscribers[tournamentID] = subscribers
+	}
+
+	subscribers[c] = struct{}{}
+	c.SendJSON(t.presenceLocked(tournamentID))
+}
+
+func (t *Tournaments) unsubscribe(c *socket.Conn, tournamentID string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	delete(t.subscribers[tournamentID], c)
+	if len(t.subscribers[tournamentID]) == 0 {
+		delete(t.subscribers, tournamentID)
+	}
+}
+
+func (t *Tournaments) disconnectLocked(tournamentID string, c *socket.Conn) bool {
+	online := t.online[tournamentID]
+	i := slices.Index(online, c)
+	if i < 0 {
+		return false
+	}
+
+	online = slices.Delete(online, i, i+1)
+	if len(online) == 0 {
+		delete(t.online, tournamentID)
+	} else {
+		t.online[tournamentID] = online
+	}
+
+	return true
+}
+
+func (t *Tournaments) onlineNamesLocked(tournamentID string) []string {
+	names := []string{}
+	for _, c := range t.online[tournamentID] {
+		names = append(names, c.Principal.Username)
+	}
+
+	return names
+}
+
+func (t *Tournaments) findOnlineLocked(tournamentID, username string) *socket.Conn {
+	for _, c := range t.online[tournamentID] {
+		if strings.EqualFold(c.Principal.Username, username) {
+			return c
+		}
+	}
+
+	return nil
+}
+
+func (t *Tournaments) presenceLocked(tournamentID string) presenceMessage {
+	names := t.onlineNamesLocked(tournamentID)
+	return presenceMessage{Type: "presence", Players: names, Count: len(names)}
+}
+
+func (t *Tournaments) publishLocked(tournamentID string, event any, except *socket.Conn) {
+	data := t.sendToPlayersLocked(tournamentID, event, except)
+	if data == nil {
+		return
+	}
+
+	for c := range t.subscribers[tournamentID] {
+		c.Send(data)
+	}
+}
+
+func (t *Tournaments) sendToPlayersLocked(tournamentID string, message any, except *socket.Conn) []byte {
+	data, err := json.Marshal(message)
+	if err != nil {
+		t.log.Error("encode a tournament message", "tournament_id", tournamentID, "error", err)
+		return nil
+	}
+
+	for _, c := range t.online[tournamentID] {
+		if c != except {
+			c.Send(data)
+		}
+	}
+
+	return data
+}
+
+func (t *Tournaments) recordLocked(tournamentID string, message chatMessage) chatMessage {
+	now := time.Now()
+	cutoff := epochSeconds(now.Add(-historyMaxAge))
+	for id, entries := range t.history {
+		if entries[len(entries)-1].Time < cutoff {
+			delete(t.history, id)
+		}
+	}
+
+	message.Time = epochSeconds(now)
+	t.history[tournamentID] = append(t.history[tournamentID], message)
+	entries := t.history[tournamentID]
+	start := max(0, len(entries)-historyMaxEntries)
+	for start < len(entries) && entries[start].Time < cutoff {
+		start++
+	}
+
+	t.history[tournamentID] = entries[start:]
+	return message
+}
+
+func (t *Tournaments) historyLocked(tournamentID string) []chatMessage {
+	cutoff := epochSeconds(time.Now().Add(-historyMaxAge))
+	kept := []chatMessage{}
+	for _, m := range t.history[tournamentID] {
+		if m.Time >= cutoff {
+			kept = append(kept, m)
+		}
+	}
+
+	return kept
+}
+
+func (t *Tournaments) closeTournament(tournamentID, reason string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	for _, c := range t.online[tournamentID] {
+		refuse(c, reason)
+	}
+
+	for c := range t.subscribers[tournamentID] {
+		refuse(c, reason)
+	}
+
+	delete(t.history, tournamentID)
+	delete(t.online, tournamentID)
+	delete(t.subscribers, tournamentID)
+}

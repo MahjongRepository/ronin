@@ -1,0 +1,77 @@
+package main
+
+type app struct {
+	catalogDir                  string
+	sourceRoots                 []string
+	sourceSuffixes              []string
+	dynamicPrefixes             []string
+	identicalKeys               []string
+	literalsInNamespacesAreKeys bool
+}
+
+var apps = []app{
+	{
+		catalogDir:                  "backend/lobby/internal/web/locales",
+		sourceRoots:                 []string{"backend/lobby/internal"},
+		sourceSuffixes:              []string{".go", ".html"},
+		identicalKeys:               []string{"page.title.default", "page.title.with_page"},
+		literalsInNamespacesAreKeys: true,
+	},
+	{
+		catalogDir:      "frontend/lobby/src/i18n/locales",
+		sourceRoots:     []string{"frontend/lobby/src"},
+		sourceSuffixes:  []string{".ts"},
+		dynamicPrefixes: []string{"character.name.", "occupancy.", "room.error.", "tournament.error."},
+		identicalKeys: []string{
+			"character.name.hiroshi",
+			"character.name.yuki",
+			"monitoring.group.traefik",
+			"monitoring.unit.cores",
+			"monitoring.unit.count",
+			"monitoring.unit.mib",
+			"monitoring.unit.milliseconds",
+			"monitoring.unit.percent",
+			"nav.beta",
+			"page.title.default",
+			"page.title.with_page",
+			"room.seat.bot_mark",
+			"tournament.played.breakdown_separator",
+			"tournament.section_count",
+		},
+	},
+	{
+		catalogDir:      "frontend/game_v2/src/shared/i18n/locales",
+		sourceRoots:     []string{"frontend/game_v2/src"},
+		sourceSuffixes:  []string{".ts"},
+		dynamicPrefixes: []string{"sticker.", "tile.spoken."},
+		identicalKeys: []string{
+			"common.ok",
+			"game.board.call",
+			"game.help.activate_key",
+			"game.help.arrows_key",
+			"game.help.digits_key",
+			"game.help.escape_key",
+			"game.nameplate.away_title",
+			"game.seat.ai_tag",
+			"game.seating.heading",
+			"game.settings.image.placeholder",
+			"game.settings.tile_set.fluffy_stuff",
+			"game.settings.tile_set.ronin",
+			"game.status.round_trip",
+			"list.separator",
+			"replay.observe.live",
+			"replay.outcome.win_separator",
+			"replay.step_count",
+			"replay.tip",
+			"replay.ukeire.heading",
+			"round.unknown",
+			"wind.short.unknown",
+		},
+	},
+	{
+		catalogDir:      "frontend/shared/src/locales",
+		sourceRoots:     []string{"frontend/shared/src"},
+		sourceSuffixes:  []string{".ts"},
+		dynamicPrefixes: []string{"yaku."},
+	},
+}

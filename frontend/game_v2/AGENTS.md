@@ -30,7 +30,7 @@ gives way.
   `BoardDisplayState` and decides nothing. A new board prop or panel is added to the mappers
   (`tableStateToDisplayState`, `tablePanel`, `playDisplay`, `replayDisplay`), never computed in a view or component.
   Every playable tile is a native button whatever its state.
-* A new route also needs its path in the lobby's game page list (the `GET /play/…` routes of `backend/game_v2/internal/lobby`, in `web/site.go` and `games/games.go`), which 404s others.
+* A new route also needs its path in the lobby's game page list (the `GET /play/…` routes of `backend/lobby/internal`, in `web/site.go` and `games/games.go`), which 404s others.
   The replay is a lazy route. Storybook routes, fixtures and styles and the zones overlay (`?zones=1`) are
   development-only and the production build rejects their modules, markup and styles, and any replay-only module reachable through an
   entry's static imports. `npm run build:dev` builds storybooks into `dist-dev/` for visual checks;
@@ -93,7 +93,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. The injected sprite stays a rendered zero-size
   `<svg>`, never hidden: gradients, masks and clips inside `display: none` paint
   nothing through `<use>`.
-* `npm run kit` rewrites the game server's tile image kit (`backend/game_v2/internal/tileimage/kit.svg`) from the
+* `npm run kit` rewrites the game server's tile image kit (`backend/game/internal/tileimage/kit.svg`) from the
   tile set's sprite, `flatCardBox` and the theme's colours (each face still draws past its art box there, cut only
   by its card). Rerun it after
   any of them changes, since
@@ -105,7 +105,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   are sequences of client events with the effects each returns, never through the DOM; view tests inject fakes, never
   mock modules.
 * `src/fixtures/seat-scenarios/` and `src/fixtures/replays/` are generated (`make generate-fixtures`), never edited
-  by hand. A new interaction or replay case is a new scenario in `backend/game_v2/cmd/fixtures`. Seat-scenario tests assert named checkpoints (decision, table, result), not effects alone. What
+  by hand. A new interaction or replay case is a new scenario in `backend/game/cmd/fixtures`. Seat-scenario tests assert named checkpoints (decision, table, result), not effects alone. What
   the server cannot produce (client intents, ticks, switch sends, races) is a hand-written branch in
   `tests/fixtures/seat-transcripts.ts`.
 

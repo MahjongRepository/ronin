@@ -1,10 +1,10 @@
 # Ronin Game Rules
 
-Standard Japanese Riichi Mahjong (4-player), as the Go game server (`backend/game_v2`) plays it. This document records Ronin's choices among rule variants and its decided edge cases; a rule every Riichi reference gives the same way is left out. Its rules are of three kinds:
+Standard Japanese Riichi Mahjong (4-player), as the Go game server (`backend/game`) plays it. This document records Ronin's choices among rule variants and its decided edge cases; a rule every Riichi reference gives the same way is left out. Its rules are of three kinds:
 
 - Fixed rules: the same in every game. The engine holds them as constants or logic, and no ruleset can change them. Some are still written as "Enabled" or "Allowed" under Ruleset Settings, to record the variant chosen.
-- Ruleset settings: the fields of `engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Tenhou, the default, or RRC). Only an entry with a field there is a setting. The values shown are Tenhou's, and the RRC section lists where RRC differs.
-- Session timing: the decision clocks under Time Controls. They belong to the game session (`internal/session`), not to the engine or a ruleset.
+- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Tenhou, the default, or RRC). Only an entry with a field there is a setting. The values shown are Tenhou's, and the RRC section lists where RRC differs.
+- Session timing: the decision clocks under Time Controls. They belong to the game session (`backend/game/internal/session`), not to the engine or a ruleset.
 
 ---
 
@@ -142,7 +142,7 @@ Applies when the game type and winning score threshold settings allow the game t
 
 A game is set up with a ruleset: Tenhou, the default, whose values are shown,
 or RRC, whose differences are listed at the end of this section. The settings a ruleset can change are the fields of
-`engine/internal/rules.Ruleset`; an entry below with no field there is a fixed rule, the same in every ruleset.
+`rules.Ruleset`; an entry below with no field there is a fixed rule, the same in every ruleset.
 
 ### Game Structure
 

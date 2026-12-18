@@ -44,7 +44,7 @@ The game table model and board UI. `entities/client` steps it; views read the ta
 - The table keeps the recorded aka-dora flag (`hasAkadora`) and every board and result tile mapper passes it: the
   mappers default it to true, so a mapper that forgets it shows red fives a game without them never had.
 - Replay records decode only through the lazy replay route (`model/replay-codec.ts`; the format is
-  `docs/replay-format.md`). The numeric metadata registry mirrors the Go server's (`backend/game_v2/internal/wire`);
+  `docs/replay-format.md`). The numeric metadata registry mirrors the Go server's (`backend/game/internal/wire`);
   `tests/entities/table/model/replay-file.test.ts` reads that package's `replay-format-golden.json`, which pins both.
 
 ## Board motion

@@ -1,6 +1,6 @@
 # Game protocol (client side)
 
-The client mirror of the Go game server's wire protocol (`backend/game_v2/AGENTS.md`, The wire and Messaging). The
+The client mirror of the Go game server's wire protocol (`backend/game/AGENTS.md`, The wire and Messaging). The
 server, this client, the golden and outside consumers such as the bots read the same bytes, so a protocol change
 lands in all of them together. Key ids are only ever added, never renumbered or reused (the rule and its reasons are
 in that file).
@@ -8,7 +8,7 @@ in that file).
 - `encodeWireMessage` and `decodeWireMessage` own the live boundary, `parseServerMessage` is the one inbound entry,
   `parseReplayLine` the replay file's and `decodeObserveAnswer` the observe stream's. Wire ids stop there: parsed
   models, handlers and UI keep readable field names.
-- The golden `backend/game_v2/internal/wire/testdata/live-protocol-golden.json` pins the live contract for both
+- The golden `backend/game/internal/wire/testdata/live-protocol-golden.json` pins the live contract for both
   languages: a Go test owns and rewrites it, and `tests/shared/protocol/wire-codec.test.ts` holds `WIRE_KEY` and the
   codec to it.
 - What a newer server may add is skipped, what the table or the turn depends on fails:

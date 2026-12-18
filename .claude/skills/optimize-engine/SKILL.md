@@ -2,10 +2,10 @@
 name: optimize-engine
 description: Profile the Go game server, identify a single performance bottleneck, optimize it, and verify the improvement with before/after measurements.
 model: opus
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash(make profile), Bash(make profile *), Bash(make profile-compare *), Bash(make profile-games), Bash(make update-pgo), Bash(make lint-go), Bash(git worktree *), Bash(cd backend/game_v2 && mise exec -- go test *), Bash(cd backend/game_v2 && mise exec -- go tool pprof *), Bash(make run-all-checks), Bash(git log *), Bash(git show *)
+allowed-tools: Read, Edit, Write, Grep, Glob, Bash(make profile), Bash(make profile *), Bash(make profile-compare *), Bash(make profile-games), Bash(make update-pgo), Bash(make lint-go), Bash(git worktree *), Bash(cd backend && mise exec -- go test *), Bash(cd backend && mise exec -- go tool pprof *), Bash(make run-all-checks), Bash(git log *), Bash(git show *)
 ---
 
-Profile the Go game server (`backend/game_v2`), pick a single optimization, implement it, and show that `benchstat` resolves the gain from noise.
+Profile the Go game server (`backend/game`), pick a single optimization, implement it, and show that `benchstat` resolves the gain from noise.
 
 ## Three measurements, three jobs
 
@@ -16,7 +16,7 @@ Profile the Go game server (`backend/game_v2`), pick a single optimization, impl
 | Cost | About 45 s | About 2 min | About 1 minute, and the `mahjong-bot` repo (`BOT_ROOT`, default `~/work/mahjong-bot`) |
 | Job | Choosing an engine or session target, call graphs, allocations | Proving a change | Choosing a layer: where the real server spends CPU |
 
-All three benchmarks play the client's `full_game.msgpack` fixture (1,046 engine steps, 7,022 messages out on the server side). The fixture is played by the default policy: discards and passes, no calls, so the call paths are thin in all of them. `socket` runs four websocket clients on loopback in the same process: they only count frames, but their read syscalls are about a quarter of its CPU (the `internal/server_test` layer), and its wall time is mostly round trips, so judge a socket change by its `cpu-ns/op` (`cpu-sec/op` in `benchstat`), the process's CPU per game. Only one table plays at a time: contention between games shows only in `make profile-games`.
+All three benchmarks play the client's `full_game.msgpack` fixture (1,046 engine steps, 7,022 messages out on the server side). The fixture is played by the default policy: discards and passes, no calls, so the call paths are thin in all of them. `socket` runs four websocket clients on loopback in the same process: they only count frames, but their read syscalls are about a quarter of its CPU (the `game/internal/server_test` layer), and its wall time is mostly round trips, so judge a socket change by its `cpu-ns/op` (`cpu-sec/op` in `benchstat`), the process's CPU per game. Only one table plays at a time: contention between games shows only in `make profile-games`.
 
 ## How the measurement works
 
@@ -27,14 +27,14 @@ All three benchmarks play the client's `full_game.msgpack` fixture (1,046 engine
 - **Top functions by self CPU,** and **project functions by inclusive CPU** (`-show` of the module).
 - **Allocations:** top functions by bytes allocated, and project functions by objects allocated, inclusive. In Go most CPU wins on this code come from allocating less: every escape to the heap costs `mallocgc` now and GC work later.
 
-Go's CPU profiler samples every goroutine at 100 Hz with little distortion, so its shares rank hotspots directly. Read the details with `cd backend/game_v2 && mise exec -- go tool pprof`:
+Go's CPU profiler samples every goroutine at 100 Hz with little distortion, so its shares rank hotspots directly. Read the details with `cd backend && mise exec -- go tool pprof`:
 
 - `-peek '<regex>'` for a function's callers and callees (Go profiles have no call counts: count calls by reasoning from `-peek` and the code, or with a throwaway counter in a scratch test).
 - `-list '<regex>'` for line-level cost, `-sample_index=alloc_space -list` on `allocs.prof` for line-level allocations.
 - `-http=:` for the graph and flame view.
 - `go test -gcflags=-m=1 ./<pkg> 2>&1 | grep '<file>'` shows which values escape to the heap and why.
 
-All three targets build with `cmd/gameserver/default.pgo`, the PGO profile production builds use, so they measure the shipped code. The benchmarks spread 3–7% within one run. Interleaved A/A runs of the same code land within noise (p > 0.5), so the A/B below resolves changes of a few percent.
+All three targets build with `backend/game/cmd/gameserver/default.pgo`, the PGO profile production builds use, so they measure the shipped code. The benchmarks spread 3–7% within one run. Interleaved A/A runs of the same code land within noise (p > 0.5), so the A/B below resolves changes of a few percent.
 
 Fix hotspots in the server's own code. When only a runtime knob would help (`GOGC`, `GOMEMLIMIT`, `GOMAXPROCS`, a Go upgrade, a PGO refresh), report it as an option with its trade-off and do not implement it.
 
@@ -46,7 +46,7 @@ Run this when the target is not chosen yet, or when the last bot-game profile is
 make profile-games
 ```
 
-It plays 48 bot games, 12 tables at a time, at production's INFO logging, with `cmd/gameserver -profiledir` writing `cpu.prof`, `allocs.prof`, `mutex.prof` and `runtime.json` into `var/profiles/games_<timestamp>/` as the server stops. It prints the per-game CPU from `/proc`, then the same report as `make profile` plus mutex contention and the runtime's totals (busy CPU, GC CPU, bytes and objects allocated, mutex wait, each per game). It kills whatever holds `:8710` and `:8712`, wipes `var/logs`, and adds its games to the dev database.
+It plays 48 bot games, 12 tables at a time, at production's INFO logging, with `backend/game/cmd/gameserver -profiledir` writing `cpu.prof`, `allocs.prof`, `mutex.prof` and `runtime.json` into `var/profiles/games_<timestamp>/` as the server stops. It prints the per-game CPU from `/proc`, then the same report as `make profile` plus mutex contention and the runtime's totals (busy CPU, GC CPU, bytes and objects allocated, mutex wait, each per game). It kills whatever holds `:8710` and `:8712`, wipes `var/logs`, and adds its games to the dev database.
 
 - Compare its layer table with `socket`'s: a layer much larger in real games than in `socket` (mutex waits, many tables at once, the bots' calls and wins) is something the benchmarks cannot prove; report it with its top functions as a finding.
 - Continue with Step 1 when a function is high in both this profile and a benchmark's. When none is, stop after the report.
@@ -81,10 +81,10 @@ Pick **one** function to optimize:
 
 - Start from the layer table and the self CPU table. A large `runtime GC` row, or `mallocgc`, `memclrNoHeapPointers`, `growslice` near the top, means the target is an allocation: find its source in the allocation tables, then `-peek` its callers.
 - The inclusive table shows which path owns the time. The hotspot is the deepest frame that still has a large share.
-- Prefer a target that shows in `router` or `socket` and in `profile-games` over one that shows only in `engine`'s harness (`internal/replay` keeps the whole trace, which real games never do).
+- Prefer a target that shows in `router` or `socket` and in `profile-games` over one that shows only in `engine`'s harness (`game/internal/replay` keeps the whole trace, which real games never do).
 - Skip what past `!perf` commits already optimized, unless the profile shows it is still on top.
 
-Read the source of the target function and its callers, and its package's `AGENTS.md` rules: engine state is a value (`backend/game_v2/AGENTS.md`, Tests), so a change never writes a slice of a state in place.
+Read the source of the target function and its callers, and its package's `AGENTS.md` rules: engine state is a value (`backend/game/AGENTS.md`, Tests), so a change never writes a slice of a state in place.
 
 ### Optimization strategies to consider
 
@@ -110,13 +110,13 @@ Make the change. Keep it focused: one optimization per run. Do not refactor surr
 An engine change runs the engine's and the seam's tests:
 
 ```
-cd backend/game_v2 && mise exec -- go test -race ./engine/... ./seam/...
+cd backend && mise exec -- go test -race ./game/internal/engine/... ./game/seam/...
 ```
 
 A server-side change runs its package and the server's tests, which include the full-game pin:
 
 ```
-cd backend/game_v2 && mise exec -- go test -race ./internal/<pkg> ./internal/server
+cd backend && mise exec -- go test -race ./game/internal/<pkg> ./game/internal/server
 ```
 
 Then `make lint-go`.

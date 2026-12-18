@@ -3,12 +3,12 @@
 This document explains how a game gets its random results: the wall of each round, the first dealer
 and the seats of the players.
 
-- `backend/game_v2/engine/internal/rng` in the Go engine holds the seed. From the seed it makes the
+- `backend/game/internal/engine/internal/rng` in the Go engine holds the seed. From the seed it makes the
   order of the seats, the first dealer, and the shuffle and dice of each round.
-- `engine/internal/wall` splits the shuffled tiles into the live wall and the dead wall.
-- The session (`backend/game_v2/internal/session`) creates the seed and gives the players their
+- `backend/game/internal/engine/internal/wall` splits the shuffled tiles into the live wall and the dead wall.
+- The session (`backend/game/internal/session`) creates the seed and gives the players their
   seats. It does this through the seed functions of the engine facade.
-- `make measure-wall` measures the results with `backend/game_v2/cmd/measurewall`.
+- `make measure-wall` measures the results with `backend/game/cmd/measurewall`.
 
 ## One seed per game
 
@@ -19,7 +19,7 @@ the seat order. The replay file stores the 96 bytes, so the game can be replayed
 
 The session's own random choices do not come from the seed and are not reproducible from it: they
 use the server process's randomness and decide no tile, dealer or seat
-(`backend/game_v2/internal/session/AGENTS.md`, The discard hold and Hand order concealment).
+(`backend/game/internal/session/AGENTS.md`, The discard hold and Hand order concealment).
 
 The seed is secret while the game runs. After the game it is public, in the replay. Anyone can then
 compute every wall from the seed and compare it with the log.
@@ -199,9 +199,9 @@ a different experiment seed.
 
 The sampler takes its engine seeds and its control shuffle from a Go copy of Python's
 `random.Random`, seeded with fixed strings, so the same arguments always measure the same walls and
-hands and print the same report. `cmd/measurewall/testdata/python_report.txt` keeps the report of
+hands and print the same report. `backend/game/cmd/measurewall/testdata/python_report.txt` keeps the report of
 one small run (200 games of 3 rounds, experiment seed 5), written by a Python implementation of the
-same measurement, and the `cmd/measurewall` tests check that the sampler still prints it.
+same measurement, and the `measurewall` tests check that the sampler still prints it.
 
 ## Comparison with a naive shuffle
 

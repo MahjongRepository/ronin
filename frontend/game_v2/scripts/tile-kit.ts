@@ -10,7 +10,7 @@ import {
 
 const TILE_KIT_OUTPUT = resolve(
     import.meta.dirname,
-    "../../../backend/game_v2/internal/tileimage/kit.svg",
+    "../../../backend/game/internal/tileimage/kit.svg",
 );
 
 const BACK_SYMBOL = "back";

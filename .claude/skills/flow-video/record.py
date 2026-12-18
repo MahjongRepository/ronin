@@ -83,7 +83,7 @@ def find_checkout() -> Path:
         raise StackError(f"run this from inside a ronin checkout: {result.stderr.strip()}")
 
     root = Path(result.stdout.strip())
-    if not (root / "backend/game_v2/cmd/lobby").is_dir() or not (root / "backend/game_v2/cmd/gameserver").is_dir():
+    if not (root / "backend/lobby/cmd/lobby").is_dir() or not (root / "backend/game/cmd/gameserver").is_dir():
         raise StackError(f"{root} is not a ronin checkout")
 
     return root
@@ -141,11 +141,11 @@ def build(root: Path, run_dir: Path, *, skip_frontend: bool) -> Path:
             "go",
             "build",
             "-C",
-            "backend/game_v2",
+            "backend",
             "-o",
             f"{binaries}/",
-            "./cmd/gameserver",
-            "./cmd/lobby",
+            "./game/cmd/gameserver",
+            "./lobby/cmd/lobby",
         ],
         cwd=root,
         log=log,

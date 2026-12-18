@@ -1,0 +1,574 @@
+package session_test
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
+	"github.com/MahjongRepository/ronin/backend/game/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game/internal/store"
+	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
+	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
+)
+
+var noClaim = play.Option[messaging.Claim]{}
+
+const testGameID = "game-0001"
+
+type fakeConn struct {
+	id     string
+	gameID string
+
+	mu     sync.Mutex
+	sent   []wire.Map
+	closed bool
+	code   session.CloseCode
+	broken int
+}
+
+func (c *fakeConn) ID() string     { return c.id }
+func (c *fakeConn) GameID() string { return c.gameID }
+
+func (c *fakeConn) Send(data []byte) {
+	m, err := wire.Decode(data)
+	if err != nil {
+		panic("the session sent an undecodable message: " + err.Error())
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.broken > 0 {
+		c.broken--
+		panic("send on a broken connection")
+	}
+
+	if !c.closed {
+		c.sent = append(c.sent, m)
+	}
+}
+
+func (c *fakeConn) breakSends(n int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.broken = n
+}
+
+func (c *fakeConn) Close(code session.CloseCode, _ string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.closed {
+		c.closed, c.code = true, code
+	}
+}
+
+func (c *fakeConn) messages() []wire.Map {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.sent)
+}
+
+func (c *fakeConn) closeCode() (session.CloseCode, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.code, c.closed
+}
+
+type heldConn struct {
+	*fakeConn
+	release chan struct{}
+}
+
+func (c *heldConn) Send(data []byte) {
+	<-c.release
+	c.fakeConn.Send(data)
+}
+
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+type harness struct {
+	t         *testing.T
+	m         *session.Manager
+	dbPath    string
+	replayDir string
+	logs      *lockedBuffer
+	allowErrs bool
+	nextConn  int
+}
+
+type option func(*session.Config)
+
+func withTiming(edit func(*session.Timing)) option {
+	return func(c *session.Config) { edit(&c.Timing) }
+}
+
+func withSeed(seed engine.Seed) option {
+	return func(c *session.Config) { c.Seeds = func() engine.Seed { return seed } }
+}
+
+func withWalls(walls ...[tile.TileIDCount]tile.TileID) option {
+	return func(c *session.Config) {
+		c.Setup = func(engine.Seed) engine.Setup { return engine.Setup{Walls: play.Fixed{Walls: walls}} }
+	}
+}
+
+func newHarness(t *testing.T, options ...option) *harness {
+	t.Helper()
+	dir := t.TempDir()
+	logs := &lockedBuffer{}
+	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	db, err := store.Open(t.Context(), filepath.Join(dir, "game.db"), logger)
+	if err != nil {
+		t.Fatalf("store.Open error = %v", err)
+	}
+
+	cfg := session.Config{
+		Timing:   session.DefaultTiming(),
+		Capacity: 10,
+		DB:       db,
+		Replays:  replayfile.New(filepath.Join(dir, "replays")),
+		Logger:   logger,
+	}
+	for _, apply := range options {
+		apply(&cfg)
+	}
+
+	m, err := session.New(context.Background(), cfg)
+	if err != nil {
+		t.Fatalf("session.New error = %v", err)
+	}
+
+	h := &harness{
+		t: t, m: m, dbPath: filepath.Join(dir, "game.db"), replayDir: filepath.Join(dir, "replays"), logs: logs,
+	}
+	t.Cleanup(func() {
+		shutdownErr := m.Shutdown(context.Background())
+		if shutdownErr != nil {
+			t.Errorf("Shutdown error = %v", shutdownErr)
+		}
+
+		closeErr := db.Close()
+		if closeErr != nil {
+			t.Errorf("db.Close error = %v", closeErr)
+		}
+		if !h.allowErrs && strings.Contains(logs.String(), "level=ERROR") {
+			t.Errorf("the session logged an error:\n%s", logs.String())
+		}
+	})
+
+	return h
+}
+
+func (h *harness) assertSeatLogged(t *testing.T, message string) {
+	t.Helper()
+	for line := range strings.Lines(h.logs.String()) {
+		if !strings.Contains(line, `msg="`+message+`"`) {
+			continue
+		}
+
+		if !strings.Contains(line, " game_id="+testGameID+" ") || !strings.Contains(line, " seat=") {
+			t.Errorf("log line %q names no game_id and seat", line)
+		}
+
+		return
+	}
+	t.Errorf("no %q in the logs", message)
+}
+
+func logLineWith(logs, field string) string {
+	for line := range strings.Lines(logs) {
+		if strings.Contains(line, " "+field+" ") {
+			return line
+		}
+	}
+
+	return ""
+}
+
+func specs(names ...string) []session.PlayerSpec {
+	players := make([]session.PlayerSpec, 0, len(names))
+	for _, name := range names {
+		players = append(players, session.PlayerSpec{Name: name, UserID: "user-" + name, Ticket: "ticket-" + name})
+	}
+
+	return players
+}
+
+func (h *harness) create(names ...string) {
+	h.t.Helper()
+	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled)
+	if err != nil {
+		h.t.Fatalf("CreatePendingGame error = %v", err)
+	}
+}
+
+func (h *harness) connect() *fakeConn {
+	h.nextConn++
+	conn := &fakeConn{id: "conn-" + strconv.Itoa(h.nextConn), gameID: testGameID}
+	h.m.Connect(conn)
+	return conn
+}
+
+func (h *harness) connectHeld() *heldConn {
+	h.nextConn++
+	conn := &heldConn{
+		fakeConn: &fakeConn{id: "conn-" + strconv.Itoa(h.nextConn), gameID: testGameID},
+		release:  make(chan struct{}),
+	}
+	h.m.Connect(conn)
+	return conn
+}
+
+func (h *harness) join(name string) *fakeConn {
+	conn := h.connect()
+	h.m.Join(conn, "ticket-"+name, noClaim)
+	synctest.Wait()
+	return conn
+}
+
+func (h *harness) start(names ...string) []*fakeConn {
+	h.create(names...)
+	conns := make([]*fakeConn, 0, len(names))
+	for _, name := range names {
+		conns = append(conns, h.join(name))
+	}
+
+	return conns
+}
+
+func (h *harness) act(conn *fakeConn, message messaging.GameActionMessage) {
+	h.m.Act(conn, message)
+	synctest.Wait()
+}
+
+func (h *harness) confirm(conn *fakeConn) {
+	h.act(conn, messaging.GameActionMessage{Action: messaging.GameActionConfirmRound, WaitID: lastWaitID(h.t, conn)})
+}
+
+func sleep(d time.Duration) {
+	time.Sleep(d)
+	synctest.Wait()
+}
+
+func (h *harness) openDB(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("sqlite", h.dbPath)
+	if err != nil {
+		t.Fatalf("sql.Open error = %v", err)
+	}
+
+	t.Cleanup(func() {
+		closeErr := db.Close()
+		if closeErr != nil {
+			t.Errorf("close the test's database handle: %v", closeErr)
+		}
+	})
+
+	return db
+}
+
+func (h *harness) createHumanPlayers(t *testing.T, userIDs ...string) {
+	t.Helper()
+	db := h.openDB(t)
+	_, err := db.ExecContext(t.Context(),
+		"CREATE TABLE players (id TEXT PRIMARY KEY, username TEXT NOT NULL, api_key_hash TEXT, data TEXT NOT NULL)")
+	if err != nil {
+		t.Fatalf("create players error = %v", err)
+	}
+
+	for _, id := range userIDs {
+		_, err = db.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, '{}')", id, id)
+		if err != nil {
+			t.Fatalf("insert player %s error = %v", id, err)
+		}
+	}
+}
+
+func (h *harness) playerStats(t *testing.T) map[string]playerstats.Stats {
+	t.Helper()
+	rows, err := h.openDB(t).QueryContext(t.Context(), "SELECT user_id, data FROM player_stats")
+	if err != nil {
+		t.Fatalf("select player_stats error = %v", err)
+	}
+	defer func() {
+		closeErr := rows.Close()
+		if closeErr != nil {
+			t.Errorf("close player_stats rows: %v", closeErr)
+		}
+	}()
+
+	byUser := map[string]playerstats.Stats{}
+	for rows.Next() {
+		var userID, data string
+		err = rows.Scan(&userID, &data)
+		if err != nil {
+			t.Fatalf("scan player_stats error = %v", err)
+		}
+
+		var counters playerstats.Stats
+		err = json.Unmarshal([]byte(data), &counters)
+		if err != nil {
+			t.Fatalf("decode player_stats of %s error = %v", userID, err)
+		}
+		byUser[userID] = counters
+	}
+
+	if rows.Err() != nil {
+		t.Fatalf("read player_stats error = %v", rows.Err())
+	}
+
+	return byUser
+}
+
+func (h *harness) playedGame(t *testing.T) (endReason sql.NullString, data string) {
+	t.Helper()
+	row := h.openDB(t).QueryRowContext(t.Context(), "SELECT end_reason, data FROM played_games WHERE id = ?", testGameID)
+	err := row.Scan(&endReason, &data)
+	if err != nil {
+		t.Fatalf("read played_games row error = %v", err)
+	}
+
+	return endReason, data
+}
+
+func (h *harness) hasPlayedGame(t *testing.T) bool {
+	t.Helper()
+	var count int
+	err := h.openDB(t).QueryRowContext(t.Context(), "SELECT COUNT(*) FROM played_games").Scan(&count)
+	if err != nil {
+		t.Fatalf("count played_games error = %v", err)
+	}
+
+	return count > 0
+}
+
+func (h *harness) playedGameRow(t *testing.T) [4]sql.NullString {
+	t.Helper()
+	var row [4]sql.NullString
+	err := h.openDB(t).QueryRowContext(t.Context(),
+		"SELECT started_at, ended_at, end_reason, data FROM played_games WHERE id = ?", testGameID,
+	).Scan(&row[0], &row[1], &row[2], &row[3])
+	if err != nil {
+		t.Fatalf("read played_games row error = %v", err)
+	}
+
+	return row
+}
+
+func (h *harness) replayBytes(t *testing.T) []byte {
+	t.Helper()
+	content, err := replayfile.New(h.replayDir).Read(testGameID)
+	if err != nil {
+		t.Fatalf("Replays.Read error = %v", err)
+	}
+
+	return content
+}
+
+func (h *harness) replay(t *testing.T) []wire.Map {
+	t.Helper()
+	return decodeReplay(t, h.replayBytes(t))
+}
+
+func intOf(t *testing.T, m wire.Map, k wire.Key) int {
+	t.Helper()
+	v, ok := m.Get(k)
+	n, isInt := v.(wire.Int)
+	if !ok || !isInt {
+		t.Fatalf("%v has no integer %v", m, k)
+	}
+
+	return int(n)
+}
+
+func eventType(m wire.Map) (wire.EventType, bool) {
+	v, ok := m.Get(wire.KeyEventType)
+	n, isInt := v.(wire.Int)
+	return wire.EventType(n), ok && isInt
+}
+
+func sessionType(m wire.Map) string {
+	v, _ := m.Get(wire.KeySessionType)
+	s, _ := v.(wire.Str)
+	return string(s)
+}
+
+func ofEvent(messages []wire.Map, event wire.EventType) []wire.Map {
+	var found []wire.Map
+	for _, m := range messages {
+		if got, ok := eventType(m); ok && got == event && sessionType(m) == "" {
+			found = append(found, m)
+		}
+	}
+
+	return found
+}
+
+func ofSession(messages []wire.Map, typ string) []wire.Map {
+	var found []wire.Map
+	for _, m := range messages {
+		if sessionType(m) == typ {
+			found = append(found, m)
+		}
+	}
+
+	return found
+}
+
+func lastWaitID(t *testing.T, conn *fakeConn) int {
+	t.Helper()
+	for _, m := range slices.Backward(conn.messages()) {
+		typ, _ := eventType(m)
+		v, ok := m.Get(wire.KeyWaitID)
+		if ok && typ != wire.EventError && sessionType(m) == "" {
+			n, _ := v.(wire.Int)
+			return int(n)
+		}
+	}
+	t.Fatalf("no message to %s carries a wait id", conn.id)
+	return 0
+}
+
+func decodeReplay(t *testing.T, compressed []byte) []wire.Map {
+	t.Helper()
+	reader, err := gzip.NewReader(bytes.NewReader(compressed))
+	if err != nil {
+		t.Fatalf("gzip.NewReader error = %v", err)
+	}
+
+	content, err := io.ReadAll(reader)
+	if err != nil {
+		t.Fatalf("read replay error = %v", err)
+	}
+
+	records, err := wire.DecodeReplay(content)
+	if err != nil {
+		t.Fatalf("DecodeReplay error = %v", err)
+	}
+
+	return records
+}
+
+func drawnTile(t *testing.T, opening wire.Map) tile.TileID {
+	t.Helper()
+	_, drawn, err := wire.UnpackDraw(intOf(t, opening, wire.KeyPackedMove))
+	if err != nil {
+		t.Fatalf("UnpackDraw error = %v", err)
+	}
+
+	return drawn
+}
+
+func discard(waitID int, t tile.TileID) messaging.GameActionMessage {
+	return messaging.GameActionMessage{
+		Action: messaging.GameActionDiscard, WaitID: waitID, Play: play.Some(play.DiscardAction(t)),
+	}
+}
+
+func seedSeating(t *testing.T, seats ...int) engine.Seed {
+	t.Helper()
+	var seed engine.Seed
+	for n := range 1 << 16 {
+		seed[0], seed[1] = byte(n), byte(n>>8)
+		permutation := engine.SeatPermutation(seed)
+		matches := true
+		for i, want := range seats {
+			matches = matches && permutation[i].Index() == want
+		}
+
+		if matches {
+			return seed
+		}
+	}
+	t.Fatalf("no seed seats players at %v", seats)
+	return seed
+}
+
+func noWaits(timing *session.Timing) {
+	timing.GameStartConfirm = 0
+	timing.AITurnDelay = 0
+}
+
+func soloDealer(t *testing.T, options ...option) (*harness, *fakeConn) {
+	t.Helper()
+	seed := seedSeating(t, 0)
+	h := newHarness(t, append([]option{withSeed(seed), withWalls(shuffledWall(seed, 0), shuffledWall(seed, 1))},
+		options...)...)
+	return h, h.start("Alice")[0]
+}
+
+func lastDraw(t *testing.T, conn *fakeConn) wire.Map {
+	t.Helper()
+	draws := ofEvent(conn.messages(), wire.EventDraw)
+	if len(draws) == 0 {
+		t.Fatalf("%s got no draw", conn.id)
+	}
+
+	return draws[len(draws)-1]
+}
+
+func lastOpening(t *testing.T, conn *fakeConn) wire.Map {
+	t.Helper()
+	for _, m := range slices.Backward(conn.messages()) {
+		if _, ok := m.Get(wire.KeyBankSeconds); ok && sessionType(m) == "" {
+			return m
+		}
+	}
+	t.Fatalf("%s got no opening", conn.id)
+	return nil
+}
+
+func threeHumans(t *testing.T, wall [tile.TileIDCount]tile.TileID) (*harness, [3]*fakeConn) {
+	t.Helper()
+	h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(wall), withTiming(noWaits))
+	conns := h.start("Alice", "Bob", "Carol")
+	return h, [3]*fakeConn{conns[0], conns[1], conns[2]}
+}
+
+func callPrompt(t *testing.T, conn *fakeConn) wire.Map {
+	t.Helper()
+	prompts := ofEvent(conn.messages(), wire.EventCallPrompt)
+	if len(prompts) != 1 {
+		t.Fatalf("%s got %d call prompts, want 1", conn.id, len(prompts))
+	}
+
+	return prompts[0]
+}
+
+func answer(waitID int, action play.Action) messaging.GameActionMessage {
+	kinds := map[play.ActionKind]messaging.GameAction{
+		play.ActionPass: messaging.GameActionPass, play.ActionRon: messaging.GameActionRon,
+	}
+	return messaging.GameActionMessage{Action: kinds[action.Kind()], WaitID: waitID, Play: play.Some(action)}
+}

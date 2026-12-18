@@ -3,10 +3,10 @@ import { assert, describe, expect, test } from "vitest";
 import { readReplay } from "@/entities/replay";
 import { decodeReplayRecords } from "@/entities/table/model/replay-codec";
 
-const REWRITTEN_DIR = "../../../../../../backend/game_v2/internal/wire/testdata/rewritten/";
+const REWRITTEN_DIR = "../../../../../../backend/game/internal/wire/testdata/rewritten/";
 
 const REWRITTEN_FILES = import.meta.glob(
-    "../../../../../../backend/game_v2/internal/wire/testdata/rewritten/*.msgpack",
+    "../../../../../../backend/game/internal/wire/testdata/rewritten/*.msgpack",
     { eager: true, import: "default", query: "?inline" },
 );
 

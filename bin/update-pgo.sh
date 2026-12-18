@@ -6,8 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 . "$SCRIPT_DIR/full-game-benchmarks.sh"
 
-MODULE_DIR="$PROJECT_ROOT/backend/game_v2"
-PGO_FILE="$MODULE_DIR/cmd/gameserver/default.pgo"
+MODULE_DIR="$PROJECT_ROOT/backend"
+PGO_FILE="$MODULE_DIR/game/cmd/gameserver/default.pgo"
 BENCH_COUNT="${BENCH_COUNT:-5}"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT

@@ -1,16 +1,16 @@
 # Replay storage format
 
 This file is the one description of the stored replay format, how it is served, its rules profiles and
-its limits. The Go game server writes it (`backend/game_v2/internal/wire`, `internal/replayfile`) and the
+its limits. The Go game server writes it (`backend/game/internal/wire`, `backend/internal/replayfile`) and the
 game client reads it (`frontend/game_v2/src/entities/table/model/replay-codec.ts` and `replay-file.ts`).
 
 ## Versioning
 
 The storage version is `wire.ReplayVersion`, `0.6-dev`, mirrored by the client's `REPLAY_VERSION`. Both
-readers reject any other version. A format change bumps the version and ships with a `cmd/migrate` step
+readers reject any other version. A format change bumps the version and ships with a `backend/game/cmd/migrate` step
 that rewrites the stored replays: that is the normal path, and no reader carries a compatibility branch
 for an older version. Keys, event codes and result codes are never renumbered or reused, and a `-dev`
-version takes an additive change without a bump: both rules are in `backend/game_v2/AGENTS.md`, The wire.
+version takes an additive change without a bump: both rules are in `backend/game/AGENTS.md`, The wire.
 
 The storage version, RNG version and rules-profile ID have separate meanings; changing storage does not
 change the RNG stream or engine outcomes.
@@ -35,10 +35,10 @@ without its seed.
 
 ## Keys and values
 
-`backend/game_v2/internal/wire` declares the key IDs shared with the live protocol, the replay key set
+`backend/game/internal/wire` declares the key IDs shared with the live protocol, the replay key set
 (`replayKeys`) and the replay schema (`replay_schema.go`): the fields each record and result type requires
 and each field's type, checked on encode and decode alike. The TypeScript decoder uses the same
-assignments, pinned together by `backend/game_v2/internal/wire/testdata/replay-format-golden.json`.
+assignments, pinned together by `backend/game/internal/wire/testdata/replay-format-golden.json`.
 
 * Map keys are integer key IDs, and an unknown one is an error. The exceptions keep string keys:
   everything inside `GAME_SETTINGS`, and the seat keys of the score maps (`SCORES`, `SCORE_CHANGES`).
@@ -60,7 +60,7 @@ assignments, pinned together by `backend/game_v2/internal/wire/testdata/replay-f
 * A standing's `PLACE` counts from 1, and tied seats share it under a ruleset that splits ties. It is
   optional: without it the standings rank by their order.
 * A game start's player may carry its `CHARACTER`, the integer id of its character in the game server's
-  catalogue (`internal/wire/character.go`). It is optional: without it readers play the default character.
+  catalogue (`backend/internal/character`). It is optional: without it readers play the default character.
 
 ## Rules profile and viewing fields
 
@@ -68,7 +68,7 @@ assignments, pinned together by `backend/game_v2/internal/wire/testdata/replay-f
 its own profile ID, and the Go server records the game's: `{"id": 2, "overrides": {}}` for Tenhou and
 `{"id": 3, "overrides": {}}` for RRC. Profile 1 marks a replay rewritten from `0.4-dev`: it keeps the
 rules it was played under, which no current ruleset reproduces, so it stays readable but the replay
-loader and `cmd/verify` refuse it. The Go reader accepts a ruleset's ID and profile 1 only, and no
+loader and `backend/game/cmd/verify` refuse it. The Go reader accepts a ruleset's ID and profile 1 only, and no
 overrides; the browser keeps the envelope opaque and has no registry.
 
 The game-start record independently carries the viewing fields `GAME_TYPE` (game length),
@@ -78,7 +78,7 @@ export takes its game type from `GAME_TYPE` and `HAS_AKADORA`.
 
 ## Migration
 
-`backend/game_v2/cmd/migrate` rewrites every stored replay of `0.4-dev` or `0.5-dev` into the current
+`backend/game/cmd/migrate` rewrites every stored replay of `0.4-dev` or `0.5-dev` into the current
 version, and converts the `played_games` final scores in the database from whole points to tenths.
 A replay it cannot carry over whole is left as it was and reported, and the run then exits non-zero.
 
@@ -90,7 +90,7 @@ A replay it cannot carry over whole is left as it was and reported, and the run 
   the pon or open kan that completed a seat's third dragon or fourth wind from another seat's discard,
   checked against each win's pao seat.
 
-The old-format inputs and the expected rewrites are in `backend/game_v2/internal/wire/testdata/`
+The old-format inputs and the expected rewrites are in `backend/game/internal/wire/testdata/`
 (its `README.md`).
 
 ## Damage, unfinished games and limits

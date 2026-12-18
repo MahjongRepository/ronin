@@ -1,0 +1,57 @@
+package offer
+
+import (
+	"slices"
+
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+)
+
+// TurnDiscards returns the tiles a seat may discard on its turn, in hand order: in riichi after a
+// draw only the drawn tile, else every held tile not of a kuikae kind.
+func TurnDiscards(
+	hand []tile.TileID, drawn play.Option[tile.TileID], inRiichi bool, kuikae []tile.Kind,
+) []tile.TileID {
+	if drawn.OK && inRiichi {
+		return []tile.TileID{drawn.Value}
+	}
+
+	discards := make([]tile.TileID, 0, len(hand))
+	for _, held := range hand {
+		if !slices.Contains(kuikae, held.Kind()) {
+			discards = append(discards, held)
+		}
+	}
+
+	return discards
+}
+
+// IsHaitei reports whether a draw with liveTiles left after it is the haitei, the last live tile:
+// never a rinshan draw.
+func IsHaitei(liveTiles int, rinshan bool) bool {
+	return liveTiles == 0 && !rinshan
+}
+
+// IsHoutei reports whether a call prompt with liveTiles left is on the houtei, the last discard:
+// never a kan's tile.
+func IsHoutei(liveTiles int, source play.CallSource) bool {
+	return liveTiles == 0 && source == play.SourceDiscard
+}
+
+func countsOfDistinctIDs(ids []tile.TileID) tile.Counts {
+	counts, _ := tile.KindCounts(ids)
+	return counts
+}
+
+func meldedTiles(melds []play.MeldView) []tile.TileID {
+	var tiles []tile.TileID
+	for _, view := range melds {
+		tiles = append(tiles, view.Tiles...)
+	}
+
+	return tiles
+}
+
+func isRed(id tile.TileID, aka tile.AkaDora) bool {
+	return id.Tile(aka).IsRed()
+}

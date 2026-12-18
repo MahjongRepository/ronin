@@ -26,11 +26,11 @@ for name in "${FULL_GAME_BENCHMARK_ORDER[@]}"; do
     dir="$PROFILE_ROOT/${name}_$STAMP"
     mkdir -p "$dir"
     echo "=== $name: $benchmark ($package), $BENCH_COUNT runs, $PGO_FLAG ==="
-    go test -C "$PROJECT_ROOT/backend/game_v2" -run '^$' -bench "^$benchmark\$" -benchmem -count "$BENCH_COUNT" \
+    go test -C "$PROJECT_ROOT/backend" -run '^$' -bench "^$benchmark\$" -benchmem -count "$BENCH_COUNT" \
         "$PGO_FLAG" -cpuprofile "$dir/cpu.prof" -memprofile "$dir/allocs.prof" -o "$dir/bench.test" "$package" |
         tee "$dir/bench.txt"
     echo ""
-    (cd "$PROJECT_ROOT/backend/game_v2" && go tool benchstat "$name=$dir/bench.txt")
+    (cd "$PROJECT_ROOT/backend" && go tool benchstat "$name=$dir/bench.txt")
     echo ""
     bash "$SCRIPT_DIR/profile-report.sh" "$dir"
     echo ""

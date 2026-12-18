@@ -38,10 +38,10 @@ the user's request.
   deploy can fall to the recreate, so report a game as interrupted only with evidence from that deploy.
 * **Bounded shutdown.** Each server bounds its own graceful stop inside compose's `stop_grace_period`
   of 15 s, before docker's SIGKILL: the lobby drains its HTTP server, closes its sockets with 1012 and
-  closes the database last within 14 s (`backend/game_v2/cmd/lobby`); `docs/architecture.md` gives the
+  closes the database last within 14 s (`backend/lobby/cmd/lobby`); `docs/architecture.md` gives the
   game server's bound and order.
 * **The WebSocket settings carry behaviour** and live in each server's code, not in compose or a
-  launcher: the lobby's in `backend/game_v2/internal/lobby/socket`, the game server's in its own.
+  launcher: the lobby's in `backend/lobby/internal/socket`, the game server's in its own.
   * The lobby's ping every 20 s with a 20 s timeout is its only liveness check: without it dead sockets stay
     open.
   * The lobby's read limit of 8192 bytes caps a frame before buffering. The cap is twice the room
@@ -51,7 +51,7 @@ the user's request.
     runs measure production's send path.
 * **Traefik routes only known socket paths.** `game-ws` matches `/ws/` plus a lowercase UUID, the
   form of every game id the lobby creates, `lobby-ws` matches exactly the lobby's socket routes
-  (the `router.Socket` routes under `backend/game_v2/internal/lobby`), and the lobby catch-all excludes `/ws/`, so any other
+  (the `router.Socket` routes under `backend/lobby/internal`), and the lobby catch-all excludes `/ws/`, so any other
   socket path gets Traefik's own 404 and reaches no service: a socket path an app drops stops at the
   proxy, not at the game server's auth timeout. A new socket path, or another game id form, needs
   its router changed with it.
@@ -64,8 +64,8 @@ the user's request.
   and game client, whose filenames contain content hashes. Entry HTML, manifests and public files
   outside those directories must not receive that policy.
 * Per-service settings live in compose `environment:`, secrets only in `.env`. A deployment-specific
-  setting has no default (`backend/game_v2/cmd/lobby/config.go`,
-  `backend/game_v2/cmd/gameserver/config.go`), so a new one is added here or the service fails to
+  setting has no default (`backend/lobby/cmd/lobby/config.go`,
+  `backend/game/cmd/gameserver/config.go`), so a new one is added here or the service fails to
   start and the deploy's health gate stops. A release that adds, renames or removes a required
   setting needs the new image and the new compose together: ship it with `spot-deploy`, which uploads
   compose and pulls in one task, never `spot-update` or the box's `make update`, which pull the new
@@ -146,7 +146,7 @@ the user's request.
   it, and `deploy` refuses while it is down. The namespace forwards nothing to rsyslog, so its 60 days
   are the app's one long-term store; Docker's own bounded cache behind `docker compose logs` (dual
   logging) is a short second copy outside that policy.
-* The log check (`backend/game_v2/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
+* The log check (`backend/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
   journal's `CONTAINER_TAG=ronin` lines from before the switch, until those age out. JSON output from
   `journalctl` needs `--all`, or a line over 4 KiB reads as null.
 * The lobby drops the access log lines of its own successful `/health` checks (the compose healthcheck,
@@ -173,7 +173,7 @@ the user's request.
 ## Stats rebuild
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a
-  deploy that changes the stat counters (`backend/game_v2/AGENTS.md`, Stats rebuild); it is safe while
+  deploy that changes the stat counters (`backend/game/AGENTS.md`, Stats rebuild); it is safe while
   games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
 * `/app/prune-solo-games` in the same container lists the stored solo games (one player, three AI
