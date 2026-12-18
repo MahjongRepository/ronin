@@ -78,7 +78,6 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 func (s *Site) Register(route func(pattern string, handler http.Handler)) error {
 	route("GET /terms", http.HandlerFunc(s.Terms))
 	route("GET /privacy", http.HandlerFunc(s.Privacy))
-	route("GET /play/history/{game_id}", http.HandlerFunc(s.PlayPage))
 	route("GET /play/observe/{game_id}", http.HandlerFunc(s.PlayPage))
 	route("GET /play/analysis", http.HandlerFunc(s.PlayPage))
 	route("GET /play/board", http.HandlerFunc(s.PlayPage))

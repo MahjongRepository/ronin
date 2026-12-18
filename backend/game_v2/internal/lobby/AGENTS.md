@@ -122,8 +122,12 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 ## Rules
 
 * Every route goes through a typed helper of its policy on `account.Router`: `Public`,
+  `PublicMaybeSignedIn` (a public route that reads the signed-in user when there is one),
   `ProtectedHTML`, `ProtectedJSON`, `APIKeyJSON`, `AdminHTML`, `AdminJSON`, and `Socket` for WebSockets,
   authenticated in the socket prologue. The raw mux is not exposed, so no route exists without a policy.
+* The game-server client (`gameserver.Client`) sends the internal bearer on every call. The playing
+  lookup fails open (a failure counts as not playing, so an outage never locks users out); the seat,
+  game-list and export lookups never do, so a caller tells "none" from "could not ask".
 * A struct lives next to the SQL that reads and writes it. No interface unless a test needs a fake: the
   game server in tests is an `httptest.Server`, and a blocking lookup a test controls is an injected
   function field.

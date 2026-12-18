@@ -24,6 +24,18 @@ func (rt *Router) Public(pattern string, handler http.Handler) {
 	rt.mux.Handle(pattern, handler)
 }
 
+func (rt *Router) PublicMaybeSignedIn(pattern string, handler AuthenticatedHandler) {
+	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		p, err := rt.accounts.authenticate(r.Context(), r)
+		if err != nil {
+			rt.accounts.fail(w, r, err)
+			return
+		}
+
+		handler(w, r, p)
+	})
+}
+
 func (rt *Router) ProtectedHTML(pattern string, handler AuthenticatedHandler) {
 	rt.authenticated(pattern, handler, loginRedirect)
 }

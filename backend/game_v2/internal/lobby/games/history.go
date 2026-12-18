@@ -1,0 +1,313 @@
+package games
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
+)
+
+const historyPageSize = 24
+
+var gameTypeWinds = map[string]string{
+	"hanchan":  "南",
+	"tonpusen": "東",
+}
+
+type playedGame struct {
+	GameID       string     `json:"game_id"`
+	StartedAt    string     `json:"started_at"`
+	EndedAt      *string    `json:"ended_at"`
+	GameType     string     `json:"game_type"`
+	RoundsPlayed *int       `json:"num_rounds_played"`
+	Standings    []standing `json:"standings"`
+}
+
+type standing struct {
+	Name       string `json:"name"`
+	Seat       int    `json:"seat"`
+	UserID     string `json:"user_id"`
+	Score      *int   `json:"score"`
+	FinalScore *int   `json:"final_score"`
+	Place      *int   `json:"place"`
+}
+
+func decodePlayedGame(data string) (playedGame, error) {
+	var game playedGame
+	err := json.Unmarshal([]byte(data), &game)
+	if err != nil {
+		return playedGame{}, fmt.Errorf("decode a played game: %w", err)
+	}
+
+	return game, nil
+}
+
+func playedGameByID(ctx context.Context, conn *sql.DB, gameID string) (*playedGame, error) {
+	var data string
+	err := conn.QueryRowContext(ctx, "SELECT data FROM played_games WHERE id = ?", gameID).Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("read game %s: %w", gameID, err)
+	}
+
+	game, err := decodePlayedGame(data)
+	if err != nil {
+		return nil, err
+	}
+
+	return &game, nil
+}
+
+type historyFilter struct {
+	userID          string
+	playerName      string
+	playerNameExact bool
+	gameType        string
+	tournamentOnly  bool
+}
+
+func historyFilterOf(query url.Values, userID string) historyFilter {
+	filter := historyFilter{
+		playerName:      strings.TrimSpace(query.Get("player")),
+		playerNameExact: query.Get("exact") == "1",
+		tournamentOnly:  query.Get("tournament") == "1",
+	}
+	if query.Get("scope") != "all" {
+		filter.userID = userID
+	}
+
+	if _, known := gameTypeWinds[query.Get("type")]; known {
+		filter.gameType = query.Get("type")
+	}
+
+	return filter
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func (f historyFilter) where() (string, []any) {
+	conditions := []string{"played_games.end_reason = 'completed'"}
+	var args []any
+	if f.userID != "" {
+		conditions = append(conditions, "played_games.id IN (SELECT game_id FROM played_game_players WHERE user_id = ?)")
+		args = append(args, f.userID)
+	}
+
+	switch {
+	case f.playerName != "" && f.playerNameExact:
+		conditions = append(conditions,
+			"played_games.id IN (SELECT game_id FROM played_game_players WHERE name = ? COLLATE NOCASE)")
+		args = append(args, f.playerName)
+	case f.playerName != "":
+		conditions = append(conditions,
+			`played_games.id IN (SELECT game_id FROM played_game_players WHERE name LIKE ? ESCAPE '\')`)
+		args = append(args, "%"+likeEscaper.Replace(f.playerName)+"%")
+	}
+
+	if f.gameType != "" {
+		conditions = append(conditions, "json_extract(played_games.data, '$.game_type') = ?")
+		args = append(args, f.gameType)
+	}
+
+	if f.tournamentOnly {
+		conditions = append(conditions, "EXISTS (SELECT 1 FROM tournament_games JOIN tournaments "+
+			"ON tournaments.id = tournament_games.tournament_id WHERE tournament_games.game_id = played_games.id)")
+	}
+
+	return strings.Join(conditions, " AND "), args
+}
+
+type historyGame struct {
+	game           playedGame
+	tournamentID   sql.NullString
+	tournamentName sql.NullString
+}
+
+type historyPage struct {
+	games   []historyGame
+	total   int
+	hasMore bool
+}
+
+func completedGames(ctx context.Context, conn *sql.DB, filter historyFilter, beforeGameID string) (page historyPage, err error) {
+	where, args := filter.where()
+	err = conn.QueryRowContext(ctx, "SELECT count(*) FROM played_games WHERE "+where, args...).Scan(&page.total)
+	if err != nil {
+		return historyPage{}, fmt.Errorf("count history games: %w", err)
+	}
+
+	if beforeGameID != "" {
+		where += " AND (played_games.started_at, played_games.id) < " +
+			"(SELECT started_at, id FROM played_games WHERE id = ?)"
+		args = append(args, beforeGameID)
+	}
+
+	rows, err := conn.QueryContext(ctx, "SELECT played_games.data, tournaments.id, tournaments.name FROM played_games "+
+		"LEFT JOIN tournament_games ON tournament_games.game_id = played_games.id "+
+		"LEFT JOIN tournaments ON tournaments.id = tournament_games.tournament_id WHERE "+where+
+		" ORDER BY played_games.started_at DESC, played_games.id DESC LIMIT ?", append(args, historyPageSize+1)...)
+	if err != nil {
+		return historyPage{}, fmt.Errorf("read history games: %w", err)
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+
+	for rows.Next() {
+		var entry historyGame
+		var data string
+		err = rows.Scan(&data, &entry.tournamentID, &entry.tournamentName)
+		if err != nil {
+			return historyPage{}, fmt.Errorf("read history games: %w", err)
+		}
+
+		entry.game, err = decodePlayedGame(data)
+		if err != nil {
+			return historyPage{}, err
+		}
+
+		page.games = append(page.games, entry)
+	}
+
+	if len(page.games) > historyPageSize {
+		page.games, page.hasMore = page.games[:historyPageSize], true
+	}
+
+	return page, rows.Err()
+}
+
+type historyAnswer struct {
+	Games      []historyEntry `json:"games"`
+	Total      int            `json:"total"`
+	NextBefore *string        `json:"next_before"`
+}
+
+type historyEntry struct {
+	GameID          string             `json:"game_id"`
+	StartedAt       string             `json:"started_at"`
+	RoundsPlayed    *int               `json:"num_rounds_played"`
+	DurationSeconds *float64           `json:"duration_seconds"`
+	GameType        string             `json:"game_type"`
+	Wind            *string            `json:"wind"`
+	Players         []historyPlayer    `json:"players"`
+	ReplayURL       string             `json:"replay_url"`
+	ViewerReplayURL string             `json:"viewer_replay_url"`
+	AIReviewURL     string             `json:"ai_review_url"`
+	Tournament      *historyTournament `json:"tournament"`
+}
+
+type historyPlayer struct {
+	Name       string `json:"name"`
+	Score      *int   `json:"score"`
+	FinalScore *int   `json:"final_score"`
+	IsWinner   bool   `json:"is_winner"`
+	IsViewer   bool   `json:"is_viewer"`
+}
+
+type historyTournament struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+func (g *Games) history(w http.ResponseWriter, r *http.Request, p *account.Principal) {
+	query := r.URL.Query()
+	page, err := completedGames(r.Context(), g.db, historyFilterOf(query, p.UserID), query.Get("before"))
+	if err != nil {
+		g.fail(w, r, err)
+		return
+	}
+
+	answer := historyAnswer{Games: make([]historyEntry, 0, len(page.games)), Total: page.total}
+	for _, entry := range page.games {
+		view, viewErr := historyEntryOf(entry, p.UserID)
+		if viewErr != nil {
+			g.fail(w, r, viewErr)
+			return
+		}
+
+		answer.Games = append(answer.Games, view)
+	}
+
+	if page.hasMore {
+		answer.NextBefore = &page.games[len(page.games)-1].game.GameID
+	}
+
+	noStoreJSON(w, http.StatusOK, answer)
+}
+
+func replayPageURL(gameID string, seat *int) string {
+	replayURL := "/play/history/" + gameID
+	if seat == nil {
+		return replayURL
+	}
+
+	return replayURL + "?seat=" + strconv.Itoa(*seat)
+}
+
+func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
+	game := entry.game
+	startedAt, err := time.Parse(time.RFC3339Nano, game.StartedAt)
+	if err != nil {
+		return historyEntry{}, fmt.Errorf("game %s start: %w", game.GameID, err)
+	}
+
+	view := historyEntry{
+		GameID:       game.GameID,
+		StartedAt:    startedAt.Format(time.RFC3339Nano),
+		RoundsPlayed: game.RoundsPlayed,
+		GameType:     game.GameType,
+		Players:      make([]historyPlayer, 0, len(game.Standings)),
+		ReplayURL:    replayPageURL(game.GameID, nil),
+		AIReviewURL:  "/api/replays/" + game.GameID + "/tenhou.json",
+	}
+	if game.EndedAt != nil {
+		endedAt, endErr := time.Parse(time.RFC3339Nano, *game.EndedAt)
+		if endErr != nil {
+			return historyEntry{}, fmt.Errorf("game %s end: %w", game.GameID, endErr)
+		}
+
+		view.DurationSeconds = new(endedAt.Sub(startedAt).Seconds())
+	}
+
+	if wind, known := gameTypeWinds[game.GameType]; known {
+		view.Wind = &wind
+	}
+
+	if entry.tournamentID.Valid && entry.tournamentName.Valid {
+		view.Tournament = &historyTournament{Name: entry.tournamentName.String, URL: "/tournaments/" + entry.tournamentID.String}
+	}
+
+	hasScores := len(game.Standings) > 0 && game.Standings[0].FinalScore != nil
+	var viewerSeat *int
+	for i, s := range game.Standings {
+		isViewer := s.UserID == userID
+		if isViewer {
+			viewerSeat = &s.Seat
+		}
+
+		place := i + 1
+		if s.Place != nil {
+			place = *s.Place
+		}
+
+		view.Players = append(view.Players, historyPlayer{
+			Name:       s.Name,
+			Score:      s.Score,
+			FinalScore: s.FinalScore,
+			IsWinner:   hasScores && place == 1,
+			IsViewer:   isViewer,
+		})
+	}
+
+	view.ViewerReplayURL = replayPageURL(game.GameID, viewerSeat)
+	return view, nil
+}

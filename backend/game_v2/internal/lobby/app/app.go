@@ -11,6 +11,8 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/games"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
@@ -97,6 +99,12 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	router := account.NewRouter(mux, accounts)
 	router.Public("GET /health", health(cfg))
 	accounts.Register(router)
+	gameServer := gameserver.New(cfg.GameServerURL, cfg.InternalAPISecret, logger)
+	games.New(conn, site, gameServer, games.Config{
+		ReplayDir:       cfg.ReplayDir,
+		GameServerWSURL: cfg.GameServerWSURL,
+		GameClientURL:   cfg.GameClientURL,
+	}, logger).Register(router)
 	err = site.Register(router.Public)
 	if err != nil {
 		return nil, errors.Join(err, conn.Close())
