@@ -16,7 +16,17 @@
 .board-center {
     --shorter-side: min(var(--c), var(--w));
     --squeeze: clamp(0px, 88px - var(--c), 20px);
-    --score-size: max(11px, calc(var(--geo-compass-panel-height) * 0.216));
+    --score-size: max(
+        11px,
+        min(
+            calc(var(--geo-compass-panel-height) * 0.216),
+            calc(
+                (max(var(--c), var(--w)) - 2 * var(--edge-gap)) / (var(--score-row-ems) + 2 * 1.25)
+            ),
+            calc((min(var(--c), var(--w)) - 2 * var(--edge-gap)) / var(--score-row-ems))
+        )
+    );
+    --score-row-ems: 5.5;
     --row-h: calc(var(--score-size) * 1.25 - var(--squeeze) * 0.0825);
     --edge-gap: calc(max(4px, var(--shorter-side) * 0.035) - var(--squeeze) * 0.05);
     --stick-h: calc(max(4px, var(--shorter-side) * 0.035) - var(--squeeze) * 0.05);
@@ -157,7 +167,6 @@
     @include type.figures;
 
     display: none;
-    font-size: 0.88em;
 }
 
 .board-center__hundreds {

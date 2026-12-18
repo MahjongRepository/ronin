@@ -74,7 +74,14 @@
 
     > .board-center {
         --c: calc(var(--geo-compass-panel-height) + var(--geo-compass-dora-row));
-        --score-size: max(10px, calc(var(--geo-compass-panel-height) * 0.17));
+        --score-size: max(
+            10px,
+            min(
+                calc(var(--geo-compass-panel-height) * 0.17),
+                calc((max(var(--c), var(--w)) - 2 * var(--edge-gap)) / (var(--score-row-ems) + 2)),
+                calc((min(var(--c), var(--w)) - 2 * var(--edge-gap)) / var(--score-row-ems))
+            )
+        );
         --row-h: var(--score-size);
         --turn-bar-h: max(1px, calc(var(--c) * 0.022));
         --edge-gap: calc(var(--turn-bar-h) + max(1px, var(--c) * 0.009));
