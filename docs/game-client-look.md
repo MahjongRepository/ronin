@@ -227,7 +227,8 @@ it, so the state is not told by colour alone. The centre carries no labels; the 
   once the declaration discard has passed without a ron, never when a ron or an abortive draw ends the hand on that
   discard; during the call window riichi is read from the sideways tile and the callout.
 - **Score differences.** Hovering a badge shows the other seats' scores as signed differences from it; hovering the
-  centre does the same for the bottom seat. Decision: the badge itself carries no wind or score.
+  centre does the same for the bottom seat. Where nothing hovers (a phone), a tap on the centre turns the bottom seat's
+  differences on and the next tap off. Decision: the badge itself carries no wind or score.
 - **Dora indicators.** Five slots: a face once the event that reveals it has arrived, backs otherwise. By default the
   row stands inside the centre above the round; the Board tab can move it to a card at the table's top-left corner. The
   five stay in one row at every size, and the card never reads as one of the top seat's melds.

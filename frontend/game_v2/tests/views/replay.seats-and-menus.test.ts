@@ -45,9 +45,15 @@ afterEach(() => {
 });
 
 describe("mountReplayView - view", () => {
-    it("draws the seat whose plate or centre score is pressed at the bottom and writes it into the address", async () => {
+    it("draws the seat whose plate or centre score is pressed at the bottom and writes it into the address, a tap elsewhere on the centre toggling the differences where nothing hovers", async () => {
         const { clock, host, written } = await mountLoadedReplay("double_ron", "?round=0&step=10");
         const right = textOf(host, ".nameplate--right .nameplate__name");
+        const centre = element(host, ".board-center");
+        element(host, ".board-center__round").click();
+        const diffsByMouse = centre.hasAttribute("data-diffs");
+        const touch = matchMedia("(hover: none)");
+        vi.spyOn(touch, "matches", "get").mockReturnValue(true);
+        vi.spyOn(window, "matchMedia").mockReturnValue(touch);
 
         button(host, ".nameplate--right").click();
         const afterPlate = textOf(host, ".nameplate--bottom .nameplate__name");
@@ -55,9 +61,17 @@ describe("mountReplayView - view", () => {
             ".board-center__seat--top .board-center__score-line",
         )?.click();
         clock.advanceTo(REPLAY_URL_WRITE_INTERVAL_MS);
+        const diffsAfterScore = centre.hasAttribute("data-diffs");
+        element(host, ".board-center__round").click();
+        const diffsAfterTap = centre.hasAttribute("data-diffs");
+        element(host, ".board-center__round").click();
 
         expect(afterPlate).toBe(right);
         expect(written.at(-1)).toBe("?round=0&step=10&seat=3");
+        expect(diffsByMouse).toBe(false);
+        expect(diffsAfterScore).toBe(false);
+        expect(diffsAfterTap).toBe(true);
+        expect(centre.hasAttribute("data-diffs")).toBe(false);
     });
 
     it("views from the seat whose name the seating's row is pressed on, and from the next seat on the view button, moving turns as that seat's", async () => {

@@ -340,13 +340,35 @@ function LiveBadge(): TemplateResult {
     ><span class="board-center__live-pill"><span class="board-center__live-dot" aria-hidden="true"></span><span class="board-center__live-word">${t("replay.observe.live")}</span></span></button>`;
 }
 
+/**
+ * A tap on the centre turns the bottom seat's differences on or off where nothing hovers (`data-diffs`, read by the
+ * styles under `hover: none`), never a hovering pointer's click; a tap on a score that views from its seat or on the
+ * live badge keeps its own action.
+ */
+function toggleScoreDiffs(event: Event): void {
+    const centre = event.currentTarget;
+    if (!(centre instanceof HTMLElement)) {
+        return;
+    }
+    if (centre.ownerDocument.defaultView?.matchMedia("(hover: none)").matches !== true) {
+        return;
+    }
+    if (
+        event.target instanceof Element &&
+        event.target.closest(".board-center__score-line--view, .board-center__live") !== null
+    ) {
+        return;
+    }
+    centre.toggleAttribute("data-diffs");
+}
+
 function CenterInfo(
     { center, nameplates: plates }: BoardDisplayState,
     onView: SeatView | null,
     { compassDora, live }: Readonly<{ compassDora: boolean; live: boolean }>,
 ): TemplateResult {
     return html`
-        <div class="board-area board-center" data-area="center">
+        <div class="board-area board-center" data-area="center" @click=${toggleScoreDiffs}>
             ${SEAT_POSITIONS.map((position, index) => CenterSeat(plates[index], position, onView))}
             <div class="board-center__info">
                 ${compassDora ? DoraDisplay(center, true) : nothing}

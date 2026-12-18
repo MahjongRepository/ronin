@@ -149,6 +149,12 @@ $plate-seats: bottom, right, top, left;
     }
 }
 
+@media (hover: none) {
+    .board-layout:has(.board-center[data-diffs]) {
+        @include diffs-from(bottom);
+    }
+}
+
 .board-menu {
     position: relative;
     grid-area: corner;
