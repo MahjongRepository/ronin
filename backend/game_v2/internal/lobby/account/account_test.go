@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -133,7 +134,8 @@ func TestSession_WhenRead_ShouldSlideOnlyPastOneDayAndNeverBeyondTheCap(t *testi
 func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *testing.T) {
 	l := lobbytest.New(t, lobbytest.Options{})
 	c := l.NewClient(t)
-	c.Register("csrf_user", "csrf-password")
+	password := strings.Repeat("p", 72)
+	c.Register("csrf_user", password)
 	c.CSRFToken()
 
 	sideEffects := "SELECT (SELECT count(*) FROM players), (SELECT count(*) FROM sessions), " +
@@ -151,7 +153,7 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 	}{
 		{name: "register", send: jsonPost("/api/lobby/auth/register",
 			`{"username": "intruder", "password": "intruder-pw", "confirm_password": "intruder-pw"}`)},
-		{name: "login", send: jsonPost("/api/lobby/auth/login", `{"username": "csrf_user", "password": "csrf-password"}`)},
+		{name: "login", send: jsonPost("/api/lobby/auth/login", `{"username": "csrf_user", "password": "`+password+`"}`)},
 		{name: "guest", send: jsonPost("/api/lobby/auth/guest", `{}`)},
 		{name: "api token", send: jsonPost("/api/lobby/api-token", `{}`)},
 		{name: "character", send: jsonPost("/api/lobby/character", `{"character": 2}`)},
@@ -187,6 +189,18 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 				}
 			})
 		}
+	}
+
+	before := query(t, l.DB, sideEffects)
+	trailing := jsonPost("/api/lobby/character", `{"character": 2}}`)(http.Header{"X-Csrf-Token": {c.CSRFToken()}})
+	overlong := l.NewClient(t).Login("csrf_user", password+"x")
+	got := fmt.Sprint(trailing.Status, " ", trailing.JSON(t)["error"], ", ", overlong.Status, " ", overlong.JSON(t)["code"])
+	if got != "400 invalid_body, 400 wrong_credentials" {
+		t.Errorf("trailing JSON and an overlong password answered %s, want 400 invalid_body, 400 wrong_credentials", got)
+	}
+
+	if diff := cmp.Diff(before, query(t, l.DB, sideEffects)); diff != "" {
+		t.Errorf("side effects of the refused bodies (-before +after):\n%s", diff)
 	}
 
 	if c.Get("/api/lobby/session", nil).JSON(t)["user"] == nil {
