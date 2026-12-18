@@ -247,7 +247,7 @@ await_server() {
     local log_dir="$3"
 
     if ! wait_for_server "$port" || ! kill -0 "${SERVER_PIDS[-1]}" 2>/dev/null; then
-        echo "$name server failed to start after $MAX_RETRIES retries, see $log_dir/stderr.log"
+        echo "$name server failed to start after $MAX_RETRIES retries, see $log_dir"
         exit 1
     fi
     echo "$name server ready"

@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/url"
 	"os"
@@ -49,8 +50,9 @@ monitoring-report also reads LOBBY_METRICS_DB_PATH, LOBBY_GAME_SERVER_URL and AU
 `
 
 var (
-	errUsage   = errors.New("wrong arguments")
-	errMissing = errors.New("required")
+	errUsage      = errors.New("wrong arguments")
+	errMissing    = errors.New("required")
+	errNoDatabase = errors.New("no database file at this path")
 )
 
 type command struct {
@@ -127,6 +129,15 @@ func (c command) withDB(use func(conn *sql.DB) error) (err error) {
 	path, err := c.env("AUTH_DATABASE_PATH")
 	if err != nil {
 		return err
+	}
+
+	_, err = os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("AUTH_DATABASE_PATH %s: %w", path, errNoDatabase)
+	}
+
+	if err != nil {
+		return fmt.Errorf("AUTH_DATABASE_PATH: %w", err)
 	}
 
 	conn, err := db.Open(c.ctx, path, c.logger)
@@ -284,6 +295,10 @@ func (c command) monitoringReport(args []string) error {
 		return fmt.Errorf("monitoring-report takes only -range: %w", errUsage)
 	}
 
+	if !monitoring.IsRange(*rangeName) {
+		return fmt.Errorf("monitoring-report -range %q: %w", *rangeName, errUsage)
+	}
+
 	var values [3]string
 	for i, name := range [...]string{"LOBBY_METRICS_DB_PATH", "LOBBY_GAME_SERVER_URL", "AUTH_INTERNAL_API_SECRET"} {
 		var err error
@@ -301,10 +316,6 @@ func (c command) monitoringReport(args []string) error {
 		document, reportErr = monitoring.New(conn, gameServer, metricsPath, nil, c.logger).Report(c.ctx, *rangeName)
 		return reportErr
 	})
-	if errors.Is(err, monitoring.ErrUnknownRange) {
-		return fmt.Errorf("%w: %w", err, errUsage)
-	}
-
 	if err != nil {
 		return err
 	}

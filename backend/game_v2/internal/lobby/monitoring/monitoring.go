@@ -81,6 +81,11 @@ func RangeNames() string {
 	return strings.Join(names, "|")
 }
 
+func IsRange(name string) bool {
+	_, known := rangeOf(name)
+	return known
+}
+
 func DefaultRange() string {
 	return string(defaultRange)
 }
