@@ -29,7 +29,9 @@ the user's request.
 * **Deploy prunes unused images.** Once the new services are healthy, deploy removes every image no
   container, running or stopped, uses, so no local copy of the previous release survives: a rollback
   pulls its version tag from ghcr and tags it `:latest`, which both services run, before
-  `docker compose up -d`.
+  `docker compose up -d`. Rolling back past the Go lobby's first release also needs the backup the
+  deploy took first restored (`restore.sh`): its migration `0006_players_flattened` rebuilds
+  `players` without the `data` column, which the older image cannot read.
 * **Deploy refuses live games.** Recreating the game container drops every game on it, so
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
   deploy's first command). It interrupts no game running when it starts; only one created during the

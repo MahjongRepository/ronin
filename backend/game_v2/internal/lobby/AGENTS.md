@@ -87,8 +87,9 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 ## Auth model
 
 * Humans log in with a username and a bcrypt password and get a session cookie; bots (`ai-` names, a
-  prefix no human can register) have no password and authenticate with an API key. A registered human
-  may hold one API token, stored as a bot's key is; rotating it revokes the old one. A guest is a
+  prefix no human can register) have no password and authenticate with an API key. Every session is a
+  human's, a guest's included; a bot never has one. A registered human may hold one API token, stored
+  as a bot's key is; rotating it revokes the old one. A guest is a
   session without a `players` row: a fresh user id and a `Nanashi-NNNN` name unique among live guest
   sessions, picked and inserted in one write transaction because the game server rejects a table
   with duplicate names. Accepted limit: a guest who logs out, logs in to an account or expires while
@@ -124,8 +125,9 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   authenticates them. No answer sets a new CSRF cookie on a cross-site POST.
 * Session and CSRF cookies are HttpOnly, SameSite=Lax, Path `/`, and Secure unless
   `AUTH_COOKIE_SECURE` turns it off for local HTTP.
-* Every answer of a lobby auth, session or settings API, and every SPA shell, is
-  `Cache-Control: no-store`: they name the user or carry a credential.
+* Every answer a `/api/lobby/*` handler produces goes through `web.NoStoreJSON`, and every SPA shell
+  is `Cache-Control: no-store`: they name the user or carry a credential. Only refusals that carry
+  neither, the router's 401 and `web.ReadBody`'s 413 and 400, leave it out.
 * A login `next` is followed only when it is a same-site path: it starts with `/` but not `//`, holds
   no backslash and only printable characters; anything else goes to `/`.
 * Admin policies answer anyone without the flag, a guest included, with a 404, so the pages stay
@@ -215,11 +217,14 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.
 * A start not marked `quick` is remembered by game id for a day, in memory, with the room's humans,
-  listing and settings. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's
-  one follow room in one locked step, so two Confirms never open two rooms; it is held off the lobby's
+  listing and settings. `roomSettings` is the one model for what a follow room carries; a new game
+  setting joins it. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's
+  one follow room in one locked step, so two Confirms never open two rooms, and a late Confirm the room
+  can no longer admit goes to the lobby instead of opening a second one. The room is held off the lobby's
   list until every remembered human is seated at once or its `time.AfterFunc` hold runs out. The hold
   compares the whole remembered set with the members seated now, never subtracting arrivals, so a
-  player who joined and left does not count as arrived.
+  player who joined and left does not count as arrived. The room's `listed` flag keeps the intended
+  listing throughout the hold.
 * A kick bans the user id for the room's lifetime, checked after the occupancy rule, so a kicked user
   with a game to hand back or a place held elsewhere hears that reason first. A guest who logs in again
   as a new guest gets past the ban (accepted).
