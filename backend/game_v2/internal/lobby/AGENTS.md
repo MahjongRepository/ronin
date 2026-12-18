@@ -119,6 +119,27 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   hidden.
 * Passwords, API keys, session tokens and game tickets are never logged.
 
+## Seating
+
+* A user is in at most one place: a room seat, the bot standby pool (idle, or claimed for a start), or
+  a game they play. Each room or standby join is an admission attempt: the game server's playing
+  lookup runs outside the seating lock and fails open, and its answer is applied under the lock only
+  if no game start claimed the user meanwhile. `seating.StartGame` invalidates every open attempt of
+  its players whatever its outcome, before it returns, so before the caller frees seats or claims.
+* A join refused as `already_in_game` is handed the user's live game: `game_starting` with the ticket
+  `GET /players/{id}/game-session` answers, never a new one, and a 1000 close. A join to the place the
+  user already holds takes it over; the old connection gets `replaced_by_new_connection` and a 4000
+  close. A claimed bot is refused as `match_starting` until its start settles (`ReleaseBots`).
+* `seating.StartGame` is the only way a game starts, for rooms and tournaments alike. Every attempt
+  gets a fresh game id and a fresh random 256-bit ticket per player, which the game server binds to
+  that game and user; the lobby keeps no ticket. Only a 201 delivers `game_starting` and a 1000 close.
+  A creation that got no answer is withdrawn (`DELETE /games/{id}`) before the players are told
+  `game_server_unavailable`, since the game may exist anyway; any answer, a refused secret included, is
+  definite and withdraws nothing.
+* `/ws/bots/standby` is the contract with the external bot (`backend/lobby/AGENTS.md`, Bot standby):
+  bot accounts only, a declared level, `standby_joined`, frames read and discarded, and after it only
+  `game_starting` with its close, a takeover's refusal, or the bare 1000 close of a failed start.
+
 ## Rules
 
 * Every route goes through a typed helper of its policy on `account.Router`: `Public`,
@@ -143,7 +164,11 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   runs a read loop and a writer goroutine with a bounded queue of 256 and a 10 s send deadline; the close
   frame is the last item, and an overflow or a stalled send terminates without one (`CloseNow`). A
   socket is registered in the credential registry before it is accepted, and a handshake refusal is an
-  HTTP 403 without the upgrade.
+  HTTP 403 without the upgrade: no credential, or a cookie whose `Origin` is not
+  `LOBBY_WS_ALLOWED_ORIGIN` (a key skips the check, a browser never sends one on its own). A revoked
+  credential drops its sockets' queued frames and closes them with 4001 `credential_revoked`; one
+  revoked during its accept is never served. Shutdown closes every socket with 1012. Inbound frames
+  are JSON text of at most 4096 bytes; `socket.Conn.Receive` refuses binary and longer ones.
 * Templates are `html/template` over an `embed.FS`. The Vite manifest is read once at startup in
   production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A rendered page must look the same as the
   Python lobby's. A page's catalog keys are Go constants checked when the catalogs load, so a missing

@@ -18,12 +18,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
+
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/app"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
 )
 
-const bcryptTestRounds = 4
+const (
+	bcryptTestRounds  = 4
+	AllowedOrigin     = "http://127.0.0.1"
+	socketReadTimeout = 5 * time.Second
+)
 
 type Clock struct {
 	mu  sync.Mutex
@@ -87,7 +93,7 @@ func New(t *testing.T, opts Options) *Lobby {
 		GameServerWSURL:   "ws" + strings.TrimPrefix(gameServer.URL, "http"),
 		ReplayDir:         filepath.Join(dir, "replays"),
 		MetricsDBPath:     filepath.Join(dir, "metrics.db"),
-		WSAllowedOrigin:   "http://127.0.0.1",
+		WSAllowedOrigin:   AllowedOrigin,
 		InternalAPISecret: "test-internal-secret",
 		DatabasePath:      opts.DatabasePath,
 		StaticDir:         missing,
@@ -131,6 +137,16 @@ func (l *Lobby) CreateBot(t *testing.T, name string) (apiKey string) {
 	}
 
 	return apiKey
+}
+
+func (l *Lobby) UserID(t *testing.T, username string) string {
+	t.Helper()
+	var id string
+	if err := l.DB.QueryRowContext(t.Context(), "SELECT id FROM players WHERE username = ?", username).Scan(&id); err != nil {
+		t.Fatalf("read the id of %s: %v", username, err)
+	}
+
+	return id
 }
 
 func (l *Lobby) MakeAdmin(t *testing.T, username string) {
@@ -267,5 +283,60 @@ func (c *Client) LoginAsGuest() {
 	answer := c.PostJSON("/api/lobby/auth/guest", map[string]string{})
 	if answer.Status != http.StatusOK {
 		c.t.Fatalf("guest login: %d %s", answer.Status, answer.Body)
+	}
+}
+
+// Dial opens a lobby socket at path with the client's cookies and header; on a refused handshake it
+// answers a nil socket and the handshake's status.
+func (c *Client) Dial(path string, header http.Header) (*websocket.Conn, int) {
+	c.t.Helper()
+	ws, resp, err := websocket.Dial(c.t.Context(), "ws"+strings.TrimPrefix(c.base.String(), "http")+path, &websocket.DialOptions{ //nolint:bodyclose // websocket.Dial closes the response body itself
+		HTTPClient: &http.Client{Jar: c.jar},
+		HTTPHeader: header,
+	})
+	if err != nil {
+		if resp == nil {
+			c.t.Fatalf("dial %s: %v", path, err)
+		}
+
+		return nil, resp.StatusCode
+	}
+
+	c.t.Cleanup(func() { _ = ws.CloseNow() })
+	return ws, http.StatusSwitchingProtocols
+}
+
+// ReadJSON reads the socket's next message as a JSON object, failing the test on anything else.
+func ReadJSON(t *testing.T, ws *websocket.Conn) map[string]any {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), socketReadTimeout)
+	defer cancel()
+
+	_, data, err := ws.Read(ctx)
+	if err != nil {
+		t.Fatalf("read a socket message: %v", err)
+	}
+
+	var message map[string]any
+	if err = json.Unmarshal(data, &message); err != nil {
+		t.Fatalf("decode socket message %q: %v", data, err)
+	}
+
+	return message
+}
+
+// ReadClose reads the socket until its close and answers the close status, -1 when it ended without one.
+func ReadClose(t *testing.T, ws *websocket.Conn) websocket.StatusCode {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), socketReadTimeout)
+	defer cancel()
+
+	for {
+		_, data, err := ws.Read(ctx)
+		if err != nil {
+			return websocket.CloseStatus(err)
+		}
+
+		t.Errorf("socket message %s before the close, want none", data)
 	}
 }

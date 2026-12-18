@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	authTimeout  = 10 * time.Second
-	withdrawnTTL = 24 * time.Hour
+	authTimeout    = 10 * time.Second
+	ticketLifetime = 24 * time.Hour
+	withdrawnTTL   = ticketLifetime
 )
 
 type Manager struct {
@@ -40,10 +41,11 @@ type Manager struct {
 }
 
 type listing struct {
-	game    *game
-	players []PlayerSpec
-	claims  map[string]*seatClaim
-	started play.Option[StartedGame]
+	game            *game
+	players         []PlayerSpec
+	claims          map[string]*seatClaim
+	started         play.Option[StartedGame]
+	ticketsExpireAt time.Time
 }
 
 type connEntry struct {
@@ -224,7 +226,12 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 	}
 
 	g := newGame(m, gameID, players, seating)
-	l := &listing{game: g, players: players, claims: newSeatClaims(players)}
+	l := &listing{
+		game:            g,
+		players:         players,
+		claims:          newSeatClaims(players),
+		ticketsExpireAt: m.cfg.Clock.Now().Add(ticketLifetime),
+	}
 	m.games[gameID] = l
 	for _, spec := range players {
 		m.tickets[spec.Ticket] = l
@@ -371,6 +378,8 @@ func (m *Manager) reconnecting(conn Connection, ticket string) (*game, play.Opti
 	switch l := m.tickets[ticket]; {
 	case l == nil:
 		return nil, play.Some(sessionRefusal{code: messaging.SessionReconnectNoSession, message: noLiveGame}), true
+	case m.expiredLocked(l):
+		return nil, play.Some(sessionRefusal{code: messaging.SessionInvalidTicket, message: ticketExpired}), true
 	case l.game.id != conn.GameID():
 		return nil, play.Some(sessionRefusal{
 			code: messaging.SessionReconnectGameMismatch, message: "Session token is not valid for this game",
@@ -420,6 +429,8 @@ func (m *Manager) joiningLocked(g *game, entry *connEntry, ticket string) (*part
 		return nil, play.Some(sessionRefusal{code: messaging.SessionAlreadyInGame, message: "Connection already in a game"})
 	case l == nil:
 		return nil, play.Some(sessionRefusal{code: messaging.SessionJoinGameNoSession, message: "No session for this ticket"})
+	case m.expiredLocked(l):
+		return nil, play.Some(sessionRefusal{code: messaging.SessionInvalidTicket, message: ticketExpired})
 	case l.game != g:
 		return nil, play.Some(sessionRefusal{
 			code: messaging.SessionReconnectGameMismatch, message: "Session token is not valid for this game",
@@ -427,6 +438,10 @@ func (m *Manager) joiningLocked(g *game, entry *connEntry, ticket string) (*part
 	}
 
 	return g.byTicket(ticket), play.Option[sessionRefusal]{}
+}
+
+func (m *Manager) expiredLocked(l *listing) bool {
+	return !m.cfg.Clock.Now().Before(l.ticketsExpireAt)
 }
 
 func (m *Manager) bindReconnecting(g *game, conn Connection, ticket string, claim play.Option[messaging.Claim]) seatBinding {

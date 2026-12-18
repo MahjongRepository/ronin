@@ -15,7 +15,6 @@ func env(overrides map[string]string) func(string) string {
 		"GAME_REPLAY_DIR":          "/data/replays",
 		"GAME_CORS_ORIGINS":        "http://localhost:8710",
 		"AUTH_DATABASE_PATH":       "/data/game.db",
-		"AUTH_GAME_TICKET_SECRET":  "ticket-secret",
 		"AUTH_INTERNAL_API_SECRET": "internal-secret",
 		"APP_VERSION":              "",
 		"GIT_COMMIT":               "abc1234",
@@ -66,7 +65,7 @@ func TestLoadConfig_WhenAVariableIsMissingOrInvalid_ShouldRefuseNamingIt(t *test
 		value    string
 		want     error
 	}{
-		{"no ticket secret", "AUTH_GAME_TICKET_SECRET", "", errMissing},
+		{"no internal secret", "AUTH_INTERNAL_API_SECRET", "", errMissing},
 		{"unknown environment", "GAME_ENVIRONMENT", "staging", errEnvironment},
 	}
 	for _, tc := range tests {

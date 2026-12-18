@@ -32,7 +32,6 @@ type config struct {
 	corsOrigins    []string
 	replayDir      string
 	databasePath   string
-	ticketSecret   string
 	internalSecret string
 	logLevel       slog.Level
 	logJSON        bool
@@ -49,13 +48,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 		logDir:         getenv("GAME_LOG_DIR"),
 		replayDir:      getenv("GAME_REPLAY_DIR"),
 		databasePath:   getenv("AUTH_DATABASE_PATH"),
-		ticketSecret:   getenv("AUTH_GAME_TICKET_SECRET"),
 		internalSecret: getenv("AUTH_INTERNAL_API_SECRET"),
 		version:        cmp.Or(getenv("APP_VERSION"), defaultVersion),
 		commit:         cmp.Or(getenv("GIT_COMMIT"), buildCommit()),
 	}
 	for _, name := range [...]string{
-		"GAME_REPLAY_DIR", "AUTH_DATABASE_PATH", "AUTH_GAME_TICKET_SECRET", "AUTH_INTERNAL_API_SECRET",
+		"GAME_REPLAY_DIR", "AUTH_DATABASE_PATH", "AUTH_INTERNAL_API_SECRET",
 	} {
 		if getenv(name) == "" {
 			return config{}, fmt.Errorf("%s: %w", name, errMissing)

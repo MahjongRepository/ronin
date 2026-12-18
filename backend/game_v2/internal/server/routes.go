@@ -362,6 +362,11 @@ func exportTenhou(compressed []byte, convert func([]byte) ([]byte, error)) ([]by
 }
 
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
+	if !s.isInternalCaller(r) {
+		s.writeError(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
 	err := http.NewResponseController(w).SetReadDeadline(time.Now().Add(createBodyReadTimeout))
 	if err != nil {
 		s.log.Error(logCreateFailed, "error", err)
@@ -386,11 +391,6 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if ticketError := s.ticketError(request); ticketError != "" {
-		s.writeError(w, http.StatusBadRequest, ticketError)
-		return
-	}
-
 	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating)
 	if err != nil {
 		status, message := creationRefusal(err)
@@ -406,23 +406,6 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		GameID string `json:"game_id"`
 		Status string `json:"status"`
 	}{GameID: request.gameID, Status: statusPending})
-}
-
-func (s *Server) ticketError(request createGameRequest) string {
-	now := s.cfg.Now()
-	for _, player := range request.players {
-		ticket, err := auth.VerifyTicket(player.Ticket, s.cfg.TicketSecret, now)
-		switch {
-		case err != nil:
-			return "Invalid or expired game ticket"
-		case ticket.RoomID != request.gameID:
-			return "Ticket game_id mismatch"
-		case ticket.Username != player.Name || ticket.UserID != player.UserID:
-			return "Ticket identity mismatch"
-		}
-	}
-
-	return ""
 }
 
 func creationRefusal(err error) (int, string) {

@@ -26,6 +26,8 @@ func (m *Manager) Reconnect(conn Connection, ticket string, claim play.Option[me
 	}
 }
 
+const ticketExpired = "Game ticket expired"
+
 const noLiveGame = "No live game for this ticket"
 
 func (m *Manager) Resync(conn Connection) {

@@ -20,7 +20,6 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/MahjongRepository/ronin/backend/game_v2/internal/auth"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 )
@@ -70,11 +69,13 @@ func TestServe_WhenServingFails_ShouldShutTheServerDownBeforeReturning(t *testin
 	httpServer := httptest.NewServer(srv.Handler())
 	t.Cleanup(httpServer.Close)
 	request, err := http.NewRequestWithContext(
-		t.Context(), http.MethodPost, httpServer.URL+"/games", gameRequest(t, cfg.ticketSecret),
+		t.Context(), http.MethodPost, httpServer.URL+"/games", gameRequest(t),
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	request.Header.Set("Authorization", "Bearer "+cfg.internalSecret)
 
 	answer, err := httpServer.Client().Do(request)
 	if err != nil {
@@ -88,7 +89,7 @@ func TestServe_WhenServingFails_ShouldShutTheServerDownBeforeReturning(t *testin
 }
 
 func TestServe_WhenARequestIsStillOpenAtShutdown_ShouldCloseSocketsWithoutWaitingForIt(t *testing.T) {
-	srv, _ := testServer(t)
+	srv, cfg := testServer(t)
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +115,8 @@ func TestServe_WhenARequestIsStillOpenAtShutdown_ShouldCloseSocketsWithoutWaitin
 	defer closeChecked(t, request)
 
 	answers := bufio.NewReader(request)
-	_, err = io.WriteString(request, "POST /games HTTP/1.1\r\nHost: game\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n")
+	_, err = io.WriteString(request, "POST /games HTTP/1.1\r\nHost: game\r\nAuthorization: Bearer "+cfg.internalSecret+
+		"\r\nContent-Length: 2\r\nExpect: 100-continue\r\n\r\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +164,6 @@ func testServer(t *testing.T) (*server.Server, config) {
 	cfg := config{
 		capacity:       1,
 		replayDir:      t.TempDir(),
-		ticketSecret:   "ticket-secret",
 		internalSecret: "internal-secret",
 		socket:         server.DefaultSocketConfig(),
 	}
@@ -180,15 +181,10 @@ func testServer(t *testing.T) (*server.Server, config) {
 	return srv, cfg
 }
 
-func gameRequest(t *testing.T, ticketSecret string) io.Reader {
+func gameRequest(t *testing.T) io.Reader {
 	t.Helper()
 	const gameID = "game-0001"
-	ticket := auth.SignTicket(auth.Ticket{
-		UserID:    "user-alice",
-		Username:  "alice",
-		RoomID:    gameID,
-		ExpiresAt: float64(time.Now().Add(time.Hour).Unix()),
-	}, ticketSecret)
+	const ticket = "ticket-alice"
 	body, err := json.Marshal(map[string]any{
 		"game_id":        gameID,
 		"num_ai_players": 3,

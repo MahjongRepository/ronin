@@ -145,7 +145,6 @@ func newServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.
 	srv, err := server.New(server.Config{
 		Session:        manager,
 		Replays:        replays,
-		TicketSecret:   cfg.ticketSecret,
 		InternalSecret: cfg.internalSecret,
 		CORSOrigins:    cfg.corsOrigins,
 		Version:        cfg.version,

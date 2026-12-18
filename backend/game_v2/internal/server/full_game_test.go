@@ -17,7 +17,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
-	"github.com/MahjongRepository/ronin/backend/game_v2/internal/auth"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replay"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
@@ -420,7 +419,7 @@ func openFullGameTable(tb testing.TB, script fullGameScript) *fullGameTable {
 	}
 
 	table := &fullGameTable{
-		manager: manager, router: server.NewRouter(manager, ticketSecret, logger, stoppedClock{}.Now),
+		manager: manager, router: server.NewRouter(manager, logger),
 		db: db, replays: replays,
 	}
 	tb.Cleanup(func() {
@@ -437,10 +436,7 @@ func (t *fullGameTable) play(script fullGameScript, gameID string) ([]*benchConn
 	specs := make([]session.PlayerSpec, 0, len(script.names))
 	conns := make([]*benchConn, 0, len(script.names))
 	for i, name := range script.names {
-		ticket := auth.SignTicket(auth.Ticket{
-			UserID: "user-" + name, Username: name, RoomID: gameID,
-			ExpiresAt: float64(stoppedClock{}.Now().Add(time.Hour).Unix()),
-		}, ticketSecret)
+		ticket := ticketFor(gameID, name)
 		specs = append(specs, session.PlayerSpec{Name: name, UserID: "user-" + name, Ticket: ticket})
 		conns = append(conns, &benchConn{id: fmt.Sprintf("%s-%d", gameID, i), gameID: gameID})
 	}

@@ -51,24 +51,6 @@ func seatOf(game *playedGame, userID string) *int {
 	return nil
 }
 
-type handoff struct {
-	GameID        string `json:"game_id"`
-	WSURL         string `json:"ws_url"`
-	GameTicket    string `json:"game_ticket"`
-	SeatVersion   int    `json:"seat_version"`
-	GameClientURL string `json:"game_client_url"`
-}
-
-func (g *Games) handoffOf(seat gameserver.Seat) handoff {
-	return handoff{
-		GameID:        seat.GameID,
-		WSURL:         g.cfg.GameServerWSURL + "/ws/" + seat.GameID,
-		GameTicket:    seat.GameTicket,
-		SeatVersion:   seat.SeatVersion,
-		GameClientURL: g.cfg.GameClientURL,
-	}
-}
-
 func (g *Games) gameSession(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	seat, err := g.gameServer.SeatOf(r.Context(), p.UserID)
 	switch {
@@ -78,6 +60,6 @@ func (g *Games) gameSession(w http.ResponseWriter, r *http.Request, p *account.P
 		g.logger.Warn("game handoff lookup failed", "username", p.Username, "error", err)
 		noStoreJSON(w, http.StatusServiceUnavailable, errorAnswer{Error: "game_lookup_failed"})
 	default:
-		noStoreJSON(w, http.StatusOK, g.handoffOf(seat))
+		noStoreJSON(w, http.StatusOK, seat.Handoff(g.cfg.GameServerWSURL, g.cfg.GameClientURL))
 	}
 }

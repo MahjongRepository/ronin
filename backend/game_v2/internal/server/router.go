@@ -3,10 +3,8 @@ package server
 import (
 	"errors"
 	"log/slog"
-	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
-	"github.com/MahjongRepository/ronin/backend/game_v2/internal/auth"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/wire"
@@ -14,8 +12,6 @@ import (
 
 const (
 	logInvalidMessage = "invalid message"
-	logInvalidTicket  = "invalid game ticket"
-	logTicketMismatch = "ticket game_id mismatch"
 	logEncodeFailed   = "encode message"
 )
 
@@ -23,22 +19,17 @@ const invalidMessageReason = "Invalid message"
 
 type Router struct {
 	session *session.Manager
-	secret  string
 	log     *slog.Logger
 	stats   *socketStats
-	now     func() time.Time
 }
 
-// NewRouter returns a Router into manager that verifies tickets with ticketSecret at the time now
-// reads and logs to logger.
-func NewRouter(manager *session.Manager, ticketSecret string, logger *slog.Logger, now func() time.Time) *Router {
-	return newRouter(manager, ticketSecret, logger, &socketStats{}, now)
+// NewRouter returns a Router into manager that logs to logger.
+func NewRouter(manager *session.Manager, logger *slog.Logger) *Router {
+	return newRouter(manager, logger, &socketStats{})
 }
 
-func newRouter(
-	manager *session.Manager, ticketSecret string, logger *slog.Logger, stats *socketStats, now func() time.Time,
-) *Router {
-	return &Router{session: manager, secret: ticketSecret, log: logger, stats: stats, now: now}
+func newRouter(manager *session.Manager, logger *slog.Logger, stats *socketStats) *Router {
+	return &Router{session: manager, log: logger, stats: stats}
 }
 
 // Route parses m, a message conn's client sent, and hands it to the session.
@@ -57,13 +48,9 @@ func (r *Router) Route(conn session.Connection, m wire.Map) {
 	case messaging.GameActionMessage:
 		r.session.Act(conn, msg)
 	case messaging.JoinGameMessage:
-		if r.verifiedTicket(conn, msg.Ticket) {
-			r.session.Join(conn, msg.Ticket, msg.Claim)
-		}
+		r.session.Join(conn, msg.Ticket, msg.Claim)
 	case messaging.ReconnectMessage:
-		if r.verifiedTicket(conn, msg.Ticket) {
-			r.session.Reconnect(conn, msg.Ticket, msg.Claim)
-		}
+		r.session.Reconnect(conn, msg.Ticket, msg.Claim)
 	case messaging.ResyncMessage:
 		r.session.Resync(conn)
 	case messaging.StickerMessage:
@@ -85,26 +72,6 @@ func invalidMessageType(err error) string {
 	}
 
 	return "unknown"
-}
-
-func (r *Router) verifiedTicket(conn session.Connection, token string) bool {
-	ticket, err := auth.VerifyTicket(token, r.secret, r.now())
-	switch {
-	case err != nil:
-		r.connLog(conn).Warn(logInvalidTicket, "error", err)
-		r.sendTicketError(conn, "Invalid game ticket")
-		return false
-	case ticket.RoomID != conn.GameID():
-		r.connLog(conn).Warn(logTicketMismatch, "ticket_room_id", ticket.RoomID, "expected_game_id", conn.GameID())
-		r.sendTicketError(conn, "Ticket game_id mismatch")
-		return false
-	}
-
-	return true
-}
-
-func (r *Router) sendTicketError(conn session.Connection, message string) {
-	sendMessage(r.connLog(conn), conn, messaging.SessionError(messaging.SessionInvalidTicket, message, play.Option[int]{}))
 }
 
 func sendMessage(log *slog.Logger, conn session.Connection, m wire.Map) {

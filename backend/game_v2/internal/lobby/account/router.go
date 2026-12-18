@@ -131,3 +131,22 @@ func noStoreJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Cache-Control", web.NoStore)
 	web.JSON(w, status, body)
 }
+
+// Socket registers a WebSocket route: an unauthenticated handshake, and a cookie-authenticated one whose
+// Origin is not the allowed one, are refused with 403 before any upgrade; a key skips the Origin check.
+func (rt *Router) Socket(pattern string, handler AuthenticatedHandler) {
+	rt.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		p, err := rt.accounts.authenticate(r.Context(), r)
+		if err != nil {
+			rt.accounts.fail(w, r, err)
+			return
+		}
+
+		if p == nil || (!p.ByAPIKey && r.Header.Get("Origin") != rt.accounts.cfg.WSAllowedOrigin) {
+			rt.accounts.site.Error(w, r, http.StatusForbidden)
+			return
+		}
+
+		handler(w, r, p)
+	})
+}

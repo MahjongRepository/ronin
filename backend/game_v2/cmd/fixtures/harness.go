@@ -15,7 +15,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/tile"
-	"github.com/MahjongRepository/ronin/backend/game_v2/internal/auth"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -25,8 +24,6 @@ import (
 
 const (
 	timeGrain           = 250 * time.Millisecond
-	ticketSecret        = "seat-scenarios-ticket-secret"
-	ticketLifetime      = time.Hour
 	startConfirmTimeout = 10 * time.Second
 )
 
@@ -114,14 +111,11 @@ func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (
 		return nil, errors.Join(err, db.Close(), os.RemoveAll(dir))
 	}
 
-	g.router = server.NewRouter(g.manager, ticketSecret, logger, g.clock.Now)
+	g.router = server.NewRouter(g.manager, logger)
 
 	specs := make([]session.PlayerSpec, 0, len(setup.players))
 	for _, name := range setup.players {
-		ticket := auth.SignTicket(auth.Ticket{
-			UserID: "user-" + name, Username: name, RoomID: setup.gameID,
-			ExpiresAt: float64(g.clock.Now().Add(ticketLifetime).UnixNano()) / float64(time.Second),
-		}, ticketSecret)
+		ticket := "ticket-" + name
 		g.clients[name] = &seatClient{game: g, name: name, ticket: ticket}
 		specs = append(specs, session.PlayerSpec{Name: name, UserID: "user-" + name, Ticket: ticket})
 	}

@@ -123,8 +123,8 @@ wait the seat is not part of, whether another seat still owes an answer.
   hands the message to the session, one writes its queue, and one pings it. The session sees it only
   as a `session.Connection`, so it holds no socket state.
 * A decoded message past the rate limit and the answers before routing (ping, the resync budget)
-  goes through the `Router`, which parses it, verifies a join's or reconnect's ticket and calls the
-  session. It takes any `session.Connection`, so a harness with no socket routes through the same
+  goes through the `Router`, which parses it and calls the session, where a join's or reconnect's
+  ticket is checked. It takes any `session.Connection`, so a harness with no socket routes through the same
   code.
 * The REST answers have the status codes, JSON keys and error texts the lobby reads, and the
   lobby's creation body is read strictly: exactly its keys, no field of another JSON type, lengths in
@@ -238,7 +238,8 @@ change of a counter's definition, since rows merged under the old one look like 
   (`replayfile.IsValidGameID`) before the handshake. The socket has no Origin check: the ticket
   authenticates, and the dev hosts the client runs on would fail an origin pattern.
 * A REST route that returns a credential (the participant ticket lookup), spends real CPU on a
-  request (the Tenhou export, the hand analysis) or ends a game on the lobby's word (the withdrawal) answers only the
+  request (the Tenhou export, the hand analysis) or makes or ends a game on the lobby's word (the creation, the
+  withdrawal) answers only the
   internal API secret as a bearer token, compared in constant time (`auth.IsInternalBearer`); a
   credential's answer is `Cache-Control: no-store`. In development the server's CORS lets the
   lobby origin's scripts read its GETs, so its bind address is no isolation.
@@ -263,8 +264,7 @@ change of a counter's definition, since rows merged under the old one look like 
 
 ## Persistence and credentials
 
-The lobby reads what the game server writes, and signs what it verifies, so `store`, `replayfile` and
-`auth` keep the formats the lobby reads and signs.
+The lobby reads what the game server writes, so `store` and `replayfile` keep the formats the lobby reads.
 
 * The SQLite file is shared. The game server creates only `played_games`, its index and `player_stats`, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `PlayedGame` validates.
@@ -287,10 +287,9 @@ The lobby reads what the game server writes, and signs what it verifies, so `sto
   nothing guards that; the bind only stops a second launch on the same address before the sweep.
 * Replay files keep their layout, gzip, owner-only modes and 1 MiB read cap; every path goes
   through an `os.Root`, so no id or link leaves the replay directory.
-* A ticket verifies only as the lobby signs one: padded base64url (padding required, the URL
-  alphabet), exactly the four fields, `expires_at` a JSON float. `testdata/lobby_tickets.json`
-  holds tickets the lobby's code signed and the verdict `verify_game_ticket` reached on each. An empty secret
-  verifies nothing.
+* A game ticket is an opaque token the lobby mints per seat and sends in the game's creation. The
+  session binds it to that game and user: it seats nobody in another game, and nobody at all once
+  24 h passed since the game's creation.
 
 ## Rulesets
 

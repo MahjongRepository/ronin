@@ -30,25 +30,26 @@ func TestSocket_WhenGameIDInvalid_ShouldRefuseTheHandshake(t *testing.T) {
 	}
 }
 
-func TestSocket_WhenJoinTicketInvalid_ShouldAnswerInvalidTicket(t *testing.T) {
+func TestSocket_WhenJoinTicketUnknown_ShouldRefuseIt(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
 	ws := h.dial(testGameID)
 
-	send(t, ws, joinMessage("not-a-valid-ticket"))
-	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionInvalidTicket) {
-		t.Errorf("answer to a forged ticket = %v, want invalid_ticket", got)
+	send(t, ws, joinMessage("not-a-ticket-of-this-server"))
+	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionJoinGameNoSession) {
+		t.Errorf("answer to an unknown ticket = %v, want join_game_no_session", got)
 	}
 }
 
-func TestSocket_WhenTicketNamesAnotherGame_ShouldAnswerInvalidTicket(t *testing.T) {
+func TestSocket_WhenTicketNamesAnotherGame_ShouldRefuseIt(t *testing.T) {
 	h := newHarness(t)
 	h.create("alice")
+	h.postGame(gameBody("game-0002", "bob"))
 	ws := h.dial("game-0002")
 
 	send(t, ws, joinMessage(ticketFor(testGameID, "alice")))
-	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionInvalidTicket) {
-		t.Errorf("answer to another game's ticket = %v, want invalid_ticket", got)
+	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionReconnectGameMismatch) {
+		t.Errorf("answer to another game's ticket = %v, want reconnect_game_mismatch", got)
 	}
 }
 

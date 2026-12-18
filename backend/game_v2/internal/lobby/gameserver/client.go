@@ -143,8 +143,8 @@ type NewGame struct {
 	FixedSeats   bool            `json:"fixed_seats,omitzero"`
 }
 
-// CreateGame asks for a pending game: nil on 201, a *RefusedError for any other answer, another error
-// when no answer came, in which case the game may exist anyway and the caller withdraws it.
+// CreateGame asks for a pending game: nil on 201, ErrSecretRefused on 401, a *RefusedError on another
+// answer, any other error when none came: the game may exist anyway, so the caller withdraws it.
 func (c *Client) CreateGame(ctx context.Context, game NewGame) error {
 	a, err := c.call(ctx, createTimeout, http.MethodPost, "/games", nil, game)
 	if err != nil {
@@ -203,6 +203,27 @@ type Seat struct {
 	GameID      string `json:"game_id"`
 	GameTicket  string `json:"game_ticket"`
 	SeatVersion int    `json:"seat_version"`
+}
+
+// Handoff is what a player needs to reach their seat: the game, its socket URL, their ticket, the
+// seat version a client names to take the seat over, and where the game client lives.
+type Handoff struct {
+	GameID        string `json:"game_id"`
+	WSURL         string `json:"ws_url"`
+	GameTicket    string `json:"game_ticket"`
+	SeatVersion   int    `json:"seat_version"`
+	GameClientURL string `json:"game_client_url"`
+}
+
+// Handoff is the seat's handoff on the game server whose sockets live at wsURL.
+func (s Seat) Handoff(wsURL, gameClientURL string) Handoff {
+	return Handoff{
+		GameID:        s.GameID,
+		WSURL:         wsURL + "/ws/" + s.GameID,
+		GameTicket:    s.GameTicket,
+		SeatVersion:   s.SeatVersion,
+		GameClientURL: gameClientURL,
+	}
 }
 
 // SeatOf answers the seat the user holds in a live game with its exact ticket, or ErrNotFound when

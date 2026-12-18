@@ -13,6 +13,8 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/games"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/seating"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/socket"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
@@ -61,6 +63,9 @@ type App struct {
 	mux    *http.ServeMux
 	router *account.Router
 
+	sockets *socket.Server
+	seating *seating.Seating
+
 	loops     []func(context.Context)
 	running   sync.WaitGroup
 	stopLoops context.CancelFunc
@@ -89,11 +94,13 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		return nil, err
 	}
 
-	accounts := account.New(conn, site, account.NewSockets(), account.Config{
-		BcryptCost:   cfg.BcryptRounds,
-		CookieSecure: cfg.CookieSecure,
-		DevMode:      cfg.DevMode(),
-		Now:          cfg.Now,
+	credentialSockets := account.NewSockets()
+	accounts := account.New(conn, site, credentialSockets, account.Config{
+		BcryptCost:      cfg.BcryptRounds,
+		CookieSecure:    cfg.CookieSecure,
+		DevMode:         cfg.DevMode(),
+		WSAllowedOrigin: cfg.WSAllowedOrigin,
+		Now:             cfg.Now,
 	}, logger)
 	mux := http.NewServeMux()
 	router := account.NewRouter(mux, accounts)
@@ -105,16 +112,28 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		GameServerWSURL: cfg.GameServerWSURL,
 		GameClientURL:   cfg.GameClientURL,
 	}, logger).Register(router)
+	sockets := socket.NewServer(credentialSockets, logger)
+	seats := seating.New(conn, gameServer, sockets, seating.Config{
+		GameServerWSURL: cfg.GameServerWSURL,
+		GameClientURL:   cfg.GameClientURL,
+	}, logger)
+	seats.Register(router)
 	err = site.Register(router.Public)
 	if err != nil {
 		return nil, errors.Join(err, conn.Close())
 	}
 
-	return &App{cfg: cfg, logger: logger, db: conn, site: site, mux: mux, router: router}, nil
+	return &App{
+		cfg: cfg, logger: logger, db: conn, site: site, mux: mux, router: router, sockets: sockets, seating: seats,
+	}, nil
 }
 
 func (a *App) Router() *account.Router {
 	return a.router
+}
+
+func (a *App) Seating() *seating.Seating {
+	return a.seating
 }
 
 func (a *App) Handler() http.Handler {
@@ -129,13 +148,14 @@ func (a *App) Run(ctx context.Context) {
 	}
 }
 
-func (a *App) Shutdown(_ context.Context) error {
+func (a *App) Shutdown(ctx context.Context) error {
+	socketsErr := a.sockets.Shutdown(ctx)
 	if a.stopLoops != nil {
 		a.stopLoops()
 	}
 
 	a.running.Wait()
-	return a.db.Close()
+	return errors.Join(socketsErr, a.db.Close())
 }
 
 type healthBody struct {

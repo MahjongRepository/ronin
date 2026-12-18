@@ -42,7 +42,6 @@ func DefaultSocketConfig() SocketConfig {
 type Config struct {
 	Session        *session.Manager
 	Replays        replayfile.Dir
-	TicketSecret   string
 	InternalSecret string
 	CORSOrigins    []string
 	Version        string
@@ -58,7 +57,7 @@ var ErrConfig = errors.New("invalid server config")
 func (c Config) valid() bool {
 	k := c.Socket
 	switch {
-	case c.Session == nil || c.Logger == nil || c.AnalyzeHand == nil || c.TicketSecret == "" || c.InternalSecret == "":
+	case c.Session == nil || c.Logger == nil || c.AnalyzeHand == nil || c.InternalSecret == "":
 		return false
 	case k.PingInterval <= 0 || k.PingTimeout <= 0 || k.SendDeadline <= 0:
 		return false
@@ -109,7 +108,7 @@ func New(cfg Config) (*Server, error) {
 		sockets:   map[*connection]struct{}{},
 	}
 	s.stats.closes = initialCloses()
-	s.router = newRouter(cfg.Session, cfg.TicketSecret, cfg.Logger, &s.stats, cfg.Now)
+	s.router = newRouter(cfg.Session, cfg.Logger, &s.stats)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", s.health)

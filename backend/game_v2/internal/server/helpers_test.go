@@ -20,7 +20,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine/play"
-	"github.com/MahjongRepository/ronin/backend/game_v2/internal/auth"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
@@ -30,14 +29,12 @@ import (
 )
 
 const (
-	ticketSecret         = "test-ticket-secret"
-	internalSecret       = "test-internal-secret"
-	testGameID           = "game-0001"
-	lobbyOrigin          = "http://lobby.test"
-	testVersion          = "1.2.3"
-	testCommit           = "abc1234"
-	readTimeout          = 5 * time.Second
-	fixedTicketExpiresAt = 4102444800
+	internalSecret = "test-internal-secret"
+	testGameID     = "game-0001"
+	lobbyOrigin    = "http://lobby.test"
+	testVersion    = "1.2.3"
+	testCommit     = "abc1234"
+	readTimeout    = 5 * time.Second
 )
 
 type lockedBuffer struct {
@@ -98,7 +95,6 @@ func newHarness(t *testing.T, options ...option) *harness {
 	sessionCfg := session.Config{Timing: timing, Capacity: 10, DB: db, Replays: replays, Logger: logger}
 	serverCfg := server.Config{
 		Replays:        replays,
-		TicketSecret:   ticketSecret,
 		InternalSecret: internalSecret,
 		CORSOrigins:    []string{lobbyOrigin},
 		Version:        testVersion,
@@ -151,13 +147,10 @@ func (h *harness) shutdown() {
 }
 
 func ticketFor(gameID, name string) string {
-	return auth.SignTicket(auth.Ticket{
-		UserID:    "user-" + name,
-		Username:  name,
-		RoomID:    gameID,
-		ExpiresAt: fixedTicketExpiresAt,
-	}, ticketSecret)
+	return "ticket-" + gameID + "-" + name
 }
+
+var internalBearer = map[string]string{"Authorization": "Bearer " + internalSecret}
 
 type playerBody struct {
 	Name      string `json:"name"`
@@ -228,7 +221,7 @@ func (h *harness) get(path string) answer {
 
 func (h *harness) internal(method, path string) answer {
 	h.t.Helper()
-	return h.request(method, path, nil, map[string]string{"Authorization": "Bearer " + internalSecret})
+	return h.request(method, path, nil, internalBearer)
 }
 
 func (h *harness) postGame(body any) answer {
@@ -238,7 +231,7 @@ func (h *harness) postGame(body any) answer {
 		h.t.Fatalf("encode body: %v", err)
 	}
 
-	return h.request(http.MethodPost, "/games", bytes.NewReader(raw), nil)
+	return h.request(http.MethodPost, "/games", bytes.NewReader(raw), internalBearer)
 }
 
 func (h *harness) create(names ...string) {

@@ -40,6 +40,8 @@ order.
   dealer, by input order either way, never by name (`docs/rng.md`); the engine gets only the seed.
 * A participant is keyed by its ticket for the whole game and seated once, at the start, and its
   turn timer lives as long as it does, so its bank survives a disconnect.
+* The ticket is the lobby's opaque token, the only check of a join or reconnect: it binds only in
+  its own game, and in none once 24 h passed since the game's creation (`invalid_ticket`).
 * The session owns the game's options (`messaging.GameOptions`), what the table's players are given
   that no rule of the game reads: the engine never sees them, the game start and the reconnect
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field

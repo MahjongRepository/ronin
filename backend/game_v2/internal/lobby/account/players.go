@@ -88,6 +88,24 @@ func setCharacter(ctx context.Context, conn *sql.DB, userID string, character in
 	})
 }
 
+// Characters answers the saved character of each of userIDs that has one; guests and players who never
+// picked one are absent.
+func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string]int, error) {
+	characters := map[string]int{}
+	for _, userID := range userIDs {
+		p, err := playerByID(ctx, conn, userID)
+		if err != nil {
+			return nil, err
+		}
+
+		if p != nil && p.Character.Valid {
+			characters[userID] = int(p.Character.Int64)
+		}
+	}
+
+	return characters, nil
+}
+
 // IssueBotAPIKey gives the bot named name a fresh API key, registering it when missing, and returns the
 // raw key, which is never stored; ErrHumanAccount when the name is a human's.
 func IssueBotAPIKey(ctx context.Context, conn *sql.DB, name string) (string, error) {

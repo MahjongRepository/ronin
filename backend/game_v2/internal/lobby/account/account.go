@@ -10,10 +10,11 @@ import (
 )
 
 type Config struct {
-	BcryptCost   int
-	CookieSecure bool
-	DevMode      bool
-	Now          func() time.Time
+	BcryptCost      int
+	CookieSecure    bool
+	DevMode         bool
+	WSAllowedOrigin string
+	Now             func() time.Time
 }
 
 type Accounts struct {

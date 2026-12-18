@@ -6,9 +6,9 @@ message models, settings classes) stays the reference for anything not drawn her
 
 ## Components
 
-The Python/Starlette lobby and the Go game server share one SQLite database, one HMAC secret for game tickets
-(the lobby signs them, the game server verifies them) and one internal API secret (the lobby's bearer token on
-the game server's internal routes). The lobby is the only public HTTP surface; the game server exposes REST to
+The Python/Starlette lobby and the Go game server share one SQLite database and one internal API secret (the
+lobby's bearer token on the game server's internal routes, game creation included); game tickets are opaque
+tokens the lobby mints and hands the game server in the game's creation. The lobby is the only public HTTP surface; the game server exposes REST to
 the lobby only and a WebSocket to players. In production Traefik fronts both services from one compose file
 (`deploy/AGENTS.md`).
 
@@ -83,7 +83,7 @@ Key facts the diagram cannot show:
   answers reach it only as steps on its channel, so game state takes no lock. Neither server waits on a
   slow client: sends and closes only enqueue onto a per-connection writer.
 * **No shared in-memory state between the two servers.** The lobby learns "who is playing" by
-  asking the game server over REST; the game server learns who may join from the signed tickets.
+  asking the game server over REST; the game server learns who may join from the tickets each game's creation carries.
 * **Live games are memory only.** The session layer owns each game's goroutine and state; the engine is
   synchronous and stateless across games and knows nothing of sockets, accounts or time. A game
   server restart loses every live game: the SQLite records and replay files are history, not
@@ -110,9 +110,10 @@ API a JSON 401, while a public route (the replay and observe pages among them) s
   check, which defends only the cookie a browser attaches on its own.
 * A logout, a session a login replaces and a rotated API key close the accepted lobby sockets that
   credential admitted with 4001 `credential_revoked`.
-* **Game tickets** are HMAC-SHA256 tokens `{user_id, username, room_id=game_id, expires_at}`
-  signed by the lobby and verified by the game server. They are the only credential the game
-  server knows; it never sees cookies or API keys.
+* **Game tickets** are opaque random tokens (256 bits, base64url), one per seat, which the lobby mints
+  for each start and sends in `POST /games`; the game server binds each to its game and user, accepts it
+  only for that game, and only for 24 h from the game's creation. They are the only credential the game
+  server knows from players; it never sees cookies or API keys.
 
 ## Occupancy: one place per user
 
@@ -165,12 +166,12 @@ counts until the game ends), never from `played_games`, whose `ended_at` stays N
 
 ## Recovering a lost handoff
 
-The ticket is signed once and delivered once, in `game_starting`, and the game client keeps it only
+The ticket is minted once and delivered once, in `game_starting`, and the game client keeps it only
 in its tab's `sessionStorage`. A player whose lobby socket closed during the start, who closed the
 game tab, or whose game client ended its session and forgot the handoff (a 1008 kick, exhausted
 retries) holds a seat but no ticket, and occupancy keeps them out of everything else until the game ends. Recovery hands
 back the participant's own ticket, the same string the game server keys the seat by, so nothing is
-re-signed, cached or rotated:
+re-minted, cached or rotated:
 
 * The game server's `GET /players/{user_id}/game-session` returns the user's game id, exact
   ticket and the seat's current `seat_version` (Seat claims below). It answers only the internal API secret
@@ -269,9 +270,9 @@ sequenceDiagram
 
     C->>T: start_game(players, num_ai_players)
     T->>T: game_id = uuid4 (fresh per attempt)
-    T->>T: sign one ticket per player (room_id = game_id)
-    T->>GS: POST /games {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?}
-    GS->>GS: verify tickets, refuse user already playing (409), capacity (503)
+    T->>T: mint one random ticket per player
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?}
+    GS->>GS: bind tickets, refuse user already playing (409), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
         GS-->>T: 201

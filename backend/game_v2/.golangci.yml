@@ -212,15 +212,12 @@ linters:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
               desc: replayfile is a leaf the session, the server and the replay tools use, so it imports nothing of the module
         auth-leaf:
-          list-mode: lax
           files:
             - "**/game_v2/internal/auth/**"
             - "!$test"
-          allow:
-            - github.com/MahjongRepository/ronin/backend/game_v2/internal/pyjson$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game_v2
-              desc: auth, which the server and the fixture generator use, imports only the pyjson leaf of the module
+              desc: auth is the bearer check both servers use, a leaf that imports nothing of the module
         tileimage-leaf:
           list-mode: lax
           files:

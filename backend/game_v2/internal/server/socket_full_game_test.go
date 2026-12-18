@@ -95,7 +95,6 @@ func openSocketTable(tb testing.TB, script fullGameScript) *socketTable {
 	srv, err := server.New(server.Config{
 		Session:        manager,
 		Replays:        replays,
-		TicketSecret:   ticketSecret,
 		InternalSecret: internalSecret,
 		CORSOrigins:    []string{lobbyOrigin},
 		Logger:         logger,
@@ -210,6 +209,8 @@ func (t *socketTable) create(ctx context.Context, gameID string, names, tickets 
 	if err != nil {
 		return err
 	}
+
+	req.Header.Set("Authorization", "Bearer "+internalSecret)
 
 	resp, err := t.http.Client().Do(req)
 	if err != nil {

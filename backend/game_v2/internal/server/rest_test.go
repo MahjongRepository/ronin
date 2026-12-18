@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"maps"
 	"net/http"
 	"os"
@@ -17,7 +18,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/engine"
-	"github.com/MahjongRepository/ronin/backend/game_v2/internal/auth"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/session"
@@ -84,14 +84,6 @@ func TestStatus_ShouldCarryTheTelegrafFieldsAndOnlyTheLobbysOthers(t *testing.T)
 
 func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 	alice := gameBody(testGameID, "alice").Players[0]
-	expired := alice
-	expired.Ticket = auth.SignTicket(auth.Ticket{
-		UserID: alice.UserID, Username: alice.Name, RoomID: testGameID, ExpiresAt: float64(time.Now().Add(-time.Minute).Unix()),
-	}, ticketSecret)
-	otherGame := alice
-	otherGame.Ticket = ticketFor("game-0002", "alice")
-	renamed := alice
-	renamed.Name = "mallory"
 	twoAlices := gameBody(testGameID, "alice", "bob")
 	twoAlices.Players[1].Name = "alice"
 
@@ -112,9 +104,6 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
 		{"name too long", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
-		{"expired ticket", map[string]any{"game_id": testGameID, "players": []any{expired}}, "Invalid or expired game ticket"},
-		{"ticket of another game", map[string]any{"game_id": testGameID, "players": []any{otherGame}}, "Ticket game_id mismatch"},
-		{"ticket of another name", map[string]any{"game_id": testGameID, "players": []any{renamed}}, "Ticket identity mismatch"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -122,7 +111,7 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 
 			var got answer
 			if raw, isRaw := tc.body.(string); isRaw {
-				got = h.request(http.MethodPost, "/games", strings.NewReader(raw), nil)
+				got = h.request(http.MethodPost, "/games", strings.NewReader(raw), internalBearer)
 			} else {
 				got = h.postGame(tc.body)
 			}
@@ -468,7 +457,7 @@ func TestCreateGame_WhenAtCapacity_ShouldAnswer503(t *testing.T) {
 func TestCreateGame_WhenBodyOversized_ShouldAnswer413(t *testing.T) {
 	h := newHarness(t)
 
-	got := h.request(http.MethodPost, "/games", bytes.NewReader(bytes.Repeat([]byte(" "), 4097)), nil)
+	got := h.request(http.MethodPost, "/games", bytes.NewReader(bytes.Repeat([]byte(" "), 4097)), internalBearer)
 	if got.status != http.StatusRequestEntityTooLarge {
 		t.Errorf("POST /games status = %d, want 413", got.status)
 	}
@@ -484,6 +473,22 @@ func TestWithdrawGame_WhenNobodyJoined_ShouldAnswer204AndRefuseTheID(t *testing.
 	}
 	if again := h.postGame(gameBody(testGameID, "alice")); again.status != http.StatusConflict {
 		t.Errorf("POST /games after the withdrawal = %d, want 409", again.status)
+	}
+}
+
+func TestCreateGame_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testing.T) {
+	h := newHarness(t)
+	raw, err := json.Marshal(gameBody(testGameID, "alice"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := h.request(http.MethodPost, "/games", bytes.NewReader(raw), nil)
+	if got.status != http.StatusUnauthorized {
+		t.Errorf("POST /games status = %d, want 401", got.status)
+	}
+	if counter(t, h.status(), "pending_games") != 0 {
+		t.Error("an unauthorized creation made a game")
 	}
 }
 
