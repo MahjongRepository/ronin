@@ -3,10 +3,10 @@ name: release
 description: Create a release with grouped changelog, summary, and code stats. Use when user wants to make a new release.
 model: opus
 disable-model-invocation: true
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git *), Bash(gh *), Bash(grep *), Bash(rm *), Bash(make run-all-checks), Bash(bash bin/set-version.sh *)
+allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git *), Bash(gh *), Bash(ssh *), Bash(sed *), Bash(grep *), Bash(rm *), Bash(make run-all-checks), Bash(bash bin/set-version.sh *)
 ---
 
-Choose the release version, set it on `main`, write the release summary and hand both to the `Create Release` workflow (`.github/workflows/create-release.yml`). The workflow never commits to `main`: it refuses a version that differs from `backend/lobby/pyproject.toml` on `origin/main`, builds the notes (`bin/release-notes.sh`: the summary, commits grouped by prefix, code stats), fast-forwards `release`, creates the GitHub release and tag, and builds the image (`release.yml`). Between releases `main` stays at the last released version. Deploying stays manual.
+Choose the release version, set it on `main`, write the release summary and hand both to the `Create Release` workflow (`.github/workflows/create-release.yml`). The workflow never commits to `main`: it refuses a version that differs from `backend/lobby/pyproject.toml` on `origin/main`, builds the notes (`bin/release-notes.sh`: the summary, commits grouped by prefix, code stats), fast-forwards `release`, creates the GitHub release and tag, and builds the image (`release.yml`). Between releases `main` stays at the last released version. Before the release starts, the skill turns on maintenance mode on the production server; deploying and turning it off stay manual.
 
 Run every step through to the end without asking the user for confirmation; stop only when a check fails.
 
@@ -22,13 +22,25 @@ Verify all preconditions before starting:
    git fetch origin --tags --prune
    git rev-list --left-right --count main...origin/main   # "<ahead> <behind>"
    ```
-   If `behind > 0`, abort and ask the user to pull. If `ahead > 0`, record `AHEAD=<ahead>`: the workflow releases `origin/main`, so Step 6 pushes those commits first.
+   If `behind > 0`, abort and ask the user to pull. If `ahead > 0`, record `AHEAD=<ahead>`: the workflow releases `origin/main`, so Step 7 pushes those commits first.
 5. If a leftover `release-tmp.md` exists from a previous failed run, delete it
 6. Run `make run-all-checks`. It always exits 0, so it passed only if its output ends with `All checks are good`; on `❌ CHECK FAILED`, abort and report the failing gate's output. It also runs the formatters, so run `git status --porcelain` again: if it is not empty, abort — the formatted files are not part of the commit that would be released, and the user must review and commit them first.
 
 If any check fails, abort with a clear error message explaining what's wrong and how to fix it.
 
-## Step 2: Find the latest tag
+## Step 2: Turn on maintenance mode on the server
+
+Log in to the production server and turn maintenance mode on, so no new room or game starts while the release is built and deployed. The host and user come from `deploy/spot-env.prod.yml` (gitignored; abort if it is missing or either value comes out empty); the key is whatever the user's SSH setup picks:
+
+```bash
+HOST=$(sed -n 's/.*host: *"\([^"]*\)".*/\1/p' deploy/spot-env.prod.yml | head -1)
+SSH_USER=$(sed -n 's/.*user: *"\([^"]*\)".*/\1/p' deploy/spot-env.prod.yml | head -1)
+ssh -o BatchMode=yes "$SSH_USER@$HOST" 'make -C /opt/ronin maintenance-on'
+```
+
+It must print `Maintenance mode is on`; otherwise abort and report the output. From here on, every abort and the final report tell the user that maintenance mode is on and how to turn it off: `ssh <user>@<host> 'make -C /opt/ronin maintenance-off'`.
+
+## Step 3: Find the latest tag
 
 1. Get the latest version-formatted tag:
    ```
@@ -36,12 +48,12 @@ If any check fails, abort with a clear error message explaining what's wrong and
    ```
 2. If no commits exist between the tag and HEAD (`git log <tag>..HEAD --oneline` is empty), abort — "No commits to release"
 
-## Step 3: Read the changes for context
+## Step 4: Read the changes for context
 
 1. `git log <tag>..HEAD --format='%s%n%b'` for the commits
 2. `git diff <tag>..HEAD -- '*AGENTS.md' docs/game-rules.md` for the architecture notes and the ruleset; the architecture lives in the nested `AGENTS.md` files (`git ls-files '*AGENTS.md'`)
 
-## Step 4: Choose the version
+## Step 5: Choose the version
 
 A version, or a bump level (`major`, `minor`, `patch`), the user named wins. Otherwise decide from the changes, bumping the latest tag `X.Y.Z`:
 
@@ -61,14 +73,14 @@ git commit -m "chore: set version to <version>"
 
 When `backend/lobby/pyproject.toml` is already at that version, the script changes nothing and `git status --porcelain` stays empty: skip the commit.
 
-## Step 5: Write the summary
+## Step 6: Write the summary
 
 Write `release-tmp.md` in the project root with only the summary body: a bulleted list grouped by area (e.g., Architecture, Security, Frontend, Performance, Infrastructure). Each bullet is a bold area label followed by a concise description. Omit areas with no relevant changes. No heading — the workflow adds `# Release <version>` and `## Summary` around it.
 
-## Step 6: Start the workflow
+## Step 7: Start the workflow
 
 ```bash
-git push origin main            # when AHEAD > 0 or Step 4 committed the version
+git push origin main            # when AHEAD > 0 or Step 5 committed the version
 gh workflow run create-release.yml --ref main -f version=<version> -F summary=@release-tmp.md
 ```
 
@@ -83,7 +95,7 @@ If it prints no run URL, stop and give the user the workflow's runs page (`https
 
 If the run fails, report the failing step's log (`gh run view <run-id> --log-failed`) and keep `release-tmp.md`. A failed job is safe to re-run from the run page (`gh run rerun <run-id> --failed`): `release` checks out the current `main` and refuses a version already tagged or one `main` is no longer at, and `build` rebuilds the released commit. A failure in `build` leaves the release published.
 
-## Step 7: Clean up and report
+## Step 8: Clean up and report
 
 1. Delete `release-tmp.md`
-2. Report success: the version and why that level, the GitHub release link (`gh release view <version> --json url -q .url`), the workflow run link, and that deploying is manual — `make -C deploy spot-deploy`
+2. Report success: the version and why that level, the GitHub release link (`gh release view <version> --json url -q .url`), the workflow run link, that deploying is manual — `make -C deploy spot-deploy`, and that maintenance mode is on until the user turns it off after the deploy (`ssh <user>@<host> 'make -C /opt/ronin maintenance-off'`)
