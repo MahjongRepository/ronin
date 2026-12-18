@@ -2,6 +2,7 @@ package tournament
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
@@ -25,7 +26,7 @@ func (t *Tournaments) pollGameEnds(ctx context.Context) {
 		case <-ticker.C:
 		}
 
-		if err := t.PollOnce(ctx); err != nil {
+		if err := t.PollOnce(ctx); err != nil && ctx.Err() == nil {
 			t.log.Error("tournament game end poll failed", "error", err)
 		}
 	}
@@ -34,25 +35,34 @@ func (t *Tournaments) pollGameEnds(ctx context.Context) {
 // PollOnce finishes every watched game whose played_games row has ended and publishes its game_ended;
 // only the pass whose update finished the tournament_games row publishes, so a game ends once.
 func (t *Tournaments) PollOnce(ctx context.Context) error {
+	var failed []error
 	for _, g := range t.trackedGames() {
-		end, err := findGameEnd(ctx, t.db, g.GameID)
-		if err != nil {
-			return err
+		if ctx.Err() != nil {
+			return errors.Join(append(failed, ctx.Err())...)
 		}
 
-		if end == nil {
-			continue
+		if err := t.pollGame(ctx, g); err != nil {
+			failed = append(failed, err)
 		}
+	}
 
-		finished, err := finishGame(ctx, t.db, g.GameID, *end)
-		if err != nil {
-			return err
-		}
+	return errors.Join(failed...)
+}
 
-		t.endTracked(g, *end, finished)
-		if finished {
-			t.log.Info("tournament game ended", "tournament_id", g.TournamentID, "game_id", g.GameID, "end_reason", end.EndReason)
-		}
+func (t *Tournaments) pollGame(ctx context.Context, g game) error {
+	end, err := findGameEnd(ctx, t.db, g.GameID)
+	if err != nil || end == nil {
+		return err
+	}
+
+	finished, err := finishGame(ctx, t.db, g.GameID, *end)
+	if err != nil {
+		return err
+	}
+
+	t.endTracked(g, *end, finished)
+	if finished {
+		t.log.Info("tournament game ended", "tournament_id", g.TournamentID, "game_id", g.GameID, "end_reason", end.EndReason)
 	}
 
 	return nil

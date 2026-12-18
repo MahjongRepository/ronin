@@ -54,7 +54,7 @@ type playedGame struct {
 	GameID    string        `json:"game_id"`
 	Players   []string      `json:"players"`
 	EndedAt   float64       `json:"ended_at"`
-	EndReason string        `json:"end_reason"`
+	EndReason *string       `json:"end_reason"`
 	Result    []resultEntry `json:"result"`
 }
 
@@ -74,7 +74,7 @@ func playedGames(games []game) []playedGame {
 	for _, g := range games {
 		if g.EndedAt != nil {
 			played = append(played, playedGame{
-				GameID: g.GameID, Players: g.Players, EndedAt: *g.EndedAt, EndReason: *g.EndReason, Result: publicResult(g.Result),
+				GameID: g.GameID, Players: g.Players, EndedAt: *g.EndedAt, EndReason: g.EndReason, Result: publicResult(g.Result),
 			})
 		}
 	}
@@ -137,6 +137,7 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 		return false
 	}
 
+	joined := joinedMessage{Type: "joined", Games: currentGames(games), Played: playedGames(games)}
 	t.mu.Lock()
 	online := t.online[tournamentID]
 	if i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID }); i >= 0 {
@@ -147,7 +148,8 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	}
 
 	c.SendJSON(historyMessage{Type: "history", Messages: t.historyLocked(tournamentID)})
-	c.SendJSON(joinedMessage{Type: "joined", Players: t.onlineNamesLocked(tournamentID), Games: currentGames(games), Played: playedGames(games)})
+	joined.Players = t.onlineNamesLocked(tournamentID)
+	c.SendJSON(joined)
 	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
 	t.mu.Unlock()
 

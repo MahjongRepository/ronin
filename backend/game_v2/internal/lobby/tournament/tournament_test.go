@@ -206,7 +206,12 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		}
 	}
 
-	for i, created := range gameServer.creations() {
+	creations := gameServer.creations()
+	if len(creations) != len(tables) {
+		t.Fatalf("game server got %d creations, want one per table (%d)", len(creations), len(tables))
+	}
+
+	for i, created := range creations {
 		names := make([]string, len(created.Players))
 		for j, p := range created.Players {
 			names[j] = p.Name

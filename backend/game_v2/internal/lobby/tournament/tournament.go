@@ -27,6 +27,8 @@ const (
 	internalError           = "internal_error"
 
 	statusRefused websocket.StatusCode = 4000
+
+	defaultPollInterval = 3 * time.Second
 )
 
 // Tournaments holds each page's online players and chat, the owners' events sockets and the polled games
@@ -61,6 +63,10 @@ func New(ctx context.Context, deps Deps, logger *slog.Logger) (*Tournaments, err
 	unfinished, err := listUnfinishedGames(ctx, deps.DB)
 	if err != nil {
 		return nil, err
+	}
+
+	if deps.PollInterval <= 0 {
+		deps.PollInterval = defaultPollInterval
 	}
 
 	t := &Tournaments{
