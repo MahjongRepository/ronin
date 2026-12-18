@@ -263,14 +263,10 @@ describe("mountGameView sounds", () => {
         expect(sound.played).toEqual([]);
     });
 
-    it.each([
-        [
-            "the player keeps animations off",
-            { motionSetting: { load: () => ({ animations: false }), save: () => {} } },
-        ],
-        ["the system reduces motion", { prefersReducedMotion: true }],
-    ] as const)("plays a discard's clack at once while %s", (_case, overrides) => {
-        const { connections, sound } = mountWithFakes(overrides);
+    it("plays a discard's clack at once while the player keeps animations off", () => {
+        const { connections, sound } = mountWithFakes({
+            motionSetting: { load: () => ({ animations: false }), save: () => {} },
+        });
         openCallPrompt(connections[0]);
 
         expect(sound.played).toEqual(["discard", "decision"]);

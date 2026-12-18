@@ -75,10 +75,7 @@ class FadeMatchResult extends AsyncDirective {
 
     private leave(board: HTMLElement): void {
         const clone = board.querySelector(".board-overlay")?.cloneNode(true);
-        if (
-            !(clone instanceof HTMLElement) ||
-            matchMedia("(prefers-reduced-motion: reduce)").matches
-        ) {
+        if (!(clone instanceof HTMLElement)) {
             return;
         }
         const { generation } = this;

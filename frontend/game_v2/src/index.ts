@@ -32,21 +32,19 @@ import {
     AUTO_WIN_SETTING_KEY,
     DEFAULT_AUTO_WIN_SETTING,
     DEFAULT_INPUT_SETTING,
-    DEFAULT_MOTION_SETTING,
     DEFAULT_SOUND_SETTING,
     DEFAULT_STICKER_SETTING,
     type GameSound,
     INPUT_SETTING_KEY,
-    MOTION_SETTING_KEY,
     SOUND_SETTING_KEY,
     STICKER_SETTING_KEY,
     type SoundCue,
     VOICE_KINDS,
     type VoiceCue,
     type VoiceKind,
+    motionSettingStore,
     readAutoWinSetting,
     readInputSetting,
-    readMotionSetting,
     readSoundSetting,
     readStickerSetting,
 } from "@/entities/client";
@@ -311,9 +309,8 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
             history: getLobbyHistoryUrl(),
             replay: (seat) => replayPageUrl(gameId, seat),
         },
-        motionSetting: localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING),
+        motionSetting: motionSettingStore(),
         pageLoaderShownMs: pageLoaderShownMs(),
-        prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
         recoverHandoff: fetchGameHandoff,
         setBoardAppearance: applyBoardAppearanceChange,
         setLanguage: applyPageLocale,
@@ -348,6 +345,12 @@ function pageLoaderShownMs(): number {
         );
     const elapsed = draw === undefined ? performance.now() : draw.currentTime;
     return typeof elapsed === "number" ? elapsed : 0;
+}
+
+/** Lets `index.html`'s loader follow the Animations switch, which its styles alone know only as the system's choice. */
+function markPageLoaderMotion(): void {
+    const on = motionSettingStore().load().animations;
+    document.getElementById("page-loader")?.setAttribute("data-motion", on ? "on" : "off");
 }
 
 function pageFailedView(): TemplateResult {
@@ -463,6 +466,7 @@ const app = document.getElementById("app");
 if (app && !supportsBoardCss()) {
     render(unsupportedBrowserTemplate(getLobbyUrl()), app);
 } else if (app) {
+    markPageLoaderMotion();
     injectTileBodies(tileBodies);
     const tileSprite = startTileSprite();
     startRouter(

@@ -487,9 +487,10 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
 - A riichi stick the server has just accepted drops into its place, never crossing the seat's score, so the acceptance
   reads apart from the declaration. A replay and a watched game show the acceptance on its discard's stop, and the
   stick drops whether it came with the discard or after it. Revealed hands replace their backs tile by tile, without a flip.
-- Reduced motion, asked by the system or the Animations switch, disables travel and staged reveals. A fresh page, a
-  reconnect, a replay jump or a viewpoint change shows the requested position at once. A replay settles the previous
-  stop before the next move, so rapid stepping never waits for a backlog.
+- The Animations switch off disables travel and staged reveals. Until the player flips the switch, it follows the
+  system's reduced motion; their choice then wins over the system. A fresh page, a reconnect, a replay jump or a
+  viewpoint change shows the requested position at once. A replay settles the previous stop before the next move, so
+  rapid stepping never waits for a backlog.
 - A slide that must start on a beat rests inside its own keyframes instead of taking a delay (`leadIn`; the reason
   is `frontend/game_v2/src/entities/table/AGENTS.md`'s, Board motion).
 

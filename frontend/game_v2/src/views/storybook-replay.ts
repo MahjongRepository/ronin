@@ -1,6 +1,6 @@
 import { encode } from "@msgpack/msgpack";
 
-import { DEFAULT_MOTION_SETTING, DEFAULT_STICKER_SETTING, type GameSound } from "@/entities/client";
+import { DEFAULT_STICKER_SETTING, type GameSound, systemMotionSetting } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
 import { readReplayFile } from "@/entities/table";
 import { type LoadReplay, type ObserveFetch, type ReplayFetch } from "@/shared/api";
@@ -247,11 +247,10 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
                 replay: replayPageUrl("story", null),
             },
             location: { onPageHide: () => () => {}, replaceSearch: () => {}, search: story.search },
-            motionSetting: { load: () => DEFAULT_MOTION_SETTING, save: () => {} },
+            motionSetting: { load: systemMotionSetting, save: () => {} },
             openUrl: (url) => {
                 window.open(url, "_blank", "noopener");
             },
-            prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
             prefs: { load: () => story.prefs ?? DEFAULT_REPLAY_PREFS, save: () => {} },
             roundListOpen: story.roundListOpen ?? false,
             setBoardAppearance: applyBoardAppearanceChange,

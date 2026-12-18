@@ -12,26 +12,9 @@ export function timelineNow(): number {
     return typeof now === "number" ? now : performance.now();
 }
 
-/** Motion is off for the element: the system's reduced motion or the board's Animations switch. */
+/** Motion is off for the element: the board's Animations switch. */
 export function motionStopped(element: Element): boolean {
-    const reduced =
-        typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return reduced || element.closest('[data-motion="off"]') !== null;
-}
-
-/** Calls `onReduced` once the system asks for reduced motion; the function returned stops listening. */
-export function onReducedMotion(onReduced: () => void): () => void {
-    if (typeof matchMedia !== "function") {
-        return () => undefined;
-    }
-    const query = matchMedia("(prefers-reduced-motion: reduce)");
-    function listener(event: MediaQueryListEvent): void {
-        if (event.matches) {
-            onReduced();
-        }
-    }
-    query.addEventListener("change", listener);
-    return () => query.removeEventListener("change", listener);
+    return element.closest('[data-motion="off"]') !== null;
 }
 
 /** A staged result's own stages have ended, been cut short (a board hidden) or never run. */
@@ -101,14 +84,13 @@ function htmlElementOf(part: ElementPart): HTMLElement {
 /**
  * Marks a result's root staged on its first showing, once it is on the page, its stages timed from that showing
  * (`--stage-origin`). Its stages ending or cut short (a board hidden), a page or viewpoint turned, motion switched off
- * (the board's switch or the system's) or a later showing settles it for good.
+ * (the board's switch) or a later showing settles it for good.
  */
 class StageResult extends AsyncDirective {
     private decided = false;
     private settled = false;
     private page: number | null = null;
     private view: number | null = null;
-    private stopWatchingMotion: (() => void) | null = null;
     private element: HTMLElement | null = null;
 
     constructor(info: PartInfo) {
@@ -151,7 +133,6 @@ class StageResult extends AsyncDirective {
         }
         element.style.setProperty("--stage-origin", `${showsAt - timelineNow()}ms`);
         element.classList.add(STAGED_CLASS);
-        this.stopWatchingMotion = onReducedMotion(() => this.settle());
         this.settleWhenStagesEnd(element);
     }
 
@@ -174,8 +155,6 @@ class StageResult extends AsyncDirective {
 
     private settle(): void {
         this.settled = true;
-        this.stopWatchingMotion?.();
-        this.stopWatchingMotion = null;
         this.element?.classList.remove(STAGED_CLASS);
     }
 

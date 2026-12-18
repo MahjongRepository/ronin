@@ -216,18 +216,6 @@ describe("board motion", () => {
         expect(animations.every((animation) => animation.playState === "idle")).toBe(true);
         expect(host.querySelector(".board-motion")).toBeNull();
     });
-
-    it("shows the destination immediately without reading a tile when reduced motion is requested", async () => {
-        const media = matchMedia("(prefers-reduced-motion: reduce)");
-        vi.spyOn(media, "matches", "get").mockReturnValue(true);
-        vi.spyOn(window, "matchMedia").mockReturnValue(media);
-        await show(drawn(table(true)), { mode: "reset", sequence: 0 });
-        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
-        await show(discardDraw(table(true)), { mode: "step", sequence: 1 });
-        expect(animations).toHaveLength(0);
-        expect(hiddenTiles()).toBe(0);
-        expect(tileBoxReads()).toBe(0);
-    });
 });
 
 function riichiAccepted(state: TableState, seats: readonly number[]): TableState {

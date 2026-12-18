@@ -1,14 +1,12 @@
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import {
-    DEFAULT_MOTION_SETTING,
     DEFAULT_STICKER_SETTING,
     type GameSound,
-    MOTION_SETTING_KEY,
     STICKER_SETTING_KEY,
     type SoundCue,
     type SoundSetting,
-    readMotionSetting,
+    motionSettingStore,
     readStickerSetting,
 } from "@/entities/client";
 import {
@@ -249,9 +247,8 @@ export function mountReplay(
         copyText,
         links,
         location,
-        motionSetting: localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING),
+        motionSetting: motionSettingStore(),
         openUrl: (url) => opened.push(url),
-        prefersReducedMotion: () => false,
         prefs: store,
         setBoardAppearance: applyBoardAppearanceChange,
         setLanguage,

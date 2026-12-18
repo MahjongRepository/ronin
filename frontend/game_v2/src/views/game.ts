@@ -86,7 +86,6 @@ export interface GameViewDeps {
     readonly inputSetting: LocalStore<InputSetting>;
     readonly motionSetting: LocalStore<MotionSetting>;
     readonly stickerSetting: LocalStore<StickerSetting>;
-    readonly prefersReducedMotion: () => boolean;
     readonly autoWinSetting: LocalStore<AutoWinSetting>;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
@@ -456,7 +455,7 @@ class GameViewController {
             const before = this.state;
             const sentAt = this.ui.discardPreview?.at ?? null;
             const { effects, preview, state } = stepPreviewedClient(before, next);
-            const motion = this.ui.animationsOn && !this.deps.prefersReducedMotion();
+            const motion = this.ui.animationsOn;
             this.state = state;
             this.ui = stepPlayUi(state, this.ui, { ...preview, kind: "discard_preview", motion });
             this.ui = stepPlayUi(

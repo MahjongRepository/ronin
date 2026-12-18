@@ -8,7 +8,6 @@ import {
     type StageGate,
     firstShowingAt,
     motionStopped,
-    onReducedMotion,
     stagesAtFirst,
     stagingOver,
     timelineNow,
@@ -58,7 +57,6 @@ class CountSeatFigure extends AsyncDirective {
     private settled = false;
     private timer: ReturnType<typeof setTimeout> | null = null;
     private frame: number | null = null;
-    private stopWatchingMotion: (() => void) | null = null;
 
     constructor(info: PartInfo) {
         super(info);
@@ -103,7 +101,6 @@ class CountSeatFigure extends AsyncDirective {
             return;
         }
         this.write(null);
-        this.stopWatchingMotion = onReducedMotion(() => this.settle());
         this.timer = setTimeout(
             () => this.firstFrame(startsAt),
             Math.max(0, startsAt - timelineNow()),
@@ -142,12 +139,6 @@ class CountSeatFigure extends AsyncDirective {
         }
         this.frame = null;
         this.settled = true;
-        this.unwatchMotion();
-    }
-
-    private unwatchMotion(): void {
-        this.stopWatchingMotion?.();
-        this.stopWatchingMotion = null;
     }
 
     private motionGone(): boolean {
@@ -156,7 +147,6 @@ class CountSeatFigure extends AsyncDirective {
 
     private settle(): void {
         this.settled = true;
-        this.unwatchMotion();
         if (this.timer !== null) {
             clearTimeout(this.timer);
             this.timer = null;

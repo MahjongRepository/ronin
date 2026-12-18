@@ -20,7 +20,7 @@ page's, the replay's wait to be saved).
   ends on its own panel.
 - The board also takes a focus found on the page's body (a page opened mid-game); a panel's own focus takes it
   from there.
-- Each live step samples the motion gate (Animations on, no system reduced motion) once and gives that one sample to
+- Each live step samples the motion gate (the Animations switch) once and gives that one sample to
   the discard preview's step and the clacks, so projection and sound never disagree.
 - The clack is confirmed-only: it is scheduled when the real discard arrives, never by the preview, for the landing
   the driver's clock predicts. When a busy page makes the board start a flight again from its source

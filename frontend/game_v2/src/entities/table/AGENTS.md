@@ -51,8 +51,9 @@ The game table model and board UI. `entities/client` steps it; views read the ta
 
 Its look is `docs/game-client-look.md` (Tile motion).
 
-- Motion is presentation only. The player's Animations switch turns it off as the system's reduced motion does
-  (`data-motion` on the board, the `reduced-motion` mixin), and it never delays the table, decisions or server
+- Motion is presentation only. The player's Animations switch alone turns it off (`data-motion` on the board, the
+  `reduced-motion` mixin); the system's reduced motion only sets the switch until the player flips it
+  (`motionSettingStore`), so nothing on the board reads the media query. It never delays the table, decisions or server
   input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one.
 - The mapper preserves physical tile ids across hands, rivers and both tiles of an added-kan stack; concealed hands
   keep anonymous slots, never invented ids, and an id reused in a new round never animates from its place in the

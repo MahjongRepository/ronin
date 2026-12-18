@@ -10,11 +10,7 @@ import {
 } from "@ronin/shared/input-setting";
 import { localStore } from "@ronin/shared/local-store";
 import { type Locale } from "@ronin/shared/locale";
-import {
-    DEFAULT_MOTION_SETTING,
-    MOTION_SETTING_KEY,
-    readMotionSetting,
-} from "@ronin/shared/motion-setting";
+import { motionSettingStore } from "@ronin/shared/motion-setting";
 import { type MountedView } from "@ronin/shared/router";
 import {
     DEFAULT_SOUND_SETTING,
@@ -69,7 +65,7 @@ function accountTabs(
 }
 
 const soundStore = localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING);
-const motionStore = localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING);
+const motionStore = motionSettingStore();
 const stickerStore = localStore(STICKER_SETTING_KEY, readStickerSetting, DEFAULT_STICKER_SETTING);
 const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
 const autoWinStore = localStore(AUTO_WIN_SETTING_KEY, readAutoWinSetting, DEFAULT_AUTO_WIN_SETTING);

@@ -194,7 +194,7 @@ export function gameTemplate(props: GameViewProps): TemplateResult {
     return html`
         <div
             class="game ${waiting ? "game--loading page-loading" : ""}"
-            data-motion=${waiting && !display.animationsOn ? "off" : nothing}
+            data-motion=${display.animationsOn ? nothing : "off"}
         >
             <div class="game__rotate">${RotatePanel(display, onCommand)}</div>
             <div class="game__play board-page">

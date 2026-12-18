@@ -1,3 +1,4 @@
+import { systemMotionSetting } from "@ronin/shared/motion-setting";
 import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing } from "lit-html";
 
@@ -55,13 +56,13 @@ export interface RoundEndDisplayProps {
     readonly controls?: TemplateResult;
     /** The result is shown to be staged (`ResultPresentation` held or staged): its first showing stages, motion on. */
     readonly staged?: boolean;
-    /** The player's Animations switch; off, nothing stages and a staging under way settles. */
+    /** The player's Animations switch, the system's choice when omitted; off, nothing stages and a staging under way settles. */
     readonly animationsOn?: boolean;
 }
 
 function stageGate(props: RoundEndDisplayProps): StageGate {
     return {
-        motion: props.animationsOn !== false,
+        motion: props.animationsOn ?? systemMotionSetting().animations,
         page: props.display.page,
         staged: props.staged === true,
         view: props.display.seats.find((seat) => seat.position === "bottom")?.seat ?? -1,

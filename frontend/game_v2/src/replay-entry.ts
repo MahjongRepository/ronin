@@ -1,10 +1,8 @@
 import {
-    DEFAULT_MOTION_SETTING,
     DEFAULT_STICKER_SETTING,
     type GameSound,
-    MOTION_SETTING_KEY,
     STICKER_SETTING_KEY,
-    readMotionSetting,
+    motionSettingStore,
     readStickerSetting,
 } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, readReplayPrefs } from "@/entities/replay";
@@ -69,11 +67,10 @@ export function mountReplay(host: HTMLElement, gameId: string, page: ReplayPage)
             replay: replayPageUrl(gameId, null),
         },
         location: { onPageHide, replaceSearch, search: window.location.search },
-        motionSetting: localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING),
+        motionSetting: motionSettingStore(),
         openUrl: (url) => {
             window.open(url, "_blank", "noopener");
         },
-        prefersReducedMotion: () => matchMedia("(prefers-reduced-motion: reduce)").matches,
         prefs: localStore(REPLAY_PREFS_KEY, readReplayPrefs, DEFAULT_REPLAY_PREFS),
         setBoardAppearance: applyBoardAppearanceChange,
         setLanguage: applyPageLocale,

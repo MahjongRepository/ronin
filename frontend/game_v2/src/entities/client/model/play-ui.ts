@@ -1,5 +1,4 @@
 import { DEFAULT_INPUT_SETTING } from "@ronin/shared/input-setting";
-import { DEFAULT_MOTION_SETTING } from "@ronin/shared/motion-setting";
 import { DEFAULT_STICKER_SETTING } from "@ronin/shared/sticker-setting";
 
 import { type TileFace, type TileSpriteStatus } from "@/entities/tile";
@@ -138,7 +137,7 @@ export interface PlayUi {
 }
 
 export const NO_PLAY_UI: PlayUi = {
-    animationsOn: DEFAULT_MOTION_SETTING.animations,
+    animationsOn: true,
     armedTile: null,
     browserBars: false,
     canEnterFullscreen: false,

@@ -38,10 +38,6 @@ $layers: (
 }
 
 @mixin reduced-motion {
-    @media (prefers-reduced-motion: reduce) {
-        @content;
-    }
-
     :where([data-motion="off"]) & {
         @content;
     }

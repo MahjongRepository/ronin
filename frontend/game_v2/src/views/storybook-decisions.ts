@@ -15,6 +15,7 @@ import {
     startGameClient,
     stepGameClient,
     stepPlayUi,
+    systemMotionSetting,
 } from "@/entities/client";
 import { browserClock } from "@/shared/clock";
 import { getLobbyHistoryUrl, replayPageUrl } from "@/shared/config";
@@ -103,6 +104,7 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
     const waitId = decisionOf(state)?.waitId ?? null;
     const picked = {
         ...NO_PLAY_UI,
+        animationsOn: systemMotionSetting().animations,
         confirmingLeave: confirmingLeave ?? false,
         noticeSheet: noticeSheet ?? null,
         riichiPickWaitId: pickRiichi ? waitId : null,

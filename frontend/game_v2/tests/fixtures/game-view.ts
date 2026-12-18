@@ -7,7 +7,6 @@ import { WIRE_GAME_JOINED, WIRE_GAME_STARTED, WIRE_ROUND_STARTED } from "#tests/
 import {
     DEFAULT_AUTO_WIN_SETTING,
     DEFAULT_INPUT_SETTING,
-    DEFAULT_MOTION_SETTING,
     DEFAULT_STICKER_SETTING,
     type SoundCue,
     type SoundSetting,
@@ -95,7 +94,6 @@ export interface FakeOverrides {
     readonly inputSetting?: GameViewDeps["inputSetting"];
     readonly motionSetting?: GameViewDeps["motionSetting"];
     readonly stickerSetting?: GameViewDeps["stickerSetting"];
-    readonly prefersReducedMotion?: boolean;
     readonly pageLoaderShownMs?: number;
     readonly autoWinSetting?: GameViewDeps["autoWinSetting"];
     readonly setLanguage?: GameViewDeps["setLanguage"];
@@ -170,11 +168,10 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
             },
         },
         motionSetting: overrides.motionSetting ?? {
-            load: () => DEFAULT_MOTION_SETTING,
+            load: () => ({ animations: true }),
             save: () => {},
         },
         pageLoaderShownMs: overrides.pageLoaderShownMs ?? 1000,
-        prefersReducedMotion: () => overrides.prefersReducedMotion ?? false,
         recoverHandoff:
             overrides.recoverHandoff ??
             (() => Promise.reject(new Error("the tab holds a handoff"))),

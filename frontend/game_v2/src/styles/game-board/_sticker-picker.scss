@@ -65,11 +65,6 @@ $ring-length: 2 * math.$pi * $ring-radius;
         stroke-dasharray: $ring-length;
         stroke-dashoffset: $ring-length;
         animation: sticker-cooldown var(--sticker-cooldown-ms) linear forwards;
-
-        @media (prefers-reduced-motion: reduce) {
-            animation-duration: var(--sticker-cooldown-ms) !important;
-            animation-delay: 0s !important;
-        }
     }
 }
 

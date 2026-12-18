@@ -108,7 +108,6 @@ export interface ReplayViewDeps {
     /** Whether the board animates, a setting the live game shares. */
     readonly motionSetting: LocalStore<MotionSetting>;
     readonly stickerSetting: LocalStore<StickerSetting>;
-    readonly prefersReducedMotion: () => boolean;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
     readonly setBoardAppearance: SetBoardAppearance;
@@ -468,11 +467,7 @@ class ReplayViewController {
     }
 
     private motionEffective(): boolean {
-        return (
-            this.screen.kind === "loaded" &&
-            this.screen.animationsOn &&
-            !this.deps.prefersReducedMotion()
-        );
+        return this.screen.kind === "loaded" && this.screen.animationsOn;
     }
 
     /** Keep one timer armed to the screen's deadline, unless it is the one already armed. */

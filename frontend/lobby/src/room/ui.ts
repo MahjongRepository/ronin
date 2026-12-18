@@ -1,9 +1,4 @@
-import { localStore } from "@ronin/shared/local-store";
-import {
-    DEFAULT_MOTION_SETTING,
-    MOTION_SETTING_KEY,
-    readMotionSetting,
-} from "@ronin/shared/motion-setting";
+import { motionSettingStore } from "@ronin/shared/motion-setting";
 import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
@@ -60,7 +55,7 @@ const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
     failed: "room.share.failed",
 };
 
-const motionSetting = localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING);
+const motionSetting = motionSettingStore();
 
 interface RoomPage {
     actions: ActionCallbacks;

@@ -47,8 +47,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #page-loader::before {
+    #page-loader:not([data-motion="on"])::before {
         animation: none;
+    }
+
+    #page-loader[data-motion="on"]::before {
+        animation-duration: 1.6s !important;
+        animation-delay: 0.2s !important;
+        animation-iteration-count: infinite !important;
     }
 }
 

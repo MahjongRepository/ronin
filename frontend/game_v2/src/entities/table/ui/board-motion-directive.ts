@@ -38,7 +38,6 @@ class AnimateBoard extends AsyncDirective {
     private queued: PendingMotion | null = null;
     private stickPlates: readonly BoardNameplate[] | null = null;
     private player: BoardMotionPlayer | null = null;
-    private media: MediaQueryList | null = null;
     private observer: ResizeObserver | null = null;
     private size = "";
     private renderVersion = 0;
@@ -229,19 +228,10 @@ class AnimateBoard extends AsyncDirective {
     }
 
     private motionAllowed(board: HTMLElement | null): board is HTMLElement {
-        return (
-            board !== null &&
-            this.animationsOn &&
-            this.media?.matches !== true &&
-            typeof board.animate === "function"
-        );
+        return board !== null && this.animationsOn && typeof board.animate === "function";
     }
 
     private observe(): void {
-        if (this.media === null && typeof matchMedia === "function") {
-            this.media = matchMedia("(prefers-reduced-motion: reduce)");
-            this.media.addEventListener("change", this.cancel);
-        }
         if (
             this.observer !== null ||
             this.board === null ||
@@ -275,8 +265,6 @@ class AnimateBoard extends AsyncDirective {
         this.cancel();
         this.observer?.disconnect();
         this.observer = null;
-        this.media?.removeEventListener("change", this.cancel);
-        this.media = null;
         this.cue = undefined;
         this.previewId = null;
     }

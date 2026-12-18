@@ -99,11 +99,7 @@ function strays(press: Press, clientX: number, clientY: number): boolean {
 }
 
 function movesNothing(board: HTMLElement): boolean {
-    const view = board.ownerDocument.defaultView;
-    return (
-        board.closest('[data-motion="off"]') !== null ||
-        view?.matchMedia("(prefers-reduced-motion: reduce)").matches === true
-    );
+    return board.closest('[data-motion="off"]') !== null;
 }
 
 /**
