@@ -37,6 +37,7 @@ import {
     Tile,
     type TileAction,
     TileBack,
+    doraFace,
 } from "@/entities/tile";
 import { formatList, t } from "@/shared/i18n";
 
@@ -49,6 +50,7 @@ import { HonbaStickIcon } from "./honba-stick-icon";
 import { Nameplates, type SeatView } from "./nameplate";
 import { fadeMatchResult, holdPanel } from "./panel-motion-directive";
 import { RiichiStickIcon } from "./riichi-stick-icon";
+import { alignShine } from "./shine-sync";
 import { StickerMenus, type StickerMutesProps } from "./sticker-mutes";
 import { TileCountsPanel } from "./tile-counts-panel";
 
@@ -105,7 +107,7 @@ interface GameBoardProps {
     readonly overlayKey?: string;
     /** The bottom seat is furiten: a played board labels its hand with the mark. */
     readonly furiten?: boolean;
-    /** Whether pointing at a tile of the bottom hand tints the table's other tiles of its kind. */
+    /** Whether pointing at a tile of the bottom hand tints the table's other tiles of its kind, and the dora shine. */
     readonly hints?: boolean;
     /** The play switches, in their slot on the foreground band's side away from the decisions. */
     readonly switches?: TemplateResult;
@@ -151,7 +153,11 @@ function handRevealed(player: BoardPlayerDisplay | null): boolean {
 function MeldsArea(seat: SeatPosition, player: BoardPlayerDisplay | null): TemplateResult {
     const melds = player?.melds ?? [];
     return html`<div class="board-area board-melds board-area--${seat}-melds" data-area="${seat}-melds">
-        ${melds.toReversed().map((tiles) => Meld(tiles, { turn: SEAT_TURNS[seat] }))}
+        ${melds
+            .map((tiles, index) =>
+                Meld(tiles, { source: index === player?.sourceMeld, turn: SEAT_TURNS[seat] }),
+            )
+            .toReversed()}
     </div>`;
 }
 
@@ -255,6 +261,11 @@ function Zones(): TemplateResult {
 }
 
 const DORA_SLOTS = 5;
+
+/** The kinds the turned indicators make dora, each once, as the board's `data-dora` lists them. */
+function doraKinds({ doraIndicators }: BoardCenterInfo): string {
+    return [...new Set(doraIndicators.map(doraFace))].join(" ");
+}
 
 /**
  * The pooled counters: the dora indicators turned so far, a back in each slot still to turn, and the table's honba and
@@ -529,7 +540,9 @@ function GameBoard(props: GameBoardProps): TemplateResult {
             class="${boardClass}"
             ?data-compass-dora=${compassDora}
             data-ronpai=${state?.ronpaiKinds?.length ? state.ronpaiKinds.join(" ") : nothing}
+            data-dora=${props.hints && state?.center.doraIndicators.length ? doraKinds(state.center) : nothing}
             data-motion=${animationsOn ? nothing : "off"}
+            @animationstart=${alignShine}
             ${props.input ?? nothing}
             ${sizeBoard(
                 {

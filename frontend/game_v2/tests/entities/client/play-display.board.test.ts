@@ -255,9 +255,13 @@ describe("playDisplay callouts", () => {
         expect(reconnected.boardMotion.mode).toBe("reset");
     });
 
-    it("calls a kan open to chankan once, as its meld lands: not again for its prompt, nor for the prompt a reconnect re-sends", () => {
+    it("calls a kan open to chankan once, as its meld lands: not again for its prompt, nor for the prompt a reconnect re-sends, and names it the offer's unmarked source", () => {
         function callsAt(label: string): LiveClient["calls"] {
             return checkpointState("chankan_passed_seat_3", label).calls;
+        }
+        function sourceAt(label: string): number | undefined {
+            return playDisplay(checkpointState("chankan_passed_seat_3", label), NO_PLAY_UI).board
+                ?.players[2].sourceMeld;
         }
         const kan = {
             calls: [{ kind: "kan", seat: 1 }],
@@ -272,6 +276,7 @@ describe("playDisplay callouts", () => {
             checkpointState("chankan_passed_seat_3", "prompt re-sent").now,
         ).toBeGreaterThanOrEqual(kan.until);
         expect(callsAt("prompt re-sent")).toBeNull();
+        expect([sourceAt("kan"), sourceAt("chankan prompt")]).toEqual([undefined, 0]);
     });
 
     it("calls each of two kans one seat declares in quick succession", () => {

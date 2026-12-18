@@ -47,6 +47,13 @@ function injectTileSprite(sprite: string): void {
     document.documentElement.dataset.tileSprite = "ready";
 }
 
+/**
+ * The dora shine's light, which `.tile__shine-band` fills in its face's unit square: a long streak of warm glaze
+ * light rising to the right, soft at its edges and tapering to nothing at its ends; and the masks that fade it out
+ * toward the face's four sides, so it never ends in a line.
+ */
+const SHINE_GRADIENT = `<defs><radialGradient id="tile-shine" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(.5 .5) rotate(-50) scale(1.15 .17)"><stop offset="0" style="stop-color: var(--ronin-tile-glaze-light)" stop-opacity="0.9"/><stop offset="0.3" style="stop-color: var(--ronin-tile-glaze-light)" stop-opacity="0.84"/><stop offset="0.55" style="stop-color: var(--ronin-tile-glaze-light)" stop-opacity="0.52"/><stop offset="0.75" style="stop-color: var(--ronin-tile-glaze-light)" stop-opacity="0.18"/><stop offset="0.9" style="stop-color: var(--ronin-tile-glaze-light)" stop-opacity="0.04"/><stop offset="1" style="stop-color: var(--ronin-tile-glaze-light)" stop-opacity="0"/></radialGradient><linearGradient id="tile-shine-fade-across" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.1" stop-color="#fff"/><stop offset="0.9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="tile-shine-fade-down" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.1" stop-color="#fff"/><stop offset="0.9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="tile-shine-across" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1" height="1"><rect width="1" height="1" fill="url(#tile-shine-fade-across)"/></mask><mask id="tile-shine-down" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1" height="1"><rect width="1" height="1" fill="url(#tile-shine-fade-down)"/></mask></defs>`;
+
 function injectTileBodies(bodies: string): void {
     const container = document.createElement("div");
     container.innerHTML = bodies;
@@ -55,6 +62,7 @@ function injectTileBodies(bodies: string): void {
         throw new Error("the tile body sprite holds no body symbol");
     }
     sprite.setAttribute("aria-hidden", "true");
+    sprite.insertAdjacentHTML("afterbegin", SHINE_GRADIENT);
     Object.assign(sprite.style, {
         height: "0",
         overflow: "hidden",
@@ -62,6 +70,10 @@ function injectTileBodies(bodies: string): void {
         width: "0",
     });
     document.body.prepend(sprite);
+}
+
+function isRedFive(face: TileFace): boolean {
+    return face.startsWith("0");
 }
 
 function placeholderFace(face: TileFace): string {
@@ -97,7 +109,7 @@ function Tile(face: TileFace, show: "face" | "back", options: TileOptions = {}) 
     }
     const body = bodyOf("face", options);
     const labels = options.labels === undefined ? pageTileLabels() : options.labels;
-    return html`<span class="tile" style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)}>${FaceBody(face, body, labels)}</span>`;
+    return html`<span class="tile" style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)} ?data-aka=${isRedFive(face)}>${FaceBody(face, body, labels)}</span>`;
 }
 
 function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
@@ -114,10 +126,32 @@ function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
         surface: { height: body.top, left: 0, top: 0, width: body.across },
         turn: body.artTurn,
     });
-    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g clip-path="url(#${body.id}-outline)"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg><rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
+    const lyingShine = { height: inBodyUnits(body.top), top: "0", width };
+    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g clip-path="url(#${body.id}-outline)"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg>${Shine(lyingShine)}<rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
 }
 
 const BODY_VIEW_HEIGHT = BODY_VIEW_WIDTH * STANDING_BODY.height;
+
+/** Where a shine crosses a tile, in body units: its face surface, never its edge. */
+interface ShineSurface {
+    readonly height: string;
+    readonly top: string;
+    readonly width: string;
+}
+
+const STANDING_SHINE: ShineSurface = {
+    height: inBodyUnits(STANDING_BODY.footStart - STANDING_BODY.frontStart),
+    top: inBodyUnits(STANDING_BODY.frontStart),
+    width: inBodyUnits(1),
+};
+
+/**
+ * The dora shine over a face's surface, hidden unless the board's hints mark the tile dora and motion is on: the band
+ * that sweeps over the ink. The band is twice the face, so its ends never show as it moves.
+ */
+function Shine({ height, top, width }: ShineSurface) {
+    return svg`<svg class="tile__shine" y="${top}" width="${width}" height="${height}" viewBox="0 0 1 1" preserveAspectRatio="none"><g mask="url(#tile-shine-across)"><g mask="url(#tile-shine-down)"><rect class="tile__shine-band" x="-0.5" y="-0.5" width="2" height="2"/></g></g></svg>`;
+}
 const FACE_LABEL_INSET = { baseline: 128, right: 19 } as const;
 const SUITS_BUT_HONORS: readonly FaceSuit[] = ["m", "p", "s"];
 
@@ -295,7 +329,7 @@ function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels
         },
         turn: 0,
     });
-    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><g clip-path="url(#body-standing-outline)"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: STANDING_BODY.faceForeshortening, turned: false } })}</svg><rect class="tile__tint" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/></g></svg>`}</span>`;
+    return html`<span class="tile tile--standing" data-tile-kind=${plainFace(face)} ?data-aka=${isRedFive(face)}>${svg`<svg viewBox="0 0 ${BODY_VIEW_WIDTH} ${BODY_VIEW_HEIGHT}" aria-label="${spokenTileName(face)}"><g clip-path="url(#body-standing-outline)"><use href="#body-standing" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/><svg class="tile__face" x="0" y="0" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: STANDING_BODY.faceForeshortening, turned: false } })}</svg>${Shine(STANDING_SHINE)}<rect class="tile__tint" width="${BODY_VIEW_WIDTH}" height="${BODY_VIEW_HEIGHT}"/></g></svg>`}</span>`;
 }
 
 /**

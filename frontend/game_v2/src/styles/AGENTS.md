@@ -98,7 +98,9 @@ below).
   box of a fractional size paints off its layout box, below its row's baseline.
 - **A face-up tile's tint is `--tile-tint`**, read by `.tile__tint`, a rectangle multiplied over the tile's body and
   face inside the one group that clips all three to the body's outline; clipped apart from the body, it leaves a light
-  fringe on the tile's antialiased edge. `_tile-match.scss` scopes its `:has()` to the own row: one on the whole
+  fringe on the tile's antialiased edge. The dora shine (`.tile__shine`) is in the same group, clipped to the face's surface and
+  faded by masks toward its sides, so it never crosses the edge or ends in a line: over the ink, under the tint, and
+  only while motion is on. `_tile-match.scss` scopes its `:has()` to the own row: one on the whole
   board re-evaluates on every tile move, at twice the style cost.
 - **Paint order replaces masks; nothing masks a seam** (the order is the spec's, Principles). Where DOM order runs
   up the screen the components set the slots' `z-index` from the seat's turn; the right strip's order is

@@ -30,7 +30,7 @@ import {
 } from "@/entities/table";
 import { type HandTile, type TileAction, kindFace } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
-import { seatDistance } from "@/shared/protocol";
+import { CALL_TYPE, seatDistance, tileType } from "@/shared/protocol";
 
 import {
     type NoticeSheetDisplay,
@@ -61,7 +61,7 @@ import {
 import { projectedTable } from "./discard-preview";
 import { type HandOrder, arrangedHand, currentHandOrder } from "./hand-order";
 import { takesIntent } from "./intents";
-import { startConfirmOf } from "./pending";
+import { decisionOf, startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
 import { type PlayAction, type PlayCommand, type PlayUi, intentCommand } from "./play-ui";
@@ -245,11 +245,38 @@ function tableForCompass(table: TableState): TableState {
     return { ...table, players };
 }
 
+/**
+ * The kan an open chankan offer names, by its seat's board position and its index in that seat's melds: the meld holding
+ * a tile of the named kind, since the named tile may be a closed kan's face-down end. Null with no chankan open.
+ */
+function chankanSource(
+    state: LiveClient,
+    table: TableState,
+): { readonly position: number; readonly meld: number } | null {
+    const decision = decisionOf(state);
+    if (
+        decision?.kind !== "call" ||
+        decision.callType !== CALL_TYPE.CHANKAN ||
+        state.viewerSeat === null
+    ) {
+        return null;
+    }
+    const kind = tileType(decision.tileId);
+    const melds = table.players.find((player) => player.seat === decision.fromSeat)?.melds ?? [];
+    const meld = melds.findIndex((record) =>
+        record.tileIds.some((tileId) => tileType(tileId) === kind),
+    );
+    return meld === -1
+        ? null
+        : { meld, position: seatDistance(state.viewerSeat, decision.fromSeat) };
+}
+
 function viewerBoard(
-    { viewerSeat }: LiveClient,
+    state: LiveClient,
     table: TableState,
     { order, plays }: { order: HandOrder | null; plays: ReadonlyMap<number, TilePlay> },
 ): BoardDisplayState | null {
+    const { viewerSeat } = state;
     if (viewerSeat === null) {
         return null;
     }
@@ -261,11 +288,15 @@ function viewerBoard(
         return null;
     }
     const [bottom, right, top, left] = board.players;
+    const source = chankanSource(state, table);
+    function marked(player: BoardPlayerDisplay, position: number): BoardPlayerDisplay {
+        return source?.position === position ? { ...player, sourceMeld: source.meld } : player;
+    }
     const players: BoardDisplayState["players"] = [
-        playHand(arrangedHand(bottom, order), plays),
-        right,
-        top,
-        left,
+        marked(playHand(arrangedHand(bottom, order), plays), 0),
+        marked(right, 1),
+        marked(top, 2),
+        marked(left, 3),
     ];
     return { ...board, players };
 }

@@ -1,0 +1,61 @@
+@use "@/styles/tile-match" as match;
+
+$shine-period: 2.1s;
+$shined: ":is(.board-table, .board-local) :is(.discards, .meld:not(.meld--source), .hand) :not(.discard-tile--last) >";
+
+.tile__shine {
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.tile__shine-band {
+    fill: url("#tile-shine");
+    transform-box: view-box;
+    opacity: 0;
+    animation:
+        tile-shine-travel $shine-period linear infinite,
+        tile-shine-glow $shine-period ease-in-out infinite;
+}
+
+@mixin shines($dora, $tile) {
+    .game-board--hints#{$dora}:not([data-motion="off"]) #{$shined} #{$tile} .tile__shine {
+        display: inline;
+    }
+}
+
+@include shines("", "[data-aka]");
+
+@each $suit, $size in match.$suit-sizes {
+    @for $rank from 1 through $size {
+        $kind: "#{$rank}#{$suit}";
+
+        @include shines('[data-dora~="#{$kind}"]', '[data-tile-kind="#{$kind}"]');
+    }
+}
+
+@keyframes tile-shine-travel {
+    0% {
+        transform: translate(-55%, -46%);
+    }
+
+    26.2%,
+    100% {
+        transform: translate(55%, 46%);
+    }
+}
+
+@keyframes tile-shine-glow {
+    0% {
+        opacity: 0;
+    }
+
+    13% {
+        opacity: 0.88;
+    }
+
+    26.2%,
+    100% {
+        opacity: 0;
+    }
+}

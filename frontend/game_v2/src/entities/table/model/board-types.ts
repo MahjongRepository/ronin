@@ -118,6 +118,8 @@ interface BoardPlayerDisplay {
     readonly drawnTile?: HandTile;
     /** Each meld laid out, oldest first. */
     readonly melds: readonly (readonly MeldTile[])[];
+    /** The meld an open chankan offer names, by its index in `melds`: an action source, never marked. */
+    readonly sourceMeld?: number;
     readonly discards: readonly DiscardTile[];
 }
 

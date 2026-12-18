@@ -7,6 +7,8 @@ import { Tile, type TileLayout, lyingSlotStyle } from "./tile";
 
 interface MeldLayout {
     readonly turn?: SeatTurn;
+    /** The meld is an open offer's source, which nothing marks. */
+    readonly source?: boolean;
 }
 
 function tileLayout({ turn }: MeldLayout, sideways: boolean, joined = false): TileLayout {
@@ -75,7 +77,7 @@ function joinedInMeld({ turn }: MeldLayout, index: number, count: number): boole
 
 /** Render a meld from its laid tiles (`meldTiles` lays a recorded meld out), faces like a hand's and a river's. */
 function Meld(tiles: readonly MeldTile[], layout: MeldLayout = {}): TemplateResult {
-    return html`<span class="meld"
+    return html`<span class="meld${layout.source === true ? " meld--source" : ""}"
         >${tiles.map((tile, index) =>
             MeldTileView(tile, layout, {
                 joined: joinedInMeld(layout, index, tiles.length),
