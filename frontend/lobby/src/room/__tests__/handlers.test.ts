@@ -220,6 +220,7 @@ describe("buildMessageHandlers start intent", () => {
         ]);
         expect(send).toHaveBeenCalledExactlyOnceWith({
             bots: { hard: 3 },
+            quick: true,
             tsumogiri: 0,
             type: "start_game",
         });

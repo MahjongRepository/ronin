@@ -5,7 +5,9 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+
+from app.bot_pool import BotLevel
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -22,6 +24,19 @@ class LobbyPlayerInfo(BaseModel):
     ready: bool
     is_bot: bool
     is_owner: bool
+
+
+class RoomSettings(BaseModel):
+    """
+    The game settings a custom table started its game with, which its follow room offers again.
+
+    The bots are counts per level, not seats: the game server seats everyone by the seed.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    bots: dict[BotLevel, int]
+    tsumogiri: int
 
 
 @dataclass
@@ -56,6 +71,8 @@ class LobbyRoom:
     arrival still seated. ``name`` is the label players see; ``room_id`` stays the identifier in URLs and logs.
     ``kicked_user_ids`` are the users the owner removed, refused for the room's lifetime. An unlisted room is left off
     the lobby's list of open rooms, so a table meant to start at once never flashes there; its link still admits.
+    ``settings`` are a follow room's remembered game settings, else None. ``hold_for`` is the whole set of users a
+    follow room is held for, off the lobby's list whatever ``listed`` says; empty means no hold.
     """
 
     room_id: str
@@ -66,6 +83,8 @@ class LobbyRoom:
     created_at: float = field(default_factory=time.monotonic)
     seats: list[RoomMember | None] = field(default_factory=lambda: [None] * TOTAL_SEATS)
     kicked_user_ids: set[str] = field(default_factory=set)
+    settings: RoomSettings | None = None
+    hold_for: frozenset[str] = frozenset()
     _arrivals: Iterator[int] = field(default_factory=itertools.count, init=False, repr=False)
 
     @property
@@ -133,6 +152,12 @@ class LobbyRoom:
                 return i
 
         return None
+
+    def has_seat_for(self, user_id: str) -> bool:
+        """
+        Check if the user could be seated here: their own seat to take over, or a bot seat.
+        """
+        return self.member_of_user(user_id) is not None or self.first_open_seat() is not None
 
     def seat_of(self, connection_id: str) -> int | None:
         """

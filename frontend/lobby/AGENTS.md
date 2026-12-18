@@ -116,6 +116,8 @@ one-shot start intent in `sessionStorage` (`room/start-intent.ts`), which the ro
 first `room_joined` only.
 
 * The intent is spent whether or not it fires, so a reconnect or an ownership change never starts a game.
+* Only the intent's start carries `quick: true`, so its game opens no follow room; the Start button's never
+  does, even in a tile's room.
 * It is not in the URL, so a shared room link never starts one.
 * Storage the browser refuses keeps or returns nothing, so the room opens for manual play.
 * The tile creates its room unlisted, so other lobby pages never see a table flash in and out before

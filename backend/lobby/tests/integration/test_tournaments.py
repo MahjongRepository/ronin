@@ -447,7 +447,10 @@ def test_events_socket__when_key_is_invalid_and_origin_missing__should_close_una
     assert refusal.value.code == 4001
 
 
-def test_game_exit__when_game_belongs_to_tournament__should_redirect_to_tournament_page(app, client, tournament_id):
+@pytest.mark.parametrize("action", ["exit", "continue"])
+def test_game_exit__when_game_belongs_to_tournament__should_redirect_to_tournament_page(
+    app, client, tournament_id, action
+):
     tournament_game = TournamentGame(
         game_id="cup-game-1",
         tournament_id=tournament_id,
@@ -456,7 +459,7 @@ def test_game_exit__when_game_belongs_to_tournament__should_redirect_to_tourname
     )
     client.portal.call(app.state.tournament_repo.add_game, tournament_game)
 
-    response = client.get("/games/cup-game-1/exit", follow_redirects=False)
+    response = client.get(f"/games/cup-game-1/{action}", follow_redirects=False)
 
     assert response.status_code == 303
     assert response.headers["location"] == f"/tournaments/{tournament_id}"

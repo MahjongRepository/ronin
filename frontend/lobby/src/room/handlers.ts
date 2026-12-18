@@ -221,7 +221,7 @@ function reconnectOnResume(state: RoomState, rejoin: () => void): void {
     rejoin();
 }
 
-function sendStartGame(state: RoomState, render: RenderRoom): void {
+function sendStartGame(state: RoomState, render: RenderRoom, quick: boolean): void {
     if (!state.socket || state.startPending || !canAct(state) || !canSendStart(state)) {
         return;
     }
@@ -232,6 +232,7 @@ function sendStartGame(state: RoomState, render: RenderRoom): void {
     );
     state.startPending = state.socket.send({
         bots,
+        quick,
         tsumogiri: countPicks(state, TSUMOGIRI),
         type: "start_game",
     });
@@ -245,7 +246,7 @@ function startFromIntent(state: RoomState, render: RenderRoom): void {
         return;
     }
     markOpenSeats(state, level);
-    sendStartGame(state, render);
+    sendStartGame(state, render, true);
 }
 
 function buildMessageHandlers(
@@ -503,7 +504,7 @@ function buildActionCallbacks(
             void shareRoom(state, render, text);
         },
         handleStartGame() {
-            sendStartGame(state, render);
+            sendStartGame(state, render, false);
         },
         handleToggleReady() {
             if (!state.socket || !canAct(state)) {

@@ -218,6 +218,12 @@ What the rest of the system depends on:
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   `GameStartError`, or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
+* A successful start the client did not mark `quick` (only the bot shortcut does) leaves a record in the
+  room manager's memory for 24 h: the game's humans, the room's listing and its `settings` (today the bot
+  picks, as counts per level). The first of those humans to confirm the game's end (Game client contract,
+  Continue) opens the game's one follow room with those settings, which every room state message carries
+  so the owner's page preselects them. The follow room stays off the lobby's list until all those humans
+  are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
 The seat, ready, ownership, kick and seat-hold mechanics are in the docstrings of `backend/lobby/app/rooms/`;
 its `AGENTS.md` holds the decisions and the close-code contract with the room page. The home page's "Play with
@@ -293,6 +299,9 @@ timeout (a room's retry refused as `player_in_game`),
 so only a failure that got no answer withdraws the id: the game server abandons the game if it
 exists and nobody joined it, and refuses a creation under that id that arrives later. A failed
 withdrawal leaves the orphan to its pending timeout.
+
+After a 201 the room handler remembers a game not marked `quick` for its follow room (Rooms), before it
+removes the room; a tournament's start remembers nothing.
 
 ## Game server: a game's life
 
@@ -403,6 +412,11 @@ honours this contract can replace it.
   decides by the game id and the stored rows alone, so it holds after a reload on the end screen,
   once the handoff is gone. The router fallback and the unsupported-browser notice name no game and
   go to the lobby at `/`.
+* **Continue:** the end screen's Confirm goes to `GET /games/{game_id}/continue`. A tournament's game
+  goes to its tournament page, like Exit. Any other game goes to its follow room (Rooms) when the user
+  played it, maintenance mode is off and the room can still admit them, the first Confirm opening it, and
+  to the lobby otherwise: a quick game, a forgotten one, or a follow room already started or gone. The
+  route asks no game server whether the game ended.
 * **Replays:** `GET /api/replays/{game_id}` returns `application/msgpack` with `Content-Encoding: gzip`,
   no login required, cached `immutable`. The client asks for `?v=<REPLAY_VERSION>`, which the lobby
   ignores, so a client built for a new replay version misses the cache once, and refuses a file whose

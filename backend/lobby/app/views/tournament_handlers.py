@@ -21,7 +21,9 @@ if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
 
+    from app.dal.ronin_settings_repository import RoninSettingsRepository
     from app.dal.tournament_repository import TournamentRepository
+    from app.rooms.manager import LobbyRoomManager
     from app.tournaments.game_end_poller import TournamentGameEndPoller
     from app.tournaments.hub import TournamentHub
 
@@ -243,13 +245,39 @@ async def _find_owned_tournament(request: Request) -> Tournament | None:
     return tournament
 
 
+async def _find_tournament_page(request: Request) -> str | None:
+    """
+    Return the tournament page of the path's game, or None when it is no tournament's game.
+    """
+    tournament_repo: TournamentRepository = request.app.state.tournament_repo
+    game = await tournament_repo.get_game(request.path_params["game_id"])
+    return None if game is None else f"/tournaments/{game.tournament_id}"
+
+
 async def game_exit_redirect(request: Request) -> Response:
     """
     GET /games/{game_id}/exit - redirect a player leaving a game to its tournament page, or to the lobby otherwise.
     """
-    tournament_repo: TournamentRepository = request.app.state.tournament_repo
-    game = await tournament_repo.get_game(request.path_params["game_id"])
-    if game is None:
+    tournament_page = await _find_tournament_page(request)
+    return RedirectResponse(tournament_page or "/", status_code=303)
+
+
+async def game_continue_redirect(request: Request) -> Response:
+    """
+    GET /games/{game_id}/continue - redirect a player confirming a game's end to its tournament page, to the follow
+    room of a custom table's game, or to the lobby otherwise.
+
+    Maintenance mode sends a non-tournament game to the lobby. The follow room is found or opened after the last
+    ``await``, in one synchronous step, so two Confirms never open two rooms.
+    """
+    tournament_page = await _find_tournament_page(request)
+    if tournament_page is not None:
+        return RedirectResponse(tournament_page, status_code=303)
+
+    ronin_settings_repo: RoninSettingsRepository = request.app.state.ronin_settings_repo
+    if await ronin_settings_repo.is_maintenance_mode():
         return RedirectResponse("/", status_code=303)
 
-    return RedirectResponse(f"/tournaments/{game.tournament_id}", status_code=303)
+    room_manager: LobbyRoomManager = request.app.state.room_manager
+    room_id = room_manager.find_or_open_follow_room(request.path_params["game_id"], request.user.user_id)
+    return RedirectResponse("/" if room_id is None else f"/rooms/{room_id}", status_code=303)

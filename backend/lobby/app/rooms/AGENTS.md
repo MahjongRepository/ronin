@@ -18,8 +18,19 @@ sends (`app/game_transition.py`, `GameHandoff.to_game_starting`).
   stay. `seats_changed`, `bots_unavailable` and a `GameStartError` come after the room turned
   transitioning, so they reopen it, reset every ready flag, resync the room and tell every member.
 * An open seat is never filled with a bot nobody picked, and a level the pool cannot meet is never
-  filled with tsumogiri bots instead: the start fails. The owner's bot picks live only on the owner's
-  page, never in the room.
+  filled with tsumogiri bots instead: the start fails. The owner's bot picks live on the owner's page
+  while they choose; only a follow room carries picks, as its `settings`, which the owner's page
+  preselects and never starts by itself.
+* A start not marked `quick` is remembered by game id in the manager, in memory only (a database table
+  would need locking, and rooms are in memory anyway). `RoomSettings` is the one model for the settings a
+  follow room carries; a new game setting joins it. The continue route finds or opens a game's one follow
+  room in one synchronous step after its last `await`, so two Confirms cannot race into two rooms, and a
+  late Confirm that the room can no longer admit goes to the lobby instead of opening a second one.
+* A follow room is held off the lobby's list for the game's humans. The hold compares the whole
+  remembered set with the members seated now, never subtracting arrivals, so a player who joined and
+  left does not count as arrived. Its deadline is a per-room `call_later` timer, not the reaper's tick,
+  which would stretch it by up to a tick; a player who never comes back just closes the tab, and the
+  deadline lists the room. `listed` keeps the intended listing throughout.
 * A kick bans the user id for the room's lifetime, checked after the occupancy rule, so a kicked user
   with a game to hand back or a place held elsewhere hears that reason first. A guest who logs in again
   as a new guest gets past the ban (accepted).

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import time
-from dataclasses import dataclass
+import uuid
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import structlog
@@ -15,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from app.players import LobbyPlayer
-    from app.rooms.models import RoomMember
+    from app.rooms.models import RoomMember, RoomSettings
 
 logger = structlog.get_logger()
 
@@ -58,6 +60,21 @@ class RoomKick:
     kicked: LobbyPlayer
 
 
+@dataclass(frozen=True)
+class RoomGame:
+    """
+    A custom table's started game: its humans, the room's intended listing and settings, and its one follow room.
+
+    ``follow_room_id`` is None until the first Confirm opens the follow room; ``created_at`` is monotonic seconds.
+    """
+
+    human_user_ids: frozenset[str]
+    listed: bool
+    settings: RoomSettings
+    follow_room_id: str | None = None
+    created_at: float = field(default_factory=time.monotonic)
+
+
 class LobbyRoomManager:
     """
     Manages pre-game rooms on the lobby server.
@@ -70,6 +87,10 @@ class LobbyRoomManager:
     seat's grace runs out, and ``announce_expiry`` its notice to the players of a room the reaper closed.
     ``on_rooms_changed`` hears every change of the listed rooms or of who is seated in them (``app.lobby_feed``); it
     must not call back into the manager, since it runs inside the manager's step.
+
+    A custom table's started game is remembered for ``room_game_ttl_seconds``, so its humans' Confirm on the end screen
+    finds one follow room with the same settings (``find_or_open_follow_room``). The follow room stays off the lobby's
+    list until every remembered human is seated at once or ``follow_room_hold_seconds`` pass, whichever comes first.
     """
 
     def __init__(  # noqa: PLR0913
@@ -79,6 +100,8 @@ class LobbyRoomManager:
         room_ttl_seconds: float = 3600,
         seat_grace_seconds: float = 300,
         reaper_interval_seconds: float = 30,
+        follow_room_hold_seconds: float = 30.0,
+        room_game_ttl_seconds: float = 86400,
         find_conflict: Callable[[str, str], str | None] = _no_conflict,
         announce_departure: Callable[..., None] = _announce_nothing,
         announce_expiry: Callable[[LobbyRoom], None] = _announce_no_expiry,
@@ -94,13 +117,32 @@ class LobbyRoomManager:
         self._seat_grace_seconds = seat_grace_seconds
         self._reaper_interval_seconds = reaper_interval_seconds
         self._reaper_task: asyncio.Task[None] | None = None
+        self._follow_room_hold_seconds = follow_room_hold_seconds
+        self._room_game_ttl_seconds = room_game_ttl_seconds
+        self._games: dict[str, RoomGame] = {}
+        self._hold_timers: dict[str, asyncio.TimerHandle] = {}
 
-    def create_room(self, room_id: str, *, min_human_players: int = 1, listed: bool = True) -> LobbyRoom:
+    def create_room(
+        self,
+        room_id: str,
+        *,
+        min_human_players: int = 1,
+        listed: bool = True,
+        settings: RoomSettings | None = None,
+        hold_for: frozenset[str] = frozenset(),
+    ) -> LobbyRoom:
         """
         Create a new room with 4 bot seats, named apart from every open room.
         """
         name = pick_room_name({room.name for room in self._rooms.values()})
-        room = LobbyRoom(room_id=room_id, name=name, min_human_players=min_human_players, listed=listed)
+        room = LobbyRoom(
+            room_id=room_id,
+            name=name,
+            min_human_players=min_human_players,
+            listed=listed,
+            settings=settings,
+            hold_for=hold_for,
+        )
         self._rooms[room_id] = room
         logger.info("room created", room_id=room_id, room_name=name, min_human_players=min_human_players, listed=listed)
         self._on_rooms_changed()
@@ -116,13 +158,10 @@ class LobbyRoomManager:
         reopened the room. A takeover swaps only the member's connection, so the seat, the ready flag and the arrival
         (and with it the ownership order) stay, and it needs no open seat; it ends a hold on the seat. A transitioning
         room refuses every other join, takeovers included: the start has already listed its players, and their tickets
-        go to the connections it listed. A user the owner kicked is refused as ``kicked_from_room``.
+        go to the connections it listed. A user the owner kicked is refused as ``kicked_from_room``. A new seat that
+        completes a follow room's held set ends its hold.
         """
-        conflict = self._find_conflict(player.user_id, room_id)
-        if conflict is not None:
-            return conflict
-
-        room = self._find_admitting_room(room_id, player.user_id)
+        room = self._admit(room_id, player.user_id)
         if isinstance(room, str):
             return room
 
@@ -137,10 +176,20 @@ class LobbyRoomManager:
             return "room_full"
 
         room.seat_player(seat, player)
+        if room.hold_for and room.hold_for <= {seated.player.user_id for seated in room.members}:
+            self._end_hold(room_id)
+
         self._on_rooms_changed()
         return RoomJoin(room=room)
 
-    def _find_admitting_room(self, room_id: str, user_id: str) -> LobbyRoom | str:
+    def _admit(self, room_id: str, user_id: str) -> LobbyRoom | str:
+        """
+        Return the room when the occupancy rule, a kick and a start leave the user a way in, else the error string.
+        """
+        conflict = self._find_conflict(user_id, room_id)
+        if conflict is not None:
+            return conflict
+
         room = self._rooms.get(room_id)
         if room is None:
             return "room_not_found"
@@ -152,6 +201,63 @@ class LobbyRoomManager:
             return "room_transitioning"
 
         return room
+
+    def remember_game(self, game_id: str, room: LobbyRoom, settings: RoomSettings) -> None:
+        """
+        Remember a custom table's started game: the humans the game got, the room's intended listing and the settings.
+        """
+        self._games[game_id] = RoomGame(
+            human_user_ids=frozenset(member.player.user_id for member in room.members),
+            listed=room.listed,
+            settings=settings,
+        )
+
+    def find_or_open_follow_room(self, game_id: str, user_id: str) -> str | None:
+        """
+        Return the id of the remembered game's follow room for one of its humans, opening it on the first call.
+
+        Return None for a game not remembered, a user who did not play it, a user the occupancy rule places elsewhere,
+        or a follow room that is gone or cannot admit the user, so a game never gets a second follow room. The new room
+        takes the game's listing and settings and is held for its humans; the hold ends when ``join_room`` seats them
+        all at once or when its timer fires, which needs the running loop.
+        """
+        game = self._games.get(game_id)
+        if game is None or user_id not in game.human_user_ids:
+            return None
+
+        if game.follow_room_id is not None:
+            room = self._admit(game.follow_room_id, user_id)
+            if isinstance(room, str) or not room.has_seat_for(user_id):
+                return None
+
+            return room.room_id
+
+        room_id = str(uuid.uuid4())
+        if self._find_conflict(user_id, room_id) is not None:
+            return None
+
+        self.create_room(room_id, listed=game.listed, settings=game.settings, hold_for=game.human_user_ids)
+        self._games[game_id] = dataclasses.replace(game, follow_room_id=room_id)
+        self._hold_timers[room_id] = asyncio.get_running_loop().call_later(
+            self._follow_room_hold_seconds, self._end_hold, room_id
+        )
+        logger.info("follow room opened", room_id=room_id, game_id=game_id)
+        return room_id
+
+    def _end_hold(self, room_id: str) -> None:
+        """
+        End a follow room's hold, so its intended listing applies; a gone room or an ended hold changes nothing.
+        """
+        timer = self._hold_timers.pop(room_id, None)
+        if timer is not None:
+            timer.cancel()
+
+        room = self._rooms.get(room_id)
+        if room is None or not room.hold_for:
+            return
+
+        room.hold_for = frozenset()
+        self._on_rooms_changed()
 
     def leave_room(self, room_id: str, connection_id: str) -> bool:
         """
@@ -326,8 +432,8 @@ class LobbyRoomManager:
 
     def get_rooms_info(self) -> list[dict]:
         """
-        Return the rooms the lobby page lists, the listed ones not starting, each seat by its name and whether a bot
-        takes it, so a ready toggle changes nothing here.
+        Return the rooms the lobby page lists, the listed ones neither starting nor held, each seat by its name and
+        whether a bot takes it, so a ready toggle changes nothing here.
         """
         return [
             {
@@ -338,7 +444,7 @@ class LobbyRoomManager:
                 "players": [{"name": p.name, "is_bot": p.is_bot} for p in room.get_player_info()],
             }
             for room in self._rooms.values()
-            if room.listed and not room.transitioning
+            if room.listed and not room.transitioning and not room.hold_for
         ]
 
     def find_user_room(self, user_id: str) -> str | None:
@@ -384,7 +490,7 @@ class LobbyRoomManager:
 
     def _reap(self) -> None:
         """
-        Remove expired rooms, and release the held seats whose grace ran out.
+        Remove expired rooms, release the held seats whose grace ran out, and forget remembered games past their TTL.
 
         A room nobody joined expires ``unclaimed_room_ttl_seconds`` after creation, a joined one ``room_ttl_seconds``
         after it, its players told and their sockets closed; a transitioning room never expires. One synchronous pass:
@@ -392,6 +498,11 @@ class LobbyRoomManager:
         start can interleave with the tick.
         """
         now = time.monotonic()
+        self._games = {
+            game_id: game
+            for game_id, game in self._games.items()
+            if now - game.created_at <= self._room_game_ttl_seconds
+        }
         for room in list(self._rooms.values()):
             age = now - room.created_at
             if room.is_empty:

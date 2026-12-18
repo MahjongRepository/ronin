@@ -100,6 +100,7 @@ from app.views.spa_handlers import old_history_address_redirect, spa_shell
 from app.views.tile_image_handlers import tile_image
 from app.views.tournament_api_handlers import start_tournament_games, tournament_api
 from app.views.tournament_handlers import (
+    game_continue_redirect,
     game_exit_redirect,
     lobby_create_tournament,
     lobby_delete_tournament,
@@ -236,6 +237,12 @@ def create_app(  # noqa: PLR0913
         Route("/play/board", public_route(play_page), methods=["GET"], name="board_preview_page"),
         Route("/play/{game_id}", protected_html(play_page), methods=["GET"], name="play_page"),
         Route("/games/{game_id}/exit", protected_html(game_exit_redirect), methods=["GET"], name="game_exit_redirect"),
+        Route(
+            "/games/{game_id}/continue",
+            protected_html(game_continue_redirect),
+            methods=["GET"],
+            name="game_continue_redirect",
+        ),
         Route("/rooms/{room_id}", protected_html(spa_shell), methods=["GET"], name="room_page"),
         Route("/settings", protected_html(spa_shell), methods=["GET"], name="settings_page"),
         Route("/tournaments", protected_html(spa_shell), methods=["GET"], name="tournaments_page"),

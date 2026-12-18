@@ -12,8 +12,27 @@ from tests.conftest import (
 )
 from tests.helpers.room_sockets import _seat
 from tests.integration.conftest import (
+    login_with_csrf,
+    logout_with_csrf,
     register_with_csrf,
+    switch_user_with_csrf,
 )
+
+
+def _receive_until(ws, message_type):
+    while True:
+        message = ws.receive_json()
+        if message["type"] == message_type:
+            return message
+
+
+def _start_solo_game(client, app, game_server, *, quick):
+    game_server.respond = lambda _request: httpx.Response(201)
+    room = app.state.room_manager.create_room("solo-room")
+    with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
+        ws.receive_json()
+        ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3, "quick": quick}))
+        return _receive_until(ws, "game_starting")["game_id"]
 
 
 class TestGameTransition:
@@ -202,3 +221,68 @@ class TestGameTransition:
             assert game_starting["type"] == "game_starting"
             assert game_starting["game_id"] == created_game_ids[1]
             assert len(created_game_ids) == 2
+
+
+class TestGameContinue:
+    @pytest.fixture
+    def client(self, client):
+        register_with_csrf(client, "wsuser")
+        return client
+
+    def test_game_continue__when_the_start_was_quick__should_redirect_to_lobby(self, client, app, game_server):
+        game_id = _start_solo_game(client, app, game_server, quick=True)
+
+        response = client.get(f"/games/{game_id}/continue", follow_redirects=False)
+
+        assert (response.status_code, response.headers["location"]) == (303, "/")
+
+    def test_game_continue__when_maintenance_mode__should_redirect_to_lobby(self, client, app, game_server):
+        game_id = _start_solo_game(client, app, game_server, quick=False)
+        client.portal.call(partial(app.state.ronin_settings_repo.set_maintenance_mode, enabled=True))
+
+        response = client.get(f"/games/{game_id}/continue", follow_redirects=False)
+
+        assert (response.status_code, response.headers["location"]) == (303, "/")
+        assert app.state.room_manager.open_rooms() == []
+
+
+class TestGameContinueFollowRoom:
+    @pytest.fixture
+    def two_user_client(self, client):
+        register_with_csrf(client, "alice")
+        logout_with_csrf(client)
+        register_with_csrf(client, "bob")
+        return client
+
+    def test_game_continue__when_both_humans_confirm__should_send_them_to_one_room_with_the_games_settings(
+        self, app, two_user_client, game_server
+    ):
+        client = two_user_client
+        game_server.respond = lambda _request: httpx.Response(201)
+        hard_bot = make_player(connection_id="bot-conn", user_id="ai-hard-id", username="ai-hard")
+        app.state.bot_pool.add(hard_bot, BotLevel.HARD)
+        room = app.state.room_manager.create_room("custom-room")
+        login_with_csrf(client, "alice")
+        with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_alice:
+            ws_alice.receive_json()
+            switch_user_with_csrf(client, "bob")
+            with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws_bob:
+                ws_bob.receive_json()
+                ws_bob.send_text(json.dumps({"type": "set_ready", "ready": True}))
+                _receive_until(ws_alice, "player_ready_changed")
+                ws_alice.send_text(json.dumps({"type": "start_game", "bots": {"hard": 1}, "tsumogiri": 1}))
+                game_id = _receive_until(ws_alice, "game_starting")["game_id"]
+
+        bob_continue = client.get(f"/games/{game_id}/continue", follow_redirects=False)
+        switch_user_with_csrf(client, "alice")
+        alice_continue = client.get(f"/games/{game_id}/continue", follow_redirects=False)
+        assert bob_continue.status_code == 303
+        assert alice_continue.headers["location"] == bob_continue.headers["location"]
+        assert bob_continue.headers["location"].startswith("/rooms/")
+
+        follow_room_id = bob_continue.headers["location"].removeprefix("/rooms/")
+        with client.websocket_connect(f"/ws/rooms/{follow_room_id}") as ws_alice:
+            joined = ws_alice.receive_json()
+
+        assert joined["type"] == "room_joined"
+        assert joined["settings"] == {"bots": {"hard": 1}, "tsumogiri": 1}

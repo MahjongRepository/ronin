@@ -28,12 +28,14 @@ class LobbyStartGameMessage(BaseModel):
     The owner's start: the bots picked per level and the open seats picked as tsumogiri bots.
 
     Together they must name every open seat, which the start checks against the room; here their total is only bounded
-    by the most seats a room can have open.
+    by the most seats a room can have open. ``quick`` marks the home page's bot shortcut, whose game leaves no follow
+    room.
     """
 
     type: Literal["start_game"]
     bots: dict[BotLevel, Annotated[int, Field(ge=0, le=TOTAL_SEATS - 1)]] = Field(default_factory=dict)
     tsumogiri: Annotated[int, Field(ge=0, le=TOTAL_SEATS - 1)] = 0
+    quick: bool = False
 
     @model_validator(mode="after")
     def _fit_the_open_seats(self) -> LobbyStartGameMessage:

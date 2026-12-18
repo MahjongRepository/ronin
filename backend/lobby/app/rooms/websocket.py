@@ -20,6 +20,7 @@ from app.rooms.messages import (
     LobbyStartGameMessage,
     parse_lobby_message,
 )
+from app.rooms.models import RoomSettings
 from app.websocket_utils import serve_lobby_socket
 
 if TYPE_CHECKING:
@@ -196,7 +197,8 @@ def _broadcast(room: LobbyRoom, message: dict, *, exclude: str | None = None) ->
 
 def _room_state(room: LobbyRoom, bot_pool: BotPool) -> dict:
     """
-    Return the seat list, startability and the idle standby bots per level every room state message carries.
+    Return the seat list, startability, the idle standby bots per level and a follow room's remembered settings (else
+    None) every room state message carries.
 
     ``bots_available`` is the pool's count when the message is built; a change after it reaches the room as a
     ``bots_available`` message (``announce_bots_available``).
@@ -205,6 +207,7 @@ def _room_state(room: LobbyRoom, bot_pool: BotPool) -> dict:
         "can_start": room.can_start,
         "players": [p.model_dump() for p in room.get_player_info()],
         "bots_available": bot_pool.idle_counts(),
+        "settings": None if room.settings is None else room.settings.model_dump(mode="json"),
     }
 
 
@@ -301,7 +304,7 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
     fails the start as ``bots_unavailable``; the tsumogiri picks become the game's AI seats. The claimed bots are
     closed and released from flight however the start ends: on success ``start_game`` already closed them after
     ``game_starting``, and after a failure the close ends their standby sockets, so they never return to idle and room
-    messages reach only the members.
+    messages reach only the members. A created game of a start not marked ``quick`` is remembered for its follow room.
     """
     room = ctx.room_manager.get_room(ctx.room_id)
     if room is None:
@@ -338,6 +341,9 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
         return False
     finally:
         _release_claimed_bots(claimed, ctx)
+
+    if not message.quick:
+        ctx.room_manager.remember_game(game_id, room, RoomSettings(bots=message.bots, tsumogiri=message.tsumogiri))
 
     ctx.room_manager.remove_room(room.room_id)
     logger.info(

@@ -105,12 +105,15 @@ below. A new package joins a layer in the contract, or gets its own contract, in
 * Maintenance mode is the `ronin_settings` row's flag, switched only from the shell (`scripts/maintenance_mode.py`,
   `make maintenance-on|off|status`, on the server `make -C /opt/ronin maintenance-on`). While it is on, every way to a
   new game refuses with `maintenance_mode`: room creation (lobby and bot API), a room's start and the tournament API's
-  start. It is read from the database on each of those requests, never cached, because the CLI writes it from another
-  process. Running games and open rooms are left alone. The lobby page reads the flag from `/api/lobby/rooms` (or
+  start, and Confirm's follow room (the continue route sends the player to the lobby instead). It is read from the
+  database on each of those requests, never cached, because the CLI writes it from another process. Running games and
+  open rooms are left alone. The lobby page reads the flag from `/api/lobby/rooms` (or
   a refused creation) and shows the notice.
 * A game's exit route (`/games/{game_id}/exit`, outside `/play/`) decides where leaving a game leads by its game
   id alone. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload on the
-  end screen still finds it.
+  end screen still finds it. Its continue route beside it (`/games/{game_id}/continue`, the end screen's Confirm)
+  decides the same way, by the game id and the user, and also leads to a custom table's follow room
+  (`rooms/AGENTS.md`).
 * Schema: the files of `db/migrations/NNNN_<name>.sql`, applied in one transaction (`db/schema.py`), so a
   migration holds no transaction control. An applied migration is never edited; a fix is a new one. `0000_initial`
   keeps `IF NOT EXISTS`: the game server creates `played_games` in the same file on its own and may start first.

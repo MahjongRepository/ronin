@@ -7,6 +7,7 @@ import pytest
 
 from app.rooms import names
 from app.rooms.manager import LobbyRoomManager
+from app.rooms.models import RoomSettings
 from tests.conftest import make_player
 
 if TYPE_CHECKING:
@@ -27,6 +28,19 @@ def _seated_connections(room: LobbyRoom) -> list[str | None]:
 def _host_connection(room: LobbyRoom) -> str | None:
     host = room.host
     return None if host is None else host.player.connection_id
+
+
+def _remember_started_game(mgr: LobbyRoomManager, *, game_id: str, usernames: list[str]) -> None:
+    room = mgr.create_room(f"{game_id}-room")
+    for username in usernames:
+        _join(mgr, room_id=room.room_id, connection_id=f"{username}-conn", user_id=f"{username}-id", username=username)
+
+    mgr.remember_game(game_id, room, RoomSettings(bots={}, tsumogiri=4 - len(usernames)))
+    mgr.remove_room(room.room_id)
+
+
+def _listed_room_ids(mgr: LobbyRoomManager) -> list[str]:
+    return [info["room_id"] for info in mgr.get_rooms_info()]
 
 
 class TestCreateRoom:
@@ -453,3 +467,52 @@ class TestRoomReaper:
         await mgr.stop_reaper()
 
         assert "room reaper tick failed" in caplog.text
+
+
+class TestFollowRoom:
+    async def test_room_manager_find_or_open_follow_room__when_players_and_others_ask__should_open_one_room_for_players(
+        self,
+    ):
+        mgr = LobbyRoomManager()
+        _remember_started_game(mgr, game_id="game-1", usernames=["alice", "bob"])
+
+        room_id = mgr.find_or_open_follow_room("game-1", "alice-id")
+        assert room_id is not None
+        assert mgr.find_or_open_follow_room("game-1", "alice-id") == room_id
+        assert mgr.find_or_open_follow_room("game-1", "bob-id") == room_id
+        assert mgr.find_or_open_follow_room("game-1", "carol-id") is None
+
+        mgr.remove_room(room_id)
+        assert mgr.find_or_open_follow_room("game-1", "bob-id") is None
+
+    async def test_room_manager_get_rooms_info__when_follow_room_players_were_never_all_seated_at_once__should_hide_it(
+        self,
+    ):
+        mgr = LobbyRoomManager()
+        _remember_started_game(mgr, game_id="game-1", usernames=["alice", "bob", "carol"])
+        room_id = mgr.find_or_open_follow_room("game-1", "alice-id")
+        assert room_id is not None
+
+        _join(mgr, room_id=room_id, connection_id="alice-follow", user_id="alice-id", username="alice")
+        _join(mgr, room_id=room_id, connection_id="bob-follow", user_id="bob-id", username="bob")
+        mgr.leave_room(room_id, "alice-follow")
+        _join(mgr, room_id=room_id, connection_id="carol-follow", user_id="carol-id", username="carol")
+        assert _listed_room_ids(mgr) == []
+
+        _join(mgr, room_id=room_id, connection_id="alice-back", user_id="alice-id", username="alice")
+        assert _listed_room_ids(mgr) == [room_id]
+
+    async def test_room_manager_find_or_open_follow_room__when_the_hold_runs_out__should_list_the_room(self):
+        rooms_changed = asyncio.Event()
+        mgr = LobbyRoomManager(follow_room_hold_seconds=0, on_rooms_changed=rooms_changed.set)
+        _remember_started_game(mgr, game_id="game-1", usernames=["alice", "bob"])
+        room_id = mgr.find_or_open_follow_room("game-1", "alice-id")
+        assert room_id is not None
+        _join(mgr, room_id=room_id, connection_id="alice-follow", user_id="alice-id", username="alice")
+        rooms_changed.clear()
+        assert _listed_room_ids(mgr) == []
+
+        async with asyncio.timeout(1):
+            await rooms_changed.wait()
+
+        assert _listed_room_ids(mgr) == [room_id]
