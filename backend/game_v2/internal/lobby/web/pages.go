@@ -1,0 +1,185 @@
+package web
+
+import (
+	"bytes"
+	"embed"
+	"fmt"
+	"html/template"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+//go:embed templates
+var templateFiles embed.FS
+
+const (
+	layoutTemplate = "layout.html"
+	errorPage      = "error.html"
+	shellPage      = "shell.html"
+)
+
+const (
+	legalTerms   = "terms"
+	legalPrivacy = "privacy"
+)
+
+var legalDocuments = [...]string{legalTerms, legalPrivacy}
+
+func legalPage(document, locale string) string {
+	return "legal/" + document + "." + locale + ".html"
+}
+
+func parsePages() (map[string]*template.Template, error) {
+	layout, err := template.ParseFS(templateFiles, "templates/"+layoutTemplate, "templates/logo_sprite.html")
+	if err != nil {
+		return nil, fmt.Errorf("parse the layout: %w", err)
+	}
+
+	base, err := extend(layout, "base.html")
+	if err != nil {
+		return nil, err
+	}
+
+	pages := map[string]*template.Template{}
+	pages[shellPage], err = extend(layout, shellPage)
+	if err != nil {
+		return nil, err
+	}
+
+	pages[errorPage], err = extend(base, errorPage)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, document := range legalDocuments {
+		for _, locale := range locales {
+			name := legalPage(document, locale)
+			pages[name], err = extend(base, name)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	return pages, nil
+}
+
+func extend(parent *template.Template, name string) (*template.Template, error) {
+	clone, err := parent.Clone()
+	if err != nil {
+		return nil, fmt.Errorf("clone a template for %s: %w", name, err)
+	}
+
+	page, err := clone.ParseFS(templateFiles, "templates/"+name)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", name, err)
+	}
+
+	return page, nil
+}
+
+type pageGlobals struct {
+	GitCommit   string
+	AppVersion  string
+	ReleaseURL  string
+	CurrentYear int
+	DevMode     bool
+	ViteDevURL  string
+	LobbyCSSURL string
+	LobbyJSURL  string
+}
+
+type pageData struct {
+	pageGlobals
+
+	Locale      string
+	CSRFToken   string
+	SessionSeed string
+	ErrorStatus int
+	ErrorCode   string
+	ErrorAction string
+
+	catalogs catalogs
+}
+
+func (p pageData) DefaultTitle() string {
+	return p.catalogs.translate(p.Locale, keyTitleDefault)
+}
+
+func (p pageData) TitleWithPage(page string) string {
+	return p.catalogs.translate(p.Locale, keyTitleWithPage, "page", page)
+}
+
+func (s *Site) render(w http.ResponseWriter, r *http.Request, status int, name string, data pageData) {
+	locale, fromCookie := requestLocale(r)
+	data.pageGlobals = s.globals
+	data.Locale = locale
+	data.catalogs = s.catalogs
+
+	var page bytes.Buffer
+	err := s.pages[name].ExecuteTemplate(&page, layoutTemplate, data)
+	if err != nil {
+		s.logger.Error("render a page", "page", name, "error", err)
+		writePlainText(w, http.StatusInternalServerError)
+		return
+	}
+
+	header := w.Header()
+	header.Set("Content-Type", "text/html; charset=utf-8")
+	header.Set("Content-Length", strconv.Itoa(page.Len()))
+	header.Add("Vary", "Cookie")
+	if !fromCookie {
+		header.Add("Vary", "Accept-Language")
+	}
+
+	w.WriteHeader(status)
+	_, _ = page.WriteTo(w)
+}
+
+func (s *Site) RenderShell(w http.ResponseWriter, r *http.Request, sessionSeed string) {
+	s.render(w, r, http.StatusOK, shellPage, pageData{SessionSeed: sessionSeed})
+}
+
+const (
+	errorCodeNotFound = "not_found"
+	errorCodeServer   = "server"
+	errorCodeRefused  = "refused"
+	lobbyPath         = "/"
+)
+
+func (s *Site) Error(w http.ResponseWriter, r *http.Request, status int) {
+	if !strings.Contains(r.Header.Get("Accept"), "text/html") {
+		writePlainText(w, status)
+		return
+	}
+
+	code := errorCodeRefused
+	switch {
+	case status == http.StatusNotFound:
+		code = errorCodeNotFound
+	case status >= http.StatusInternalServerError:
+		code = errorCodeServer
+	}
+
+	s.render(w, r, status, errorPage, pageData{ErrorStatus: status, ErrorCode: code, ErrorAction: lobbyPath})
+}
+
+func writePlainText(w http.ResponseWriter, status int) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(http.StatusText(status)))
+}
+
+func (s *Site) Terms(w http.ResponseWriter, r *http.Request) {
+	s.legal(w, r, legalTerms)
+}
+
+func (s *Site) Privacy(w http.ResponseWriter, r *http.Request) {
+	s.legal(w, r, legalPrivacy)
+}
+
+func (s *Site) legal(w http.ResponseWriter, r *http.Request, document string) {
+	locale, _ := requestLocale(r)
+	s.render(w, r, http.StatusOK, legalPage(document, locale), pageData{})
+}

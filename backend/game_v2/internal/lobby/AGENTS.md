@@ -103,7 +103,15 @@ package only when one is needed.
   HTTP 403 without the upgrade.
 * Templates are `html/template` over an `embed.FS`. The Vite manifest is read once at startup in
   production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A rendered page must look the same as the
-  Python lobby's.
+  Python lobby's. A page's catalog keys are Go constants checked when the catalogs load, so a missing
+  key stops the lobby from starting; templates reach them only through `pageData` methods.
+* `web.Site.Handler` wraps the router, outermost first: trusted hosts, security headers, panic
+  recovery, the 4096-byte body cap, CORS. Every answer therefore carries the security headers, a
+  panic's 500 and an error page included. An unrouted path or method goes through `web.Site.Error`
+  (the error page for `Accept: text/html`, plain text otherwise), and a handler reads its body only
+  through `web.ReadBody`, which answers 413 JSON past the cap. A file mount never lists a directory.
+* `/play/storybook` is registered in every mode and answers 404 outside dev, so the protected
+  `/play/{game_id}` never takes it as a game id.
 * Background loops (room reaper, tournament poller, playing-games feed) are goroutines `app.Run` starts
   with the server's context and `app.Shutdown` stops before the database closes. One-shot timers use
   `time.AfterFunc`; a clock is injected only where a test needs one.

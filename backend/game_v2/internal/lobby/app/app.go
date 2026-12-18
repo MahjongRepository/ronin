@@ -3,13 +3,13 @@ package app
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
 type Config struct {
@@ -51,6 +51,7 @@ type App struct {
 	cfg    Config
 	logger *slog.Logger
 	db     *sql.DB
+	site   *web.Site
 	mux    *http.ServeMux
 
 	loops     []func(context.Context)
@@ -59,19 +60,39 @@ type App struct {
 }
 
 func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
+	site, err := web.New(web.Config{
+		AllowedHosts:       cfg.AllowedHosts,
+		CORSOrigins:        cfg.CORSOrigins,
+		StaticDir:          cfg.StaticDir,
+		AssetsDir:          cfg.AssetsDir,
+		ViteDevURL:         cfg.ViteDevURL,
+		GameClientV2Dir:    cfg.GameClientV2Dir,
+		GameClientV2DevURL: cfg.GameClientV2DevURL,
+		Version:            cfg.Version,
+		Commit:             cfg.Commit,
+		DevMode:            cfg.DevMode(),
+	}, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", health(cfg))
+	err = site.Register(mux)
+	if err != nil {
+		return nil, err
+	}
+
 	conn, err := db.Open(ctx, cfg.DatabasePath, logger)
 	if err != nil {
 		return nil, err
 	}
 
-	a := &App{cfg: cfg, logger: logger, db: conn, mux: http.NewServeMux()}
-	a.mux.HandleFunc("GET /health", a.health)
-
-	return a, nil
+	return &App{cfg: cfg, logger: logger, db: conn, site: site, mux: mux}, nil
 }
 
 func (a *App) Handler() http.Handler {
-	return a.mux
+	return a.site.Handler(a.mux)
 }
 
 func (a *App) Run(ctx context.Context) {
@@ -97,10 +118,9 @@ type healthBody struct {
 	Commit  string `json:"commit"`
 }
 
-func (a *App) health(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	err := json.NewEncoder(w).Encode(healthBody{Status: "ok", Version: a.cfg.Version, Commit: a.cfg.Commit})
-	if err != nil {
-		a.logger.Error("write health", "error", err)
+func health(cfg Config) http.HandlerFunc {
+	body := healthBody{Status: "ok", Version: cfg.Version, Commit: cfg.Commit}
+	return func(w http.ResponseWriter, _ *http.Request) {
+		web.JSON(w, http.StatusOK, body)
 	}
 }

@@ -1,0 +1,9 @@
+{{define "meta"}}
+    <meta name="ronin-error-status" content="{{.ErrorStatus}}">
+    <meta name="ronin-error-code" content="{{.ErrorCode}}">
+    <meta name="ronin-error-action" content="{{.ErrorAction}}">
+{{end}}
+
+{{define "content"}}
+<section class="lobby-error-page" aria-labelledby="error-title" data-error-view></section>
+{{end}}

@@ -1,0 +1,5 @@
+{{define "body"}}
+    <nav class="container lobby-nav" data-lobby-nav></nav>
+    <main class="container"><div class="lobby-alert warning" data-browser-notice hidden></div>{{block "content" .}}{{end}}</main>
+    <footer class="container" data-lobby-footer></footer>
+{{end}}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{.Locale}}" data-theme="dark" style="background-color: var(--pico-background-color, #0b1112)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="color-scheme" content="dark">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="git-commit" content="{{.GitCommit}}">
+    <meta name="csrf-token" content="{{.CSRFToken}}">
+    <meta name="ronin-app-version" content="{{.AppVersion}}">
+    <meta name="ronin-release-url" content="{{.ReleaseURL}}">
+    <meta name="ronin-current-year" content="{{.CurrentYear}}">
+    <meta name="ronin-dev-mode" content="{{.DevMode}}">
+    {{block "meta" .}}{{end}}
+    <title>{{block "title" .}}{{.DefaultTitle}}{{end}}</title>
+    <link rel="icon" href="/static/favicon.ico" sizes="16x16 32x32">
+    <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="/static/icons/apple-180.png">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#0b1112">
+    <meta name="apple-mobile-web-app-title" content="Ronin">
+    {{if .ViteDevURL}}
+    <script type="module" src="{{.ViteDevURL}}/@vite/client"></script>
+    {{end}}
+    {{if .LobbyCSSURL}}
+    <link rel="stylesheet" href="{{.LobbyCSSURL}}">
+    {{end}}
+</head>
+<body>
+{{template "logo_sprite.html"}}
+{{block "body" .}}{{end}}
+    {{if .LobbyJSURL}}
+    <script type="module" src="{{.LobbyJSURL}}"></script>
+    {{end}}
+</body>
+</html>
