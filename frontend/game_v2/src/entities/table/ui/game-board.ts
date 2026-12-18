@@ -370,7 +370,10 @@ function CenterInfo(
     return html`
         <div class="board-area board-center" data-area="center" @click=${toggleScoreDiffs}>
             ${SEAT_POSITIONS.map((position, index) => CenterSeat(plates[index], position, onView))}
-            <div class="board-center__info">
+            <div
+                class="board-center__info"
+                style="--counts-chars: ${`${center.tilesRemaining}${center.honbaSticks}${center.riichiSticks}`.length}"
+            >
                 ${compassDora ? DoraDisplay(center, true) : nothing}
                 <div class="board-center__round">${center.roundDisplay}</div>
                 <div class="board-center__counts">

@@ -116,7 +116,7 @@
             min(
                 var(--dora-room) - var(--compass-dora-h),
                 var(--c) * 0.17,
-                var(--inner-w) / var(--round-label-ems)
+                (var(--inner-w) - var(--live-dot-room, 0px)) / var(--round-label-ems)
             )
         );
         --round-label-ems: 4.3;
@@ -170,9 +170,9 @@
     }
 }
 
-@container compass (width >= 160px) {
+@container compass (width >= #{$compass-one-line-min-width}) {
     .game-board[data-compass-dora] .board-surface .board-center__info {
-        --counts-w: calc(var(--counts-size) * 4.6);
+        --counts-w: calc(var(--counts-size) * (3.3 + 0.72 * var(--counts-chars)));
         --line-gap: calc(var(--counts-size) * 0.9);
         --round-size: max(
             var(--round-floor),
@@ -190,11 +190,12 @@
             var(--inner-w) * 0.92 / 5,
             var(--line-room) / 2.02
         );
+        --dora-line-gap: calc(var(--compass-dora-clear) + var(--compass-dora-w) * 0.4);
 
         flex-flow: row wrap;
         place-content: center;
         align-items: center;
-        gap: calc(var(--compass-dora-clear) + var(--compass-dora-w) * 0.4) var(--line-gap);
+        gap: var(--dora-line-gap) var(--line-gap);
 
         > .board-dora--compass {
             flex-basis: 100%;
@@ -207,6 +208,7 @@
 
         > .board-center__live {
             flex-basis: 100%;
+            margin-top: calc(var(--counts-size) * 0.5 - var(--dora-line-gap));
         }
 
         > .board-center__round {
@@ -236,6 +238,42 @@
         );
 
         gap: 0;
+    }
+}
+
+@container live-centre (width < #{$compass-one-line-min-width}) and (height >= 100px) and (aspect-ratio <= 1.5) {
+    .game-board[data-compass-dora] .board-surface .board-center__info {
+        --live-dot-room: calc(max(10px, var(--c) * 0.055) + 2px + var(--live-dot-gap));
+        --live-dot-gap: calc(var(--round-floor) * 0.4);
+
+        display: grid;
+        grid-template:
+            "dora dora" auto
+            "round live" auto
+            "counts counts" auto
+            / auto auto;
+        place-content: space-between center;
+        column-gap: var(--live-dot-gap);
+
+        > .board-dora--compass {
+            grid-area: dora;
+            justify-self: center;
+        }
+
+        > .board-center__round {
+            grid-area: round;
+            justify-self: end;
+        }
+
+        > .board-center__counts {
+            grid-area: counts;
+            justify-self: center;
+        }
+
+        > .board-center__live {
+            grid-area: live;
+            place-self: center start;
+        }
     }
 }
 

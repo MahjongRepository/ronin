@@ -877,6 +877,18 @@ $round-list-clear: 8px;
     }
 }
 
+@container live-centre (width < #{$compass-one-line-min-width}) {
+    .game-board[data-compass-dora] {
+        .board-center__live-pill {
+            padding: 0.25em;
+        }
+
+        .board-center__live-word {
+            @include visually-hidden;
+        }
+    }
+}
+
 .game-board--observe {
     .replay-controls {
         flex: none;
