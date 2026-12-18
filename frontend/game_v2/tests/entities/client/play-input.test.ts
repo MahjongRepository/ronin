@@ -79,6 +79,7 @@ class InputBoard {
             PlayBoard({
                 clock: inputClock,
                 display: playDisplay(this.state, this.ui),
+                links: { confirm: "/games/g/continue", replay: "/play/history/g" },
                 onBoardAppearance: () => {},
                 onCommand: this.onCommand,
                 onLanguage: () => {},

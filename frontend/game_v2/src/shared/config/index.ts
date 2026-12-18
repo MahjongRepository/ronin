@@ -1,5 +1,6 @@
 export {
     aiReviewDownloadUrl,
+    gameContinueUrl,
     gameExitUrl,
     gamePageUrl,
     getLobbyHistoryUrl,

@@ -65,12 +65,7 @@ import { startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
 import { type PlayAction, type PlayCommand, type PlayUi, intentCommand } from "./play-ui";
-import {
-    type ResultControls,
-    lastResultAction,
-    resultControls,
-    shownResultPage,
-} from "./result-controls";
+import { type ResultControls, resultControls, shownResultPage } from "./result-controls";
 import { type CogAlert, type RoundTripDisplay, connectionDisplay } from "./round-trip";
 import {
     type FailureDisplay,
@@ -177,8 +172,6 @@ export interface PlayDisplay {
     readonly switchNames: boolean;
     /** The result panel's controls while the viewer has a round result to confirm or waits on one; else null. */
     readonly result: ResultControls | null;
-    /** The game end's way back to the game's last result once the player dismissed it; else null. */
-    readonly lastResult: PlayAction | null;
     /** The server keeps the game's replay: false for a solo game, one player against three AI seats. */
     readonly replayKept: boolean;
     /** The opening screen's controls while it shows; else null. */
@@ -598,7 +591,6 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         hints: table.options?.hints === true,
         keepAutoWin: state.keepAutoWin,
         keyHints: ui.keyHints,
-        lastResult: lastResultAction(state),
         leave,
         matchResult: overlay?.panel.kind === "game_end",
         motion: state.boardMotion,

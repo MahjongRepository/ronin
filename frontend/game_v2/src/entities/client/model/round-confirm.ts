@@ -170,15 +170,3 @@ export function confirmStep(state: LiveClient, sendable: boolean): ClientStep<Li
     }
     return state.table.roundEndResult === null ? null : sendConfirmStep(state, sendable);
 }
-
-/**
- * Reopen the game's last result over the game's end it was dismissed for, sending nothing. Null unless the game ended
- * on a result.
- */
-export function reopenResultStep(state: LiveClient): ClientStep<LiveClient> | null {
-    const { showsLastResult, table } = state;
-    if (table.phase !== "game_ended" || table.roundEndResult === null || showsLastResult) {
-        return null;
-    }
-    return { effects: [], state: { ...state, showsLastResult: true } };
-}

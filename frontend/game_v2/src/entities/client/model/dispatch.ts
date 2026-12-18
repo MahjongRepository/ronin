@@ -62,7 +62,6 @@ import {
     confirmStep,
     followRoundConfirm,
     openedRoundConfirm,
-    reopenResultStep,
     showsLastResultAfter,
 } from "./round-confirm";
 import { stickerIntentStep, stickerReadyAtAfter, stickersAt, withStickerMessage } from "./stickers";
@@ -397,9 +396,6 @@ function onIntent(state: LiveClient, intent: LocalIntent): ClientStep<LiveClient
         }
         case "confirm_result": {
             return confirmStep(state, canAnswer(state)) ?? { effects: [], state };
-        }
-        case "show_last_result": {
-            return reopenResultStep(state) ?? { effects: [], state };
         }
         case "confirm_opening": {
             return confirmOpeningStep(state, canAnswer(state)) ?? { effects: [], state };

@@ -147,9 +147,9 @@ export function logTemplate(
         </div>
     </details>`;
 }
-/** Where the game's end leads: the game history, and this game's replay from a seat. */
+/** Where the game's end leads: its confirm's way on, and this game's replay from a seat. */
 export interface GameLinks {
-    readonly history: string;
+    readonly confirm: string;
     readonly replay: (seat: number | null) => string;
 }
 
@@ -184,7 +184,7 @@ export function gameTemplate(props: GameViewProps): TemplateResult {
         : PlayBoard({
               clock: props.clock,
               display,
-              links: { history: links.history, replay: links.replay(state.viewerSeat) },
+              links: { confirm: links.confirm, replay: links.replay(state.viewerSeat) },
               menuExtra,
               onBoardAppearance,
               onCommand,

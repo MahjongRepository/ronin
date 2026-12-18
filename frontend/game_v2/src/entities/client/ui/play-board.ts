@@ -15,12 +15,7 @@ import {
     type PlayPanel,
     type SwitchControl,
 } from "@/entities/client/model/play-display";
-import {
-    type PlayAction,
-    type PlayCommand,
-    commandFocusKey,
-    intentCommand,
-} from "@/entities/client/model/play-ui";
+import { type PlayCommand, commandFocusKey, intentCommand } from "@/entities/client/model/play-ui";
 import { type ResultControls } from "@/entities/client/model/result-controls";
 import {
     type BoardNotice,
@@ -46,10 +41,10 @@ import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
 import { StickerPicker } from "./sticker-picker";
 
-/** Where the game's end leads the player: this game's replay and the game history. */
+/** Where the game's end leads the player: this game's replay and its confirm's way on. */
 export interface GameEndLinks {
     readonly replay: string;
-    readonly history: string;
+    readonly confirm: string;
 }
 
 export interface PlayBoardProps {
@@ -61,8 +56,7 @@ export interface PlayBoardProps {
     readonly onBoardAppearance: SetBoardAppearance;
     /** What the page adds to the corner before the settings (the debug log). */
     readonly menuExtra?: TemplateResult;
-    /** The game end's links; without them it offers only the game's last result and the way back. */
-    readonly links?: GameEndLinks;
+    readonly links: GameEndLinks;
 }
 
 /**
@@ -393,35 +387,13 @@ function OpeningControlsView(
   </div>`;
 }
 
-function commandAction(action: PlayAction, onCommand: PlayBoardProps["onCommand"]): PanelAction {
-    return { kind: "button", label: action.label, onClick: () => onCommand(action.command) };
-}
-
-/**
- * The game end's ways on: back to the game's last result while it can reopen, this game's replay when the server
- * kept one, the game history, and the lobby, the primary one.
- */
-function gameEndActions(
-    display: PlayDisplay,
-    links: GameEndLinks | undefined,
-    onCommand: PlayBoardProps["onCommand"],
-): PanelAction[] {
+/** The game end's ways on: this game's replay when the server kept one, and the confirm, the primary one. */
+function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[] {
     const actions: PanelAction[] = [];
-    if (display.lastResult !== null) {
-        actions.push(commandAction(display.lastResult, onCommand));
-    }
-    if (links !== undefined && display.replayKept) {
+    if (display.replayKept) {
         actions.push({ href: links.replay, kind: "link", label: t("game.end.replay") });
     }
-    if (links !== undefined) {
-        actions.push({ href: links.history, kind: "link", label: t("common.game_history") });
-    }
-    actions.push({
-        kind: "button",
-        label: t("common.lobby"),
-        onClick: () => onCommand(display.leave.command),
-        primary: true,
-    });
+    actions.push({ href: links.confirm, kind: "link", label: t("common.ok"), primary: true });
     return actions;
 }
 
@@ -482,7 +454,7 @@ function OverlayPanel(panel: PlayPanel, props: PlayBoardProps): TemplateResult {
         case "game_end": {
             return TablePanelDisplay(panel, {
                 animationsOn: display.animationsOn,
-                endActions: gameEndActions(display, links, onCommand),
+                endActions: gameEndActions(display, links),
                 onPage: (page) => onCommand({ kind: "show_result_page", page }),
                 resultControls: ResultControlsView(display.result, onCommand),
                 seatingControls: OpeningControlsView(display.opening, onCommand),

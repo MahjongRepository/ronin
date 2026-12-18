@@ -126,7 +126,6 @@ export const STORY_KEYS = [
     "reconnect_owed",
     "last_result",
     "game_end",
-    "last_result_reopened",
     "out_of_step_result",
     "out_of_step_game_end",
     "player_left",
@@ -338,10 +337,6 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     kuikae_turn: checkpoint("call_prompt_seat_1", "turn", "Kuikae turn"),
     kyuushu_offer: checkpoint("game_end_reconnect_seat_1", "first draw", "First turn: kyuushu"),
     last_result: checkpoint("final_round_seat_1", "game end", "Last result"),
-    last_result_reopened: {
-        ...checkpoint("final_round_seat_1", "game end", "Last result reopened"),
-        followUp: intentsAfterCall({ type: "confirm_result" }, { type: "show_last_result" }),
-    },
     leave_after_win: {
         ...checkpoint("own_turn_seat_1", "round end", "Leave after a win"),
         confirmingLeave: true,

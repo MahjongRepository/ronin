@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { type ManualClock } from "#tests/fixtures/clock";
 import {
+    CONTINUE_URL,
     FakeConnection,
     JOIN,
     mountWithFakes,
@@ -96,16 +97,15 @@ describe("mountGameView", () => {
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
     });
 
-    it("clears the handoff at the game end, so a return to the page joins with no dead ticket, and leaves on Back to lobby", () => {
+    it("clears the handoff at the game end, so a return to the page joins with no dead ticket, and confirms on to the continue route", () => {
         const { connections, host, sink } = mountWithFakes();
         endGame(connections[0]);
+
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
 
-        host.querySelector("button")?.click();
+        press(host, ".round-end-result__confirm");
 
-        expect(connections[0].disconnected).toBe(true);
-        expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
-        expect(sink.leaveToLobby).toHaveBeenCalledOnce();
+        expect(host.querySelector(`.game__play a[href="${CONTINUE_URL}"]`)).not.toBeNull();
     });
 
     it("treats a socket factory that throws as a failed connection and retries it", () => {

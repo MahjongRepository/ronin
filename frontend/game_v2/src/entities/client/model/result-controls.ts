@@ -24,7 +24,6 @@ export interface ResultControls {
 }
 
 const CONFIRM_RESULT: PlayIntent = { type: "confirm_result" };
-const SHOW_LAST_RESULT: PlayIntent = { type: "show_last_result" };
 
 const CONFIRM_LABELS: Readonly<Record<"owed" | "final", MessageKey>> = {
     final: "game.result.final_scores",
@@ -102,17 +101,4 @@ export function resultControls(state: LiveClient, page: number): ResultControls 
         return { action: pageOn, countdown, waiting: true };
     }
     return { action: pageOn ?? confirmAction(state, read), countdown, waiting: false };
-}
-
-/** The game end's button back to the game's last result, when the dispatcher takes it now. */
-export function lastResultAction(state: LiveClient): PlayAction | null {
-    if (!takesIntent(state, SHOW_LAST_RESULT)) {
-        return null;
-    }
-    return {
-        command: intentCommand(SHOW_LAST_RESULT),
-        label: t("game.result.last_hand"),
-        pressed: null,
-        tiles: [],
-    };
 }

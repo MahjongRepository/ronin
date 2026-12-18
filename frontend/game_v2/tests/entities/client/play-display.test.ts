@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { compassScores, viewerTiles } from "#tests/fixtures/play-display";
 import { checkpointState } from "#tests/fixtures/seat-transcripts";
@@ -177,33 +177,6 @@ describe("playDisplay", () => {
             label: "OK",
         });
         expect(compassScores(last)).toEqual(["25000", "25000", "25000", "25000"]);
-    });
-
-    it("offers the game's last result again from the game's end, reopening it on its first page", () => {
-        const gameEnd = checkpointState("final_round_seat_1", "game end");
-        const dismissed = stepGameClient(gameEnd, {
-            at: gameEnd.now,
-            intent: { type: "confirm_result" },
-            kind: "intent",
-        });
-        const { lastResult } = playDisplay(dismissed.state, NO_PLAY_UI);
-        assert(lastResult?.command.kind === "intent");
-        const reopened = stepGameClient(dismissed.state, {
-            at: gameEnd.now,
-            intent: lastResult.command.intent,
-            kind: "intent",
-        });
-        const turned = { ...NO_PLAY_UI, resultPage: { page: 1, round: "any" } };
-
-        expect(playDisplay(gameEnd, NO_PLAY_UI).lastResult).toBeNull();
-        expect(lastResult.label).toBe("Last hand");
-        expect(reopened.effects).toEqual([]);
-        expect(playDisplay(reopened.state, NO_PLAY_UI)).toMatchObject({
-            lastResult: null,
-            overlay: { blocksBoard: false, panel: { kind: "result" } },
-            result: { action: { label: "Final scores" } },
-        });
-        expect(stepPlayUi(reopened.state, turned, lastResult.command).resultPage).toBeNull();
     });
 });
 

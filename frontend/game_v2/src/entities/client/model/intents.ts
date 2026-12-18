@@ -7,7 +7,7 @@ import { answerDecision } from "./decision";
 import { confirmOpeningStep } from "./opening";
 import { decisionOf, replaceDecision } from "./pending";
 import { type SwitchAnswer, switchAnswer, unseenWait } from "./play-switches";
-import { confirmStep, reopenResultStep } from "./round-confirm";
+import { confirmStep } from "./round-confirm";
 import { takesSticker } from "./stickers";
 import {
     type AutomaticAnswer,
@@ -57,9 +57,6 @@ function takesPageIntent(state: LiveClient, intent: Exclude<PlayIntent, Decision
     switch (intent.type) {
         case "confirm_result": {
             return confirmStep(state, canAnswer(state)) !== null;
-        }
-        case "show_last_result": {
-            return reopenResultStep(state) !== null;
         }
         case "toggle_switch": {
             return takesSwitch(state);

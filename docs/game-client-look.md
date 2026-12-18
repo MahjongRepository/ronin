@@ -466,8 +466,9 @@ usable beside it.
 - **Pause stops.** A saved replay's autoplay and a held step pause on every result page and at the last stop, so a
   result is read before the next deal (`isPauseStop`); an observed game crosses them.
 - **Game end.** The seating panel again: seats in the server's placement order, table points and adjusted results told
-  apart, the leftover riichi sticks, the viewer's seat marked and the ways on (the last result, the replay where one was
-  kept, the history, the lobby). It does not name how the game ended. Everything works the moment it opens; only the
+  apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay where one was kept, and
+  Confirm, the primary one, on to the table's follow room, the tournament or the lobby. It does not name how the game
+  ended. Everything works the moment it opens; only the
   place badges are accented in turn. A game that ended by tobi is never shown as a failure.
 
 ### Tile motion

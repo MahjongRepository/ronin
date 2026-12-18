@@ -24,6 +24,14 @@ export function gameExitUrl(gameId: string): string {
     return lobbyPageUrl(`/games/${encodeURIComponent(gameId)}/exit`);
 }
 
+/**
+ * Where the game end's confirm leads: the lobby's continue route for the game, to its follow room, its tournament's
+ * page or the lobby.
+ */
+export function gameContinueUrl(gameId: string): string {
+    return lobbyPageUrl(`/games/${encodeURIComponent(gameId)}/continue`);
+}
+
 /** A game's replay page, shown from `seat` (none: the recorded first dealer's). */
 export function replayPageUrl(gameId: string, seat: number | null): string {
     const params = new URLSearchParams();

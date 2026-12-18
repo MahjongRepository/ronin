@@ -57,9 +57,9 @@ import {
 import { fetchGameHandoff, fetchHandAnalysis } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
 import {
+    gameContinueUrl,
     gameExitUrl,
     gamePageUrl,
-    getLobbyHistoryUrl,
     getLobbyUrl,
     isDebugRequested,
     replayPageUrl,
@@ -306,7 +306,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
         handoff: getGameSession(gameId),
         inputSetting: localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING),
         links: {
-            history: getLobbyHistoryUrl(),
+            confirm: gameContinueUrl(gameId),
             replay: (seat) => replayPageUrl(gameId, seat),
         },
         motionSetting: motionSettingStore(),

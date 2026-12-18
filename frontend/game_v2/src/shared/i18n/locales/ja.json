@@ -193,7 +193,6 @@
     "game.result.han": "{han}翻",
     "game.result.head_bump": "頭ハネ: {winners}の和了、{bumped}のロン無効",
     "game.result.indicators": "表示牌",
-    "game.result.last_hand": "前局",
     "game.result.pao_all": "パオ: {name}が{yaku}の責任払いで和了点の全額を支払います",
     "game.result.pao_all_honba": "パオ: {name}が{yaku}の責任払いで和了点の全額と本場を支払います",
     "game.result.pao_dealt_in": "パオ: {name}は責任者で放銃したため全額を支払います",

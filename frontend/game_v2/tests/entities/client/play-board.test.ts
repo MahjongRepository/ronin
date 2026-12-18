@@ -20,6 +20,7 @@ function drawPlay(host: HTMLElement, state: LiveClient, ui: PlayUi = NO_PLAY_UI)
         PlayBoard({
             clock: PAGE_CLOCK,
             display: playDisplay(state, ui),
+            links: { confirm: "/games/g/continue", replay: "/play/history/g" },
             onBoardAppearance: () => {},
             onCommand: () => {},
             onLanguage: () => {},
@@ -50,6 +51,7 @@ function mountLive(
             PlayBoard({
                 clock: PAGE_CLOCK,
                 display: playDisplay(state, ui),
+                links: { confirm: "/games/g/continue", replay: "/play/history/g" },
                 onBoardAppearance: () => {},
                 onCommand: (command) => {
                     commands.push(command);

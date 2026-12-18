@@ -217,7 +217,6 @@
     "game.result.han": "{han} хан",
     "game.result.head_bump": "Атамаханэ: рон засчитан ({winners}), не засчитан ({bumped})",
     "game.result.indicators": "Индикаторы",
-    "game.result.last_hand": "Прошлая раздача",
     "game.result.pao_all": "Пао: {name} несёт ответственность за {yaku} и платит за всю руку",
     "game.result.pao_all_honba": "Пао: {name} несёт ответственность за {yaku} и платит за всю руку и хонбу",
     "game.result.pao_dealt_in": "Пао: {name} несёт ответственность и платит всё, так как рон объявлен на сброс этого игрока",

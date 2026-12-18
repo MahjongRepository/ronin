@@ -325,7 +325,6 @@ describe("stepGameClient", () => {
         scenario.step(message(100, WIRE_GAME_END));
         const ended = scenario.state;
         expect(roundConfirmOf(ended)).toBeNull();
-        expect(takesIntent(ended, { type: "show_last_result" })).toBe(false);
 
         expect(scenario.step(message(200, WIRE_ROUND_STARTED))).toEqual([]);
         expect(scenario.step(message(300, { [WIRE_KEY.EVENT_TYPE]: 99 }))).toEqual([]);

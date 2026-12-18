@@ -201,7 +201,6 @@
     "game.result.han": "{han} han",
     "game.result.head_bump": "Atamahane: {winners} won; no ron for {bumped}",
     "game.result.indicators": "Indicators",
-    "game.result.last_hand": "Last hand",
     "game.result.pao_all": "Pao: {name} is liable for {yaku} and pays the whole hand",
     "game.result.pao_all_honba": "Pao: {name} is liable for {yaku} and pays the whole hand and the honba",
     "game.result.pao_dealt_in": "Pao: {name} is liable and dealt in, so pays it all",

@@ -92,11 +92,10 @@ export interface CallDecision extends DecisionBase {
 export type Decision = TurnDecision | CallDecision;
 
 /**
- * A local user intent: leave for the lobby, answer the open decision, confirm the round result read, reopen the
- * game's last result from the game's end, press the opening screen's OK (the start confirm the seat owes, else a close
- * that sends nothing), turn a play switch on or off, or change whether Auto win carries into the next round, either
- * of which answers the open decision only when it turns a switch on that answers it, or send a sticker of the seat's
- * character's set, which answers nothing.
+ * A local user intent: leave for the lobby, answer the open decision, confirm the round result read, press the
+ * opening screen's OK (the start confirm the seat owes, else a close that sends nothing), turn a play switch on or
+ * off, or change whether Auto win carries into the next round, either of which answers the open decision only when it
+ * turns a switch on that answers it, or send a sticker of the seat's character's set, which answers nothing.
  */
 export type LocalIntent =
     | { readonly type: "leave" }
@@ -105,7 +104,6 @@ export type LocalIntent =
     | { readonly type: "choose"; readonly offer: Offer }
     | { readonly type: "pass" }
     | { readonly type: "confirm_result" }
-    | { readonly type: "show_last_result" }
     | { readonly type: "toggle_switch"; readonly playSwitch: PlaySwitch }
     | { readonly type: "toggle_keep_auto_win" }
     | { readonly type: "send_sticker"; readonly sticker: number }
@@ -119,7 +117,6 @@ export type DecisionIntent = Exclude<
             | "leave"
             | "confirm_opening"
             | "confirm_result"
-            | "show_last_result"
             | "toggle_switch"
             | "toggle_keep_auto_win"
             | "send_sticker"

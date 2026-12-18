@@ -16,6 +16,8 @@ import { type ClientMessage, buildJoinGameMessage } from "@/shared/protocol";
 import { type GameConnection, type SocketHandlers } from "@/shared/websocket";
 import { type BrowserBars, type GameViewDeps, mountGameView } from "@/views/game";
 
+export const CONTINUE_URL = `/games/${GAME_ID}/continue`;
+
 export class FakeConnection implements GameConnection {
     readonly sent: ClientMessage[] = [];
     disconnected = false;
@@ -158,7 +160,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
             save: () => {},
         },
         links: {
-            history: "/games",
+            confirm: CONTINUE_URL,
             replay: (seat) => {
                 if (draws.throwing > 0) {
                     draws.throwing -= 1;
