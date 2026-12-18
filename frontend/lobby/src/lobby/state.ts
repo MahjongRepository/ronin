@@ -46,6 +46,7 @@ export interface LobbyState {
     games: CurrentGame[] | null;
     gamesUnavailable: boolean;
     loadFailed: boolean;
+    maintenance: boolean;
     readonly notice: MessageKey | null;
     readonly liveGame: LiveGameReturn;
     rooms: LobbyRooms | null;
@@ -67,6 +68,7 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         gamesUnavailable: false,
         liveGame: createLiveGameReturn(),
         loadFailed: false,
+        maintenance: false,
         notice,
         rooms: null,
     };
@@ -144,6 +146,12 @@ export function parseLobbyWsUrl(data: unknown): string | null {
     return isRecord(data) && typeof data.lobby_ws_url === "string" && data.lobby_ws_url !== ""
         ? data.lobby_ws_url
         : null;
+}
+
+export const MAINTENANCE_MODE = "maintenance_mode";
+
+export function parseMaintenanceMode(data: unknown): boolean {
+    return isRecord(data) && data.maintenance_mode === true;
 }
 
 export function parseCreatedRoomId(data: unknown): string | null {

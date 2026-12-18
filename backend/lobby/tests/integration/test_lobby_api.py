@@ -2,6 +2,7 @@ import json
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
 import httpx
 import pytest
@@ -60,6 +61,20 @@ class TestLobbyRoomsRoute:
         assert [room["room_id"] for room in client.app.state.room_manager.get_rooms_info()] == [
             retried.json()["room_id"]
         ]
+
+    def test_lobby_create_room_route__when_maintenance_mode__should_refuse_and_the_rooms_route_should_report_it(
+        self, client
+    ):
+        register_with_csrf(client, "alice")
+        client.portal.call(partial(client.app.state.ronin_settings_repo.set_maintenance_mode, enabled=True))
+
+        refused = post_lobby_json(client, "/api/lobby/rooms")
+        listed = client.get("/api/lobby/rooms").json()
+
+        assert refused.status_code == 503
+        assert refused.json() == {"error": "maintenance_mode"}
+        assert listed["maintenance_mode"] is True
+        assert listed["rooms"] == []
 
     def test_lobby_create_room_route__should_answer_the_new_room_with_the_config_the_room_route_serves(self, client):
         register_with_csrf(client, "alice")

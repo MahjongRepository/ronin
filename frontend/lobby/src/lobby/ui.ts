@@ -35,6 +35,7 @@ interface ActionsView {
     readonly botsAvailable: BotCounts | null;
     readonly creating: TableKind | null;
     readonly held: boolean;
+    readonly maintenance: boolean;
     readonly playing: boolean;
     readonly returning: boolean;
     readonly seated: boolean;
@@ -43,6 +44,13 @@ interface ActionsView {
 function alertTemplate(tone: "error" | "warning", key: MessageKey): TemplateResult {
     return html`<div class="lobby-alert ${tone === "warning" ? "warning" : ""}" role="alert">
         <p>${t(key)}</p>
+    </div>`;
+}
+
+function maintenanceNotice(): TemplateResult {
+    return html`<div class="lobby-alert warning lobby-maintenance" role="status">
+        <p class="lobby-maintenance-title">${t("lobby.maintenance.title")}</p>
+        <p>${t("lobby.maintenance.text")}</p>
     </div>`;
 }
 
@@ -114,7 +122,9 @@ function playWithBotsTile(
         type="button"
         class="lobby-action-tile lobby-bots-btn${level === "medium" ? " lobby-action-tile--primary" : ""}"
         data-level=${level}
-        ?disabled=${!busy && (isCreatingOther(view, level) || free < SHORTCUT_BOT_COUNT)}
+        ?disabled=${
+            !busy && (view.maintenance || isCreatingOther(view, level) || free < SHORTCUT_BOT_COUNT)
+        }
         aria-busy=${busy ? "true" : "false"}
         aria-disabled=${busy ? "true" : nothing}
         @click=${() => actions.playWithBots(level)}
@@ -134,9 +144,9 @@ function playWithBotsTile(
     </button>`;
 }
 
-function botsIntroTemplate(held: boolean): TemplateResult {
+function botsIntroTemplate(held: boolean, maintenance: boolean): TemplateResult {
     return html`<div class="lobby-actions-intro${held ? " lobby-actions--held" : ""}">
-        <p>${t("lobby.action.bots_intro")}</p>
+        ${maintenance ? nothing : html`<p>${t("lobby.action.bots_intro")}</p>`}
         <ul class="lobby-bots-levels">
             ${BOT_LEVELS.map(
                 (level) =>
@@ -151,7 +161,7 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
         event.preventDefault();
         actions.createRoom();
     }
-    return html`${view.playing ? nothing : botsIntroTemplate(view.held)}
+    return html`${view.playing ? nothing : botsIntroTemplate(view.held, view.maintenance)}
         <div
         class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
         ?inert=${view.held}
@@ -166,7 +176,7 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
             <button
                 type="submit"
                 class="lobby-action-tile lobby-create-btn"
-                ?disabled=${view.playing || isCreatingOther(view, CUSTOM_TABLE)}
+                ?disabled=${view.playing || view.maintenance || isCreatingOther(view, CUSTOM_TABLE)}
                 aria-busy=${view.creating === CUSTOM_TABLE ? "true" : "false"}
                 aria-disabled=${view.creating === CUSTOM_TABLE ? "true" : nothing}
             >
@@ -266,12 +276,14 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
         return pageFailedView();
     }
     if (needsCharacter(state.account)) {
-        return characterPromptTemplate(state, actions);
+        return html`${state.maintenance ? maintenanceNotice() : nothing}
+        ${characterPromptTemplate(state, actions)}`;
     }
     const held = state.account.kind !== "loaded";
     const rooms = held ? null : shownRooms(state);
     const seated = rooms && !state.liveGame.playing ? seatedTable(rooms) : null;
-    return html`${state.account.kind === "failed" ? accountFailedAlert(actions) : nothing}
+    return html`${state.maintenance ? maintenanceNotice() : nothing}
+        ${state.account.kind === "failed" ? accountFailedAlert(actions) : nothing}
         ${state.notice ? alertTemplate("warning", state.notice) : nothing}
         ${state.createFailed ? alertTemplate("error", "lobby.error.create_failed") : nothing}
         ${state.liveGame.returnFailed ? alertTemplate("error", "common.return_failed") : nothing}
@@ -281,6 +293,7 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
                 botsAvailable: state.botsAvailable,
                 creating: state.creating?.kind ?? null,
                 held,
+                maintenance: state.maintenance,
                 playing: state.liveGame.playing,
                 returning: state.liveGame.returning,
                 seated: seated !== null,

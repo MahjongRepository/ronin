@@ -7,7 +7,7 @@ DOCFORMATTER_PATHS := app scripts tests
 
 FRONTEND_APPS := lobby game_v2
 
-.PHONY: test coverage-branches run-local-server run-debug lint format typecheck install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games run-game-v2-docker stop-game-v2-docker
+.PHONY: test coverage-branches run-local-server run-debug lint format typecheck install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games maintenance-on maintenance-off maintenance-status run-game-v2-docker stop-game-v2-docker
 
 test:
 	cd backend/lobby && uv run pytest -v --cov --cov-report=
@@ -106,6 +106,10 @@ prune-solo-games:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
 		go build -C backend/game_v2 -o "$$bin_dir/prune-solo-games" ./cmd/prune-solo-games && \
 		. ./bin/local-settings.sh && "$$bin_dir/prune-solo-games" $(PRUNE_ARGS)
+
+maintenance-on maintenance-off maintenance-status: maintenance-%:
+	@set -a && { [ ! -f .env.local ] || . ./.env.local; } && set +a && . ./bin/local-settings.sh && \
+		$(BE_RUN) python backend/lobby/scripts/maintenance_mode.py $*
 
 GAME_V2_COMPOSE = set -a && . ./.env.local && set +a && \
 	GO_VERSION=$$(sed -n 's/^go = "\(.*\)"$$/\1/p' mise.toml) \

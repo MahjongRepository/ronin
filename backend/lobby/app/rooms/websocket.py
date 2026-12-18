@@ -7,7 +7,7 @@ import structlog
 from pydantic import ValidationError
 
 from app.auth.socket_registry import REVOKED_CLOSE_CODE
-from app.game_transition import GameStartError, hand_back_live_game, start_game
+from app.game_transition import MAINTENANCE_MODE, GameStartError, hand_back_live_game, start_game
 from app.occupancy import ALREADY_IN_GAME, REPLACED_BY_NEW_CONNECTION
 from app.rate_limit import TokenBucket
 from app.rooms.manager import KICKED_FROM_ROOM
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from app.auth.service import AuthService
     from app.auth.settings import AuthSettings
     from app.bot_pool import BotLevel, BotPool
+    from app.dal.ronin_settings_repository import RoninSettingsRepository
     from app.occupancy import Occupancy
     from app.players import LobbyPlayer
     from app.rooms.manager import LobbyRoomManager
@@ -62,6 +63,7 @@ class _RoomContext:
         "bot_pool",
         "game_server",
         "occupancy",
+        "ronin_settings_repo",
         "room_id",
         "room_manager",
         "settings",
@@ -76,6 +78,7 @@ class _RoomContext:
         self.room_manager: LobbyRoomManager = websocket.app.state.room_manager
         self.occupancy: Occupancy = websocket.app.state.occupancy
         self.bot_pool: BotPool = websocket.app.state.bot_pool
+        self.ronin_settings_repo: RoninSettingsRepository = websocket.app.state.ronin_settings_repo
 
 
 async def room_websocket(websocket: WebSocket) -> None:
@@ -212,6 +215,8 @@ def _send_room_state(room: LobbyRoom, bot_pool: BotPool) -> None:
 async def _message_loop(player: LobbyPlayer, ctx: _RoomContext) -> None:
     """
     Serve the player's messages in order until the socket ends or the player starts the game or leaves.
+
+    Maintenance mode refuses a start before the room is touched, telling only the requester, like ``not_all_ready``.
     """
     bucket = TokenBucket(rate=_RATE_LIMIT_RATE, burst=_RATE_LIMIT_BURST)
     while True:
@@ -219,8 +224,9 @@ async def _message_loop(player: LobbyPlayer, ctx: _RoomContext) -> None:
         if isinstance(message, LobbySetReadyMessage):
             _handle_set_ready(player, ctx, message=message)
         elif isinstance(message, LobbyStartGameMessage):
-            game_started = await _handle_start_game(player, ctx, message=message)
-            if game_started:
+            if await ctx.ronin_settings_repo.is_maintenance_mode():
+                player.send({"type": "error", "message": MAINTENANCE_MODE})
+            elif await _handle_start_game(player, ctx, message=message):
                 return
         elif isinstance(message, LobbyChatMessage):
             _handle_chat(player, ctx, message=message)

@@ -1,6 +1,6 @@
 import { type CurrentGame, readCurrentGames } from "@/current-games";
 import { LobbySocket, type SocketStatus } from "@/lobby-socket";
-import { type LobbyRooms, parseLobbyRooms } from "@/lobby/state";
+import { type LobbyRooms, parseLobbyRooms, parseMaintenanceMode } from "@/lobby/state";
 import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
 import { type BotCounts, readBotCounts } from "@/room/state";
 
@@ -17,6 +17,7 @@ export interface LobbyFeedListeners {
         games: CurrentGame[],
         botsAvailable: BotCounts,
         playing: boolean | null,
+        maintenance: boolean,
     ) => void;
     readonly showRooms: (rooms: LobbyRooms) => void;
     readonly showUnavailable: () => void;
@@ -33,6 +34,7 @@ function readFeedMessage(message: Record<string, unknown>, listeners: LobbyFeedL
             readCurrentGames(message),
             readBotCounts(message.bots_available),
             typeof message.playing === "boolean" ? message.playing : null,
+            parseMaintenanceMode(message),
         );
         return;
     }
@@ -133,10 +135,10 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
     }
     const feed = new LobbyFeed(url, {
         ...listeners,
-        showGames: (games, botsAvailable, playing) => {
+        showGames: (games, botsAvailable, playing, maintenance) => {
             gamesShown = true;
             clearFirstGamesDeadline();
-            listeners.showGames(games, botsAvailable, playing);
+            listeners.showGames(games, botsAvailable, playing, maintenance);
         },
     });
     const unbindLifetime = bindToPageLifetime({

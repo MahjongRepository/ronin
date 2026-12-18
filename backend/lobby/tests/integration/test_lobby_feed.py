@@ -25,7 +25,13 @@ def _listed_room(room_id, name, humans):
 
 
 def _games_message(*games):
-    return {"type": "games", "games": list(games), "bots_available": _NO_BOTS, "playing": False}
+    return {
+        "type": "games",
+        "games": list(games),
+        "bots_available": _NO_BOTS,
+        "playing": False,
+        "maintenance_mode": False,
+    }
 
 
 def _game(game_id, players):

@@ -1,5 +1,6 @@
 import json
-from contextlib import ExitStack
+import sqlite3
+from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from unittest.mock import ANY
 
@@ -211,6 +212,41 @@ def test_start_games__when_a_table_repeats_a_name_in_another_case__should_return
     assert set(response.json()) == {"error"}
     assert game_requests == []
     assert snapshot["games"] == []
+
+
+def test_start_games__when_maintenance_turns_on_during_the_first_table__should_refuse_the_second(
+    client, tournament_id, game_server
+):
+    owner_key = issue_api_token(client)
+    database_path = client.app.state.auth_settings.database_path
+    game_requests = []
+
+    def create_game_then_turn_maintenance_on(request):
+        game_requests.append(request)
+        with closing(sqlite3.connect(database_path)) as conn, conn:
+            conn.execute("UPDATE ronin_settings SET maintenance_mode = 1")
+
+        return httpx.Response(201)
+
+    game_server.respond = create_game_then_turn_maintenance_on
+
+    with ExitStack() as stack:
+        for name in ["erin", "frank", "gina", "hank", "ivan", "judy", "kate", "liam"]:
+            client.cookies.delete("session_id")
+            register_with_csrf(client, name)
+            stack.enter_context(client.websocket_connect(f"/ws/tournaments/{tournament_id}")).receive_json()
+        client.cookies.delete("session_id")
+
+        response = client.post(
+            f"/api/tournaments/{tournament_id}/games",
+            json={"games": [["erin", "frank", "gina", "hank"], ["ivan", "judy", "kate", "liam"]]},
+            headers={"x-api-key": owner_key},
+        )
+
+    first, second = response.json()["results"]
+    assert "game_id" in first
+    assert second == {"error": "maintenance_mode"}
+    assert len(game_requests) == 1
 
 
 def test_start_games__when_called_with_cookie_only__should_return_401(client, tournament_id):

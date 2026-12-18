@@ -41,10 +41,11 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
             return;
         }
         feed = watchLobbyFeed(lobbyWsUrl, {
-            showGames: (games, botsAvailable, playing) => {
+            showGames: (games, botsAvailable, playing, maintenance) => {
                 state.games = games;
                 state.gamesUnavailable = false;
                 state.botsAvailable = botsAvailable;
+                state.maintenance = maintenance;
                 if (playing !== null) {
                     showPlaying(state.liveGame, playing);
                 }

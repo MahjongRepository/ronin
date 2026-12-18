@@ -68,3 +68,31 @@
         }
     }
 }
+
+.lobby-alert.lobby-maintenance {
+    background: color-mix(in srgb, var(--ronin-gold) 6%, var(--ronin-surface));
+    border-color: color-mix(in srgb, var(--ronin-gold) 30%, var(--ronin-border));
+    color: var(--ronin-text);
+    padding: 1rem clamp(1rem, 3vw, 1.25rem);
+    margin-bottom: 1.25rem;
+    font-size: 1rem;
+    line-height: 1.45;
+    animation: none;
+
+    &::before {
+        content: none;
+    }
+
+    p + p {
+        margin-top: 0.25rem;
+        text-wrap: balance;
+    }
+}
+
+.lobby-maintenance-title {
+    color: var(--ronin-gold);
+    font-family: var(--ronin-font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+}

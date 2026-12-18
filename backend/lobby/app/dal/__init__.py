@@ -5,4 +5,5 @@ from app.dal.models import PlayedGame as PlayedGame
 from app.dal.models import PlayedGameStanding as PlayedGameStanding
 from app.dal.models import Player as Player
 from app.dal.player_repository import PlayerRepository as PlayerRepository
+from app.dal.ronin_settings_repository import RoninSettingsRepository as RoninSettingsRepository
 from app.dal.session_repository import SessionRepository as SessionRepository

@@ -95,6 +95,7 @@ const ROOM_ERROR_CODES = [
     "internal_error",
     "invalid_kick_target",
     KICKED_FROM_ROOM,
+    "maintenance_mode",
     "not_all_ready",
     "not_in_room",
     "not_owner",

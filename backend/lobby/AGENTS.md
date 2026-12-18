@@ -102,6 +102,12 @@ below. A new package joins a layer in the contract, or gets its own contract, in
   `TOURNAMENT_CREATION_CLOSED` (`views/tournament_handlers.py`) is set, and a guest never does. `tournament_games` lists players East to North. Being online on a tournament page is no
   occupancy place. A rename reaches no other open page: no event carries it. The external manager's API
   (`views/tournament_api_handlers.py`) has `docs/tournament-api.md` as its contract.
+* Maintenance mode is the `ronin_settings` row's flag, switched only from the shell (`scripts/maintenance_mode.py`,
+  `make maintenance-on|off|status`, on the server `make -C /opt/ronin maintenance-on`). While it is on, every way to a
+  new game refuses with `maintenance_mode`: room creation (lobby and bot API), a room's start and the tournament API's
+  start. It is read from the database on each of those requests, never cached, because the CLI writes it from another
+  process. Running games and open rooms are left alone. The lobby page reads the flag from `/api/lobby/rooms` (or
+  a refused creation) and shows the notice.
 * A game's exit route (`/games/{game_id}/exit`, outside `/play/`) decides where leaving a game leads by its game
   id alone. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload on the
   end screen still finds it.

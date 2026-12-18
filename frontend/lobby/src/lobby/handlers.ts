@@ -7,9 +7,11 @@ import {
     CUSTOM_TABLE,
     type LobbyRooms,
     type LobbyState,
+    MAINTENANCE_MODE,
     parseCreatedRoomId,
     parseLobbyRooms,
     parseLobbyWsUrl,
+    parseMaintenanceMode,
     roomPath,
 } from "@/lobby/state";
 import { handOverCreatedRoom } from "@/room/created-room";
@@ -24,6 +26,7 @@ export interface LobbyViewContext {
 
 interface RoomsAnswer {
     readonly lobbyWsUrl: string;
+    readonly maintenance: boolean;
     readonly rooms: LobbyRooms;
 }
 
@@ -34,7 +37,7 @@ function readRoomsAnswer(result: ApiResult): RoomsAnswer | null {
         console.error("lobby rooms not loaded", result.ok ? "invalid answer" : result.error);
         return null;
     }
-    return { lobbyWsUrl, rooms };
+    return { lobbyWsUrl, maintenance: parseMaintenanceMode(result.data), rooms };
 }
 
 export async function loadRooms(
@@ -50,6 +53,7 @@ export async function loadRooms(
         state.loadFailed = true;
     } else {
         state.rooms = answer.rooms;
+        state.maintenance = answer.maintenance;
     }
     context.render();
     return answer?.lobbyWsUrl ?? null;
@@ -60,8 +64,13 @@ interface NewRoom {
     readonly roomId: string;
 }
 
-async function postNewRoom(startsAtOnce: boolean): Promise<NewRoom | null> {
+type NewRoomAnswer = NewRoom | typeof MAINTENANCE_MODE | null;
+
+async function postNewRoom(startsAtOnce: boolean): Promise<NewRoomAnswer> {
     const result = await apiPost("/api/lobby/rooms", { listed: !startsAtOnce });
+    if (!result.ok && result.error === MAINTENANCE_MODE) {
+        return MAINTENANCE_MODE;
+    }
     const roomId = result.ok ? parseCreatedRoomId(result.data) : null;
     if (roomId === null) {
         console.error("room not created", result.ok ? "invalid answer" : result.error);
@@ -77,9 +86,15 @@ function accountName(state: LobbyState): string | null {
 function enterCreatedRoom(
     state: LobbyState,
     context: LobbyViewContext,
-    room: NewRoom | null,
+    room: NewRoomAnswer,
     botLevel: BotLevel | null,
 ): void {
+    if (room === MAINTENANCE_MODE) {
+        state.creating = null;
+        state.maintenance = true;
+        context.render();
+        return;
+    }
     if (room === null) {
         state.creating = null;
         state.createFailed = true;

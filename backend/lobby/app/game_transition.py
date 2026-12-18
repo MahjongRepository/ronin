@@ -176,6 +176,7 @@ _GAME_SERVER_LIMITS = httpx.Limits(
     keepalive_expiry=_KEEPALIVE_EXPIRY_SECONDS,
 )
 
+MAINTENANCE_MODE = "maintenance_mode"
 _GAME_SERVER_UNAVAILABLE = "game_server_unavailable"
 _GAME_SERVER_FULL = "game_server_full"
 _GAME_SERVER_ERROR = "game_server_error"

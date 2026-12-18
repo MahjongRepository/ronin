@@ -36,6 +36,7 @@ from app.db import (
     Database,
     SqliteGameRepository,
     SqlitePlayerRepository,
+    SqliteRoninSettingsRepository,
     SqliteSessionRepository,
     SqliteTournamentRepository,
 )
@@ -373,6 +374,7 @@ def create_app(  # noqa: PLR0913
 
     session_repo = SqliteSessionRepository(db)
     tournament_repo = SqliteTournamentRepository(db)
+    ronin_settings_repo = SqliteRoninSettingsRepository(db)
     hasher = BcryptHasher(rounds=auth_settings.bcrypt_rounds)
     credential_sockets = CredentialSockets()
     auth_service = AuthService(
@@ -401,6 +403,7 @@ def create_app(  # noqa: PLR0913
         auth_settings=auth_settings,
         game_repo=game_repo,
         tournament_repo=tournament_repo,
+        ronin_settings_repo=ronin_settings_repo,
         auth_service=auth_service,
         room_manager=room_manager,
         bot_pool=bot_pool,
@@ -465,6 +468,7 @@ def _attach_state(  # noqa: PLR0913
     auth_settings: AuthSettings,
     game_repo: SqliteGameRepository,
     tournament_repo: SqliteTournamentRepository,
+    ronin_settings_repo: SqliteRoninSettingsRepository,
     auth_service: AuthService,
     room_manager: LobbyRoomManager,
     bot_pool: BotPool,
@@ -472,6 +476,7 @@ def _attach_state(  # noqa: PLR0913
 ) -> None:
     app.state.game_repo = game_repo
     app.state.tournament_repo = tournament_repo
+    app.state.ronin_settings_repo = ronin_settings_repo
     app.state.tournament_hub = TournamentHub()
     app.state.tournament_game_end_poller = TournamentGameEndPoller(
         tournament_repo=tournament_repo,
@@ -482,6 +487,7 @@ def _attach_state(  # noqa: PLR0913
     app.state.playing_games_feed = PlayingGamesFeed(
         fetch=functools.partial(fetch_playing_games, settings=settings, game_server=game_server),
         read_bot_counts=bot_pool.idle_counts,
+        read_maintenance_mode=ronin_settings_repo.is_maintenance_mode,
         interval_seconds=settings.playing_games_poll_interval,
     )
     app.state.settings = settings

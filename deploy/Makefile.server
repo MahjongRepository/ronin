@@ -1,7 +1,7 @@
 # Server-side Makefile for manual service control.
 # Deployed to /opt/ronin/Makefile by the deploy task.
 
-.PHONY: update prune-images stop restart down status logs shell
+.PHONY: update prune-images stop restart down status logs shell maintenance-on maintenance-off maintenance-status
 
 # Pull latest images and restart changed services
 update:
@@ -34,3 +34,6 @@ logs:
 # Open a shell inside the lobby container (has access to lobby DB for admin scripts)
 shell:
 	docker compose exec lobby sh
+
+maintenance-on maintenance-off maintenance-status: maintenance-%:
+	docker compose exec lobby python backend/lobby/scripts/maintenance_mode.py $*

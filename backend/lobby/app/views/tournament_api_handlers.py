@@ -10,7 +10,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationErr
 from starlette.responses import JSONResponse
 
 from app.dal.models import TournamentGame
-from app.game_transition import GameStartError, start_game
+from app.game_transition import MAINTENANCE_MODE, GameStartError, start_game
 from app.tournaments.hub import TOURNAMENT_FINISHED
 
 if TYPE_CHECKING:
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from starlette.responses import Response
 
     from app.dal.models import Tournament
+    from app.dal.ronin_settings_repository import RoninSettingsRepository
     from app.dal.tournament_repository import TournamentRepository
     from app.occupancy import Occupancy
     from app.players import LobbyPlayer
@@ -120,11 +121,18 @@ async def _start_table(request: Request, *, tournament_id: str, names: list[str]
     Start one table's game and announce it to the tournament; return its result.
 
     The started players leave the online list at once, so a later table naming one of them finds them offline, and come
-    back to it without being announced.
+    back to it without being announced. Maintenance mode is checked per table twice: first, so a refused table makes no
+    occupancy lookups, and again right before its start, so a switch turned on during those lookups or while earlier
+    tables start stops the rest.
     """
     hub: TournamentHub = request.app.state.tournament_hub
     occupancy: Occupancy = request.app.state.occupancy
+    ronin_settings_repo: RoninSettingsRepository = request.app.state.ronin_settings_repo
     log = logger.bind(tournament_id=tournament_id, players=names)
+
+    if await ronin_settings_repo.is_maintenance_mode():
+        log.info("tournament table refused, maintenance mode")
+        return {"error": MAINTENANCE_MODE}
 
     found = [hub.find_online(tournament_id, name) for name in names]
     players: list[LobbyPlayer] = [player for player in found if player is not None]
@@ -142,6 +150,10 @@ async def _start_table(request: Request, *, tournament_id: str, names: list[str]
     if busy:
         log.info("tournament table refused, players in a game")
         return {"error": "players_in_game", "players": busy}
+
+    if await ronin_settings_repo.is_maintenance_mode():
+        log.info("tournament table refused, maintenance mode")
+        return {"error": MAINTENANCE_MODE}
 
     try:
         game_id = await start_game(

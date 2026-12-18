@@ -1,5 +1,6 @@
 import asyncio
 import json
+from functools import partial
 from unittest.mock import patch
 
 import httpx
@@ -52,6 +53,25 @@ class TestGameTransition:
         assert "game_ticket" in msg
         assert msg["seat_version"] == 0
         assert app.state.room_manager.get_room("game-room") is None
+
+    def test_room_websocket__when_maintenance_mode__should_refuse_the_start_and_keep_the_room(
+        self, client, app, game_server
+    ):
+        room = app.state.room_manager.create_room("game-room")
+        game_server_requests: list[httpx.Request] = []
+        game_server.respond = lambda request: game_server_requests.append(request) or httpx.Response(201)
+        client.portal.call(partial(app.state.ronin_settings_repo.set_maintenance_mode, enabled=True))
+
+        with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:
+            ws.receive_json()
+            ws.send_text(json.dumps({"type": "start_game", "tsumogiri": 3}))
+            msg = ws.receive_json()
+            room_after = app.state.room_manager.get_room("game-room")
+
+        assert msg == {"type": "error", "message": "maintenance_mode"}
+        assert game_server_requests == []
+        assert room_after is room
+        assert not room.transitioning
 
     async def test_room_websocket__when_a_peer_is_held_at_game_start__should_deliver_to_the_rest_and_remove_room(
         self, app, game_server

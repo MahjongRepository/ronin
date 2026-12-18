@@ -114,6 +114,22 @@ describe("createRoom", () => {
         expect(listedNames(host)).toEqual(["Jade Crane", "Starry Bonsai"]);
     });
 
+    it("shows the maintenance notice instead of an error and blocks every new table once the server refuses for maintenance", async () => {
+        const answer = answerCreate();
+        const { host, navigate } = mountLobby();
+
+        answer(503, { error: "maintenance_mode" });
+        await vi.waitFor(() => expect(host.querySelector(".lobby-maintenance")).not.toBeNull());
+
+        expect(host.querySelectorAll(".lobby-alert")).toHaveLength(1);
+        expect(
+            [...host.querySelectorAll<HTMLButtonElement>(".lobby-create-btn, .lobby-bots-btn")].map(
+                (tile) => tile.disabled,
+            ),
+        ).toEqual([true, true, true]);
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
     it.each([
         { entry: ".lobby-seated-hint a", playing: false },
         { entry: ".lobby-return-btn", playing: true },

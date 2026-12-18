@@ -7,6 +7,7 @@ from starlette.responses import JSONResponse
 
 from app.auth.csrf import is_csrf_valid
 from app.chat_messages import CHAT_MAX_LENGTH
+from app.game_transition import MAINTENANCE_MODE
 from app.views.auth_handlers import ACCOUNT_RULES
 from app.views.error_pages import NO_STORE_HEADERS, json_csrf_rejection
 from app.views.handlers import find_live_game_page, lobby_websocket_url, open_new_room
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
 
     from app.dal.game_repository import GameRepository
     from app.dal.models import PlayerStats, PlayerStatsCard
+    from app.dal.ronin_settings_repository import RoninSettingsRepository
     from app.rooms.manager import LobbyRoomManager
     from app.rooms.models import LobbyRoom
 
@@ -66,15 +68,17 @@ async def lobby_session(request: Request) -> JSONResponse:
 
 async def lobby_rooms(request: Request) -> JSONResponse:
     """
-    GET /api/lobby/rooms - the locally managed rooms, the id of the one the user is seated in, if any, and the socket
-    that keeps both and the games being played live.
+    GET /api/lobby/rooms - the locally managed rooms, the id of the one the user is seated in, if any, the socket
+    that keeps both and the games being played live, and whether maintenance mode refuses new tables.
     """
     room_manager: LobbyRoomManager = request.app.state.room_manager
+    ronin_settings_repo: RoninSettingsRepository = request.app.state.ronin_settings_repo
     return JSONResponse(
         {
             "rooms": room_manager.get_rooms_info(),
             "my_room": room_manager.find_user_room(request.user.user_id),
             "lobby_ws_url": lobby_websocket_url(request, "/ws/lobby"),
+            "maintenance_mode": await ronin_settings_repo.is_maintenance_mode(),
         },
         headers=NO_STORE_HEADERS,
     )
@@ -95,7 +99,7 @@ async def lobby_create_room(request: Request) -> Response:
     """
     POST /api/lobby/rooms - create a local room and answer its id with what the room view opens it with, so the view
     needs no second request. ``"listed": false`` keeps the room off the lobby's list, for a table its creator starts
-    at once.
+    at once. Maintenance mode answers 503 ``maintenance_mode``.
     """
     body = await parse_json_body(request)
     listed = None if body is None else body.get("listed", True)
@@ -104,6 +108,12 @@ async def lobby_create_room(request: Request) -> Response:
 
     if not is_csrf_valid(request):
         return json_csrf_rejection(request)
+
+    ronin_settings_repo: RoninSettingsRepository = request.app.state.ronin_settings_repo
+    if await ronin_settings_repo.is_maintenance_mode():
+        return JSONResponse(
+            {"error": MAINTENANCE_MODE}, status_code=HTTPStatus.SERVICE_UNAVAILABLE, headers=NO_STORE_HEADERS
+        )
 
     room = open_new_room(request.app.state.room_manager, listed=listed)
     return JSONResponse(

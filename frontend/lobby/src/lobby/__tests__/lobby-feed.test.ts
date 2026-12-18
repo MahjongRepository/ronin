@@ -48,6 +48,7 @@ function roomsMessage(myRoom: string | null, ...roomIds: string[]): Record<strin
 
 interface Watching {
     readonly bots: BotCounts[];
+    readonly maintenance: boolean[];
     readonly playing: (boolean | null)[];
     readonly rooms: LobbyRooms[];
     readonly retry: () => void;
@@ -63,17 +64,24 @@ function startWatching(): Watching {
     const bots: BotCounts[] = [];
     const rooms: LobbyRooms[] = [];
     const playing: (boolean | null)[] = [];
+    const maintenance: boolean[] = [];
     const unavailable = { count: 0 };
     const { retry, stop } = watchLobbyFeed("ws://test/ws/lobby", {
-        showGames: (games: CurrentGame[], botsAvailable: BotCounts, plays: boolean | null) => {
+        showGames: (
+            games: CurrentGame[],
+            botsAvailable: BotCounts,
+            plays: boolean | null,
+            inMaintenance: boolean,
+        ) => {
             shown.push(games.map((game) => game.gameId));
             bots.push(botsAvailable);
             playing.push(plays);
+            maintenance.push(inMaintenance);
         },
         showRooms: (listed) => rooms.push(listed),
         showUnavailable: () => (unavailable.count += 1),
     });
-    return { bots, playing, retry, rooms, shown, stop, unavailable };
+    return { bots, maintenance, playing, retry, rooms, shown, stop, unavailable };
 }
 
 function loseConnection(ws: FakeWebSocket): FakeWebSocket {
@@ -107,19 +115,21 @@ describe("watchLobbyFeed", () => {
         expect(FakeWebSocket.instances).toHaveLength(2);
     });
 
-    it("reads the idle bots per level and whether the user plays beside the games, a malformed count as none and a malformed playing as unknown", () => {
-        const { bots, playing, stop } = startWatching();
+    it("reads the idle bots per level, whether the user plays and whether maintenance is on beside the games, a malformed count as none, a malformed playing as unknown and a malformed flag as off", () => {
+        const { bots, maintenance, playing, stop } = startWatching();
         const [ws] = FakeWebSocket.instances;
         ws.dispatchEvent(new Event("open"));
 
         ws.receive({
             ...gamesMessage("g1"),
             bots_available: { hard: 4, medium: 3 },
+            maintenance_mode: true,
             playing: true,
         });
         ws.receive({
             ...gamesMessage("g1"),
             bots_available: { hard: "4", medium: -1 },
+            maintenance_mode: "yes",
             playing: "yes",
         });
         ws.receive(gamesMessage("g1"));
@@ -131,6 +141,7 @@ describe("watchLobbyFeed", () => {
             { hard: 0, medium: 0 },
         ]);
         expect(playing).toEqual([true, null, null]);
+        expect(maintenance).toEqual([true, false, false]);
     });
 
     it("replaces the rooms with each rooms message between games messages, an empty list included, and drops a malformed one", () => {

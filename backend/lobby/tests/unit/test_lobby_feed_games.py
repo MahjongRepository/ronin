@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace
 
 from app.bot_pool import BotLevel
-from app.game_transition import PlayingGame, PlayingGames
+from app.game_transition import GameListError, PlayingGame, PlayingGames
 from app.lobby_feed.games import PlayingGamesFeed
 
 _GAMES = PlayingGames(
@@ -11,6 +11,10 @@ _GAMES = PlayingGames(
     playing_user_ids=frozenset(),
 )
 _NO_BOTS = {BotLevel.MEDIUM: 0, BotLevel.HARD: 0}
+
+
+async def _maintenance_off() -> bool:
+    return False
 
 
 class _Connection:
@@ -36,7 +40,9 @@ async def test_playing_games_feed_watch__when_last_watcher_left_mid_interval__sh
     async def fetch() -> PlayingGames:
         return _GAMES
 
-    feed = PlayingGamesFeed(fetch=fetch, read_bot_counts=lambda: _NO_BOTS, interval_seconds=3600)
+    feed = PlayingGamesFeed(
+        fetch=fetch, read_bot_counts=lambda: _NO_BOTS, read_maintenance_mode=_maintenance_off, interval_seconds=3600
+    )
     feed.start()
     alice = SimpleNamespace(connection_id="alice", user_id="alice-id", connection=_Connection())
     bob = SimpleNamespace(connection_id="bob", user_id="bob-id", connection=_Connection())
@@ -57,7 +63,9 @@ async def test_playing_games_feed_poll__when_only_the_bot_counts_changed__should
         return _GAMES
 
     counts = dict(_NO_BOTS)
-    feed = PlayingGamesFeed(fetch=fetch, read_bot_counts=lambda: counts, interval_seconds=3600)
+    feed = PlayingGamesFeed(
+        fetch=fetch, read_bot_counts=lambda: counts, read_maintenance_mode=_maintenance_off, interval_seconds=3600
+    )
     alice = SimpleNamespace(connection_id="alice", user_id="alice-id", connection=_Connection())
     feed.watch(alice)
 
@@ -77,7 +85,9 @@ async def test_playing_games_feed_watch__when_the_kept_list_predates_the_watcher
     async def fetch() -> PlayingGames:
         return answer
 
-    feed = PlayingGamesFeed(fetch=fetch, read_bot_counts=lambda: _NO_BOTS, interval_seconds=3600)
+    feed = PlayingGamesFeed(
+        fetch=fetch, read_bot_counts=lambda: _NO_BOTS, read_maintenance_mode=_maintenance_off, interval_seconds=3600
+    )
     feed.start()
     alice = SimpleNamespace(connection_id="alice", user_id="alice-id", connection=_Connection())
     bob = SimpleNamespace(connection_id="bob", user_id="bob-id", connection=_Connection())
@@ -91,3 +101,36 @@ async def test_playing_games_feed_watch__when_the_kept_list_predates_the_watcher
 
     assert [json.loads(text)["playing"] for text in alice.connection.sent] == [False, False]
     assert [json.loads(text)["playing"] for text in bob.connection.sent] == [False, True]
+
+
+async def test_playing_games_feed_poll__when_maintenance_turns_on_with_game_server_down__should_send_the_kept_list():
+    game_server_down = False
+    maintenance_mode = False
+
+    async def fetch() -> PlayingGames:
+        if game_server_down:
+            raise GameListError("down")
+
+        return _GAMES
+
+    async def read_maintenance_mode() -> bool:
+        return maintenance_mode
+
+    feed = PlayingGamesFeed(
+        fetch=fetch,
+        read_bot_counts=lambda: _NO_BOTS,
+        read_maintenance_mode=read_maintenance_mode,
+        interval_seconds=3600,
+    )
+    alice = SimpleNamespace(connection_id="alice", user_id="alice-id", connection=_Connection())
+    feed.watch(alice)
+
+    await feed.poll_once()
+    game_server_down = True
+    await feed.poll_once()
+    maintenance_mode = True
+    await feed.poll_once()
+
+    sent = [json.loads(text) for text in alice.connection.sent]
+    assert [message["maintenance_mode"] for message in sent] == [False, True]
+    assert sent[1]["games"] == sent[0]["games"]
