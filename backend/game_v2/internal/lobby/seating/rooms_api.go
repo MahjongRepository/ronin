@@ -9,6 +9,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/db"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/socket"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
@@ -40,20 +41,11 @@ func noStoreJSON(w http.ResponseWriter, status int, body any) {
 	web.JSON(w, status, body)
 }
 
-func lobbyWebSocketURL(r *http.Request, path string) string {
-	scheme := "ws"
-	if web.RequestScheme(r) == "https" {
-		scheme = "wss"
-	}
-
-	return scheme + "://" + r.Host + path
-}
-
 func roomConfigOf(r *http.Request, roomID, name string) roomConfig {
 	return roomConfig{
 		RoomName:      name,
-		WSURL:         lobbyWebSocketURL(r, "/ws/rooms/"+url.PathEscape(roomID)),
-		ChatMaxLength: chatMaxLength,
+		WSURL:         web.LobbyWebSocketURL(r, "/ws/rooms/"+url.PathEscape(roomID)),
+		ChatMaxLength: socket.ChatMaxLength,
 	}
 }
 
@@ -73,7 +65,7 @@ func (s *Seating) listRooms(w http.ResponseWriter, r *http.Request, p *account.P
 	answer := roomsAnswer{
 		Rooms:       s.listedRoomsLocked(),
 		MyRoom:      s.userRoomIDLocked(p.UserID),
-		LobbyWSURL:  lobbyWebSocketURL(r, "/ws/lobby"),
+		LobbyWSURL:  web.LobbyWebSocketURL(r, "/ws/lobby"),
 		Maintenance: maintenance,
 	}
 	s.unlock()

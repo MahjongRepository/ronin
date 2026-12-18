@@ -1,0 +1,314 @@
+package tournament_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/lobbytest"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/tournament"
+)
+
+var browserOrigin = http.Header{"Origin": {lobbytest.AllowedOrigin}}
+
+type createdGame struct {
+	Players []struct {
+		Name string `json:"name"`
+	} `json:"players"`
+	NumAIPlayers int  `json:"num_ai_players"`
+	FixedSeats   bool `json:"fixed_seats"`
+}
+
+type fakeGameServer struct {
+	mu      sync.Mutex
+	created []createdGame
+}
+
+func (f *fakeGameServer) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /players/{user_id}", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	})
+	mux.HandleFunc("POST /games", func(w http.ResponseWriter, r *http.Request) {
+		var game createdGame
+		if err := json.NewDecoder(r.Body).Decode(&game); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		f.mu.Lock()
+		f.created = append(f.created, game)
+		f.mu.Unlock()
+		w.WriteHeader(http.StatusCreated)
+	})
+	return mux
+}
+
+func (f *fakeGameServer) creations() []createdGame {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]createdGame(nil), f.created...)
+}
+
+func signedIn(t *testing.T, lobby *lobbytest.Lobby, username string) *lobbytest.Client {
+	t.Helper()
+	client := lobby.NewClient(t)
+	client.Register(username, username+"-password")
+	return client
+}
+
+func apiToken(t *testing.T, client *lobbytest.Client) string {
+	t.Helper()
+	answer := client.PostJSON("/api/lobby/api-token", map[string]any{})
+	token, _ := answer.JSON(t)["token"].(string)
+	if answer.Status != http.StatusCreated || token == "" {
+		t.Fatalf("issue an API token = %d %s, want 201 with a token", answer.Status, answer.Body)
+	}
+
+	return token
+}
+
+func newTournament(t *testing.T, lobby *lobbytest.Lobby, owner string) string {
+	t.Helper()
+	id, err := tournament.Create(t.Context(), lobby.DB, lobby.UserID(t, owner), "Spring Cup")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return id
+}
+
+func readMessageOfType(t *testing.T, ws *websocket.Conn, messageType string) map[string]any {
+	t.Helper()
+	for {
+		message := lobbytest.ReadJSON(t, ws)
+		if message["type"] == messageType {
+			return message
+		}
+	}
+}
+
+func goOnline(t *testing.T, lobby *lobbytest.Lobby, tournamentID string, usernames ...string) {
+	t.Helper()
+	for _, name := range usernames {
+		ws, status := signedIn(t, lobby, name).Dial("/ws/tournaments/"+tournamentID, browserOrigin)
+		if ws == nil {
+			t.Fatalf("%s's tournament page handshake = %d, want an upgrade", name, status)
+		}
+
+		readMessageOfType(t, ws, "joined")
+	}
+}
+
+func startTables(t *testing.T, lobby *lobbytest.Lobby, tournamentID string, header http.Header, body any) lobbytest.Response {
+	t.Helper()
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return lobby.NewClient(t).Do(http.MethodPost, "/api/tournaments/"+tournamentID+"/games", header, encoded)
+}
+
+func TestTournamentAPI_WhenUnauthorizedOrABatchIsInvalid_ShouldDiscloseNothingAndStartNoGame(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	owner := signedIn(t, lobby, "owner")
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
+	foreignKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "mallory"))}}
+	tournamentID := newTournament(t, lobby, "owner")
+	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave")
+	table := []string{"alice", "bob", "carol", "dave"}
+
+	unauthorized := `{"error":"API key required"}`
+	notFound := `{"error":"tournament_not_found"}`
+	cases := []struct {
+		name   string
+		client *lobbytest.Client
+		header http.Header
+		want   string
+	}{
+		{"no key", lobby.NewClient(t), nil, unauthorized},
+		{"the owner's session cookie", owner, nil, unauthorized},
+		{"another account's key", lobby.NewClient(t), foreignKey, notFound},
+	}
+	for _, tc := range cases {
+		snapshot := tc.client.Get("/api/tournaments/"+tournamentID, tc.header)
+		start := tc.client.Do(http.MethodPost, "/api/tournaments/"+tournamentID+"/games", tc.header,
+			[]byte(`{"games":[["alice","bob","carol","dave"]]}`))
+		for route, got := range map[string]lobbytest.Response{"snapshot": snapshot, "start": start} {
+			if got.Body != tc.want {
+				t.Errorf("%s: %s answered %d %s, want %s", tc.name, route, got.Status, got.Body, tc.want)
+			}
+		}
+	}
+
+	batches := map[string]any{
+		"a table of three": map[string]any{"games": [][]string{table, {"alice", "bob", "carol"}}},
+		"a repeated name":  map[string]any{"games": [][]string{table, {"alice", "bob", "carol", "ALICE"}}},
+		"an unknown key":   map[string]any{"games": [][]string{table}, "seats": "shuffled"},
+	}
+	for name, batch := range batches {
+		answer := startTables(t, lobby, tournamentID, ownerKey, batch)
+		if answer.Status != http.StatusBadRequest {
+			t.Errorf("%s: start answered %d %s, want 400", name, answer.Status, answer.Body)
+		}
+	}
+
+	if created := gameServer.creations(); len(created) != 0 {
+		t.Errorf("game server got %d creations, want none", len(created))
+	}
+}
+
+func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOnce(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	owner := signedIn(t, lobby, "owner")
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
+	tournamentID := newTournament(t, lobby, "owner")
+	events, status := lobby.NewClient(t).Dial("/ws/tournaments/"+tournamentID+"/events", ownerKey)
+	if events == nil {
+		t.Fatalf("events handshake = %d, want an upgrade", status)
+	}
+
+	readMessageOfType(t, events, "presence")
+	tables := [][]string{{"dave", "alice", "carol", "bob"}, {"erin", "heidi", "frank", "grace"}}
+	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi")
+
+	answer := startTables(t, lobby, tournamentID, ownerKey, map[string]any{"games": tables})
+	var started struct {
+		Results []struct {
+			GameID  string   `json:"game_id"`
+			Players []string `json:"players"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal([]byte(answer.Body), &started); err != nil || answer.Status != http.StatusOK || len(started.Results) != len(tables) {
+		t.Fatalf("start answered %d %s, want 200 with a result per table", answer.Status, answer.Body)
+	}
+
+	for i, result := range started.Results {
+		if diff := cmp.Diff(tables[i], result.Players); diff != "" || result.GameID == "" {
+			t.Errorf("table %d result %+v, want a game of the submitted seats (-want +got):\n%s", i, result, diff)
+		}
+
+		event := readMessageOfType(t, events, "game_started")
+		want := map[string]any{"type": "game_started", "game_id": result.GameID, "players": toAny(tables[i])}
+		if diff := cmp.Diff(want, event); diff != "" {
+			t.Errorf("game_started of table %d (-want +got):\n%s", i, diff)
+		}
+	}
+
+	for i, created := range gameServer.creations() {
+		names := make([]string, len(created.Players))
+		for j, p := range created.Players {
+			names[j] = p.Name
+		}
+		if diff := cmp.Diff(tables[i], names); diff != "" || !created.FixedSeats || created.NumAIPlayers != 0 {
+			t.Errorf("creation %d %+v, want the submitted seats fixed with no AI (-want +got):\n%s", i, created, diff)
+		}
+	}
+
+	endedAt := time.Date(2026, 12, 18, 10, 0, 0, 250_000_000, time.UTC)
+	standings := []map[string]any{
+		{"name": "carol", "seat": 2, "user_id": lobby.UserID(t, "carol"), "score": 41000, "final_score": 510, "place": 1},
+		{"name": "dave", "seat": 0, "user_id": lobby.UserID(t, "dave"), "score": 28000, "final_score": 80, "place": 2},
+		{"name": "bob", "seat": 3, "user_id": lobby.UserID(t, "bob"), "score": 19000, "final_score": -210, "place": 3},
+		{"name": "alice", "seat": 1, "user_id": lobby.UserID(t, "alice"), "score": 12000, "final_score": -380, "place": 4},
+	}
+	data, err := json.Marshal(map[string]any{"game_id": started.Results[0].GameID, "started_at": "2026-12-18T09:00:00Z", "standings": standings})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = lobby.DB.ExecContext(t.Context(), "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (?, ?, ?, ?, ?)",
+		started.Results[0].GameID, "2026-12-18T09:00:00+00:00", "2026-12-18T10:00:00.250000+00:00", "completed", string(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = lobby.App.Tournaments().PollOnce(t.Context()); err != nil {
+		t.Fatalf("first poll pass: %v", err)
+	}
+
+	result := make([]any, len(standings))
+	for i, s := range standings {
+		public := map[string]any{}
+		for key, value := range s {
+			if key != "user_id" {
+				public[key] = toNumber(value)
+			}
+		}
+		result[i] = public
+	}
+	want := map[string]any{
+		"type": "game_ended", "game_id": started.Results[0].GameID, "players": toAny(tables[0]),
+		"ended_at": float64(endedAt.UnixMicro()) / 1e6, "end_reason": "completed", "result": result,
+	}
+	if diff := cmp.Diff(want, readMessageOfType(t, events, "game_ended")); diff != "" {
+		t.Errorf("game_ended (-want +got):\n%s", diff)
+	}
+
+	if err = lobby.App.Tournaments().PollOnce(t.Context()); err != nil {
+		t.Fatalf("second poll pass: %v", err)
+	}
+
+	if finished := owner.PostJSON("/api/lobby/tournaments/"+tournamentID+"/finish", map[string]any{}); finished.Status != http.StatusOK {
+		t.Fatalf("finish answered %d %s, want 200", finished.Status, finished.Body)
+	}
+
+	for _, message := range readUntilClose(t, events) {
+		if message["type"] == "game_ended" {
+			t.Errorf("a second game_ended %v after the game had ended", message)
+		}
+	}
+}
+
+func readUntilClose(t *testing.T, ws *websocket.Conn) []map[string]any {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+
+	var messages []map[string]any
+	for {
+		_, data, err := ws.Read(ctx)
+		if err != nil {
+			if _, closed := errors.AsType[websocket.CloseError](err); !closed {
+				t.Fatalf("events socket ended without a close frame: %v", err)
+			}
+
+			return messages
+		}
+
+		var message map[string]any
+		if err = json.Unmarshal(data, &message); err != nil {
+			t.Fatalf("decode %q: %v", data, err)
+		}
+
+		messages = append(messages, message)
+	}
+}
+
+func toAny(names []string) []any {
+	values := make([]any, len(names))
+	for i, name := range names {
+		values[i] = name
+	}
+
+	return values
+}
+
+func toNumber(value any) any {
+	if n, ok := value.(int); ok {
+		return float64(n)
+	}
+
+	return value
+}

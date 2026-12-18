@@ -69,6 +69,15 @@ func RequestScheme(r *http.Request) string {
 	return "http"
 }
 
+func LobbyWebSocketURL(r *http.Request, path string) string {
+	scheme := "ws"
+	if RequestScheme(r) == "https" {
+		scheme = "wss"
+	}
+
+	return scheme + "://" + r.Host + path
+}
+
 func ValidCSRF(r *http.Request, formToken string) bool {
 	cookie, err := r.Cookie(csrfCookieName)
 	if err != nil || cookie.Value == "" {

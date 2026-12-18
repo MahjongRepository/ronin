@@ -104,6 +104,8 @@ func New(t *testing.T, opts Options) *Lobby {
 		Version:           "test",
 		Commit:            "test",
 		Now:               clock.Now,
+
+		TournamentGamePollInterval: time.Hour,
 	}, logger)
 	if err != nil {
 		t.Fatalf("start the lobby: %v", err)

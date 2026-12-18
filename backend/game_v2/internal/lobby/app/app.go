@@ -16,6 +16,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/seating"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/socket"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/tournament"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
@@ -64,8 +65,9 @@ type App struct {
 	mux    *http.ServeMux
 	router *account.Router
 
-	sockets *socket.Server
-	seating *seating.Seating
+	sockets     *socket.Server
+	seating     *seating.Seating
+	tournaments *tournament.Tournaments
 
 	loops     []func(context.Context)
 	running   sync.WaitGroup
@@ -120,6 +122,19 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		PlayingGamesPollInterval: cfg.PlayingGamesPollInterval,
 	}, logger)
 	seats.Register(router)
+	tournaments, err := tournament.New(ctx, tournament.Deps{
+		DB:           conn,
+		GameServer:   gameServer,
+		Seating:      seats,
+		Sockets:      sockets,
+		Site:         site,
+		PollInterval: cfg.TournamentGamePollInterval,
+	}, logger)
+	if err != nil {
+		return nil, errors.Join(err, conn.Close())
+	}
+
+	tournaments.Register(router)
 	err = site.Register(router.Public)
 	if err != nil {
 		return nil, errors.Join(err, conn.Close())
@@ -127,7 +142,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 
 	return &App{
 		cfg: cfg, logger: logger, db: conn, site: site, mux: mux, router: router, sockets: sockets, seating: seats,
-		loops: seats.Loops(),
+		tournaments: tournaments, loops: append(seats.Loops(), tournaments.Loops()...),
 	}, nil
 }
 
@@ -137,6 +152,10 @@ func (a *App) Router() *account.Router {
 
 func (a *App) Seating() *seating.Seating {
 	return a.seating
+}
+
+func (a *App) Tournaments() *tournament.Tournaments {
+	return a.tournaments
 }
 
 func (a *App) Handler() http.Handler {

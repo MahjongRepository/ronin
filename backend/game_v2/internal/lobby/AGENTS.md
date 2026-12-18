@@ -63,7 +63,8 @@ package only when one is needed.
 * `gameserver`: the game server's REST client.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
   game-session recovery.
-* `socket`: the socket prologue, the queued writer, keepalive.
+* `socket`: the socket prologue, the queued writer, keepalive, and the inbound checks the room and
+  tournament sockets share (frame problems, the per-connection rate limit, chat text).
 * `seating`: occupancy, the bot pool, rooms, game start and ticket minting, standby, the lobby feed,
   the follow room.
 * `tournament`: tournament SQL, the lobby JSON, the external API, the hub, its sockets, the game-end
@@ -170,6 +171,27 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   the lobby feed. The feed sends each watcher the rooms with its own `my_room` only when that changed;
   the games half polls `GET /games` only while someone watches, a new watcher wakes it at once, and
   `playing_user_ids` never leaves the lobby (each watcher gets its own `playing`).
+
+## Tournaments
+
+* A tournament and its games are rows (`tournaments`, `tournament_games`, times in epoch seconds); who
+  is online on its page, the owner's events sockets, the page's chat (a day, at most 1000 lines) and the
+  games the poller watches live only in memory, behind the `tournament.Tournaments` mutex. That mutex
+  is never held across I/O or a seating call: a table's start runs `seating.StartGame` unlocked, then
+  takes the started players offline and publishes `game_started` and the presence in one locked step.
+* The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
+  tournament, and validates the whole batch before any table starts; tables then start in order, each
+  failing alone. A page holds one connection per user: a new one replaces the old with 4000.
+* The game server never tells the lobby a game ended. The poller reads `played_games` for the watched
+  games (those unfinished at startup and each one started since); the `tournament_games` update guarded
+  by `ended_at IS NULL` is the dedup, so only the pass that finished the row publishes `game_ended`,
+  whose result carries no `user_id`. Finishing or deleting a tournament closes its sockets with 4000;
+  deleting also stops watching its games, which play on.
+* `/games/{id}/exit` and `/continue` decide by the stored rows: a tournament's game goes to its page,
+  continue even in maintenance mode; otherwise exit goes to the lobby and continue to
+  `Seating.FollowRoom`'s room, or to the lobby in maintenance mode or when there is none.
+* Creation from the lobby stays closed (`tournamentCreationClosed`); `tournament.Create` is the
+  storage step the admin CLI calls.
 
 ## Rules
 

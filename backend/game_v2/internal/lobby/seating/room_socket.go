@@ -7,7 +7,6 @@ import (
 	"maps"
 	"net/http"
 	"time"
-	"unicode/utf8"
 
 	"github.com/coder/websocket"
 
@@ -17,36 +16,10 @@ import (
 )
 
 const (
-	chatMaxLength = 1000
-
-	roomMessageRate  = 5.0
-	roomMessageBurst = 10.0
-
-	rateLimited     = "rate_limited"
 	maintenanceMode = "maintenance_mode"
 	seatsChanged    = "seats_changed"
 	botsUnavailable = "bots_unavailable"
-	binaryFrame     = "Binary frames are not supported"
-	tooLarge        = "Message too large"
-	invalidJSON     = "Invalid JSON"
-	invalidMessage  = "Invalid message"
 )
-
-type tokenBucket struct {
-	tokens     float64
-	lastRefill time.Time
-}
-
-func (b *tokenBucket) consume(now time.Time) bool {
-	b.tokens = min(roomMessageBurst, b.tokens+now.Sub(b.lastRefill).Seconds()*roomMessageRate)
-	b.lastRefill = now
-	if b.tokens < 1 {
-		return false
-	}
-
-	b.tokens--
-	return true
-}
 
 type roomRequest struct {
 	Type       string           `json:"type"`
@@ -59,18 +32,13 @@ type roomRequest struct {
 }
 
 func parseRoomRequest(data []byte, receiveErr error) (roomRequest, string) {
-	switch {
-	case errors.Is(receiveErr, socket.ErrBinaryFrame):
-		return roomRequest{}, binaryFrame
-	case errors.Is(receiveErr, socket.ErrTooLarge):
-		return roomRequest{}, tooLarge
-	case !json.Valid(data):
-		return roomRequest{}, invalidJSON
+	if problem := socket.FrameProblem(data, receiveErr); problem != "" {
+		return roomRequest{}, problem
 	}
 
 	var req roomRequest
 	if json.Unmarshal(data, &req) != nil || !req.isValid() {
-		return roomRequest{}, invalidMessage
+		return roomRequest{}, socket.InvalidMessage
 	}
 
 	return req, ""
@@ -81,7 +49,7 @@ func (req roomRequest) isValid() bool {
 	case "set_ready":
 		return req.Ready != nil
 	case "chat":
-		return req.Text != nil && isChatText(*req.Text)
+		return req.Text != nil && socket.IsChatText(*req.Text)
 	case "kick_player":
 		return req.PlayerName != nil && *req.PlayerName != ""
 	case "leave_room":
@@ -108,21 +76,6 @@ func (req roomRequest) fitsTheOpenSeats() bool {
 	}
 
 	return asked <= totalSeats-1
-}
-
-func isChatText(text string) bool {
-	length := utf8.RuneCountInString(text)
-	if length < 1 || length > chatMaxLength {
-		return false
-	}
-
-	for _, r := range text {
-		if (r < 0x20 && r != '\t' && r != '\n' && r != '\r') || r == 0x7f {
-			return false
-		}
-	}
-
-	return true
 }
 
 func isLeave(status websocket.StatusCode) bool {
@@ -237,15 +190,15 @@ func (s *Seating) broadcastLocked(r *room, message any, except *socket.Conn) {
 }
 
 func (s *Seating) serveRoomRequests(ctx context.Context, c *socket.Conn, roomID string) (leaving bool) {
-	bucket := tokenBucket{tokens: roomMessageBurst, lastRefill: time.Now()}
+	bucket := socket.NewRateLimit()
 	for {
 		data, err := c.Receive()
 		if errors.Is(err, socket.ErrGone) {
 			return isLeave(c.EndStatus())
 		}
 
-		if !bucket.consume(time.Now()) {
-			sendError(c, rateLimited)
+		if !bucket.Allow(time.Now()) {
+			sendError(c, socket.RateLimited)
 			continue
 		}
 
