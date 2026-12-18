@@ -19,7 +19,7 @@ import (
 
 var (
 	errorPattern = regexp.MustCompile(
-		`"level":\s*"(?i:error|critical)"|ERROR:|CRITICAL:|Traceback |\w+Error:|\w+Exception:`)
+		`"level":\s*"(?i:error|critical)"|ERROR:|CRITICAL:|Traceback |\w+Error:|\w+Exception:|^panic: |^fatal error: `)
 	gameIDPattern = regexp.MustCompile(
 		`game_id['"]?\s*[:=]\s*['"]?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`)
 	unixSecondsPattern = regexp.MustCompile(`(?m)^\s*UNIX seconds:\s*@(\d+)(?:\.(\d+))?\s*$`)

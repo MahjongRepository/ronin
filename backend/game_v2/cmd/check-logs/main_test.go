@@ -17,16 +17,11 @@ const (
 	absentFromServerState = "unfinished in the database, absent from the game server's games (starting, ending, or lost)"
 )
 
-func journalEntry(t *testing.T, containerField string, message map[string]string) string {
+func journalEntry(t *testing.T, containerField, message string) string {
 	t.Helper()
 
-	encodedMessage, err := json.Marshal(message)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	entry, err := json.Marshal(map[string]string{
-		"MESSAGE":              string(encodedMessage),
+		"MESSAGE":              message,
 		"__REALTIME_TIMESTAMP": realtimeMicroseconds,
 		containerField:         "ronin-game-1",
 	})
@@ -38,10 +33,8 @@ func journalEntry(t *testing.T, containerField string, message map[string]string
 }
 
 func TestParseJournalLine_WhenGameServerLogsUpperCaseLevels_ShouldReportOnlyTheErrorWithItsGameID(t *testing.T) {
-	errorLine := map[string]string{"level": "ERROR", "msg": "game failed", "game_id": gameID, "error": "boom"}
-	warningLine := map[string]string{
-		"level": "WARN", "msg": "session error sent to client", "game_id": gameID, "error_code": "x",
-	}
+	errorLine := `{"level": "ERROR", "msg": "game failed", "game_id": "` + gameID + `", "error": "boom"}`
+	warningLine := `{"level": "WARN", "msg": "session error sent to client", "game_id": "` + gameID + `", "error_code": "x"}`
 	want := time.Date(2026, 12, 16, 3, 30, 16, 720000000, time.UTC)
 
 	for _, containerField := range []string{"CONTAINER_NAME", "SYSLOG_IDENTIFIER"} {
@@ -57,6 +50,11 @@ func TestParseJournalLine_WhenGameServerLogsUpperCaseLevels_ShouldReportOnlyTheE
 			_, ok = parseJournalLine(journalEntry(t, containerField, warningLine))
 			if ok {
 				t.Error("parseJournalLine reported the warning line")
+			}
+
+			_, ok = parseJournalLine(journalEntry(t, containerField, "panic: assignment to entry in nil map"))
+			if !ok {
+				t.Error("parseJournalLine skipped the Go panic line")
 			}
 		})
 	}
