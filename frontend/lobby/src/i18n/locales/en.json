@@ -132,7 +132,7 @@
     "lobby.action.bots_intro": "A bot button starts a game right away.",
     "lobby.action.custom_table": "Custom table",
     "lobby.action.custom_table_hint": "Set it up your way",
-    "lobby.action.hard_bots_hint": "Hard bots are Prism, an open-source neural network bot that plays stronger than Mortal.",
+    "lobby.action.hard_bots_hint": "Hard bots are Miai Mahjong by nanomena: the four-player H model, playing as bot B (balanced).",
     "lobby.action.hard_bots_strength": "Hard: 7+ dan",
     "lobby.action.medium_bots_hint": "Medium bots are built by the community and use no neural network.",
     "lobby.action.medium_bots_strength": "Medium: 4-dan",

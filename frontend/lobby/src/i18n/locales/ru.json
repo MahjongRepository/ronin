@@ -144,7 +144,7 @@
     "lobby.action.bots_intro": "Выберите ботов, и игра начнётся сразу.",
     "lobby.action.custom_table": "Создать стол",
     "lobby.action.custom_table_hint": "Настройте под себя",
-    "lobby.action.hard_bots_hint": "За сильных ботов играет Prism. Это нейросетевой бот с открытым исходным кодом, который играет сильнее Mortal.",
+    "lobby.action.hard_bots_hint": "За сильных ботов играет Miai Mahjong от nanomena: модель H для игры вчетвером, сбалансированный стиль B.",
     "lobby.action.hard_bots_strength": "Сильные: 7+ дан",
     "lobby.action.medium_bots_hint": "Ботов средней силы создали участники сообщества. Эти боты играют без нейросетей.",
     "lobby.action.medium_bots_strength": "Средние: 4 дан",

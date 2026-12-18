@@ -126,7 +126,7 @@
     "lobby.action.bots_intro": "ボットのボタンを押すとすぐに対局が始まります。",
     "lobby.action.custom_table": "カスタム卓",
     "lobby.action.custom_table_hint": "自由に設定して対局",
-    "lobby.action.hard_bots_hint": "上級ボットはPrismです。Mortalより強い、オープンソースのニューラルネットワークボットです。",
+    "lobby.action.hard_bots_hint": "上級ボットはnanomena氏のMiai Mahjongです。四人麻雀のHモデルを使い、バランス型のボットBとして打ちます。",
     "lobby.action.hard_bots_strength": "上級：七段以上",
     "lobby.action.medium_bots_hint": "中級ボットはコミュニティが作ったボットで、ニューラルネットワークは使っていません。",
     "lobby.action.medium_bots_strength": "中級：四段ほど",
