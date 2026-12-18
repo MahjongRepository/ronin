@@ -77,8 +77,8 @@ package only when one is needed.
 `internal/lobby/**` and `cmd/lobby*` import of the module only `internal/lobby/...`, `internal/auth`
 (the bearer check), `internal/replayfile`, `internal/store`, `internal/logfile` and `internal/wire`
 (the character catalogue), never the engine, `internal/server`, `internal/session` or
-`internal/messaging`; no game server package imports the lobby. depguard holds both directions
-(`lobby-layer`, `gameserver-cmd` in `.golangci.yml`).
+`internal/messaging`; no game server package and no other `cmd/*` imports the lobby. depguard holds
+both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 
 ## Rules
 

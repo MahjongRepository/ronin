@@ -45,9 +45,9 @@ over the wire. The live path never imports `replay` or `migrate`, and the counte
 links no database driver.
 
 The lobby (`internal/lobby/**`, `cmd/lobby*`) is a second stack beside the game server in the same
-module. It imports of the module only its own packages, the leaves (`auth`, `replayfile`, `store`,
-`logfile`) and `wire` for the character catalogue; no game server package or `cmd/gameserver` imports
-it. The two meet only through the shared database and the game server's REST routes.
+module. It imports of the module only its own packages, the leaves (`replayfile`, `store`, `logfile`),
+`auth` for the bearer check and `wire` for the character catalogue; no game server package and no
+`cmd/*` but its own imports it. The two meet only through the shared database and the game server's REST routes.
 
 Each server package's imports of the module are a depguard rule in `.golangci.yml`, whose `desc` gives the
 reason; a new layer gets its own rule. Each

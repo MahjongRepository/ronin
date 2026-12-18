@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"runtime/debug"
 	"slices"
@@ -218,12 +219,17 @@ func secondsOf(value string, fallback float64) (time.Duration, error) {
 	if value != "" {
 		var err error
 		seconds, err = strconv.ParseFloat(strings.TrimSpace(value), 64)
-		if err != nil || seconds <= 0 {
+		if err != nil {
 			return 0, errSeconds
 		}
 	}
 
-	return time.Duration(seconds * float64(time.Second)), nil
+	nanoseconds := seconds * float64(time.Second)
+	if math.IsNaN(nanoseconds) || nanoseconds < 1 || nanoseconds >= math.MaxInt64 {
+		return 0, errSeconds
+	}
+
+	return time.Duration(nanoseconds), nil
 }
 
 var errBool = errors.New("must be true or false")

@@ -15,6 +15,8 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/store"
 )
 
 const (
@@ -32,6 +34,10 @@ const ledgerSQL = `CREATE TABLE IF NOT EXISTS schema_migrations (
 var migrations embed.FS
 
 func Open(ctx context.Context, dbPath string, logger *slog.Logger) (*sql.DB, error) {
+	if strings.Contains(dbPath, "?") {
+		return nil, fmt.Errorf("open database %s: %w", dbPath, store.ErrDatabasePath)
+	}
+
 	dir := filepath.Dir(dbPath)
 	err := os.MkdirAll(dir, dirMode)
 	if err != nil {
@@ -61,15 +67,21 @@ func Open(ctx context.Context, dbPath string, logger *slog.Logger) (*sql.DB, err
 	return conn, nil
 }
 
-func Write(ctx context.Context, conn *sql.DB, write func(*sql.Tx) error) error {
+func Write(ctx context.Context, conn *sql.DB, write func(*sql.Tx) error) (err error) {
 	tx, err := conn.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin write: %w", err)
 	}
+	defer func() {
+		rollbackErr := tx.Rollback()
+		if !errors.Is(rollbackErr, sql.ErrTxDone) {
+			err = errors.Join(err, rollbackErr)
+		}
+	}()
 
 	err = write(tx)
 	if err != nil {
-		return errors.Join(err, tx.Rollback())
+		return err
 	}
 
 	return tx.Commit()

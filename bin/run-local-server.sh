@@ -60,6 +60,8 @@ if [ "$DOCKER" = 1 ]; then
     export LOBBY_REPLAY_DIR="var/game-v2-replays"
 fi
 . "$(dirname "$0")/local-settings.sh"
+GAME_BUILD_DIR=""
+LOBBY_BUILD_DIR=""
 
 kill_tree() {
     local pid="$1"
