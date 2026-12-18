@@ -202,7 +202,10 @@ func liveGamesOf(playing any) liveGames {
 }
 
 func readGameServer(ctx context.Context, envFile string) gameServerView {
-	client := &http.Client{Timeout: httpTimeout}
+	client := &http.Client{
+		Timeout:       httpTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 	status, err := fetchJSON(ctx, client, "/status", "")
 	if err != nil {
 		return gameServerView{failure: fmt.Sprintf("game server unreachable: %v", err)}

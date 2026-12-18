@@ -156,7 +156,7 @@ tasks:
             exit 1
           fi
           status_literal=$(printf '%s' "$status" | sed "s/'/''/g")
-          games=$(sqlite3 :memory: "SELECT CASE WHEN json_valid(s) THEN CASE WHEN json_type(s, '\$.active_games') = 'integer' AND json_type(s, '\$.pending_games') = 'integer' THEN json_extract(s, '\$.active_games') + json_extract(s, '\$.pending_games') END END FROM (SELECT '$status_literal' AS s)")
+          games=$(sqlite3 -batch -init /dev/null :memory: "SELECT CASE WHEN json_valid(s) THEN CASE WHEN json_type(s, '\$.active_games') = 'integer' AND json_type(s, '\$.pending_games') = 'integer' THEN json_extract(s, '\$.active_games') + json_extract(s, '\$.pending_games') END END FROM (SELECT '$status_literal' AS s)")
           case "$games" in
             ''|*[!0-9]*)
               echo "ERROR: the game server status has no integer active_games and pending_games, deploy refused"
