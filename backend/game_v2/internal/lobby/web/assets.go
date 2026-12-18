@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -57,6 +58,25 @@ func lobbyAssetURLsOf(assetsDir, viteDevURL string) (lobbyAssetURLs, error) {
 	}
 
 	return urls, nil
+}
+
+var typesMissingFromGoBuiltins = map[string]string{
+	".ico":         "image/vnd.microsoft.icon",
+	".webmanifest": "application/manifest+json",
+	".mp3":         "audio/mpeg",
+	".flac":        "audio/flac",
+	".txt":         "text/plain; charset=utf-8",
+}
+
+func registerServedFileTypes() error {
+	for ext, contentType := range typesMissingFromGoBuiltins {
+		err := mime.AddExtensionType(ext, contentType)
+		if err != nil {
+			return fmt.Errorf("register the content type of %s: %w", ext, err)
+		}
+	}
+
+	return nil
 }
 
 func isDir(path string) bool {

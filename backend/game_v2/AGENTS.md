@@ -41,8 +41,8 @@ never `engine`.
 `internal/store`, `internal/replayfile`, `internal/logfile` and `internal/pyjson` are leaves beside that line;
 `internal/replay`, `internal/tenhou`, `internal/migrate` and `internal/stats` sit beside `messaging`
 over the wire. The live path never imports `replay` or `migrate`, and the counters type lives in
-`store`, so the store stays a leaf. Lint covers only `cmd/gameserver` and `cmd/lobby*`: keep `cmd/verify` off `store` so it
-links no database driver.
+`store`, so the store stays a leaf. Lint holds `cmd/gameserver` and `cmd/lobby*` to their layers and keeps every
+other command off the lobby, but not off `store`: keep `cmd/verify` off it by hand so it links no database driver.
 
 The lobby (`internal/lobby/**`, `cmd/lobby*`) is a second stack beside the game server in the same
 module. It imports of the module only its own packages, the leaves (`replayfile`, `store`, `logfile`),

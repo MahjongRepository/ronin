@@ -145,10 +145,15 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   Python lobby's. A page's catalog keys are Go constants checked when the catalogs load, so a missing
   key stops the lobby from starting; templates reach them only through `pageData` methods.
 * `web.Site.Handler` wraps the router, outermost first: trusted hosts, security headers, panic
-  recovery, the 4096-byte body cap, CORS. Every answer therefore carries the security headers, a
-  panic's 500 and an error page included. An unrouted path or method goes through `web.Site.Error`
-  (the error page for `Accept: text/html`, plain text otherwise), and a handler reads its body only
-  through `web.ReadBody`, which answers 413 JSON past the cap. A file mount never lists a directory.
+  recovery, the 4096-byte body cap, CORS. Every answer past the host check therefore carries the
+  security headers, a panic's 500 and an error page included; only the 400 for an untrusted host
+  goes out without them. An unrouted request goes through `web.Site.Error` (the error page for
+  `Accept: text/html`, plain text otherwise) as a 405 for a wrong method and a 404 otherwise, a mux
+  redirect included. A handler reads its body only through `web.ReadBody`, which answers 413 JSON
+  past the cap and 400 JSON for an unreadable body, and stays silent once the client is gone.
+  `web.JSON` encodes before it writes: a value it cannot encode panics into the recovery's logged
+  500. A file mount never lists a directory, and the content types Go lacks for the files the
+  mounts serve are registered at startup.
 * `/play/storybook` is registered in every mode and answers 404 outside dev, so the protected
   `/play/{game_id}` never takes it as a game id.
 * Background loops (room reaper, tournament poller, playing-games feed) are goroutines `app.Run` starts

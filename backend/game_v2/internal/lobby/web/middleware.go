@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -26,13 +27,15 @@ func (s *Site) answerUnroutedWithErrorPage(mux *http.ServeMux) http.Handler {
 			return
 		}
 
-		refusal := &muxRefusal{header: http.Header{}, status: http.StatusNotFound}
+		refusal := &muxRefusal{header: http.Header{}}
 		muxAnswer.ServeHTTP(refusal, r)
-		if allow := refusal.header.Get("Allow"); allow != "" {
-			w.Header().Set("Allow", allow)
+		if refusal.status == http.StatusMethodNotAllowed {
+			w.Header().Set("Allow", refusal.header.Get("Allow"))
+			s.Error(w, r, http.StatusMethodNotAllowed)
+			return
 		}
 
-		s.Error(w, r, refusal.status)
+		s.Error(w, r, http.StatusNotFound)
 	})
 }
 
@@ -150,8 +153,11 @@ func ReadBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 		return body, true
 	}
 
-	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+	switch _, tooLarge := errors.AsType[*http.MaxBytesError](err); {
+	case tooLarge:
 		JSON(w, http.StatusRequestEntityTooLarge, errorBody{Error: "Request body too large"})
+	case r.Context().Err() == nil:
+		JSON(w, http.StatusBadRequest, errorBody{Error: "invalid_body"})
 	}
 
 	return nil, false
@@ -162,7 +168,12 @@ type errorBody struct {
 }
 
 func JSON(w http.ResponseWriter, status int, body any) {
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		panic(fmt.Errorf("encode a JSON answer: %w", err))
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
+	_, _ = w.Write(encoded)
 }

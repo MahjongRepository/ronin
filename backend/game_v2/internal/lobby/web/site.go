@@ -31,6 +31,11 @@ type Site struct {
 }
 
 func New(cfg Config, logger *slog.Logger) (*Site, error) {
+	err := registerServedFileTypes()
+	if err != nil {
+		return nil, err
+	}
+
 	pages, err := parsePages()
 	if err != nil {
 		return nil, err
