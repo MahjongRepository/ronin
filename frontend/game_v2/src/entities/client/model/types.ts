@@ -334,8 +334,8 @@ export interface LiveClient extends ClientBase {
     readonly sync: Sync;
     /**
      * The game's last result shown over the game's end: the game end follows it at once, the player dismisses it to
-     * read the final scores and may reopen it from them, none of which sends anything. Out of step too, since that
-     * result and the final scores are the server's.
+     * read the final scores, none of which sends anything. Out of step too, since that result and the final scores
+     * are the server's.
      */
     readonly showsLastResult: boolean;
     /** The latest short-lived notice, until it expires or a newer one replaces it. */

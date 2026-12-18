@@ -18,7 +18,7 @@ import {
     systemMotionSetting,
 } from "@/entities/client";
 import { browserClock } from "@/shared/clock";
-import { gameContinueUrl, replayPageUrl } from "@/shared/config";
+import { replayPageUrl } from "@/shared/config";
 import {
     LOCALES,
     type Locale,
@@ -169,7 +169,7 @@ function storyBoard(
         clock: browserClock,
         display: playDisplay(state, ui),
         links: {
-            confirm: gameContinueUrl(state.table.gameId),
+            confirm: STORYBOOK_INDEX,
             replay: replayPageUrl(state.table.gameId, state.viewerSeat),
         },
         onBoardAppearance,

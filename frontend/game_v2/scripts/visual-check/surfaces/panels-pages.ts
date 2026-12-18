@@ -131,7 +131,7 @@ async function checkSettings(
  * The panels' worst cases: the densest results (pao, a double ron's pager, a hand with its melds) and the game end
  * at the desktops and the notch phone too, a double ron's first page at the small windows, and every other panel
  * once, at the floor or, for the rotate panel, upright. A panel a kept one shows in a harsher form is left out (the
- * round end's reconnected copy, a head bump, an all-noten draw, the last result and its reopened copy, a kick, the
+ * round end's reconnected copy, a head bump, an all-noten draw, the last result, a kick, the
  * leave question after a win, the rotate panel waiting or counting down).
  */
 export const PAGES: readonly PageCase[] = [

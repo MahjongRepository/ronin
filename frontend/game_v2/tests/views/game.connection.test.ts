@@ -100,7 +100,6 @@ describe("mountGameView", () => {
     it("clears the handoff at the game end, so a return to the page joins with no dead ticket, and confirms on to the continue route", () => {
         const { connections, host, sink } = mountWithFakes();
         endGame(connections[0]);
-
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
 
         press(host, ".round-end-result__confirm");

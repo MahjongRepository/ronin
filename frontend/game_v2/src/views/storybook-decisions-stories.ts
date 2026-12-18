@@ -83,7 +83,7 @@ interface DecisionStory {
  * confirm owed, then sent) and over a page that joined the game in play, a lone chi offer, the call prompts,
  * the turns (either of two kans, in their base time and in the bank), the play switches on
  * beside furiten, what follows an answer, the first turns of a hand (kyuushu, tenhou), the round results the
- * player confirms, the game's end and the last result reopened from it, a game ended out of step, then another
+ * player confirms, the game's end, a game ended out of step, then another
  * player's seat left to an AI and back, the viewer's own seat back, the board's notices (alone, stacked, long, over a
  * panel and opened whole over a decision, over the round confirm and under the leave question), the ends (a kick,
  * another tab) and the leave question.

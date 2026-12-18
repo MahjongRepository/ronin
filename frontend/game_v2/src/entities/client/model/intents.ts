@@ -74,9 +74,9 @@ function takesPageIntent(state: LiveClient, intent: Exclude<PlayIntent, Decision
 }
 
 /**
- * Whether stepping `intent` now would answer the open decision, confirm the round result, reopen the game's last
- * one, press the opening screen's OK, turn a play switch or send a sticker: the one test of what the client may play,
- * so the board offers exactly the intents the dispatcher takes.
+ * Whether stepping `intent` now would answer the open decision, confirm the round result, press the opening
+ * screen's OK, turn a play switch or send a sticker: the one test of what the client may play, so the board offers
+ * exactly the intents the dispatcher takes.
  */
 export function takesIntent(state: LiveClient, intent: PlayIntent): boolean {
     if (intent.type === "discard" || intent.type === "choose" || intent.type === "pass") {

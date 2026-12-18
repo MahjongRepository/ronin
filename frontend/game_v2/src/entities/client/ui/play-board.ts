@@ -393,7 +393,13 @@ function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[
     if (display.replayKept) {
         actions.push({ href: links.replay, kind: "link", label: t("game.end.replay") });
     }
-    actions.push({ href: links.confirm, kind: "link", label: t("common.ok"), primary: true });
+    actions.push({
+        focusKey: PANEL_CONTROL_FOCUS_KEY,
+        href: links.confirm,
+        kind: "link",
+        label: t("common.ok"),
+        primary: true,
+    });
     return actions;
 }
 
