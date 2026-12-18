@@ -217,7 +217,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 		return ErrPlayerPlaying
 	case len(m.games) >= m.cfg.Capacity:
 		return ErrAtCapacity
-	case m.games[gameID] != nil:
+	case m.games[gameID] != nil, m.anyTicketBoundLocked(players):
 		return ErrGameExists
 	}
 
@@ -240,6 +240,10 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 	m.wg.Go(g.run)
 	g.log.Info("pending game created", "expected_count", len(players))
 	return nil
+}
+
+func (m *Manager) anyTicketBoundLocked(players []PlayerSpec) bool {
+	return slices.ContainsFunc(players, func(spec PlayerSpec) bool { return m.tickets[spec.Ticket] != nil })
 }
 
 func (m *Manager) anyPlayingLocked(players []PlayerSpec) bool {

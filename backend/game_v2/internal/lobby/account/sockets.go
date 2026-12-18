@@ -1,6 +1,12 @@
 package account
 
-import "sync"
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"sync"
+)
 
 type socketCloser struct {
 	close func()
@@ -51,4 +57,25 @@ func (s *Sockets) CloseAll(credentialHash string) {
 	for closer := range held {
 		closer.close()
 	}
+}
+
+// HoldSocket holds closeSocket under p's credential until remove is called, then reads the credential
+// again: a revocation that committed before the hold answers live false, one after it calls closeSocket.
+func (a *Accounts) HoldSocket(ctx context.Context, p *Principal, closeSocket func()) (remove func(), live bool, err error) {
+	remove = a.sockets.Add(p.CredentialHash, closeSocket)
+	query := "SELECT 1 FROM sessions WHERE token_hash = ?"
+	if p.ByAPIKey {
+		query = "SELECT 1 FROM players WHERE api_key_hash = ?"
+	}
+
+	var found int
+	err = a.db.QueryRowContext(ctx, query, p.CredentialHash).Scan(&found)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return remove, false, nil
+	case err != nil:
+		return remove, false, fmt.Errorf("read the socket's credential: %w", err)
+	}
+
+	return remove, true, nil
 }

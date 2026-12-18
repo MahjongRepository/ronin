@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -112,10 +113,11 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		GameServerWSURL: cfg.GameServerWSURL,
 		GameClientURL:   cfg.GameClientURL,
 	}, logger).Register(router)
-	sockets := socket.NewServer(credentialSockets, logger)
-	seats := seating.New(conn, gameServer, sockets, seating.Config{
-		GameServerWSURL: cfg.GameServerWSURL,
-		GameClientURL:   cfg.GameClientURL,
+	sockets := socket.NewServer(accounts, logger)
+	seats := seating.New(conn, gameServer, sockets, site, seating.Config{
+		GameServerWSURL:          cfg.GameServerWSURL,
+		GameClientURL:            cfg.GameClientURL,
+		PlayingGamesPollInterval: cfg.PlayingGamesPollInterval,
 	}, logger)
 	seats.Register(router)
 	err = site.Register(router.Public)
@@ -125,6 +127,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 
 	return &App{
 		cfg: cfg, logger: logger, db: conn, site: site, mux: mux, router: router, sockets: sockets, seating: seats,
+		loops: seats.Loops(),
 	}, nil
 }
 
@@ -148,14 +151,28 @@ func (a *App) Run(ctx context.Context) {
 	}
 }
 
+// Shutdown closes the sockets, stops the background loops and closes the database last, waiting for the
+// sockets and loops only until ctx is done.
 func (a *App) Shutdown(ctx context.Context) error {
 	socketsErr := a.sockets.Shutdown(ctx)
 	if a.stopLoops != nil {
 		a.stopLoops()
 	}
 
-	a.running.Wait()
-	return errors.Join(socketsErr, a.db.Close())
+	loopsStopped := make(chan struct{})
+	go func() {
+		a.running.Wait()
+		close(loopsStopped)
+	}()
+
+	var loopsErr error
+	select {
+	case <-loopsStopped:
+	case <-ctx.Done():
+		loopsErr = fmt.Errorf("stop the background loops: %w", ctx.Err())
+	}
+
+	return errors.Join(socketsErr, loopsErr, a.db.Close())
 }
 
 type healthBody struct {

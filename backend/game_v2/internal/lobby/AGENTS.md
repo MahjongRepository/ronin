@@ -41,7 +41,8 @@ Follow the game server's (`backend/game_v2/AGENTS.md`):
 * `log/slog`, text or JSON by `LOG_FORMAT`, level by `LOG_LEVEL` in any letter case; `app.log` under
   `LOBBY_LOG_DIR`, reopened after rotation (`internal/logfile`, shared with the game server).
 * `signal.NotifyContext` and a graceful stop that fits compose's 15 s grace: the HTTP server drains,
-  then `app.Shutdown` closes the sockets (1012), stops the background loops and closes the database last.
+  then `app.Shutdown` closes the sockets (1012), stops the background loops and closes the database last,
+  waiting for the sockets and loops only until the shutdown deadline.
 * SQLite through `modernc.org/sqlite` and `database/sql`: WAL, a 5 s busy timeout, foreign keys, one
   connection, every write in an immediate transaction (`db.Write`), owner-only file modes.
 * No per-request access log: the lobby logs failed requests and its own events.
@@ -140,6 +141,36 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   bot accounts only, a declared level, `standby_joined`, frames read and discarded, and after it only
   `game_starting` with its close, a takeover's refusal, or the bare 1000 close of a failed start.
 
+## Rooms
+
+* A room is a pre-game table of four fixed seats; an open seat is a tsumogiri bot (`ai-tsumogiri-{n}`).
+  Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
+  Players see a room by its name; the room id stays the identifier in URLs, sockets and logs.
+* Only the owner's `start_game` starts a game, which a browser's one-shot start intent may send for the
+  owner. The owner always shows as ready, and a start checks readiness before the bot picks. The picks
+  (bots per level plus tsumogiri) must name every open seat, else the start fails as `seats_changed`;
+  a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
+  A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
+  and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
+  a leave there only marks the seat departed for the game being created.
+* A start not marked `quick` is remembered by game id for a day, in memory, with the room's humans,
+  listing and settings. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's
+  one follow room in one locked step, so two Confirms never open two rooms; it is held off the lobby's
+  list until every remembered human is seated at once or its `time.AfterFunc` hold runs out.
+* A kick bans the user id for the room's lifetime, checked after the occupancy rule.
+* A socket the client closed with 1000 or 1001, or cut off by a revoked credential (4001), is a leave
+  (`socket.Conn.EndStatus`). Any other end holds the seat for its user's reconnect without telling the
+  room; the reaper releases it after its grace, and the user's successful join anywhere else releases
+  it at once. The close codes are a contract with the room page (`frontend/lobby/src/lobby-socket.ts`):
+  4000 for a refused, kicked or replaced connection, 4002 `room_expired` for a room the reaper closed,
+  which ends the page instead of reconnecting.
+* Each room socket has its own rate limit, so one client's chat cannot overflow a slow peer's queue.
+  Chat echoes to its sender: the page shows only the echo.
+* Every step that changes the listed rooms or who sits in them calls `roomsChangedLocked`, which wakes
+  the lobby feed. The feed sends each watcher the rooms with its own `my_room` only when that changed;
+  the games half polls `GET /games` only while someone watches, a new watcher wakes it at once, and
+  `playing_user_ids` never leaves the lobby (each watcher gets its own `playing`).
+
 ## Rules
 
 * Every route goes through a typed helper of its policy on `account.Router`: `Public`,
@@ -155,7 +186,10 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
 * Concurrency: one `sync.Mutex` guards all seating state. Admission is marked per attempt (one room or
   standby join across its awaited lookup), and a game start that claims users invalidates all their
   open attempts before it frees seats or claims. No lock is held across I/O (database, game server,
-  socket send): decide under the lock, act after it. No nested locks: the rooms feed has no mutex of its
+  the log): decide under the lock, act after it; a locked seating step queues its log lines
+  (`logAfterUnlock`) and `unlock` writes them. A socket send or close only enqueues, so a seating step sends
+  under the lock, which keeps every member's messages in the order the steps ran; the socket's own
+  mutex is a leaf taken under it. No nested locks: the rooms feed has no mutex of its
   own, seating wakes it through a coalesced non-blocking signal (a `chan struct{}` of capacity 1), and
   the feed snapshots the rooms and each watcher's room under the one seating lock. The tournament hub
   has its own mutex and never calls seating while holding it.
@@ -163,8 +197,10 @@ both directions (`lobby-layer`, `lobby-free-cmds` in `.golangci.yml`).
   20 s timeout, `InsecureSkipVerify` on accept because the lobby checks `Origin` itself. Every socket
   runs a read loop and a writer goroutine with a bounded queue of 256 and a 10 s send deadline; the close
   frame is the last item, and an overflow or a stalled send terminates without one (`CloseNow`). A
-  socket is registered in the credential registry before it is accepted, and a handshake refusal is an
-  HTTP 403 without the upgrade: no credential, or a cookie whose `Origin` is not
+  socket is registered in the credential registry before it is accepted, then its credential is read
+  again (`account.Accounts.HoldSocket`), so a revocation that committed between the handshake's
+  authentication and the registration still refuses it; a handshake refusal is an HTTP 403 without the
+  upgrade: no credential, or a cookie whose `Origin` is not
   `LOBBY_WS_ALLOWED_ORIGIN` (a key skips the check, a browser never sends one on its own). A revoked
   credential drops its sockets' queued frames and closes them with 4001 `credential_revoked`; one
   revoked during its accept is never served. Shutdown closes every socket with 1012. Inbound frames

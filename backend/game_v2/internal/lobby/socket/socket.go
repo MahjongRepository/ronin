@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 	"uuid"
 
@@ -18,12 +19,13 @@ import (
 )
 
 const (
-	readLimit      = 8192
-	maxTextBytes   = 4096
-	pingInterval   = 20 * time.Second
-	pingTimeout    = 20 * time.Second
-	sendQueueLimit = 256
-	sendDeadline   = 10 * time.Second
+	readLimit         = 8192
+	maxTextBytes      = 4096
+	pingInterval      = 20 * time.Second
+	pingTimeout       = 20 * time.Second
+	sendQueueLimit    = 256
+	receiveQueueLimit = 1
+	sendDeadline      = 10 * time.Second
 )
 
 const (
@@ -40,8 +42,8 @@ var (
 
 // Server admits the lobby's sockets and closes them all at shutdown. Safe for concurrent use.
 type Server struct {
-	sockets *account.Sockets
-	log     *slog.Logger
+	accounts *account.Accounts
+	log      *slog.Logger
 
 	mu      sync.Mutex
 	closing bool
@@ -49,16 +51,26 @@ type Server struct {
 	served  sync.WaitGroup
 }
 
-func NewServer(sockets *account.Sockets, logger *slog.Logger) *Server {
-	return &Server{sockets: sockets, log: logger, open: map[*Conn]struct{}{}}
+func NewServer(accounts *account.Accounts, logger *slog.Logger) *Server {
+	return &Server{accounts: accounts, log: logger, open: map[*Conn]struct{}{}}
 }
 
 // Serve upgrades the handshake and runs serve until it returns; the socket is held under p's credential
 // from before the accept, so a revocation cuts it off at any point and one revoked meanwhile is not served.
 func (s *Server) Serve(w http.ResponseWriter, r *http.Request, p *account.Principal, serve func(*Conn)) {
 	c := newConn(p, s.log)
-	remove := s.sockets.Add(p.CredentialHash, c.revoke)
+	remove, live, err := s.accounts.HoldSocket(r.Context(), p, c.revoke)
 	defer remove()
+
+	switch {
+	case err != nil:
+		c.log.Error("recheck the socket's credential", "error", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	case !live:
+		http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
 
 	if !s.track(c) {
 		http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
@@ -81,12 +93,12 @@ func (s *Server) Serve(w http.ResponseWriter, r *http.Request, p *account.Princi
 	helpers.Go(c.read)
 	helpers.Go(c.write)
 	helpers.Go(c.ping)
+	defer helpers.Wait()
+	defer c.stop()
+
 	if !c.isCutOff() {
 		serve(c)
 	}
-
-	c.stop()
-	helpers.Wait()
 }
 
 func (s *Server) track(c *Conn) bool {
@@ -169,20 +181,25 @@ type Conn struct {
 
 	mu     sync.Mutex
 	closed bool
+
+	revoked           atomic.Bool
+	clientCloseStatus atomic.Int32
 }
 
 func newConn(p *account.Principal, logger *slog.Logger) *Conn {
 	id := uuid.New().String()
-	return &Conn{
+	c := &Conn{
 		ID:         id,
 		Principal:  p,
 		log:        logger.With("connection_id", id, "username", p.Username),
 		queue:      make(chan outgoing, sendQueueLimit),
-		received:   make(chan incoming),
+		received:   make(chan incoming, receiveQueueLimit),
 		cutOff:     make(chan struct{}),
 		stopped:    make(chan struct{}),
 		writerDone: make(chan struct{}),
 	}
+	c.clientCloseStatus.Store(-1)
+	return c
 }
 
 // SendJSON encodes v and queues it; dropped once the socket closed or was dropped.
@@ -224,6 +241,16 @@ func (c *Conn) enqueue(item outgoing) {
 	}
 }
 
+func drainQueue(queue chan outgoing) {
+	for {
+		select {
+		case <-queue:
+		default:
+			return
+		}
+	}
+}
+
 func (c *Conn) revoke() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -232,13 +259,21 @@ func (c *Conn) revoke() {
 		return
 	}
 
-	for len(c.queue) > 0 {
-		<-c.queue
-	}
-
+	drainQueue(c.queue)
 	c.queue <- outgoing{close: true, code: StatusRevoked, reason: revokedReason}
 	c.closed = true
+	c.revoked.Store(true)
 	c.markCutOff()
+}
+
+// EndStatus answers how the socket ended once Receive reported ErrGone: StatusRevoked for a revoked
+// credential, else the close code the client sent, or -1 when it sent none.
+func (c *Conn) EndStatus() websocket.StatusCode {
+	if c.revoked.Load() {
+		return StatusRevoked
+	}
+
+	return websocket.StatusCode(c.clientCloseStatus.Load())
 }
 
 // Receive waits for the client's next text frame: ErrBinaryFrame or ErrTooLarge for a frame it
@@ -289,6 +324,7 @@ func (c *Conn) read() {
 	for {
 		typ, data, err := c.ws.Read(c.ctx)
 		if err != nil {
+			c.clientCloseStatus.Store(int32(websocket.CloseStatus(err)))
 			return
 		}
 

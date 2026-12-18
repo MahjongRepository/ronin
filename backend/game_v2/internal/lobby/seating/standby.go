@@ -2,6 +2,7 @@ package seating
 
 import (
 	"errors"
+	"maps"
 	"math/rand/v2"
 	"net/http"
 	"slices"
@@ -49,12 +50,24 @@ func (s *Seating) standby(w http.ResponseWriter, r *http.Request, p *account.Pri
 
 func (s *Seating) standBy(r *http.Request, c *socket.Conn, level BotLevel) bool {
 	var displaced *socket.Conn
-	refusal := s.admit(r.Context(), c.Principal.UserID, func() string {
-		if _, claimed := s.claimed[c.Principal.UserID]; claimed {
+	var seatedRoomID string
+	userID := c.Principal.UserID
+	refusal := s.admit(r.Context(), userID, func() string {
+		if seated := s.userRoomLocked(userID); seated != nil {
+			if held, _ := s.heldSeatLocked(userID); held == nil {
+				seatedRoomID = seated.id
+				return alreadyInRoom
+			}
+		}
+
+		if _, claimed := s.claimed[userID]; claimed {
 			return matchStarting
 		}
 
+		before := s.idleCountsLocked()
 		displaced = s.addIdleLocked(c, level)
+		s.releaseHeldSeatLocked(userID)
+		s.announceBotCountsLocked(before)
 		return ""
 	})
 	switch {
@@ -62,7 +75,7 @@ func (s *Seating) standBy(r *http.Request, c *socket.Conn, level BotLevel) bool 
 		return false
 	case refusal != "":
 		s.log.Info("standby refused", "username", c.Principal.Username, "reason", refusal)
-		refuse(c, refusal)
+		refuseJoin(c, refusal, seatedRoomID)
 		return false
 	}
 
@@ -100,14 +113,45 @@ func (s *Seating) addIdleLocked(c *socket.Conn, level BotLevel) (displaced *sock
 
 func (s *Seating) leaveStandby(c *socket.Conn) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock()
 
 	for i, bot := range s.idle {
 		if bot.conn == c {
+			before := s.idleCountsLocked()
 			s.idle = slices.Delete(s.idle, i, i+1)
-			s.log.Info("bot left standby", "username", c.Principal.Username)
+			s.announceBotCountsLocked(before)
+			s.logAfterUnlock(s.log.Info, "bot left standby", "username", c.Principal.Username)
 			return
 		}
+	}
+}
+
+func (s *Seating) isStandingByLocked(userID string) bool {
+	return slices.ContainsFunc(s.idle, func(bot idleBot) bool { return bot.conn.Principal.UserID == userID })
+}
+
+func (s *Seating) idleCountsLocked() map[BotLevel]int {
+	counts := map[BotLevel]int{BotMedium: 0, BotHard: 0}
+	for _, bot := range s.idle {
+		counts[bot.level]++
+	}
+
+	return counts
+}
+
+type botsAvailable struct {
+	Type   string           `json:"type"`
+	Counts map[BotLevel]int `json:"bots_available"`
+}
+
+func (s *Seating) announceBotCountsLocked(before map[BotLevel]int) {
+	after := s.idleCountsLocked()
+	if maps.Equal(before, after) {
+		return
+	}
+
+	for _, r := range s.rooms {
+		s.broadcastLocked(r, botsAvailable{Type: "bots_available", Counts: after}, nil)
 	}
 }
 
@@ -115,8 +159,12 @@ func (s *Seating) leaveStandby(c *socket.Conn) {
 // ReleaseBots; it takes none and answers nil when any level is short.
 func (s *Seating) ClaimBots(counts map[BotLevel]int) []*socket.Conn {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock()
 
+	return s.claimBotsLocked(counts)
+}
+
+func (s *Seating) claimBotsLocked(counts map[BotLevel]int) []*socket.Conn {
 	var claimed []*socket.Conn
 	for level, count := range counts {
 		var candidates []*socket.Conn
@@ -138,6 +186,8 @@ func (s *Seating) ClaimBots(counts map[BotLevel]int) []*socket.Conn {
 		s.claimed[bot.Principal.UserID] = struct{}{}
 	}
 
+	before := s.idleCountsLocked()
+	defer s.announceBotCountsLocked(before)
 	s.idle = slices.DeleteFunc(s.idle, func(bot idleBot) bool { return slices.Contains(claimed, bot.conn) })
 	return claimed
 }
@@ -150,7 +200,7 @@ func (s *Seating) ReleaseBots(bots []*socket.Conn) {
 	}
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock()
 
 	for _, bot := range bots {
 		delete(s.claimed, bot.Principal.UserID)

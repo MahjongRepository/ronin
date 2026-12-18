@@ -442,6 +442,12 @@ func TestCreateGame_WhenAPlayerIsAlreadyPlaying_ShouldAnswer409(t *testing.T) {
 	if got.status != http.StatusConflict || got.body["error"] != "Player already in a game" {
 		t.Errorf("POST /games = %d %v, want 409 for the playing player", got.status, got.body)
 	}
+
+	reused := gameBody("game-0003", "bob")
+	reused.Players[0].Ticket = ticketFor(testGameID, "alice")
+	if got = h.postGame(reused); got.status != http.StatusConflict {
+		t.Errorf("POST /games with a ticket bound to a live game = %d %v, want 409", got.status, got.body)
+	}
 }
 
 func TestCreateGame_WhenAtCapacity_ShouldAnswer503(t *testing.T) {

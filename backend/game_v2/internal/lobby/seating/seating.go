@@ -1,5 +1,5 @@
 // Package seating owns who sits where in the lobby: occupancy and its admission attempts, the bot
-// standby pool, and the one game start path with its ticket minting.
+// standby pool, rooms and their follow rooms, the lobby feed, and the one game start path.
 package seating
 
 import (
@@ -7,12 +7,14 @@ import (
 	"database/sql"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/coder/websocket"
 
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/account"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/gameserver"
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/socket"
+	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/web"
 )
 
 const (
@@ -25,8 +27,9 @@ const (
 )
 
 type Config struct {
-	GameServerWSURL string
-	GameClientURL   string
+	GameServerWSURL          string
+	GameClientURL            string
+	PlayingGamesPollInterval time.Duration
 }
 
 // Seating is the lobby's seating state behind one mutex, never held across I/O. Safe for concurrent
@@ -35,38 +38,91 @@ type Seating struct {
 	db         *sql.DB
 	gameServer *gameserver.Client
 	sockets    *socket.Server
+	site       *web.Site
 	cfg        Config
 	log        *slog.Logger
 
-	mu         sync.Mutex
-	admissions map[string]map[*admission]struct{}
-	idle       []idleBot
-	claimed    map[string]struct{}
+	roomsChanged chan struct{}
+	pollGames    chan struct{}
+
+	mu           sync.Mutex
+	pendingLogs  []func()
+	admissions   map[string]map[*admission]struct{}
+	idle         []idleBot
+	claimed      map[string]struct{}
+	rooms        map[string]*room
+	roomGames    map[string]*roomGame
+	feedWatchers map[*socket.Conn]*feedWatcher
+	games        *gamesSnapshot
+	gamesFailing bool
 }
 
-func New(conn *sql.DB, gameServer *gameserver.Client, sockets *socket.Server, cfg Config, logger *slog.Logger) *Seating {
+func New(
+	conn *sql.DB, gameServer *gameserver.Client, sockets *socket.Server, site *web.Site, cfg Config, logger *slog.Logger,
+) *Seating {
 	return &Seating{
-		db:         conn,
-		gameServer: gameServer,
-		sockets:    sockets,
-		cfg:        cfg,
-		log:        logger,
-		admissions: map[string]map[*admission]struct{}{},
-		claimed:    map[string]struct{}{},
+		db:           conn,
+		gameServer:   gameServer,
+		sockets:      sockets,
+		site:         site,
+		cfg:          cfg,
+		log:          logger,
+		roomsChanged: make(chan struct{}, 1),
+		pollGames:    make(chan struct{}, 1),
+		admissions:   map[string]map[*admission]struct{}{},
+		claimed:      map[string]struct{}{},
+		rooms:        map[string]*room{},
+		roomGames:    map[string]*roomGame{},
+		feedWatchers: map[*socket.Conn]*feedWatcher{},
 	}
 }
 
 func (s *Seating) Register(router *account.Router) {
 	router.Socket("GET /ws/bots/standby", s.standby)
+	router.Socket("GET /ws/rooms/{room_id}", s.roomSocket)
+	router.Socket("GET /ws/lobby", s.lobbyFeed)
+	router.ProtectedJSON("GET /api/lobby/rooms", s.listRooms)
+	router.ProtectedJSON("POST /api/lobby/rooms", s.createRoom)
+	router.ProtectedJSON("GET /api/lobby/rooms/{room_id}", s.roomConfig)
+}
+
+// Loops are the background loops app.Run starts: the room reaper and the two halves of the lobby feed.
+func (s *Seating) Loops() []func(context.Context) {
+	return []func(context.Context){s.reapRooms, s.pushRoomsOnChange, s.pollPlayingGames}
 }
 
 type errorMessage struct {
 	Type    string `json:"type"`
 	Message string `json:"message"`
+	RoomID  string `json:"room_id,omitempty"`
+}
+
+func (s *Seating) logAfterUnlock(log func(string, ...any), msg string, args ...any) {
+	s.pendingLogs = append(s.pendingLogs, func() { log(msg, args...) })
+}
+
+func (s *Seating) unlock() {
+	logs := s.pendingLogs
+	s.pendingLogs = nil
+	s.mu.Unlock()
+	for _, write := range logs {
+		write()
+	}
+}
+
+func wake(signal chan struct{}) {
+	select {
+	case signal <- struct{}{}:
+	default:
+	}
 }
 
 func refuse(c *socket.Conn, reason string) {
-	c.SendJSON(errorMessage{Type: "error", Message: reason})
+	refuseJoin(c, reason, "")
+}
+
+func refuseJoin(c *socket.Conn, reason, seatedRoomID string) {
+	c.SendJSON(errorMessage{Type: "error", Message: reason, RoomID: seatedRoomID})
 	c.Close(statusRefused, reason)
 }
 

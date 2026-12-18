@@ -42,7 +42,8 @@ func TestSocket_WhenJoinTicketUnknown_ShouldRefuseIt(t *testing.T) {
 }
 
 func TestSocket_WhenTicketNamesAnotherGame_ShouldRefuseIt(t *testing.T) {
-	h := newHarness(t)
+	clock := newSteppedClock()
+	h := newHarness(t, withObserving(clock, time.Minute))
 	h.create("alice")
 	h.postGame(gameBody("game-0002", "bob"))
 	ws := h.dial("game-0002")
@@ -50,6 +51,13 @@ func TestSocket_WhenTicketNamesAnotherGame_ShouldRefuseIt(t *testing.T) {
 	send(t, ws, joinMessage(ticketFor(testGameID, "alice")))
 	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionReconnectGameMismatch) {
 		t.Errorf("answer to another game's ticket = %v, want reconnect_game_mismatch", got)
+	}
+
+	clock.advance(24*time.Hour + time.Second)
+	own := h.dial(testGameID)
+	send(t, own, joinMessage(ticketFor(testGameID, "alice")))
+	if got := readMessage(t, own); errorCode(got) != string(messaging.SessionInvalidTicket) {
+		t.Errorf("answer to a ticket past its 24 h = %v, want invalid_ticket", got)
 	}
 }
 

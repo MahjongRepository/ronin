@@ -10,16 +10,6 @@ http:
       middlewares: ["security-headers", "auth-ratelimit"]
       priority: 20
 
-    # Rate-limited bot API endpoints
-    lobby-bot-api:
-      rule: "Host(`%%DOMAIN%%`) && PathRegexp(`^/api/rooms/*$`) && Method(`POST`)"
-      entryPoints: ["websecure"]
-      service: lobby
-      tls:
-        certResolver: letsencrypt
-      middlewares: ["security-headers", "bot-ratelimit"]
-      priority: 20
-
     lobby-ws:
       rule: "Host(`%%DOMAIN%%`) && (PathRegexp(`^/ws/rooms/[^/]+$`) || Path(`/ws/bots/standby`) || Path(`/ws/lobby`) || PathRegexp(`^/ws/tournaments/[^/]+(/events)?$`))"
       entryPoints: ["websecure"]
@@ -110,12 +100,6 @@ http:
         average: 5
         period: 10s
         burst: 5
-
-    bot-ratelimit:
-      rateLimit:
-        average: 10
-        period: 10s
-        burst: 10
 
     replay-ratelimit:
       rateLimit:

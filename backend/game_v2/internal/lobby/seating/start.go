@@ -45,10 +45,9 @@ func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPl
 
 	log := s.log.With("game_id", gameID)
 	log.Info("game transition starting", "players", usernames(players))
-	defer s.handToGame(userIDs)
-
 	characters, err := account.Characters(ctx, s.db, userIDs)
 	if err != nil {
+		s.handToGame(userIDs)
 		log.Error("read the players' characters", "error", err)
 		return "", &StartError{Reason: internalError}
 	}
@@ -64,6 +63,7 @@ func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPl
 	}
 
 	err = s.gameServer.CreateGame(ctx, game)
+	s.handToGame(userIDs)
 	if err != nil {
 		return "", s.startFailed(ctx, log, gameID, err)
 	}

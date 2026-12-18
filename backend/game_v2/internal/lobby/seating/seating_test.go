@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
@@ -13,11 +14,23 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game_v2/internal/lobby/seating"
 )
 
+type createdGame struct {
+	Authorization string
+	Players       []struct {
+		Name       string `json:"name"`
+		UserID     string `json:"user_id"`
+		GameTicket string `json:"game_ticket"`
+	} `json:"players"`
+	NumAIPlayers int `json:"num_ai_players"`
+}
+
 type fakeGameServer struct {
-	mu          sync.Mutex
-	playing     map[string]string
-	blockLookup chan struct{}
-	lookupBegan chan struct{}
+	mu               sync.Mutex
+	playing          map[string]string
+	blockLookup      chan struct{}
+	lookupBegan      chan struct{}
+	nextCreateStatus int
+	created          []createdGame
 }
 
 func newFakeGameServer() *fakeGameServer {
@@ -73,14 +86,21 @@ func (f *fakeGameServer) handler() http.Handler {
 		_ = json.NewEncoder(w).Encode(map[string]any{"game_id": "game-live", "game_ticket": ticket, "seat_version": 3})
 	})
 	mux.HandleFunc("POST /games", func(w http.ResponseWriter, r *http.Request) {
-		var game struct {
-			Players []struct {
-				UserID     string `json:"user_id"`
-				GameTicket string `json:"game_ticket"`
-			} `json:"players"`
-		}
+		game := createdGame{Authorization: r.Header.Get("Authorization")}
 		if err := json.NewDecoder(r.Body).Decode(&game); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		f.mu.Lock()
+		f.created = append(f.created, game)
+		status := f.nextCreateStatus
+		f.nextCreateStatus = 0
+		f.mu.Unlock()
+
+		if status != 0 {
+			w.WriteHeader(status)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "refused"})
 			return
 		}
 
@@ -185,8 +205,15 @@ func TestOccupancy_WhenAJoinLookupGoesStaleDuringAGameStart_ShouldNotAdmitTheLat
 	lobbytest.ReadJSON(t, first)
 
 	began, release := gameServer.blockNextLookup()
+	var releaseOnce sync.Once
+	releaseLookup := func() { releaseOnce.Do(func() { close(release) }) }
+	t.Cleanup(releaseLookup)
 	late := standbyAs(t, lobby, botKey, "medium")
-	<-began
+	select {
+	case <-began:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the late join's playing lookup never reached the game server")
+	}
 
 	seats := lobby.App.Seating()
 	claimed := seats.ClaimBots(map[seating.BotLevel]int{seating.BotMedium: 1})
@@ -201,7 +228,7 @@ func TestOccupancy_WhenAJoinLookupGoesStaleDuringAGameStart_ShouldNotAdmitTheLat
 
 	seats.ReleaseBots(claimed)
 	started := lobbytest.ReadJSON(t, first)
-	close(release)
+	releaseLookup()
 
 	got := lobbytest.ReadJSON(t, late)
 	want := map[string]any{

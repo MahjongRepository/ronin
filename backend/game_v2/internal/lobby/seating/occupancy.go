@@ -8,7 +8,7 @@ type admission struct {
 
 func (s *Seating) openAdmission(userID string) *admission {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock()
 
 	a := &admission{}
 	open := s.admissions[userID]
@@ -30,7 +30,7 @@ func (s *Seating) closeAdmissionLocked(userID string, a *admission) {
 
 func (s *Seating) handToGame(userIDs []string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock()
 
 	for _, userID := range userIDs {
 		for a := range s.admissions[userID] {
@@ -46,7 +46,7 @@ func (s *Seating) admit(ctx context.Context, userID string, seat func() string) 
 	playing := s.gameServer.IsPlaying(ctx, userID)
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer s.unlock()
 
 	s.closeAdmissionLocked(userID, a)
 	if playing || a.handedToGame {
