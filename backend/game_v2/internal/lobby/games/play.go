@@ -57,8 +57,9 @@ func (g *Games) gameSession(w http.ResponseWriter, r *http.Request, p *account.P
 	case errors.Is(err, gameserver.ErrNotFound):
 		noStoreJSON(w, http.StatusNotFound, errorAnswer{Error: "not_playing"})
 	case err != nil:
-		g.logger.Warn("game handoff lookup failed", "username", p.Username, "error", err)
-		noStoreJSON(w, http.StatusServiceUnavailable, errorAnswer{Error: "game_lookup_failed"})
+		if g.warnUnlessClientGone(r, "game handoff lookup failed", "username", p.Username, "error", err) {
+			noStoreJSON(w, http.StatusServiceUnavailable, errorAnswer{Error: "game_lookup_failed"})
+		}
 	default:
 		noStoreJSON(w, http.StatusOK, seat.Handoff(g.cfg.GameServerWSURL, g.cfg.GameClientURL))
 	}

@@ -60,6 +60,15 @@ func (g *Games) Register(router *account.Router) {
 	router.ProtectedJSON("GET /api/game-session", g.gameSession)
 }
 
+func (g *Games) warnUnlessClientGone(r *http.Request, msg string, args ...any) bool {
+	if r.Context().Err() != nil {
+		return false
+	}
+
+	g.logger.Warn(msg, args...)
+	return true
+}
+
 func (g *Games) fail(w http.ResponseWriter, r *http.Request, err error) {
 	g.logger.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 	g.site.Error(w, r, http.StatusInternalServerError)

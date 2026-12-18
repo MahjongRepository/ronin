@@ -60,7 +60,10 @@ func New(baseURL, internalAPISecret string, logger *slog.Logger) *Client {
 	transport.MaxConnsPerHost = maxConnections
 	transport.MaxIdleConnsPerHost = maxIdleConnections
 	transport.IdleConnTimeout = idleConnectionLimit
-	return &Client{baseURL: baseURL, secret: internalAPISecret, http: &http.Client{Transport: transport}, logger: logger}
+	return &Client{baseURL: baseURL, secret: internalAPISecret, logger: logger, http: &http.Client{
+		Transport:     transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
 }
 
 type answer struct {

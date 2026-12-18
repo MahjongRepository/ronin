@@ -253,9 +253,25 @@ func replayPageURL(gameID string, seat *int) string {
 	return replayURL + "?seat=" + strconv.Itoa(*seat)
 }
 
+const offsetFreeISOLayout = "2006-01-02T15:04:05.999999999"
+
+func parseStoredTime(value string) (time.Time, error) {
+	parsed, err := time.Parse(time.RFC3339Nano, value)
+	if err == nil {
+		return parsed, nil
+	}
+
+	parsed, offsetFreeErr := time.ParseInLocation(offsetFreeISOLayout, value, time.UTC)
+	if offsetFreeErr != nil {
+		return time.Time{}, err
+	}
+
+	return parsed, nil
+}
+
 func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 	game := entry.game
-	startedAt, err := time.Parse(time.RFC3339Nano, game.StartedAt)
+	startedAt, err := parseStoredTime(game.StartedAt)
 	if err != nil {
 		return historyEntry{}, fmt.Errorf("game %s start: %w", game.GameID, err)
 	}
@@ -270,7 +286,7 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		AIReviewURL:  "/api/replays/" + game.GameID + "/tenhou.json",
 	}
 	if game.EndedAt != nil {
-		endedAt, endErr := time.Parse(time.RFC3339Nano, *game.EndedAt)
+		endedAt, endErr := parseStoredTime(*game.EndedAt)
 		if endErr != nil {
 			return historyEntry{}, fmt.Errorf("game %s end: %w", game.GameID, endErr)
 		}

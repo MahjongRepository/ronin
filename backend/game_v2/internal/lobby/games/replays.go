@@ -59,8 +59,10 @@ func (g *Games) tenhouDownload(w http.ResponseWriter, r *http.Request, export, c
 		writeText(w, http.StatusUnprocessableEntity, "Tenhou export needs a finished game", "")
 		return
 	case err != nil:
-		g.logger.Warn("tenhou replay export failed", "game_id", gameID, "export", export, "error", err)
-		writeText(w, http.StatusBadGateway, "Tenhou export failed", "")
+		if g.warnUnlessClientGone(r, "tenhou replay export failed", "game_id", gameID, "export", export, "error", err) {
+			writeText(w, http.StatusBadGateway, "Tenhou export failed", "")
+		}
+
 		return
 	}
 
@@ -95,22 +97,25 @@ func (g *Games) observe(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, gameserver.ErrNotFound):
 		writeText(w, http.StatusNotFound, notFoundText, web.NoStore)
 	case err != nil:
-		g.logger.Warn("observe stream fetch failed", "game_id", gameID, "error", err)
-		writeText(w, http.StatusServiceUnavailable, "Observe unavailable", web.NoStore)
+		if g.warnUnlessClientGone(r, "observe stream fetch failed", "game_id", gameID, "error", err) {
+			writeText(w, http.StatusServiceUnavailable, "Observe unavailable", web.NoStore)
+		}
 	default:
 		writeBytes(w, "application/msgpack", web.NoStore, records)
 	}
 }
 
-func (g *Games) answerRefusable(w http.ResponseWriter, err error, failure string) bool {
+func (g *Games) answerRefusable(w http.ResponseWriter, r *http.Request, err error, failure string) bool {
 	if refusal, refused := errors.AsType[*gameserver.RefusedError](err); refused {
 		web.JSON(w, http.StatusBadRequest, errorAnswer{Error: refusal.Code})
 		return false
 	}
 
 	if err != nil {
-		g.logger.Warn(failure, "error", err)
-		web.JSON(w, http.StatusBadGateway, errorAnswer{Error: "unavailable"})
+		if g.warnUnlessClientGone(r, failure, "error", err) {
+			web.JSON(w, http.StatusBadGateway, errorAnswer{Error: "unavailable"})
+		}
+
 		return false
 	}
 
@@ -119,7 +124,7 @@ func (g *Games) answerRefusable(w http.ResponseWriter, err error, failure string
 
 func (g *Games) handAnalysis(w http.ResponseWriter, r *http.Request) {
 	analysis, err := g.gameServer.HandAnalysis(r.Context(), r.URL.Query().Get("q"))
-	if g.answerRefusable(w, err, "hand analysis failed") {
+	if g.answerRefusable(w, r, err, "hand analysis failed") {
 		writeBytes(w, "application/json", handAnalysisCacheControl, analysis)
 	}
 }
@@ -147,7 +152,7 @@ func (g *Games) tileImage(w http.ResponseWriter, r *http.Request) {
 	if !cached {
 		var err error
 		image, err = g.gameServer.TileImage(r.Context(), key.notation, key.height, key.hasHeight)
-		if !g.answerRefusable(w, err, "tile image failed") {
+		if !g.answerRefusable(w, r, err, "tile image failed") {
 			return
 		}
 
