@@ -130,7 +130,12 @@ func SetAdmin(ctx context.Context, conn *sql.DB, username string, isAdmin bool) 
 			return fmt.Errorf("set the admin flag of %s: %w", username, err)
 		}
 
-		if changed, _ := result.RowsAffected(); changed == 0 {
+		changed, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("set the admin flag of %s: %w", username, err)
+		}
+
+		if changed == 0 {
 			return fmt.Errorf("%s: %w", username, ErrNoAccount)
 		}
 
@@ -162,6 +167,6 @@ func hashPassword(password string, cost int) (string, error) {
 }
 
 func passwordMatches(p *Player, password string) bool {
-	return p.PasswordHash.Valid && p.PasswordHash.String != "!" &&
+	return p.PasswordHash.Valid && p.PasswordHash.String != "!" && len(password) <= passwordMaxLength &&
 		bcrypt.CompareHashAndPassword([]byte(p.PasswordHash.String), []byte(password)) == nil
 }

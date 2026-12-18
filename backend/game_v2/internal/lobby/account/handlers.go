@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -26,7 +28,7 @@ func readJSONObject(w http.ResponseWriter, r *http.Request) (jsonBody, bool) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	var body jsonBody
-	if decoder.Decode(&body) != nil || body == nil || decoder.More() {
+	if decoder.Decode(&body) != nil || body == nil || !errors.Is(decoder.Decode(&struct{}{}), io.EOF) {
 		noStoreJSON(w, http.StatusBadRequest, errorAnswer{Error: "invalid_body"})
 		return nil, false
 	}
