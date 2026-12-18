@@ -120,7 +120,7 @@ function playWithBotsTile(
     const busy = view.creating === level;
     return html`<button
         type="button"
-        class="lobby-action-tile lobby-bots-btn${level === "medium" ? " lobby-action-tile--primary" : ""}"
+        class="lobby-action-tile lobby-action-tile--primary lobby-bots-btn"
         data-level=${level}
         ?disabled=${
             !busy && (view.maintenance || isCreatingOther(view, level) || free < SHORTCUT_BOT_COUNT)
