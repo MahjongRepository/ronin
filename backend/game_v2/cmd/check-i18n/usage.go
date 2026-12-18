@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 const keyPattern = `[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+`
@@ -118,6 +119,11 @@ func checkUsage(root string, a app, en *catalog) []problem {
 		data, readErr := os.ReadFile(source)
 		if readErr != nil {
 			problems = append(problems, problem{source, "-", "cannot read: " + readErr.Error()})
+			continue
+		}
+
+		if !utf8.Valid(data) {
+			problems = append(problems, problem{source, "-", "not valid UTF-8"})
 			continue
 		}
 

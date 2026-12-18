@@ -82,6 +82,7 @@ func manage(ctx context.Context, api tournamentAPI, players []string) error {
 	eventsURL := strings.Replace(api.lobbyURL, "http", "ws", 1) + "/ws/tournaments/" +
 		url.PathEscape(api.tournament) + "/events"
 	events, _, err := websocket.Dial(ctx, eventsURL, &websocket.DialOptions{ //nolint:bodyclose // websocket.Dial closes the response body itself
+		HTTPClient: api.client,
 		HTTPHeader: http.Header{"X-API-Key": {api.apiKey}},
 	})
 	if err != nil {
@@ -103,16 +104,21 @@ func manage(ctx context.Context, api tournamentAPI, players []string) error {
 	}
 
 	followErr := m.followGames(ctx, submitted)
+	if followErr != nil && !errors.Is(followErr, errLogged) {
+		m.logger.Error("following the games failed", "error", followErr)
+		followErr = errLogged
+	}
 
 	path := m.tournamentPath()
 	status, body, err := m.do(ctx, http.MethodGet, path, nil)
 	if err != nil {
-		return errors.Join(followErr, err)
+		m.logger.Error("reading the snapshot failed", "error", err)
+		return errLogged
 	}
 
 	m.logger.Info("snapshot", "request", "GET "+path, "status", status, "body", string(body))
 	if status != http.StatusOK {
-		return errors.Join(followErr, errLogged)
+		return errLogged
 	}
 
 	return followErr

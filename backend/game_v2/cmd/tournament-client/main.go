@@ -128,7 +128,10 @@ func parsePlayers(name string, flags *flag.FlagSet, common commonFlags, args []s
 
 func newTournamentAPI(common commonFlags, logger *slog.Logger) tournamentAPI {
 	return tournamentAPI{
-		client:     &http.Client{Timeout: httpTimeout},
+		client: &http.Client{
+			Timeout:       httpTimeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
 		lobbyURL:   strings.TrimRight(*common.lobbyURL, "/"),
 		tournament: *common.tournament,
 		apiKey:     *common.apiKey,

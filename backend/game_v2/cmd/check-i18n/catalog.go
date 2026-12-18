@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -102,6 +103,10 @@ func loadCatalog(path string) (*catalog, []problem) {
 
 	if err != nil {
 		return nil, []problem{{path, "-", fmt.Sprintf("cannot read: %v", err)}}
+	}
+
+	if !utf8.Valid(data) {
+		return nil, []problem{{path, "-", "not valid UTF-8"}}
 	}
 
 	decoded, err := decodeDocument(data)
