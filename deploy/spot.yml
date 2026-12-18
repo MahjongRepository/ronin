@@ -155,7 +155,14 @@ tasks:
             echo "ERROR: could not read the game server status (curl exit $curl_exit), deploy refused"
             exit 1
           fi
-          games=$(printf '%s' "$status" | python3 -c 'import json, sys; s = json.load(sys.stdin); print(s["active_games"] + s["pending_games"])')
+          status_literal=$(printf '%s' "$status" | sed "s/'/''/g")
+          games=$(sqlite3 :memory: "SELECT CASE WHEN json_valid(s) THEN CASE WHEN json_type(s, '\$.active_games') = 'integer' AND json_type(s, '\$.pending_games') = 'integer' THEN json_extract(s, '\$.active_games') + json_extract(s, '\$.pending_games') END END FROM (SELECT '$status_literal' AS s)")
+          case "$games" in
+            ''|*[!0-9]*)
+              echo "ERROR: the game server status has no integer active_games and pending_games, deploy refused"
+              exit 1
+              ;;
+          esac
           if [ "$games" -ne 0 ]; then
             echo "ERROR: $games live game(s) on the game server, deploy refused"
             exit 1
@@ -249,11 +256,11 @@ tasks:
 
   - name: check-logs-errors
     commands:
-      - name: upload log check script
-        copy: {src: "scripts/check_logs.py", dst: "/opt/ronin/scripts/check_logs.py"}
+      - name: upload log check binary
+        copy: {src: "build/check-logs", dst: "/opt/ronin/scripts/check-logs", "chmod+x": true}
 
       - name: show errors from logs and the state of the games they touch
-        script: python3 -I /opt/ronin/scripts/check_logs.py --since="${SINCE:-1 day ago}"
+        script: /opt/ronin/scripts/check-logs --since="${SINCE:-1 day ago}"
 
   - name: metrics-report
     commands:

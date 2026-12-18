@@ -66,11 +66,12 @@ spot-check-logs-errors:
 ifneq (,$(UNSAFE_SINCE))
 	$(error SINCE must not contain a backtick, $$ or ")
 endif
+	@CGO_ENABLED=0 GOOS=linux GOARCH=amd64 mise exec -- go -C ../backend/game_v2 build -o $(CURDIR)/build/check-logs ./cmd/check-logs
 	@$(SPOT) -t $(TARGET) -n check-logs-errors -e SINCE:"$(SINCE)" | $(SPOT_OUTPUT_LINES) | tee $(LOGS_FILE)
 	@echo "Saved to $(LOGS_FILE)"
 
 RANGE ?= 24h
-SPOT_OUTPUT_LINES = sed -n '/^\[[^]]*\] *> \/bin\/sh/d; s/^\[[^]]*\] *> //p'
+SPOT_OUTPUT_LINES = sed -n '/^\[[^]]*\] *> \/bin\/sh/d; /^\[[^]]*\] *> chmod +x /d; s/^\[[^]]*\] *> //p'
 UNSAFE_SQL = $(if $(filter .%,$(firstword $(value SQL)))$(findstring $$,$(value SQL))$(findstring `,$(value SQL))$(findstring ",$(value SQL)),unsafe)
 
 spot-check-logs-errors spot-metrics spot-metrics-sql: SHELL := /bin/bash

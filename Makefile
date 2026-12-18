@@ -20,15 +20,15 @@ run-local-server:
 
 lint:
 	cd backend/lobby && uv run docformatter --check --diff $(DOCFORMATTER_PATHS)
-	cd backend/lobby && uv run ruff format --check . ../../bin ../../deploy/scripts
-	cd backend/lobby && uv run ruff check . ../../bin ../../deploy/scripts
+	cd backend/lobby && uv run ruff format --check . ../../bin
+	cd backend/lobby && uv run ruff check . ../../bin
 	cd backend/lobby && uv run lint-imports
 	go -C backend/game_v2 run ./cmd/check-i18n
 
 format:
 	cd backend/lobby && (uv run docformatter --in-place $(DOCFORMATTER_PATHS) ; rc=$$?; [ $$rc -eq 0 ] || [ $$rc -eq 3 ])
-	cd backend/lobby && uv run ruff check --fix . ../../bin ../../deploy/scripts
-	cd backend/lobby && uv run ruff format . ../../bin ../../deploy/scripts
+	cd backend/lobby && uv run ruff check --fix . ../../bin
+	cd backend/lobby && uv run ruff format . ../../bin
 
 typecheck:
 	cd backend/lobby && uv run ty check

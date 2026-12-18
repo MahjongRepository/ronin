@@ -16,6 +16,7 @@ __pycache__
 backend/lobby/debug.py
 
 deploy/assets/
+deploy/build/
 deploy/spot-llm.txt
 deploy/spot-env.*.yml
 !deploy/spot-env.example.yml

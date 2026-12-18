@@ -16,6 +16,7 @@ frontend/*/.oxfmtrc.json
 frontend/*/.oxlintrc.json
 frontend/*/.stylelintrc.json
 var
+deploy/build
 backend/game_v2/**/*_test.go
 backend/game_v2/**/testdata
 backend/game_v2/seam

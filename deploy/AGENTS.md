@@ -147,18 +147,18 @@ the user's request.
   it, and `deploy` refuses while it is down. The namespace forwards nothing to rsyslog, so its 60 days
   are the app's one long-term store; Docker's own bounded cache behind `docker compose logs` (dual
   logging) is a short second copy outside that policy.
-* `check_logs.py` reads both journals, the `ronin` namespace and the host journal's `CONTAINER_TAG=ronin`
-  lines from before the switch, until those age out. JSON output from `journalctl` needs `--all`, or a
-  line over 4 KiB reads as null.
+* The log check (`backend/game_v2/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
+  journal's `CONTAINER_TAG=ronin` lines from before the switch, until those age out. JSON output from
+  `journalctl` needs `--all`, or a line over 4 KiB reads as null.
 * The lobby drops the access log lines of its own successful `/health` checks (the compose healthcheck,
   every 30 s); a failed check or one from another host is still logged.
-* **The log check runs on the host, not in a container.** `scripts/check_logs.py` uses the host's
-  system python3 and the standard library only, so it works while the lobby is down; its `ruff.toml`
-  pins the host's Python version so `make lint` rejects newer syntax, and the lobby's unit tests load
-  it by path. It runs as root, so it lives in root-owned `/opt/ronin/scripts` and runs under
-  `python3 -I`, never from `/tmp`. `spot-check-logs-errors` uploads the working tree's copy before
-  running it, so an uncommitted edit to that file reaches production on the next check, without a
-  deploy.
+* **The log check runs on the host, not in a container**, so it works while the lobby is down.
+  `spot-check-logs-errors` cross-compiles it for linux/amd64 into the gitignored `deploy/build/` and
+  uploads that binary before running it, so an uncommitted edit to its source reaches production on
+  the next check, without a deploy. It runs as root, so it lives in root-owned `/opt/ronin/scripts`,
+  never in `/tmp`.
+* Host-side ops use no Python, and the host has no `jq`: a host-side script reads JSON with the `sqlite3` CLI's JSON
+  functions (deploy's live-game gate), and refuses anything that is not the expected value.
 * A daily systemd timer backs up the database and replays with restic to a repository on the
   **same host**, so a backup made by this repo does not leave the box (`README.md`).
   Production also syncs that restic repository to Dropbox through a hand-made rclone unit and a

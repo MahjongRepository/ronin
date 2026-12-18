@@ -96,8 +96,9 @@ The `Makefile` lists the targets; the non-obvious ones:
     `make run-all-checks` are the verification.
   * every `make -C deploy` target, because each acts on the production server (`TARGET` defaults to
     `prod`), except the read-only `spot-status`, `spot-check-logs-errors`, `spot-metrics`,
-    `spot-metrics-sql` and `spot-backup-list`. `spot-check-logs-errors` uploads the working tree's
-    `deploy/scripts/check_logs.py` and runs it on the server, so it is read-only only while that script is.
+    `spot-metrics-sql` and `spot-backup-list`. `spot-check-logs-errors` builds the working tree's
+    `backend/game_v2/cmd/check-logs`, uploads it and runs it on the server, so it is read-only only while that
+    tool is.
   * anything destructive outside the disposable local stack.
 * After a structural change, update the nearest `AGENTS.md` it invalidates; after a rule change,
   update `docs/game-rules.md`. Keep `AGENTS.md` to architecture, invariants and rules the code
