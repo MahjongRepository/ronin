@@ -343,7 +343,9 @@ async def _handle_start_game(player: LobbyPlayer, ctx: _RoomContext, *, message:
         _release_claimed_bots(claimed, ctx)
 
     if not message.quick:
-        ctx.room_manager.remember_game(game_id, room, RoomSettings(bots=message.bots, tsumogiri=message.tsumogiri))
+        ctx.room_manager.remember_game(
+            game_id=game_id, room=room, settings=RoomSettings(bots=message.bots, tsumogiri=message.tsumogiri)
+        )
 
     ctx.room_manager.remove_room(room.room_id)
     logger.info(

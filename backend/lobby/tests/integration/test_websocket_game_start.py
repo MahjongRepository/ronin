@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import asyncio
 import json
 from functools import partial
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import httpx
@@ -18,15 +21,21 @@ from tests.integration.conftest import (
     switch_user_with_csrf,
 )
 
+if TYPE_CHECKING:
+    from starlette.applications import Starlette
+    from starlette.testclient import TestClient, WebSocketTestSession
 
-def _receive_until(ws, message_type):
+    from tests.conftest import FakeGameServer
+
+
+def _receive_until(ws: WebSocketTestSession, message_type: str) -> dict:
     while True:
         message = ws.receive_json()
         if message["type"] == message_type:
             return message
 
 
-def _start_solo_game(client, app, game_server, *, quick):
+def _start_solo_game(client: TestClient, app: Starlette, game_server: FakeGameServer, *, quick: bool) -> str:
     game_server.respond = lambda _request: httpx.Response(201)
     room = app.state.room_manager.create_room("solo-room")
     with client.websocket_connect(f"/ws/rooms/{room.room_id}") as ws:

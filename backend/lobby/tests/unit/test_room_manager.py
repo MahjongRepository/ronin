@@ -35,7 +35,7 @@ def _remember_started_game(mgr: LobbyRoomManager, *, game_id: str, usernames: li
     for username in usernames:
         _join(mgr, room_id=room.room_id, connection_id=f"{username}-conn", user_id=f"{username}-id", username=username)
 
-    mgr.remember_game(game_id, room, RoomSettings(bots={}, tsumogiri=4 - len(usernames)))
+    mgr.remember_game(game_id=game_id, room=room, settings=RoomSettings(bots={}, tsumogiri=4 - len(usernames)))
     mgr.remove_room(room.room_id)
 
 

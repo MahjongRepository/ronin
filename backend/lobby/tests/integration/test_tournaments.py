@@ -448,7 +448,7 @@ def test_events_socket__when_key_is_invalid_and_origin_missing__should_close_una
 
 
 @pytest.mark.parametrize("action", ["exit", "continue"])
-def test_game_exit__when_game_belongs_to_tournament__should_redirect_to_tournament_page(
+def test_game_exit_and_continue__when_game_belongs_to_tournament__should_redirect_to_tournament_page(
     app, client, tournament_id, action
 ):
     tournament_game = TournamentGame(
