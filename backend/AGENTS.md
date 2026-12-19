@@ -66,9 +66,9 @@ Both servers open one SQLite file, and each table has one writer:
 * `make vuln-go` runs govulncheck over the module. It needs the network, so it is not part of
   `make run-all-checks`: run it after adding or upgrading a dependency.
 * Production runs both servers from the release image `deploy/Dockerfile` builds (`deploy/AGENTS.md`);
-  its `game` target is the game server alone, which `make run-game-v2-docker` starts as the local
-  `game-v2` service (`docker-compose.local.yml`). That compose runs it as the host user, because the
+  its `game` target is the game server alone, which `make run-game-docker` starts as the local
+  `game` service (`docker-compose.local.yml`). That compose runs it as the host user, because the
   dev database and the replays are owner-only and the host's lobby reads both, and mounts the whole
   `var/` directory, not the database file, so SQLite's WAL and SHM siblings are the ones the host's
   lobby uses. The container holds `:8712`, and `make run-local-server` and `make run-games` cannot
-  kill it: stop it first (`make stop-game-v2-docker`) unless they run in their `DOCKER=1` mode.
+  kill it: stop it first (`make stop-game-docker`) unless they run in their `DOCKER=1` mode.

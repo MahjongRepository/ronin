@@ -11,7 +11,7 @@ VITE_PORT=${VITE_PORT:-5173}
 GAME_V2_VITE_PORT=${GAME_V2_VITE_PORT:-5175}
 MAX_RETRIES=10
 DOCKER=${DOCKER:-}
-GAME_CONTAINER="ronin-game-v2-game-v2-1"
+GAME_CONTAINER="ronin-game-game-1"
 
 case "$DOCKER" in
     "") OWN_PORTS="$GAME_PORT $LOBBY_PORT $VITE_PORT $GAME_V2_VITE_PORT" ;;
@@ -48,7 +48,7 @@ if [ -f .env.local ]; then
     set -a && . .env.local && set +a
 fi
 if [ "$DOCKER" = 1 ]; then
-    export LOBBY_REPLAY_DIR="var/game-v2-replays"
+    export LOBBY_REPLAY_DIR="var/game-replays"
 fi
 . "$(dirname "$0")/local-settings.sh"
 GAME_BUILD_DIR=""
@@ -111,7 +111,7 @@ cleanup() {
         rm -rf "$LOBBY_BUILD_DIR"
     fi
     if $GAME_CONTAINER_STARTED; then
-        make -s stop-game-v2-docker
+        make -s stop-game-docker
     fi
 }
 
@@ -152,7 +152,7 @@ start_game_container() {
     local since
     since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     GAME_CONTAINER_STARTED=true
-    if ! make -s run-game-v2-docker; then
+    if ! make -s run-game-docker; then
         echo "Error: the game server container failed to start; see its output above"
         exit 1
     fi

@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 BOT_ROOT="${BOT_ROOT:-$HOME/work/mahjong-bot}"
 DOCKER="${DOCKER:-}"
-GAME_CONTAINER="ronin-game-v2-game-v2-1"
+GAME_CONTAINER="ronin-game-game-1"
 
 BOT_BIN="${BOT_BIN:-}"
 BOT_LOG_DIR="$BOT_ROOT/var/logs"
@@ -143,10 +143,10 @@ free_port() {
 
 start_game_container() {
     echo "starting game server (Go container) on port $GAME_PORT..."
-    make -sC "$PROJECT_ROOT" stop-game-v2-docker
+    make -sC "$PROJECT_ROOT" stop-game-docker
     free_port "$GAME_PORT"
     GAME_CONTAINER_STARTED=1
-    if ! GAME_V2_LOG_LEVEL="$LOG_LEVEL" make -sC "$PROJECT_ROOT" run-game-v2-docker; then
+    if ! GAME_LOG_LEVEL="$LOG_LEVEL" make -sC "$PROJECT_ROOT" run-game-docker; then
         echo "game server container failed to start, see the output above"
         exit 1
     fi
@@ -176,7 +176,7 @@ stop_game_container() {
 
 remove_game_container() {
     if [[ $GAME_CONTAINER_STARTED == 1 ]]; then
-        make -sC "$PROJECT_ROOT" stop-game-v2-docker
+        make -sC "$PROJECT_ROOT" stop-game-docker
     fi
 }
 
@@ -690,7 +690,7 @@ if [[ $NET == bad ]]; then
     export LOBBY_GAME_SERVER_WS_URL="${BAD_NET_PUBLIC_ORIGIN/http/ws}"
 fi
 if [[ $DOCKER == 1 ]]; then
-    export GAME_REPLAY_DIR="var/game-v2-replays"
+    export GAME_REPLAY_DIR="var/game-replays"
     export LOBBY_REPLAY_DIR="$GAME_REPLAY_DIR"
 fi
 export GAME_ENVIRONMENT="${GAME_ENVIRONMENT:-local}"

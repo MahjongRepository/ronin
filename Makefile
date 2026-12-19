@@ -3,7 +3,7 @@ unexport GOROOT GOBIN
 
 FRONTEND_APPS := lobby game_v2
 
-.PHONY: test run-local-server lint check-i18n install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games maintenance-on maintenance-off maintenance-status run-game-v2-docker stop-game-v2-docker
+.PHONY: test run-local-server lint check-i18n install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games maintenance-on maintenance-off maintenance-status run-game-docker stop-game-docker
 
 test: test-go
 
@@ -92,18 +92,18 @@ maintenance-on maintenance-off maintenance-status: maintenance-%:
 		set -a && { [ ! -f .env.local ] || . ./.env.local; } && set +a && . ./bin/local-settings.sh && \
 		"$$bin_dir/lobby-admin" maintenance $*
 
-GAME_V2_COMPOSE = set -a && . ./.env.local && set +a && \
+GAME_COMPOSE = set -a && . ./.env.local && set +a && \
 	GO_VERSION=$$(sed -n 's/^go = "\(.*\)"$$/\1/p' mise.toml) \
 	APP_VERSION=$$(cat VERSION) \
 	GIT_COMMIT=$$(git rev-parse --short=7 HEAD) \
-	GAME_V2_UID=$$(id -u) GAME_V2_GID=$$(id -g) \
+	GAME_UID=$$(id -u) GAME_GID=$$(id -g) \
 	docker compose -f backend/docker-compose.local.yml
 
-run-game-v2-docker:
-	mkdir -p var/game-v2-replays
-	$(GAME_V2_COMPOSE) up --build --detach --wait
+run-game-docker:
+	mkdir -p var/game-replays
+	$(GAME_COMPOSE) up --build --detach --wait
 
-stop-game-v2-docker:
-	$(GAME_V2_COMPOSE) down
+stop-game-docker:
+	$(GAME_COMPOSE) down
 
 -include Makefile.local
