@@ -512,13 +512,32 @@ func TestWithdrawGame_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testin
 	}
 }
 
-func TestPlayerGameSession_WhenCallerIsInternal_ShouldAnswerTheTicketUncached(t *testing.T) {
+func TestPlayerGameSession_WhenTheLobbysCommittedCreationMadeTheGame_ShouldAnswerTheTicketUncached(t *testing.T) {
+	content, err := os.ReadFile(createGamePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", createGamePath, err)
+	}
+
+	var exchange struct {
+		Request  json.RawMessage `json:"request"`
+		Response struct {
+			Status int            `json:"status"`
+			Body   map[string]any `json:"body"`
+		} `json:"response"`
+	}
+	err = json.Unmarshal(content, &exchange)
+	if err != nil {
+		t.Fatalf("decode %s: %v", createGamePath, err)
+	}
+
 	h := newHarness(t)
-	body := gameBody(testGameID, "alice")
-	h.postGame(body)
+	created := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer)
+	if created.status != exchange.Response.Status || !cmp.Equal(created.body, exchange.Response.Body) {
+		t.Fatalf("POST /games with %s = %d %v, want its response", createGamePath, created.status, created.body)
+	}
 
 	got := h.internal(http.MethodGet, "/players/user-alice/game-session")
-	want := map[string]any{"game_id": testGameID, "game_ticket": body.Players[0].Ticket, "seat_version": float64(0)}
+	want := map[string]any{"game_id": exchange.Response.Body["game_id"], "game_ticket": "ticket-alice", "seat_version": float64(0)}
 	if got.status != http.StatusOK || !cmp.Equal(got.body, want) {
 		t.Errorf("GET game-session = %d %v, want 200 %v", got.status, got.body, want)
 	}

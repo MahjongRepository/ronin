@@ -29,6 +29,11 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   `0003_player_stats` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
   each game, is kept by triggers on `played_games`, and `player_stats` is written only by the game
   server: lobby code writes neither.
+* The `registered_accounts(id)` view is the game server's only read of lobby data: the ids whose stats
+  it counts. Its columns and meaning change only with the game server's, and
+  `internal/testdata/lobby_accounts.sql` must match the migrated schema, which the migration test holds.
+  SQLite refuses to rename a table into `players` while the view exists, so a migration that rebuilds
+  `players` drops the view first and creates it again after.
 
 ## Patterns
 

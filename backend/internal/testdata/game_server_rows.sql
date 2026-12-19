@@ -1,0 +1,20 @@
+CREATE TABLE played_games (
+    id TEXT PRIMARY KEY,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    end_reason TEXT,
+    data TEXT NOT NULL
+);
+CREATE INDEX idx_played_games_started_at
+    ON played_games (started_at DESC);
+CREATE TABLE player_stats (
+    user_id TEXT NOT NULL,
+    game_type TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (user_id, game_type)
+) WITHOUT ROWID;
+INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES ('game-abandoned', '2026-11-19T10:00:00+00:00', '2026-11-19T10:00:00+00:00', 'abandoned', '{"game_id":"game-abandoned","started_at":"2026-11-19T10:00:00Z","ended_at":"2026-11-19T10:00:00Z","end_reason":"abandoned","game_type":"hanchan","num_rounds_played":null,"standings":[{"name":"alice","seat":0,"user_id":"5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f","score":null,"final_score":null},{"name":"Tsumogiri 1","seat":1,"user_id":"","score":null,"final_score":null},{"name":"Алиса <&>","seat":2,"user_id":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","score":null,"final_score":null},{"name":"Tsumogiri 2","seat":3,"user_id":"","score":null,"final_score":null}],"final_score_unit":"tenths"}');
+INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES ('game-completed', '2026-11-19T10:00:00.123456+00:00', '2026-11-19T10:42:07.000005+00:00', 'completed', '{"game_id":"game-completed","started_at":"2026-11-19T10:00:00.123456Z","ended_at":"2026-11-19T10:42:07.000005Z","end_reason":"completed","game_type":"hanchan","num_rounds_played":9,"standings":[{"name":"Алиса <&>","seat":2,"user_id":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","score":42300,"final_score":523,"place":1},{"name":"alice","seat":0,"user_id":"5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f","score":28100,"final_score":81,"place":2},{"name":"Tsumogiri 2","seat":3,"user_id":"","score":18600,"final_score":-214,"place":3},{"name":"Tsumogiri 1","seat":1,"user_id":"","score":11000,"final_score":-390,"place":4}],"final_score_unit":"tenths"}');
+INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES ('game-failed', '2026-11-19T10:00:00.123456+00:00', '2026-11-19T10:42:07.000005+00:00', 'error', '{"game_id":"game-failed","started_at":"2026-11-19T10:00:00.123456Z","ended_at":"2026-11-19T10:42:07.000005Z","end_reason":"error","game_type":"hanchan","num_rounds_played":null,"standings":[{"name":"alice","seat":0,"user_id":"5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f","score":null,"final_score":null},{"name":"Tsumogiri 1","seat":1,"user_id":"","score":null,"final_score":null},{"name":"Алиса <&>","seat":2,"user_id":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","score":null,"final_score":null},{"name":"Tsumogiri 2","seat":3,"user_id":"","score":null,"final_score":null}],"final_score_unit":"tenths"}');
+INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES ('game-started', '2026-11-19T10:00:00.123456+00:00', NULL, NULL, '{"game_id":"game-started","started_at":"2026-11-19T10:00:00.123456Z","ended_at":null,"end_reason":null,"game_type":"hanchan","num_rounds_played":null,"standings":[{"name":"alice","seat":0,"user_id":"5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f","score":null,"final_score":null},{"name":"Tsumogiri 1","seat":1,"user_id":"","score":null,"final_score":null},{"name":"Алиса <&>","seat":2,"user_id":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","score":null,"final_score":null},{"name":"Tsumogiri 2","seat":3,"user_id":"","score":null,"final_score":null}],"final_score_unit":"tenths"}');
+INSERT INTO player_stats (user_id, game_type, data) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 'hanchan', '{"places":[0,1,0,0],"final_score_tenths":81,"rounds":9,"wins_riichi":1,"riichi":2,"yaku":{"1":1}}');

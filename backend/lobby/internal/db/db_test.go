@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -15,7 +17,11 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 )
 
-const schemaQuery = "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+const (
+	schemaQuery        = "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+	accountsSchemaPath = "../../../internal/testdata/lobby_accounts.sql"
+	gameRowsPath       = "../../../internal/testdata/game_server_rows.sql"
+)
 
 type pythonSecrets struct {
 	Human struct {
@@ -46,6 +52,7 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 	ledger := query(t, conn, "SELECT name, applied_at FROM schema_migrations ORDER BY name")
 	freshSchema := query(t, conn, schemaQuery)
 	closeDB(t, conn)
+	checkAccountsSchema(t, freshSchema)
 
 	conn = open(t, fresh)
 	if diff := cmp.Diff(ledger, query(t, conn, "SELECT name, applied_at FROM schema_migrations ORDER BY name")); diff != "" {
@@ -53,8 +60,20 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 	}
 	closeDB(t, conn)
 
+	gameFirst := filepath.Join(t.TempDir(), "game-first.db")
+	loadSQL(t, gameFirst, gameRowsPath)
+	conn = open(t, gameFirst)
+	if diff := cmp.Diff(freshSchema, query(t, conn, schemaQuery)); diff != "" {
+		t.Errorf("schema of the migrated game server's data (-fresh +game-first):\n%s", diff)
+	}
+	standings := query(t, conn, "SELECT sum(json_array_length(data, '$.standings')) FROM played_games")
+	if diff := cmp.Diff(standings, query(t, conn, "SELECT count(*) FROM played_game_players")); diff != "" {
+		t.Errorf("played_game_players of the game server's standings (-standings +indexed):\n%s", diff)
+	}
+	closeDB(t, conn)
+
 	python := filepath.Join(t.TempDir(), "python.db")
-	loadFixture(t, python)
+	loadSQL(t, python, filepath.Join("testdata", "python_lobby.sql"))
 	conn = open(t, python)
 	defer closeDB(t, conn)
 
@@ -63,11 +82,15 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 	}
 
 	s := readSecrets(t)
+	accountIDs := []any{s.Human.UserID, s.Bot.UserID, s.OtherBots[0].UserID, s.OtherBots[1].UserID}
+	slices.SortFunc(accountIDs, func(a, b any) int { return strings.Compare(a.(string), b.(string)) })
 	want := map[string][][]any{
 		"SELECT name FROM schema_migrations ORDER BY name": rowsOf(
 			"0000_initial", "0001_tournaments_finished_at", "0002_played_game_players", "0003_player_stats",
 			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
+			"0007_registered_accounts",
 		),
+		"SELECT id FROM registered_accounts ORDER BY id": rowsOf(accountIDs...),
 		"SELECT id, username, password_hash IS NULL, account_type, api_key_hash, is_admin, character FROM players ORDER BY username": {
 			{s.OtherBots[0].UserID, s.OtherBots[0].Username, int64(1), "bot", sha(s.OtherBots[0].APIKey), int64(0), nil},
 			{s.OtherBots[1].UserID, s.OtherBots[1].Username, int64(1), "bot", sha(s.OtherBots[1].APIKey), int64(0), nil},
@@ -112,9 +135,29 @@ func closeDB(t *testing.T, conn *sql.DB) {
 	}
 }
 
-func loadFixture(t *testing.T, path string) {
+func checkAccountsSchema(t *testing.T, schema [][]any) {
 	t.Helper()
-	dump, err := os.ReadFile(filepath.Join("testdata", "python_lobby.sql"))
+	var statements []string
+	for _, row := range schema {
+		if row[1] == "players" || row[1] == "registered_accounts" {
+			statements = append(statements, row[2].(string)+";\n")
+		}
+	}
+
+	committed, err := os.ReadFile(accountsSchemaPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if diff := cmp.Diff(string(committed), strings.Join(statements, "\n")); diff != "" {
+		t.Errorf("%s differs from the migrated accounts schema the game server's tests load (-committed +migrated):\n%s",
+			accountsSchemaPath, diff)
+	}
+}
+
+func loadSQL(t *testing.T, path, dumpPath string) {
+	t.Helper()
+	dump, err := os.ReadFile(dumpPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +170,7 @@ func loadFixture(t *testing.T, path string) {
 
 	_, err = conn.ExecContext(t.Context(), string(dump))
 	if err != nil {
-		t.Fatalf("load the Python dump: %v", err)
+		t.Fatalf("load %s: %v", dumpPath, err)
 	}
 }
 

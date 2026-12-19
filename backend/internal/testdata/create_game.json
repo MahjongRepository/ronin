@@ -1,0 +1,27 @@
+{
+  "request": {
+    "game_id": "game-0001",
+    "players": [
+      {
+        "name": "alice",
+        "user_id": "user-alice",
+        "game_ticket": "ticket-alice",
+        "character": 2
+      },
+      {
+        "name": "bob",
+        "user_id": "user-bob",
+        "game_ticket": "ticket-bob"
+      }
+    ],
+    "num_ai_players": 2,
+    "fixed_seats": true
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "game_id": "game-0001",
+      "status": "pending"
+    }
+  }
+}

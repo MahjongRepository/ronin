@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	rewrittenDir = "../../internal/wire/testdata/rewritten/"
-	humanID      = "human-id"
-	humanKey     = humanID + " hanchan"
+	rewrittenDir      = "../../internal/wire/testdata/rewritten/"
+	lobbyAccountsPath = "../../../internal/testdata/lobby_accounts.sql"
+	humanID           = "human-id"
+	humanKey          = humanID + " hanchan"
 )
 
 type fixture struct {
@@ -49,21 +50,21 @@ func newFixture(t *testing.T) fixture {
 		}
 	})
 
-	conn := openConn(t, path)
-	_, err = conn.ExecContext(t.Context(), `CREATE TABLE players (
-    id TEXT PRIMARY KEY,
-    username TEXT NOT NULL,
-    api_key_hash TEXT,
-    data TEXT NOT NULL
-)`)
+	schema, err := os.ReadFile(lobbyAccountsPath)
 	if err != nil {
-		t.Fatalf("create players: %v", err)
+		t.Fatalf("read %s: %v", lobbyAccountsPath, err)
 	}
 
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, ?)",
-		humanID, "human", `{"account_type":"human"}`)
+	conn := openConn(t, path)
+	_, err = conn.ExecContext(t.Context(), string(schema))
 	if err != nil {
-		t.Fatalf("insert player: %v", err)
+		t.Fatalf("load %s: %v", lobbyAccountsPath, err)
+	}
+
+	_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, account_type) VALUES (?, ?, 'human')",
+		humanID, "human")
+	if err != nil {
+		t.Fatalf("insert account: %v", err)
 	}
 
 	return fixture{db: db, path: path, replayDir: filepath.Join(dir, "replays")}
@@ -213,6 +214,26 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 
 	if diff := cmp.Diff(live, f.playerStatsRows(t)); diff != "" {
 		t.Errorf("rebuilt player_stats differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+}
+
+func TestRun_WhenTheLobbyHasNotMigratedTheAccountsView_ShouldFailAndKeepTheStoredRows(t *testing.T) {
+	f := newFixture(t)
+	content, folded := foldFixture(t, "full_game")
+	f.saveReplay(t, folded.GameID, content)
+	f.recordLive(t, folded)
+	stored := f.playerStatsRows(t)
+	_, err := openConn(t, f.path).ExecContext(t.Context(), "DROP VIEW registered_accounts")
+	if err != nil {
+		t.Fatalf("drop the accounts view: %v", err)
+	}
+
+	code, out := f.run(t)
+	if code != exitFailed || !strings.Contains(out, store.ErrNoAccountsView.Error()) {
+		t.Errorf("run = %d, want %d naming the missing view; output:\n%s", code, exitFailed, out)
+	}
+	if diff := cmp.Diff(stored, f.playerStatsRows(t)); diff != "" {
+		t.Errorf("player_stats changed without the accounts view (-before +after):\n%s", diff)
 	}
 }
 

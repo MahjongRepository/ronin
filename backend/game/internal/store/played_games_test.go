@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"flag"
 	"io"
 	"log/slog"
 	"os"
@@ -22,7 +23,13 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
-const pythonRowsPath = "testdata/python_rows.json"
+const (
+	pythonRowsPath     = "testdata/python_rows.json"
+	lobbyAccountsPath  = "../../../internal/testdata/lobby_accounts.sql"
+	gameServerRowsPath = "../../../internal/testdata/game_server_rows.sql"
+)
+
+var update = flag.Bool("update", false, "rewrite the lobby's fixture of the rows this server writes")
 
 var scoredStandingEnd = regexp.MustCompile(`"final_score":-?\d+\}`)
 
@@ -159,7 +166,7 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesAndPlayerStatsWith
 	}
 }
 
-func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTenths(t *testing.T) {
+func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTenthsAndTheLobbysFixture(t *testing.T) {
 	content, err := os.ReadFile(pythonRowsPath)
 	if err != nil {
 		t.Fatalf("read %s: %v", pythonRowsPath, err)
@@ -175,6 +182,7 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 	}
 
 	db, path := openDB(t, &bytes.Buffer{})
+	migrateLobbyAccounts(t, path, map[string]string{fixtureSeats[0].UserID: "human"})
 	ctx := t.Context()
 	games := map[string]func() error{
 		"started": func() error {
@@ -182,7 +190,14 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 		},
 		"completed": func() error {
 			start := fixtureStart("game-completed", fixtureStartedAt)
-			return errors.Join(db.RecordStart(ctx, start), db.RecordCompleted(ctx, start, fixtureEndedAt, fixtureResult))
+			result := fixtureResult
+			result.SeatStats = []playerstats.Stats{
+				{Places: [4]int{0, 1, 0, 0}, Rounds: 9, FinalScoreTenths: 81, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1}},
+				{Places: [4]int{0, 0, 0, 1}, Rounds: 9},
+				{Places: [4]int{1, 0, 0, 0}, Rounds: 9},
+				{Places: [4]int{0, 0, 1, 0}, Rounds: 9},
+			}
+			return errors.Join(db.RecordStart(ctx, start), db.RecordCompleted(ctx, start, fixtureEndedAt, result))
 		},
 		"abandoned_whole_seconds": func() error {
 			start := fixtureStart("game-abandoned", fixtureWholeSecond)
@@ -208,6 +223,75 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 			t.Errorf("%s: row differs from Python's marked in tenths (-python +go):\n%s", f.Name, diff)
 		}
 	}
+
+	checkGameServerRows(t, path)
+}
+
+func checkGameServerRows(t *testing.T, path string) {
+	t.Helper()
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	defer closeChecked(t, conn)
+
+	var dump strings.Builder
+	for _, q := range []string{
+		"SELECT sql || ';' FROM sqlite_master WHERE name IN ('played_games', 'idx_played_games_started_at', 'player_stats') " +
+			"ORDER BY rowid",
+		"SELECT 'INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (' || " +
+			"quote(id) || ', ' || quote(started_at) || ', ' || quote(ended_at) || ', ' || quote(end_reason) || ', ' || " +
+			"quote(data) || ');' FROM played_games ORDER BY id",
+		"SELECT 'INSERT INTO player_stats (user_id, game_type, data) VALUES (' || " +
+			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(data) || ');' FROM player_stats ORDER BY user_id, game_type",
+	} {
+		for _, statement := range queryStrings(t, conn, q) {
+			dump.WriteString(statement + "\n")
+		}
+	}
+
+	if *update {
+		err = os.WriteFile(gameServerRowsPath, []byte(dump.String()), 0o600)
+		if err != nil {
+			t.Fatalf("write %s: %v", gameServerRowsPath, err)
+		}
+	}
+
+	committed, err := os.ReadFile(gameServerRowsPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", gameServerRowsPath, err)
+	}
+
+	if diff := cmp.Diff(string(committed), dump.String()); diff != "" {
+		t.Errorf("%s, the lobby's copy of what this server writes, is stale; rerun with -update (-committed +written):\n%s",
+			gameServerRowsPath, diff)
+	}
+}
+
+func queryStrings(t *testing.T, conn *sql.DB, q string) []string {
+	t.Helper()
+	rows, err := conn.QueryContext(t.Context(), q)
+	if err != nil {
+		t.Fatalf("%s: %v", q, err)
+	}
+	defer closeChecked(t, rows)
+
+	var values []string
+	for rows.Next() {
+		var value string
+		err = rows.Scan(&value)
+		if err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+
+		values = append(values, value)
+	}
+
+	if rows.Err() != nil {
+		t.Fatalf("%s: %v", q, rows.Err())
+	}
+
+	return values
 }
 
 func withPlaces(data string) string {
@@ -243,7 +327,7 @@ func TestRecordStart_WhenTheGameIsAlreadyRecorded_ShouldRefuseItWithErrGameRecor
 func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsStatsAndWarn(t *testing.T) {
 	var logs bytes.Buffer
 	db, path := openDB(t, &logs)
-	createPlayers(t, path, map[string]string{fixtureSeats[0].UserID: `{}`})
+	migrateLobbyAccounts(t, path, map[string]string{fixtureSeats[0].UserID: "human"})
 	start := fixtureStart("game-done", fixtureStartedAt)
 	result := fixtureResult
 	result.SeatStats = []playerstats.Stats{{Places: [4]int{0, 1, 0, 0}, Rounds: 9}, {}, {}, {}}
@@ -272,12 +356,8 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsS
 	}
 }
 
-func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAccountsCountersToTheirTotals(t *testing.T) {
+func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAccountsCountersOnceTheLobbyMigrated(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
-	createPlayers(t, path, map[string]string{
-		"human-id": `{"account_type":"human"}`,
-		"bot-id":   `{"account_type":"bot"}`,
-	})
 	start := fixtureStart("game-mixed", fixtureStartedAt)
 	start.Seats = []store.Player{
 		{Name: "bot", UserID: "bot-id"},
@@ -314,7 +394,22 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		{},
 	}
 
-	err := errors.Join(
+	early := fixtureStart("game-before-the-lobby", fixtureStartedAt)
+	early.Seats = start.Seats
+	err := errors.Join(db.RecordStart(t.Context(), early), db.RecordCompleted(t.Context(), early, fixtureEndedAt, result))
+	if err != nil {
+		t.Fatalf("record before the lobby migrated: %v", err)
+	}
+
+	if got := playerStatsRows(t, path); len(got) != 0 {
+		t.Errorf("player_stats before the lobby migrated = %v, want none", got)
+	}
+	if row := rowOf(t, path, early.GameID); row.EndReason == nil || *row.EndReason != "completed" {
+		t.Errorf("row before the lobby migrated = %+v, want it completed", row)
+	}
+
+	migrateLobbyAccounts(t, path, map[string]string{"human-id": "human", "bot-id": "bot"})
+	err = errors.Join(
 		db.RecordStart(t.Context(), start),
 		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
 		db.RecordStart(t.Context(), next),
@@ -338,28 +433,29 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 }
 
-func createPlayers(t *testing.T, path string, dataByID map[string]string) {
+func migrateLobbyAccounts(t *testing.T, path string, accountTypeByID map[string]string) {
 	t.Helper()
+	schema, err := os.ReadFile(lobbyAccountsPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", lobbyAccountsPath, err)
+	}
+
 	conn, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
 	defer closeChecked(t, conn)
 
-	_, err = conn.ExecContext(t.Context(), `CREATE TABLE IF NOT EXISTS players (
-    id TEXT PRIMARY KEY,
-    username TEXT NOT NULL,
-    api_key_hash TEXT,
-    data TEXT NOT NULL
-)`)
+	_, err = conn.ExecContext(t.Context(), string(schema))
 	if err != nil {
-		t.Fatalf("create players: %v", err)
+		t.Fatalf("load %s: %v", lobbyAccountsPath, err)
 	}
 
-	for id, data := range dataByID {
-		_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, ?)", id, id, data)
+	for id, accountType := range accountTypeByID {
+		_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, account_type) VALUES (?, ?, ?)",
+			id, id, accountType)
 		if err != nil {
-			t.Fatalf("insert player %s: %v", id, err)
+			t.Fatalf("insert account %s: %v", id, err)
 		}
 	}
 }

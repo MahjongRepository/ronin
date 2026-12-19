@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	selectPlayersTableSQL = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'players'"
-	selectAccountsSQL     = "SELECT id FROM players WHERE id IN (SELECT value FROM json_each(?))"
+	selectAccountsViewSQL = "SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'registered_accounts'"
+	selectAccountsSQL     = "SELECT id FROM registered_accounts WHERE id IN (SELECT value FROM json_each(?))"
 	selectPlayerStatsSQL  = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ?"
 	upsertPlayerStatsSQL  = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?) " +
 		"ON CONFLICT (user_id, game_type) DO UPDATE SET data = excluded.data"
@@ -24,7 +24,7 @@ const (
 	insertPlayerStatsSQL    = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)"
 )
 
-var ErrNoPlayersTable = errors.New("the database has no players table")
+var ErrNoAccountsView = errors.New("the database has no registered_accounts view: the lobby has not migrated it")
 
 var ErrSnapshotChanged = errors.New("a completed game of the snapshot is no longer stored")
 
@@ -100,11 +100,9 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game
 	return nil
 }
 
-// registeredAccounts returns which of userIDs are accounts of the lobby's players table, humans and
-// bots alike, none when the database has no players table.
 func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (accounts map[string]bool, err error) {
-	hasPlayers, err := hasPlayersTable(ctx, q)
-	if err != nil || !hasPlayers {
+	hasView, err := hasAccountsView(ctx, q)
+	if err != nil || !hasView {
 		return nil, err
 	}
 
@@ -133,10 +131,10 @@ func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (ac
 	return accounts, rows.Err()
 }
 
-func hasPlayersTable(ctx context.Context, q rowQuerier) (found bool, err error) {
-	rows, err := q.QueryContext(ctx, selectPlayersTableSQL)
+func hasAccountsView(ctx context.Context, q rowQuerier) (found bool, err error) {
+	rows, err := q.QueryContext(ctx, selectAccountsViewSQL)
 	if err != nil {
-		return false, fmt.Errorf("find the players table: %w", err)
+		return false, fmt.Errorf("find the registered_accounts view: %w", err)
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
 
@@ -214,12 +212,12 @@ func (db *DB) ReplacePlayerStats(
 func replacePlayerStats(
 	ctx context.Context, conn *sql.Conn, snapshot []string, totals StatsTotals, foldLate FoldGames,
 ) (int, error) {
-	hasPlayers, err := hasPlayersTable(ctx, conn)
+	hasView, err := hasAccountsView(ctx, conn)
 	if err != nil {
 		return 0, err
 	}
-	if !hasPlayers {
-		return 0, ErrNoPlayersTable
+	if !hasView {
+		return 0, ErrNoAccountsView
 	}
 
 	games, err := completedGames(ctx, conn)

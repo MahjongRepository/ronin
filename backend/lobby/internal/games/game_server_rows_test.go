@@ -1,0 +1,92 @@
+package games
+
+import (
+	"database/sql"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+)
+
+const gameServerRowsPath = "../../../internal/testdata/game_server_rows.sql"
+
+func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsAsWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "game-first.db")
+	loadGameServerRows(t, path)
+	conn, err := db.Open(t.Context(), path, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("Open(%s): %v", path, err)
+	}
+	t.Cleanup(func() { closeChecked(t, conn) })
+
+	aliceID := "5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f"
+	_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, account_type) VALUES (?, 'alice', 'human')", aliceID)
+	if err != nil {
+		t.Fatalf("insert alice: %v", err)
+	}
+
+	game, err := playedGameByID(t.Context(), conn, "game-completed")
+	if err != nil {
+		t.Fatalf("playedGameByID: %v", err)
+	}
+
+	endedAt := "2026-11-19T10:42:07.000005Z"
+	wantGame := &playedGame{
+		GameID: "game-completed", StartedAt: "2026-11-19T10:00:00.123456Z", EndedAt: &endedAt, GameType: "hanchan",
+		RoundsPlayed: new(9),
+		Standings: []standing{
+			{Name: "Алиса <&>", Seat: 2, UserID: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", Score: new(42300), FinalScore: new(523), Place: new(1)},
+			{Name: "alice", Seat: 0, UserID: aliceID, Score: new(28100), FinalScore: new(81), Place: new(2)},
+			{Name: "Tsumogiri 2", Seat: 3, Score: new(18600), FinalScore: new(-214), Place: new(3)},
+			{Name: "Tsumogiri 1", Seat: 1, Score: new(11000), FinalScore: new(-390), Place: new(4)},
+		},
+	}
+	if diff := cmp.Diff(wantGame, game); diff != "" {
+		t.Errorf("completed game (-want +got):\n%s", diff)
+	}
+
+	card, err := statsCardWhere(t.Context(), conn, "id = ?", aliceID)
+	if err != nil {
+		t.Fatalf("statsCardWhere: %v", err)
+	}
+
+	stats := playerstats.Stats{
+		Places: [4]int{0, 1, 0, 0}, Rounds: 9, FinalScoreTenths: 81, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1},
+	}
+	wantCard := &statsCard{Username: "alice", Categories: []statsCategory{{GameType: "hanchan", Stats: stats}}}
+	if diff := cmp.Diff(wantCard, card); diff != "" {
+		t.Errorf("alice's stats card (-want +got):\n%s", diff)
+	}
+}
+
+func loadGameServerRows(t *testing.T, path string) {
+	t.Helper()
+	dump, err := os.ReadFile(gameServerRowsPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", gameServerRowsPath, err)
+	}
+
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	defer closeChecked(t, conn)
+
+	_, err = conn.ExecContext(t.Context(), string(dump))
+	if err != nil {
+		t.Fatalf("load %s: %v", gameServerRowsPath, err)
+	}
+}
+
+func closeChecked(t *testing.T, conn *sql.DB) {
+	t.Helper()
+	err := conn.Close()
+	if err != nil {
+		t.Errorf("close: %v", err)
+	}
+}

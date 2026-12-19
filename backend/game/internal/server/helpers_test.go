@@ -35,6 +35,7 @@ const (
 	testVersion    = "1.2.3"
 	testCommit     = "abc1234"
 	readTimeout    = 5 * time.Second
+	createGamePath = "../../../internal/testdata/create_game.json"
 )
 
 type lockedBuffer struct {

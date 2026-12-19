@@ -23,11 +23,12 @@ import (
 )
 
 const (
-	rewrittenDir    = "../../internal/wire/testdata/rewritten/"
-	humanID         = "human-id"
-	friendID        = "friend-id"
-	abandonedSoloID = "solo-abandoned"
-	failedSoloID    = "solo-failed"
+	rewrittenDir      = "../../internal/wire/testdata/rewritten/"
+	lobbyAccountsPath = "../../../internal/testdata/lobby_accounts.sql"
+	humanID           = "human-id"
+	friendID          = "friend-id"
+	abandonedSoloID   = "solo-abandoned"
+	failedSoloID      = "solo-failed"
 )
 
 type fixture struct {
@@ -54,17 +55,21 @@ func newFixture(t *testing.T) fixture {
 		}
 	})
 
-	conn := openConn(t, path)
-	_, err = conn.ExecContext(t.Context(),
-		"CREATE TABLE players (id TEXT PRIMARY KEY, username TEXT NOT NULL, api_key_hash TEXT, data TEXT NOT NULL)")
+	schema, err := os.ReadFile(lobbyAccountsPath)
 	if err != nil {
-		t.Fatalf("create players: %v", err)
+		t.Fatalf("read %s: %v", lobbyAccountsPath, err)
+	}
+
+	conn := openConn(t, path)
+	_, err = conn.ExecContext(t.Context(), string(schema))
+	if err != nil {
+		t.Fatalf("load %s: %v", lobbyAccountsPath, err)
 	}
 
 	for _, id := range []string{humanID, friendID} {
-		_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, '{}')", id, id)
+		_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, account_type) VALUES (?, ?, 'human')", id, id)
 		if err != nil {
-			t.Fatalf("insert player %s: %v", id, err)
+			t.Fatalf("insert account %s: %v", id, err)
 		}
 	}
 
