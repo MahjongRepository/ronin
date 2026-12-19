@@ -3,6 +3,7 @@ import { type TemplateResult, html, nothing, svg } from "lit-html";
 import { LANGUAGE_NAMES, LOCALES, type Locale, pageLocale } from "./locale";
 import { ChoiceRow, SettingsGroup, SwitchRow, type SwitchRowProps } from "./settings-rows";
 import { t } from "./shared-i18n";
+import { VolumeSlider } from "./volume-slider";
 
 export interface InputRowsProps {
     readonly rightClick: boolean;
@@ -11,8 +12,12 @@ export interface InputRowsProps {
     readonly onToggleKeyHints: () => void;
 }
 
+export interface SoundRowProps extends SwitchRowProps {
+    readonly onVolumeSample: () => void;
+}
+
 export interface GameSettingsProps {
-    readonly sound: SwitchRowProps;
+    readonly sound: SoundRowProps;
     readonly animations: SwitchRowProps;
     readonly stickers: SwitchRowProps;
     readonly keepAutoWin: SwitchRowProps;
@@ -76,6 +81,7 @@ export function GameSettings(props: GameSettingsProps): TemplateResult {
                 icon: SoundIcon(sound.on),
                 name: t("settings.sound"),
                 setting: "sound",
+                slider: VolumeSlider({ enabled: sound.on, onSample: sound.onVolumeSample }),
             },
             sound,
         ),

@@ -31,6 +31,7 @@ import { cancelTableImageLoads } from "@ronin/shared/table-image";
 import { type WindScript, applyWindScript, restoreWindScript } from "@ronin/shared/winds";
 import { nothing, render as renderTemplate } from "lit-html";
 
+import { playVolumeSample } from "@/lobby-sounds";
 import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
 import { type DormSection, startDormSection } from "@/settings/dorm";
 import {
@@ -157,6 +158,7 @@ export function mountSettingsView(
                 sound: {
                     on: sound.sound_on,
                     onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
+                    onVolumeSample: playVolumeSample,
                 },
                 stickers: {
                     on: stickers.stickers,

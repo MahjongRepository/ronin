@@ -547,6 +547,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onToggleAnimations: () => onCommand(TOGGLE_ANIMATIONS),
             onToggleOpen: () => onCommand(TOGGLE_SETTINGS),
             onToggleSound: () => onCommand(TOGGLE_SOUND),
+            onVolumeSample: () => onCommand({ kind: "play_volume_sample" }),
             onWinds,
             open: display.settingsOpen,
             roundTrip: display.roundTrip,

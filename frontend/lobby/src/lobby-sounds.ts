@@ -6,6 +6,7 @@ import {
     SOUND_SETTING_KEY,
     readSoundSetting,
 } from "@ronin/shared/sound-setting";
+import { soundGain } from "@ronin/shared/sound-volume";
 import { webAudioOutput } from "@ronin/shared/web-audio";
 
 import chatMessageUrl from "@/assets/audio/chat-message.flac";
@@ -35,7 +36,10 @@ export function startLobbySounds(): void {
     try {
         const output = webAudioOutput(navigator.userActivation);
         unlockOnGesture(window, output.unlock);
-        player = createSoundPlayer(LOBBY_SOUNDS, output, () => performance.now());
+        player = createSoundPlayer(LOBBY_SOUNDS, output, {
+            gain: soundGain,
+            now: () => performance.now(),
+        });
     } catch (error: unknown) {
         console.error("The lobby sounds could not start:", error);
     }
@@ -54,6 +58,10 @@ function playSound(cue: LobbyCue): Promise<void> | null {
 
 /** Play the chat sound for a chat line, the user's own included, with sound on, whether or not the user is on the page. */
 export function playChatSound(): void {
+    void playSound("chatMessage");
+}
+
+export function playVolumeSample(): void {
     void playSound("chatMessage");
 }
 

@@ -96,6 +96,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             onToggleAnimations: ignore,
             onToggleOpen: ignore,
             onToggleSound: ignore,
+            onVolumeSample: ignore,
             onWinds: ignore,
             open: true,
             roundTrip: display.roundTrip,

@@ -269,6 +269,10 @@ class GameViewController {
             this.deps.browserBars.enterFullscreen();
             return;
         }
+        if (command.kind === "play_volume_sample") {
+            this.clacks.playVolumeSample();
+            return;
+        }
         this.guard(() => this.changeUi(command));
     };
 
@@ -300,7 +304,10 @@ class GameViewController {
     }
 
     private changeUi(
-        command: Exclude<PlayCommand, { kind: "intent" | "reload" | "enter_fullscreen" }>,
+        command: Exclude<
+            PlayCommand,
+            { kind: "intent" | "reload" | "enter_fullscreen" | "play_volume_sample" }
+        >,
     ): void {
         if (command.kind === "ask_leave" || command.kind === "show_controls") {
             this.panelOpener = this.focusedControl();

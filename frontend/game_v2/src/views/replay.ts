@@ -197,6 +197,7 @@ class ReplayViewController {
         keyup: (event) => this.onKeyup(event),
         move: (cursor) => this.dispatch({ cursor, kind: "move" }),
         nextView: () => this.dispatch({ command: "view", kind: "key", repeat: false }),
+        playVolumeSample: () => this.clacks.playVolumeSample(),
         pointerup: (event) => {
             this.touched = event.pointerType === "touch";
         },

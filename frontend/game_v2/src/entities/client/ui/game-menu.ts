@@ -27,6 +27,7 @@ interface GameMenuProps {
     readonly onToggleOpen: () => void;
     readonly onClose: () => void;
     readonly onToggleSound: () => void;
+    readonly onVolumeSample: () => void;
     readonly onToggleAnimations: () => void;
     readonly onLanguage: (locale: Locale) => void;
     readonly onWinds: (script: WindScript) => void;
@@ -112,7 +113,11 @@ function GameTab(props: GameMenuProps): TemplateResult {
         input,
         keepAutoWin,
         onLanguage,
-        sound: { on: props.soundOn, onToggle: props.onToggleSound },
+        sound: {
+            on: props.soundOn,
+            onToggle: props.onToggleSound,
+            onVolumeSample: props.onVolumeSample,
+        },
         stickers,
     })}${SettingsGroup([
         status === null ? nothing : ConnectionRow(status, roundTrip ?? null),
@@ -207,7 +212,21 @@ function keepFocusOffMenu(event: MouseEvent): void {
     event.preventDefault();
     const { activeElement, body } = menu.ownerDocument;
     if (activeElement === null || activeElement === body || menu.contains(activeElement)) {
-        menu.parentElement?.closest<HTMLElement>("[tabindex]")?.focus({ preventScroll: true });
+        focusBoardAround(menu);
+    }
+}
+
+function focusBoardAround(menu: HTMLElement): void {
+    menu.parentElement?.closest<HTMLElement>("[tabindex]")?.focus({ preventScroll: true });
+}
+
+function giveFocusBackFromSlider({ currentTarget, target }: PointerEvent): void {
+    if (
+        currentTarget instanceof HTMLElement &&
+        target instanceof HTMLInputElement &&
+        target.type === "range"
+    ) {
+        setTimeout(() => focusBoardAround(currentTarget), 0);
     }
 }
 
@@ -245,6 +264,7 @@ function GameMenu(props: GameMenuProps): TemplateResult {
         aria-label=${t("game.menu.label")}
         @keydown=${onKeydown}
         @mousedown=${keepFocusOffMenu}
+        @pointerup=${giveFocusBackFromSlider}
     >
         ${extra ?? nothing}
         ${

@@ -116,6 +116,7 @@ function storyMenu(): TemplateResult {
         onToggleAnimations: () => {},
         onToggleOpen: () => {},
         onToggleSound: () => {},
+        onVolumeSample: () => {},
         onWinds: () => {},
         open: false,
         soundOn: true,

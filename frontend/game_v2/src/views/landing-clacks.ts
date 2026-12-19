@@ -94,6 +94,10 @@ export class LandingClacks {
         }
     }
 
+    playVolumeSample(): void {
+        this.hear(new Set(["discard"]));
+    }
+
     cancelDecision(): void {
         for (const pending of this.pending) {
             pending.cues.delete("decision");

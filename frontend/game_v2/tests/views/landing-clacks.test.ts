@@ -35,6 +35,18 @@ describe("LandingClacks", () => {
         expect(played).toEqual([win, announcement]);
     });
 
+    it("sounds once when the volume's sample meets a real clack, which would clip stacked at full volume", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["discard"], { kind: "motionless" });
+        clacks.playVolumeSample();
+        expect(played).toEqual(["discard"]);
+
+        clock.advanceTo(TILE_SOUND_MERGE_MS);
+        clacks.playVolumeSample();
+        expect(played).toEqual(["discard", "discard"]);
+    });
+
     it("drops a pending yakuman when the replay steps past the win", () => {
         const { clock, clacks, played } = setupPlayback();
 

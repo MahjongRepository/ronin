@@ -64,7 +64,8 @@ export type PlayCommand =
     | { readonly kind: "toggle_right_click" }
     | { readonly kind: "toggle_key_hints" }
     | { readonly kind: "reload" }
-    | { readonly kind: "enter_fullscreen" };
+    | { readonly kind: "enter_fullscreen" }
+    | { readonly kind: "play_volume_sample" };
 
 /**
  * What moves the view's `ui` in one step: a page control, the client stepping on its own, the tile sprite's load

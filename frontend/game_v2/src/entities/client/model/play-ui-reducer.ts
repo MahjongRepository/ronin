@@ -246,6 +246,7 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         }
         case "intent":
         case "enter_fullscreen":
+        case "play_volume_sample":
         case "reload": {
             return command.kind === "intent" ? uiAfterIntent(ui, command.intent) : ui;
         }

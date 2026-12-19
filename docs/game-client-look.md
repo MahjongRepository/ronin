@@ -511,6 +511,10 @@ and the recorded voices as their callouts show. A game end plays none.
 
 - A repeated or reconnected prompt, a refused answer reopening, an automatic answer and a turn offering only a discard
   do not chime. A reconnect's snapshot plays nothing.
+- One volume, a slider in the Sound row beside its switch, scales every sound of the game and the lobby; the sounds keep
+  their balance among themselves, so there is no slider per kind. It starts at 50 of 100,
+  the loudness the sounds are mixed at, and its top, four times that, is as loud as calls, clacks and chimes can sound
+  together without clipping. Letting the slider go plays one sound at the new volume.
 - Sounds never stack: clacks or ticks due together sound once, and a tick never sounds over a clack. A chime that
   comes while a clack waits sounds with it, since the chime opens on a clack-like tap.
 - A replay plays a move's sounds (no countdown, no chime) on a step on to the next stop, never on a jump, a step back or

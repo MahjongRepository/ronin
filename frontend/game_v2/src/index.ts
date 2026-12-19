@@ -4,6 +4,7 @@ import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 import "@/zod-setup";
 
 import "@/styles/game-app.scss";
+import { soundGain } from "@ronin/shared/sound-volume";
 import { type TemplateResult, html, render } from "lit-html";
 
 import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.flac?no-inline";
@@ -144,7 +145,10 @@ const GAME_SOUNDS: Readonly<Record<SoundCue, SoundSource>> = {
 function gameSound(): GameSound {
     const output = webAudioOutput(navigator.userActivation);
     unlockOnGesture(window, output.unlock);
-    const player = createSoundPlayer(GAME_SOUNDS, output, browserClock.now);
+    const player = createSoundPlayer(GAME_SOUNDS, output, {
+        gain: soundGain,
+        now: browserClock.now,
+    });
     return {
         play: player.play,
         setting: localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING),

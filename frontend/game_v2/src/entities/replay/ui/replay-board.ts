@@ -69,6 +69,7 @@ export interface ReplayBoardHandlers {
     readonly closeSettings: () => void;
     readonly selectSettingsTab: (tab: SettingsTab) => void;
     readonly toggleSound: () => void;
+    readonly playVolumeSample: () => void;
     readonly toggleAnimations: () => void;
     readonly toggleStickers: () => void;
     readonly toggleRightClick: () => void;
@@ -225,6 +226,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             onToggleAnimations: handlers.toggleAnimations,
             onToggleOpen: handlers.toggleSettings,
             onToggleSound: handlers.toggleSound,
+            onVolumeSample: handlers.playVolumeSample,
             onWinds: handlers.setWinds,
             open: screen.settingsOpen,
             soundOn: screen.soundOn,

@@ -1,6 +1,7 @@
 import { restoreBoardSettings } from "@ronin/shared/board-colours";
 import { SOUND_SETTING_KEY, readSoundSetting } from "@ronin/shared/sound-setting";
-import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { soundGain } from "@ronin/shared/sound-volume";
+import { type Mock, afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startChrome } from "@/app/chrome";
 import { mountSettingsView } from "@/settings";
@@ -105,6 +106,21 @@ describe("mountSettingsView", () => {
                 .querySelector('[data-setting="sound"] [role="switch"]')
                 ?.getAttribute("aria-checked"),
         ).toBe("false");
+    });
+
+    it("sets the volume sounds play at, and keeps it while sound is switched off and on", () => {
+        const host = settingsPage();
+        const slider = host.querySelector<HTMLInputElement>('[data-setting="sound"] input');
+        assert(slider !== null);
+
+        slider.value = "50";
+        slider.dispatchEvent(new Event("input"));
+        expect(soundGain()).toBe(1);
+
+        click(host, '[data-setting="sound"] [role="switch"]');
+        expect(slider.disabled).toBe(true);
+        click(host, '[data-setting="sound"] [role="switch"]');
+        expect([slider.disabled, slider.value, soundGain()]).toEqual([false, "50", 1]);
     });
 
     it("shows the board choices this browser keeps, and frees the table colour once the image is removed", () => {

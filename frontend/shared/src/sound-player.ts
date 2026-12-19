@@ -27,6 +27,11 @@ export interface SoundPlayer<Name extends string> {
     readonly play: (name: Name) => Promise<void>;
 }
 
+export interface SoundPlayerDeps {
+    readonly now: () => number;
+    readonly gain: () => number;
+}
+
 const LATE_PLAY_DROP_MS = 500;
 
 type ClipState<Clip> =
@@ -43,7 +48,7 @@ type ClipState<Clip> =
 export function createSoundPlayer<Name extends string, Clip>(
     sources: Readonly<Record<Name, SoundSource>>,
     output: SoundOutput<Clip>,
-    now: () => number,
+    { gain, now }: SoundPlayerDeps,
 ): SoundPlayer<Name> {
     const clips = new Map<string, ClipState<Clip>>();
     function load(name: string, source: SoundSource): void {
@@ -64,7 +69,7 @@ export function createSoundPlayer<Name extends string, Clip>(
         try {
             await output.ready();
             if (now() - requestedAt <= LATE_PLAY_DROP_MS) {
-                await output.start(clip, sources[name].volume);
+                await output.start(clip, sources[name].volume * gain());
             }
         } catch (error: unknown) {
             if (!(error instanceof DOMException && error.name === "NotAllowedError")) {

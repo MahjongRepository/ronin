@@ -59,11 +59,12 @@ const RON = { ron: { kind: "file", url: "/ron.wav", volume: 0.2 } } satisfies Re
 >;
 
 describe("createSoundPlayer", () => {
-    it("starts every play of a loaded sound at its volume, skips one still loading or blocked before the first gesture, and reports any other failure", async () => {
+    it("starts every play of a loaded sound at its volume under the player's gain as it plays, skips one still loading or blocked before the first gesture, and reports any other failure", async () => {
         const consoleError = silenceConsoleError();
         const readyFailure = new DOMException("x", "AbortError");
         const { loads, output, readies, started } = fakeOutput();
-        const player = createSoundPlayer(RON, output, () => 0);
+        let gain = 1;
+        const player = createSoundPlayer(RON, output, { gain: () => gain, now: () => 0 });
 
         player.play("ron");
         await settle(() => loads[0]?.resolve());
@@ -72,13 +73,14 @@ describe("createSoundPlayer", () => {
                 player.play("ron");
             }
         });
+        gain = 0.5;
         await settle(() => {
             readies[0]?.reject(new DOMException("no gesture", "NotAllowedError"));
             readies[1]?.reject(readyFailure);
             readies[2]?.resolve();
         });
 
-        expect(started).toEqual([["clip:/ron.wav", 0.2]]);
+        expect(started).toEqual([["clip:/ron.wav", 0.1]]);
         expect(consoleError).toHaveBeenCalledExactlyOnceWith(
             'The sound "ron" failed to play:',
             readyFailure,
@@ -89,7 +91,7 @@ describe("createSoundPlayer", () => {
         const consoleError = silenceConsoleError();
         const loadFailure = new Error("503");
         const { loads, output, readies, started } = fakeOutput();
-        const player = createSoundPlayer(RON, output, () => 0);
+        const player = createSoundPlayer(RON, output, { gain: () => 1, now: () => 0 });
 
         await settle(() => loads[0]?.reject(loadFailure));
         player.play("ron");
@@ -108,7 +110,7 @@ describe("createSoundPlayer", () => {
     it("drops a play its output became ready for more than half a second after it was asked, so a resumed output plays no backlog", async () => {
         let now = 0;
         const { loads, output, readies, started } = fakeOutput();
-        const player = createSoundPlayer(RON, output, () => now);
+        const player = createSoundPlayer(RON, output, { gain: () => 1, now: () => now });
         await settle(() => loads[0]?.resolve());
 
         player.play("ron");
@@ -126,7 +128,7 @@ describe("createSoundPlayer", () => {
 
     it("settles a play once its sound has played out, and a skipped one at once, so a caller can wait for the end", async () => {
         const { endings, loads, output, readies } = fakeOutput();
-        const player = createSoundPlayer(RON, output, () => 0);
+        const player = createSoundPlayer(RON, output, { gain: () => 1, now: () => 0 });
         const settled: string[] = [];
 
         await settle(() => void player.play("ron").then(() => settled.push("while loading")));

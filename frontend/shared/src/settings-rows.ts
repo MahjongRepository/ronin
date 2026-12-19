@@ -10,6 +10,7 @@ interface SwitchRowLabel {
     readonly name: string;
     readonly icon?: TemplateResult;
     readonly picture?: TemplateResult;
+    readonly slider?: TemplateResult;
 }
 
 interface ChoiceRowProps {
@@ -30,7 +31,7 @@ export function SettingsGroup(rows: readonly GroupRow[]): GroupRow {
 export function SwitchRow(label: SwitchRowLabel, { on, onToggle }: SwitchRowProps): TemplateResult {
     return html`<div class="settings__row" data-setting=${label.setting}>
         ${label.icon ?? nothing}<span class="settings__name" aria-hidden="true">${label.name}</span>
-        ${label.picture ?? nothing}
+        ${label.picture ?? nothing}${label.slider ?? nothing}
         <button
             type="button"
             class="secondary settings__switch"
