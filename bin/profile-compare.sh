@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 . "$SCRIPT_DIR/full-game-benchmarks.sh"
 
-if [[ $# -eq 1 && -d $1/backend/game_v2 && ! -d $1/backend/game ]]; then
+if [[ $# -eq 1 && -d $1/backend/game_v2 && ! -f $1/backend/go.mod ]]; then
     echo "the baseline $1 predates the backend split (commit 9f9a68c3): pick a base at or after it"
     exit 2
 fi

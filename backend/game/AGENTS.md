@@ -265,7 +265,8 @@ formats the lobby reads.
 * The SQLite file is shared. The game server creates only `played_games`, its index and `player_stats`, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   It reads the lobby's data for one thing, through the lobby's `registered_accounts` view: which seats are accounts,
-  human or bot, whose stats it keeps (none while the file has no such view, and `stats-rebuild` refuses to run;
+  human or bot, whose stats it keeps (none while the file has no such view: a finish then warns that `stats-rebuild` must count it later, and
+  `stats-rebuild` and `prune-solo-games -apply` refuse to run;
   guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
   `player_stats` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats fail to fold is recorded without
   them, for `stats-rebuild` to count.
