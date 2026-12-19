@@ -4,6 +4,7 @@ import { type MessageKey, t } from "@/shared/i18n";
 import { assertNever } from "@/shared/lib";
 import { tileType } from "@/shared/protocol";
 
+import { dealOf } from "./hand-order";
 import { takesIntent } from "./intents";
 import { decisionOf, replaceDecision } from "./pending";
 import {
@@ -110,12 +111,6 @@ function tileIntent(tileId: number, picking: boolean): DecisionIntent {
     return picking ? choose({ kind: "riichi", tileId }) : { tileId, type: "discard" };
 }
 
-/** The tile a first finger tap armed for the open decision; null when it was armed for an earlier one. */
-export function armedTileId(state: LiveClient, ui: PlayUi): number | null {
-    const waitId = decisionOf(state)?.waitId;
-    return ui.armedTile !== null && ui.armedTile.waitId === waitId ? ui.armedTile.tileId : null;
-}
-
 function takenTileState(tileId: number, picking: boolean, armed: number | null): PlayableState {
     if (tileId === armed) {
         return "armed";
@@ -126,8 +121,8 @@ function takenTileState(tileId: number, picking: boolean, armed: number | null):
 /**
  * How each of the viewer's tiles plays, by asking the dispatcher whether it takes the tile's intent: selectable
  * when it does (declaring, while riichi's discard is picked; armed, once a finger tapped it); before riichi, disabled when an open turn holds it back
- * (kuikae or not riichi's while picking it); the tile an answer played, selected; otherwise waiting. Every
- * tile stays a button, so focus stays in the hand.
+ * (kuikae or not riichi's while picking it); the tile an answer played, selected; otherwise waiting (lifted, once a
+ * finger tapped it). Every tile stays a button, so focus stays in the hand.
  */
 export function tilePlays(
     state: LiveClient,
@@ -143,10 +138,37 @@ export function tilePlays(
             if (takesIntent(state, intent)) {
                 return [tileId, { intent, state: takenTileState(tileId, picking, armed) }];
             }
-            const waiting: PlayableState = openTurn && !viewer.isRiichi ? "disabled" : "waiting";
-            return [tileId, { intent: null, state: tileId === played ? "selected" : waiting }];
+            if (tileId === played) {
+                return [tileId, { intent: null, state: "selected" }];
+            }
+            if (openTurn && !viewer.isRiichi) {
+                return [tileId, { intent: null, state: "disabled" }];
+            }
+            return [tileId, { intent: null, state: tileId === armed ? "lifted" : "waiting" }];
         }),
     );
+}
+
+/**
+ * The tile a finger's tap lifted, while its round plays and it stays in the hand, through every draw and discard of
+ * another tile: the next tap on it plays it once a decision may; null once it is played or held back.
+ */
+export function armedTileId(state: LiveClient, ui: PlayUi): number | null {
+    const { armedTile } = ui;
+    const { table, viewerSeat } = state;
+    const viewer = table.players.find((player) => player.seat === viewerSeat);
+    if (
+        armedTile === null ||
+        viewer === undefined ||
+        table.phase !== "in_round" ||
+        armedTile.deal !== dealOf(table)
+    ) {
+        return null;
+    }
+    const { tileId } = armedTile;
+    const plays = tilePlays(state, viewer, { armed: tileId, picking: pickingRiichi(state, ui) });
+    const shown = plays.get(tileId)?.state;
+    return shown === "lifted" || shown === "armed" ? tileId : null;
 }
 
 export function intentsOf(plays: ReadonlyMap<number, TilePlay>): ReadonlyMap<number, LocalIntent> {

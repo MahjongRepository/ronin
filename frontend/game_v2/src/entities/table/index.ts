@@ -99,6 +99,7 @@ export {
     drawTickWait,
     landingWait,
 } from "./lib/board-motion";
+export { heldTileWait } from "./ui/tile-hold-player";
 export { RoundEndDisplay } from "./ui/round-end-display";
 export type { RoundEndDisplayProps } from "./ui/round-end-display";
 export { roundEndDisplay, roundEndPageAt, roundEndPageNames } from "./lib/round-end-display";

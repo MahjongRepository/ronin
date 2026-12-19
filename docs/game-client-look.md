@@ -274,7 +274,7 @@ instead.
   breaks tenpai) and the tile an answer already played. Decision: a held-back tile is greyed, never darkened or hidden,
   at its normal size and place. A riichi-declaring tile and a played one are lifted, not outlined; on a phone, whose
   decisions stand just over the own row, a declaring tile keeps its place and the greyed tiles mark the rest.
-- **Match tint.** Decision: pointing at a tile of the own hand (a hover, or a finger's first tap) tints every face-up
+- **Match tint.** Decision: pointing at a tile of the own hand (a hover, or a finger's tap that lifts it) tints every face-up
   tile of its kind blue in the rivers, the melds and any hand shown face up, a red five matching an ordinary one. The
   own hand, the viewer's, and the dora never tint. A live game tints only while the game gives its players hints; a
   replay follows its Show hints switch.
@@ -358,6 +358,13 @@ seat's river.
 - Decision: a finger discards in two taps, since a phone's tiles sit close enough for a wrong one to be tapped and a
   discard cannot be taken back. The first tap lifts the tile as a hover does, a second on it sends it, one on another
   tile moves the lift, one elsewhere drops it. A riichi declaration's pick takes the same two taps.
+- Decision: while no decision plays a tile (another seat's turn, a call offer), a finger's tap lifts it all the same, to
+  show its kind on the table; a second tap on it or one elsewhere puts it down. The lift stays through
+  every draw and discard until its tile is played or the round ends, and it counts as the first of a discard's two
+  taps: once the player's turn comes, one tap on the lifted tile sends it. A press that lands before the player could
+  have noticed the turn (the draw not yet shown, or shown for under 0.2 s) was meant to put the tile down, so it does
+  that and sends nothing, whenever the tile was lifted; so does one on a call button that came up that recently over the
+  lifted tile, never one elsewhere.
 - A live game's own row is laid by dragging a tile sideways along it, by mouse or finger, at any time. The press drags
   only once it has travelled a quarter of a tile across (less is still a press, so a tap's jitter stays a tap). The held
   tile rides raised over the row, casting farther, following the pointer within the row's ends, and its neighbours

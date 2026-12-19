@@ -1,5 +1,5 @@
 import { nothing, render } from "lit-html";
-import { assert, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import {
@@ -21,6 +21,7 @@ import {
     stepGameClient,
     stepPlayUi,
 } from "@/entities/client";
+import { NOTICE_MS } from "@/entities/client/ui/opening-notice";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
 import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { keyedControls } from "@/shared/lib";
@@ -96,6 +97,17 @@ class InputBoard {
     };
 }
 
+beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => {
+        frame(0);
+        return 0;
+    });
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
 function mountInput(state: LiveClient, ui: PlayUi = NO_PLAY_UI): InputBoard {
     return new InputBoard(state, ui);
 }
@@ -163,11 +175,11 @@ function rightPressBeforeSettled(target: HTMLElement): void {
     rightPress(target);
 }
 
-function fingerTap(target: HTMLElement): void {
+function fingerTap(target: HTMLElement, clientX = 0): void {
     const finger = { button: 0, pointerType: "touch" };
     pointer(target, "pointerdown", finger);
     pointer(target, "pointerup", finger);
-    target.click();
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX }));
 }
 
 function pointerClick(target: HTMLElement, pointerType: "mouse" | "touch"): void {
@@ -189,6 +201,12 @@ function tileButton(host: HTMLElement, tileId: number): HTMLElement {
 
 function armedTiles(host: HTMLElement): number[] {
     return [...host.querySelectorAll<HTMLElement>(".hand-tile--armed")].map((button) =>
+        Number(button.dataset.tileId),
+    );
+}
+
+function liftedTiles(host: HTMLElement): number[] {
+    return [...host.querySelectorAll<HTMLElement>(".hand-tile--lifted")].map((button) =>
         Number(button.dataset.tileId),
     );
 }
@@ -290,6 +308,7 @@ describe("live board input", () => {
         const state = checkpointState("own_turn_seat_1", "rinshan");
         const [first, second] = discardableTiles(state);
         const { board, effects, host } = mountInput(state);
+        passTime(2 * NOTICE_MS);
         fingerTap(tileButton(host, first));
         expect(armedTiles(host)).toEqual([first]);
         fingerTap(tileButton(host, second));
@@ -301,6 +320,79 @@ describe("live board input", () => {
         fingerTap(tileButton(host, first));
         fingerTap(tileButton(host, first));
         expect(messages(effects)).toEqual([buildDiscardAction(first, waitId(state))]);
+    });
+
+    it("lifts a waiting tile by finger off the turn, moves or drops the lift, and keeps it into the turn, where one tap on it discards", () => {
+        const waiting = checkpointState("call_prompt_seat_1", "prompt");
+        const turn = checkpointState("call_prompt_seat_1", "turn re-sent");
+        const { board, effects, host, show } = mountInput(waiting);
+        const [first, second] = discardableTiles(turn);
+        fingerTap(tileButton(host, first));
+        expect(liftedTiles(host)).toEqual([first]);
+        fingerTap(tileButton(host, second));
+        expect(liftedTiles(host)).toEqual([second]);
+        fingerTap(tileButton(host, second));
+        expect(liftedTiles(host)).toEqual([]);
+        fingerTap(tileButton(host, first));
+        fingerTap(board);
+        expect(liftedTiles(host)).toEqual([]);
+
+        fingerTap(element(host, '[data-focus-key~="chi"]'));
+        fingerTap(tileButton(host, first));
+        expect(liftedTiles(host)).toEqual([first]);
+        show(turn);
+        expect(armedTiles(host)).toEqual([first]);
+        passTime(2 * NOTICE_MS);
+        fingerTap(tileButton(host, first));
+        expect(messages(effects)).toEqual([buildDiscardAction(first, waitId(turn))]);
+    });
+
+    it("puts a lifted tile down, answering nothing, on a finger's press too soon after the turn or an offer opened to be meant for it", () => {
+        const turn = checkpointState("call_prompt_seat_1", "turn re-sent");
+        const offer = checkpointState("call_prompt_seat_1", "prompt");
+        const [tileId] = discardableTiles(turn);
+        const idle = checkpointState("call_prompt_seat_1", "dealt");
+        for (const [opened, target] of [
+            [turn, `[data-tile-id="${tileId}"]`],
+            [offer, ".decision-controls__action--pass"],
+        ] as const) {
+            const { effects, host, show } = mountInput(idle);
+            fingerTap(tileButton(host, tileId));
+            expect(liftedTiles(host)).toEqual([tileId]);
+            show(opened);
+            passTime(NOTICE_MS - 1);
+            fingerTap(element(host, target));
+            expect(messages(effects)).toEqual([]);
+            expect([...armedTiles(host), ...liftedTiles(host)]).toEqual([]);
+        }
+    });
+
+    it("sends nothing on two quick taps on a tile as the turn opens, nor loses a tap on a call button away from the lifted tile", () => {
+        const turn = checkpointState("call_prompt_seat_1", "turn re-sent");
+        const [tileId] = discardableTiles(turn);
+        const unseen = mountInput(turn);
+        fingerTap(tileButton(unseen.host, tileId));
+        fingerTap(tileButton(unseen.host, tileId));
+        expect(messages(unseen.effects)).toEqual([]);
+
+        const offer = checkpointState("call_prompt_seat_1", "prompt");
+        const { effects, host, show } = mountInput(checkpointState("call_prompt_seat_1", "dealt"));
+        fingerTap(tileButton(host, tileId));
+        show(offer);
+        fingerTap(element(host, ".decision-controls__action--pass"), 500);
+        expect(messages(effects)).toEqual([buildPassAction(waitId(offer))]);
+    });
+
+    it("discards a lifted tile on the tap that closes the sticker picker, long after the turn opened", () => {
+        const state = checkpointState("own_turn_seat_1", "rinshan");
+        const [tileId] = discardableTiles(state);
+        const { effects, host } = mountInput(state);
+        passTime(2 * NOTICE_MS);
+        fingerTap(tileButton(host, tileId));
+        fingerTap(element(host, ".sticker-picker__toggle"));
+        const tile = tileButton(host, tileId);
+        pointerClick(tile, "touch");
+        expect(messages(effects)).toEqual([buildDiscardAction(tileId, waitId(state))]);
     });
 
     it("passes a call by right-click under open settings or the sticker picker, closing it with the same click, and does nothing on one inside the picker", () => {

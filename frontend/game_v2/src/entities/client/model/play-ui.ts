@@ -92,7 +92,7 @@ export interface PlayAction {
 }
 
 /**
- * What the view holds beside the client state: that the player is picking riichi's discard, or that a first finger tap armed a tile, for the decision of this wait id, so a newer decision never inherits any; the page of a round's result the player turned to, for
+ * What the view holds beside the client state: that the player is picking riichi's discard, for the decision of this wait id, so a newer decision never inherits it; the tile a first finger tap armed; the page of a round's result the player turned to, for
  * the round it names, so a newer result opens on its first page while a reconnect's copy of the same one keeps it;
  * that the player opened the play switches' names beside their letters, which stay
  * open until the player closes them; that the player asked to leave mid-game and has yet to confirm it; that the
@@ -104,7 +104,8 @@ export interface PlayAction {
 export interface PlayUi {
     readonly meldPick: MeldPick | null;
     readonly riichiPickWaitId: number | null;
-    readonly armedTile: { readonly waitId: number; readonly tileId: number } | null;
+    /** The tile of this deal a finger's tap lifted, on the player's turn or before it, for a second tap to play. */
+    readonly armedTile: { readonly deal: string; readonly tileId: number } | null;
     readonly hoveredTileId: number | null;
     readonly resultPage: { readonly round: string; readonly page: number } | null;
     readonly switchNames: boolean;

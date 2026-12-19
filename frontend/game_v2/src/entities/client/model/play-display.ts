@@ -156,6 +156,8 @@ export interface PlayDisplay {
     /** The answerable decision's controls, ranked; none once answered. */
     readonly actions: readonly DecisionAction[];
     readonly decisionCapacity: number;
+    /** The wait id of the decision open to an answer; null with none or once answered. */
+    readonly openWaitId: number | null;
     /** Where the viewer's decision stands; null with none. */
     readonly decisionStanding: DecisionStanding | null;
     readonly shortcuts: PlayShortcuts;
@@ -583,6 +585,11 @@ export function dealtGameStart(state: LiveClient): boolean {
 /** What the waiting screen shows under the page loader's line: the notices. */
 export type WaitingScreenView = Pick<PlayDisplay, "notices">;
 
+function openWaitIdOf(state: LiveClient): number | null {
+    const decision = decisionOf(state);
+    return decision === null || decision.status.kind === "submitted" ? null : decision.waitId;
+}
+
 const SOLO_GAME_AI_SEATS = 3;
 
 function keepsReplay(table: LiveClient["table"]): boolean {
@@ -594,8 +601,9 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const viewer = table.players.find((player) => player.seat === viewerSeat);
     const picking = pickingRiichi(state, ui);
     const armedTile = armedTileId(state, ui);
+    const picksKanOnTurn = decisionOf(state)?.kind === "turn" && pickedMeld(state, ui) !== null;
     const plays =
-        viewer === undefined || pickedMeld(state, ui) !== null
+        viewer === undefined || picksKanOnTurn
             ? new Map<number, TilePlay>()
             : tilePlays(state, viewer, { armed: armedTile, picking });
     const source: OverlaySource = {
@@ -627,6 +635,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         motion: state.boardMotion,
         motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
         notices,
+        openWaitId: openWaitIdOf(state),
         opening: openingControls(state),
         overlay,
         owedCountdown: pendingCountdown(state),

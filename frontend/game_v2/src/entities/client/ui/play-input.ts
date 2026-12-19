@@ -12,6 +12,7 @@ import { focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
 
 import { GAME_MENU_SELECTOR } from "./game-menu";
 import { HandDrag } from "./hand-drag";
+import { OpeningNotice } from "./opening-notice";
 
 type CommandHandler = (command: PlayCommand) => void;
 
@@ -154,6 +155,8 @@ class PlayInput extends AsyncDirective {
     private activation: KeyPress | null = null;
     private blockClick = false;
     private fingerTap = false;
+    private pressedAt = Number.NEGATIVE_INFINITY;
+    private openingNotice: OpeningNotice | null = null;
     private hoveredTile: HTMLElement | null = null;
     private hoveredTileId: number | null = null;
     private lastRightClickAt = Number.NEGATIVE_INFINITY;
@@ -162,9 +165,7 @@ class PlayInput extends AsyncDirective {
     private readonly handDrag = new HandDrag({
         onArrange: (tileIds) => this.onCommand?.({ kind: "arrange_hand", tileIds }),
         onLift: () => {
-            if ((this.display?.armedTile ?? null) !== null) {
-                this.onCommand?.({ kind: "arm_tile", tileId: null });
-            }
+            this.dropLift();
         },
     });
 
@@ -185,6 +186,13 @@ class PlayInput extends AsyncDirective {
     ): typeof nothing {
         if (display.shortcuts.scope !== this.display?.shortcuts.scope) {
             this.revision += 1;
+        }
+        if (
+            display.openWaitId !== (this.display?.openWaitId ?? null) &&
+            part.element instanceof HTMLElement
+        ) {
+            this.openingNotice =
+                display.openWaitId === null ? null : new OpeningNotice(part.element, clock);
         }
         this.display = display;
         this.onCommand = onCommand;
@@ -497,6 +505,12 @@ class PlayInput extends AsyncDirective {
         );
     }
 
+    /** When a press touched the screen on the page's clock, however late a busy page handles it. */
+    private pressTime(event: PointerEvent): number {
+        const handled = this.clock?.now() ?? Number.NEGATIVE_INFINITY;
+        return handled - Math.max(0, performance.now() - event.timeStamp);
+    }
+
     /** A primary press; another finger's touches leave the one in progress, and any drag, alone. */
     private readonly onPointerdown = (event: PointerEvent): void => {
         if (!event.isPrimary) {
@@ -504,6 +518,7 @@ class PlayInput extends AsyncDirective {
         }
         this.blockClick = false;
         this.fingerTap = false;
+        this.pressedAt = this.pressTime(event);
         this.pointer = null;
         this.handDrag.cancel();
         if (event.defaultPrevented || isModified(event) || isField(event.target)) {
@@ -668,20 +683,61 @@ class PlayInput extends AsyncDirective {
     /**
      * A finger has no hover, so its first tap on a playable tile (a discard, or riichi's while it is picked) only lifts
      * it; the tap that follows on that tile is left to play it, a tap on another moves the lift there, and one anywhere
-     * else but the sticker button and its picker drops it.
+     * else but the sticker button and its picker drops it. A tile waiting for a decision lifts too, and a second
+     * tap puts it down, unless the turn has come, which plays it.
      */
     private armByFinger(event: MouseEvent): void {
-        const armed = this.display?.armedTile ?? null;
-        const tileId = tileIdOf(tileAt(event.target, PLAYABLE_TILE_FOCUS_KEY));
+        if (this.missesOpening(event)) {
+            consume(event);
+            this.dropLift();
+            return;
+        }
+        const tileId = tileIdOf(tileAt(event.target, HAND_TILE_FOCUS_KEY));
         if (tileId === null) {
-            if (armed !== null && !inStickerPicker(event.target)) {
-                this.onCommand?.({ kind: "arm_tile", tileId: null });
+            if (!inStickerPicker(event.target)) {
+                this.dropLift();
             }
             return;
         }
-        if (tileId !== armed && this.display?.tileIntents.has(tileId) === true) {
+        const plays = this.display?.tileIntents.has(tileId) === true;
+        if (plays && tileId === this.display?.armedTile) {
+            return;
+        }
+        if (plays) {
             consume(event);
-            this.onCommand?.({ kind: "arm_tile", tileId });
+        }
+        this.onCommand?.({ kind: "arm_tile", tileId });
+    }
+
+    /**
+     * Whether a press aimed at a lifted tile would answer a turn or an offer too new to have been noticed: on the tile
+     * itself, or on a control that came up over it.
+     */
+    private missesOpening({ clientX, target }: MouseEvent): boolean {
+        const { board, display, openingNotice, pressedAt } = this;
+        const armed = display?.armedTile ?? null;
+        if (armed === null || board === null || openingNotice === null) {
+            return false;
+        }
+        if (tileIdOf(tileAt(target, PLAYABLE_TILE_FOCUS_KEY)) === armed) {
+            return !openingNotice.turnNoticed(pressedAt);
+        }
+        const tile = keyedControls(board, HAND_TILE_FOCUS_KEY).find(
+            (slot) => tileIdOf(slot) === armed,
+        );
+        const box = tile?.getBoundingClientRect();
+        return (
+            tileAt(target, DECISION_ACTION_FOCUS_KEY) !== null &&
+            box !== undefined &&
+            clientX >= box.left &&
+            clientX <= box.right &&
+            !openingNotice.offerNoticed(pressedAt)
+        );
+    }
+
+    private dropLift(): void {
+        if ((this.display?.armedTile ?? null) !== null) {
+            this.onCommand?.({ kind: "arm_tile", tileId: null });
         }
     }
 }

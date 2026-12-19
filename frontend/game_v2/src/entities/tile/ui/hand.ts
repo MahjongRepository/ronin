@@ -10,9 +10,17 @@ import { StandingTile, Tile, TileBack } from "./tile";
 /**
  * Where a tile of the player's own hand stands: one it may play now (declaring riichi, while the riichi toggle is on;
  * armed, once a first finger tap lifted it for the second that discards it), the one its submitted answer played, one
- * the open decision holds back, or one waiting for a decision that would.
+ * the open decision holds back, or one waiting for a decision that would (lifted, once a finger tapped it to point at
+ * its kind).
  */
-type PlayableState = "selectable" | "armed" | "declaring" | "selected" | "disabled" | "waiting";
+type PlayableState =
+    | "selectable"
+    | "armed"
+    | "declaring"
+    | "selected"
+    | "disabled"
+    | "waiting"
+    | "lifted";
 
 type TileAction = "discard" | "riichi_discard";
 

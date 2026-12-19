@@ -41,7 +41,7 @@ $suit-sizes: (
     }
 }
 
-@include tint-matches(".hand-tile--armed");
+@include tint-matches(":is(.hand-tile--armed, .hand-tile--lifted)");
 
 @media (hover: hover) {
     @include tint-matches(".hand-tile:hover");

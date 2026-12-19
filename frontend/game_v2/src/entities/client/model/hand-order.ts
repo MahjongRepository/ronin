@@ -13,7 +13,7 @@ export interface HandOrder {
     readonly tileIds: readonly number[];
 }
 
-function dealOf(table: TableState): string {
+export function dealOf(table: TableState): string {
     return `${table.gameId}/${table.roundNumber}`;
 }
 

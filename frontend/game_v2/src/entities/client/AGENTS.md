@@ -83,7 +83,10 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - Submission closes the controls and starts no callout: only the server's resolving event does (`eventCalls`,
   `entities/table/lib/callouts.ts`). A reconnect restores the board silently.
 - `playDisplay` maps the whole client state for the live board. `PlayBoard` only renders it; its view state is `PlayUi`, whose
-  per-decision parts are keyed by wait id so a newer decision never inherits them. `PlayUi` moves only through
+  per-decision parts are keyed by wait id so a newer decision never inherits them; a finger's lifted tile is keyed by the
+  deal instead, since a lift off the turn counts as the first tap once the turn comes. The turn opens before the board shows its draw
+  (the draw's hold), so a press too early to have noticed the decision puts the tile down instead (`OpeningNotice`),
+  timed from the frame that shows it and the press's own timestamp, per decision and never per input scope. `PlayUi` moves only through
   `stepPlayUi`, which every driver calls after each step (a command, an intent once stepped, the client stepping on
   its own, the tile sprite) and never from a draw, so a render is a function of (state, ui) alone.
 - Focus moves by `data-focus-key`. A control renders its own key and its groups' keys (`focusKeys`); focus is found

@@ -12,6 +12,18 @@ interface HoldTiming {
     readonly cue: number;
 }
 
+/** How long each hold keeps its tile hidden before its cue shows it. */
+const hiddenMs = new WeakMap<Animation, number>();
+
+/** How long until the tile held in `slot` shows; 0 for one already showing. Read off the hold's own timeline, since its finish event comes late. */
+export function heldTileWait(slot: Element): number {
+    const holds = slot.getAnimations?.({ subtree: true }) ?? [];
+    return Math.max(
+        0,
+        ...holds.map((hold) => (hiddenMs.get(hold) ?? 0) - Number(hold.currentTime ?? 0)),
+    );
+}
+
 const RAISED = `0 ${-100 * BOARD_MOTION.drawCueDrop}%`;
 
 function holdLength(hold: number, cue: number): number {
@@ -67,6 +79,7 @@ export class TileHoldPlayer {
             animation.cancel();
             throw new Error("Tile hold requires a keyframe effect");
         }
+        hiddenMs.set(animation, ms);
         this.running.set(key, { animation, effect: animation.effect });
         animation.onfinish = () => this.stop(key);
     }

@@ -1,9 +1,9 @@
 import { assertNever } from "@/shared/lib";
 
 import { boardNotices } from "./board-notices";
-import { pickedMeld, pickingRiichi } from "./decision-controls";
+import { armedTileId, pickedMeld, pickingRiichi } from "./decision-controls";
 import { stepDiscardPreview } from "./discard-preview";
-import { arrangedHandOrder, settledHandOrder, toggledAutoSort } from "./hand-order";
+import { arrangedHandOrder, dealOf, settledHandOrder, toggledAutoSort } from "./hand-order";
 import { decisionOf } from "./pending";
 import { type PlayCommand, type PlayUi, type PlayUiInput } from "./play-ui";
 import { resultRound } from "./result-controls";
@@ -13,8 +13,8 @@ import { type LiveClient, type LocalIntent } from "./types";
 
 /**
  * The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens, the
- * sticker picker closes once the seat may send none, a plate's sticker control once stickers are off, and the hand's
- * order follows the row (`settledHandOrder`).
+ * sticker picker closes once the seat may send none, a plate's sticker control once stickers are off, an armed tile
+ * drops once it is played, held back or its round ends (`armedTileId`), and the hand's order follows the row (`settledHandOrder`).
  */
 function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
     const meldPick = pickedMeld(state, ui);
@@ -23,13 +23,15 @@ function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
         ui.noticeSheet !== null && boardNotices(state, ui).length === 0 ? null : ui.noticeSheet;
     const stickersOpen = ui.stickersOpen && takesSticker(state);
     const plateMenu = ui.stickersOn ? ui.plateMenu : null;
+    const armedTile = armedTileId(state, ui) === null ? null : ui.armedTile;
     return meldPick === ui.meldPick &&
         noticeSheet === ui.noticeSheet &&
         stickersOpen === ui.stickersOpen &&
         plateMenu === ui.plateMenu &&
+        armedTile === ui.armedTile &&
         handOrder === ui.handOrder
         ? ui
-        : { ...ui, handOrder, meldPick, noticeSheet, plateMenu, stickersOpen };
+        : { ...ui, armedTile, handOrder, meldPick, noticeSheet, plateMenu, stickersOpen };
 }
 
 /** Whether the open decision was answered, so its steps stay as they were while the server answers. */
@@ -214,13 +216,10 @@ function uiAfterIntent(ui: PlayUi, intent: LocalIntent): PlayUi {
     return { ...ui, armedTile: null };
 }
 
-/** A tile armed for the open decision's second finger tap, or none. */
+/** A tile armed for a second finger tap in place of any other; none, or the armed one again, puts it down. */
 function armedTileUi(state: LiveClient, ui: PlayUi, tileId: number | null): PlayUi {
-    const waitId = decisionOf(state)?.waitId;
-    return {
-        ...ui,
-        armedTile: tileId === null || waitId === undefined ? null : { tileId, waitId },
-    };
+    const arms = tileId !== null && tileId !== armedTileId(state, ui);
+    return { ...ui, armedTile: arms ? { deal: dealOf(state.table), tileId } : null };
 }
 
 /** The keyboard and mouse setting a switch turns: right-click's shortcuts or the decision controls' keycaps. */
