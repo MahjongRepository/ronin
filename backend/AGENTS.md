@@ -14,10 +14,12 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
 * `cmd/` holds the repo-wide tools that belong to neither server (the i18n check, the production log check).
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
   `lobby/internal` only from `lobby/`, and `internal/` from both, so neither server can import the
-  other. Lint holds the rest in `.golangci.yml` (`lobby-off-game`, `game-off-lobby`, `shared-off-servers`,
+  other. Lint holds the rest in `.golangci.yml` (`lobby-off-game`, `game-off-lobby`, `shared-leaves`,
   `repo-tools-off-servers`): no package under `lobby/` imports `game/`, none under `game/` imports
-  `lobby/`, and neither `internal/` nor `cmd/` imports a server. So `go list -deps ./lobby/cmd/lobby`
-  holds no `game/` package, and the lobby binary links no engine.
+  `lobby/`, `cmd/` imports neither server, and `internal/`, its tests included, imports nothing of the
+  module. So `go list -deps ./lobby/cmd/lobby` holds no `game/` package, and the lobby binary links no
+  engine. Today Go's `internal` rule already blocks what the directional rules deny; they guard against
+  a future server package outside `internal/`.
 * A package moves to `internal/` only when both servers need it and it needs neither server; what the
   lobby needs of a game server package is extracted into such a leaf, never imported.
 * Each module path is `github.com/MahjongRepository/ronin/backend/...`, and every command below runs
@@ -38,7 +40,7 @@ Both servers open one SQLite file, and each table has one writer:
   `lobby_accounts.sql` is the lobby's migrated accounts schema the game tests build,
   `game_server_rows.sql` the rows the game server writes, which the lobby migrates and reads
   (`go test ./game/internal/store -update` rewrites it), and `create_game.json` the game creation's
-  request and answer.
+  request and answer and the seat lookup's answer that follows it.
 
 ## Tests
 

@@ -1,4 +1,4 @@
-package replayfile_test
+package replayfile
 
 import (
 	"bytes"
@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
 func decompress(t *testing.T, compressed []byte) []byte {
@@ -44,7 +42,7 @@ func TestDirSave_WhenGivenAReplay_ShouldStoreItGzippedInOwnerOnlyShards(t *testi
 		t.Fatalf("mkdir: %v", err)
 	}
 
-	replays := replayfile.New(dir)
+	replays := New(dir)
 	content := []byte("encoded replay records")
 
 	err = replays.Save("abcd-game_1", content)
@@ -77,18 +75,18 @@ func TestDirSave_WhenGivenAReplay_ShouldStoreItGzippedInOwnerOnlyShards(t *testi
 		t.Errorf("Read = %d bytes, %v; want the %d stored bytes", len(read), err, len(stored))
 	}
 
-	if got, decompressErr := replayfile.Decompress(read, len(content)); decompressErr != nil || !bytes.Equal(got, content) {
+	if got, decompressErr := Decompress(read, len(content)); decompressErr != nil || !bytes.Equal(got, content) {
 		t.Errorf("Decompress = %q, %v; want %q", got, decompressErr, content)
 	}
 }
 
 func TestDir_WhenTheGameIDCannotNameAReplay_ShouldRefuseIt(t *testing.T) {
-	replays := replayfile.New(t.TempDir())
+	replays := New(t.TempDir())
 	for _, id := range []string{"abc", strings.Repeat("a", 51), "ab/cd", "../../etc", "abcd\n", "abcd.e", "абвг"} {
 		saveErr := replays.Save(id, []byte("x"))
 		_, readErr := replays.Read(id)
-		if !errors.Is(saveErr, replayfile.ErrInvalidGameID) || !errors.Is(readErr, replayfile.ErrInvalidGameID) {
-			t.Errorf("%q: Save, Read errors = %v, %v; want %v", id, saveErr, readErr, replayfile.ErrInvalidGameID)
+		if !errors.Is(saveErr, ErrInvalidGameID) || !errors.Is(readErr, ErrInvalidGameID) {
+			t.Errorf("%q: Save, Read errors = %v, %v; want %v", id, saveErr, readErr, ErrInvalidGameID)
 		}
 	}
 }
@@ -101,23 +99,23 @@ func TestDirRead_WhenTheFileIsOverTheCap_ShouldRefuseIt(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 
-	for name, size := range map[string]int{"atcap": replayfile.MaxFileSize, "atcapplus1": replayfile.MaxFileSize + 1} {
+	for name, size := range map[string]int{"atcap": MaxFileSize, "atcapplus1": MaxFileSize + 1} {
 		err = os.WriteFile(filepath.Join(shard, name+".msgpack.gz"), make([]byte, size), 0o600)
 		if err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
 	}
 
-	replays := replayfile.New(dir)
+	replays := New(dir)
 
 	atCap, err := replays.Read("atcap")
-	if err != nil || len(atCap) != replayfile.MaxFileSize {
-		t.Errorf("Read at the cap = %d bytes, %v; want %d", len(atCap), err, replayfile.MaxFileSize)
+	if err != nil || len(atCap) != MaxFileSize {
+		t.Errorf("Read at the cap = %d bytes, %v; want %d", len(atCap), err, MaxFileSize)
 	}
 
 	_, err = replays.Read("atcapplus1")
-	if !errors.Is(err, replayfile.ErrTooLarge) {
-		t.Errorf("Read over the cap error = %v, want %v", err, replayfile.ErrTooLarge)
+	if !errors.Is(err, ErrTooLarge) {
+		t.Errorf("Read over the cap error = %v, want %v", err, ErrTooLarge)
 	}
 }
 
@@ -138,7 +136,7 @@ func TestDir_WhenALinkLeadsOutOfTheDirectory_ShouldNotFollowIt(t *testing.T) {
 		t.Fatalf("symlink: %v", err)
 	}
 
-	replays := replayfile.New(dir)
+	replays := New(dir)
 
 	_, readErr := replays.Read("game-1")
 	saveErr := replays.Save("game-2", []byte("x"))

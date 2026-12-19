@@ -36,28 +36,33 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game/
               desc: the lobby never imports the game server; the two meet only through the shared database, the game server's REST routes and the shared leaves under backend/internal
+            - pkg: github.com/MahjongRepository/ronin/backend/game$
+              desc: the lobby never imports the game server; the two meet only through the shared database, the game server's REST routes and the shared leaves under backend/internal
         game-off-lobby:
           files:
             - "**/backend/game/**"
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/lobby/
               desc: the game server never imports the lobby; the two meet only through the shared database, the game server's REST routes and the shared leaves under backend/internal
-        shared-off-servers:
+            - pkg: github.com/MahjongRepository/ronin/backend/lobby$
+              desc: the game server never imports the lobby; the two meet only through the shared database, the game server's REST routes and the shared leaves under backend/internal
+        shared-leaves:
           files:
             - "**/backend/internal/**"
-            - "!$test"
           deny:
-            - pkg: github.com/MahjongRepository/ronin/backend/game/
-              desc: backend/internal holds only the leaves both servers use, so it imports neither server
-            - pkg: github.com/MahjongRepository/ronin/backend/lobby/
-              desc: backend/internal holds only the leaves both servers use, so it imports neither server
+            - pkg: github.com/MahjongRepository/ronin/backend
+              desc: backend/internal holds only the leaves both servers use, so each, its tests included, imports nothing of the module
         repo-tools-off-servers:
           files:
             - "**/backend/cmd/**"
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend/game/
               desc: backend/cmd holds the repo-wide tools, which import neither server
+            - pkg: github.com/MahjongRepository/ronin/backend/game$
+              desc: backend/cmd holds the repo-wide tools, which import neither server
             - pkg: github.com/MahjongRepository/ronin/backend/lobby/
+              desc: backend/cmd holds the repo-wide tools, which import neither server
+            - pkg: github.com/MahjongRepository/ronin/backend/lobby$
               desc: backend/cmd holds the repo-wide tools, which import neither server
         engine-purity:
           list-mode: strict
@@ -105,7 +110,6 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game/internal/engine$
             - github.com/MahjongRepository/ronin/backend/game/internal/engine/play$
             - github.com/MahjongRepository/ronin/backend/game/internal/engine/tile$
-            - github.com/MahjongRepository/ronin/backend/internal/character$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: wire sits under every server package and over the engine, so it imports only the engine's public packages of the module
@@ -244,13 +248,6 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: store is a leaf the session and the server use, so it imports of the module only the shared database file helpers and the persisted player stats
-        replayfile-leaf:
-          files:
-            - "**/backend/internal/replayfile/**"
-            - "!$test"
-          deny:
-            - pkg: github.com/MahjongRepository/ronin/backend
-              desc: replayfile is a shared leaf the game server, its replay tools and the lobby use, so it imports nothing of the module
         auth-leaf:
           files:
             - "**/backend/game/internal/auth/**"
@@ -268,13 +265,6 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: tileimage draws tile rows for the server and reads only the engine's tile notation
-        logfile-leaf:
-          files:
-            - "**/backend/internal/logfile/**"
-            - "!$test"
-          deny:
-            - pkg: github.com/MahjongRepository/ronin/backend
-              desc: logfile is a shared leaf both servers' composition roots use for their log, so it imports nothing of the module
         pyjson-leaf:
           files:
             - "**/backend/game/internal/pyjson/**"

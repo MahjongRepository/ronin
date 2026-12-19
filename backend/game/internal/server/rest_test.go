@@ -524,6 +524,11 @@ func TestPlayerGameSession_WhenTheLobbysCommittedCreationMadeTheGame_ShouldAnswe
 			Status int            `json:"status"`
 			Body   map[string]any `json:"body"`
 		} `json:"response"`
+		GameSession struct {
+			UserID string         `json:"user_id"`
+			Status int            `json:"status"`
+			Body   map[string]any `json:"body"`
+		} `json:"game_session"`
 	}
 	err = json.Unmarshal(content, &exchange)
 	if err != nil {
@@ -536,10 +541,9 @@ func TestPlayerGameSession_WhenTheLobbysCommittedCreationMadeTheGame_ShouldAnswe
 		t.Fatalf("POST /games with %s = %d %v, want its response", createGamePath, created.status, created.body)
 	}
 
-	got := h.internal(http.MethodGet, "/players/user-alice/game-session")
-	want := map[string]any{"game_id": exchange.Response.Body["game_id"], "game_ticket": "ticket-alice", "seat_version": float64(0)}
-	if got.status != http.StatusOK || !cmp.Equal(got.body, want) {
-		t.Errorf("GET game-session = %d %v, want 200 %v", got.status, got.body, want)
+	got := h.internal(http.MethodGet, "/players/"+exchange.GameSession.UserID+"/game-session")
+	if got.status != exchange.GameSession.Status || !cmp.Equal(got.body, exchange.GameSession.Body) {
+		t.Errorf("GET game-session = %d %v, want %s's %d %v", got.status, got.body, createGamePath, exchange.GameSession.Status, exchange.GameSession.Body)
 	}
 	if got.header.Get("Cache-Control") != "no-store" {
 		t.Errorf("GET game-session Cache-Control = %q, want no-store", got.header.Get("Cache-Control"))

@@ -6,7 +6,7 @@ The game server includes code ported from the projects below, under their licens
 
 **Source**: <https://github.com/Apricot-S/xiangting>, version 6.0.2
 
-**Used in**: `engine/internal/shanten` (the replacement number, its hash tables and its maps)
+**Used in**: `game/internal/engine/internal/shanten` (the replacement number, its hash tables and its maps)
 
 **License**:
 

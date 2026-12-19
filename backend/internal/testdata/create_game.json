@@ -23,5 +23,14 @@
       "game_id": "game-0001",
       "status": "pending"
     }
+  },
+  "game_session": {
+    "user_id": "user-alice",
+    "status": 200,
+    "body": {
+      "game_id": "game-0001",
+      "game_ticket": "ticket-alice",
+      "seat_version": 0
+    }
   }
 }

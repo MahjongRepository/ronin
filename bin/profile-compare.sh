@@ -6,6 +6,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 . "$SCRIPT_DIR/full-game-benchmarks.sh"
 
+if [[ $# -eq 1 && -d $1/backend/game_v2 ]]; then
+    echo "the baseline $1 predates the backend split (commit 9f9a68c3): pick a base at or after it"
+    exit 2
+fi
+
 if [[ $# -ne 1 || ! -d $1/backend/game ]]; then
     echo "usage: $0 <baseline checkout of this repo, such as a git worktree of the base commit>"
     exit 2

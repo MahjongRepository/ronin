@@ -127,6 +127,8 @@ Then `make lint-go`.
 make profile-compare BASE=$S/perf-baseline
 ```
 
+`BASE` must be a checkout at or after the backend split (commit 9f9a68c3); an older one, which still has `backend/game_v2`, is refused.
+
 It builds each benchmark once per side with the same PGO profile and runs them in the order base, head, head, base, base, head, 5 runs per round, then prints `benchstat base head`. Check its `base:` and `head:` lines name the checkouts you meant. Classify each benchmark's `sec/op`, and `socket`'s `cpu-ns/op` rather than its `sec/op`:
 
 - **Improvement:** a negative delta with `p < 0.05`.

@@ -16,7 +16,7 @@ import (
 
 const createGamePath = "../../../internal/testdata/create_game.json"
 
-func TestCreateGame_WhenSendingTheCommittedCreation_ShouldSendItsRequestAndAcceptItsResponse(t *testing.T) {
+func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAnswers(t *testing.T) {
 	content, err := os.ReadFile(createGamePath)
 	if err != nil {
 		t.Fatalf("read %s: %v", createGamePath, err)
@@ -28,6 +28,11 @@ func TestCreateGame_WhenSendingTheCommittedCreation_ShouldSendItsRequestAndAccep
 			Status int             `json:"status"`
 			Body   json.RawMessage `json:"body"`
 		} `json:"response"`
+		GameSession struct {
+			UserID string          `json:"user_id"`
+			Status int             `json:"status"`
+			Body   json.RawMessage `json:"body"`
+		} `json:"game_session"`
 	}
 	err = json.Unmarshal(content, &exchange)
 	if err != nil {
@@ -42,6 +47,13 @@ func TestCreateGame_WhenSendingTheCommittedCreation_ShouldSendItsRequestAndAccep
 
 	sent := make(chan []byte, 1)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodGet && r.URL.Path == "/players/"+exchange.GameSession.UserID+"/game-session" {
+			w.WriteHeader(exchange.GameSession.Status)
+			_, _ = w.Write(exchange.GameSession.Body)
+			return
+		}
+
 		body, readErr := io.ReadAll(r.Body)
 		sent <- body
 		if readErr != nil {
@@ -49,19 +61,31 @@ func TestCreateGame_WhenSendingTheCommittedCreation_ShouldSendItsRequestAndAccep
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(exchange.Response.Status)
 		_, _ = w.Write(exchange.Response.Body)
 	}))
 	t.Cleanup(srv.Close)
 
-	err = gameserver.New(srv.URL, "secret", slog.New(slog.DiscardHandler)).CreateGame(t.Context(), game)
+	client := gameserver.New(srv.URL, "secret", slog.New(slog.DiscardHandler))
+	err = client.CreateGame(t.Context(), game)
 	if err != nil {
 		t.Fatalf("CreateGame answered with %s's response = %v, want nil", createGamePath, err)
 	}
 
 	if diff := cmp.Diff(decodeJSON(t, exchange.Request), decodeJSON(t, <-sent)); diff != "" {
 		t.Errorf("request body differs from %s's (-committed +sent):\n%s", createGamePath, diff)
+	}
+
+	seat, err := client.SeatOf(t.Context(), exchange.GameSession.UserID)
+	if err != nil {
+		t.Fatalf("SeatOf answered with %s's game session = %v, want nil", createGamePath, err)
+	}
+	read, err := json.Marshal(seat)
+	if err != nil {
+		t.Fatalf("encode the seat: %v", err)
+	}
+	if diff := cmp.Diff(decodeJSON(t, exchange.GameSession.Body), decodeJSON(t, read)); diff != "" {
+		t.Errorf("seat differs from %s's game session (-committed +read):\n%s", createGamePath, diff)
 	}
 }
 
