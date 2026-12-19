@@ -282,16 +282,17 @@ func (a *Accounts) describe(r *http.Request, p *Principal) (sessionDescription, 
 		return described, nil
 	}
 
-	account, err := a.accountOf(r.Context(), p)
-	if err != nil {
-		return described, err
+	user := &sessionUser{Username: p.Username, IsGuest: p.IsGuest}
+	if !p.IsGuest {
+		saved, err := savedCharacter(r.Context(), a.db, p.UserID)
+		if err != nil {
+			return described, err
+		}
+
+		user.Character = saved
 	}
 
-	described.User = &sessionUser{Username: p.Username, IsGuest: p.IsGuest}
-	if account != nil && account.Character.Valid {
-		described.User.Character = &account.Character.Int64
-	}
-
+	described.User = user
 	return described, nil
 }
 

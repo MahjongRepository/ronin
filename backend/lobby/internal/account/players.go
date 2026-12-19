@@ -28,17 +28,16 @@ type Player struct {
 	AccountType  string
 	APIKeyHash   sql.NullString
 	IsAdmin      bool
-	Character    sql.NullInt64
 }
 
-const selectPlayerSQL = "SELECT id, username, password_hash, account_type, api_key_hash, is_admin, character FROM players "
+const selectPlayerSQL = "SELECT id, username, password_hash, account_type, api_key_hash, is_admin FROM players "
 
 var errHumanAccount = errors.New("the username belongs to a human account")
 
 func findPlayer(ctx context.Context, conn *sql.DB, where string, value string) (*Player, error) {
 	var p Player
 	err := conn.QueryRowContext(ctx, selectPlayerSQL+where, value).Scan(
-		&p.UserID, &p.Username, &p.PasswordHash, &p.AccountType, &p.APIKeyHash, &p.IsAdmin, &p.Character)
+		&p.UserID, &p.Username, &p.PasswordHash, &p.AccountType, &p.APIKeyHash, &p.IsAdmin)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -64,9 +63,9 @@ func playerByAPIKeyHash(ctx context.Context, conn *sql.DB, keyHash string) (*Pla
 
 func insertPlayer(ctx context.Context, tx *sql.Tx, p Player) error {
 	_, err := tx.ExecContext(ctx,
-		"INSERT INTO players (id, username, password_hash, account_type, api_key_hash, is_admin, character) "+
-			"VALUES (?, ?, ?, ?, ?, ?, ?)",
-		p.UserID, p.Username, p.PasswordHash, p.AccountType, p.APIKeyHash, p.IsAdmin, p.Character)
+		"INSERT INTO players (id, username, password_hash, account_type, api_key_hash, is_admin) "+
+			"VALUES (?, ?, ?, ?, ?, ?)",
+		p.UserID, p.Username, p.PasswordHash, p.AccountType, p.APIKeyHash, p.IsAdmin)
 	if err != nil {
 		return fmt.Errorf("insert player %s: %w", p.Username, err)
 	}
@@ -81,6 +80,16 @@ func setAPIKeyHash(ctx context.Context, conn *sql.DB, userID, keyHash string) er
 	})
 }
 
+func savedCharacter(ctx context.Context, conn *sql.DB, userID string) (*int64, error) {
+	var saved *int64
+	err := conn.QueryRowContext(ctx, "SELECT character FROM players WHERE id = ?", userID).Scan(&saved)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("read a player's character: %w", err)
+	}
+
+	return saved, nil
+}
+
 func setCharacter(ctx context.Context, conn *sql.DB, userID string, character int) error {
 	return db.Write(ctx, conn, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "UPDATE players SET character = ? WHERE id = ?", character, userID)
@@ -93,13 +102,13 @@ func setCharacter(ctx context.Context, conn *sql.DB, userID string, character in
 func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string]int, error) {
 	characters := map[string]int{}
 	for _, userID := range userIDs {
-		p, err := playerByID(ctx, conn, userID)
+		saved, err := savedCharacter(ctx, conn, userID)
 		if err != nil {
 			return nil, err
 		}
 
-		if p != nil && p.Character.Valid {
-			characters[userID] = int(p.Character.Int64)
+		if saved != nil {
+			characters[userID] = int(*saved)
 		}
 	}
 
