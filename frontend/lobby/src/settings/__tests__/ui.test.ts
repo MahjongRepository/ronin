@@ -5,7 +5,7 @@ import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vite
 import { startChrome } from "@/app/chrome";
 import { mountSettingsView } from "@/settings";
 
-function settingsPage(path = "/settings"): HTMLElement {
+function settingsPage(path = "/settings", { showApiToken = false } = {}): HTMLElement {
     const nav = document.createElement("nav");
     const host = document.createElement("main");
     const footer = document.createElement("footer");
@@ -19,6 +19,7 @@ function settingsPage(path = "/settings"): HTMLElement {
     );
     const view = mountSettingsView(host, new URL(path, "http://localhost"), {
         setLanguage: chrome.switchLanguage,
+        showApiToken,
     });
     return host;
 }
@@ -148,7 +149,7 @@ describe("mountSettingsView", () => {
             [API_TOKEN_PATH]: [ACCOUNT_TOKEN_STATUS, { token: "tok-1" }],
             [SESSION_PATH]: [ACCOUNT_SESSION],
         });
-        const host = settingsPage();
+        const host = settingsPage("/settings", { showApiToken: true });
         await settled();
 
         click(host, "#settings-tab-api");

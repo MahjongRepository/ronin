@@ -20,5 +20,48 @@
 }
 
 .settings-dorm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--settings-gap);
     max-width: 34rem;
+
+    > * {
+        margin: 0;
+    }
+
+    > .lobby-muted {
+        font-size: var(--settings-font);
+        color: var(--settings-muted);
+    }
+
+    .character-picker {
+        gap: var(--settings-gap);
+        max-width: none;
+    }
+
+    @media (width > 576px) {
+        .character-picker__option {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 0.125rem 1rem;
+            padding: 1rem var(--settings-inset);
+            text-align: left;
+        }
+
+        .character-picker__seal {
+            grid-row: 1 / 3;
+            width: 3rem;
+            height: 3.75rem;
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .character-picker__name {
+            align-self: end;
+        }
+
+        .character-picker__gender {
+            align-self: start;
+        }
+    }
 }

@@ -17,11 +17,11 @@ function questionTemplate({ leave, stay }: Answers): TemplateResult {
     return html`<div class="lobby-dialog__panel leave-question">
         <h2 id=${TITLE_ID}>${t("room.leave_question.title")}</h2>
         <p id=${DETAIL_ID}>${t("room.leave_question.detail")}</p>
-        <div class="lobby-button-row">
-            <button type="button" class="lobby-small-btn" autofocus @click=${stay}>
+        <div class="leave-question__answers">
+            <button type="button" class="secondary" autofocus @click=${stay}>
                 ${t("room.leave_question.stay")}
             </button>
-            <button type="button" class="outline secondary lobby-small-btn" @click=${leave}>
+            <button type="button" class="leave-question__leave" @click=${leave}>
                 ${t("room.leave")}
             </button>
         </div>

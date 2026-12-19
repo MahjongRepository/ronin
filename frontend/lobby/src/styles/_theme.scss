@@ -153,7 +153,7 @@ a[role="button"] {
     outline-offset: 2px;
 }
 
-[role="group"]:not(.settings *, .settings-tabs):has(:focus-visible) {
+[role="group"]:not(.settings *, .settings-tabs, .character-picker):has(:focus-visible) {
     outline: 2px solid var(--pico-primary);
     outline-offset: 2px;
 

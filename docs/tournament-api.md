@@ -5,10 +5,10 @@ tournament's owner can call it. Error values are English and stable; match on th
 
 ## Authentication
 
-The owner generates an API token on the lobby's `/settings` page. It is shown once; generating again rotates it:
-the old token stops working, and every events socket opened with it is closed with code 4001. Send it as the
-`X-API-Key` header on both HTTP routes and on the events socket handshake. The token grants everything the account
-can do, so keep it secret.
+The owner generates an API token with `POST /api/lobby/api-token` from their logged-in lobby session; the settings'
+API token tab, which does it, is hidden for now. The token is shown once; generating again rotates it: the old token
+stops working, and every events socket opened with it is closed with code 4001. Send it as the `X-API-Key` header on
+both HTTP routes and on the events socket handshake. The token grants everything the account can do, so keep it secret.
 
 The two HTTP routes (`POST /api/tournaments/{id}/games` and `GET /api/tournaments/{id}`) accept only the key: a
 request without a valid `X-API-Key` gets `401 {"error": "API key required"}`. Send no session cookie: a valid one

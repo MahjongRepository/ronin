@@ -32,8 +32,9 @@ navigation.
   and seat, and as a page at `/settings`. They write the same localStorage keys the game client reads, only through the
   shared settings modules and rows, except the Dorm tab's character, which is saved on the account
   through the API. The header, the tab bar and the Game and Board tabs are the game menu's own (`@ronin/shared/settings-frame`,
-  `game-settings`, `board-settings`), styled by the shared `settings.scss`. The API token (`settings/api-token.ts`) is
-  shown once, from the POST's answer, and never fetched again.
+  `game-settings`, `board-settings`), styled by the shared `settings.scss`. The API token tab
+  (`settings/api-token.ts`) is hidden for now, behind `showApiToken`; the token is shown once, from the POST's answer,
+  and never fetched again.
 * **Dialogs** (`lobby-dialog.ts`) live on `<body>`, outside `#lobby-spa`, so a view's unmount does not remove them.
   Each owner registers its own dismissal, and a route mount, an in-place address update and a game handoff dismiss
   them all.

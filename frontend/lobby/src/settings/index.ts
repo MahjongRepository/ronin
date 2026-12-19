@@ -42,22 +42,23 @@ import {
 
 export interface SettingsViewDeps {
     readonly presentation?: SettingsPresentation;
+    readonly showApiToken?: boolean;
     readonly setLanguage: (locale: Locale) => void;
 }
 
 interface AccountSections {
-    readonly apiToken: ApiTokenSection;
+    readonly apiToken: ApiTokenSection | null;
     readonly dispose: () => void;
     readonly dorm: DormSection;
 }
 
-function startAccountSections(render: () => void): AccountSections {
-    const apiToken = startApiTokenSection(render);
+function startAccountSections(render: () => void, showApiToken: boolean): AccountSections {
+    const apiToken = showApiToken ? startApiTokenSection(render) : null;
     const dorm = startDormSection(render);
     return {
         apiToken,
         dispose: () => {
-            apiToken.dispose();
+            apiToken?.dispose();
             dorm.dispose();
         },
         dorm,
@@ -71,7 +72,7 @@ function accountTabs(
 ): SettingsTabViews {
     const { apiToken, dorm } = sections;
     return {
-        api: apiToken.available() ? apiToken.template() : null,
+        api: apiToken?.available() === true ? apiToken.template() : null,
         current,
         dorm: dorm.available() ? dorm.template() : null,
         onSelect,
@@ -178,7 +179,7 @@ export function mountSettingsView(
     restoreWindScript();
     restoreBoardSettings();
     let tab = initialTab(url);
-    const sections = startAccountSections(render);
+    const sections = startAccountSections(render, deps.showApiToken ?? false);
     render();
     return {
         rerender: render,
