@@ -170,12 +170,8 @@ func Path(gameID string) string {
 
 func (r Dir) compressReplay(content []byte) ([]byte, error) {
 	var compressed bytes.Buffer
-	writer, err := r.takeWriter(&compressed)
-	if err != nil {
-		return nil, err
-	}
-
-	_, err = writer.Write(content)
+	writer := r.takeWriter(&compressed)
+	_, err := writer.Write(content)
 	if err != nil {
 		return nil, err
 	}
@@ -194,13 +190,13 @@ func (r Dir) compressReplay(content []byte) ([]byte, error) {
 	return compressed.Bytes(), nil
 }
 
-func (r Dir) takeWriter(output io.Writer) (*gzip.Writer, error) {
+func (r Dir) takeWriter(output io.Writer) *gzip.Writer {
 	select {
 	case writer := <-r.idleWriter:
 		writer.Reset(output)
-		return writer, nil
+		return writer
 	default:
-		return gzip.NewWriterLevel(output, gzip.BestCompression)
+		return gzip.NewWriter(output)
 	}
 }
 

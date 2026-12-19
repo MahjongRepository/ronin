@@ -18,7 +18,7 @@ change the RNG stream or engine outcomes.
 ## Envelope and serving
 
 A replay is a sequence of independent MessagePack maps with no outer array, compressed together with
-gzip level 9 and no modification time. The first record is the version map. The remaining records are
+gzip and no modification time. The first record is the version map. The remaining records are
 the gameplay events and seat-control annotations in their recorded order.
 
 Stored files use `.msgpack.gz`, atomic replacement and owner-only file and directory permissions. HTTP
