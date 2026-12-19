@@ -114,7 +114,7 @@ describe("mountReplayView - view", () => {
         expect(sound.played).toEqual(["yuki.riichi", "discard"]);
 
         button(host, ".game-menu__toggle").click();
-        expect(host.querySelectorAll(".game-menu__status-row")).toHaveLength(0);
+        expect(host.querySelectorAll(".game-menu__status")).toHaveLength(0);
 
         button(host, '[data-setting="sound"] [role="switch"]').click();
         button(host, ".replay-controls__move--next").click();

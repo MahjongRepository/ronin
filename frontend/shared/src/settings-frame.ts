@@ -4,6 +4,7 @@ import { t } from "./shared-i18n";
 
 interface SettingsHeaderProps {
     readonly titleId?: string;
+    readonly status?: TemplateResult;
     readonly onClose: (event: MouseEvent) => void;
 }
 
@@ -35,9 +36,10 @@ export function settingsTitle(): string {
     return t("settings.title");
 }
 
-export function SettingsHeader({ onClose, titleId }: SettingsHeaderProps): TemplateResult {
+export function SettingsHeader({ onClose, status, titleId }: SettingsHeaderProps): TemplateResult {
     return html`<header class="settings-header">
         <h2 id=${titleId ?? nothing}>${settingsTitle()}</h2>
+        ${status ?? nothing}
         <button
             type="button"
             class="settings-header__close"

@@ -1,7 +1,7 @@
 import { BoardSettings } from "@ronin/shared/board-settings";
 import { GameSettings, type InputRowsProps } from "@ronin/shared/game-settings";
 import { SettingsHeader, SettingsTabs, sharedTabLabels } from "@ronin/shared/settings-frame";
-import { SettingsGroup, type SwitchRowProps } from "@ronin/shared/settings-rows";
+import { type SwitchRowProps } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type CogAlert, type RoundTripDisplay } from "@/entities/client/model/round-trip";
@@ -82,32 +82,29 @@ function LeaveIcon(): TemplateResult {
     </svg>`;
 }
 
-/**
- * The connection as the menu's row, a line of text like the other rows' values: the round trip once measured, its dot
- * and figure amber while slow, else the status's label with a dot in its tone.
- */
-function ConnectionRow(
+function ConnectionStatus(
     status: SessionStatusDisplay,
     roundTrip: RoundTripDisplay | null,
 ): TemplateResult {
     const value =
         roundTrip === null
             ? html`<span class="game-menu__status-dot status-${status.tone}" aria-hidden="true"></span
-                  >${status.label}`
+                  ><span class="game-menu__status-text">${status.label}</span>`
             : html`<span class="game-menu__status-dot ${roundTrip.slow ? "status-slow" : "status-connected"}" aria-hidden="true"></span
                   ><span class=${roundTrip.slow ? "game-menu__round-trip game-menu__round-trip--slow" : "game-menu__round-trip"}
                       >${t("game.status.round_trip", { ms: Math.round(roundTrip.ms) })}</span
                   >`;
-    return html`<div class="settings__row game-menu__status-row">
-        <span class="settings__name">${t("game.settings.connection")}</span>
-        <span class="settings__value game-menu__status">${value}</span>
-    </div>`;
+    return html`<span
+        class="game-menu__status"
+        role="group"
+        aria-label=${t("game.settings.connection")}
+        title=${roundTrip === null ? status.label : t("game.settings.connection")}
+    >${value}</span>`;
 }
 
 function GameTab(props: GameMenuProps): TemplateResult {
-    const { input, keepAutoWin, leave, onLanguage, onShowControls, roundTrip, status, stickers } =
-        props;
-    return html`${GameSettings({
+    const { input, keepAutoWin, onLanguage, onShowControls, stickers } = props;
+    return GameSettings({
         animations: { on: props.animationsOn, onToggle: props.onToggleAnimations },
         controlsHelp: onShowControls === undefined ? undefined : ControlsRow(onShowControls),
         input,
@@ -119,19 +116,32 @@ function GameTab(props: GameMenuProps): TemplateResult {
             onVolumeSample: props.onVolumeSample,
         },
         stickers,
-    })}${SettingsGroup([
-        status === null ? nothing : ConnectionRow(status, roundTrip ?? null),
-        leave === undefined ? nothing : LeaveRow(leave),
-    ])}`;
+    });
 }
 
 function SettingsPanel(props: GameMenuProps): TemplateResult {
-    const { backdrop, onBoardAppearance, onClose, onSelectTab, onWinds, tab } = props;
+    const {
+        backdrop,
+        leave,
+        onBoardAppearance,
+        onClose,
+        onSelectTab,
+        onWinds,
+        roundTrip,
+        status,
+        tab,
+    } = props;
     return html`${backdrop ? html`<div class="game-menu__backdrop" aria-hidden="true" @click=${onClose}></div>` : nothing}
         <div class="game-menu__panel" role="group" aria-label=${t("game.settings.title")}>
-            ${SettingsHeader({ onClose: (event) => closeFromHeader(event, onClose) })}
-            <div class="game-menu__body">
+            ${SettingsHeader({
+                onClose: (event) => closeFromHeader(event, onClose),
+                status: status === null ? undefined : ConnectionStatus(status, roundTrip ?? null),
+            })}
+            <div class="game-menu__tabs">
                 ${SettingsTabs({ current: tab, onSelect: onSelectTab, tabs: sharedTabLabels() })}
+                ${leave === undefined ? nothing : LeaveControl(leave)}
+            </div>
+            <div class="game-menu__body">
                 <div class="settings game-menu__tabpanel" role="group" data-tab=${tab} aria-labelledby="settings-tab-${tab}">
                     ${tab === "board" ? BoardSettings({ onBoardAppearance, onWinds }) : GameTab(props)}
                 </div>
@@ -166,20 +176,20 @@ function MoreIcon(): TemplateResult {
     </svg>`;
 }
 
-function LeaveRow(leave: NonNullable<GameMenuProps["leave"]>): TemplateResult {
+function LeaveControl(leave: NonNullable<GameMenuProps["leave"]>): TemplateResult {
     if (leave.kind === "link") {
         return html`<a
             href=${leave.href}
             role="button"
-            class="secondary settings__row game-menu__leave"
-        >${LeaveIcon()}<span class="settings__name">${t("common.back_to_lobby")}</span></a>`;
+            class="secondary game-menu__leave"
+        >${LeaveIcon()}<span>${t("common.back_to_lobby")}</span></a>`;
     }
     return html`<button
         type="button"
-        class="secondary settings__row game-menu__leave"
+        class="secondary game-menu__leave"
         aria-haspopup=${leave.asks ? "dialog" : nothing}
         @click=${leave.onLeave}
-    >${LeaveIcon()}<span class="settings__name">${t("game.settings.leave")}</span></button>`;
+    >${LeaveIcon()}<span>${t("game.settings.leave")}</span></button>`;
 }
 
 /** The row that opens the controls' help panel. */

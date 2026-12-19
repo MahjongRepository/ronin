@@ -68,7 +68,6 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
 
 function ignore(): void {}
 
-/** A connection state as the live game shows it: the cog's mark, and the open settings' connection row. */
 function ConnectionStoryView(story: ConnectionStory): TemplateResult {
     const status: SessionStatusDisplay = {
         label: t(story.label),
@@ -89,6 +88,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
                 rightClick: true,
             },
             keepAutoWin: { on: false, onToggle: ignore },
+            leave: { asks: true, kind: "leave", onLeave: ignore },
             onBoardAppearance: ignore,
             onClose: ignore,
             onLanguage: ignore,

@@ -217,14 +217,22 @@ section {
     border-radius: var(--ronin-corner-panel);
     box-shadow: var(--ronin-panel-shadow);
 
+    @media (height >= 600px) {
+        max-height: 86cqh;
+    }
+
     --menu-inset: 1rem;
+    --menu-close-glyph: 0.74rem;
+    --menu-close-inset: calc(
+        var(--menu-inset) - (var(--settings-hit) - var(--menu-close-glyph)) / 2
+    );
     --menu-more-h: 1rem;
 
     .settings-header {
-        padding: 0.5rem 0.5rem 0 var(--menu-inset);
+        padding: 0.5rem var(--menu-close-inset) 0 var(--menu-inset);
 
         @media (orientation: landscape) and (height <= 500px) {
-            padding: 0 0 0 var(--menu-inset);
+            padding-top: 0;
         }
     }
 }
@@ -237,10 +245,6 @@ section {
     padding: 0 var(--menu-inset);
     overflow-y: auto;
     overscroll-behavior: contain;
-
-    > .settings-tabs {
-        flex: none;
-    }
 
     &::after {
         position: relative;
@@ -280,18 +284,81 @@ section {
     }
 }
 
-/* The connection row reads as information, not a control: its value is text with a dot, like the other rows' values. */
-.game-menu__status {
-    display: inline-flex;
+.game-menu__tabs {
+    display: flex;
+    flex: none;
+    gap: 1rem;
     align-items: center;
+    margin: 0 var(--menu-inset);
+    border-bottom: 1px solid var(--settings-line);
+
+    > .settings-tabs[role="group"] {
+        flex: none;
+        align-self: stretch;
+        margin-bottom: -1px;
+        border-bottom: 0;
+
+        > .settings-tabs__tab {
+            margin-bottom: 0;
+        }
+    }
+}
+
+.game-menu__status {
+    flex: 1;
+    min-width: 0;
+    margin: 0 0.5rem 0 0.9rem;
+    overflow: hidden;
+    font-size: 1.25rem;
+    color: var(--settings-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.game-menu__status > :is(.game-menu__status-text, .game-menu__round-trip) {
+    font-size: var(--settings-font);
+}
+
+.game-menu__tabs > .game-menu__leave {
+    display: inline-flex;
+    flex: none;
     gap: 0.45rem;
+    align-items: center;
+    width: auto;
+    min-height: var(--settings-hit);
+    margin: 0 -0.6rem 0 auto;
+    padding: 0 0.6rem;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--settings-text);
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    box-shadow: none;
+
+    @media (hover: hover) {
+        &:hover {
+            background: var(--settings-hover);
+        }
+    }
+
+    &:active {
+        background: var(--settings-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--settings-accent);
+        outline-offset: -2px;
+    }
 }
 
 .game-menu__status-dot {
+    display: inline-block;
     width: 7px;
     height: 7px;
+    margin-right: 0.45rem;
+    vertical-align: 0.1em;
     border-radius: 50%;
-    flex: none;
 
     &.status-connected {
         background: var(--ronin-success);
@@ -313,8 +380,6 @@ section {
 
 .game-menu__round-trip {
     @include type.figures;
-
-    color: var(--ronin-text);
 }
 
 .game-menu__round-trip--slow {

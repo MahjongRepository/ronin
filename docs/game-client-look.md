@@ -529,9 +529,12 @@ A small cog at the right bar's top (the board's top-right corner where the bar i
 It reserves no room. While the connection status has something to say the cog carries a dot in its tone, so a drop shows
 without opening the menu.
 
-- Two tabs: Game (where it opens) holds sound, animations and stickers, then the controls and their help, the language,
-  and last the connection status and the way out; Board holds the tile indices, the winds and the dora's place, then the
-  tiles, then the table, then the reset. Every change applies at once.
+- Two lines stay above the scrolling rows on either tab: the title, the connection status and the close button, then
+  the tabs and the way out. The way out never sits beside the close button, so the two do not read as a pair; its text
+  and the cross end on the rows' right edge. Only a status too long for its line is cut short.
+- Two tabs: Game (where it opens) holds sound, animations and stickers, then the controls and their help, and last the
+  language; Board holds the tile indices, the winds and the dora's place, then the tiles, then the table, then the
+  reset. Every change applies at once.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared
   (`frontend/shared/src/settings.scss`, `settings-frame.ts`, `game-settings.ts`, `board-settings.ts`), so the menu wears
   the lobby's green, not the board's gold. Only the frame is the game's own: a panel under the cog that leaves the board
@@ -546,8 +549,8 @@ without opening the menu.
   other.
 - Every setting of the lobby's Game and Board tabs is in the menu on every page, a replay included, even one that acts
   only in a live game: a change there is for the next one.
-- A replay has the same cog and tabs, with a link back to the lobby. Its menu closes on the reader's own keys and
-  moves (`KEEPS_SETTINGS`), unlike live play's.
+- A replay has the same cog, header and tabs, with a link back to the lobby for the way out and no status. Its menu closes on
+  the reader's own keys and moves (`KEEPS_SETTINGS`), unlike live play's.
 
 ### Replay
 
