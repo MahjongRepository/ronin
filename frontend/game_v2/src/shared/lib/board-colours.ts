@@ -1,5 +1,5 @@
 import { type BoardAppearanceSetting, applyBoardAppearance } from "@ronin/shared/board-appearance";
-import { type LocalStore, localStore } from "@ronin/shared/local-store";
+import { type LocalStore, type StorageKey, localStore } from "@ronin/shared/local-store";
 
 import { backShadesOf } from "./back-shades";
 import { applyTableImage } from "./table-image";
@@ -110,7 +110,7 @@ function backProperties(base: string): readonly (readonly [string, string])[] {
     ];
 }
 
-function colourStore(key: string): LocalStore<string | null> {
+function colourStore(key: StorageKey): LocalStore<string | null> {
     return localStore<string | null>(
         key,
         (stored) => (typeof stored === "string" ? normalizeBoardColour(stored) : null),

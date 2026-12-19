@@ -4,13 +4,15 @@ export interface LocalStore<Value> {
     readonly save: (value: Value) => void;
 }
 
+export type StorageKey = `ronin.v2.${string}`;
+
 /**
  * A value kept in `localStorage` under `key`, a convenience of this browser: `read` turns whatever JSON is stored into
  * a value, and storage that is blocked, full or holds no JSON gives the fallback and keeps nothing, so a page works the
  * same without it.
  */
 export function localStore<Value>(
-    key: string,
+    key: StorageKey,
     read: (stored: unknown) => Value,
     fallback: Value,
 ): LocalStore<Value> {

@@ -2,7 +2,7 @@ export interface SoundSetting {
     readonly sound_on: boolean;
 }
 
-export const SOUND_SETTING_KEY = "Majiang.pref";
+export const SOUND_SETTING_KEY = "ronin.v2.sound";
 
 export const DEFAULT_SOUND_SETTING: SoundSetting = { sound_on: true };
 
