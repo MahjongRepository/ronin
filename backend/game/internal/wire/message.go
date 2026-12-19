@@ -38,13 +38,15 @@ func (e DecodeError) Unwrap() error {
 	return e.Err
 }
 
+const typicalFrameBytes = 16
+
 func Encode(m Map) ([]byte, error) {
 	err := liveProfile.validate(m, 0)
 	if err != nil {
 		return nil, err
 	}
 
-	return appendValue(nil, m), nil
+	return appendValue(make([]byte, 0, typicalFrameBytes), m), nil
 }
 
 func Decode(data []byte) (Map, error) {
