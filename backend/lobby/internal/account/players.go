@@ -80,9 +80,11 @@ func setAPIKeyHash(ctx context.Context, conn *sql.DB, userID, keyHash string) er
 	})
 }
 
-func savedCharacter(ctx context.Context, conn *sql.DB, userID string) (*int64, error) {
+const selectCharacterSQL = "SELECT character FROM players WHERE id = ?"
+
+func scanCharacter(row *sql.Row) (*int64, error) {
 	var saved *int64
-	err := conn.QueryRowContext(ctx, "SELECT character FROM players WHERE id = ?", userID).Scan(&saved)
+	err := row.Scan(&saved)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("read a player's character: %w", err)
 	}
@@ -102,7 +104,7 @@ func setCharacter(ctx context.Context, conn *sql.DB, userID string, character in
 func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string]int, error) {
 	characters := map[string]int{}
 	for _, userID := range userIDs {
-		saved, err := savedCharacter(ctx, conn, userID)
+		saved, err := scanCharacter(conn.QueryRowContext(ctx, selectCharacterSQL, userID))
 		if err != nil {
 			return nil, err
 		}

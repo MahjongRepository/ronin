@@ -1,7 +1,9 @@
 package account
 
 import (
+	"context"
 	"database/sql"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -22,11 +24,24 @@ type Accounts struct {
 	cfg     Config
 	sockets *Sockets
 	guests  *keyedRateLimiter
+
+	readSession   *sql.Stmt
+	readCharacter *sql.Stmt
 }
 
-func New(conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config) *Accounts {
+func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config) (*Accounts, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
+	}
+
+	readSession, err := conn.PrepareContext(ctx, selectLiveSessionSQL)
+	if err != nil {
+		return nil, fmt.Errorf("prepare the session read: %w", err)
+	}
+
+	readCharacter, err := conn.PrepareContext(ctx, selectCharacterSQL)
+	if err != nil {
+		return nil, fmt.Errorf("prepare the character read: %w", err)
 	}
 
 	return &Accounts{
@@ -35,7 +50,10 @@ func New(conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config) *Accounts {
 		cfg:     cfg,
 		sockets: sockets,
 		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
-	}
+
+		readSession:   readSession,
+		readCharacter: readCharacter,
+	}, nil
 }
 
 func (a *Accounts) Register(router *Router) {

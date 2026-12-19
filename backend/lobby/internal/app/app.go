@@ -97,13 +97,17 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	}
 
 	credentialSockets := account.NewSockets()
-	accounts := account.New(conn, site, credentialSockets, account.Config{
+	accounts, err := account.New(ctx, conn, site, credentialSockets, account.Config{
 		BcryptCost:      cfg.BcryptRounds,
 		CookieSecure:    cfg.CookieSecure,
 		DevMode:         cfg.DevMode(),
 		WSAllowedOrigin: cfg.WSAllowedOrigin,
 		Now:             cfg.Now,
 	})
+	if err != nil {
+		return nil, errors.Join(err, conn.Close())
+	}
+
 	mux := http.NewServeMux()
 	router := account.NewRouter(mux, accounts)
 	router.Public("GET /health", health(cfg))

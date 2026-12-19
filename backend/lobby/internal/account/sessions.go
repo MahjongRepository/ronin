@@ -41,13 +41,14 @@ func sessionExpiry(createdAt, now float64, isGuest bool) float64 {
 	return min(now+idleSeconds(isGuest), createdAt+sessionMaxAgeSeconds)
 }
 
+const selectLiveSessionSQL = "SELECT token_hash, user_id, username, is_guest, created_at, expires_at FROM sessions " +
+	"WHERE token_hash = ? AND expires_at > ?"
+
 func (a *Accounts) validSession(ctx context.Context, token string) (*session, error) {
 	tokenHash := hashToken(token)
 	now := a.now()
 	var s session
-	err := a.db.QueryRowContext(ctx,
-		"SELECT token_hash, user_id, username, is_guest, created_at, expires_at FROM sessions "+
-			"WHERE token_hash = ? AND expires_at > ?", tokenHash, now).Scan(
+	err := a.readSession.QueryRowContext(ctx, tokenHash, now).Scan(
 		&s.TokenHash, &s.UserID, &s.Username, &s.IsGuest, &s.CreatedAt, &s.ExpiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil

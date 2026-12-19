@@ -284,7 +284,7 @@ func (a *Accounts) describe(r *http.Request, p *Principal) (sessionDescription, 
 
 	user := &sessionUser{Username: p.Username, IsGuest: p.IsGuest}
 	if !p.IsGuest {
-		saved, err := savedCharacter(r.Context(), a.db, p.UserID)
+		saved, err := scanCharacter(a.readCharacter.QueryRowContext(r.Context(), p.UserID))
 		if err != nil {
 			return described, err
 		}
