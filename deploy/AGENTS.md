@@ -36,6 +36,9 @@ the user's request.
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
   deploy's first command). It interrupts no game running when it starts; only one created during the
   deploy can fall to the recreate, so report a game as interrupted only with evidence from that deploy.
+* **A release's deploy ends with maintenance mode off.** The release skill turns it on before the
+  release; once `spot-deploy` succeeds and the new version answers, turn it off without asking (the
+  skill's Step 9). After a failed deploy it stays on.
 * **Bounded shutdown.** Each server bounds its own graceful stop inside compose's `stop_grace_period`
   of 15 s, before docker's SIGKILL: the lobby drains its HTTP server, closes its sockets with 1012 and
   closes the database last within 14 s (`backend/lobby/cmd/lobby`); `docs/architecture.md` gives the

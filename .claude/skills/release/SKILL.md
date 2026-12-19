@@ -3,12 +3,12 @@ name: release
 description: Create a release with grouped changelog, summary, and code stats. Use when user wants to make a new release.
 model: opus
 disable-model-invocation: true
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git *), Bash(gh *), Bash(ssh *), Bash(sed *), Bash(grep *), Bash(rm *), Bash(make run-all-checks), Bash(bash bin/set-version.sh *)
+allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git *), Bash(gh *), Bash(ssh *), Bash(sed *), Bash(grep *), Bash(rm *), Bash(make run-all-checks), Bash(make -C deploy spot-deploy), Bash(curl *), Bash(bash bin/set-version.sh *)
 ---
 
-Choose the release version, set it on `main`, write the release summary and hand both to the `Create Release` workflow (`.github/workflows/create-release.yml`). The workflow never commits to `main`: it refuses a version that differs from the root `VERSION` file on `origin/main`, builds the notes (`bin/release-notes.sh`: the summary, commits grouped by prefix, code stats), fast-forwards `release`, creates the GitHub release and tag, and builds the image (`release.yml`). Between releases `main` stays at the last released version. Before the release starts, the skill turns on maintenance mode on the production server; deploying and turning it off stay manual.
+Choose the release version, set it on `main`, write the release summary and hand both to the `Create Release` workflow (`.github/workflows/create-release.yml`). The workflow never commits to `main`: it refuses a version that differs from the root `VERSION` file on `origin/main`, builds the notes (`bin/release-notes.sh`: the summary, commits grouped by prefix, code stats), fast-forwards `release`, creates the GitHub release and tag, and builds the image (`release.yml`). Between releases `main` stays at the last released version. Before the release starts, the skill turns on maintenance mode on the production server. Deploying waits for the user's word, and a deploy that finishes healthy turns maintenance off (Step 9).
 
-Run every step through to the end without asking the user for confirmation; stop only when a check fails.
+Run Steps 1-8 through to the end without asking the user for confirmation; stop only when a check fails.
 
 ## Step 1: Pre-flight checks
 
@@ -38,7 +38,7 @@ SSH_USER=$(sed -n 's/.*user: *"\([^"]*\)".*/\1/p' deploy/spot-env.prod.yml | hea
 ssh -o BatchMode=yes "$SSH_USER@$HOST" 'make -C /opt/ronin maintenance-on'
 ```
 
-It must print `Maintenance mode is on`; otherwise abort and report the output. From here on, every abort and the final report tell the user that maintenance mode is on and how to turn it off: `ssh <user>@<host> 'make -C /opt/ronin maintenance-off'`.
+It must print `Maintenance mode is on`; otherwise abort and report the output. From here on, every abort tells the user that maintenance mode is on and how to turn it off: `ssh <user>@<host> 'make -C /opt/ronin maintenance-off'`.
 
 ## Step 3: Find the latest tag
 
@@ -98,4 +98,17 @@ If the run fails, report the failing step's log (`gh run view <run-id> --log-fai
 ## Step 8: Clean up and report
 
 1. Delete `release-tmp.md`
-2. Report success: the version and why that level, the GitHub release link (`gh release view <version> --json url -q .url`), the workflow run link, that deploying is manual — `make -C deploy spot-deploy`, and that maintenance mode is on until the user turns it off after the deploy (`ssh <user>@<host> 'make -C /opt/ronin maintenance-off'`)
+2. Report success: the version and why that level, the GitHub release link (`gh release view <version> --json url -q .url`), the workflow run link, and that production is in maintenance mode until the deploy, which starts when the user says `deploy`. For a user who deploys by hand, give one command that does both: `make -C deploy spot-deploy && ssh <user>@<host> 'make -C /opt/ronin maintenance-off'`
+
+## Step 9: Deploy, when the user asks
+
+1. Run `make -C deploy spot-deploy`. It refuses by itself while games are live, backs up first and checks that both servers are healthy.
+2. Check that `/health` on the public domain reports the released version.
+3. Turn maintenance mode off without asking; the request to deploy covers it (`HOST` and `SSH_USER` as in Step 2, set again in the same command):
+   ```bash
+   ssh -o BatchMode=yes "$SSH_USER@$HOST" 'make -C /opt/ronin maintenance-off'
+   ```
+   It must print `Maintenance mode is off`.
+4. Report the live version and that maintenance mode is off.
+
+If the deploy fails or the version is wrong, leave maintenance mode on and report the failure.
