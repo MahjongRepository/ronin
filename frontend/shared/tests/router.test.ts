@@ -156,6 +156,28 @@ describe("startRouter", () => {
         expect(otherMount).toHaveBeenCalledOnce();
     });
 
+    it("leaves the mounted view alone on a claimed pop and resolves an unclaimed one", () => {
+        const unmount = vi.fn();
+        const mount = vi.fn<Route["mount"]>(() => unmount);
+        const claimPop = vi.fn(() => true);
+        history.replaceState(null, "", "/settings");
+        startRouter(
+            document.createElement("div"),
+            [{ mount, pattern: /^\/settings$/ }],
+            vi.fn(),
+            claimPop,
+        );
+
+        window.dispatchEvent(new PopStateEvent("popstate"));
+        expect(unmount).not.toHaveBeenCalled();
+        expect(mount).toHaveBeenCalledOnce();
+
+        claimPop.mockReturnValue(false);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+        expect(unmount).toHaveBeenCalledOnce();
+        expect(mount).toHaveBeenCalledTimes(2);
+    });
+
     it("redraws the mounted view in place on rerender", () => {
         const view = { rerender: vi.fn(), unmount: vi.fn() };
         const mount = vi.fn<Route["mount"]>(() => view);

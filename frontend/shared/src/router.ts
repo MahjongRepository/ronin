@@ -133,6 +133,7 @@ export function startRouter(
     host: HTMLElement,
     routes: readonly Route[],
     onUnmatched: () => void,
+    claimPop?: () => boolean,
 ): Router {
     let mounted: MountedView | null = null;
     let mountedRoute: Route | null = null;
@@ -169,7 +170,11 @@ export function startRouter(
         resolve();
     }
 
-    window.addEventListener("popstate", resolve);
+    window.addEventListener("popstate", () => {
+        if (!claimPop?.()) {
+            resolve();
+        }
+    });
     resolve();
     return { navigate, rerender: () => mounted?.rerender() };
 }

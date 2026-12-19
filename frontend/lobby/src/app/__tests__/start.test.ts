@@ -42,6 +42,69 @@ function answerSessionWith(user: unknown): void {
     );
 }
 
+class SilentWebSocket extends EventTarget {
+    close(): void {}
+}
+
+function answerRoomsOnce(): void {
+    const rooms = [
+        {
+            name: "Jade Crane",
+            num_ai_players: 3,
+            player_count: 1,
+            players: [{ is_bot: false, name: "alice" }],
+            room_id: "room-1",
+        },
+    ];
+    let answered = false;
+    vi.stubGlobal(
+        "fetch",
+        vi.fn((path: string) => {
+            if (path !== "/api/lobby/rooms" || answered) {
+                return new Promise<Response>(() => {});
+            }
+            answered = true;
+            return Promise.resolve(
+                Response.json({ lobby_ws_url: "ws://lobby", my_room: null, rooms }),
+            );
+        }),
+    );
+}
+
+function showsLoadedRooms(host: HTMLElement): boolean {
+    return host.textContent.includes("Jade Crane");
+}
+
+async function startLobbyHomeWithLoadedRooms(): Promise<HTMLElement> {
+    const host = shellHost();
+    seedSession({ limits: LIMITS, user: { character: 1, is_guest: false, username: "dev" } });
+    answerRoomsOnce();
+    vi.stubGlobal("WebSocket", SilentWebSocket);
+    const start = await freshStartLobbyApp();
+    start(host);
+    await vi.waitFor(() => expect(showsLoadedRooms(host)).toBe(true));
+    return host;
+}
+
+function openSettingsFromMenu(): void {
+    document.querySelector<HTMLElement>('.lobby-account-panel a[href="/settings"]')?.click();
+}
+
+function openSettingsRecordingEntries(): { dialogEntry: unknown; pageEntry: unknown } {
+    const replace = vi.spyOn(history, "replaceState");
+    openSettingsFromMenu();
+    return { dialogEntry: history.state, pageEntry: replace.mock.calls[0][0] };
+}
+
+function closeSettingsByButton(): void {
+    document.querySelector<HTMLElement>('dialog button[aria-label="Close"]')?.click();
+}
+
+function popTo(state: unknown, path: string): void {
+    history.replaceState(state, "", path);
+    dispatchEvent(new PopStateEvent("popstate", { state }));
+}
+
 const SHELL_META = `
     <meta name="csrf-token" content="token">
     <meta name="ronin-app-version" content="dev">
@@ -121,28 +184,51 @@ describe("startLobbyApp", () => {
         expect(canCreateTable(host)).toBe(true);
     });
 
-    it("opens settings from the account menu in a dialog over the page, which stays mounted", async () => {
-        const host = shellHost();
-        history.replaceState(null, "", "/games");
-        const dev = { character: null, is_guest: false, username: "dev" };
-        seedSession({ limits: LIMITS, user: dev });
-        answerSessionWith(dev);
-        const start = await freshStartLobbyApp();
-        start(host);
-        const page = host.firstElementChild;
+    it("opens settings from the account menu over the page, which stays mounted, and steps back when the button closes them", async () => {
+        const host = await startLobbyHomeWithLoadedRooms();
+        const back = vi.spyOn(history, "back").mockImplementation(() => {});
 
-        document.querySelector<HTMLElement>('.lobby-account-panel a[href="/settings"]')?.click();
+        openSettingsFromMenu();
 
         const dialog = document.querySelector("dialog");
         expect(dialog?.open).toBe(true);
         expect(dialog?.querySelector("#settings-panel")).not.toBeNull();
-        expect(page?.isConnected).toBe(true);
-        expect(location.pathname).toBe("/games");
+        expect(showsLoadedRooms(host)).toBe(true);
+        expect(location.pathname).toBe("/");
 
-        dialog?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+        closeSettingsByButton();
 
         expect(document.querySelector("#settings-panel")).toBeNull();
-        expect(page?.isConnected).toBe(true);
+        expect(showsLoadedRooms(host)).toBe(true);
+        expect(back).toHaveBeenCalledOnce();
+    });
+
+    it("closes settings on Back and reopens them on Forward without remounting the page", async () => {
+        const host = await startLobbyHomeWithLoadedRooms();
+        const back = vi.spyOn(history, "back").mockImplementation(() => {});
+        const { dialogEntry, pageEntry } = openSettingsRecordingEntries();
+
+        popTo(pageEntry, "/");
+        expect(document.querySelector("dialog")).toBeNull();
+        popTo(dialogEntry, "/");
+        expect(document.querySelector("dialog")?.open).toBe(true);
+
+        expect(showsLoadedRooms(host)).toBe(true);
+        expect(back).not.toHaveBeenCalled();
+    });
+
+    it("dismisses settings on a route mount without stepping back, then resolves their old entry", async () => {
+        const host = await startLobbyHomeWithLoadedRooms();
+        const back = vi.spyOn(history, "back").mockImplementation(() => {});
+        const { pageEntry } = openSettingsRecordingEntries();
+
+        popTo(null, "/games");
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(host.querySelector(".lobby-create-btn")).toBeNull();
+        popTo(pageEntry, "/");
+
+        expect(host.querySelector(".lobby-create-btn")).not.toBeNull();
+        expect(back).not.toHaveBeenCalled();
     });
 
     it("replaces the first-character picker with the tables once a loaded session has a character", async () => {

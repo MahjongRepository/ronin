@@ -34,7 +34,11 @@ navigation.
   through the API. The API token (`settings/api-token.ts`) is shown once, from the
   POST's answer, and never fetched again.
 * **Dialogs** (`lobby-dialog.ts`) live on `<body>`, outside `#lobby-spa`, so a view's unmount does not remove them.
-  Each owner registers its own dismissal, and a route mount and a game handoff dismiss them all.
+  Each owner registers its own dismissal, and a route mount, an in-place address update and a game handoff dismiss
+  them all.
+* The settings dialog owns the history entries it pushed, by an id in their state, and claims pops onto them through the
+  router's pop hook, so Back closes it and Forward reopens it without a remount. A forced dismissal drops the id before
+  closing and never calls `history.back()`, which could leave a room that has just mounted.
 * **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
   storybook is a development-only route; production ships none of it.
 
@@ -70,8 +74,10 @@ A page that holds a lobby socket binds it to `page-lifetime.ts`:
 
 A page leaves for the game with `location.replace`, and the room's Leave table goes to the lobby with
 an in-place navigation that replaces the history entry, so Back never restores a page whose rejoin
-would only hand the user the same game or seat again. For the same reason the room view never reloads
-for a language change.
+would only hand the user the same game or seat again. The one exception is a game that starts with settings open:
+the dismissed dialog leaves the room's entry under the game, so the first Back loads the room, which hands the player
+back to the game, or says the table is gone once it is over. For the same reason the room view never reloads for a
+language change.
 
 ## Build
 

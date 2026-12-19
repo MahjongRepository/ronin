@@ -1,4 +1,10 @@
-import { type Route, interceptLinks, startRouter } from "@ronin/shared/router";
+import {
+    type MountedView,
+    type Route,
+    type Unmount,
+    interceptLinks,
+    startRouter,
+} from "@ronin/shared/router";
 import { render } from "lit-html";
 
 import { type Chrome, type ChromeMounts, startChrome } from "@/app/chrome";
@@ -21,6 +27,20 @@ function findChromeMounts(host: HTMLElement): ChromeMounts | null {
     return { footer, nav, notice: host.querySelector<HTMLElement>("[data-browser-notice]") };
 }
 
+function withDismissalOnUpdate(mounted: Unmount | MountedView): Unmount | MountedView {
+    if (typeof mounted === "function" || mounted.update === undefined) {
+        return mounted;
+    }
+    const { update } = mounted;
+    return {
+        ...mounted,
+        update(url) {
+            dismissLobbyDialogs();
+            update(url);
+        },
+    };
+}
+
 function withChromeRender(
     routes: readonly Route[],
     chrome: Chrome,
@@ -32,7 +52,7 @@ function withChromeRender(
             const mounted = route.mount(host, params, url);
             afterMount();
             chrome.render();
-            return mounted;
+            return withDismissalOnUpdate(mounted);
         },
         pattern: route.pattern,
     }));
@@ -82,7 +102,7 @@ function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): vo
         render(pageFailedView(), host);
         chrome.render();
     }
-    const router = startRouter(host, routes, showUnmatched);
+    const router = startRouter(host, routes, showUnmatched, settingsDialog.claimPop);
     started = true;
     interceptLinks(router, routes);
     if (seededSession === null) {

@@ -7,6 +7,7 @@ import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 import { mountSettingsView } from "@/settings";
 
 export interface SettingsDialog {
+    readonly claimPop: () => boolean;
     readonly open: () => void;
     readonly rerender: () => void;
 }
@@ -16,7 +17,40 @@ interface ShownSettings {
     readonly view: MountedView;
 }
 
+interface DialogHistoryEntry {
+    readonly id: string;
+    readonly open: boolean;
+}
+
 const TITLE_ID = "settings-dialog-title";
+
+function newEntryId(): string {
+    return crypto.getRandomValues(new Uint32Array(4)).join("-");
+}
+
+function isDialogHistoryEntry(entry: unknown): entry is DialogHistoryEntry {
+    return (
+        typeof entry === "object" &&
+        entry !== null &&
+        "id" in entry &&
+        typeof entry.id === "string" &&
+        "open" in entry &&
+        typeof entry.open === "boolean"
+    );
+}
+
+function currentDialogEntry(): DialogHistoryEntry | null {
+    const state: unknown = window.history.state;
+    if (typeof state !== "object" || state === null || !("settingsDialog" in state)) {
+        return null;
+    }
+    return isDialogHistoryEntry(state.settingsDialog) ? state.settingsDialog : null;
+}
+
+function pushDialogEntries(id: string): void {
+    window.history.replaceState({ settingsDialog: { id, open: false } }, "");
+    window.history.pushState({ settingsDialog: { id, open: true } }, "");
+}
 
 function closeIcon(): TemplateResult {
     return html`<svg
@@ -68,8 +102,14 @@ function mountBody(dialog: HTMLDialogElement, setLanguage: (locale: Locale) => v
 
 export function createSettingsDialog(setLanguage: (locale: Locale) => void): SettingsDialog {
     let shown: ShownSettings | null = null;
+    let ownedId: string | null = null;
 
-    function open(): void {
+    function ownedEntry(): DialogHistoryEntry | null {
+        const entry = currentDialogEntry();
+        return entry !== null && entry.id === ownedId ? entry : null;
+    }
+
+    function show(): void {
         if (shown !== null) {
             return;
         }
@@ -81,9 +121,36 @@ export function createSettingsDialog(setLanguage: (locale: Locale) => void): Set
             onClose: () => {
                 shown?.view.unmount();
                 shown = null;
+                if (ownedEntry()?.open) {
+                    window.history.back();
+                }
             },
         });
         shown = { dialog, view: mountBody(dialog, setLanguage) };
+    }
+
+    function open(): void {
+        ownedId = newEntryId();
+        pushDialogEntries(ownedId);
+        show();
+    }
+
+    function claimPop(): boolean {
+        const entry = ownedEntry();
+        if (entry === null) {
+            return false;
+        }
+        if (entry.open) {
+            show();
+        } else {
+            shown?.dialog.close();
+        }
+        return true;
+    }
+
+    function dismissLeavingHistoryAlone(): void {
+        ownedId = null;
+        shown?.dialog.close();
     }
 
     function rerender(): void {
@@ -93,6 +160,6 @@ export function createSettingsDialog(setLanguage: (locale: Locale) => void): Set
         }
     }
 
-    registerDialogDismissal(() => shown?.dialog.close());
-    return { open, rerender };
+    registerDialogDismissal(dismissLeavingHistoryAlone);
+    return { claimPop, open, rerender };
 }
