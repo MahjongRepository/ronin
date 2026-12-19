@@ -1,12 +1,18 @@
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import {
+    AUTO_WIN_SETTING_KEY,
+    DEFAULT_AUTO_WIN_SETTING,
+    DEFAULT_INPUT_SETTING,
     DEFAULT_STICKER_SETTING,
     type GameSound,
+    INPUT_SETTING_KEY,
     STICKER_SETTING_KEY,
     type SoundCue,
     type SoundSetting,
     motionSettingStore,
+    readAutoWinSetting,
+    readInputSetting,
     readStickerSetting,
 } from "@/entities/client";
 import {
@@ -243,8 +249,14 @@ export function mountReplay(
     const { copied, copyText, refuseCopies } = fakeClipboard();
     const opened: string[] = [];
     const dispose = mountReplayView(host, "g1", {
+        autoWinSetting: localStore(
+            AUTO_WIN_SETTING_KEY,
+            readAutoWinSetting,
+            DEFAULT_AUTO_WIN_SETTING,
+        ),
         clock: steadyClockOn(clock),
         copyText,
+        inputSetting: localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING),
         links,
         location,
         motionSetting: motionSettingStore(),

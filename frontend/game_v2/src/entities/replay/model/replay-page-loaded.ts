@@ -1,4 +1,4 @@
-import { type SettingsMenuCommand, stepSettingsMenu } from "@/entities/client";
+import { type InputSetting, type SettingsMenuCommand, stepSettingsMenu } from "@/entities/client";
 import { type ReplayMoves } from "@/entities/replay/lib/replay-display";
 import { handNotation } from "@/entities/replay/model/hand-notation";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
@@ -286,6 +286,10 @@ function stepRoundList(screen: LoadedReplayScreen, event: Timed<RoundListInput>)
     }
 }
 
+function withInput(screen: LoadedReplayScreen, input: InputSetting): LoadedStep {
+    return { effects: [{ input, kind: "save_input" }], screen: { ...screen, input } };
+}
+
 /** The settings menu opened or closed, or one of its switches turned, which the view keeps in this browser. */
 function stepSettings(screen: LoadedReplayScreen, command: SettingsMenuCommand): LoadedStep {
     const { menu, saved } = stepSettingsMenu(
@@ -334,6 +338,9 @@ const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "toggle_sound",
     "toggle_animations",
     "toggle_stickers_on",
+    "toggle_right_click",
+    "toggle_key_hints",
+    "toggle_keep_auto_win",
     "tick",
     "hand_copy",
     "page_hide",
@@ -383,6 +390,22 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         }
         case "page_hide": {
             return quiet(screen.observe === null ? paused(unheld(screen)) : unheld(screen));
+        }
+        case "toggle_right_click": {
+            return withInput(screen, {
+                ...screen.input,
+                rightClick: !screen.input.rightClick,
+            });
+        }
+        case "toggle_key_hints": {
+            return withInput(screen, { ...screen.input, keyHints: !screen.input.keyHints });
+        }
+        case "toggle_keep_auto_win": {
+            const keep = !screen.keepAutoWin;
+            return {
+                effects: [{ keep, kind: "save_keep_auto_win" }],
+                screen: { ...screen, keepAutoWin: keep },
+            };
         }
         default: {
             return stepSettings(screen, event);

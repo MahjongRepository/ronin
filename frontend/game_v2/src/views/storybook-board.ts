@@ -102,6 +102,13 @@ function storyMenu(): TemplateResult {
     return GameMenu({
         animationsOn: true,
         backdrop: false,
+        input: {
+            keyHints: false,
+            onToggle: () => {},
+            onToggleKeyHints: () => {},
+            rightClick: true,
+        },
+        keepAutoWin: { on: false, onToggle: () => {} },
         onBoardAppearance: () => {},
         onClose: () => {},
         onLanguage: () => {},

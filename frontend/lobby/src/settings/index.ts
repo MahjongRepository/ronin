@@ -4,6 +4,11 @@ import {
     readAutoWinSetting,
 } from "@ronin/shared/auto-win-setting";
 import {
+    type BoardAppearanceChange,
+    applyBoardAppearanceChange,
+    restoreBoardSettings,
+} from "@ronin/shared/board-colours";
+import {
     DEFAULT_INPUT_SETTING,
     INPUT_SETTING_KEY,
     readInputSetting,
@@ -22,13 +27,16 @@ import {
     STICKER_SETTING_KEY,
     readStickerSetting,
 } from "@ronin/shared/sticker-setting";
+import { cancelTableImageLoads } from "@ronin/shared/table-image";
+import { type WindScript, applyWindScript, restoreWindScript } from "@ronin/shared/winds";
+import { nothing, render as renderTemplate } from "lit-html";
 
 import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
 import { type DormSection, startDormSection } from "@/settings/dorm";
 import {
     type SettingsPresentation,
     type SettingsTab,
-    type SettingsTabs,
+    type SettingsTabViews,
     renderSettings,
 } from "@/settings/ui";
 
@@ -60,7 +68,7 @@ function accountTabs(
     sections: AccountSections,
     current: SettingsTab,
     onSelect: (tab: SettingsTab) => void,
-): SettingsTabs {
+): SettingsTabViews {
     const { apiToken, dorm } = sections;
     return {
         api: apiToken.available() ? apiToken.template() : null,
@@ -111,36 +119,52 @@ export function mountSettingsView(
         const input = inputStore.load();
         const autoWin = autoWinStore.load();
         renderSettings(host, {
-            animations: {
-                on: motion.animations,
-                onToggle: saveAndRender(() => motionStore.save({ animations: !motion.animations })),
+            board: {
+                onBoardAppearance: (change: BoardAppearanceChange) => {
+                    applyBoardAppearanceChange(change);
+                    render();
+                },
+                onWinds: (script: WindScript) => {
+                    applyWindScript(script);
+                    render();
+                },
             },
-            input: {
-                keyHints: input.keyHints,
-                onToggle: saveAndRender(() =>
-                    inputStore.save({ ...input, rightClick: !input.rightClick }),
-                ),
-                onToggleKeyHints: saveAndRender(() =>
-                    inputStore.save({ ...input, keyHints: !input.keyHints }),
-                ),
-                rightClick: input.rightClick,
+            game: {
+                animations: {
+                    on: motion.animations,
+                    onToggle: saveAndRender(() =>
+                        motionStore.save({ animations: !motion.animations }),
+                    ),
+                },
+                input: {
+                    keyHints: input.keyHints,
+                    onToggle: saveAndRender(() =>
+                        inputStore.save({ ...input, rightClick: !input.rightClick }),
+                    ),
+                    onToggleKeyHints: saveAndRender(() =>
+                        inputStore.save({ ...input, keyHints: !input.keyHints }),
+                    ),
+                    rightClick: input.rightClick,
+                },
+                keepAutoWin: {
+                    on: autoWin.keepBetweenRounds,
+                    onToggle: saveAndRender(() =>
+                        autoWinStore.save({ keepBetweenRounds: !autoWin.keepBetweenRounds }),
+                    ),
+                },
+                onLanguage: deps.setLanguage,
+                sound: {
+                    on: sound.sound_on,
+                    onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
+                },
+                stickers: {
+                    on: stickers.stickers,
+                    onToggle: saveAndRender(() =>
+                        stickerStore.save({ stickers: !stickers.stickers }),
+                    ),
+                },
             },
-            keepAutoWin: {
-                on: autoWin.keepBetweenRounds,
-                onToggle: saveAndRender(() =>
-                    autoWinStore.save({ keepBetweenRounds: !autoWin.keepBetweenRounds }),
-                ),
-            },
-            onLanguage: deps.setLanguage,
             presentation,
-            sound: {
-                on: sound.sound_on,
-                onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
-            },
-            stickers: {
-                on: stickers.stickers,
-                onToggle: saveAndRender(() => stickerStore.save({ stickers: !stickers.stickers })),
-            },
             tabs: accountTabs(sections, tab, (next) => {
                 tab = next;
                 if (presentation === "page") {
@@ -151,8 +175,17 @@ export function mountSettingsView(
         });
     }
 
+    restoreWindScript();
+    restoreBoardSettings();
     let tab = initialTab(url);
     const sections = startAccountSections(render);
     render();
-    return { rerender: render, unmount: sections.dispose };
+    return {
+        rerender: render,
+        unmount: () => {
+            sections.dispose();
+            cancelTableImageLoads();
+            renderTemplate(nothing, host);
+        },
+    };
 }

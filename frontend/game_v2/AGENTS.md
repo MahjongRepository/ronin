@@ -48,7 +48,8 @@ gives way.
   reducer or state. The wind letters' script (`deps.setWinds`) and the board appearance (`deps.setBoardAppearance`: tile
   indices, dora placement) are page attributes set the same way, never client state; `frontend/shared/src/winds.ts`
   and `board-appearance.ts` say how each persists.
-  The Board tab's game-only choices go through the same `setBoardAppearance`.
+  The Board tab's other choices go through the same `setBoardAppearance`; its rows and stores live in `frontend/shared`,
+  since the lobby's settings show them too.
 
 ## Structure
 
@@ -88,7 +89,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   outline when they are made, and centring them by ink weight would push calligraphic faces (西, 南, the man numerals)
   visibly off centre. FluffyStuff's sprite centres and scales its faces by ink weight (`scripts/build-tile-sprite.ts`). Its symbols
   draw past their 300 x 400 art box, so a wide glyph is cut only by the tile's outline. The first set in
-  `shared/lib/tile-sets.ts` is the default, which the game server's tile images, the surround's wallpaper
+  `frontend/shared/src/tile-sets.ts` is the default, which the game server's tile images, the surround's wallpaper
   (`npm run motif`) and `index.html`'s preload use. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. The injected sprite stays a rendered zero-size
   `<svg>`, never hidden: gradients, masks and clips inside `display: none` paint

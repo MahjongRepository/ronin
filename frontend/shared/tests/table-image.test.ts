@@ -1,12 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
 import {
     applyTableImage,
     normalizeTableImage,
     pageTableImage,
     preloadTableImage,
     restoreTableImage,
-} from "@/shared/lib";
+} from "@ronin/shared/table-image";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const KEY = "ronin.v2.table-image";
 

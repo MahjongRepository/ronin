@@ -71,7 +71,7 @@ type securityHeaders struct {
 }
 
 func newSecurityHeaders(viteDevURL string) securityHeaders {
-	var viteScript, viteConnect, viteImg, viteImgSource string
+	var viteScript, viteConnect string
 	if viteDevURL != "" {
 		wsScheme := "ws"
 		if u, err := url.Parse(viteDevURL); err == nil {
@@ -83,17 +83,15 @@ func newSecurityHeaders(viteDevURL string) securityHeaders {
 		}
 
 		viteScript = " " + viteDevURL
-		viteImg = "img-src 'self' " + viteDevURL + "; "
-		viteImgSource = " " + viteDevURL
 	}
 
 	common := "default-src 'self'; script-src 'self'" + viteScript + "; style-src 'self' 'unsafe-inline'" +
-		viteScript + "; font-src 'self'; "
+		viteScript + "; font-src 'self'; img-src 'self' https:" + viteScript + "; "
 	tail := "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
 
 	return securityHeaders{
-		lobbyCSP: common + viteImg + "connect-src 'self'" + viteConnect + "; " + tail,
-		gameCSP: common + "img-src 'self' https:" + viteImgSource + "; connect-src 'self' ws: wss:" + viteConnect +
+		lobbyCSP: common + "connect-src 'self'" + viteConnect + "; " + tail,
+		gameCSP: common + "connect-src 'self' ws: wss:" + viteConnect +
 			"; " + tail,
 	}
 }

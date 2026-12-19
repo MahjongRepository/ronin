@@ -60,6 +60,8 @@
     --ronin-surface-elevated: #1a2627;
     --ronin-surface-overlay: #203032;
     --ronin-dim: rgb(8 15 17 / 62%);
+    --ronin-table-fill: #23513e;
+    --ronin-back: #dcb547;
     --ronin-border: #2b3a3b;
     --ronin-edge: color-mix(in srgb, white 6%, transparent);
     --ronin-border-subtle: #1c2829;
@@ -151,7 +153,7 @@ a[role="button"] {
     outline-offset: 2px;
 }
 
-[role="group"]:has(:focus-visible) {
+[role="group"]:not(.settings *, .settings-tabs):has(:focus-visible) {
     outline: 2px solid var(--pico-primary);
     outline-offset: 2px;
 

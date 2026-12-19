@@ -1,6 +1,7 @@
 import { assert } from "vitest";
 
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { DEFAULT_INPUT_SETTING } from "@/entities/client";
 import {
     DEFAULT_REPLAY_PREFS,
     type LoadedReplayScreen,
@@ -38,6 +39,8 @@ export function opened(
         opening: {
             animationsOn,
             autoplay,
+            input: DEFAULT_INPUT_SETTING,
+            keepAutoWin: false,
             prefs,
             roundListOpen: false,
             search,

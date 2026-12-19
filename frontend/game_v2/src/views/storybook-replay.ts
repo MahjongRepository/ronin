@@ -1,6 +1,12 @@
 import { encode } from "@msgpack/msgpack";
 
-import { DEFAULT_STICKER_SETTING, type GameSound, systemMotionSetting } from "@/entities/client";
+import {
+    DEFAULT_AUTO_WIN_SETTING,
+    DEFAULT_INPUT_SETTING,
+    DEFAULT_STICKER_SETTING,
+    type GameSound,
+    systemMotionSetting,
+} from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
 import { readReplayFile } from "@/entities/table";
 import { type LoadReplay, type ObserveFetch, type ReplayFetch } from "@/shared/api";
@@ -237,9 +243,11 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             return;
         }
         dispose = mountReplayView(host, "story", {
+            autoWinSetting: { load: () => DEFAULT_AUTO_WIN_SETTING, save: () => {} },
             autoplay: story.autoplay ?? false,
             clock: story.clock ?? browserClock,
             copyText: (text) => navigator.clipboard.writeText(text),
+            inputSetting: { load: () => DEFAULT_INPUT_SETTING, save: () => {} },
             links: {
                 aiReview: "data:application/json,%7B%7D",
                 history: getLobbyHistoryUrl(),

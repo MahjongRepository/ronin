@@ -1,26 +1,42 @@
+import { applyBoardAppearanceChange } from "@ronin/shared/board-colours";
+import { BoardSettings } from "@ronin/shared/board-settings";
+import { applyTileSet } from "@ronin/shared/tile-set";
+import { applyWindScript } from "@ronin/shared/winds";
+import { nothing, render } from "lit-html";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { applyWindScript } from "@/shared/i18n";
-import { applyBoardAppearanceChange, applyTileSet } from "@/shared/lib";
-import { mountBoardPreview } from "@/views/board-preview";
-
-const mounted: { readonly host: HTMLElement; readonly dispose: () => void }[] = [];
+const mounted: HTMLElement[] = [];
 
 afterEach(() => {
-    for (const page of mounted.splice(0)) {
-        page.dispose();
-        page.host.remove();
+    for (const host of mounted.splice(0)) {
+        render(nothing, host);
+        host.remove();
     }
 });
 
-function mountPage(): HTMLElement {
+function mountRows(): HTMLElement {
     const host = document.createElement("div");
+    host.className = "settings";
     document.body.append(host);
-    const dispose = mountBoardPreview(host, {
-        setBoardAppearance: applyBoardAppearanceChange,
-        setWinds: applyWindScript,
-    });
-    mounted.push({ dispose, host });
+    mounted.push(host);
+
+    function draw(): void {
+        render(
+            BoardSettings({
+                onBoardAppearance: (change) => {
+                    applyBoardAppearanceChange(change);
+                    draw();
+                },
+                onWinds: (script) => {
+                    applyWindScript(script);
+                    draw();
+                },
+            }),
+            host,
+        );
+    }
+
+    draw();
     return host;
 }
 
@@ -76,6 +92,7 @@ interface ImageState {
     readonly stored: string | null;
     readonly applyDisabled: boolean | undefined;
     readonly errorHidden: HTMLElement["hidden"] | undefined;
+    readonly preview: string | null | undefined;
     readonly removable: boolean;
 }
 
@@ -83,6 +100,9 @@ function imageState(host: HTMLElement): ImageState {
     return {
         applyDisabled: host.querySelector<HTMLButtonElement>(".board-image__apply")?.disabled,
         errorHidden: host.querySelector<HTMLElement>(".board-image__error")?.hidden,
+        preview: host
+            .querySelector('.board-image__preview[referrerpolicy="no-referrer"]')
+            ?.getAttribute("src"),
         removable: host.querySelector(".board-image__remove") !== null,
         shown: document.documentElement.style.getPropertyValue("--ronin-table-image"),
         stored: localStorage.getItem("ronin.v2.table-image"),
@@ -92,6 +112,7 @@ function imageState(host: HTMLElement): ImageState {
 const NO_IMAGE: ImageState = {
     applyDisabled: true,
     errorHidden: true,
+    preview: undefined,
     removable: false,
     shown: "",
     stored: null,
@@ -107,20 +128,20 @@ function tableColourLocked(host: HTMLElement): boolean[] {
 }
 
 function resetBoard(host: HTMLElement): void {
-    host.querySelector<HTMLElement>(".board-reset")?.click();
+    host.querySelector<HTMLElement>(".settings__reset")?.click();
 }
 
 function pressedTileSets(host: HTMLElement): string[] {
     return Array.from(
-        host.querySelectorAll<HTMLElement>('.board-tile-set__option[aria-pressed="true"]'),
+        host.querySelectorAll<HTMLElement>('[data-tile-set][aria-pressed="true"]'),
         (option) => option.dataset.tileSet ?? "",
     );
 }
 
-describe("board preview", () => {
+describe("BoardSettings", () => {
     it("clears a failed image's message and a pending image's busy Apply on reset", async () => {
         stubPendingImages();
-        const host = mountPage();
+        const host = mountRows();
         submitImage(host, "https://example.com/broken.jpg");
         await settle(PendingImage.made[0], "error");
 
@@ -136,10 +157,8 @@ describe("board preview", () => {
 
     it("marks Ronin pressed again when a failed FluffyStuff load hands the choice back, with no redraw", () => {
         onTestFinished(() => localStorage.removeItem("ronin.v2.tile-set"));
-        const host = mountPage();
-        host.querySelector<HTMLElement>(
-            '.board-tile-set__option[data-tile-set="fluffy-stuff"]',
-        )?.click();
+        const host = mountRows();
+        host.querySelector<HTMLElement>('[data-tile-set="fluffy-stuff"]')?.click();
         const picked = pressedTileSets(host);
         applyTileSet("ronin");
 
@@ -149,7 +168,7 @@ describe("board preview", () => {
 
     it("applies a table image only once it has loaded, and keeps the table when one fails to load", async () => {
         stubPendingImages();
-        const host = mountPage();
+        const host = mountRows();
 
         submitImage(host, "https://example.com/felt.jpg");
         const loading = imageState(host);
@@ -163,6 +182,7 @@ describe("board preview", () => {
         const felt: ImageState = {
             applyDisabled: false,
             errorHidden: true,
+            preview: "https://example.com/felt.jpg",
             removable: true,
             shown: 'url("https://example.com/felt.jpg")',
             stored: '"https://example.com/felt.jpg"',
@@ -176,7 +196,7 @@ describe("board preview", () => {
 
     it("drops a slow load once the address is edited and loads the edited one on Enter", async () => {
         stubPendingImages();
-        const host = mountPage();
+        const host = mountRows();
 
         submitImage(host, "https://example.com/slow.jpg");
         editImage(host, "https://example.com/edited.jpg");
@@ -190,6 +210,7 @@ describe("board preview", () => {
         expect(imageState(host)).toEqual({
             applyDisabled: false,
             errorHidden: true,
+            preview: "https://example.com/edited.jpg",
             removable: true,
             shown: 'url("https://example.com/edited.jpg")',
             stored: '"https://example.com/edited.jpg"',
@@ -197,18 +218,5 @@ describe("board preview", () => {
         expect(host.querySelector<HTMLInputElement>(".board-image__url")?.value).toBe(
             "https://example.com/edited.jpg",
         );
-    });
-
-    it("applies nothing from a load that finishes after the page is gone", async () => {
-        stubPendingImages();
-        const host = mountPage();
-
-        submitImage(host, "https://example.com/late.jpg");
-        mounted.at(-1)?.dispose();
-        await settle(PendingImage.made[0], "load");
-
-        expect(document.documentElement.style.getPropertyValue("--ronin-table-image")).toBe("");
-        expect(localStorage.getItem("ronin.v2.table-image")).toBeNull();
-        expect(host.childElementCount).toBe(0);
     });
 });

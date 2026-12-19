@@ -52,7 +52,9 @@ function autoWinSwitchOn(host: HTMLElement): boolean | undefined {
 }
 
 function keepSwitch(host: HTMLElement): string | null | undefined {
-    return host.querySelector(".game-menu__keep-auto-win")?.getAttribute("aria-checked");
+    return host
+        .querySelector('[data-setting="keepAutoWin"] [role="switch"]')
+        ?.getAttribute("aria-checked");
 }
 
 function mountInputMenu(
@@ -78,7 +80,7 @@ function pointerPress(host: HTMLElement, selector: string): boolean {
 
 function pressedTab(host: HTMLElement): string | null | undefined {
     return host
-        .querySelector('.game__play .game-menu__tab[aria-pressed="true"]')
+        .querySelector('.game__play .settings-tabs__tab[aria-pressed="true"]')
         ?.getAttribute("data-tab");
 }
 
@@ -91,7 +93,7 @@ function keyOnFocus(key: string): void {
 
 function openBoardSettings(host: HTMLElement): void {
     press(host, ".game-menu__toggle");
-    press(host, '.game-menu__tab[data-tab="board"]');
+    press(host, '.settings-tabs__tab[data-tab="board"]');
 }
 
 function promptWithImageDraft(
@@ -114,7 +116,7 @@ describe("mountGameView settings", () => {
     it("keeps right-click disabled across mounts without disabling Escape to pass", () => {
         const inputSetting = inputSettingInBrowser();
         const first = mountInputMenu(inputSetting);
-        press(first.host, ".game-menu__right-click");
+        press(first.host, '[data-setting="rightClick"] [role="switch"]');
         expect(JSON.parse(localStorage.getItem(INPUT_SETTING_KEY) ?? "null")).toEqual({
             keyHints: false,
             rightClick: false,
@@ -122,10 +124,12 @@ describe("mountGameView settings", () => {
 
         const next = mountInputMenu(inputSetting);
         expect(
-            next.host.querySelector(".game-menu__right-click")?.getAttribute("aria-checked"),
+            next.host
+                .querySelector('[data-setting="rightClick"] [role="switch"]')
+                ?.getAttribute("aria-checked"),
         ).toBe("false");
 
-        pressKey(next.host, ".game-menu__right-click", "Escape");
+        pressKey(next.host, '[data-setting="rightClick"] [role="switch"]', "Escape");
         next.clock.advanceTo(next.clock.elapsedNow() + SHORTCUT_SETTLE_MS);
         pressKey(next.host, ".board-local .hand-tile", "Escape");
         expect(next.connections[0].sent).toEqual([JOIN, buildPassAction(PROMPT_WAIT_ID)]);
@@ -146,7 +150,7 @@ describe("mountGameView settings", () => {
         press(first.host, ".game-menu__toggle");
         expect(keepSwitch(first.host)).toBe("false");
 
-        press(first.host, ".game-menu__keep-auto-win");
+        press(first.host, '[data-setting="keepAutoWin"] [role="switch"]');
         expect(keepSwitch(first.host)).toBe("true");
         expect(JSON.parse(localStorage.getItem(AUTO_WIN_SETTING_KEY) ?? "null")).toEqual({
             keepBetweenRounds: true,
@@ -164,7 +168,7 @@ describe("mountGameView settings", () => {
         expect(pointerPress(host, ".game-menu__toggle")).toBe(true);
 
         const gameTab = host.querySelector<HTMLElement>(
-            '.game__play .game-menu__tab[data-tab="game"]',
+            '.game__play .settings-tabs__tab[data-tab="game"]',
         );
         gameTab?.focus();
         for (const held of [{ ctrlKey: true }, { isComposing: true }]) {
@@ -179,7 +183,7 @@ describe("mountGameView settings", () => {
         }
         expect(host.querySelector(".game__play .game-menu__panel")).not.toBeNull();
 
-        pointerPress(host, '.game-menu__tab[data-tab="board"]');
+        pointerPress(host, '.settings-tabs__tab[data-tab="board"]');
         expect(document.activeElement).toBe(board);
         expect(pressedTab(host)).toBe("board");
 
@@ -190,6 +194,12 @@ describe("mountGameView settings", () => {
         keyOnFocus("Escape");
         expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
         expect(document.activeElement).toBe(tile);
+
+        press(host, ".game-menu__toggle");
+        host.querySelector<HTMLElement>(".game__play .settings-header__close")?.focus();
+        press(host, ".settings-header__close");
+        expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
+        expect(document.activeElement).toBe(host.querySelector(".game__play .game-menu__toggle"));
     });
 
     it("switches the page to Russian in place while a call waits, its menu open, sending nothing and reloading nothing", () => {
@@ -199,7 +209,7 @@ describe("mountGameView settings", () => {
         openCallPrompt(connections[0]);
 
         press(host, ".game-menu__toggle");
-        press(host, '.game-menu__language-option[lang="ru"]');
+        press(host, '[data-setting="language"] [lang="ru"]');
 
         expect(languages.chosen).toEqual(["ru"]);
         expect(document.documentElement.lang).toBe("ru");
@@ -208,7 +218,7 @@ describe("mountGameView settings", () => {
             host.querySelector(".game__play .decision-controls__action--pass")?.textContent?.trim(),
         ).toBe("Пас");
         expect(
-            host.querySelector('.game__play .game-menu__language-option[aria-current="true"]')
+            host.querySelector('.game__play [data-setting="language"] [aria-current="true"]')
                 ?.textContent,
         ).toBe("Русский");
         expect(host.querySelector(".game__play .game-menu__panel")).not.toBeNull();
@@ -256,7 +266,7 @@ describe("mountGameView sounds", () => {
         openCallPrompt(connections[0]);
 
         press(host, ".game-menu__toggle");
-        press(host, ".game-menu__sound");
+        press(host, '[data-setting="sound"] [role="switch"]');
         receiveThroughTurn(connections[0]);
         clock.advanceTo(DISCARD_LANDING_MS);
 

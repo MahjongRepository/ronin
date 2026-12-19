@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 
-import { DEFAULT_TILE_SET } from "../src/shared/lib/tile-sets.ts";
+import { DEFAULT_TILE_SET } from "../../shared/src/tile-sets.ts";
 import { measureArtClearance } from "./tile-kit-clearance.ts";
 import { KIT_FACES, TILE_KIT_OUTPUT, buildTileKit, readKitSources } from "./tile-kit.ts";
 

@@ -1,25 +1,14 @@
-import {
-    AnimationsRow,
-    InputRows,
-    type InputRowsProps,
-    KeepAutoWinRow,
-    LanguageRow,
-    SoundRow,
-    StickersRow,
-    type SwitchRowProps,
-} from "@ronin/shared/settings-rows";
+import { BoardSettings } from "@ronin/shared/board-settings";
+import { GameSettings, type InputRowsProps } from "@ronin/shared/game-settings";
+import { SettingsHeader, SettingsTabs, sharedTabLabels } from "@ronin/shared/settings-frame";
+import { SettingsGroup, type SwitchRowProps } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type CogAlert, type RoundTripDisplay } from "@/entities/client/model/round-trip";
-import {
-    SETTINGS_FOCUS_KEY,
-    SETTINGS_TABS,
-    type SettingsTab,
-} from "@/entities/client/model/settings-menu";
+import { SETTINGS_FOCUS_KEY, type SettingsTab } from "@/entities/client/model/settings-menu";
 import { type SessionStatusDisplay } from "@/entities/session";
-import { type Locale, type MessageKey, type WindScript, t } from "@/shared/i18n";
+import { type Locale, type WindScript, t } from "@/shared/i18n";
 import { type SetBoardAppearance, focusByKey, isField, isInputMethodKey } from "@/shared/lib";
-import { BoardSettingsRows } from "@/shared/ui";
 
 interface GameMenuProps {
     /** The session's status, which a live game shows; null on a page without one (a replay). */
@@ -42,12 +31,10 @@ interface GameMenuProps {
     readonly onLanguage: (locale: Locale) => void;
     readonly onWinds: (script: WindScript) => void;
     readonly onBoardAppearance: SetBoardAppearance;
-    /** The keyboard and mouse settings: the right-click switch and the controls' help it opens over the board. */
-    readonly input?: InputRowsProps & { readonly onShowControls: () => void };
-    /** Whether Auto win carries into the next round; a live game's alone. */
-    readonly keepAutoWin?: SwitchRowProps;
-    /** Whether stickers show; none on a page that never shows one (a saved replay). */
-    readonly stickers?: SwitchRowProps;
+    readonly input: InputRowsProps;
+    readonly keepAutoWin: SwitchRowProps;
+    readonly stickers: SwitchRowProps;
+    readonly onShowControls?: () => void;
     /** The way back to the lobby: a live game's leave, asking first when `asks`, or a replay's link. */
     readonly leave?:
         | { readonly kind: "leave"; readonly asks: boolean; readonly onLeave: () => void }
@@ -56,17 +43,10 @@ interface GameMenuProps {
     readonly extra?: TemplateResult;
 }
 
-const MENU_BLOCK = "game-menu";
-
 /** What the menu renders, its cog included, so a click inside it is told from one outside. */
 const GAME_MENU_SELECTOR = ".game-menu";
 
 const SETTINGS_PANEL_SELECTOR = ".game-menu__panel";
-
-const TAB_LABELS: Readonly<Record<SettingsTab, MessageKey>> = {
-    board: "game.settings.tab.board",
-    game: "game.settings.tab.game",
-};
 
 /** A cog: the settings. */
 function CogIcon(): TemplateResult {
@@ -87,7 +67,7 @@ function CogIcon(): TemplateResult {
 /** A door with an arrow out of it: leaving. */
 function LeaveIcon(): TemplateResult {
     return html`<svg
-        class="game-menu__icon"
+        class="settings__icon"
         viewBox="0 0 16 16"
         aria-hidden="true"
         fill="none"
@@ -117,53 +97,54 @@ function ConnectionRow(
                   ><span class=${roundTrip.slow ? "game-menu__round-trip game-menu__round-trip--slow" : "game-menu__round-trip"}
                       >${t("game.status.round_trip", { ms: Math.round(roundTrip.ms) })}</span
                   >`;
-    return html`<div class="game-menu__item game-menu__status-row">
-        <span class="game-menu__item-name">${t("game.settings.connection")}</span>
-        <span class="game-menu__item-value game-menu__status">${value}</span>
+    return html`<div class="settings__row game-menu__status-row">
+        <span class="settings__name">${t("game.settings.connection")}</span>
+        <span class="settings__value game-menu__status">${value}</span>
     </div>`;
 }
 
-/** The tabs: a group of buttons, the shown one pressed, which leave the arrow keys to the board. */
-function SettingsTabs(
-    current: SettingsTab,
-    onSelectTab: (tab: SettingsTab) => void,
-): TemplateResult {
-    return html`<div class="game-menu__tabs" role="group" aria-label=${t("game.settings.title")}>
-        ${SETTINGS_TABS.map(
-            (tab) => html`<button
-                type="button"
-                class="secondary game-menu__tab"
-                data-tab=${tab}
-                aria-pressed=${String(tab === current)}
-                @click=${() => onSelectTab(tab)}
-            >${t(TAB_LABELS[tab])}</button>`,
-        )}
-    </div>`;
-}
-
-function GameSettingsRows(props: GameMenuProps): TemplateResult {
-    const { animationsOn, onLanguage, onToggleAnimations, onToggleSound, soundOn, status } = props;
-    return html`${SoundRow(MENU_BLOCK, { on: soundOn, onToggle: onToggleSound })}
-        ${AnimationsRow(MENU_BLOCK, { on: animationsOn, onToggle: onToggleAnimations })}
-        ${props.stickers === undefined ? nothing : StickersRow(MENU_BLOCK, props.stickers)}
-        ${props.keepAutoWin === undefined ? nothing : KeepAutoWinRow(MENU_BLOCK, props.keepAutoWin)}
-        ${props.input === undefined ? nothing : InputRows(MENU_BLOCK, props.input)}
-        ${LanguageRow(MENU_BLOCK, onLanguage)}
-        ${props.input === undefined ? nothing : ControlsRow(props.input.onShowControls)}
-        ${status === null ? nothing : ConnectionRow(status, props.roundTrip ?? null)}
-        ${props.leave === undefined ? nothing : LeaveRow(props.leave)}`;
+function GameTab(props: GameMenuProps): TemplateResult {
+    const { input, keepAutoWin, leave, onLanguage, onShowControls, roundTrip, status, stickers } =
+        props;
+    return html`${GameSettings({
+        animations: { on: props.animationsOn, onToggle: props.onToggleAnimations },
+        controlsHelp: onShowControls === undefined ? undefined : ControlsRow(onShowControls),
+        input,
+        keepAutoWin,
+        onLanguage,
+        sound: { on: props.soundOn, onToggle: props.onToggleSound },
+        stickers,
+    })}${SettingsGroup([
+        status === null ? nothing : ConnectionRow(status, roundTrip ?? null),
+        leave === undefined ? nothing : LeaveRow(leave),
+    ])}`;
 }
 
 function SettingsPanel(props: GameMenuProps): TemplateResult {
     const { backdrop, onBoardAppearance, onClose, onSelectTab, onWinds, tab } = props;
     return html`${backdrop ? html`<div class="game-menu__backdrop" aria-hidden="true" @click=${onClose}></div>` : nothing}
         <div class="game-menu__panel" role="group" aria-label=${t("game.settings.title")}>
-            ${SettingsTabs(tab, onSelectTab)}
-            <div class="game-menu__tabpanel" role="group" data-tab=${tab} aria-label=${t(TAB_LABELS[tab])}>
-                ${tab === "board" ? BoardSettingsRows(MENU_BLOCK, { onBoardAppearance, onWinds }) : GameSettingsRows(props)}
+            ${SettingsHeader({ onClose: (event) => closeFromHeader(event, onClose) })}
+            <div class="game-menu__body">
+                ${SettingsTabs({ current: tab, onSelect: onSelectTab, tabs: sharedTabLabels() })}
+                <div class="settings game-menu__tabpanel" role="group" data-tab=${tab} aria-labelledby="settings-tab-${tab}">
+                    ${tab === "board" ? BoardSettings({ onBoardAppearance, onWinds }) : GameTab(props)}
+                </div>
+                <span class="game-menu__more" aria-hidden="true">${MoreIcon()}</span>
             </div>
-            <span class="game-menu__more" aria-hidden="true">${MoreIcon()}</span>
         </div>`;
+}
+
+function closeFromHeader(event: MouseEvent, onClose: () => void): void {
+    const nav =
+        event.currentTarget instanceof Element
+            ? event.currentTarget.closest<HTMLElement>(GAME_MENU_SELECTOR)
+            : null;
+    const focusWasInside = nav?.contains(nav.ownerDocument.activeElement) === true;
+    onClose();
+    if (nav !== null && focusWasInside) {
+        focusByKey(nav, SETTINGS_FOCUS_KEY);
+    }
 }
 
 /** A chevron at the panel's foot while rows stand below its scrolled view; the panel's end covers it. */
@@ -185,26 +166,26 @@ function LeaveRow(leave: NonNullable<GameMenuProps["leave"]>): TemplateResult {
         return html`<a
             href=${leave.href}
             role="button"
-            class="secondary game-menu__item game-menu__leave"
-        >${LeaveIcon()}<span class="game-menu__item-name">${t("common.back_to_lobby")}</span></a>`;
+            class="secondary settings__row game-menu__leave"
+        >${LeaveIcon()}<span class="settings__name">${t("common.back_to_lobby")}</span></a>`;
     }
     return html`<button
         type="button"
-        class="secondary game-menu__item game-menu__leave"
+        class="secondary settings__row game-menu__leave"
         aria-haspopup=${leave.asks ? "dialog" : nothing}
         @click=${leave.onLeave}
-    >${LeaveIcon()}<span class="game-menu__item-name">${t("game.settings.leave")}</span></button>`;
+    >${LeaveIcon()}<span class="settings__name">${t("game.settings.leave")}</span></button>`;
 }
 
 /** The row that opens the controls' help panel. */
 function ControlsRow(onShowControls: () => void): TemplateResult {
     return html`<button
         type="button"
-        class="secondary game-menu__item game-menu__controls"
+        class="secondary settings__row game-menu__controls"
         aria-haspopup="dialog"
         @click=${onShowControls}
-    ><span class="game-menu__item-name">${t("game.help.title")}</span
-        ><span class="game-menu__item-value" aria-hidden="true">›</span></button>`;
+    ><span class="settings__name">${t("game.help.title")}</span
+        ><span class="settings__value" aria-hidden="true">›</span></button>`;
 }
 
 /**

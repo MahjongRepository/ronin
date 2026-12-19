@@ -54,9 +54,6 @@ var apps = []app{
 			"game.nameplate.away_title",
 			"game.seat.ai_tag",
 			"game.seating.heading",
-			"game.settings.image.placeholder",
-			"game.settings.tile_set.fluffy_stuff",
-			"game.settings.tile_set.ronin",
 			"game.status.round_trip",
 			"list.separator",
 			"replay.observe.live",
@@ -73,5 +70,10 @@ var apps = []app{
 		sourceRoots:     []string{"frontend/shared/src"},
 		sourceSuffixes:  []string{".ts"},
 		dynamicPrefixes: []string{"yaku."},
+		identicalKeys: []string{
+			"settings.image.placeholder",
+			"settings.tile_set.fluffy_stuff",
+			"settings.tile_set.ronin",
+		},
 	},
 }

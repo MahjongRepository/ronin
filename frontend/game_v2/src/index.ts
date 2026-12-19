@@ -1,10 +1,9 @@
-import { restoreBoardAppearance } from "@ronin/shared/board-appearance";
 import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
+import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 
 import "@/zod-setup";
 
 import "@/styles/game-app.scss";
-import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 
 import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.flac?no-inline";
@@ -81,10 +80,7 @@ import {
     keepPageRested,
     localStore,
     pageTileSet,
-    restoreBoardColours,
-    restoreTableImage,
-    restoreTablePattern,
-    restoreTileSet,
+    restoreBoardSettings,
     subscribeTileSet,
     supportsBoardCss,
     unlockOnGesture,
@@ -177,7 +173,6 @@ function openGame(gameId: string, gameClientUrl: string): void {
 }
 
 const HAND_ANALYSIS_PATH = /^\/play\/analysis\/{0,}$/;
-const BOARD_PREVIEW_PATH = /^\/play\/board\/{0,}$/;
 
 const TILE_SPRITE_URLS: Readonly<Record<TileSet, string>> = {
     "fluffy-stuff": fluffyStuffSpriteUrl,
@@ -391,23 +386,6 @@ function handAnalysisRoute(): Route {
     );
 }
 
-function boardPreviewRoute(): Route {
-    return lazyRoute(
-        BOARD_PREVIEW_PATH,
-        async () => {
-            const { mountBoardPreview } = await import("@/views/board-preview");
-            return (host) => {
-                document.title = t("board_preview.page_title");
-                return mountBoardPreview(host, {
-                    setBoardAppearance: applyBoardAppearanceChange,
-                    setWinds: applyWindScript,
-                });
-            };
-        },
-        pageFailedView,
-    );
-}
-
 /** A storybook page, loaded with the rest of the storybook the first time one is opened. */
 function storybookRoute(
     pattern: RegExp,
@@ -452,11 +430,7 @@ function createStorybookRoutes(): Route[] {
 
 document.documentElement.lang = resolveLocale(document.cookie, navigator.languages);
 restoreWindScript();
-restoreBoardAppearance();
-restoreBoardColours();
-restoreTablePattern();
-restoreTableImage();
-restoreTileSet();
+restoreBoardSettings();
 document.title = t("game.page.title");
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("zones")) {
     void import("@/zones-overlay").then(({ startZones }) => startZones());
@@ -476,7 +450,6 @@ if (app && !supportsBoardCss()) {
             replayRoute(/^\/play\/history\/(?<gameId>[^/]+)$/, "archive"),
             replayRoute(/^\/play\/observe\/(?<gameId>[^/]+)$/, "observe"),
             handAnalysisRoute(),
-            boardPreviewRoute(),
             {
                 mount: (host, params) =>
                     mountGameView(host, params.gameId, liveGameDeps(params.gameId, tileSprite)),

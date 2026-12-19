@@ -53,7 +53,7 @@ const COPY: KeyboardEventInit = { code: "KeyC", ctrlKey: true };
 
 function openTableImageField(host: HTMLElement): HTMLInputElement {
     button(host, ".game-menu__toggle").click();
-    button(host, '.game-menu__tab[data-tab="board"]').click();
+    button(host, '.settings-tabs__tab[data-tab="board"]').click();
     const field = element(host, ".board-image__url");
     if (!(field instanceof HTMLInputElement)) {
         throw new Error("no table image field");
@@ -149,7 +149,7 @@ describe("mountReplayView - keys", () => {
 
     it("leaves the keys on the page while the settings menu is open: a press in it takes no focus, Escape from the page closes it, and an arrow steps", async () => {
         const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
-        for (const selector of [".game-menu__toggle", '.game-menu__tab[data-tab="board"]']) {
+        for (const selector of [".game-menu__toggle", '.settings-tabs__tab[data-tab="board"]']) {
             expect(pointerPress(button(host, selector)), selector).toBe(true);
         }
         expect(document.activeElement).toBe(rootOf(host));
@@ -160,8 +160,8 @@ describe("mountReplayView - keys", () => {
         expect(menuOpen(host)).toBe(false);
 
         button(host, ".game-menu__toggle").click();
-        button(host, ".game-menu__sound").focus();
-        expect(mouseDown(button(host, '.game-menu__tab[data-tab="game"]'))).toBe(true);
+        button(host, '[data-setting="sound"] [role="switch"]').focus();
+        expect(mouseDown(button(host, '.settings-tabs__tab[data-tab="game"]'))).toBe(true);
         expect(document.activeElement).toBe(rootOf(host));
 
         pressKey(rootOf(host), "ArrowRight");
@@ -195,9 +195,11 @@ describe("mountReplayView - keys", () => {
         expect(position(host)).toBe("East 1 Step 1 of 28");
         expect(playing(host)).toBe(false);
 
-        button(host, '.board-pattern [data-pattern="flowers"]').click();
+        button(host, '[data-setting="tablePattern"] [data-pattern="flowers"]').click();
         expect(
-            element(host, '.board-pattern [aria-pressed="true"]').getAttribute("data-pattern"),
+            element(host, '[data-setting="tablePattern"] [aria-pressed="true"]').getAttribute(
+                "data-pattern",
+            ),
         ).toBe("flowers");
         expect(element(host, ".board-image__url")).toBe(field);
         expect(field.value).toBe("https://example.com/dra");

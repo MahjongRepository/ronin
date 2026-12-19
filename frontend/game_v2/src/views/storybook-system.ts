@@ -82,6 +82,13 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             alert: display.cogAlert,
             animationsOn: true,
             backdrop: false,
+            input: {
+                keyHints: false,
+                onToggle: ignore,
+                onToggleKeyHints: ignore,
+                rightClick: true,
+            },
+            keepAutoWin: { on: false, onToggle: ignore },
             onBoardAppearance: ignore,
             onClose: ignore,
             onLanguage: ignore,

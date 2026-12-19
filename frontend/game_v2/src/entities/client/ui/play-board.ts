@@ -526,7 +526,6 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             extra: menuExtra,
             input: {
                 keyHints: display.keyHints,
-                onShowControls: () => onCommand(SHOW_CONTROLS),
                 onToggle: () => onCommand({ kind: "toggle_right_click" }),
                 onToggleKeyHints: () => onCommand({ kind: "toggle_key_hints" }),
                 rightClick: display.shortcuts.rightClickEnabled,
@@ -544,6 +543,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onClose: () => onCommand(CLOSE_SETTINGS),
             onLanguage,
             onSelectTab: (tab) => onCommand({ kind: "select_settings_tab", tab }),
+            onShowControls: () => onCommand(SHOW_CONTROLS),
             onToggleAnimations: () => onCommand(TOGGLE_ANIMATIONS),
             onToggleOpen: () => onCommand(TOGGLE_SETTINGS),
             onToggleSound: () => onCommand(TOGGLE_SOUND),

@@ -80,7 +80,7 @@ func (s *Site) Register(route func(pattern string, handler http.Handler)) error 
 	route("GET /privacy", http.HandlerFunc(s.privacy))
 	route("GET /play/observe/{game_id}", http.HandlerFunc(s.PlayPage))
 	route("GET /play/analysis", http.HandlerFunc(s.PlayPage))
-	route("GET /play/board", http.HandlerFunc(s.PlayPage))
+	route("GET /play/board", http.RedirectHandler("/settings?tab=board", http.StatusSeeOther))
 	route("GET /play/storybook", http.HandlerFunc(s.storybookPlayPage))
 	route("GET /play/storybook/{page}", http.HandlerFunc(s.storybookPlayPage))
 

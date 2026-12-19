@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { backShadesOf } from "@ronin/shared/back-shades";
 import { describe, expect, it } from "vitest";
 
 import { BOARD_COLOUR_PRESETS } from "@/shared/lib";
-import { backShadesOf } from "@/shared/lib/back-shades";
 
 function channels(hex: string): number[] {
     return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));

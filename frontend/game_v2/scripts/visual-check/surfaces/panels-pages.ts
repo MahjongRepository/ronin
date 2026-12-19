@@ -107,7 +107,7 @@ async function checkSettings(
         );
     }, SETTINGS);
     report.expect(inView, "the settings menu leaves the viewport");
-    await page.locator(".game__play .game-menu__sound").focus();
+    await page.locator('.game__play [data-setting="sound"] [role="switch"]').focus();
     await page.keyboard.press("Escape");
     const closed = await page
         .waitForFunction((panel) => document.querySelector(panel) === null, SETTINGS, {

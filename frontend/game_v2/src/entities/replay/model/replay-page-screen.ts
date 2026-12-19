@@ -1,4 +1,9 @@
-import { type ReplayTimelineProgress, type SettingsTab, type SoundCue } from "@/entities/client";
+import {
+    type InputSetting,
+    type ReplayTimelineProgress,
+    type SettingsTab,
+    type SoundCue,
+} from "@/entities/client";
 import {
     type ReplayDisplay,
     type ReplayMoves,
@@ -117,6 +122,8 @@ export interface LoadedReplayScreen {
     readonly animationsOn: boolean;
     /** Whether the board shows stickers, a setting the live game shares. */
     readonly stickersOn: boolean;
+    readonly input: InputSetting;
+    readonly keepAutoWin: boolean;
     /** Whether the settings menu in the board's corner is open. */
     readonly settingsOpen: boolean;
     readonly settingsTab: SettingsTab;
@@ -256,6 +263,8 @@ export interface ReplayOpening {
     readonly soundOn: boolean;
     readonly animationsOn: boolean;
     readonly stickersOn: boolean;
+    readonly input: InputSetting;
+    readonly keepAutoWin: boolean;
     readonly roundListOpen: boolean;
     readonly autoplay: boolean;
 }
@@ -344,7 +353,10 @@ export type OptionInput =
     | { readonly kind: "select_settings_tab"; readonly tab: SettingsTab }
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
-    | { readonly kind: "toggle_stickers_on" };
+    | { readonly kind: "toggle_stickers_on" }
+    | { readonly kind: "toggle_right_click" }
+    | { readonly kind: "toggle_key_hints" }
+    | { readonly kind: "toggle_keep_auto_win" };
 
 export interface PointInput {
     readonly kind: "hover_tile" | "tap_tile";
@@ -389,6 +401,8 @@ export type ReplayPageEffect =
     | { readonly kind: "save_sound"; readonly soundOn: boolean }
     | { readonly kind: "save_animations"; readonly animationsOn: boolean }
     | { readonly kind: "save_stickers"; readonly stickersOn: boolean }
+    | { readonly kind: "save_input"; readonly input: InputSetting }
+    | { readonly kind: "save_keep_auto_win"; readonly keep: boolean }
     | { readonly kind: "save_prefs"; readonly prefs: ReplayPrefs }
     | { readonly kind: "focus"; readonly target: ReplayFocusTarget }
     | { readonly kind: "fetch_observe"; readonly from: number };

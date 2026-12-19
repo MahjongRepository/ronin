@@ -2,7 +2,7 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 
 import { type Config, loadConfig, optimize } from "svgo";
 
-import { TILE_SETS, type TileSet } from "../src/shared/lib/tile-sets.ts";
+import { TILE_SETS, type TileSet } from "../../shared/src/tile-sets.ts";
 import { faceViewBox, measureInkCentresX } from "./tile-ink-centre.ts";
 import { buildTilePreview, readKitSources } from "./tile-kit.ts";
 
@@ -81,7 +81,7 @@ async function faceViewBoxes(
 }
 
 async function writePreview(name: TileSet): Promise<void> {
-    const output = new URL(`../src/assets/tiles/previews/${name}.svg`, import.meta.url);
+    const output = new URL(`../../shared/src/tile-previews/${name}.svg`, import.meta.url);
     await writeFile(output, buildTilePreview(await readKitSources(name)));
 }
 

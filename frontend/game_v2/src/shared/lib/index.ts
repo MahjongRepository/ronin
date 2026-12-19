@@ -35,18 +35,24 @@ export {
     pageBoardColour,
     previewBoardColour,
     restoreBoardColours,
-} from "./board-colours";
+    restoreBoardSettings,
+} from "@ronin/shared/board-colours";
 export {
     DEFAULT_TABLE_PATTERN,
     TABLE_PATTERNS,
     applyTablePattern,
     pageTablePattern,
     restoreTablePattern,
-} from "./table-pattern";
-export type { TablePattern } from "./table-pattern";
-export { applyTileSet, pageTileSet, restoreTileSet, subscribeTileSet } from "./tile-set";
-export { DEFAULT_TILE_SET, TILE_SETS } from "./tile-sets";
-export type { TileSet } from "./tile-sets";
+} from "@ronin/shared/table-pattern";
+export type { TablePattern } from "@ronin/shared/table-pattern";
+export {
+    applyTileSet,
+    pageTileSet,
+    restoreTileSet,
+    subscribeTileSet,
+} from "@ronin/shared/tile-set";
+export { DEFAULT_TILE_SET, TILE_SETS } from "@ronin/shared/tile-sets";
+export type { TileSet } from "@ronin/shared/tile-sets";
 export {
     applyTableImage,
     cancelTableImageLoads,
@@ -54,12 +60,12 @@ export {
     pageTableImage,
     preloadTableImage,
     restoreTableImage,
-} from "./table-image";
-export type { TableImageLoad } from "./table-image";
+} from "@ronin/shared/table-image";
+export type { TableImageLoad } from "@ronin/shared/table-image";
 export type {
     BoardAppearanceChange,
     BoardColourPreset,
     BoardColourPresetName,
     BoardColourSetting,
     SetBoardAppearance,
-} from "./board-colours";
+} from "@ronin/shared/board-colours";

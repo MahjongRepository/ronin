@@ -76,6 +76,8 @@ function loadedScreen(
         handCopy: null,
         hideHands: opening.prefs.hideHands,
         hold: null,
+        input: opening.input,
+        keepAutoWin: opening.keepAutoWin,
         kind: "loaded",
         observe: shown.observe,
         pressedStep: null,

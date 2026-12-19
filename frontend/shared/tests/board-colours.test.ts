@@ -1,11 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
-
 import {
     applyBoardAppearanceChange,
     applyBoardColour,
     restoreBoardColours,
-    restoreTablePattern,
-} from "@/shared/lib";
+} from "@ronin/shared/board-colours";
+import { restoreTablePattern } from "@ronin/shared/table-pattern";
+import { afterEach, describe, expect, it } from "vitest";
 
 const BACK_PROPERTIES = [
     "--ronin-back",

@@ -223,7 +223,7 @@ def wait_healthy(child: Child, url: str, others: list[Child]) -> None:
 
 
 def verify_production_pages() -> None:
-    for path, marker in (("/login", "/lobby-assets/"), ("/play/board", "/game-assets/")):
+    for path, marker in (("/login", "/lobby-assets/"), ("/play/analysis", "/game-assets/")):
         try:
             status, body = fetch(f"{BASE_URL}{path}")
         except OSError as err:

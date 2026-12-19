@@ -1,8 +1,14 @@
 import {
+    AUTO_WIN_SETTING_KEY,
+    DEFAULT_AUTO_WIN_SETTING,
+    DEFAULT_INPUT_SETTING,
     DEFAULT_STICKER_SETTING,
     type GameSound,
+    INPUT_SETTING_KEY,
     STICKER_SETTING_KEY,
     motionSettingStore,
+    readAutoWinSetting,
+    readInputSetting,
     readStickerSetting,
 } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, readReplayPrefs } from "@/entities/replay";
@@ -58,8 +64,14 @@ const SOURCES: Readonly<Record<ReplayOrigin, ReplayViewSource>> = {
 export function mountReplay(host: HTMLElement, gameId: string, page: ReplayPage): () => void {
     const stopRestingPage = page.keepPageRested();
     const dispose = mountReplayView(host, gameId, {
+        autoWinSetting: localStore(
+            AUTO_WIN_SETTING_KEY,
+            readAutoWinSetting,
+            DEFAULT_AUTO_WIN_SETTING,
+        ),
         clock: browserClock,
         copyText: (text) => navigator.clipboard.writeText(text),
+        inputSetting: localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING),
         links: {
             aiReview: aiReviewDownloadUrl(gameId),
             history: getLobbyHistoryUrl(),

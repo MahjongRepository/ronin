@@ -71,6 +71,9 @@ export interface ReplayBoardHandlers {
     readonly toggleSound: () => void;
     readonly toggleAnimations: () => void;
     readonly toggleStickers: () => void;
+    readonly toggleRightClick: () => void;
+    readonly toggleKeyHints: () => void;
+    readonly toggleKeepAutoWin: () => void;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
     readonly setBoardAppearance: SetBoardAppearance;
@@ -207,6 +210,13 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         menu: GameMenu({
             animationsOn: screen.animationsOn,
             backdrop: true,
+            input: {
+                keyHints: screen.input.keyHints,
+                onToggle: handlers.toggleRightClick,
+                onToggleKeyHints: handlers.toggleKeyHints,
+                rightClick: screen.input.rightClick,
+            },
+            keepAutoWin: { on: screen.keepAutoWin, onToggle: handlers.toggleKeepAutoWin },
             leave: { href: lobby, kind: "link" },
             onBoardAppearance: handlers.setBoardAppearance,
             onClose: handlers.closeSettings,
@@ -219,9 +229,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             open: screen.settingsOpen,
             soundOn: screen.soundOn,
             status: null,
-            stickers: observing
-                ? { on: screen.stickersOn, onToggle: handlers.toggleStickers }
-                : undefined,
+            stickers: { on: screen.stickersOn, onToggle: handlers.toggleStickers },
             tab: screen.settingsTab,
         }),
         motion: display.motion,

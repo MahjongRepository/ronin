@@ -1,4 +1,4 @@
-import { afterEach, assert, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { resetPageLanguage } from "#tests/fixtures/language";
 import { encodeReplayRecords } from "#tests/fixtures/replay-records";
@@ -16,10 +16,15 @@ import {
     wheel,
 } from "#tests/fixtures/replay-view";
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { AUTO_WIN_SETTING_KEY, INPUT_SETTING_KEY, STICKER_SETTING_KEY } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 import { REPLAY_URL_WRITE_INTERVAL_MS } from "@/views/replay";
+
+function storedSetting(key: string): unknown {
+    return JSON.parse(localStorage.getItem(key) ?? "null");
+}
 
 /** Press `key` on the focused element and return the element focused after it. */
 function pressOnFocus(host: HTMLElement, key: string): Element | null {
@@ -111,10 +116,27 @@ describe("mountReplayView - view", () => {
         button(host, ".game-menu__toggle").click();
         expect(host.querySelectorAll(".game-menu__status-row")).toHaveLength(0);
 
-        button(host, ".game-menu__sound").click();
+        button(host, '[data-setting="sound"] [role="switch"]').click();
         button(host, ".replay-controls__move--next").click();
         expect(sound.played).toEqual(["yuki.riichi", "discard"]);
         expect(sound.setting).toEqual({ sound_on: false });
+    });
+
+    it("offers a game's own settings too, and keeps a change for the next game", async () => {
+        onTestFinished(() => localStorage.clear());
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=0");
+        button(host, ".game-menu__toggle").click();
+
+        for (const setting of ["keepAutoWin", "keyHints", "rightClick", "stickers"]) {
+            const row = button(host, `[data-setting="${setting}"] [role="switch"]`);
+            const before = row.getAttribute("aria-checked");
+            row.click();
+            expect(row.getAttribute("aria-checked"), setting).not.toBe(before);
+        }
+
+        expect(storedSetting(AUTO_WIN_SETTING_KEY)).toEqual({ keepBetweenRounds: true });
+        expect(storedSetting(INPUT_SETTING_KEY)).toEqual({ keyHints: true, rightClick: false });
+        expect(storedSetting(STICKER_SETTING_KEY)).toEqual({ stickers: false });
     });
 
     it("plays a landing clack at once when the reader steps on, and drops it when they step back before its tile lands", async () => {

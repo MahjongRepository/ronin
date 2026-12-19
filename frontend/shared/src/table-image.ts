@@ -1,4 +1,4 @@
-import { localStore } from "@ronin/shared/local-store";
+import { localStore } from "./local-store";
 
 const IMAGE_PROPERTY = "--ronin-table-image";
 const IMAGE_KEY = "ronin.v2.table-image";

@@ -1,8 +1,8 @@
 import { type Locale } from "@ronin/shared/locale";
 import { type MountedView } from "@ronin/shared/router";
+import { SettingsHeader } from "@ronin/shared/settings-frame";
 import { type TemplateResult, html, render } from "lit-html";
 
-import { t } from "@/i18n";
 import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 import { mountSettingsView } from "@/settings";
 
@@ -52,32 +52,9 @@ function pushDialogEntries(id: string): void {
     window.history.pushState({ settingsDialog: { id, open: true } }, "");
 }
 
-function closeIcon(): TemplateResult {
-    return html`<svg
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-    >
-        <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
-    </svg>`;
-}
-
 function frameTemplate(onClose: () => void): TemplateResult {
     return html`<div class="lobby-dialog__panel settings-dialog">
-        <header class="settings-dialog__header">
-            <h2 id=${TITLE_ID}>${t("settings.title")}</h2>
-            <button
-                type="button"
-                class="settings-dialog__close"
-                aria-label=${t("common.close")}
-                @click=${onClose}
-            >
-                ${closeIcon()}
-            </button>
-        </header>
+        ${SettingsHeader({ onClose, titleId: TITLE_ID })}
         <div class="settings-dialog__body"></div>
     </div>`;
 }

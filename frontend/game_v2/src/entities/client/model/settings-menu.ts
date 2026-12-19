@@ -1,8 +1,7 @@
 /** The settings menu in the board's corner: whether it is open, and its sound, animations and stickers switches. */
 export const SETTINGS_FOCUS_KEY = "settings";
 
-export const SETTINGS_TABS = ["game", "board"] as const;
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
+export type SettingsTab = "game" | "board";
 
 export interface SettingsMenu {
     readonly open: boolean;

@@ -1,6 +1,5 @@
+import { applyTileSet, pageTileSet, restoreTileSet } from "@ronin/shared/tile-set";
 import { afterEach, describe, expect, it } from "vitest";
-
-import { applyTileSet, pageTileSet, restoreTileSet } from "@/shared/lib";
 
 afterEach(() => {
     applyTileSet("ronin");

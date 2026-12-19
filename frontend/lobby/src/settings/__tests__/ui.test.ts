@@ -1,3 +1,4 @@
+import { restoreBoardSettings } from "@ronin/shared/board-colours";
 import { SOUND_SETTING_KEY, readSoundSetting } from "@ronin/shared/sound-setting";
 import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +25,20 @@ function settingsPage(path = "/settings"): HTMLElement {
 
 function click(host: HTMLElement, selector: string): void {
     host.querySelector<HTMLButtonElement>(selector)?.click();
+}
+
+class PendingImage extends EventTarget {
+    static readonly made: PendingImage[] = [];
+    src = "";
+
+    constructor() {
+        super();
+        PendingImage.made.push(this);
+    }
+}
+
+function tableColourCovered(host: HTMLElement): string | undefined {
+    return host.querySelector<HTMLElement>('[data-setting="tableColour"]')?.dataset.disabled;
 }
 
 type FetchMock = Mock<(path: string, init?: RequestInit) => Promise<Response>>;
@@ -70,19 +85,62 @@ afterEach(() => {
     delete document.documentElement.dataset.winds;
     document.cookie = "lang=; Path=/; Max-Age=0";
     localStorage.clear();
+    restoreBoardSettings();
 });
 
 describe("mountSettingsView", () => {
-    it("turns sound off in the setting the game reads", () => {
+    it("turns sound off in the setting the game reads, from its switch and not from a press on the row", () => {
         const host = settingsPage();
 
-        click(host, ".settings-page__sound");
+        click(host, '[data-setting="sound"] .settings__name');
+        expect(localStorage.getItem(SOUND_SETTING_KEY)).toBeNull();
+
+        click(host, '[data-setting="sound"] [role="switch"]');
 
         const stored: unknown = JSON.parse(localStorage.getItem(SOUND_SETTING_KEY) ?? "null");
         expect(readSoundSetting(stored)).toEqual({ sound_on: false });
-        expect(host.querySelector(".settings-page__sound")?.getAttribute("aria-checked")).toBe(
-            "false",
-        );
+        expect(
+            host
+                .querySelector('[data-setting="sound"] [role="switch"]')
+                ?.getAttribute("aria-checked"),
+        ).toBe("false");
+    });
+
+    it("shows the board choices this browser keeps, and frees the table colour once the image is removed", () => {
+        localStorage.setItem("ronin.v2.table-pattern", '"flowers"');
+        localStorage.setItem("ronin.v2.table-image", '"https://example.com/felt.jpg"');
+        const host = settingsPage("/settings?tab=board");
+        const pressed = host.querySelector<HTMLElement>('[data-pattern][aria-pressed="true"]');
+        const coveredBefore = tableColourCovered(host);
+
+        click(host, ".board-image__remove");
+
+        expect(pressed?.dataset.pattern).toBe("flowers");
+        expect(coveredBefore).toBe("true");
+        expect(tableColourCovered(host)).toBe("false");
+        expect(localStorage.getItem("ronin.v2.table-image")).toBeNull();
+    });
+
+    it("applies nothing from a table image that loads after the settings close", async () => {
+        vi.stubGlobal("Image", PendingImage);
+        const host = document.createElement("main");
+        document.body.append(host);
+        const view = mountSettingsView(host, new URL("http://localhost/settings?tab=board"), {
+            setLanguage: () => {},
+        });
+        const field = host.querySelector<HTMLInputElement>(".board-image__url");
+        if (field !== null) {
+            field.value = "https://example.com/late.jpg";
+        }
+        click(host, ".board-image__apply");
+
+        view.unmount();
+        PendingImage.made[0]?.dispatchEvent(new Event("load"));
+        await settled();
+
+        expect(PendingImage.made[0]?.src).toBe("https://example.com/late.jpg");
+        expect(localStorage.getItem("ronin.v2.table-image")).toBeNull();
+        expect(host.childElementCount).toBe(0);
     });
 
     it("shows an issued API token once and offers to rotate it from then on", async () => {
@@ -97,7 +155,7 @@ describe("mountSettingsView", () => {
         host.querySelector<HTMLButtonElement>("form button[type=submit]")?.click();
         await settled();
 
-        expect(host.querySelector(".settings-page__item")).toBeNull();
+        expect(host.querySelector(".settings__row")).toBeNull();
         expect(host.querySelector<HTMLInputElement>("#api-token")?.value).toBe("tok-1");
         expect(host.querySelector("form button[type=submit]")?.textContent?.trim()).toBe(
             "Rotate token",

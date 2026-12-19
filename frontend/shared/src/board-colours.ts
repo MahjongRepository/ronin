@@ -1,10 +1,13 @@
-import { type BoardAppearanceSetting, applyBoardAppearance } from "@ronin/shared/board-appearance";
-import { type LocalStore, type StorageKey, localStore } from "@ronin/shared/local-store";
-
 import { backShadesOf } from "./back-shades";
-import { applyTableImage } from "./table-image";
-import { type TablePattern, applyTablePattern } from "./table-pattern";
-import { applyTileSet } from "./tile-set";
+import {
+    type BoardAppearanceSetting,
+    applyBoardAppearance,
+    restoreBoardAppearance,
+} from "./board-appearance";
+import { type LocalStore, type StorageKey, localStore } from "./local-store";
+import { applyTableImage, restoreTableImage } from "./table-image";
+import { type TablePattern, applyTablePattern, restoreTablePattern } from "./table-pattern";
+import { applyTileSet, restoreTileSet } from "./tile-set";
 import { type TileSet } from "./tile-sets";
 
 export const BOARD_COLOUR_SETTINGS = ["tableColour", "backColour"] as const;
@@ -58,6 +61,7 @@ const PATTERN_INK_PROPERTIES = [
     "--ronin-table-pattern-ink",
     "--ronin-table-pattern-ink-strong",
 ] as const;
+const LIGHT_TABLE_ATTRIBUTE = "data-light-table";
 const LIGHT_TABLE_LUMA = 0.5;
 const PATTERN_INK_ON_LIGHT = "var(--ronin-table-pattern-ink-on-light)";
 const BACK_PROPERTY = "--ronin-back";
@@ -131,6 +135,10 @@ export function pageBoardColour(setting: BoardColourSetting): string {
 
 function previewTableColour(colour: string, isDefault: boolean): void {
     const { style } = document.documentElement;
+    document.documentElement.toggleAttribute(
+        LIGHT_TABLE_ATTRIBUTE,
+        lumaOf(colour) > LIGHT_TABLE_LUMA,
+    );
     if (isDefault) {
         style.removeProperty(TABLE_PROPERTY);
         for (const property of PATTERN_INK_PROPERTIES) {
@@ -223,4 +231,12 @@ export function applyBoardAppearanceChange(change: BoardAppearanceChange): void 
         return;
     }
     applyBoardChoice(change);
+}
+
+export function restoreBoardSettings(): void {
+    restoreBoardAppearance();
+    restoreBoardColours();
+    restoreTablePattern();
+    restoreTableImage();
+    restoreTileSet();
 }

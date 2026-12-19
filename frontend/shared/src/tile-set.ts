@@ -1,5 +1,4 @@
-import { localStore } from "@ronin/shared/local-store";
-
+import { localStore } from "./local-store";
 import { DEFAULT_TILE_SET, TILE_SETS, type TileSet } from "./tile-sets";
 
 const TILE_SET_ATTRIBUTE = "data-tile-set";

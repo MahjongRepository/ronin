@@ -10,6 +10,7 @@ import {
     where,
 } from "#tests/fixtures/replay-page";
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { DEFAULT_INPUT_SETTING } from "@/entities/client";
 import {
     DEFAULT_REPLAY_PREFS,
     HOLD_DELAY_MS,
@@ -43,6 +44,8 @@ describe("stepReplayPage - loading", () => {
             opening: {
                 animationsOn: true,
                 autoplay: true,
+                input: DEFAULT_INPUT_SETTING,
+                keepAutoWin: false,
                 prefs: DEFAULT_REPLAY_PREFS,
                 roundListOpen: false,
                 search: "",
@@ -73,6 +76,8 @@ describe("stepReplayPage - loading", () => {
             opening: {
                 animationsOn: true,
                 autoplay: true,
+                input: DEFAULT_INPUT_SETTING,
+                keepAutoWin: false,
                 prefs: { ...DEFAULT_REPLAY_PREFS, hideHands: true },
                 roundListOpen: false,
                 search: "",

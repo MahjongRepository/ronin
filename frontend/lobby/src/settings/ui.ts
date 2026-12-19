@@ -1,25 +1,20 @@
-import { type Locale } from "@ronin/shared/locale";
+import { BoardSettings, type BoardSettingsProps } from "@ronin/shared/board-settings";
+import { GameSettings, type GameSettingsProps } from "@ronin/shared/game-settings";
 import {
-    AnimationsRow,
-    InputRows,
-    type InputRowsProps,
-    KeepAutoWinRow,
-    LanguageRow,
-    SoundRow,
-    StickersRow,
-    type SwitchRowProps,
-} from "@ronin/shared/settings-rows";
+    type SettingsTabLabel,
+    SettingsTabs,
+    settingsTitle,
+    sharedTabLabels,
+} from "@ronin/shared/settings-frame";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
-import { type MessageKey, t } from "@/i18n";
+import { t } from "@/i18n";
 
-export const SETTINGS_TABS = ["game", "board", "dorm", "api"] as const;
-
-export type SettingsTab = (typeof SETTINGS_TABS)[number];
+export type SettingsTab = "game" | "board" | "dorm" | "api";
 
 export type SettingsPresentation = "page" | "dialog";
 
-export interface SettingsTabs {
+export interface SettingsTabViews {
     readonly api: TemplateResult | typeof nothing | null;
     readonly current: SettingsTab;
     readonly dorm: TemplateResult | null;
@@ -27,82 +22,50 @@ export interface SettingsTabs {
 }
 
 export interface SettingsProps {
-    readonly tabs: SettingsTabs;
-    readonly animations: SwitchRowProps;
-    readonly input: InputRowsProps;
-    readonly keepAutoWin: SwitchRowProps;
-    readonly onLanguage: (locale: Locale) => void;
+    readonly tabs: SettingsTabViews;
+    readonly board: BoardSettingsProps;
+    readonly game: GameSettingsProps;
     readonly presentation: SettingsPresentation;
-    readonly sound: SwitchRowProps;
-    readonly stickers: SwitchRowProps;
 }
 
 const BLOCK = "settings-page";
 
-const TAB_LABELS: Record<SettingsTab, MessageKey> = {
-    api: "settings.tab.api",
-    board: "settings.tab.board",
-    dorm: "settings.tab.dorm",
-    game: "settings.tab.game",
-};
-
-function gameSettingsTemplate(props: SettingsProps): TemplateResult {
-    return html`<div class="${BLOCK}__list">
-        ${SoundRow(BLOCK, props.sound)} ${AnimationsRow(BLOCK, props.animations)}
-        ${StickersRow(BLOCK, props.stickers)} ${KeepAutoWinRow(BLOCK, props.keepAutoWin)}
-        ${InputRows(BLOCK, props.input)} ${LanguageRow(BLOCK, props.onLanguage)}
-    </div>`;
+function shownTabLabels(tabs: SettingsTabViews): readonly SettingsTabLabel<SettingsTab>[] {
+    const labels: SettingsTabLabel<SettingsTab>[] = [...sharedTabLabels()];
+    if (tabs.dorm !== null) {
+        labels.push({ label: t("settings.tab.dorm"), tab: "dorm" });
+    }
+    if (tabs.api !== null) {
+        labels.push({ label: t("settings.tab.api"), tab: "api" });
+    }
+    return labels;
 }
 
-function boardSettingsTemplate(presentation: SettingsPresentation): TemplateResult {
-    const opensApart = presentation === "dialog";
-    return html`<div class="${BLOCK}__board">
-        <p>${t("settings.board.intro")}</p>
-        <a
-            role="button"
-            href="/play/board"
-            target=${opensApart ? "_blank" : nothing}
-            rel=${opensApart ? "noopener" : nothing}
-            >${t("settings.board.customize")}</a
-        >
+function gameSettingsTemplate(props: SettingsProps): TemplateResult {
+    return html`<div class="settings">${GameSettings(props.game)}</div>`;
+}
+
+function boardSettingsTemplate(props: SettingsProps): TemplateResult {
+    return html`<div class="settings">
+        ${BoardSettings(props.board)}
     </div>`;
 }
 
 function tabPanelContent(
     props: SettingsProps,
-    tabs: SettingsTabs,
+    tabs: SettingsTabViews,
 ): TemplateResult | typeof nothing {
     if (tabs.current === "board") {
-        return boardSettingsTemplate(props.presentation);
+        return boardSettingsTemplate(props);
     }
     return (tabs.current === "game" ? null : tabs[tabs.current]) ?? gameSettingsTemplate(props);
 }
 
-function tabsTemplate(tabs: SettingsTabs): TemplateResult {
-    return html`<div class="lobby-tabs ${BLOCK}__tabs" role="tablist">
-        ${SETTINGS_TABS.filter(
-            (tab) => (tab !== "dorm" && tab !== "api") || tabs[tab] !== null,
-        ).map(
-            (tab) =>
-                html`<button
-                    type="button"
-                    role="tab"
-                    id="settings-tab-${tab}"
-                    aria-controls="settings-panel"
-                    aria-selected=${tab === tabs.current ? "true" : "false"}
-                    @click=${() => tabs.onSelect(tab)}
-                >
-                    ${t(TAB_LABELS[tab])}
-                </button>`,
-        )}
-    </div>`;
-}
-
-function panelTemplate(props: SettingsProps, tabs: SettingsTabs): TemplateResult {
+function panelTemplate(props: SettingsProps, tabs: SettingsTabViews): TemplateResult {
     return html`<div
         class="${BLOCK}__panel"
         id="settings-panel"
-        role="tabpanel"
+        role="region"
         aria-labelledby="settings-tab-${tabs.current}"
     >
         ${tabPanelContent(props, tabs)}
@@ -111,7 +74,7 @@ function panelTemplate(props: SettingsProps, tabs: SettingsTabs): TemplateResult
 
 function pageHeaderTemplate(): TemplateResult {
     return html`<div class="lobby-section-header">
-        <h2>${t("settings.title")}</h2>
+        <h2>${settingsTitle()}</h2>
     </div>`;
 }
 
@@ -119,7 +82,8 @@ function settingsTemplate(props: SettingsProps): TemplateResult {
     const { tabs } = props;
     return html`<section class="lobby-section ${BLOCK}">
         ${props.presentation === "page" ? pageHeaderTemplate() : nothing}
-        ${tabsTemplate(tabs)} ${panelTemplate(props, tabs)}
+        ${SettingsTabs({ current: tabs.current, onSelect: tabs.onSelect, tabs: shownTabLabels(tabs) })}
+        ${panelTemplate(props, tabs)}
     </section>`;
 }
 

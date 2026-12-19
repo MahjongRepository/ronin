@@ -380,7 +380,7 @@ honours this contract can replace it.
   (`LOBBY_GAME_CLIENT_V2_DIR`) and serves that directory under `/game-assets/v2/`, so the app builds with
   that base path; the app routes the path itself. The pages are an explicit list of the lobby's
   `GET /play/…` routes (`backend/lobby/internal/web/site.go`, `backend/lobby/internal/games/games.go`), each with its login policy: `/play/{game_id}` requires a
-  login, and the other `/play/` pages there (replay, observe, hand analysis, board preview, storybooks) do
+  login, and the other `/play/` pages there (replay, observe, hand analysis, storybooks) do
   not. Any other path is a 404, so a new client route needs its path added there.
 * **Handoff:** before navigating to `{game_client_url}/{game_id}`, the lobby page writes
   `sessionStorage.setItem("game_session:{game_id}", JSON.stringify({wsUrl, gameTicket, seatVersion, claimId}))`,
@@ -464,7 +464,9 @@ honours this contract can replace it.
 * **CSP:** game pages allow scripts, styles and fonts from `'self'` (inline styles too), images from
   `'self'` and any `https:` host (a player's own table image; `http:`, `data:` and `blob:` stay blocked, and
   game pages send `Referrer-Policy: no-referrer`, so that host learns no game id) and WebSocket connections
-  to any host; no `eval`, so a library that compiles code at runtime must run without it. A client needing
+  to any host; no `eval`, so a library that compiles code at runtime must run without it. Lobby pages
+  allow the same images, since their settings load and preview that table image (always fetched with
+  `referrerpolicy="no-referrer"`), and connect only to `'self'`. A client needing
   more changes the lobby's security headers (`backend/lobby/internal/web/middleware.go`). The CSP goes by path, so a lobby error page
   answered on a game path (a 404 under `/play/` or `/game-assets/`, the 502/503 when the game client is
   unavailable, any 500) gets the game tier. Neither app loads fonts from a third-party service.

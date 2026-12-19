@@ -3,5 +3,6 @@
 @use "@/styles/lobby";
 @use "@/styles/room";
 @use "@/styles/settings";
+@use "@ronin/shared/settings" as settings-rows;
 @use "@/styles/tournament";
 @use "@ronin/shared/page-loader";

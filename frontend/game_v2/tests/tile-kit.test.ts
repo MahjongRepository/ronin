@@ -1,7 +1,7 @@
+import { DEFAULT_TILE_SET } from "@ronin/shared/tile-sets";
 import { describe, expect, it } from "vitest";
 
 import { buildTileKit, readCommittedKit, readKitSources } from "#scripts/tile-kit";
-import { DEFAULT_TILE_SET } from "@/shared/lib/tile-sets";
 
 describe("the game server's tile kit", () => {
     it("is what npm run kit builds from the flat tile set, the theme and the tile styles", async () => {

@@ -1,0 +1,89 @@
+import { type TemplateResult, html, nothing, svg } from "lit-html";
+
+import { LANGUAGE_NAMES, LOCALES, type Locale, pageLocale } from "./locale";
+import { ChoiceRow, SettingsGroup, SwitchRow, type SwitchRowProps } from "./settings-rows";
+import { t } from "./shared-i18n";
+
+export interface InputRowsProps {
+    readonly rightClick: boolean;
+    readonly onToggle: () => void;
+    readonly keyHints: boolean;
+    readonly onToggleKeyHints: () => void;
+}
+
+export interface GameSettingsProps {
+    readonly sound: SwitchRowProps;
+    readonly animations: SwitchRowProps;
+    readonly stickers: SwitchRowProps;
+    readonly keepAutoWin: SwitchRowProps;
+    readonly input: InputRowsProps;
+    readonly controlsHelp?: TemplateResult;
+    readonly onLanguage: (locale: Locale) => void;
+}
+
+function SoundIcon(on: boolean): TemplateResult {
+    return html`<svg
+        class="settings__icon"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z" />
+        ${
+            on
+                ? svg`<path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" />`
+                : svg`<path d="M11 6l3.5 4M14.5 6l-3.5 4" />`
+        }
+    </svg>`;
+}
+
+function InputRows(input: InputRowsProps): TemplateResult {
+    return html`${SwitchRow(
+        { name: t("settings.right_click"), setting: "rightClick" },
+        { on: input.rightClick, onToggle: input.onToggle },
+    )}${SwitchRow(
+        { name: t("settings.key_hints"), setting: "keyHints" },
+        { on: input.keyHints, onToggle: input.onToggleKeyHints },
+    )}`;
+}
+
+function LanguageRow(onLanguage: (locale: Locale) => void): TemplateResult {
+    const current = pageLocale();
+    return ChoiceRow({
+        choices: LOCALES.map(
+            (locale) => html`<button
+                type="button"
+                class="secondary settings__option"
+                lang=${locale}
+                aria-current=${locale === current ? "true" : nothing}
+                @click=${() => onLanguage(locale)}
+            >${LANGUAGE_NAMES[locale]}</button>`,
+        ),
+        name: t("settings.language"),
+        setting: "language",
+    });
+}
+
+export function GameSettings(props: GameSettingsProps): TemplateResult {
+    const { animations, controlsHelp, input, keepAutoWin, onLanguage, sound, stickers } = props;
+    return html`${SettingsGroup([
+        SwitchRow(
+            {
+                icon: SoundIcon(sound.on),
+                name: t("settings.sound"),
+                setting: "sound",
+            },
+            sound,
+        ),
+        SwitchRow({ name: t("settings.animations"), setting: "animations" }, animations),
+        SwitchRow({ name: t("settings.stickers"), setting: "stickers" }, stickers),
+    ])}${SettingsGroup([
+        SwitchRow({ name: t("settings.keep_auto_win"), setting: "keepAutoWin" }, keepAutoWin),
+        InputRows(input),
+        controlsHelp ?? nothing,
+    ])}${SettingsGroup([LanguageRow(onLanguage)])}`;
+}

@@ -3,6 +3,7 @@ import { assert, describe, expect, it } from "vitest";
 import { LOADING, loaded, script, step, where } from "#tests/fixtures/replay-page";
 import { encodeReplayRecords, joinBytes } from "#tests/fixtures/replay-records";
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { DEFAULT_INPUT_SETTING } from "@/entities/client";
 import {
     DEFAULT_REPLAY_PREFS,
     type LoadedReplayScreen,
@@ -29,6 +30,8 @@ import {
 
 const OBSERVE_OPENING: ObserveOpening = {
     animationsOn: true,
+    input: DEFAULT_INPUT_SETTING,
+    keepAutoWin: false,
     prefs: DEFAULT_REPLAY_PREFS,
     roundListOpen: false,
     soundOn: false,

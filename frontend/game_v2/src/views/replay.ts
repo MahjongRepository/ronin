@@ -3,7 +3,13 @@ import { nothing, render } from "lit-html";
 import "@/styles/replay-page.scss";
 import { createRef } from "lit-html/directives/ref.js";
 
-import { type GameSound, type MotionSetting, type StickerSetting } from "@/entities/client";
+import {
+    type AutoWinSetting,
+    type GameSound,
+    type InputSetting,
+    type MotionSetting,
+    type StickerSetting,
+} from "@/entities/client";
 import {
     CURRENT_ROUND_FOCUS_KEY,
     type ObserveOpening,
@@ -108,6 +114,8 @@ export interface ReplayViewDeps {
     /** Whether the board animates, a setting the live game shares. */
     readonly motionSetting: LocalStore<MotionSetting>;
     readonly stickerSetting: LocalStore<StickerSetting>;
+    readonly inputSetting: LocalStore<InputSetting>;
+    readonly autoWinSetting: LocalStore<AutoWinSetting>;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
     readonly setBoardAppearance: SetBoardAppearance;
@@ -207,7 +215,10 @@ class ReplayViewController {
         toggleAnimations: () => this.dispatch({ kind: "toggle_animations" }),
         toggleHands: () => this.dispatch({ kind: "toggle_hands" }),
         toggleHints: () => this.dispatch({ kind: "toggle_hints" }),
+        toggleKeepAutoWin: () => this.dispatch({ kind: "toggle_keep_auto_win" }),
+        toggleKeyHints: () => this.dispatch({ kind: "toggle_key_hints" }),
         togglePlay: () => this.dispatch({ kind: "toggle_play" }),
+        toggleRightClick: () => this.dispatch({ kind: "toggle_right_click" }),
         toggleRonpai: () => this.dispatch({ kind: "toggle_ronpai" }),
         toggleRoundList: () => this.dispatch({ kind: "toggle_round_list" }),
         toggleRoundListReason: () => this.dispatch({ kind: "open_round_list_reason" }),
@@ -406,7 +417,9 @@ class ReplayViewController {
             case "save_prefs":
             case "save_sound":
             case "save_animations":
-            case "save_stickers": {
+            case "save_stickers":
+            case "save_input":
+            case "save_keep_auto_win": {
                 this.saveSetting(effect);
                 return;
             }
@@ -444,11 +457,18 @@ class ReplayViewController {
         this.dispatch({ kind: "hand_copy", outcome: "copied" });
     }
 
-    /** Keep the reader's settings, or the sound's, the animations' or the stickers', which the live game shares. */
     private saveSetting(
         effect: Extract<
             ReplayPageEffect,
-            { kind: "save_prefs" | "save_sound" | "save_animations" | "save_stickers" }
+            {
+                kind:
+                    | "save_prefs"
+                    | "save_sound"
+                    | "save_animations"
+                    | "save_stickers"
+                    | "save_input"
+                    | "save_keep_auto_win";
+            }
         >,
     ): void {
         if (effect.kind === "save_prefs") {
@@ -461,6 +481,14 @@ class ReplayViewController {
         }
         if (effect.kind === "save_stickers") {
             this.deps.stickerSetting.save({ stickers: effect.stickersOn });
+            return;
+        }
+        if (effect.kind === "save_input") {
+            this.deps.inputSetting.save(effect.input);
+            return;
+        }
+        if (effect.kind === "save_keep_auto_win") {
+            this.deps.autoWinSetting.save({ keepBetweenRounds: effect.keep });
             return;
         }
         this.deps.motionSetting.save({ animations: effect.animationsOn });
@@ -656,6 +684,8 @@ class ReplayViewController {
     private observeOpening(): ObserveOpening {
         return {
             animationsOn: this.deps.motionSetting.load().animations,
+            input: this.deps.inputSetting.load(),
+            keepAutoWin: this.deps.autoWinSetting.load().keepBetweenRounds,
             prefs: this.deps.prefs.load(),
             roundListOpen: this.deps.roundListOpen ?? false,
             soundOn: this.deps.sound.setting.load().sound_on,
@@ -687,6 +717,8 @@ class ReplayViewController {
         const opening: ReplayOpening = {
             animationsOn: this.deps.motionSetting.load().animations,
             autoplay: this.deps.autoplay ?? false,
+            input: this.deps.inputSetting.load(),
+            keepAutoWin: this.deps.autoWinSetting.load().keepBetweenRounds,
             prefs: this.deps.prefs.load(),
             roundListOpen: this.deps.roundListOpen ?? false,
             search: this.deps.location.search,

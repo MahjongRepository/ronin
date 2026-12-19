@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 
-import { DEFAULT_TILE_SET } from "../src/shared/lib/tile-sets.ts";
+import { DEFAULT_TILE_SET } from "../../shared/src/tile-sets.ts";
 
 const SPRITE = new URL(`../src/assets/tiles/sprites/${DEFAULT_TILE_SET}.svg`, import.meta.url);
 const OUTPUT = new URL("../src/assets/table/surround-motif.svg", import.meta.url);

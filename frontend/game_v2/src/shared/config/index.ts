@@ -4,7 +4,6 @@ export {
     gameExitUrl,
     gamePageUrl,
     getLobbyHistoryUrl,
-    getLobbySettingsUrl,
     getLobbyUrl,
     handAnalysisPageUrl,
     handAnalysisPath,
