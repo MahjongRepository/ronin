@@ -185,18 +185,15 @@ func pickGuestName(ctx context.Context, tx *sql.Tx) (name string, err error) {
 		return "", err
 	}
 
-	var free []string
-	for n := firstGuestName; n <= lastGuestName; n++ {
-		if candidate := guestNamePrefix + strconv.Itoa(n); !taken[candidate] {
-			free = append(free, candidate)
+	const count = lastGuestName - firstGuestName + 1
+	start := rand.IntN(count)
+	for i := range count {
+		if candidate := guestNamePrefix + strconv.Itoa(firstGuestName+(start+i)%count); !taken[candidate] {
+			return candidate, nil
 		}
 	}
 
-	if len(free) == 0 {
-		return "", errNoGuestName
-	}
-
-	return free[rand.IntN(len(free))], nil
+	return "", errNoGuestName
 }
 
 func (a *Accounts) endSession(ctx context.Context, token string) error {
