@@ -59,7 +59,7 @@ Run this when the target is not chosen yet, or when the last bot-game profile is
 make profile-games
 ```
 
-It plays 48 bot games, 12 tables at a time, at production's INFO logging, with each server's `-profiledir` writing `cpu.prof`, `allocs.prof`, `mutex.prof` and `runtime.json` into `var/profiles/games_<timestamp>/game/` and `.../lobby/` as it stops. It prints the game server's per-game CPU from `/proc`, then for each server the same report as `make profile` plus mutex contention and the runtime's totals (busy CPU, GC CPU, bytes and objects allocated, mutex wait, each per game). It kills whatever holds `:8710` and `:8712`, wipes `var/logs`, and adds its games to the dev database.
+It plays 48 bot games, 12 tables at a time, at production's INFO logging, with each server's `-profiledir` writing `cpu.prof`, `allocs.prof`, `mutex.prof` and `runtime.json` into `var/profiles/games_<timestamp>/game/` and `.../lobby/` as it stops. It prints the game server's per-game CPU from `/proc`, then for each server the same report as `make profile` plus mutex contention and the runtime's totals (its own estimate of CPU and GC CPU, which reads above the CPU really used, the mutex wait, and the bytes and objects allocated, also per game). It kills whatever holds `:8710` and `:8712`, wipes `var/logs`, and adds its games to the dev database.
 
 - Compare its layer table with `socket`'s: a layer much larger in real games than in `socket` (mutex waits, many tables at once, the bots' calls and wins) is something the benchmarks cannot prove; report it with its top functions as a finding.
 - Continue with Step 1 when a function is high in both this profile and a benchmark's. When none is, stop after the report.

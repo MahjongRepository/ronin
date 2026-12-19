@@ -85,13 +85,13 @@ print_runtime_stats() {
             split("busy_cpu_seconds gc_cpu_seconds gc_cycles alloc_bytes alloc_objects mutex_wait_seconds", keys, " ")
             for (i in keys) if (!(keys[i] in value)) exit 1
             busy = value["busy_cpu_seconds"]
-            printf "  CPU: %.2fs busy, of which GC %.2fs (%.1f%%) over %d cycle(s)\n",
+            printf "  CPU, the Go runtime'"'"'s own estimate (reads above the CPU used; compare only with itself): %.2fs, of which GC %.2fs (%.1f%%) over %d cycle(s)\n",
                 busy, value["gc_cpu_seconds"], 100 * value["gc_cpu_seconds"] / (busy > 0 ? busy : 1), value["gc_cycles"]
             printf "  allocated: %.1f MB in %d object(s)\n", value["alloc_bytes"] / 1e6, value["alloc_objects"]
             printf "  mutex wait: %.3fs\n", value["mutex_wait_seconds"]
             if (games > 0) {
-                printf "  per game: %.3fs busy CPU, %.1f MB and %d object(s) allocated\n",
-                    busy / games, value["alloc_bytes"] / 1e6 / games, value["alloc_objects"] / games
+                printf "  per game: %.1f MB and %d object(s) allocated\n",
+                    value["alloc_bytes"] / 1e6 / games, value["alloc_objects"] / games
             }
         }' "$RUNTIME_STATS"
 }
