@@ -2,6 +2,7 @@ package games
 
 import (
 	"database/sql"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -61,6 +62,31 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	wantCard := &statsCard{Username: "alice", Categories: []statsCategory{{GameType: "hanchan", Stats: stats}}}
 	if diff := cmp.Diff(wantCard, card); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
+	}
+
+	counters := playersTableCounters{
+		Places: [4]int{1, 2, 3, 4}, Rounds: 5, WinsRiichi: 6, WinsOpen: 7, WinsDama: 8, DealIns: 9, Riichi: 10, Called: 11, ScoreDelta: 12,
+	}
+	written, err := json.Marshal(playerstats.Stats{
+		Places: [4]int{1, 2, 3, 4}, Rounds: 5, WinsRiichi: 6, WinsOpen: 7, WinsDama: 8, DealIns: 9, Riichi: 10, Called: 11, ScoreDelta: 12,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = conn.ExecContext(t.Context(), "UPDATE player_stats SET data = ? WHERE user_id = ?", string(written), aliceID)
+	if err != nil {
+		t.Fatalf("rewrite alice's stats: %v", err)
+	}
+
+	table, err := playersTableRows(t.Context(), conn)
+	if err != nil {
+		t.Fatalf("playersTableRows: %v", err)
+	}
+
+	wantTable := []playersTableRow{{Username: "alice", GameType: "hanchan", playersTableCounters: counters}}
+	if diff := cmp.Diff(wantTable, table, cmp.AllowUnexported(playersTableRow{})); diff != "" {
+		t.Errorf("players table (-want +got):\n%s", diff)
 	}
 }
 

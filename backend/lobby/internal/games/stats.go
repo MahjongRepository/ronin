@@ -115,9 +115,13 @@ func (g *Games) playerStats(w http.ResponseWriter, r *http.Request, _ *account.P
 }
 
 type playersTableRow struct {
-	Username   string `json:"username"`
-	IsBot      bool   `json:"is_bot"`
-	GameType   string `json:"game_type"`
+	Username string `json:"username"`
+	IsBot    bool   `json:"is_bot"`
+	GameType string `json:"game_type"`
+	playersTableCounters
+}
+
+type playersTableCounters struct {
 	Places     [4]int `json:"places"`
 	Rounds     int    `json:"rounds"`
 	WinsRiichi int    `json:"wins_riichi"`
@@ -143,24 +147,19 @@ func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRo
 
 	table = []playersTableRow{}
 	for rows.Next() {
-		var username, gameType, data string
-		var isBot bool
-		err = rows.Scan(&username, &isBot, &gameType, &data)
+		var row playersTableRow
+		var data sql.RawBytes
+		err = rows.Scan(&row.Username, &row.IsBot, &row.GameType, &data)
 		if err != nil {
 			return nil, fmt.Errorf("read the players table: %w", err)
 		}
 
-		category, decodeErr := decodeStats(gameType, data)
-		if decodeErr != nil {
-			return nil, decodeErr
+		err = json.Unmarshal(data, &row.playersTableCounters)
+		if err != nil {
+			return nil, fmt.Errorf("decode %s stats: %w", row.GameType, err)
 		}
 
-		s := category.Stats
-		table = append(table, playersTableRow{
-			Username: username, IsBot: isBot, GameType: gameType, Places: s.Places,
-			Rounds: s.Rounds, WinsRiichi: s.WinsRiichi, WinsOpen: s.WinsOpen, WinsDama: s.WinsDama, DealIns: s.DealIns,
-			Riichi: s.Riichi, Called: s.Called, ScoreDelta: s.ScoreDelta,
-		})
+		table = append(table, row)
 	}
 
 	return table, rows.Err()
