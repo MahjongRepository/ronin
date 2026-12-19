@@ -217,16 +217,23 @@ What the rest of the system depends on:
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
-* A successful start the client did not mark `quick` (only the bot shortcut does) leaves a record in the
-  seating's memory for 24 h: the game's humans, the room's listing and its `settings` (today the bot
-  picks, as counts per level). The first of those humans to confirm the game's end (Game client contract,
+* A successful start leaves a record in the seating's memory for 24 h: the game's humans and the room's
+  `settings` (today the bot picks, as counts per level). The first of those humans to confirm the game's end (Game client contract,
   Continue) opens the game's one follow room with those settings, which every room state message carries
   so the owner's page preselects them. The follow room stays off the lobby's list until all those humans
   are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
 The seat, ready, ownership, kick and seat-hold mechanics are in `backend/lobby/internal/seating`; the
 lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with the room page. The home page's "Play with
-3 bots" tiles drive this same flow from the client (`frontend/lobby/AGENTS.md`, Bot shortcut).
+3 bots" tiles open no room (Bot games).
+
+## Bot games
+
+`POST /api/lobby/bot-games {level}` starts a game of the user and three standby bots of the level in one request
+and answers the user's handoff, the fields of `game_starting`; the lobby page goes straight from its tile to the
+game page. The user is placed by the same occupancy rules as a room join and claimed until the start settles. A
+user who already plays gets their live game's handoff instead, and any other refusal is a JSON error that starts
+nothing. The game is never remembered for a follow room.
 
 ## Bot standby
 
@@ -253,9 +260,10 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
   contract, Exit). Finishing a tournament closes its sockets and refuses new starts; running games play on
   and the poller still records their ends.
 
-## Game start (shared by rooms and tournaments)
+## Game start (shared by rooms, bot games and tournaments)
 
-`seating.StartGame` (`backend/lobby/internal/seating/start.go`) is the one handoff.
+`seating.StartGame` (`backend/lobby/internal/seating/start.go`) is the one handoff;
+a bot game uses its core, `createGame`, since its human has no socket and gets the handoff in the HTTP answer.
 
 ```mermaid
 sequenceDiagram
@@ -299,8 +307,8 @@ so only a failure that got no answer withdraws the id: the game server abandons 
 exists and nobody joined it, and refuses a creation under that id that arrives later. A failed
 withdrawal leaves the orphan to its pending timeout.
 
-After a 201 the room handler remembers a game not marked `quick` for its follow room (Rooms), before it
-removes the room; a tournament's start remembers nothing.
+After a 201 the room handler remembers the game for its follow room (Rooms), before it removes the room; a bot
+game's or a tournament's start remembers nothing.
 
 ## Game server: a game's life
 
@@ -414,7 +422,7 @@ honours this contract can replace it.
 * **Continue:** the end screen's Confirm goes to `GET /games/{game_id}/continue`. A tournament's game
   goes to its tournament page, like Exit. Any other game goes to its follow room (Rooms) when the user
   played it, maintenance mode is off and the room can still admit them, the first Confirm opening it, and
-  to the lobby otherwise: a quick game, a forgotten one, or a follow room already started or gone. The
+  to the lobby otherwise: a bot game, a forgotten one, or a follow room already started or gone. The
   route asks no game server whether the game ended.
 * **Replays:** `GET /api/replays/{game_id}` returns `application/msgpack` with `Content-Encoding: gzip`,
   no login required, cached `immutable`. The client asks for `?v=<REPLAY_VERSION>`, which the lobby

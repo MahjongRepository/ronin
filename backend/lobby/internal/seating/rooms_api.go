@@ -45,6 +45,20 @@ func (s *Seating) failMaintenanceRead(w http.ResponseWriter, err error) {
 	web.NoStoreJSON(w, http.StatusInternalServerError, web.ErrorAnswer{Error: internalError})
 }
 
+func (s *Seating) refuseInMaintenance(w http.ResponseWriter, r *http.Request) bool {
+	maintenance, err := db.MaintenanceMode(r.Context(), s.db)
+	switch {
+	case err != nil:
+		s.failMaintenanceRead(w, err)
+		return true
+	case maintenance:
+		web.NoStoreJSON(w, http.StatusServiceUnavailable, web.ErrorAnswer{Error: maintenanceMode})
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Seating) listRooms(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	maintenance, err := db.MaintenanceMode(r.Context(), s.db)
 	if err != nil {
@@ -70,9 +84,7 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 		return
 	}
 
-	var body struct {
-		Listed *bool `json:"listed"`
-	}
+	var body struct{}
 	if json.Unmarshal(raw, &body) != nil {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return
@@ -83,18 +95,12 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 		return
 	}
 
-	maintenance, err := db.MaintenanceMode(r.Context(), s.db)
-	switch {
-	case err != nil:
-		s.failMaintenanceRead(w, err)
-		return
-	case maintenance:
-		web.NoStoreJSON(w, http.StatusServiceUnavailable, web.ErrorAnswer{Error: maintenanceMode})
+	if s.refuseInMaintenance(w, r) {
 		return
 	}
 
 	s.mu.Lock()
-	created := s.createRoomLocked(body.Listed == nil || *body.Listed, nil, nil)
+	created := s.createRoomLocked(nil, nil)
 	config := roomConfigOf(r, created.id, created.name)
 	s.unlock()
 

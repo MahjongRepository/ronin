@@ -15,13 +15,7 @@ import {
     handleMessage,
     reconnectOnResume,
 } from "@/room/handlers";
-import {
-    type BotLevel,
-    type SeatPick,
-    canAct,
-    createRoomState,
-    isConnectionLost,
-} from "@/room/state";
+import { type SeatPick, canAct, createRoomState, isConnectionLost } from "@/room/state";
 
 function buildRoom() {
     const state = createRoomState();
@@ -185,60 +179,6 @@ describe("buildStatusHandler", () => {
         vi.runOnlyPendingTimers();
 
         expect(rejoin).toHaveBeenCalledTimes(1);
-    });
-});
-
-function joinShortcutRoom(isOwner: boolean, level: BotLevel) {
-    const state = createRoomState(level);
-    state.connectionStatus = "connected";
-    state.socket = new LobbySocket(vi.fn(), vi.fn());
-    const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
-    const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
-    function roomJoined(): void {
-        handleMessage(handlers, {
-            can_start: true,
-            is_owner: isOwner,
-            player_name: "Alice",
-            players: [
-                { is_bot: false, is_owner: isOwner, name: "Alice", ready: false },
-                { is_bot: true, is_owner: false, name: "ai-1", ready: true },
-                { is_bot: true, is_owner: false, name: "ai-2", ready: true },
-                { is_bot: true, is_owner: false, name: "ai-3", ready: true },
-            ],
-            type: "room_joined",
-        });
-    }
-    return { roomJoined, send, state };
-}
-
-describe("buildMessageHandlers start intent", () => {
-    test("marks the creating owner's three open seats with its level and starts once, never on a later join", () => {
-        const { roomJoined, send, state } = joinShortcutRoom(true, "hard");
-
-        roomJoined();
-        state.reconnecting = true;
-        roomJoined();
-
-        expect([...state.seatPicks.entries()]).toEqual([
-            [1, "hard"],
-            [2, "hard"],
-            [3, "hard"],
-        ]);
-        expect(send).toHaveBeenCalledExactlyOnceWith({
-            bots: { hard: 3 },
-            quick: true,
-            tsumogiri: 0,
-            type: "start_game",
-        });
-    });
-
-    test("does not start for a user who does not own the room", () => {
-        const { roomJoined, send, state } = joinShortcutRoom(false, "medium");
-
-        roomJoined();
-
-        expect(state.seatPicks.size).toBe(0);
-        expect(send).not.toHaveBeenCalled();
     });
 });
 

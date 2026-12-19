@@ -216,7 +216,7 @@ func readUntil(ctx context.Context, ws *websocket.Conn, messageType string) erro
 }
 
 func startRoomGame(ctx context.Context, lobbyURL string, players []*lobbytest.Client) error {
-	answer := players[0].PostJSON("/api/lobby/rooms", map[string]bool{"listed": true})
+	answer := players[0].PostJSON("/api/lobby/rooms", struct{}{})
 	var room struct {
 		RoomID string `json:"room_id"`
 	}

@@ -1,0 +1,143 @@
+import { type MountedView } from "@ronin/shared/router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { mountLobbyView } from "@/lobby";
+import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
+import { GAME_REOPEN_OFFER_MS } from "@/session";
+
+type ShowGames = (games: [], bots: { hard: number; medium: number }) => void;
+
+let showGames: ShowGames | null = null;
+
+vi.mock("@/lobby/lobby-feed", () => ({
+    watchLobbyFeed: (_url: string, feed: { showGames: ShowGames }): LobbyFeedWatch => {
+        showGames = feed.showGames;
+        return { retry: () => {}, stop: () => {} };
+    },
+}));
+
+const HANDOFF = {
+    game_client_url: "/play",
+    game_id: "game-1",
+    game_ticket: "ticket-1",
+    seat_version: 0,
+    ws_url: "ws://game/ws/game-1",
+};
+
+let mounted: MountedView | null = null;
+let nav = document.createElement("nav");
+let host = document.createElement("main");
+let settleStart: ((response: Response) => void) | null = null;
+
+function answerStart(status: number, body: unknown): void {
+    settleStart?.(Response.json(body, { status }));
+}
+
+function tile(): HTMLButtonElement | null {
+    return host.querySelector<HTMLButtonElement>('.lobby-bots-btn[data-level="medium"]');
+}
+
+beforeEach(async () => {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn(async (path: string, init?: RequestInit) => {
+            if (path === "/api/lobby/rooms") {
+                return Response.json({ lobby_ws_url: "ws://lobby", my_room: null, rooms: [] });
+            }
+            return new Promise<Response>((resolve, reject) => {
+                settleStart = resolve;
+                init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+            });
+        }),
+    );
+    nav = document.createElement("nav");
+    host = document.createElement("main");
+    document.body.append(nav, host);
+    mounted = mountLobbyView(host, new URL("http://lobby/"), {
+        navigate: vi.fn(),
+        seededSession: { user: { character: 1, isGuest: false, username: "dev" } },
+    });
+    await vi.waitFor(() => expect(showGames).not.toBeNull());
+    showGames?.([], { hard: 0, medium: 3 });
+});
+
+afterEach(() => {
+    mounted?.unmount();
+    mounted = null;
+    showGames = null;
+    settleStart = null;
+    document.body.replaceChildren();
+    sessionStorage.clear();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe("the bot shortcut", () => {
+    it("covers the page with the game loader from the click until it leaves for the game, and shows the lobby again on Back", async () => {
+        const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+
+        tile()?.click();
+        const shownAtOnce = [
+            host.querySelector("#page-loader") !== null,
+            tile() === null,
+            nav.inert,
+        ];
+        vi.useFakeTimers();
+        answerStart(201, HANDOFF);
+        await vi.advanceTimersByTimeAsync(GAME_REOPEN_OFFER_MS);
+
+        expect(shownAtOnce).toEqual([true, true, true]);
+        expect(assign).toHaveBeenCalledExactlyOnceWith("/play/game-1");
+        expect(JSON.parse(sessionStorage.getItem("game_session:game-1") ?? "null")).toMatchObject({
+            gameTicket: "ticket-1",
+            wsUrl: "ws://game/ws/game-1",
+        });
+        host.querySelector<HTMLButtonElement>(".game-reopen-btn")?.click();
+        expect(assign).toHaveBeenCalledTimes(2);
+
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+        expect(host.querySelector("#page-loader")).toBeNull();
+        expect(tile()).not.toBeNull();
+        expect(nav.inert).toBe(false);
+    });
+
+    it("gives the lobby back when the start is never answered", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const deadline = new AbortController();
+        vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+
+        tile()?.click();
+        deadline.abort();
+        await vi.waitFor(() => expect(host.querySelector("[role='alert']")).not.toBeNull());
+
+        expect(host.querySelector("#page-loader")).toBeNull();
+        expect(nav.inert).toBe(false);
+    });
+
+    it("does not leave for a game whose answer comes after the page was restored without its loader", async () => {
+        const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+
+        tile()?.click();
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+        vi.useFakeTimers();
+        answerStart(201, HANDOFF);
+        await vi.advanceTimersByTimeAsync(GAME_REOPEN_OFFER_MS);
+
+        expect(assign).not.toHaveBeenCalled();
+        expect(host.querySelector("#page-loader")).toBeNull();
+    });
+
+    it("takes the loader down and says why when the start is refused, and can be tried again", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        tile()?.click();
+        answerStart(409, { error: "already_in_room" });
+        await vi.waitFor(() => expect(host.querySelector("[role='alert']")).not.toBeNull());
+
+        expect(host.querySelector("[role='alert']")?.textContent).toContain("already seated");
+        expect(host.querySelector("#page-loader")).toBeNull();
+        expect(nav.inert).toBe(false);
+        expect(tile()?.disabled).toBe(false);
+    });
+});

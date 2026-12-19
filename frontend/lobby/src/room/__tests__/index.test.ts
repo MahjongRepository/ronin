@@ -7,7 +7,8 @@ import { type SocketStatus } from "@/lobby-socket";
 import type * as PageLifetimeModule from "@/page-lifetime";
 import { type PageLifetime } from "@/page-lifetime";
 import { handOverCreatedRoom } from "@/room/created-room";
-import { GAME_REOPEN_OFFER_MS, JOIN_RETRY_DELAY_MS } from "@/room/handlers";
+import { JOIN_RETRY_DELAY_MS } from "@/room/handlers";
+import { GAME_REOPEN_OFFER_MS } from "@/session";
 
 let capturedMessageHandler: ((message: Record<string, unknown>) => void) | null = null;
 let capturedStatusHandler: ((status: SocketStatus) => void) | null = null;
@@ -322,7 +323,7 @@ describe("mountRoomView", () => {
 
             window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
             vi.advanceTimersByTime(GAME_REOPEN_OFFER_MS);
-            const reopen = host.querySelector<HTMLButtonElement>(".room-game-reopen-btn");
+            const reopen = host.querySelector<HTMLButtonElement>(".game-reopen-btn");
             reopen?.click();
 
             expect(mockConnect).toHaveBeenCalledTimes(1);

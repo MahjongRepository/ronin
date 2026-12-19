@@ -28,7 +28,6 @@ type roomRequest struct {
 	PlayerName *string          `json:"player_name"`
 	Bots       map[BotLevel]int `json:"bots"`
 	Tsumogiri  int              `json:"tsumogiri"`
-	Quick      bool             `json:"quick"`
 }
 
 func parseRoomRequest(data []byte, receiveErr error) (roomRequest, string) {
@@ -322,19 +321,11 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 	defer s.unlock()
 
 	if err != nil {
-		reason := internalError
-		if startErr, ok := errors.AsType[*StartError](err); ok {
-			reason = startErr.Reason
-		}
-
-		s.reopenLocked(r, reason)
+		s.reopenLocked(r, startFailureReason(err))
 		return false
 	}
 
-	if !req.Quick {
-		s.rememberGameLocked(gameID, r, roomSettings{Bots: req.Bots, Tsumogiri: req.Tsumogiri})
-	}
-
+	s.rememberGameLocked(gameID, r, roomSettings{Bots: req.Bots, Tsumogiri: req.Tsumogiri})
 	s.removeRoomLocked(r)
 	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "bots", socket.Usernames(claimed))
 	return true
@@ -387,7 +378,7 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string, req roomRequest) (
 }
 
 func (s *Seating) reopenLocked(r *room, reason string) {
-	r.transitioning, r.listed = false, true
+	r.transitioning = false
 	for _, m := range r.members() {
 		if m.departed {
 			r.vacate(m)

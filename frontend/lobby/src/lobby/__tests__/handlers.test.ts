@@ -4,7 +4,6 @@ import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeCreatedRoom } from "@/room/created-room";
-import { type BotLevel } from "@/room/state";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -46,10 +45,7 @@ function answerCreate(): (status: number, body: unknown) => void {
     };
 }
 
-function mountLobby(
-    playingWhileCreating = false,
-    botLevel: BotLevel | null = null,
-): {
+function mountLobby(playingWhileCreating = false): {
     host: HTMLElement;
     navigate: ReturnType<typeof vi.fn>;
     state: LobbyState;
@@ -69,16 +65,11 @@ function mountLobby(
         render: () => renderLobby(host, state, NO_ACTIONS),
     };
     context.render();
-    void createRoom(state, context, botLevel);
+    void createRoom(state, context);
     state.rooms = { myRoomId: "r1", rooms: [LISTED, PUSHED] };
     state.liveGame.playing = playingWhileCreating;
     context.render();
     return { host, navigate, state };
-}
-
-function postedBody(): unknown {
-    const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
-    return JSON.parse(String(init?.body));
 }
 
 function isBlocked(host: HTMLElement, selector: string): boolean {
@@ -145,19 +136,6 @@ describe("createRoom", () => {
 
             expect(blockedWhileCreating).toBe(true);
             expect(isBlocked(host, entry)).toBe(false);
-        },
-    );
-
-    it.each([
-        { botLevel: null, listed: true },
-        { botLevel: "medium" as const, listed: false },
-    ])(
-        "lists the new table on the lobby only when it is not a bot shortcut ($botLevel)",
-        ({ botLevel, listed }) => {
-            answerCreate();
-            mountLobby(false, botLevel);
-
-            expect(postedBody()).toEqual({ listed });
         },
     );
 

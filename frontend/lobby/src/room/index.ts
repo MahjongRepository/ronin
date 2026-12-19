@@ -20,9 +20,7 @@ import {
     reconnectOnResume,
     rejoinOnPageShow,
 } from "@/room/handlers";
-import { takeStartIntent } from "@/room/start-intent";
 import {
-    type BotLevel,
     PAGE_ERROR,
     type PageError,
     type RoomConfig,
@@ -41,7 +39,6 @@ export interface RoomViewDeps {
 interface OpenRoomDeps extends RoomViewDeps {
     readonly preview: RoomPreview | null;
     readonly roomUrl: string;
-    readonly startIntent: BotLevel | null;
 }
 
 const TABLE_GONE_URL = "/?notice=table_gone";
@@ -92,7 +89,7 @@ function bindRoomToPage(state: RoomState, rejoin: () => void): () => void {
 }
 
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
-    const state = createRoomState(deps.startIntent, deps.preview);
+    const state = createRoomState(deps.preview);
     const page = {
         actions: buildActionCallbacks(state, draw, deps.navigate),
         chatMaxLength: config.chatMaxLength,
@@ -158,7 +155,6 @@ export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewD
         navigate: deps.navigate,
         preview: created?.preview ?? null,
         roomUrl: new URL(`/rooms/${encodeURIComponent(roomId)}`, window.location.origin).href,
-        startIntent: takeStartIntent(roomId),
     };
     if (created !== null) {
         return openRoom(host, created.config, openDeps);

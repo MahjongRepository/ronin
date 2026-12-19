@@ -1,7 +1,7 @@
 import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
-import { type BotCounts, type BotLevel } from "@/room/state";
+import { type BotCounts } from "@/room/state";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 
 export interface LobbyPlayer {
@@ -27,22 +27,24 @@ export type LobbyAccount =
     | { readonly kind: "failed" }
     | { readonly kind: "loaded"; readonly user: SessionUser | null };
 
-export const CUSTOM_TABLE = "custom";
-
-export type TableKind = BotLevel | typeof CUSTOM_TABLE;
+export const SHORTCUT_BOT_COUNT = 3;
 
 export interface TableCreation {
-    readonly kind: TableKind;
     readonly shownRooms: LobbyRooms | null;
+}
+
+export interface BotGameStart {
+    openGame: (() => void) | null;
 }
 
 export interface LobbyState {
     account: LobbyAccount;
+    botGame: BotGameStart | null;
     botsAvailable: BotCounts | null;
     characterSaveFailed: boolean;
     characterSaving: boolean;
     creating: TableCreation | null;
-    createFailed: boolean;
+    failure: MessageKey | null;
     games: CurrentGame[] | null;
     gamesUnavailable: boolean;
     loadFailed: boolean;
@@ -59,11 +61,12 @@ const LOBBY_NOTICES: ReadonlyMap<string, MessageKey> = new Map([
 export function createLobbyState(notice: MessageKey | null): LobbyState {
     return {
         account: { kind: "loading" },
+        botGame: null,
         botsAvailable: null,
         characterSaveFailed: false,
         characterSaving: false,
-        createFailed: false,
         creating: null,
+        failure: null,
         games: null,
         gamesUnavailable: false,
         liveGame: createLiveGameReturn(),

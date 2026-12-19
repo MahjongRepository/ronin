@@ -254,7 +254,6 @@ describe("renderRoom bot seats", () => {
         ]);
         expect(send).toHaveBeenCalledExactlyOnceWith({
             bots: {},
-            quick: false,
             tsumogiri: 3,
             type: "start_game",
         });
@@ -297,8 +296,8 @@ describe("renderRoom bot seats", () => {
         expect(pendingStart).toEqual(["true", true]);
         expect(seatLabels(container)).toEqual(["Host", "Ready", TSUMOGIRI_SEAT, "Medium bot"]);
         expect(send.mock.calls).toEqual([
-            [{ bots: { hard: 1, medium: 1 }, quick: false, tsumogiri: 1, type: "start_game" }],
-            [{ bots: { medium: 1 }, quick: false, tsumogiri: 1, type: "start_game" }],
+            [{ bots: { hard: 1, medium: 1 }, tsumogiri: 1, type: "start_game" }],
+            [{ bots: { medium: 1 }, tsumogiri: 1, type: "start_game" }],
         ]);
     });
 

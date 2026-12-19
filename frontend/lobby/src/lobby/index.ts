@@ -3,12 +3,14 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { type Session, watchLoadedSessions } from "@/app/session";
 import { redrawElapsedTimes } from "@/current-games";
+import { makeInertOutside } from "@/inert-outside";
 import {
     type LobbyViewContext,
     createRoom,
     loadAccount,
     loadRooms,
     pickCharacter,
+    playWithBots,
 } from "@/lobby/handlers";
 import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
@@ -83,6 +85,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
     }
     let disposed = false;
     let gamesFeed: LobbyFeedWatch | null = null;
+    let freeCoveredPage: (() => void) | null = null;
     const context = {
         isDisposed: () => disposed,
         navigate: deps.navigate,
@@ -91,7 +94,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
     const actions = {
         createRoom: () => void createRoom(state, context),
         pickCharacter: (character: CharacterId) => void pickCharacter(state, context, character),
-        playWithBots: (level: BotLevel) => void createRoom(state, context, level),
+        playWithBots: (level: BotLevel) => void playWithBots(state, context, level),
         reloadAccount: () => void loadAccount(state, context),
         retryGames: () => gamesFeed?.retry(),
         returnToGame: () => void returnToGame(state.liveGame, context),
@@ -99,6 +102,19 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
 
     function render(): void {
         renderLobby(host, state, actions);
+        if (state.botGame === null) {
+            freeCoveredPage?.();
+            freeCoveredPage = null;
+        } else {
+            freeCoveredPage ??= makeInertOutside(host);
+        }
+    }
+
+    function dropLoaderOnReturn(event: PageTransitionEvent): void {
+        if (event.persisted && state.botGame !== null) {
+            state.botGame = null;
+            render();
+        }
     }
 
     dropNoticeFromUrl(url);
@@ -108,6 +124,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         state.account = { kind: "loaded", user: session.user };
         render();
     });
+    window.addEventListener("pageshow", dropLoaderOnReturn);
     const stopElapsedRedraw = redrawElapsedTimes(render);
     return {
         rerender: render,
@@ -116,6 +133,8 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
             gamesFeed?.stop();
             stopElapsedRedraw();
             stopFollowingSession();
+            window.removeEventListener("pageshow", dropLoaderOnReturn);
+            freeCoveredPage?.();
         },
     };
 }

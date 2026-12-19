@@ -85,17 +85,13 @@ interface RoomState {
     socket: LobbySocket | null;
     seatPicks: Map<number, SeatPick>;
     botsAvailable: BotCounts;
-    startIntent: BotLevel | null;
     startPending: boolean;
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
     shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
 }
 
-function createRoomState(
-    startIntent: BotLevel | null = null,
-    preview: RoomPreview | null = null,
-): RoomState {
+function createRoomState(preview: RoomPreview | null = null): RoomState {
     return {
         botsAvailable: { hard: 0, medium: 0 },
         canStart: false,
@@ -120,7 +116,6 @@ function createRoomState(
         shareOutcome: null,
         shareOutcomeTimer: null,
         socket: null,
-        startIntent,
         startPending: false,
     };
 }
@@ -179,10 +174,6 @@ function dropGoneKickCandidate(state: RoomState): void {
     }
 }
 
-function countOpenSeats(state: RoomState): number {
-    return state.players.filter((player) => player.is_bot).length;
-}
-
 function offersBots(state: RoomState): boolean {
     return state.isOwner && isSeated(state);
 }
@@ -194,12 +185,6 @@ function isOpenSeat(state: RoomState, seat: number): boolean {
 function pickSeat(state: RoomState, seat: number, pick: SeatPick): void {
     if (isOpenSeat(state, seat)) {
         state.seatPicks.set(seat, pick);
-    }
-}
-
-function markOpenSeats(state: RoomState, level: BotLevel): void {
-    for (const seat of state.players.keys()) {
-        pickSeat(state, seat, level);
     }
 }
 
@@ -368,7 +353,6 @@ export {
     canEditSeats,
     canSendStart,
     countFreeBots,
-    countOpenSeats,
     countPicks,
     createRoomState,
     describeStartBlocker,
@@ -379,7 +363,6 @@ export {
     isConnectionLost,
     isMe,
     isSeated,
-    markOpenSeats,
     moveClosedSeatPicks,
     offersBots,
     offersKick,

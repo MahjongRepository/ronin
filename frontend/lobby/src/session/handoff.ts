@@ -40,12 +40,20 @@ export function gamePageUrl({ gameClientUrl, gameId }: GameStart): string {
 
 /** Store the session the game client joins with and leave for the game, so Back skips this page. */
 export function enterGame(start: GameStart): void {
-    const { gameId, gameTicket, seatVersion, wsUrl } = start;
+    prepareToLeave(start);
+    window.location.replace(gamePageUrl(start));
+}
+
+function prepareToLeave({ gameId, gameTicket, seatVersion, wsUrl }: GameStart): void {
     if (wsUrl && gameTicket) {
         storeGameSession(gameId, claimGameSession(wsUrl, gameTicket, seatVersion));
     }
     dismissLobbyDialogs();
-    window.location.replace(gamePageUrl(start));
+}
+
+export function enterGameKeepingPage(start: GameStart): void {
+    prepareToLeave(start);
+    window.location.assign(gamePageUrl(start));
 }
 
 export type { GameStart };

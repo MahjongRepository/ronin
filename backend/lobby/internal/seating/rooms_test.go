@@ -93,7 +93,7 @@ func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTic
 	alice := signedIn(t, lobby, "alice")
 	bob := signedIn(t, lobby, "bob")
 
-	created := alice.PostJSON("/api/lobby/rooms", map[string]any{"listed": true})
+	created := alice.PostJSON("/api/lobby/rooms", struct{}{})
 	if created.Status != http.StatusCreated {
 		t.Fatalf("create a room = %d %s, want 201", created.Status, created.Body)
 	}

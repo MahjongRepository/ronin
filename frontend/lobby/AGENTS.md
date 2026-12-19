@@ -77,7 +77,7 @@ A page that holds a lobby socket binds it to `page-lifetime.ts`:
 * It reconnects with backoff, and also at once through `bindToResume`, since a socket can die without
   a close event while the page is in the background.
 
-A page leaves for the game with `location.replace`, and the room's Leave table goes to the lobby with
+A page leaves for the game with `location.replace` (the bot shortcut aside, see Bot shortcut), and the room's Leave table goes to the lobby with
 an in-place navigation that replaces the history entry, so Back never restores a page whose rejoin
 would only hand the user the same game or seat again. The one exception is a game that starts with settings open:
 the dismissed dialog leaves the room's entry under the game, so the first Back loads the room, which hands the player
@@ -96,8 +96,7 @@ Use the system font stacks in `styles/_theme.scss`; the lobby makes no external 
 
 ## Handoff
 
-When a game starts, the room and tournament pages hand off only through `session/`
-(`enterGame`). Once a valid `game_starting` arrives, the room draws the game page's own loader
+Every page hands off to a started game only through `session/` (`enterGame`, `enterGameKeepingPage`). Once a valid `game_starting` arrives, the room draws the game page's own loader
 (`@ronin/shared/page-loader.css`) in its place and makes the chrome it covers inert. Should the page stay (the user
 stopped the navigation), the loader offers to open the game again after a few seconds: the same credential-free URL with
 the claim already stored, never a second claim or start. Start shows its pending state from the send until the game
@@ -125,19 +124,13 @@ the server's `room_joined` replaces it whole, and a direct link, reload or missi
 
 ## Bot shortcut
 
-The home page's "play with 3 bots" tiles are the room's own bot start, driven by the client through a
-one-shot start intent in `sessionStorage` (`room/start-intent.ts`), which the room page acts on at its
-first `room_joined` only.
+The home page's "play with 3 bots" tiles start the game with one request (`POST /api/lobby/bot-games`) and open no
+room: the click puts the game page's loader over the lobby at once, so the user sees lobby, loader, board.
 
-* The intent is spent whether or not it fires, so a reconnect or an ownership change never starts a game.
-* Only the intent's start carries `quick: true`, so its game opens no follow room; the Start button's never
-  does, even in a tile's room.
-* It is not in the URL, so a shared room link never starts one.
-* Storage the browser refuses keeps or returns nothing, so the room opens for manual play.
-* The tile creates its room unlisted, so other lobby pages never see a table flash in and out before
-  its game starts. A start the server rolls back after the room began starting lists the room; a room
-  whose intent never fires (storage refused, a reload after the room page took the intent and before
-  `room_joined`) stays reachable by its link only.
+* A refused start takes the loader down and says why on the lobby; the server decides every refusal. So does one
+  unanswered past the page's deadline, longer than the server's; if its game exists, the feed offers Return.
+* The lobby holds no seat, so it leaves with `enterGameKeepingPage` and Back returns to it. A back-forward-cache
+  restore drops the loader.
 * A tile is disabled while its level has fewer than three idle bots, a count the lobby feed's games
   message carries as `bots_available`.
 

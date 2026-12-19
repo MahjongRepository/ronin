@@ -74,12 +74,11 @@ func (m *member) isHeld() bool {
 }
 
 // room is a pre-game table of four fixed seats, a nil seat being a bot; its owner is the earliest
-// arrival still seated. A held follow room (holdFor) stays off the lobby's list whatever listed says.
+// arrival still seated. A held follow room (holdFor) stays off the lobby's list.
 type room struct {
 	id            string
 	name          string
 	transitioning bool
-	listed        bool
 	createdAt     time.Time
 	seats         [totalSeats]*member
 	kicked        map[string]struct{}
@@ -91,7 +90,6 @@ type room struct {
 
 type roomGame struct {
 	humans       map[string]struct{}
-	listed       bool
 	settings     roomSettings
 	followRoomID string
 	createdAt    time.Time
@@ -206,7 +204,7 @@ func (r *room) vacate(m *member) {
 }
 
 func (r *room) isListed() bool {
-	return r.listed && !r.transitioning && len(r.holdFor) == 0
+	return !r.transitioning && len(r.holdFor) == 0
 }
 
 func (r *room) holdIsMet() bool {
@@ -277,7 +275,7 @@ type listedSeat struct {
 	IsBot bool   `json:"is_bot"`
 }
 
-func (s *Seating) createRoomLocked(listed bool, settings *roomSettings, holdFor map[string]struct{}) *room {
+func (s *Seating) createRoomLocked(settings *roomSettings, holdFor map[string]struct{}) *room {
 	taken := map[string]struct{}{}
 	for _, r := range s.rooms {
 		taken[r.name] = struct{}{}
@@ -286,14 +284,13 @@ func (s *Seating) createRoomLocked(listed bool, settings *roomSettings, holdFor 
 	r := &room{
 		id:        uuid.New().String(),
 		name:      pickRoomName(taken),
-		listed:    listed,
 		createdAt: time.Now(),
 		kicked:    map[string]struct{}{},
 		settings:  settings,
 		holdFor:   holdFor,
 	}
 	s.rooms[r.id] = r
-	s.logAfterUnlock(s.log.Info, "room created", "room_id", r.id, "room_name", r.name, "listed", listed)
+	s.logAfterUnlock(s.log.Info, "room created", "room_id", r.id, "room_name", r.name)
 	s.roomsChangedLocked()
 	return r
 }
@@ -474,7 +471,7 @@ func (s *Seating) rememberGameLocked(gameID string, r *room, settings roomSettin
 		humans[m.conn.Principal.UserID] = struct{}{}
 	}
 
-	s.roomGames[gameID] = &roomGame{humans: humans, listed: r.listed, settings: settings, createdAt: time.Now()}
+	s.roomGames[gameID] = &roomGame{humans: humans, settings: settings, createdAt: time.Now()}
 }
 
 // FollowRoom answers the room a remembered room game's human continues in, opening it on the first call
@@ -502,7 +499,7 @@ func (s *Seating) FollowRoom(gameID, userID string) (string, bool) {
 	}
 
 	settings := game.settings
-	r := s.createRoomLocked(game.listed, &settings, maps.Clone(game.humans))
+	r := s.createRoomLocked(&settings, maps.Clone(game.humans))
 	game.followRoomID = r.id
 	roomID := r.id
 	r.holdTimer = time.AfterFunc(followRoomHold, func() { s.endHold(roomID) })

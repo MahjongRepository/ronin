@@ -485,17 +485,3 @@
         }
     }
 }
-
-html:has(.page-loader-backdrop) {
-    overflow: hidden;
-    scrollbar-gutter: auto;
-}
-
-.room-game-reopen-btn {
-    position: fixed;
-    top: calc(50dvh + 48px);
-    right: 0;
-    left: 0;
-    width: fit-content;
-    margin-inline: auto;
-}

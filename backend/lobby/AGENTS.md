@@ -178,7 +178,8 @@ such a leaf.
   `GET /players/{id}/game-session` answers, never a new one, and a 1000 close. A join to the place the
   user already holds takes it over; the old connection gets `replaced_by_new_connection` and a 4000
   close. A claimed bot is refused as `match_starting` until its start settles (`ReleaseBots`).
-* `seating.StartGame` is the only way a game starts, for rooms and tournaments alike. Every attempt
+* A game starts only through `seating.StartGame` (rooms, tournaments) or its core `createGame` (bot games,
+  whose human gets the handoff in the HTTP answer). Every attempt
   gets a fresh game id and a fresh random 256-bit ticket per player, which the game server binds to
   that game and user; the lobby keeps no ticket. Only a 201 delivers `game_starting` and a 1000 close.
   A creation that got no answer is withdrawn (`DELETE /games/{id}`) before the players are told
@@ -212,8 +213,7 @@ such a leaf.
   Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
   Players see a room by its name; the room id stays the identifier in URLs, sockets and logs, and pages
   never show it.
-* Only the owner's `start_game` starts a game, which a browser's one-shot start intent may send for the
-  owner. The owner always shows as ready, and a start checks readiness before the bot picks: a start
+* Only the owner's `start_game` starts a room's game. The owner always shows as ready, and a start checks readiness before the bot picks: a start
   with a member not ready is refused as `not_all_ready` to the owner alone, and the ready flags stay. The
   owner's bot picks live on the owner's page while they choose; only a follow room carries picks, as its
   settings, which the owner's page preselects and never starts by itself. The picks
@@ -222,15 +222,13 @@ such a leaf.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.
-* A start not marked `quick` is remembered by game id for a day, in memory, with the room's humans,
-  listing and settings. `roomSettings` is the one model for what a follow room carries; a new game
+* A room's start is remembered by game id for a day, in memory, with the room's humans and settings. `roomSettings` is the one model for what a follow room carries; a new game
   setting joins it. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's
   one follow room in one locked step, so two Confirms never open two rooms, and a late Confirm the room
   can no longer admit goes to the lobby instead of opening a second one. The room is held off the lobby's
   list until every remembered human is seated at once or its `time.AfterFunc` hold runs out. The hold
   compares the whole remembered set with the members seated now, never subtracting arrivals, so a
-  player who joined and left does not count as arrived. The room's `listed` flag keeps the intended
-  listing throughout the hold.
+  player who joined and left does not count as arrived.
 * A kick bans the user id for the room's lifetime, checked after the occupancy rule, so a kicked user
   with a game to hand back or a place held elsewhere hears that reason first. A guest who logs in again
   as a new guest gets past the ban (accepted).
@@ -246,6 +244,15 @@ such a leaf.
   the lobby feed. The feed sends each watcher the rooms with its own `my_room` only when that changed;
   the games half polls `GET /games` only while someone watches, a new watcher wakes it at once, and
   `playing_user_ids` never leaves the lobby (each watcher gets its own `playing`).
+
+## Bot games
+
+* `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
+  three bots and the user in one locked step, so a join or a second request meanwhile is refused as
+  `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.
+* The start has its own deadline, short enough that a withdrawal still fits the shutdown drain, and ignores the
+  request's cancellation: a user who closes the page mid-start finds the game under the
+  lobby's Return, as after a room's start.
 
 ## Tournaments
 
@@ -277,7 +284,7 @@ such a leaf.
 
 * The flag is the `ronin_settings` row's, switched only from the shell (`lobby-admin maintenance`,
   `make maintenance-on|off|status`, on the server `make -C /opt/ronin maintenance-on`). While it is on,
-  every way to a new game refuses with `maintenance_mode`: room creation, a room's start, the
+  every way to a new game refuses with `maintenance_mode`: room creation, a room's start, a bot game, the
   tournament API's start and Confirm's follow room (the continue route sends the player to the lobby
   instead). Running games and open rooms are left alone.
 * It is read from the database on each of those requests, never cached, because the CLI writes it

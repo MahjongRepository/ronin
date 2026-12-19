@@ -88,6 +88,7 @@ func (s *Seating) Register(router *account.Router) {
 	router.ProtectedJSON("GET /api/lobby/rooms", s.listRooms)
 	router.ProtectedJSON("POST /api/lobby/rooms", s.createRoom)
 	router.ProtectedJSON("GET /api/lobby/rooms/{room_id}", s.roomConfig)
+	router.ProtectedJSON("POST /api/lobby/bot-games", s.createBotGame)
 }
 
 // Loops are the background loops app.Run starts: the room reaper and the two halves of the lobby feed.
@@ -140,16 +141,24 @@ func handOff(c *socket.Conn, handoff gameserver.Handoff) {
 	c.Close(statusNormal, "")
 }
 
+func (s *Seating) liveHandoff(ctx context.Context, p *account.Principal) (gameserver.Handoff, bool) {
+	seat, err := s.gameServer.SeatOf(ctx, p.UserID)
+	if err != nil {
+		s.log.Info("no live game to hand back", "username", p.Username, "error", err)
+		return gameserver.Handoff{}, false
+	}
+
+	s.log.Info("live game handed back", "username", p.Username, "game_id", seat.GameID)
+	return seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL), true
+}
+
 // handBackLiveGame sends a user refused as already_in_game the game they play, with its live ticket, and
 // reports whether it could; on false the caller refuses the join as before.
 func (s *Seating) handBackLiveGame(ctx context.Context, c *socket.Conn) bool {
-	seat, err := s.gameServer.SeatOf(ctx, c.Principal.UserID)
-	if err != nil {
-		s.log.Info("no live game to hand back", "username", c.Principal.Username, "error", err)
-		return false
+	handoff, ok := s.liveHandoff(ctx, c.Principal)
+	if ok {
+		handOff(c, handoff)
 	}
 
-	handOff(c, seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL))
-	s.log.Info("live game handed back", "username", c.Principal.Username, "game_id", seat.GameID)
-	return true
+	return ok
 }

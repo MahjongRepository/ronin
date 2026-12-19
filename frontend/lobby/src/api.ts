@@ -90,11 +90,12 @@ async function send(path: string, init: RequestInit): Promise<ApiResult> {
     return response.ok ? { data: body, ok: true } : failedResult(response, body);
 }
 
-function postOnce(path: string, body: unknown): Promise<ApiResult> {
+function postOnce(path: string, body: unknown, signal?: AbortSignal): Promise<ApiResult> {
     return send(path, {
         body: JSON.stringify(body),
         headers: { "Content-Type": "application/json", "X-CSRF-Token": readCsrfToken() },
         method: "POST",
+        signal,
     });
 }
 
@@ -114,10 +115,14 @@ export function apiGet(path: string): Promise<ApiResult> {
     return send(path, { method: "GET" });
 }
 
-export async function apiPost(path: string, body: unknown): Promise<ApiResult> {
-    const result = await postOnce(path, body);
+export async function apiPost(
+    path: string,
+    body: unknown,
+    signal?: AbortSignal,
+): Promise<ApiResult> {
+    const result = await postOnce(path, body, signal);
     if (!result.ok && result.error === API_ERROR.CSRF_INVALID) {
-        return postOnce(path, body);
+        return postOnce(path, body, signal);
     }
     return result;
 }

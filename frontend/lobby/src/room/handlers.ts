@@ -7,7 +7,6 @@ import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
-import { SHORTCUT_BOT_COUNT } from "@/room/start-intent";
 import {
     BOT_LEVELS,
     PAGE_ERROR,
@@ -21,14 +20,12 @@ import {
     canAct,
     canEditSeats,
     canSendStart,
-    countOpenSeats,
     countPicks,
     dropGoneKickCandidate,
     getMyReadyState,
     hasEnded,
     isMe,
     isSeated,
-    markOpenSeats,
     moveClosedSeatPicks,
     offersKick,
     pickSeat,
@@ -37,7 +34,7 @@ import {
     readRoomSettings,
     resetSeat,
 } from "@/room/state";
-import { enterGame, gamePageUrl, readGameStart } from "@/session";
+import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
 
 type RenderRoom = () => void;
 
@@ -66,7 +63,6 @@ const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 const SHARE_OUTCOME_MS = 2000;
-const GAME_REOPEN_OFFER_MS = 3000;
 const LOBBY_PATH = "/";
 const ROOM_EXPIRED = "room_expired";
 const KICKED_FROM_ROOM = "kicked_from_room";
@@ -228,7 +224,7 @@ function reconnectOnResume(state: RoomState, rejoin: () => void): void {
     rejoin();
 }
 
-function sendStartGame(state: RoomState, render: RenderRoom, quick: boolean): void {
+function sendStartGame(state: RoomState, render: RenderRoom): void {
     if (!state.socket || state.startPending || !canAct(state) || !canSendStart(state)) {
         return;
     }
@@ -239,21 +235,10 @@ function sendStartGame(state: RoomState, render: RenderRoom, quick: boolean): vo
     );
     state.startPending = state.socket.send({
         bots,
-        quick,
         tsumogiri: countPicks(state, TSUMOGIRI),
         type: "start_game",
     });
     render();
-}
-
-function startFromIntent(state: RoomState, render: RenderRoom): void {
-    const level = state.startIntent;
-    state.startIntent = null;
-    if (level === null || !state.isOwner || countOpenSeats(state) !== SHORTCUT_BOT_COUNT) {
-        return;
-    }
-    markOpenSeats(state, level);
-    sendStartGame(state, render, true);
 }
 
 function buildMessageHandlers(
@@ -288,7 +273,6 @@ function buildMessageHandlers(
         if (!reconnected) {
             appendChat(LOG_TYPE_SYSTEM, t("room.chat.you_joined"));
         }
-        startFromIntent(state, render);
     }
 
     function announcePlayerChange(
@@ -512,7 +496,7 @@ function buildActionCallbacks(
             void shareRoom(state, render, text);
         },
         handleStartGame() {
-            sendStartGame(state, render, false);
+            sendStartGame(state, render);
         },
         handleToggleReady() {
             if (!state.socket || !canAct(state)) {
@@ -531,7 +515,6 @@ function buildActionCallbacks(
 }
 
 export {
-    GAME_REOPEN_OFFER_MS,
     JOIN_RETRY_DELAY_MS,
     MAX_JOIN_RETRIES,
     MAX_RECONNECT_ATTEMPTS,

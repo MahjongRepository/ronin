@@ -37,25 +37,46 @@ func (e *StartError) Error() string {
 // StartGame creates a game for the players under a fresh id and tickets, sends each game_starting and a 1000
 // close, and answers the id; any outcome invalidates their open joins first, and a failure is a *StartError.
 func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPlayers int, fixedSeats bool) (string, error) {
+	principals := make([]*account.Principal, len(players))
+	for i, p := range players {
+		principals[i] = p.Principal
+	}
+
+	gameID, handoffs, err := s.createGame(ctx, principals, numAIPlayers, fixedSeats)
+	if err != nil {
+		return "", err
+	}
+
+	for i, p := range players {
+		handOff(p, handoffs[i])
+	}
+
+	return gameID, nil
+}
+
+func (s *Seating) createGame(
+	ctx context.Context, players []*account.Principal, numAIPlayers int, fixedSeats bool,
+) (string, []gameserver.Handoff, error) {
 	gameID := uuid.New().String()
 	userIDs := make([]string, len(players))
+	usernames := make([]string, len(players))
 	for i, p := range players {
-		userIDs[i] = p.Principal.UserID
+		userIDs[i], usernames[i] = p.UserID, p.Username
 	}
 
 	log := s.log.With("game_id", gameID)
-	log.Info("game transition starting", "players", socket.Usernames(players))
+	log.Info("game transition starting", "players", usernames)
 	characters, err := account.Characters(ctx, s.db, userIDs)
 	if err != nil {
 		s.handToGame(userIDs)
 		log.Error("read the players' characters", "error", err)
-		return "", &StartError{Reason: internalError}
+		return "", nil, &StartError{Reason: internalError}
 	}
 
 	game := gameserver.NewGame{GameID: gameID, NumAIPlayers: numAIPlayers, FixedSeats: fixedSeats}
 	for _, p := range players {
-		entry := gameserver.NewGamePlayer{Name: p.Principal.Username, UserID: p.Principal.UserID, GameTicket: newTicket()}
-		if character, ok := characters[p.Principal.UserID]; ok {
+		entry := gameserver.NewGamePlayer{Name: p.Username, UserID: p.UserID, GameTicket: newTicket()}
+		if character, ok := characters[p.UserID]; ok {
 			entry.Character = &character
 		}
 
@@ -65,16 +86,25 @@ func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPl
 	err = s.gameServer.CreateGame(ctx, game)
 	s.handToGame(userIDs)
 	if err != nil {
-		return "", s.startFailed(ctx, log, gameID, err)
+		return "", nil, s.startFailed(ctx, log, gameID, err)
 	}
 
-	for i, p := range players {
-		seat := gameserver.Seat{GameID: gameID, GameTicket: game.Players[i].GameTicket}
-		handOff(p, seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL))
+	handoffs := make([]gameserver.Handoff, len(players))
+	for i, p := range game.Players {
+		seat := gameserver.Seat{GameID: gameID, GameTicket: p.GameTicket}
+		handoffs[i] = seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL)
 	}
 
 	log.Info("game transition complete")
-	return gameID, nil
+	return gameID, handoffs, nil
+}
+
+func startFailureReason(err error) string {
+	if startErr, ok := errors.AsType[*StartError](err); ok {
+		return startErr.Reason
+	}
+
+	return internalError
 }
 
 func (s *Seating) startFailed(ctx context.Context, log *slog.Logger, gameID string, err error) error {

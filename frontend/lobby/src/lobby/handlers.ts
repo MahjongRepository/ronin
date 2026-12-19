@@ -1,10 +1,12 @@
 import { type CharacterId } from "@ronin/shared/characters";
 
-import { type ApiResult, apiGet, apiPost } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
 import { type SessionUser, fetchSession } from "@/app/session";
 import { saveCharacter } from "@/character/picker";
+import { type MessageKey } from "@/i18n";
+import { afterGameStartSound } from "@/lobby-sounds";
 import {
-    CUSTOM_TABLE,
+    type BotGameStart,
     type LobbyRooms,
     type LobbyState,
     MAINTENANCE_MODE,
@@ -14,9 +16,18 @@ import {
     parseMaintenanceMode,
     roomPath,
 } from "@/lobby/state";
+import { OCCUPANCY_TEXT, isOccupancyCode } from "@/occupancy-errors";
 import { handOverCreatedRoom } from "@/room/created-room";
-import { saveStartIntent } from "@/room/start-intent";
 import { type BotLevel, type RoomConfig, parseRoomConfig } from "@/room/state";
+import {
+    GAME_REOPEN_OFFER_MS,
+    type GameStart,
+    enterGameKeepingPage,
+    gamePageUrl,
+    readGameStart,
+} from "@/session";
+
+const BOT_GAME_ANSWER_TIMEOUT_MS = 15_000;
 
 export interface LobbyViewContext {
     readonly isDisposed: () => boolean;
@@ -66,8 +77,8 @@ interface NewRoom {
 
 type NewRoomAnswer = NewRoom | typeof MAINTENANCE_MODE | null;
 
-async function postNewRoom(startsAtOnce: boolean): Promise<NewRoomAnswer> {
-    const result = await apiPost("/api/lobby/rooms", { listed: !startsAtOnce });
+async function postNewRoom(): Promise<NewRoomAnswer> {
+    const result = await apiPost("/api/lobby/rooms", {});
     if (!result.ok && result.error === MAINTENANCE_MODE) {
         return MAINTENANCE_MODE;
     }
@@ -83,12 +94,7 @@ function accountName(state: LobbyState): string | null {
     return state.account.kind === "loaded" ? (state.account.user?.username ?? null) : null;
 }
 
-function enterCreatedRoom(
-    state: LobbyState,
-    context: LobbyViewContext,
-    room: NewRoomAnswer,
-    botLevel: BotLevel | null,
-): void {
+function enterCreatedRoom(state: LobbyState, context: LobbyViewContext, room: NewRoomAnswer): void {
     if (room === MAINTENANCE_MODE) {
         state.creating = null;
         state.maintenance = true;
@@ -97,12 +103,9 @@ function enterCreatedRoom(
     }
     if (room === null) {
         state.creating = null;
-        state.createFailed = true;
+        state.failure = "lobby.error.create_failed";
         context.render();
         return;
-    }
-    if (botLevel !== null) {
-        saveStartIntent(room.roomId, botLevel);
     }
     if (room.config !== null) {
         const playerName = accountName(state);
@@ -114,21 +117,99 @@ function enterCreatedRoom(
     context.navigate(roomPath(room.roomId));
 }
 
-export async function createRoom(
-    state: LobbyState,
-    context: LobbyViewContext,
-    botLevel: BotLevel | null = null,
-): Promise<void> {
-    if (state.creating !== null) {
+export async function createRoom(state: LobbyState, context: LobbyViewContext): Promise<void> {
+    if (state.creating !== null || state.botGame !== null) {
         return;
     }
-    state.creating = { kind: botLevel ?? CUSTOM_TABLE, shownRooms: state.rooms };
-    state.createFailed = false;
+    state.creating = { shownRooms: state.rooms };
+    state.failure = null;
     context.render();
-    const room = await postNewRoom(botLevel !== null);
+    const room = await postNewRoom();
     if (!context.isDisposed()) {
-        enterCreatedRoom(state, context, room, botLevel);
+        enterCreatedRoom(state, context, room);
     }
+}
+
+function botGameFailure(code: string): MessageKey {
+    if (isOccupancyCode(code)) {
+        return OCCUPANCY_TEXT[code];
+    }
+    switch (code) {
+        case "bots_unavailable": {
+            return "lobby.error.bots_unavailable";
+        }
+        case "game_server_full": {
+            return "room.error.game_server_full";
+        }
+        default: {
+            return "lobby.error.start_failed";
+        }
+    }
+}
+
+function refuseBotGame(state: LobbyState, context: LobbyViewContext, code: string): void {
+    state.botGame = null;
+    if (code === MAINTENANCE_MODE) {
+        state.maintenance = true;
+    } else {
+        console.error("bot game not started", code);
+        state.failure = botGameFailure(code);
+    }
+    context.render();
+}
+
+function openBotGame(
+    botGame: BotGameStart,
+    start: GameStart,
+    isCurrent: () => boolean,
+    render: () => void,
+): void {
+    setTimeout(() => {
+        if (isCurrent()) {
+            botGame.openGame = () => window.location.assign(gamePageUrl(start));
+            render();
+        }
+    }, GAME_REOPEN_OFFER_MS);
+    afterGameStartSound(() => {
+        if (isCurrent()) {
+            enterGameKeepingPage(start);
+        }
+    });
+}
+
+export async function playWithBots(
+    state: LobbyState,
+    context: LobbyViewContext,
+    level: BotLevel,
+): Promise<void> {
+    if (state.creating !== null || state.botGame !== null) {
+        return;
+    }
+    const botGame: BotGameStart = { openGame: null };
+    function isCurrent(): boolean {
+        return state.botGame === botGame && !context.isDisposed();
+    }
+    state.botGame = botGame;
+    state.failure = null;
+    context.render();
+    const result = await apiPost(
+        "/api/lobby/bot-games",
+        { level },
+        AbortSignal.timeout(BOT_GAME_ANSWER_TIMEOUT_MS),
+    );
+    if (!isCurrent()) {
+        return;
+    }
+    if (!result.ok) {
+        refuseBotGame(state, context, result.error);
+        return;
+    }
+    const start = isRecord(result.data) ? readGameStart(result.data) : null;
+    if (start === null) {
+        refuseBotGame(state, context, "invalid answer");
+        return;
+    }
+    openBotGame(botGame, start, isCurrent, context.render);
 }
 
 export async function loadAccount(state: LobbyState, context: LobbyViewContext): Promise<void> {

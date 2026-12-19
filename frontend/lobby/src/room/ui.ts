@@ -1,4 +1,3 @@
-import { motionSettingStore } from "@ronin/shared/motion-setting";
 import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
@@ -30,6 +29,7 @@ import {
     offersBots,
     offersKick,
 } from "@/room/state";
+import { gameLoaderTemplate } from "@/session";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
     hard: "room.seat.hard_bot",
@@ -54,8 +54,6 @@ const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
     copied: "room.share.copied",
     failed: "room.share.failed",
 };
-
-const motionSetting = motionSettingStore();
 
 interface RoomPage {
     actions: ActionCallbacks;
@@ -525,31 +523,12 @@ function headerTemplate(page: RoomPage): TemplateResult {
     `;
 }
 
-function gameLoaderTemplate(page: RoomPage): TemplateResult {
-    const loading = t("common.loading");
-    const reopen = page.state.gameReopen?.offered === true;
-    return html`
-        <div class="page-loader-backdrop">
-            <div id="page-loader"
-                 role="status"
-                 aria-label=${loading}
-                 data-loading=${loading}
-                 data-motion=${motionSetting.load().animations ? "on" : "off"}></div>
-            ${
-                reopen
-                    ? html`<button type="button" class="outline room-game-reopen-btn" @click=${page.actions.handleReopenGame}>
-                          ${t("room.open_game")}
-                      </button>`
-                    : nothing
-            }
-        </div>
-    `;
-}
-
 function roomTemplate(page: RoomPage): TemplateResult {
     const { state } = page;
     if (state.handedOff && state.pageError === null) {
-        return gameLoaderTemplate(page);
+        return gameLoaderTemplate(
+            state.gameReopen?.offered === true ? page.actions.handleReopenGame : null,
+        );
     }
     return html`
         <div class="room">
