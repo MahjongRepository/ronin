@@ -43,7 +43,7 @@ export function askBeforeGivingUpSeat(nav: HTMLElement, router: Router): void {
             draw: (dialog) => {
                 drawQuestion(dialog, () => {
                     dialog.close();
-                    router.navigate(url);
+                    router.navigate(url, { replace: true });
                 });
             },
             onClose: () => {

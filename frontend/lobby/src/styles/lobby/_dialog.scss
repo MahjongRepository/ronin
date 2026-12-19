@@ -112,6 +112,7 @@ html:has(.lobby-dialog[open]) {
 .leave-question {
     width: min(24rem, 100% - 2rem);
     padding: 1.5rem;
+    overflow-y: auto;
 
     h2 {
         margin: 0 0 0.5rem;

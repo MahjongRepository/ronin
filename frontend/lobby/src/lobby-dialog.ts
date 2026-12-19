@@ -21,7 +21,8 @@ function closeOnOutsidePressAndClick(dialog: HTMLDialogElement): void {
         pressedOutside = event.target === dialog;
     });
     dialog.addEventListener("click", (event) => {
-        if (pressedOutside && event.target === dialog) {
+        const endsDoubleClick = event.detail > 1;
+        if (pressedOutside && event.target === dialog && !endsDoubleClick) {
             dialog.close();
         }
     });

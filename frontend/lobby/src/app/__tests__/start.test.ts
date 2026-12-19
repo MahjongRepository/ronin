@@ -311,6 +311,7 @@ describe("startLobbyApp", () => {
 
     it("asks a seated player before a header link leaves the table, and follows it only on Leave", async () => {
         await startSeatedRoom();
+        const entries = history.length;
 
         clickGamesInHeader();
         expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
@@ -324,6 +325,7 @@ describe("startLobbyApp", () => {
 
         expect(document.querySelector("dialog")).toBeNull();
         expect(location.pathname).toBe("/games");
+        expect(history.length).toBe(entries);
     });
 
     it("drops the leave question when the game starts", async () => {
