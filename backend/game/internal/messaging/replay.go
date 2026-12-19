@@ -61,6 +61,12 @@ func (r *ReplayLog) Records() []wire.Map {
 	return slices.Clone(r.records)
 }
 
+func (r *ReplayLog) TakeRecords() []wire.Map {
+	records := r.records
+	r.records = nil
+	return records
+}
+
 func (r *ReplayLog) RecordsSince(n int) iter.Seq[wire.Map] {
 	return slices.Values(r.records[n:])
 }

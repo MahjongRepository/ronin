@@ -14,6 +14,8 @@ const ReplaySeedBytes = 96
 
 const MaxReplayBytes = 16 * 1024 * 1024
 
+const replayBytesPerRecord = 12
+
 const MigratedRulesProfileID = 1
 
 const TenhouRulesProfileID = 2
@@ -109,7 +111,7 @@ func EncodeReplay(records []Map) ([]byte, error) {
 		return nil, ErrNoVersionRecord
 	}
 
-	var content []byte
+	content := make([]byte, 0, len(records)*replayBytesPerRecord)
 	for i, record := range records {
 		err := validateRecord(record, i+1)
 		if err != nil {
