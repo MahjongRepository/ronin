@@ -30,6 +30,7 @@ import {
     type RoomPreview,
     type RoomState,
     createRoomState,
+    isSeated,
 } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
@@ -124,6 +125,7 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
     const unbindPage = bindRoomToPage(state, rejoin);
     rejoin();
     return {
+        leavingGivesUpSeat: () => isSeated(state),
         rerender: draw,
         unmount: () => {
             disposed = true;
@@ -173,6 +175,7 @@ export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewD
 
     void load();
     return {
+        leavingGivesUpSeat: () => shown.leavingGivesUpSeat?.() ?? false,
         rerender: () => shown.rerender(),
         unmount: () => {
             disposed = true;

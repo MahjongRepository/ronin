@@ -86,6 +86,68 @@ async function startLobbyHomeWithLoadedRooms(): Promise<HTMLElement> {
     return host;
 }
 
+class RoomWebSocket extends EventTarget {
+    static latest: RoomWebSocket | null = null;
+
+    constructor() {
+        super();
+        RoomWebSocket.latest = this;
+    }
+
+    close(): void {}
+
+    receive(message: Record<string, unknown>): void {
+        this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
+    }
+}
+
+function answerRoomConfig(): void {
+    const config = { chat_max_length: 1000, room_name: "Jade Crane", ws_url: "ws://room" };
+    vi.stubGlobal(
+        "fetch",
+        vi.fn((path: string) =>
+            path === "/api/lobby/rooms/room-1"
+                ? Promise.resolve(Response.json(config))
+                : new Promise<Response>(() => {}),
+        ),
+    );
+}
+
+async function startSeatedRoom(): Promise<RoomWebSocket> {
+    const host = shellHost();
+    history.replaceState(null, "", "/rooms/room-1");
+    seedSession({ limits: LIMITS, user: { character: 1, is_guest: false, username: "dev" } });
+    answerRoomConfig();
+    RoomWebSocket.latest = null;
+    vi.stubGlobal("WebSocket", RoomWebSocket);
+    const start = await freshStartLobbyApp();
+    start(host);
+    const socket = await vi.waitFor(() => {
+        if (RoomWebSocket.latest === null) {
+            throw new Error("the room opened no socket");
+        }
+        return RoomWebSocket.latest;
+    });
+    socket.receive({
+        can_start: false,
+        is_owner: true,
+        player_name: "dev",
+        players: [{ is_bot: false, is_owner: true, name: "dev", ready: true }],
+        type: "room_joined",
+    });
+    return socket;
+}
+
+function clickGamesInHeader(): void {
+    document.querySelector<HTMLElement>('[data-lobby-nav] a[href="/games"]')?.click();
+}
+
+function answerLeaveQuestion(answer: "Leave table" | "Stay"): void {
+    [...document.querySelectorAll<HTMLElement>('[role="alertdialog"] button')]
+        .find((button) => button.textContent.trim() === answer)
+        ?.click();
+}
+
 function openSettingsFromMenu(): void {
     document.querySelector<HTMLElement>('.lobby-account-panel a[href="/settings"]')?.click();
 }
@@ -245,5 +307,34 @@ describe("startLobbyApp", () => {
 
         expect(host.querySelector(".character-picker")).toBeNull();
         expect(canCreateTable(host)).toBe(true);
+    });
+
+    it("asks a seated player before a header link leaves the table, and follows it only on Leave", async () => {
+        await startSeatedRoom();
+
+        clickGamesInHeader();
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+        answerLeaveQuestion("Stay");
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(location.pathname).toBe("/rooms/room-1");
+
+        clickGamesInHeader();
+        expect(location.pathname).toBe("/rooms/room-1");
+        answerLeaveQuestion("Leave table");
+
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(location.pathname).toBe("/games");
+    });
+
+    it("drops the leave question when the game starts", async () => {
+        const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+        const socket = await startSeatedRoom();
+        clickGamesInHeader();
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+        socket.receive({ game_id: "game-1", seat_version: 0, type: "game_starting" });
+
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
     });
 });

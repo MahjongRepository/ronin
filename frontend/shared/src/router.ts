@@ -8,6 +8,7 @@ export interface MountedView {
     readonly unmount: Unmount;
     /** Take a new address of the same route in place, keeping what the view shows, instead of a remount. */
     readonly update?: (url: URL) => void;
+    readonly leavingGivesUpSeat?: () => boolean;
 }
 
 export type Mount = (
@@ -26,6 +27,7 @@ export interface NavigateOptions {
 }
 
 export interface Router {
+    readonly leavingGivesUpSeat: () => boolean;
     readonly navigate: (url: string, options?: NavigateOptions) => void;
     readonly rerender: () => void;
 }
@@ -176,7 +178,11 @@ export function startRouter(
         }
     });
     resolve();
-    return { navigate, rerender: () => mounted?.rerender() };
+    return {
+        leavingGivesUpSeat: () => mounted?.leavingGivesUpSeat?.() ?? false,
+        navigate,
+        rerender: () => mounted?.rerender(),
+    };
 }
 
 function isPlainLeftClick(event: MouseEvent): boolean {

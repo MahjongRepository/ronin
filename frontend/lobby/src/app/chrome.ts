@@ -221,6 +221,16 @@ const MENU_PARTS: Readonly<Record<MenuName, { readonly root: string; readonly to
     tools: { root: ".lobby-tools-menu", toggle: ".lobby-tools-toggle" },
 };
 
+export function toggleOfMenuHolding(link: Element): HTMLElement | null {
+    for (const { root, toggle } of Object.values(MENU_PARTS)) {
+        const menu = link.closest(root);
+        if (menu !== null) {
+            return menu.querySelector<HTMLElement>(toggle);
+        }
+    }
+    return null;
+}
+
 const ACCOUNT_PANEL_ID = "lobby-account-panel";
 const TOOLS_PANEL_ID = "lobby-tools-panel";
 

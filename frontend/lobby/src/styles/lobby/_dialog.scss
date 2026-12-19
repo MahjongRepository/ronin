@@ -108,3 +108,20 @@ html:has(.lobby-dialog[open]) {
         padding-inline: 1rem;
     }
 }
+
+.leave-question {
+    width: min(24rem, 100% - 2rem);
+    padding: 1.5rem;
+
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    p {
+        margin: 0 0 1.5rem;
+        color: var(--ronin-text-secondary);
+    }
+}

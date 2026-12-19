@@ -39,6 +39,9 @@ navigation.
 * The settings dialog owns the history entries it pushed, by an id in their state, and claims pops onto them through the
   router's pop hook, so Back closes it and Forward reopens it without a remount. A forced dismissal drops the id before
   closing and never calls `history.back()`, which could leave a room that has just mounted.
+* While the mounted view says leaving gives up the seat (`leavingGivesUpSeat`, the room only), a plain click on a header
+  link asks first (`app/leave-question.ts`). The room's own Leave button and links do not ask. The question is
+  dismissed like every lobby dialog: by a route mount, an in-place address update or a game handoff.
 * **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
   storybook is a development-only route; production ships none of it.
 

@@ -8,6 +8,7 @@ import {
 import { render } from "lit-html";
 
 import { type Chrome, type ChromeMounts, startChrome } from "@/app/chrome";
+import { askBeforeGivingUpSeat } from "@/app/leave-question";
 import { pageFailedView } from "@/app/page-failed";
 import { type PageMeta, readPageMeta } from "@/app/page-meta";
 import { lobbyRoutes } from "@/app/routes";
@@ -104,6 +105,7 @@ function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): vo
     }
     const router = startRouter(host, routes, showUnmatched, settingsDialog.claimPop);
     started = true;
+    askBeforeGivingUpSeat(mounts.nav, router);
     interceptLinks(router, routes);
     if (seededSession === null) {
         void fetchSession();
