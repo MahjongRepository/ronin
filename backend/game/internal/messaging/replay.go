@@ -1,6 +1,7 @@
 package messaging
 
 import (
+	"iter"
 	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
@@ -60,8 +61,8 @@ func (r *ReplayLog) Records() []wire.Map {
 	return slices.Clone(r.records)
 }
 
-func (r *ReplayLog) RecordsSince(n int) []wire.Map {
-	return slices.Clone(r.records[n:])
+func (r *ReplayLog) RecordsSince(n int) iter.Seq[wire.Map] {
+	return slices.Values(r.records[n:])
 }
 
 func EncodeReplayRecords(records []wire.Map) ([]byte, error) {

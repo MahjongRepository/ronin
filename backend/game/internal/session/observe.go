@@ -46,7 +46,7 @@ type observerTimeline struct {
 type stampedRecord struct {
 	stamp   time.Time
 	record  wire.Map
-	sticker play.Option[ObservedSticker]
+	sticker *ObservedSticker
 }
 
 type observerEntry struct {
@@ -62,12 +62,10 @@ func (t *observerTimeline) follow(log *messaging.ReplayLog, stamp time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	records := log.RecordsSince(t.followed)
-	for _, record := range records {
+	for record := range log.RecordsSince(t.followed) {
 		t.entries = append(t.entries, stampedRecord{stamp: stamp, record: seedless(record)})
+		t.followed++
 	}
-
-	t.followed += len(records)
 }
 
 func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
@@ -75,7 +73,7 @@ func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
 	defer t.mu.Unlock()
 
 	sticker.Stamp = stamp.Sub(t.started.StartedAt)
-	t.entries = append(t.entries, stampedRecord{stamp: stamp, sticker: play.Some(sticker)})
+	t.entries = append(t.entries, stampedRecord{stamp: stamp, sticker: &sticker})
 }
 
 func seedless(record wire.Map) wire.Map {
@@ -108,8 +106,8 @@ func (t *observerTimeline) observe(from int, now time.Time, delay time.Duration)
 	var stamps []time.Duration
 	var stickers []ObservedSticker
 	for _, entry := range t.entries[first:last] {
-		if entry.sticker.OK {
-			stickers = append(stickers, entry.sticker.Value)
+		if entry.sticker != nil {
+			stickers = append(stickers, *entry.sticker)
 			continue
 		}
 
