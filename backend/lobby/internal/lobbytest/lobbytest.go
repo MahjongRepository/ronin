@@ -66,9 +66,9 @@ type Lobby struct {
 
 // New serves a lobby on a temporary database, or on opts.DatabasePath, with its clock at opts.Start
 // (now when zero) and a game server answering 404 unless opts.GameServer is set.
-func New(t *testing.T, opts Options) *Lobby {
-	t.Helper()
-	dir := t.TempDir()
+func New(tb testing.TB, opts Options) *Lobby {
+	tb.Helper()
+	dir := tb.TempDir()
 	if opts.DatabasePath == "" {
 		opts.DatabasePath = filepath.Join(dir, "storage.db")
 	}
@@ -82,12 +82,12 @@ func New(t *testing.T, opts Options) *Lobby {
 	}
 
 	gameServer := httptest.NewServer(opts.GameServer)
-	t.Cleanup(gameServer.Close)
+	tb.Cleanup(gameServer.Close)
 
 	clock := &Clock{now: opts.Start}
 	missing := filepath.Join(dir, "missing")
 	logger := slog.New(slog.DiscardHandler)
-	lobby, err := app.New(t.Context(), app.Config{
+	lobby, err := app.New(tb.Context(), app.Config{
 		AllowedHosts:      []string{"*"},
 		GameServerURL:     gameServer.URL,
 		GameServerWSURL:   "ws" + strings.TrimPrefix(gameServer.URL, "http"),
@@ -108,58 +108,58 @@ func New(t *testing.T, opts Options) *Lobby {
 		TournamentGamePollInterval: time.Hour,
 	}, logger)
 	if err != nil {
-		t.Fatalf("start the lobby: %v", err)
+		tb.Fatalf("start the lobby: %v", err)
 	}
 
 	server := httptest.NewServer(lobby.Handler())
-	runCtx, stop := context.WithCancel(context.WithoutCancel(t.Context()))
+	runCtx, stop := context.WithCancel(context.WithoutCancel(tb.Context()))
 	lobby.Run(runCtx)
-	t.Cleanup(func() {
+	tb.Cleanup(func() {
 		server.Close()
 		stop()
-		if shutdownErr := lobby.Shutdown(context.WithoutCancel(t.Context())); shutdownErr != nil {
-			t.Errorf("shut the lobby down: %v", shutdownErr)
+		if shutdownErr := lobby.Shutdown(context.WithoutCancel(tb.Context())); shutdownErr != nil {
+			tb.Errorf("shut the lobby down: %v", shutdownErr)
 		}
 	})
 
-	conn, err := db.Open(t.Context(), opts.DatabasePath, logger)
+	conn, err := db.Open(tb.Context(), opts.DatabasePath, logger)
 	if err != nil {
-		t.Fatalf("open the lobby's database: %v", err)
+		tb.Fatalf("open the lobby's database: %v", err)
 	}
-	t.Cleanup(func() { _ = conn.Close() })
+	tb.Cleanup(func() { _ = conn.Close() })
 
 	return &Lobby{URL: server.URL, App: lobby, DB: conn, Clock: clock, GameServer: gameServer}
 }
 
-func (l *Lobby) CreateBot(t *testing.T, name string) (apiKey string) {
-	t.Helper()
-	apiKey, err := account.IssueBotAPIKey(t.Context(), l.DB, name)
+func (l *Lobby) CreateBot(tb testing.TB, name string) (apiKey string) {
+	tb.Helper()
+	apiKey, err := account.IssueBotAPIKey(tb.Context(), l.DB, name)
 	if err != nil {
-		t.Fatalf("create bot %s: %v", name, err)
+		tb.Fatalf("create bot %s: %v", name, err)
 	}
 
 	return apiKey
 }
 
-func (l *Lobby) UserID(t *testing.T, username string) string {
-	t.Helper()
+func (l *Lobby) UserID(tb testing.TB, username string) string {
+	tb.Helper()
 	var id string
-	if err := l.DB.QueryRowContext(t.Context(), "SELECT id FROM players WHERE username = ?", username).Scan(&id); err != nil {
-		t.Fatalf("read the id of %s: %v", username, err)
+	if err := l.DB.QueryRowContext(tb.Context(), "SELECT id FROM players WHERE username = ?", username).Scan(&id); err != nil {
+		tb.Fatalf("read the id of %s: %v", username, err)
 	}
 
 	return id
 }
 
-func (l *Lobby) MakeAdmin(t *testing.T, username string) {
-	t.Helper()
-	if err := account.SetAdmin(t.Context(), l.DB, username, true); err != nil {
-		t.Fatalf("make %s an admin: %v", username, err)
+func (l *Lobby) MakeAdmin(tb testing.TB, username string) {
+	tb.Helper()
+	if err := account.SetAdmin(tb.Context(), l.DB, username, true); err != nil {
+		tb.Fatalf("make %s an admin: %v", username, err)
 	}
 }
 
 type Client struct {
-	t    *testing.T
+	tb   testing.TB
 	base *url.URL
 	http *http.Client
 	jar  http.CookieJar
@@ -171,30 +171,30 @@ type Response struct {
 	Body   string
 }
 
-func (r Response) JSON(t *testing.T) map[string]any {
-	t.Helper()
+func (r Response) JSON(tb testing.TB) map[string]any {
+	tb.Helper()
 	var body map[string]any
 	if err := json.Unmarshal([]byte(r.Body), &body); err != nil {
-		t.Fatalf("decode %q: %v", r.Body, err)
+		tb.Fatalf("decode %q: %v", r.Body, err)
 	}
 
 	return body
 }
 
 // NewClient returns a browser-like client: a cookie jar, redirects not followed.
-func (l *Lobby) NewClient(t *testing.T) *Client {
-	t.Helper()
+func (l *Lobby) NewClient(tb testing.TB) *Client {
+	tb.Helper()
 	base, err := url.Parse(l.URL)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
 	jar, err := cookiejar.New(nil)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 
-	return &Client{t: t, base: base, jar: jar, http: &http.Client{
+	return &Client{tb: tb, base: base, jar: jar, http: &http.Client{
 		Jar:           jar,
 		Timeout:       10 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -225,38 +225,38 @@ func (c *Client) CSRFToken() string {
 }
 
 func (c *Client) Do(method, path string, header http.Header, body []byte) Response {
-	c.t.Helper()
-	req, err := http.NewRequestWithContext(c.t.Context(), method, c.base.String()+path, bytes.NewReader(body))
+	c.tb.Helper()
+	req, err := http.NewRequestWithContext(c.tb.Context(), method, c.base.String()+path, bytes.NewReader(body))
 	if err != nil {
-		c.t.Fatal(err)
+		c.tb.Fatal(err)
 	}
 
 	maps.Copy(req.Header, header)
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		c.t.Fatalf("%s %s: %v", method, path, err)
+		c.tb.Fatalf("%s %s: %v", method, path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	read, err := io.ReadAll(resp.Body)
 	if err != nil {
-		c.t.Fatalf("read %s %s: %v", method, path, err)
+		c.tb.Fatalf("read %s %s: %v", method, path, err)
 	}
 
 	return Response{Status: resp.StatusCode, Header: resp.Header, Body: string(read)}
 }
 
 func (c *Client) Get(path string, header http.Header) Response {
-	c.t.Helper()
+	c.tb.Helper()
 	return c.Do(http.MethodGet, path, header, nil)
 }
 
 func (c *Client) PostJSON(path string, body any) Response {
-	c.t.Helper()
+	c.tb.Helper()
 	encoded, err := json.Marshal(body)
 	if err != nil {
-		c.t.Fatal(err)
+		c.tb.Fatal(err)
 	}
 
 	return c.Do(http.MethodPost, path, http.Header{
@@ -266,71 +266,71 @@ func (c *Client) PostJSON(path string, body any) Response {
 }
 
 func (c *Client) Register(username, password string) {
-	c.t.Helper()
+	c.tb.Helper()
 	answer := c.PostJSON("/api/lobby/auth/register", map[string]string{
 		"username": username, "password": password, "confirm_password": password,
 	})
 	if answer.Status != http.StatusOK {
-		c.t.Fatalf("register %s: %d %s", username, answer.Status, answer.Body)
+		c.tb.Fatalf("register %s: %d %s", username, answer.Status, answer.Body)
 	}
 }
 
 func (c *Client) Login(username, password string) Response {
-	c.t.Helper()
+	c.tb.Helper()
 	return c.PostJSON("/api/lobby/auth/login", map[string]string{"username": username, "password": password})
 }
 
 func (c *Client) LoginAsGuest() {
-	c.t.Helper()
+	c.tb.Helper()
 	answer := c.PostJSON("/api/lobby/auth/guest", map[string]string{})
 	if answer.Status != http.StatusOK {
-		c.t.Fatalf("guest login: %d %s", answer.Status, answer.Body)
+		c.tb.Fatalf("guest login: %d %s", answer.Status, answer.Body)
 	}
 }
 
 // Dial opens a lobby socket at path with the client's cookies and header; on a refused handshake it
 // answers a nil socket and the handshake's status.
 func (c *Client) Dial(path string, header http.Header) (*websocket.Conn, int) {
-	c.t.Helper()
-	ws, resp, err := websocket.Dial(c.t.Context(), "ws"+strings.TrimPrefix(c.base.String(), "http")+path, &websocket.DialOptions{ //nolint:bodyclose // websocket.Dial closes the response body itself
+	c.tb.Helper()
+	ws, resp, err := websocket.Dial(c.tb.Context(), "ws"+strings.TrimPrefix(c.base.String(), "http")+path, &websocket.DialOptions{ //nolint:bodyclose // websocket.Dial closes the response body itself
 		HTTPClient: &http.Client{Jar: c.jar},
 		HTTPHeader: header,
 	})
 	if err != nil {
 		if resp == nil {
-			c.t.Fatalf("dial %s: %v", path, err)
+			c.tb.Fatalf("dial %s: %v", path, err)
 		}
 
 		return nil, resp.StatusCode
 	}
 
-	c.t.Cleanup(func() { _ = ws.CloseNow() })
+	c.tb.Cleanup(func() { _ = ws.CloseNow() })
 	return ws, http.StatusSwitchingProtocols
 }
 
 // ReadJSON reads the socket's next message as a JSON object, failing the test on anything else.
-func ReadJSON(t *testing.T, ws *websocket.Conn) map[string]any {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), socketReadTimeout)
+func ReadJSON(tb testing.TB, ws *websocket.Conn) map[string]any {
+	tb.Helper()
+	ctx, cancel := context.WithTimeout(tb.Context(), socketReadTimeout)
 	defer cancel()
 
 	_, data, err := ws.Read(ctx)
 	if err != nil {
-		t.Fatalf("read a socket message: %v", err)
+		tb.Fatalf("read a socket message: %v", err)
 	}
 
 	var message map[string]any
 	if err = json.Unmarshal(data, &message); err != nil {
-		t.Fatalf("decode socket message %q: %v", data, err)
+		tb.Fatalf("decode socket message %q: %v", data, err)
 	}
 
 	return message
 }
 
 // ReadClose reads the socket until its close and answers the close status, -1 when it ended without one.
-func ReadClose(t *testing.T, ws *websocket.Conn) websocket.StatusCode {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), socketReadTimeout)
+func ReadClose(tb testing.TB, ws *websocket.Conn) websocket.StatusCode {
+	tb.Helper()
+	ctx, cancel := context.WithTimeout(tb.Context(), socketReadTimeout)
 	defer cancel()
 
 	for {
@@ -339,6 +339,6 @@ func ReadClose(t *testing.T, ws *websocket.Conn) websocket.StatusCode {
 			return websocket.CloseStatus(err)
 		}
 
-		t.Errorf("socket message %s before the close, want none", data)
+		tb.Errorf("socket message %s before the close, want none", data)
 	}
 }

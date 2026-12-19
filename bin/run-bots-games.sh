@@ -224,7 +224,12 @@ wait_for_server() {
 
 start_lobby_server() {
     echo "starting lobby server on port $LOBBY_PORT..."
-    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log" &
+    local profile_args=()
+    if [[ $PROFILE == 1 ]]; then
+        mkdir -p "$PROFILE_DIR/lobby"
+        profile_args=(-profiledir "$PROFILE_DIR/lobby")
+    fi
+    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" "${profile_args[@]}" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log" &
     SERVER_PIDS+=($!)
     await_server lobby "$LOBBY_PORT" "$LOBBY_LOG_DIR"
 }
@@ -233,8 +238,8 @@ start_go_game_server() {
     echo "starting game server (Go) on port $GAME_PORT..."
     local profile_args=()
     if [[ $PROFILE == 1 ]]; then
-        mkdir -p "$PROFILE_DIR"
-        profile_args=(-profiledir "$PROFILE_DIR")
+        mkdir -p "$PROFILE_DIR/game"
+        profile_args=(-profiledir "$PROFILE_DIR/game")
     fi
     cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/gameserver" -addr "0.0.0.0:$GAME_PORT" "${profile_args[@]}" > "$GAME_LOG_DIR/stdout.log" 2> "$GAME_LOG_DIR/stderr.log" &
     SERVER_PIDS+=($!)
@@ -809,11 +814,14 @@ fi
 print_stats
 
 if [[ $PROFILE == 1 ]]; then
-    echo ""
-    if ! GAMES="$PLAYED" bash "$SCRIPT_DIR/profile-report.sh" "$PROFILE_DIR"; then
-        echo "the game server profile is invalid"
-        exit 1
-    fi
+    for server in game lobby; do
+        echo ""
+        echo "##### $server server #####"
+        if ! GAMES="$PLAYED" bash "$SCRIPT_DIR/profile-report.sh" "$PROFILE_DIR/$server"; then
+            echo "the $server server profile is invalid"
+            exit 1
+        fi
+    done
 fi
 
 echo "=== all $MAX_GAMES game(s) completed successfully ==="

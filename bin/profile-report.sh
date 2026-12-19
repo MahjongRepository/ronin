@@ -34,6 +34,7 @@ print_layers() {
             return v + 0
         }
         function package_of(name,   rest, slash, at, dot) {
+            sub(/\[.*/, "", name)
             rest = name
             slash = 0
             while ((at = index(rest, "/")) > 0) {

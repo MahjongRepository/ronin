@@ -86,7 +86,7 @@ package only when one is needed.
 
 The lobby imports of the module only its own packages and the shared leaves under `backend/internal`
 (replay files, the persisted player stats, the character catalogue, the database file's permissions,
-the log file), never a game server package; nothing outside `backend/lobby` imports it
+the log file, the run profiles), never a game server package; nothing outside `backend/lobby` imports it
 (`backend/AGENTS.md`, Layout and boundaries). What it needs of the game server's code is extracted into
 such a leaf.
 
@@ -356,3 +356,8 @@ such a leaf.
 * Names follow `Test<Subject>_When<Condition>_Should<Expected>`; assertions use go-cmp, no testify.
   Tests run at the `httptest` layer on a real SQLite file in `t.TempDir()`.
 * One test per contract or invariant. No test restates the implementation.
+* `make profile BENCH=lobby` runs the benchmarks in `internal/app`: `BenchmarkHandler_Pages` times each page's
+  request through the whole handler over a seeded database, without a network, and
+  `BenchmarkSocket_RoomToGameStart` takes four browsers from room creation to `game_starting` over real
+  sockets while others watch the lobby feed, against a stub game server. `cmd/lobby -profiledir` profiles a
+  running lobby.

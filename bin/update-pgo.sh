@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-. "$SCRIPT_DIR/full-game-benchmarks.sh"
+. "$SCRIPT_DIR/benchmarks.sh"
 
 MODULE_DIR="$PROJECT_ROOT/backend"
 PGO_FILE="$MODULE_DIR/game/cmd/gameserver/default.pgo"
@@ -21,10 +21,10 @@ for extra in "$@"; do
     profiles+=("$(cd "$(dirname "$extra")" && pwd)/$(basename "$extra")")
 done
 
-for name in "${FULL_GAME_BENCHMARK_ORDER[@]}"; do
-    read -r package benchmark <<< "${FULL_GAME_BENCHMARKS[$name]}"
+for name in "${GAME_BENCHMARKS[@]}"; do
+    read -r package benchmark benchtime <<< "${BENCHMARKS[$name]}"
     echo "profiling $name: $benchmark ($package), $BENCH_COUNT runs without PGO..."
-    go test -C "$MODULE_DIR" -run '^$' -bench "^$benchmark\$" -count "$BENCH_COUNT" -pgo=off \
+    go test -C "$MODULE_DIR" -run '^$' -bench "^$benchmark\$" -count "$BENCH_COUNT" -benchtime "$benchtime" -pgo=off \
         -cpuprofile "$WORK_DIR/$name.prof" -o "$WORK_DIR/$name.test" "$package" > /dev/null
     profiles+=("$WORK_DIR/$name.prof")
 done

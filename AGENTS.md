@@ -50,9 +50,11 @@ The `Makefile` lists the targets; the non-obvious ones:
   To see the app in a browser, drive it with the `agent-browser` skill plus this project's
   `app-browser` skill (`.claude/skills/app-browser/`).
 * `make test`: the Go tests of both servers, an alias of `make test-go`.
-* `make profile [BENCH=engine|router|socket]`: benchmark and profile the Go game server's full game;
-  `make profile-compare BASE=<checkout>` is the A/B against a baseline checkout. The `optimize-engine`
-  skill drives both, and `make update-pgo` regenerates the shipped profile they build with.
+* `make profile [BENCH=game|lobby|<benchmark>]`: benchmark and profile both servers: the game server's full
+  game (`engine`, `router`, `socket`) and the lobby's page requests and room starts (`pages`, `rooms`).
+  `make profile-compare BASE=<checkout> [BENCH=...]` is the A/B against a baseline checkout. The
+  `optimize-engine` skill drives both, for either server, and `make update-pgo` regenerates the profile
+  the game server ships and its benchmarks build with; the lobby ships without one.
 * `make run-games [GAMES=n] [TABLES=t] [MODE=m] [NET=bad] [DOCKER=1]`: play bot games on fresh servers,
   `t` tables at a time, with the Rust `mahjong-bot` repo at `BOT_ROOT` (default `~/work/mahjong-bot`),
   which it builds. `MODE` is the bots' `--mode` (`chaos` misbehaves on purpose); `NET=bad`, meant for
@@ -63,7 +65,7 @@ The `Makefile` lists the targets; the non-obvious ones:
   on the dev lobby's history and its four bot accounts per table and the tournament's owner get fresh
   API keys.
 * `make profile-games`: the `make run-games` run, with its side effects, at production's INFO logging
-  with the game server's profiles: where real games spend the server's CPU. `make profile` measures
+  with both servers' profiles: where real games spend the servers' CPU. `make profile` measures
   changes.
 * `make run-tournament`: eight bots on a new tournament's page, fresh servers and the dev database,
   managed by `backend/lobby/cmd/tournament-client` through the tournament API (two shuffled tables, both followed

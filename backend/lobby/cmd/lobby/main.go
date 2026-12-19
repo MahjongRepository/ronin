@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/logfile"
+	"github.com/MahjongRepository/ronin/backend/internal/runprofile"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/app"
 )
 
@@ -26,15 +27,32 @@ const (
 
 func main() {
 	addr := flag.String("addr", "0.0.0.0:8710", "address to listen on")
+	profileDir := flag.String("profiledir", "", "write the run's CPU, allocation and mutex profiles and runtime stats here")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, os.Getenv, *addr)
+	err := runProfiled(ctx, os.Getenv, *addr, *profileDir)
 	stop()
 
 	if err != nil {
 		os.Exit(1)
 	}
+}
+
+func runProfiled(ctx context.Context, getenv func(string) string, addr, profileDir string) error {
+	stopProfiling, err := runprofile.Start(profileDir)
+	if err != nil {
+		slog.Error(logStopped, "error", err)
+		return err
+	}
+
+	err = run(ctx, getenv, addr)
+	profileErr := stopProfiling()
+	if profileErr != nil {
+		slog.Error("write the run's profiles", "error", profileErr)
+	}
+
+	return errors.Join(err, profileErr)
 }
 
 func run(ctx context.Context, getenv func(string) string, addr string) error {

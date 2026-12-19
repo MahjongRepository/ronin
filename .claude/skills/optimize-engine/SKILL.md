@@ -1,15 +1,15 @@
 ---
 name: optimize-engine
-description: Profile the Go game server, identify a single performance bottleneck, optimize it, and verify the improvement with before/after measurements.
+description: Profile the Go game server or the Go lobby, identify a single performance bottleneck, optimize it, and verify the improvement with before/after measurements.
 model: opus
 allowed-tools: Read, Edit, Write, Grep, Glob, Bash(make profile), Bash(make profile *), Bash(make profile-compare *), Bash(make profile-games), Bash(make update-pgo), Bash(make lint-go), Bash(git worktree *), Bash(cd backend && mise exec -- go test *), Bash(cd backend && mise exec -- go tool pprof *), Bash(make run-all-checks), Bash(git log *), Bash(git show *)
 ---
 
-Profile the Go game server (`backend/game`), pick a single optimization, implement it, and show that `benchstat` resolves the gain from noise.
+Profile the Go game server (`backend/game`) or the lobby (`backend/lobby`), pick a single optimization, implement it, and show that `benchstat` resolves the gain from noise. The steps are written for the game server; for a lobby target, read "When the target is the lobby" first.
 
 ## Three measurements, three jobs
 
-| | `make profile` (full-game benchmarks) | `make profile-compare` (A/B) | `make profile-games` (bot games) |
+| | `make profile BENCH=game` (full-game benchmarks) | `make profile-compare BENCH=game` (A/B) | `make profile-games` (bot games) |
 |---|---|---|---|
 | Covers | One fixed game: `engine` through the engine alone, `router` through Router, session, store and wire in process, `socket` from `POST /games` to the closing frames over real websockets | The same benchmarks, a baseline checkout against the working tree | The whole server in real games, sockets and timers included |
 | Repeatable | Yes | Yes: alternating rounds, `benchstat` p-values | No: every bot game differs |
@@ -18,9 +18,22 @@ Profile the Go game server (`backend/game`), pick a single optimization, impleme
 
 All three benchmarks play the client's `full_game.msgpack` fixture (1,046 engine steps, 7,022 messages out on the server side). The fixture is played by the default policy: discards and passes, no calls, so the call paths are thin in all of them. `socket` runs four websocket clients on loopback in the same process: they only count frames, but their read syscalls are about a quarter of its CPU (the `game/internal/server_test` layer), and its wall time is mostly round trips, so judge a socket change by its `cpu-ns/op` (`cpu-sec/op` in `benchstat`), the process's CPU per game. Only one table plays at a time: contention between games shows only in `make profile-games`.
 
+## When the target is the lobby
+
+Follow the same steps with `BENCH=lobby` in place of `BENCH=game` (about 45 s for `make profile`, 2 min for the A/B). The differences:
+
+- **`pages`** times each page's request (the shell, session, rooms, history, stats, players table, tournaments) through the lobby's whole handler, with no network, as a sub-benchmark of its own. Its database holds 200 players with stats and 2,000 games, more than production holds, so a query that scans shows.
+- **`rooms`** takes four browsers from creating a room to `game_starting` over real sockets, with 20 more watching the lobby feed. The clients and the stub game server run in the same process, so judge it by `cpu-ns/op`, like `socket`.
+- **Noise:** an A/A run of the same code gave `p < 0.05` on one page at 3% and on `rooms`' `sec/op` at 5%; with this many rows some will. Treat a page's time delta under 5% as unresolved unless a second run repeats it, and an `allocs/op` delta under 1% as noise.
+- **Not measured:** password hashing (login and registration, slow on purpose), the game server's own answers, logging, static files, replay downloads, and requests that contend for the one database connection.
+- **No PGO:** the lobby ships without a profile, so its benchmarks build with `-pgo=off`.
+- **Step 0:** `make profile-games` also profiles the lobby, but the bots only connect, wait and start there, so it shows no page load. For production use the `read-metrics` skill: the lobby's CPU and Traefik latency.
+- **Step 5:** `cd backend && mise exec -- go test -race ./lobby/...`, then `make lint-go`.
+- **Step 6:** `BASE` must already contain the lobby benchmarks; an older one is refused.
+
 ## How the measurement works
 
-`make profile [BENCH=engine|router|socket]` (`bin/profile-full-game.sh`) runs each benchmark 10 times with `-benchmem`, a CPU profile and an allocation profile, into `var/profiles/<name>_<timestamp>/`, and prints:
+`make profile [BENCH=game|lobby|<benchmark>]` (`bin/profile-benchmarks.sh`, over the list in `bin/benchmarks.sh`; both servers without `BENCH`) runs each benchmark 10 times with `-benchmem`, a CPU profile and an allocation profile, into `var/profiles/<name>_<timestamp>/`, and prints:
 
 - **`benchstat`:** the median `sec/op` with its 95% confidence interval, plus `B/op`, `allocs/op`, the custom `steps/op` and `messages/op`, and `socket`'s `cpu-ns/op`. Allocation counts are exact and repeat run to run, so a change in `allocs/op` is real even when time is in the noise.
 - **CPU by layer:** each sample charged to the deepest package of this module on its stack, so library and runtime work counts toward the package that called it, except GC work, which gets its own `runtime GC` row. A large GC row points at allocations, not at the GC.
@@ -34,7 +47,7 @@ Go's CPU profiler samples every goroutine at 100 Hz with little distortion, so i
 - `-http=:` for the graph and flame view.
 - `go test -gcflags=-m=1 ./<pkg> 2>&1 | grep '<file>'` shows which values escape to the heap and why.
 
-All three targets build with `backend/game/cmd/gameserver/default.pgo`, the PGO profile production builds use, so they measure the shipped code. The benchmarks spread 3–7% within one run. Interleaved A/A runs of the same code land within noise (p > 0.5), so the A/B below resolves changes of a few percent.
+The game server's targets build with `backend/game/cmd/gameserver/default.pgo`, the PGO profile production builds use, so they measure the shipped code. The benchmarks spread 3–7% within one run. Interleaved A/A runs of the same code land within noise (p > 0.5), so the A/B below resolves changes of a few percent.
 
 Fix hotspots in the server's own code. When only a runtime knob would help (`GOGC`, `GOMEMLIMIT`, `GOMAXPROCS`, a Go upgrade, a PGO refresh), report it as an option with its trade-off and do not implement it.
 
@@ -46,7 +59,7 @@ Run this when the target is not chosen yet, or when the last bot-game profile is
 make profile-games
 ```
 
-It plays 48 bot games, 12 tables at a time, at production's INFO logging, with `backend/game/cmd/gameserver -profiledir` writing `cpu.prof`, `allocs.prof`, `mutex.prof` and `runtime.json` into `var/profiles/games_<timestamp>/` as the server stops. It prints the per-game CPU from `/proc`, then the same report as `make profile` plus mutex contention and the runtime's totals (busy CPU, GC CPU, bytes and objects allocated, mutex wait, each per game). It kills whatever holds `:8710` and `:8712`, wipes `var/logs`, and adds its games to the dev database.
+It plays 48 bot games, 12 tables at a time, at production's INFO logging, with each server's `-profiledir` writing `cpu.prof`, `allocs.prof`, `mutex.prof` and `runtime.json` into `var/profiles/games_<timestamp>/game/` and `.../lobby/` as it stops. It prints the game server's per-game CPU from `/proc`, then for each server the same report as `make profile` plus mutex contention and the runtime's totals (busy CPU, GC CPU, bytes and objects allocated, mutex wait, each per game). It kills whatever holds `:8710` and `:8712`, wipes `var/logs`, and adds its games to the dev database.
 
 - Compare its layer table with `socket`'s: a layer much larger in real games than in `socket` (mutex waits, many tables at once, the bots' calls and wins) is something the benchmarks cannot prove; report it with its top functions as a finding.
 - Continue with Step 1 when a function is high in both this profile and a benchmark's. When none is, stop after the report.
@@ -62,7 +75,7 @@ git worktree add --detach $S/perf-baseline HEAD
 Then profile:
 
 ```
-make profile
+make profile BENCH=game
 ```
 
 Record each benchmark's `sec/op`, `B/op` and `allocs/op` (and `socket`'s `cpu-ns/op`), the layer table, and the top rows of the self CPU and allocation tables.
@@ -124,7 +137,7 @@ Then `make lint-go`.
 ## Step 6: Verify the improvement
 
 ```
-make profile-compare BASE=$S/perf-baseline
+make profile-compare BENCH=game BASE=$S/perf-baseline
 ```
 
 `BASE` must be a checkout at or after the backend split (commit 9f9a68c3); an older one, which still has `backend/game_v2`, is refused.
@@ -135,7 +148,7 @@ It builds each benchmark once per side with the same PGO profile and runs them i
 - **Regression:** a positive delta with `p < 0.05`.
 - **Inconclusive:** `~`. Run it again with `BENCH_COUNT=10`; if it is still `~`, the effect is below what this setup resolves. Revert the change and report it as unresolved, not as zero, unless `allocs/op` fell, which is exact: then keep it and report the time as unresolved.
 
-Run `make profile` once more and check the change you predicted in Step 3: a lower share or allocation count for the target, fewer bytes from it in the allocation tables. A share can rise while absolute cost falls if other work fell more.
+Run `make profile BENCH=game` once more and check the change you predicted in Step 3: a lower share or allocation count for the target, fewer bytes from it in the allocation tables. A share can rise while absolute cost falls if other work fell more.
 
 Remove the baseline worktree:
 

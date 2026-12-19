@@ -19,6 +19,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/internal/logfile"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
+	"github.com/MahjongRepository/ronin/backend/internal/runprofile"
 )
 
 const (
@@ -48,6 +49,16 @@ func main() {
 }
 
 const logStopped = "game server stopped"
+
+func runProfiled(ctx context.Context, getenv func(string) string, addr, profileDir string) (err error) {
+	stopProfiling, err := runprofile.Start(profileDir)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, stopProfiling()) }()
+
+	return run(ctx, getenv, addr)
+}
 
 type loggedError struct {
 	error

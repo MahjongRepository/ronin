@@ -190,7 +190,7 @@ run writes or checks both sets: `make generate-fixtures` and the `make fixtures-
 
 * `testdata/python_report.txt`
   holds the reference report, and a test holds the Go one to it.
-* `make profile`'s benchmarks are `BenchmarkRun_FullGame` (`internal/replay`) and
+* `make profile BENCH=game`'s benchmarks are `BenchmarkRun_FullGame` (`internal/replay`) and
   `BenchmarkRouter_FullGame` and `BenchmarkSocket_FullGame` (`internal/server`). Each driver's pin
   test requires the session to save the fixture's exact replay, so they cannot drift into another
   game. `cpu-ns/op` (process CPU per game, clients included) is the number a socket change moves.

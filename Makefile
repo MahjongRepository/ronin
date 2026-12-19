@@ -54,7 +54,7 @@ fixtures-check:
 	cd backend && go run ./game/cmd/fixtures -check
 
 profile:
-	@BENCH=$(BENCH) bash ./bin/profile-full-game.sh
+	@BENCH=$(BENCH) bash ./bin/profile-benchmarks.sh
 
 profile-compare:
 	@BENCH=$(BENCH) bash ./bin/profile-compare.sh $(BASE)

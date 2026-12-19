@@ -1,7 +1,6 @@
-package main
+package runprofile
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,28 +28,26 @@ type runtimeStats struct {
 	MutexWaitSeconds float64 `json:"mutex_wait_seconds"`
 }
 
-func runProfiled(ctx context.Context, getenv func(string) string, addr, profileDir string) (err error) {
-	if profileDir == "" {
-		return run(ctx, getenv, addr)
+func Start(dir string) (stop func() error, err error) {
+	if dir == "" {
+		return func() error { return nil }, nil
 	}
 
-	file, err := os.Create(filepath.Join(profileDir, cpuProfileFile))
+	file, err := os.Create(filepath.Join(dir, cpuProfileFile))
 	if err != nil {
-		return fmt.Errorf("create the CPU profile: %w", err)
+		return nil, fmt.Errorf("create the CPU profile: %w", err)
 	}
 
 	err = pprof.StartCPUProfile(file)
 	if err != nil {
-		return errors.Join(fmt.Errorf("start the CPU profile: %w", err), file.Close())
+		return nil, errors.Join(fmt.Errorf("start the CPU profile: %w", err), file.Close())
 	}
 
 	runtime.SetMutexProfileFraction(mutexProfileFraction)
-	defer func() {
+	return func() error {
 		pprof.StopCPUProfile()
-		err = errors.Join(err, file.Close(), writeRunProfiles(profileDir))
-	}()
-
-	return run(ctx, getenv, addr)
+		return errors.Join(file.Close(), writeRunProfiles(dir))
+	}, nil
 }
 
 func writeRunProfiles(dir string) error {
