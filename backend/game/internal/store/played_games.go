@@ -166,7 +166,7 @@ func (db *DB) recordCompleted(
 		return nil
 	}
 
-	err = addPlayerStats(ctx, tx, start, seatStats)
+	err = db.addPlayerStats(ctx, tx, start, seatStats)
 	if err != nil {
 		return fmt.Errorf("record stats of game %s: %w", start.GameID, err)
 	}

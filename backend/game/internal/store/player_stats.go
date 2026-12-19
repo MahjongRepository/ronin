@@ -43,7 +43,7 @@ type StatsTotals map[StatsKey]playerstats.Stats
 
 type FoldGames func(games []CompletedGame) (StatsTotals, error)
 
-func addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, seatStats []playerstats.Stats) error {
+func (db *DB) addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, seatStats []playerstats.Stats) error {
 	if seatStats == nil {
 		return nil
 	}
@@ -54,6 +54,11 @@ func addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, seatStats 
 	}
 
 	accounts, err := registeredAccounts(ctx, tx, userIDs)
+	if errors.Is(err, ErrNoAccountsView) {
+		db.logger.Warn("no registered_accounts view, the game's stats are not counted: "+
+			"run stats-rebuild once the lobby migrates the database", "game_id", start.GameID)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -102,8 +107,11 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game
 
 func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (accounts map[string]bool, err error) {
 	hasView, err := hasAccountsView(ctx, q)
-	if err != nil || !hasView {
+	if err != nil {
 		return nil, err
+	}
+	if !hasView {
+		return nil, ErrNoAccountsView
 	}
 
 	ids, err := json.Marshal(userIDs)
@@ -140,6 +148,18 @@ func hasAccountsView(ctx context.Context, q rowQuerier) (found bool, err error) 
 
 	found = rows.Next()
 	return found, rows.Err()
+}
+
+func (db *DB) RequireAccountsView(ctx context.Context) error {
+	hasView, err := hasAccountsView(ctx, db.conn)
+	if err != nil {
+		return err
+	}
+	if !hasView {
+		return ErrNoAccountsView
+	}
+
+	return nil
 }
 
 func (db *DB) CompletedGames(ctx context.Context) ([]CompletedGame, error) {

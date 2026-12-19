@@ -49,9 +49,22 @@ linters:
         shared-leaves:
           files:
             - "**/backend/internal/**"
+            - "!$test"
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: backend/internal holds only the leaves both servers use, so each, its tests included, imports nothing of the module
+              desc: backend/internal holds only the leaves both servers use, so each imports nothing of the module
+        shared-leaves-tests:
+          files:
+            - "**/backend/internal/**/*_test.go"
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend/game/
+              desc: backend/internal holds only the leaves both servers use, so their tests may import shared leaves but neither server
+            - pkg: github.com/MahjongRepository/ronin/backend/game$
+              desc: backend/internal holds only the leaves both servers use, so their tests may import shared leaves but neither server
+            - pkg: github.com/MahjongRepository/ronin/backend/lobby/
+              desc: backend/internal holds only the leaves both servers use, so their tests may import shared leaves but neither server
+            - pkg: github.com/MahjongRepository/ronin/backend/lobby$
+              desc: backend/internal holds only the leaves both servers use, so their tests may import shared leaves but neither server
         repo-tools-off-servers:
           files:
             - "**/backend/cmd/**"

@@ -319,3 +319,29 @@ func TestRun_WhenTheReplayDirHoldsNoReplayOfACompletedGame_ShouldRefuseBeforeCha
 		t.Errorf("player_stats changed (-before +after):\n%s", diff)
 	}
 }
+
+func TestRun_WhenTheLobbyHasNotMigratedTheAccountsView_ShouldRefuseBeforeChangingAnything(t *testing.T) {
+	f := newFixture(t)
+	solo := f.complete(t, "full_game", humanID)
+	f.complete(t, "eager_game", humanID, friendID)
+	rows, stats := f.gameIDs(t), f.humanStats(t)
+	_, err := openConn(t, f.path).ExecContext(t.Context(), "DROP VIEW registered_accounts")
+	if err != nil {
+		t.Fatalf("drop the registered_accounts view: %v", err)
+	}
+
+	code, out := f.run(t, "-apply")
+	if code != exitFailed || !strings.Contains(out, "registered_accounts") {
+		t.Errorf("run -apply with no accounts view = %d, want %d naming the view; output:\n%s", code, exitFailed, out)
+	}
+	_, err = f.replays.Read(solo.GameID)
+	if err != nil {
+		t.Errorf("Read(%s) error = %v, want the solo game's replay kept", solo.GameID, err)
+	}
+	if diff := cmp.Diff(rows, f.gameIDs(t)); diff != "" {
+		t.Errorf("played_games changed (-before +after):\n%s", diff)
+	}
+	if diff := cmp.Diff(stats, f.humanStats(t)); diff != "" {
+		t.Errorf("player_stats changed (-before +after):\n%s", diff)
+	}
+}

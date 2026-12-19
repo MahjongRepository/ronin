@@ -357,7 +357,8 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsS
 }
 
 func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAccountsCountersOnceTheLobbyMigrated(t *testing.T) {
-	db, path := openDB(t, &bytes.Buffer{})
+	var logs bytes.Buffer
+	db, path := openDB(t, &logs)
 	start := fixtureStart("game-mixed", fixtureStartedAt)
 	start.Seats = []store.Player{
 		{Name: "bot", UserID: "bot-id"},
@@ -406,6 +407,9 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 	if row := rowOf(t, path, early.GameID); row.EndReason == nil || *row.EndReason != "completed" {
 		t.Errorf("row before the lobby migrated = %+v, want it completed", row)
+	}
+	if !strings.Contains(logs.String(), "stats-rebuild") || !strings.Contains(logs.String(), "game_id="+early.GameID) {
+		t.Errorf("logs = %q, want a warning naming %s and stats-rebuild", logs.String(), early.GameID)
 	}
 
 	migrateLobbyAccounts(t, path, map[string]string{"human-id": "human", "bot-id": "bot"})

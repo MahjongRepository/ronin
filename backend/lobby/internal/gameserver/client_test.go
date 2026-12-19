@@ -46,14 +46,18 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	}
 
 	sent := make(chan []byte, 1)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.Method == http.MethodGet && r.URL.Path == "/players/"+exchange.GameSession.UserID+"/game-session" {
-			w.WriteHeader(exchange.GameSession.Status)
-			_, _ = w.Write(exchange.GameSession.Body)
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /players/{id}/game-session", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") != exchange.GameSession.UserID {
+			http.NotFound(w, r)
 			return
 		}
 
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(exchange.GameSession.Status)
+		_, _ = w.Write(exchange.GameSession.Body)
+	})
+	mux.HandleFunc("POST /games", func(w http.ResponseWriter, r *http.Request) {
 		body, readErr := io.ReadAll(r.Body)
 		sent <- body
 		if readErr != nil {
@@ -61,8 +65,18 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 			return
 		}
 
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(exchange.Response.Status)
 		_, _ = w.Write(exchange.Response.Body)
+	})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer secret" {
+			t.Errorf("%s %s Authorization = %q, want the bearer secret", r.Method, r.URL.Path, r.Header.Get("Authorization"))
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		mux.ServeHTTP(w, r)
 	}))
 	t.Cleanup(srv.Close)
 

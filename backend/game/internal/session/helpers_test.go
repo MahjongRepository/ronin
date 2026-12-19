@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -30,7 +31,10 @@ import (
 
 var noClaim = play.Option[messaging.Claim]{}
 
-const testGameID = "game-0001"
+const (
+	testGameID        = "game-0001"
+	lobbyAccountsPath = "../../../internal/testdata/lobby_accounts.sql"
+)
 
 type fakeConn struct {
 	id     string
@@ -300,15 +304,20 @@ func (h *harness) openDB(t *testing.T) *sql.DB {
 
 func (h *harness) createHumanPlayers(t *testing.T, userIDs ...string) {
 	t.Helper()
-	db := h.openDB(t)
-	_, err := db.ExecContext(t.Context(),
-		"CREATE TABLE players (id TEXT PRIMARY KEY, username TEXT NOT NULL, api_key_hash TEXT, data TEXT NOT NULL)")
+	schema, err := os.ReadFile(lobbyAccountsPath)
 	if err != nil {
-		t.Fatalf("create players error = %v", err)
+		t.Fatalf("read %s: %v", lobbyAccountsPath, err)
+	}
+
+	db := h.openDB(t)
+	_, err = db.ExecContext(t.Context(), string(schema))
+	if err != nil {
+		t.Fatalf("load %s: %v", lobbyAccountsPath, err)
 	}
 
 	for _, id := range userIDs {
-		_, err = db.ExecContext(t.Context(), "INSERT INTO players (id, username, data) VALUES (?, ?, '{}')", id, id)
+		_, err = db.ExecContext(t.Context(),
+			"INSERT INTO players (id, username, account_type) VALUES (?, ?, 'human')", id, id)
 		if err != nil {
 			t.Fatalf("insert player %s error = %v", id, err)
 		}

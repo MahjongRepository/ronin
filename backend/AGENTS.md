@@ -15,11 +15,12 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
   `lobby/internal` only from `lobby/`, and `internal/` from both, so neither server can import the
   other. Lint holds the rest in `.golangci.yml` (`lobby-off-game`, `game-off-lobby`, `shared-leaves`,
-  `repo-tools-off-servers`): no package under `lobby/` imports `game/`, none under `game/` imports
-  `lobby/`, `cmd/` imports neither server, and `internal/`, its tests included, imports nothing of the
-  module. So `go list -deps ./lobby/cmd/lobby` holds no `game/` package, and the lobby binary links no
-  engine. Today Go's `internal` rule already blocks what the directional rules deny; they guard against
-  a future server package outside `internal/`.
+  `shared-leaves-tests`, `repo-tools-off-servers`): no package under `lobby/` imports `game/`, none
+  under `game/` imports `lobby/`, `cmd/` imports neither server, and `internal/` imports nothing of the
+  module, while its tests may import shared leaves but neither server. So
+  `go list -deps ./lobby/cmd/lobby` holds no `game/` package, and the lobby binary links no engine.
+  Today Go's `internal` rule already blocks what the directional rules deny; they guard against a
+  future server package outside `internal/`.
 * A package moves to `internal/` only when both servers need it and it needs neither server; what the
   lobby needs of a game server package is extracted into such a leaf, never imported.
 * Each module path is `github.com/MahjongRepository/ronin/backend/...`, and every command below runs
@@ -30,17 +31,12 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
 Both servers open one SQLite file, and each table has one writer:
 
 * The lobby runs every migration (`lobby/internal/db`) and owns the accounts (`players`), sessions,
-  rooms' and tournaments' tables. The game server never reads a lobby table: it learns which user ids
-  are accounts from the `registered_accounts` view, the lobby's contract for it, and counts no stats
-  while the file has no such view.
+  rooms' and tournaments' tables. The game server never reads a lobby table, only the lobby's
+  `registered_accounts` view (`game/AGENTS.md`, `lobby/AGENTS.md`).
 * The game server owns the writes of `played_games` and `player_stats` (`game/internal/store`), and
   creates both itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
-* `internal/testdata` pins the seams in both directions, each file checked by a test on each side:
-  `lobby_accounts.sql` is the lobby's migrated accounts schema the game tests build,
-  `game_server_rows.sql` the rows the game server writes, which the lobby migrates and reads
-  (`go test ./game/internal/store -update` rewrites it), and `create_game.json` the game creation's
-  request and answer and the seat lookup's answer that follows it.
+* Fixtures in `internal/testdata`, read by tests on both sides, pin these seams.
 
 ## Tests
 

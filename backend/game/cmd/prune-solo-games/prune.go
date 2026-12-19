@@ -51,6 +51,11 @@ func prune(ctx context.Context, cfg config, logger *slog.Logger, out io.Writer) 
 		return err
 	}
 
+	err = db.RequireAccountsView(ctx)
+	if err != nil {
+		return fmt.Errorf("nothing changed: %w", err)
+	}
+
 	replays := replayfile.New(cfg.replayDir)
 	err = requireStoredReplay(ctx, db, replays, cfg.replayDir, solo)
 	if err != nil {
