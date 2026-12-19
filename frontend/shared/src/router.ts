@@ -191,9 +191,14 @@ function opensInPlace(link: HTMLAnchorElement): boolean {
     return inSameWindow && !link.hasAttribute("download") && !fragmentOnly;
 }
 
-function interceptedUrl(event: MouseEvent, routes: readonly Route[]): URL | null {
+export function linkClickedInPlace(event: MouseEvent): HTMLAnchorElement | null {
     const link = isPlainLeftClick(event) ? clickedLink(event) : null;
-    if (link === null || !opensInPlace(link)) {
+    return link !== null && opensInPlace(link) ? link : null;
+}
+
+function interceptedUrl(event: MouseEvent, routes: readonly Route[]): URL | null {
+    const link = linkClickedInPlace(event);
+    if (link === null) {
         return null;
     }
     const url = new URL(link.href);

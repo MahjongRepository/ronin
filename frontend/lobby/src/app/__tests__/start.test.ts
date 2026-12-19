@@ -120,4 +120,44 @@ describe("startLobbyApp", () => {
         });
         expect(canCreateTable(host)).toBe(true);
     });
+
+    it("opens settings from the account menu in a dialog over the page, which stays mounted", async () => {
+        const host = shellHost();
+        history.replaceState(null, "", "/games");
+        const dev = { character: null, is_guest: false, username: "dev" };
+        seedSession({ limits: LIMITS, user: dev });
+        answerSessionWith(dev);
+        const start = await freshStartLobbyApp();
+        start(host);
+        const page = host.firstElementChild;
+
+        document.querySelector<HTMLElement>('.lobby-account-panel a[href="/settings"]')?.click();
+
+        const dialog = document.querySelector("dialog");
+        expect(dialog?.open).toBe(true);
+        expect(dialog?.querySelector("#settings-panel")).not.toBeNull();
+        expect(page?.isConnected).toBe(true);
+        expect(location.pathname).toBe("/games");
+
+        dialog?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+
+        expect(document.querySelector("#settings-panel")).toBeNull();
+        expect(page?.isConnected).toBe(true);
+    });
+
+    it("replaces the first-character picker with the tables once a loaded session has a character", async () => {
+        const host = shellHost();
+        const dev = { character: null, is_guest: false, username: "dev" };
+        seedSession({ limits: LIMITS, user: dev });
+        answerSessionWith({ ...dev, character: 1 });
+        const start = await freshStartLobbyApp();
+        const { fetchSession } = await import("@/app/session");
+        start(host);
+        expect(host.querySelector(".character-picker")).not.toBeNull();
+
+        await fetchSession();
+
+        expect(host.querySelector(".character-picker")).toBeNull();
+        expect(canCreateTable(host)).toBe(true);
+    });
 });

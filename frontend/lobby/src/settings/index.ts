@@ -25,9 +25,15 @@ import {
 
 import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
 import { type DormSection, startDormSection } from "@/settings/dorm";
-import { type SettingsTab, type SettingsTabs, renderSettings } from "@/settings/ui";
+import {
+    type SettingsPresentation,
+    type SettingsTab,
+    type SettingsTabs,
+    renderSettings,
+} from "@/settings/ui";
 
 export interface SettingsViewDeps {
+    readonly presentation?: SettingsPresentation;
     readonly setLanguage: (locale: Locale) => void;
 }
 
@@ -89,6 +95,8 @@ export function mountSettingsView(
     url: URL,
     deps: SettingsViewDeps,
 ): MountedView {
+    const presentation = deps.presentation ?? "page";
+
     function saveAndRender(save: () => void): () => void {
         return () => {
             save();
@@ -124,6 +132,7 @@ export function mountSettingsView(
                 ),
             },
             onLanguage: deps.setLanguage,
+            presentation,
             sound: {
                 on: sound.sound_on,
                 onToggle: saveAndRender(() => soundStore.save({ sound_on: !sound.sound_on })),
@@ -134,7 +143,9 @@ export function mountSettingsView(
             },
             tabs: accountTabs(sections, tab, (next) => {
                 tab = next;
-                showTabInUrl(next);
+                if (presentation === "page") {
+                    showTabInUrl(next);
+                }
                 render();
             }),
         });

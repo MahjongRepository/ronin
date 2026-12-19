@@ -1,5 +1,6 @@
 import { claimGameSession, storeGameSession } from "@ronin/shared/session-storage";
 
+import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { readString } from "@/lobby-socket";
 
 const DEFAULT_GAME_CLIENT_URL = "/play";
@@ -43,6 +44,7 @@ export function enterGame(start: GameStart): void {
     if (wsUrl && gameTicket) {
         storeGameSession(gameId, claimGameSession(wsUrl, gameTicket, seatVersion));
     }
+    dismissLobbyDialogs();
     window.location.replace(gamePageUrl(start));
 }
 

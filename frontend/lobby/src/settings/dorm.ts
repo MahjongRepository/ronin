@@ -46,6 +46,9 @@ async function pickCharacter(
     state.saveFailed = false;
     context.render();
     const saved = await saveCharacter(character);
+    if (saved !== null) {
+        void fetchSession();
+    }
     if (!context.isDisposed()) {
         showSavedCharacter(state, saved);
         context.render();

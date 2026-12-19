@@ -1,6 +1,7 @@
 import { supportsBoardCss } from "@ronin/shared/browser-support";
 import { LANGUAGE_NAMES, LOCALES, type Locale } from "@ronin/shared/locale";
 import { switchLocale } from "@ronin/shared/locale-switch";
+import { linkClickedInPlace } from "@ronin/shared/router";
 import { clearAllGameSessions } from "@ronin/shared/session-storage";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
@@ -18,6 +19,11 @@ export interface Chrome {
     readonly render: () => void;
     readonly showSession: (session: Session) => void;
     readonly switchLanguage: (locale: Locale) => void;
+}
+
+export interface ChromeCallbacks {
+    readonly onLanguageSwitched: () => void;
+    readonly openSettings?: () => void;
 }
 
 const HAND_ANALYSIS_PATH = "/play/analysis";
@@ -199,8 +205,12 @@ interface Menu {
     readonly toggle: () => void;
 }
 
+interface AccountMenu extends Menu {
+    readonly chooseSettings: ((event: MouseEvent) => void) | typeof nothing;
+}
+
 interface Menus {
-    readonly account: Menu;
+    readonly account: AccountMenu;
     readonly tools: Menu;
 }
 
@@ -260,7 +270,7 @@ function toolsItems(menu: Menu, folding: boolean): TemplateResult {
     </li>`;
 }
 
-function accountPanel(user: SessionUser, path: string, menu: Menu): TemplateResult {
+function accountPanel(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
     return html`<div
         id=${ACCOUNT_PANEL_ID}
         class="lobby-menu-panel lobby-account-panel"
@@ -273,6 +283,7 @@ function accountPanel(user: SessionUser, path: string, menu: Menu): TemplateResu
             href=${SETTINGS_PATH}
             class="lobby-menu-item"
             aria-current=${currentPage(path, SETTINGS_PATH)}
+            @click=${menu.chooseSettings}
             >${cogIcon()}<span>${t("nav.settings")}</span></a
         >
         <hr class="lobby-menu-divider" />
@@ -285,7 +296,7 @@ function accountPanel(user: SessionUser, path: string, menu: Menu): TemplateResu
     </div>`;
 }
 
-function accountItems(user: SessionUser, path: string, menu: Menu): TemplateResult {
+function accountItems(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
     return html`<li class="lobby-account-menu" @keydown=${closeOnEscape(menu)}>
         <button
             type="button"
@@ -322,7 +333,7 @@ function signInItems(url: URL): TemplateResult | typeof nothing {
 function rightItems(
     session: Session | undefined,
     url: URL,
-    menu: Menu,
+    menu: AccountMenu,
 ): TemplateResult | typeof nothing {
     if (session === undefined) {
         return nothing;
@@ -403,7 +414,7 @@ function renderNotice(notice: HTMLElement): void {
 export function startChrome(
     mounts: ChromeMounts,
     meta: PageMeta,
-    onLanguageSwitched: () => void,
+    { onLanguageSwitched, openSettings }: ChromeCallbacks,
     seededSession: Session | null,
 ): Chrome {
     let session: Session | undefined = seededSession ?? undefined;
@@ -426,6 +437,26 @@ export function startChrome(
         };
     }
 
+    function accountMenu(): AccountMenu {
+        const menu = menuOf("account");
+        if (openSettings === undefined) {
+            return { ...menu, chooseSettings: nothing };
+        }
+        return {
+            ...menu,
+            chooseSettings: (event) => {
+                if (linkClickedInPlace(event) === null) {
+                    return;
+                }
+                event.preventDefault();
+                menu.closeAndFocusToggle();
+                if (withoutTrailingSlash(window.location.pathname) !== SETTINGS_PATH) {
+                    openSettings();
+                }
+            },
+        };
+    }
+
     function closeOnOutsideClick(event: MouseEvent): void {
         if (openMenu === null) {
             return;
@@ -445,7 +476,7 @@ export function startChrome(
         const url = new URL(window.location.href);
         mounts.nav.setAttribute("aria-label", t("nav.aria_label"));
         render(
-            navTemplate(session, url, { account: menuOf("account"), tools: menuOf("tools") }),
+            navTemplate(session, url, { account: accountMenu(), tools: menuOf("tools") }),
             mounts.nav,
         );
         render(footerTemplate(meta, url.pathname, switchLanguage), mounts.footer);

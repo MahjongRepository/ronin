@@ -4,6 +4,7 @@ import { type ApiResult, apiGet, apiPost } from "@/api";
 import { type ChatEntry, LOG_TYPE_SYSTEM } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
+import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY } from "@/occupancy-errors";
@@ -268,6 +269,7 @@ function buildMessageHandlers(
         }
         cancelReconnect(state);
         state.handedOff = true;
+        dismissLobbyDialogs();
         render();
         afterGameStartSound(() => enterGame(start));
     }

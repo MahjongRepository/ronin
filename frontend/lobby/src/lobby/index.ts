@@ -1,7 +1,7 @@
 import { type CharacterId } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
 
-import { type Session } from "@/app/session";
+import { type Session, watchLoadedSessions } from "@/app/session";
 import { redrawElapsedTimes } from "@/current-games";
 import {
     type LobbyViewContext,
@@ -104,6 +104,10 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
     dropNoticeFromUrl(url);
     render();
     gamesFeed = loadLobby(state, context);
+    const stopFollowingSession = watchLoadedSessions((session) => {
+        state.account = { kind: "loaded", user: session.user };
+        render();
+    });
     const stopElapsedRedraw = redrawElapsedTimes(render);
     return {
         rerender: render,
@@ -111,6 +115,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
             disposed = true;
             gamesFeed?.stop();
             stopElapsedRedraw();
+            stopFollowingSession();
         },
     };
 }

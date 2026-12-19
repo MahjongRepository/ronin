@@ -3,6 +3,7 @@ import { type NavigateOptions } from "@ronin/shared/router";
 import { apiGet } from "@/api";
 import { LOG_TYPE_SYSTEM } from "@/chat";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
+import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
@@ -358,6 +359,7 @@ function buildMessageHandlers(
         }
         cancelJoinRetry(state);
         state.handedOff = true;
+        dismissLobbyDialogs();
         offerGameReopen(gamePageUrl(start));
         render();
         afterGameStartSound(() => enterGame(start));

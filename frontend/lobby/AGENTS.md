@@ -28,10 +28,13 @@ navigation.
   follows every session the app loads. Concurrent session requests share one.
 * **Data** goes through `api.ts`, which carries the CSRF rotation and the login redirect, and is
   validated before use. The log export copied in `games-history.ts` is the one direct `fetch`.
-* **Settings** (`settings/`) writes the same localStorage keys the game client reads, only through the
+* **Settings** (`settings/`) open from the account menu in a dialog over the page, which stays mounted with its socket
+  and seat, and as a page at `/settings`. They write the same localStorage keys the game client reads, only through the
   shared settings modules and rows, except the Dorm tab's character, which is saved on the account
   through the API. The API token (`settings/api-token.ts`) is shown once, from the
   POST's answer, and never fetched again.
+* **Dialogs** (`lobby-dialog.ts`) live on `<body>`, outside `#lobby-spa`, so a view's unmount does not remove them.
+  Each owner registers its own dismissal, and a route mount and a game handoff dismiss them all.
 * **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
   storybook is a development-only route; production ships none of it.
 

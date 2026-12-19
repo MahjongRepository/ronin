@@ -19,7 +19,7 @@ function chromeOnPage(onLanguageSwitched: () => void = () => {}): {
     const nav = document.createElement("nav");
     const footer = document.createElement("footer");
     document.body.append(nav, footer);
-    const chrome = startChrome({ footer, nav, notice: null }, META, onLanguageSwitched, null);
+    const chrome = startChrome({ footer, nav, notice: null }, META, { onLanguageSwitched }, null);
     return { chrome, nav };
 }
 

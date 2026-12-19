@@ -6,9 +6,11 @@ import { pageFailedView } from "@/app/page-failed";
 import { type PageMeta, readPageMeta } from "@/app/page-meta";
 import { lobbyRoutes } from "@/app/routes";
 import { fetchSession, parseSession, readSessionSeed, watchLoadedSessions } from "@/app/session";
+import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { startLobbySounds } from "@/lobby-sounds";
 import { readErrorPage, renderErrorView } from "@/retained/error-view";
 import { startLegalSwap } from "@/retained/legal-swap";
+import { createSettingsDialog } from "@/settings/dialog";
 
 function findChromeMounts(host: HTMLElement): ChromeMounts | null {
     const nav = document.querySelector<HTMLElement>("[data-lobby-nav]");
@@ -26,6 +28,7 @@ function withChromeRender(
 ): Route[] {
     return routes.map((route) => ({
         mount(host, params, url) {
+            dismissLobbyDialogs();
             const mounted = route.mount(host, params, url);
             afterMount();
             chrome.render();
@@ -45,7 +48,19 @@ async function showSession(chrome: Chrome): Promise<void> {
 function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): void {
     let firstViewSeed = readSessionSeed();
     const seededSession = parseSession(firstViewSeed);
-    const chrome = startChrome(mounts, meta, () => router.rerender(), seededSession);
+    const chrome = startChrome(
+        mounts,
+        meta,
+        {
+            onLanguageSwitched: () => {
+                router.rerender();
+                settingsDialog.rerender();
+            },
+            openSettings: () => settingsDialog.open(),
+        },
+        seededSession,
+    );
+    const settingsDialog = createSettingsDialog(chrome.switchLanguage);
     watchLoadedSessions(chrome.showSession);
     const routes = withChromeRender(
         lobbyRoutes({
@@ -109,7 +124,12 @@ export function startRetainedPage(): void {
         console.error("lobby page is missing its page meta or chrome mounts");
         return;
     }
-    const chrome = startChrome(mounts, meta, startRetainedContent(main), null);
+    const chrome = startChrome(
+        mounts,
+        meta,
+        { onLanguageSwitched: startRetainedContent(main) },
+        null,
+    );
     chrome.render();
     void showSession(chrome);
 }

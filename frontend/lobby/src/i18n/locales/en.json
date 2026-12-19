@@ -49,6 +49,7 @@
     "chat.placeholder": "Type a message…",
     "chat.send": "Send",
     "common.back_to_lobby": "Back to lobby",
+    "common.close": "Close",
     "common.go_to_table": "Go to your table",
     "common.loading": "Loading…",
     "common.page_failed": "This page failed to load.",

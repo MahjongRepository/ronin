@@ -9,13 +9,15 @@ import {
     StickersRow,
     type SwitchRowProps,
 } from "@ronin/shared/settings-rows";
-import { type TemplateResult, html, type nothing, render } from "lit-html";
+import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { type MessageKey, t } from "@/i18n";
 
 export const SETTINGS_TABS = ["game", "board", "dorm", "api"] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+export type SettingsPresentation = "page" | "dialog";
 
 export interface SettingsTabs {
     readonly api: TemplateResult | typeof nothing | null;
@@ -30,6 +32,7 @@ export interface SettingsProps {
     readonly input: InputRowsProps;
     readonly keepAutoWin: SwitchRowProps;
     readonly onLanguage: (locale: Locale) => void;
+    readonly presentation: SettingsPresentation;
     readonly sound: SwitchRowProps;
     readonly stickers: SwitchRowProps;
 }
@@ -51,10 +54,17 @@ function gameSettingsTemplate(props: SettingsProps): TemplateResult {
     </div>`;
 }
 
-function boardSettingsTemplate(): TemplateResult {
+function boardSettingsTemplate(presentation: SettingsPresentation): TemplateResult {
+    const opensApart = presentation === "dialog";
     return html`<div class="${BLOCK}__board">
         <p>${t("settings.board.intro")}</p>
-        <a role="button" href="/play/board">${t("settings.board.customize")}</a>
+        <a
+            role="button"
+            href="/play/board"
+            target=${opensApart ? "_blank" : nothing}
+            rel=${opensApart ? "noopener" : nothing}
+            >${t("settings.board.customize")}</a
+        >
     </div>`;
 }
 
@@ -63,7 +73,7 @@ function tabPanelContent(
     tabs: SettingsTabs,
 ): TemplateResult | typeof nothing {
     if (tabs.current === "board") {
-        return boardSettingsTemplate();
+        return boardSettingsTemplate(props.presentation);
     }
     return (tabs.current === "game" ? null : tabs[tabs.current]) ?? gameSettingsTemplate(props);
 }
@@ -99,17 +109,23 @@ function panelTemplate(props: SettingsProps, tabs: SettingsTabs): TemplateResult
     </div>`;
 }
 
+function pageHeaderTemplate(): TemplateResult {
+    return html`<div class="lobby-section-header">
+        <h2>${t("settings.title")}</h2>
+    </div>`;
+}
+
 function settingsTemplate(props: SettingsProps): TemplateResult {
     const { tabs } = props;
     return html`<section class="lobby-section ${BLOCK}">
-        <div class="lobby-section-header">
-            <h2>${t("settings.title")}</h2>
-        </div>
+        ${props.presentation === "page" ? pageHeaderTemplate() : nothing}
         ${tabsTemplate(tabs)} ${panelTemplate(props, tabs)}
     </section>`;
 }
 
 export function renderSettings(host: HTMLElement, props: SettingsProps): void {
-    document.title = t("page.title.with_page", { page: t("nav.settings") });
+    if (props.presentation === "page") {
+        document.title = t("page.title.with_page", { page: t("nav.settings") });
+    }
     render(settingsTemplate(props), host);
 }
