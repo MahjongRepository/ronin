@@ -555,8 +555,8 @@ describe("renderRoom bot seats", () => {
         expect(sentStarts(send)).toHaveLength(2);
     });
 
-    test("shows a bot change at once but holds its seat and Start until the server confirms it, or undoes it on a refusal", () => {
-        const { confirmBots, container, draw, send, state } = mountOwnerWithThreeOpenSeats({
+    test("shows a bot change at once but holds its seat and Start until the server confirms it", () => {
+        const { confirmBots, container, send } = mountOwnerWithThreeOpenSeats({
             hard: 3,
             medium: 3,
         });
@@ -576,12 +576,45 @@ describe("renderRoom bot seats", () => {
         clickStart(container);
         expect(seatLabels(container)[1]).toBe("Hard bot");
         expect(sentStarts(send)).toHaveLength(0);
+    });
 
-        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
-            message: "rate_limited",
-            type: "error",
+    test("keeps the seats and Start locked after an error with picks pending until a rejoin brings the server's seats", () => {
+        const { confirmBots, container, draw, send, state } = mountOwnerWithThreeOpenSeats({
+            hard: 3,
+            medium: 3,
         });
-        expect(seatLabels(container)[1]).toBe("Open seat");
+        const rejoin = vi.fn(draw);
+        const handlers = buildMessageHandlers(state, draw, rejoin);
+        pickButtons(container, "medium")[0]?.click();
+        confirmBots();
+        handleMessage(handlers, { message: "rate_limited", type: "error" });
+        expect(rejoin).not.toHaveBeenCalled();
+
+        const serverSeats = state.players.map((player, seat) =>
+            seat === 2 ? { ...player, bot: "hard" } : player,
+        );
+        pickEveryOpenSeat(container, "hard");
+        handleMessage(handlers, { message: "rate_limited", type: "error" });
+        clickStart(container);
+
+        expect(rejoin).toHaveBeenCalledOnce();
+        expect(seatLabels(container).slice(1)).toEqual(["Medium bot", "Hard bot", "Hard bot"]);
+        expect(
+            [...container.querySelectorAll<HTMLButtonElement>(".room-seat-remove-btn")].every(
+                (remove) => remove.disabled,
+            ),
+        ).toBe(true);
+        expect(sentStarts(send)).toHaveLength(0);
+
+        handleMessage(handlers, {
+            bots_available: state.botsAvailable,
+            can_start: true,
+            is_owner: true,
+            player_name: "dev",
+            players: serverSeats,
+            type: "room_joined",
+        });
+        expect(seatLabels(container).slice(1)).toEqual(["Medium bot", "Hard bot", "Open seat"]);
         expect(pickButtons(container, "hard")[0]?.disabled).toBe(false);
     });
 

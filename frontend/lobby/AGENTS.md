@@ -55,7 +55,7 @@ language they arrived in.
 
 `lobby-socket.ts`'s close codes are a contract with the server; change them only together. The page
 closes with one code when the user leaves and with another when it replaces its own socket to reconnect,
-and it may rejoin after a transport loss. The server decides from the code whether the seat is given up
+and it may rejoin after a transport loss or to resync its seats. The server decides from the code whether the seat is given up
 or held (`backend/lobby/AGENTS.md`, Rooms, has the classification and the closes that are final for
 the page), and a rejoin takes the held seat over (`docs/architecture.md`, Occupancy: one place per
 user). A `replaced_by_new_connection` error is final
@@ -163,6 +163,8 @@ user sees lobby, loader, board.
   authoritative: derive ready state, owner and start permission from its messages, don't keep a local copy.
   The host's bot change shows at once but stays unconfirmed (`unconfirmedBots`) until the server's echo: it locks its
   seat and Start, since the server starts with the bots it holds, which must be the ones the host sees.
+  An error names no request, so one that arrives while a bot change is unconfirmed unlocks nothing: the page rejoins,
+  and `room_joined` brings the server's seats.
 * Styles: the locally maintained Pico subset (`src/assets/vendor/pico/`, assembled by `styles/_pico.scss`)
   styles semantic HTML; add classes only for
   project-specific components. Use the `--ronin-*` tokens from `styles/_theme.scss` rather than

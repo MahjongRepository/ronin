@@ -189,14 +189,17 @@ function buildStatusHandler(
     };
 }
 
-function reconnectOnResume(state: RoomState, rejoin: () => void): void {
-    if (!isSeated(state)) {
-        return;
-    }
+function reconnectNow(state: RoomState, rejoin: () => void): void {
     cancelJoinRetry(state);
     state.reconnectAttempts = 0;
     state.reconnecting = true;
     rejoin();
+}
+
+function reconnectOnResume(state: RoomState, rejoin: () => void): void {
+    if (isSeated(state)) {
+        reconnectNow(state, rejoin);
+    }
 }
 
 function sendStartGame(state: RoomState, render: RenderRoom): void {
@@ -350,7 +353,6 @@ function buildMessageHandlers(
 
     function onError(message: Record<string, unknown>): void {
         const code = message.message;
-        state.unconfirmedBots.clear();
         if (isStartFailure(code)) {
             state.startPending = false;
             state.startFailure = String(code);
@@ -365,6 +367,9 @@ function buildMessageHandlers(
             return;
         }
         appendError(code);
+        if (state.unconfirmedBots.size > 0) {
+            reconnectNow(state, rejoin);
+        }
     }
 
     function offerGameReopen(url: string): void {
