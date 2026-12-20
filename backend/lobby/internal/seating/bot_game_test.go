@@ -121,10 +121,10 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 		"table": map[string]any{"timer": "5+10", "live_delay_minutes": 5, "hints": false},
 		"bots":  map[string]int{"medium": 1, "hard": 2}, "tsumogiri": 0,
 	})
-
 	if started.Status != http.StatusCreated {
 		t.Fatalf("start = %d %s, want 201", started.Status, started.Body)
 	}
+
 	gameServer.mu.Lock()
 	created := gameServer.created[0]
 	gameServer.mu.Unlock()
@@ -152,10 +152,10 @@ func TestBotGame_WhenAskedForThreeTsumogiri_ShouldStartWithNoBotStandingBy(t *te
 		"table": map[string]any{"timer": "10+20", "live_delay_minutes": 5, "hints": true},
 		"bots":  map[string]int{}, "tsumogiri": 3,
 	})
-
 	if started.Status != http.StatusCreated {
 		t.Fatalf("start = %d %s, want 201", started.Status, started.Body)
 	}
+
 	gameServer.mu.Lock()
 	created := gameServer.created[0]
 	gameServer.mu.Unlock()
