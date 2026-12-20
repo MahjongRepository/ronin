@@ -1,3 +1,4 @@
+import "@ronin/shared/copying-array-methods";
 import "@/styles/lobby-app.scss";
 import { startLobbyApp, startRetainedPage } from "@/app/start";
 

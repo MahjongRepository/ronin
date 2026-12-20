@@ -3,6 +3,12 @@
     "extends": ["../oxlint.base.json"],
     "overrides": [
         {
+            "files": ["src/copying-array-methods.ts", "tests/copying-array-methods.test.ts"],
+            "rules": {
+                "no-extend-native": "off"
+            }
+        },
+        {
             "files": ["tests/**"],
             "rules": {
                 "max-statements": "off",

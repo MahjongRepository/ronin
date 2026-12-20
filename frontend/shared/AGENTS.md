@@ -10,6 +10,9 @@ the lobby's, run from `frontend/lobby`.
 * The Docker builder stages copy only `src/`, so a module imports nothing outside it.
 * Shared UI translates through `t` from `shared-i18n.ts` and its own catalogs (`src/locales/`), never
   an app's `t` or catalog (`docs/i18n.md`, In code).
+* `copying-array-methods.ts` gives Chrome 108 and 109 `toSorted` and its siblings (the floor is
+  `frontend/game_v2/AGENTS.md`'s; a build target lowers syntax alone). Both apps' entries import it before anything
+  else. Any other method newer than the floor needs the same.
 * The `ronin.v2.*` localStorage keys and the game handoff key (`session-storage.ts`; *Game client
   contract* in `docs/architecture.md`) are contracts between the apps and with data already in
   players' browsers: change one only together with every reader.

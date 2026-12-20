@@ -1,3 +1,4 @@
+import "@ronin/shared/copying-array-methods";
 import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
 import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 
