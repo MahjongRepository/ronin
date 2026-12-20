@@ -28,3 +28,17 @@ a riichi ron with a dealer renchan over three walls, kyuushu kyuuhai, four winds
 They cover every event, round result, abort, decision context, action and value kind.
 
 It is a fixed input: do not regenerate it.
+
+# Four-player digests
+
+`four_player_digests.txt` pins how four-player games play, one line per game:
+`<ruleset> <game number> <SHA-256 digest>`. `four_player_pin_test.go` plays each seeded game again with
+a fixed policy that wins, calls, riichis and kans, and hashes its public facts as named text: every
+event with its recipient, every prompt with its legal actions, every answer, and the final standings. A
+game number gives the seed as in the recorded seeded games above.
+
+A change that should leave four-player games alone must leave this file alone. A wanted rule change
+rewrites it, from `backend/`, and the diff is then the review of which games moved:
+`mise exec -- go test ./game/seam -run TestFourPlayerGames -update`.
+
+The text leaves out what only a game with other seats or tiles has, so support for one moves no digest.
