@@ -352,6 +352,8 @@ code under `internal/engine/`:
 * `seam/testdata/traces.jsonl.gz` is a fixed set of recorded games (`seam/testdata/README.md`) whose
   actions the replay tests play through the engine. A wanted rule change that stops one of them
   playing through raises a question about that data; it is never a reason to leave the change undone.
+* The four-player digests (`seam/testdata/four_player_digests.txt`) never move unless a rule change is wanted
+  (`seam/testdata/README.md`, Four-player digests).
 * A game's scenario tests play it through `internal/engine/internal/testkit`, which stages walls and scripts
   actions. testkit is engine code: it never imports `testing` and never
   asserts, returning values or errors, and it has its own tests. It imports `game`, so only external

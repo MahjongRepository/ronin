@@ -1,6 +1,7 @@
 package seam_test
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"errors"
 	"flag"
@@ -21,9 +22,17 @@ var update = flag.Bool("update", false, "rewrite the four-player digests from th
 const (
 	fourPlayerDigestsPath = "testdata/four_player_digests.txt"
 
-	consecutivePinnedGames = 30
-	gameWithDoubleRon      = 42
-	gameWithFourRiichi     = 52
+	consecutivePinnedGames               = 30
+	gameWithDoubleRon                    = 42
+	gameWithFourRiichi                   = 52
+	gameWithExtensionLimit               = 420
+	gameWithTiedLeadersAndLeftoverSticks = 117
+	gameWithTripleRon                    = 1728
+
+	leftoverSticks               = "leftover_sticks"
+	tiedLeadersAndLeftoverSticks = "tied_leaders_and_sticks"
+	tiedScores                   = "tied_scores"
+	leadingDealerStopped         = "leading_dealer_stopped"
 )
 
 type shantenCaller struct {
@@ -109,8 +118,10 @@ func (c *shantenCaller) lowestShantenDiscard(discards []play.Action) (play.Actio
 }
 
 type factLog struct {
-	game *engine.Game
-	text strings.Builder
+	game       *engine.Game
+	text       strings.Builder
+	lastDealer tile.Seat
+	lastRound  play.RoundEnded
 }
 
 func (l *factLog) line(format string, values ...any) {
@@ -123,23 +134,46 @@ type loggedAgent struct {
 }
 
 func (a loggedAgent) decide(decision play.Decision) (play.Action, error) {
-	a.log.prompts()
+	if err := a.log.prompts(); err != nil {
+		return play.Action{}, err
+	}
+
 	action, err := a.agent.decide(decision)
 	a.log.line("answer seat=%d action=%s", decision.Seat.Index(), actionText(action))
 	return action, err
 }
 
-func (l *factLog) prompts() {
+func (l *factLog) prompts() error {
+	var prompted []tile.Seat
 	for s := range tile.FourPlayer.Seats() {
 		decision, awaited := l.game.Decision(s)
 		if !awaited {
 			continue
 		}
 
+		prompted = append(prompted, s)
 		legal := joined(decision.Legal, ",", actionText)
 		l.line("prompt seat=%d %s legal=%s default=%s outranked=%t",
 			decision.Seat.Index(), contextText(decision.Context), legal, actionText(decision.Default), l.game.Outranked(s))
 	}
+
+	if awaited := awaitedSeats(l.game.Awaiting()); !slices.Equal(awaited, prompted) {
+		return fmt.Errorf("the game awaits seats [%s] but prompts seats [%s]", joined(awaited, ",", seatText), joined(prompted, ",", seatText))
+	}
+
+	return nil
+}
+
+func awaitedSeats(awaiting play.Awaiting) []tile.Seat {
+	switch a := awaiting.(type) {
+	case play.AwaitingTurn:
+		return []tile.Seat{a.Seat}
+	case play.AwaitingCall:
+		return a.Seats
+	case play.AwaitingDealt, play.AwaitingRoundOver, play.AwaitingGameOver:
+	}
+
+	return nil
 }
 
 func (l *factLog) record(emitted play.Emitted) error {
@@ -158,6 +192,7 @@ func (l *factLog) record(emitted play.Emitted) error {
 			e.AkaDora == tile.AkaDoraEnabled, e.RiichiStickValue)
 	case play.RoundStarted:
 		h := e.Header
+		l.lastDealer = h.Dealer
 		l.line("round_started seat=%d round_number=%d wind=%s round_in_wind=%d dealer=%d honba=%d riichi_sticks=%d dice=%s "+
 			"scores=%s hand=%s dora_indicators=%s live_tiles=%d",
 			e.Seat.Index(), h.RoundNumber, windName(h.Wind), h.RoundInWind, h.Dealer.Index(), h.Honba, h.RiichiSticks, diceText(h.Dice),
@@ -179,6 +214,7 @@ func (l *factLog) record(emitted play.Emitted) error {
 	case play.DoraRevealed:
 		l.line("dora_revealed indicator=%d", e.Indicator.Index())
 	case play.RoundEnded:
+		l.lastRound = e
 		changes := e.Result.TotalScoreChanges()
 		l.line("round_ended score_changes=%s scores=%s riichi_sticks=%d", numbers(changes[:]), numbers(e.Scores[:]), e.RiichiSticks)
 		l.result(e.Result)
@@ -248,6 +284,45 @@ func (l *factLog) win(w play.WinResult) {
 func (l *factLog) standings(s play.Standings) {
 	l.line("standings cause=%s scores=%s points=%s places=%s",
 		endCauseName(s.Cause), numbers(s.Scores[:]), numbers(s.Points[:]), numbers(s.Placements[:]))
+}
+
+func (l *factLog) endingFacts(cause play.GameEndCause) string {
+	var facts []string
+	if l.lastRound.RiichiSticks > 0 {
+		facts = append(facts, leftoverSticks)
+	}
+
+	scores := l.lastRound.Scores
+	slices.Sort(scores[:])
+	if l.lastRound.RiichiSticks > 0 && scores[len(scores)-1] == scores[len(scores)-2] {
+		facts = append(facts, tiedLeadersAndLeftoverSticks)
+	}
+
+	if len(slices.Compact(scores[:])) < len(scores) {
+		facts = append(facts, tiedScores)
+	}
+
+	if cause != play.EndTobi && keepsDealer(l.lastRound.Result, l.lastDealer) {
+		facts = append(facts, leadingDealerStopped)
+	}
+
+	return strings.Join(facts, " ")
+}
+
+func keepsDealer(result play.RoundResult, dealer tile.Seat) bool {
+	wonByDealer := func(win play.WinResult) bool { return win.Winner == dealer }
+	switch r := result.(type) {
+	case play.ExhaustiveDraw:
+		return slices.ContainsFunc(r.Tenpai, func(shown play.ShownHand) bool { return shown.Seat == dealer })
+	case play.Tsumo:
+		return wonByDealer(r.Win)
+	case play.Ron:
+		return slices.ContainsFunc(r.Wins, wonByDealer)
+	case play.Abortive:
+		return true
+	}
+
+	return false
 }
 
 func contextText(context play.DecisionContext) string {
@@ -385,7 +460,7 @@ func actionName(kind play.ActionKind) string {
 	}[kind]
 }
 
-func pinnedGameText(t *testing.T, ruleset play.Ruleset, number uint64) string {
+func playPinnedGame(t *testing.T, ruleset play.Ruleset, number uint64) (text, endingFacts string) {
 	t.Helper()
 	g, initial := newGame(t, engine.Setup{Ruleset: ruleset, Walls: play.Seeded{Seed: selfPlaySeed(number)}})
 	log := &factLog{game: &g}
@@ -402,8 +477,23 @@ func pinnedGameText(t *testing.T, ruleset play.Ruleset, number uint64) string {
 		t.Fatalf("seed %v: %v", selfPlaySeed(number), err)
 	}
 
+	assertRanksEverySeatByPlace(t, standings, number)
 	log.standings(standings)
-	return log.text.String()
+	return log.text.String(), log.endingFacts(standings.Cause)
+}
+
+func assertRanksEverySeatByPlace(t *testing.T, standings play.Standings, number uint64) {
+	t.Helper()
+	firstDealer, _, _ := engine.FirstDealer(selfPlaySeed(number))
+	ranked := standings.Ranked(firstDealer, tile.FourPlayer)
+	place := func(s tile.Seat) int { return standings.Placements[s.Index()] }
+	if !slices.IsSortedFunc(ranked, func(a, b tile.Seat) int { return cmp.Compare(place(a), place(b)) }) {
+		t.Errorf("seed %v: ranked seats %s are not in the order of places %s",
+			selfPlaySeed(number), joined(ranked, ",", seatText), numbers(standings.Placements[:]))
+	}
+
+	seats := slices.SortedFunc(slices.Values(ranked), func(a, b tile.Seat) int { return cmp.Compare(a.Index(), b.Index()) })
+	assertEqual(t, "ranked seats", seats, slices.Collect(tile.FourPlayer.Seats()))
 }
 
 func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDigests(t *testing.T) {
@@ -423,6 +513,13 @@ func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDiges
 		}
 	}
 
+	games = append(
+		games,
+		pinnedGame{ruleset: play.RulesetTenhou, number: gameWithExtensionLimit},
+		pinnedGame{ruleset: play.RulesetRRC, number: gameWithTiedLeadersAndLeftoverSticks},
+		pinnedGame{ruleset: play.RulesetTenhou, number: gameWithTripleRon},
+	)
+
 	var committed []string
 	if !*update {
 		content, err := os.ReadFile(fourPlayerDigestsPath)
@@ -437,13 +534,14 @@ func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDiges
 	}
 
 	texts := make([]string, len(games))
+	endings := make([]string, len(games))
 	digests := make([]string, len(games))
 	t.Run("games", func(t *testing.T) {
 		for i, game := range games {
 			name := rulesetName(game.ruleset)
 			t.Run(name+"/"+strconv.FormatUint(game.number, 10), func(t *testing.T) {
 				t.Parallel()
-				texts[i] = pinnedGameText(t, game.ruleset, game.number)
+				texts[i], endings[i] = playPinnedGame(t, game.ruleset, game.number)
 				digests[i] = fmt.Sprintf("%s %d %x", name, game.number, sha256.Sum256([]byte(texts[i])))
 				if !*update && digests[i] != committed[i] {
 					t.Errorf("%s game %d, seed %v, no longer plays as committed:\n got %s\nwant %s",
@@ -459,10 +557,32 @@ func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDiges
 
 	for _, fact := range []string{
 		"result=tsumo", "result=ron", "result=ron winners=2", "riichi_deposited", "meld=pon", "meld=chi",
-		"meld=open_kan", "meld=added_kan", "meld=closed_kan", "result=exhaustive_draw", "result=abortive_draw", "furiten=true",
+		"meld=open_kan", "meld=added_kan", "meld=closed_kan", "result=exhaustive_draw", "cause=four_riichi", "cause=triple_ron", "furiten=true",
+		"wind=west", "standings cause=tobi", "standings cause=length", "standings cause=target_reached", "standings cause=extension_limit",
 	} {
 		if !slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, fact) }) {
 			t.Errorf("no pinned game holds %q", fact)
+		}
+	}
+
+	for _, want := range []struct {
+		ruleset play.Ruleset
+		ending  string
+	}{
+		{ruleset: play.RulesetTenhou, ending: leadingDealerStopped},
+		{ruleset: play.RulesetTenhou, ending: leftoverSticks},
+		{ruleset: play.RulesetTenhou, ending: tiedScores},
+		{ruleset: play.RulesetRRC, ending: leftoverSticks},
+		{ruleset: play.RulesetRRC, ending: tiedScores},
+		{ruleset: play.RulesetRRC, ending: tiedLeadersAndLeftoverSticks},
+	} {
+		held := false
+		for i, game := range games {
+			held = held || game.ruleset == want.ruleset && strings.Contains(endings[i], want.ending)
+		}
+
+		if !held {
+			t.Errorf("no pinned %s game ends with %q", rulesetName(want.ruleset), want.ending)
 		}
 	}
 
