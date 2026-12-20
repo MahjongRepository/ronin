@@ -57,8 +57,6 @@ func NewGame(setup Setup) (Game, []play.Emitted, error) {
 	return Game{game: g}, detachFreshEvents(events), nil
 }
 
-// InvalidWallError reports a fixed wall that does not hold every tile id exactly once; it wraps
-// the error naming the first tile listed twice.
 type InvalidWallError = game.InvalidWallError
 
 type WallsOffTableError = game.WallsOffTableError
@@ -170,8 +168,6 @@ func (g Game) CheckInvariants() error {
 	return g.game.CheckInvariants()
 }
 
-// OwnershipError reports a tile missing or in more than one place; it wraps the error naming the
-// lowest tile id at fault.
 type OwnershipError = game.OwnershipError
 
 // TablePointsError reports scores and riichi sticks that no longer add up to the starting points.

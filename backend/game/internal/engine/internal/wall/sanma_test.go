@@ -47,6 +47,32 @@ func TestSanmaWall_WhenEightOfItsDrawsAreReplacements_ShouldHandOutFiftyFiveTile
 	}
 }
 
+func TestFromSeed_WhenTheTableIsSanma_ShouldMatchThePinnedLayout(t *testing.T) {
+	w := wall.FromSeed(seedOf(t, "cd"), 1, seat(t, 1), tile.ThreePlayer)
+
+	wantLive := []int{
+		133, 106, 70, 53, 62, 44, 102, 88, 113, 101, 34, 54, 65, 56, 51, 3,
+		32, 85, 117, 116, 74, 111, 2, 130, 86, 61, 129, 91, 77, 69, 76, 124,
+		67, 99, 131, 122, 103, 120, 80, 79, 55, 112, 110, 134, 93, 50, 95, 94,
+		114, 78, 63, 60, 98, 84, 35, 41, 37, 135, 127, 83, 123, 71, 52, 96,
+		33, 115, 92, 118, 57, 40, 66, 104, 87, 45, 119, 121, 82, 1, 75, 42,
+		36, 97, 108, 46, 49, 105, 58, 38, 132, 109, 72, 90, 125, 107,
+	}
+	if got := numbers(w.Live()); !slices.Equal(got, wantLive) {
+		t.Errorf("live = %v, want %v", got, wantLive)
+	}
+	if got := numbers(w.Rinshan()); !slices.Equal(got, []int{128, 100, 43, 68}) {
+		t.Errorf("rinshan = %v", got)
+	}
+
+	wantIndicators := [5]wall.Stack{
+		stack(t, 64, 0), stack(t, 47, 126), stack(t, 89, 59), stack(t, 39, 73), stack(t, 48, 81),
+	}
+	if got := w.Indicators(); got != wantIndicators {
+		t.Errorf("indicators = %v, want %v", got, wantIndicators)
+	}
+}
+
 func TestSanmaFromTiles_WhenATileIsA5m_ShouldRefuseNamingIt(t *testing.T) {
 	tiles := tile.SanmaTileIDs()
 	tiles[5] = id(t, 17)

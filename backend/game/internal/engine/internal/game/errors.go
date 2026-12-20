@@ -7,14 +7,12 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-// InvalidWallError reports a fixed wall that does not hold every tile id exactly once; Err is the
-// wall's error, which names the first tile listed twice.
 type InvalidWallError struct {
 	Err error
 }
 
 func (e InvalidWallError) Error() string {
-	return "a fixed wall is not every tile id once"
+	return "invalid fixed wall: " + e.Err.Error()
 }
 
 func (e InvalidWallError) Unwrap() error {
@@ -89,8 +87,6 @@ func (StartInWestError) Error() string {
 	return "a start is in West, which the ruleset never plays"
 }
 
-// OwnershipError reports a tile missing or in more than one place; Err is the wall's error naming
-// it.
 type OwnershipError struct {
 	Err error
 }

@@ -9,61 +9,69 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-func stackIndex(seatIndex, positionFromRight int) int {
-	return seatIndex*17 + 17 - positionFromRight
-}
-
-func physicalLayout(dealer int, dice tile.Dice) (live, dead []int) {
+func physicalLayout(dealer int, dice tile.Dice, seats, stacksPerSeat int) (live, dead []int) {
 	diceSum := dice.Sum()
 	var walk []int
-	wallSeat, position := (dealer+diceSum-1)%4, diceSum+1
-	for len(walk) < 68 {
-		if position > 17 {
-			wallSeat, position = (wallSeat+3)%4, 1
+	wallSeat, position := (dealer+diceSum-1)%seats, diceSum+1
+	for len(walk) < seats*stacksPerSeat {
+		if position > stacksPerSeat {
+			wallSeat, position = (wallSeat+seats-1)%seats, 1
 		}
 
-		walk = append(walk, stackIndex(wallSeat, position))
+		walk = append(walk, wallSeat*stacksPerSeat+stacksPerSeat-position)
 		position++
 	}
 
-	dead = slices.Clone(walk[61:])
+	live, dead = walk[:len(walk)-7], slices.Clone(walk[len(walk)-7:])
 	slices.Reverse(dead)
-	return walk[:61], dead
-}
-
-func stackOf(t *testing.T, index int) wall.Stack {
-	t.Helper()
-	return stack(t, 2*index, 2*index+1)
+	return live, dead
 }
 
 func TestFromShuffle_WhenAnyDealerThrowsAnyDice_ShouldMatchThePhysicalCount(t *testing.T) {
-	ring := tile.AllTileIDs()
-	for dealer := range tile.FourPlayer.Seats() {
-		for first := 1; first <= 6; first++ {
-			for second := 1; second <= 6; second++ {
-				dice := tile.Dice{First: first, Second: second}
-				w := wall.FromShuffle(ring[:], dice, dealer, tile.FourPlayer)
-				live, dead := physicalLayout(dealer.Index(), dice)
+	four, three := tile.AllTileIDs(), tile.SanmaTileIDs()
+	for _, c := range []struct {
+		table                tile.Table
+		ring                 []tile.TileID
+		seats, stacksPerSeat int
+	}{
+		{tile.FourPlayer, four[:], 4, 17},
+		{tile.ThreePlayer, three[:], 3, 18},
+	} {
+		for dealer := range c.table.Seats() {
+			for first := 1; first <= 6; first++ {
+				for second := 1; second <= 6; second++ {
+					dice := tile.Dice{First: first, Second: second}
+					w := wall.FromShuffle(c.ring, dice, dealer, c.table)
+					live, dead := physicalLayout(dealer.Index(), dice, c.seats, c.stacksPerSeat)
+					stackAt := func(index int) wall.Stack {
+						return wall.Stack{Top: c.ring[2*index], Bottom: c.ring[2*index+1]}
+					}
 
-				var wantLive []int
-				for _, index := range live {
-					wantLive = append(wantLive, 2*index, 2*index+1)
-				}
-				if got := numbers(w.Live()); !slices.Equal(got, wantLive) {
-					t.Errorf("dealer %d, dice %v: live = %v, want %v", dealer.Index(), dice, got, wantLive)
-				}
+					var wantLive []tile.TileID
+					for _, index := range live {
+						wantLive = append(wantLive, stackAt(index).Top, stackAt(index).Bottom)
+					}
+					if got := w.Live(); !slices.Equal(got, wantLive) {
+						t.Errorf("%d seats, dealer %d, dice %v: live = %v, want %v",
+							c.seats, dealer.Index(), dice, numbers(got), numbers(wantLive))
+					}
 
-				wantRinshan := []int{2 * dead[0], 2*dead[0] + 1, 2 * dead[1], 2*dead[1] + 1}
-				if got := numbers(w.Rinshan()); !slices.Equal(got, wantRinshan) {
-					t.Errorf("dealer %d, dice %v: rinshan = %v, want %v", dealer.Index(), dice, got, wantRinshan)
-				}
+					wantRinshan := []tile.TileID{
+						stackAt(dead[0]).Top, stackAt(dead[0]).Bottom, stackAt(dead[1]).Top, stackAt(dead[1]).Bottom,
+					}
+					if got := w.Rinshan(); !slices.Equal(got, wantRinshan) {
+						t.Errorf("%d seats, dealer %d, dice %v: rinshan = %v, want %v",
+							c.seats, dealer.Index(), dice, numbers(got), numbers(wantRinshan))
+					}
 
-				var wantIndicators [5]wall.Stack
-				for i := range wantIndicators {
-					wantIndicators[i] = stackOf(t, dead[2+i])
-				}
-				if got := w.Indicators(); got != wantIndicators {
-					t.Errorf("dealer %d, dice %v: indicators = %v, want %v", dealer.Index(), dice, got, wantIndicators)
+					var wantIndicators [5]wall.Stack
+					for i := range wantIndicators {
+						wantIndicators[i] = stackAt(dead[2+i])
+					}
+					if got := w.Indicators(); got != wantIndicators {
+						t.Errorf("%d seats, dealer %d, dice %v: indicators = %v, want %v",
+							c.seats, dealer.Index(), dice, got, wantIndicators)
+					}
 				}
 			}
 		}
