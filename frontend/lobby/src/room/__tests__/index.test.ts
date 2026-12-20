@@ -2,7 +2,7 @@ import { switchLocale } from "@ronin/shared/locale-switch";
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { FOUR_PLAYER } from "@/game-modes";
+import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
 import type * as LobbySocketModule from "@/lobby-socket";
 import { type SocketStatus } from "@/lobby-socket";
@@ -10,6 +10,7 @@ import type * as PageLifetimeModule from "@/page-lifetime";
 import { type PageLifetime } from "@/page-lifetime";
 import { handOverCreatedRoom } from "@/room/created-room";
 import { JOIN_RETRY_DELAY_MS } from "@/room/handlers";
+import { handOverJoinedMode } from "@/room/joined-mode";
 import { STANDARD_TABLE } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
 import { MAX_RECONNECT_ATTEMPTS } from "@/socket-session";
@@ -217,6 +218,15 @@ describe("mountRoomView", () => {
 
         expect(mockSocketCreated).not.toHaveBeenCalled();
         expect(host.querySelector(".room h2")?.textContent?.trim()).toBe("");
+    });
+
+    test("loads a table joined from the list with the seats of its mode", () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Promise(() => {})),
+        );
+        handOverJoinedMode("room-1", SANMA);
+        expect(readRoom(mountRoom()).seats).toHaveLength(SANMA.seatCount);
     });
 
     test("opens a table the lobby just created at once with its name and the user's seat, then shows the seats the server confirms", () => {

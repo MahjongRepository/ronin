@@ -1,5 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
+import { type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 import { makeInertOutside } from "@/inert-outside";
 import { takeCreatedRoom } from "@/room/created-room";
@@ -17,6 +18,7 @@ import {
     handleMessage,
     rejoinOnPageShow,
 } from "@/room/handlers";
+import { takeJoinedMode } from "@/room/joined-mode";
 import {
     PAGE_ERROR,
     type PageError,
@@ -45,6 +47,11 @@ interface OpenRoomDeps extends RoomViewDeps {
 
 const TABLE_GONE_URL = "/?notice=table_gone";
 
+interface RoomFrame {
+    readonly mode: GameMode | null;
+    readonly pageError: PageError | null;
+}
+
 function isWide(): boolean {
     return window.matchMedia(WIDE_ROOM).matches;
 }
@@ -52,7 +59,7 @@ function isWide(): boolean {
 function showRoomFrame(
     host: HTMLElement,
     { mountKey, navigate }: OpenRoomDeps,
-    pageError: PageError | null,
+    { mode, pageError }: RoomFrame,
 ): MountedView {
     const state = createRoomState(isWide());
     const timers = createRoomTimers();
@@ -66,7 +73,7 @@ function showRoomFrame(
             ),
             chatMaxLength: 0,
             container: host,
-            mode: null,
+            mode,
             mountKey,
             roomName: pageError === null ? null : t("room.fallback_name"),
             roomUrl: null,
@@ -162,13 +169,17 @@ function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, deps: OpenRoomD
             return leaveGoneRoom(answer.gameUrl, deps.navigate);
         }
         case "failed": {
-            return showRoomFrame(host, deps, { code: PAGE_ERROR.PAGE_SETUP_FAILED });
+            return showRoomFrame(host, deps, {
+                mode: null,
+                pageError: { code: PAGE_ERROR.PAGE_SETUP_FAILED },
+            });
         }
     }
 }
 
 export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewDeps): MountedView {
     const created = takeCreatedRoom(roomId);
+    const joinedMode = takeJoinedMode(roomId);
     const openDeps = {
         mountKey: Symbol("room mount"),
         navigate: deps.navigate,
@@ -179,7 +190,7 @@ export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewD
         return openRoom(host, created.config, openDeps);
     }
     let disposed = false;
-    let shown = showRoomFrame(host, openDeps, null);
+    let shown = showRoomFrame(host, openDeps, { mode: joinedMode, pageError: null });
 
     async function load(): Promise<void> {
         const answer = await fetchRoomConfig(roomId);

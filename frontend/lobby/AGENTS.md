@@ -136,6 +136,8 @@ room's GET serves; the lobby hands it to the room view in memory (`room/created-
 at once and draws the user's own seat as a preview. The preview is never room state: besides the seat, it only draws
 the host's settings controls, disabled until the join, the server's `room_joined` replaces it whole, and a direct link,
 reload or missing config loads through the GET.
+A table opened from the list hands over only its mode (`room/joined-mode.ts`), so the loading frame has its seat count;
+a direct link, a reload or a follow room, which a redirect opens, shows four seats until the config arrives.
 
 The host's one saved set of table settings lives in this browser (`savedTableStore`, `room/table-settings.ts`), since a
 guest can host and has no account to keep it on. Only the create request applies it, so the new room's first paint

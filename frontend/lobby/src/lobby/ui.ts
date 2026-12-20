@@ -19,6 +19,7 @@ import {
     shownRooms,
 } from "@/lobby/state";
 import { modeBadgeTemplate } from "@/mode-badge";
+import { handOverJoinedMode } from "@/room/joined-mode";
 import { type LastTable } from "@/room/last-table";
 import { type BotCounts, type SeatPick, TSUMOGIRI } from "@/room/state";
 import { tableLabelParts, tableSummaryParts } from "@/room/table-settings";
@@ -292,13 +293,16 @@ function joinTemplate(
     if (playing) {
         return nothing;
     }
+    function handOverMode(): void {
+        handOverJoinedMode(room.roomId, room.mode);
+    }
     if (isMine) {
-        return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn"
+        return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn" @click=${handOverMode}
             >${t("lobby.back_to_table")}</a
         >`;
     }
     if (room.playerCount < room.mode.seatCount) {
-        return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn lobby-join-btn--ghost"
+        return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn lobby-join-btn--ghost" @click=${handOverMode}
             >${t("lobby.room.join")}</a
         >`;
     }
