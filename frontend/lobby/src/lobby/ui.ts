@@ -267,12 +267,12 @@ function joinTemplate(
         return nothing;
     }
     if (isMine) {
-        return html`<a href=${roomPath(room.roomId)} role="button" class="lobby-join-btn"
+        return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn"
             >${t("lobby.back_to_table")}</a
         >`;
     }
     if (room.playerCount < ROOM_SEATS) {
-        return html`<a href=${roomPath(room.roomId)} role="button" class="lobby-join-btn lobby-join-btn--ghost"
+        return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn lobby-join-btn--ghost"
             >${t("lobby.room.join")}</a
         >`;
     }

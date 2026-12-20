@@ -32,12 +32,12 @@ function storybookTemplate(): TemplateResult {
                 <button type="button" class="outline">Outline</button>
                 <button type="button" class="outline secondary">Outline secondary</button>
                 <button type="button" disabled>Disabled</button>
-                <a href="#" role="button" class="outline">Link as button</a>
+                <a href="#" class="lobby-link-btn outline">Link as button</a>
             </div>
             <p class="lobby-muted storybook-caption">Small buttons (<code>.lobby-small-btn</code>): the nav and the room header.</p>
             <div class="lobby-button-row">
                 <button type="button" class="outline secondary lobby-small-btn">Log out</button>
-                <a href="#" role="button" class="outline lobby-small-btn">Register</a>
+                <a href="#" class="lobby-link-btn outline lobby-small-btn">Register</a>
                 <button type="button" class="outline secondary lobby-small-btn">Leave table</button>
             </div>
         </section>
@@ -154,7 +154,7 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-room-label"><span class="lobby-room-label-part">3+5s</span><span class="lobby-room-label-part">Live</span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name" title="dev3">dev3</span></span>
-                    <a href="#" role="button" class="lobby-join-btn">Back to your table</a>
+                    <a href="#" class="lobby-link-btn lobby-join-btn">Back to your table</a>
                 </li>
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
@@ -195,13 +195,13 @@ function storybookTemplate(): TemplateResult {
                 <div class="room-views">
                     <div class="room-view room-view--players" id="sb-tabpanel-players" role="tabpanel" aria-labelledby="sb-tab-players">
                         <div class="room-panel room-players-panel">
-                            <div class="room-player-list">
-                                <div class="room-player-item me">
+                            <ul class="room-player-list">
+                                <li class="room-player-item me">
                                     <span class="room-player-status room-seat-mark person" role="img" title="Host" aria-label="Host">D</span>
                                     <span class="room-player-name">dev</span>
                                     <span class="room-player-badge">Host</span>
-                                </div>
-                                <div class="room-player-item">
+                                </li>
+                                <li class="room-player-item">
                                     <span class="room-player-status room-seat-mark person" role="img" title="Not ready" aria-label="Not ready">D</span>
                                     <span class="room-player-name">dev2</span>
                                     <span class="room-player-state not-ready" aria-hidden="true">Not ready</span>
@@ -210,8 +210,8 @@ function storybookTemplate(): TemplateResult {
                                             <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                                         </svg>
                                     </button>
-                                </div>
-                                <div class="room-player-item picked-bot">
+                                </li>
+                                <li class="room-player-item picked-bot">
                                     <span class="room-player-status room-seat-mark bot" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot">AI</span>
                                     <span class="room-player-name">
                                         Tsumogiri bot
@@ -222,16 +222,16 @@ function storybookTemplate(): TemplateResult {
                                             <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                                         </svg>
                                     </button>
-                                </div>
-                                <div class="room-player-item open">
+                                </li>
+                                <li class="room-player-item open">
                                     <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
                                     <div class="room-seat-picks">
                                         <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Tsumogiri</span></button>
                                         <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium</span><span class="room-seat-pick-free">2 free</span></button>
                                         <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard</span><span class="room-seat-pick-free">none free</span></button>
                                     </div>
-                                </div>
-                            </div>
+                                </li>
+                            </ul>
                         </div>
                     </div>
                     <div class="room-view room-view--chat" id="sb-tabpanel-chat" role="region" aria-label="Chat">
@@ -300,16 +300,16 @@ function storybookTemplate(): TemplateResult {
                 </div>
             </div>
             <p class="lobby-muted storybook-caption">The host's kick, asking to confirm (<code>.room-kick-confirm</code>).</p>
-            <div class="room-player-list">
-                <div class="room-player-item">
+            <ul class="room-player-list">
+                <li class="room-player-item">
                     <span class="room-player-status room-seat-mark person" role="img" title="Ready" aria-label="Ready">N</span>
                     <span class="room-player-name">Nanashi-0421</span>
                     <span class="room-kick-confirm">
                         <button type="button" class="lobby-small-btn room-kick-btn" title="They can't rejoin this table">Kick</button>
                         <button type="button" class="outline secondary lobby-small-btn room-kick-cancel-btn">Cancel</button>
                     </span>
-                </div>
-            </div>
+                </li>
+            </ul>
         </section>
 
         <section class="lobby-section storybook-section">

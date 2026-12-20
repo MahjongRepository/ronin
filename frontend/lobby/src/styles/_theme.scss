@@ -136,40 +136,28 @@ hgroup > :not(:first-child):last-child {
 button,
 [type="submit"],
 [type="button"],
-[role="button"] {
+.lobby-link-btn {
     font-family: var(--ronin-font-display);
     font-weight: 600;
     letter-spacing: 0.01em;
 }
 
-a[role="button"] {
+a.lobby-link-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
-:where(a, button, [role="button"], input, [tabindex]):focus-visible {
+:where(a, button, input, [tabindex]):focus-visible {
     outline: 2px solid var(--pico-primary);
     outline-offset: 2px;
 }
 
-#lobby-spa:focus {
+main:focus {
     outline: none;
 }
 
-[role="group"]:not(.settings *, .settings-tabs, .character-picker):has(:focus-visible) {
-    outline: 2px solid var(--pico-primary);
-    outline-offset: 2px;
-
-    :focus-visible {
-        outline: none;
-    }
-}
-
-:is(button, [type="submit"], [type="button"], [role="button"]):is(
-    :disabled,
-    [aria-disabled="true"]
-) {
+:is(button, [type="submit"], [type="button"]):is(:disabled, [aria-disabled="true"]) {
     &,
     &.secondary,
     &.outline,
@@ -188,7 +176,7 @@ a[role="button"] {
     align-items: center;
     gap: 0.75rem;
 
-    > :is(button, [role="button"], form) {
+    > :is(button, .lobby-link-btn, form) {
         margin-bottom: 0;
     }
 }

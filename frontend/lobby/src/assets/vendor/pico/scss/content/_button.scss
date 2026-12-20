@@ -34,7 +34,7 @@
   #{$parent-selector} button,
   #{$parent-selector} [type="submit"],
   #{$parent-selector} [type="button"],
-  #{$parent-selector} [role="button"] {
+  #{$parent-selector} .lobby-link-btn {
     #{$css-var-prefix}background-color: var(#{$css-var-prefix}primary-background);
     #{$css-var-prefix}border-color: var(#{$css-var-prefix}primary-border);
     #{$css-var-prefix}color: var(#{$css-var-prefix}primary-inverse);
@@ -89,7 +89,7 @@
 
   @if $enable-classes {
     // Secondary
-    #{$parent-selector} :is(button, [type="submit"], [type="button"], [role="button"]).secondary {
+    #{$parent-selector} :is(button, [type="submit"], [type="button"], .lobby-link-btn).secondary {
       #{$css-var-prefix}background-color: var(#{$css-var-prefix}secondary-background);
       #{$css-var-prefix}border-color: var(#{$css-var-prefix}secondary-border);
       #{$css-var-prefix}color: var(#{$css-var-prefix}secondary-inverse);
@@ -110,7 +110,7 @@
     }
 
     // Outline (primary)
-    #{$parent-selector} :is(button, [type="submit"], [type="button"], [role="button"]).outline {
+    #{$parent-selector} :is(button, [type="submit"], [type="button"], .lobby-link-btn).outline {
       #{$css-var-prefix}background-color: transparent;
       #{$css-var-prefix}color: var(#{$css-var-prefix}primary);
       #{$css-var-prefix}border-color: var(#{$css-var-prefix}primary);
@@ -124,7 +124,7 @@
 
     // Outline (secondary)
     #{$parent-selector}
-      :is(button, [type="submit"], [type="button"], [role="button"]).outline.secondary {
+      :is(button, [type="submit"], [type="button"], .lobby-link-btn).outline.secondary {
       #{$css-var-prefix}color: var(#{$css-var-prefix}secondary);
       #{$css-var-prefix}border-color: var(#{$css-var-prefix}secondary);
 
@@ -137,7 +137,7 @@
 
   // Button [disabled]
   #{$parent-selector}
-    :where(button, [type="submit"], [type="button"], [role="button"])[disabled] {
+    :where(button, [type="submit"], [type="button"], .lobby-link-btn)[disabled] {
     opacity: 0.5;
     pointer-events: none;
   }

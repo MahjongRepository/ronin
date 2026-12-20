@@ -25,6 +25,25 @@
     }
 }
 
+.lobby-skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 20;
+    padding: 0.5rem 1rem;
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface-elevated);
+
+    &:not(:focus) {
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 .lobby-account {
     --pico-nav-element-spacing-horizontal: 0.25rem;
 }
@@ -116,12 +135,6 @@
     flex: none;
     width: 1rem;
     height: 1rem;
-}
-
-.lobby-nav [role="button"].outline[aria-current="page"] {
-    --pico-background-color: var(--pico-primary-background);
-    --pico-border-color: var(--pico-primary-background);
-    --pico-color: var(--pico-primary-inverse);
 }
 
 .lobby-nav-link {

@@ -295,7 +295,7 @@ function notFoundTemplate(): TemplateResult {
         <h1 id="error-title">${t("error.not_found.title")}</h1>
         <p class="lobby-muted">${t("error.not_found.message")}</p>
         <p class="lobby-button-row lobby-button-row--center lobby-error-actions">
-            <a href="/" role="button">${t("common.back_to_lobby")}</a>
+            <a href="/" class="lobby-link-btn">${t("common.back_to_lobby")}</a>
         </p>
     </section>`;
 }

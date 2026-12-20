@@ -256,6 +256,40 @@ describe("renderRoom", () => {
     });
 });
 
+describe("renderRoom tabs", () => {
+    afterEach(() => {
+        document.body.replaceChildren();
+    });
+
+    test("select and focus the tab an arrow, Home or End key moves to, the only one Tab reaches", () => {
+        const state = seatedState();
+        state.wide = false;
+        const container = mount(state);
+        container.querySelector<HTMLElement>("#room-tab-players")?.focus();
+
+        const reached = ["ArrowRight", "End", "ArrowRight", "ArrowLeft", "Home"].map((key) => {
+            document.activeElement?.dispatchEvent(
+                new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
+            );
+            return {
+                focused: document.activeElement?.id,
+                inTabOrder: [...container.querySelectorAll('[role="tab"][tabindex="0"]')].map(
+                    (tab) => tab.id,
+                ),
+                selected: container.querySelector('[role="tab"][aria-selected="true"]')?.id,
+            };
+        });
+
+        expect(reached).toEqual(
+            ["chat", "settings", "players", "settings", "players"].map((tab) => ({
+                focused: `room-tab-${tab}`,
+                inTabOrder: [`room-tab-${tab}`],
+                selected: `room-tab-${tab}`,
+            })),
+        );
+    });
+});
+
 describe("renderRoom unread chat", () => {
     afterEach(() => {
         document.body.replaceChildren();

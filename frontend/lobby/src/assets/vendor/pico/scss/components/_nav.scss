@@ -63,7 +63,7 @@
 
       // Minimal support for buttons and forms elements
       button,
-      [role="button"],
+      .lobby-link-btn,
       [type="button"],
       input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
       select {
@@ -137,7 +137,7 @@
       }
 
       // Minimal support for links as buttons
-      [role="button"] {
+      .lobby-link-btn {
         margin: inherit;
       }
     }

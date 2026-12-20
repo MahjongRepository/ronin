@@ -4,6 +4,7 @@ import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLate
 import { currentGameRowsTemplate } from "@/current-games";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
 import { playedGamesTemplate } from "@/tournament/played-games";
 import {
@@ -220,10 +221,14 @@ function tabsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
         return nothing;
     }
     return html`
-        <div class="lobby-tabs" role="tablist">
+        <div class="lobby-tabs" role="tablist" @keydown=${selectTabByKey}>
             ${TOURNAMENT_TABS.map(
                 (tab) => html`
-                    <button type="button" role="tab" id="tournament-tab-${tab}" aria-controls="tournament-tabpanel-${tab}" aria-selected=${tab === state.tab ? "true" : "false"} @click=${() => actions.selectTab(tab)}>
+                    <button type="button" role="tab" id="tournament-tab-${tab}"
+                            aria-controls=${tab === "settings" && tab !== state.tab ? nothing : `tournament-tabpanel-${tab}`}
+                            aria-selected=${tab === state.tab ? "true" : "false"}
+                            tabindex=${tab === state.tab ? "0" : "-1"}
+                            @click=${() => actions.selectTab(tab)}>
                         ${t(TAB_LABELS[tab])}
                     </button>
                 `,

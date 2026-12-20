@@ -54,12 +54,12 @@ function errorTemplate(page: ErrorPage, title: string, message: string): Templat
         <h1 id="error-title">${title}</h1>
         <p class="lobby-muted">${message}</p>
         <p class="lobby-button-row lobby-button-row--center lobby-error-actions">
-            <a href=${page.actionHref} role="button"
+            <a href=${page.actionHref} class="lobby-link-btn"
                 >${reloads ? t("error.reload_page") : t("common.back_to_lobby")}</a
             >
             ${
                 reloads
-                    ? html`<a href=${LOBBY_PATH} role="button" class="outline secondary"
+                    ? html`<a href=${LOBBY_PATH} class="lobby-link-btn outline secondary"
                       >${t("common.back_to_lobby")}</a
                   >`
                     : nothing

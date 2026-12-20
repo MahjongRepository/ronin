@@ -25,7 +25,12 @@ function findChromeMounts(host: HTMLElement): ChromeMounts | null {
     if (nav === null || footer === null) {
         return null;
     }
-    return { footer, nav, notice: host.querySelector<HTMLElement>("[data-browser-notice]") };
+    return {
+        content: host,
+        footer,
+        nav,
+        notice: host.querySelector<HTMLElement>("[data-browser-notice]"),
+    };
 }
 
 function withDismissalOnUpdate(mounted: Unmount | MountedView): Unmount | MountedView {
@@ -125,7 +130,6 @@ export function startLobbyApp(host: HTMLElement): void {
         render(pageFailedView(), host);
         return;
     }
-    host.tabIndex = -1;
     startLobbySounds();
     startShell(host, mounts, meta);
 }

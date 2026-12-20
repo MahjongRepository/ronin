@@ -10,6 +10,7 @@ import { type Session, type SessionUser } from "@/app/session";
 import { pageLocale, t } from "@/i18n";
 
 export interface ChromeMounts {
+    readonly content: HTMLElement;
     readonly footer: HTMLElement;
     readonly nav: HTMLElement;
     readonly notice: HTMLElement | null;
@@ -244,6 +245,19 @@ function closeOnEscape(menu: Menu): (event: KeyboardEvent) => void {
     };
 }
 
+function closeOnFocusLeaving(menu: Menu): (event: FocusEvent) => void {
+    return ({ currentTarget, relatedTarget }) => {
+        if (
+            menu.open &&
+            currentTarget instanceof Element &&
+            relatedTarget instanceof Node &&
+            !currentTarget.contains(relatedTarget)
+        ) {
+            menu.close();
+        }
+    };
+}
+
 function closeOnItemChoice(menu: Menu): (event: MouseEvent) => void {
     return (event) => {
         if (event.target instanceof Element && event.target.closest("a, button")) {
@@ -256,6 +270,7 @@ function toolsItems(menu: Menu, folding: boolean): TemplateResult {
     return html`<li
         class=${folding ? "lobby-nav-folding lobby-tools-menu" : "lobby-tools-menu"}
         @keydown=${closeOnEscape(menu)}
+        @focusout=${closeOnFocusLeaving(menu)}
     >
         <button
             type="button"
@@ -307,7 +322,11 @@ function accountPanel(user: SessionUser, path: string, menu: AccountMenu): Templ
 }
 
 function accountItems(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
-    return html`<li class="lobby-account-menu" @keydown=${closeOnEscape(menu)}>
+    return html`<li
+        class="lobby-account-menu"
+        @keydown=${closeOnEscape(menu)}
+        @focusout=${closeOnFocusLeaving(menu)}
+    >
         <button
             type="button"
             class="lobby-account-toggle"
@@ -334,7 +353,7 @@ function signInItems(url: URL): TemplateResult | typeof nothing {
             <a href="/login${query}" class="lobby-nav-link">${t("nav.log_in")}</a>
         </li>
         <li class="lobby-nav-register">
-            <a href="/register${query}" role="button" class="outline lobby-small-btn"
+            <a href="/register${query}" class="lobby-link-btn outline lobby-small-btn"
                 >${t("nav.register")}</a
             >
         </li>`;
@@ -351,9 +370,25 @@ function rightItems(
     return session.user ? accountItems(session.user, url.pathname, menu) : signInItems(url);
 }
 
-function navTemplate(session: Session | undefined, url: URL, menus: Menus): TemplateResult {
+function skipLink(content: HTMLElement): TemplateResult {
+    function focusContent(event: MouseEvent): void {
+        event.preventDefault();
+        content.focus();
+    }
+    return html`<a href="#lobby-spa" class="lobby-skip-link" @click=${focusContent}
+        >${t("nav.skip_to_content")}</a
+    >`;
+}
+
+function navTemplate(
+    content: HTMLElement,
+    session: Session | undefined,
+    url: URL,
+    menus: Menus,
+): TemplateResult {
     const user = session?.user ?? null;
-    return html`<ul class=${session?.user === null ? "lobby-nav-visitor" : nothing}>
+    return html`${skipLink(content)}
+        <ul class=${session?.user === null ? "lobby-nav-visitor" : nothing}>
             <li>
                 <a href="/" class="lobby-brand" aria-label="Ronin"
                     ><span class="lobby-logo" aria-hidden="true"
@@ -429,6 +464,7 @@ export function startChrome(
 ): Chrome {
     let session: Session | undefined = seededSession ?? undefined;
     let openMenu: MenuName | null = null;
+    mounts.content.tabIndex = -1;
 
     function setOpenMenu(name: MenuName | null): void {
         openMenu = name;
@@ -486,7 +522,10 @@ export function startChrome(
         const url = new URL(window.location.href);
         mounts.nav.setAttribute("aria-label", t("nav.aria_label"));
         render(
-            navTemplate(session, url, { account: accountMenu(), tools: menuOf("tools") }),
+            navTemplate(mounts.content, session, url, {
+                account: accountMenu(),
+                tools: menuOf("tools"),
+            }),
             mounts.nav,
         );
         render(footerTemplate(meta, url.pathname, switchLanguage), mounts.footer);

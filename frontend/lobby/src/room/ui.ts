@@ -47,6 +47,7 @@ import {
     tableSummaryTemplate,
 } from "@/room/table-settings-ui";
 import { gameLoaderTemplate } from "@/session";
+import { selectTabByKey } from "@/tablist";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
     hard: "room.seat.hard_bot",
@@ -224,14 +225,14 @@ function playerRowTemplate(
     const confirmingKick = kickable && state.kickCandidate === player.name;
     const me = isMe(state, player);
     return html`
-        <div class="room-player-item ${me ? "me" : ""}" data-seat=${seat} tabindex="-1" aria-current=${me ? "true" : nothing}>
+        <li class="room-player-item ${me ? "me" : ""}" data-seat=${seat} tabindex="-1" aria-current=${me ? "true" : nothing}>
             <span class="room-player-status room-seat-mark person" role="img" title=${label} aria-label=${label}>
                 ${initialOf(player.name)}
             </span>
             <span class="room-player-name">${player.name}</span>
             ${confirmingKick ? kickConfirmTemplate(state, actions, player) : seatTrailing(player, label, tone)}
             ${kickable && !confirmingKick ? kickAskTemplate(state, actions, player) : nothing}
-        </div>
+        </li>
     `;
 }
 
@@ -241,10 +242,10 @@ function openSeatRowTemplate(
 ): TemplateResult {
     const label = t("room.seat.open");
     return html`
-        <div class="room-player-item open" data-seat=${seat} tabindex="-1">
+        <li class="room-player-item open" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark open" role="img" title=${label} aria-label=${label}></span>
             ${controls === nothing ? html`<span class="room-player-name">${label}</span>` : controls}
-        </div>
+        </li>
     `;
 }
 
@@ -319,7 +320,7 @@ function pickedSeatRowTemplate(
 ): TemplateResult {
     const label = t(PICKED_LABEL[pick]);
     return html`
-        <div class="room-player-item picked-bot" data-seat=${seat} tabindex="-1">
+        <li class="room-player-item picked-bot" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark bot" role="img" title=${label} aria-label=${label}>
                 ${t("room.seat.bot_mark")}
             </span>
@@ -332,37 +333,37 @@ function pickedSeatRowTemplate(
                 }
             </span>
             ${controls}
-        </div>
+        </li>
     `;
 }
 
 function pendingSeatsTemplate(): TemplateResult {
     return html`
-        <div class="room-player-list" aria-busy="true">
+        <ul class="room-player-list" aria-busy="true">
             ${Array.from(
                 { length: ROOM_SEATS },
                 (_seat, index) => html`
-                    <div class="room-player-item open">
+                    <li class="room-player-item open">
                         <span class="room-seat-mark open"></span>
                         <span class="room-player-name">${index === 0 ? t("room.taking_seat") : nothing}</span>
-                    </div>
+                    </li>
                 `,
             )}
-        </div>
+        </ul>
     `;
 }
 
 function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
     const choices = seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {});
     return html`
-        <div class="room-player-list" aria-busy="true">
-            <div class="room-player-item me">
+        <ul class="room-player-list" aria-busy="true">
+            <li class="room-player-item me">
                 <span class="room-player-status room-seat-mark person">${initialOf(playerName)}</span>
                 <span class="room-player-name">${playerName}</span>
                 <span class="room-player-badge room-player-badge--unconfirmed" aria-hidden="true">${t("room.seat.host")}</span>
-            </div>
+            </li>
             ${Array.from({ length: ROOM_SEATS - 1 }, (_seat, index) => openSeatRowTemplate(index + 1, choices))}
-        </div>
+        </ul>
     `;
 }
 
@@ -422,7 +423,7 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
                 : nothing,
         );
     }
-    return html`<div class="room-player-list" tabindex="-1">${state.players.map(rowTemplate)}</div>`;
+    return html`<ul class="room-player-list" tabindex="-1">${state.players.map(rowTemplate)}</ul>`;
 }
 
 function startFailureTemplate({ startFailure }: RoomState): TemplateResult | typeof nothing {
@@ -575,6 +576,7 @@ function tabsTemplate({ actions, roomName, state }: RoomPage): TemplateResult {
             <button type="button" role="tab" id="room-tab-${tab}"
                     aria-controls=${panels}
                     aria-selected=${tab === shown ? "true" : "false"}
+                    tabindex=${tab === shown ? "0" : "-1"}
                     ?disabled=${roomName === null}
                     @click=${() => actions.handleSelectTab(tab)}>
                 ${tabLabel(state, tab)}
@@ -583,7 +585,7 @@ function tabsTemplate({ actions, roomName, state }: RoomPage): TemplateResult {
         `;
     }
     return html`
-        <div class="lobby-tabs room-tabs" role="tablist">
+        <div class="lobby-tabs room-tabs" role="tablist" @keydown=${selectTabByKey}>
             ${(state.wide ? WIDE_TABS : NARROW_TABS).map(tabTemplate)}
         </div>
     `;

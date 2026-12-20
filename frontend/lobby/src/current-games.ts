@@ -102,8 +102,7 @@ function gameRow(game: CurrentGame, now: Date): TemplateResult {
         ${seatNamesTemplate(game.players)}
         <a
             href="/play/observe/${encodeURIComponent(game.gameId)}"
-            role="button"
-            class="lobby-join-btn lobby-join-btn--ghost"
+            class="lobby-link-btn lobby-join-btn lobby-join-btn--ghost"
             >${t("current_games.watch")}</a
         >
     </li>`;

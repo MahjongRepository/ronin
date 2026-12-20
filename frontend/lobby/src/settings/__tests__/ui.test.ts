@@ -13,7 +13,7 @@ function settingsPage(path = "/settings", { showApiToken = false } = {}): HTMLEl
     document.body.append(nav, host, footer);
     const meta = { appVersion: "dev", currentYear: 2026, devMode: false, releaseUrl: "" };
     const chrome = startChrome(
-        { footer, nav, notice: null },
+        { content: host, footer, nav, notice: null },
         meta,
         { onLanguageSwitched: () => view.rerender() },
         null,

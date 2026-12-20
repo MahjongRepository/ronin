@@ -17,9 +17,15 @@ function chromeOnPage(onLanguageSwitched: () => void = () => {}): {
     csrfToken.content = "first-token";
     document.head.append(csrfToken);
     const nav = document.createElement("nav");
+    const content = document.createElement("main");
     const footer = document.createElement("footer");
-    document.body.append(nav, footer);
-    const chrome = startChrome({ footer, nav, notice: null }, META, { onLanguageSwitched }, null);
+    document.body.append(nav, content, footer);
+    const chrome = startChrome(
+        { content, footer, nav, notice: null },
+        META,
+        { onLanguageSwitched },
+        null,
+    );
     return { chrome, nav };
 }
 
@@ -85,6 +91,23 @@ describe("startChrome", () => {
         postedTokenAfterRotation(nav, "first-token");
 
         expect(getGameSession("game-1")).toBeNull();
+    });
+
+    it("closes a menu once the keyboard's focus leaves it, not while it moves inside", () => {
+        const { chrome, nav } = chromeOnPage();
+        chrome.showSession({
+            user: { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" },
+        });
+        const toggle = nav.querySelector<HTMLButtonElement>(".lobby-account-toggle");
+        toggle?.focus();
+        toggle?.click();
+
+        nav.querySelector<HTMLElement>('.lobby-account-panel a[href="/settings"]')?.focus();
+        expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+
+        nav.querySelector<HTMLElement>(".lobby-brand")?.focus();
+        expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(nav.querySelector(".lobby-brand"));
     });
 
     it("switches language by cookie and page lang, re-rendering the view without a remount, once", () => {

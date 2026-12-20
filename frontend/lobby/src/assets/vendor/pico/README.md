@@ -12,7 +12,8 @@ automatic dark copy are removed because every lobby page sets `data-theme="dark"
 
 The form subset covers the lobby's text/password inputs, invalid-password feedback and the
 chat input/button group. Unused control types, contrast variants, grid and overflow utilities
-are removed. Code formatting is imported only by the development stylesheet for storybook prose.
+are removed. A link drawn as a button carries the class `.lobby-link-btn`, where upstream styles
+`[role="button"]`, so it keeps the link role. Code formatting is imported only by the development stylesheet for storybook prose.
 
 Preserve the original `LICENSE.md` here and its full notice in the app's
 `legal/THIRD_PARTY_NOTICES.txt`. Vite copies `legal/` into `dist/`, so the notice accompanies the
