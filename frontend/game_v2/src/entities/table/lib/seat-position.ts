@@ -1,7 +1,21 @@
-import { type SeatPosition } from "@/entities/table/model/board-types";
-import { type GameMode } from "@/shared/game-mode";
-import { seatDistance } from "@/shared/protocol";
+import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
+import { type Seating, seatSidesFrom, sidesApart } from "@/shared/game-mode";
 
-export function seatPosition(bottomSeat: number, seat: number, mode: GameMode): SeatPosition {
-    return mode.screenSlotsByTurnDistance[seatDistance(bottomSeat, seat, mode)];
+export function seatPosition(seating: Seating, bottomSeat: number, seat: number): SeatPosition {
+    return SEAT_POSITIONS[sidesApart(seating, bottomSeat, seat)];
+}
+
+export function seatAtPosition(
+    seating: Seating,
+    bottomSeat: number,
+    position: SeatPosition,
+): number {
+    return seatSidesFrom(seating, bottomSeat, SEAT_POSITIONS.indexOf(position));
+}
+
+export function atPosition<Seated extends { readonly position: SeatPosition }>(
+    seated: readonly Seated[],
+    position: SeatPosition,
+): Seated | undefined {
+    return seated.find((item) => item.position === position);
 }

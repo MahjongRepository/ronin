@@ -18,12 +18,16 @@ export function loadSanmaScenario(name: string): GeneratedScenario {
     return loadScenarioFrom(SANMA_SEAT_TRANSCRIPTS, name);
 }
 
-export function loadSanmaReplay(name: string): EngineReplay {
+export function sanmaReplayBytes(name: string): Uint8Array {
     const content = SANMA_REPLAYS.get(name);
     if (content === undefined) {
         throw new Error(`No sanma replay named ${name}`);
     }
-    return readEngineReplay(name, content);
+    return content;
+}
+
+export function loadSanmaReplay(name: string): EngineReplay {
+    return readEngineReplay(name, sanmaReplayBytes(name));
 }
 
 export function sanmaCheckpoint(name: string, label: string): LiveClient {

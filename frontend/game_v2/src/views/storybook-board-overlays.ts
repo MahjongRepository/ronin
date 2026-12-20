@@ -15,10 +15,14 @@ import {
     roundEndDisplay,
     tablePanel,
 } from "@/entities/table";
-import { FOUR_PLAYER, SANMA } from "@/shared/game-mode";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 
-import { SANMA_END_TABLE, sanmaResultTable } from "./storybook-board-sanma";
-import { type BoardStoryHandlers, type BoardStoryState, storyMode } from "./storybook-board-story";
+import { sanmaEndTable, sanmaResultTable } from "./storybook-board-sanma";
+import {
+    type BoardStoryHandlers,
+    type BoardStoryState,
+    isSanmaStory,
+} from "./storybook-board-story";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { realisticDoubleRon, withMaxIndicators } from "./storybook-result-mocks";
 import { resultStoryTable } from "./storybook-results";
@@ -111,8 +115,8 @@ function StoryResultControls(
 }
 
 function endTable({ endTied, story }: BoardStoryState): TableState {
-    if (storyMode(story) === SANMA) {
-        return SANMA_END_TABLE;
+    if (isSanmaStory(story)) {
+        return sanmaEndTable(story);
     }
     return endTied ? END_TABLE_TIED : END_TABLE;
 }
@@ -158,8 +162,8 @@ export function storyResultTable({
     result,
     story,
 }: Pick<BoardStoryState, "maxIndicators" | "result" | "story">): RoundEndTable {
-    if (storyMode(story) === SANMA) {
-        return sanmaResultTable();
+    if (isSanmaStory(story)) {
+        return sanmaResultTable(story);
     }
     const table =
         result === "double_ron"

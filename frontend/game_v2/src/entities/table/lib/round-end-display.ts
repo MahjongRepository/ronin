@@ -31,7 +31,7 @@ import {
     meldTiles,
     tile136toString,
 } from "@/entities/tile";
-import { type GameMode } from "@/shared/game-mode";
+import { type Seating } from "@/shared/game-mode";
 import { type MessageKey, formatList, formatNumber, t } from "@/shared/i18n";
 import {
     DORA_YAKU_ID,
@@ -298,10 +298,10 @@ function shownWaits(
 function resultHand(
     closedTiles: readonly number[],
     melds: readonly MeldRecord[],
-    { hasAkadora, mode }: Pick<Viewing, "hasAkadora" | "mode">,
+    { hasAkadora, seating }: Pick<Viewing, "hasAkadora" | "seating">,
 ): ResultHandDisplay {
     return {
-        melds: melds.map((meld) => meldTiles(meld, hasAkadora, mode)),
+        melds: melds.map((meld) => meldTiles(meld, hasAkadora, seating)),
         tiles: closedTiles
             .toSorted((first, second) => first - second)
             .map((tile) => handTile(tile, hasAkadora)),
@@ -471,7 +471,7 @@ function winnerSticks(winner: WinnerResult, honbaSticks: number | null): ResultS
 interface Viewing {
     readonly names: SeatNames;
     readonly hasAkadora: boolean;
-    readonly mode: GameMode;
+    readonly seating: Seating;
     readonly honbaSticks: number | null;
     /** The table's seats, to judge a shown hand's furiten by; null on a table out of step. */
     readonly players: readonly PlayerState[] | null;
@@ -684,7 +684,7 @@ function resultSeats(
             delta,
             name: names.name(seat),
             placeMoved: placed[seat] !== placedBefore[seat],
-            position: seatPosition(bottomSeat, seat, table.mode),
+            position: seatPosition(table, bottomSeat, seat),
             rank: t(listed(RANK_NAMES, placed[seat] ?? -1)),
             rankShort: t(listed(SHORT_RANK_NAMES, placed[seat] ?? -1)),
             role: role(delta),
@@ -730,9 +730,9 @@ export function roundEndDisplay(
     const viewing = {
         hasAkadora,
         honbaSticks: table.inStep ? table.honbaSticks : null,
-        mode: table.mode,
         names,
         players: table.inStep ? players : null,
+        seating: table,
         viewer: view.viewer,
     };
     return {

@@ -15,24 +15,32 @@ import { SEAT_CONTROL_REASON, WIRE_KEY, parseRoundEnd, tileTypeCopies } from "@/
 
 export const SANMA_STORIES = [
     "sanma_spread",
+    "sanma_spread_top_vacant",
+    "sanma_spread_right_vacant",
     "sanma_rack_bottom",
     "sanma_rack_right",
     "sanma_rack_top",
+    "sanma_rack_left",
 ] as const;
 
 export type SanmaStory = (typeof SANMA_STORIES)[number];
 
 export const SANMA_STORY_LABELS: Readonly<Record<SanmaStory, string>> = {
     sanma_rack_bottom: "Sanma: four Norths, own seat",
+    sanma_rack_left: "Sanma: four Norths, left seat, top vacant",
     sanma_rack_right: "Sanma: four Norths, right seat",
-    sanma_rack_top: "Sanma: four Norths, top seat",
-    sanma_spread: "Sanma: Norths at every seat",
+    sanma_rack_top: "Sanma: four Norths, top seat, right vacant",
+    sanma_spread: "Sanma: Norths at every seat, left vacant",
+    sanma_spread_right_vacant: "Sanma: Norths at every seat, right vacant",
+    sanma_spread_top_vacant: "Sanma: Norths at every seat, top vacant",
 };
 
 const NORTH_KIND = 30;
 const NORTHS = tileTypeCopies(NORTH_KIND);
 const NEXT_SEAT = 1;
 const PREVIOUS_SEAT = 2;
+
+const FIRST_DEALER_FOR = { leftVacant: 0, rightVacant: 1, topVacant: 2 } as const;
 
 const WALL_WITHOUT_NORTHS = SANMA.tileKinds
     .filter((kind) => kind !== NORTH_KIND)
@@ -105,20 +113,15 @@ const LONG_NAMES: readonly PlayerState[] = [
     { ...player(2, "ai-tsumogiri-2", 46_300), isAiPlayer: true },
 ];
 
-function board(table: Partial<TableState>): BoardDisplayState {
-    const display = tableStateToDisplayState(
-        { ...createInitialTableState(), mode: SANMA, ...table },
-        { bottomSeat: 0, reveal: "bottom" },
-    );
-    if (display === null) {
-        throw new Error("a sanma story seats three players");
-    }
-    return display;
+function table(state: Partial<TableState>): TableState {
+    return { ...createInitialTableState(), mode: SANMA, ...state };
 }
 
-function rackStory(rackSeat: number): BoardDisplayState {
-    return board({
+function rackStory(rackSeat: number, firstDealerSeat: number): TableState {
+    return table({
+        dealerSeat: (firstDealerSeat + PREVIOUS_SEAT) % SANMA.seatCount,
         doraIndicators: [0, 32, 72, 108, 128],
+        firstDealerSeat,
         lastDiscardSeat: PREVIOUS_SEAT,
         players: LONG_NAMES.map((seated) => {
             const { seat } = seated;
@@ -141,7 +144,7 @@ function rackStory(rackSeat: number): BoardDisplayState {
     });
 }
 
-const SPREAD = board({
+const SPREAD = table({
     currentPlayerSeat: 0,
     doraIndicators: [52],
     lastDiscardSeat: PREVIOUS_SEAT,
@@ -172,28 +175,47 @@ const SPREAD = board({
     tilesRemaining: 27,
 });
 
-export const SANMA_STATES: Readonly<Record<SanmaStory, BoardDisplayState>> = {
-    sanma_rack_bottom: rackStory(0),
-    sanma_rack_right: rackStory(1),
-    sanma_rack_top: rackStory(2),
+function spreadStory(firstDealerSeat: number): TableState {
+    return { ...SPREAD, dealerSeat: firstDealerSeat, firstDealerSeat };
+}
+
+export const SANMA_TABLES: Readonly<Record<SanmaStory, TableState>> = {
+    sanma_rack_bottom: rackStory(0, FIRST_DEALER_FOR.leftVacant),
+    sanma_rack_left: rackStory(PREVIOUS_SEAT, FIRST_DEALER_FOR.topVacant),
+    sanma_rack_right: rackStory(NEXT_SEAT, FIRST_DEALER_FOR.leftVacant),
+    sanma_rack_top: rackStory(NEXT_SEAT, FIRST_DEALER_FOR.rightVacant),
     sanma_spread: SPREAD,
+    sanma_spread_right_vacant: spreadStory(FIRST_DEALER_FOR.rightVacant),
+    sanma_spread_top_vacant: spreadStory(FIRST_DEALER_FOR.topVacant),
 };
 
-export const SANMA_END_TABLE: TableState = {
-    ...createInitialTableState(),
-    gameEndResult: {
-        standings: [
-            { finalScore: 51.3, place: 1, score: 61_300, seat: 0 },
-            { finalScore: 6.3, place: 2, score: 46_300, seat: 2 },
-            { finalScore: -57.6, place: 3, score: -2600, seat: 1 },
-        ],
-        winnerSeat: 0,
-    },
-    gameType: 0,
-    mode: SANMA,
-    phase: "game_ended",
-    players: LONG_NAMES,
-};
+export function sanmaBoard(story: SanmaStory): BoardDisplayState {
+    const display = tableStateToDisplayState(SANMA_TABLES[story], {
+        bottomSeat: 0,
+        reveal: "bottom",
+    });
+    if (display === null) {
+        throw new Error("a sanma story seats three players");
+    }
+    return display;
+}
+
+export function sanmaEndTable(story: SanmaStory): TableState {
+    return {
+        ...SANMA_TABLES[story],
+        gameEndResult: {
+            standings: [
+                { finalScore: 51.3, place: 1, score: 61_300, seat: 0 },
+                { finalScore: 6.3, place: 2, score: 46_300, seat: 2 },
+                { finalScore: -57.6, place: 3, score: -2600, seat: 1 },
+            ],
+            winnerSeat: 0,
+        },
+        gameType: 0,
+        phase: "game_ended",
+        players: LONG_NAMES,
+    };
+}
 
 function yaku(yakuId: number, han: number): Readonly<Record<number, number>> {
     return { [WIRE_KEY.YAKU_ID]: yakuId, [WIRE_KEY.HAN]: han, [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0 };
@@ -223,13 +245,13 @@ const TSUMO_WIRE = {
     [WIRE_KEY.SCORE_CHANGES]: { "0": -32, "1": 104, "2": -62 },
 };
 
-export function sanmaResultTable(): RoundEndTable {
+export function sanmaResultTable(story: SanmaStory): RoundEndTable {
     const event = parseRoundEnd(TSUMO_WIRE);
     const players = LONG_NAMES.map(({ isAiPlayer, name, seat }) =>
         createInitialPlayerState({ isAiPlayer, name, score: seatEntry(event.scores, seat), seat }),
     );
     return {
-        firstDealerSeat: 0,
+        firstDealerSeat: SANMA_TABLES[story].firstDealerSeat,
         honbaSticks: 2,
         inStep: true,
         mode: SANMA,

@@ -70,7 +70,7 @@ export {
 } from "./lib/table-panel";
 export type { PanelFade, ResultPresentation, TablePanel, TablePanelView } from "./lib/table-panel";
 export { SEAT_POSITIONS } from "./model/board-types";
-export { seatPosition } from "./lib/seat-position";
+export { atPosition, seatAtPosition, seatPosition } from "./lib/seat-position";
 export type {
     BoardCallout,
     BoardCallouts,

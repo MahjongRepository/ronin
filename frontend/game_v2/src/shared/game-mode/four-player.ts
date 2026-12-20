@@ -28,7 +28,6 @@ export const FOUR_PLAYER: GameMode = {
     nameKey: null,
     placeCount: 4,
     riichiStickPoints: 1000,
-    screenSlotsByTurnDistance: ["bottom", "right", "top", "left"],
     seatCount: 4,
     setsNorthsAside: false,
     storedGameTypes: ["hanchan", "tonpusen"],

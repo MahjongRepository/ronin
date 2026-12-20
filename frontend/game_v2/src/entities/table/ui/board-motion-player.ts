@@ -117,6 +117,10 @@ function handsClosingNow(plan: readonly TileMotion[], { after }: Scene): Readonl
     );
 }
 
+function laidAlone(region: TileSnapshot["region"]): boolean {
+    return region === "discards" || region === "norths";
+}
+
 interface RunningTile {
     readonly rect: MotionRect;
     readonly animation: Animation;
@@ -167,7 +171,7 @@ export class BoardMotionPlayer {
     private readonly sprites = new Set<RunningSprite>();
     private readonly running = new Map<string, RunningTile>();
     private readonly sticks = new Map<Animation, { readonly rest: number }>();
-    private discardLandingAt: number | null = null;
+    private laidTileLandingAt: number | null = null;
     private gatheredAt: number | null = null;
     private gatherMs = 0;
 
@@ -282,7 +286,7 @@ export class BoardMotionPlayer {
     }
 
     private remainingHold(afterLanding: number): number {
-        return holdLeft(this.discardLandingAt, afterLanding, performance.now());
+        return holdLeft(this.laidTileLandingAt, afterLanding, performance.now());
     }
 
     private currentSources(before: readonly TileSnapshot[]): ReadonlyMap<string, TileSnapshot> {
@@ -413,8 +417,8 @@ export class BoardMotionPlayer {
             rect: target.rect,
             target: target.element,
         });
-        if (target.region === "discards") {
-            this.discardLandingAt = performance.now() + motion.delay + BOARD_MOTION.landing;
+        if (laidAlone(target.region)) {
+            this.laidTileLandingAt = performance.now() + motion.delay + BOARD_MOTION.landing;
         }
     }
 
@@ -444,8 +448,8 @@ export class BoardMotionPlayer {
             return;
         }
         sprite.animation.startTime = document.timeline.currentTime;
-        if (sprite.region === "discards" && this.discardLandingAt !== null) {
-            this.discardLandingAt += elapsed;
+        if (laidAlone(sprite.region) && this.laidTileLandingAt !== null) {
+            this.laidTileLandingAt += elapsed;
             this.restartSticksLaidWithin(elapsed);
         }
         if (sprite.region === "melds") {
@@ -494,7 +498,7 @@ export class BoardMotionPlayer {
     cancel(): void {
         this.hold.cancel();
         this.counts.cancel();
-        this.discardLandingAt = null;
+        this.laidTileLandingAt = null;
         if (this.gatheredAt !== null) {
             this.gatheredAt = null;
             announceCallGather(this.board, { settlesIn: 0 });

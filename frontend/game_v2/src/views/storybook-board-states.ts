@@ -3,6 +3,7 @@ import {
     type BoardDisplayState,
     type BoardPlayerDisplay,
     type PlayerState,
+    SEAT_POSITIONS,
     createInitialPlayerState,
     createInitialTableState,
     tableStateToDisplayState,
@@ -252,28 +253,36 @@ function laid(melds: readonly MeldInput[]): MeldTile[][] {
     return melds.map((meld) => meldTiles(meld));
 }
 
-const bottomPlayer: BoardPlayerDisplay = {
+type SeatlessPlayer = Omit<BoardPlayerDisplay, "position">;
+
+function fourSeats(
+    players: readonly [SeatlessPlayer, SeatlessPlayer, SeatlessPlayer, SeatlessPlayer],
+): readonly BoardPlayerDisplay[] {
+    return players.map((player, seat) => ({ ...player, position: SEAT_POSITIONS[seat] }));
+}
+
+const bottomPlayer: SeatlessPlayer = {
     discards: bottomDiscards,
     drawnTile: bottomDrawn,
     hand: bottomHand,
     melds: laid(bottomMelds),
 };
 
-const rightPlayer: BoardPlayerDisplay = {
+const rightPlayer: SeatlessPlayer = {
     discards: rightDiscards,
     drawnTile: undefined,
     hand: rightHand,
     melds: laid(rightMelds),
 };
 
-const topPlayer: BoardPlayerDisplay = {
+const topPlayer: SeatlessPlayer = {
     discards: topDiscards,
     drawnTile: undefined,
     hand: topHand,
     melds: laid(topMelds),
 };
 
-const leftPlayer: BoardPlayerDisplay = {
+const leftPlayer: SeatlessPlayer = {
     discards: leftDiscards,
     drawnTile: undefined,
     hand: leftHand,
@@ -293,7 +302,7 @@ const fullRiver: DiscardTile[] = [
 
 const thirteenFaces: HandTile[] = [...bottomHand, ...leftHand.slice(0, 6)];
 
-function withRiver(player: BoardPlayerDisplay, hand: readonly HandTile[]): BoardPlayerDisplay {
+function withRiver(player: SeatlessPlayer, hand: readonly HandTile[]): SeatlessPlayer {
     return { ...player, discards: fullRiver, hand, melds: [] };
 }
 
@@ -371,7 +380,7 @@ function capacitySeat(
         readonly melds: readonly MeldInput[];
         readonly show: "face" | "back";
     },
-): BoardPlayerDisplay {
+): SeatlessPlayer {
     return {
         discards,
         drawnTile: drawn ? { face: "6z", show } : undefined,
@@ -387,7 +396,7 @@ function kanMelds(seat: number, count: number): MeldInput[] {
 }
 
 /** A seat's legal mixed hand at its turn: `count` melds and the thirteen less three a meld, plus the drawn tile. */
-function mixedSeat(seat: number, count: number): BoardPlayerDisplay {
+function mixedSeat(seat: number, count: number): SeatlessPlayer {
     return capacitySeat(13 - 3 * count, {
         discards: fullRiver.slice(0, 10),
         drawn: true,
@@ -401,16 +410,16 @@ function mixedHands(counts: readonly [number, number, number, number]): BoardDis
     return {
         center: mockCenter,
         nameplates: riverPlates,
-        players: [
+        players: fourSeats([
             mixedSeat(0, counts[0]),
             mixedSeat(1, counts[1]),
             mixedSeat(2, counts[2]),
             mixedSeat(3, counts[3]),
-        ],
+        ]),
     };
 }
 
-function worstSeat(seat: number, discards: readonly DiscardTile[] = fullRiver): BoardPlayerDisplay {
+function worstSeat(seat: number, discards: readonly DiscardTile[] = fullRiver): SeatlessPlayer {
     return {
         discards,
         drawnTile: { face: "6z", show: "face" },
@@ -490,7 +499,7 @@ function kanStory(
     feeds: readonly KanFeed[],
     { latest, show }: { readonly latest: number; readonly show: "face" | "back" },
 ): BoardDisplayState {
-    function seat(index: number): BoardPlayerDisplay {
+    function seat(index: number): SeatlessPlayer {
         return capacitySeat(1, {
             discards: index === latest ? latestRiver : fullRiver,
             drawn: true,
@@ -506,26 +515,26 @@ function kanStory(
             wallRunningOut: true,
         },
         nameplates: worstPlates,
-        players: [seat(0), seat(1), seat(2), seat(3)],
+        players: fourSeats([seat(0), seat(1), seat(2), seat(3)]),
     };
 }
 
 const FULL_RIVERS: BoardDisplayState = {
     center: { ...mockCenter, tilesRemaining: 2, wallRunningOut: true },
     nameplates: riverPlates,
-    players: [
+    players: fourSeats([
         withRiver(bottomPlayer, thirteenFaces),
         withRiver(rightPlayer, thirteenFaces),
         withRiver(topPlayer, thirteenFaces),
         withRiver(leftPlayer, thirteenFaces),
-    ],
+    ]),
 };
 
 export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
     concealed_hands: {
         center: mockCenter,
         nameplates: riverPlates,
-        players: [
+        players: fourSeats([
             capacitySeat(13, {
                 discards: fullRiver.slice(0, 9),
                 drawn: true,
@@ -550,17 +559,17 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
                 melds: [],
                 show: "back",
             }),
-        ],
+        ]),
     },
     full_hands: {
         center: { ...mockCenter, tilesRemaining: 0, wallRunningOut: true },
         nameplates: riverPlates,
-        players: [
+        players: fourSeats([
             capacitySeat(13, { discards: fullRiver, drawn: true, melds: [], show: "face" }),
             capacitySeat(13, { discards: fullRiver, drawn: true, melds: [], show: "face" }),
             capacitySeat(13, { discards: fullRiver, drawn: true, melds: [], show: "face" }),
             capacitySeat(13, { discards: latestRiver, drawn: true, melds: [], show: "face" }),
-        ],
+        ]),
     },
     full_rivers: FULL_RIVERS,
     kans_a: kanStory(KANS_A_FEEDS, { latest: 2, show: "back" }),
@@ -572,12 +581,12 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
     riichi_latest: {
         center: mockCenter,
         nameplates: riverPlates,
-        players: [
+        players: fourSeats([
             { ...bottomPlayer, discards: riichiLatestRiver, hand: thirteenFaces, melds: [] },
             { ...rightPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
             { ...topPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
             { ...leftPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
-        ],
+        ]),
     },
     stickers: FULL_RIVERS,
     worst: {
@@ -589,6 +598,6 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
             wallRunningOut: true,
         },
         nameplates: worstPlates,
-        players: [worstSeat(0), worstSeat(1), worstSeat(2), worstSeat(3, latestRiver)],
+        players: fourSeats([worstSeat(0), worstSeat(1), worstSeat(2), worstSeat(3, latestRiver)]),
     },
 };

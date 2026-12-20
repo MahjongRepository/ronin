@@ -1,10 +1,7 @@
 import { type TemplateResult, html, nothing, svg } from "lit-html";
 
-import {
-    type BoardNameplate,
-    type BoardStickerMute,
-    SEAT_POSITIONS,
-} from "@/entities/table/model/board-types";
+import { atPosition } from "@/entities/table/lib/seat-position";
+import { type BoardNameplate, type BoardStickerMute } from "@/entities/table/model/board-types";
 import { t } from "@/shared/i18n";
 import { focusOnFirstRender } from "@/shared/ui";
 
@@ -81,9 +78,10 @@ function StickerMenus(
     plates: readonly BoardNameplate[],
 ): TemplateResult | typeof nothing {
     const open = seats.find((mute) => mute.open);
-    return open === undefined
+    const plate = open && atPosition(plates, open.position);
+    return open === undefined || plate === undefined
         ? nothing
-        : PlateStickerMenu(open, plates[SEAT_POSITIONS.indexOf(open.position)], onToggle);
+        : PlateStickerMenu(open, plate, onToggle);
 }
 
 export { StickerMenus, StickerMutedMark, stickerPlateFocusKey };

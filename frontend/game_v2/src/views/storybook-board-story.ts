@@ -1,14 +1,15 @@
 import { type PlayCommand, type PlaySwitches } from "@/entities/client";
-import { type BoardDisplayState } from "@/entities/table";
-import { FOUR_PLAYER, type GameMode, SANMA } from "@/shared/game-mode";
+import { type BoardDisplayState, type TableState } from "@/entities/table";
+import { FOUR_PLAYER, type GameMode } from "@/shared/game-mode";
 
 import { type StoryCall, type StoryRiichiSticks } from "./storybook-board-cues";
 import { type StoryOffers } from "./storybook-board-offers";
 import {
-    SANMA_STATES,
     SANMA_STORIES,
     SANMA_STORY_LABELS,
+    SANMA_TABLES,
     type SanmaStory,
+    sanmaBoard,
 } from "./storybook-board-sanma";
 import {
     BOARD_STATES,
@@ -27,13 +28,25 @@ export const TABLE_STORY_LABELS: Readonly<Record<TableStory, string>> = {
     ...BOARD_STORY_LABELS,
     ...SANMA_STORY_LABELS,
 };
-export const TABLE_STATES: Readonly<Record<TableStory, BoardDisplayState>> = {
-    ...BOARD_STATES,
-    ...SANMA_STATES,
-};
+
+const FOUR_SEATED = { firstDealerSeat: 0, mode: FOUR_PLAYER };
+
+export type StorySeating = Pick<TableState, "firstDealerSeat" | "mode">;
+
+export function isSanmaStory(story: TableStory): story is SanmaStory {
+    return story in SANMA_TABLES;
+}
+
+export function storyBoard(story: TableStory): BoardDisplayState {
+    return isSanmaStory(story) ? sanmaBoard(story) : BOARD_STATES[story];
+}
+
+export function storySeating(story: TableStory): StorySeating {
+    return isSanmaStory(story) ? SANMA_TABLES[story] : FOUR_SEATED;
+}
 
 export function storyMode(story: TableStory): GameMode {
-    return story in SANMA_STATES ? SANMA : FOUR_PLAYER;
+    return storySeating(story).mode;
 }
 
 export type OverlayMode = "none" | "round_end" | "game_end";

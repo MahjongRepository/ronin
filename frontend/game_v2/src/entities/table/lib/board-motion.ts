@@ -1,7 +1,7 @@
+import { atPosition } from "@/entities/table/lib/seat-position";
 import {
     type BoardMotionCue,
     type BoardNameplate,
-    SEAT_POSITIONS,
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 
@@ -195,12 +195,14 @@ export function stickCourse(rest: number): readonly CourseStep[] {
     return restingCourse(BOARD_MOTION.stickDrop, rest, BOARD_MOTION.stickEasing);
 }
 
-type RiichiMarks = readonly Pick<BoardNameplate, "isRiichi">[];
+type RiichiMarks = readonly Pick<BoardNameplate, "isRiichi" | "position">[];
 
 export function laidSticks(before: RiichiMarks, after: RiichiMarks): readonly SeatPosition[] {
-    return SEAT_POSITIONS.filter(
-        (_position, index) => after[index]?.isRiichi === true && before[index]?.isRiichi !== true,
-    );
+    return after
+        .filter(
+            ({ isRiichi, position }) => isRiichi && atPosition(before, position)?.isRiichi !== true,
+        )
+        .map(({ position }) => position);
 }
 
 export function drawCueCourse(hold: number, cue: number): readonly CourseStep[] {

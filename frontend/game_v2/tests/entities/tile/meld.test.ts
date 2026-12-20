@@ -2,6 +2,7 @@ import { type TemplateResult, render } from "lit-html";
 import { describe, expect, test } from "vitest";
 
 import { LYING_BODY, Meld, type MeldInput, meldTiles } from "@/entities/tile";
+import { SANMA } from "@/shared/game-mode";
 
 // Tile ID reference (136-format):
 //   Man: 0-35 (type34 0-8), Pin: 36-71 (type34 9-17), Sou: 72-107 (type34 18-26)
@@ -105,6 +106,35 @@ describe("Meld - closed kan", () => {
         expect(el.querySelectorAll(".tile-back")).toHaveLength(2);
         expect(laidTiles(el)).toHaveLength(4);
     });
+});
+
+describe("meldTiles at a table of three", () => {
+    const [EAST, SOUTH, WEST] = [0, 1, 2];
+
+    test.each([
+        { callerSeat: EAST, fromSeat: SOUTH, slot: 2 },
+        { callerSeat: EAST, fromSeat: WEST, slot: 1 },
+        { callerSeat: SOUTH, fromSeat: WEST, slot: 2 },
+        { callerSeat: SOUTH, fromSeat: EAST, slot: 0 },
+        { callerSeat: WEST, fromSeat: EAST, slot: 1 },
+        { callerSeat: WEST, fromSeat: SOUTH, slot: 0 },
+    ])(
+        "turns a tile toward the side its feeder sits at: seat $callerSeat from seat $fromSeat at slot $slot",
+        ({ callerSeat, fromSeat, slot }) => {
+            const laid = meldTiles(
+                {
+                    calledTileId: 2,
+                    callerSeat,
+                    fromSeat,
+                    meldType: "pon",
+                    tileIds: [0, 1, 2],
+                },
+                true,
+                { firstDealerSeat: EAST, mode: SANMA },
+            );
+            expect(laid.findIndex(({ kind }) => kind === "sideways")).toBe(slot);
+        },
+    );
 });
 
 describe("meldTiles - closed kan with a red five", () => {

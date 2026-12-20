@@ -335,19 +335,45 @@ describe("tableStateToDisplayState last discard", () => {
 describe("tableStateToDisplayState at a table of three", () => {
     const { table } = sanmaCheckpoint("nuki_robbed_seat_2", "ron prompt");
 
-    test.each([
-        [0, ["Alice E", "ai-tsumogiri-1 S", "Bob W"]],
-        [1, ["ai-tsumogiri-1 S", "Bob W", "Alice E"]],
-        [2, ["Bob W", "Alice E", "ai-tsumogiri-1 S"]],
-    ] as const)(
-        "seats the next player right and the previous one at the top from seat %i, the left side vacant",
-        (bottomSeat, seated) => {
-            const display = tableStateToDisplayState(table, { bottomSeat, reveal: "bottom" })!;
+    function seatedFrom(state: TableState, bottomSeat: number): readonly string[] {
+        const display = tableStateToDisplayState(state, { bottomSeat, reveal: "bottom" })!;
+        return display.nameplates.map(({ name, position, wind }, index) => {
+            const { norths, position: handPosition } = display.players[index]!;
+            expect(handPosition).toBe(position);
+            return `${name} ${wind} ${position}${norths?.length === 1 ? " north" : ""}`;
+        });
+    }
 
-            expect(display.nameplates.map(({ name, wind }) => `${name} ${wind}`)).toEqual(seated);
-            expect(display.players.map(({ norths }) => norths?.length)).toEqual(
-                seated.map((plate) => (plate.startsWith("Alice") ? 1 : 0)),
-            );
-        },
-    );
+    test.each([
+        [0, ["Alice E bottom north", "ai-tsumogiri-1 S right", "Bob W top"]],
+        [1, ["ai-tsumogiri-1 S bottom", "Bob W right", "Alice E left north"]],
+        [2, ["Bob W bottom", "Alice E top north", "ai-tsumogiri-1 S left"]],
+    ] as const)("seats everyone at their own side from seat %i", (bottomSeat, seated) => {
+        expect(seatedFrom(table, bottomSeat)).toEqual(seated);
+    });
+
+    test("keeps every seat at its side as the deal passes on, the winds moving round the three", () => {
+        expect(seatedFrom({ ...table, dealerSeat: 1 }, 1)).toEqual([
+            "ai-tsumogiri-1 E bottom",
+            "Bob S right",
+            "Alice W left north",
+        ]);
+    });
+
+    test("differs each score from the seats at its sides, none from the vacant one", () => {
+        const players = table.players.map((player, seat) => ({
+            ...player,
+            score: 30_000 + seat * 1000,
+        }));
+        const display = tableStateToDisplayState(
+            { ...table, players },
+            { bottomSeat: 2, reveal: "bottom" },
+        )!;
+        expect(display.nameplates[0]?.scoreDiffs).toEqual({
+            bottom: "",
+            left: "+1000",
+            right: "",
+            top: "+2000",
+        });
+    });
 });

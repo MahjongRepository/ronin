@@ -66,31 +66,43 @@ function sanmaCase(
     };
 }
 
-function sanmaRackCase(rack: "bottom" | "right" | "top"): PageCase {
+function sanmaRackCase(rack: "bottom" | "left" | "right" | "top"): PageCase {
+    const holdsPrompt = rack !== "bottom";
     return sanmaCase(
         `rack-${rack}`,
-        `?state=sanma_rack_${rack}&offers=no_chi&dora=corner`,
-        [ACTION, `.board-norths--${rack} .tile`, ".meld .tile"],
+        `?state=sanma_rack_${rack}&offers=${holdsPrompt ? "no_chi" : "none"}&dora=corner`,
+        [...(holdsPrompt ? [ACTION] : []), `.board-norths--${rack} .tile`, ".meld .tile"],
         { longNames: true },
     );
+}
+
+function sanmaSpreadCase(name: string, state: string, taken: readonly string[]): PageCase {
+    return sanmaCase(name, `?state=${state}&offers=kita_turn`, [
+        ACTION,
+        ...["bottom", ...taken].map((seat) => `.board-norths--${seat} .tile`),
+    ]);
 }
 
 const PANEL = [".board-overlay__panel"];
 
 const SANMA_BOARD_PAGES: readonly PageCase[] = [
-    sanmaCase("spread", "?state=sanma_spread&offers=kita_turn", [
-        ACTION,
-        ".board-norths--bottom .tile",
-        ".board-norths--right .tile",
-        ".board-norths--top .tile",
-    ]),
+    sanmaSpreadCase("left-vacant", "sanma_spread", ["right", "top"]),
+    sanmaSpreadCase("top-vacant", "sanma_spread_top_vacant", ["right", "left"]),
+    sanmaSpreadCase("right-vacant", "sanma_spread_right_vacant", ["top", "left"]),
     sanmaRackCase("bottom"),
     sanmaRackCase("right"),
     sanmaRackCase("top"),
-    sanmaCase("callouts", "?state=sanma_spread&callout=riichi", [".board-callout"], {
+    sanmaRackCase("left"),
+    sanmaCase("callouts", "?state=sanma_spread_right_vacant&callout=riichi", [".board-callout"], {
         showsCallouts: true,
     }),
     sanmaCase("round-end", "?state=sanma_rack_right&overlay=round_end", PANEL, { longNames: true }),
+    sanmaCase("round-end-top-vacant", "?state=sanma_rack_left&overlay=round_end", PANEL, {
+        longNames: true,
+    }),
+    sanmaCase("round-end-right-vacant", "?state=sanma_rack_top&overlay=round_end", PANEL, {
+        longNames: true,
+    }),
     sanmaCase("game-end", "?state=sanma_rack_right&overlay=game_end", PANEL, { longNames: true }),
 ];
 

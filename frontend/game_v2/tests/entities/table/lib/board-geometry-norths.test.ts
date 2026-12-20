@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_INSETS, SEATED_SLOTS, overlaps } from "#tests/fixtures/board-geometry";
+import { NO_INSETS, SEATED_SLOTS, overlaps, windowInput } from "#tests/fixtures/board-geometry";
 import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
-import { FACE_FLOOR } from "@/entities/table/lib/board-constants";
+import { FACE_FLOOR, PAGE_GUTTER } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 import { norths } from "@/entities/table/lib/board-geometry-norths";
+import { pillBox } from "@/entities/table/lib/table-view";
+import { SEAT_POSITIONS } from "@/entities/table/model/board-types";
 import { LYING_BODY } from "@/entities/tile";
 
-const RACKS = ["norths-bottom", "norths-right", "norths-top"];
-const VACANT: ReadonlySet<string> = new Set(["strip-left", "river-left", "river-left-wrap"]);
+const RACKS = SEAT_POSITIONS.map((seat) => `norths-${seat}`);
+const FLOATING_OVER_THE_TABLE: ReadonlySet<string> = new Set(["actions", "field", "toasts"]);
 
-function boardWithRacks(width: number, height: number): BoardGeometry {
+function boardWithRacks(width: number, height: number, gutter: number): BoardGeometry {
     return norths(
         boardGeometry({
-            appliedEdges: NO_INSETS,
-            box: { height, width },
-            safeInsets: NO_INSETS,
+            ...windowInput({ height, width }, gutter, NO_INSETS),
             slots: SEATED_SLOTS,
         }),
     );
@@ -35,21 +35,34 @@ function otherPlaces(
         ...board.areas,
         ...riverReserves(board),
         corner: cogSquare(board)!,
+        ...Object.fromEntries(
+            SEAT_POSITIONS.map((seat) => [`plate-${seat}`, pillBox(board, seat)]),
+        ),
     };
-    return Object.entries(others).filter(([name]) => name !== rack && !VACANT.has(name));
+    return Object.entries(others).filter(
+        ([name]) => name !== rack && !FLOATING_OVER_THE_TABLE.has(name),
+    );
 }
 
 describe("norths", () => {
     it.each([
-        [667, 375],
-        [750, 390],
-        [808, 275],
-        [891, 331],
-        [1420, 880],
+        [667, 236, 0],
+        [667, 375, 0],
+        [750, 390, 0],
+        [808, 275, 0],
+        [891, 331, 0],
+        [932, 430, 0],
+        [768, 954, PAGE_GUTTER],
+        [1024, 768, PAGE_GUTTER],
+        [1280, 720, PAGE_GUTTER],
+        [1366, 657, PAGE_GUTTER],
+        [1440, 900, PAGE_GUTTER],
+        [1920, 1080, PAGE_GUTTER],
+        [2560, 1440, PAGE_GUTTER],
     ])(
-        "lays a %ix%i board's racks at a readable face clear of every other place",
-        (width, height) => {
-            const board = boardWithRacks(width, height);
+        "lays a %ix%i window's four racks at a readable face clear of every other place",
+        (width, height, gutter) => {
+            const board = boardWithRacks(width, height, gutter);
 
             const met = RACKS.flatMap((rack) =>
                 otherPlaces(board, rack)
@@ -61,12 +74,4 @@ describe("norths", () => {
             expect(board.lengths["norths-tile"]).toBeGreaterThanOrEqual(FACE_FLOOR);
         },
     );
-
-    it("keeps a squarish window's faces readable, its top rack over the right seat's lane", () => {
-        const board = boardWithRacks(839, 825);
-
-        expect(board.lengths["norths-tile"]).toBeGreaterThanOrEqual(FACE_FLOOR);
-        expect(overlaps(drawnRack(board, "norths-top"), board.areas["strip-right"]!)).toBe(false);
-        expect(overlaps(drawnRack(board, "norths-top"), cogSquare(board)!)).toBe(false);
-    });
 });

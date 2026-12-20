@@ -1,6 +1,7 @@
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
+import { LYING_BODY } from "@/entities/tile";
 
-import { LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
+import { FACE_FLOOR, LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry } from "./board-geometry";
 import { type BoardRect } from "./board-geometry-frame";
 import { CALLOUT_SPOTS } from "./callouts";
@@ -29,6 +30,7 @@ const TABLE_PIECES = [
     "norths-bottom",
     "norths-right",
     "norths-top",
+    "norths-left",
 ] as const;
 
 type TablePiece = (typeof TABLE_PIECES)[number];
@@ -94,6 +96,7 @@ function tablePieces(plane: BoardGeometry): Record<TablePiece, BoardRect> {
         centre: rect([cx - hx, cy - h, at("w"), at("c")]),
         dora: rect([at("counters-x"), at("counters-top"), at("counters-w"), at("counters-h")]),
         "norths-bottom": plane.areas["norths-bottom"] ?? none,
+        "norths-left": plane.areas["norths-left"] ?? none,
         "norths-right": plane.areas["norths-right"] ?? none,
         "norths-top": plane.areas["norths-top"] ?? none,
         "river-bottom": rect([cx - hx, cy + h + gap, along, across]),
@@ -118,6 +121,7 @@ function stillShifts(): Record<TablePiece, PlanePoint> {
         centre: still,
         dora: still,
         "norths-bottom": still,
+        "norths-left": still,
         "norths-right": still,
         "norths-top": still,
         "river-bottom": still,
@@ -227,13 +231,33 @@ function pillBox(plane: BoardGeometry, seat: SeatPosition): BoardRect {
 }
 
 const WAITS_PLATE_GAP = 6;
+const WAITS_BY_RIVER = 0.6;
+
+function waitsTile(plane: BoardGeometry): number {
+    return Math.max(FACE_FLOOR, WAITS_BY_RIVER * lengthOf(plane)("rw"));
+}
+
+function waitsMiddle(plane: BoardGeometry, seat: SeatPosition): number {
+    const { bottom, top } = pillBox(plane, seat);
+    const middle = (top + bottom) / 2;
+    const clear = WAITS_PLATE_GAP + (TILE_ASPECT * waitsTile(plane)) / 2;
+    const { "norths-bottom": ownNorths, "norths-top": topNorths } = plane.areas;
+    if (seat === "right" && ownNorths !== undefined) {
+        return Math.min(middle, ownNorths.top - clear);
+    }
+    if (seat === "left" && topNorths !== undefined) {
+        const foot = topNorths.bottom + LYING_BODY.edge * lengthOf(plane)("norths-tile");
+        return Math.max(middle, foot + clear);
+    }
+    return middle;
+}
 
 function waitsSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const pill = pillBox(plane, seat);
     const growsRight = seat === "bottom" || seat === "left";
     return {
         left: growsRight ? pill.right + WAITS_PLATE_GAP : pill.left - WAITS_PLATE_GAP,
-        top: (pill.top + pill.bottom) / 2,
+        top: waitsMiddle(plane, seat),
     };
 }
 
@@ -396,6 +420,7 @@ function boardViewValues(view: TableView): [string, string][] {
             pointValues(`--geo-sticker-mute-${seat}`, stickerMuteSpot(view.plane, seat)),
         ),
         ["--geo-sticker-mute-size", px(STICKER_MUTE_SIZE)],
+        ["--geo-waits-tile", px(waitsTile(view.plane))],
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-waits-${seat}`, waitsSpot(view.plane, seat)),
         ),
@@ -418,5 +443,5 @@ function surfaceViewValues(view: TableView): [string, string][] {
     ];
 }
 
-export { boardViewValues, surfaceViewValues, tableView };
+export { boardViewValues, pillBox, surfaceViewValues, tableView };
 export type { TableView };

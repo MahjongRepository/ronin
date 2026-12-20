@@ -6,8 +6,8 @@ import { keyed } from "lit-html/directives/keyed.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { SIDEWAYS_UNITS, STACKED_DEPTH, UPRIGHT_DEPTH } from "@/entities/table/lib/board-constants";
-import { NORTHS_SEATS, type NorthsSeat } from "@/entities/table/lib/board-geometry-norths";
 import { CALLOUT_MS, CALLOUT_SPOTS } from "@/entities/table/lib/callouts";
+import { atPosition } from "@/entities/table/lib/seat-position";
 import { STICKER_MS } from "@/entities/table/lib/stickers";
 import { type MeldShape, type StripContent } from "@/entities/table/lib/strip-layout";
 import { type PanelFade } from "@/entities/table/lib/table-panel";
@@ -184,7 +184,7 @@ function River(seat: SeatPosition, player: BoardPlayerDisplay | null): TemplateR
 const STRIP_SEATS: readonly SeatPosition[] = ["right", "top", "left"];
 
 function takenPositions(state: BoardDisplayState | null): readonly SeatPosition[] {
-    return state === null ? SEAT_POSITIONS : SEAT_POSITIONS.slice(0, state.players.length);
+    return state === null ? SEAT_POSITIONS : state.players.map(({ position }) => position);
 }
 
 /** How long a laid meld is, in its tiles' widths: a sideways or stacked tile lies as long as a tile is tall. */
@@ -222,7 +222,7 @@ function seatPlayer(
     state: BoardDisplayState | null,
     seat: SeatPosition,
 ): BoardPlayerDisplay | null {
-    return state?.players[SEAT_POSITIONS.indexOf(seat)] ?? null;
+    return state === null ? null : (atPosition(state.players, seat) ?? null);
 }
 
 /** The hand's input, which only the bottom seat's strip holds. */
@@ -259,18 +259,20 @@ function Strip(
 }
 
 function NorthsRack(
-    seat: NorthsSeat,
+    seat: SeatPosition,
     state: BoardDisplayState | null,
 ): TemplateResult | typeof nothing {
     const norths = seatPlayer(state, seat)?.norths;
     return norths === undefined ? nothing : Norths(seat, norths, state?.sourceNorth);
 }
 
+const ZONE_SEATS: readonly SeatPosition[] = ["left", "right", "top"];
+
 function Zones(positions: readonly SeatPosition[]): TemplateResult {
     return html`<div class="board-zones" aria-hidden="true">
-        ${positions.includes("left") ? html`<span class="board-zones__field board-zones__field--left"></span>` : nothing}
-        <span class="board-zones__field board-zones__field--right"></span>
-        <span class="board-zones__field board-zones__field--top"></span>
+        ${ZONE_SEATS.filter((seat) => positions.includes(seat)).map(
+            (seat) => html`<span class="board-zones__field board-zones__field--${seat}"></span>`,
+        )}
     </div>`;
 }
 
@@ -308,12 +310,11 @@ function ScoreFigures(score: string): TemplateResult {
  * another seat's score; the keyboard's is the plate's.
  */
 function CenterSeat(
-    plates: readonly BoardNameplate[],
-    index: number,
+    plate: BoardNameplate,
+    positions: readonly SeatPosition[],
     onView: ((seat: SeatPosition) => void) | null,
 ): TemplateResult {
-    const plate = plates[index];
-    const position = SEAT_POSITIONS[index];
+    const { position } = plate;
     const classes = [
         "board-center__seat",
         `board-center__seat--${position}`,
@@ -322,7 +323,6 @@ function CenterSeat(
     ]
         .filter(Boolean)
         .join(" ");
-    const positions = SEAT_POSITIONS.slice(0, plates.length);
     const diffs = positions
         .filter((other) => other !== position)
         .map(
@@ -402,9 +402,10 @@ function CenterInfo(
     onView: SeatView | null,
     { compassDora, liveDetail }: Readonly<{ compassDora: boolean; liveDetail: string | null }>,
 ): TemplateResult {
+    const positions = plates.map(({ position }) => position);
     return html`
         <div class="board-area board-center" data-area="center" @click=${toggleScoreDiffs}>
-            ${plates.map((_plate, index) => CenterSeat(plates, index, onView))}
+            ${plates.map((plate) => CenterSeat(plate, positions, onView))}
             <div
                 class="board-center__info"
                 style="--counts-chars: ${countsChars(center)}"
@@ -459,7 +460,7 @@ function Callouts(callouts: BoardCallouts): TemplateResult {
 function calloutWords(callouts: BoardCallouts, state: BoardDisplayState | null): string {
     return formatList(
         callouts.items.map(({ label, position }) => {
-            const name = state?.nameplates[SEAT_POSITIONS.indexOf(position)].name;
+            const name = state === null ? undefined : atPosition(state.nameplates, position)?.name;
             return name === undefined ? label : t("game.board.call", { call: label, name });
         }),
     );
@@ -557,7 +558,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
         .join(" ");
     const bandEnd = props.actions ?? props.replay?.controls;
     const positions = takenPositions(state);
-    const bottom = state?.players[0] ?? null;
+    const bottom = seatPlayer(state, "bottom");
     const plates = state ? Nameplates(state.nameplates, onView, props.stickerMutes) : null;
 
     const animationsOn = props.animationsOn ?? systemMotionSetting().animations;
@@ -591,7 +592,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
             <div class="board-layout" ?inert=${props.inert ?? false}>
                 ${Zones(positions)}
                 <div class="board-table">
-                    ${plates ? html`${plates.right}${plates.top}${plates.left ?? nothing}${plates.bottom}` : ""}
+                    ${plates ? html`${plates.right ?? nothing}${plates.top ?? nothing}${plates.left ?? nothing}${plates.bottom}` : ""}
                     ${props.waits?.map((row) => WaitsRow(row))}
                     ${props.stickers?.length ? Stickers(props.stickers) : ""}
                     <div class="board-surface">
@@ -600,7 +601,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         </div>
                         ${state ? CenterInfo(state, onView, { compassDora, liveDetail: props.replay?.liveDetail ?? null }) : EmptyCenterArea()}
                         <div class="board-strips">
-                            ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, seatPlayer(state, seat)))}${NORTHS_SEATS.map((seat) => NorthsRack(seat, state))}
+                            ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, seatPlayer(state, seat)))}${positions.map((seat) => NorthsRack(seat, state))}
                         </div>
                         ${state && !compassDora ? DoraDisplay(state.center, false) : ""}
                     </div>

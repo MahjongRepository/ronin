@@ -1,10 +1,13 @@
 import { roundName } from "@/entities/table/lib/round-name";
+import { atPosition, seatPosition } from "@/entities/table/lib/seat-position";
 import { windLetter, windName } from "@/entities/table/lib/wind-name";
 import {
     type BoardDisplayState,
     type BoardNameplate,
     type BoardPerspective,
     type BoardPlayerDisplay,
+    SEAT_POSITIONS,
+    type SeatPosition,
 } from "@/entities/table/model/board-types";
 import { type PlayerState, type TableState } from "@/entities/table/model/types";
 import {
@@ -102,8 +105,13 @@ function isFaceUp(
     return reveal === "all" || seat === bottomSeat || revealedSeats.includes(seat);
 }
 
+interface SeatedPlayer {
+    readonly player: PlayerState;
+    readonly position: SeatPosition;
+}
+
 function mapPlayerDisplay(
-    player: PlayerState,
+    { player, position }: SeatedPlayer,
     { perspective, state }: { perspective: BoardPerspective; state: TableState },
 ): BoardPlayerDisplay {
     const show = isFaceUp(state, player.seat, perspective) ? "face" : "back";
@@ -117,13 +125,14 @@ function mapPlayerDisplay(
         ),
         drawnTile,
         hand: baseTiles,
-        melds: player.melds.map((meld) => meldTiles(meld, state.hasAkadora, state.mode)),
+        melds: player.melds.map((meld) => meldTiles(meld, state.hasAkadora, state)),
         norths: state.mode.setsNorthsAside
             ? player.norths.map((tileId) => ({
                   face: tile136toString(tileId, state.hasAkadora),
                   tileId,
               }))
             : undefined,
+        position,
     };
 }
 
@@ -148,16 +157,16 @@ function awayWords(player: PlayerState): string | null {
 }
 
 function mapNameplate(
-    player: PlayerState,
-    seated: readonly PlayerState[],
+    { player, position }: SeatedPlayer,
+    seated: readonly SeatedPlayer[],
     state: TableState,
 ): BoardNameplate {
-    function diffFrom(other: PlayerState | undefined): string {
-        return other === undefined || other === player
+    function diffFrom(side: SeatPosition): string {
+        const other = atPosition(seated, side);
+        return other === undefined || side === position
             ? ""
-            : formatScoreDiff(player.score, other.score);
+            : formatScoreDiff(player.score, other.player.score);
     }
-    const [bottom, right, top, left] = seated;
     const wind = seatDistance(state.dealerSeat, player.seat, state.mode);
     return {
         away: awayWords(player),
@@ -165,30 +174,26 @@ function mapNameplate(
         isDealer: player.seat === state.dealerSeat,
         isRiichi: player.isRiichi,
         name: player.name,
+        position,
         score: formatScore(player.score),
         scoreDiffs: {
-            bottom: diffFrom(bottom),
-            left: diffFrom(left),
-            right: diffFrom(right),
-            top: diffFrom(top),
+            bottom: diffFrom("bottom"),
+            left: diffFrom("left"),
+            right: diffFrom("right"),
+            top: diffFrom("top"),
         },
         wind: windLetter(wind),
         windName: windName(wind),
     };
 }
 
-function playersFrom(
-    { mode, players }: Pick<TableState, "mode" | "players">,
-    bottomSeat: number,
-): readonly PlayerState[] {
-    return mode.screenSlotsByTurnDistance.map((_slot, turns) => {
-        const seat = (bottomSeat + turns) % mode.seatCount;
-        const player = players.find((candidate) => candidate.seat === seat);
-        if (player === undefined) {
-            throw new Error(`No player at seat ${seat} of ${mode.seatCount}`);
-        }
-        return player;
-    });
+function seatedPlayers(state: TableState, bottomSeat: number): readonly SeatedPlayer[] {
+    return state.players
+        .map((player) => ({ player, position: seatPosition(state, bottomSeat, player.seat) }))
+        .toSorted(
+            (first, second) =>
+                SEAT_POSITIONS.indexOf(first.position) - SEAT_POSITIONS.indexOf(second.position),
+        );
 }
 
 function tableStateToDisplayState(
@@ -199,7 +204,7 @@ function tableStateToDisplayState(
         return null;
     }
 
-    const seated = playersFrom(state, perspective.bottomSeat);
+    const seated = seatedPlayers(state, perspective.bottomSeat);
     const doraIndicators = state.doraIndicators.map((id) => tile136toString(id, state.hasAkadora));
     return {
         center: {

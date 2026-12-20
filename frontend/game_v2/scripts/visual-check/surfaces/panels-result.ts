@@ -268,10 +268,14 @@ export function measureWrappedFigures(page: Page): Promise<readonly string[]> {
 
 /** Each name in a result's scores reads as one, standing clear of the next name on its line. */
 export function checkResultNames(names: readonly Box[], report: PageReport): void {
-    const crowded = names.flatMap((name, index) => {
-        const next = names[index + 1];
-        const sameLine = next !== undefined && Math.abs(next.top - name.top) < name.height / 2;
-        const gap = sameLine ? next.left - (name.left + name.width) : Infinity;
+    const crowded = names.flatMap((name) => {
+        const gaps = names
+            .filter(
+                (other) =>
+                    other.left > name.left && Math.abs(other.top - name.top) < name.height / 2,
+            )
+            .map((other) => other.left - (name.left + name.width));
+        const gap = Math.min(Infinity, ...gaps);
         return gap < MIN_RESULT_NAME_GAP ? [`${describeBox(name)} ${gap.toFixed(1)}px`] : [];
     });
     report.expect(

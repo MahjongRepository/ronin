@@ -12,7 +12,7 @@ import {
     seatPosition,
 } from "@/entities/table";
 import { type Clock } from "@/shared/clock";
-import { type GameMode } from "@/shared/game-mode";
+import { type Seating } from "@/shared/game-mode";
 
 import { type BoardStoryHandlers } from "./storybook-board-story";
 
@@ -58,7 +58,7 @@ const OPPONENT_SEATS: readonly number[] = [1, 2, 3];
 function storyBoardStickers(
     held: boolean,
     { muted, sent }: StoryStickers,
-    mode: GameMode,
+    seating: Seating,
 ): BoardStickers {
     const own: readonly SeatSticker[] =
         sent === null
@@ -75,7 +75,7 @@ function storyBoardStickers(
     const kept = (held ? HELD_STICKERS : []).filter(
         (card) => (own.length === 0 || card.seat !== 0) && !muted.includes(card.seat),
     );
-    return boardStickers([...kept, ...own], 0, mode);
+    return boardStickers([...kept, ...own], 0, seating);
 }
 
 interface StoryStickerHandlers {
@@ -124,7 +124,7 @@ function sentStoryStickers(
 /** The opponents' sticker controls, each pressed while the storybook hides that seat's cards, opened from its plate. */
 function storyStickerMutes(
     { menu, muted }: StoryStickers,
-    mode: GameMode,
+    seating: Seating,
     {
         toggleStickerMenu,
         toggleStickerMute,
@@ -133,10 +133,10 @@ function storyStickerMutes(
     return {
         onToggle: toggleStickerMute,
         onToggleMenu: toggleStickerMenu,
-        seats: OPPONENT_SEATS.filter((seat) => seat < mode.seatCount).map((seat) => ({
+        seats: OPPONENT_SEATS.filter((seat) => seat < seating.mode.seatCount).map((seat) => ({
             muted: muted.includes(seat),
             open: menu === seat,
-            position: seatPosition(0, seat, mode),
+            position: seatPosition(seating, 0, seat),
             seat,
         })),
     };

@@ -1,5 +1,5 @@
-import { FOUR_PLAYER, type GameMode } from "@/shared/game-mode";
-import { type MeldType, seatDistance, tileType } from "@/shared/protocol";
+import { FOUR_PLAYER, type Seating, sidesApart } from "@/shared/game-mode";
+import { type MeldType, tileType } from "@/shared/protocol";
 
 import { RED_FIVES, type TileFace, tile136toString } from "./tile-utils";
 
@@ -42,21 +42,23 @@ export type MeldTile =
 interface SidewaysSource {
     readonly callerSeat: number;
     readonly fromSeat: number;
-    readonly mode: GameMode;
+    readonly seating: Seating;
 }
 
+const FED_FROM_RIGHT = 1;
+const FED_FROM_LEFT = 3;
+
 function sidewaysPosition(
-    { callerSeat, fromSeat, mode }: SidewaysSource,
+    { callerSeat, fromSeat, seating }: SidewaysSource,
     slotCount: number,
 ): number {
-    const distance = seatDistance(callerSeat, fromSeat, mode);
-    const kamichaDistance = mode.seatCount - 1;
-    return distance === 1 ? slotCount - 1 : kamichaDistance - distance;
+    const feederSide = sidesApart(seating, callerSeat, fromSeat);
+    return feederSide === FED_FROM_RIGHT ? slotCount - 1 : FED_FROM_LEFT - feederSide;
 }
 
 interface LaidIn {
     readonly hasAkadora: boolean;
-    readonly mode: GameMode;
+    readonly seating: Seating;
 }
 
 /** A chi is always fed by kamicha: its called tile sideways at the left, the other two in order after it. */
@@ -81,13 +83,13 @@ function chiTiles(input: MeldInput, hasAkadora: boolean): MeldTile[] {
 function openMeldTiles(
     input: MeldInput,
     tileCount: number,
-    { hasAkadora, mode }: LaidIn,
+    { hasAkadora, seating }: LaidIn,
 ): MeldTile[] {
     if (input.fromSeat === null || input.calledTileId === null) {
         throw new Error(`fromSeat and calledTileId are required for ${input.meldType}`);
     }
     const pos = sidewaysPosition(
-        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, mode },
+        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, seating },
         tileCount,
     );
     const calledId = input.calledTileId;
@@ -114,13 +116,13 @@ function closedKanTiles(input: MeldInput, hasAkadora: boolean): MeldTile[] {
 
 function addedKanTiles(
     input: MeldInput & { readonly meldType: "added_kan" },
-    { hasAkadora, mode }: LaidIn,
+    { hasAkadora, seating }: LaidIn,
 ): MeldTile[] {
     if (input.fromSeat === null || input.calledTileId === null) {
         throw new Error("fromSeat and calledTileId are required for added_kan");
     }
     const pos = sidewaysPosition(
-        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, mode },
+        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, seating },
         3,
     );
     const calledId = input.calledTileId;
@@ -144,13 +146,15 @@ function toUprightTile(tileId: number, hasAkadora: boolean): MeldTile {
     return { face: tile136toString(tileId, hasAkadora), kind: "upright", tileId };
 }
 
+const FOUR_SIDES_TAKEN: Seating = { firstDealerSeat: 0, mode: FOUR_PLAYER };
+
 /** The tiles a meld is laid as, left to right. */
 export function meldTiles(
     input: MeldInput,
     hasAkadora = true,
-    mode: GameMode = FOUR_PLAYER,
+    seating: Seating = FOUR_SIDES_TAKEN,
 ): MeldTile[] {
-    const laidIn = { hasAkadora, mode };
+    const laidIn = { hasAkadora, seating };
     switch (input.meldType) {
         case "chi": {
             return chiTiles(input, hasAkadora);

@@ -12,6 +12,7 @@ import {
     type BoardStickers,
     type BoardWaits,
     type PanelFade,
+    type SeatPosition,
     type StickerFace,
     type TablePanel,
     type TableState,
@@ -33,7 +34,7 @@ import {
 } from "@/entities/table";
 import { type HandTile, type TileAction, kindFace } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
-import { CALL_TYPE, seatDistance, tileType } from "@/shared/protocol";
+import { CALL_TYPE, tileType } from "@/shared/protocol";
 
 import {
     type NoticeSheetDisplay,
@@ -259,7 +260,7 @@ function playHand(
 function chankanSource(
     state: LiveClient,
     table: TableState,
-): { readonly position: number; readonly meld: number } | null {
+): { readonly position: SeatPosition; readonly meld: number } | null {
     const decision = decisionOf(state);
     if (
         decision?.kind !== "call" ||
@@ -275,7 +276,7 @@ function chankanSource(
     );
     return meld === -1
         ? null
-        : { meld, position: seatDistance(state.viewerSeat, decision.fromSeat, table.mode) };
+        : { meld, position: seatPosition(table, state.viewerSeat, decision.fromSeat) };
 }
 
 function viewerBoard(
@@ -295,12 +296,16 @@ function viewerBoard(
         return null;
     }
     const source = chankanSource(state, table);
-    function marked(player: BoardPlayerDisplay, position: number): BoardPlayerDisplay {
-        return source?.position === position ? { ...player, sourceMeld: source.meld } : player;
+    function marked(player: BoardPlayerDisplay): BoardPlayerDisplay {
+        return source?.position === player.position
+            ? { ...player, sourceMeld: source.meld }
+            : player;
     }
     const sourceNorth = northOfferedForRon(decisionOf(state));
-    const players = board.players.map((player, position) =>
-        marked(position === 0 ? playHand(arrangedHand(player, order), plays) : player, position),
+    const players = board.players.map((player) =>
+        marked(
+            player.position === "bottom" ? playHand(arrangedHand(player, order), plays) : player,
+        ),
     );
     return sourceNorth === undefined ? { ...board, players } : { ...board, players, sourceNorth };
 }
@@ -375,7 +380,7 @@ function liveCallouts(state: LiveClient): BoardCallouts | null {
     }
     return {
         announced: true,
-        items: boardCallouts(calls.calls, viewerSeat, table.mode),
+        items: boardCallouts(calls.calls, viewerSeat, table),
         key: calls,
     };
 }
@@ -386,9 +391,7 @@ function liveCallouts(state: LiveClient): BoardCallouts | null {
  */
 function liveStickers(state: LiveClient, { stickersOn }: PlayUi): BoardStickers {
     const { stickers, table, viewerSeat } = state;
-    return viewerSeat === null || !stickersOn
-        ? []
-        : boardStickers(stickers, viewerSeat, table.mode);
+    return viewerSeat === null || !stickersOn ? [] : boardStickers(stickers, viewerSeat, table);
 }
 
 /**
@@ -408,7 +411,7 @@ function stickerMutes(
         .map(({ seat }) => ({
             muted: stickerMutedSeats.includes(seat),
             open: plateMenu === seat,
-            position: seatPosition(viewerSeat, seat, table.mode),
+            position: seatPosition(table, viewerSeat, seat),
             seat,
         }));
 }

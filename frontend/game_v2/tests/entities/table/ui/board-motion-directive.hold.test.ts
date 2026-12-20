@@ -21,6 +21,7 @@ import {
 import { BOARD_MOTION } from "@/entities/table/lib/board-motion";
 import { type TableState } from "@/entities/table/model/types";
 import { followCallGathers } from "@/entities/table/ui/call-gather";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 
 beforeEach(setUpBoardMotion);
 
@@ -282,6 +283,33 @@ function cueOf(animation: Animation | undefined): Record<string, unknown> {
     };
 }
 
+function northSetAside(state: TableState): TableState {
+    return {
+        ...state,
+        players: state.players.map((player) =>
+            player.seat === 0
+                ? {
+                      ...player,
+                      drawnTileId: null,
+                      norths: [120],
+                      tiles: player.tiles.filter((tileId) => tileId !== 120),
+                  }
+                : player,
+        ),
+    };
+}
+
+function replacementDrawn(state: TableState): TableState {
+    return {
+        ...state,
+        players: state.players.map((player) =>
+            player.seat === 0
+                ? { ...player, drawnTileId: 132, tiles: [...player.tiles, 132] }
+                : player,
+        ),
+    };
+}
+
 function closedKan(state: TableState, tileIds: readonly number[] = [0, 1, 2, 3]): TableState {
     return {
         ...state,
@@ -502,6 +530,19 @@ describe("own draw hold", () => {
             ],
             target: host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
         });
+    });
+
+    it("hides a replacement draw until the North set aside lands and the draw hold passes", async () => {
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+        const view = { view: bottomOnly };
+        const mode = { ...FOUR_PLAYER, setsNorthsAside: true };
+        const turn = { ...drawn(table(true)), mode };
+        await show(turn, { mode: "reset", sequence: 0 }, view);
+        await show(northSetAside(turn), { mode: "step", sequence: 1 }, view);
+        await show(replacementDrawn(northSetAside(turn)), { mode: "step", sequence: 2 }, view);
+        expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
+            BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
+        );
     });
 
     it("shows the viewer's draw at once when it comes after the draw hold has passed, resting raised before it settles", async () => {

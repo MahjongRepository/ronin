@@ -93,7 +93,7 @@ replay's controls never move with tile counts or with what a stop shows. Only a 
 their fixed room: off a phone the own melds shrink together where the row cannot hold them beside a full hand; on a
 phone they take one size per viewport, chosen so four open kans fit, so no call resizes them. A strip reserves its full
 reach whatever it holds, and nothing else stands in that reach but a phone's decisions over the right strip. A sanma
-seat's rack of Norths is a fixed place too, empty or full, and no control or tile stands in it.
+seat's rack of Norths is a fixed place too, empty or full, and no tile stands in it.
 
 ### Colour and material
 
@@ -153,23 +153,29 @@ The diagram shows the rings, the corners and the bars, not exact placements.
 
 ### A table of three
 
-Decision: sanma plays on the same board with its left side vacant, from every viewpoint. The own seat is at the bottom,
-the next player at the right, the previous one at the top. The left side draws nothing at all: no strip, river, plate,
-tint, score or turn cue, nothing for a screen reader and nothing to press. No other place moves or grows into it, so a
-player of both games finds everything where it was. Only the own Norths stand in its lane.
+Decision: sanma plays on the same board. Every player keeps the chair of the wind they started the game in, and the
+chair of the missing North stays vacant, one side for the whole game: the left one for the player who started as East,
+the top for South, the right for West. It follows the viewpoint, live, observing and in a replay. The vacant side draws
+nothing at all: no strip, river, plate, tint, score or turn cue, nothing for a screen reader and nothing to press. No
+other place moves or grows into it, so a player of both games finds everything where it was, and a result leaves the
+same side of its seats empty.
 
-Three directions are told apart. A seat's place on the screen is the one above. Winds and turn order run round the three
-players. A called tile lies toward the next or the previous player, sideways at the meld's right or left, never across.
+Winds and turn order run round the three players, places on the screen round the four chairs: West's next player sits
+past the vacant chair, at the top. A called tile lies toward the side its feeder sits at, as at a table of four, so
+East and West feed each other from across.
 
-- **Set-aside Norths.** Each seat's lie face up, turned toward it, in its own rack: a fixed place per viewport holding
-  all four, filled outward from where the seat's hand or plate stands, so no North laid ever moves. The own rack is two
-  by two at the vacant lane's foot, beside the hand or, on a phone whose lanes stand above the own row, over it by more
-  than a lifted tile rises. The right one is a column on the inner side of the right lane, between the top and right
-  plates. The top one is two by two beside the start of the top hand.
-- One tile size serves the three racks, smaller than the river tile and never under the face floor, so they read as set
+- **Set-aside Norths.** Each seat's lie face up in one row in front of its hand's right end as its owner sees it, turned
+  toward the owner, the first at the owner's right and the next ones toward the left: the own ones bottom right, the
+  right seat's top right, the top seat's top left, the left seat's bottom left. A rack is a fixed place per viewport
+  holding all four, so no North laid ever moves. It stands clear of the plate at that corner, which is another seat's.
+  The own rack stands over the decisions' first row, so one row of controls never covers it; a second row, which only
+  several offers beside own melds take, may.
+- Where a corner has no room for the row, the rack is two by two: beside the own hand's end in a tall window, under the
+  left strip where a squarish window's play switches stand in its way.
+- One tile size serves the four racks, smaller than the river tile and never under the face floor, so they read as set
   aside, neither a meld nor a river. Setting one aside resizes no hand, meld or river. They take the match tint, the
   deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also while a ron on one is offered
-  (Never marked).
+  (Never marked). The waits by a plate keep clear of them.
 
 ### Proportions
 

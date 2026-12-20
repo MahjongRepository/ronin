@@ -242,7 +242,7 @@ export const PAGES: readonly PageCase[] = [
         seats: 3,
     },
     {
-        ...decisionCase("sanma_ron_prompt", [ACTION, ".board-norths--right .tile"]),
+        ...decisionCase("sanma_ron_prompt", [ACTION, ".board-norths--top .tile"]),
         at: [...BROWSER_PHONES, MID_DESKTOP],
         seats: 3,
     },

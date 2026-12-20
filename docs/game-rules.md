@@ -260,7 +260,7 @@ It starts from Tenhou's values above and changes these settings, and no other:
 
 A three-player table also changes what follows from the number of seats and the tiles:
 
-- Seats: East, South and West, in that turn order. Nobody sits across from a player.
+- Seats: East, South and West, in that turn order. The missing North's chair stays empty for the whole game, so the players who started as East and West sit across from each other.
 - Tiles: 2m to 8m are not used, which leaves 27 kinds and 108 tiles with two red fives, 5p and 5s. A 1m dora indicator points to 9m; every other indicator points as in a four-player game, a West indicator to North.
 - Wall: 14 tiles stay in the dead wall, and 55 live tiles are left after the deal, so a hand that runs to an exhaustive draw has exactly 55 draws, replacement draws included. The wall holds 8 replacement tiles (`docs/rng.md`).
 - Tsumo: each of the two opponents pays the share it would pay at a four-player table, and nobody pays the missing player's share (tsumo loss). A 3 han 40 fu tsumo by a non-dealer brings 2,600 from the dealer and 1,300 from the other player. A ron is worth the same as at a four-player table.

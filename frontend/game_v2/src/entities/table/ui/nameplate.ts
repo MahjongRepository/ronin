@@ -3,7 +3,6 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import {
     type BoardNameplate,
     type BoardStickerMute,
-    SEAT_POSITIONS,
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import { t } from "@/shared/i18n";
@@ -16,7 +15,6 @@ type SeatView = (seat: SeatPosition) => void;
 
 interface NameplateProps {
     readonly plate: BoardNameplate;
-    readonly position: SeatPosition;
     readonly onView: SeatView | null;
     /** The seat's sticker control and what pressing the plate does to it; none for a seat that has none. */
     readonly stickers: {
@@ -30,7 +28,7 @@ interface NameplateProps {
  * score, its riichi, why its player is away, its stickers hidden, and where pressing it views from its seat or opens
  * its sticker control, that.
  */
-function nameplateLabel({ onView, plate, position, stickers }: NameplateProps): string {
+function nameplateLabel({ onView, plate, stickers }: NameplateProps): string {
     const seat = plate.isDealer
         ? t("game.nameplate.dealer", { wind: plate.windName })
         : plate.windName;
@@ -40,7 +38,7 @@ function nameplateLabel({ onView, plate, position, stickers }: NameplateProps): 
         plate.isRiichi ? t("game.nameplate.riichi") : null,
         plate.away,
         stickers?.mute.muted === true ? t("game.nameplate.stickers_hidden") : null,
-        pressWords(position, onView, stickers),
+        pressWords(plate.position, onView, stickers),
     ].filter((mark) => mark !== null);
     return [plate.name, seat, ...marks].join(t("list.separator"));
 }
@@ -69,7 +67,8 @@ function pressWords(
  * stickers show, opening its sticker control, and any other badge takes no press.
  */
 function Nameplate(props: NameplateProps): TemplateResult {
-    const { onView, plate, position, stickers } = props;
+    const { onView, plate, stickers } = props;
+    const { position } = plate;
     const classes = [
         "nameplate",
         `nameplate--${position}`,
@@ -125,14 +124,14 @@ function Nameplates(
     stickerMutes: StickerMutesProps | undefined,
 ): Readonly<Partial<Record<SeatPosition, TemplateResult>>> {
     return Object.fromEntries(
-        plates.map((plate, index) => {
-            const position = SEAT_POSITIONS[index];
+        plates.map((plate) => {
+            const { position } = plate;
             const mute = stickerMutes?.seats.find((seat) => seat.position === position);
             const stickers =
                 mute === undefined || stickerMutes === undefined
                     ? null
                     : { mute, onToggleMenu: stickerMutes.onToggleMenu };
-            return [position, Nameplate({ onView, plate, position, stickers })];
+            return [position, Nameplate({ onView, plate, stickers })];
         }),
     );
 }

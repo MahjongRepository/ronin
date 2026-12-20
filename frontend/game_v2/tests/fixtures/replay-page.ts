@@ -22,8 +22,12 @@ interface OpenOptions {
     readonly animationsOn?: boolean;
 }
 
-export function opened(
-    name: string,
+export function opened(name: string, search = "", options: OpenOptions = {}): LoadedReplayScreen {
+    return openedReplay(engineReplayBytes(name), search, options);
+}
+
+export function openedReplay(
+    content: Uint8Array,
     search = "",
     {
         animationsOn = true,
@@ -34,7 +38,7 @@ export function opened(
 ): LoadedReplayScreen {
     const { screen } = stepReplayPage(LOADING, {
         at: 0,
-        fetched: { content: engineReplayBytes(name), ok: true },
+        fetched: { content, ok: true },
         kind: "fetched",
         opening: {
             animationsOn,

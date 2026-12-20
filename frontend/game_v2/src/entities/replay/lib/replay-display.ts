@@ -247,7 +247,7 @@ function shownCallouts(
     }
     return {
         announced: shown.announce,
-        items: boardCallouts(calls, perspective.bottomSeat, source.startTable.mode),
+        items: boardCallouts(calls, perspective.bottomSeat, source.startTable),
         key: `call-${shown.stop}-${shown.at}`,
     };
 }
@@ -294,7 +294,7 @@ function plateWaits(
     return seats
         .map(({ player, waits }) => ({
             isFuriten: isFuriten(waits, player),
-            position: seatPosition(bottomSeat, player.seat, table.mode),
+            position: seatPosition(table, bottomSeat, player.seat),
             tiles: waits.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
         }))
         .filter(({ tiles }) => tiles.length > 0);
@@ -480,11 +480,7 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
         roundName: formatRoundName(round.wind, round.roundInWind, round.honba),
         rounds: roundRows(nav, stop.round),
         step: { count: round.stopCount, index: position.step + 1 },
-        stickers: boardStickers(
-            place.stickers,
-            place.perspective.bottomSeat,
-            source.startTable.mode,
-        ),
+        stickers: boardStickers(place.stickers, place.perspective.bottomSeat, source.startTable),
         stream,
     };
 }

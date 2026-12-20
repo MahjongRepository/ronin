@@ -14,7 +14,6 @@ export const SANMA: GameMode = {
     nameKey: "game.type.sanma",
     placeCount: 3,
     riichiStickPoints: 1000,
-    screenSlotsByTurnDistance: ["bottom", "right", "top"],
     seatCount: 3,
     setsNorthsAside: true,
     storedGameTypes: ["sanma_hanchan"],

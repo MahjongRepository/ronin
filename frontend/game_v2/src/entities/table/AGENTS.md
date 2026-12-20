@@ -122,8 +122,11 @@ Only the display is held back; the table's own values are settled at the round e
 - The racks of set-aside Norths are laid by `lib/board-geometry-norths.ts` over the finished `boardGeometry`, which
   knows nothing of them, and only for a mode that sets Norths aside, so no other mode's board can move for them. They
   are never `StripContent` melds, which would take their tiles off the hand's reserved reach.
-- A board lists its seats in `SEAT_POSITIONS` order and simply has no entry for a vacant side, so a mode's vacant
-  screen slots must be the last ones. A seat's position comes from `seatPosition`, never from its distance as an index.
+- A seat's side of the screen comes from `seatPosition` (`lib/seat-position.ts`, over `sidesApart` of
+  `shared/game-mode`), never from its turn distance or an array's index: a mode with fewer seats leaves the last chairs
+  from the first dealer vacant, on whichever side the viewpoint puts them. A board's `players` and `nameplates` name
+  their `position` and list only the taken sides, the bottom one first. `firstDealerSeat` is a placeholder until a game
+  start or a snapshot, so no seat is placed before one.
 - GameBoard never binds `style` on its root, which would clear what `sizeBoard` wrote.
 - The board has no camera (`docs/game-client-look.md`, Principles). `lib/table-view.ts`'s `tableView` and the values
   it emits (`boardViewValues`, `surfaceViewValues`) are a seam kept on purpose for a later camera, not dead code:

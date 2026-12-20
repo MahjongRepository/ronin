@@ -5,11 +5,13 @@ import {
     WRITE_ADDRESS,
     loaded,
     opened,
+    openedReplay,
     script,
     step,
     where,
 } from "#tests/fixtures/replay-page";
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { sanmaReplayBytes } from "#tests/fixtures/sanma";
 import { DEFAULT_INPUT_SETTING } from "@/entities/client";
 import {
     DEFAULT_REPLAY_PREFS,
@@ -241,5 +243,26 @@ describe("stepReplayPage - round list", () => {
             ],
         );
         expect(step(start, { kind: "dismiss_round_list" }).screen).toBe(start);
+    });
+});
+
+describe("stepReplayPage - a plate pressed at a table of three", () => {
+    it("views from the seat that sits there, the vacant side passed over", () => {
+        const { replay } = openedReplay(sanmaReplayBytes("nuki_tsumo"));
+        const [east, south, west] = [0, 1, 2].map((turns) => (replay.firstDealerSeat + turns) % 3);
+        const fromWest = openedReplay(
+            sanmaReplayBytes("nuki_tsumo"),
+            `?seat=${west}&round=0&step=1`,
+        );
+
+        const fromEast = step(fromWest, { kind: "view_position", position: "top" }).screen;
+        const fromSouth = step(fromEast, { kind: "view_position", position: "right" }).screen;
+        const backWest = step(fromEast, { kind: "view_position", position: "top" }).screen;
+
+        expect(
+            [fromWest, fromEast, fromSouth, backWest].map(
+                (screen) => loaded(screen).view.bottomSeat,
+            ),
+        ).toEqual([west, east, south, west]);
     });
 });

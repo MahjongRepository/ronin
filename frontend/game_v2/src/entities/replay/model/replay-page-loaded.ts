@@ -34,11 +34,10 @@ import {
     isToggle,
     quiet,
 } from "@/entities/replay/model/replay-page-screen";
-import { type PlayerState, type TableState } from "@/entities/table";
+import { type PlayerState, type TableState, seatAtPosition } from "@/entities/table";
 import { type TileFace, tile136toString } from "@/entities/tile";
 import { handAnalysisPageUrl } from "@/shared/config";
 import { assertNever } from "@/shared/lib";
-import { seatDistance } from "@/shared/protocol";
 
 /** How long the page says a copy of the hand went through, or did not. */
 export const HAND_COPY_NOTICE_MS = 2000;
@@ -53,15 +52,10 @@ function savingPrefs(screen: LoadedReplayScreen): LoadedStep {
     return { effects: [{ kind: "save_prefs", prefs }], screen };
 }
 
-/**
- * The seat `turns` seats on from the bottom's taken to the bottom, where the cursor and the result's page stay; the
- * bottom's own (no turn) changes nothing.
- */
-function switchView(screen: LoadedReplayScreen, turns: number): LoadedStep {
-    if (turns % screen.replay.seatCount === 0) {
+function switchView(screen: LoadedReplayScreen, bottomSeat: number): LoadedStep {
+    if (bottomSeat === screen.view.bottomSeat) {
         return quiet(screen);
     }
-    const bottomSeat = (screen.view.bottomSeat + turns) % screen.replay.seatCount;
     return {
         effects: [WRITE_ADDRESS],
         screen: { ...screen, ...NO_POINTED_TILE, view: { ...screen.view, bottomSeat } },
@@ -91,7 +85,7 @@ function runToggle(screen: LoadedReplayScreen, toggle: ReplayToggle, at: number)
             return togglePlay(screen, at);
         }
         case "view": {
-            return switchView(screen, 1);
+            return switchView(screen, (screen.view.bottomSeat + 1) % screen.replay.seatCount);
         }
         case "hands": {
             return toggleHands(screen);
@@ -393,12 +387,14 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
             return togglePlay(screen, event.at);
         }
         case "view_position": {
-            const { screenSlotsByTurnDistance } = screen.replay.startTable.mode;
-            return switchView(screen, screenSlotsByTurnDistance.indexOf(event.position));
+            const { replay, view } = screen;
+            return switchView(
+                screen,
+                seatAtPosition(replay.startTable, view.bottomSeat, event.position),
+            );
         }
         case "view_seat": {
-            const { mode } = screen.replay.startTable;
-            return switchView(screen, seatDistance(screen.view.bottomSeat, event.seat, mode));
+            return switchView(screen, event.seat);
         }
         case "toggle_hands": {
             return toggleHands(screen);

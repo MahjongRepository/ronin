@@ -245,6 +245,12 @@
     min-width: var(--action-min-w);
 }
 
+.decision-controls:has(.decision-controls__action--nuki) .decision-controls__action--tsumo {
+    width: max-content;
+    min-width: var(--action-min-w);
+    padding-inline: 0.55em;
+}
+
 .decision-controls .decision-controls__action:has(.decision-controls__tiles) {
     --action-face: var(--ronin-surface);
 }

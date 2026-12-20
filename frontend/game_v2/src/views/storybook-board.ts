@@ -52,7 +52,6 @@ import {
     type BoardStoryHandlers,
     type BoardStoryState,
     DEFAULT_RESULT,
-    TABLE_STATES,
     TABLE_STORIES,
     TABLE_STORY_LABELS,
     type TableStory,
@@ -61,7 +60,9 @@ import {
     parseResultParam,
     parseStoryParam,
     parseViewerParam,
+    storyBoard,
     storyMode,
+    storySeating,
     syncQueryParam,
 } from "./storybook-board-story";
 import { STORYBOOK_INDEX } from "./storybook-nav";
@@ -225,8 +226,9 @@ function storybookBoardTemplate(
     story: BoardStoryState,
     handlers: BoardStoryHandlers,
 ): TemplateResult {
-    const state = withStoryRiichiSticks(cuedInTurn(TABLE_STATES[story.story], story), story.sticks);
-    const mode = storyMode(story.story);
+    const state = withStoryRiichiSticks(cuedInTurn(storyBoard(story.story), story), story.sticks);
+    const seating = storySeating(story.story);
+    const { mode } = seating;
     const offers = storyOffers(story.offers);
     const notices = storyNotices(story, handlers);
     const sheet = story.noticeOpen ? noticeSheetOverlay(notices, handlers) : undefined;
@@ -239,7 +241,7 @@ function storybookBoardTemplate(
             <div class="board-page__board">
                 ${GameBoard({
                     actions: offers === null ? undefined : DecisionControls(offers, () => {}),
-                    callouts: storyCallouts(story.callout, state, mode),
+                    callouts: storyCallouts(story.callout, state, seating),
                     compassDora: story.compassDora,
                     debug: story.debug,
                     decisionCapacity: offers?.actions.length ?? 0,
@@ -256,12 +258,16 @@ function storybookBoardTemplate(
                             ? HELD_PANEL_DELAY_MS
                             : null,
                     state,
-                    stickerMutes: storyStickerMutes(story.stickers, mode, handlers),
+                    stickerMutes: storyStickerMutes(story.stickers, seating, handlers),
                     stickerPicker: storyStickerPicker(story.stickers, {
                         send: handlers.sendSticker,
                         toggle: handlers.toggleStickers,
                     }),
-                    stickers: storyBoardStickers(story.story === "stickers", story.stickers, mode),
+                    stickers: storyBoardStickers(
+                        story.story === "stickers",
+                        story.stickers,
+                        seating,
+                    ),
                     switches: PlaySwitchBar(
                         [
                             sortControl(true),

@@ -1,8 +1,6 @@
 @use "@/styles/game-board/grid" as *;
 @use "@/styles/type";
 
-$plate-waits-scale: 0.6;
-$plate-waits-tile-min: 13px;
 $plate-waits-a-row: 7;
 $plate-waits-gap: 1px;
 $plate-waits-furiten-gap: 4px;
@@ -14,7 +12,7 @@ $plate-waits-left-text-max: 15px;
 $plate-waits-left-width: 1.3em;
 
 .board-waits {
-    --board-tile-w: max(#{$plate-waits-tile-min}, calc(var(--rw) * #{$plate-waits-scale}));
+    --board-tile-w: var(--geo-waits-tile);
 
     position: absolute;
     z-index: layer(stickers);

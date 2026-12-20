@@ -34,7 +34,7 @@ describe("boardStickers", () => {
                 sticker,
             })),
             0,
-            FOUR_PLAYER,
+            { firstDealerSeat: 0, mode: FOUR_PLAYER },
         );
 
         expect(unlabelled).toEqual([]);

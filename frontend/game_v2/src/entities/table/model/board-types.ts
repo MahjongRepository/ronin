@@ -35,6 +35,7 @@ interface BoardCenterInfo {
  * plate is hovered; its own position's is empty.
  */
 interface BoardNameplate {
+    readonly position: SeatPosition;
     readonly name: string;
     /** The seat wind's letter (`E`) and name (`East`). */
     readonly wind: string;
@@ -123,6 +124,7 @@ interface TileCounts {
 type NorthTile = Pick<DiscardTile, "face" | "tileId">;
 
 interface BoardPlayerDisplay {
+    readonly position: SeatPosition;
     readonly hand: readonly HandTile[];
     readonly drawnTile?: HandTile;
     /** Each meld laid out, oldest first. */

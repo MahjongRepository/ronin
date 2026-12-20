@@ -5,7 +5,7 @@ import {
     type CalloutKind,
     boardCallouts,
 } from "@/entities/table";
-import { type GameMode } from "@/shared/game-mode";
+import { type GameMode, type Seating } from "@/shared/game-mode";
 
 /** Every call the board shows, one of which the story may show at every seat at once. */
 const CALLOUT_KINDS: readonly CalloutKind[] = [
@@ -108,14 +108,14 @@ function storyCalls(
 export function storyCallouts(
     call: StoryCall | null,
     state: BoardDisplayState,
-    mode: GameMode,
+    seating: Seating,
 ): BoardCallouts | null {
     if (call === null) {
         return null;
     }
     return {
         announced: true,
-        items: boardCallouts(storyCalls(call, state), 0, mode),
+        items: boardCallouts(storyCalls(call, state), 0, seating),
         key: call,
     };
 }

@@ -5,7 +5,7 @@ import {
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import { type TableEvent, type TableState } from "@/entities/table/model/types";
-import { type GameMode } from "@/shared/game-mode";
+import { type Seating } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
 import { ABORTIVE_DRAW_TYPE, MELD_TYPE, type MeldType, ROUND_RESULT_TYPE } from "@/shared/protocol";
 
@@ -105,11 +105,11 @@ export function eventCalls(event: TableEvent, after: TableState): readonly Call[
 export function boardCallouts(
     calls: readonly Call[],
     bottomSeat: number,
-    mode: GameMode,
+    seating: Seating,
 ): BoardCallout[] {
     return calls.map(({ kind, seat }) => ({
         kind,
         label: t(CALLOUT_LABELS[kind]),
-        position: seatPosition(bottomSeat, seat, mode),
+        position: seatPosition(seating, bottomSeat, seat),
     }));
 }
