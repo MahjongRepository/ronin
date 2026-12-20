@@ -19,6 +19,7 @@ class FakeWebSocket {
     binaryType = "blob";
     readyState = 0;
     closed = false;
+    answersPings = false;
     sent: Uint8Array[] = [];
     onopen: ((event: Event) => void) | null = null;
     onmessage: ((event: MessageEvent) => void) | null = null;
@@ -44,6 +45,9 @@ class FakeWebSocket {
 
     send(data: Uint8Array): void {
         this.sent.push(data);
+        if (this.answersPings) {
+            receivePong(this);
+        }
     }
 
     close(): void {
@@ -85,6 +89,8 @@ function socketOnClock(): {
     const clock = new ManualClock();
     const closes: [number, string][] = [];
     const ws = connectedSocket(closes, {}, steadyClockOn(clock));
+    ws.answersPings = true;
+    receivePong(ws);
     return { clock, closes, ws };
 }
 
@@ -251,6 +257,33 @@ describe("GameSocket pings", () => {
         expect(ws.sent).toHaveLength(2);
     });
 
+    it("reports a connection that stops answering its pings as lost well before a long turn's silence limit", () => {
+        const { clock, closes, ws } = pingingSocket();
+        socket?.setSilenceLimit(625_000);
+        answerPings(clock, ws, [10, 10]);
+        clock.advanceTo(2 * PING_INTERVAL_MS);
+        ws.receiveFrame();
+
+        advanceInSteps(clock, 45_000);
+        expect(closes).toEqual([]);
+
+        advanceInSteps(clock, 50_000);
+        expect(ws.closed).toBe(true);
+        expect(closes).toEqual([[1006, "pings_unanswered"]]);
+    });
+
+    it("keeps a connection whose pong waited out a device's sleep", () => {
+        const { clock, closes, ws } = pingingSocket();
+        socket?.setSilenceLimit(625_000);
+
+        clock.stepWall(120_000);
+        clock.advanceTo(PING_INTERVAL_MS);
+        receivePong(ws);
+        clock.advanceTo(PING_INTERVAL_MS * 3);
+
+        expect(closes).toEqual([]);
+    });
+
     it("reports a server that answers its pings but sends nothing else past the silence limit as silent", () => {
         const { clock, closes, ws } = pingingSocket();
         socket?.setSilenceLimit(2 * PING_INTERVAL_MS);
@@ -281,6 +314,13 @@ function pingingSocket(): {
         steadyClockOn(clock),
     );
     return { clock, closes, messages, roundTrips, ws };
+}
+
+function advanceInSteps(clock: ManualClock, until: number): void {
+    for (let at = clock.elapsedNow() + 10; at < until; at += 10) {
+        clock.advanceTo(at);
+    }
+    clock.advanceTo(until);
 }
 
 function receivePong(ws: FakeWebSocket): void {

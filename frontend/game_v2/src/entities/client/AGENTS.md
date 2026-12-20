@@ -48,7 +48,8 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - A snapshot or re-sent opening naming the wait of a submitted decision leaves it submitted: a wait is never answered
   twice.
 - **Silence and round trip** are `GameSocket`'s (`shared/websocket`). The silence limit is `serverSilenceLimitMs`,
-  which copies none of the backend's pacing; the round trip is page IO in `PlayUi`, never client state.
+  which copies none of the backend's pacing; the round trip is page IO in `PlayUi`, never client state. The limit grows
+  with the turn timer, so a dead connection is told apart by its unanswered pings instead, whatever the timer.
 
 ## The opening screen
 

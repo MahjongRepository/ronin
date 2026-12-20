@@ -34,6 +34,10 @@ export type ConnectSocket = (url: string, handlers: SocketHandlers) => GameConne
 
 /** The close the silence watchdog reports: what a browser reports for a connection lost without a close frame. */
 const SERVER_SILENT_CLOSE = { code: CLOSE_CODE.ABNORMAL, reason: "server_silent" } as const;
+const PINGS_UNANSWERED_CLOSE = {
+    code: CLOSE_CODE.ABNORMAL,
+    reason: "pings_unanswered",
+} as const;
 
 /**
  * The silence a socket waits for until the client sets its limit from a wait the server names: the client's own bound
@@ -45,6 +49,7 @@ export const PING_INTERVAL_MS = 5000;
 const ROUND_TRIP_SAMPLES = 5;
 /** An unanswered ping this old is taken as lost (the server's rate limit drops a ping unanswered), and pinged anew. */
 const LOST_PING_MS = 30_000;
+const UNANSWERED_PINGS_LIMIT_MS = LOST_PING_MS + SILENCE_CHECK_INTERVAL_MS;
 
 type DecodedFrame =
     | { readonly ok: true; readonly message: Record<string, unknown> }
@@ -90,6 +95,8 @@ export class GameSocket implements GameConnection {
     private cancelWatchdog: CancelTimer | null = null;
     private cancelPing: CancelTimer | null = null;
     private pingSentAt: number | null = null;
+    private pingsUnansweredSince: number | null = null;
+    private unansweredAtLastCheck = false;
     private roundTrips: readonly number[] = [];
 
     constructor(url: string, handlers: SocketHandlers, clock: Clock = browserClock) {
@@ -128,12 +135,14 @@ export class GameSocket implements GameConnection {
     }
 
     private receive(data: unknown): void {
+        this.unansweredAtLastCheck = false;
         const frame = decodeFrame(data);
         if (frame.ok && isPong(frame.message)) {
             this.takePong();
             return;
         }
         this.lastFrameAt = this.clock.now();
+        this.pingsUnansweredSince = this.pingSentAt === null ? null : this.lastFrameAt;
         if (frame.ok) {
             this.handlers.onMessage(frame.message);
         } else {
@@ -145,12 +154,14 @@ export class GameSocket implements GameConnection {
         const now = this.clock.now();
         if (this.pingSentAt === null || now - this.pingSentAt >= LOST_PING_MS) {
             this.pingSentAt = now;
+            this.pingsUnansweredSince ??= now;
             this.send(buildPingMessage());
         }
         this.cancelPing = this.clock.setTimer(PING_INTERVAL_MS, () => this.ping());
     }
 
     private takePong(): void {
+        this.pingsUnansweredSince = null;
         if (this.pingSentAt === null) {
             return;
         }
@@ -162,13 +173,27 @@ export class GameSocket implements GameConnection {
 
     private armWatchdog(): void {
         this.cancelWatchdog = this.clock.setTimer(SILENCE_CHECK_INTERVAL_MS, () => {
-            if (this.clock.now() - this.lastFrameAt <= this.silenceLimitMs) {
+            const lost = this.lostConnection();
+            if (lost === null) {
                 this.armWatchdog();
                 return;
             }
             this.ws.close();
-            this.finish(SERVER_SILENT_CLOSE.code, SERVER_SILENT_CLOSE.reason);
+            this.finish(lost.code, lost.reason);
         });
+    }
+
+    private lostConnection(): typeof SERVER_SILENT_CLOSE | typeof PINGS_UNANSWERED_CLOSE | null {
+        const now = this.clock.now();
+        if (now - this.lastFrameAt > this.silenceLimitMs) {
+            return SERVER_SILENT_CLOSE;
+        }
+        const unanswered =
+            this.pingsUnansweredSince !== null &&
+            now - this.pingsUnansweredSince >= UNANSWERED_PINGS_LIMIT_MS;
+        const pongHadTimeToArriveAfterWake = this.unansweredAtLastCheck;
+        this.unansweredAtLastCheck = unanswered;
+        return unanswered && pongHadTimeToArriveAfterWake ? PINGS_UNANSWERED_CLOSE : null;
     }
 
     private finish(code: number, reason: string): void {
