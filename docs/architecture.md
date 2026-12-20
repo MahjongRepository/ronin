@@ -222,7 +222,7 @@ flowchart LR
 
 | Area | Where the mode becomes behaviour |
 |---|---|
-| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the standby bot levels its seats offer (none for sanma), the stored type, the names |
+| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the standby bot levels its seats offer (none for sanma), the stored type, the names. Three places list the modes or their stored types by hand: the create tiles (`CREATE_TILES`, `lobby/ui.ts`), the history filter (`HISTORY_GAME_TYPES`, `history/state.ts`) and the name and wind of each stored type (`game-types.ts`) |
 | Lobby server | `gameserver.Mode` (`backend/lobby/internal/gameserver/mode.go`): the seat count and whether standby bots may play it. A room holds it from its creation, and its follow room keeps it |
 | Game creation | `backend/game/internal/server/create.go`: the body's `mode` becomes a `play.Ruleset` |
 | Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Sanma` the settings (`backend/game/AGENTS.md`, Rulesets) |
