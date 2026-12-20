@@ -207,22 +207,15 @@ function playerRowTemplate(
     player: PlayerInfo,
 ): TemplateResult {
     const { label, tone } = seatStatus(player);
-    const me = isMe(state, player);
     const kickable = offersKick(state, player);
     const confirmingKick = kickable && state.kickCandidate === player.name;
+    const me = isMe(state, player);
     return html`
-        <div class="room-player-item ${me ? "me" : ""}">
+        <div class="room-player-item ${me ? "me" : ""}" aria-current=${me ? "true" : nothing}>
             <span class="room-player-status room-seat-mark person" role="img" title=${label} aria-label=${label}>
                 ${initialOf(player.name)}
             </span>
             <span class="room-player-name">${player.name}</span>
-            ${
-                me
-                    ? html`
-                          <span class="room-player-badge you">${t("room.badge.you")}</span>
-                      `
-                    : nothing
-            }
             ${confirmingKick ? kickConfirmTemplate(state, actions, player) : seatTrailing(player, label, tone)}
             ${kickable && !confirmingKick ? kickAskTemplate(state, actions, player) : nothing}
         </div>
@@ -351,7 +344,6 @@ function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
             <div class="room-player-item me">
                 <span class="room-player-status room-seat-mark person">${initialOf(playerName)}</span>
                 <span class="room-player-name">${playerName}</span>
-                <span class="room-player-badge you">${t("room.badge.you")}</span>
                 <span class="room-player-badge room-player-badge--unconfirmed" aria-hidden="true">${t("room.seat.host")}</span>
             </div>
             ${Array.from({ length: ROOM_SEATS - 1 }, () => openSeat)}

@@ -253,7 +253,6 @@
     "occupancy.replaced_by_new_connection": "このページは別のタブまたはウィンドウで開かれています。このタブは閉じてかまいません。",
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
-    "room.badge.you": "あなた",
     "room.cancel_ready": "準備完了を取り消す",
     "room.chat.now_host": "あなたがホストになりました",
     "room.chat.player_joined": "{name}が参加しました",

@@ -264,7 +264,6 @@
     "occupancy.replaced_by_new_connection": "This page is now open in another tab or window. You can close this one.",
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
-    "room.badge.you": "You",
     "room.cancel_ready": "Cancel ready",
     "room.chat.now_host": "You're now the host",
     "room.chat.player_joined": "{name} joined",

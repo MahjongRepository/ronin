@@ -199,7 +199,6 @@ function storybookTemplate(): TemplateResult {
                                 <div class="room-player-item me">
                                     <span class="room-player-status room-seat-mark person" role="img" title="Host" aria-label="Host">D</span>
                                     <span class="room-player-name">dev</span>
-                                    <span class="room-player-badge you">You</span>
                                     <span class="room-player-badge">Host</span>
                                 </div>
                                 <div class="room-player-item">
