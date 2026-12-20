@@ -138,6 +138,27 @@ describe("renderLobby", () => {
         expect(document.activeElement?.getAttribute("href")).toBe(roomPath("b"));
     });
 
+    it("keeps a focused Watch on its own game when the game above it ends", () => {
+        const games = ["a", "b", "c"].map((gameId) => ({
+            gameId,
+            gameType: "hanchan",
+            observeDelaySeconds: 0,
+            players: ["A", "B", "C", "D"],
+            startedAt: new Date(),
+        }));
+        const state = lobbyStateOf(ACCOUNT);
+        state.games = games;
+        const host = document.createElement("main");
+        document.body.append(host);
+        renderLobby(host, state, NO_ACTIONS);
+        host.querySelector<HTMLAnchorElement>('.current-game a[href="/play/observe/b"]')?.focus();
+
+        state.games = games.slice(1);
+        renderLobby(host, state, NO_ACTIONS);
+
+        expect(document.activeElement?.getAttribute("href")).toBe("/play/observe/b");
+    });
+
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {
         const accountHost = renderListedFor({ ...ACCOUNT, character: null });
         const guestHost = renderListedFor({ ...ACCOUNT, character: null, isGuest: true });

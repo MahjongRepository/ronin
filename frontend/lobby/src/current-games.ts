@@ -1,4 +1,5 @@
 import { type TemplateResult, html, nothing } from "lit-html";
+import { repeat } from "lit-html/directives/repeat.js";
 
 import { isRecord } from "@/api";
 import { gameTypeNameKey, gameTypeWind } from "@/game-types";
@@ -111,7 +112,11 @@ function gameRow(game: CurrentGame, now: Date): TemplateResult {
 export function currentGameRowsTemplate(games: readonly CurrentGame[]): TemplateResult {
     const now = new Date();
     return html`<ul class="current-games-list">
-        ${games.map((game) => gameRow(game, now))}
+        ${repeat(
+            games,
+            (game) => game.gameId,
+            (game) => gameRow(game, now),
+        )}
     </ul>`;
 }
 
