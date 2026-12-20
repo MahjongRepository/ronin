@@ -292,3 +292,5 @@ What happens, in order:
 6. The player draws the replacement tile. A win on it scores Rinshan Kaihou, never Haitei, and no kan is needed.
 
 Value: each North set aside is 1 han of North dora, and each dora, kan dora or ura dora indicator that points to North (a West) adds 1 more per North set aside. Like other dora they are no yaku and count nothing in a yakuman. A North kept in the hand is worth something only if an indicator points to it.
+
+Tenpai: a wait with all four copies in the player's own hand or melds is no tenpai, and Norths set aside do not count toward those copies.

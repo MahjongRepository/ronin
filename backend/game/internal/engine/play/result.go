@@ -97,7 +97,6 @@ type FourRiichi struct {
 	Hands []ShownHand
 }
 
-// FourKans is the fourth kan of the round, not all by one seat, whose replacement discard passed.
 type FourKans struct{}
 
 // TripleRon is three seats declaring ron on Discarder's Tile. Hands are the declaring seats'

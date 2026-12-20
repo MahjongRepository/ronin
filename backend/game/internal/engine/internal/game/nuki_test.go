@@ -138,20 +138,35 @@ func closedKansThenNuki(t *testing.T, g game.Game, s tile.Seat, quads ...string)
 	return script(t, g, act(s, nukiOffers(g, s)[0]))
 }
 
-func TestNuki_WhenTwoSeatsMadeFourKans_ShouldAbortTheRoundWithoutAReplacementDraw(t *testing.T) {
-	w := testkit.StartWall{Hands: [tile.MaxSeats][]tile.TileID{
-		copies(t, 0, "33335555z13579s"), slices.Concat(copies(t, 0, "66667777z2468p"), []tile.TileID{north(t, 0)}), sanmaJunk(t, 1),
-	}}
+func TestNuki_WhenTwoSeatsMadeFourKans_ShouldEndTheRoundOnAPassOrARonWithoutAReplacementDraw(t *testing.T) {
+	declarer, waiting := seat(t, 1), seat(t, 2)
+	w := testkit.StartWall{
+		Hands: [tile.MaxSeats][]tile.TileID{
+			copies(t, 0, "33335555z13579s"),
+			slices.Concat(copies(t, 0, "66667777z2468p"), []tile.TileID{north(t, 0)}),
+			slices.Concat(copies(t, 1, "123789p123s"), copies(t, 1, "99s"), copies(t, 1, "44z")),
+		},
+		Rinshan: copies(t, 0, "1111m"),
+	}
 	g := sanmaBegun(t, w, noStart())
 	for _, quad := range []string{"3z", "5z"} {
 		g, _ = script(t, g, act(seat(t, 0), play.KanAction(play.KanClosed, tileOf(t, 0, quad))))
 	}
 
 	g, _ = discardDrawn(t, g, 1)
-	_, events := closedKansThenNuki(t, g, seat(t, 1), "6z", "7z")
+	g, declared := closedKansThenNuki(t, g, declarer, "6z", "7z")
+	assertEqual(t, "events of the nuki", testkit.EventKinds(declared), []string{"nuki_declared"})
+	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(waiting))
 
-	assertEqual(t, "events", testkit.EventKinds(events), []string{"nuki_declared", "round_ended"})
-	assertEqual(t, "result", roundResult(t, events), play.RoundResult(play.Abortive{Kind: play.FourKans{}}))
+	_, passed := script(t, g, act(waiting, play.PassAction()))
+	assertEqual(t, "events of the pass", testkit.EventKinds(passed), []string{"round_ended"})
+	assertEqual(t, "result of the pass", roundResult(t, passed), play.RoundResult(play.Abortive{Kind: play.FourKans{}}))
+
+	_, robbed := script(t, g, act(waiting, play.RonAction()))
+	assertEqual(t, "events of the ron", testkit.EventKinds(robbed), []string{"round_ended"})
+	win := firstWin(t, robbed)
+	assertEqual(t, "winner", win.Winner, waiting)
+	assertEqual(t, "payer", win.Loser, play.Some(declarer))
 }
 
 func TestNuki_WhenOneSeatMadeFourKans_ShouldPlayOnWithAReplacementDraw(t *testing.T) {
