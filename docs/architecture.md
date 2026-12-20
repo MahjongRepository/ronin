@@ -232,11 +232,13 @@ lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with
 
 ## Bot games
 
-`POST /api/lobby/bot-games {level}` starts a game of the user and three standby bots of the level in one request
-and answers the user's handoff, the fields of `game_starting`; the lobby page goes straight from its tile to the
-game page. The user is placed by the same occupancy rules as a room join and claimed until the start settles. A
-user who already plays gets their live game's handoff instead, and any other refusal is a JSON error that starts
-nothing. The game is never remembered for a follow room.
+`POST /api/lobby/bot-games` starts a game of the user and three bots in one request and answers the user's handoff,
+the fields of `game_starting`; the lobby page goes straight from its tile to the game page. The body is either
+`{level}`, three standby bots of the level with no table settings sent, or `{table, bots, tsumogiri}`, the complete
+table settings and picks that add up to three. A mix of the two is refused as `invalid_body`. The user is placed
+by the same occupancy rules as a room join and claimed until the start settles. A user who already plays
+gets their live game's handoff instead, and any other refusal is a JSON error that starts nothing. The game is
+never remembered for a follow room.
 
 ## Bot standby
 
@@ -277,7 +279,7 @@ sequenceDiagram
     participant SM as Manager
     actor P as Each player
 
-    C->>T: StartGame(players, options: AI players, fixed seats, a room's table settings)
+    C->>T: StartGame(players, options: AI players, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
     T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?}

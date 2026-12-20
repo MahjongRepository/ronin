@@ -107,3 +107,59 @@ func TestBotGame_WhenTheUserSitsAtATable_ShouldKeepTheSeatAndLeaveTheBotsIdle(t 
 	send(t, table, map[string]any{"type": "start_game", "bots": map[string]int{"medium": 3}, "tsumogiri": 0})
 	readMessageOfType(t, table, "game_starting")
 }
+
+func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-medium-0"))
+	for i := range 2 {
+		lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, fmt.Sprintf("ai-hard-%d", i)), "hard"))
+	}
+
+	started := alice.PostJSON(botGamesPath, map[string]any{
+		"table": map[string]any{"timer": "5+10", "live_delay_minutes": 5, "hints": false},
+		"bots":  map[string]int{"medium": 1, "hard": 2}, "tsumogiri": 0,
+	})
+
+	if started.Status != http.StatusCreated {
+		t.Fatalf("start = %d %s, want 201", started.Status, started.Body)
+	}
+	gameServer.mu.Lock()
+	created := gameServer.created[0]
+	gameServer.mu.Unlock()
+	names := map[string]bool{}
+	for _, p := range created.Players {
+		names[p.Name] = true
+	}
+	wantNames := map[string]bool{"alice": true, "ai-medium-0": true, "ai-hard-0": true, "ai-hard-1": true}
+	if diff := cmp.Diff(wantNames, names); diff != "" {
+		t.Errorf("players sent to the game server (-want +got):\n%s", diff)
+	}
+	created.Authorization, created.Players = "", nil
+	want := createdGame{TurnSeconds: new(5), BankSeconds: new(10), ObserveDelaySeconds: new(300), Hints: new(false)}
+	if diff := cmp.Diff(want, created); diff != "" {
+		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
+	}
+}
+
+func TestBotGame_WhenAskedForThreeTsumogiri_ShouldStartWithNoBotStandingBy(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+
+	started := alice.PostJSON(botGamesPath, map[string]any{
+		"table": map[string]any{"timer": "10+20", "live_delay_minutes": 5, "hints": true},
+		"bots":  map[string]int{}, "tsumogiri": 3,
+	})
+
+	if started.Status != http.StatusCreated {
+		t.Fatalf("start = %d %s, want 201", started.Status, started.Body)
+	}
+	gameServer.mu.Lock()
+	created := gameServer.created[0]
+	gameServer.mu.Unlock()
+	if len(created.Players) != 1 || created.NumAIPlayers != 3 {
+		t.Errorf("sent %d players and %d AI players, want 1 and 3", len(created.Players), created.NumAIPlayers)
+	}
+}

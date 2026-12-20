@@ -21,14 +21,46 @@ const (
 	botsUnavailable = "bots_unavailable"
 )
 
+type botPicks struct {
+	Bots      map[BotLevel]int `json:"bots"`
+	Tsumogiri int              `json:"tsumogiri"`
+}
+
+func (p botPicks) botCount() int {
+	count := 0
+	for _, ofLevel := range p.Bots {
+		count += ofLevel
+	}
+
+	return count
+}
+
+func (p botPicks) seatCount() int {
+	return p.botCount() + p.Tsumogiri
+}
+
+func (p botPicks) fitTheOpenSeats() bool {
+	if p.Tsumogiri < 0 || p.Tsumogiri > totalSeats-1 {
+		return false
+	}
+
+	for level, count := range p.Bots {
+		if (level != BotMedium && level != BotHard) || count < 0 || count > totalSeats-1 {
+			return false
+		}
+	}
+
+	return p.seatCount() <= totalSeats-1
+}
+
 type roomRequest struct {
-	Type       string           `json:"type"`
-	Ready      *bool            `json:"ready"`
-	Text       *string          `json:"text"`
-	PlayerName *string          `json:"player_name"`
-	Bots       map[BotLevel]int `json:"bots"`
-	Tsumogiri  int              `json:"tsumogiri"`
-	Table      *tableChange     `json:"table"`
+	botPicks
+
+	Type       string       `json:"type"`
+	Ready      *bool        `json:"ready"`
+	Text       *string      `json:"text"`
+	PlayerName *string      `json:"player_name"`
+	Table      *tableChange `json:"table"`
 }
 
 func parseRoomRequest(data []byte, receiveErr error) (roomRequest, string) {
@@ -57,27 +89,10 @@ func (req roomRequest) isValid() bool {
 	case "leave_room":
 		return true
 	case "start_game":
-		return req.fitsTheOpenSeats()
+		return req.fitTheOpenSeats()
 	default:
 		return false
 	}
-}
-
-func (req roomRequest) fitsTheOpenSeats() bool {
-	asked := req.Tsumogiri
-	if req.Tsumogiri < 0 || req.Tsumogiri > totalSeats-1 {
-		return false
-	}
-
-	for level, count := range req.Bots {
-		if (level != BotMedium && level != BotHard) || count < 0 || count > totalSeats-1 {
-			return false
-		}
-
-		asked += count
-	}
-
-	return asked <= totalSeats-1
 }
 
 func isLeave(status websocket.StatusCode) bool {
@@ -391,18 +406,13 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string, req roomRequest) (
 
 	r.transitioning = true
 	s.roomsChangedLocked()
-	asked := 0
-	for _, count := range req.Bots {
-		asked += count
-	}
-
-	if asked+req.Tsumogiri != r.numAIPlayers() {
+	if req.seatCount() != r.numAIPlayers() {
 		s.reopenLocked(r, seatsChanged)
 		return nil, nil, nil
 	}
 
 	claimed := s.claimBotsLocked(req.Bots)
-	if len(claimed) < asked {
+	if len(claimed) < req.botCount() {
 		s.reopenLocked(r, botsUnavailable)
 		return nil, nil, nil
 	}

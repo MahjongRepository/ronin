@@ -224,7 +224,7 @@ such a leaf.
   a leave there only marks the seat departed for the game being created.
 * The table settings (timer, live delay, hints) belong to the room, set at its creation and sent in every room
   state message. `seating/table_settings.go` holds the closed choices and the standard set, and turns them into
-  the seconds `POST /games` takes; bot games and tournaments send none. Only the owner changes them
+  the seconds `POST /games` takes; a bot game asked by level alone and a tournament send none. Only the owner changes them
   (`change_settings`), and the message names only the changed fields, so quick clicks never undo each other.
   A real change clears every ready flag, so nobody plays under settings they did not accept; a change to the
   values already set is silent. A transitioning room refuses it, so the game plays on what the start read.
@@ -254,7 +254,7 @@ such a leaf.
 ## Bot games
 
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
-  three bots and the user in one locked step, so a join or a second request meanwhile is refused as
+  asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
   `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.
 * The start has its own deadline, short enough that a withdrawal still fits the shutdown drain, and ignores the
   request's cancellation: a user who closes the page mid-start finds the game under the
