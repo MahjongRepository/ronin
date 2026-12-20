@@ -60,6 +60,26 @@ describe("apiGet", () => {
         expect(await apiGet("/api/lobby/rooms")).toEqual({ error: "network_error", ok: false });
     });
 
+    it("answers a network error when the server never answers", async () => {
+        const deadline = new AbortController();
+        vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(
+                (_path: string, init?: RequestInit) =>
+                    new Promise<Response>((_resolve, reject) => {
+                        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+                    }),
+            ),
+        );
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        const result = apiGet("/api/lobby/rooms");
+        deadline.abort();
+
+        expect(await result).toEqual({ error: "network_error", ok: false });
+    });
+
     it("sends a 401 to the login page with the current path and query as next", async () => {
         history.replaceState(null, "", "/games?page=2");
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(401, { error: "x" })));

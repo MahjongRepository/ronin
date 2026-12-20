@@ -11,6 +11,7 @@ export const API_ERROR = {
 } as const;
 
 const HTTP_UNAUTHORIZED = 401;
+const DEFAULT_ANSWER_TIMEOUT_MS = 30_000;
 const NETWORK_FAILURE: ApiResult = { error: API_ERROR.NETWORK, ok: false };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -75,7 +76,8 @@ function failedResult(response: Response, body: unknown): ApiResult {
 }
 
 async function send(path: string, init: RequestInit): Promise<ApiResult> {
-    const response = await fetchResponse(path, init);
+    const signal = init.signal ?? AbortSignal.timeout(DEFAULT_ANSWER_TIMEOUT_MS);
+    const response = await fetchResponse(path, { ...init, signal });
     if (response === null) {
         return NETWORK_FAILURE;
     }
