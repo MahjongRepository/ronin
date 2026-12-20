@@ -113,6 +113,16 @@ function storybookTemplate(): TemplateResult {
                     </button>
                 </div>
             </div>
+            <div class="last-table">
+                <h3 class="last-table-title">Last table</h3>
+                <p class="last-table-about">
+                    <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
+                    <span class="lobby-room-label"><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">0 min delay</span><span class="lobby-room-label-part">Hints off</span></span>
+                </p>
+                <p class="last-table-shortage">Hard: 0 of 1 free</p>
+                <p class="last-table-warning room-live-warning">Spectators see all hands live.</p>
+                <button type="button" class="secondary last-table-btn" disabled>Play again</button>
+            </div>
         </section>
 
         <section class="lobby-section storybook-section">

@@ -263,6 +263,119 @@
     color: var(--lobby-tile-hint);
 }
 
+.last-table {
+    display: grid;
+    grid-template:
+        "title shortage button" auto
+        "about about button" auto
+        "warning warning button" auto / auto minmax(0, 1fr) auto;
+    column-gap: 1.25rem;
+    align-items: center;
+    margin-block: -1.75rem 2.5rem;
+    padding: 0.75rem 1rem 0.75rem 1.25rem;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+
+    @media (width >= 1280px) {
+        grid-template:
+            "title . button" auto
+            "about shortage button" auto
+            "about warning button" auto / minmax(0, 1fr) auto auto;
+    }
+
+    @media (width <= 768px) {
+        grid-template:
+            "title shortage" auto
+            "about about" auto
+            "warning warning" auto
+            "button button" auto / auto minmax(0, 1fr);
+        column-gap: 0.75rem;
+        padding: 0.75rem;
+    }
+
+    @media (width <= 576px) {
+        margin-block: -1.25rem 2rem;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.last-table--seated:not(:hover, :focus-within) {
+    opacity: 0.6;
+}
+
+.last-table-title {
+    grid-area: title;
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--ronin-text-secondary);
+}
+
+.last-table-about {
+    grid-area: about;
+    display: grid;
+    gap: 0.125rem;
+}
+
+.last-table-mix {
+    font-family: var(--ronin-font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--pico-h3-color);
+}
+
+.last-table-mix-part {
+    white-space: nowrap;
+
+    &:not(:last-child)::after {
+        content: "+";
+        margin-left: 0.3em;
+    }
+}
+
+.last-table-shortage {
+    grid-area: shortage;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ronin-text-secondary);
+}
+
+.last-table-warning {
+    grid-area: warning;
+
+    @media (width >= 1280px) {
+        text-align: right;
+    }
+}
+
+.last-table-btn {
+    grid-area: button;
+    width: auto;
+    min-height: var(--ronin-touch-target);
+    margin: 0;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    border-color: var(--ronin-control-border);
+
+    &:disabled {
+        background: transparent;
+        border-color: var(--ronin-border);
+    }
+
+    @media (width <= 768px) {
+        margin-top: 0.625rem;
+    }
+}
+
 .lobby-room-list,
 .current-games-list,
 .lobby-tournament-list {

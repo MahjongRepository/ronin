@@ -237,4 +237,4 @@ function tableSummaryTemplate(
     `;
 }
 
-export { tableControlsTemplate, tableSettingsTemplate, tableSummaryTemplate };
+export { liveWarningText, tableControlsTemplate, tableSettingsTemplate, tableSummaryTemplate };

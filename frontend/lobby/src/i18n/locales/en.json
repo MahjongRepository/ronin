@@ -143,9 +143,25 @@
     "lobby.action.return_to_game": "Return to game",
     "lobby.action.return_to_game_hint": "Continue playing in this tab",
     "lobby.back_to_table": "Back to your table",
-    "lobby.error.bots_unavailable": "The three bots of this level aren't all free right now. Try again in a moment.",
+    "lobby.error.bots_unavailable": "The bots for this game aren't all free right now. Try again in a moment.",
     "lobby.error.create_failed": "Couldn't open a table. Try again.",
     "lobby.error.start_failed": "Couldn't start the game. Try again.",
+    "lobby.last_table.hard_short": "Hard: {free} of {needed} free",
+    "lobby.last_table.medium_short": "Medium: {free} of {needed} free",
+    "lobby.last_table.mix_hard": {
+        "one": "{count} Hard",
+        "other": "{count} Hard"
+    },
+    "lobby.last_table.mix_medium": {
+        "one": "{count} Medium",
+        "other": "{count} Medium"
+    },
+    "lobby.last_table.mix_tsumogiri": {
+        "one": "{count} Tsumogiri",
+        "other": "{count} Tsumogiri"
+    },
+    "lobby.last_table.play_again": "Play again",
+    "lobby.last_table.title": "Last table",
     "lobby.maintenance.text": "New games will be back in about an hour. Thanks for your patience.",
     "lobby.maintenance.title": "A short maintenance break",
     "lobby.notice.table_gone": "That table is no longer open: its game started or everyone left.",

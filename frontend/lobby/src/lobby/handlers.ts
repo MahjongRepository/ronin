@@ -18,6 +18,7 @@ import {
 } from "@/lobby/state";
 import { OCCUPANCY_TEXT, isOccupancyCode } from "@/occupancy-errors";
 import { handOverCreatedRoom } from "@/room/created-room";
+import { type LastTable } from "@/room/last-table";
 import { type BotLevel, type RoomConfig, parseRoomConfig } from "@/room/state";
 import { savedTableStore } from "@/room/table-settings";
 import {
@@ -179,10 +180,10 @@ function openBotGame(
     });
 }
 
-export async function playWithBots(
+export async function startBotGame(
     state: LobbyState,
     context: LobbyViewContext,
-    level: BotLevel,
+    request: { readonly level: BotLevel } | LastTable,
 ): Promise<void> {
     if (state.creating !== null || state.botGame !== null) {
         return;
@@ -196,7 +197,7 @@ export async function playWithBots(
     context.render();
     const result = await apiPost(
         "/api/lobby/bot-games",
-        { level },
+        request,
         AbortSignal.timeout(BOT_GAME_ANSWER_TIMEOUT_MS),
     );
     if (!isCurrent()) {

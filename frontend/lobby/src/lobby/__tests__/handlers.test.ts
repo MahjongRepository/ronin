@@ -9,6 +9,7 @@ import { STANDARD_TABLE, type TableSettings, savedTableStore } from "@/room/tabl
 const NO_ACTIONS = {
     createRoom: () => {},
     pickCharacter: () => {},
+    playLastTable: () => {},
     playWithBots: () => {},
     reloadAccount: () => {},
     retryGames: () => {},

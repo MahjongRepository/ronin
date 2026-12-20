@@ -134,8 +134,9 @@ height, which keeps the chat's draft, scroll position and auto-scroll without ad
 
 ## Bot shortcut
 
-The home page's "play with 3 bots" tiles start the game with one request (`POST /api/lobby/bot-games`) and open no
-room: the click puts the game page's loader over the lobby at once, so the user sees lobby, loader, board.
+The home page's "play with 3 bots" tiles and its last table's "Play again" start the game with one request
+(`POST /api/lobby/bot-games`) and open no room: the click puts the game page's loader over the lobby at once, so the
+user sees lobby, loader, board.
 
 * A refused start takes the loader down and says why on the lobby; the server decides every refusal. So does one
   unanswered past the page's deadline, longer than the server's; if its game exists, the feed offers Return.
@@ -143,6 +144,10 @@ room: the click puts the game page's loader over the lobby at once, so the user 
   restore drops the loader.
 * A tile is disabled while its level has fewer than three idle bots, a count the lobby feed's games
   message carries as `bots_available`.
+* The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
+  `game_starting` confirms its own start of a table with three bots: the bots the start sent, and the settings of that
+  moment, since a `settings_changed` may arrive after the click. "Play again" sends it whole and is disabled
+  while a level has fewer idle bots than the mix needs.
 
 ## Conventions
 

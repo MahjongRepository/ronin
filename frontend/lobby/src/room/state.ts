@@ -28,6 +28,11 @@ const TSUMOGIRI = "tsumogiri";
 
 type SeatPick = BotLevel | typeof TSUMOGIRI;
 
+interface BotPicks {
+    readonly bots: Readonly<Partial<BotCounts>>;
+    readonly tsumogiri: number;
+}
+
 interface RoomSettings {
     readonly bots: BotCounts;
     readonly tsumogiri: number;
@@ -100,6 +105,7 @@ interface RoomState {
     botsAvailable: BotCounts;
     startFailure: string | null;
     startPending: boolean;
+    startPicks: BotPicks | null;
     tab: RoomTab;
     table: TableSettings | null;
     savedTable: TableSettings | null;
@@ -143,6 +149,7 @@ function createRoomState(
         socket: null,
         startFailure: null,
         startPending: false,
+        startPicks: null,
         tab: "players",
         table,
         tableSavedTimer: null,
@@ -441,6 +448,7 @@ export {
     hasEnded,
     isChatShown,
     isConnectionLost,
+    isCount,
     isMe,
     isSeated,
     moveClosedSeatPicks,
@@ -459,6 +467,7 @@ export {
 export type {
     BotCounts,
     BotLevel,
+    BotPicks,
     ConnectionStatus,
     GameReopen,
     PageError,

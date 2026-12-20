@@ -7,6 +7,7 @@ import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
+import { fillOtherSeats, lastTableStore } from "@/room/last-table";
 import {
     BOT_LEVELS,
     PAGE_ERROR,
@@ -260,13 +261,17 @@ function sendStartGame(state: RoomState, render: RenderRoom): void {
             ([, count]) => count !== 0,
         ),
     );
+    const picks = { bots, tsumogiri: countPicks(state, TSUMOGIRI) };
     state.startFailure = null;
-    state.startPending = state.socket.send({
-        bots,
-        tsumogiri: countPicks(state, TSUMOGIRI),
-        type: "start_game",
-    });
+    state.startPicks = picks;
+    state.startPending = state.socket.send({ ...picks, type: "start_game" });
     render();
+}
+
+function rememberTable({ startPending, startPicks, table }: RoomState): void {
+    if (startPending && startPicks !== null && table !== null && fillOtherSeats(startPicks)) {
+        lastTableStore.save({ ...startPicks, table });
+    }
 }
 
 function buildMessageHandlers(
@@ -388,6 +393,7 @@ function buildMessageHandlers(
             endPage(PAGE_ERROR.GAME_START_INVALID);
             return;
         }
+        rememberTable(state);
         cancelJoinRetry(state);
         state.handedOff = true;
         dismissLobbyDialogs();

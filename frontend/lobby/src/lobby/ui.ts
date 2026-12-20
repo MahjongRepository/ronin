@@ -12,19 +12,30 @@ import {
     type LobbyState,
     SHORTCUT_BOT_COUNT,
     type SeatedTable,
+    findBotShortage,
     needsCharacter,
     roomPath,
     seatedTable,
     shownRooms,
 } from "@/lobby/state";
-import { BOT_LEVELS, type BotCounts, type BotLevel, ROOM_SEATS } from "@/room/state";
-import { tableLabelParts } from "@/room/table-settings";
+import { type LastTable } from "@/room/last-table";
+import {
+    BOT_LEVELS,
+    type BotCounts,
+    type BotLevel,
+    ROOM_SEATS,
+    type SeatPick,
+    TSUMOGIRI,
+} from "@/room/state";
+import { tableLabelParts, tableSummaryParts } from "@/room/table-settings";
+import { liveWarningText } from "@/room/table-settings-ui";
 import { seatNamesTemplate } from "@/seat-names";
 import { gameLoaderTemplate } from "@/session";
 
 export interface LobbyActions {
     readonly createRoom: () => void;
     readonly pickCharacter: (character: CharacterId) => void;
+    readonly playLastTable: () => void;
     readonly playWithBots: (level: BotLevel) => void;
     readonly reloadAccount: () => void;
     readonly retryGames: () => void;
@@ -35,6 +46,7 @@ interface ActionsView {
     readonly botsAvailable: BotCounts | null;
     readonly creating: boolean;
     readonly held: boolean;
+    readonly lastTable: LastTable | null;
     readonly maintenance: boolean;
     readonly playing: boolean;
     readonly returning: boolean;
@@ -141,6 +153,74 @@ function botsIntroTemplate(held: boolean, maintenance: boolean): TemplateResult 
     </div>`;
 }
 
+const MIX_PART = {
+    hard: "lobby.last_table.mix_hard",
+    medium: "lobby.last_table.mix_medium",
+    tsumogiri: "lobby.last_table.mix_tsumogiri",
+} as const satisfies Readonly<Record<SeatPick, MessageKey>>;
+
+const BOTS_SHORT = {
+    hard: "lobby.last_table.hard_short",
+    medium: "lobby.last_table.medium_short",
+} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
+
+function settingsLabelTemplate(parts: readonly string[]): TemplateResult {
+    return html`<span class="lobby-room-label"
+        >${parts.map((part) => html`<span class="lobby-room-label-part">${part}</span>`)}</span
+    >`;
+}
+
+function mixParts({ bots, tsumogiri }: LastTable): string[] {
+    const counts: { readonly count: number; readonly pick: SeatPick }[] = [
+        ...BOT_LEVELS.toReversed().map((level) => ({ count: bots[level] ?? 0, pick: level })),
+        { count: tsumogiri, pick: TSUMOGIRI },
+    ];
+    return counts
+        .filter(({ count }) => count > 0)
+        .map(({ count, pick }) => t(MIX_PART[pick], { count }));
+}
+
+function shortageText(last: LastTable, botsAvailable: BotCounts | null): string | null {
+    const shortage = botsAvailable === null ? null : findBotShortage(last, botsAvailable);
+    return shortage === null
+        ? null
+        : t(BOTS_SHORT[shortage.level], { free: shortage.free, needed: shortage.needed });
+}
+
+function lastTableTemplate(
+    last: LastTable,
+    view: ActionsView,
+    actions: LobbyActions,
+): TemplateResult {
+    const short = findBotShortage(last, view.botsAvailable) !== null;
+    return html`<section
+        class="last-table${view.seated ? " last-table--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
+        aria-labelledby="last-table-title"
+        ?inert=${view.held}
+    >
+        <h2 id="last-table-title" class="last-table-title">${t("lobby.last_table.title")}</h2>
+        <p id="last-table-about" class="last-table-about">
+            <span class="last-table-mix"
+                >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
+            >
+            ${settingsLabelTemplate(tableSummaryParts(last.table))}
+        </p>
+        <p id="last-table-shortage" class="last-table-shortage">
+            ${shortageText(last, view.botsAvailable) ?? nothing}
+        </p>
+        <p class="last-table-warning room-live-warning">${liveWarningText(last.table) ?? nothing}</p>
+        <button
+            type="button"
+            class="secondary last-table-btn"
+            aria-describedby="last-table-about last-table-shortage"
+            ?disabled=${view.maintenance || view.creating || short}
+            @click=${actions.playLastTable}
+        >
+            ${t("lobby.last_table.play_again")}
+        </button>
+    </section>`;
+}
+
 function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResult {
     function submitCreate(event: SubmitEvent): void {
         event.preventDefault();
@@ -176,7 +256,8 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
                 </span>
             </button>
         </form>
-    </div>`;
+    </div>
+        ${view.playing || view.lastTable === null ? nothing : lastTableTemplate(view.lastTable, view, actions)}`;
 }
 
 function joinTemplate(
@@ -205,9 +286,7 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
     return html`<li class="lobby-room-row${isMine ? " lobby-room-row--mine" : ""}">
         <span class="lobby-room-lead">
             <span class="lobby-table-name">${room.name}</span>
-            <span class="lobby-room-label"
-                >${tableLabelParts(room.table).map((part) => html`<span class="lobby-room-label-part">${part}</span>`)}</span
-            >
+            ${settingsLabelTemplate(tableLabelParts(room.table))}
         </span>
         ${seatNamesTemplate(room.players.map((player) => (player.isBot ? null : player.name)))}
         ${joinTemplate(room, isMine, playing)}
@@ -286,6 +365,7 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
                 botsAvailable: state.botsAvailable,
                 creating: state.creating !== null,
                 held,
+                lastTable: state.lastTable,
                 maintenance: state.maintenance,
                 playing: state.liveGame.playing,
                 returning: state.liveGame.returning,

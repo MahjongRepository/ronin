@@ -10,7 +10,7 @@ import {
     loadAccount,
     loadRooms,
     pickCharacter,
-    playWithBots,
+    startBotGame,
 } from "@/lobby/handlers";
 import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
@@ -94,7 +94,12 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
     const actions = {
         createRoom: () => void createRoom(state, context),
         pickCharacter: (character: CharacterId) => void pickCharacter(state, context, character),
-        playWithBots: (level: BotLevel) => void playWithBots(state, context, level),
+        playLastTable: () => {
+            if (state.lastTable !== null) {
+                void startBotGame(state, context, state.lastTable);
+            }
+        },
+        playWithBots: (level: BotLevel) => void startBotGame(state, context, { level }),
         reloadAccount: () => void loadAccount(state, context),
         retryGames: () => gamesFeed?.retry(),
         returnToGame: () => void returnToGame(state.liveGame, context),

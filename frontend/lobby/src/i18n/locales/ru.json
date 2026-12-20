@@ -155,9 +155,31 @@
     "lobby.action.return_to_game": "Вернуться в игру",
     "lobby.action.return_to_game_hint": "Продолжить в этой вкладке",
     "lobby.back_to_table": "К своему столу",
-    "lobby.error.bots_unavailable": "Сейчас нет трёх свободных ботов этого уровня. Попробуйте чуть позже.",
+    "lobby.error.bots_unavailable": "Сейчас свободны не все боты для этой игры. Попробуйте чуть позже.",
     "lobby.error.create_failed": "Не удалось создать стол. Попробуйте ещё раз.",
     "lobby.error.start_failed": "Не удалось начать игру. Попробуйте ещё раз.",
+    "lobby.last_table.hard_short": "Сильные: свободно {free} из {needed}",
+    "lobby.last_table.medium_short": "Средние: свободно {free} из {needed}",
+    "lobby.last_table.mix_hard": {
+        "few": "{count} сильных",
+        "many": "{count} сильных",
+        "one": "{count} сильный",
+        "other": "{count} сильных"
+    },
+    "lobby.last_table.mix_medium": {
+        "few": "{count} средних",
+        "many": "{count} средних",
+        "one": "{count} средний",
+        "other": "{count} средних"
+    },
+    "lobby.last_table.mix_tsumogiri": {
+        "few": "{count} цумогири",
+        "many": "{count} цумогири",
+        "one": "{count} цумогири",
+        "other": "{count} цумогири"
+    },
+    "lobby.last_table.play_again": "Сыграть ещё раз",
+    "lobby.last_table.title": "Прошлый стол",
     "lobby.maintenance.text": "Новые игры вернутся примерно через час. Спасибо за терпение.",
     "lobby.maintenance.title": "Небольшой технический перерыв",
     "lobby.notice.table_gone": "Этот стол уже закрыт: игра началась или все игроки ушли.",

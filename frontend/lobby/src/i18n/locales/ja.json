@@ -137,9 +137,22 @@
     "lobby.action.return_to_game": "対局に戻る",
     "lobby.action.return_to_game_hint": "このタブで対局を続ける",
     "lobby.back_to_table": "自分の卓へ戻る",
-    "lobby.error.bots_unavailable": "このレベルのボットは現在3体そろっていません。しばらくしてからもう一度お試しください。",
+    "lobby.error.bots_unavailable": "この対局のボットは現在そろっていません。しばらくしてからもう一度お試しください。",
     "lobby.error.create_failed": "卓を作成できませんでした。もう一度お試しください。",
     "lobby.error.start_failed": "対局を開始できませんでした。もう一度お試しください。",
+    "lobby.last_table.hard_short": "上級の空き：{needed}体中{free}体",
+    "lobby.last_table.medium_short": "中級の空き：{needed}体中{free}体",
+    "lobby.last_table.mix_hard": {
+        "other": "上級{count}体"
+    },
+    "lobby.last_table.mix_medium": {
+        "other": "中級{count}体"
+    },
+    "lobby.last_table.mix_tsumogiri": {
+        "other": "ツモ切り{count}体"
+    },
+    "lobby.last_table.play_again": "もう一度対局",
+    "lobby.last_table.title": "前回の卓",
     "lobby.maintenance.text": "新しい対局はおよそ1時間後に再開予定です。しばらくお待ちください。",
     "lobby.maintenance.title": "ただいまメンテナンス中です",
     "lobby.notice.table_gone": "その卓はもう開いていません。ゲームが始まったか、全員が退席しました。",

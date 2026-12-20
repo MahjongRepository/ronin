@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mountLobbyView } from "@/lobby";
 import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
+import { type LastTable, lastTableStore } from "@/room/last-table";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
 
 type ShowGames = (games: [], bots: { hard: number; medium: number }) => void;
@@ -37,7 +38,14 @@ function tile(): HTMLButtonElement | null {
     return host.querySelector<HTMLButtonElement>('.lobby-bots-btn[data-level="medium"]');
 }
 
+const LAST_TABLE: LastTable = {
+    bots: { medium: 2 },
+    table: { hints: false, live_delay_minutes: 0, timer: "3+5" },
+    tsumogiri: 1,
+};
+
 beforeEach(async () => {
+    lastTableStore.save(LAST_TABLE);
     vi.stubGlobal(
         "fetch",
         vi.fn(async (path: string, init?: RequestInit) => {
@@ -67,6 +75,7 @@ afterEach(() => {
     showGames = null;
     settleStart = null;
     document.body.replaceChildren();
+    localStorage.clear();
     sessionStorage.clear();
     vi.useRealTimers();
     vi.restoreAllMocks();
@@ -100,6 +109,15 @@ describe("the bot shortcut", () => {
         expect(host.querySelector("#page-loader")).toBeNull();
         expect(tile()).not.toBeNull();
         expect(nav.inert).toBe(false);
+    });
+
+    it("starts the last table again with its settings and bots", () => {
+        host.querySelector<HTMLButtonElement>(".last-table-btn")?.click();
+
+        expect(host.querySelector("#page-loader")).not.toBeNull();
+        expect(fetch).toHaveBeenLastCalledWith("/api/lobby/bot-games", expect.anything());
+        const request = vi.mocked(fetch).mock.lastCall?.[1];
+        expect(JSON.parse(String(request?.body))).toEqual(LAST_TABLE);
     });
 
     it("gives the lobby back when the start is never answered", async () => {

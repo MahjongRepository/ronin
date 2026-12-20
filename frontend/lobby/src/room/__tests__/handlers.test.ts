@@ -15,6 +15,7 @@ import {
     handleMessage,
     reconnectOnResume,
 } from "@/room/handlers";
+import { lastTableStore } from "@/room/last-table";
 import { type SeatPick, canAct, createRoomState, isConnectionLost } from "@/room/state";
 
 function buildRoom() {
@@ -269,6 +270,82 @@ describe("buildMessageHandlers seat picks", () => {
                 [3, "hard"],
             ]),
         );
+    });
+});
+
+describe("the last table", () => {
+    const host = { is_bot: false, is_owner: true, name: "Alice", ready: true };
+    const guest = { is_bot: false, is_owner: false, name: "Bob", ready: true };
+    const bot = { is_bot: true, is_owner: false, name: "ai", ready: true };
+    const hintsOn = { hints: true, live_delay_minutes: 5, timer: "10+20" };
+    const hintsOff = { ...hintsOn, hints: false };
+
+    function startTable(
+        players: object[],
+        settings: object,
+        answerBeforeStart: Record<string, unknown> | null = null,
+    ): void {
+        const { handlers, state } = buildRoom();
+        state.connectionStatus = "connected";
+        state.socket = new LobbySocket(vi.fn(), vi.fn());
+        vi.spyOn(state.socket, "send").mockReturnValue(true);
+        const room = { can_start: true, players };
+        handleMessage(handlers, {
+            ...room,
+            is_owner: true,
+            player_name: "Alice",
+            settings: { ...settings, table: hintsOn },
+            type: "room_joined",
+        });
+        buildActionCallbacks(state, vi.fn(), vi.fn()).handleStartGame();
+        handleMessage(handlers, {
+            ...room,
+            settings: { ...settings, table: hintsOff },
+            type: "settings_changed",
+        });
+        if (answerBeforeStart !== null) {
+            handleMessage(handlers, answerBeforeStart);
+        }
+        handleMessage(handlers, {
+            game_client_url: "/play",
+            game_id: "game-1",
+            game_ticket: "ticket-1",
+            seat_version: 0,
+            type: "game_starting",
+            ws_url: "ws://game/ws/game-1",
+        });
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        localStorage.clear();
+        sessionStorage.clear();
+    });
+
+    test("is remembered with the bots the host started and the settings the game runs on", () => {
+        startTable([host, bot, bot, bot], { bots: { hard: 2 }, tsumogiri: 1 });
+
+        expect(lastTableStore.load()).toEqual({
+            bots: { hard: 2 },
+            table: hintsOff,
+            tsumogiri: 1,
+        });
+    });
+
+    test("is not remembered from a table with a guest or a refused start", () => {
+        startTable([host, guest, bot, bot], { bots: { hard: 2 }, tsumogiri: 0 });
+        startTable(
+            [host, bot, bot, bot],
+            { bots: { hard: 2 }, tsumogiri: 1 },
+            { message: "bots_unavailable", type: "error" },
+        );
+
+        expect(lastTableStore.load()).toBeNull();
     });
 });
 
