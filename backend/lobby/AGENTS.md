@@ -226,6 +226,7 @@ such a leaf.
   a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
   Standby bots play four seats only, so a pick of one in a room whose mode takes none is refused to the owner
   alone as an invalid message, as is a pick for a seat the mode does not have.
+  A bot account joining such a room as a member is refused as `room_full`, whatever seats are open.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.

@@ -412,6 +412,22 @@ func TestSanmaRoom_WhenTheOwnerPicksAStandbyBotOrAFourthSeat_ShouldRefuseIt(t *t
 	}
 }
 
+func TestSanmaRoom_WhenABotAccountJoins_ShouldRefuseItAsFull(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	roomID := createRoom(t, signedIn(t, lobby, "alice"), map[string]string{"mode": "sanma"})
+
+	bot, status := lobby.NewClient(t).Dial("/ws/rooms/"+roomID, http.Header{"X-Api-Key": {lobby.CreateBot(t, "ai-joining")}})
+	if bot == nil {
+		t.Fatalf("bot's room handshake = %d, want an upgrade", status)
+	}
+	if diff := cmp.Diff(refusal("room_full"), lobbytest.ReadJSON(t, bot)); diff != "" {
+		t.Errorf("bot joining as a member (-want +got):\n%s", diff)
+	}
+	if code := lobbytest.ReadClose(t, bot); code != 4000 {
+		t.Errorf("joining bot's close = %d, want 4000", code)
+	}
+}
+
 func TestCredentialRevocation_WhenTheUserLogsOut_ShouldCloseTheirLobbySocketWith4001(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	alice := signedIn(t, lobby, "alice")

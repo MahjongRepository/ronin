@@ -224,7 +224,7 @@ What the rest of the system depends on:
   that many idle standby bots of each level, all or none, and calls the shared `seating.StartGame` (Game start).
   The tsumogiri picks become the game's AI seats, and the table settings its timer, observe delay and hints.
   Standby bots play four-player games only, so in a sanma room a pick of a medium or hard bot is refused to the
-  owner alone as an invalid message and changes nothing.
+  owner alone as an invalid message and changes nothing, and a bot account that joins one is refused as `room_full`.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.

@@ -135,6 +135,10 @@ func (s *Seating) joinRoom(ctx context.Context, c *socket.Conn, roomID string) b
 			return refusal
 		}
 
+		if c.Principal.IsBot && !r.mode.TakesStandbyBots() {
+			return roomFull
+		}
+
 		return s.seatLocked(r, c)
 	})
 	switch {
