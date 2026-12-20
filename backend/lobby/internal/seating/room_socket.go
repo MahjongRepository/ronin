@@ -28,6 +28,7 @@ type roomRequest struct {
 	PlayerName *string          `json:"player_name"`
 	Bots       map[BotLevel]int `json:"bots"`
 	Tsumogiri  int              `json:"tsumogiri"`
+	Table      *tableChange     `json:"table"`
 }
 
 func parseRoomRequest(data []byte, receiveErr error) (roomRequest, string) {
@@ -51,6 +52,8 @@ func (req roomRequest) isValid() bool {
 		return req.Text != nil && socket.IsChatText(*req.Text)
 	case "kick_player":
 		return req.PlayerName != nil && *req.PlayerName != ""
+	case "change_settings":
+		return req.Table != nil && !req.Table.isEmpty() && req.Table.isValid()
 	case "leave_room":
 		return true
 	case "start_game":
@@ -214,6 +217,8 @@ func (s *Seating) serveRoomRequests(ctx context.Context, c *socket.Conn, roomID 
 			s.chat(c, roomID, *req.Text)
 		case "kick_player":
 			s.kick(c, roomID, *req.PlayerName)
+		case "change_settings":
+			s.changeSettings(c, roomID, *req.Table)
 		case "leave_room":
 			c.Close(statusNormal, "")
 			return true
@@ -297,6 +302,39 @@ func (s *Seating) kick(c *socket.Conn, roomID, username string) {
 	s.broadcastLocked(r, s.roomStateLocked(r, "player_kicked", map[string]any{"player_name": username}), nil)
 }
 
+func (s *Seating) changeSettings(c *socket.Conn, roomID string, change tableChange) {
+	s.mu.Lock()
+	defer s.unlock()
+
+	r, ok := s.rooms[roomID]
+	switch {
+	case !ok || r.memberOf(c) == nil:
+		sendError(c, notInRoom)
+		return
+	case r.transitioning:
+		sendError(c, roomTransition)
+		return
+	case r.host().conn != c:
+		sendError(c, notOwner)
+		return
+	}
+
+	table := change.mergedOnto(r.settings.Table)
+	if table == r.settings.Table {
+		return
+	}
+
+	r.settings.Table = table
+	for _, m := range r.members() {
+		m.ready = false
+	}
+
+	s.roomsChangedLocked()
+	s.logAfterUnlock(s.log.Info, "room settings changed", "room_id", roomID, "owner", c.Principal.Username,
+		"timer", table.Timer, "live_delay_minutes", table.LiveDelayMinutes, "hints", table.Hints)
+	s.broadcastLocked(r, s.roomStateLocked(r, "settings_changed", nil), nil)
+}
+
 func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID string, req roomRequest) bool {
 	maintenance, err := db.MaintenanceMode(ctx, s.db)
 	switch {
@@ -314,7 +352,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 		return false
 	}
 
-	gameID, err := s.StartGame(ctx, players, req.Tsumogiri, false)
+	gameID, err := s.StartGame(ctx, players, StartOptions{NumAIPlayers: req.Tsumogiri, table: &r.settings.Table})
 	s.ReleaseBots(claimed)
 
 	s.mu.Lock()
@@ -325,7 +363,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 		return false
 	}
 
-	s.rememberGameLocked(gameID, r, roomSettings{Bots: req.Bots, Tsumogiri: req.Tsumogiri})
+	s.rememberGameLocked(gameID, r, roomSettings{Bots: req.Bots, Tsumogiri: req.Tsumogiri, Table: r.settings.Table})
 	s.removeRoomLocked(r)
 	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "bots", socket.Usernames(claimed))
 	return true

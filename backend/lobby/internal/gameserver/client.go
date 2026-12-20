@@ -144,6 +144,11 @@ type NewGame struct {
 	Players      []NewGamePlayer `json:"players"`
 	NumAIPlayers int             `json:"num_ai_players"`
 	FixedSeats   bool            `json:"fixed_seats,omitzero"`
+
+	TurnSeconds         *int  `json:"turn_seconds,omitempty"`
+	BankSeconds         *int  `json:"bank_seconds,omitempty"`
+	ObserveDelaySeconds *int  `json:"observe_delay_seconds,omitempty"`
+	Hints               *bool `json:"hints,omitempty"`
 }
 
 // CreateGame asks for a pending game: nil on 201, ErrSecretRefused on 401, a *RefusedError on another

@@ -34,15 +34,21 @@ func (e *StartError) Error() string {
 	return "game start failed: " + e.Reason
 }
 
+type StartOptions struct {
+	NumAIPlayers int
+	FixedSeats   bool
+	table        *tableSettings
+}
+
 // StartGame creates a game for the players under a fresh id and tickets, sends each game_starting and a 1000
 // close, and answers the id; any outcome invalidates their open joins first, and a failure is a *StartError.
-func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPlayers int, fixedSeats bool) (string, error) {
+func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, options StartOptions) (string, error) {
 	principals := make([]*account.Principal, len(players))
 	for i, p := range players {
 		principals[i] = p.Principal
 	}
 
-	gameID, handoffs, err := s.createGame(ctx, principals, numAIPlayers, fixedSeats)
+	gameID, handoffs, err := s.createGame(ctx, principals, options)
 	if err != nil {
 		return "", err
 	}
@@ -55,7 +61,7 @@ func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, numAIPl
 }
 
 func (s *Seating) createGame(
-	ctx context.Context, players []*account.Principal, numAIPlayers int, fixedSeats bool,
+	ctx context.Context, players []*account.Principal, options StartOptions,
 ) (string, []gameserver.Handoff, error) {
 	gameID := uuid.New().String()
 	userIDs := make([]string, len(players))
@@ -73,7 +79,11 @@ func (s *Seating) createGame(
 		return "", nil, &StartError{Reason: internalError}
 	}
 
-	game := gameserver.NewGame{GameID: gameID, NumAIPlayers: numAIPlayers, FixedSeats: fixedSeats}
+	game := gameserver.NewGame{GameID: gameID, NumAIPlayers: options.NumAIPlayers, FixedSeats: options.FixedSeats}
+	if options.table != nil {
+		options.table.applyTo(&game)
+	}
+
 	for _, p := range players {
 		entry := gameserver.NewGamePlayer{Name: p.Username, UserID: p.UserID, GameTicket: newTicket()}
 		if character, ok := characters[p.UserID]; ok {

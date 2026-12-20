@@ -15,7 +15,11 @@
       }
     ],
     "num_ai_players": 2,
-    "fixed_seats": true
+    "fixed_seats": true,
+    "turn_seconds": 60,
+    "bank_seconds": 0,
+    "observe_delay_seconds": 0,
+    "hints": false
   },
   "response": {
     "status": 201,

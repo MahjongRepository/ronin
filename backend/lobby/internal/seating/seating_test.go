@@ -21,7 +21,11 @@ type createdGame struct {
 		UserID     string `json:"user_id"`
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
-	NumAIPlayers int `json:"num_ai_players"`
+	NumAIPlayers        int   `json:"num_ai_players"`
+	TurnSeconds         *int  `json:"turn_seconds"`
+	BankSeconds         *int  `json:"bank_seconds"`
+	ObserveDelaySeconds *int  `json:"observe_delay_seconds"`
+	Hints               *bool `json:"hints"`
 }
 
 type fakeGameServer struct {
@@ -221,7 +225,7 @@ func TestOccupancy_WhenAJoinLookupGoesStaleDuringAGameStart_ShouldNotAdmitTheLat
 		t.Fatalf("claimed %d bots, want 1", len(claimed))
 	}
 
-	_, err := seats.StartGame(t.Context(), claimed, 3, false)
+	_, err := seats.StartGame(t.Context(), claimed, seating.StartOptions{NumAIPlayers: 3})
 	if err != nil {
 		t.Fatalf("start the game: %v", err)
 	}

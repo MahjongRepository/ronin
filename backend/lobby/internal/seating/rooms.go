@@ -54,11 +54,10 @@ var (
 	}
 )
 
-// roomSettings are the game settings a room's game started with, which its follow room offers again: bot
-// counts per level, not seats, since the game server seats everyone by the seed.
 type roomSettings struct {
 	Bots      map[BotLevel]int `json:"bots"`
 	Tsumogiri int              `json:"tsumogiri"`
+	Table     tableSettings    `json:"table"`
 }
 
 type member struct {
@@ -82,7 +81,7 @@ type room struct {
 	createdAt     time.Time
 	seats         [totalSeats]*member
 	kicked        map[string]struct{}
-	settings      *roomSettings
+	settings      roomSettings
 	holdFor       map[string]struct{}
 	holdTimer     *time.Timer
 	arrivals      int
@@ -263,11 +262,12 @@ func pickRoomName(taken map[string]struct{}) string {
 }
 
 type roomSummary struct {
-	ID      string       `json:"room_id"`
-	Name    string       `json:"name"`
-	Count   int          `json:"player_count"`
-	AICount int          `json:"num_ai_players"`
-	Players []listedSeat `json:"players"`
+	ID      string        `json:"room_id"`
+	Name    string        `json:"name"`
+	Count   int           `json:"player_count"`
+	AICount int           `json:"num_ai_players"`
+	Players []listedSeat  `json:"players"`
+	Table   tableSettings `json:"table"`
 }
 
 type listedSeat struct {
@@ -275,7 +275,7 @@ type listedSeat struct {
 	IsBot bool   `json:"is_bot"`
 }
 
-func (s *Seating) createRoomLocked(settings *roomSettings, holdFor map[string]struct{}) *room {
+func (s *Seating) createRoomLocked(settings roomSettings, holdFor map[string]struct{}) *room {
 	taken := map[string]struct{}{}
 	for _, r := range s.rooms {
 		taken[r.name] = struct{}{}
@@ -295,16 +295,16 @@ func (s *Seating) createRoomLocked(settings *roomSettings, holdFor map[string]st
 	return r
 }
 
-func (s *Seating) roomName(roomID string) (string, bool) {
+func (s *Seating) roomNameAndTable(roomID string) (string, tableSettings, bool) {
 	s.mu.Lock()
 	defer s.unlock()
 
 	r, ok := s.rooms[roomID]
 	if !ok {
-		return "", false
+		return "", tableSettings{}, false
 	}
 
-	return r.name, true
+	return r.name, r.settings.Table, true
 }
 
 func (s *Seating) listedRoomsLocked() []roomSummary {
@@ -320,7 +320,9 @@ func (s *Seating) listedRoomsLocked() []roomSummary {
 		}
 
 		ai := r.numAIPlayers()
-		rooms = append(rooms, roomSummary{ID: r.id, Name: r.name, Count: totalSeats - ai, AICount: ai, Players: seats})
+		rooms = append(rooms, roomSummary{
+			ID: r.id, Name: r.name, Count: totalSeats - ai, AICount: ai, Players: seats, Table: r.settings.Table,
+		})
 	}
 
 	slices.SortFunc(rooms, func(a, b roomSummary) int { return s.rooms[a.ID].createdAt.Compare(s.rooms[b.ID].createdAt) })
@@ -498,8 +500,7 @@ func (s *Seating) FollowRoom(gameID, userID string) (string, bool) {
 		return "", false
 	}
 
-	settings := game.settings
-	r := s.createRoomLocked(&settings, maps.Clone(game.humans))
+	r := s.createRoomLocked(game.settings, maps.Clone(game.humans))
 	game.followRoomID = r.id
 	roomID := r.id
 	r.holdTimer = time.AfterFunc(followRoomHold, func() { s.endHold(roomID) })

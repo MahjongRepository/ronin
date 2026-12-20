@@ -93,12 +93,7 @@ func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTic
 	alice := signedIn(t, lobby, "alice")
 	bob := signedIn(t, lobby, "bob")
 
-	created := alice.PostJSON("/api/lobby/rooms", struct{}{})
-	if created.Status != http.StatusCreated {
-		t.Fatalf("create a room = %d %s, want 201", created.Status, created.Body)
-	}
-
-	roomID, _ := created.JSON(t)["room_id"].(string)
+	roomID := createRoom(t, alice, struct{}{})
 	owner := joinRoom(t, alice, roomID)
 	guest := joinRoom(t, bob, roomID)
 	start := map[string]any{"type": "start_game", "bots": map[string]int{"medium": 1}, "tsumogiri": 1}
@@ -156,6 +151,89 @@ func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTic
 	}
 	if game.Authorization != "Bearer test-internal-secret" || game.NumAIPlayers != 1 {
 		t.Errorf("creation bearer %q with %d AI players, want the internal bearer and 1", game.Authorization, game.NumAIPlayers)
+	}
+}
+
+func createRoom(t *testing.T, owner *lobbytest.Client, body any) string {
+	t.Helper()
+	created := owner.PostJSON("/api/lobby/rooms", body)
+	if created.Status != http.StatusCreated {
+		t.Fatalf("create a room = %d %s, want 201", created.Status, created.Body)
+	}
+
+	roomID, _ := created.JSON(t)["room_id"].(string)
+	return roomID
+}
+
+func tableOf(message map[string]any) any {
+	settings, _ := message["settings"].(map[string]any)
+	return settings["table"]
+}
+
+func TestChangeSettings_WhenTheOwnerChangesOneField_ShouldReachTheGuestAndClearReady(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	alice := signedIn(t, lobby, "alice")
+	roomID := createRoom(t, alice, struct{}{})
+	owner := joinRoom(t, alice, roomID)
+	guest := joinRoom(t, signedIn(t, lobby, "bob"), roomID)
+	send(t, guest, map[string]any{"type": "set_ready", "ready": true})
+	if readMessageOfType(t, owner, "player_ready_changed")["can_start"] != true {
+		t.Fatal("the room cannot start with its guest ready")
+	}
+
+	send(t, owner, map[string]any{"type": "change_settings", "table": map[string]any{"timer": "3+5"}})
+
+	changed := readMessageOfType(t, guest, "settings_changed")
+	want := map[string]any{"timer": "3+5", "live_delay_minutes": float64(5), "hints": true}
+	if diff := cmp.Diff(want, tableOf(changed)); diff != "" {
+		t.Errorf("table the guest is told (-want +got):\n%s", diff)
+	}
+	if changed["can_start"] != false {
+		t.Error("the room can still start, want the guest's ready flag cleared")
+	}
+}
+
+func TestChangeSettings_WhenAGuestSendsIt_ShouldBeRefusedAsNotOwner(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	alice := signedIn(t, lobby, "alice")
+	roomID := createRoom(t, alice, struct{}{})
+	joinRoom(t, alice, roomID)
+	guest := joinRoom(t, signedIn(t, lobby, "bob"), roomID)
+
+	send(t, guest, map[string]any{"type": "change_settings", "table": map[string]any{"hints": false}})
+
+	if diff := cmp.Diff(refusal("not_owner"), lobbytest.ReadJSON(t, guest)); diff != "" {
+		t.Errorf("answer to the guest (-want +got):\n%s", diff)
+	}
+}
+
+func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+	table := map[string]any{"timer": "60+0", "live_delay_minutes": float64(0), "hints": false}
+	owner := joinRoom(t, alice, createRoom(t, alice, map[string]any{"table": table}))
+
+	send(t, owner, map[string]any{"type": "start_game", "bots": map[string]int{}, "tsumogiri": 3})
+	gameID, _ := readMessageOfType(t, owner, "game_starting")["game_id"].(string)
+
+	gameServer.mu.Lock()
+	created := gameServer.created[0]
+	gameServer.mu.Unlock()
+	want := createdGame{TurnSeconds: new(60), BankSeconds: new(0), ObserveDelaySeconds: new(0), Hints: new(false)}
+	got := createdGame{
+		TurnSeconds: created.TurnSeconds, BankSeconds: created.BankSeconds,
+		ObserveDelaySeconds: created.ObserveDelaySeconds, Hints: created.Hints,
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
+	}
+
+	lobbytest.ReadClose(t, owner)
+	followRoom := alice.Get("/games/"+gameID+"/continue", nil).Header.Get("Location")
+	config := alice.Get("/api/lobby"+followRoom, nil).JSON(t)
+	if diff := cmp.Diff(any(table), config["table"]); diff != "" {
+		t.Errorf("follow room's table from %q (-want +got):\n%s", followRoom, diff)
 	}
 }
 

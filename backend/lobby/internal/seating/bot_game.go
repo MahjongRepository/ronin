@@ -84,7 +84,7 @@ func (s *Seating) startBotGame(ctx context.Context, p *account.Principal, level 
 		players = append(players, bot.Principal)
 	}
 
-	_, handoffs, err := s.createGame(ctx, players, 0, false)
+	_, handoffs, err := s.createGame(ctx, players, StartOptions{})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
 	}

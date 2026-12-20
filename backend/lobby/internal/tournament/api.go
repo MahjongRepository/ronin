@@ -185,7 +185,7 @@ func (t *Tournaments) startTable(ctx context.Context, tournamentID string, names
 		return tableResult{Error: reason}
 	}
 
-	gameID, err := t.seating.StartGame(ctx, players, 0, true)
+	gameID, err := t.seating.StartGame(ctx, players, seating.StartOptions{FixedSeats: true})
 	if err != nil {
 		reason := internalError
 		if startErr, ok := errors.AsType[*seating.StartError](err); ok {

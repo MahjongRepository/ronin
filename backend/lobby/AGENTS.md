@@ -215,16 +215,22 @@ such a leaf.
   never show it.
 * Only the owner's `start_game` starts a room's game. The owner always shows as ready, and a start checks readiness before the bot picks: a start
   with a member not ready is refused as `not_all_ready` to the owner alone, and the ready flags stay. The
-  owner's bot picks live on the owner's page while they choose; only a follow room carries picks, as its
+  owner's bot picks live on the owner's page while they choose; only a follow room carries picks, in its
   settings, which the owner's page preselects and never starts by itself. The picks
   (bots per level plus tsumogiri) must name every open seat, else the start fails as `seats_changed`;
   a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.
-* A room's start is remembered by game id for a day, in memory, with the room's humans and settings. `roomSettings` is the one model for what a follow room carries; a new game
-  setting joins it. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's
-  one follow room in one locked step, so two Confirms never open two rooms, and a late Confirm the room
+* The table settings (timer, live delay, hints) belong to the room, set at its creation and sent in every room
+  state message. `seating/table_settings.go` holds the closed choices and the standard set, and turns them into
+  the seconds `POST /games` takes; bot games and tournaments send none. Only the owner changes them
+  (`change_settings`), and the message names only the changed fields, so quick clicks never undo each other.
+  A real change clears every ready flag, so nobody plays under settings they did not accept; a change to the
+  values already set is silent. A transitioning room refuses it, so the game plays on what the start read.
+* A room's start is remembered by game id for a day, in memory, with the room's humans and settings. `roomSettings`
+  is the one model for what a follow room carries, the bot picks and the table settings; a new game setting
+  joins it. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's one follow room in one locked step, so two Confirms never open two rooms, and a late Confirm the room
   can no longer admit goes to the lobby instead of opening a second one. The room is held off the lobby's
   list until every remembered human is seated at once or its `time.AfterFunc` hold runs out. The hold
   compares the whole remembered set with the members seated now, never subtracting arrivals, so a
