@@ -324,7 +324,8 @@ formats the lobby reads.
   table for the property it needs, never which mode it is. Tile kinds and ids keep their numbers at every table.
 * An explicit wall fits one table: `play.Fixed` four players, `play.SanmaFixed` three. testkit stages both from the
   same `StartWall`, by the ruleset it is given.
-* Messages and replays list only the seats of the ruleset's table, and the replay loader refuses a seat outside it.
+* Messages and replays list only the seats of the ruleset's table. The replay loader refuses a seat outside it, a deal or
+  final standings that do not list each of its seats once, and a game mode named past the game start.
 * A `play.StartPosition` replaces East 1 with even scores. Its `RoundNumber` counts the hands played before it,
   repeats included, and picks the round's wall from a seed. `game.New` refuses a wind the ruleset never plays, a dealer or a nonzero score on
   a seat outside the table, a score that is not in whole hundreds or that busts under the ruleset, a negative count of honba or

@@ -114,6 +114,59 @@ func TestLoad_WhenASanmaRecordNamesTheFourthSeat_ShouldRefuseThatRecord(t *testi
 	}
 }
 
+func TestLoad_WhenALaterRecordDoesNotFitTheGamesTable_ShouldRefuseThatRecord(t *testing.T) {
+	seed := engine.Seed{7}
+	records := recordSteps(t, seed, playSanmaGame(t, seed))
+	packedAsTsumogiriDiscard := func(draw wire.Map) wire.Map {
+		packed, _ := draw.Int(wire.KeyPackedMove)
+		return with(draw, wire.KeyPackedMove, wire.Int(packed+tile.MaxSeats*tile.TileIDCount))
+	}
+	withTheFirstTwice := func(k wire.Key) func(wire.Map) wire.Map {
+		return func(record wire.Map) wire.Map {
+			raw, _ := record.Get(k)
+			entries := slices.Clone(raw.(wire.Array))
+			entries[1] = entries[0]
+			return with(record, k, entries)
+		}
+	}
+
+	cases := []struct {
+		name  string
+		event wire.EventType
+		edit  func(wire.Map) wire.Map
+	}{
+		{"a draw packed as a discard", wire.EventDraw, packedAsTsumogiriDiscard},
+		{"a deal of one seat twice", wire.EventRoundStarted, withTheFirstTwice(wire.KeyPlayers)},
+		{"a deal short of a seat", wire.EventRoundStarted, func(deal wire.Map) wire.Map {
+			raw, _ := deal.Get(wire.KeyPlayers)
+			return with(deal, wire.KeyPlayers, raw.(wire.Array)[1:])
+		}},
+		{"standings of one seat twice", wire.EventGameEnd, withTheFirstTwice(wire.KeyStandings)},
+		{"a game mode past the game start", wire.EventDiscard, func(discard wire.Map) wire.Map {
+			return append(slices.Clone(discard), wire.Field{Key: wire.KeyGameMode, Value: wire.Int(wire.GameModeSanma)})
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			edited := slices.Clone(records)
+			at := slices.IndexFunc(edited, func(m wire.Map) bool {
+				event, _ := m.Int(wire.KeyEventType)
+				return event == int(c.event)
+			})
+			edited[at] = c.edit(edited[at])
+			content, err := messaging.EncodeReplayRecords(edited)
+			if err != nil {
+				t.Fatalf("EncodeReplayRecords error = %v", err)
+			}
+
+			_, err = replay.Load(content)
+			if got, ok := errors.AsType[replay.LoadError](err); !ok || got.Record != at+2 {
+				t.Errorf("Load error = %v, want a LoadError at record %d", err, at+2)
+			}
+		})
+	}
+}
+
 func TestLoad_WhenARonRobsAClosedKan_ShouldNameTheKanByTheRobbedCopy(t *testing.T) {
 	robbedCopy := id(t, 35)
 	kan := play.Called{Seat: seat(t, 1), Meld: play.MeldView{

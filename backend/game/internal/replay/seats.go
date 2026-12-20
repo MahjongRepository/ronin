@@ -1,10 +1,12 @@
 package replay
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
@@ -15,6 +17,29 @@ var seatKeys = []wire.Key{
 
 var seatListKeys = []wire.Key{
 	wire.KeyHeadBumpedSeats, wire.KeyNotenSeats, wire.KeyQualifyingSeats, wire.KeyRonCallers, wire.KeyTenpaiSeats,
+}
+
+func checkLaterRecord(record wire.Map, table tile.Table) error {
+	if _, named := record.Get(wire.KeyGameMode); named {
+		return errors.New("only the game start names a game mode")
+	}
+
+	var err error
+	switch event := eventOf(record); event {
+	case play.Some(wire.EventDraw):
+		err = checkDrawSeat(record, table)
+	case play.Some(wire.EventDiscard):
+		err = checkDiscardSeat(record, table)
+	case play.Some(wire.EventRoundStarted):
+		err = checkEntryPerSeat(fieldOf(record, wire.KeyPlayers), table)
+	case play.Some(wire.EventGameEnd):
+		err = checkEntryPerSeat(fieldOf(record, wire.KeyStandings), table)
+	}
+	if err != nil {
+		return err
+	}
+
+	return checkSeats(record, table)
 }
 
 func checkSeats(record wire.Map, table tile.Table) error {
@@ -36,8 +61,6 @@ func checkFieldSeats(f wire.Field, table tile.Table) error {
 		return checkEach(f.Value, table, checkSeat)
 	case f.Key == wire.KeyScores || f.Key == wire.KeyScoreChanges:
 		return checkScoreKeys(f.Value, table)
-	case f.Key == wire.KeyPackedMove:
-		return checkMoveSeat(f.Value, table)
 	case f.Key == wire.KeyPackedMeld:
 		return checkMeldSeats(f.Value, table)
 	case f.Key == wire.KeyMelds:
@@ -52,6 +75,26 @@ func checkFieldSeats(f wire.Field, table tile.Table) error {
 		nested, _ := v.(wire.Map)
 		return checkSeats(nested, table)
 	})
+}
+
+func checkEntryPerSeat(list wire.Value, table tile.Table) error {
+	entries, _ := list.(wire.Array)
+	var listed [tile.MaxSeats]bool
+	for _, entry := range entries {
+		named, _ := entry.(wire.Map)
+		s, ok := seatField(named, wire.KeySeat)
+		if !ok || listed[s.Index()] {
+			return errors.New("an entry names no seat or one listed before it")
+		}
+
+		listed[s.Index()] = true
+	}
+
+	if len(entries) != table.SeatCount() {
+		return fmt.Errorf("%d entries at a table of %d", len(entries), table.SeatCount())
+	}
+
+	return nil
 }
 
 func checkEach(list wire.Value, table tile.Table, check func(wire.Value, tile.Table) error) error {
@@ -100,9 +143,19 @@ func checkScoreKeys(v wire.Value, table tile.Table) error {
 	return nil
 }
 
-func checkMoveSeat(v wire.Value, table tile.Table) error {
-	packed, _ := v.(wire.Int)
-	move, err := wire.UnpackDiscard(int(packed))
+func checkDrawSeat(record wire.Map, table tile.Table) error {
+	packed, _ := record.Int(wire.KeyPackedMove)
+	s, _, err := wire.UnpackDraw(packed)
+	if err != nil {
+		return err
+	}
+
+	return checkSeated(s, table)
+}
+
+func checkDiscardSeat(record wire.Map, table tile.Table) error {
+	packed, _ := record.Int(wire.KeyPackedMove)
+	move, err := wire.UnpackDiscard(packed)
 	if err != nil {
 		return err
 	}

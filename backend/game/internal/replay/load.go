@@ -64,9 +64,9 @@ func Load(content []byte) (Replay, error) {
 
 	table := r.Ruleset.Table()
 	for i, record := range records[gameStartPosition:] {
-		seatsErr := checkSeats(record, table)
-		if seatsErr != nil {
-			return Replay{}, LoadError{Record: gameStartPosition + 1 + i, Err: seatsErr}
+		recordErr := checkLaterRecord(record, table)
+		if recordErr != nil {
+			return Replay{}, LoadError{Record: gameStartPosition + 1 + i, Err: recordErr}
 		}
 
 		actions, actionsErr := recordActions(record)
