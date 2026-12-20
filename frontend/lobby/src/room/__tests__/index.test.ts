@@ -2,6 +2,7 @@ import { switchLocale } from "@ronin/shared/locale-switch";
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { t } from "@/i18n";
 import type * as LobbySocketModule from "@/lobby-socket";
 import { type SocketStatus } from "@/lobby-socket";
 import type * as PageLifetimeModule from "@/page-lifetime";
@@ -175,8 +176,8 @@ describe("mountRoomView", () => {
     test("shows a reload alert instead of a blank page when the room config is invalid", async () => {
         const host = await openRoom({ room_name: "Jade Crane", ws_url: WS_URL });
 
-        expect(alertText(host)).toContain("This table couldn't be loaded.");
-        expect(host.querySelector(".lobby-alert a")?.textContent).toBe("Reload");
+        expect(alertText(host)).toContain(t("room.error.page_setup_failed"));
+        expect(host.querySelector(".lobby-alert a")?.textContent).toBe(t("common.reload"));
         expect(mockSocketCreated).not.toHaveBeenCalled();
     });
 
@@ -245,19 +246,19 @@ describe("mountRoomView", () => {
         expect(fetch).not.toHaveBeenCalled();
         expect(mockConnect).toHaveBeenCalledExactlyOnceWith(WS_URL);
         expect(firstPaint).toMatchObject({
-            actionHint: "Connecting…",
+            actionHint: t("room.hint.connecting"),
             chat: [],
             seats: [
                 ["dev", null],
-                [undefined, "Open seat"],
-                [undefined, "Open seat"],
-                [undefined, "Open seat"],
+                [undefined, t("room.seat.open")],
+                [undefined, t("room.seat.open")],
+                [undefined, t("room.seat.open")],
             ],
-            title: "Jade Crane · Ronin Beta",
+            title: t("page.title.with_page", { page: "Jade Crane" }),
         });
         expect(readRoom(host).seats).toEqual([
-            ["rival", "Host"],
-            ["dev", "Not ready"],
+            ["rival", t("room.seat.host")],
+            ["dev", t("room.seat.not_ready")],
         ]);
     });
 
@@ -319,11 +320,11 @@ describe("mountRoomView", () => {
         expect(actionHint(host)).toBe("");
 
         capturedStatusHandler?.("disconnected");
-        expect(actionHint(host)).toBe("Reconnecting…");
+        expect(actionHint(host)).toBe(t("room.hint.reconnecting"));
 
         vi.runOnlyPendingTimers();
         capturedStatusHandler?.("connected");
-        expect(actionHint(host)).toBe("Reconnecting…");
+        expect(actionHint(host)).toBe(t("room.hint.reconnecting"));
 
         joinAsHost();
         expect(actionHint(host)).toBe("");
@@ -335,13 +336,13 @@ describe("mountRoomView", () => {
         capturedStatusHandler?.("error");
         vi.advanceTimersByTime(999);
         expect(mockConnect).toHaveBeenCalledTimes(1);
-        expect(readRoom(host)).toMatchObject({ actionHint: "Connecting…", chat: [] });
+        expect(readRoom(host)).toMatchObject({ actionHint: t("room.hint.connecting"), chat: [] });
         vi.advanceTimersByTime(1);
         expect(mockConnect).toHaveBeenCalledTimes(2);
         capturedStatusHandler?.("connected");
         joinAsHost();
 
-        expect(readRoom(host)).toMatchObject({ actionHint: "", chat: ["You joined the table"] });
+        expect(readRoom(host)).toMatchObject({ actionHint: "", chat: [t("room.chat.you_joined")] });
     });
 
     test("shows the lost connection with a reload once the reconnects of a retried join run out", async () => {
@@ -358,7 +359,7 @@ describe("mountRoomView", () => {
         expect(host.querySelector(".lobby-alert")).toBeNull();
         capturedStatusHandler?.("error");
 
-        expect(alertText(host)).toContain("The connection to the table was lost.");
+        expect(alertText(host)).toContain(t("room.connection_lost"));
     });
 
     test.each([
@@ -393,7 +394,7 @@ describe("mountRoomView", () => {
             expect(mockDisconnect).toHaveBeenCalledTimes(1);
             expect(host.querySelector(".room")).toBeNull();
             expect(host.querySelector("#page-loader")?.getAttribute("data-loading")).toBe(
-                "Loading…",
+                t("common.loading"),
             );
             expect(nav.inert).toBe(true);
 
@@ -424,8 +425,8 @@ describe("mountRoomView", () => {
         receive({ game_ticket: "ticket-1", type: "game_starting", ws_url: "ws://game/ws" });
 
         expect(replace).not.toHaveBeenCalled();
-        expect(alertText(host)).toContain("The game started, but it couldn't be opened.");
-        expect(host.querySelector(".lobby-alert a")?.textContent).toBe("Reload");
+        expect(alertText(host)).toContain(t("room.error.game_start_invalid"));
+        expect(host.querySelector(".lobby-alert a")?.textContent).toBe(t("common.reload"));
     });
 });
 
@@ -440,8 +441,8 @@ describe("mountRoomView across the back-forward cache", () => {
         capturedLifetime?.restore();
         expect(mockConnect).toHaveBeenCalledTimes(2);
         expect(mockConnect).toHaveBeenLastCalledWith(WS_URL);
-        expect(actionHint(host)).toBe("Connecting…");
-        expect(host.querySelector(".room-player-name")?.textContent).toBe("Taking a seat…");
+        expect(actionHint(host)).toBe(t("room.hint.connecting"));
+        expect(host.querySelector(".room-player-name")?.textContent).toBe(t("room.taking_seat"));
         expect(host.querySelector(".room-player-item.me, .room-chat-entry")).toBeNull();
     });
 
@@ -466,7 +467,7 @@ describe("mountRoomView across the back-forward cache", () => {
         capturedLifetime?.restore();
 
         expect(mockConnect).toHaveBeenCalledTimes(1);
-        expect(alertText(host)).toContain("open in another tab");
+        expect(alertText(host)).toContain(t("room.occupancy.replaced_by_new_connection"));
     });
 });
 
@@ -486,18 +487,21 @@ describe("mountRoomView language switch", () => {
             type: "room_joined",
         });
 
+        const joinedLineInEnglish = t("room.chat.you_joined");
+
         switchLocale("ru");
         mounted?.rerender();
 
+        expect(document.documentElement.lang).toBe("ru");
         expect(readRoom(host)).toEqual({
             actionHint: "",
-            chat: ["You joined the table"],
+            chat: [joinedLineInEnglish],
             seats: [
-                ["dev", "Хост"],
-                ["guest", "Готов"],
+                ["dev", t("room.seat.host")],
+                ["guest", t("room.seat.ready")],
             ],
-            start: "Начать игру",
-            title: "Jade Crane · Ronin Beta",
+            start: t("room.start"),
+            title: t("page.title.with_page", { page: "Jade Crane" }),
         });
         expect(mockSocketCreated).toHaveBeenCalledOnce();
         expect(mockConnect).toHaveBeenCalledOnce();

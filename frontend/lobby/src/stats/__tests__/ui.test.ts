@@ -1,5 +1,7 @@
+import { yakuName } from "@ronin/shared/yaku-names";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { type MessageKey, t } from "@/i18n";
 import { mountPlayerStatsView, mountPlayersListView, mountStatsView } from "@/stats";
 import { createPlayerStatsState, parseStats } from "@/stats/state";
 import { renderPlayerStats } from "@/stats/ui";
@@ -88,13 +90,14 @@ function labelWithoutHint(row: Element): string {
     return (row.querySelector("dt")?.textContent ?? "").replace(hint, "").trim();
 }
 
-function figures(category: Element): Map<string, string> {
-    return new Map(
+function figures(category: Element, labels: readonly MessageKey[]): (string | undefined)[] {
+    const shown = new Map(
         [...category.querySelectorAll(".stats-row, .stats-bar-row")].map((row) => [
             labelWithoutHint(row),
             row.querySelector(".stats-value")?.textContent?.trim() ?? "",
         ]),
     );
+    return labels.map((label) => shown.get(t(label)));
 }
 
 function crowdOfPlayers(count: number): object[] {
@@ -111,9 +114,9 @@ function playerNames(host: Element): string[] {
     return [...host.querySelectorAll(".stats-players tbody th a")].map((name) => name.textContent);
 }
 
-function clickColumn(host: Element, label: string): void {
+function clickColumn(host: Element, label: MessageKey): void {
     [...host.querySelectorAll<HTMLButtonElement>(".stats-sort")]
-        .find((button) => button.textContent.trim() === label)
+        .find((button) => button.textContent.trim() === t(label))
         ?.click();
 }
 
@@ -173,34 +176,41 @@ afterEach(() => {
 
 describe("renderPlayerStats", () => {
     it("derives a length's place rates, averages and win shares from its counters", () => {
-        const shown = figures(renderedCategory(HANCHAN));
+        const category = renderedCategory(HANCHAN);
 
         expect(
-            ["1st", "Top-2 rate", "Avg place", "Win rate", "Draw rate", "Avg points per round"].map(
-                (figure) => shown.get(figure),
-            ),
+            figures(category, [
+                "stats.place.first",
+                "stats.top_two_rate",
+                "stats.avg_place",
+                "stats.win_rate",
+                "stats.draw_rate",
+                "stats.points_per_round",
+            ]),
         ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "-53"]);
-        expect(["Riichi", "Open hand", "Dama"].map((share) => shown.get(share))).toEqual([
-            "50.0%",
-            "25.0%",
-            "25.0%",
-        ]);
         expect(
-            ["Avg win points", "Avg han", "Hand balance per round"].map((figure) =>
-                shown.get(figure),
-            ),
+            figures(category, ["stats.wins.riichi", "stats.wins.open", "stats.wins.dama"]),
+        ).toEqual(["50.0%", "25.0%", "25.0%"]);
+        expect(
+            figures(category, [
+                "stats.avg_win_points",
+                "stats.avg_han",
+                "stats.hand_balance_per_round",
+            ]),
         ).toEqual(["6,500", "3.50", "+100"]);
     });
 
     it("shows a dash for the per-win figures of a length without wins", () => {
-        const shown = figures(renderedCategory(HANCHAN_WITHOUT_WINS));
-
         expect(
-            ["Riichi", "Avg win turn", "Tsumo rate", "Win rate", "Tenpai at draw"].map((figure) =>
-                shown.get(figure),
-            ),
-        ).toEqual(["—", "—", "—", "0.0%", "—"]);
-        expect(shown.get("Avg win points")).toBe("—");
+            figures(renderedCategory(HANCHAN_WITHOUT_WINS), [
+                "stats.wins.riichi",
+                "stats.avg_win_turn",
+                "stats.tsumo_rate",
+                "stats.win_rate",
+                "stats.tenpai_at_draw",
+                "stats.avg_win_points",
+            ]),
+        ).toEqual(["—", "—", "—", "0.0%", "—", "—"]);
     });
 
     it("names the yaku most achieved first, ties by id", () => {
@@ -208,7 +218,7 @@ describe("renderPlayerStats", () => {
 
         expect(
             [...hanchan.querySelectorAll(".stats-yaku-name")].map((name) => name.textContent),
-        ).toEqual(["Pinfu", "Menzen Tsumo", "Riichi", "Ippatsu", "Double Riichi"]);
+        ).toEqual([12, 0, 1, 3, 8].map(yakuName));
     });
 });
 
@@ -232,7 +242,7 @@ describe("mountStatsView", () => {
         await settled();
 
         expect(window.location.pathname).toBe("/stats/players/dev");
-        expect(currentSection(host)).toBe("My stats");
+        expect(currentSection(host)).toBe(t("stats.tab.mine"));
         expect(host.querySelector(".stats-player-header h2")?.textContent).toBe("dev");
     });
 
@@ -260,18 +270,20 @@ describe("mountPlayersListView", () => {
     it("ranks hanchan players by games, re-sorts on a header click and marks your own row", async () => {
         const host = await mountedList("/stats/players");
 
-        expect(currentSection(host)).toBe("All players");
+        expect(currentSection(host)).toBe(t("stats.tab.all"));
         expect(playerNames(host)).toEqual(["dev", "amy", "bob"]);
         expect(host.querySelector(".stats-players-own a")?.getAttribute("href")).toBe(
             "/stats/players/dev",
         );
-        expect(host.querySelector('[aria-sort="descending"]')?.textContent?.trim()).toBe("Games");
-        clickColumn(host, "Avg place");
+        expect(host.querySelector('[aria-sort="descending"]')?.textContent?.trim()).toBe(
+            t("stats.players.column.games"),
+        );
+        clickColumn(host, "stats.players.column.avg_place");
         expect(playerNames(host)).toEqual(["amy", "dev", "bob"]);
         expect(host.querySelector('[aria-sort="ascending"]')?.textContent?.trim()).toBe(
-            "Avg place",
+            t("stats.players.column.avg_place"),
         );
-        clickColumn(host, "Avg place");
+        clickColumn(host, "stats.players.column.avg_place");
         expect(playerNames(host)).toEqual(["bob", "dev", "amy"]);
     });
 
@@ -288,8 +300,10 @@ describe("mountPlayersListView", () => {
         next?.click();
         expect(playerNames(host)).toEqual(["p50"]);
         expect(host.querySelector("tbody .stats-players-rank")?.textContent).toBe("51");
-        expect(host.querySelector(".stats-pager-range")?.textContent).toBe("51–51 of 51");
-        clickColumn(host, "Player");
+        expect(host.querySelector(".stats-pager-range")?.textContent).toBe(
+            t("stats.players.range", { first: 51, last: 51, total: 51 }),
+        );
+        clickColumn(host, "stats.players.column.username");
         expect(playerNames(host)[0]).toBe("p00");
     });
 

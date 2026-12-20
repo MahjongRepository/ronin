@@ -24,7 +24,7 @@ describe("describeRoomError", () => {
 
         const text = describeRoomError("server_exploded");
 
-        expect(text).toBe("Something went wrong at this table.");
+        expect(text).toBe(t("room.error.unknown"));
         expect(report).toHaveBeenCalledWith(
             "i18n error",
             expect.objectContaining({ key: "room.error.server_exploded" }),

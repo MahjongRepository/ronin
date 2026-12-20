@@ -57,7 +57,9 @@ describe("buildMessageHandlers", () => {
         handleMessage(handlers, { message: "room_transitioning", type: "error" });
         vi.advanceTimersByTime(JOIN_RETRY_DELAY_MS);
         expect(rejoin).toHaveBeenCalledTimes(2);
-        expect(state.chatMessages.map((entry) => entry.text)).toEqual(["The game is starting."]);
+        expect(state.chatMessages.map((entry) => entry.text)).toEqual([
+            t("room.error.room_transitioning"),
+        ]);
     });
 
     test("does not rejoin when a seated player is refused during the start", () => {
@@ -69,8 +71,8 @@ describe("buildMessageHandlers", () => {
 
         expect(rejoin).not.toHaveBeenCalled();
         expect(state.chatMessages.map((entry) => entry.text)).toEqual([
-            "You joined the table",
-            "The game is starting.",
+            t("room.chat.you_joined"),
+            t("room.error.room_transitioning"),
         ]);
     });
 
@@ -99,7 +101,7 @@ describe("buildMessageHandlers", () => {
 
         expect(rejoin).toHaveBeenCalledTimes(MAX_JOIN_RETRIES);
         expect(describeRoomError(state.pageError?.code)).toBe(
-            "The game didn't start in time. Reload the page to try again.",
+            t("room.error.join_retries_exhausted"),
         );
     });
 
@@ -151,7 +153,7 @@ describe("buildStatusHandler", () => {
 
         expect(canAct(state)).toBe(true);
         expect(state.reconnectAttempts).toBe(0);
-        expect(state.chatMessages.map((entry) => entry.text)).toEqual(["You joined the table"]);
+        expect(state.chatMessages.map((entry) => entry.text)).toEqual([t("room.chat.you_joined")]);
     });
 
     test("shows the lost connection once the reconnects run out", () => {
@@ -183,7 +185,9 @@ describe("buildStatusHandler", () => {
             takeSeat(handlers);
 
             expect(rejoin).toHaveBeenCalledTimes(1);
-            expect(state.chatMessages.map((entry) => entry.text)).toEqual(["You joined the table"]);
+            expect(state.chatMessages.map((entry) => entry.text)).toEqual([
+                t("room.chat.you_joined"),
+            ]);
         },
     );
 
