@@ -73,6 +73,8 @@ A page that holds a lobby socket binds it to `page-lifetime.ts`:
 
 * It releases the socket on `beforeunload`, since Firefox aborts a page's sockets as soon as a navigation
   starts, before `pagehide`, and the page would flash its lost connection state while it unloads.
+  A navigation the user stops fires no `pagehide`, so the page rejoins when they next return to it (focus or
+  visibility); until then `bindToResume` stays quiet, so one return never opens two sockets.
 * It releases it on `pagehide` and rejoins after a back-forward-cache restore, since Chromium keeps a
   cached page's socket open and answers the server's pings for it, so a user who navigates away would
   keep their seat.

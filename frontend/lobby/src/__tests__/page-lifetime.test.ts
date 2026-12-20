@@ -28,10 +28,10 @@ function showPage(persisted: boolean): void {
 
 function hidePageFor(ms: number): void {
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    document.dispatchEvent(new Event("visibilitychange"));
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
     vi.advanceTimersByTime(ms);
     visibility.mockReturnValue("visible");
-    document.dispatchEvent(new Event("visibilitychange"));
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
 }
 
 afterEach(() => {
@@ -66,6 +66,32 @@ describe("bindToPageLifetime", () => {
         expect([release.mock.calls.length, restore.mock.calls.length]).toEqual([1, 1]);
     });
 
+    it("restores once when the user returns to the page after stopping the navigation", () => {
+        const restore = vi.fn();
+        onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
+
+        window.dispatchEvent(new Event("beforeunload"));
+        expect(restore).not.toHaveBeenCalled();
+
+        window.dispatchEvent(new Event("focus"));
+        window.dispatchEvent(new Event("focus"));
+        expect(restore).toHaveBeenCalledOnce();
+    });
+
+    it("leaves the restore to the back-forward cache once the navigation went through", () => {
+        const restore = vi.fn();
+        onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
+
+        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(new Event("pagehide"));
+        window.dispatchEvent(new Event("focus"));
+        expect(restore).not.toHaveBeenCalled();
+
+        showPage(true);
+        window.dispatchEvent(new Event("focus"));
+        expect(restore).toHaveBeenCalledOnce();
+    });
+
     it("stops releasing and restoring once unbound", () => {
         const release = vi.fn();
         const restore = vi.fn();
@@ -91,5 +117,20 @@ describe("bindToResume", () => {
 
         hidePageFor(20_001);
         expect(resume).toHaveBeenCalledOnce();
+    });
+
+    it("leaves a page released by a stopped navigation to its one restore, even after a long time hidden", () => {
+        vi.useFakeTimers();
+        const restore = vi.fn();
+        const resume = vi.fn();
+        onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
+        onTestFinished(bindToResume(resume, 20_000));
+
+        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(new Event("online"));
+        hidePageFor(20_001);
+        window.dispatchEvent(new Event("focus"));
+
+        expect([restore.mock.calls.length, resume.mock.calls.length]).toEqual([1, 0]);
     });
 });
