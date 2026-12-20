@@ -57,12 +57,13 @@
     "current_games.count": {
         "other": "対局中 {count}"
     },
-    "current_games.delay_hint": "観戦は実際の対局から5分遅れで表示されます。",
+    "current_games.delay_hint": "観戦は実際の対局から5分遅れで表示されます。「ライブ」と表示された対局は遅れなしで観戦できます。",
     "current_games.elapsed_hours": "{hours}時間{minutes}分",
     "current_games.elapsed_minutes": "{minutes}分",
     "current_games.elapsed_new": "開始直後",
     "current_games.empty": "現在進行中の対局はありません",
     "current_games.empty_hint": "対局が始まると、ここに表示されます。",
+    "current_games.live": "ライブ",
     "current_games.retry": "再試行",
     "current_games.title": "進行中の対局",
     "current_games.unavailable": "現在の対局を表示できません。",

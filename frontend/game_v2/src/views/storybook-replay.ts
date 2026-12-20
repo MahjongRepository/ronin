@@ -209,6 +209,7 @@ function observesOnce(load: LoadReplay): FetchObserve {
             answer: {
                 availableInMs: 0,
                 cutoffMs: 0,
+                delayMs: 300_000,
                 ended: false,
                 gameType: GAME_TYPE.HANCHAN,
                 next: file.lines.length,

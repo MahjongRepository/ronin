@@ -108,6 +108,7 @@ function answer(
         answer: {
             availableInMs,
             cutoffMs: cutoffMs ?? (carried.length === 0 ? -availableInMs : stamp(to - 1)),
+            delayMs: 300_000,
             ended,
             gameType: GAME_TYPE.HANCHAN,
             next: from + carried.length,

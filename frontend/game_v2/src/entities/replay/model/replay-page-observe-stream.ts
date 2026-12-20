@@ -85,6 +85,7 @@ export function polled(
 export const STREAM_START: ObserveStream = {
     content: new Uint8Array(),
     cut: null,
+    delayMs: 0,
     dueAts: [],
     ended: false,
     gone: false,
@@ -168,6 +169,7 @@ export function answeredStream(
         {
             content,
             cut: null,
+            delayMs: answer.delayMs,
             dueAts,
             ended: answer.ended,
             gone: false,
@@ -220,6 +222,7 @@ export function countdownOf(answer: ObserveAnswer, at: number): ObserveCountdown
     const availableAt = at + answer.availableInMs;
     return {
         availableAt,
+        delayMs: answer.delayMs,
         gameType: answer.gameType,
         players: answer.players,
         redrawAt: nextRedraw(availableAt, at),

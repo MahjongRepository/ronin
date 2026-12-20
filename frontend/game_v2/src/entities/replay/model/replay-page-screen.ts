@@ -67,6 +67,7 @@ export interface ObserveStream {
     readonly content: Uint8Array;
     readonly progress: ReplayTimelineProgress | null;
     readonly cut: ReplayLineError | null;
+    readonly delayMs: number;
     readonly dueAts: readonly number[];
     readonly paceOffset: number | null;
     readonly pendingStickers: readonly SeatSticker[];
@@ -84,6 +85,7 @@ export interface ObserveStream {
 export interface ObserveCountdown {
     readonly players: readonly string[];
     readonly gameType: GameType | null;
+    readonly delayMs: number;
     readonly availableAt: number;
     readonly remainingMs: number;
     readonly redrawAt: number | null;

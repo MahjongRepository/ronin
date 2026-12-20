@@ -11,6 +11,7 @@ export interface CurrentGame {
     readonly gameType: string | null;
     readonly players: readonly string[];
     readonly startedAt: Date;
+    readonly observeDelaySeconds: number | null;
 }
 
 export function readNames(message: Record<string, unknown>): string[] | null {
@@ -31,7 +32,14 @@ export function readCurrentGame(message: Record<string, unknown>, at: Date): Cur
     if (gameId === null || players === null) {
         return null;
     }
-    return { gameId, gameType: readString(message, "game_type"), players, startedAt: at };
+    const { observe_delay_seconds: delay } = message;
+    return {
+        gameId,
+        gameType: readString(message, "game_type"),
+        observeDelaySeconds: typeof delay === "number" ? delay : null,
+        players,
+        startedAt: at,
+    };
 }
 
 export function readCurrentGames(message: Record<string, unknown>): CurrentGame[] {
@@ -84,6 +92,11 @@ function gameRow(game: CurrentGame, now: Date): TemplateResult {
             <time datetime=${game.startedAt.toISOString()} title=${formatTime(game.startedAt)}
                 >${formatElapsed(game.startedAt, now)}</time
             >
+            ${
+                game.observeDelaySeconds === 0
+                    ? html`<span class="current-game-live">${t("current_games.live")}</span>`
+                    : nothing
+            }
         </span>
         ${seatNamesTemplate(game.players)}
         <a

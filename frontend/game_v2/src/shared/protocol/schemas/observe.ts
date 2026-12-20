@@ -37,6 +37,7 @@ const observeAnswerSchema = z.pipe(
     z.object({
         available_in_ms: z.int().check(z.minimum(0)),
         cutoff_ms: z.int(),
+        delay_ms: z.int().check(z.minimum(0)),
         ended: z.boolean(),
         game_type: observedGameTypeSchema,
         next: z.int().check(z.minimum(0)),
@@ -49,6 +50,7 @@ const observeAnswerSchema = z.pipe(
     z.transform((raw) => ({
         availableInMs: raw.available_in_ms,
         cutoffMs: raw.cutoff_ms,
+        delayMs: raw.delay_ms,
         ended: raw.ended,
         gameType: raw.game_type,
         next: raw.next,

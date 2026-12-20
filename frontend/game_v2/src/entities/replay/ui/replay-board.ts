@@ -29,6 +29,8 @@ import { RoundList } from "./round-list";
 /** The focus key the seating's Start renders, so the page focuses it as the seating opens. */
 export const SEATING_START_FOCUS_KEY = "seating-start";
 
+const MINUTE_MS = 60_000;
+
 /** Where a page that cannot show its replay, or the game's end, sends the reader. */
 export interface ReplayLinks {
     readonly lobby: string;
@@ -169,6 +171,12 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
     })}${roundList}${toolsTemplate(props)}</div>`;
 }
 
+function liveDetail(delayMs: number): string {
+    return delayMs === 0
+        ? t("replay.observe.live_detail")
+        : t("replay.observe.delayed_detail", { count: Math.ceil(delayMs / MINUTE_MS) });
+}
+
 /** The ways back from the game's end: the lobby and the game history. */
 function endActions(lobby: string, history: string): readonly PanelAction[] {
     return [
@@ -241,7 +249,10 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         overlayKey: overlay?.kind === "seating" ? "seating" : "table",
         replay: {
             controls: controlsTemplate(props),
-            live: display.stream === "live",
+            liveDetail:
+                screen.observe !== null && display.stream === "live"
+                    ? liveDetail(screen.observe.delayMs)
+                    : null,
             marksTsumogiri: screen.showTsumogiri,
             observed: observing,
             status: ReplayStatus({
@@ -265,13 +276,13 @@ function countdownTime(remainingMs: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-function ObserveCountdownControls({ remainingMs }: ObserveCountdown): TemplateResult {
+function ObserveCountdownControls({ delayMs, remainingMs }: ObserveCountdown): TemplateResult {
     const label =
         remainingMs > 0
             ? t("replay.observe.countdown", { time: countdownTime(remainingMs) })
             : t("replay.observe.starting");
     return html`<div class="seating__actions seating__actions--observe">
-        <p class="seating__note">${t("replay.observe.live_detail")}</p>
+        <p class="seating__note">${liveDetail(delayMs)}</p>
         <button type="button" class="seating__action seating__confirm" disabled>
             <span class="seating__confirm-label"><span>${label}</span></span>
         </button>

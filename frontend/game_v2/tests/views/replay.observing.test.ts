@@ -69,6 +69,7 @@ interface ObserveAnswerOptions {
     readonly ended?: boolean;
     readonly availableInMs?: number;
     readonly cutoffMs?: number;
+    readonly delayMs?: number;
     readonly stamp?: (index: number) => number;
 }
 
@@ -79,12 +80,19 @@ interface ObserveAnswerOptions {
 function observeAnswer(
     records: Uint8Array,
     next: number,
-    { ended = false, availableInMs = 0, cutoffMs = 0, stamp = () => 0 }: ObserveAnswerOptions = {},
+    {
+        ended = false,
+        availableInMs = 0,
+        cutoffMs = 0,
+        delayMs = 300_000,
+        stamp = () => 0,
+    }: ObserveAnswerOptions = {},
 ): ObserveFetch {
     return {
         answer: {
             availableInMs,
             cutoffMs,
+            delayMs,
             ended,
             gameType: GAME_TYPE.HANCHAN,
             next,
@@ -127,8 +135,11 @@ describe("mountReplayView - observing", () => {
     it("asks the stream again from the cursor each answer returns, live until it ends, and nothing once it ended", async () => {
         const stream = fakeObserve();
         const watched = mountReplay("", { fetchObserve: stream.fetchObserve });
-        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
+        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7, { delayMs: 0 }));
         expect(textOf(watched.host, ".board-center__live")).toBe("Live");
+        expect(watched.host.querySelector<HTMLElement>(".board-center__live")?.dataset.tip).toBe(
+            "Live game, shown as it is played.",
+        );
 
         watched.clock.advanceTo(OBSERVE_POLL_MS);
         await stream.answer(observeAnswer(new Uint8Array(), 7, { ended: true }));

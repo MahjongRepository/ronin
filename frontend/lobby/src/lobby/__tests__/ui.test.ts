@@ -93,6 +93,26 @@ describe("renderLobby", () => {
         expect(playWithBots).toHaveBeenCalledExactlyOnceWith("hard");
     });
 
+    it("tags only a game without a delay as live", () => {
+        const game = {
+            gameId: "g1",
+            gameType: "hanchan",
+            observeDelaySeconds: 0,
+            players: ["A", "B", "C", "D"],
+            startedAt: new Date(),
+        };
+        const state = lobbyStateOf(ACCOUNT);
+        state.games = [game, { ...game, gameId: "g2", observeDelaySeconds: 300 }];
+        const host = document.createElement("main");
+        renderLobby(host, state, NO_ACTIONS);
+
+        expect(
+            [...host.querySelectorAll(".current-game")].map(
+                (row) => row.querySelector(".current-game-live")?.textContent,
+            ),
+        ).toEqual(["Live", undefined]);
+    });
+
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {
         const accountHost = renderListedFor({ ...ACCOUNT, character: null });
         const guestHost = renderListedFor({ ...ACCOUNT, character: null, isGuest: true });

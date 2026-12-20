@@ -43,6 +43,7 @@ describe("fetchObserve", () => {
         const answer = {
             available_in_ms: 0,
             cutoff_ms: 61_250,
+            delay_ms: 300_000,
             ended: false,
             game_type: "hanchan",
             next: 52,
@@ -60,6 +61,7 @@ describe("fetchObserve", () => {
             answer: {
                 availableInMs: 0,
                 cutoffMs: 61_250,
+                delayMs: 300_000,
                 ended: false,
                 gameType: GAME_TYPE.HANCHAN,
                 next: 52,

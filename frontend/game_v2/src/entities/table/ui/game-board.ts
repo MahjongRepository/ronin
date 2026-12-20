@@ -121,7 +121,7 @@ interface GameBoardProps {
         readonly status: TemplateResult;
         readonly marksTsumogiri?: boolean;
         readonly observed?: boolean;
-        readonly live?: boolean;
+        readonly liveDetail?: string | null;
     };
     readonly input?: DirectiveResult;
 }
@@ -334,12 +334,12 @@ function CenterSeat(
  * The centre: each seat's wind and score on its side, its riichi stick inside the edge, the turn's bar on it, and in
  * its middle the round over the wall's count and the honba and riichi sticks on the table.
  */
-function LiveBadge(): TemplateResult {
+function LiveBadge(detail: string): TemplateResult {
     return html`<button
         type="button"
         class="board-center__live"
         aria-expanded="false"
-        data-tip=${t("replay.observe.live_detail")}
+        data-tip=${detail}
         @click=${(event: Event) => {
             const badge = event.currentTarget;
             if (badge instanceof HTMLElement) {
@@ -377,7 +377,7 @@ function toggleScoreDiffs(event: Event): void {
 function CenterInfo(
     { center, nameplates: plates }: BoardDisplayState,
     onView: SeatView | null,
-    { compassDora, live }: Readonly<{ compassDora: boolean; live: boolean }>,
+    { compassDora, liveDetail }: Readonly<{ compassDora: boolean; liveDetail: string | null }>,
 ): TemplateResult {
     return html`
         <div class="board-area board-center" data-area="center" @click=${toggleScoreDiffs}>
@@ -404,7 +404,7 @@ function CenterInfo(
                         >
                     </span>
                 </div>
-                ${live ? LiveBadge() : nothing}
+                ${liveDetail === null ? nothing : LiveBadge(liveDetail)}
             </div>
         </div>
     `;
@@ -570,7 +570,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         <div class="board-rivers">
                             ${SEAT_POSITIONS.map((seat, i) => River(seat, state?.players[i] ?? null))}
                         </div>
-                        ${state ? CenterInfo(state, onView, { compassDora, live: props.replay?.live === true }) : EmptyCenterArea()}
+                        ${state ? CenterInfo(state, onView, { compassDora, liveDetail: props.replay?.liveDetail ?? null }) : EmptyCenterArea()}
                         <div class="board-strips">
                             ${STRIP_SEATS.map((seat) => Strip(seat, seatPlayer(state, seat)))}
                         </div>

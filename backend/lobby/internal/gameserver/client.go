@@ -251,10 +251,11 @@ func (c *Client) SeatOf(ctx context.Context, userID string) (Seat, error) {
 }
 
 type PlayingGame struct {
-	GameID    string   `json:"game_id"`
-	StartedAt float64  `json:"started_at"`
-	GameType  string   `json:"game_type"`
-	Players   []string `json:"players"`
+	GameID              string   `json:"game_id"`
+	StartedAt           float64  `json:"started_at"`
+	GameType            string   `json:"game_type"`
+	Players             []string `json:"players"`
+	ObserveDelaySeconds int      `json:"observe_delay_seconds"`
 }
 
 type PlayingGames struct {

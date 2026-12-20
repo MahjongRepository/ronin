@@ -380,10 +380,16 @@
     "replay.loading.loading": "Загрузка записи…",
     "replay.loading.waiting": "Ожидание сохранения записи…",
     "replay.observe.countdown": "Начало через {time}",
+    "replay.observe.delayed_detail": {
+        "one": "Игра идёт сейчас и показывается с задержкой в {count} минуту.",
+        "few": "Игра идёт сейчас и показывается с задержкой в {count} минуты.",
+        "many": "Игра идёт сейчас и показывается с задержкой в {count} минут.",
+        "other": "Игра идёт сейчас и показывается с задержкой в {count} минуты."
+    },
     "replay.observe.gone": "Эту игру больше нельзя смотреть",
     "replay.observe.gone_detail": "Сервер больше не показывает эту игру. Её запись, возможно, уже сохранена.",
     "replay.observe.live": "Live",
-    "replay.observe.live_detail": "Игра идёт сейчас и показывается с задержкой 5 минут.",
+    "replay.observe.live_detail": "Игра идёт сейчас и показывается без задержки.",
     "replay.observe.loading": "Загрузка игры…",
     "replay.observe.replay_link": "Открыть запись",
     "replay.observe.starting": "Скоро начало…",

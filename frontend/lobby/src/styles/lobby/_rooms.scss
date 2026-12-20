@@ -578,3 +578,14 @@ abbr.current-game-wind,
     border-bottom: 0;
     cursor: help;
 }
+
+.current-game-live {
+    flex: none;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid color-mix(in srgb, var(--ronin-danger) 55%, transparent);
+    border-radius: var(--ronin-corner-label);
+    color: var(--ronin-danger-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+}

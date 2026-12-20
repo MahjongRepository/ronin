@@ -341,10 +341,13 @@
     "replay.loading.loading": "牌譜を読み込んでいます…",
     "replay.loading.waiting": "牌譜の保存を待っています…",
     "replay.observe.countdown": "開始まで{time}",
+    "replay.observe.delayed_detail": {
+        "other": "進行中の対局を{count}分遅れで表示しています。"
+    },
     "replay.observe.gone": "この対局はもう観戦できません",
     "replay.observe.gone_detail": "サーバーはこの対局の観戦データをもう保持していません。牌譜はすでに保存されている場合があります。",
     "replay.observe.live": "観戦中",
-    "replay.observe.live_detail": "進行中の対局を5分遅れで表示しています。",
+    "replay.observe.live_detail": "進行中の対局を遅れなしで表示しています。",
     "replay.observe.loading": "対局を読み込んでいます…",
     "replay.observe.replay_link": "牌譜を開く",
     "replay.observe.starting": "まもなく開始します…",

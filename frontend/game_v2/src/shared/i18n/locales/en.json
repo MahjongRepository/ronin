@@ -354,10 +354,14 @@
     "replay.loading.loading": "Loading the replay…",
     "replay.loading.waiting": "Waiting for the replay to be saved…",
     "replay.observe.countdown": "Starts in {time}",
+    "replay.observe.delayed_detail": {
+        "one": "Live game, shown {count} minute behind the table.",
+        "other": "Live game, shown {count} minutes behind the table."
+    },
     "replay.observe.gone": "This game can no longer be watched",
     "replay.observe.gone_detail": "The server no longer holds it for watching. Its replay may already be saved.",
     "replay.observe.live": "Live",
-    "replay.observe.live_detail": "Live game, shown 5 minutes behind the table.",
+    "replay.observe.live_detail": "Live game, shown as it is played.",
     "replay.observe.loading": "Loading the game…",
     "replay.observe.replay_link": "Open the replay",
     "replay.observe.starting": "Starting…",

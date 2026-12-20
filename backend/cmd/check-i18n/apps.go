@@ -25,6 +25,7 @@ var apps = []app{
 		identicalKeys: []string{
 			"character.name.hiroshi",
 			"character.name.yuki",
+			"current_games.live",
 			"monitoring.group.traefik",
 			"monitoring.unit.cores",
 			"monitoring.unit.count",
