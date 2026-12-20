@@ -48,9 +48,11 @@ func seatScenarios() []scenario {
 	}
 }
 
-func generateSeatTranscripts(ctx context.Context, logger *slog.Logger) (map[string][]byte, error) {
+func generateSeatTranscripts(
+	ctx context.Context, logger *slog.Logger, scenarios []scenario,
+) (map[string][]byte, error) {
 	generated := map[string][]byte{}
-	for _, sc := range seatScenarios() {
+	for _, sc := range scenarios {
 		transcripts, err := sc.build(ctx, env{logger: logger})
 		if err != nil {
 			return nil, err

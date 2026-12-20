@@ -15,11 +15,10 @@ import (
 )
 
 const (
-	defaultAIPlayers = 3
-	maxAIPlayers     = tile.MaxSeats - 1
-	maxNameLength    = 50
-	maxUserIDLength  = 100
-	maxTicketLength  = 2000
+	modeSanma       = "sanma"
+	maxNameLength   = 50
+	maxUserIDLength = 100
+	maxTicketLength = 2000
 
 	minTurnSeconds         = 1
 	maxTurnSeconds         = 600
@@ -31,13 +30,14 @@ var strictInteger = regexp.MustCompile(`^-?[0-9]+$`)
 
 type createGameRequest struct {
 	gameID   string
+	ruleset  play.Ruleset
 	players  []session.PlayerSpec
 	seating  session.Seating
 	settings session.GameSettings
 }
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats",
+	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "mode",
 		"turn_seconds", "bank_seconds", "observe_delay_seconds", "hints")
 	if !ok {
 		return createGameRequest{}, false
@@ -48,13 +48,19 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 		return createGameRequest{}, false
 	}
 
-	aiPlayers, ok := aiPlayersOf(fields)
+	ruleset, ok := rulesetOf(fields)
+	if !ok {
+		return createGameRequest{}, false
+	}
+
+	table := ruleset.Table()
+	aiPlayers, ok := aiPlayersOf(fields, table)
 	if !ok {
 		return createGameRequest{}, false
 	}
 
 	players, ok := playersOf(fields["players"])
-	if !ok || len(players) != tile.MaxSeats-aiPlayers || !unique(players) {
+	if !ok || len(players) != table.SeatCount()-aiPlayers || !unique(players) {
 		return createGameRequest{}, false
 	}
 
@@ -68,7 +74,7 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 		return createGameRequest{}, false
 	}
 
-	request := createGameRequest{gameID: gameID, players: players, settings: settings}
+	request := createGameRequest{gameID: gameID, ruleset: ruleset, players: players, settings: settings}
 	if fixed {
 		request.seating = session.SeatingFixed
 	}
@@ -114,6 +120,16 @@ func hintsOf(fields map[string]json.RawMessage) (play.Option[bool], bool) {
 
 	hints, ok := boolOf(raw)
 	return play.Option[bool]{Value: hints, OK: ok}, ok
+}
+
+func rulesetOf(fields map[string]json.RawMessage) (play.Ruleset, bool) {
+	raw, present := fields["mode"]
+	if !present {
+		return play.RulesetTenhou, true
+	}
+
+	mode, ok := stringOf(raw, 0, 0)
+	return play.RulesetSanma, ok && mode == modeSanma
 }
 
 func boolOf(raw json.RawMessage) (value, ok bool) {
@@ -171,10 +187,10 @@ func stringOf(raw json.RawMessage, minLength, maxLength int) (string, bool) {
 	return s, true
 }
 
-func aiPlayersOf(fields map[string]json.RawMessage) (int, bool) {
+func aiPlayersOf(fields map[string]json.RawMessage, table tile.Table) (int, bool) {
 	raw, present := fields["num_ai_players"]
 	if !present {
-		return defaultAIPlayers, true
+		return table.OpponentCount(), true
 	}
 
 	if !strictInteger.Match(raw) {
@@ -182,7 +198,7 @@ func aiPlayersOf(fields map[string]json.RawMessage) (int, bool) {
 	}
 
 	n, err := strconv.Atoi(string(raw))
-	if err != nil || n < 0 || n > maxAIPlayers {
+	if err != nil || n < 0 || n > table.OpponentCount() {
 		return 0, false
 	}
 

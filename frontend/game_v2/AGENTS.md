@@ -108,7 +108,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
 * Build protocol events with the factories in `tests/fixtures/`, never repeated literals. Session and dispatcher tests
   are sequences of client events with the effects each returns, never through the DOM; view tests inject fakes, never
   mock modules.
-* `src/fixtures/seat-scenarios/`, `src/fixtures/replays/` and `src/fixtures/replays-sanma/` are generated (`make generate-fixtures`), never edited
+* `src/fixtures/seat-scenarios/`, `src/fixtures/replays/` and their `-sanma` counterparts are generated (`make generate-fixtures`), never edited
   by hand. A new interaction or replay case is a new scenario in `backend/game/cmd/fixtures`. Seat-scenario tests assert named checkpoints (decision, table, result), not effects alone. What
   the server cannot produce (client intents, ticks, switch sends, races) is a hand-written branch in
   `tests/fixtures/seat-transcripts.ts`.

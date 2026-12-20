@@ -21,6 +21,24 @@
     "observe_delay_seconds": 0,
     "hints": false
   },
+  "sanma_request": {
+    "game_id": "game-0001",
+    "mode": "sanma",
+    "players": [
+      {
+        "name": "alice",
+        "user_id": "user-alice",
+        "game_ticket": "ticket-alice"
+      },
+      {
+        "name": "bob",
+        "user_id": "user-bob",
+        "game_ticket": "ticket-bob"
+      }
+    ],
+    "num_ai_players": 1,
+    "fixed_seats": true
+  },
   "response": {
     "status": 201,
     "body": {

@@ -194,7 +194,7 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 			GameID:              g.GameID,
 			StartedAt:           float64(g.StartedAt.UnixMicro()) / float64(time.Second/time.Microsecond),
 			GameType:            g.GameType,
-			Players:             g.Names[:],
+			Players:             g.NamesFromEast,
 			ObserveDelaySeconds: int(g.ObserveDelay / time.Second),
 		})
 	}
@@ -319,7 +319,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating, request.settings)
+	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating, request.ruleset, request.settings)
 	if err != nil {
 		status, message := creationRefusal(err)
 		if status == http.StatusInternalServerError {

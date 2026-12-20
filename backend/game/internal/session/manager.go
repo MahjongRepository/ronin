@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
-	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
@@ -83,14 +82,12 @@ type GameCounts struct {
 	Playing int
 }
 
-// StartedGame is a game playing as the lobby lists it: its id, its start, its game type and every
-// seat's name East to North, from the first dealer, AI players included.
 type StartedGame struct {
-	GameID       string
-	StartedAt    time.Time
-	GameType     string
-	Names        [tile.MaxSeats]string
-	ObserveDelay time.Duration
+	GameID        string
+	StartedAt     time.Time
+	GameType      string
+	NamesFromEast []string
+	ObserveDelay  time.Duration
 }
 
 // Playing is the game a user plays, the game ticket of their participant in it and the seat
@@ -205,14 +202,14 @@ func (m *Manager) playingLocked(userID string) (Playing, bool) {
 	return Playing{}, false
 }
 
-func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating, settings GameSettings) error {
+func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating, ruleset play.Ruleset, settings GameSettings) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	switch {
 	case m.closed:
 		return ErrShuttingDown
-	case len(players) == 0 || len(players) > tile.MaxSeats:
+	case len(players) == 0 || len(players) > ruleset.Table().SeatCount():
 		return ErrPlayerCount
 	case m.anyPlayingLocked(players):
 		return ErrPlayerPlaying
@@ -226,7 +223,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 		return ErrGameWithdrawn
 	}
 
-	g := newGame(m, gameID, players, seating, settings)
+	g := newGame(m, gameID, players, seating, ruleset, settings)
 	l := &listing{
 		game:            g,
 		players:         players,

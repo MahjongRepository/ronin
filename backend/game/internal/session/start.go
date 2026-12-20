@@ -108,7 +108,7 @@ func (g *game) startGame() error {
 		names = append(names, p.spec.Name)
 	}
 
-	roster, seats := SeatPlayers(g.id, names, seed, g.seating)
+	roster, seats := SeatPlayers(g.id, names, seed, g.seating, g.ruleset)
 	for i, p := range g.participants {
 		p.seat, p.seated = seats[i], true
 		p.log = g.log.With("seat", p.seat.Index())
@@ -117,7 +117,7 @@ func (g *game) startGame() error {
 
 	g.roster = roster
 
-	started, events, err := engine.NewGame(g.m.cfg.Setup(seed))
+	started, events, err := engine.NewGame(g.m.cfg.Setup(seed, g.ruleset))
 	if err != nil {
 		return fmt.Errorf("start the engine game: %w", err)
 	}
@@ -130,11 +130,11 @@ func (g *game) startGame() error {
 	g.startRecorded = true
 
 	listed := StartedGame{
-		GameID:       g.id,
-		StartedAt:    g.start.StartedAt,
-		GameType:     g.start.GameType,
-		Names:        namesFromEast(roster.Names, seed),
-		ObserveDelay: g.observeDelay,
+		GameID:        g.id,
+		StartedAt:     g.start.StartedAt,
+		GameType:      g.start.GameType,
+		NamesFromEast: namesFromEast(roster.Names, seed, g.ruleset),
+		ObserveDelay:  g.observeDelay,
 	}
 	g.observed = newObserverTimeline(listed)
 	g.m.markPlaying(g, listed)
@@ -146,17 +146,27 @@ func (g *game) startGame() error {
 }
 
 func (g *game) recordStart() error {
-	seats := make([]store.Player, tile.MaxSeats)
-	for i, name := range g.roster.Names {
-		seats[i].Name = name
+	seats := make([]store.Player, g.ruleset.Table().SeatCount())
+	for i := range seats {
+		seats[i].Name = g.roster.Names[i]
 	}
 
 	for _, p := range g.participants {
 		seats[p.seat.Index()].UserID = p.spec.UserID
 	}
 
-	g.start = store.GameStart{GameID: g.id, StartedAt: g.clock.Now(), GameType: store.GameTypeHanchan, Seats: seats}
+	g.start = store.GameStart{GameID: g.id, StartedAt: g.clock.Now(), GameType: gameTypeOf(g.ruleset), Seats: seats}
 	return g.m.cfg.DB.RecordStart(g.m.storeCtx, g.start)
+}
+
+func gameTypeOf(ruleset play.Ruleset) string {
+	switch ruleset {
+	case play.RulesetSanma:
+		return store.GameTypeSanmaHanchan
+	case play.RulesetTenhou, play.RulesetRRC:
+	}
+
+	return store.GameTypeHanchan
 }
 
 func (g *game) openFirstWait(events []play.Emitted) error {
@@ -207,11 +217,13 @@ func (g *game) begin(actor play.Option[tile.Seat]) error {
 	return g.followEngine(events, actor)
 }
 
-func SeatPlayers(gameID string, names []string, seed engine.Seed, seating Seating) (messaging.Roster, []tile.Seat) {
-	seats := playerSeats(len(names), seed, seating)
+func SeatPlayers(
+	gameID string, names []string, seed engine.Seed, seating Seating, ruleset play.Ruleset,
+) (messaging.Roster, []tile.Seat) {
+	seats := playerSeats(len(names), seed, seating, ruleset)
 	roster := messaging.Roster{GameID: gameID}
-	for i := range roster.AI {
-		roster.AI[i] = true
+	for seat := range ruleset.Table().Seats() {
+		roster.AI[seat.Index()] = true
 	}
 
 	for i, seat := range seats {
@@ -219,8 +231,8 @@ func SeatPlayers(gameID string, names []string, seed engine.Seed, seating Seatin
 	}
 
 	number := 1
-	for i := range roster.Names {
-		if !roster.AI[i] {
+	for i, isAI := range roster.AI {
+		if !isAI {
 			continue
 		}
 
@@ -235,26 +247,26 @@ func SeatPlayers(gameID string, names []string, seed engine.Seed, seating Seatin
 	return roster, seats
 }
 
-func playerSeats(count int, seed engine.Seed, seating Seating) []tile.Seat {
+func playerSeats(count int, seed engine.Seed, seating Seating, ruleset play.Ruleset) []tile.Seat {
 	if seating == SeatingFixed {
-		seat, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
+		seat, _, _ := engine.FirstDealer(seed, ruleset)
 		seats := make([]tile.Seat, count)
 		for i := range seats {
-			seats[i], seat = seat, tile.FourPlayer.Next(seat)
+			seats[i], seat = seat, ruleset.Table().Next(seat)
 		}
 
 		return seats
 	}
 
-	permutation := engine.SeatPermutation(seed, play.RulesetTenhou)
+	permutation := engine.SeatPermutation(seed, ruleset)
 	return permutation[:count]
 }
 
-func namesFromEast(names [tile.MaxSeats]string, seed engine.Seed) [tile.MaxSeats]string {
-	var fromEast [tile.MaxSeats]string
-	seat, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
+func namesFromEast(names [tile.MaxSeats]string, seed engine.Seed, ruleset play.Ruleset) []string {
+	fromEast := make([]string, ruleset.Table().SeatCount())
+	seat, _, _ := engine.FirstDealer(seed, ruleset)
 	for i := range fromEast {
-		fromEast[i], seat = names[seat.Index()], tile.FourPlayer.Next(seat)
+		fromEast[i], seat = names[seat.Index()], ruleset.Table().Next(seat)
 	}
 
 	return fromEast

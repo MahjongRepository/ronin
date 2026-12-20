@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
@@ -41,7 +42,7 @@ func eagerSeeded(id, seedPair string, want outcome) (recording, error) {
 		return recording{}, fmt.Errorf("%s: parse seed %s: %w", id, seedHex, err)
 	}
 
-	roster, _ := session.SeatPlayers(id, atTheTable().players, seed, session.SeatingShuffled)
+	roster, _ := session.SeatPlayers(id, atTheTable().players, seed, session.SeatingShuffled, play.RulesetTenhou)
 	return playPolicyGame(id, seed, roster, eagerPolicy, want)
 }
 

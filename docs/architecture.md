@@ -292,7 +292,7 @@ sequenceDiagram
     C->>T: StartGame(players, options: AI players, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?}
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, mode?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?}
     GS->>GS: bind tickets, refuse user already playing (409), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)

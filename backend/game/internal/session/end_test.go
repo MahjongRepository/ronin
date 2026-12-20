@@ -235,12 +235,12 @@ func TestJoin_WhenServingAnUnseatedConnectionPanics_ShouldFailTheGameAndCloseThe
 func TestGameStart_WhenTheEngineGameCannotStart_ShouldFailTheGameWithNoRecord(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
-		setup func(engine.Seed) engine.Setup
+		setup func(engine.Seed, play.Ruleset) engine.Setup
 		start func(h *harness) *fakeConn
 	}{
 		{
 			name:  "setup panics on the pending timeout",
-			setup: func(engine.Seed) engine.Setup { panic("no setup") },
+			setup: func(engine.Seed, play.Ruleset) engine.Setup { panic("no setup") },
 			start: func(h *harness) *fakeConn {
 				h.create("Alice", "Bob")
 				alice := h.join("Alice")
@@ -250,7 +250,7 @@ func TestGameStart_WhenTheEngineGameCannotStart_ShouldFailTheGameWithNoRecord(t 
 		},
 		{
 			name:  "no wall at the last join",
-			setup: func(engine.Seed) engine.Setup { return engine.Setup{Walls: play.Fixed{}} },
+			setup: func(engine.Seed, play.Ruleset) engine.Setup { return engine.Setup{Walls: play.Fixed{}} },
 			start: func(h *harness) *fakeConn { return h.start("Alice")[0] },
 		},
 	} {
@@ -331,7 +331,7 @@ func TestShutdown_WhenAGameIsStillPending_ShouldEndItUnrecordedAndRefuseNewGames
 			t.Error("WithdrawGame after Shutdown kept the vanished game")
 		}
 
-		err = h.m.CreatePendingGame("game-0002", specs("Carol"), session.SeatingShuffled, session.GameSettings{})
+		err = h.m.CreatePendingGame("game-0002", specs("Carol"), session.SeatingShuffled, play.RulesetTenhou, session.GameSettings{})
 		if !errors.Is(err, session.ErrShuttingDown) {
 			t.Errorf("CreatePendingGame after Shutdown error = %v, want ErrShuttingDown", err)
 		}

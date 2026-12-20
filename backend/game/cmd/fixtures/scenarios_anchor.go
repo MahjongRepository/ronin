@@ -79,6 +79,7 @@ func anchor(ctx context.Context, e env) ([]transcript, error) {
 
 	setup := gameSetup{
 		gameID: "seat-anchor", players: []string{player, robber, anchorCharlie}, rounds: []stagedWall{east1, east2},
+		stage: stagedThenSeeded,
 	}
 	return e.play(ctx, &s, setup, func(g *seatedGame) ([]transcript, error) {
 		alice, bob, charlie := g.client(player), g.client(robber), g.client(anchorCharlie)

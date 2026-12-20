@@ -129,8 +129,8 @@ func encodeObservation(seen session.Observation, first bool) ([]byte, error) {
 		return nil, err
 	}
 
-	players := make(wire.Array, 0, len(seen.Game.Names))
-	for _, name := range seen.Game.Names {
+	players := make(wire.Array, 0, len(seen.Game.NamesFromEast))
+	for _, name := range seen.Game.NamesFromEast {
 		players = append(players, wire.Str(name))
 	}
 

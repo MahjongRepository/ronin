@@ -143,7 +143,15 @@ func withSeed(seed engine.Seed) option {
 
 func withWalls(walls ...[tile.TileIDCount]tile.TileID) option {
 	return func(c *session.Config) {
-		c.Setup = func(engine.Seed) engine.Setup { return engine.Setup{Walls: play.Fixed{Walls: walls}} }
+		c.Setup = func(engine.Seed, play.Ruleset) engine.Setup { return engine.Setup{Walls: play.Fixed{Walls: walls}} }
+	}
+}
+
+func withSanmaWall(wall [tile.SanmaTileIDCount]tile.TileID) option {
+	return func(c *session.Config) {
+		c.Setup = func(_ engine.Seed, ruleset play.Ruleset) engine.Setup {
+			return engine.Setup{Ruleset: ruleset, Walls: play.SanmaFixed{Walls: [][tile.SanmaTileIDCount]tile.TileID{wall}}}
+		}
 	}
 }
 
@@ -231,7 +239,12 @@ func specs(names ...string) []session.PlayerSpec {
 
 func (h *harness) create(names ...string) {
 	h.t.Helper()
-	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, session.GameSettings{})
+	h.createUnder(play.RulesetTenhou, names...)
+}
+
+func (h *harness) createUnder(ruleset play.Ruleset, names ...string) {
+	h.t.Helper()
+	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, ruleset, session.GameSettings{})
 	if err != nil {
 		h.t.Fatalf("CreatePendingGame error = %v", err)
 	}
@@ -262,7 +275,13 @@ func (h *harness) join(name string) *fakeConn {
 }
 
 func (h *harness) start(names ...string) []*fakeConn {
-	h.create(names...)
+	h.t.Helper()
+	return h.startUnder(play.RulesetTenhou, names...)
+}
+
+func (h *harness) startUnder(ruleset play.Ruleset, names ...string) []*fakeConn {
+	h.t.Helper()
+	h.createUnder(ruleset, names...)
 	conns := make([]*fakeConn, 0, len(names))
 	for _, name := range names {
 		conns = append(conns, h.join(name))
@@ -507,10 +526,15 @@ func discard(waitID int, t tile.TileID) messaging.GameActionMessage {
 
 func seedSeating(t *testing.T, seats ...int) engine.Seed {
 	t.Helper()
+	return seedSeatingUnder(t, play.RulesetTenhou, seats...)
+}
+
+func seedSeatingUnder(t *testing.T, ruleset play.Ruleset, seats ...int) engine.Seed {
+	t.Helper()
 	var seed engine.Seed
 	for n := range 1 << 16 {
 		seed[0], seed[1] = byte(n), byte(n>>8)
-		permutation := engine.SeatPermutation(seed, play.RulesetTenhou)
+		permutation := engine.SeatPermutation(seed, ruleset)
 		matches := true
 		for i, want := range seats {
 			matches = matches && permutation[i].Index() == want

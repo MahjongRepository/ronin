@@ -19,6 +19,8 @@ import (
 )
 
 type observed struct {
+	gameType wire.Str
+	players  wire.Array
 	next     int
 	ended    bool
 	records  []wire.Map
@@ -61,6 +63,8 @@ func readObserved(t *testing.T, ws *websocket.Conn) observed {
 	}
 
 	return observed{
+		gameType: fieldOf[wire.Str](t, fields, "game_type"),
+		players:  fieldOf[wire.Array](t, fields, "players"),
 		next:     int(fieldOf[wire.Int](t, fields, "next")),
 		ended:    bool(fieldOf[wire.Bool](t, fields, "ended")),
 		records:  records,

@@ -9,12 +9,9 @@ import (
 )
 
 const (
-	handSize       = 13
-	dealBlocks     = 3
-	dealBlockSize  = 4
-	dealRoundSize  = tile.MaxSeats * dealBlockSize
-	finalDealStart = dealBlocks * dealRoundSize
-	firstDrawSlot  = tile.MaxSeats * handSize
+	handSize      = 13
+	dealBlocks    = 3
+	dealBlockSize = 4
 )
 
 func copies(t *testing.T, first int, mpsz string) []tile.TileID {
@@ -40,18 +37,35 @@ func copies(t *testing.T, first int, mpsz string) []tile.TileID {
 	return got
 }
 
-func dealSlot(offset, i int) int {
+func dealSlot(offset, i int, table tile.Table) int {
+	dealRoundSize := table.SeatCount() * dealBlockSize
 	if block := i / dealBlockSize; block < dealBlocks {
 		return block*dealRoundSize + offset*dealBlockSize + i%dealBlockSize
 	}
 
-	return finalDealStart + offset
+	return dealBlocks*dealRoundSize + offset
 }
 
 func fixedWall(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.TileID) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	var slots [tile.TileIDCount]tile.TileID
-	var filled [tile.TileIDCount]bool
+	slots := tile.AllTileIDs()
+	layOutWall(t, slots[:], tile.FourPlayer, hands, draws)
+	return slots
+}
+
+func sanmaWall(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.TileID) [tile.SanmaTileIDCount]tile.TileID {
+	t.Helper()
+	slots := tile.SanmaTileIDs()
+	layOutWall(t, slots[:], tile.ThreePlayer, hands, draws)
+	return slots
+}
+
+func layOutWall(
+	t *testing.T, slots []tile.TileID, table tile.Table, hands [tile.MaxSeats][]tile.TileID, draws []tile.TileID,
+) {
+	t.Helper()
+	inPlay := slices.Clone(slots)
+	filled := make([]bool, len(slots))
 	var placed []tile.TileID
 	place := func(slot int, at tile.TileID) {
 		if slices.Contains(placed, at) {
@@ -62,18 +76,18 @@ func fixedWall(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.Ti
 		placed = append(placed, at)
 	}
 
-	for s := range tile.FourPlayer.Seats() {
+	for s := range table.Seats() {
 		for i, held := range hands[s.Index()] {
-			place(dealSlot(s.Index(), i), held)
+			place(dealSlot(s.Index(), i, table), held)
 		}
 	}
 
 	for i, drawn := range draws {
-		place(firstDrawSlot+i, drawn)
+		place(table.SeatCount()*handSize+i, drawn)
 	}
 
 	var free []tile.TileID
-	for _, unplaced := range tile.AllTileIDs() {
+	for _, unplaced := range inPlay {
 		if !slices.Contains(placed, unplaced) {
 			free = append(free, unplaced)
 		}
@@ -84,8 +98,6 @@ func fixedWall(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.Ti
 			slots[slot], free = free[0], free[1:]
 		}
 	}
-
-	return slots
 }
 
 func shuffledWall(seed engine.Seed, round uint32) [tile.TileIDCount]tile.TileID {

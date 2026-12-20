@@ -84,6 +84,7 @@ type game struct {
 	ended         chan struct{}
 	lifecycle     lifecycle
 	seating       Seating
+	ruleset       play.Ruleset
 	options       messaging.GameOptions
 	observeDelay  time.Duration
 	participants  []*participant
@@ -107,7 +108,7 @@ type game struct {
 	drawNoticeFrameByDrawingSeat [tile.MaxSeats][]byte
 }
 
-func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, settings GameSettings) *game {
+func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, ruleset play.Ruleset, settings GameSettings) *game {
 	timing := m.cfg.Timing
 	timing.BaseTurn = settingOr(settings.BaseTurn, timing.BaseTurn)
 	timing.InitialBank = settingOr(settings.InitialBank, timing.InitialBank)
@@ -121,6 +122,7 @@ func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, setti
 		inbox:        make(chan func()),
 		ended:        make(chan struct{}),
 		seating:      seating,
+		ruleset:      ruleset,
 		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true)},
 		observeDelay: settingOr(settings.ObserveDelay, m.cfg.ObserveDelay),
 	}

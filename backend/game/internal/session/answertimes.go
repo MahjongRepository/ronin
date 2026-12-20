@@ -30,7 +30,7 @@ func (g *game) recordTimeout(seat tile.Seat) {
 }
 
 func (g *game) logAnswerTimes() {
-	for seat := range tile.FourPlayer.Seats() {
+	for seat := range g.ruleset.Table().Seats() {
 		times := g.answerTimes[seat.Index()]
 		if len(times.turns) == 0 && len(times.calls) == 0 && times.timeouts == 0 {
 			continue

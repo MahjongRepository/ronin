@@ -118,7 +118,7 @@ type Config struct {
 	Logger   *slog.Logger
 	Clock    Clock
 	Seeds    func() engine.Seed
-	Setup    func(engine.Seed) engine.Setup
+	Setup    func(engine.Seed, play.Ruleset) engine.Setup
 	Agent    Agent
 
 	DiscardHold  func() time.Duration
@@ -132,7 +132,7 @@ var (
 	ErrPlayerPlaying = errors.New("a player is already in a game")
 	ErrAtCapacity    = errors.New("the server is at capacity")
 	ErrShuttingDown  = errors.New("the server is shutting down")
-	ErrPlayerCount   = errors.New("a game seats one to four players")
+	ErrPlayerCount   = errors.New("a game seats from one player to its full table")
 )
 
 var ErrConfig = errors.New("invalid session config")
@@ -206,8 +206,8 @@ func randomSeed() engine.Seed {
 	return seed
 }
 
-func seededSetup(seed engine.Seed) engine.Setup {
-	return engine.Setup{Walls: play.Seeded{Seed: seed}}
+func seededSetup(seed engine.Seed, ruleset play.Ruleset) engine.Setup {
+	return engine.Setup{Ruleset: ruleset, Walls: play.Seeded{Seed: seed}}
 }
 
 // New returns a Manager on cfg. Store writes run under ctx, which must outlive every game: cancel

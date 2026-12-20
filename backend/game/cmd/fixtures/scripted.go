@@ -240,7 +240,7 @@ func openStagedGame(id string, staged stagedWall, seats seating, start play.Opti
 ) *stagedGame {
 	seed := stagedSeed()
 	setup, setupErr := stagedSetup(seed, []stagedWall{staged}, start, dealers)
-	roster, playerSeats := session.SeatPlayers(id, seats.players, seed, session.SeatingShuffled)
+	roster, playerSeats := session.SeatPlayers(id, seats.players, seed, session.SeatingShuffled, play.RulesetTenhou)
 	var absent []tile.Seat
 	for _, seat := range playerSeats {
 		if slices.Contains(seats.absent, seat.Index()) {

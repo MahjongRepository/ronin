@@ -31,6 +31,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	check := flags.Bool("check", false, "fail on drift instead of writing the fixtures")
 	seatDir := flags.String("seat-scenarios", "../frontend/game_v2/src/fixtures/seat-scenarios",
 		"directory of the seat transcripts")
+	sanmaSeatDir := flags.String("sanma-seat-scenarios", "../frontend/game_v2/src/fixtures/seat-scenarios-sanma",
+		"directory of the sanma seat transcripts")
 	replayDir := flags.String("replays", "../frontend/game_v2/src/fixtures/replays",
 		"directory of the replay fixtures")
 	sanmaReplayDir := flags.String("sanma-replays", "../frontend/game_v2/src/fixtures/replays-sanma",
@@ -40,9 +42,14 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 
 	logger := slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
-	transcripts, err := generateSeatTranscripts(ctx, logger)
+	transcripts, err := generateSeatTranscripts(ctx, logger, seatScenarios())
 	if err != nil {
 		return report(stderr, "seat scenario failed: "+err.Error()+"\n", exitFailed)
+	}
+
+	sanmaTranscripts, err := generateSeatTranscripts(ctx, logger, sanmaSeatScenarios())
+	if err != nil {
+		return report(stderr, "sanma seat scenario failed: "+err.Error()+"\n", exitFailed)
 	}
 
 	replays, err := generateReplayFixtures(replayFixtures())
@@ -57,6 +64,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 	sets := []fixtureSet{
 		{kind: "seat transcript", dir: fixtureDir{path: *seatDir, suffix: ".json"}, generated: transcripts},
+		{
+			kind: "sanma seat transcript", dir: fixtureDir{path: *sanmaSeatDir, suffix: ".json"},
+			generated: sanmaTranscripts,
+		},
 		{kind: "replay fixture", dir: fixtureDir{path: *replayDir, suffix: ".msgpack"}, generated: replays},
 		{
 			kind: "sanma replay fixture", dir: fixtureDir{path: *sanmaReplayDir, suffix: ".msgpack"},

@@ -296,7 +296,7 @@ func heldGameEnd(t *testing.T) (h *harness, alice, bob, carol *fakeConn) {
 	bustedDealer := play.StartPosition{Scores: [tile.MaxSeats]int{1000, 33000, 33000, 33000}}
 	h = newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withTiming(noWaits), withDiscardHold(2*time.Second),
 		func(c *session.Config) {
-			c.Setup = func(engine.Seed) engine.Setup {
+			c.Setup = func(engine.Seed, play.Ruleset) engine.Setup {
 				return engine.Setup{
 					Walls: play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{doubleRonWall(t)}},
 					Start: play.Some(bustedDealer),
@@ -354,7 +354,7 @@ func TestDiscardHold_WhenASeatThatLeftReturnsWhileTheGamesEndIsHeld_ShouldShowIt
 		bustedDealer := play.StartPosition{Scores: [tile.MaxSeats]int{1000, 33000, 33000, 33000}}
 		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withTiming(noWaits), withDiscardHold(2*time.Second),
 			func(c *session.Config) {
-				c.Setup = func(engine.Seed) engine.Setup {
+				c.Setup = func(engine.Seed, play.Ruleset) engine.Setup {
 					return engine.Setup{
 						Walls: play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{doubleRonWall(t)}},
 						Start: play.Some(bustedDealer),

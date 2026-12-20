@@ -18,6 +18,7 @@ const (
 	unseenDropCode      = 1006
 	ticketPlaceholder   = "<game ticket>"
 	claimPlaceholder    = "<claim id>"
+	kanOpen             = "open"
 	kanClosed           = "closed"
 	kanAdded            = "added"
 	sessionErrorType    = "session_error"
@@ -444,6 +445,10 @@ func (c *seatClient) chi(at time.Duration, label string, called, first, second t
 
 func (c *seatClient) kan(at time.Duration, id tile.TileID, kind string) {
 	c.act(at, labelKanChosen, messaging.GameActionKan, tileField(id), wire.Field{Key: wire.KeyActionKanType, Value: wire.Str(kind)})
+}
+
+func (c *seatClient) nuki(at time.Duration, label string, north tile.TileID) {
+	c.act(at, label, messaging.GameActionNuki, tileField(north))
 }
 
 func (c *seatClient) kyuushu(at time.Duration, label string) {

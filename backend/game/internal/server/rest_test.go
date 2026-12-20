@@ -106,6 +106,8 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"player with an unknown key", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "seat": 0}}}, "Invalid request body"},
 		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
+		{"unknown mode", map[string]any{"game_id": testGameID, "players": []any{alice}, "mode": "tonpusen"}, "Invalid request body"},
+		{"sanma with the AI players of four seats", map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": []any{alice}, "mode": "sanma"}, "Invalid request body"},
 		{"name too long", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 	}
 	for _, tc := range tests {
@@ -207,6 +209,56 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	}
 	if refused.status != http.StatusUnauthorized || refused.body["error"] != "Unauthorized" {
 		t.Errorf("GET /games without the secret = %d %v, want 401", refused.status, refused.body)
+	}
+}
+
+func TestCreateGame_WhenTheModeIsSanma_ShouldSeatThreeFromItsFirstDealerAndListThemUnderItsOwnType(t *testing.T) {
+	content, err := os.ReadFile(createGamePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", createGamePath, err)
+	}
+
+	var exchange struct {
+		Request json.RawMessage `json:"sanma_request"`
+	}
+	err = json.Unmarshal(content, &exchange)
+	if err != nil {
+		t.Fatalf("decode %s: %v", createGamePath, err)
+	}
+
+	h := newHarness(t)
+	if created := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer); created.status != http.StatusCreated {
+		t.Fatalf("POST /games with %s's sanma request = %d %v, want 201", createGamePath, created.status, created.body)
+	}
+
+	alice, bob := h.dial(testGameID), h.dial(testGameID)
+	send(t, alice, joinMessage("ticket-alice"))
+	send(t, bob, joinMessage("ticket-bob"))
+	var started wire.Map
+	readUntil(t, alice, func(m wire.Map) bool {
+		started = m
+		return isGameStarted(m)
+	})
+
+	dealer, _ := started.Int(wire.KeyDealer)
+	if seat, _ := started.Int(wire.KeySeat); seat != dealer {
+		t.Errorf("alice, first in fixed order, sits at %d, want the first dealer's seat %d", seat, dealer)
+	}
+
+	names := []any{"alice", "bob", "ai-tsumogiri-1"}
+	games, _ := h.internal(http.MethodGet, "/games").body["games"].([]any)
+	if len(games) != 1 {
+		t.Fatalf("GET /games = %v, want the one started game", games)
+	}
+	listed, _ := games[0].(map[string]any)
+	if listed["game_type"] != "sanma_hanchan" || !cmp.Equal(listed["players"], any(names)) {
+		t.Errorf("GET /games = %v, want sanma_hanchan with %v", listed, names)
+	}
+
+	seen := readObserved(t, h.dial(testGameID+"/observe"))
+	wantPlayers := wire.Array{wire.Str("alice"), wire.Str("bob"), wire.Str("ai-tsumogiri-1")}
+	if seen.gameType != "sanma_hanchan" || !cmp.Equal(seen.players, wantPlayers) {
+		t.Errorf("observe = %v %v, want sanma_hanchan with %v", seen.gameType, seen.players, wantPlayers)
 	}
 }
 

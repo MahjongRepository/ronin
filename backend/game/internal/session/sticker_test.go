@@ -33,7 +33,7 @@ func TestSticker_WhenSeatsSendKnownUnknownAndEarlyIDs_ShouldBroadcastEachSenders
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noStartPause))
 		players := specs("Alice", "Bob")
 		players[1].Character = play.Some(character.Hiroshi)
-		err := h.m.CreatePendingGame(testGameID, players, session.SeatingShuffled, session.GameSettings{})
+		err := h.m.CreatePendingGame(testGameID, players, session.SeatingShuffled, play.RulesetTenhou, session.GameSettings{})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}

@@ -72,6 +72,8 @@ func (w stagedWall) layOut(tiles []tile.TileID, table tile.Table) error {
 		return fmt.Errorf("%d staged draws spill past the live wall", len(w.draws))
 	case len(w.rinshan) > maxRinshan || len(w.ura) > maxUra:
 		return errors.New("the dead wall holds 4 rinshan tiles and 5 ura indicators")
+	case slices.ContainsFunc(w.hands[table.SeatCount():], func(h []tile.TileID) bool { return len(h) > 0 }):
+		return errors.New("a staged hand is for a seat outside the table")
 	}
 
 	placed := map[int]tile.TileID{}

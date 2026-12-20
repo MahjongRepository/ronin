@@ -132,7 +132,7 @@ spectators' `WS /ws/{game_id}/observe`.
   keys, the lobby reads its game counts, and counter-reset detection keys on `started_at`, the
   process start in whole epoch seconds, so counters stay cumulative. A test holds the keys against
   `deploy/config/telegraf.conf`.
-* The list of games playing (`GET /games`) names players, East to North from the first dealer as
+* The list of games playing (`GET /games`) names the players of the seats that play, in wind order from the first dealer as
   the lobby shows them, and the user ids seated in every game, pending ones included, so it answers
   only the internal secret.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
@@ -176,6 +176,10 @@ writes what each named seat's client met, the game client's end-to-end pin of th
   fixed wall. A later round's dealer is known only once it is dealt, so a scenario runs again with
   the dealers it saw until they match. Fixed walls throw (1, 1), so a later round's dice are not the
   seed's.
+* Sanma scenarios (`scenarios_sanma.go`) write to a folder of their own and stage every round they reach, since no seeded
+  round follows them.
+* The harness holds no discard. A scenario that shows what a client meets during the hold asks for a fixed one
+  (`gameSetup.holding`).
 
 ## Replay fixtures
 
@@ -334,7 +338,9 @@ formats the lobby reads.
 * A North set aside (`rules.Ruleset.Nuki`, `internal/engine/internal/round/nuki.go`) is its own action, event and call source,
   neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
   that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
-* `RulesetSanma` is playable through the engine alone: no session or server code selects it.
+* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetTenhou`, `"sanma"` is `RulesetSanma`, and
+  `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends no
+  `mode` yet, and no body selects `RulesetRRC`.
 
 ## Engine purity
 

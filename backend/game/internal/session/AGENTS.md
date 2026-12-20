@@ -38,6 +38,10 @@ order.
 * The session owns the seed and the roster. It draws each game's seed and seats the participants by
   the seed's seat permutation, or, created with `fixed_seats`, in wind order from the seed's first
   dealer, by input order either way, never by name (`docs/rng.md`); the engine gets only the seed.
+* A game's ruleset is fixed at its creation, before anyone is seated: `CreatePendingGame` takes it from the parsed body and
+  `Config.Setup` gets it with the seed. How many players a game takes, its AI seats, the seat permutation, the walk from the
+  first dealer, the start row's standings and the listed names all follow its table, and `gameTypeOf` (`start.go`) is the only
+  mapping to the stored type. Nothing else in the session asks for the mode.
 * A participant is keyed by its ticket for the whole game and seated once, at the start, and its
   turn timer lives as long as it does, so its bank survives a disconnect.
 * The ticket is the lobby's opaque token, the only check of a join or reconnect: it binds only in
@@ -124,13 +128,15 @@ order.
 
 ## The discard hold
 
-* The consequences of a discard, and of a closed or added kan, are held (`Config.DiscardHold`, nil
-  for none). At once go out: the discard with the kan dora it reveals, the kan with no dora, every
+* The consequences of a discard, of a closed or added kan, and of a North set aside are held (`Config.DiscardHold`, nil
+  for none). At once go out: the discard with the kan dora it reveals, the kan or the North with no dora, every
   furiten change whichever call answer brings it, and a call's prompt with its timer. The next draw,
   a call's outcome, a riichi deposit and the round's end wait until the hold and the call window have
   both ended.
+* Every play another seat may win on starts the hold. Without it the next draw would show at once when nobody can win and
+  late when someone can, which tells the table that a win is owed, and the furiten the play brings would be shown ahead of it.
 * An accepted call response from a connected client (an automatic pass included) shortens the hold
-  to its floor (`discardHoldFloor`) from the original discard or kan. A server AI decision, timeout,
+  to its floor (`discardHoldFloor`) from the original discard, kan or North. A server AI decision, timeout,
   stale action or resync leaves the sampled deadline in place.
 * The replay takes the whole call's records at once, so seat control records keep their place after
   them, but the engine is past what the clients saw, so nothing reads it for a client meanwhile: a
@@ -196,7 +202,7 @@ order.
   and a replacement or an AI player seated from the start writes none.
 * An abandoned game's replay is discarded; a failed replay save or a finish write failing every
   attempt turns the end into a failure (1011).
-* A solo game, one participant against three AI players (a room started alone with tsumogiri
+* A solo game, one participant with an AI player in every other seat (a room started alone with tsumogiri
   seats), is practice: it saves no replay, adds no stats, and its end, a failure included, deletes
   its start row instead of finishing it, so it never reaches the history or the monitoring counts; a
   restart's close of unfinished rows deletes a solo game's too.

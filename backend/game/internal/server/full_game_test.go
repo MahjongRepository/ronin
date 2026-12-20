@@ -443,7 +443,7 @@ func (t *fullGameTable) play(script fullGameScript, gameID string) ([]*benchConn
 		conns = append(conns, &benchConn{id: fmt.Sprintf("%s-%d", gameID, i), gameID: gameID})
 	}
 
-	err := t.manager.CreatePendingGame(gameID, specs, session.SeatingShuffled, session.GameSettings{})
+	err := t.manager.CreatePendingGame(gameID, specs, session.SeatingShuffled, play.RulesetTenhou, session.GameSettings{})
 	if err != nil {
 		return nil, err
 	}

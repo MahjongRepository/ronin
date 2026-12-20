@@ -62,7 +62,9 @@ func (h *discardHold) drop() {
 }
 
 func startsHold(emitted play.Emitted) bool {
-	if _, discarded := emitted.Event.(play.Discarded); discarded {
+	_, discarded := emitted.Event.(play.Discarded)
+	_, setNorthAside := emitted.Event.(play.NukiDeclared)
+	if discarded || setNorthAside {
 		return true
 	}
 

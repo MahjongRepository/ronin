@@ -59,15 +59,31 @@ type seatedGame struct {
 }
 
 type gameSetup struct {
-	gameID  string
-	players []string
-	rounds  []stagedWall
-	start   play.Option[play.StartPosition]
-	dealers fillerDealers
+	gameID      string
+	players     []string
+	rounds      []stagedWall
+	start       play.Option[play.StartPosition]
+	dealers     fillerDealers
+	stage       stager
+	discardHold func() time.Duration
+}
+
+type stager func([]stagedWall, play.Option[play.StartPosition], fillerDealers) (engine.Setup, error)
+
+func stagedThenSeeded(
+	rounds []stagedWall, start play.Option[play.StartPosition], dealers fillerDealers,
+) (engine.Setup, error) {
+	return stagedSetup(stagedSeed(), rounds, start, dealers)
+}
+
+func stagedSanmaOnly(
+	rounds []stagedWall, start play.Option[play.StartPosition], _ fillerDealers,
+) (engine.Setup, error) {
+	return stagedSanmaSetup(rounds, start)
 }
 
 func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (*seatedGame, error) {
-	engineSetup, err := stagedSetup(stagedSeed(), setup.rounds, setup.start, setup.dealers)
+	engineSetup, err := setup.stage(setup.rounds, setup.start, setup.dealers)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", setup.gameID, err)
 	}
@@ -95,7 +111,9 @@ func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (
 		Logger:   logger,
 		Clock:    g.clock,
 		Seeds:    stagedSeed,
-		Setup:    func(engine.Seed) engine.Setup { return engineSetup },
+		Setup:    func(engine.Seed, play.Ruleset) engine.Setup { return engineSetup },
+
+		DiscardHold: setup.discardHold,
 	})
 	if err != nil {
 		return nil, errors.Join(err, db.Close(), os.RemoveAll(dir))
@@ -111,7 +129,7 @@ func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (
 	}
 
 	g.runAt(0, func() error {
-		return g.manager.CreatePendingGame(setup.gameID, specs, session.SeatingShuffled, session.GameSettings{})
+		return g.manager.CreatePendingGame(setup.gameID, specs, session.SeatingShuffled, engineSetup.Ruleset, session.GameSettings{})
 	})
 	return g, nil
 }
@@ -335,11 +353,21 @@ func fillersMatch(
 }
 
 func alone(gameID string, rounds ...stagedWall) gameSetup {
-	return gameSetup{gameID: gameID, players: []string{player}, rounds: rounds}
+	return gameSetup{gameID: gameID, players: []string{player}, rounds: rounds, stage: stagedThenSeeded}
 }
 
 func withRobber(gameID string, rounds ...stagedWall) gameSetup {
-	return gameSetup{gameID: gameID, players: []string{player, robber}, rounds: rounds}
+	return gameSetup{gameID: gameID, players: []string{player, robber}, rounds: rounds, stage: stagedThenSeeded}
+}
+
+func (g gameSetup) inSanma() gameSetup {
+	g.stage = stagedSanmaOnly
+	return g
+}
+
+func (g gameSetup) holding(d time.Duration) gameSetup {
+	g.discardHold = func() time.Duration { return d }
+	return g
 }
 
 func (g gameSetup) from(start play.StartPosition) gameSetup {
