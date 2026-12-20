@@ -82,6 +82,7 @@ async function answer(
 
 async function joinOpenTournament(): Promise<TournamentWebSocket | null> {
     await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
+    TournamentWebSocket.latest?.dispatchEvent(new Event("open"));
     TournamentWebSocket.latest?.receive({ players: [], type: "joined" });
     return TournamentWebSocket.latest;
 }

@@ -17,7 +17,7 @@ function openBoundSocket(statuses: string[]): FakeWebSocket {
     vi.stubGlobal("WebSocket", FakeWebSocket);
     const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status));
     socket.connect("ws://test");
-    bindToPageLifetime({ release: () => socket.disconnect(), restore: vi.fn() });
+    onTestFinished(bindToPageLifetime({ release: () => socket.disconnect(), restore: vi.fn() }));
     const [ws] = FakeWebSocket.instances;
     return ws;
 }
