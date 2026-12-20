@@ -4,7 +4,7 @@ import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeCreatedRoom } from "@/room/created-room";
-import { type TableSettings, savedTableStore } from "@/room/table-settings";
+import { STANDARD_TABLE, type TableSettings, savedTableStore } from "@/room/table-settings";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -22,6 +22,7 @@ function listedRoom(name: string, roomId: string): LobbyRoom {
         playerCount: 1,
         players: [{ isBot: false, name: "guest" }],
         roomId,
+        table: STANDARD_TABLE,
     };
 }
 

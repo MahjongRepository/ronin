@@ -2,6 +2,7 @@ import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
 import { type BotCounts } from "@/room/state";
+import { type TableSettings, readTableSettings } from "@/room/table-settings";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 
 export interface LobbyPlayer {
@@ -15,6 +16,7 @@ export interface LobbyRoom {
     readonly playerCount: number;
     readonly players: readonly LobbyPlayer[];
     readonly roomId: string;
+    readonly table: TableSettings;
 }
 
 export interface LobbyRooms {
@@ -121,16 +123,25 @@ function parseRoom(value: unknown): LobbyRoom | null {
         room_id: roomId,
     } = value;
     const players = value.players.map(parsePlayer);
+    const table = readTableSettings(value.table);
     if (
         typeof roomId !== "string" ||
         typeof name !== "string" ||
         !isCount(playerCount) ||
         !isCount(numAiPlayers) ||
-        players.includes(null)
+        players.includes(null) ||
+        table === null
     ) {
         return null;
     }
-    return { name, numAiPlayers, playerCount, players: players.filter((p) => p !== null), roomId };
+    return {
+        name,
+        numAiPlayers,
+        playerCount,
+        players: players.filter((p) => p !== null),
+        roomId,
+        table,
+    };
 }
 
 export function parseLobbyRooms(data: unknown): LobbyRooms | null {

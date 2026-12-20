@@ -33,6 +33,7 @@ const LISTED_ROOMS: LobbyRooms["rooms"] = [
             { isBot: true, name: "ai-4" },
         ],
         roomId: "r1",
+        table: { hints: false, live_delay_minutes: 0, timer: "300+0" },
     },
 ];
 
@@ -93,7 +94,7 @@ describe("renderLobby", () => {
         expect(playWithBots).toHaveBeenCalledExactlyOnceWith("hard");
     });
 
-    it("tags only a game without a delay as live", () => {
+    it("tags only a game without a delay as live, and a table with no delay and no hints as both", () => {
         const game = {
             gameId: "g1",
             gameType: "hanchan",
@@ -103,6 +104,7 @@ describe("renderLobby", () => {
         };
         const state = lobbyStateOf(ACCOUNT);
         state.games = [game, { ...game, gameId: "g2", observeDelaySeconds: 300 }];
+        state.rooms = { myRoomId: null, rooms: LISTED_ROOMS };
         const host = document.createElement("main");
         renderLobby(host, state, NO_ACTIONS);
 
@@ -111,6 +113,9 @@ describe("renderLobby", () => {
                 (row) => row.querySelector(".current-game-live")?.textContent,
             ),
         ).toEqual(["Live", undefined]);
+        expect(
+            [...host.querySelectorAll(".lobby-room-label-part")].map((part) => part.textContent),
+        ).toEqual(["300+0s", "Live", "Hints off"]);
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

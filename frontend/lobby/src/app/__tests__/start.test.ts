@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { startLobbyApp } from "@/app/start";
+import { STANDARD_TABLE } from "@/room/table-settings";
 
 function seedSession(session: unknown): void {
     const meta = document.createElement("meta");
@@ -54,6 +55,7 @@ function answerRoomsOnce(): void {
             player_count: 1,
             players: [{ is_bot: false, name: "alice" }],
             room_id: "room-1",
+            table: STANDARD_TABLE,
         },
     ];
     let answered = false;

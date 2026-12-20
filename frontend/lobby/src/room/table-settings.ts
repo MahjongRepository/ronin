@@ -65,6 +65,14 @@ function tableSummaryParts(table: TableSettings): string[] {
     ];
 }
 
+function tableLabelParts(table: TableSettings): string[] {
+    return [
+        timerLabel(table.timer),
+        ...(table.live_delay_minutes === 0 ? [t("current_games.live")] : []),
+        ...(table.hints ? [] : [t("table_settings.summary.hints_off")]),
+    ];
+}
+
 export {
     LIVE_DELAYS,
     STANDARD_TABLE,
@@ -74,6 +82,7 @@ export {
     liveDelayLabel,
     readTableSettings,
     savedTableStore,
+    tableLabelParts,
     tableSummaryParts,
     timerLabel,
 };

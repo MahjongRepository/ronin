@@ -4,6 +4,7 @@ import { type CurrentGame } from "@/current-games";
 import { watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyRooms } from "@/lobby/state";
 import { type BotCounts } from "@/room/state";
+import { STANDARD_TABLE } from "@/room/table-settings";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];
@@ -41,6 +42,7 @@ function roomsMessage(myRoom: string | null, ...roomIds: string[]): Record<strin
             player_count: 1,
             players: [{ is_bot: false, name: "alice" }],
             room_id: roomId,
+            table: STANDARD_TABLE,
         })),
         type: "rooms",
     };

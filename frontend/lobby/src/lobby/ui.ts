@@ -18,6 +18,7 @@ import {
     shownRooms,
 } from "@/lobby/state";
 import { BOT_LEVELS, type BotCounts, type BotLevel, ROOM_SEATS } from "@/room/state";
+import { tableLabelParts } from "@/room/table-settings";
 import { seatNamesTemplate } from "@/seat-names";
 import { gameLoaderTemplate } from "@/session";
 
@@ -202,7 +203,12 @@ function joinTemplate(
 function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): TemplateResult {
     const isMine = room.roomId === myRoomId;
     return html`<li class="lobby-room-row${isMine ? " lobby-room-row--mine" : ""}">
-        <span class="lobby-table-name">${room.name}</span>
+        <span class="lobby-room-lead">
+            <span class="lobby-table-name">${room.name}</span>
+            <span class="lobby-room-label"
+                >${tableLabelParts(room.table).map((part) => html`<span class="lobby-room-label-part">${part}</span>`)}</span
+            >
+        </span>
         ${seatNamesTemplate(room.players.map((player) => (player.isBot ? null : player.name)))}
         ${joinTemplate(room, isMine, playing)}
     </li>`;
