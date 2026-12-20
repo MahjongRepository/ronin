@@ -2,23 +2,18 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { t } from "@/i18n";
 import { makeInertOutside } from "@/inert-outside";
-import { LobbySocket } from "@/lobby-socket";
-import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
 import { takeCreatedRoom } from "@/room/created-room";
 import {
     type Navigate,
-    RESUME_RECONNECT_AFTER_HIDDEN_MS,
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
     cancelGameReopen,
     cancelShare,
     cancelTableSaved,
+    createRoomTimers,
     fetchRoomConfig,
     handleMessage,
-    joinRoom,
-    leaveOnPageExit,
-    reconnectOnResume,
     rejoinOnPageShow,
 } from "@/room/handlers";
 import {
@@ -30,10 +25,12 @@ import {
     type RoomState,
     WIDE_ROOM,
     createRoomState,
+    hasEnded,
     isSeated,
     setWide,
 } from "@/room/state";
 import { renderRoom } from "@/room/ui";
+import { SocketSession } from "@/socket-session";
 
 export interface RoomViewDeps {
     readonly navigate: Navigate;
@@ -47,16 +44,21 @@ interface OpenRoomDeps extends RoomViewDeps {
 
 const TABLE_GONE_URL = "/?notice=table_gone";
 
+function isWide(): boolean {
+    return window.matchMedia(WIDE_ROOM).matches;
+}
+
 function showRoomFrame(
     host: HTMLElement,
     { mountKey, navigate }: OpenRoomDeps,
     pageError: PageError | null,
 ): MountedView {
-    const state = createRoomState();
+    const state = createRoomState(isWide());
+    const timers = createRoomTimers();
     state.pageError = pageError;
     function draw(): void {
         renderRoom({
-            actions: buildActionCallbacks(state, draw, navigate),
+            actions: buildActionCallbacks(state, { navigate, render: draw, session: null, timers }),
             chatMaxLength: 0,
             container: host,
             mountKey,
@@ -78,21 +80,6 @@ function leaveGoneRoom(gameUrl: string | null, navigate: Navigate): MountedView 
     return { rerender: () => {}, unmount: () => {} };
 }
 
-function bindRoomToPage(state: RoomState, rejoin: () => void): () => void {
-    const unbindLifetime = bindToPageLifetime({
-        release: () => leaveOnPageExit(state),
-        restore: () => rejoinOnPageShow(state, rejoin),
-    });
-    const unbindResume = bindToResume(
-        () => reconnectOnResume(state, rejoin),
-        RESUME_RECONNECT_AFTER_HIDDEN_MS,
-    );
-    return () => {
-        unbindLifetime();
-        unbindResume();
-    };
-}
-
 function followRoomWidth(state: RoomState, draw: () => void): () => void {
     const query = window.matchMedia(WIDE_ROOM);
     function update(): void {
@@ -104,9 +91,22 @@ function followRoomWidth(state: RoomState, draw: () => void): () => void {
 }
 
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
-    const state = createRoomState(deps.preview, config.table);
+    const state = createRoomState(isWide(), deps.preview, config.table);
+    const timers = createRoomTimers();
+    const session: SocketSession = new SocketSession(config.wsUrl, {
+        hasEnded: () => hasEnded(state),
+        onMessage: (message) => handleMessage(handlers, message),
+        onStatus: buildStatusHandler(state, draw),
+        restore: () => rejoinOnPageShow(state, () => session.connect()),
+    });
+    const handlers = buildMessageHandlers(state, draw, session, timers);
     const page = {
-        actions: buildActionCallbacks(state, draw, deps.navigate),
+        actions: buildActionCallbacks(state, {
+            navigate: deps.navigate,
+            render: draw,
+            session,
+            timers,
+        }),
         chatMaxLength: config.chatMaxLength,
         container: host,
         mountKey: deps.mountKey,
@@ -125,29 +125,17 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
             freeCoveredPage = makeInertOutside(host);
         }
     }
-    function rejoin(): void {
-        joinRoom(state, draw, config.wsUrl);
-    }
-    const handlers = buildMessageHandlers(state, draw, rejoin);
-
-    state.socket = new LobbySocket(
-        (message) => handleMessage(handlers, message),
-        buildStatusHandler(state, draw, rejoin),
-    );
-
-    const unbindPage = bindRoomToPage(state, rejoin);
     const unfollowWidth = followRoomWidth(state, draw);
-    rejoin();
+    session.connect();
     return {
         leavingGivesUpSeat: () => isSeated(state),
         rerender: draw,
         unmount: () => {
             disposed = true;
-            cancelShare(state);
-            cancelTableSaved(state);
-            cancelGameReopen(state);
-            leaveOnPageExit(state);
-            unbindPage();
+            cancelShare(state, timers);
+            cancelTableSaved(state, timers);
+            cancelGameReopen(state, timers);
+            session.close();
             unfollowWidth();
             freeCoveredPage?.();
         },

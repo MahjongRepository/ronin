@@ -1,7 +1,10 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
 import { t } from "@/i18n";
+import { LobbySocket } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
+import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 import {
     buildMessageHandlers,
     buildStatusHandler,
@@ -13,6 +16,7 @@ import {
     type TournamentState,
     type TournamentTab,
     createTournamentState,
+    hasEnded,
     isConnectionLost,
     readTournamentConfigAnswer,
 } from "@/tournament/state";
@@ -22,7 +26,7 @@ vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: 
 
 function buildTournament() {
     const state = createTournamentState();
-    const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
+    const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
     handleMessage(handlers, { players: ["Alice", "Bob"], type: "joined" });
     return { handlers, state };
 }
@@ -58,7 +62,7 @@ function squeezedText(element: Element | null | undefined): string | undefined {
 describe("buildMessageHandlers", () => {
     test("keeps the ended games from the join and adds an ended game once, latest end first, with completed results in points", () => {
         const state = createTournamentState();
-        const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
+        const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
         const players = ["Dave", "Carol", "Bob", "Alice"];
         handleMessage(handlers, {
             played: [
@@ -106,7 +110,7 @@ describe("buildMessageHandlers", () => {
 
     test("keeps the current games from the join, adds started ones and drops ended ones", () => {
         const state = createTournamentState();
-        const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
+        const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
         handleMessage(handlers, {
             games: [{ game_id: "g1", players: ["A", "B", "C", "D"], started_at: 1_700_000_000 }],
             players: [],
@@ -178,25 +182,43 @@ describe("buildMessageHandlers", () => {
     });
 });
 
-function joinFinishingTournament() {
+function joinOverSocket() {
     const state = createTournamentState();
+    const { container, render } = mountPage(state);
     const reload = vi.fn();
-    const handlers = buildMessageHandlers(state, vi.fn(), reload);
-    handleMessage(handlers, { players: ["Alice"], type: "joined" });
-    state.connectionStatus = "connected";
-    return { handlers, reload, state };
+    const session = buildSession({
+        hasEnded: () => hasEnded(state),
+        onStatus: buildStatusHandler(state, render),
+    });
+    const handlers = buildMessageHandlers(state, vi.fn(), session, reload);
+    session.connect();
+    const rejoin = vi.spyOn(LobbySocket.prototype, "connect").mockClear();
+    FakeWebSocket.latest?.dispatchEvent(new Event("open"));
+    handleMessage(handlers, { players: ["Alice", "Bob"], type: "joined" });
+    return { container, handlers, rejoin, reload };
 }
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
 
 describe("a finished tournament", () => {
     test("stops reconnecting, reloads once and keeps only the game history when the owner finishes it", () => {
-        const { handlers, reload, state } = joinFinishingTournament();
-        const { container, render } = mountPage(state);
+        const { container, handlers, rejoin, reload } = joinOverSocket();
 
         handleMessage(handlers, { message: "tournament_finished", type: "error" });
-        buildStatusHandler(state, render, vi.fn())("disconnected");
+        loseConnection();
+        vi.runAllTimers();
 
         expect(reload).toHaveBeenCalledOnce();
-        expect(state.reconnectTimer).toBeNull();
+        expect(rejoin).not.toHaveBeenCalled();
         for (const gone of [
             ".tournament-current",
             ".tournament-online",
@@ -238,19 +260,11 @@ describe("a finished tournament", () => {
 });
 
 describe("buildStatusHandler", () => {
-    afterEach(() => {
-        vi.useRealTimers();
-    });
-
     test("keeps the page in place behind a connecting status while a lost socket waits to reconnect", () => {
-        vi.useFakeTimers();
-        const { state } = buildTournament();
-        const rejoin = vi.fn();
-        const { container, render } = mountPage(state);
+        const { container, rejoin } = joinOverSocket();
 
-        buildStatusHandler(state, render, rejoin)("disconnected");
+        loseConnection();
 
-        expect(state.reconnectTimer).not.toBeNull();
         expect(rejoin).not.toHaveBeenCalled();
         expect(container.querySelector(".tournament-online")).not.toBeNull();
         expect(container.querySelector(".tournament-played")).not.toBeNull();
@@ -258,12 +272,12 @@ describe("buildStatusHandler", () => {
             container.querySelector(".tournament-header [role=status] .connection-status-label")
                 ?.textContent,
         ).toBe("Connecting…");
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
+        expect(rejoin).toHaveBeenCalledOnce();
     });
 
     test("schedules no reconnect for the closed socket while the game start sound plays before the handoff", () => {
-        vi.useFakeTimers();
-        const { handlers, state } = buildTournament();
-        const rejoin = vi.fn();
+        const { handlers, rejoin } = joinOverSocket();
 
         handleMessage(handlers, {
             game_id: "game-1",
@@ -272,11 +286,10 @@ describe("buildStatusHandler", () => {
             type: "game_starting",
             ws_url: "ws://game/ws",
         });
-        buildStatusHandler(state, vi.fn(), rejoin)("disconnected");
+        loseConnection();
         vi.runAllTimers();
 
         expect(afterGameStartSound).toHaveBeenCalledWith(expect.any(Function));
-        expect(state.reconnectTimer).toBeNull();
         expect(rejoin).not.toHaveBeenCalled();
     });
 });

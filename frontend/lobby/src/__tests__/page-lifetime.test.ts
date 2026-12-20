@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { LobbySocket } from "@/lobby-socket";
-import { STOPPED_NAVIGATION_GRACE_MS, bindToPageLifetime, bindToResume } from "@/page-lifetime";
+import {
+    type PageBinding,
+    type PageLifetime,
+    RESUME_AFTER_HIDDEN_MS,
+    STOPPED_NAVIGATION_GRACE_MS,
+    bindToPageLifetime,
+} from "@/page-lifetime";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];
@@ -13,11 +19,22 @@ class FakeWebSocket extends EventTarget {
     }
 }
 
+function bindPage(lifetime: Partial<PageLifetime>): PageBinding {
+    const binding = bindToPageLifetime({
+        release: vi.fn(),
+        restore: vi.fn(),
+        resume: vi.fn(),
+        ...lifetime,
+    });
+    onTestFinished(binding.unbind);
+    return binding;
+}
+
 function openBoundSocket(statuses: string[]): FakeWebSocket {
     vi.stubGlobal("WebSocket", FakeWebSocket);
     const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status));
     socket.connect("ws://test");
-    onTestFinished(bindToPageLifetime({ release: () => socket.disconnect(), restore: vi.fn() }));
+    bindPage({ release: () => socket.disconnect() });
     const [ws] = FakeWebSocket.instances;
     return ws;
 }
@@ -56,7 +73,7 @@ describe("bindToPageLifetime", () => {
     it("releases when the page is hidden and restores only when the back-forward cache brings it back", () => {
         const release = vi.fn();
         const restore = vi.fn();
-        onTestFinished(bindToPageLifetime({ release, restore }));
+        bindPage({ release, restore });
 
         showPage(false);
         window.dispatchEvent(new Event("pagehide"));
@@ -69,7 +86,7 @@ describe("bindToPageLifetime", () => {
     it("restores once, after the grace period, when the user returns to the page after stopping the navigation", () => {
         vi.useFakeTimers();
         const restore = vi.fn();
-        onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
+        bindPage({ restore });
 
         window.dispatchEvent(new Event("beforeunload"));
         window.dispatchEvent(new Event("focus"));
@@ -88,7 +105,7 @@ describe("bindToPageLifetime", () => {
     it("leaves the restore to the back-forward cache when the navigation goes through after a focus", () => {
         vi.useFakeTimers();
         const restore = vi.fn();
-        onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
+        bindPage({ restore });
 
         window.dispatchEvent(new Event("beforeunload"));
         window.dispatchEvent(new Event("focus"));
@@ -107,7 +124,7 @@ describe("bindToPageLifetime", () => {
     it("stops releasing and restoring once unbound", () => {
         const release = vi.fn();
         const restore = vi.fn();
-        const unbind = bindToPageLifetime({ release, restore });
+        const { unbind } = bindPage({ release, restore });
 
         unbind();
         window.dispatchEvent(new Event("beforeunload"));
@@ -116,18 +133,16 @@ describe("bindToPageLifetime", () => {
 
         expect([release.mock.calls.length, restore.mock.calls.length]).toEqual([0, 0]);
     });
-});
 
-describe("bindToResume", () => {
     it("resumes a page that was hidden longer than the threshold, not one hidden for less", () => {
         vi.useFakeTimers();
         const resume = vi.fn();
-        onTestFinished(bindToResume(resume, 20_000));
+        bindPage({ resume });
 
-        hidePageFor(19_999);
+        hidePageFor(RESUME_AFTER_HIDDEN_MS - 1);
         expect(resume).not.toHaveBeenCalled();
 
-        hidePageFor(20_001);
+        hidePageFor(RESUME_AFTER_HIDDEN_MS + 1);
         expect(resume).toHaveBeenCalledOnce();
     });
 
@@ -135,13 +150,12 @@ describe("bindToResume", () => {
         vi.useFakeTimers();
         const restore = vi.fn();
         const resume = vi.fn();
-        onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
-        onTestFinished(bindToResume(resume, 20_000));
+        bindPage({ restore, resume });
 
         window.dispatchEvent(new Event("beforeunload"));
         window.dispatchEvent(new Event("online"));
         window.dispatchEvent(new Event("focus"));
-        hidePageFor(20_001);
+        hidePageFor(RESUME_AFTER_HIDDEN_MS + 1);
         expect([restore.mock.calls.length, resume.mock.calls.length]).toEqual([0, 0]);
 
         vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);

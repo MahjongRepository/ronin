@@ -69,18 +69,24 @@ The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the 
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
 hands it the whole game history (`joined`) and chat (`history`), so a reload or reconnect loses nothing.
 
-A page that holds a lobby socket binds it to `page-lifetime.ts`:
+A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which
+owns the socket, the pending retry, the attempt count and the one binding to `page-lifetime.ts`, and reports its status
+to the page:
 
 * It releases the socket on `beforeunload`, since Firefox aborts a page's sockets as soon as a navigation
   starts, before `pagehide`, and the page would flash its lost connection state while it unloads.
   A navigation the user stops fires no `pagehide`, so the page rejoins a few seconds after they next return to it
   (focus or visibility). It waits because a page that really leaves can get the same events before its `pagehide`.
-  Until the rejoin `bindToResume` stays quiet, so one return never opens two sockets.
+  Until the rejoin the resume below stays quiet, so one return never opens two sockets. A reconnect by hand ends the
+  wait and cancels that rejoin.
 * It releases it on `pagehide` and rejoins after a back-forward-cache restore, since Chromium keeps a
   cached page's socket open and answers the server's pings for it, so a user who navigates away would
   keep their seat.
-* It reconnects with backoff, also before its first join, and also at once through `bindToResume`, since a
-  socket can die without a close event while the page is in the background.
+* It reconnects with backoff, also before its first join, and also at once on resume (back after a long hide, or the
+  network returns), since a socket can die without a close event while the page is in the background. Resume skips the
+  backoff but leaves the room's join retry of a starting table alone, and does nothing once the page has ended.
+* The delays start over only when the page says so: the room and the tournament on their join, not on the socket's open,
+  the feed on the open.
 
 A page leaves for the game with `location.replace` (the bot shortcut aside, see Bot shortcut), and the room's Leave table goes to the lobby with
 an in-place navigation that replaces the history entry, so Back never restores a page whose rejoin
@@ -160,8 +166,9 @@ user sees lobby, loader, board.
 
 ## Conventions
 
-* The socket pages split like `room/`: `state.ts` (state and pure queries), `handlers.ts` (everything
-  that reads or writes the socket, taking the state first), `ui.ts` (templates only, never the
+* The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
+  or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the
+  `SocketSession` and the page's timers beside it), `ui.ts` (templates only, never the
   socket), `index.ts` (wiring). A page without a socket needs no `handlers.ts`. The server is
   authoritative: derive ready state, owner and start permission from its messages, don't keep a local copy.
   The host's bot change shows at once but stays unconfirmed (`unconfirmedBots`) until the server's echo: it locks its

@@ -22,6 +22,11 @@ export function isCount(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
+export function readString(message: Record<string, unknown>, key: string): string | null {
+    const value = message[key];
+    return typeof value === "string" && value !== "" ? value : null;
+}
+
 async function readText(response: Response, path: string): Promise<string | null> {
     try {
         return await response.text();

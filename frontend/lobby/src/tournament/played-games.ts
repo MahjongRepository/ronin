@@ -1,6 +1,6 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { isRecord } from "@/api";
+import { isRecord, readString } from "@/api";
 import { readEpochTime, readNames } from "@/current-games";
 import {
     type MessageKey,
@@ -12,7 +12,6 @@ import {
     t,
 } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
-import { readString } from "@/lobby-socket";
 
 const END_REASON_COMPLETED = "completed";
 const FINAL_SCORE_TENTHS = 10;

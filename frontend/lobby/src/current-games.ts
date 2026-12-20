@@ -1,11 +1,10 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
-import { isRecord } from "@/api";
+import { isRecord, readString } from "@/api";
 import { gameTypeNameKey, gameTypeWind } from "@/game-types";
 import { hintControl } from "@/hint";
 import { formatTime, t } from "@/i18n";
-import { readString } from "@/lobby-socket";
 import { seatNamesTemplate } from "@/seat-names";
 
 export interface CurrentGame {

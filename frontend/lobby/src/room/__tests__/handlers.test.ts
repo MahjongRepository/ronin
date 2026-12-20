@@ -1,31 +1,40 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
 import { t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
 import { describeRoomError } from "@/room/errors";
 import {
     JOIN_RETRY_DELAY_MS,
     MAX_JOIN_RETRIES,
-    MAX_RECONNECT_ATTEMPTS,
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
+    createRoomTimers,
     handleMessage,
-    reconnectOnResume,
 } from "@/room/handlers";
 import { type LastTable, lastTableStore } from "@/room/last-table";
-import { canAct, createRoomState, isConnectionLost } from "@/room/state";
+import { canAct, createRoomState, hasEnded, isConnectionLost } from "@/room/state";
+import { MAX_RECONNECT_ATTEMPTS, RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 
 function buildRoom() {
-    const state = createRoomState();
-    const rejoin = vi.fn();
-    const handlers = buildMessageHandlers(state, vi.fn(), rejoin);
-    const onStatus = buildStatusHandler(state, vi.fn(), rejoin);
-    function loseConnection(): void {
-        onStatus("disconnected");
-    }
-    return { handlers, loseConnection, rejoin, state };
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const state = createRoomState(true);
+    const timers = createRoomTimers();
+    const session = buildSession({
+        hasEnded: () => hasEnded(state),
+        onStatus: buildStatusHandler(state, vi.fn()),
+    });
+    const handlers = buildMessageHandlers(state, vi.fn(), session, timers);
+    session.connect();
+    const rejoin = vi.spyOn(LobbySocket.prototype, "connect").mockClear();
+    return { handlers, rejoin, session, state, timers };
 }
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
 
 function takeSeat(handlers: ReturnType<typeof buildRoom>["handlers"]): void {
     handleMessage(handlers, {
@@ -79,7 +88,7 @@ describe("buildMessageHandlers", () => {
     test.each(["room_expired", "kicked_from_room"] as const)(
         "ends the page with the %s notice, not a reconnect, when the server closes the seat",
         (code) => {
-            const { handlers, loseConnection, rejoin, state } = buildRoom();
+            const { handlers, rejoin, state } = buildRoom();
             takeSeat(handlers);
 
             handleMessage(handlers, { message: code, type: "error" });
@@ -127,22 +136,22 @@ describe("buildStatusHandler", () => {
     });
 
     test("reconnects a lost seat after a delay that doubles", () => {
-        const { handlers, loseConnection, rejoin, state } = buildRoom();
+        const { handlers, rejoin, state } = buildRoom();
         takeSeat(handlers);
 
         loseConnection();
         expect(state.connectionStatus).toBe("connecting");
-        vi.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
 
         loseConnection();
-        vi.advanceTimersByTime(1999);
+        vi.advanceTimersByTime(2 * RECONNECT_FIRST_DELAY_MS - 1);
         expect(rejoin).toHaveBeenCalledTimes(1);
         vi.advanceTimersByTime(1);
         expect(rejoin).toHaveBeenCalledTimes(2);
     });
 
     test("takes the seat back without a join line and starts the delays over", () => {
-        const { handlers, loseConnection, state } = buildRoom();
+        const { handlers, state } = buildRoom();
         takeSeat(handlers);
 
         loseConnection();
@@ -157,7 +166,7 @@ describe("buildStatusHandler", () => {
     });
 
     test("shows the lost connection once the reconnects run out", () => {
-        const { handlers, loseConnection, rejoin, state } = buildRoom();
+        const { handlers, rejoin, state } = buildRoom();
         takeSeat(handlers);
 
         for (let attempt = 0; attempt <= MAX_RECONNECT_ATTEMPTS; attempt += 1) {
@@ -175,11 +184,11 @@ describe("buildStatusHandler", () => {
     ])(
         "reconnects at once on resume %s, dropping the pending delay, and says the user joined once",
         (_when, before) => {
-            const { handlers, loseConnection, rejoin, state } = buildRoom();
+            const { handlers, rejoin, state } = buildRoom();
             before(handlers);
 
             loseConnection();
-            reconnectOnResume(state, rejoin);
+            window.dispatchEvent(new Event("online"));
             expect(rejoin).toHaveBeenCalledTimes(1);
             vi.runOnlyPendingTimers();
             takeSeat(handlers);
@@ -192,17 +201,17 @@ describe("buildStatusHandler", () => {
     );
 
     test("leaves the join retry of a starting table and a refused page alone on resume", () => {
-        const { handlers, loseConnection, rejoin, state } = buildRoom();
+        const { handlers, rejoin } = buildRoom();
 
         handleMessage(handlers, { message: "room_transitioning", type: "error" });
         loseConnection();
-        reconnectOnResume(state, rejoin);
+        window.dispatchEvent(new Event("online"));
         expect(rejoin).not.toHaveBeenCalled();
         vi.advanceTimersByTime(JOIN_RETRY_DELAY_MS);
         expect(rejoin).toHaveBeenCalledTimes(1);
 
         handleMessage(handlers, { message: "room_not_found", type: "error" });
-        reconnectOnResume(state, rejoin);
+        window.dispatchEvent(new Event("online"));
         expect(rejoin).toHaveBeenCalledTimes(1);
     });
 });
@@ -220,10 +229,9 @@ describe("the last table", () => {
         finalTable: object,
         answerBeforeStart: Record<string, unknown> | null = null,
     ): void {
-        const { handlers, state } = buildRoom();
+        const { handlers, session, state, timers } = buildRoom();
         state.connectionStatus = "connected";
-        state.socket = new LobbySocket(vi.fn(), vi.fn());
-        vi.spyOn(state.socket, "send").mockReturnValue(true);
+        vi.spyOn(session, "send").mockReturnValue(true);
         const room = { can_start: true, players };
         handleMessage(handlers, {
             ...room,
@@ -232,7 +240,12 @@ describe("the last table", () => {
             settings: { table: hintsOn },
             type: "room_joined",
         });
-        buildActionCallbacks(state, vi.fn(), vi.fn()).handleStartGame();
+        buildActionCallbacks(state, {
+            navigate: vi.fn(),
+            render: vi.fn(),
+            session,
+            timers,
+        }).handleStartGame();
         handleMessage(handlers, {
             ...room,
             settings: { table: finalTable },
@@ -302,7 +315,12 @@ describe("buildActionCallbacks", () => {
     test("leaves for the lobby without a history entry, so Back cannot take the seat again", () => {
         const navigate = vi.fn();
 
-        buildActionCallbacks(createRoomState(), vi.fn(), navigate).handleLeaveRoom();
+        buildActionCallbacks(createRoomState(true), {
+            navigate,
+            render: vi.fn(),
+            session: null,
+            timers: createRoomTimers(),
+        }).handleLeaveRoom();
 
         expect(navigate).toHaveBeenCalledExactlyOnceWith("/", { replace: true });
     });

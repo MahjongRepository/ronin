@@ -1,22 +1,17 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { redrawElapsedTimes } from "@/current-games";
-import { LobbySocket } from "@/lobby-socket";
-import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
 import { checkLiveGame, returnToGame } from "@/session";
+import { SocketSession } from "@/socket-session";
 import {
     type Navigate,
     type OwnerContext,
-    RESUME_RECONNECT_AFTER_HIDDEN_MS,
     buildMessageHandlers,
     buildStatusHandler,
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
     handleMessage,
-    joinTournament,
-    leaveOnPageExit,
-    reconnectOnResume,
     rejoinOnPageShow,
     renameTournament,
     sendChat,
@@ -26,9 +21,9 @@ import {
     TOURNAMENT_NOT_FOUND,
     type TournamentConfig,
     type TournamentConfigAnswer,
-    type TournamentFinish,
     type TournamentState,
     createTournamentState,
+    hasEnded,
     isChatShown,
 } from "@/tournament/state";
 import { type TournamentActions, renderTournament } from "@/tournament/ui";
@@ -42,12 +37,6 @@ interface TournamentMount {
     readonly navigate: Navigate;
     readonly reload: () => void;
     readonly tournamentId: string;
-}
-
-interface SocketHooks {
-    readonly draw: () => void;
-    readonly rejoin: () => void;
-    readonly reload: () => void;
 }
 
 const NO_ACTIONS: TournamentActions = {
@@ -77,7 +66,11 @@ function showTournamentFrame(mount: TournamentMount, pageError: string | null): 
     return { rerender: draw, unmount: () => {} };
 }
 
-function buildActions(state: TournamentState, owner: OwnerContext): TournamentActions {
+function buildActions(
+    state: TournamentState,
+    owner: OwnerContext,
+    session: SocketSession | null,
+): TournamentActions {
     return {
         deleteTournament: () => void deleteTournament(state, owner),
         finishTournament: () => void finishTournament(state, owner),
@@ -90,7 +83,7 @@ function buildActions(state: TournamentState, owner: OwnerContext): TournamentAc
             }
             owner.render();
         },
-        sendChat: (text) => sendChat(state, text),
+        sendChat: (text) => session !== null && sendChat(state, session, text),
         setChatOpen: (open) => {
             if (state.chatOpen === open) {
                 return;
@@ -106,71 +99,52 @@ function buildActions(state: TournamentState, owner: OwnerContext): TournamentAc
     };
 }
 
-function attachSocket(state: TournamentState, hooks: SocketHooks): () => void {
-    const { draw, rejoin } = hooks;
-    const handlers = buildMessageHandlers(state, draw, hooks.reload);
-    state.socket = new LobbySocket(
-        (message) => handleMessage(handlers, message),
-        buildStatusHandler(state, draw, rejoin),
-    );
-    const unbindLifetime = bindToPageLifetime({
-        release: () => leaveOnPageExit(state),
-        restore: () => rejoinOnPageShow(state, rejoin),
-    });
-    const unbindResume = bindToResume(
-        () => reconnectOnResume(state, rejoin),
-        RESUME_RECONNECT_AFTER_HIDDEN_MS,
-    );
-    return () => {
-        leaveOnPageExit(state);
-        unbindLifetime();
-        unbindResume();
-    };
-}
-
-function startTournament(
+function createSession(
     state: TournamentState,
-    finish: TournamentFinish | null,
-    hooks: SocketHooks,
-): (() => void)[] {
-    if (finish !== null) {
-        state.finishedAt = finish.finishedAt;
-        state.played = finish.played;
-        hooks.draw();
-        return [];
-    }
-    const stops = [attachSocket(state, hooks), redrawElapsedTimes(hooks.draw)];
-    hooks.rejoin();
-    return stops;
+    wsUrl: string,
+    draw: () => void,
+    reload: () => void,
+): SocketSession {
+    const session: SocketSession = new SocketSession(wsUrl, {
+        hasEnded: () => hasEnded(state),
+        onMessage: (message) => handleMessage(handlers, message),
+        onStatus: buildStatusHandler(state, draw),
+        restore: () => rejoinOnPageShow(state, () => session.connect()),
+    });
+    const handlers = buildMessageHandlers(state, draw, session, reload);
+    return session;
 }
 
 function openTournament(mount: TournamentMount, config: TournamentConfig): MountedView {
     const state = createTournamentState();
     state.name = config.name;
+    state.finishedAt = config.finish?.finishedAt ?? null;
+    state.played = config.finish?.played ?? [];
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
-    const actions = buildActions(state, {
-        isDisposed: () => disposed,
-        navigate,
-        reload,
-        render: draw,
-        tournamentId,
-    });
+    const session =
+        config.finish === null ? createSession(state, config.wsUrl, draw, reload) : null;
+    const actions = buildActions(
+        state,
+        { isDisposed: () => disposed, navigate, reload, render: draw, tournamentId },
+        session,
+    );
     function draw(): void {
         renderTournament({ actions, config, container: mount.host, state, tournamentId });
     }
-    function rejoin(): void {
-        joinTournament(state, draw, config.wsUrl);
+    const stopRedraws = session === null ? null : redrawElapsedTimes(draw);
+    if (session === null) {
+        draw();
+    } else {
+        session.connect();
     }
-    const stops = startTournament(state, config.finish, { draw, rejoin, reload });
     void checkLiveGame(state.liveGame, { isDisposed: () => disposed, render: draw });
     return {
         rerender: draw,
         unmount: () => {
             disposed = true;
-            for (const stop of stops) {
-                stop();
-            }
+            session?.close();
+            stopRedraws?.();
         },
     };
 }

@@ -1,13 +1,13 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord, readString } from "@/api";
 import { type ChatEntry, type ChatLine } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
-import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
+import { type SessionStatus, type SocketSession } from "@/socket-session";
 import {
     TOURNAMENT_DELETED,
     TOURNAMENT_FINISHED,
@@ -19,7 +19,6 @@ import {
     type TournamentConfigAnswer,
     type TournamentState,
     createTournamentState,
-    hasEnded,
     isChatShown,
     isFinished,
     isLive,
@@ -42,11 +41,6 @@ interface OwnerContext {
 
 type MessageHandlerMap = Record<string, (msg: Record<string, unknown>) => void>;
 
-const RECONNECT_FIRST_DELAY_MS = 1000;
-const RECONNECT_MAX_DELAY_MS = 15_000;
-const MAX_RECONNECT_ATTEMPTS = 24;
-const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
-
 function readHistoryChat(entry: unknown): ChatEntry | null {
     if (!isRecord(entry) || typeof entry.time !== "number") {
         return null;
@@ -64,66 +58,17 @@ function readHistoryChat(entry: unknown): ChatEntry | null {
     };
 }
 
-function cancelReconnect(state: TournamentState): void {
-    if (state.reconnectTimer !== null) {
-        clearTimeout(state.reconnectTimer);
-        state.reconnectTimer = null;
-    }
-}
-
-function joinTournament(state: TournamentState, render: RenderTournament, wsUrl: string): void {
-    state.connectionStatus = "connecting";
-    render();
-    state.socket?.connect(wsUrl);
-}
-
-function scheduleReconnect(
-    state: TournamentState,
-    render: RenderTournament,
-    rejoin: () => void,
-): void {
-    if (state.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-        state.connectionStatus = "disconnected";
-        render();
-        return;
-    }
-    const delay = Math.min(
-        RECONNECT_FIRST_DELAY_MS * 2 ** state.reconnectAttempts,
-        RECONNECT_MAX_DELAY_MS,
-    );
-    state.reconnectAttempts += 1;
-    state.reconnecting = true;
-    state.connectionStatus = "connecting";
-    state.reconnectTimer = setTimeout(() => {
-        state.reconnectTimer = null;
-        rejoin();
-    }, delay);
-    render();
-}
-
 function buildStatusHandler(
     state: TournamentState,
     render: RenderTournament,
-    rejoin: () => void,
-): (status: SocketStatus) => void {
+): (status: SessionStatus) => void {
     return (status) => {
-        if (status !== "connected" && !hasEnded(state) && state.reconnectTimer === null) {
-            scheduleReconnect(state, render, rejoin);
-            return;
+        if (status === "retrying" || status === "connecting") {
+            state.reconnecting = state.joined;
         }
-        state.connectionStatus = status;
+        state.connectionStatus = status === "retrying" ? "connecting" : status;
         render();
     };
-}
-
-function reconnectOnResume(state: TournamentState, rejoin: () => void): void {
-    if (hasEnded(state)) {
-        return;
-    }
-    cancelReconnect(state);
-    state.reconnectAttempts = 0;
-    state.reconnecting = true;
-    rejoin();
 }
 
 function showHistory(
@@ -142,7 +87,6 @@ function showHistory(
 }
 
 function showFinished(state: TournamentState, render: RenderTournament, reload: () => void): void {
-    cancelReconnect(state);
     state.finishedAt ??= new Date();
     render();
     reload();
@@ -151,6 +95,7 @@ function showFinished(state: TournamentState, render: RenderTournament, reload: 
 function buildMessageHandlers(
     state: TournamentState,
     render: RenderTournament,
+    session: SocketSession,
     reload: () => void,
 ): MessageHandlerMap {
     function appendChat(line: ChatLine, sentAt = new Date()): void {
@@ -158,14 +103,14 @@ function buildMessageHandlers(
     }
 
     function endPage(code: string): void {
-        cancelReconnect(state);
+        session.cancelRetry();
         state.pageError = code;
         render();
     }
 
     function onJoined(message: Record<string, unknown>): void {
         state.reconnecting = false;
-        state.reconnectAttempts = 0;
+        session.resetAttempts();
         state.joined = true;
         state.players = readNames(message) ?? [];
         state.games = readCurrentGames(message);
@@ -238,13 +183,12 @@ function buildMessageHandlers(
     }
 
     function onGameStarting(message: Record<string, unknown>): void {
-        state.socket?.disconnect();
+        session.release();
         const start = readGameStart(message);
         if (!start) {
             endPage(PAGE_ERROR.GAME_START_INVALID);
             return;
         }
-        cancelReconnect(state);
         state.handedOff = true;
         dismissLobbyDialogs();
         render();
@@ -255,6 +199,7 @@ function buildMessageHandlers(
         chat: onChat,
         error: (message) => {
             if (message.message === TOURNAMENT_FINISHED) {
+                session.cancelRetry();
                 showFinished(state, render, reload);
                 return;
             }
@@ -278,28 +223,21 @@ function handleMessage(handlers: MessageHandlerMap, message: Record<string, unkn
     }
 }
 
-function sendChat(state: TournamentState, text: string): boolean {
+function sendChat(state: TournamentState, session: SocketSession, text: string): boolean {
     const trimmed = text.trim();
-    if (!trimmed || !state.socket || !isLive(state)) {
+    if (!trimmed || !isLive(state)) {
         return false;
     }
-    return state.socket.send({ text: trimmed, type: "chat" });
-}
-
-function leaveOnPageExit(state: TournamentState): void {
-    cancelReconnect(state);
-    state.socket?.disconnect();
+    return session.send({ text: trimmed, type: "chat" });
 }
 
 function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
     if (state.pageError || isFinished(state)) {
         return;
     }
-    cancelReconnect(state);
     Object.assign(state, createTournamentState(), {
         liveGame: state.liveGame,
         name: state.name,
-        socket: state.socket,
         tab: state.tab,
     });
     rejoin();
@@ -400,16 +338,12 @@ function leaveDeleted(state: TournamentState, context: OwnerContext, result: Api
 }
 
 export {
-    RESUME_RECONNECT_AFTER_HIDDEN_MS,
     buildMessageHandlers,
     buildStatusHandler,
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
     handleMessage,
-    joinTournament,
-    leaveOnPageExit,
-    reconnectOnResume,
     rejoinOnPageShow,
     renameTournament,
     sendChat,

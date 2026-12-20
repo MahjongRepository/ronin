@@ -1,10 +1,9 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { apiGet } from "@/api";
+import { apiGet, readString } from "@/api";
 import { type ChatLine } from "@/chat";
 import { t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
-import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY } from "@/occupancy-errors";
 import {
@@ -36,7 +35,6 @@ import {
     hasEnded,
     isChatShown,
     isMe,
-    isRetryPending,
     isSeated,
     offersKick,
     parseRoomSnapshot,
@@ -53,6 +51,7 @@ import {
     withoutStandard,
 } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
+import { type SessionStatus, type SocketSession } from "@/socket-session";
 
 type RenderRoom = () => void;
 
@@ -75,14 +74,25 @@ interface ActionCallbacks {
     handleUnpickSeat: (seat: number) => void;
 }
 
+type Timer = ReturnType<typeof setTimeout>;
+
+interface RoomTimers {
+    gameReopen: Timer | null;
+    shareOutcome: Timer | null;
+    tableSaved: Timer | null;
+}
+
+interface ActionContext {
+    readonly navigate: Navigate;
+    readonly render: RenderRoom;
+    readonly session: SocketSession | null;
+    readonly timers: RoomTimers;
+}
+
 type MessageHandlerMap = Record<string, (msg: Record<string, unknown>) => void>;
 
 const JOIN_RETRY_DELAY_MS = 2000;
 const MAX_JOIN_RETRIES = 30;
-const RECONNECT_FIRST_DELAY_MS = 1000;
-const RECONNECT_MAX_DELAY_MS = 15_000;
-const MAX_RECONNECT_ATTEMPTS = 24;
-const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 const SHARE_OUTCOME_MS = 2000;
 const TABLE_SAVED_MS = 2000;
 const LOBBY_PATH = "/";
@@ -108,6 +118,18 @@ const SEAT_ENDING_ERRORS: ReadonlySet<unknown> = new Set([
     OCCUPANCY.REPLACED_BY_NEW_CONNECTION,
     ROOM_EXPIRED,
 ]);
+
+function createRoomTimers(): RoomTimers {
+    return { gameReopen: null, shareOutcome: null, tableSaved: null };
+}
+
+function cancelTimer(timers: RoomTimers, name: keyof RoomTimers): void {
+    const timer = timers[name];
+    if (timer !== null) {
+        clearTimeout(timer);
+        timers[name] = null;
+    }
+}
 
 function reportInvalidMessage(message: Record<string, unknown>): void {
     console.error("room message invalid", message);
@@ -138,81 +160,30 @@ function readSeatedRoomId(message: Record<string, unknown>): string | undefined 
     return readString(message, "room_id") ?? undefined;
 }
 
-function cancelRetries(state: RoomState): void {
-    if (state.joinRetryTimer !== null) {
-        clearTimeout(state.joinRetryTimer);
-        state.joinRetryTimer = null;
-    }
-    if (state.reconnectTimer !== null) {
-        clearTimeout(state.reconnectTimer);
-        state.reconnectTimer = null;
-    }
-}
-
-function joinRoom(state: RoomState, render: RenderRoom, wsUrl: string): void {
-    state.connectionStatus = "connecting";
-    render();
-    state.socket?.connect(wsUrl);
-}
-
-function scheduleReconnect(state: RoomState, render: RenderRoom, rejoin: () => void): void {
-    if (state.reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-        state.connectionStatus = "disconnected";
-        render();
-        return;
-    }
-    const delay = Math.min(
-        RECONNECT_FIRST_DELAY_MS * 2 ** state.reconnectAttempts,
-        RECONNECT_MAX_DELAY_MS,
-    );
-    state.reconnectAttempts += 1;
-    state.reconnecting = isSeated(state);
-    state.connectionStatus = "connecting";
-    state.reconnectTimer = setTimeout(() => {
-        state.reconnectTimer = null;
-        rejoin();
-    }, delay);
-    render();
-}
-
 function buildStatusHandler(
     state: RoomState,
     render: RenderRoom,
-    rejoin: () => void,
-): (status: SocketStatus) => void {
-    return (status) => {
-        if (status !== "connected") {
+): (status: SessionStatus, attempts: number) => void {
+    return (status, attempts) => {
+        if (status === "retrying" || status === "disconnected") {
             state.startPending = false;
             state.unconfirmedBots.clear();
         }
-        if (status !== "connected" && !hasEnded(state) && !isRetryPending(state)) {
-            scheduleReconnect(state, render, rejoin);
-            return;
+        if (status === "retrying" || status === "connecting") {
+            state.reconnecting = isSeated(state);
         }
-        state.connectionStatus = status;
+        state.reconnectAttempts = attempts;
+        state.connectionStatus = status === "retrying" ? "connecting" : status;
         render();
     };
 }
 
-function reconnectNow(state: RoomState, rejoin: () => void): void {
-    cancelRetries(state);
-    state.reconnectAttempts = 0;
-    state.reconnecting = isSeated(state);
-    rejoin();
-}
-
-function reconnectOnResume(state: RoomState, rejoin: () => void): void {
-    if (!hasEnded(state) && state.joinRetryTimer === null) {
-        reconnectNow(state, rejoin);
-    }
-}
-
-function sendStartGame(state: RoomState, render: RenderRoom): void {
-    if (!state.socket || state.startPending || !canAct(state) || !canSendStart(state)) {
+function sendStartGame(state: RoomState, render: RenderRoom, session: SocketSession | null): void {
+    if (session === null || state.startPending || !canAct(state) || !canSendStart(state)) {
         return;
     }
     state.startFailure = null;
-    state.startPending = state.socket.send({ type: "start_game" });
+    state.startPending = session.send({ type: "start_game" });
     render();
 }
 
@@ -234,7 +205,8 @@ function rememberTable(state: RoomState): void {
 function buildMessageHandlers(
     state: RoomState,
     render: RenderRoom,
-    rejoin: () => void,
+    session: SocketSession,
+    timers: RoomTimers,
 ): MessageHandlerMap {
     function appendChat(line: ChatLine): void {
         state.chatMessages.push({ ...line, sentAt: new Date() });
@@ -247,7 +219,7 @@ function buildMessageHandlers(
     }
 
     function endPage(code: string, seatedRoomId?: string): void {
-        cancelRetries(state);
+        session.cancelRetry();
         state.pageError = { code, seatedRoomId };
         render();
     }
@@ -262,6 +234,7 @@ function buildMessageHandlers(
         }
         const reconnected = state.reconnecting;
         state.reconnecting = false;
+        session.resetAttempts();
         state.reconnectAttempts = 0;
         state.joinRetries = 0;
         state.preview = null;
@@ -344,11 +317,7 @@ function buildMessageHandlers(
             appendError(code);
         }
         state.joinRetries += 1;
-        cancelRetries(state);
-        state.joinRetryTimer = setTimeout(() => {
-            state.joinRetryTimer = null;
-            rejoin();
-        }, JOIN_RETRY_DELAY_MS);
+        session.retryJoinAfter(JOIN_RETRY_DELAY_MS);
     }
 
     function isStartFailure(code: unknown): boolean {
@@ -374,28 +343,27 @@ function buildMessageHandlers(
         }
         appendError(code);
         if (state.unconfirmedBots.size > 0) {
-            reconnectNow(state, rejoin);
+            session.connect();
         }
     }
 
     function offerGameReopen(url: string): void {
         state.gameReopen = { offered: false, url };
-        state.gameReopenTimer = setTimeout(() => {
-            state.gameReopenTimer = null;
+        timers.gameReopen = setTimeout(() => {
+            timers.gameReopen = null;
             state.gameReopen = { offered: true, url };
             render();
         }, GAME_REOPEN_OFFER_MS);
     }
 
     function onGameStarting(message: Record<string, unknown>): void {
-        state.socket?.disconnect();
+        session.release();
         const start = readGameStart(message);
         if (!start) {
             endPage(PAGE_ERROR.GAME_START_INVALID);
             return;
         }
         rememberTable(state);
-        cancelRetries(state);
         state.handedOff = true;
         dismissLobbyDialogs();
         offerGameReopen(gamePageUrl(start));
@@ -428,34 +396,22 @@ function handleMessage(handlers: MessageHandlerMap, message: Record<string, unkn
     }
 }
 
-function leaveOnPageExit(state: RoomState): void {
-    cancelRetries(state);
-    state.socket?.disconnect();
-}
-
 function rejoinOnPageShow(state: RoomState, rejoin: () => void): void {
     if (hasEnded(state)) {
         return;
     }
-    cancelRetries(state);
     resetSeat(state);
     rejoin();
 }
 
-function cancelGameReopen(state: RoomState): void {
+function cancelGameReopen(state: RoomState, timers: RoomTimers): void {
     state.gameReopen = null;
-    if (state.gameReopenTimer !== null) {
-        clearTimeout(state.gameReopenTimer);
-        state.gameReopenTimer = null;
-    }
+    cancelTimer(timers, "gameReopen");
 }
 
-function cancelShare(state: RoomState): void {
+function cancelShare(state: RoomState, timers: RoomTimers): void {
     state.shareAttempt += 1;
-    if (state.shareOutcomeTimer !== null) {
-        clearTimeout(state.shareOutcomeTimer);
-        state.shareOutcomeTimer = null;
-    }
+    cancelTimer(timers, "shareOutcome");
 }
 
 async function copyToClipboard(text: string): Promise<ShareOutcome> {
@@ -468,34 +424,36 @@ async function copyToClipboard(text: string): Promise<ShareOutcome> {
     }
 }
 
-async function shareRoom(state: RoomState, render: RenderRoom, text: string): Promise<void> {
-    cancelShare(state);
+async function shareRoom(
+    state: RoomState,
+    { render, timers }: ActionContext,
+    text: string,
+): Promise<void> {
+    cancelShare(state, timers);
     const attempt = state.shareAttempt;
     const outcome = await copyToClipboard(text);
     if (attempt !== state.shareAttempt) {
         return;
     }
     state.shareOutcome = outcome;
-    state.shareOutcomeTimer = setTimeout(() => {
-        state.shareOutcomeTimer = null;
+    timers.shareOutcome = setTimeout(() => {
+        timers.shareOutcome = null;
         state.shareOutcome = null;
         render();
     }, SHARE_OUTCOME_MS);
     render();
 }
 
-function cancelTableSaved(state: RoomState): void {
-    if (state.tableSavedTimer !== null) {
-        clearTimeout(state.tableSavedTimer);
-        state.tableSavedTimer = null;
-    }
+function cancelTableSaved(state: RoomState, timers: RoomTimers): void {
+    state.tableJustSaved = false;
+    cancelTimer(timers, "tableSaved");
 }
 
-function saveTable(state: RoomState, render: RenderRoom): void {
+function saveTable(state: RoomState, { render, timers }: ActionContext): void {
     if (state.table === null) {
         return;
     }
-    cancelTableSaved(state);
+    cancelTableSaved(state, timers);
     const table = withoutStandard(state.table);
     state.tableSaveFailed = !savedTableStore.save(table);
     if (state.tableSaveFailed) {
@@ -503,8 +461,10 @@ function saveTable(state: RoomState, render: RenderRoom): void {
         return;
     }
     state.savedTable = table;
-    state.tableSavedTimer = setTimeout(() => {
-        state.tableSavedTimer = null;
+    state.tableJustSaved = true;
+    timers.tableSaved = setTimeout(() => {
+        timers.tableSaved = null;
+        state.tableJustSaved = false;
         render();
     }, TABLE_SAVED_MS);
     render();
@@ -519,22 +479,20 @@ async function fetchRoomConfig(roomId: string): Promise<RoomConfigAnswer> {
     return answer;
 }
 
-function buildActionCallbacks(
-    state: RoomState,
-    render: RenderRoom,
-    navigate: Navigate,
-): ActionCallbacks {
+function buildActionCallbacks(state: RoomState, context: ActionContext): ActionCallbacks {
+    const { navigate, render, session } = context;
+
     function findKickable(name: string): PlayerInfo | undefined {
         return state.players.find((player) => player.name === name && offersKick(state, player));
     }
 
     function changeSeatBot(seat: number, bot: SeatPick | null): void {
-        if (!state.socket || !canChangeBot(state, seat)) {
+        if (session === null || !canChangeBot(state, seat)) {
             return;
         }
         const request =
             bot === null ? { seat, type: "remove_bot" } : { bot, seat, type: "pick_bot" };
-        if (state.socket.send(request)) {
+        if (session.send(request)) {
             state.unconfirmedBots.set(seat, bot);
         }
         state.startFailure = null;
@@ -553,9 +511,9 @@ function buildActionCallbacks(
             render();
         },
         handleChangeSettings(change) {
-            const { socket, table } = state;
+            const { table } = state;
             if (
-                !socket ||
+                session === null ||
                 !state.isOwner ||
                 !canEditSeats(state) ||
                 table === null ||
@@ -564,19 +522,19 @@ function buildActionCallbacks(
                 return;
             }
             state.tableSaveFailed = false;
-            socket.send({ table: change, type: "change_settings" });
+            session.send({ table: change, type: "change_settings" });
         },
         handleKickPlayer(name) {
-            if (!state.socket || !canEditSeats(state) || findKickable(name) === undefined) {
+            if (session === null || !canEditSeats(state) || findKickable(name) === undefined) {
                 return;
             }
             state.kickCandidate = null;
-            state.socket.send({ player_name: name, type: "kick_player" });
+            session.send({ player_name: name, type: "kick_player" });
             render();
         },
         handleLeaveRoom() {
-            state.socket?.send({ type: "leave_room" });
-            state.socket?.disconnect();
+            session?.send({ type: "leave_room" });
+            session?.release();
             navigate(LOBBY_PATH, { replace: true });
         },
         handlePickSeat(seat, pick) {
@@ -588,7 +546,7 @@ function buildActionCallbacks(
             }
         },
         handleSaveTable() {
-            saveTable(state, render);
+            saveTable(state, context);
         },
         handleSelectTab(tab) {
             showTab(state, tab);
@@ -596,23 +554,23 @@ function buildActionCallbacks(
         },
         handleSendChat(text) {
             const trimmed = text.trim();
-            if (!trimmed || !state.socket || !canAct(state)) {
+            if (!trimmed || session === null || !canAct(state)) {
                 return false;
             }
-            return state.socket.send({ text: trimmed, type: "chat" });
+            return session.send({ text: trimmed, type: "chat" });
         },
         handleShareRoom(text) {
-            void shareRoom(state, render, text);
+            void shareRoom(state, context, text);
         },
         handleStartGame() {
-            sendStartGame(state, render);
+            sendStartGame(state, render, session);
         },
         handleToggleReady() {
-            if (!state.socket || !canAct(state)) {
+            if (session === null || !canAct(state)) {
                 return;
             }
             const ready = !getMyReadyState(state);
-            if (state.socket.send({ ready, type: "set_ready" }) && ready) {
+            if (session.send({ ready, type: "set_ready" }) && ready) {
                 state.startFailure = null;
                 render();
             }
@@ -626,8 +584,6 @@ function buildActionCallbacks(
 export {
     JOIN_RETRY_DELAY_MS,
     MAX_JOIN_RETRIES,
-    MAX_RECONNECT_ATTEMPTS,
-    RESUME_RECONNECT_AFTER_HIDDEN_MS,
     SHARE_OUTCOME_MS,
     buildActionCallbacks,
     buildMessageHandlers,
@@ -635,11 +591,9 @@ export {
     cancelGameReopen,
     cancelShare,
     cancelTableSaved,
+    createRoomTimers,
     fetchRoomConfig,
     handleMessage,
-    joinRoom,
-    leaveOnPageExit,
-    reconnectOnResume,
     rejoinOnPageShow,
 };
-export type { ActionCallbacks, MessageHandlerMap, Navigate, RenderRoom };
+export type { ActionCallbacks, MessageHandlerMap, Navigate, RenderRoom, RoomTimers };

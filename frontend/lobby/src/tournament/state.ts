@@ -2,11 +2,10 @@ import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
-import { type LobbySocket, type SocketStatus } from "@/lobby-socket";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 import { type PlayedGame, readPlayedGames } from "@/tournament/played-games";
 
-type ConnectionStatus = SocketStatus | "connecting";
+type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -55,10 +54,7 @@ interface TournamentState {
     played: readonly PlayedGame[];
     playedExpanded: boolean;
     players: string[];
-    reconnectAttempts: number;
-    reconnectTimer: ReturnType<typeof setTimeout> | null;
     reconnecting: boolean;
-    socket: LobbySocket | null;
     tab: TournamentTab;
 }
 
@@ -80,10 +76,7 @@ function createTournamentState(): TournamentState {
         played: [],
         playedExpanded: false,
         players: [],
-        reconnectAttempts: 0,
-        reconnectTimer: null,
         reconnecting: false,
-        socket: null,
         tab: "tournament",
     };
 }
@@ -109,9 +102,8 @@ function isChatShown(state: TournamentState): boolean {
 }
 
 function isConnectionLost(state: TournamentState): boolean {
-    const closed = state.connectionStatus === "disconnected" || state.connectionStatus === "error";
     return (
-        closed && state.pageError === null && !isFinished(state) && state.reconnectTimer === null
+        state.connectionStatus === "disconnected" && state.pageError === null && !isFinished(state)
     );
 }
 

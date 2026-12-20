@@ -1,16 +1,18 @@
 import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
+import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
 import { t } from "@/i18n";
-import { LobbySocket } from "@/lobby-socket";
 import {
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
+    createRoomTimers,
     handleMessage,
 } from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { STANDARD_TABLE, savedTableStore } from "@/room/table-settings";
 import { describeStartBlocker, renderRoom } from "@/room/ui";
+import { type SocketSession } from "@/socket-session";
 
 const ROOM_NAME = "Jade Crane";
 const ROOM_URL = "https://ronin.example/rooms/r1";
@@ -18,7 +20,7 @@ const TSUMOGIRI_SEAT = `${t("room.seat.tsumogiri_bot")}: ${t("room.seat.tsumogir
 const NO_FREE_HARD_BOT = `${t("room.seat.pick_hard")} ${t("room.seat.none_free")}`;
 
 function seatedState(): RoomState {
-    const state = createRoomState();
+    const state = createRoomState(true);
     state.connectionStatus = "connected";
     state.currentPlayerName = "dev";
     state.isOwner = true;
@@ -29,7 +31,18 @@ function seatedState(): RoomState {
     return state;
 }
 
-function mountDrawn(state: RoomState): { container: HTMLElement; draw: () => void } {
+function handlersFor(
+    state: RoomState,
+    draw: () => void,
+    session = buildSession(),
+): ReturnType<typeof buildMessageHandlers> {
+    return buildMessageHandlers(state, draw, session, createRoomTimers());
+}
+
+function mountDrawn(
+    state: RoomState,
+    session: SocketSession | null = null,
+): { container: HTMLElement; draw: () => void } {
     const container = document.createElement("div");
     const mountKey = Symbol("test mount");
     document.body.append(container);
@@ -44,13 +57,18 @@ function mountDrawn(state: RoomState): { container: HTMLElement; draw: () => voi
             state,
         });
     }
-    const actions = buildActionCallbacks(state, draw, () => {});
+    const actions = buildActionCallbacks(state, {
+        navigate: () => {},
+        render: draw,
+        session,
+        timers: createRoomTimers(),
+    });
     draw();
     return { container, draw };
 }
 
-function mount(state: RoomState): HTMLElement {
-    return mountDrawn(state).container;
+function mount(state: RoomState, session: SocketSession | null = null): HTMLElement {
+    return mountDrawn(state, session).container;
 }
 
 function chatInput(container: HTMLElement): HTMLInputElement {
@@ -70,7 +88,7 @@ function mountOwnerWithThreeOpenSeats(botsAvailable: RoomState["botsAvailable"])
     confirmBots: () => void;
     container: HTMLElement;
     draw: () => void;
-    send: MockInstance<LobbySocket["send"]>;
+    send: MockInstance<SocketSession["send"]>;
     state: RoomState;
 } {
     const state = seatedState();
@@ -80,10 +98,10 @@ function mountOwnerWithThreeOpenSeats(botsAvailable: RoomState["botsAvailable"])
     );
     state.botsAvailable = botsAvailable;
     state.canStart = true;
-    state.socket = new LobbySocket(vi.fn(), vi.fn());
-    const { container, draw } = mountDrawn(state);
-    const handlers = buildMessageHandlers(state, draw, vi.fn());
-    const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
+    const session = buildSession();
+    const { container, draw } = mountDrawn(state, session);
+    const handlers = handlersFor(state, draw, session);
+    const send = vi.spyOn(session, "send").mockReturnValue(true);
     let confirmed = 0;
     function confirmBots(): void {
         for (const [message] of send.mock.calls.slice(confirmed)) {
@@ -103,7 +121,7 @@ function mountOwnerWithThreeOpenSeats(botsAvailable: RoomState["botsAvailable"])
     return { confirmBots, container, draw, send, state };
 }
 
-function sentStarts(send: MockInstance<LobbySocket["send"]>): unknown[] {
+function sentStarts(send: MockInstance<SocketSession["send"]>): unknown[] {
     return send.mock.calls.map(([message]) => message).filter(({ type }) => type === "start_game");
 }
 
@@ -156,8 +174,8 @@ describe("renderRoom", () => {
     });
 
     test("links an already_in_room refusal to the table the server names", () => {
-        const state = createRoomState();
-        const handlers = buildMessageHandlers(state, vi.fn(), vi.fn());
+        const state = createRoomState(true);
+        const handlers = handlersFor(state, vi.fn());
         handleMessage(handlers, { message: "already_in_room", room_id: "room 1", type: "error" });
 
         const container = mount(state);
@@ -170,9 +188,9 @@ describe("renderRoom", () => {
 
     test("keeps the chat draft when the send fails and clears it once sent", () => {
         const state = seatedState();
-        state.socket = new LobbySocket(vi.fn(), vi.fn());
-        const send = vi.spyOn(state.socket, "send").mockReturnValue(false);
-        const container = mount(state);
+        const session = buildSession();
+        const send = vi.spyOn(session, "send").mockReturnValue(false);
+        const container = mount(state, session);
 
         submitChat(container, "  hello  ");
         expect(chatInput(container).value).toBe("  hello  ");
@@ -186,7 +204,7 @@ describe("renderRoom", () => {
     test("draws the chat of a player named system with its sender, and a system line without one", () => {
         const state = seatedState();
         const { container, draw } = mountDrawn(state);
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const handlers = handlersFor(state, draw);
 
         handleMessage(handlers, { player_name: "system", text: "hi", type: "chat" });
         handleMessage(handlers, { message: "rate_limited", type: "error" });
@@ -200,10 +218,10 @@ describe("renderRoom", () => {
     test("keeps the seats and Start as they are when a server message is malformed", () => {
         const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
         onTestFinished(() => report.mockRestore());
-        const state = createRoomState();
+        const state = createRoomState(true);
         state.connectionStatus = "connected";
         const { container, draw } = mountDrawn(state);
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const handlers = handlersFor(state, draw);
         const host = { is_bot: false, is_owner: true, name: "dev", ready: true };
         const guest = { is_bot: false, is_owner: false, name: "bob", ready: true };
         const joined = {
@@ -298,7 +316,7 @@ describe("renderRoom unread chat", () => {
 
     test("marks the tab that holds the chat while a new message is out of sight, on a phone and a laptop", () => {
         const { container, draw, state } = mountOwnerWithGuest();
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const handlers = handlersFor(state, draw);
         function receiveChat(): void {
             handleMessage(handlers, { player_name: "bob", text: "hi", type: "chat" });
         }
@@ -327,14 +345,14 @@ describe("renderRoom unread chat", () => {
 function mountOwnerWithGuest(): {
     container: HTMLElement;
     draw: () => void;
-    send: MockInstance<LobbySocket["send"]>;
+    send: MockInstance<SocketSession["send"]>;
     state: RoomState;
 } {
     const state = seatedState();
     state.players[1] = { is_bot: false, is_owner: false, name: "bob", ready: false };
-    state.socket = new LobbySocket(vi.fn(), vi.fn());
-    const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
-    return { ...mountDrawn(state), send, state };
+    const session = buildSession();
+    const send = vi.spyOn(session, "send").mockReturnValue(true);
+    return { ...mountDrawn(state, session), send, state };
 }
 
 function click(container: HTMLElement, selector: string): void {
@@ -391,7 +409,7 @@ describe("renderRoom kick", () => {
 
         press(container, `[aria-label="${askToKickCarol}"]`);
         press(container, ".room-kick-btn");
-        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+        handleMessage(handlersFor(state, draw), {
             can_start: false,
             player_name: "carol",
             players: state.players.with(2, { ...carol, is_bot: true, name: "ai-tsumogiri-3" }),
@@ -403,7 +421,7 @@ describe("renderRoom kick", () => {
 
     test("offers a guest no host controls until the host leaves, then everything it takes to start the table", () => {
         const { container, draw, send, state } = mountOwnerWithGuest();
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const handlers = handlersFor(state, draw);
         const bob = { is_bot: false, is_owner: false, name: "bob", ready: true };
         const carol = { ...bob, name: "carol" };
         const openSeat = { ...bob, is_bot: true, name: "ai-tsumogiri-1" };
@@ -451,7 +469,7 @@ describe("renderRoom table settings", () => {
     test("shows a guest the settings the server sends, with nothing to change them", () => {
         const { container, draw, state } = mountOwnerWithGuest();
         state.currentPlayerName = "bob";
-        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+        handleMessage(handlersFor(state, draw), {
             can_start: false,
             players: state.players,
             settings: { table: { hints: false, live_delay_minutes: 0, timer: "600+0" } },
@@ -475,7 +493,7 @@ describe("renderRoom table settings", () => {
 
     test("tells a ready guest that a settings change, seen live or missed while away, cleared the flag, until ready again", () => {
         const { container, draw, state } = mountOwnerWithGuest();
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const handlers = handlersFor(state, draw);
         function receiveAsBob(type: string, ready: boolean, timer: string): void {
             handleMessage(handlers, {
                 can_start: false,
@@ -506,7 +524,7 @@ describe("renderRoom table settings", () => {
         const { container, draw, state } = mountOwnerWithGuest();
         state.currentPlayerName = "bob";
         state.isOwner = false;
-        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const handlers = handlersFor(state, draw);
 
         handleMessage(handlers, { message: "rate_limited", type: "error" });
         expect(startFailure(container)).toBeUndefined();
@@ -627,7 +645,7 @@ describe("renderRoom bot seats", () => {
             startButton(container)?.getAttribute("aria-busy"),
             startButton(container)?.disabled,
         ];
-        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+        handleMessage(handlersFor(state, draw), {
             message: "bots_unavailable",
             type: "error",
         });
@@ -675,8 +693,13 @@ describe("renderRoom bot seats", () => {
             hard: 3,
             medium: 3,
         });
-        const rejoin = vi.fn(draw);
-        const handlers = buildMessageHandlers(state, draw, rejoin);
+        vi.stubGlobal("WebSocket", FakeWebSocket);
+        onTestFinished(() => {
+            vi.unstubAllGlobals();
+        });
+        const session = buildSession({ onStatus: buildStatusHandler(state, draw) });
+        const rejoin = vi.spyOn(session, "connect");
+        const handlers = handlersFor(state, draw, session);
         pickButtons(container, "medium")[0]?.click();
         confirmBots();
         handleMessage(handlers, { message: "rate_limited", type: "error" });
@@ -687,6 +710,7 @@ describe("renderRoom bot seats", () => {
         );
         pickEveryOpenSeat(container, "hard");
         handleMessage(handlers, { message: "rate_limited", type: "error" });
+        FakeWebSocket.latest?.dispatchEvent(new Event("open"));
         clickStart(container);
 
         expect(rejoin).toHaveBeenCalledOnce();
@@ -752,7 +776,7 @@ describe("renderRoom bot seats", () => {
         confirmBots();
         clickStart(container);
 
-        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+        handleMessage(handlersFor(state, draw), {
             message: "invalid_kick_target",
             type: "error",
         });
@@ -762,7 +786,7 @@ describe("renderRoom bot seats", () => {
                 ...container.querySelectorAll<HTMLButtonElement>(".room-seat-remove-btn"),
             ].every((remove) => remove.disabled),
         };
-        buildStatusHandler(state, draw, vi.fn())("disconnected");
+        buildStatusHandler(state, draw)("retrying", 1);
 
         expect(afterRefusal).toEqual({ busy: "true", seatsLocked: true });
         expect(startButton(container)?.getAttribute("aria-busy")).toBe("false");
@@ -785,7 +809,7 @@ describe("renderRoom bot seats", () => {
         confirmBots();
         expect(startButton(container)?.disabled).toBe(false);
 
-        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+        handleMessage(handlersFor(state, draw), {
             bots_available: { hard: 0, medium: 3 },
             type: "bots_available",
         });
@@ -830,7 +854,7 @@ describe("renderRoom bot seats", () => {
 
 describe("describeStartBlocker", () => {
     test("names the seats nobody picked, then every guest who is not ready, ignoring the host and bots", () => {
-        const state = createRoomState();
+        const state = createRoomState(true);
         state.players = [
             { is_bot: false, is_owner: true, name: "host", ready: false },
             { is_bot: false, is_owner: false, name: "dev2", ready: false },

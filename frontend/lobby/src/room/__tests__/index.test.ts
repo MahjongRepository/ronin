@@ -8,9 +8,10 @@ import { type SocketStatus } from "@/lobby-socket";
 import type * as PageLifetimeModule from "@/page-lifetime";
 import { type PageLifetime } from "@/page-lifetime";
 import { handOverCreatedRoom } from "@/room/created-room";
-import { JOIN_RETRY_DELAY_MS, MAX_RECONNECT_ATTEMPTS } from "@/room/handlers";
+import { JOIN_RETRY_DELAY_MS } from "@/room/handlers";
 import { STANDARD_TABLE } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
+import { MAX_RECONNECT_ATTEMPTS } from "@/socket-session";
 
 let capturedMessageHandler: ((message: Record<string, unknown>) => void) | null = null;
 let capturedStatusHandler: ((status: SocketStatus) => void) | null = null;

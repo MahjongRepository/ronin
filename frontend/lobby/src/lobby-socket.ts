@@ -7,11 +7,6 @@ const REPLACING_CLOSE_CODE = 4100;
 export type MessageHandler = (message: Record<string, unknown>) => void;
 export type StatusHandler = (status: SocketStatus) => void;
 
-export function readString(message: Record<string, unknown>, key: string): string | null {
-    const value = message[key];
-    return typeof value === "string" && value !== "" ? value : null;
-}
-
 function parseMessage(data: string): Record<string, unknown> | null {
     let message: unknown = null;
     try {

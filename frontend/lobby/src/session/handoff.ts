@@ -1,7 +1,7 @@
 import { claimGameSession, storeGameSession } from "@ronin/shared/session-storage";
 
+import { readString } from "@/api";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
-import { readString } from "@/lobby-socket";
 
 const DEFAULT_GAME_CLIENT_URL = "/play";
 

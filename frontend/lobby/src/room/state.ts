@@ -1,6 +1,5 @@
-import { type ApiResult, isCount, isRecord } from "@/api";
+import { type ApiResult, isCount, isRecord, readString } from "@/api";
 import { type ChatEntry } from "@/chat";
-import { type LobbySocket, type SocketStatus, readString } from "@/lobby-socket";
 import {
     type TableSettings,
     isSameTable,
@@ -16,7 +15,7 @@ interface PlayerInfo {
     is_owner: boolean;
 }
 
-type ConnectionStatus = SocketStatus | "connecting";
+type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
 const BOT_LEVELS = ["medium", "hard"] as const;
 
@@ -94,33 +93,29 @@ interface RoomState {
     currentPlayerName: string;
     preview: RoomPreview | null;
     joinRetries: number;
-    joinRetryTimer: ReturnType<typeof setTimeout> | null;
     gameReopen: GameReopen | null;
-    gameReopenTimer: ReturnType<typeof setTimeout> | null;
     handedOff: boolean;
     kickCandidate: string | null;
     pageError: PageError | null;
     unconfirmedBots: Map<number, SeatPick | null>;
     reconnectAttempts: number;
-    reconnectTimer: ReturnType<typeof setTimeout> | null;
     readyCleared: boolean;
     reconnecting: boolean;
-    socket: LobbySocket | null;
     botsAvailable: BotCounts;
     startFailure: string | null;
     startPending: boolean;
     tab: RoomTab;
     table: TableSettings | null;
     savedTable: TableSettings | null;
-    tableSavedTimer: ReturnType<typeof setTimeout> | null;
+    tableJustSaved: boolean;
     tableSaveFailed: boolean;
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
-    shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
     wide: boolean;
 }
 
 function createRoomState(
+    wide: boolean,
     preview: RoomPreview | null = null,
     table: TableSettings | null = null,
 ): RoomState {
@@ -132,38 +127,33 @@ function createRoomState(
         connectionStatus: "connecting",
         currentPlayerName: "",
         gameReopen: null,
-        gameReopenTimer: null,
         handedOff: false,
         isOwner: false,
         joinRetries: 0,
-        joinRetryTimer: null,
         kickCandidate: null,
         pageError: null,
         players: [],
         preview,
         readyCleared: false,
         reconnectAttempts: 0,
-        reconnectTimer: null,
         reconnecting: false,
         savedTable: savedTableStore.load(),
         shareAttempt: 0,
         shareOutcome: null,
-        shareOutcomeTimer: null,
-        socket: null,
         startFailure: null,
         startPending: false,
         tab: "players",
         table,
+        tableJustSaved: false,
         tableSaveFailed: false,
-        tableSavedTimer: null,
         unconfirmedBots: new Map(),
-        wide: window.matchMedia(WIDE_ROOM).matches,
+        wide,
     };
 }
 
 function resetSeat(state: RoomState): void {
-    const { socket, tab, table } = state;
-    Object.assign(state, createRoomState(), { socket, tab, table });
+    const { tab, table, wide } = state;
+    Object.assign(state, createRoomState(wide), { tab, table });
 }
 
 function hasEnded(state: RoomState): boolean {
@@ -182,13 +172,8 @@ function canAct(state: RoomState): boolean {
     return isSeated(state) && state.connectionStatus === "connected" && !state.reconnecting;
 }
 
-function isRetryPending(state: RoomState): boolean {
-    return state.joinRetryTimer !== null || state.reconnectTimer !== null;
-}
-
 function isConnectionLost(state: RoomState): boolean {
-    const closed = state.connectionStatus === "disconnected" || state.connectionStatus === "error";
-    return closed && state.pageError === null && !isRetryPending(state);
+    return state.connectionStatus === "disconnected" && state.pageError === null;
 }
 
 function isWaitingForSeat(state: RoomState): boolean {
@@ -443,7 +428,6 @@ export {
     isWaitingForSeat,
     mayRejoinWithinASecond,
     isMe,
-    isRetryPending,
     isSeated,
     offersBots,
     offersKick,
