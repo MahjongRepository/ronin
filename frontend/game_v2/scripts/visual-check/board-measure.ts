@@ -40,6 +40,7 @@ export interface BoardMeasure {
         readonly controls: readonly Box[];
     } | null;
     readonly tiles: readonly GroupedBox[];
+    readonly tilesClearOfPlates: readonly GroupedBox[];
     readonly hiddenTiles: number;
     /** The board's parts that never overlap, by group; not the cog, which reserves no room and stands over them. */
     readonly grouped: readonly GroupedBox[];
@@ -174,6 +175,9 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
                 group: area?.getAttribute("data-area") ?? "dora",
             };
         });
+        const tilesClearOfPlates = tilesByArea.filter(
+            (_tile, index) => tableTiles[index].closest(".discard-row:nth-child(n + 4)") === null,
+        );
         const grouped = [...tilesByArea];
         for (const center of board.querySelectorAll(".board-center")) {
             grouped.push({ box: box(center), group: "center" });
@@ -508,6 +512,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             switchesForm: board.getAttribute("data-board-switches") ?? "",
             tileScale,
             tiles: tilesByArea,
+            tilesClearOfPlates,
             timer: timer === null ? null : box(timer),
             timerDigits: timerDigits ? box(timerDigits) : null,
             toggle: toggle === null ? null : box(toggle),

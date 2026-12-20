@@ -145,7 +145,7 @@ export function checkTurnCue(cues: TurnCues, board: BoardMeasure, report: PageRe
 export function checkPlatesClear(board: BoardMeasure, report: PageReport): void {
     function touching(parts: readonly GroupedBox[], gap: number, part: string): string[] {
         return parts.flatMap(({ box: shown, group }) =>
-            board.tiles
+            board.tilesClearOfPlates
                 .filter(({ box: tile }) => near(shown, tile, gap))
                 .map((tile) => `${group} ${part} x ${tile.group} tile`),
         );
