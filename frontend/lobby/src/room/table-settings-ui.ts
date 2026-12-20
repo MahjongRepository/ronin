@@ -80,6 +80,7 @@ interface TableEditing {
     readonly enabled: boolean;
     readonly justSaved: boolean;
     readonly save: () => void;
+    readonly saveFailed: boolean;
     readonly saved: TableSettings | null;
 }
 
@@ -141,6 +142,11 @@ function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateR
                 )}
             </span>
             ${savePresetTemplate(table, editing)}
+            ${
+                editing.saveFailed
+                    ? html`<p class="table-presets-failure" role="alert">${t("table_settings.presets.save_failed")}</p>`
+                    : nothing
+            }
         </div>
     `;
 }

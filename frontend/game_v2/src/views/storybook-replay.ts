@@ -19,7 +19,7 @@ import { type OpenObserve } from "@/shared/websocket";
 /** A storybook replay plays no sound, with the sound off. */
 const SILENT: GameSound = {
     play: () => {},
-    setting: { load: () => ({ sound_on: false }), save: () => {} },
+    setting: { load: () => ({ sound_on: false }), save: () => true },
 };
 
 /** The replay page's stories: positions of generated replays, and every way a replay may fail to show. */
@@ -238,11 +238,11 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             return;
         }
         dispose = mountReplayView(host, "story", {
-            autoWinSetting: { load: () => DEFAULT_AUTO_WIN_SETTING, save: () => {} },
+            autoWinSetting: { load: () => DEFAULT_AUTO_WIN_SETTING, save: () => true },
             autoplay: story.autoplay ?? false,
             clock: story.clock ?? browserClock,
             copyText: (text) => navigator.clipboard.writeText(text),
-            inputSetting: { load: () => DEFAULT_INPUT_SETTING, save: () => {} },
+            inputSetting: { load: () => DEFAULT_INPUT_SETTING, save: () => true },
             links: {
                 aiReview: "data:application/json,%7B%7D",
                 history: getLobbyHistoryUrl(),
@@ -250,7 +250,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
                 replay: replayPageUrl("story", null),
             },
             location: { onPageHide: () => () => {}, replaceSearch: () => {}, search: story.search },
-            motionSetting: { load: systemMotionSetting, save: () => {} },
+            motionSetting: { load: systemMotionSetting, save: () => true },
             openUrl: (url) => {
                 window.open(url, "_blank", "noopener");
             },
@@ -265,7 +265,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
                 story.observed === true
                     ? { kind: "observe", openObserve: observesOnce(story.load) }
                     : { kind: "archive", loadReplay: story.load },
-            stickerSetting: { load: () => DEFAULT_STICKER_SETTING, save: () => {} },
+            stickerSetting: { load: () => DEFAULT_STICKER_SETTING, save: () => true },
         });
     }
     void mount();

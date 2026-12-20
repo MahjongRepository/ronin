@@ -112,6 +112,7 @@ interface RoomState {
     table: TableSettings | null;
     savedTable: TableSettings | null;
     tableSavedTimer: ReturnType<typeof setTimeout> | null;
+    tableSaveFailed: boolean;
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
     shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
@@ -151,6 +152,7 @@ function createRoomState(
         startPending: false,
         tab: "players",
         table,
+        tableSaveFailed: false,
         tableSavedTimer: null,
         unconfirmedBots: new Map(),
         wide: window.matchMedia(WIDE_ROOM).matches,

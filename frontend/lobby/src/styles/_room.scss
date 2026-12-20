@@ -809,6 +809,13 @@
         }
     }
 
+    .table-presets-failure {
+        grid-column: sets-start / -1;
+        margin: 0;
+        font-size: var(--settings-font);
+        color: var(--ronin-danger-text);
+    }
+
     @container (width >= 38rem) {
         > .settings__group > .settings__row {
             display: grid;
@@ -857,6 +864,10 @@
                 / minmax(0, 1fr) auto;
             padding-block-start: 0.15rem;
             row-gap: 0;
+        }
+
+        .table-presets-failure {
+            margin-block-start: 0.4rem;
         }
 
         .settings__row--choice > :is(.settings__name, .settings__choices) {

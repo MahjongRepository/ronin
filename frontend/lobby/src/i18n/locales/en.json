@@ -480,6 +480,7 @@
     "table_settings.presets.deleted": "Deleted",
     "table_settings.presets.mine": "Mine",
     "table_settings.presets.save": "Save as mine",
+    "table_settings.presets.save_failed": "Couldn't save the change in this browser.",
     "table_settings.presets.saved": "Saved",
     "table_settings.presets.standard": "Standard",
     "table_settings.summary.hints_off": "Hints off",

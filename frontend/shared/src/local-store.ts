@@ -1,7 +1,7 @@
 /** A value this browser keeps in `localStorage` under one key, read and written as JSON. */
 export interface LocalStore<Value> {
     readonly load: () => Value;
-    readonly save: (value: Value) => void;
+    readonly save: (value: Value) => boolean;
 }
 
 export type StorageKey = `ronin.v2.${string}`;
@@ -28,8 +28,9 @@ export function localStore<Value>(
         save: (value) => {
             try {
                 localStorage.setItem(key, JSON.stringify(value));
+                return true;
             } catch {
-                return;
+                return false;
             }
         },
     };

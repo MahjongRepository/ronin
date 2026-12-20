@@ -87,7 +87,7 @@ function openAutoDiscardDraw(connection: FakeConnection, host: HTMLElement): Cli
 }
 
 function animationsSetting(animations: boolean): FakeOverrides {
-    return { motionSetting: { load: () => ({ animations }), save: () => {} } };
+    return { motionSetting: { load: () => ({ animations }), save: () => true } };
 }
 
 interface SentTileShows {

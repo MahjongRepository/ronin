@@ -514,6 +514,7 @@
     "table_settings.presets.deleted": "Удалено",
     "table_settings.presets.mine": "Мой",
     "table_settings.presets.save": "Сохранить набор",
+    "table_settings.presets.save_failed": "Не удалось сохранить изменение в этом браузере.",
     "table_settings.presets.saved": "Сохранено",
     "table_settings.presets.standard": "Стандартный",
     "table_settings.summary.hints_off": "Подсказки выкл.",

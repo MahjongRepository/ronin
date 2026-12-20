@@ -275,7 +275,7 @@ describe("mountGameView sounds", () => {
 
     it("plays a discard's clack at once while the player keeps animations off", () => {
         const { connections, sound } = mountWithFakes({
-            motionSetting: { load: () => ({ animations: false }), save: () => {} },
+            motionSetting: { load: () => ({ animations: false }), save: () => true },
         });
         openCallPrompt(connections[0]);
 

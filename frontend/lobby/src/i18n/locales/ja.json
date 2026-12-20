@@ -463,6 +463,7 @@
     "table_settings.presets.deleted": "削除しました",
     "table_settings.presets.mine": "マイ設定",
     "table_settings.presets.save": "マイ設定に保存",
+    "table_settings.presets.save_failed": "このブラウザに変更を保存できませんでした。",
     "table_settings.presets.saved": "保存しました",
     "table_settings.presets.standard": "標準",
     "table_settings.summary.hints_off": "ヒントオフ",

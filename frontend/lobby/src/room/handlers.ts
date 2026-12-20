@@ -489,8 +489,13 @@ function saveTable(state: RoomState, render: RenderRoom): void {
         return;
     }
     cancelTableSaved(state);
-    state.savedTable = withoutStandard(state.table);
-    savedTableStore.save(state.savedTable);
+    const table = withoutStandard(state.table);
+    state.tableSaveFailed = !savedTableStore.save(table);
+    if (state.tableSaveFailed) {
+        render();
+        return;
+    }
+    state.savedTable = table;
     state.tableSavedTimer = setTimeout(() => {
         state.tableSavedTimer = null;
         render();
@@ -551,6 +556,7 @@ function buildActionCallbacks(
             ) {
                 return;
             }
+            state.tableSaveFailed = false;
             socket.send({ table: change, type: "change_settings" });
         },
         handleKickPlayer(name) {

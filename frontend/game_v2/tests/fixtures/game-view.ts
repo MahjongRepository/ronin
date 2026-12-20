@@ -148,7 +148,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     const dispose = mountGameView(host, GAME_ID, {
         autoWinSetting: overrides.autoWinSetting ?? {
             load: () => DEFAULT_AUTO_WIN_SETTING,
-            save: () => {},
+            save: () => true,
         },
         browserBars,
         clock: steadyClockOn(clock),
@@ -157,7 +157,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
         handoff: overrides.handoff === undefined ? HANDOFF : overrides.handoff,
         inputSetting: overrides.inputSetting ?? {
             load: () => DEFAULT_INPUT_SETTING,
-            save: () => {},
+            save: () => true,
         },
         links: {
             confirm: CONTINUE_URL,
@@ -171,7 +171,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
         },
         motionSetting: overrides.motionSetting ?? {
             load: () => ({ animations: true }),
-            save: () => {},
+            save: () => true,
         },
         pageLoaderShownMs: overrides.pageLoaderShownMs ?? 1000,
         recoverHandoff:
@@ -187,12 +187,13 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
                 load: () => sound.setting,
                 save: (setting) => {
                     sound.setting = setting;
+                    return true;
                 },
             },
         },
         stickerSetting: overrides.stickerSetting ?? {
             load: () => DEFAULT_STICKER_SETTING,
-            save: () => {},
+            save: () => true,
         },
         tileSprite,
     });

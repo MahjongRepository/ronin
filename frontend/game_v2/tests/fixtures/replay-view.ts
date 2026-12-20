@@ -215,6 +215,7 @@ function fakeSound(soundOn: boolean): {
             load: () => sound.setting,
             save: (setting) => {
                 sound.setting = setting;
+                return true;
             },
         },
     };

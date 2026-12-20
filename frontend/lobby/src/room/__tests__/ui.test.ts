@@ -1,5 +1,6 @@
 import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
+import { t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
 import {
     buildActionCallbacks,
@@ -481,6 +482,27 @@ describe("renderRoom table settings", () => {
             ),
         ).toEqual(["Standard"]);
         expect(savedTableStore.load()).toBeNull();
+    });
+
+    test("tells the host their preset was not saved when the browser refuses to store it", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        state.table = { ...STANDARD_TABLE, timer: "3+5" };
+        draw();
+        const setItem = vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+            throw new DOMException("full", "QuotaExceededError");
+        });
+        onTestFinished(() => setItem.mockRestore());
+
+        click(container, ".table-presets-save");
+
+        const presets = container.querySelector("[data-setting=presets]");
+        expect(presets?.querySelector("[role=alert]")?.textContent).toBe(
+            t("table_settings.presets.save_failed"),
+        );
+        expect(presets?.querySelector("[role=status]")?.textContent).toBe("");
+        expect(presets?.querySelector(".table-presets-save")?.textContent).toBe(
+            t("table_settings.presets.save"),
+        );
     });
 });
 

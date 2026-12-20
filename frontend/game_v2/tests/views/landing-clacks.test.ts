@@ -10,7 +10,7 @@ function setupPlayback() {
     const played: SoundCue[] = [];
     const clacks = new LandingClacks(steadyClockOn(clock), {
         play: (cue) => played.push(cue),
-        setting: { load: () => ({ sound_on: true }), save: () => {} },
+        setting: { load: () => ({ sound_on: true }), save: () => true },
     });
     return { clacks, clock, played };
 }
