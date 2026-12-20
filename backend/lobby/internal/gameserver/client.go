@@ -31,7 +31,7 @@ const (
 
 var (
 	ErrNotFound       = errors.New("the game server has no such resource")
-	ErrUnfinished     = errors.New("the replay has no game end")
+	ErrNoTenhouLog    = errors.New("the game has no Tenhou export")
 	ErrSecretRefused  = errors.New("the game server refused the internal API secret: AUTH_INTERNAL_API_SECRET differs between the servers")
 	ErrMalformed      = errors.New("the game server answered a malformed body")
 	errUnexpectedCode = errors.New("the game server answered an unexpected status")
@@ -325,8 +325,6 @@ const (
 	TenhouJSON = "tenhou6"
 )
 
-// TenhouReplay converts a stored replay with the game server's export (TenhouXML or TenhouJSON):
-// ErrNotFound when no such replay is stored, ErrUnfinished for a failed game's replay.
 func (c *Client) TenhouReplay(ctx context.Context, gameID, export string) ([]byte, error) {
 	a, err := c.call(ctx, replayExportTimeout, http.MethodGet, "/replays/"+url.PathEscape(gameID)+"/"+export, nil, nil)
 	if err != nil {
@@ -339,7 +337,7 @@ func (c *Client) TenhouReplay(ctx context.Context, gameID, export string) ([]byt
 	case http.StatusNotFound:
 		return nil, ErrNotFound
 	case http.StatusUnprocessableEntity:
-		return nil, ErrUnfinished
+		return nil, ErrNoTenhouLog
 	default:
 		return nil, unexpected(a)
 	}

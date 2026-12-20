@@ -13,10 +13,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
-const (
-	gameTypeHanchan = "hanchan"
-	aiNamePrefix    = "ai-tsumogiri-"
-)
+const aiNamePrefix = "ai-tsumogiri-"
 
 type sessionRefusal struct {
 	code    messaging.SessionErrorCode
@@ -158,7 +155,7 @@ func (g *game) recordStart() error {
 		seats[p.seat.Index()].UserID = p.spec.UserID
 	}
 
-	g.start = store.GameStart{GameID: g.id, StartedAt: g.clock.Now(), GameType: gameTypeHanchan, Seats: seats}
+	g.start = store.GameStart{GameID: g.id, StartedAt: g.clock.Now(), GameType: store.GameTypeHanchan, Seats: seats}
 	return g.m.cfg.DB.RecordStart(g.m.storeCtx, g.start)
 }
 

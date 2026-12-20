@@ -12,18 +12,31 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
-const rewrittenDir = "../wire/testdata/rewritten/"
+const (
+	rewrittenDir = "../wire/testdata/rewritten/"
+	sanmaDir     = "../../../../frontend/game_v2/src/fixtures/replays-sanma/"
+)
 
 func roundFixture(t *testing.T, name string) []wire.Map {
 	t.Helper()
-	content, err := os.ReadFile(rewrittenDir + name + ".msgpack")
+	return replayEvents(t, rewrittenDir+name+".msgpack")
+}
+
+func sanmaFixture(t *testing.T, name string) []wire.Map {
+	t.Helper()
+	return replayEvents(t, sanmaDir+name+".msgpack")
+}
+
+func replayEvents(t *testing.T, path string) []wire.Map {
+	t.Helper()
+	content, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("ReadFile(%s) error = %v", name, err)
+		t.Fatalf("ReadFile(%s) error = %v", path, err)
 	}
 
 	records, err := wire.DecodeReplay(content)
 	if err != nil {
-		t.Fatalf("DecodeReplay(%s) error = %v", name, err)
+		t.Fatalf("DecodeReplay(%s) error = %v", path, err)
 	}
 
 	return records[1:]
@@ -42,8 +55,8 @@ func ints(values ...int) wire.Array {
 	return array
 }
 
-func dealtHands() [seatCount][]int {
-	return [seatCount][]int{
+func dealtHands() [][]int {
+	return [][]int{
 		{0, 4, 8, 12, 17, 20, 24, 28, 32, 36, 40, 44, 48},
 		{72, 76, 80, 84, 89, 92, 96, 100, 105, 124, 125, 126, 112},
 		{1, 5, 9, 13, 21, 25, 29, 33, 37, 41, 45, 49, 53},
@@ -51,9 +64,20 @@ func dealtHands() [seatCount][]int {
 	}
 }
 
-func roundStart(dealer int, scores [seatCount]int, hands [seatCount][]int) wire.Map {
-	players := make(wire.Array, 0, seatCount)
-	for s := range seatCount {
+func gameStart(seats int) wire.Map {
+	players := make(wire.Array, 0, seats)
+	for s := range seats {
+		players = append(players, wire.Map{{Key: wire.KeySeat, Value: wire.Int(s)}})
+	}
+
+	return event(wire.EventGameStarted,
+		wire.Field{Key: wire.KeyGameID, Value: wire.Str("built")},
+		wire.Field{Key: wire.KeyPlayers, Value: players})
+}
+
+func roundStart(dealer int, scores []int, hands [][]int) wire.Map {
+	players := make(wire.Array, 0, len(hands))
+	for s := range hands {
 		players = append(players, wire.Map{
 			{Key: wire.KeySeat, Value: wire.Int(s)},
 			{Key: wire.KeyScore, Value: wire.Int(scores[s])},
@@ -89,7 +113,7 @@ func drawAndDiscard(t *testing.T, s, id int, riichi bool) []wire.Map {
 
 func ronAfterTheLosersDeposit(t *testing.T) []wire.Map {
 	t.Helper()
-	records := []wire.Map{roundStart(0, [seatCount]int{250, 250, 250, 250}, dealtHands())}
+	records := []wire.Map{roundStart(0, []int{250, 250, 250, 250}, dealtHands())}
 	records = append(records, drawAndDiscard(t, 0, 104, true)...)
 	records = append(records, event(wire.EventRiichiDeclared, wire.Field{Key: wire.KeySeat, Value: wire.Int(0)}))
 	records = append(records, drawAndDiscard(t, 1, 128, false)...)
@@ -153,7 +177,7 @@ func TestFold_WhenTwoWinnersRonOneDiscard_ShouldCountOneDealInAndEachWin(t *test
 
 	game := fold(t, records)
 
-	want := [seatCount]playerstats.Stats{
+	want := []playerstats.Stats{
 		{
 			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -510, Negative: 1, Rounds: 1, DealIns: 1,
 			DealInPoints: 19700, DealerRounds: 1, ScoreDelta: -26000,
@@ -191,7 +215,7 @@ func TestFold_WhenWinsFollowRiichiCallsAndAClosedKan_ShouldClassifyRiichiOpenAnd
 
 	game := fold(t, records)
 
-	want := [seatCount]playerstats.Stats{
+	want := []playerstats.Stats{
 		{
 			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -250, Rounds: 5, DealIns: 2, Riichi: 1, MaxDealerRepeats: 4,
 			DealInPoints: 14000, RiichiDealIns: 1, ScoreDelta: -10000, DealerRounds: 5, RiichiTurns: 1,
@@ -220,8 +244,8 @@ func TestFold_WhenWinsFollowRiichiCallsAndAClosedKan_ShouldClassifyRiichiOpenAnd
 }
 
 func TestFold_WhenTheDealerRepeats_ShouldKeepEachSeatsLongestRun(t *testing.T) {
-	records := []wire.Map{event(wire.EventGameStarted, wire.Field{Key: wire.KeyGameID, Value: wire.Str("built")})}
-	scores := [][seatCount]int{{250, 250, 250, 250}, {310, 230, 230, 230}, {370, 210, 210, 210}, {430, 190, 190, 190}}
+	records := []wire.Map{gameStart(4)}
+	scores := [][]int{{250, 250, 250, 250}, {310, 230, 230, 230}, {370, 210, 210, 210}, {430, 190, 190, 190}}
 	for i, dealer := range []int{0, 0, 0, 1, 1} {
 		records = append(records, roundStart(dealer, scores[min(i, len(scores)-1)], dealtHands()))
 	}
@@ -231,7 +255,7 @@ func TestFold_WhenTheDealerRepeats_ShouldKeepEachSeatsLongestRun(t *testing.T) {
 
 	game := fold(t, records)
 
-	want := [seatCount]playerstats.Stats{
+	want := []playerstats.Stats{
 		{
 			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 140, Rounds: 5, MaxDealerRepeats: 2, DealerRounds: 3,
 			ScoreDelta: 9000,
@@ -254,7 +278,7 @@ func TestFold_WhenFourSeatsDepositInOneRound_ShouldCountEachLaterDepositChasingA
 
 	game := fold(t, records)
 
-	want := [seatCount]playerstats.Stats{
+	want := []playerstats.Stats{
 		{
 			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 580, Rounds: 1, Riichi: 1, DealerRounds: 1, RiichiTurns: 1,
 			RiichiChased: 1, ScoreDelta: 3000, RiichiMultiWait: 1,
@@ -285,7 +309,7 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 
 	game := fold(t, records)
 
-	want := [seatCount]playerstats.Stats{
+	want := []playerstats.Stats{
 		{
 			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 1310, Rounds: 4, WinsRiichi: 1, WinsDama: 1, Tsumo: 2,
 			Riichi: 1, WinPoints: 144000, WinTurns: 4, MaxDealerRepeats: 3,
@@ -314,7 +338,7 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 }
 
 func TestFold_WhenDepositsWaitOnAnOwnDiscardOrBesideAClosedKan_ShouldCountFuritenAndOnlyTheRealWaits(t *testing.T) {
-	hands := [seatCount][]int{
+	hands := [][]int{
 		{0, 1, 2, 3, 4, 8, 36, 40, 44, 84, 89, 92, 132},
 		{12, 17, 49, 53, 57, 61, 65, 69, 77, 81, 85, 108, 109},
 		{24, 28, 32, 25, 29, 33, 26, 30, 34, 64, 68, 72, 96},
@@ -339,8 +363,8 @@ func TestFold_WhenDepositsWaitOnAnOwnDiscardOrBesideAClosedKan_ShouldCountFurite
 	chiDiscard := wire.PackDiscard(wire.Move{Seat: caller, Tile: held})
 
 	records := []wire.Map{
-		event(wire.EventGameStarted, wire.Field{Key: wire.KeyGameID, Value: wire.Str("built")}),
-		roundStart(0, [seatCount]int{250, 250, 250, 250}, hands),
+		gameStart(4),
+		roundStart(0, []int{250, 250, 250, 250}, hands),
 		event(wire.EventDraw, wire.Field{Key: wire.KeyPackedMove, Value: wire.Int(wire.PackDraw(seat, drawn))}),
 		event(wire.EventMeld, wire.Field{Key: wire.KeyPackedMeld, Value: wire.Int(kan)}),
 	}
@@ -359,13 +383,67 @@ func TestFold_WhenDepositsWaitOnAnOwnDiscardOrBesideAClosedKan_ShouldCountFurite
 
 	game := fold(t, records)
 
-	var got [seatCount][2]int
+	got := make([][2]int, len(game.Seats))
 	for s, stats := range game.Seats {
 		got[s] = [2]int{stats.RiichiMultiWait, stats.RiichiFuriten}
 	}
-	want := [seatCount][2]int{{0, 1}, {1, 1}, {0, 0}, {0, 0}}
+	want := [][2]int{{0, 1}, {1, 1}, {0, 0}, {0, 0}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(multi-wait, furiten) per seat mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFold_WhenThreePlayersPlay_ShouldCountPlacesRoundsAndDrawsOfThreeSeats(t *testing.T) {
+	records := sanmaFixture(t, "nuki_tsumo")
+	records = append(records, sanmaFixture(t, "exhaustive_draw")[1:]...)
+	records = append(records, gameEnd("length",
+		standing(1, 0, 400, 500), standing(0, 0, 350, 0), standing(2, 0, 300, -500)))
+
+	game := fold(t, records)
+
+	want := []playerstats.Stats{
+		{
+			Places: [4]int{0, 1, 0, 0}, Rounds: 3, WinsRiichi: 1, Tsumo: 1, Riichi: 1, WinPoints: 12000, WinTurns: 2,
+			MaxDealerRepeats: 1, Yaku: map[int]int{0: 1, 1: 1, 5: 1}, ExhaustiveDraws: 1,
+			WinLimits: map[string]int{"haneman": 1}, WinHan: 6, DealerRounds: 2, DealerWins: 1, RiichiTurns: 1,
+			WinsUradora: 1,
+		},
+		{
+			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 500, Rounds: 3, Riichi: 1, ExhaustiveDraws: 1,
+			TenpaiAtDraw: 1, ScoreDelta: 5000, DealerRounds: 1, RiichiTurns: 1,
+		},
+		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -500, Rounds: 3, ExhaustiveDraws: 1, ScoreDelta: -5000},
+	}
+	if diff := cmp.Diff(want, game.Seats); diff != "" {
+		t.Errorf("Seats mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFold_WhenARiichiFollowsANorthSetAside_ShouldCountTheWaitsOfTheHandWithoutIt(t *testing.T) {
+	const (
+		north       = 120
+		replacement = 108
+	)
+	hands := [][]int{
+		{40, 44, 48, 56, 60, 64, 76, 80, 84, 92, 96, 124, north},
+		{0, 32, 36, 45, 53, 61, 69, 77, 85, 93, 101, 112, 116},
+		{1, 33, 37, 46, 54, 62, 70, 78, 86, 94, 102, 113, 117},
+	}
+	records := []wire.Map{
+		gameStart(len(hands)),
+		roundStart(0, []int{350, 350, 350}, hands),
+		drawAndDiscard(t, 0, 125, false)[0],
+		event(wire.EventNuki,
+			wire.Field{Key: wire.KeySeat, Value: wire.Int(0)},
+			wire.Field{Key: wire.KeyTileID, Value: wire.Int(north)}),
+	}
+	records = append(records, drawAndDiscard(t, 0, replacement, true)...)
+	records = append(records, event(wire.EventRiichiDeclared, wire.Field{Key: wire.KeySeat, Value: wire.Int(0)}))
+	records = append(records, gameEnd("length",
+		standing(1, 0, 350, 0), standing(2, 0, 350, 0), standing(0, 0, 340, -100)))
+
+	if got := fold(t, records).Seats[0].RiichiMultiWait; got != 1 {
+		t.Errorf("RiichiMultiWait = %d, want 1 for a wait on 5s and 8s", got)
 	}
 }
 

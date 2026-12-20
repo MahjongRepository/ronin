@@ -6,16 +6,12 @@ import (
 	"fmt"
 )
 
-const tableSeats = 4
-
 const (
 	deleteUnfinishedSQL     = "DELETE FROM played_games WHERE id = ? AND ended_at IS NULL"
 	deleteGameSQL           = "DELETE FROM played_games WHERE id = ?"
 	selectSoloCandidatesSQL = "SELECT id, data FROM played_games WHERE ended_at IS NOT NULL ORDER BY id"
 )
 
-// SoloGame is a finished game one account played against three AI seats: Completed when it was
-// played to its end, so a replay must have been stored for it; a failed one may hold one too.
 type SoloGame struct {
 	GameID    string
 	Completed bool
@@ -56,7 +52,7 @@ func (db *DB) SoloGames(ctx context.Context) ([]SoloGame, error) {
 			return nil, fmt.Errorf("read game %s: %w", row.id, decodeErr)
 		}
 
-		if !isSolo(game.Standings) {
+		if !isSolo(game) {
 			continue
 		}
 
@@ -67,15 +63,15 @@ func (db *DB) SoloGames(ctx context.Context) ([]SoloGame, error) {
 	return solo, nil
 }
 
-func isSolo(standings []standingJSON) bool {
+func isSolo(game playedGameJSON) bool {
 	accounts := 0
-	for _, standing := range standings {
+	for _, standing := range game.Standings {
 		if standing.UserID != "" {
 			accounts++
 		}
 	}
 
-	return len(standings) == tableSeats && accounts == 1
+	return len(game.Standings) == seatsOf(game.GameType) && accounts == 1
 }
 
 // DeleteGames deletes the rows of gameIDs in one transaction, all or none.

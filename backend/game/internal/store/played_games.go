@@ -193,8 +193,6 @@ func (db *DB) RecordFailed(ctx context.Context, start GameStart, endedAt time.Ti
 	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endError}, nil, seatOrderStandings(start))
 }
 
-// CloseUnfinished finishes every row a game left unfinished, as RecordFailed would, except that a
-// solo game's row, one account against three AI seats, is deleted. It returns the rows it closed.
 func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (int, error) {
 	rows, err := storedRows(ctx, db.conn, selectUnfinishedSQL)
 	if err != nil {
@@ -253,7 +251,7 @@ func finishedData(data string, end finish) (finished string, solo bool, err erro
 		return "", false, err
 	}
 
-	if isSolo(game.Standings) {
+	if isSolo(game) {
 		return "", true, nil
 	}
 

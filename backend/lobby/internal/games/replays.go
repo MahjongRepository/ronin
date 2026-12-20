@@ -53,8 +53,8 @@ func (g *Games) tenhouDownload(w http.ResponseWriter, r *http.Request, export, c
 	case errors.Is(err, gameserver.ErrNotFound):
 		writeText(w, http.StatusNotFound, notFoundText, "")
 		return
-	case errors.Is(err, gameserver.ErrUnfinished):
-		writeText(w, http.StatusUnprocessableEntity, "Tenhou export needs a finished game", "")
+	case errors.Is(err, gameserver.ErrNoTenhouLog):
+		writeText(w, http.StatusUnprocessableEntity, "This game has no Tenhou export", "")
 		return
 	case err != nil:
 		if g.warnUnlessClientGone(r, "tenhou replay export failed", "game_id", gameID, "export", export, "error", err) {

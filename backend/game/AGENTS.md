@@ -217,7 +217,8 @@ run brings a replay of any older version up.
 ## Stats rebuild
 
 `cmd/stats-rebuild` (`make rebuild-stats` locally, `deploy/AGENTS.md` on production) recomputes every
-`player_stats` row from the completed games' replays with the live path's fold. Run it to backfill and after any
+`player_stats` row from the completed games' replays with the live path's fold, which takes the number of seats from
+the replay's game start. Run it to backfill and after any
 change of a counter's definition, since rows merged under the old one look like genuine data.
 
 * `cmd/prune-solo-games` (`make prune-solo-games PRUNE_ARGS=-apply` locally, `deploy/AGENTS.md` on production)
@@ -279,6 +280,9 @@ formats the lobby reads.
   them, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
+  A row's game type (`store/game_types.go`) keeps each mode's `player_stats` rows and history apart and says how many
+  standings the row holds, so a new mode takes its own type there; a type it does not name is a four-player one.
+  `Places` is four long for every type, its last slot 0 where three play.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
   `final_score_unit`: every row Go writes ends with that key (`store.FinalScoreUnit`), its final scores
   in tenths. A row without it holds whole points, which `cmd/migrate` converts to tenths.

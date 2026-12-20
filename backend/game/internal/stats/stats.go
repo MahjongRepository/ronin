@@ -13,7 +13,6 @@ import (
 )
 
 const (
-	seatCount    = 4
 	endCauseTobi = "tobi"
 	noDealer     = -1
 )
@@ -25,17 +24,17 @@ var (
 
 type Game struct {
 	GameID string
-	Seats  [seatCount]playerstats.Stats
+	Seats  []playerstats.Stats
 }
 
 type round struct {
-	riichi       [seatCount]bool
-	chased       [seatCount]bool
-	called       [seatCount]bool
-	discards     [seatCount]int
-	hands        [seatCount][]tile.TileID
-	closedKans   [seatCount][]tile.TileID
-	discardKinds [seatCount]tile.Kinds
+	riichi       [tile.MaxSeats]bool
+	chased       [tile.MaxSeats]bool
+	called       [tile.MaxSeats]bool
+	discards     [tile.MaxSeats]int
+	hands        [tile.MaxSeats][]tile.TileID
+	closedKans   [tile.MaxSeats][]tile.TileID
+	discardKinds [tile.MaxSeats]tile.Kinds
 }
 
 type folder struct {
@@ -45,7 +44,7 @@ type folder struct {
 	round       round
 	dealer      int
 	dealerRun   int
-	startScores [seatCount]int
+	startScores [tile.MaxSeats]int
 	scoresKept  bool
 	err         error
 }
@@ -103,6 +102,14 @@ func (f *folder) fold(record wire.Map) {
 func (f *folder) gameStarted(record wire.Map) {
 	f.game.GameID = f.str(record, wire.KeyGameID)
 	f.started = true
+
+	seats := len(f.objects(record, wire.KeyPlayers))
+	if seats != tile.FourPlayer.SeatCount() && seats != tile.ThreePlayer.SeatCount() {
+		f.fail(fmt.Errorf("the game start lists %d players, as no table seats", seats))
+		return
+	}
+
+	f.game.Seats = make([]playerstats.Stats, seats)
 }
 
 func (f *folder) roundStarted(record wire.Map) {
@@ -143,7 +150,7 @@ func (f *folder) drew(record wire.Map) {
 		return
 	}
 
-	s := seat.Index()
+	s := f.seatOf(seat.Index(), wire.KeyPackedMove)
 	f.round.hands[s] = append(f.round.hands[s], drawn)
 }
 
@@ -154,7 +161,7 @@ func (f *folder) discarded(record wire.Map) {
 		return
 	}
 
-	s := move.Seat.Index()
+	s := f.seatOf(move.Seat.Index(), wire.KeyPackedMove)
 	f.take(s, move.Tile)
 	f.round.discards[s]++
 	f.round.discardKinds[s] = f.round.discardKinds[s].With(move.Tile.Kind())
@@ -230,7 +237,7 @@ func (f *folder) melded(record wire.Map) {
 		return
 	}
 
-	s := meld.Caller.Index()
+	s := f.seatOf(meld.Caller.Index(), wire.KeyPackedMeld)
 	if meld.Added.OK {
 		f.take(s, meld.Added.Value)
 	} else {
@@ -363,13 +370,13 @@ func isDoraYaku(id int) bool {
 
 func (f *folder) gameEnded(record wire.Map) {
 	standings := f.objects(record, wire.KeyStandings)
-	if len(standings) != seatCount {
+	if len(standings) != len(f.game.Seats) {
 		f.fail(fmt.Errorf("the game end lists %d standings, not one per seat", len(standings)))
 		return
 	}
 
 	cause, _ := record.Str(wire.KeyEndCause)
-	var listed [seatCount]bool
+	var listed [tile.MaxSeats]bool
 	for i, standing := range standings {
 		s := f.seat(standing, wire.KeySeat)
 		if listed[s] {
@@ -383,7 +390,7 @@ func (f *folder) gameEnded(record wire.Map) {
 			place = f.int(standing, wire.KeyPlace)
 		}
 
-		if place < 1 || place > seatCount {
+		if place < 1 || place > len(f.game.Seats) {
 			f.fail(fmt.Errorf("seat %d has place %d", s, place))
 			return
 		}
@@ -433,7 +440,7 @@ func (f *folder) seat(m wire.Map, k wire.Key) int {
 }
 
 func (f *folder) seatOf(s int, k wire.Key) int {
-	if s < 0 || s >= seatCount {
+	if s < 0 || s >= len(f.game.Seats) {
 		f.fail(fmt.Errorf("field %s is not a seat", k))
 		return 0
 	}
@@ -478,9 +485,9 @@ func (f *folder) tileIDs(ns []int, k wire.Key) []tile.TileID {
 	return ids
 }
 
-func (f *folder) bySeat(entries []wire.Map, k wire.Key) [seatCount]wire.Map {
-	var seated [seatCount]wire.Map
-	if len(entries) != seatCount {
+func (f *folder) bySeat(entries []wire.Map, k wire.Key) []wire.Map {
+	seated := make([]wire.Map, len(f.game.Seats))
+	if len(entries) != len(seated) {
 		f.fail(fmt.Errorf("field %s lists %d seats, not one per seat", k, len(entries)))
 		return seated
 	}

@@ -256,6 +256,11 @@ func (s *Server) serveTenhouExport(w http.ResponseWriter, r *http.Request, conte
 		return
 	}
 
+	if errors.Is(err, tenhou.ErrThreePlayer) {
+		s.writeError(w, http.StatusUnprocessableEntity, "A three-player game has no Tenhou export")
+		return
+	}
+
 	if err != nil {
 		s.log.Error(logTenhouFailed, "game_id", gameID, "error", err)
 		s.writeError(w, http.StatusInternalServerError, "Internal server error")

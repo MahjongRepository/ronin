@@ -26,6 +26,8 @@ const (
 	lobbyAccountsPath = "../../../internal/testdata/lobby_accounts.sql"
 	humanID           = "human-id"
 	humanKey          = humanID + " hanchan"
+	humanSanmaKey     = humanID + " sanma_hanchan"
+	sanmaReplayPath   = "../../../../frontend/game_v2/src/fixtures/replays-sanma/game_end.msgpack"
 )
 
 type fixture struct {
@@ -88,19 +90,24 @@ func openConn(t *testing.T, path string) *sql.DB {
 
 func foldFixture(t *testing.T, name string) ([]byte, stats.Game) {
 	t.Helper()
-	content, err := os.ReadFile(rewrittenDir + name + ".msgpack")
+	return foldReplay(t, rewrittenDir+name+".msgpack")
+}
+
+func foldReplay(t *testing.T, path string) ([]byte, stats.Game) {
+	t.Helper()
+	content, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read %s: %v", name, err)
+		t.Fatalf("read %s: %v", path, err)
 	}
 
 	records, err := wire.DecodeReplay(content)
 	if err != nil {
-		t.Fatalf("decode %s: %v", name, err)
+		t.Fatalf("decode %s: %v", path, err)
 	}
 
 	folded, err := stats.Fold(records[1:])
 	if err != nil {
-		t.Fatalf("fold %s: %v", name, err)
+		t.Fatalf("fold %s: %v", path, err)
 	}
 
 	return content, folded
@@ -116,16 +123,22 @@ func (f fixture) saveReplay(t *testing.T, gameID string, content []byte) {
 
 func (f fixture) recordLive(t *testing.T, folded stats.Game) {
 	t.Helper()
+	f.recordLiveAs(t, store.GameTypeHanchan, folded)
+}
+
+func (f fixture) recordLiveAs(t *testing.T, gameType string, folded stats.Game) {
+	t.Helper()
+	seats := len(folded.Seats)
 	start := store.GameStart{
 		GameID:    folded.GameID,
 		StartedAt: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC),
-		GameType:  "hanchan",
+		GameType:  gameType,
 		Seats: []store.Player{
 			{Name: "human", UserID: humanID},
 			{Name: "Tsumogiri 1"},
 			{Name: "guest", UserID: "guest-id"},
 			{Name: "Tsumogiri 2"},
-		},
+		}[:seats],
 	}
 	result := store.Result{
 		RoundsPlayed: 8,
@@ -134,8 +147,8 @@ func (f fixture) recordLive(t *testing.T, folded stats.Game) {
 			{Seat: 1, Place: 2, Score: 30000, FinalScore: 100},
 			{Seat: 2, Place: 3, Score: 20000, FinalScore: -200},
 			{Seat: 3, Place: 4, Score: 10000, FinalScore: -400},
-		},
-		SeatStats: folded.Seats[:],
+		}[:seats],
+		SeatStats: folded.Seats,
 	}
 
 	err := f.db.RecordStart(t.Context(), start)
@@ -214,6 +227,38 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 
 	if diff := cmp.Diff(live, f.playerStatsRows(t)); diff != "" {
 		t.Errorf("rebuilt player_stats differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+}
+
+func TestRun_WhenASanmaGameIsStoredToo_ShouldFillItsOwnRowAndLeaveTheFourPlayerOneAsWithoutIt(t *testing.T) {
+	f := newFixture(t)
+	content, folded := foldFixture(t, "full_game")
+	f.saveReplay(t, folded.GameID, content)
+	f.recordLive(t, folded)
+	code, out := f.run(t)
+	if code != 0 {
+		t.Fatalf("run = %d, want 0; output:\n%s", code, out)
+	}
+
+	fourPlayerRow := f.playerStatsRows(t)[humanKey]
+	sanmaContent, sanmaFolded := foldReplay(t, sanmaReplayPath)
+	f.saveReplay(t, sanmaFolded.GameID, sanmaContent)
+	f.recordLiveAs(t, store.GameTypeSanmaHanchan, sanmaFolded)
+	f.clearPlayerStats(t)
+
+	code, out = f.run(t)
+	if code != 0 {
+		t.Fatalf("run with a sanma game = %d, want 0; output:\n%s", code, out)
+	}
+
+	sanmaRow, err := json.Marshal(sanmaFolded.Seats[0])
+	if err != nil {
+		t.Fatalf("encode the sanma game's stats: %v", err)
+	}
+
+	want := map[string]string{humanKey: fourPlayerRow, humanSanmaKey: string(sanmaRow)}
+	if diff := cmp.Diff(want, f.playerStatsRows(t)); diff != "" {
+		t.Errorf("rebuilt player_stats mismatch (-want +got):\n%s", diff)
 	}
 }
 

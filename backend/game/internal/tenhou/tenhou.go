@@ -61,11 +61,24 @@ func finishedGameEvents(content []byte) ([]wire.Map, error) {
 	}
 
 	events := records[1:]
+	if startsUnderAMode(events) {
+		return nil, ErrThreePlayer
+	}
+
 	if !slices.ContainsFunc(events, isGameEnd) {
 		return nil, ErrNoGameEnd
 	}
 
 	return events, nil
+}
+
+func startsUnderAMode(events []wire.Map) bool {
+	if len(events) == 0 {
+		return false
+	}
+
+	_, moded := events[0].Get(wire.KeyGameMode)
+	return moded
 }
 
 func isGameEnd(record wire.Map) bool {

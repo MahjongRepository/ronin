@@ -15,6 +15,8 @@ const (
 	unfinishedReplayPath = "../wire/testdata/rewritten/chankan_added.msgpack"
 	storedGameID         = "stored-game"
 	failedGameID         = "failed-game"
+	sanmaReplayPath      = "../../../../frontend/game_v2/src/fixtures/replays-sanma/game_end.msgpack"
+	sanmaGameID          = "sanma-game"
 )
 
 func unfinishedReplay(t *testing.T) []byte {
@@ -95,6 +97,23 @@ func TestTenhouReplay_WhenTheReplayIsAFailedGame_ShouldAnswer422NotATruncatedLog
 	got := h.internal(http.MethodGet, "/replays/"+failedGameID+"/tenhou")
 	if got.status != http.StatusUnprocessableEntity || !cmp.Equal(got.body, map[string]any{"error": "Replay has no game end"}) {
 		t.Errorf("GET tenhou = %d %v, want 422", got.status, got.body)
+	}
+}
+
+func TestTenhouReplay_WhenThreePlayersPlayedTheGame_ShouldAnswer422FromBothExports(t *testing.T) {
+	h := newHarness(t)
+	content, err := os.ReadFile(sanmaReplayPath)
+	if err != nil {
+		t.Fatalf("read %s: %v", sanmaReplayPath, err)
+	}
+
+	h.storeReplay(sanmaGameID, content)
+
+	for _, export := range []string{"tenhou", "tenhou6"} {
+		got := h.internal(http.MethodGet, "/replays/"+sanmaGameID+"/"+export)
+		if got.status != http.StatusUnprocessableEntity {
+			t.Errorf("GET %s = %d %v, want 422", export, got.status, got.body)
+		}
 	}
 }
 

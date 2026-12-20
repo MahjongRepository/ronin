@@ -121,5 +121,5 @@ func (r Rebuilder) foldGame(game store.CompletedGame) ([]playerstats.Stats, erro
 		}
 	}
 
-	return folded.Seats[:], nil
+	return folded.Seats, nil
 }

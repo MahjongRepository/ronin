@@ -351,7 +351,7 @@ clients rely on:
 * Abandoned means no participant stayed connected, not that a player is at fault. While anyone stays
   connected, human or bot account, a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or ron), and
   the game plays on to its recorded end. Both hold before a game end is held: after it no seat is handed over and the game ends
-  completed, at once when the last participant leaves. A solo game (one participant, three AI players) leaves no replay, stats or row.
+  completed, at once when the last participant leaves. A solo game (one participant, every other seat an AI player) leaves no replay, stats or row.
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.
 * A JOIN_GAME or RECONNECT for a participant whose socket the server still holds replaces that socket, which
@@ -445,7 +445,7 @@ honours this contract can replace it.
   `GET /api/replays/{game_id}/tenhou.json` as a tenhou.net/6 JSON log, the input AI review tools read.
   The lobby cannot import the engine's converters, so it asks the game server, which converts the stored
   replay and answers only the internal API secret; both routes map its answer alike: 404 when no replay
-  is stored, 422 for a failed game's replay (no game end, so no Tenhou log), 502 when the conversion or
+  is stored, 422 for a game with no Tenhou log (a failed one, which has no game end, or a three-player one), 502 when the conversion or
   the call failed. The replay page's address is `/play/history/{game_id}?seat=&round=&step=`, zero-based,
   with the recorded first dealer's seat at the bottom by default; its fallbacks and how the page keeps the
   address are in `frontend/game_v2/src/entities/replay/AGENTS.md` (Address). The lobby redirects a link

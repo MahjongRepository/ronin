@@ -135,7 +135,7 @@ func (f fixture) complete(t *testing.T, fixtureName string, userIDs ...string) s
 	}
 
 	start := f.start(t, folded.GameID, userIDs...)
-	result := store.Result{RoundsPlayed: 1, SeatStats: folded.Seats[:]}
+	result := store.Result{RoundsPlayed: 1, SeatStats: folded.Seats}
 	for seat := range start.Seats {
 		result.Placements = append(result.Placements, store.Placement{Seat: seat, Place: seat + 1})
 	}

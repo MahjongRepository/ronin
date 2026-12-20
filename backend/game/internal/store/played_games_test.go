@@ -505,17 +505,20 @@ func rowOf(t *testing.T, path, gameID string) playedGameRow {
 	return row
 }
 
-func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWouldAndDeleteASolosRow(t *testing.T) {
+func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWouldAndDeleteSolosRows(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
 	failedDB, failedPath := openDB(t, &bytes.Buffer{})
 	started := fixtureStart("game-started", fixtureStartedAt)
 	completed := fixtureStart("game-completed", fixtureWholeSecond)
 	solo := fixtureStart("game-solo", fixtureStartedAt)
 	solo.Seats = []store.Player{fixtureSeats[0], fixtureSeats[1], {Name: "Tsumogiri 3"}, fixtureSeats[3]}
+	sanmaSolo := solo
+	sanmaSolo.GameID, sanmaSolo.GameType, sanmaSolo.Seats = "game-sanma-solo", store.GameTypeSanmaHanchan, solo.Seats[:3]
 	err := errors.Join(
 		db.RecordStart(t.Context(), started),
 		db.RecordStart(t.Context(), completed),
 		db.RecordStart(t.Context(), solo),
+		db.RecordStart(t.Context(), sanmaSolo),
 		db.RecordCompleted(t.Context(), completed, fixtureEndedAt, fixtureResult),
 		failedDB.RecordFailed(t.Context(), started, fixtureEndedAt),
 	)
@@ -526,11 +529,13 @@ func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWouldAnd
 	completedBefore := rowOf(t, path, "game-completed")
 
 	closed, err := db.CloseUnfinished(t.Context(), fixtureEndedAt)
-	if err != nil || closed != 2 {
-		t.Errorf("CloseUnfinished = %d, %v, want 2, nil", closed, err)
+	if err != nil || closed != 3 {
+		t.Errorf("CloseUnfinished = %d, %v, want 3, nil", closed, err)
 	}
-	if _, kept := readRows(t, path)["game-solo"]; kept {
-		t.Error("the unfinished solo game's row was kept, want it deleted")
+	for _, id := range []string{solo.GameID, sanmaSolo.GameID} {
+		if _, kept := readRows(t, path)[id]; kept {
+			t.Errorf("the unfinished solo game %s kept its row, want it deleted", id)
+		}
 	}
 	if diff := cmp.Diff(rowOf(t, failedPath, "game-started"), rowOf(t, path, "game-started")); diff != "" {
 		t.Errorf("closed row differs from RecordFailed's (-failed +closed):\n%s", diff)

@@ -162,7 +162,7 @@ func (g *game) foldStats(records []wire.Map) []playerstats.Stats {
 		return nil
 	}
 
-	return folded.Seats[:]
+	return folded.Seats
 }
 
 func (g *game) saveReplay(records []wire.Map) error {
