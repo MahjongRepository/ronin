@@ -1,7 +1,7 @@
 import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
-import { t } from "@/i18n";
+import { formatList, t } from "@/i18n";
 import {
     buildActionCallbacks,
     buildMessageHandlers,
@@ -605,7 +605,7 @@ describe("renderRoom bot seats", () => {
             hard: 0,
             medium: 0,
         });
-        expect(actionHint(container)).not.toBe("");
+        expect(actionHint(container)).toBe(t("room.start_blocker.seats_open", { count: 3 }));
         expect(seatLabels(container).slice(1)).toEqual([
             t("room.seat.open"),
             t("room.seat.open"),
@@ -866,7 +866,9 @@ describe("describeStartBlocker", () => {
         state.players = state.players.map((player) =>
             player.is_bot ? { ...player, bot: "tsumogiri" } : player,
         );
-        expect(describeStartBlocker(state)).toBe(t("room.waiting_for", { names: "dev2 and dev3" }));
+        expect(describeStartBlocker(state)).toBe(
+            t("room.waiting_for", { names: formatList(["dev2", "dev3"]) }),
+        );
 
         state.players = state.players.map((player) => ({ ...player, ready: true }));
         state.canStart = true;
