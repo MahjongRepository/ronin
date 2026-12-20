@@ -54,8 +54,7 @@ function parseTournamentRows(value: unknown): readonly TournamentRow[] | null {
     if (!Array.isArray(value)) {
         return null;
     }
-    const rows = value.map(parseTournamentRow);
-    return rows.includes(null) ? null : rows.filter((row) => row !== null);
+    return value.map(parseTournamentRow).filter((row) => row !== null);
 }
 
 export function parseTournamentLists(data: unknown): TournamentLists | null {

@@ -399,14 +399,40 @@ describe("renderRoom kick", () => {
         expect(document.activeElement).toBe(container.querySelector(".room-player-list"));
     });
 
-    test("offers a guest no kick", () => {
-        const { container, draw, state } = mountOwnerWithGuest();
-        state.players[2] = { is_bot: false, is_owner: false, name: "carol", ready: false };
-        state.currentPlayerName = "bob";
-        state.isOwner = false;
-        draw();
-
+    test("offers a guest no host controls until the host leaves, then everything it takes to start the table", () => {
+        const { container, draw, send, state } = mountOwnerWithGuest();
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const bob = { is_bot: false, is_owner: false, name: "bob", ready: true };
+        const carol = { ...bob, name: "carol" };
+        const openSeat = { ...bob, is_bot: true, name: "ai-tsumogiri-1" };
+        const botSeat = { ...openSeat, bot: "tsumogiri" };
+        handleMessage(handlers, {
+            can_start: false,
+            is_owner: false,
+            player_name: "bob",
+            players: [{ ...bob, is_owner: true, name: "dev" }, bob, carol, botSeat],
+            type: "room_joined",
+        });
         expect(container.querySelector(".room-kick-ask-btn")).toBeNull();
+        expect(startButton(container)).toBeNull();
+
+        const host = { ...bob, is_owner: true };
+        handleMessage(handlers, {
+            can_start: true,
+            is_owner: true,
+            players: [openSeat, host, carol, botSeat],
+            type: "owner_changed",
+        });
+        expect(container.querySelectorAll(".room-kick-ask-btn")).toHaveLength(1);
+        pickButtons(container, "tsumogiri")[0]?.click();
+        handleMessage(handlers, {
+            can_start: true,
+            players: [botSeat, host, carol, botSeat],
+            type: "bots_changed",
+        });
+        clickStart(container);
+
+        expect(sentStarts(send)).toHaveLength(1);
     });
 });
 

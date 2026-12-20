@@ -1,6 +1,8 @@
+import { type CharacterId } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FakeWebSocket, settled } from "@/__tests__/test-helpers";
 import { mountLobbyView } from "@/lobby";
 import * as lobbyFeed from "@/lobby/lobby-feed";
 import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
@@ -56,23 +58,16 @@ function listedRoom(roomId: string): Record<string, unknown> {
     };
 }
 
-class FeedWebSocket extends EventTarget {
-    static latest: FeedWebSocket | null = null;
-    close = vi.fn();
+function sendLists(roomId: string): void {
+    FakeWebSocket.latest?.receive({ my_room: null, rooms: [listedRoom(roomId)], type: "rooms" });
+    FakeWebSocket.latest?.receive({ games: [], type: "games" });
+}
 
-    constructor() {
-        super();
-        FeedWebSocket.latest = this;
-    }
-
-    sendLists(roomId: string): void {
-        for (const message of [
-            { my_room: null, rooms: [listedRoom(roomId)], type: "rooms" },
-            { games: [], type: "games" },
-        ]) {
-            this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
-        }
-    }
+function mountLobby(character: CharacterId | null = 1): MountedView {
+    return mountLobbyView(host, new URL("http://lobby/"), {
+        navigate: vi.fn(),
+        seededSession: { user: { character, isGuest: false, username: "dev" } },
+    });
 }
 
 beforeEach(async () => {
@@ -92,10 +87,7 @@ beforeEach(async () => {
     nav = document.createElement("nav");
     host = document.createElement("main");
     document.body.append(nav, host);
-    mounted = mountLobbyView(host, new URL("http://lobby/"), {
-        navigate: vi.fn(),
-        seededSession: { user: { character: 1, isGuest: false, username: "dev" } },
-    });
+    mounted = mountLobby();
     await vi.waitFor(() => expect(showGames).not.toBeNull());
     showGames?.([], { hard: 0, medium: 3 });
 });
@@ -104,7 +96,7 @@ afterEach(() => {
     mounted?.unmount();
     mounted = null;
     showGames = null;
-    FeedWebSocket.latest = null;
+    FakeWebSocket.latest = null;
     settleStart = null;
     document.body.replaceChildren();
     localStorage.clear();
@@ -211,19 +203,16 @@ describe("the lobby feed", () => {
     it("takes its stale lists down for one Try again once it gives up, which brings the new lists", async () => {
         const actual = await vi.importActual<typeof lobbyFeed>("@/lobby/lobby-feed");
         vi.spyOn(lobbyFeed, "watchLobbyFeed").mockImplementation(actual.watchLobbyFeed);
-        vi.stubGlobal("WebSocket", FeedWebSocket);
+        vi.stubGlobal("WebSocket", FakeWebSocket);
         mounted?.unmount();
         vi.useFakeTimers();
-        mounted = mountLobbyView(host, new URL("http://lobby/"), {
-            navigate: vi.fn(),
-            seededSession: { user: { character: 1, isGuest: false, username: "dev" } },
-        });
+        mounted = mountLobby();
         await vi.advanceTimersByTimeAsync(0);
-        FeedWebSocket.latest?.sendLists("room-1");
+        sendLists("room-1");
         expect(host.querySelector('a[href="/rooms/room-1"]')).not.toBeNull();
 
         for (let lost = 0; lost < 30; lost += 1) {
-            FeedWebSocket.latest?.dispatchEvent(new Event("close"));
+            FakeWebSocket.latest?.dispatchEvent(new Event("close"));
             vi.advanceTimersByTime(15_000);
         }
         const retries = host.querySelectorAll<HTMLButtonElement>("[role='alert'] button");
@@ -231,7 +220,7 @@ describe("the lobby feed", () => {
         expect(host.querySelector('a[href="/rooms/room-1"]')).toBeNull();
 
         retries[0]?.click();
-        FeedWebSocket.latest?.sendLists("room-2");
+        sendLists("room-2");
 
         expect(host.querySelector("[role='alert']")).toBeNull();
         expect(host.querySelector('a[href="/rooms/room-2"]')).not.toBeNull();
@@ -252,10 +241,7 @@ describe("the tables request", () => {
                     rooms: [listedRoom("room-1")],
                 }),
             );
-        mounted = mountLobbyView(host, new URL("http://lobby/"), {
-            navigate: vi.fn(),
-            seededSession: { user: { character: 1, isGuest: false, username: "dev" } },
-        });
+        mounted = mountLobby();
 
         await vi.waitFor(() => expect(host.querySelector("[role='alert']")).not.toBeNull());
         const retries = host.querySelectorAll<HTMLButtonElement>("[role='alert'] button");
@@ -268,5 +254,23 @@ describe("the tables request", () => {
 
         expect(host.querySelector("[role='alert']")).toBeNull();
         expect(host.querySelector('a[href="/rooms/room-1"]')).not.toBeNull();
+    });
+});
+
+describe("the first character pick", () => {
+    it("is saved to the account and opens the lobby", async () => {
+        mounted?.unmount();
+        mounted = mountLobby(null);
+        expect(tile()).toBeNull();
+        vi.mocked(fetch).mockResolvedValueOnce(Response.json({ character: 2 }));
+
+        host.querySelector<HTMLButtonElement>('[data-character="2"]')?.click();
+        await settled();
+
+        expect(fetch).toHaveBeenLastCalledWith("/api/lobby/character", expect.anything());
+        const request = vi.mocked(fetch).mock.lastCall?.[1];
+        expect(JSON.parse(String(request?.body))).toEqual({ character: 2 });
+        expect(host.querySelector(".character-prompt")).toBeNull();
+        expect(tile()).not.toBeNull();
     });
 });

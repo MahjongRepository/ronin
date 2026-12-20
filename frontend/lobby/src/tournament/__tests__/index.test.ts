@@ -1,6 +1,7 @@
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FakeWebSocket } from "@/__tests__/test-helpers";
 import { t } from "@/i18n";
 import { mountTournamentView } from "@/tournament";
 
@@ -45,20 +46,6 @@ const FINISHED_CONFIG = {
     ],
 };
 
-class TournamentWebSocket extends EventTarget {
-    static latest: TournamentWebSocket | null = null;
-    close = vi.fn();
-
-    constructor() {
-        super();
-        TournamentWebSocket.latest = this;
-    }
-
-    receive(message: Record<string, unknown>): void {
-        this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
-    }
-}
-
 interface SentRequest {
     readonly path: string;
     readonly settle: (response: Response) => void;
@@ -81,15 +68,21 @@ async function answer(
     await vi.advanceTimersByTimeAsync(0);
 }
 
-async function joinOpenTournament(): Promise<TournamentWebSocket | null> {
+async function joinOpenTournament(): Promise<FakeWebSocket | null> {
     await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
-    TournamentWebSocket.latest?.dispatchEvent(new Event("open"));
-    TournamentWebSocket.latest?.receive({ players: [], type: "joined" });
-    return TournamentWebSocket.latest;
+    FakeWebSocket.latest?.dispatchEvent(new Event("open"));
+    FakeWebSocket.latest?.receive({ players: [], type: "joined" });
+    return FakeWebSocket.latest;
 }
 
 function standings(): (string | null)[] {
     return [...host.querySelectorAll(".played-game-name")].map((name) => name.textContent);
+}
+
+function ownerButtonsDisabled(): boolean[] {
+    return [
+        ...host.querySelectorAll<HTMLButtonElement>(".tournament-settings button[type='submit']"),
+    ].map((button) => button.disabled);
 }
 
 function unreadLabel(): string | null | undefined {
@@ -98,7 +91,7 @@ function unreadLabel(): string | null | undefined {
 
 beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal("WebSocket", TournamentWebSocket);
+    vi.stubGlobal("WebSocket", FakeWebSocket);
     vi.stubGlobal(
         "fetch",
         vi.fn(
@@ -117,7 +110,7 @@ afterEach(() => {
     mounted?.unmount();
     mounted = null;
     requests = [];
-    TournamentWebSocket.latest = null;
+    FakeWebSocket.latest = null;
     finishStartSound = null;
     vi.useRealTimers();
     sessionStorage.clear();
@@ -132,7 +125,7 @@ describe("finishing the tournament", () => {
         await joinOpenTournament();
         host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
         host.querySelector<HTMLButtonElement>(".tournament-finish button")?.click();
-        TournamentWebSocket.latest?.receive({ message: "tournament_finished", type: "error" });
+        FakeWebSocket.latest?.receive({ message: "tournament_finished", type: "error" });
         await answer(requestsTo(FINISH_PATH)[0], { finished_at: FINISHED_AT });
         const [, earlier, later] = requestsTo(CONFIG_PATH);
 
@@ -143,6 +136,39 @@ describe("finishing the tournament", () => {
         expect(standings()).toEqual(["Bob", "Dave", "Alice", "Carol"]);
         expect(host.querySelector("[role='alert']")).toBeNull();
     });
+});
+
+describe("the owner's controls", () => {
+    it.each([
+        {
+            action: "finish",
+            error: "tournament.owner.finish_failed",
+            submit: ".tournament-finish button",
+        },
+        {
+            action: "rename",
+            error: "tournament.owner.rename_failed",
+            submit: ".lobby-tournament-form button",
+        },
+    ] as const)(
+        "are held while a $action runs and freed with its error once it fails",
+        async ({ action, error, submit }) => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            await joinOpenTournament();
+            host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
+
+            host.querySelector<HTMLButtonElement>(submit)?.click();
+            expect(ownerButtonsDisabled()).toEqual([true, true, true]);
+            await answer(
+                requestsTo(`${CONFIG_PATH}/${action}`)[0],
+                { error: "internal_error" },
+                500,
+            );
+
+            expect(ownerButtonsDisabled()).toEqual([false, false, false]);
+            expect(host.querySelector("[role='alert']")?.textContent).toBe(t(error));
+        },
+    );
 });
 
 describe("the tournament's socket", () => {
@@ -156,15 +182,15 @@ describe("the tournament's socket", () => {
 
     it("is replaced by a new one a second after its first connection fails", async () => {
         await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
-        const failed = TournamentWebSocket.latest;
+        const failed = FakeWebSocket.latest;
 
         failed?.dispatchEvent(new Event("error"));
         failed?.dispatchEvent(new Event("close"));
         vi.advanceTimersByTime(999);
-        expect(TournamentWebSocket.latest).toBe(failed);
+        expect(FakeWebSocket.latest).toBe(failed);
 
         vi.advanceTimersByTime(1);
-        expect(TournamentWebSocket.latest).not.toBe(failed);
+        expect(FakeWebSocket.latest).not.toBe(failed);
     });
 
     it("is replaced by a new one a second after it drops", async () => {
@@ -172,10 +198,10 @@ describe("the tournament's socket", () => {
 
         dropped?.dispatchEvent(new Event("close"));
         vi.advanceTimersByTime(999);
-        expect(TournamentWebSocket.latest).toBe(dropped);
+        expect(FakeWebSocket.latest).toBe(dropped);
 
         vi.advanceTimersByTime(1);
-        expect(TournamentWebSocket.latest).not.toBe(dropped);
+        expect(FakeWebSocket.latest).not.toBe(dropped);
     });
 });
 
