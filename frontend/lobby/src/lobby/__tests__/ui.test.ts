@@ -4,6 +4,7 @@ import { type SessionUser } from "@/app/session";
 import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { type LobbyRooms, type LobbyState, createLobbyState, roomPath } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
+import { takeJoinedMode } from "@/room/joined-mode";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -75,6 +76,22 @@ describe("renderLobby", () => {
         expect(host.querySelector(".lobby-room-row .lobby-join-btn")).toBeNull();
         expect(host.querySelector(".lobby-seated-hint")).toBeNull();
     });
+
+    it.each([".lobby-seated-hint a", ".lobby-room-row a.lobby-join-btn"])(
+        "hands the table's mode to the room page from the way back to the user's table (%s)",
+        (link) => {
+            const state = lobbyStateOf(ACCOUNT);
+            state.rooms = { myRoomId: "r1", rooms: [{ ...LISTED_ROOMS[0], mode: SANMA }] };
+            const host = document.createElement("main");
+            host.addEventListener("click", (event) => event.preventDefault());
+            document.body.append(host);
+            renderLobby(host, state, NO_ACTIONS);
+
+            host.querySelector<HTMLAnchorElement>(link)?.click();
+
+            expect(takeJoinedMode("r1")).toBe(SANMA);
+        },
+    );
 
     it("offers each bot level's shortcut with its idle count, only once three of that level are free", () => {
         const playWithBots = vi.fn();

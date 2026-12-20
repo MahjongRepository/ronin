@@ -177,6 +177,7 @@ export function parseCreatedRoomId(data: unknown): string | null {
 }
 
 export interface SeatedTable {
+    readonly mode: GameMode | null;
     readonly name: string | null;
     readonly roomId: string;
 }
@@ -186,7 +187,11 @@ export function seatedTable(rooms: LobbyRooms): SeatedTable | null {
         return null;
     }
     const listed = rooms.rooms.find((room) => room.roomId === rooms.myRoomId);
-    return { name: listed?.name ?? null, roomId: rooms.myRoomId };
+    return {
+        mode: listed?.mode ?? null,
+        name: listed?.name ?? null,
+        roomId: rooms.myRoomId,
+    };
 }
 
 export function roomPath(roomId: string): string {

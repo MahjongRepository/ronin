@@ -65,9 +65,14 @@ function maintenanceNotice(): TemplateResult {
 function seatedHint(room: SeatedTable, creating: boolean): TemplateResult {
     const name = room.name ?? t("room.fallback_name");
     const table = html`<strong class="lobby-table-name">${name}</strong>`;
+    function handOverMode(): void {
+        if (room.mode !== null) {
+            handOverJoinedMode(room.roomId, room.mode);
+        }
+    }
     return html`<p class="lobby-seated-hint" ?inert=${creating}>
         ${tParts("lobby.seated_hint", { table })}
-        <a href=${roomPath(room.roomId)}>${t("lobby.back_to_table")}</a>
+        <a href=${roomPath(room.roomId)} @click=${handOverMode}>${t("lobby.back_to_table")}</a>
     </p>`;
 }
 
