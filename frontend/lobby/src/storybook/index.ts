@@ -186,10 +186,7 @@ function storybookTemplate(): TemplateResult {
             <div class="room">
                 <header class="room-header">
                     <h2>Jade Torii</h2>
-                    <div class="room-header-actions">
-                        <span class="connection-status status-connected" role="status">Connected</span>
-                        <button type="button" class="outline secondary lobby-small-btn room-leave-btn">Leave table</button>
-                    </div>
+                    <button type="button" class="outline secondary lobby-small-btn room-leave-btn">Leave table</button>
                 </header>
                 <div class="lobby-tabs room-tabs" role="tablist">
                     <button type="button" role="tab" id="sb-tab-players" aria-controls="sb-tabpanel-players sb-tabpanel-chat" aria-selected="true">Players <span class="room-tab-count">2/4</span></button>

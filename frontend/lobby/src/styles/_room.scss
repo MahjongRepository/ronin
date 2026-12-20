@@ -75,13 +75,7 @@
     }
 }
 
-.room-header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem 1rem;
-    min-width: 0;
+.room-leave-btn {
     margin-left: auto;
 }
 
@@ -99,31 +93,7 @@
         height: 0.45rem;
         border-radius: 50%;
         background: var(--ronin-text-muted);
-    }
-
-    &.status-connecting::before {
-        animation: room-status-pulse 1.2s ease-in-out infinite;
-    }
-
-    &.status-connected::before {
-        background: var(--ronin-success);
-        box-shadow: 0 0 0.4rem color-mix(in srgb, var(--ronin-success) 50%, transparent);
-    }
-
-    &.status-disconnected {
-        color: var(--ronin-warning);
-
-        &::before {
-            background: var(--ronin-warning);
-        }
-    }
-
-    &.status-error {
-        color: var(--ronin-danger-text);
-
-        &::before {
-            background: var(--ronin-danger);
-        }
+        animation: connection-status-pulse 1.2s ease-in-out infinite;
     }
 }
 
@@ -139,7 +109,7 @@
     visibility: hidden;
 }
 
-@keyframes room-status-pulse {
+@keyframes connection-status-pulse {
     50% {
         opacity: 0.3;
     }
@@ -660,6 +630,14 @@
 
 .room-action-hint.notice {
     color: var(--ronin-text);
+}
+
+.room-action-hint.waiting {
+    color: var(--ronin-text);
+}
+
+.room-action-hint.late {
+    animation: appear-late 0.2s ease-out 1s both;
 }
 
 .room-start-failure {

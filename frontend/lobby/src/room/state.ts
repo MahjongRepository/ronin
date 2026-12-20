@@ -183,6 +183,14 @@ function isConnectionLost(state: RoomState): boolean {
     return closed && state.pageError === null && state.joinRetryTimer === null;
 }
 
+function isWaitingForSeat(state: RoomState): boolean {
+    return !canAct(state) && !isConnectionLost(state);
+}
+
+function mayRejoinWithinASecond(state: RoomState): boolean {
+    return isWaitingForSeat(state) && state.reconnectAttempts === 0;
+}
+
 /** Whether the owner may change the seats (bot picks, kicks): never while the start that sent them is pending. */
 function canEditSeats(state: RoomState): boolean {
     return canAct(state) && !state.startPending;
@@ -448,6 +456,8 @@ export {
     hasEnded,
     isChatShown,
     isConnectionLost,
+    isWaitingForSeat,
+    mayRejoinWithinASecond,
     isCount,
     isMe,
     isSeated,

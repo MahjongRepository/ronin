@@ -6,7 +6,6 @@ import { OCCUPANCY } from "@/occupancy-errors";
 import { type ActionCallbacks, describeRoomError } from "@/room/handlers";
 import {
     BOT_LEVELS,
-    type ConnectionStatus,
     PAGE_ERROR,
     type PageError,
     type PlayerInfo,
@@ -31,6 +30,8 @@ import {
     isConnectionLost,
     isMe,
     isSeated,
+    isWaitingForSeat,
+    mayRejoinWithinASecond,
     offersBots,
     offersKick,
 } from "@/room/state";
@@ -51,13 +52,6 @@ const PICK_CHOICE: Readonly<Record<SeatPick, MessageKey>> = {
     hard: "room.seat.pick_hard",
     medium: "room.seat.pick_medium",
     tsumogiri: "room.seat.pick_tsumogiri",
-};
-
-const STATUS_LABEL: Readonly<Record<ConnectionStatus, MessageKey>> = {
-    connected: "room.status.connected",
-    connecting: "room.status.connecting",
-    disconnected: "room.status.disconnected",
-    error: "room.status.error",
 };
 
 const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
@@ -398,6 +392,9 @@ function startFailureTemplate({ startFailure }: RoomState): TemplateResult | typ
 }
 
 function describeAction(state: RoomState): string | null {
+    if (isWaitingForSeat(state)) {
+        return state.reconnecting ? t("room.hint.reconnecting") : t("room.hint.connecting");
+    }
     if (!canAct(state)) {
         return null;
     }
@@ -467,7 +464,7 @@ function actionBarTemplate({ actions, container, state }: RoomPage): TemplateRes
             ${actionButtonTemplate(state, actions, hint)}
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}
-                <p class="room-action-hint ${state.readyCleared ? "notice" : ""}" id="room-action-hint" role="status">${hint ?? nothing}</p>
+                <p class="room-action-hint ${state.readyCleared ? "notice" : ""} ${isWaitingForSeat(state) ? "waiting" : ""} ${mayRejoinWithinASecond(state) ? "late" : ""}" id="room-action-hint" role="status">${hint ?? nothing}</p>
             </div>
         </div>
     `;
@@ -560,20 +557,6 @@ function viewsTemplate({ actions, chatMaxLength, state }: RoomPage): TemplateRes
     `;
 }
 
-function connectionStatusTemplate(status: ConnectionStatus): TemplateResult {
-    return html`
-        <span class="connection-status status-${status}" role="status">
-            <span class="connection-status-text">
-                <span class="connection-status-label">${t(STATUS_LABEL[status])}</span>
-                ${Object.values(STATUS_LABEL).map(
-                    (key) =>
-                        html`<span class="connection-status-sizer" aria-hidden="true">${t(key)}</span>`,
-                )}
-            </span>
-        </span>
-    `;
-}
-
 function shareIconTemplate(outcome: ShareOutcome | null): TemplateResult {
     const strokes = {
         copied: svg`<path d="M3 8.5l3 3 7-7"/>`,
@@ -628,12 +611,7 @@ function headerTemplate(page: RoomPage): TemplateResult {
             ${
                 state.pageError
                     ? nothing
-                    : html`
-                          <div class="room-header-actions">
-                              ${connectionStatusTemplate(state.connectionStatus)}
-                              <button class="outline secondary lobby-small-btn room-leave-btn" @click=${actions.handleLeaveRoom}>${t("room.leave")}</button>
-                          </div>
-                      `
+                    : html`<button class="outline secondary lobby-small-btn room-leave-btn" @click=${actions.handleLeaveRoom}>${t("room.leave")}</button>`
             }
         </header>
     `;

@@ -185,7 +185,7 @@ function connectingTemplate(state: TournamentState): TemplateResult | typeof not
         return nothing;
     }
     const connecting = !isLive(state) && !isConnectionLost(state);
-    return html`<span class="connection-status status-connecting tournament-connecting ${connecting ? "" : "is-idle"}" role="status">
+    return html`<span class="connection-status tournament-connecting ${connecting ? "" : "is-idle"}" role="status">
         <span class="connection-status-text">
             <span class="connection-status-label">${connecting ? t("tournament.connecting") : nothing}</span>
             <span class="connection-status-sizer" aria-hidden="true">${t("tournament.connecting")}</span>

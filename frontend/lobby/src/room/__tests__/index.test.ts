@@ -122,8 +122,8 @@ function refuseWhileTheGameStarts(): void {
     capturedStatusHandler?.("disconnected");
 }
 
-function statusText(container: HTMLElement): string | null | undefined {
-    return container.querySelector(".connection-status-label")?.textContent;
+function actionHint(container: HTMLElement): string | null | undefined {
+    return container.querySelector("#room-action-hint")?.textContent;
 }
 
 function alertText(container: HTMLElement): string {
@@ -132,13 +132,13 @@ function alertText(container: HTMLElement): string {
 
 function readRoom(container: HTMLElement): Record<string, unknown> {
     return {
+        actionHint: actionHint(container),
         chat: [...container.querySelectorAll(".room-chat-text")].map((line) => line.textContent),
         seats: [...container.querySelectorAll(".room-player-item")].map((seat) => [
             seat.querySelector(".room-player-name")?.textContent,
             seat.querySelector(".room-player-status")?.getAttribute("aria-label"),
         ]),
         start: container.querySelector(".room-start-btn")?.textContent?.trim(),
-        status: statusText(container),
         title: document.title,
     };
 }
@@ -237,6 +237,7 @@ describe("mountRoomView", () => {
         expect(fetch).not.toHaveBeenCalled();
         expect(mockConnect).toHaveBeenCalledExactlyOnceWith(WS_URL);
         expect(firstPaint).toMatchObject({
+            actionHint: "Connecting…",
             chat: [],
             seats: [
                 ["dev", null],
@@ -244,7 +245,6 @@ describe("mountRoomView", () => {
                 [undefined, "Open seat"],
                 [undefined, "Open seat"],
             ],
-            status: "Connecting…",
             title: "Jade Crane · Ronin Beta",
         });
         expect(readRoom(host).seats).toEqual([
@@ -282,6 +282,23 @@ describe("mountRoomView", () => {
         expect(host.textContent).toBe("next page");
         expect(document.title).toBe("Next");
         expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test("says it is reconnecting from the drop until the seat is back, not just the socket", async () => {
+        const host = await openRoom();
+        capturedStatusHandler?.("connected");
+        joinAsHost();
+        expect(actionHint(host)).toBe("");
+
+        capturedStatusHandler?.("disconnected");
+        expect(actionHint(host)).toBe("Reconnecting…");
+
+        vi.runOnlyPendingTimers();
+        capturedStatusHandler?.("connected");
+        expect(actionHint(host)).toBe("Reconnecting…");
+
+        joinAsHost();
+        expect(actionHint(host)).toBe("");
     });
 
     test("shows the lost connection with a reload when the retried join fails", async () => {
@@ -375,7 +392,7 @@ describe("mountRoomView across the back-forward cache", () => {
         capturedLifetime?.restore();
         expect(mockConnect).toHaveBeenCalledTimes(2);
         expect(mockConnect).toHaveBeenLastCalledWith(WS_URL);
-        expect(statusText(host)).toBe("Connecting…");
+        expect(actionHint(host)).toBe("Connecting…");
         expect(host.querySelector(".room-player-name")?.textContent).toBe("Taking a seat…");
         expect(host.querySelector(".room-player-item.me, .room-chat-entry")).toBeNull();
     });
@@ -425,13 +442,13 @@ describe("mountRoomView language switch", () => {
         mounted?.rerender();
 
         expect(readRoom(host)).toEqual({
+            actionHint: "",
             chat: ["You joined the table"],
             seats: [
                 ["dev", "Хост"],
                 ["guest", "Готов"],
             ],
             start: "Начать игру",
-            status: "Подключено",
             title: "Jade Crane · Ronin Beta",
         });
         expect(mockSocketCreated).toHaveBeenCalledOnce();
