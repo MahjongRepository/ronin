@@ -192,11 +192,14 @@ export function mountTournamentView(
 ): MountedView {
     const mount = { host, navigate: deps.navigate, reload: () => void load(), tournamentId };
     let disposed = false;
+    let loadRequest = 0;
     let shown = showTournamentFrame(mount, null);
 
     async function load(): Promise<void> {
+        loadRequest += 1;
+        const request = loadRequest;
         const answer = await fetchTournamentConfig(tournamentId);
-        if (disposed) {
+        if (disposed || request !== loadRequest) {
             return;
         }
         shown.unmount();
