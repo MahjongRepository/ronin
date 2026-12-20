@@ -13,6 +13,7 @@ import {
 import { CALLOUT_MS } from "@/entities/table";
 import { type TileSpriteStatus } from "@/entities/tile";
 import NUKI_ROBBED_SEAT_2 from "@/fixtures/seat-scenarios-sanma/nuki_robbed_seat_2.json";
+import NUKI_TURN_SEAT_0 from "@/fixtures/seat-scenarios-sanma/nuki_turn_seat_0.json";
 import ADDED_KAN_SEAT_1 from "@/fixtures/seat-scenarios/added_kan_seat_1.json";
 import ANCHOR_SEAT_1 from "@/fixtures/seat-scenarios/anchor_seat_1.json";
 import CALL_PROMPT_SEAT_1 from "@/fixtures/seat-scenarios/call_prompt_seat_1.json";
@@ -47,6 +48,7 @@ const TRANSCRIPTS = {
     game_end_reconnect_seat_1: GAME_END_RECONNECT_SEAT_1,
     kan_choice_seat_1: KAN_CHOICE_SEAT_1,
     nuki_robbed_seat_2: NUKI_ROBBED_SEAT_2,
+    nuki_turn_seat_0: NUKI_TURN_SEAT_0,
     own_turn_seat_1: OWN_TURN_SEAT_1,
     reconnect_seat_1: RECONNECT_SEAT_1,
     red_five_pon_seat_1: RED_FIVE_PON_SEAT_1,
@@ -146,6 +148,7 @@ export const STORY_KEYS = [
     "replaced",
     "leave_confirm",
     "leave_after_win",
+    "sanma_nuki_offer",
     "sanma_ron_prompt",
     "sanma_round_end",
 ] as const;
@@ -410,6 +413,7 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     ron_call: checkpoint("ron_call_seat_1", "prompt", "Ron with calls"),
     ron_prompt: checkpoint("reconnect_seat_1", "ron prompt", "Ron prompt"),
     round_end: checkpoint("own_turn_seat_1", "round end", "Round end"),
+    sanma_nuki_offer: checkpoint("nuki_turn_seat_0", "replacement draw", "Sanma: kita offered"),
     sanma_ron_prompt: checkpoint("nuki_robbed_seat_2", "ron prompt", "Sanma: ron on a North"),
     sanma_round_end: checkpoint("nuki_robbed_seat_2", "round end", "Sanma: round end"),
     seat_back: checkpoint("seat_left_seat_3", "reconnected", "Own seat back"),

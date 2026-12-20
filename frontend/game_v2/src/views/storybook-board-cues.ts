@@ -14,6 +14,7 @@ const CALLOUT_KINDS: readonly CalloutKind[] = [
     "pon",
     "chi",
     "kan",
+    "nuki",
     "riichi",
     "kyuushu",
 ];
@@ -31,6 +32,7 @@ export const STORY_CALL_LABELS: Readonly<Record<StoryCall, string>> = {
     every: "Calls: one a seat",
     kan: "Call: kan",
     kyuushu: "Call: kyuushu",
+    nuki: "Call: kita",
     pon: "Call: pon",
     riichi: "Call: riichi",
     ron: "Call: ron",

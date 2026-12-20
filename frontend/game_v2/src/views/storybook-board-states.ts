@@ -13,8 +13,10 @@ import {
     type MeldInput,
     type MeldTile,
     type TileFace,
+    doraFaces,
     meldTiles,
 } from "@/entities/tile";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import { SEAT_CONTROL_REASON } from "@/shared/protocol";
 
 /**
@@ -177,8 +179,16 @@ const leftDiscards: DiscardTile[] = [
     { face: "3m" },
 ];
 
+function turnedIndicators(
+    doraIndicators: readonly TileFace[],
+): Pick<BoardCenterInfo, "doraIndicators" | "doraKinds"> {
+    return { doraIndicators, doraKinds: doraFaces(doraIndicators, FOUR_PLAYER) };
+}
+
+const ALL_INDICATORS = turnedIndicators(["5m", "3p", "7s", "2z", "9m"]);
+
 const mockCenter: BoardCenterInfo = {
-    doraIndicators: ["5m"],
+    ...turnedIndicators(["5m"]),
     honbaSticks: 0,
     riichiSticks: 1,
     roundDisplay: "East 1",
@@ -491,7 +501,7 @@ function kanStory(
     return {
         center: {
             ...mockCenter,
-            doraIndicators: ["5m", "3p", "7s", "2z", "9m"],
+            ...ALL_INDICATORS,
             tilesRemaining: 0,
             wallRunningOut: true,
         },
@@ -573,7 +583,7 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
     worst: {
         center: {
             ...mockCenter,
-            doraIndicators: ["5m", "3p", "7s", "2z", "9m"],
+            ...ALL_INDICATORS,
             riichiSticks: 4,
             tilesRemaining: 0,
             wallRunningOut: true,

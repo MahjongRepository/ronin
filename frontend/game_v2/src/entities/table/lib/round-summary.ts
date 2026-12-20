@@ -12,18 +12,20 @@ import { formatPoints } from "./round-end-display";
 
 type NameOf = (seat: number) => string;
 
-type LoserRole = "none" | "dealt_in" | "kan_robbed";
+type LoserRole = "none" | "dealt_in" | "kan_robbed" | "nuki_robbed";
 
 const RON_KEYS: Readonly<Record<LoserRole, MessageKey>> = {
     dealt_in: "replay.outcome.ron_from",
     kan_robbed: "replay.outcome.ron_robbed",
     none: "replay.outcome.ron",
+    nuki_robbed: "replay.outcome.ron_nuki",
 };
 
 const DOUBLE_RON_KEYS: Readonly<Record<LoserRole, MessageKey>> = {
     dealt_in: "replay.outcome.double_ron",
     kan_robbed: "replay.outcome.double_ron_robbed",
     none: "replay.outcome.double_ron_no_loser",
+    nuki_robbed: "replay.outcome.double_ron_nuki",
 };
 
 function nameOf(players: readonly PlayerState[]): NameOf {
@@ -87,6 +89,9 @@ function drawSummary(draw: DrawResult, name: NameOf): string {
 function loserRole(result: RoundEndResult): LoserRole {
     if (result.loserSeat === null) {
         return "none";
+    }
+    if (result.nukiRobbed) {
+        return "nuki_robbed";
     }
     return result.kanRobbed ? "kan_robbed" : "dealt_in";
 }

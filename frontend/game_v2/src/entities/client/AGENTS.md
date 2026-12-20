@@ -28,8 +28,8 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   sent on the opening message, so the board shows the tile before the answer acts on it: a plain draw stands a second
   in the hand, Auto win's ron waits for the discard it takes to land plus a pause, its tsumo for the draw to show plus
   a pause (`heldAnswer`, `model/intents.ts`). A held answer dies with its wait (answered, lost, disconnect, desync),
-  with its switch turned off, or on the player's own press. Riichi discards ignore the switches. A kan or win offer
-  stays the player's (Auto win may still claim the win), and a riichi turn with no offers shows no timer. The locked
+  with its switch turned off, or on the player's own press. Riichi discards ignore the switches. A kan, nuki or
+  win offer stays the player's (Auto win may still claim the win), and a riichi turn with no offers shows no timer. The locked
   hand keeps its normal appearance: only kuikae and picking the declaration discard grey out restricted tiles.
 - **Play switches** answer only a wait the client has not seen (`highestOpenedWaitId`, never taken from a snapshot),
   so one re-sent after a reconnect or reopened by a refusal stays the player's and no duplicate causes a second

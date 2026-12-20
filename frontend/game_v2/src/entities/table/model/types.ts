@@ -94,7 +94,12 @@ export interface WinnerResult {
     readonly winningTile: number;
     readonly handResult: HandValue;
     /** The han of each kind of dora, out of `handResult.yaku`. */
-    readonly doraHan: { readonly dora: number; readonly aka: number; readonly ura: number };
+    readonly doraHan: {
+        readonly dora: number;
+        readonly aka: number;
+        readonly ura: number;
+        readonly north: number;
+    };
     /** This winner's ura dora indicators: none unless it won in riichi. */
     readonly uraDoraIndicators: readonly number[];
     /**

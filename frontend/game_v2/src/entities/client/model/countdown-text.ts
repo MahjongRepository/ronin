@@ -8,6 +8,7 @@ const ANNOUNCED_SECONDS = [10, 5] as const;
 const MOVE_NAMES: Readonly<Record<DecisionCountdown["move"], MessageKey>> = {
     call: "game.move.call",
     chankan: "game.move.chankan",
+    nuki: "game.move.nuki",
     result: "game.move.result",
     start: "game.move.start",
     turn: "game.move.turn",
@@ -16,6 +17,7 @@ const MOVE_NAMES: Readonly<Record<DecisionCountdown["move"], MessageKey>> = {
 const EXPIRY_NOTES: Readonly<Record<DecisionCountdown["move"], MessageKey>> = {
     call: "game.expiry.move",
     chankan: "game.expiry.move",
+    nuki: "game.expiry.move",
     result: "game.expiry.result",
     start: "game.expiry.start",
     turn: "game.expiry.move",

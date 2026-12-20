@@ -65,6 +65,7 @@ import { projectedTable } from "./discard-preview";
 import { type HandOrder, arrangedHand, currentHandOrder } from "./hand-order";
 import { takesIntent } from "./intents";
 import { type LetterKey, keyCapLabel, keyCaps, letterKeys, spacePick } from "./letter-keys";
+import { northOfferedForRon } from "./nuki";
 import { decisionOf, startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
@@ -297,10 +298,11 @@ function viewerBoard(
     function marked(player: BoardPlayerDisplay, position: number): BoardPlayerDisplay {
         return source?.position === position ? { ...player, sourceMeld: source.meld } : player;
     }
+    const sourceNorth = northOfferedForRon(decisionOf(state));
     const players = board.players.map((player, position) =>
         marked(position === 0 ? playHand(arrangedHand(player, order), plays) : player, position),
     );
-    return { ...board, players };
+    return sourceNorth === undefined ? { ...board, players } : { ...board, players, sourceNorth };
 }
 
 /** A play switch as the board shows it, on or off, turned by its intent. */

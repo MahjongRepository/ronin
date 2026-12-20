@@ -39,7 +39,6 @@ import {
     Tile,
     type TileAction,
     TileBack,
-    doraFace,
 } from "@/entities/tile";
 import { formatList, t } from "@/shared/i18n";
 
@@ -261,9 +260,10 @@ function Strip(
 
 function NorthsRack(
     seat: NorthsSeat,
-    player: BoardPlayerDisplay | null,
+    state: BoardDisplayState | null,
 ): TemplateResult | typeof nothing {
-    return player?.norths === undefined ? nothing : Norths(seat, player.norths);
+    const norths = seatPlayer(state, seat)?.norths;
+    return norths === undefined ? nothing : Norths(seat, norths, state?.sourceNorth);
 }
 
 function Zones(positions: readonly SeatPosition[]): TemplateResult {
@@ -275,11 +275,6 @@ function Zones(positions: readonly SeatPosition[]): TemplateResult {
 }
 
 const DORA_SLOTS = 5;
-
-/** The kinds the turned indicators make dora, each once, as the board's `data-dora` lists them. */
-function doraKinds({ doraIndicators }: BoardCenterInfo): string {
-    return [...new Set(doraIndicators.map(doraFace))].join(" ");
-}
 
 /**
  * The pooled counters: the dora indicators turned so far, a back in each slot still to turn, and the table's honba and
@@ -572,7 +567,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
             class="${boardClass}"
             ?data-compass-dora=${compassDora}
             data-ronpai=${state?.ronpaiKinds?.length ? state.ronpaiKinds.join(" ") : nothing}
-            data-dora=${props.hints && state?.center.doraIndicators.length ? doraKinds(state.center) : nothing}
+            data-dora=${props.hints && state?.center.doraKinds.length ? state.center.doraKinds.join(" ") : nothing}
             data-motion=${animationsOn ? nothing : "off"}
             @animationstart=${alignShine}
             ${props.input ?? nothing}
@@ -605,7 +600,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         </div>
                         ${state ? CenterInfo(state, onView, { compassDora, liveDetail: props.replay?.liveDetail ?? null }) : EmptyCenterArea()}
                         <div class="board-strips">
-                            ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, seatPlayer(state, seat)))}${NORTHS_SEATS.map((seat) => NorthsRack(seat, seatPlayer(state, seat)))}
+                            ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, seatPlayer(state, seat)))}${NORTHS_SEATS.map((seat) => NorthsRack(seat, state))}
                         </div>
                         ${state && !compassDora ? DoraDisplay(state.center, false) : ""}
                     </div>

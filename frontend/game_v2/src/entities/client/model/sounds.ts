@@ -1,7 +1,13 @@
 import { type CharacterName, DEFAULT_CHARACTER, characterName } from "@ronin/shared/characters";
 import { type SoundSetting } from "@ronin/shared/sound-setting";
 
-import { type Call, type PlayerState, type TableState, isWinCall } from "@/entities/table";
+import {
+    type Call,
+    type CalloutKind,
+    type PlayerState,
+    type TableState,
+    isWinCall,
+} from "@/entities/table";
 import { type LocalStore } from "@/shared/lib";
 
 import { decisionCountdown } from "./countdown";
@@ -10,7 +16,16 @@ import { unseenWait } from "./play-switches";
 import { type LiveClient, type Offer } from "./types";
 
 /** What a character's voice says: each call but kyuushu, which stays silent, and the yakuman announcement. */
-export const VOICE_KINDS = ["chi", "pon", "kan", "riichi", "ron", "tsumo", "yakuman"] as const;
+export const VOICE_KINDS = [
+    "chi",
+    "pon",
+    "kan",
+    "kita",
+    "riichi",
+    "ron",
+    "tsumo",
+    "yakuman",
+] as const;
 
 export type VoiceKind = (typeof VOICE_KINDS)[number];
 
@@ -24,26 +39,41 @@ const DECISION_SOUND_OFFERS = new Set<Offer["kind"]>([
     "chi",
     "pon",
     "kan",
+    "nuki",
     "riichi",
     "ron",
     "tsumo",
 ]);
 
+const CALL_VOICE_KINDS: Readonly<Record<CalloutKind, VoiceKind | null>> = {
+    chi: "chi",
+    kan: "kan",
+    kyuushu: null,
+    nuki: "kita",
+    pon: "pon",
+    riichi: "riichi",
+    ron: "ron",
+    tsumo: "tsumo",
+};
+
 /** The seconds of a decision's countdown that beep, each once; a decision no longer than them stays quiet. */
 const BEEP_SECONDS = 5;
 
-function discardCount(table: TableState): number {
-    return table.players.reduce((count, player) => count + player.discards.length, 0);
+function laidTileCount(table: TableState): number {
+    return table.players.reduce(
+        (count, player) => count + player.discards.length + player.norths.length,
+        0,
+    );
 }
 
 function holdsDraw(player: PlayerState | undefined): boolean {
     return player !== undefined && (player.drawnTileId !== null || player.drawnConcealed);
 }
 
-/** Whether no tile has left a hand yet this round: no discard and no call, so the next draw opens the round. */
 function opensRound(table: TableState): boolean {
     return table.players.every(
-        (player) => player.discards.length === 0 && player.melds.length === 0,
+        (player) =>
+            player.discards.length === 0 && player.melds.length === 0 && player.norths.length === 0,
     );
 }
 
@@ -76,7 +106,8 @@ function yakumanCues(table: TableState): readonly SoundCue[] {
 }
 
 function callVoice(call: Call, table: TableState): readonly VoiceCue[] {
-    return call.kind === "kyuushu" ? [] : [`${characterAt(table, call.seat)}.${call.kind}`];
+    const voice = CALL_VOICE_KINDS[call.kind];
+    return voice === null ? [] : [`${characterAt(table, call.seat)}.${voice}`];
 }
 
 /**
@@ -89,22 +120,15 @@ function callCues(calls: readonly Call[], table: TableState): readonly SoundCue[
     return wins ? [...voices, ...yakumanCues(table)] : voices;
 }
 
-/**
- * The sounds of one move, live or in a replay, from the table it found (`before`) to the one it left (`after`), with
- * the calls it makes aloud: a discard's click when it adds exactly one discard to the table, so a deal or a
- * reconnect's snapshot, which replace the rivers whole, stays quiet; a draw's tick when it draws one tile after the
- * round's opening draw; then each
- * call in its caller's voice, a yakuman win's announcement.
- */
 export function moveSoundCues(
     before: TableState,
     after: TableState,
     calls: readonly Call[],
 ): readonly SoundCue[] {
-    const discards: readonly SoundCue[] =
-        discardCount(after) === discardCount(before) + 1 ? ["discard"] : [];
+    const clacks: readonly SoundCue[] =
+        laidTileCount(after) === laidTileCount(before) + 1 ? ["discard"] : [];
     const draws: readonly SoundCue[] = drawsOneTile(before, after) ? ["draw"] : [];
-    return [...discards, ...draws, ...callCues(calls, after)];
+    return [...clacks, ...draws, ...callCues(calls, after)];
 }
 
 /** The whole seconds the viewer's open decision reads, while it runs and lasts longer than the beeping seconds. */

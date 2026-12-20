@@ -69,7 +69,7 @@ function sanmaCase(
 function sanmaRackCase(rack: "bottom" | "right" | "top"): PageCase {
     return sanmaCase(
         `rack-${rack}`,
-        `?state=sanma_rack_${rack}&offers=five&dora=corner`,
+        `?state=sanma_rack_${rack}&offers=no_chi&dora=corner`,
         [ACTION, `.board-norths--${rack} .tile`, ".meld .tile"],
         { longNames: true },
     );
@@ -78,7 +78,7 @@ function sanmaRackCase(rack: "bottom" | "right" | "top"): PageCase {
 const PANEL = [".board-overlay__panel"];
 
 const SANMA_BOARD_PAGES: readonly PageCase[] = [
-    sanmaCase("spread", "?state=sanma_spread&offers=riichi", [
+    sanmaCase("spread", "?state=sanma_spread&offers=kita_turn", [
         ACTION,
         ".board-norths--bottom .tile",
         ".board-norths--right .tile",

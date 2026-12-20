@@ -1,3 +1,4 @@
+import { type GameMode } from "@/shared/game-mode";
 import { isMessageKey, reportI18nError, t } from "@/shared/i18n";
 import { tileType } from "@/shared/protocol";
 
@@ -124,27 +125,11 @@ function plainFace(face: TileFace): TileFace {
     }
 }
 
-const SUIT_KINDS = 9;
-const WIND_KINDS = 4;
-const DRAGON_KINDS = 3;
-const FIRST_WIND = 3 * SUIT_KINDS;
-const FIRST_DRAGON = FIRST_WIND + WIND_KINDS;
-
-/** The run of kinds an indicator's kind wraps within: its suit's nine ranks, the four winds or the three dragons. */
-function kindRun(kind: number): { readonly first: number; readonly size: number } {
-    if (kind < FIRST_WIND) {
-        return { first: kind - (kind % SUIT_KINDS), size: SUIT_KINDS };
-    }
-    return kind < FIRST_DRAGON
-        ? { first: FIRST_WIND, size: WIND_KINDS }
-        : { first: FIRST_DRAGON, size: DRAGON_KINDS };
-}
-
-/** The dora an indicator names: the next kind of its run, the last wrapping to the first. */
-function doraFace(indicator: TileFace): TileFace {
-    const kind = TYPE_FACES.indexOf(plainFace(indicator));
-    const { first, size } = kindRun(kind);
-    return TYPE_FACES[first + ((kind - first + 1) % size)];
+function doraFaces(indicators: readonly TileFace[], mode: GameMode): readonly TileFace[] {
+    const kinds = indicators.map(
+        (indicator) => mode.doraKindByIndicatorKind[TYPE_FACES.indexOf(plainFace(indicator))],
+    );
+    return [...new Set(kinds)].map(kindFace);
 }
 
 function spokenTileName(face: TileFace): string {
@@ -159,7 +144,7 @@ function spokenTileName(face: TileFace): string {
 
 export {
     compareFaces,
-    doraFace,
+    doraFaces,
     facesNotation,
     kindFace,
     plainFace,

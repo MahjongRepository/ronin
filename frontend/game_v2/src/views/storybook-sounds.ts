@@ -31,6 +31,7 @@ function characterVoices(character: CharacterName): readonly SoundGroup[] {
                 { cue: `${character}.chi`, label: "Chi" },
                 { cue: `${character}.pon`, label: "Pon" },
                 { cue: `${character}.kan`, label: "Kan" },
+                { cue: `${character}.kita`, label: "Kita" },
                 { cue: `${character}.riichi`, label: "Riichi" },
             ],
             title: `Calls · ${character}`,

@@ -26,6 +26,7 @@ interface BoardCenterInfo {
     readonly tilesRemaining: number;
     readonly wallRunningOut: boolean;
     readonly doraIndicators: readonly TileFace[];
+    readonly doraKinds: readonly TileFace[];
 }
 
 /**
@@ -53,7 +54,7 @@ interface BoardNameplate {
 }
 
 /** A call a seat makes aloud, which the board shows by its seat for a moment. */
-type CalloutKind = "ron" | "tsumo" | "pon" | "chi" | "kan" | "riichi" | "kyuushu";
+type CalloutKind = "ron" | "tsumo" | "pon" | "chi" | "kan" | "nuki" | "riichi" | "kyuushu";
 
 /** A call shown on the board: its kind, its word and the position of the seat that made it. */
 interface BoardCallout {
@@ -133,6 +134,7 @@ interface BoardPlayerDisplay {
 }
 
 interface BoardDisplayState {
+    readonly sourceNorth?: number;
     readonly motionContext?: string;
     readonly motionRound?: number;
     readonly players: readonly BoardPlayerDisplay[];

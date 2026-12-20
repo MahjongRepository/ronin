@@ -35,7 +35,7 @@ export type { RiverOverflow } from "./lib/river-shape";
 export { acceptedKinds, countKinds, shanten, waits } from "./lib/shanten";
 export {
     compareFaces,
-    doraFace,
+    doraFaces,
     facesNotation,
     kindFace,
     tile136toString,

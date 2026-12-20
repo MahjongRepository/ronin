@@ -67,6 +67,7 @@ function extractWinner(
         doraHan: {
             aka: yakuHan(handResult, DORA_YAKU_ID.AKA),
             dora: yakuHan(handResult, DORA_YAKU_ID.DORA),
+            north: yakuHan(handResult, DORA_YAKU_ID.NORTH),
             ura: yakuHan(handResult, DORA_YAKU_ID.URA),
         },
         handResult,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import {
     SANMA_REPLAY_NAMES,
@@ -21,13 +21,16 @@ import {
 import {
     type ClientEffect,
     type LiveClient,
+    NO_PLAY_UI,
     decisionOf,
     desyncOf,
+    playDisplay,
     roundConfirmOf,
+    stepGameClient,
 } from "@/entities/client";
 import { endReasonOf } from "@/entities/session";
 import { type TableState } from "@/entities/table";
-import { CALL_TYPE, WIRE_KEY } from "@/shared/protocol";
+import { CALL_TYPE, GAME_ACTION, WIRE_KEY } from "@/shared/protocol";
 
 const NORTH_KIND = 30;
 const DEALT_HAND_SIZE = 13;
@@ -85,6 +88,44 @@ describe("sanma seat transcripts", () => {
         expect(norths(second.table)).toEqual([[120, 121], [], []]);
     });
 
+    it("sends the nuki of an offered North from its one button", () => {
+        const [offered] = checkpoints("nuki_turn_seat_0", ["nuki offer"]);
+        const buttons = playDisplay(offered, NO_PLAY_UI).actions.filter(
+            ({ kind }) => kind === "nuki",
+        );
+        const command = buttons[0]?.command;
+        assert(buttons.length === 1 && command?.kind === "intent");
+
+        const { effects } = stepGameClient(offered, {
+            at: offered.now,
+            intent: command.intent,
+            kind: "intent",
+        });
+        expect(effects).toEqual([
+            {
+                message: expect.objectContaining({
+                    [WIRE_KEY.ACTION]: GAME_ACTION.NUKI,
+                    [WIRE_KEY.TILE_ID]: expect.toSatisfy((id) => id === 120 || id === 121),
+                }),
+                type: "send",
+            },
+        ]);
+    });
+
+    it("leaves a riichi turn with a drawn North to the player, then discards a plain replacement draw itself", () => {
+        const [offered, replaced] = checkpoints("riichi_nuki_seat_0", [
+            "nuki offer",
+            "replacement draw",
+        ]);
+
+        expect(offered.table.players[0].isRiichi).toBe(true);
+        expect(offered.automaticAnswer).toBeNull();
+        expect(replaced.automaticAnswer?.intent).toEqual({
+            tileId: replaced.table.players[0].drawnTileId,
+            type: "discard",
+        });
+    });
+
     it("keeps the ron window open through a waiting kan dora", () => {
         const [revealed, replaced] = checkpoints("open_kan_nuki_seat_0", [
             "kan dora",
@@ -129,7 +170,9 @@ describe("sanma seat transcripts", () => {
                 offers: [{ kind: "ron" }],
                 tileId: 121,
             });
+            expect(playDisplay(state, NO_PLAY_UI).board?.sourceNorth).toBe(121);
         }
+        expect(playDisplay(passed, NO_PLAY_UI).board?.sourceNorth).toBeUndefined();
         expect(decisionOf(passed)).toBeNull();
         expect(passed.furiten).toBe(true);
     });

@@ -6,11 +6,7 @@ import { type Decision, type LiveClient } from "./types";
 /** The countdown's display step: it shows whole seconds left. */
 const COUNTDOWN_STEP_MS = 1000;
 
-/**
- * The move that awaits the viewer: its own turn, a call on a discard, a ron that robs a kan, a result's confirm, or the
- * game start's.
- */
-type DecisionMove = "turn" | "call" | "chankan" | "result" | "start";
+type DecisionMove = "turn" | "call" | "chankan" | "nuki" | "result" | "start";
 
 /**
  * A decision's time as the server runs it, in whole seconds (rounded up): its base time first, then its bank, which drains
@@ -39,6 +35,9 @@ export type DecisionCountdown =
 function decisionMove(decision: Decision): DecisionMove {
     if (decision.kind === "call" && decision.callType === CALL_TYPE.CHANKAN) {
         return "chankan";
+    }
+    if (decision.kind === "call" && decision.callType === CALL_TYPE.NUKI) {
+        return "nuki";
     }
     return decision.kind;
 }

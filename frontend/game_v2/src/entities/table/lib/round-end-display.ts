@@ -335,6 +335,12 @@ function yakuLines(winner: WinnerResult): ResultYakuLine[] {
         },
         { han: winner.doraHan.aka, isDora: true, name: yakuName(DORA_YAKU_ID.AKA), yakuman: null },
         { han: winner.doraHan.ura, isDora: true, name: yakuName(DORA_YAKU_ID.URA), yakuman: null },
+        {
+            han: winner.doraHan.north,
+            isDora: true,
+            name: yakuName(DORA_YAKU_ID.NORTH),
+            yakuman: null,
+        },
     ].filter((entry) => entry.han > 0);
     return [...yaku, ...dora];
 }
@@ -422,9 +428,16 @@ function robbedKanNote(
     return named ? null : t("game.result.robbed_kan_note", { name: names.name(result.loserSeat) });
 }
 
+function robbedNukiNote(result: RoundEndResult, names: SeatNames): string | null {
+    return result.nukiRobbed && result.loserSeat !== null
+        ? t("game.result.robbed_nuki_note", { name: names.name(result.loserSeat) })
+        : null;
+}
+
 function winNotes(result: RoundEndResult, winner: WinnerResult, names: SeatNames): string[] {
     return [
         robbedKanNote(result, winner, names),
+        robbedNukiNote(result, names),
         paoNote(result, winner, names),
         headBumpNote(result, names),
     ].filter((note) => note !== null);
@@ -435,6 +448,9 @@ function fromPhrase(result: RoundEndResult, names: SeatNames): string | null {
         return null;
     }
     const name = names.name(result.loserSeat);
+    if (result.nukiRobbed) {
+        return t("game.result.robbed_nuki", { name });
+    }
     return result.kanRobbed
         ? t("game.result.robbed_kan", { name })
         : t("game.result.from", { name });

@@ -1,3 +1,4 @@
+import { FOUR_PLAYER, type GameMode } from "@/shared/game-mode";
 import { tileType } from "@/shared/protocol";
 
 const KINDS = 34;
@@ -45,20 +46,22 @@ function groupsAt(kind: number): typeof GROUPS {
     return kind < FIRST_HONOR && kind % RANKS < RUN_STARTS ? GROUPS : GROUPS_WITHOUT_RUNS;
 }
 
+type ModeTiles = Pick<GameMode, "tileKinds">;
+
 interface HeldKind {
     readonly kind: number;
     readonly closed: number;
-    readonly melded: number;
+    readonly obtainable: number;
 }
 
-function addKind(costs: readonly number[], { closed, kind, melded }: HeldKind): number[] {
+function addKind(costs: readonly number[], { closed, kind, obtainable }: HeldKind): number[] {
     const next = PROGRESSES.map(() => Infinity);
     for (const [index, { pair, runs, runsBefore, sets }] of PROGRESSES.entries()) {
         for (const group of costs[index] === Infinity ? [] : groupsAt(kind)) {
             const target = 3 * group.triplet + 2 * group.pair + group.runs + runs + runsBefore;
             const nextSets = sets + group.triplet + group.runs;
             const nextPair = pair + group.pair;
-            if (target <= COPIES - melded && nextSets <= MAX_SETS && nextPair <= 1) {
+            if (target <= obtainable && nextSets <= MAX_SETS && nextPair <= 1) {
                 const slot = progressIndex({
                     pair: nextPair,
                     runs: group.runs,
@@ -75,11 +78,12 @@ function addKind(costs: readonly number[], { closed, kind, melded }: HeldKind): 
 function setsAndPairCost(
     closed: readonly number[],
     melded: readonly number[],
-    sets: number,
+    { mode, sets }: { readonly mode: ModeTiles; readonly sets: number },
 ): number {
     let costs = PROGRESSES.map((_progress, index) => (index === 0 ? 0 : Infinity));
     for (const [kind, count] of closed.entries()) {
-        costs = addKind(costs, { closed: count, kind, melded: melded[kind] });
+        const obtainable = mode.tileKinds.includes(kind) ? COPIES - melded[kind] : count;
+        costs = addKind(costs, { closed: count, kind, obtainable });
     }
     return costs[progressIndex({ pair: 1, runs: 0, runsBefore: 0, sets })];
 }
@@ -100,12 +104,16 @@ function kokushiShanten(closed: readonly number[]): number {
     return 13 - orphans.length - (hasPair ? 1 : 0);
 }
 
-function shanten(closed: readonly number[], melded: readonly number[]): number {
+function shanten(
+    closed: readonly number[],
+    melded: readonly number[],
+    mode: ModeTiles = FOUR_PLAYER,
+): number {
     let size = 0;
     for (const count of closed) {
         size += count;
     }
-    const regular = setsAndPairCost(closed, melded, Math.floor(size / 3)) - 1;
+    const regular = setsAndPairCost(closed, melded, { mode, sets: Math.floor(size / 3) }) - 1;
     return size < FULL_HAND_SIZE
         ? regular
         : Math.min(regular, chiitoitsuShanten(closed), kokushiShanten(closed));
@@ -114,24 +122,31 @@ function shanten(closed: readonly number[], melded: readonly number[]): number {
 function loweringKinds(
     closed: readonly number[],
     melded: readonly number[],
-    current: number,
+    { current, mode }: { readonly current: number; readonly mode: ModeTiles },
 ): number[] {
-    return [...closed.keys()].filter(
+    return mode.tileKinds.filter(
         (kind) =>
             closed[kind] + melded[kind] < COPIES &&
             shanten(
                 closed.map((count, index) => (index === kind ? count + 1 : count)),
                 melded,
+                mode,
             ) < current,
     );
 }
 
-function acceptedKinds(closed: readonly number[], melded: readonly number[]): number[] {
-    return loweringKinds(closed, melded, shanten(closed, melded));
+function acceptedKinds(
+    closed: readonly number[],
+    melded: readonly number[],
+    mode: ModeTiles = FOUR_PLAYER,
+): number[] {
+    return loweringKinds(closed, melded, { current: shanten(closed, melded, mode), mode });
 }
 
 function waits(closed: readonly number[], melded: readonly number[]): number[] {
-    return shanten(closed, melded) === 0 ? loweringKinds(closed, melded, 0) : [];
+    return shanten(closed, melded) === 0
+        ? loweringKinds(closed, melded, { current: 0, mode: FOUR_PLAYER })
+        : [];
 }
 
 export { acceptedKinds, countKinds, shanten, waits };

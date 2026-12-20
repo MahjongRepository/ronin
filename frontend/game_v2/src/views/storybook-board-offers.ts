@@ -9,7 +9,15 @@ import {
 } from "@/entities/client";
 import { assertNever } from "@/shared/lib";
 
-export const STORY_OFFERS = ["none", "five", "call", "riichi", "bank"] as const;
+export const STORY_OFFERS = [
+    "none",
+    "five",
+    "no_chi",
+    "call",
+    "riichi",
+    "kita_turn",
+    "bank",
+] as const;
 
 export type StoryOffers = (typeof STORY_OFFERS)[number];
 
@@ -17,6 +25,8 @@ export const STORY_OFFER_LABELS: Readonly<Record<StoryOffers, string>> = {
     bank: "Offers: turn in bank",
     call: "Offers: kan, pon and two chis",
     five: "Offers: five on a discard",
+    kita_turn: "Offers: tsumo, riichi, kita and kan",
+    no_chi: "Offers: ron, pon and kan",
     none: "No offers",
     riichi: "Offers: riichi pressed",
 };
@@ -132,6 +142,41 @@ function riichiOffer(): DecisionView {
     };
 }
 
+function offersWithoutChi(): DecisionView {
+    const five = fiveOffers();
+    return { ...five, actions: five.actions.filter(({ kind }) => kind !== "chi") };
+}
+
+const NORTH_TILE = 120;
+
+function kitaTurnOffers(): DecisionView {
+    const riichi = riichiOffer();
+    return {
+        ...riichi,
+        actions: [
+            storyControl({
+                command: choosing({ kind: "tsumo" }),
+                kind: "tsumo",
+                label: "Tsumo",
+                rank: "win",
+            }),
+            ...riichi.actions,
+            storyControl({
+                command: choosing({ kind: "nuki", tileId: NORTH_TILE }),
+                kind: "nuki",
+                label: "Kita",
+                rank: "call",
+            }),
+            storyControl({
+                command: choosing({ kanType: "closed", kind: "kan", tileId: 0 }),
+                kind: "kan",
+                label: "Kan",
+                rank: "call",
+            }),
+        ],
+    };
+}
+
 /** A turn whose base time ran out, its bank draining, with a tsumo, a kan and riichi to take. */
 function bankOffers(): DecisionView {
     return {
@@ -178,6 +223,12 @@ export function storyOffers(offers: StoryOffers): DecisionView | null {
         }
         case "riichi": {
             return riichiOffer();
+        }
+        case "no_chi": {
+            return offersWithoutChi();
+        }
+        case "kita_turn": {
+            return kitaTurnOffers();
         }
         case "bank": {
             return bankOffers();

@@ -7,7 +7,13 @@ import {
     type BoardPlayerDisplay,
 } from "@/entities/table/model/board-types";
 import { type PlayerState, type TableState } from "@/entities/table/model/types";
-import { type DiscardTile, type HandTile, meldTiles, tile136toString } from "@/entities/tile";
+import {
+    type DiscardTile,
+    type HandTile,
+    doraFaces,
+    meldTiles,
+    tile136toString,
+} from "@/entities/tile";
 import { t } from "@/shared/i18n";
 import { SEAT_CONTROL_REASON, seatDistance } from "@/shared/protocol";
 
@@ -194,9 +200,11 @@ function tableStateToDisplayState(
     }
 
     const seated = playersFrom(state, perspective.bottomSeat);
+    const doraIndicators = state.doraIndicators.map((id) => tile136toString(id, state.hasAkadora));
     return {
         center: {
-            doraIndicators: state.doraIndicators.map((id) => tile136toString(id, state.hasAkadora)),
+            doraIndicators,
+            doraKinds: doraFaces(doraIndicators, state.mode),
             honbaSticks: state.honbaSticks,
             riichiSticks: state.riichiSticks,
             roundDisplay: roundName(state.roundWind, state.roundInWind),

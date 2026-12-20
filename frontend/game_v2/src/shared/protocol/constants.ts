@@ -52,6 +52,7 @@ export const GAME_TYPE = {
 export const DORA_YAKU_ID = {
     AKA: 121,
     DORA: 120,
+    NORTH: 123,
     URA: 122,
 } as const;
 

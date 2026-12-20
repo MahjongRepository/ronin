@@ -39,6 +39,7 @@ const CALLOUT_LABELS: Readonly<Record<CalloutKind, MessageKey>> = {
     chi: "game.call.chi",
     kan: "game.call.kan",
     kyuushu: "game.call.abort",
+    nuki: "game.call.nuki",
     pon: "game.call.pon",
     riichi: "game.call.riichi",
     ron: "game.call.ron",
@@ -74,12 +75,6 @@ function resultCalls(table: TableState): readonly Call[] {
     return result.winners.map((winner) => ({ kind, seat: winner.seat }));
 }
 
-/**
- * The calls a table event makes aloud, read with the table it left (`after`): a meld's chi, pon or kan, a riichi
- * declaration's discard, a round's ron or tsumo; none for any other move. Null for an event that is no move of its own
- * (bookkeeping of the move before it, a seat changing hands, a reconnect's snapshot), which leaves the calls the board
- * shows as they are.
- */
 export function eventCalls(event: TableEvent, after: TableState): readonly Call[] | null {
     switch (event.type) {
         case "meld": {
@@ -88,13 +83,15 @@ export function eventCalls(event: TableEvent, after: TableState): readonly Call[
         case "discard": {
             return event.isRiichi ? [{ kind: "riichi", seat: event.seat }] : NO_CALLS;
         }
+        case "nuki": {
+            return [{ kind: "nuki", seat: event.seat }];
+        }
         case "round_end": {
             return resultCalls(after);
         }
         case "round_started":
         case "draw":
         case "draw_notice":
-        case "nuki":
         case "game_end": {
             return NO_CALLS;
         }

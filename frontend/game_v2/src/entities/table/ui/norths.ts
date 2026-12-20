@@ -10,7 +10,11 @@ function rackRows(norths: readonly NorthTile[], inRow: number): (readonly NorthT
     return [innerRow, edgeRow].filter((row) => row.length > 0);
 }
 
-function Norths(seat: NorthsSeat, norths: readonly NorthTile[]): TemplateResult {
+function Norths(
+    seat: NorthsSeat,
+    norths: readonly NorthTile[],
+    sourceNorth: number | undefined,
+): TemplateResult {
     const turn = SEAT_TURNS[seat];
     const rows = rackRows(norths, NORTHS_IN_ROW[seat]);
     return html`<div class="board-area board-norths board-norths--${seat}" data-area="${seat}-norths">
@@ -22,7 +26,8 @@ function Norths(seat: NorthsSeat, norths: readonly NorthTile[]): TemplateResult 
                         tilesAfter: row.length - 1 - index,
                     });
                     const joined = joinedInRows(turn, rows, { index, rowIndex });
-                    return html`<span class="norths__tile" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { joined, turn })}</span>`;
+                    const isSource = tileId !== undefined && tileId === sourceNorth;
+                    return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { joined, turn })}</span>`;
                 })}</div>`,
         )}</div></div>
     </div>`;

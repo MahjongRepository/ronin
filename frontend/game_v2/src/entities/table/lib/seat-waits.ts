@@ -23,6 +23,7 @@ export function seenTiles(
         ...players.flatMap((player) => [
             ...(handSeats.includes(player.seat) ? player.tiles : []),
             ...player.melds.flatMap((meld) => meld.tileIds),
+            ...player.norths,
             ...player.discards.map((discard) => discard.tileId),
         ]),
     ]);

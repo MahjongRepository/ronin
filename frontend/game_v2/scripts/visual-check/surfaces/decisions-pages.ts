@@ -234,6 +234,14 @@ export const PAGES: readonly PageCase[] = [
     gameCase("prompt", ".game__play .decision-controls__action"),
     { ...gameCase("turn", ".game__play .board-local .hand-tile--selectable"), at: LIVE_AT },
     {
+        ...decisionCase("sanma_nuki_offer", [
+            `${ACTION}[aria-label="Kita"]`,
+            ".board-norths--bottom .tile",
+        ]),
+        at: [...BROWSER_PHONES, MID_DESKTOP],
+        seats: 3,
+    },
+    {
         ...decisionCase("sanma_ron_prompt", [ACTION, ".board-norths--right .tile"]),
         at: [...BROWSER_PHONES, MID_DESKTOP],
         seats: 3,

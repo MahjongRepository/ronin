@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const SERVER_YAKU_IDS = [
     ...Array.from({ length: 40 }).keys(),
-    ...[...Array.from({ length: 23 }).keys()].map((index) => 100 + index),
+    ...[...Array.from({ length: 24 }).keys()].map((index) => 100 + index),
 ];
 
 describe("yakuName", () => {

@@ -305,13 +305,13 @@ instead.
   another face-up tenpai hand waits on, the bottom hand's included. In a hand the red wins; a river or meld tile takes
   the blue while it matches the pointed one. Live play never shows it.
 - **Dora shine.** A live game that gives hints, and a replay with Show hints on, mark every face-up dora in the hands,
-  the rivers and the melds: the kinds the turned indicators name and the red fives alike. A long streak of warm glaze
-  light, soft at its edges and tapering at its ends, rises to the right across the face and sweeps from its upper left
+  the rivers, the melds and the racks of Norths: the kinds the turned indicators name and the red fives alike. A long
+  streak of warm glaze light, soft at its edges and tapering at its ends, rises to the right across the face and sweeps from its upper left
   to its lower right over the ink, swelling and fading as it goes, in about 0.55 s every 2.1 s; between passes the face
   is plain. The pass briefly lightens the print. All visible dora reflections move together: a tile that becomes dora
   or comes into view later joins the others in phase. With motion off there is no shine. Once laid, a meld's tiles shine like any other, whoever fed it. The indicators never
-  shine, nor do the action sources (Never marked): the latest discard while it lies apart, and the kan an open chankan
-  offer names.
+  shine, nor do the action sources (Never marked): the latest discard while it lies apart, the kan an open chankan
+  offer names, and the set-aside North an open ron offer names, the other Norths shining on.
 - **Opponent strips.** At the river tile's scale: backs in live play, faces where a replay or a result reveals them, in
   the same place either way. A concealed tile stands on its edge so a live hand never reads as face-down tiles (a closed
   kan's ends, unrevealed indicators); it shows more back than a strict camera would, as the common mobile clients do. A
@@ -357,15 +357,17 @@ seat's river.
 - **Rank.** A win (ron, tsumo) outranks every other action; kyuushu kyuuhai ranks with a win since it ends the hand;
   calls, kan and riichi come next; Pass is subordinate and never the most prominent thing on screen. Equally valid
   actions are presented as equals.
-- **One box.** Every control is the same box and type. A win and kyuushu alone take the bright accent; riichi, pon, chi
-  and kan are deep fills of one weight, each its own hue; Pass is an opaque dark neutral, legible over river tiles and
-  never louder than the call it declines. The controls do not animate.
+- **One box.** Every control is the same box and type. A win and kyuushu alone take the bright accent; riichi, pon, chi,
+  kan and kita are deep fills of one weight, each its own hue; Pass is an opaque dark neutral, legible over river tiles
+  and never louder than the call it declines. The controls do not animate.
 - **Order.** They wrap up from the band's bottom right: the timer at the right end, Pass left of it, the offers left of
   Pass by rank, the highest on top. Without an own meld the controls end at the hand's thirteenth tile and the timer
   stands over the drawn tile, which on a phone keeps Pass nearest the right thumb.
 - **Call picker.** Each of chi, pon and kan has one labelled button. With one legal offer a press sends it. With several
   it opens a tile picker in the same band, each choice a button of the same size showing its hand tiles, red fives kept,
   plain fives first. Back, Escape and right-click return to the calls; the timer runs on.
+- **Kita.** One button sets a North aside on one press, whichever Norths the hand holds, since they are all equal. The
+  offer holds the turn for the player as a kan's does, also in riichi.
 - **Riichi** is a toggle: on, it marks the discards that declare it and greys the rest, and can be undone until the
   discard is sent.
 - Every control keeps visible space around its label. The controls show exactly the offer the server made and vanish as
@@ -442,8 +444,8 @@ switches never stand at the board's top.
 
 ### Callouts and stickers
 
-- **Callouts.** Decision: a call, a riichi, a kan, a kyuushu kyuuhai declaration and a win show as one large upright
-  word on a flat dark chip over the caller's own river, for about a second (`CALLOUT_MS`). A riichi announces on its
+- **Callouts.** Decision: a call, a riichi, a kan, a kita, a kyuushu kyuuhai declaration and a win show as one
+  large upright word on a flat dark chip over the caller's own river, for about a second (`CALLOUT_MS`). A riichi announces on its
   declaration discard, a kan on its meld before another seat can rob it, a win on the round result; a double or triple
   ron shows every confirmed winner together. A chi's and a riichi's word fade in more slowly, so
   the flying tile stays visible longer. Reduced motion keeps only the fade.
@@ -567,9 +569,9 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
 
 ### Sound
 
-The live game plays a synthesized tile clack on a discard's landing, a fainter tick for a draw, a countdown tone for
-each of a decision's last five seconds, a chime once for each newly seen decision that offers a call, riichi or a win,
-and the recorded voices as their callouts show. A game end plays none.
+The live game plays a synthesized tile clack on the landing of a discard or a set-aside North, a fainter tick
+for a draw, a countdown tone for each of a decision's last five seconds, a chime once for each newly seen decision that
+offers a call, riichi, kita or a win, and the recorded voices as their callouts show. A game end plays none.
 
 - A repeated or reconnected prompt, a refused answer reopening, an automatic answer and a turn offering only a discard
   do not chime. A reconnect's snapshot plays nothing.

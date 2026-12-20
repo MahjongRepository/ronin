@@ -47,7 +47,7 @@ describe("extractRoundEndResult", () => {
         expect(result.winners).toEqual([
             {
                 closedTiles: event.closedTiles,
-                doraHan: { aka: 1, dora: 0, ura: 1 },
+                doraHan: { aka: 1, dora: 0, north: 0, ura: 1 },
                 handResult: event.handResult,
                 honbaBonus: 0,
                 melds: [],

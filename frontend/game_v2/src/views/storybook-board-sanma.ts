@@ -220,7 +220,7 @@ const TSUMO_WIRE = {
     [WIRE_KEY.HONBA_BONUS]: 4,
     [WIRE_KEY.URA_DORA]: [128],
     [WIRE_KEY.SCORES]: { "0": 613, "1": -36, "2": 463 },
-    [WIRE_KEY.SCORE_CHANGES]: { "0": -31, "1": 104, "2": -63 },
+    [WIRE_KEY.SCORE_CHANGES]: { "0": -32, "1": 104, "2": -62 },
 };
 
 export function sanmaResultTable(): RoundEndTable {

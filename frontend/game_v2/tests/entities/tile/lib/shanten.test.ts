@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 
 import { handKinds, handTiles } from "#tests/fixtures/hands";
 import { acceptedKinds, countKinds, shanten, waits } from "@/entities/tile";
+import { FOUR_PLAYER, SANMA } from "@/shared/game-mode";
 
 const REFERENCE = resolve(
     import.meta.dirname,
@@ -34,6 +35,20 @@ describe("shanten", () => {
 
         expect(sampled.length).toBeGreaterThan(1000);
         expect(mismatched.map(({ line }) => line)).toEqual([]);
+    });
+});
+
+describe("a hand of sanma's wall", () => {
+    test("never counts on the 2m and 3m a lone 1m would need", () => {
+        const closed = counts("1m112z");
+        const melded = counts("111m222333z");
+
+        expect([shanten(closed, melded, FOUR_PLAYER), shanten(closed, melded, SANMA)]).toEqual([
+            1, 2,
+        ]);
+        expect(acceptedKinds(counts("1m1s11z"), counts("111222333p"), SANMA)).toEqual(
+            handKinds("1m123s1z"),
+        );
     });
 });
 

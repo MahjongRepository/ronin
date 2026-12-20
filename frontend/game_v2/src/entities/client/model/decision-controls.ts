@@ -6,6 +6,7 @@ import { tileType } from "@/shared/protocol";
 
 import { dealOf } from "./hand-order";
 import { takesIntent } from "./intents";
+import { firstOfEqualNorths } from "./nuki";
 import { decisionOf, replaceDecision } from "./pending";
 import {
     type EscapeStep,
@@ -303,10 +304,7 @@ function offerActions(
         rank: "call",
     });
     const riichi = offers.some((offer) => offer.kind === "riichi") ? [riichiToggle] : [];
-    const nuki = offers
-        .filter((offer) => offer.kind === "nuki")
-        .slice(0, 1)
-        .map((offer) => offerAction(offer));
+    const nuki = firstOfEqualNorths(offers).map((offer) => offerAction(offer));
     const passControl = control({
         command: intentCommand(PASS),
         kind: "pass",

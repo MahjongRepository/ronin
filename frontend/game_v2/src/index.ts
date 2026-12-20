@@ -9,6 +9,7 @@ import { type TemplateResult, html, render } from "lit-html";
 
 import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.flac?no-inline";
 import hiroshiKanUrl from "@/assets/audio/calls/hiroshi/kan.flac?no-inline";
+import hiroshiKitaUrl from "@/assets/audio/calls/hiroshi/kita.flac?no-inline";
 import hiroshiPonUrl from "@/assets/audio/calls/hiroshi/pon.mp3?no-inline";
 import hiroshiRiichiUrl from "@/assets/audio/calls/hiroshi/riichi.mp3?no-inline";
 import hiroshiRonUrl from "@/assets/audio/calls/hiroshi/ron.flac?no-inline";
@@ -16,6 +17,7 @@ import hiroshiTsumoUrl from "@/assets/audio/calls/hiroshi/tsumo.flac?no-inline";
 import hiroshiYakumanUrl from "@/assets/audio/calls/hiroshi/yakuman.flac?no-inline";
 import yukiChiUrl from "@/assets/audio/calls/yuki/chi.mp3?no-inline";
 import yukiKanUrl from "@/assets/audio/calls/yuki/kan.mp3?no-inline";
+import yukiKitaUrl from "@/assets/audio/calls/yuki/kita.flac?no-inline";
 import yukiPonUrl from "@/assets/audio/calls/yuki/pon.mp3?no-inline";
 import yukiRiichiUrl from "@/assets/audio/calls/yuki/riichi.mp3?no-inline";
 import yukiRonUrl from "@/assets/audio/calls/yuki/ron.mp3?no-inline";
@@ -105,6 +107,7 @@ const CALL_VOICE_URLS: Readonly<Record<CharacterName, Readonly<Record<VoiceKind,
     hiroshi: {
         chi: hiroshiChiUrl,
         kan: hiroshiKanUrl,
+        kita: hiroshiKitaUrl,
         pon: hiroshiPonUrl,
         riichi: hiroshiRiichiUrl,
         ron: hiroshiRonUrl,
@@ -114,6 +117,7 @@ const CALL_VOICE_URLS: Readonly<Record<CharacterName, Readonly<Record<VoiceKind,
     yuki: {
         chi: yukiChiUrl,
         kan: yukiKanUrl,
+        kita: yukiKitaUrl,
         pon: yukiPonUrl,
         riichi: yukiRiichiUrl,
         ron: yukiRonUrl,

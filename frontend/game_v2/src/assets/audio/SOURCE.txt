@@ -25,7 +25,8 @@ raised-cosine rise and 1.8 ms decay, faded out by 18 ms; 24 ms long, 16-bit mono
 
 The call voices are one set per character, from thoughts/mahjong_calls.zip:
 female/Leda_*.mp3 became calls/yuki/ and male/Zubenelgenubi_*.mp3 became
-calls/hiroshi/, with chii renamed chi. Each clip was decoded, cut to its voice onset,
+calls/hiroshi/, with chii renamed chi; the last section covers the later
+kita clips. Each clip was decoded, cut to its voice onset,
 given 14 ms of leading silence and its set's gain, and encoded as 48 kbps CBR mono
 24 kHz MP3 (re-encoding the lossy sources at 32 kbps added audible artifacts):
   ffmpeg -i source.mp3 \
@@ -45,8 +46,8 @@ attacks put a little encoder pre-echo ahead of the voice. The engines agree with
 0.03 ms on every clip.
 
 The original gain was baked into the clips so VOICE_VOLUME stays shared with the beep and
-decision effects: before the edits below, each set, its seven clips concatenated into one stream in the
-order chi, pon, kan, riichi, ron, tsumo, yakuman, matched the previous voice set's
+decision effects: before the edits and the kita clips below, each set, the seven clips it
+held then concatenated into one stream in the order chi, pon, kan, riichi, ron, tsumo, yakuman, matched the previous voice set's
 integrated loudness (ebur128) of -20.6 LUFS, concatenated in the same order. The
 figure shifts by about 0.1 LU with the order, so measure in this one. Trimmed and
 padded before encoding (0 dB gain), Yuki and Hiroshi both measure -16.2 LUFS; the
@@ -65,3 +66,21 @@ lossy encode. The resulting voice onsets fall between 63 and 71 ms.
   ffmpeg -i source.mp3 \
     -af "atrim=start_sample=$((ms*24)),asetpts=PTS-STARTPTS,afade=t=in:d=0.005,adelay=40:all=1" \
     -sample_fmt s16 -map_metadata -1 -compression_level 12 -metadata_header_padding 0 output.flac
+
+The kita clips, the call for setting a North aside, come from recordings of the same two
+voices made later: Leda_pei.mp3 is calls/yuki/kita.flac and Zubenelgenubi_pei.mp3 is
+calls/hiroshi/kita.flac. They follow the method of the edited Hiroshi clips, with 56 ms
+of silence in front and the set's own gain: cut to the voice, then one FLAC encode of
+the lossy source.
+
+  ffmpeg -i source.mp3 \
+    -af "atrim=start_sample=$((cut_ms*24)),asetpts=PTS-STARTPTS,afade=t=in:d=0.005,volume=<gain>dB,adelay=56:all=1" \
+    -ac 1 -ar 24000 -sample_fmt s16 -map_metadata -1 -compression_level 12 -metadata_header_padding 0 output.flac
+
+  clip     cut     gain     voice onset  tail   loudness while voiced  its set's other clips
+  yuki     18 ms   -3.5 dB  59.8 ms      11 ms  -18.1 dB               -18.1 to -19.2 dB
+  hiroshi  226 ms  -3.9 dB  61.8 ms      8 ms   -17.0 dB               -16.0 to -19.8 dB
+
+The loudness is K-weighted. Hiroshi's source starts with a click and 200 ms of silence,
+which the cut removes. Added to their sets, the clips leave Yuki's integrated loudness at
+-20.7 LUFS and move Hiroshi's from -19.6 to -19.5 LUFS.

@@ -360,7 +360,7 @@ function ukeire(
 ): TileCounts["tiles"] {
     const melded = melds.flatMap((meld) => meld.tileIds);
     const seen = seenTiles(table, [seat]);
-    return acceptedKinds(countKinds(tiles), countKinds(melded)).map((kind) => ({
+    return acceptedKinds(countKinds(tiles), countKinds(melded), table.mode).map((kind) => ({
         face: kindFace(kind),
         left: copiesLeft(kind, seen),
     }));
@@ -472,7 +472,10 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
             sequence: place.seating ? -1 : cursor.stop,
         },
         moves: replayMoves(nav, cursor, place.perspective.bottomSeat),
-        offersAiReview: place.observe === null && incomplete === null,
+        offersAiReview:
+            place.observe === null &&
+            incomplete === null &&
+            source.startTable.mode.isExportableForReview,
         panelFade: panelFade(shown.overlay?.kind, mode),
         roundName: formatRoundName(round.wind, round.roundInWind, round.honba),
         rounds: roundRows(nav, stop.round),
