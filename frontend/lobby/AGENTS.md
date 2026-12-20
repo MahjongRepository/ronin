@@ -146,7 +146,8 @@ user sees lobby, loader, board.
   message carries as `bots_available`.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
   `game_starting` confirms its own start of a table with three bots: the bots the start sent, and the settings of that
-  moment, since a `settings_changed` may arrive after the click. "Play again" sends it whole and is disabled
+  moment, since a `settings_changed` may arrive after the click. A table a tile already starts, three bots of one level
+  with the standard settings, leaves the slot as it was. "Play again" sends it whole and is disabled
   while a level has fewer idle bots than the mix needs.
 
 ## Conventions

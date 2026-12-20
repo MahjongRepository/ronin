@@ -300,7 +300,7 @@ describe("the last table", () => {
         buildActionCallbacks(state, vi.fn(), vi.fn()).handleStartGame();
         handleMessage(handlers, {
             ...room,
-            settings: { ...settings, table: hintsOff },
+            settings: { table: hintsOff, ...settings },
             type: "settings_changed",
         });
         if (answerBeforeStart !== null) {
@@ -337,7 +337,7 @@ describe("the last table", () => {
         });
     });
 
-    test("is kept when a table with a guest starts or a start is refused", () => {
+    test("is kept when a table with a guest or one a home page tile starts is started, or a start is refused", () => {
         const previous: LastTable = {
             bots: { medium: 3 },
             table: { hints: true, live_delay_minutes: 0, timer: "60+0" },
@@ -346,6 +346,9 @@ describe("the last table", () => {
         lastTableStore.save(previous);
 
         startTable([host, guest, bot, bot], { bots: { hard: 2 }, tsumogiri: 0 });
+        expect(lastTableStore.load()).toEqual(previous);
+
+        startTable([host, bot, bot, bot], { bots: { hard: 3 }, table: hintsOn, tsumogiri: 0 });
         expect(lastTableStore.load()).toEqual(previous);
 
         startTable(

@@ -2,7 +2,12 @@ import { localStore } from "@ronin/shared/local-store";
 
 import { isRecord } from "@/api";
 import { BOT_LEVELS, type BotPicks, ROOM_SEATS, isCount } from "@/room/state";
-import { type TableSettings, readTableSettings } from "@/room/table-settings";
+import {
+    STANDARD_TABLE,
+    type TableSettings,
+    isSameTable,
+    readTableSettings,
+} from "@/room/table-settings";
 
 interface LastTable extends BotPicks {
     readonly table: TableSettings;
@@ -29,6 +34,13 @@ function fillOtherSeats({ bots, tsumogiri }: BotPicks): boolean {
     return Object.values(bots).reduce((sum, count) => sum + count, tsumogiri) === OTHER_SEATS;
 }
 
+function isStartedByBotTile({ bots, table }: LastTable): boolean {
+    return (
+        isSameTable(table, STANDARD_TABLE) &&
+        BOT_LEVELS.some((level) => bots[level] === OTHER_SEATS)
+    );
+}
+
 function readLastTable(data: unknown): LastTable | null {
     if (!isRecord(data) || !isCount(data.tsumogiri)) {
         return null;
@@ -44,5 +56,5 @@ function readLastTable(data: unknown): LastTable | null {
 
 const lastTableStore = localStore<LastTable | null>("ronin.v2.last-table", readLastTable, null);
 
-export { fillOtherSeats, lastTableStore };
+export { fillOtherSeats, isStartedByBotTile, lastTableStore };
 export type { LastTable };

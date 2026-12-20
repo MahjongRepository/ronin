@@ -7,7 +7,7 @@ import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY, type OccupancyText, describeOccupancyError } from "@/occupancy-errors";
-import { fillOtherSeats, lastTableStore } from "@/room/last-table";
+import { fillOtherSeats, isStartedByBotTile, lastTableStore } from "@/room/last-table";
 import {
     BOT_LEVELS,
     PAGE_ERROR,
@@ -269,8 +269,12 @@ function sendStartGame(state: RoomState, render: RenderRoom): void {
 }
 
 function rememberTable({ startPending, startPicks, table }: RoomState): void {
-    if (startPending && startPicks !== null && table !== null && fillOtherSeats(startPicks)) {
-        lastTableStore.save({ ...startPicks, table });
+    if (!startPending || startPicks === null || table === null) {
+        return;
+    }
+    const last = { ...startPicks, table };
+    if (fillOtherSeats(last) && !isStartedByBotTile(last)) {
+        lastTableStore.save(last);
     }
 }
 
