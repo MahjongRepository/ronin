@@ -461,6 +461,7 @@
     "table_settings.live_delay_warning": "Spectators see all hands live.",
     "table_settings.presets": "Presets",
     "table_settings.presets.hint": "Your saved set stays on this device, and new tables open with it.",
+    "table_settings.presets.hint_unsaved": "Change a setting below to save your own set. New tables on this device will open with it.",
     "table_settings.presets.mine": "Mine",
     "table_settings.presets.save": "Save as mine",
     "table_settings.presets.saved": "Saved",

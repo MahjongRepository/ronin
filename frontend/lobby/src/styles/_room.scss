@@ -215,7 +215,7 @@
 
 @media (width > 768px) {
     .room[data-view="players"] .room-action {
-        position: static;
+        position: relative;
     }
 }
 
@@ -239,7 +239,7 @@
         }
 
         .room-action {
-            position: static;
+            position: relative;
         }
     }
 }
@@ -503,6 +503,15 @@
     border-top: 1px solid var(--ronin-border);
     background: var(--pico-background-color);
 
+    &::before {
+        content: "";
+        position: absolute;
+        inset: auto 0 calc(100% + 1px);
+        height: 1rem;
+        background: linear-gradient(to top, var(--pico-background-color), transparent);
+        pointer-events: none;
+    }
+
     > :is(.room-start-btn, .room-ready-btn) {
         grid-area: button;
         width: auto;
@@ -710,7 +719,16 @@
         }
 
         > .settings__hint {
+            display: grid;
             grid-area: hint;
+        }
+    }
+
+    .table-presets-hint {
+        grid-area: 1 / 1;
+
+        &.inactive {
+            visibility: hidden;
         }
     }
 

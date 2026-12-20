@@ -448,6 +448,7 @@
     "table_settings.live_delay_warning": "観戦者には全員の手牌が遅れなしで見えます。",
     "table_settings.presets": "プリセット",
     "table_settings.presets.hint": "マイ設定はこの端末に保存され、新しい卓に使われます。",
+    "table_settings.presets.hint_unsaved": "下の設定を変えると、マイ設定として保存できます。この端末で作る新しい卓に使われます。",
     "table_settings.presets.mine": "マイ設定",
     "table_settings.presets.save": "マイ設定に保存",
     "table_settings.presets.saved": "保存しました",

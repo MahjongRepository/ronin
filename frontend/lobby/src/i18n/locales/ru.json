@@ -487,6 +487,7 @@
     "table_settings.live_delay_warning": "Зрители видят все руки без задержки.",
     "table_settings.presets": "Наборы настроек",
     "table_settings.presets.hint": "Ваш набор хранится на этом устройстве, с ним открываются новые столы.",
+    "table_settings.presets.hint_unsaved": "Измените настройки ниже и сохраните свой набор для новых столов на этом устройстве.",
     "table_settings.presets.mine": "Мой",
     "table_settings.presets.save": "Сохранить как мой",
     "table_settings.presets.saved": "Сохранено",

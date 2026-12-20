@@ -117,6 +117,19 @@ function savePresetTemplate(
     `;
 }
 
+function presetsHintTextTemplate(text: string, shown: boolean): TemplateResult {
+    return html`<span class="table-presets-hint ${shown ? "" : "inactive"}">${text}</span>`;
+}
+
+function presetsHintTemplate(saved: TableSettings | null): TemplateResult {
+    return html`
+        <span class="settings__hint">
+            ${presetsHintTextTemplate(t("table_settings.presets.hint_unsaved"), saved === null)}
+            ${presetsHintTextTemplate(t("table_settings.presets.hint"), saved !== null)}
+        </span>
+    `;
+}
+
 function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
     const presets: TablePreset[] = [
         { label: t("table_settings.presets.standard"), set: STANDARD_TABLE },
@@ -132,7 +145,7 @@ function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateR
                 ${presets.map((preset) => presetTemplate(table, editing, preset))}
             </span>
             ${savePresetTemplate(table, editing)}
-            <span class="settings__hint">${t("table_settings.presets.hint")}</span>
+            ${presetsHintTemplate(editing.saved)}
         </div>
     `;
 }

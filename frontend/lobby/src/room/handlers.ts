@@ -593,7 +593,11 @@ function buildActionCallbacks(
             if (!state.socket || !canAct(state)) {
                 return;
             }
-            state.socket.send({ ready: !getMyReadyState(state), type: "set_ready" });
+            const ready = !getMyReadyState(state);
+            if (state.socket.send({ ready, type: "set_ready" }) && ready) {
+                state.startFailure = null;
+                render();
+            }
         },
         handleUnpickSeat(seat) {
             if (!canEditSeats(state)) {

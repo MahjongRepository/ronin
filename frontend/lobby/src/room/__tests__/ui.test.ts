@@ -321,7 +321,7 @@ describe("renderRoom table settings", () => {
         expect(actionHint(container)).toBe(notice);
     });
 
-    test("tells a guest why the start failed until the host changes the settings, but not why their own message was refused", () => {
+    test("tells a guest why the start failed until they press Ready or the host changes the settings, but not why their own message was refused", () => {
         const { container, draw, state } = mountOwnerWithGuest();
         state.currentPlayerName = "bob";
         state.isOwner = false;
@@ -331,10 +331,15 @@ describe("renderRoom table settings", () => {
         expect(startFailure(container)).toBeUndefined();
 
         handleMessage(handlers, { message: "game_server_full", type: "error" });
+        handleMessage(handlers, { players: state.players, type: "player_ready_changed" });
         expect(startFailure(container)).toBe(
             "The game server is full. Try again in a few minutes.",
         );
 
+        click(container, ".room-ready-btn");
+        expect(startFailure(container)).toBeUndefined();
+
+        handleMessage(handlers, { message: "game_server_full", type: "error" });
         handleMessage(handlers, { type: "settings_changed" });
         expect(startFailure(container)).toBeUndefined();
     });

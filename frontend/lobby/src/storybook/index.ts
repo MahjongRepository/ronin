@@ -259,7 +259,7 @@ function storybookTemplate(): TemplateResult {
                     <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
                     <div class="room-action-notes">
                         <p class="room-start-failure">The game server couldn't be reached. Try starting again.</p>
-                        <p class="room-action-hint" id="sb-action-hint">Waiting for dev2 to get ready.</p>
+                        <p class="room-action-hint" id="sb-action-hint">1 seat open. Add a bot or wait for a player</p>
                     </div>
                 </div>
             </div>
