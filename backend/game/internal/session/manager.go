@@ -90,6 +90,11 @@ type StartedGame struct {
 	ObserveDelay  time.Duration
 }
 
+func (s StartedGame) copied() StartedGame {
+	s.NamesFromEast = slices.Clone(s.NamesFromEast)
+	return s
+}
+
 // Playing is the game a user plays, the game ticket of their participant in it and the seat
 // version a client must name to take that seat over.
 type Playing struct {
@@ -167,7 +172,7 @@ func (m *Manager) PlayingGames() PlayingList {
 	list := PlayingList{UserIDs: []string{}}
 	for _, l := range m.games {
 		if l.started.OK {
-			list.Started = append(list.Started, l.started.Value)
+			list.Started = append(list.Started, l.started.Value.copied())
 		}
 		for _, spec := range l.players {
 			list.UserIDs = append(list.UserIDs, spec.UserID)

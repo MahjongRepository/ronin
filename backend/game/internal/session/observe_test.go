@@ -212,6 +212,24 @@ func TestObserve_WhenTheGameEnds_ShouldShowItToTheEndThenExpire(t *testing.T) {
 	})
 }
 
+func TestObserve_WhenACallerWritesIntoTheNamesItReturns_ShouldStillNameThePlayers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, _ := soloDealer(t, withTiming(noWaits), withTestObserveDelay())
+		sleep(testObserveDelay)
+		want := slices.Clone(h.spectate(t, 0).take().Game.NamesFromEast)
+
+		clear(h.spectate(t, 0).take().Game.NamesFromEast)
+		clear(h.m.PlayingGames().Started[0].NamesFromEast)
+
+		if got := h.spectate(t, 0).take().Game.NamesFromEast; !slices.Equal(got, want) {
+			t.Errorf("observed names = %q, want %q", got, want)
+		}
+		if got := h.m.PlayingGames().Started[0].NamesFromEast; !slices.Equal(got, want) {
+			t.Errorf("listed names = %q, want %q", got, want)
+		}
+	})
+}
+
 func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepItOutOfTheReplay(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := oneWallHarness(t, withTiming(noWaits), withTestObserveDelay())

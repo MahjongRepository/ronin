@@ -122,7 +122,7 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 	}
 
 	seen := Observation{
-		Game:        t.started,
+		Game:        t.started.copied(),
 		AvailableIn: max(0, t.started.StartedAt.Sub(cutoff)),
 		Next:        last,
 		Ended:       last == len(t.entries) && t.endedAt.OK && !t.endedAt.Value.After(cutoff),
