@@ -29,6 +29,7 @@ import {
     type TournamentFinish,
     type TournamentState,
     createTournamentState,
+    isChatShown,
 } from "@/tournament/state";
 import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
@@ -84,6 +85,9 @@ function buildActions(state: TournamentState, owner: OwnerContext): TournamentAc
         returnToGame: () => void returnToGame(state.liveGame, owner),
         selectTab: (tab) => {
             state.tab = tab;
+            if (isChatShown(state)) {
+                state.chatUnread = 0;
+            }
             owner.render();
         },
         sendChat: (text) => sendChat(state, text),

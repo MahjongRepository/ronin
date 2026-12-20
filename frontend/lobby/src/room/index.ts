@@ -40,6 +40,7 @@ export interface RoomViewDeps {
 }
 
 interface OpenRoomDeps extends RoomViewDeps {
+    readonly mountKey: symbol;
     readonly preview: RoomPreview | null;
     readonly roomUrl: string;
 }
@@ -48,7 +49,7 @@ const TABLE_GONE_URL = "/?notice=table_gone";
 
 function showRoomFrame(
     host: HTMLElement,
-    navigate: Navigate,
+    { mountKey, navigate }: OpenRoomDeps,
     pageError: PageError | null,
 ): MountedView {
     const state = createRoomState();
@@ -58,6 +59,7 @@ function showRoomFrame(
             actions: buildActionCallbacks(state, draw, navigate),
             chatMaxLength: 0,
             container: host,
+            mountKey,
             roomName: pageError === null ? null : t("room.fallback_name"),
             roomUrl: null,
             state,
@@ -107,6 +109,7 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         actions: buildActionCallbacks(state, draw, deps.navigate),
         chatMaxLength: config.chatMaxLength,
         container: host,
+        mountKey: deps.mountKey,
         roomName: config.roomName,
         roomUrl: deps.roomUrl,
         state,
@@ -160,7 +163,7 @@ function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, deps: OpenRoomD
             return leaveGoneRoom(answer.gameUrl, deps.navigate);
         }
         case "failed": {
-            return showRoomFrame(host, deps.navigate, { code: PAGE_ERROR.PAGE_SETUP_FAILED });
+            return showRoomFrame(host, deps, { code: PAGE_ERROR.PAGE_SETUP_FAILED });
         }
     }
 }
@@ -168,6 +171,7 @@ function showAnswer(host: HTMLElement, answer: RoomConfigAnswer, deps: OpenRoomD
 export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewDeps): MountedView {
     const created = takeCreatedRoom(roomId);
     const openDeps = {
+        mountKey: Symbol("room mount"),
         navigate: deps.navigate,
         preview: created?.preview ?? null,
         roomUrl: new URL(`/rooms/${encodeURIComponent(roomId)}`, window.location.origin).href,
@@ -176,7 +180,7 @@ export function mountRoomView(host: HTMLElement, roomId: string, deps: RoomViewD
         return openRoom(host, created.config, openDeps);
     }
     let disposed = false;
-    let shown = showRoomFrame(host, deps.navigate, null);
+    let shown = showRoomFrame(host, openDeps, null);
 
     async function load(): Promise<void> {
         const answer = await fetchRoomConfig(roomId);

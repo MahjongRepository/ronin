@@ -223,7 +223,7 @@ function tabsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
         <div class="lobby-tabs" role="tablist">
             ${TOURNAMENT_TABS.map(
                 (tab) => html`
-                    <button type="button" role="tab" id="tournament-tab-${tab}" aria-controls="tournament-panel" aria-selected=${tab === state.tab ? "true" : "false"} @click=${() => actions.selectTab(tab)}>
+                    <button type="button" role="tab" id="tournament-tab-${tab}" aria-controls="tournament-tabpanel-${tab}" aria-selected=${tab === state.tab ? "true" : "false"} @click=${() => actions.selectTab(tab)}>
                         ${t(TAB_LABELS[tab])}
                     </button>
                 `,
@@ -343,7 +343,7 @@ function finishTemplate(page: TournamentPage): TemplateResult | typeof nothing {
 function settingsTemplate(page: TournamentPage, config: TournamentConfig): TemplateResult {
     const { state } = page;
     return html`
-        <section class="lobby-section tournament-settings" id="tournament-panel" role="tabpanel" aria-labelledby="tournament-tab-settings">
+        <section class="lobby-section tournament-settings" id="tournament-tabpanel-settings" role="tabpanel" aria-labelledby="tournament-tab-settings">
             ${
                 state.ownerError === null
                     ? nothing
@@ -354,10 +354,10 @@ function settingsTemplate(page: TournamentPage, config: TournamentConfig): Templ
     `;
 }
 
-function tournamentPanelTemplate(page: TournamentPage): TemplateResult {
+function tournamentPanelTemplate(page: TournamentPage, shown: boolean): TemplateResult {
     const { state } = page;
     return html`
-        <div class="tournament" id="tournament-panel" role=${page.config?.isOwner ? "tabpanel" : nothing} aria-labelledby=${page.config?.isOwner ? "tournament-tab-tournament" : nothing}>
+        <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${page.config?.isOwner ? "tabpanel" : nothing} aria-labelledby=${page.config?.isOwner ? "tournament-tab-tournament" : nothing}>
             ${noticeTemplate(state)}
             ${state.pageError ? nothing : panelsTemplate(page)}
         </div>
@@ -366,10 +366,11 @@ function tournamentPanelTemplate(page: TournamentPage): TemplateResult {
 
 function bodyTemplate(page: TournamentPage): TemplateResult {
     const { config, state } = page;
-    if (state.tab === "settings" && config?.isOwner && !state.pageError) {
-        return settingsTemplate(page, config);
-    }
-    return tournamentPanelTemplate(page);
+    const settings =
+        state.tab === "settings" && config?.isOwner && !state.pageError
+            ? settingsTemplate(page, config)
+            : null;
+    return html`${settings} ${tournamentPanelTemplate(page, settings === null)}`;
 }
 
 function renderTournament(page: TournamentPage): void {

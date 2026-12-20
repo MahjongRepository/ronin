@@ -66,8 +66,8 @@ The nav bar fits one row on a phone in every language; a new nav item folds like
 (`app/chrome.ts`, `styles/lobby/_nav.scss`).
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
-stays online. Every join hands it the whole game history (`joined`) and chat (`history`), so a reload or
-reconnect loses nothing.
+stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
+hands it the whole game history (`joined`) and chat (`history`), so a reload or reconnect loses nothing.
 
 A page that holds a lobby socket binds it to `page-lifetime.ts`:
 

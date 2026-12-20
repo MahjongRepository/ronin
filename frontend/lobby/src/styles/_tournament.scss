@@ -1,6 +1,13 @@
 .tournament {
     margin-block: 1.5rem 2rem;
 
+    &.inactive {
+        height: 0;
+        margin-block: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+
     .lobby-section {
         margin-bottom: 2.5rem;
     }

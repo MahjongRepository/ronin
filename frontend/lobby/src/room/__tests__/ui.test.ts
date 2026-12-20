@@ -30,12 +30,14 @@ function seatedState(): RoomState {
 
 function mountDrawn(state: RoomState): { container: HTMLElement; draw: () => void } {
     const container = document.createElement("div");
+    const mountKey = Symbol("test mount");
     document.body.append(container);
     function draw(): void {
         renderRoom({
             actions,
             chatMaxLength: 1000,
             container,
+            mountKey,
             roomName: ROOM_NAME,
             roomUrl: ROOM_URL,
             state,

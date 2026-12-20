@@ -1,6 +1,7 @@
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { t } from "@/i18n";
 import { mountTournamentView } from "@/tournament";
 
 let finishStartSound: (() => void) | null = null;
@@ -91,6 +92,10 @@ function standings(): (string | null)[] {
     return [...host.querySelectorAll(".played-game-name")].map((name) => name.textContent);
 }
 
+function unreadLabel(): string | null | undefined {
+    return host.querySelector(".tournament-unread")?.textContent;
+}
+
 beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("WebSocket", TournamentWebSocket);
@@ -158,6 +163,27 @@ describe("the tournament's socket", () => {
 
         vi.advanceTimersByTime(1);
         expect(TournamentWebSocket.latest).not.toBe(dropped);
+    });
+});
+
+describe("the owner's chat", () => {
+    it("keeps its draft while Settings is open and counts a line received there as unread until the chat shows again", async () => {
+        const socket = await joinOpenTournament();
+        host.querySelector<HTMLElement>(".tournament-chat summary")?.click();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(host.querySelector<HTMLDetailsElement>(".tournament-chat")?.open).toBe(true);
+        const draft = host.querySelector<HTMLInputElement>("#chat-input");
+        if (draft !== null) {
+            draft.value = "half a thought";
+        }
+
+        host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
+        socket?.receive({ player_name: "Bob", text: "good luck", time: 1, type: "chat" });
+        expect(unreadLabel()).toBe(t("tournament.chat.unread", { count: 1 }));
+
+        host.querySelector<HTMLButtonElement>("#tournament-tab-tournament")?.click();
+        expect(host.querySelector<HTMLInputElement>("#chat-input")?.value).toBe("half a thought");
+        expect(unreadLabel()).toBeUndefined();
     });
 });
 

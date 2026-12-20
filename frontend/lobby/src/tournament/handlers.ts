@@ -21,6 +21,7 @@ import {
     type TournamentState,
     createTournamentState,
     hasEnded,
+    isChatShown,
     isFinished,
     isLive,
     isOnline,
@@ -194,7 +195,7 @@ function buildMessageHandlers(
             { kind: "player", sender, text },
             typeof time === "number" ? new Date(time * 1000) : new Date(),
         );
-        if (!state.chatOpen) {
+        if (!isChatShown(state)) {
             state.chatUnread += 1;
         }
         render();

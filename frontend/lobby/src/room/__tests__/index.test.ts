@@ -126,6 +126,14 @@ function actionHint(container: HTMLElement): string | null | undefined {
     return container.querySelector("#room-action-hint")?.textContent;
 }
 
+function chatInput(container: HTMLElement): HTMLInputElement {
+    const input = container.querySelector("#chat-input");
+    if (!(input instanceof HTMLInputElement)) {
+        throw new Error("chat input not rendered");
+    }
+    return input;
+}
+
 function alertText(container: HTMLElement): string {
     return container.querySelector(".lobby-alert")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 }
@@ -282,6 +290,26 @@ describe("mountRoomView", () => {
         expect(host.textContent).toBe("next page");
         expect(document.title).toBe("Next");
         expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test("keeps a chat draft through a reconnect, but not into the next room opened in its place", async () => {
+        const host = await openRoom();
+        capturedStatusHandler?.("connected");
+        joinAsHost();
+        const draft = chatInput(host);
+        draft.value = "half a thought";
+
+        capturedStatusHandler?.("disconnected");
+        vi.runOnlyPendingTimers();
+        capturedStatusHandler?.("connected");
+        joinAsHost();
+        expect(chatInput(host).value).toBe("half a thought");
+
+        mounted?.unmount();
+        mounted = mountRoomView(host, "room-2", { navigate });
+        await vi.waitFor(() => expect(mockSocketCreated).toHaveBeenCalledTimes(2));
+        joinAsHost();
+        expect(chatInput(host).value).toBe("");
     });
 
     test("says it is reconnecting from the drop until the seat is back, not just the socket", async () => {

@@ -104,6 +104,10 @@ function isLive(state: TournamentState): boolean {
     return isOnline(state) && state.connectionStatus === "connected" && !state.reconnecting;
 }
 
+function isChatShown(state: TournamentState): boolean {
+    return state.chatOpen && state.tab === "tournament";
+}
+
 function isConnectionLost(state: TournamentState): boolean {
     const closed = state.connectionStatus === "disconnected" || state.connectionStatus === "error";
     return (
@@ -180,6 +184,7 @@ export {
     TOURNAMENT_TABS,
     createTournamentState,
     hasEnded,
+    isChatShown,
     isConnectionLost,
     isFinished,
     isLive,

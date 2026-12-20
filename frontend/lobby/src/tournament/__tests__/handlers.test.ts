@@ -347,7 +347,7 @@ describe("renderTournament", () => {
             ownerTournament.querySelector<HTMLButtonElement>(".tournament-start-game")?.disabled,
         ).toBe(true);
         expect(ownerSettings.querySelector(".tournament-delete")).not.toBeNull();
-        expect(ownerSettings.querySelector(".tournament-chat")).toBeNull();
+        expect(ownerSettings.querySelector(".tournament:not(.inactive)")).toBeNull();
         expect(player.querySelector('[role="tab"]')).toBeNull();
         expect(player.querySelector(".tournament-delete")).toBeNull();
         expect(player.querySelector(".tournament-start-game")).toBeNull();

@@ -1,4 +1,5 @@
 import { type TemplateResult, html, nothing, render, svg } from "lit-html";
+import { keyed } from "lit-html/directives/keyed.js";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { type MessageKey, formatList, t } from "@/i18n";
@@ -76,6 +77,7 @@ interface RoomPage {
     actions: ActionCallbacks;
     chatMaxLength: number;
     container: HTMLElement;
+    mountKey: symbol;
     roomName: string | null;
     roomUrl: string | null;
     state: RoomState;
@@ -712,7 +714,7 @@ function roomTemplate(page: RoomPage): TemplateResult {
 function renderRoom(page: RoomPage): void {
     const { container, roomName, state } = page;
     document.title = t("page.title.with_page", { page: roomName ?? t("room.fallback_name") });
-    render(roomTemplate(page), container);
+    render(keyed(page.mountKey, roomTemplate(page)), container);
     scrollChatToLatest(container, state.chatMessages.length);
 }
 
