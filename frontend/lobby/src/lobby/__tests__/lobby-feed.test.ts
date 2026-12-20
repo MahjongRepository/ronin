@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CurrentGame } from "@/current-games";
 import { watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyRooms } from "@/lobby/state";
+import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
 import { type BotCounts } from "@/room/state";
 import { STANDARD_TABLE } from "@/room/table-settings";
 
@@ -166,7 +167,7 @@ describe("watchLobbyFeed", () => {
         expect(shown).toEqual([["g1"]]);
     });
 
-    it("reports the games unavailable while its reconnects fail, then every list once it gives up, and a retry after a stopped navigation shows the games", () => {
+    it("reports the games unavailable while its reconnects fail, then every list once it gives up, and a retry after a stopped navigation shows the games and keeps its socket", () => {
         const { retry, shown, stop, unavailable } = startWatching();
         let ws = FakeWebSocket.instances[0];
         for (let failures = 0; failures < 30; failures += 1) {
@@ -175,12 +176,16 @@ describe("watchLobbyFeed", () => {
         const unavailableBeforeRetry = [...unavailable];
 
         window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(new Event("focus"));
         retry();
-        FakeWebSocket.instances.at(-1)?.receive(gamesMessage("g1"));
+        const retried = FakeWebSocket.instances.at(-1);
+        retried?.receive(gamesMessage("g1"));
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);
+        retried?.receive(gamesMessage("g2"));
         stop();
 
         expect(unavailableBeforeRetry).toEqual(["games", "all"]);
-        expect(shown).toEqual([["g1"]]);
+        expect(shown).toEqual([["g1"], ["g2"]]);
     });
 
     it("reports the feed unavailable when an open socket sends no games in time, and shows a late games message", () => {

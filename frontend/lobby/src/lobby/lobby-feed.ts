@@ -79,6 +79,12 @@ class LobbyFeed {
         this.socket.disconnect();
     }
 
+    restore(): void {
+        if (this.released) {
+            this.connect();
+        }
+    }
+
     reconnectOnResume(): void {
         if (!this.released) {
             this.connect();
@@ -153,7 +159,7 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
     });
     const unbindLifetime = bindToPageLifetime({
         release: () => feed.release(),
-        restore: () => feed.connect(),
+        restore: () => feed.restore(),
     });
     const unbindResume = bindToResume(
         () => feed.reconnectOnResume(),
