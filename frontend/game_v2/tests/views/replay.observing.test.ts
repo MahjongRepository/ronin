@@ -142,7 +142,7 @@ describe("mountReplayView - observing", () => {
         );
 
         watched.clock.advanceTo(OBSERVE_POLL_MS);
-        await stream.answer(observeAnswer(new Uint8Array(), 7, { ended: true }));
+        await stream.answer(observeAnswer(new Uint8Array(), 7, { delayMs: 0, ended: true }));
         runTimers(watched.clock);
         await settle();
 
