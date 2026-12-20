@@ -65,7 +65,6 @@ function tableSummaryParts(table: TableSettings): string[] {
     return [
         t("game_type.hanchan"),
         timerLabel(table.timer),
-        t("table_settings.summary.live_delay", { minutes: table.live_delay_minutes }),
         table.hints ? t("table_settings.summary.hints_on") : t("table_settings.summary.hints_off"),
     ];
 }

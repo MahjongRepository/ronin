@@ -117,7 +117,7 @@ function storybookTemplate(): TemplateResult {
                 <h3 class="last-table-title">Last table</h3>
                 <p class="last-table-about">
                     <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
-                    <span class="last-table-settings"><span class="lobby-room-label"><span class="lobby-room-label-part">Hanchan</span><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">0 min delay</span><span class="lobby-room-label-part">Hints off</span></span> <span class="room-live-warning">Spectators see all hands live.</span></span>
+                    <span class="lobby-room-label"><span class="lobby-room-label-part">Hanchan</span><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">Hints off</span><span class="lobby-room-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span>
                 </p>
                 <button type="button" class="secondary last-table-btn">Play again</button>
                 <button type="button" class="last-table-remove" aria-label="Remove last table">
@@ -264,9 +264,8 @@ function storybookTemplate(): TemplateResult {
                 </div>
                 <div class="room-action">
                     <div class="room-table-summary">
-                        <button type="button" class="room-table-summary-line" title="Table settings"><span class="room-table-summary-part">10+20s</span><span class="room-table-summary-part">0 min delay</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
+                        <button type="button" class="room-table-summary-line" title="Table settings"><span class="room-table-summary-part">Hanchan</span><span class="room-table-summary-part">10+20s</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-warning"><span class="room-live-warning">Spectators see all hands live.</span></span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
                     </div>
-                    <div class="room-live-warning" role="status">Spectators see all hands live.</div>
                     <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
                     <div class="room-action-notes">
                         <p class="room-start-failure">The game server couldn't be reached. Try starting again.</p>
@@ -287,17 +286,17 @@ function storybookTemplate(): TemplateResult {
                                 <div class="settings__row">
                                     <span class="settings__name">Timer</span>
                                     <span class="settings__value">10+20s</span>
-                                    <span class="settings__hint">Seconds for each turn, plus a time bank that refills every round.</span>
+                                    <span class="settings__hint">Seconds per turn + time bank per round.</span>
                                 </div>
                                 <div class="settings__row">
                                     <span class="settings__name">Live delay</span>
                                     <span class="settings__value">0 min</span>
-                                    <span class="settings__hint">How far behind the table spectators watch. <span class="room-live-warning">Spectators see all hands live.</span></span>
+                                    <span class="settings__hint"><span class="table-hint-variants"><span class="inactive">Spectators watch 5 minutes behind.</span><span class="room-live-warning">Spectators see all hands live.</span></span></span>
                                 </div>
                                 <div class="settings__row">
                                     <span class="settings__name">Hints</span>
                                     <span class="settings__value">On</span>
-                                    <span class="settings__hint">Marks waits, dora and matching tiles during play.</span>
+                                    <span class="settings__hint">Marks waits, dora and matching tiles.</span>
                                 </div>
                             </div>
                         </div>

@@ -368,7 +368,9 @@ describe("renderRoom table settings", () => {
         click(container, ".table-presets-save");
 
         expect(
-            [...container.querySelectorAll(".table-preset")].map((preset) => preset.textContent),
+            [...container.querySelectorAll("[data-setting=presets] .settings__option")].map(
+                (preset) => preset.textContent,
+            ),
         ).toEqual(["Standard"]);
         expect(savedTableStore.load()).toBeNull();
     });

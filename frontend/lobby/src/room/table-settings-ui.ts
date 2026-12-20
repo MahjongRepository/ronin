@@ -20,10 +20,31 @@ function liveWarningText(table: TableSettings | null): string | null {
     return table?.live_delay_minutes === 0 ? t("table_settings.live_delay_warning") : null;
 }
 
+interface HintVariant {
+    readonly shown: boolean;
+    readonly text: string;
+    readonly warning?: boolean;
+}
+
+function hintVariantsTemplate(variants: readonly HintVariant[]): TemplateResult {
+    return html`<span class="table-hint-variants">${variants.map(
+        ({ shown, text, warning }) =>
+            html`<span class="${warning === true ? "room-live-warning" : ""} ${shown ? "" : "inactive"}">${text}</span>`,
+    )}</span>`;
+}
+
 function liveDelayHint(table: TableSettings | null): TemplateResult {
-    const warning = liveWarningText(table);
-    return html`${t("table_settings.live_delay_hint")}
-        ${warning === null ? nothing : html`<span class="room-live-warning">${warning}</span>`}`;
+    const minutes = table?.live_delay_minutes ?? null;
+    return hintVariantsTemplate([
+        {
+            shown: minutes !== null && minutes > 0,
+            text: t("table_settings.live_delay_hint", {
+                count:
+                    minutes === null || minutes === 0 ? STANDARD_TABLE.live_delay_minutes : minutes,
+            }),
+        },
+        { shown: minutes === 0, text: t("table_settings.live_delay_warning"), warning: true },
+    ]);
 }
 
 function tableSettingsTemplate(table: TableSettings | null): TemplateResult {
@@ -77,24 +98,6 @@ function optionTemplate({ change, enabled }: TableEditing, option: TableOption):
     `;
 }
 
-interface TablePreset {
-    readonly label: string;
-    readonly set: TableSettings;
-}
-
-function presetTemplate(
-    table: TableSettings,
-    { change, enabled }: TableEditing,
-    { label, set }: TablePreset,
-): TemplateResult {
-    return html`
-        <button type="button" class="secondary table-preset"
-                aria-pressed=${isSameTable(table, set) ? "true" : "false"}
-                ?disabled=${!enabled}
-                @click=${() => change(set)}>${label}</button>
-    `;
-}
-
 function savePresetTemplate(
     table: TableSettings,
     { justSaved, save, saved }: TableEditing,
@@ -119,35 +122,25 @@ function savePresetTemplate(
     `;
 }
 
-function presetsHintTextTemplate(text: string, shown: boolean): TemplateResult {
-    return html`<span class="table-presets-hint ${shown ? "" : "inactive"}">${text}</span>`;
-}
-
-function presetsHintTemplate(saved: TableSettings | null): TemplateResult {
-    return html`
-        <span class="settings__hint">
-            ${presetsHintTextTemplate(t("table_settings.presets.hint_unsaved"), saved === null)}
-            ${presetsHintTextTemplate(t("table_settings.presets.hint"), saved !== null)}
-        </span>
-    `;
-}
-
 function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
-    const presets: TablePreset[] = [
-        { label: t("table_settings.presets.standard"), set: STANDARD_TABLE },
-    ];
+    const presets = [{ label: t("table_settings.presets.standard"), set: STANDARD_TABLE }];
     if (editing.saved !== null) {
         presets.push({ label: t("table_settings.presets.mine"), set: editing.saved });
     }
     const name = t("table_settings.presets");
     return html`
-        <div class="settings__row table-presets" data-setting="presets" role="group" aria-label=${name}>
+        <div class="settings__row table-presets ${editing.saved === null ? "table-presets--single" : ""}" data-setting="presets" role="group" aria-label=${name}>
             <span class="settings__name" aria-hidden="true">${name}</span>
-            <span class="table-presets-sets">
-                ${presets.map((preset) => presetTemplate(table, editing, preset))}
+            <span class="settings__choices">
+                ${presets.map(({ label, set }) =>
+                    optionTemplate(editing, {
+                        change: set,
+                        label,
+                        selected: isSameTable(table, set),
+                    }),
+                )}
             </span>
             ${savePresetTemplate(table, editing)}
-            ${presetsHintTemplate(editing.saved)}
         </div>
     `;
 }
@@ -207,9 +200,17 @@ interface SummaryLink {
 }
 
 function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): TemplateResult {
-    const parts = tableSummaryParts(table).map(
-        (part) => html`<span class="room-table-summary-part">${part}</span>`,
-    );
+    const warning = liveWarningText(table);
+    const parts = html`
+        ${tableSummaryParts(table).map(
+            (part) => html`<span class="room-table-summary-part">${part}</span>`,
+        )}
+        ${
+            warning === null
+                ? nothing
+                : html`<span class="room-table-summary-part room-table-summary-warning"><span class="room-live-warning">${warning}</span></span>`
+        }
+    `;
     if (link === null) {
         return html`<span class="room-table-summary-line">${parts}</span>`;
     }
@@ -235,7 +236,7 @@ function tableSummaryTemplate(
         <div class="room-table-summary">
             ${table === null ? nothing : summaryLineTemplate(table, link)}
         </div>
-        <div class="room-live-warning" role="status">${liveWarningText(table) ?? nothing}</div>
+        <div class="lobby-visually-hidden" role="status">${liveWarningText(table) ?? nothing}</div>
     `;
 }
 

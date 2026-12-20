@@ -159,7 +159,7 @@ const MIX_PART = {
     tsumogiri: "lobby.last_table.mix_tsumogiri",
 } as const satisfies Readonly<Record<SeatPick, MessageKey>>;
 
-function settingsLabelTemplate(parts: readonly string[]): TemplateResult {
+function settingsLabelTemplate(parts: readonly (string | TemplateResult)[]): TemplateResult {
     return html`<span class="lobby-room-label"
         >${parts.map((part) => html`<span class="lobby-room-label-part">${part}</span> `)}</span
     >`;
@@ -191,10 +191,12 @@ function lastTableTemplate(
             <span class="last-table-mix"
                 >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
             >
-            <span class="last-table-settings">
-                ${settingsLabelTemplate(tableSummaryParts(last.table))}
-                ${warning === null ? nothing : html`<span class="room-live-warning">${warning}</span>`}
-            </span>
+            ${settingsLabelTemplate([
+                ...tableSummaryParts(last.table),
+                ...(warning === null
+                    ? []
+                    : [html`<span class="room-live-warning">${warning}</span>`]),
+            ])}
         </p>
         <button
             type="button"
