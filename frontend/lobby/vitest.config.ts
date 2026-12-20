@@ -10,6 +10,11 @@ export default defineConfig({
         },
         dedupe: ["lit-html"],
     },
+    server: {
+        fs: {
+            allow: [resolve(import.meta.dirname, "..")],
+        },
+    },
     test: {
         coverage: {
             exclude: ["src/**/*.test.ts"],
