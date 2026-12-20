@@ -104,7 +104,10 @@ func TestBotGame_WhenTheUserSitsAtATable_ShouldKeepTheSeatAndLeaveTheBotsIdle(t 
 	if got.Status != http.StatusConflict || got.JSON(t)["error"] != "already_in_room" {
 		t.Errorf("seated elsewhere = %d %s, want 409 already_in_room", got.Status, got.Body)
 	}
-	send(t, table, map[string]any{"type": "start_game", "bots": map[string]int{"medium": 3}, "tsumogiri": 0})
+	for seat := 1; seat <= 3; seat++ {
+		pickBot(t, table, seat, "medium")
+	}
+	send(t, table, map[string]any{"type": "start_game"})
 	readMessageOfType(t, table, "game_starting")
 }
 

@@ -18,23 +18,21 @@ import {
     type SeatPick,
     type ShareOutcome,
     TSUMOGIRI,
-    applyPresetPicks,
     canAct,
+    canChangeBot,
     canEditSeats,
     canSendStart,
     countPicks,
+    dropConfirmedBots,
     dropGoneKickCandidate,
     getMyReadyState,
     hasEnded,
     isChatShown,
     isMe,
     isSeated,
-    moveClosedSeatPicks,
     offersKick,
-    pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
-    readRoomSettings,
     resetSeat,
     showTab,
     trackClearedReady,
@@ -167,20 +165,16 @@ function updateFromServerState(
     state.players = (message.players as PlayerInfo[]) ?? state.players;
     state.canStart = (message.can_start as boolean) ?? false;
     state.botsAvailable = readBotCounts(message.bots_available);
-    moveClosedSeatPicks(state);
     // Derive isOwner from the authoritative player list as a fallback,
     // so ownership is corrected even if the owner_changed message was missed.
     const self = state.players.find((player) => isMe(state, player));
     if (self) {
         state.isOwner = self.is_owner;
     }
-    const settings = readRoomSettings(message.settings);
     const table = isRecord(message.settings) ? readTableSettings(message.settings.table) : null;
     state.table = table ?? state.table;
     trackClearedReady(state, before);
-    if (state.isOwner && settings !== null) {
-        applyPresetPicks(state, settings);
-    }
+    dropConfirmedBots(state);
     dropGoneKickCandidate(state);
     render();
 }
@@ -233,6 +227,7 @@ function buildStatusHandler(
     return (status) => {
         if (status !== "connected") {
             state.startPending = false;
+            state.unconfirmedBots.clear();
         }
         if (status !== "connected" && isSeated(state) && state.joinRetryTimer === null) {
             scheduleReconnect(state, render, rejoin);
@@ -257,23 +252,21 @@ function sendStartGame(state: RoomState, render: RenderRoom): void {
     if (!state.socket || state.startPending || !canAct(state) || !canSendStart(state)) {
         return;
     }
+    state.startFailure = null;
+    state.startPending = state.socket.send({ type: "start_game" });
+    render();
+}
+
+function rememberTable(state: RoomState): void {
+    if (!state.startPending || state.table === null) {
+        return;
+    }
     const bots = Object.fromEntries(
         BOT_LEVELS.map((level) => [level, countPicks(state, level)]).filter(
             ([, count]) => count !== 0,
         ),
     );
-    const picks = { bots, tsumogiri: countPicks(state, TSUMOGIRI) };
-    state.startFailure = null;
-    state.startPicks = picks;
-    state.startPending = state.socket.send({ ...picks, type: "start_game" });
-    render();
-}
-
-function rememberTable({ startPending, startPicks, table }: RoomState): void {
-    if (!startPending || startPicks === null || table === null) {
-        return;
-    }
-    const last = { ...startPicks, table };
+    const last = { bots, table: state.table, tsumogiri: countPicks(state, TSUMOGIRI) };
     if (fillOtherSeats(last) && !isStartedByBotTile(last)) {
         lastTableStore.save(last);
     }
@@ -310,6 +303,7 @@ function buildMessageHandlers(
         state.reconnectAttempts = 0;
         state.preview = null;
         state.startPending = false;
+        state.unconfirmedBots.clear();
         state.startFailure = null;
         state.currentPlayerName = (message.player_name as string) ?? "";
         state.isOwner = (message.is_owner as boolean) ?? false;
@@ -337,7 +331,7 @@ function buildMessageHandlers(
         appendChat(LOG_TYPE_SYSTEM, t("room.chat.now_host"));
     }
 
-    function onSettingsChanged(message: Record<string, unknown>): void {
+    function onTableChanged(message: Record<string, unknown>): void {
         state.startFailure = null;
         updateFromServerState(state, message, render);
     }
@@ -366,6 +360,7 @@ function buildMessageHandlers(
 
     function onError(message: Record<string, unknown>): void {
         const code = message.message;
+        state.unconfirmedBots.clear();
         if (isStartFailure(code)) {
             state.startPending = false;
             state.startFailure = String(code);
@@ -412,6 +407,7 @@ function buildMessageHandlers(
             state.botsAvailable = readBotCounts(msg.bots_available);
             render();
         },
+        bots_changed: onTableChanged,
         chat: (msg) => {
             state.chatUnread = !isChatShown(state);
             appendChat(msg.player_name as string, msg.text as string);
@@ -425,7 +421,7 @@ function buildMessageHandlers(
         player_left: announcePlayerChange("room.chat.player_left"),
         player_ready_changed: (msg) => updateFromServerState(state, msg, render),
         room_joined: onRoomJoined,
-        settings_changed: onSettingsChanged,
+        settings_changed: onTableChanged,
     };
 }
 
@@ -530,6 +526,19 @@ function buildActionCallbacks(
         return state.players.find((player) => player.name === name && offersKick(state, player));
     }
 
+    function changeSeatBot(seat: number, bot: SeatPick | null): void {
+        if (!state.socket || !canChangeBot(state, seat)) {
+            return;
+        }
+        const request =
+            bot === null ? { seat, type: "remove_bot" } : { bot, seat, type: "pick_bot" };
+        if (state.socket.send(request)) {
+            state.unconfirmedBots.set(seat, bot);
+        }
+        state.startFailure = null;
+        render();
+    }
+
     return {
         handleAskKick(name) {
             if (findKickable(name) !== undefined) {
@@ -568,12 +577,7 @@ function buildActionCallbacks(
             navigate(LOBBY_PATH, { replace: true });
         },
         handlePickSeat(seat, pick) {
-            if (!canEditSeats(state)) {
-                return;
-            }
-            pickSeat(state, seat, pick);
-            state.startFailure = null;
-            render();
+            changeSeatBot(seat, pick);
         },
         handleReopenGame() {
             if (state.gameReopen?.offered === true) {
@@ -611,12 +615,7 @@ function buildActionCallbacks(
             }
         },
         handleUnpickSeat(seat) {
-            if (!canEditSeats(state)) {
-                return;
-            }
-            state.seatPicks.delete(seat);
-            state.startFailure = null;
-            render();
+            changeSeatBot(seat, null);
         },
     };
 }

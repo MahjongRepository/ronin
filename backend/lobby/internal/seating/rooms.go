@@ -54,10 +54,22 @@ var (
 	}
 )
 
+type seatBot string
+
+const (
+	unpickedSeat seatBot = ""
+	tsumogiriBot seatBot = "tsumogiri"
+	mediumBot            = seatBot(BotMedium)
+	hardBot              = seatBot(BotHard)
+)
+
+func (b seatBot) isKnown() bool {
+	return b == tsumogiriBot || b == mediumBot || b == hardBot
+}
+
 type roomSettings struct {
-	Bots      map[BotLevel]int `json:"bots"`
-	Tsumogiri int              `json:"tsumogiri"`
-	Table     tableSettings    `json:"table"`
+	picks botPicks
+	table tableSettings
 }
 
 type member struct {
@@ -80,8 +92,9 @@ type room struct {
 	transitioning bool
 	createdAt     time.Time
 	seats         [totalSeats]*member
+	bots          [totalSeats]seatBot
 	kicked        map[string]struct{}
-	settings      roomSettings
+	table         tableSettings
 	holdFor       map[string]struct{}
 	holdTimer     *time.Timer
 	arrivals      int
@@ -175,22 +188,56 @@ func (r *room) memberNamed(username string) *member {
 	return nil
 }
 
-func (r *room) firstOpenSeat() int {
+func (r *room) seatForNewcomer() int {
+	openSeat := -1
 	for i, m := range r.seats {
-		if m == nil {
+		switch {
+		case m != nil:
+		case r.bots[i] == unpickedSeat:
 			return i
+		case openSeat < 0:
+			openSeat = i
 		}
 	}
 
-	return -1
+	return openSeat
+}
+
+func (r *room) pickBotsFromLastSeat(picks botPicks) {
+	var bots []seatBot
+	bots = append(bots, slices.Repeat([]seatBot{mediumBot}, picks.Bots[BotMedium])...)
+	bots = append(bots, slices.Repeat([]seatBot{hardBot}, picks.Bots[BotHard])...)
+	bots = append(bots, slices.Repeat([]seatBot{tsumogiriBot}, picks.Tsumogiri)...)
+	copy(r.bots[totalSeats-len(bots):], bots)
+}
+
+func (r *room) pickedBots() (botPicks, bool) {
+	picks := botPicks{Bots: map[BotLevel]int{}}
+	for i, m := range r.seats {
+		if m != nil {
+			continue
+		}
+
+		switch bot := r.bots[i]; bot {
+		case unpickedSeat:
+			return botPicks{}, false
+		case tsumogiriBot:
+			picks.Tsumogiri++
+		case mediumBot, hardBot:
+			picks.Bots[BotLevel(bot)]++
+		}
+	}
+
+	return picks, true
 }
 
 func (r *room) hasSeatFor(userID string) bool {
-	return r.memberOfUser(userID) != nil || r.firstOpenSeat() >= 0
+	return r.memberOfUser(userID) != nil || r.seatForNewcomer() >= 0
 }
 
 func (r *room) seat(i int, c *socket.Conn) {
 	r.seats[i] = &member{conn: c, arrival: r.arrivals}
+	r.bots[i] = unpickedSeat
 	r.arrivals++
 }
 
@@ -221,10 +268,11 @@ func (r *room) holdIsMet() bool {
 }
 
 type seatInfo struct {
-	Name    string `json:"name"`
-	Ready   bool   `json:"ready"`
-	IsBot   bool   `json:"is_bot"`
-	IsOwner bool   `json:"is_owner"`
+	Name    string  `json:"name"`
+	Ready   bool    `json:"ready"`
+	IsBot   bool    `json:"is_bot"`
+	Bot     seatBot `json:"bot,omitempty"`
+	IsOwner bool    `json:"is_owner"`
 }
 
 func (r *room) seatInfos() []seatInfo {
@@ -232,7 +280,7 @@ func (r *room) seatInfos() []seatInfo {
 	infos := make([]seatInfo, totalSeats)
 	for i, m := range r.seats {
 		if m == nil {
-			infos[i] = seatInfo{Name: tsumogiriBotName + strconv.Itoa(i+1), Ready: true, IsBot: true}
+			infos[i] = seatInfo{Name: tsumogiriBotName + strconv.Itoa(i+1), Ready: true, IsBot: true, Bot: r.bots[i]}
 			continue
 		}
 
@@ -286,9 +334,10 @@ func (s *Seating) createRoomLocked(settings roomSettings, holdFor map[string]str
 		name:      pickRoomName(taken),
 		createdAt: time.Now(),
 		kicked:    map[string]struct{}{},
-		settings:  settings,
+		table:     settings.table,
 		holdFor:   holdFor,
 	}
+	r.pickBotsFromLastSeat(settings.picks)
 	s.rooms[r.id] = r
 	s.logAfterUnlock(s.log.Info, "room created", "room_id", r.id, "room_name", r.name)
 	s.roomsChangedLocked()
@@ -304,7 +353,7 @@ func (s *Seating) roomNameAndTable(roomID string) (string, tableSettings, bool) 
 		return "", tableSettings{}, false
 	}
 
-	return r.name, r.settings.Table, true
+	return r.name, r.table, true
 }
 
 func (s *Seating) listedRoomsLocked() []roomSummary {
@@ -321,7 +370,7 @@ func (s *Seating) listedRoomsLocked() []roomSummary {
 
 		ai := r.numAIPlayers()
 		rooms = append(rooms, roomSummary{
-			ID: r.id, Name: r.name, Count: totalSeats - ai, AICount: ai, Players: seats, Table: r.settings.Table,
+			ID: r.id, Name: r.name, Count: totalSeats - ai, AICount: ai, Players: seats, Table: r.table,
 		})
 	}
 

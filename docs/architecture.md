@@ -212,7 +212,8 @@ What the rest of the system depends on:
 * A room holds its table settings (timer, live delay, hints): the standard set, or the one its creation names.
   The owner changes them with `change_settings`, which resets the ready flags; every room state message, the
   room's config and the lobby's list carry them.
-* The owner's `start_game` names a bot (tsumogiri, medium or hard) for every open seat. A start with a
+* The owner picks a bot (tsumogiri, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every
+  room state message shows them to all its members. `start_game` plays with the picks the room holds. A start with a
   member not ready is refused as `not_all_ready` to the owner alone and changes nothing. Otherwise the room
   turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then claims exactly
   that many idle standby bots of each level, all or none, and calls the shared `seating.StartGame` (Game start).
@@ -221,9 +222,8 @@ What the rest of the system depends on:
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
 * A successful start leaves a record in the seating's memory for 24 h: the game's humans and the room's
-  `settings` (the bot picks, as counts per level, and the table settings). The first of those humans to confirm the game's end (Game client contract,
-  Continue) opens the game's one follow room with those settings, which every room state message carries
-  so the owner's page preselects the picks. The follow room stays off the lobby's list until all those humans
+  settings (the bot picks, as counts per level, and the table settings). The first of those humans to confirm the game's end (Game client contract,
+  Continue) opens the game's one follow room with those settings and the bots already picked. The follow room stays off the lobby's list until all those humans
   are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
 The seat, ready, ownership, kick and seat-hold mechanics are in `backend/lobby/internal/seating`; the

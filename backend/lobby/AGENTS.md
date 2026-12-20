@@ -209,15 +209,17 @@ such a leaf.
 
 ## Rooms
 
-* A room is a pre-game table of four fixed seats; an open seat is a tsumogiri bot (`ai-tsumogiri-{n}`).
+* A room is a pre-game table of four fixed seats; an open seat is sent as a bot named `ai-tsumogiri-{n}`.
   Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
   Players see a room by its name; the room id stays the identifier in URLs, sockets and logs, and pages
   never show it.
 * Only the owner's `start_game` starts a room's game. The owner always shows as ready, and a start checks readiness before the bot picks: a start
-  with a member not ready is refused as `not_all_ready` to the owner alone, and the ready flags stay. The
-  owner's bot picks live on the owner's page while they choose; only a follow room carries picks, in its
-  settings, which the owner's page preselects and never starts by itself. The picks
-  (bots per level plus tsumogiri) must name every open seat, else the start fails as `seats_changed`;
+  with a member not ready is refused as `not_all_ready` to the owner alone, and the ready flags stay.
+* The room holds the bot picked for each open seat, and every room state message carries it, so guests see
+  whom they will play. Only the owner changes a pick (`pick_bot`, `remove_bot`), which keeps the ready flags; a pick for a
+  seat someone has just taken is dropped silently. A newcomer takes a seat nobody picked a bot for, and only
+  when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
+  seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
   a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and

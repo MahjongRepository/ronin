@@ -13,6 +13,7 @@ interface PlayerInfo {
     name: string;
     ready: boolean;
     is_bot: boolean;
+    bot?: SeatPick;
     is_owner: boolean;
 }
 
@@ -30,11 +31,6 @@ type SeatPick = BotLevel | typeof TSUMOGIRI;
 
 interface BotPicks {
     readonly bots: Readonly<Partial<BotCounts>>;
-    readonly tsumogiri: number;
-}
-
-interface RoomSettings {
-    readonly bots: BotCounts;
     readonly tsumogiri: number;
 }
 
@@ -82,7 +78,6 @@ const PAGE_ERROR = {
 
 interface RoomState {
     players: PlayerInfo[];
-    presetPicksApplied: boolean;
     chatMessages: ChatEntry[];
     chatUnread: boolean;
     connectionStatus: ConnectionStatus;
@@ -97,15 +92,14 @@ interface RoomState {
     handedOff: boolean;
     kickCandidate: string | null;
     pageError: PageError | null;
+    unconfirmedBots: Map<number, SeatPick | null>;
     reconnectAttempts: number;
     readyCleared: boolean;
     reconnecting: boolean;
     socket: LobbySocket | null;
-    seatPicks: Map<number, SeatPick>;
     botsAvailable: BotCounts;
     startFailure: string | null;
     startPending: boolean;
-    startPicks: BotPicks | null;
     tab: RoomTab;
     table: TableSettings | null;
     savedTable: TableSettings | null;
@@ -136,23 +130,21 @@ function createRoomState(
         kickCandidate: null,
         pageError: null,
         players: [],
-        presetPicksApplied: false,
         preview,
         readyCleared: false,
         reconnectAttempts: 0,
         reconnecting: false,
         savedTable: savedTableStore.load(),
-        seatPicks: new Map(),
         shareAttempt: 0,
         shareOutcome: null,
         shareOutcomeTimer: null,
         socket: null,
         startFailure: null,
         startPending: false,
-        startPicks: null,
         tab: "players",
         table,
         tableSavedTimer: null,
+        unconfirmedBots: new Map(),
         wide: window.matchMedia(WIDE_ROOM).matches,
     };
 }
@@ -271,53 +263,34 @@ function isOpenSeat(state: RoomState, seat: number): boolean {
     return state.players[seat]?.is_bot === true;
 }
 
-function pickSeat(state: RoomState, seat: number, pick: SeatPick): void {
-    if (isOpenSeat(state, seat)) {
-        state.seatPicks.set(seat, pick);
+function getSeatBot(state: RoomState, seat: number): SeatPick | null {
+    const unconfirmed = state.unconfirmedBots.get(seat);
+    return unconfirmed === undefined ? (state.players[seat]?.bot ?? null) : unconfirmed;
+}
+
+function dropConfirmedBots(state: RoomState): void {
+    for (const [seat, bot] of state.unconfirmedBots) {
+        if (!isOpenSeat(state, seat) || (state.players[seat]?.bot ?? null) === bot) {
+            state.unconfirmedBots.delete(seat);
+        }
     }
 }
 
-/** Seeds a remembered table's picks into the open seats in seat order, as many as fit, once, so a rejoin keeps the owner's edits. */
-function applyPresetPicks(state: RoomState, settings: RoomSettings): void {
-    if (state.presetPicksApplied) {
-        return;
-    }
-    const picks: SeatPick[] = [
-        ...BOT_LEVELS.flatMap((level) => Array<SeatPick>(settings.bots[level]).fill(level)),
-        ...Array<SeatPick>(settings.tsumogiri).fill(TSUMOGIRI),
-    ];
-    const openSeats = [...state.players.keys()].filter((seat) => isOpenSeat(state, seat));
-    for (const [index, seat] of openSeats.entries()) {
-        const pick = picks[index];
-        if (pick !== undefined) {
-            pickSeat(state, seat, pick);
-        }
-    }
-    state.presetPicksApplied = true;
+function canChangeBot(state: RoomState, seat: number): boolean {
+    return canEditSeats(state) && isOpenSeat(state, seat) && !state.unconfirmedBots.has(seat);
 }
 
-function moveClosedSeatPicks(state: RoomState): void {
-    const displaced = [...state.seatPicks.entries()]
-        .filter(([seat]) => !isOpenSeat(state, seat))
-        .toSorted(([left], [right]) => left - right);
-    for (const [seat, pick] of displaced) {
-        state.seatPicks.delete(seat);
-        const free = state.players.findIndex(
-            (player, index) => player.is_bot && !state.seatPicks.has(index),
-        );
-        if (free !== -1) {
-            state.seatPicks.set(free, pick);
-        }
-    }
+function countOpenSeatsWith(state: RoomState, pick: SeatPick | null): number {
+    return state.players.filter((player, seat) => player.is_bot && getSeatBot(state, seat) === pick)
+        .length;
 }
 
 function countPicks(state: RoomState, pick: SeatPick): number {
-    return [...state.seatPicks.values()].filter((picked) => picked === pick).length;
+    return countOpenSeatsWith(state, pick);
 }
 
 function countUnpickedSeats(state: RoomState): number {
-    return state.players.filter((player, seat) => player.is_bot && !state.seatPicks.has(seat))
-        .length;
+    return countOpenSeatsWith(state, null);
 }
 
 /** The bots of the level still free for one more open seat: the idle ones not picked yet, never below 0. */
@@ -329,9 +302,9 @@ function findShortLevel(state: RoomState): BotLevel | undefined {
     return BOT_LEVELS.find((level) => countPicks(state, level) > state.botsAvailable[level]);
 }
 
-/** Whether the start may be sent: the server allows it and every open seat has a pick. */
+/** Whether the start may be sent: the server allows it and has confirmed a pick for every open seat. */
 function canSendStart(state: RoomState): boolean {
-    return state.canStart && countUnpickedSeats(state) === 0;
+    return state.canStart && state.unconfirmedBots.size === 0 && countUnpickedSeats(state) === 0;
 }
 
 function isCount(value: unknown): value is number {
@@ -350,13 +323,6 @@ function readBotCounts(data: unknown): BotCounts {
         }
     }
     return counts;
-}
-
-function readRoomSettings(data: unknown): RoomSettings | null {
-    if (!isRecord(data) || !isRecord(data.bots) || !isCount(data.tsumogiri)) {
-        return null;
-    }
-    return { bots: readBotCounts(data.bots), tsumogiri: data.tsumogiri };
 }
 
 const SHORT_BOTS_BLOCKER = {
@@ -439,8 +405,8 @@ export {
     ROOM_SEATS,
     TSUMOGIRI,
     WIDE_ROOM,
-    applyPresetPicks,
     canAct,
+    canChangeBot,
     canEditSeats,
     canSendStart,
     countFreeBots,
@@ -448,10 +414,12 @@ export {
     countSeated,
     createRoomState,
     describeStartBlocker,
+    dropConfirmedBots,
     dropGoneKickCandidate,
     findShortLevel,
     getChatTab,
     getMyReadyState,
+    getSeatBot,
     getShownTab,
     hasEnded,
     isChatShown,
@@ -461,14 +429,11 @@ export {
     isCount,
     isMe,
     isSeated,
-    moveClosedSeatPicks,
     offersBots,
     offersKick,
     parseRoomConfig,
-    pickSeat,
     readBotCounts,
     readRoomConfigAnswer,
-    readRoomSettings,
     resetSeat,
     setWide,
     showTab,

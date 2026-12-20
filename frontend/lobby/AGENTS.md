@@ -145,8 +145,8 @@ user sees lobby, loader, board.
 * A tile is disabled while its level has fewer than three idle bots, a count the lobby feed's games
   message carries as `bots_available`.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
-  `game_starting` confirms its own start of a table with three bots: the bots the start sent, and the settings of that
-  moment, since a `settings_changed` may arrive after the click. A table a tile already starts, three bots of one level
+  `game_starting` confirms its own start of a table with three bots, with the bots and the settings the room holds at that
+  moment. A table a tile already starts, three bots of one level
   with the standard settings, leaves the slot as it was. "Play again" sends it whole; the card says nothing of idle
   bots, and the server refuses the start while the mix lacks any. Its cross empties the slot, so the card follows the
   slot across tabs and returns: it never clears a table it does not show.
@@ -157,6 +157,8 @@ user sees lobby, loader, board.
   that reads or writes the socket, taking the state first), `ui.ts` (templates only, never the
   socket), `index.ts` (wiring). A page without a socket needs no `handlers.ts`. The server is
   authoritative: derive ready state, owner and start permission from its messages, don't keep a local copy.
+  The host's bot change shows at once but stays unconfirmed (`unconfirmedBots`) until the server's echo: it locks its
+  seat and Start, since the server starts with the bots it holds, which must be the ones the host sees.
 * Styles: the locally maintained Pico subset (`src/assets/vendor/pico/`, assembled by `styles/_pico.scss`)
   styles semantic HTML; add classes only for
   project-specific components. Use the `--ronin-*` tokens from `styles/_theme.scss` rather than

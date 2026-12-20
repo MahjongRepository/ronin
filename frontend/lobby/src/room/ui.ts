@@ -17,6 +17,7 @@ import {
     type ShareOutcome,
     TSUMOGIRI,
     canAct,
+    canChangeBot,
     canEditSeats,
     canSendStart,
     countFreeBots,
@@ -25,6 +26,7 @@ import {
     findShortLevel,
     getChatTab,
     getMyReadyState,
+    getSeatBot,
     getShownTab,
     isChatShown,
     isConnectionLost,
@@ -283,18 +285,24 @@ function seatChoicesTemplate(
     `;
 }
 
-interface PickedSeat {
-    pick: SeatPick;
-    seat: number;
+function removeBotTemplate(enabled: boolean, remove: () => void): TemplateResult {
+    const label = t("room.seat.remove_bot");
+    return html`
+        <button class="room-seat-remove-btn"
+                title=${label}
+                aria-label=${label}
+                ?disabled=${!enabled}
+                @click=${remove}>
+            ${removeIconTemplate()}
+        </button>
+    `;
 }
 
 function pickedSeatRowTemplate(
-    state: RoomState,
-    actions: ActionCallbacks,
-    { pick, seat }: PickedSeat,
+    pick: SeatPick,
+    controls: TemplateResult | typeof nothing,
 ): TemplateResult {
     const label = t(PICKED_LABEL[pick]);
-    const remove = t("room.seat.remove_bot");
     return html`
         <div class="room-player-item picked-bot">
             <span class="room-player-status room-seat-mark bot" role="img" title=${label} aria-label=${label}>
@@ -308,13 +316,7 @@ function pickedSeatRowTemplate(
                         : nothing
                 }
             </span>
-            <button class="room-seat-remove-btn"
-                    title=${remove}
-                    aria-label=${remove}
-                    ?disabled=${!canEditSeats(state)}
-                    @click=${() => actions.handleUnpickSeat(seat)}>
-                ${removeIconTemplate()}
-            </button>
+            ${controls}
         </div>
     `;
 }
@@ -362,17 +364,23 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
         if (!player.is_bot) {
             return playerRowTemplate(state, actions, player);
         }
-        if (!offered) {
-            return openSeatRowTemplate(nothing);
+        const enabled = canChangeBot(state, seat);
+        const bot = getSeatBot(state, seat);
+        if (bot !== null) {
+            return pickedSeatRowTemplate(
+                bot,
+                offered
+                    ? removeBotTemplate(enabled, () => actions.handleUnpickSeat(seat))
+                    : nothing,
+            );
         }
-        const pick = state.seatPicks.get(seat);
-        return pick === undefined
-            ? openSeatRowTemplate(
-                  seatChoicesTemplate(seatChoices(state), canEditSeats(state), (choice) =>
+        return openSeatRowTemplate(
+            offered
+                ? seatChoicesTemplate(seatChoices(state), enabled, (choice) =>
                       actions.handlePickSeat(seat, choice),
-                  ),
-              )
-            : pickedSeatRowTemplate(state, actions, { pick, seat });
+                  )
+                : nothing,
+        );
     }
     return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
 }

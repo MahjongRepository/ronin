@@ -16,7 +16,7 @@ import {
     reconnectOnResume,
 } from "@/room/handlers";
 import { type LastTable, lastTableStore } from "@/room/last-table";
-import { type SeatPick, canAct, createRoomState, isConnectionLost } from "@/room/state";
+import { canAct, createRoomState, isConnectionLost } from "@/room/state";
 
 function buildRoom() {
     const state = createRoomState();
@@ -183,106 +183,17 @@ describe("buildStatusHandler", () => {
     });
 });
 
-function buildGuest(name: string) {
-    return { is_bot: false, is_owner: false, name, ready: false };
-}
-
-describe("buildMessageHandlers seat picks", () => {
-    test("moves a picked seat's bot to an open seat when a guest takes it, dropping it once none is left", () => {
-        const { handlers, state } = buildRoom();
-        const host = { is_bot: false, is_owner: true, name: "Alice", ready: true };
-        const bot = { is_bot: true, is_owner: false, name: "ai", ready: true };
-        handleMessage(handlers, {
-            can_start: true,
-            is_owner: true,
-            player_name: "Alice",
-            players: [host, bot, bot, bot],
-            type: "room_joined",
-        });
-        state.seatPicks.set(1, "hard");
-        state.seatPicks.set(2, "medium");
-
-        handleMessage(handlers, {
-            player_name: "Bob",
-            players: [host, buildGuest("Bob"), bot, bot],
-            type: "player_joined",
-        });
-        expect(state.seatPicks).toEqual(
-            new Map([
-                [2, "medium"],
-                [3, "hard"],
-            ]),
-        );
-
-        handleMessage(handlers, {
-            player_name: "Carol",
-            players: [host, buildGuest("Bob"), buildGuest("Carol"), bot],
-            type: "player_joined",
-        });
-        expect(state.seatPicks).toEqual(new Map([[3, "hard"]]));
-    });
-
-    test("seeds a remembered table's picks for the owner before the first render, without starting, and keeps edits on a rejoin", () => {
-        const state = createRoomState();
-        state.connectionStatus = "connected";
-        state.socket = new LobbySocket(vi.fn(), vi.fn());
-        const send = vi.spyOn(state.socket, "send").mockReturnValue(true);
-        const renderedPicks: Map<number, SeatPick>[] = [];
-        const handlers = buildMessageHandlers(
-            state,
-            () => renderedPicks.push(new Map(state.seatPicks)),
-            vi.fn(),
-        );
-        const bot = { is_bot: true, is_owner: false, name: "ai", ready: true };
-        function roomJoined(): void {
-            handleMessage(handlers, {
-                can_start: true,
-                is_owner: true,
-                player_name: "Alice",
-                players: [
-                    { is_bot: false, is_owner: true, name: "Alice", ready: true },
-                    bot,
-                    bot,
-                    bot,
-                ],
-                settings: { bots: { hard: 1, medium: 1 }, tsumogiri: 1 },
-                type: "room_joined",
-            });
-        }
-
-        roomJoined();
-        expect(renderedPicks[0]).toEqual(
-            new Map([
-                [1, "medium"],
-                [2, "hard"],
-                [3, "tsumogiri"],
-            ]),
-        );
-        expect(send).not.toHaveBeenCalled();
-
-        state.seatPicks.set(3, "hard");
-        state.reconnecting = true;
-        roomJoined();
-        expect(state.seatPicks).toEqual(
-            new Map([
-                [1, "medium"],
-                [2, "hard"],
-                [3, "hard"],
-            ]),
-        );
-    });
-});
-
 describe("the last table", () => {
     const host = { is_bot: false, is_owner: true, name: "Alice", ready: true };
     const guest = { is_bot: false, is_owner: false, name: "Bob", ready: true };
-    const bot = { is_bot: true, is_owner: false, name: "ai", ready: true };
+    const hardBot = { bot: "hard", is_bot: true, is_owner: false, name: "ai", ready: true };
+    const tsumogiriBot = { ...hardBot, bot: "tsumogiri" };
     const hintsOn = { hints: true, live_delay_minutes: 5, timer: "10+20" };
     const hintsOff = { ...hintsOn, hints: false };
 
     function startTable(
         players: object[],
-        settings: object,
+        finalTable: object,
         answerBeforeStart: Record<string, unknown> | null = null,
     ): void {
         const { handlers, state } = buildRoom();
@@ -294,13 +205,13 @@ describe("the last table", () => {
             ...room,
             is_owner: true,
             player_name: "Alice",
-            settings: { ...settings, table: hintsOn },
+            settings: { table: hintsOn },
             type: "room_joined",
         });
         buildActionCallbacks(state, vi.fn(), vi.fn()).handleStartGame();
         handleMessage(handlers, {
             ...room,
-            settings: { table: hintsOff, ...settings },
+            settings: { table: finalTable },
             type: "settings_changed",
         });
         if (answerBeforeStart !== null) {
@@ -328,7 +239,7 @@ describe("the last table", () => {
     });
 
     test("is remembered with the bots the host started and the settings the game runs on", () => {
-        startTable([host, bot, bot, bot], { bots: { hard: 2 }, tsumogiri: 1 });
+        startTable([host, hardBot, hardBot, tsumogiriBot], hintsOff);
 
         expect(lastTableStore.load()).toEqual({
             bots: { hard: 2 },
@@ -345,17 +256,16 @@ describe("the last table", () => {
         };
         lastTableStore.save(previous);
 
-        startTable([host, guest, bot, bot], { bots: { hard: 2 }, tsumogiri: 0 });
+        startTable([host, guest, hardBot, hardBot], hintsOff);
         expect(lastTableStore.load()).toEqual(previous);
 
-        startTable([host, bot, bot, bot], { bots: { hard: 3 }, table: hintsOn, tsumogiri: 0 });
+        startTable([host, hardBot, hardBot, hardBot], hintsOn);
         expect(lastTableStore.load()).toEqual(previous);
 
-        startTable(
-            [host, bot, bot, bot],
-            { bots: { hard: 2 }, tsumogiri: 1 },
-            { message: "bots_unavailable", type: "error" },
-        );
+        startTable([host, hardBot, hardBot, tsumogiriBot], hintsOff, {
+            message: "bots_unavailable",
+            type: "error",
+        });
         expect(lastTableStore.load()).toEqual(previous);
     });
 });

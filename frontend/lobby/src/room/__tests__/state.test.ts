@@ -32,7 +32,9 @@ describe("describeStartBlocker", () => {
         ];
         expect(describeStartBlocker(state)).toBe("1 seat open. Add a bot or wait for a player");
 
-        state.seatPicks.set(2, "tsumogiri");
+        state.players = state.players.map((player) =>
+            player.is_bot ? { ...player, bot: "tsumogiri" } : player,
+        );
         expect(describeStartBlocker(state)).toBe("Waiting for dev2 and dev3 to get ready.");
 
         state.players = state.players.map((player) => ({ ...player, ready: true }));

@@ -249,7 +249,7 @@ func startRoomGame(ctx context.Context, lobbyURL string, players []*lobbytest.Cl
 		err = errors.Join(err, readUntil(ctx, owner, "player_ready_changed"))
 	}
 
-	err = errors.Join(err, owner.Write(ctx, websocket.MessageText, []byte(`{"type":"start_game","bots":{},"tsumogiri":0}`)))
+	err = errors.Join(err, owner.Write(ctx, websocket.MessageText, []byte(`{"type":"start_game"}`)))
 	if err != nil {
 		return err
 	}

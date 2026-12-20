@@ -109,7 +109,7 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 	}
 
 	s.mu.Lock()
-	created := s.createRoomLocked(roomSettings{Bots: map[BotLevel]int{}, Table: table}, nil)
+	created := s.createRoomLocked(roomSettings{table: table}, nil)
 	config := roomConfigOf(r, created.id, created.name, table)
 	s.unlock()
 
