@@ -6,6 +6,7 @@ import {
     readTableSettings,
     savedTableStore,
 } from "@/room/table-settings";
+import { type ConnectionStatus } from "@/socket-session";
 
 interface PlayerInfo {
     name: string;
@@ -14,8 +15,6 @@ interface PlayerInfo {
     bot?: SeatPick;
     is_owner: boolean;
 }
-
-type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
 const BOT_LEVELS = ["medium", "hard"] as const;
 
@@ -444,7 +443,6 @@ export type {
     BotCounts,
     BotLevel,
     BotPicks,
-    ConnectionStatus,
     GameReopen,
     PageError,
     PlayerInfo,

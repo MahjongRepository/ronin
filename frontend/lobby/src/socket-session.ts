@@ -6,6 +6,7 @@ const RECONNECT_MAX_DELAY_MS = 15_000;
 export const MAX_RECONNECT_ATTEMPTS = 24;
 
 export type SessionStatus = "connecting" | "connected" | "retrying" | "disconnected";
+export type ConnectionStatus = Exclude<SessionStatus, "retrying">;
 
 export interface SocketPage {
     readonly hasEnded: () => boolean;

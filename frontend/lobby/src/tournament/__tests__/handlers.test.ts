@@ -276,7 +276,7 @@ describe("buildStatusHandler", () => {
         expect(rejoin).toHaveBeenCalledOnce();
     });
 
-    test("schedules no reconnect for the closed socket while the game start sound plays before the handoff", () => {
+    test("does not reconnect when the network returns while the game start sound plays before the handoff", () => {
         const { handlers, rejoin } = joinOverSocket();
 
         handleMessage(handlers, {
@@ -286,8 +286,7 @@ describe("buildStatusHandler", () => {
             type: "game_starting",
             ws_url: "ws://game/ws",
         });
-        loseConnection();
-        vi.runAllTimers();
+        window.dispatchEvent(new Event("online"));
 
         expect(afterGameStartSound).toHaveBeenCalledWith(expect.any(Function));
         expect(rejoin).not.toHaveBeenCalled();

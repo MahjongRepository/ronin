@@ -151,7 +151,7 @@ describe("buildStatusHandler", () => {
     });
 
     test("takes the seat back without a join line and starts the delays over", () => {
-        const { handlers, state } = buildRoom();
+        const { handlers, rejoin, state } = buildRoom();
         takeSeat(handlers);
 
         loseConnection();
@@ -163,6 +163,10 @@ describe("buildStatusHandler", () => {
         expect(canAct(state)).toBe(true);
         expect(state.reconnectAttempts).toBe(0);
         expect(state.chatMessages.map((entry) => entry.text)).toEqual([t("room.chat.you_joined")]);
+
+        loseConnection();
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
+        expect(rejoin).toHaveBeenCalledTimes(2);
     });
 
     test("shows the lost connection once the reconnects run out", () => {

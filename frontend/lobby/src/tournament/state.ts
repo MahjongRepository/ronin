@@ -3,9 +3,8 @@ import { type ChatEntry } from "@/chat";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
+import { type ConnectionStatus } from "@/socket-session";
 import { type PlayedGame, readPlayedGames } from "@/tournament/played-games";
-
-type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
