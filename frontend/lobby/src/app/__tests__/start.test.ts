@@ -279,11 +279,11 @@ describe("startLobbyApp", () => {
 
         popTo(pageEntry, "/");
         expect(document.querySelector("dialog")).toBeNull();
+        expect(document.activeElement).not.toBe(host);
         popTo(dialogEntry, "/");
         expect(document.querySelector("dialog")?.open).toBe(true);
 
         expect(showsLoadedRooms(host)).toBe(true);
-        expect(document.activeElement).not.toBe(host);
         expect(back).not.toHaveBeenCalled();
     });
 
