@@ -21,9 +21,13 @@ import {
     canEditSeats,
     canSendStart,
     countFreeBots,
+    countSeated,
     describeStartBlocker,
     findShortLevel,
+    getChatTab,
     getMyReadyState,
+    getShownTab,
+    isChatShown,
     isConnectionLost,
     isMe,
     isSeated,
@@ -61,12 +65,8 @@ const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
     failed: "room.share.failed",
 };
 
-const ROOM_TABS: readonly RoomTab[] = ["chat", "settings"];
-
-const TAB_LABEL: Readonly<Record<RoomTab, MessageKey>> = {
-    chat: "room.chat_title",
-    settings: "table_settings.title",
-};
+const WIDE_TABS: readonly RoomTab[] = ["players", "settings"];
+const NARROW_TABS: readonly RoomTab[] = ["players", "chat", "settings"];
 
 interface RoomPage {
     actions: ActionCallbacks;
@@ -391,35 +391,36 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
     return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
 }
 
-function actionNotesTemplate(
-    hint: string | null,
-    failure: TemplateResult | typeof nothing = nothing,
-): TemplateResult {
-    return html`
-        <div class="room-action-notes">
-            ${failure}
-            <p class="room-action-hint" id="room-action-hint">${hint ?? nothing}</p>
-        </div>
-    `;
-}
-
 function startFailureTemplate({ startFailure }: RoomState): TemplateResult | typeof nothing {
     return startFailure === null
         ? nothing
         : html`<p class="room-start-failure" role="alert">${describeRoomError(startFailure)}</p>`;
 }
 
-function actionTemplate(
+function describeAction(state: RoomState): string | null {
+    if (!canAct(state)) {
+        return null;
+    }
+    if (state.isOwner) {
+        return state.startPending ? null : describeStartBlocker(state);
+    }
+    if (state.readyCleared) {
+        return t("room.hint.settings_changed");
+    }
+    return getMyReadyState(state) ? t("room.hint.ready") : t("room.hint.not_ready");
+}
+
+function actionButtonTemplate(
     state: RoomState,
     actions: ActionCallbacks,
-): TemplateResult | typeof nothing {
+    hint: string | null,
+): TemplateResult {
     if (!isSeated(state)) {
-        return html`<button class="room-start-btn" disabled>${t("room.start")}</button>
-            ${actionNotesTemplate(null)}`;
+        return html`<button class="room-start-btn" disabled>${t("room.start")}</button>`;
     }
     const enabled = canAct(state);
+    const describedBy = hint === null ? nothing : "room-action-hint";
     if (state.isOwner) {
-        const blocker = enabled && !state.startPending ? describeStartBlocker(state) : null;
         return html`
             <button class="room-start-btn"
                     ?disabled=${
@@ -429,49 +430,96 @@ function actionTemplate(
                         findShortLevel(state) !== undefined
                     }
                     aria-busy=${state.startPending ? "true" : "false"}
-                    aria-describedby=${blocker ? "room-action-hint" : nothing}
+                    aria-describedby=${describedBy}
                     @click=${actions.handleStartGame}>
                 ${state.startPending ? t("room.starting") : t("room.start")}
             </button>
-            ${actionNotesTemplate(blocker, startFailureTemplate(state))}
         `;
     }
     const ready = getMyReadyState(state);
-    const hint = ready ? t("room.hint.ready") : t("room.hint.not_ready");
     return html`
         <button class="room-ready-btn ${ready ? "outline secondary" : ""}"
                 ?disabled=${!enabled}
-                aria-describedby=${enabled ? "room-action-hint" : nothing}
+                aria-describedby=${describedBy}
                 @click=${actions.handleToggleReady}>
             ${ready ? t("room.cancel_ready") : t("room.ready")}
         </button>
-        ${actionNotesTemplate(enabled ? hint : null)}
     `;
 }
 
-function tabTemplate(state: RoomState, actions: ActionCallbacks, tab: RoomTab): TemplateResult {
+function isHosting(state: RoomState): boolean {
+    return state.isOwner || state.preview !== null;
+}
+
+function actionBarTemplate({ actions, container, state }: RoomPage): TemplateResult {
+    function openTableSettings(): void {
+        actions.handleSelectTab("settings");
+        container
+            .querySelector(".room-tabs")
+            ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    const hint = describeAction(state);
     return html`
-        <button type="button" role="tab" id="room-tab-${tab}"
-                aria-controls="room-tabpanel-${tab}"
-                aria-selected=${tab === state.tab ? "true" : "false"}
-                @click=${() => actions.handleSelectTab(tab)}>
-            ${t(TAB_LABEL[tab])}
-            ${
-                tab === "chat" && state.chatUnread
-                    ? html`<span class="room-tab-unread"><span class="lobby-visually-hidden">${t("room.chat_unread")}</span></span>`
-                    : nothing
-            }
-        </button>
+        <div class="room-action">
+            ${tableSummaryTemplate(state.table, { editable: isHosting(state), open: openTableSettings })}
+            ${actionButtonTemplate(state, actions, hint)}
+            <div class="room-action-notes">
+                ${startFailureTemplate(state)}
+                <p class="room-action-hint ${state.readyCleared ? "notice" : ""}" id="room-action-hint" role="status">${hint ?? nothing}</p>
+            </div>
+        </div>
     `;
 }
 
-function tabPanelClass(state: RoomState, tab: RoomTab): string {
-    return tab === state.tab ? "room-tabpanel" : "room-tabpanel inactive";
+function tabLabel(state: RoomState, tab: RoomTab): TemplateResult | string {
+    switch (tab) {
+        case "players": {
+            const seated = countSeated(state);
+            return html`${t("room.players_title")}
+                <span class="room-tab-count ${seated === null ? "unknown" : ""}">${seated ?? 0}/${ROOM_SEATS}</span>`;
+        }
+        case "chat": {
+            return t("room.chat_title");
+        }
+        case "settings": {
+            return state.wide ? t("table_settings.title") : t("table_settings.title_short");
+        }
+    }
 }
 
-function settingsTabTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
-    const isHost = state.isOwner || state.preview !== null;
-    return isHost && state.table !== null
+function unreadTemplate({ wide }: RoomState): TemplateResult {
+    const label = wide ? t("room.players_chat_unread") : t("room.chat_unread");
+    return html`<span class="room-tab-unread"><span class="lobby-visually-hidden">${label}</span></span>`;
+}
+
+function tabsTemplate({ actions, roomName, state }: RoomPage): TemplateResult {
+    const shown = getShownTab(state);
+    const chatTab = getChatTab(state);
+    function tabTemplate(tab: RoomTab): TemplateResult {
+        const panels =
+            tab === "players" && state.wide
+                ? "room-tabpanel-players room-tabpanel-chat"
+                : `room-tabpanel-${tab}`;
+        return html`
+            <button type="button" role="tab" id="room-tab-${tab}"
+                    aria-controls=${panels}
+                    aria-selected=${tab === shown ? "true" : "false"}
+                    ?disabled=${roomName === null}
+                    @click=${() => actions.handleSelectTab(tab)}>
+                ${tabLabel(state, tab)}
+                ${tab === chatTab && state.chatUnread ? unreadTemplate(state) : nothing}
+            </button>
+        `;
+    }
+    return html`
+        <div class="lobby-tabs room-tabs" role="tablist">
+            ${(state.wide ? WIDE_TABS : NARROW_TABS).map(tabTemplate)}
+        </div>
+    `;
+}
+
+function settingsTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
+    return isHosting(state) && state.table !== null
         ? tableControlsTemplate(state.table, {
               change: actions.handleChangeSettings,
               enabled: canEditSeats(state),
@@ -479,50 +527,30 @@ function settingsTabTemplate(state: RoomState, actions: ActionCallbacks): Templa
         : tableSettingsTemplate(state.table);
 }
 
-function sidePanelTemplate(page: RoomPage): TemplateResult {
-    const { actions, state } = page;
+function viewClass(tab: RoomTab, shown: boolean): string {
+    return `room-view room-view--${tab} ${shown ? "" : "inactive"}`;
+}
+
+function viewsTemplate({ actions, chatMaxLength, state }: RoomPage): TemplateResult {
+    const shown = getShownTab(state);
     return html`
-        <section class="room-panel room-side-panel">
-            <div class="lobby-tabs" role="tablist">
-                ${ROOM_TABS.map((tab) => tabTemplate(state, actions, tab))}
+        <div class="room-views">
+            <div class=${viewClass("players", shown === "players")} id="room-tabpanel-players" role="tabpanel" aria-labelledby="room-tab-players">
+                <div class="room-panel room-players-panel">${playerListTemplate(state, actions)}</div>
             </div>
-            <div class="room-tabpanels">
-                <div class=${tabPanelClass(state, "chat")} id="room-tabpanel-chat" role="tabpanel" aria-labelledby="room-tab-chat">
+            <div class=${viewClass("chat", isChatShown(state))} id="room-tabpanel-chat" role=${state.wide ? "region" : "tabpanel"} aria-label=${t("room.chat_title")}>
+                <div class="room-panel room-chat-panel">
                     ${chatLogTemplate(state.chatMessages)}
                     ${chatComposerTemplate({
-                        chatMaxLength: page.chatMaxLength,
+                        chatMaxLength,
                         enabled: canAct(state),
                         send: actions.handleSendChat,
                     })}
                 </div>
-                <div class=${tabPanelClass(state, "settings")} id="room-tabpanel-settings" role="tabpanel" aria-labelledby="room-tab-settings">
-                    ${settingsTabTemplate(state, actions)}
-                </div>
             </div>
-        </section>
-    `;
-}
-
-function panelsTemplate(page: RoomPage): TemplateResult {
-    const { actions, container, state } = page;
-    function openTableSettings(): void {
-        actions.handleSelectTab("settings");
-        container.querySelector(".room-side-panel")?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-        });
-    }
-    return html`
-        <div class="room-content">
-            <section class="room-panel room-players-panel" aria-labelledby="room-players-title">
-                <h3 class="room-panel-title" id="room-players-title">${t("room.players_title")}</h3>
-                ${playerListTemplate(state, actions)}
-                <div class="room-action">
-                    ${tableSummaryTemplate(state.table, openTableSettings)}
-                    ${actionTemplate(state, actions)}
-                </div>
-            </section>
-            ${sidePanelTemplate(page)}
+            <div class=${viewClass("settings", shown === "settings")} id="room-tabpanel-settings" role="tabpanel" aria-labelledby="room-tab-settings">
+                ${settingsTemplate(state, actions)}
+            </div>
         </div>
     `;
 }
@@ -614,10 +642,14 @@ function roomTemplate(page: RoomPage): TemplateResult {
         );
     }
     return html`
-        <div class="room">
+        <div class="room" data-view=${getShownTab(state)}>
             ${headerTemplate(page)}
             ${noticeTemplate(state)}
-            ${state.pageError ? nothing : panelsTemplate(page)}
+            ${
+                state.pageError
+                    ? nothing
+                    : html`${tabsTemplate(page)} ${viewsTemplate(page)} ${actionBarTemplate(page)}`
+            }
         </div>
     `;
 }

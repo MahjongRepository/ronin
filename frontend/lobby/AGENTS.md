@@ -119,10 +119,14 @@ whether or not it was ever seated.
 While its create request runs, the lobby lists the tables as they were when it began, keeps the feed's latest list
 for a failure to reveal, and disables every other way to open or join a table. The create answer carries the config the
 room's GET serves; the lobby hands it to the room view in memory (`room/created-room.ts`), so the room opens its socket
-at once and draws the user's own seat as a preview. The preview is never room state: it only picks the tab the page
-opens on (Table settings for the table's creator, Chat for everyone else) and draws the host's settings controls,
-disabled until the join, the server's `room_joined` replaces it whole, and a direct link, reload or missing config loads
-through the GET.
+at once and draws the user's own seat as a preview. The preview is never room state: besides the seat, it only draws
+the host's settings controls, disabled until the join, the server's `room_joined` replaces it whole, and a direct link,
+reload or missing config loads through the GET.
+
+Every room opens on its Players view, for the creator too, and no socket message switches the view. Above 768px Players
+holds the seats beside the chat; at 768px or less the chat is a view of its own, so `room/state.ts` derives the shown
+view and the tab that carries the unread dot from the chosen tab and the width. A hidden view stays rendered at zero
+height, which keeps the chat's draft, scroll position and auto-scroll without adding to the page's height.
 
 ## Bot shortcut
 

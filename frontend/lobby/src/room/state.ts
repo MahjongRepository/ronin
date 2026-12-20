@@ -2,7 +2,7 @@ import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type MessageKey, formatList, t } from "@/i18n";
 import { type LobbySocket, type SocketStatus } from "@/lobby-socket";
-import { type TableSettings, readTableSettings } from "@/room/table-settings";
+import { type TableSettings, isSameTable, readTableSettings } from "@/room/table-settings";
 
 interface PlayerInfo {
     name: string;
@@ -51,7 +51,7 @@ interface RoomPreview {
     readonly playerName: string;
 }
 
-type RoomTab = "chat" | "settings";
+type RoomTab = "players" | "chat" | "settings";
 
 type RoomConfigAnswer =
     | { readonly kind: "open"; readonly config: RoomConfig }
@@ -61,6 +61,8 @@ type RoomConfigAnswer =
 const ROOM_NOT_FOUND = "room_not_found";
 
 const ROOM_SEATS = 4;
+
+const WIDE_ROOM = "(width > 768px)";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -86,6 +88,7 @@ interface RoomState {
     kickCandidate: string | null;
     pageError: PageError | null;
     reconnectAttempts: number;
+    readyCleared: boolean;
     reconnecting: boolean;
     socket: LobbySocket | null;
     seatPicks: Map<number, SeatPick>;
@@ -97,6 +100,7 @@ interface RoomState {
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
     shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
+    wide: boolean;
 }
 
 function createRoomState(
@@ -121,6 +125,7 @@ function createRoomState(
         players: [],
         presetPicksApplied: false,
         preview,
+        readyCleared: false,
         reconnectAttempts: 0,
         reconnecting: false,
         seatPicks: new Map(),
@@ -130,8 +135,9 @@ function createRoomState(
         socket: null,
         startFailure: null,
         startPending: false,
-        tab: preview === null ? "chat" : "settings",
+        tab: "players",
         table,
+        wide: window.matchMedia(WIDE_ROOM).matches,
     };
 }
 
@@ -166,8 +172,52 @@ function canEditSeats(state: RoomState): boolean {
     return canAct(state) && !state.startPending;
 }
 
+function getShownTab({ tab, wide }: RoomState): RoomTab {
+    return wide && tab === "chat" ? "players" : tab;
+}
+
+function getChatTab({ wide }: RoomState): RoomTab {
+    return wide ? "players" : "chat";
+}
+
+function isChatShown(state: RoomState): boolean {
+    return getShownTab(state) === getChatTab(state);
+}
+
+function showTab(state: RoomState, tab: RoomTab): void {
+    state.tab = tab;
+    state.chatUnread &&= !isChatShown(state);
+}
+
+function setWide(state: RoomState, wide: boolean): void {
+    state.wide = wide;
+    state.chatUnread &&= !isChatShown(state);
+}
+
+function countSeated(state: RoomState): number | null {
+    if (state.players.length === 0) {
+        return state.preview === null ? null : 1;
+    }
+    return state.players.filter((player) => !player.is_bot).length;
+}
+
 function getMyReadyState(state: RoomState): boolean {
     return state.players.find((player) => isMe(state, player))?.ready ?? false;
+}
+
+function trackClearedReady(
+    state: RoomState,
+    before: { readonly ready: boolean; readonly table: TableSettings | null },
+): void {
+    if (getMyReadyState(state)) {
+        state.readyCleared = false;
+        return;
+    }
+    const changed =
+        before.table !== null && state.table !== null && !isSameTable(before.table, state.table);
+    if (before.ready && changed) {
+        state.readyCleared = true;
+    }
 }
 
 function offersKick(state: RoomState, player: PlayerInfo): boolean {
@@ -365,18 +415,23 @@ export {
     PAGE_ERROR,
     ROOM_SEATS,
     TSUMOGIRI,
+    WIDE_ROOM,
     applyPresetPicks,
     canAct,
     canEditSeats,
     canSendStart,
     countFreeBots,
     countPicks,
+    countSeated,
     createRoomState,
     describeStartBlocker,
     dropGoneKickCandidate,
     findShortLevel,
+    getChatTab,
     getMyReadyState,
+    getShownTab,
     hasEnded,
+    isChatShown,
     isConnectionLost,
     isMe,
     isSeated,
@@ -389,6 +444,9 @@ export {
     readRoomConfigAnswer,
     readRoomSettings,
     resetSeat,
+    setWide,
+    showTab,
+    trackClearedReady,
 };
 export type {
     BotCounts,

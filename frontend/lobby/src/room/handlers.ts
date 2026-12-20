@@ -25,6 +25,7 @@ import {
     dropGoneKickCandidate,
     getMyReadyState,
     hasEnded,
+    isChatShown,
     isMe,
     isSeated,
     moveClosedSeatPicks,
@@ -34,6 +35,8 @@ import {
     readRoomConfigAnswer,
     readRoomSettings,
     resetSeat,
+    showTab,
+    trackClearedReady,
 } from "@/room/state";
 import { type TableSettings, isSameTable, readTableSettings } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
@@ -142,6 +145,7 @@ function updateFromServerState(
     message: Record<string, unknown>,
     render: RenderRoom,
 ): void {
+    const before = { ready: getMyReadyState(state), table: state.table };
     state.players = (message.players as PlayerInfo[]) ?? state.players;
     state.canStart = (message.can_start as boolean) ?? false;
     state.botsAvailable = readBotCounts(message.bots_available);
@@ -155,6 +159,7 @@ function updateFromServerState(
     const settings = readRoomSettings(message.settings);
     const table = isRecord(message.settings) ? readTableSettings(message.settings.table) : null;
     state.table = table ?? state.table;
+    trackClearedReady(state, before);
     if (state.isOwner && settings !== null) {
         applyPresetPicks(state, settings);
     }
@@ -262,13 +267,9 @@ function buildMessageHandlers(
         render();
     }
 
-    function appendUnreadNotice(text: string): void {
-        state.chatUnread = state.tab !== "chat";
-        appendChat(LOG_TYPE_SYSTEM, text);
-    }
-
     function appendError(code: unknown): void {
-        appendUnreadNotice(describeRoomError(code));
+        state.chatUnread = !isChatShown(state);
+        appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
     }
 
     function endPage(code: string, seatedRoomId?: string): void {
@@ -283,6 +284,7 @@ function buildMessageHandlers(
         state.reconnectAttempts = 0;
         state.preview = null;
         state.startPending = false;
+        state.startFailure = null;
         state.currentPlayerName = (message.player_name as string) ?? "";
         state.isOwner = (message.is_owner as boolean) ?? false;
         updateFromServerState(state, message, render);
@@ -310,12 +312,8 @@ function buildMessageHandlers(
     }
 
     function onSettingsChanged(message: Record<string, unknown>): void {
-        const wasReady = getMyReadyState(state);
         state.startFailure = null;
         updateFromServerState(state, message, render);
-        if (wasReady && !getMyReadyState(state)) {
-            appendUnreadNotice(t("room.chat.settings_changed"));
-        }
     }
 
     function scheduleRejoin(code: unknown): void {
@@ -382,7 +380,7 @@ function buildMessageHandlers(
             render();
         },
         chat: (msg) => {
-            state.chatUnread = state.tab !== "chat";
+            state.chatUnread = !isChatShown(state);
             appendChat(msg.player_name as string, msg.text as string);
             playChatSound();
         },
@@ -529,10 +527,7 @@ function buildActionCallbacks(
             }
         },
         handleSelectTab(tab) {
-            state.tab = tab;
-            if (tab === "chat") {
-                state.chatUnread = false;
-            }
+            showTab(state, tab);
             render();
         },
         handleSendChat(text) {

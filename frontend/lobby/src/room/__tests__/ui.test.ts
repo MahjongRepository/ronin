@@ -118,7 +118,7 @@ function startFailure(container: HTMLElement): string | null | undefined {
     return container.querySelector(".room-start-failure")?.textContent;
 }
 
-function startHint(container: HTMLElement): string | null | undefined {
+function actionHint(container: HTMLElement): string | null | undefined {
     return container.querySelector("#room-action-hint")?.textContent;
 }
 
@@ -251,13 +251,41 @@ describe("renderRoom table settings", () => {
 
         click(container, "#room-tab-settings");
 
-        const panel = container.querySelector(".room-tabpanel:not(.inactive)");
+        const panel = container.querySelector("#room-tabpanel-settings:not(.inactive)");
         expect(
             [...(panel?.querySelectorAll(".settings__value") ?? [])].map(
                 (value) => value.textContent,
             ),
         ).toEqual(["300+0s", "0 min", "Off"]);
         expect(panel?.querySelectorAll("button, [role=switch]")).toHaveLength(0);
+    });
+
+    test("tells a ready guest that a settings change, seen live or missed while away, cleared the flag, until ready again", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        function receiveAsBob(type: string, ready: boolean, timer: string): void {
+            handleMessage(handlers, {
+                is_owner: false,
+                player_name: "bob",
+                players: [
+                    { is_bot: false, is_owner: true, name: "dev", ready: true },
+                    { is_bot: false, is_owner: false, name: "bob", ready },
+                ],
+                settings: { bots: {}, table: { ...STANDARD_TABLE, timer }, tsumogiri: 0 },
+                type,
+            });
+        }
+        const notice = "The host changed the table settings. Press Ready again.";
+
+        receiveAsBob("room_joined", true, "10+20");
+        receiveAsBob("settings_changed", false, "3+5");
+        expect(actionHint(container)).toBe(notice);
+
+        receiveAsBob("player_ready_changed", true, "3+5");
+        expect(actionHint(container)).toBe("You're ready. Waiting for the host to start.");
+
+        receiveAsBob("room_joined", false, "60+0");
+        expect(actionHint(container)).toBe(notice);
     });
 
     test("sends only the timer the host picks, and nothing for the one in use", () => {
@@ -282,18 +310,18 @@ describe("renderRoom bot seats", () => {
 
     test("blocks Start while a seat is open, saying why, and starts once every open seat is a tsumogiri bot", () => {
         const { container, send } = mountOwnerWithThreeOpenSeats({ hard: 0, medium: 0 });
-        expect(startHint(container)).toBe("3 seats open. Add bots or wait for players");
+        expect(actionHint(container)).toBe("3 seats open. Add bots or wait for players");
         expect(seatLabels(container).slice(1)).toEqual(["Open seat", "Open seat", "Open seat"]);
         expect(startButton(container)?.disabled).toBe(true);
 
         clickStart(container);
         pickButtons(container, "tsumogiri")[0]?.click();
-        expect(startHint(container)).toBe("2 seats open. Add bots or wait for players");
+        expect(actionHint(container)).toBe("2 seats open. Add bots or wait for players");
 
         pickEveryOpenSeat(container, "tsumogiri");
         clickStart(container);
 
-        expect(startHint(container)).toBe("");
+        expect(actionHint(container)).toBe("");
         expect(startButton(container)?.getAttribute("aria-describedby")).toBeNull();
         expect(seatLabels(container).slice(1)).toEqual([
             TSUMOGIRI_SEAT,
@@ -398,7 +426,7 @@ describe("renderRoom bot seats", () => {
 
         expect(seatLabels(container).slice(1)).toEqual(["Hard bot", "Medium bot", TSUMOGIRI_SEAT]);
         expect(startButton(container)?.disabled).toBe(true);
-        expect(startHint(container)).toBe("1 hard bot picked, 0 free — change a pick");
+        expect(actionHint(container)).toBe("1 hard bot picked, 0 free — change a pick");
     });
 
     test("offers the owner every choice on an open seat, a level with no free bot disabled, and a guest none", () => {

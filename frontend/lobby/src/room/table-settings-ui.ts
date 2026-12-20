@@ -120,7 +120,15 @@ function tableControlsTemplate(table: TableSettings, editing: TableEditing): Tem
     `;
 }
 
-function tableSummaryTemplate(table: TableSettings | null, onOpen: () => void): TemplateResult {
+interface SummaryLink {
+    readonly editable: boolean;
+    readonly open: () => void;
+}
+
+function tableSummaryTemplate(
+    table: TableSettings | null,
+    { editable, open }: SummaryLink,
+): TemplateResult {
     return html`
         <div class="room-table-summary">
             ${
@@ -129,16 +137,21 @@ function tableSummaryTemplate(table: TableSettings | null, onOpen: () => void): 
                     : html`
                           <button type="button" class="room-table-summary-btn"
                                   title=${t("table_settings.title")}
-                                  @click=${onOpen}>
+                                  @click=${open}>
                               ${tableSummaryParts(table).map(
                                   (part) =>
                                       html`<span class="room-table-summary-part">${part}</span>`,
                               )}
+                              ${
+                                  editable
+                                      ? html`<span class="room-table-summary-part room-table-summary-change">${t("table_settings.change")}</span>`
+                                      : nothing
+                              }
                           </button>
                       `
             }
-            ${liveWarningTemplate(table)}
         </div>
+        ${liveWarningTemplate(table)}
     `;
 }
 

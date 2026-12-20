@@ -27,8 +27,10 @@ import {
     type RoomConfigAnswer,
     type RoomPreview,
     type RoomState,
+    WIDE_ROOM,
     createRoomState,
     isSeated,
+    setWide,
 } from "@/room/state";
 import { renderRoom } from "@/room/ui";
 
@@ -88,6 +90,16 @@ function bindRoomToPage(state: RoomState, rejoin: () => void): () => void {
     };
 }
 
+function followRoomWidth(state: RoomState, draw: () => void): () => void {
+    const query = window.matchMedia(WIDE_ROOM);
+    function update(): void {
+        setWide(state, query.matches);
+        draw();
+    }
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+}
+
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
     const state = createRoomState(deps.preview, config.table);
     const page = {
@@ -120,6 +132,7 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
     );
 
     const unbindPage = bindRoomToPage(state, rejoin);
+    const unfollowWidth = followRoomWidth(state, draw);
     rejoin();
     return {
         leavingGivesUpSeat: () => isSeated(state),
@@ -130,6 +143,7 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
             cancelGameReopen(state);
             leaveOnPageExit(state);
             unbindPage();
+            unfollowWidth();
             freeCoveredPage?.();
         },
     };

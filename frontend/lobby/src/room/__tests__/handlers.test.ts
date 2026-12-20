@@ -90,31 +90,6 @@ describe("buildMessageHandlers", () => {
         },
     );
 
-    test("asks a ready player to get ready again when the host's change cleared the flag, and only then", () => {
-        const { handlers, state } = buildRoom();
-        takeSeat(handlers);
-        state.tab = "settings";
-        function changeSettings(): void {
-            handleMessage(handlers, {
-                players: [{ is_bot: false, is_owner: false, name: "Alice", ready: false }],
-                type: "settings_changed",
-            });
-        }
-
-        changeSettings();
-        const unreadBefore = state.chatUnread;
-        state.players = [{ is_bot: false, is_owner: false, name: "Alice", ready: true }];
-        changeSettings();
-        changeSettings();
-
-        expect(unreadBefore).toBe(false);
-        expect(state.chatUnread).toBe(true);
-        expect(state.chatMessages.map((entry) => entry.text)).toEqual([
-            "You joined the table",
-            "The host changed the table settings. Press Ready again.",
-        ]);
-    });
-
     test("ends the page once the join retries run out", () => {
         const { handlers, rejoin, state } = buildRoom();
 
