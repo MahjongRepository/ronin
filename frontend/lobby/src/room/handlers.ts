@@ -44,6 +44,7 @@ import {
     isSameTable,
     readTableSettings,
     savedTableStore,
+    withoutStandard,
 } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
 
@@ -502,8 +503,8 @@ function saveTable(state: RoomState, render: RenderRoom): void {
         return;
     }
     cancelTableSaved(state);
-    savedTableStore.save(state.table);
-    state.savedTable = state.table;
+    state.savedTable = withoutStandard(state.table);
+    savedTableStore.save(state.savedTable);
     state.tableSavedTimer = setTimeout(() => {
         state.tableSavedTimer = null;
         render();

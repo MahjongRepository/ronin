@@ -99,17 +99,19 @@ function savePresetTemplate(
     table: TableSettings,
     { justSaved, save, saved }: TableEditing,
 ): TemplateResult {
-    const label = t("table_settings.presets.save");
+    const [label, done] = isSameTable(table, STANDARD_TABLE)
+        ? [t("table_settings.presets.delete"), t("table_settings.presets.deleted")]
+        : [t("table_settings.presets.save"), t("table_settings.presets.saved")];
     const unsaved = !isSameTable(table, saved ?? STANDARD_TABLE);
-    const confirmation = justSaved && !unsaved ? t("table_settings.presets.saved") : null;
+    const confirmation = justSaved && !unsaved ? done : null;
     return html`
         ${
             unsaved || confirmation !== null
                 ? html`
                       <button type="button" class="secondary table-presets-save"
-                              aria-label=${label}
+                              aria-disabled=${unsaved ? "false" : "true"}
                               data-saved=${unsaved ? "false" : "true"}
-                              @click=${save}>${confirmation ?? label}</button>
+                              @click=${unsaved ? save : nothing}>${confirmation ?? label}</button>
                   `
                 : nothing
         }

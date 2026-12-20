@@ -508,6 +508,8 @@
     "table_settings.live_delay_value": "{minutes} мин",
     "table_settings.live_delay_warning": "Зрители видят все руки без задержки.",
     "table_settings.presets": "Наборы настроек",
+    "table_settings.presets.delete": "Удалить мой набор",
+    "table_settings.presets.deleted": "Удалено",
     "table_settings.presets.hint": "Ваш набор хранится на этом устройстве, с ним открываются новые столы.",
     "table_settings.presets.hint_unsaved": "Если набор не «Стандартный», сохраните его для новых столов на этом устройстве.",
     "table_settings.presets.mine": "Мой",

@@ -476,6 +476,8 @@
     "table_settings.live_delay_value": "{minutes} min",
     "table_settings.live_delay_warning": "Spectators see all hands live.",
     "table_settings.presets": "Presets",
+    "table_settings.presets.delete": "Delete mine",
+    "table_settings.presets.deleted": "Deleted",
     "table_settings.presets.hint": "Your saved set stays on this device, and new tables open with it.",
     "table_settings.presets.hint_unsaved": "Settings that differ from Standard can be saved and used for new tables on this device.",
     "table_settings.presets.mine": "Mine",

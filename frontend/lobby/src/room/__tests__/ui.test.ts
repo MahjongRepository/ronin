@@ -8,7 +8,7 @@ import {
     handleMessage,
 } from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
-import { STANDARD_TABLE } from "@/room/table-settings";
+import { STANDARD_TABLE, savedTableStore } from "@/room/table-settings";
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
@@ -356,6 +356,21 @@ describe("renderRoom table settings", () => {
             table: { timer: "3+5" },
             type: "change_settings",
         });
+    });
+
+    test("goes back to the Standard preset alone once the host deletes their own", () => {
+        onTestFinished(() => localStorage.clear());
+        savedTableStore.save({ ...STANDARD_TABLE, timer: "3+5" });
+        const { container, draw, state } = mountOwnerWithGuest();
+        state.table = STANDARD_TABLE;
+        draw();
+
+        click(container, ".table-presets-save");
+
+        expect(
+            [...container.querySelectorAll(".table-preset")].map((preset) => preset.textContent),
+        ).toEqual(["Standard"]);
+        expect(savedTableStore.load()).toBeNull();
     });
 });
 

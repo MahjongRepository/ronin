@@ -39,9 +39,13 @@ function isSameTable(left: TableSettings, right: TableSettings): boolean {
     );
 }
 
+function withoutStandard(table: TableSettings | null): TableSettings | null {
+    return table !== null && isSameTable(table, STANDARD_TABLE) ? null : table;
+}
+
 const savedTableStore = localStore<TableSettings | null>(
     "ronin.v2.table-settings",
-    readTableSettings,
+    (stored) => withoutStandard(readTableSettings(stored)),
     null,
 );
 
@@ -85,5 +89,6 @@ export {
     tableLabelParts,
     tableSummaryParts,
     timerLabel,
+    withoutStandard,
 };
 export type { TableSettings };

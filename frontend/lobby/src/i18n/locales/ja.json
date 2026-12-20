@@ -460,6 +460,8 @@
     "table_settings.live_delay_value": "{minutes}分",
     "table_settings.live_delay_warning": "観戦者には全員の手牌が遅れなしで見えます。",
     "table_settings.presets": "プリセット",
+    "table_settings.presets.delete": "マイ設定を削除",
+    "table_settings.presets.deleted": "削除しました",
     "table_settings.presets.hint": "マイ設定はこの端末に保存され、新しい卓に使われます。",
     "table_settings.presets.hint_unsaved": "「標準」と違う設定は、マイ設定として保存し、この端末で作る新しい卓に使えます。",
     "table_settings.presets.mine": "マイ設定",
