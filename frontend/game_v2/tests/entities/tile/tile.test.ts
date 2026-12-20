@@ -26,8 +26,28 @@ const SPRITE =
 
 describe("injectTileSprite", () => {
     afterEach(() => {
+        vi.unstubAllGlobals();
         document.body.innerHTML = "";
         delete document.documentElement.dataset.tileSprite;
+        delete document.documentElement.dataset.tileInksMixed;
+    });
+
+    test("a browser that cannot mix colours keeps plain inks and the root unmarked, so the standing shade stays a filter", () => {
+        const inked = SPRITE.replace("<path", '<path fill="#b81219"');
+        function inkAndMark(canMix: boolean): (boolean | string | null | undefined)[] {
+            vi.stubGlobal("CSS", { supports: () => canMix });
+            injectTileSprite(inked);
+            return [
+                document.querySelector("symbol path")?.getAttribute("fill"),
+                document.documentElement.hasAttribute("data-tile-inks-mixed"),
+            ];
+        }
+
+        expect(inkAndMark(true)).toEqual([
+            expect.stringMatching(/^color-mix\(.*#b81219.*--tile-art-shade/u),
+            true,
+        ]);
+        expect(inkAndMark(false)).toEqual(["#b81219", false]);
     });
 
     test("a later set's sprite replaces the earlier set's symbols", () => {

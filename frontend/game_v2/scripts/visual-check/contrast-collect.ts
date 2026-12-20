@@ -52,7 +52,11 @@ export function collectContrastTargets(page: Page): Promise<ContrastTargets> {
             const HIGHLIGHTS = new Set(highlights);
             const OPACITY_TOLERANCE = 0.001;
             // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
-            function hexOf(paint: string | null, colour: PaintedColour | null): string | null {
+            function hexOf(
+                authoredPaint: string | null,
+                colour: PaintedColour | null,
+            ): string | null {
+                const paint = /#[0-9a-f]+/iu.exec(authoredPaint ?? "")?.[0] ?? authoredPaint;
                 const short = /^#(?<red>[0-9a-f])(?<green>[0-9a-f])(?<blue>[0-9a-f])$/i.exec(
                     paint ?? "",
                 )?.groups;
@@ -115,6 +119,20 @@ export function collectContrastTargets(page: Page): Promise<ContrastTargets> {
             }
             // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
             function parsed(colour: string): PaintedColour | null {
+                const mixed =
+                    /color\(srgb (?<red>[\d.e-]+) (?<green>[\d.e-]+) (?<blue>[\d.e-]+)(?: \/ (?<alpha>[\d.e-]+))?\)/u.exec(
+                        colour,
+                    )?.groups;
+                if (mixed !== undefined) {
+                    return {
+                        alpha: Number(mixed.alpha ?? 1),
+                        rgb: [
+                            Number(mixed.red) * 255,
+                            Number(mixed.green) * 255,
+                            Number(mixed.blue) * 255,
+                        ],
+                    };
+                }
                 const parts =
                     /rgba?\((?<red>[\d.]+),? (?<green>[\d.]+),? (?<blue>[\d.]+)(?:,? \/? ?(?<alpha>[\d.]+))?\)/u.exec(
                         colour,
@@ -325,7 +343,9 @@ export function collectContrastTargets(page: Page): Promise<ContrastTargets> {
              * paints at that opacity, so a style fading an opaque ink keeps it expected.
              * A paint is never dropped for being pale, so a real ink turned pale stays expected and fails.
              */
-            function inksOf(symbol: Element, instance: Paint): GlyphInk[] {
+            function inksOf(symbol: Element, instance: Paint, use: Element): GlyphInk[] {
+                const shade = getComputedStyle(use).getPropertyValue("--tile-art-shade");
+                const keepShaded = 1 - (Number.parseFloat(shade) || 0) / 100;
                 const inks = new Map<string, GlyphInk>();
                 const shapes = symbol.querySelectorAll(
                     ":is(path, circle, ellipse, rect, polygon, polyline, line, text):not(:is(mask, clipPath, pattern) *)",
@@ -338,9 +358,11 @@ export function collectContrastTargets(page: Page): Promise<ContrastTargets> {
                         [style.stroke, style.strokeOpacity, "stroke"],
                     ] as const) {
                         const colour = parsed(paint);
-                        const highlight = HIGHLIGHTS.has(
-                            hexOf(authored(node, attribute, symbol), colour) ?? "",
-                        );
+                        const authoredPaint = authored(node, attribute, symbol);
+                        const highlight = HIGHLIGHTS.has(hexOf(authoredPaint, colour) ?? "");
+                        const keep =
+                            authoredPaint?.includes("--tile-art-shade") === true ? keepShaded : 1;
+                        const shaded = (colour?.rgb ?? []).map((channel) => channel * keep);
                         const finishOpacity = authoredOpacity(node, `${attribute}-opacity`, symbol);
                         const finish =
                             own !== null &&
@@ -356,11 +378,13 @@ export function collectContrastTargets(page: Page): Promise<ContrastTargets> {
                                           Number(share) *
                                           own.opacity *
                                           instance.opacity,
-                                      rgb: instance.recolour(own.recolour(colour.rgb)),
+                                      rgb: instance.recolour(
+                                          own.recolour([shaded[0], shaded[1], shaded[2]]),
+                                      ),
                                   };
                         if (ink !== null) {
-                            const shade = ink.rgb.map((channel) => Math.round(channel / 8));
-                            inks.set(`${shade.join(",")}@${ink.alpha}`, {
+                            const bucket = ink.rgb.map((channel) => Math.round(channel / 8));
+                            inks.set(`${bucket.join(",")}@${ink.alpha}`, {
                                 ...ink,
                                 name: `rgb(${ink.rgb.map(Math.round).join(", ")})${ink.alpha < 1 ? ` at ${ink.alpha}` : ""}`,
                             });
@@ -380,7 +404,9 @@ export function collectContrastTargets(page: Page): Promise<ContrastTargets> {
                     }
                     const instance = use === null ? null : paintOf(use, null);
                     const inks =
-                        symbol === null || instance === null ? [] : inksOf(symbol, instance);
+                        symbol === null || instance === null || use === null
+                            ? []
+                            : inksOf(symbol, instance, use);
                     const rect = tile.getBoundingClientRect();
                     const box = use === null ? null : clipOf(use.getBoundingClientRect(), use);
                     const label = `glyph ${href.replace("#tile-", "")} in ${named(tile.parentElement ?? tile)}`;

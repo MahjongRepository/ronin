@@ -93,7 +93,9 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   (`npm run motif`) and `index.html`'s preload use. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
   from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. The injected sprite stays a rendered zero-size
   `<svg>`, never hidden: gradients, masks and clips inside `display: none` paint
-  nothing through `<use>`.
+  nothing through `<use>`. The standing hand's art is shaded in its inks (`color-mix`, mixed in as the tile sprite is injected), not by a filter or
+  an opacity on the art: Chrome paints some faces blurred at 1x under either. The filter stays only for a browser without
+  `color-mix`, where unshaded red fives would fall under 4.5:1.
 * `npm run kit` rewrites the game server's tile image kit (`backend/game/internal/tileimage/kit.svg`) from the
   tile set's sprite, `flatCardBox` and the theme's colours (each face still draws past its art box there, cut only
   by its card). Rerun it after

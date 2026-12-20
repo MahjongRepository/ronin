@@ -28,15 +28,25 @@ const RED_DRAGON: TileFace = "7z";
 
 const TILE_SPRITE_CONTAINER_ID = "tile-sprite";
 
+const HEX_INK = /(?<paint>fill|stroke)="(?<ink>#[0-9a-f]{3,8})"/giu;
+const SHADED_INK = "color-mix(in srgb, $<ink>, #000 var(--tile-art-shade, 0%))";
+
+function canMixInks(): boolean {
+    return globalThis.CSS?.supports("fill", "color-mix(in srgb, #fff, #000 10%)") === true;
+}
+
 /**
  * Put the tile sprite's symbols in the document, in one hidden container that replaces any earlier set's, and mark
  * the root so tiles stop showing their names in place of the faces. Throws on markup holding no tile symbol, such as
  * an error page served in its place.
  */
 function injectTileSprite(sprite: string): void {
+    const mixesInks = canMixInks();
     const container = document.createElement("div");
     container.id = TILE_SPRITE_CONTAINER_ID;
-    container.innerHTML = sprite;
+    container.innerHTML = mixesInks
+        ? sprite.replaceAll(HEX_INK, `$<paint>="${SHADED_INK}"`)
+        : sprite;
     if (container.querySelector('symbol[id^="tile-"]') === null) {
         throw new Error("the tile sprite holds no tile symbol");
     }
@@ -45,6 +55,7 @@ function injectTileSprite(sprite: string): void {
     document.getElementById(TILE_SPRITE_CONTAINER_ID)?.remove();
     document.body.prepend(container);
     document.documentElement.dataset.tileSprite = "ready";
+    document.documentElement.toggleAttribute("data-tile-inks-mixed", mixesInks);
 }
 
 /**
