@@ -88,7 +88,7 @@ func (s *Seating) startBotGame(
 			return conflict
 		}
 
-		bots = s.claimBotsLocked(picks.Bots)
+		bots = s.claimBotsLocked(gameserver.FourPlayer, picks.Bots)
 		if len(bots) < picks.botCount() {
 			return botsUnavailable
 		}

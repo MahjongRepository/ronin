@@ -64,11 +64,7 @@ const (
 )
 
 func (b seatBot) isKnown() bool {
-	return b == tsumogiriBot || b.standsBy()
-}
-
-func (b seatBot) standsBy() bool {
-	return b == mediumBot || b == hardBot
+	return b == tsumogiriBot || b == mediumBot || b == hardBot
 }
 
 type roomSettings struct {

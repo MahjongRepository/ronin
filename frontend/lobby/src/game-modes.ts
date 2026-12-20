@@ -28,7 +28,7 @@ export const SANMA = {
     labelKey: "game_type.sanma_hanchan",
     roomMode: "sanma",
     seatCount: 3,
-    standbyBotLevels: [],
+    standbyBotLevels: ["medium"],
 } as const satisfies GameModeShape;
 
 export const GAME_MODES = [FOUR_PLAYER, SANMA] as const;

@@ -10,6 +10,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 )
@@ -170,6 +171,7 @@ func TestStandby_WhenBotsConnect_ShouldFollowTheStandbyContract(t *testing.T) {
 		{"human", dial(t, human, "medium", http.Header{"Origin": {lobbytest.AllowedOrigin}}), refusal("bot_account_required")},
 		{"missing level", standbyAs(t, lobby, botKey, ""), refusal("bot_level_invalid")},
 		{"unknown level", standbyAs(t, lobby, botKey, "easy"), refusal("bot_level_invalid")},
+		{"unknown mode", standbyAs(t, lobby, botKey, "medium&mode=tonpuu"), refusal("bot_mode_invalid")},
 	}
 	for _, tc := range cases {
 		if diff := cmp.Diff(tc.want, lobbytest.ReadJSON(t, tc.ws)); diff != "" {
@@ -228,7 +230,7 @@ func TestOccupancy_WhenAJoinLookupGoesStaleDuringAGameStart_ShouldNotAdmitTheLat
 	}
 
 	seats := lobby.App.Seating()
-	claimed := seats.ClaimBots(map[seating.BotLevel]int{seating.BotMedium: 1})
+	claimed := seats.ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1})
 	if len(claimed) != 1 {
 		t.Fatalf("claimed %d bots, want 1", len(claimed))
 	}

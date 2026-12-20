@@ -17,7 +17,7 @@ func (m Mode) SeatCount() int {
 	return 4
 }
 
-func (m Mode) TakesStandbyBots() bool {
+func (m Mode) SeatsBotMembers() bool {
 	return m == FourPlayer
 }
 

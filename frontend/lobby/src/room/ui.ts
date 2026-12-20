@@ -292,7 +292,6 @@ function seatChoicesTemplate(
     onPick: (pick: SeatPick) => void,
 ): TemplateResult {
     return html`
-        ${choices.length === 1 ? openSeatNameTemplate() : nothing}
         <div class="room-seat-picks">
             ${choices.map(
                 ({ available, freeLabel, pick }) => html`

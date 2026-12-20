@@ -135,7 +135,7 @@ func (s *Seating) joinRoom(ctx context.Context, c *socket.Conn, roomID string) b
 			return refusal
 		}
 
-		if c.Principal.IsBot && !r.mode.TakesStandbyBots() {
+		if c.Principal.IsBot && !r.mode.SeatsBotMembers() {
 			return roomFull
 		}
 
@@ -196,7 +196,7 @@ func (s *Seating) roomStateLocked(r *room, messageType string, fields map[string
 		"type":           messageType,
 		"can_start":      r.canStart(),
 		"players":        r.seatInfos(),
-		"bots_available": s.idleCountsLocked(),
+		"bots_available": s.idleCountsLocked(r.mode),
 		"settings":       map[string]any{"table": r.table},
 	}
 	if r.mode != gameserver.FourPlayer {
@@ -386,7 +386,7 @@ func (s *Seating) setSeatBot(c *socket.Conn, roomID string, seat int, bot seatBo
 		return
 	}
 
-	if seat >= len(r.seats) || (bot.standsBy() && !r.mode.TakesStandbyBots()) {
+	if seat >= len(r.seats) {
 		sendError(c, socket.InvalidMessage)
 		return
 	}
@@ -469,7 +469,7 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string) (roomStart, bool) 
 		return roomStart{}, false
 	}
 
-	claimed := s.claimBotsLocked(picks.Bots)
+	claimed := s.claimBotsLocked(r.mode, picks.Bots)
 	if len(claimed) < picks.botCount() {
 		s.reopenLocked(r, botsUnavailable)
 		return roomStart{}, false

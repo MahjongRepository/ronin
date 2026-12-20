@@ -68,7 +68,7 @@ package only when one is needed.
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
   registry.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
-  count and whether standby bots may take its seats. Code asks the mode for the property, never which mode it is.
+  count and whether a bot account may join its rooms as a member. Code asks the mode for the property, never which mode it is.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
   game-session recovery.
 * `socket`: the socket prologue, the queued writer, keepalive, and the inbound checks the room and
@@ -195,6 +195,9 @@ such a leaf.
   refuses any other account itself: `error {message: bot_account_required}` and a 4000 close.
 * A bot declares its level in the handshake (`?level=medium|hard`), and the lobby trusts it; an unknown
   or missing level gets `error {message: bot_level_invalid}` and a 4000 close.
+* A bot plays one mode per connection: `&mode=sanma` enters the sanma pool, no `mode` the four-player one, and any
+  other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a
+  sanma bot leaves a lobby that ignored it. A room counts and claims idle bots of its own mode only.
 * An admitted bot is answered `standby_joined` and waits idle in the pool at its level, in memory only.
   It sends nothing and its frames are read and discarded; the socket's pings keep it alive.
 * After `standby_joined` the socket is sent only `game_starting` and its close, or
@@ -224,9 +227,9 @@ such a leaf.
   when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
   seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
   a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
-  Standby bots play four seats only, so a pick of one in a room whose mode takes none is refused to the owner
-  alone as an invalid message, as is a pick for a seat the mode does not have.
-  A bot account joining such a room as a member is refused as `room_full`, whatever seats are open.
+  A pick for a seat the mode does not have is refused to the owner alone as an invalid message.
+  A bot account joining a sanma room as a member is refused as `room_full`, whatever seats are open, because the room
+  socket does not say which mode a bot plays; it enters through standby.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.
@@ -261,7 +264,7 @@ such a leaf.
 
 ## Bot games
 
-* A bot game is always four-player: its bots come from standby.
+* A bot game is always four-player and claims four-player standby bots.
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
   asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
   `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.

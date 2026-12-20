@@ -190,7 +190,7 @@ func (s *Seating) pollGamesOnce(ctx context.Context) {
 	}
 
 	s.gamesFailing = false
-	s.publishGamesLocked(games.Games, games.PlayingUserIDs, s.idleCountsLocked(), maintenance)
+	s.publishGamesLocked(games.Games, games.PlayingUserIDs, s.idleCountsLocked(gameserver.FourPlayer), maintenance)
 }
 
 func (s *Seating) publishGamesLocked(

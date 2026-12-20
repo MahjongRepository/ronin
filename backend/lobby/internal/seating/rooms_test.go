@@ -12,7 +12,9 @@ import (
 	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 )
 
 var browserOrigin = http.Header{"Origin": {lobbytest.AllowedOrigin}}
@@ -70,6 +72,17 @@ func standByMedium(t *testing.T, lobby *lobbytest.Lobby, apiKey string) *websock
 	bot := standbyAs(t, lobby, apiKey, "medium")
 	if diff := cmp.Diff(standbyJoined(), lobbytest.ReadJSON(t, bot)); diff != "" {
 		t.Fatalf("bot standby (-want +got):\n%s", diff)
+	}
+
+	return bot
+}
+
+func standByMediumSanma(t *testing.T, lobby *lobbytest.Lobby, name string) *websocket.Conn {
+	t.Helper()
+	bot := standbyAs(t, lobby, lobby.CreateBot(t, name), "medium&mode=sanma")
+	want := map[string]any{"type": "standby_joined", "mode": "sanma"}
+	if diff := cmp.Diff(want, lobbytest.ReadJSON(t, bot)); diff != "" {
+		t.Fatalf("sanma bot standby (-want +got):\n%s", diff)
 	}
 
 	return bot
@@ -395,20 +408,15 @@ func TestSanmaRoom_WhenOneHumanStartsWithTsumogiriSeats_ShouldCreateAThreeSeatSa
 	}
 }
 
-func TestSanmaRoom_WhenTheOwnerPicksAStandbyBotOrAFourthSeat_ShouldRefuseIt(t *testing.T) {
+func TestSanmaRoom_WhenTheOwnerPicksABotForAFourthSeat_ShouldRefuseIt(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	alice := signedIn(t, lobby, "alice")
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
 
-	for _, request := range []map[string]any{
-		{"type": "pick_bot", "seat": 1, "bot": "medium"},
-		{"type": "pick_bot", "seat": 3, "bot": "tsumogiri"},
-	} {
-		send(t, owner, request)
+	send(t, owner, map[string]any{"type": "pick_bot", "seat": 3, "bot": "tsumogiri"})
 
-		if diff := cmp.Diff(refusal("Invalid message"), lobbytest.ReadJSON(t, owner)); diff != "" {
-			t.Errorf("answer to %v (-want +got):\n%s", request, diff)
-		}
+	if diff := cmp.Diff(refusal("Invalid message"), lobbytest.ReadJSON(t, owner)); diff != "" {
+		t.Errorf("answer to a pick for a fourth seat (-want +got):\n%s", diff)
 	}
 }
 
@@ -425,6 +433,46 @@ func TestSanmaRoom_WhenABotAccountJoins_ShouldRefuseItAsFull(t *testing.T) {
 	}
 	if code := lobbytest.ReadClose(t, bot); code != 4000 {
 		t.Errorf("joining bot's close = %d, want 4000", code)
+	}
+}
+
+func TestSanmaRoom_WhenBotsOfBothModesStandBy_ShouldCountAndClaimOnlySanmaBots(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-four-a"))
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-four-b"))
+	first := standByMediumSanma(t, lobby, "ai-sanma-a")
+	alice := signedIn(t, lobby, "alice")
+	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
+
+	pickBot(t, owner, 1, "medium")
+	pickBot(t, owner, 2, "medium")
+	start := map[string]any{"type": "start_game"}
+	send(t, owner, start)
+	if diff := cmp.Diff(refusal("bots_unavailable"), readMessageOfType(t, owner, "error")); diff != "" {
+		t.Errorf("start with one sanma bot idle (-want +got):\n%s", diff)
+	}
+
+	second := standByMediumSanma(t, lobby, "ai-sanma-b")
+	want := map[string]any{"type": "bots_available", "bots_available": map[string]any{"medium": float64(2), "hard": float64(0)}}
+	if diff := cmp.Diff(want, readMessageOfType(t, owner, "bots_available")); diff != "" {
+		t.Errorf("sanma room's free bots (-want +got):\n%s", diff)
+	}
+
+	send(t, owner, start)
+	readMessageOfType(t, owner, "game_starting")
+	for _, bot := range []*websocket.Conn{first, second} {
+		readMessageOfType(t, bot, "game_starting")
+	}
+
+	gameServer.mu.Lock()
+	game := gameServer.created[0]
+	gameServer.mu.Unlock()
+	if game.Mode != "sanma" || len(game.Players) != 3 || game.NumAIPlayers != 0 {
+		t.Errorf("created mode %q with %d players and %d AI seats, want sanma with 3 and 0", game.Mode, len(game.Players), game.NumAIPlayers)
+	}
+	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 2}); len(idle) != 2 {
+		t.Errorf("%d four-player bots idle after the sanma start, want 2", len(idle))
 	}
 }
 

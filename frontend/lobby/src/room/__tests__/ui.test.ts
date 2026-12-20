@@ -859,12 +859,13 @@ describe("renderRoom bot seats", () => {
         expect(guestView.querySelectorAll(".room-player-list button")).toHaveLength(0);
     });
 
-    test("offers the owner of a sanma table only the tsumogiri bot, whatever the free counts say", () => {
+    test("offers the owner of a sanma table medium bots but never hard ones", () => {
         const owner = seatedState();
         owner.botsAvailable = { hard: 3, medium: 3 };
 
         expect(pickButtonStates(mountDrawn(owner, null, SANMA).container)).toEqual([
             [t("room.seat.pick_tsumogiri"), false],
+            [`${t("room.seat.pick_medium")} ${t("room.seat.free_count", { free: 3 })}`, false],
         ]);
     });
 });

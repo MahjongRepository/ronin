@@ -222,8 +222,8 @@ flowchart LR
 
 | Area | Where the mode becomes behaviour |
 |---|---|
-| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the standby bot levels its seats offer (none for sanma), the stored type, the names. Three places list the modes or their stored types by hand: the create tiles (`CREATE_TILES`, `lobby/ui.ts`), the history filter (`HISTORY_GAME_TYPES`, `history/state.ts`) and the name and wind of each stored type (`game-types.ts`) |
-| Lobby server | `gameserver.Mode` (`backend/lobby/internal/gameserver/mode.go`): the seat count and whether standby bots may play it. A room holds it from its creation, and its follow room keeps it |
+| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the standby bot levels its seats offer (medium only for sanma, which has no hard bot), the stored type, the names. Three places list the modes or their stored types by hand: the create tiles (`CREATE_TILES`, `lobby/ui.ts`), the history filter (`HISTORY_GAME_TYPES`, `history/state.ts`) and the name and wind of each stored type (`game-types.ts`) |
+| Lobby server | `gameserver.Mode` (`backend/lobby/internal/gameserver/mode.go`): the seat count and whether a bot account may join its rooms as a member. A room holds it from its creation, and its follow room keeps it; an idle standby bot holds the one it plays |
 | Game creation | `backend/game/internal/server/create.go`: the body's `mode` becomes a `play.Ruleset` |
 | Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Sanma` the settings (`backend/game/AGENTS.md`, Rulesets) |
 | Wire and replays | `GameModeOf`, and `RulesProfileOf` for the rules a replay is verified under (`backend/game/internal/wire/replay.go`) |
@@ -232,8 +232,7 @@ flowchart LR
 
 Setting a North aside has files of its own, named `nuki` or `norths`, in the engine and in the client.
 
-Tournaments, the home page's bot games and bot standby play four players only; the only AI in a sanma game is the
-game server's tsumogiri seat. Sanma games have no Tenhou export and no AI review.
+Tournaments and the home page's bot games play four players only. Sanma games have no Tenhou export and no AI review.
 
 A new option is a new `rules.Ruleset` field, with a descriptor field where a page shows it; a new mode is a new ruleset
 and a new entry at each place above. Code never asks whether a game is sanma: it asks the ruleset, the table, the lobby's
@@ -255,10 +254,9 @@ What the rest of the system depends on:
   room state message shows them to all its members. `start_game` plays with the picks the room holds. A start with a
   member not ready is refused as `not_all_ready` to the owner alone and changes nothing. Otherwise the room
   turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then claims exactly
-  that many idle standby bots of each level, all or none, and calls the shared `seating.StartGame` (Game start).
+  that many idle standby bots of its mode at each level, all or none, and calls the shared `seating.StartGame` (Game start).
   The tsumogiri picks become the game's AI seats, and the table settings its timer, observe delay and hints.
-  Standby bots play four-player games only, so in a sanma room a pick of a medium or hard bot is refused to the
-  owner alone as an invalid message and changes nothing, and a bot account that joins one is refused as `room_full`.
+  A bot account that joins a sanma room as a member is refused as `room_full`.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
@@ -283,8 +281,8 @@ never remembered for a follow room.
 
 ## Bot standby
 
-`/ws/bots/standby` is a bot-only lobby socket where a bot account declares its level and waits idle in
-the standby pool, in memory only. A room's start claims idle bots of the asked levels at random for its open seats;
+`/ws/bots/standby` is a bot-only lobby socket where a bot account declares its level and game mode and waits idle in
+the standby pool, in memory only. A room's start claims idle bots of its mode and the asked levels at random for its open seats;
 a claimed bot leaves idle for good and stays in flight until that start settles, refused everywhere as
 `match_starting` meanwhile. The socket's messages and closes are the contract with the external bot, in
 `backend/lobby/AGENTS.md` (Bot standby).
