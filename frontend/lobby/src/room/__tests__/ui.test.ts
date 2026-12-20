@@ -305,6 +305,11 @@ function click(container: HTMLElement, selector: string): void {
     button?.click();
 }
 
+function press(container: HTMLElement, selector: string): void {
+    container.querySelector<HTMLButtonElement>(selector)?.focus();
+    click(container, selector);
+}
+
 describe("renderRoom kick", () => {
     afterEach(() => {
         document.body.replaceChildren();
@@ -331,6 +336,30 @@ describe("renderRoom kick", () => {
         click(container, ".room-kick-btn");
         expect(send).toHaveBeenCalledExactlyOnceWith({ player_name: "bob", type: "kick_player" });
         expect(container.querySelector(".room-kick-confirm")).toBeNull();
+    });
+
+    test("moves the keyboard's focus to Cancel on Ask, back to that guest's Ask on Cancel, and to the seat list on Confirm", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        const carol = { is_bot: false, is_owner: false, name: "carol", ready: false };
+        state.players[2] = carol;
+        draw();
+
+        press(container, '[aria-label="Kick carol"]');
+        expect(document.activeElement).toBe(container.querySelector(".room-kick-cancel-btn"));
+
+        press(container, ".room-kick-cancel-btn");
+        expect(document.activeElement?.getAttribute("aria-label")).toBe("Kick carol");
+
+        press(container, '[aria-label="Kick carol"]');
+        press(container, ".room-kick-btn");
+        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            can_start: false,
+            player_name: "carol",
+            players: state.players.with(2, { ...carol, is_bot: true, name: "ai-tsumogiri-3" }),
+            type: "player_kicked",
+        });
+        expect(seatLabels(container)[2]).toBe("Open seat");
+        expect(document.activeElement).toBe(container.querySelector(".room-player-list"));
     });
 
     test("offers a guest no kick", () => {
@@ -554,6 +583,27 @@ describe("renderRoom bot seats", () => {
         });
         expect(seatLabels(container)[1]).toBe("Open seat");
         expect(pickButtons(container, "hard")[0]?.disabled).toBe(false);
+    });
+
+    test("moves the keyboard's focus to the seat whose bot was picked or removed, and leaves focus elsewhere alone", () => {
+        const { confirmBots, container } = mountOwnerWithThreeOpenSeats({ hard: 3, medium: 3 });
+        function seatRow(): Element | undefined {
+            return container.querySelectorAll(".room-player-item")[2];
+        }
+
+        const pick = pickButtons(container, "hard")[1];
+        pick?.focus();
+        pick?.click();
+        confirmBots();
+        expect(document.activeElement).toBe(seatRow());
+
+        press(container, ".room-seat-remove-btn");
+        confirmBots();
+        expect(document.activeElement).toBe(seatRow());
+
+        chatInput(container).focus();
+        pickButtons(container, "hard")[1]?.click();
+        expect(document.activeElement).toBe(chatInput(container));
     });
 
     test("keeps Start pending with the seats locked through another request's refusal, and drops it once the connection is lost", () => {

@@ -207,13 +207,14 @@ function playerRowTemplate(
     state: RoomState,
     actions: ActionCallbacks,
     player: PlayerInfo,
+    seat: number,
 ): TemplateResult {
     const { label, tone } = seatStatus(player);
     const kickable = offersKick(state, player);
     const confirmingKick = kickable && state.kickCandidate === player.name;
     const me = isMe(state, player);
     return html`
-        <div class="room-player-item ${me ? "me" : ""}" aria-current=${me ? "true" : nothing}>
+        <div class="room-player-item ${me ? "me" : ""}" data-seat=${seat} tabindex="-1" aria-current=${me ? "true" : nothing}>
             <span class="room-player-status room-seat-mark person" role="img" title=${label} aria-label=${label}>
                 ${initialOf(player.name)}
             </span>
@@ -224,10 +225,13 @@ function playerRowTemplate(
     `;
 }
 
-function openSeatRowTemplate(controls: TemplateResult | typeof nothing): TemplateResult {
+function openSeatRowTemplate(
+    seat: number,
+    controls: TemplateResult | typeof nothing,
+): TemplateResult {
     const label = t("room.seat.open");
     return html`
-        <div class="room-player-item open">
+        <div class="room-player-item open" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark open" role="img" title=${label} aria-label=${label}></span>
             ${controls === nothing ? html`<span class="room-player-name">${label}</span>` : controls}
         </div>
@@ -299,12 +303,13 @@ function removeBotTemplate(enabled: boolean, remove: () => void): TemplateResult
 }
 
 function pickedSeatRowTemplate(
+    seat: number,
     pick: SeatPick,
     controls: TemplateResult | typeof nothing,
 ): TemplateResult {
     const label = t(PICKED_LABEL[pick]);
     return html`
-        <div class="room-player-item picked-bot">
+        <div class="room-player-item picked-bot" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark bot" role="img" title=${label} aria-label=${label}>
                 ${t("room.seat.bot_mark")}
             </span>
@@ -338,9 +343,7 @@ function pendingSeatsTemplate(): TemplateResult {
 }
 
 function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
-    const openSeat = openSeatRowTemplate(
-        seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {}),
-    );
+    const choices = seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {});
     return html`
         <div class="room-player-list" aria-busy="true">
             <div class="room-player-item me">
@@ -348,9 +351,34 @@ function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
                 <span class="room-player-name">${playerName}</span>
                 <span class="room-player-badge room-player-badge--unconfirmed" aria-hidden="true">${t("room.seat.host")}</span>
             </div>
-            ${Array.from({ length: ROOM_SEATS - 1 }, () => openSeat)}
+            ${Array.from({ length: ROOM_SEATS - 1 }, (_seat, index) => openSeatRowTemplate(index + 1, choices))}
         </div>
     `;
+}
+
+function keepSeatFocus({ actions, container, state }: RoomPage): ActionCallbacks {
+    function refocus(act: () => void, replacement: string): void {
+        const focused = document.activeElement;
+        act();
+        if (focused?.isConnected === false) {
+            container.querySelector<HTMLElement>(replacement)?.focus();
+        }
+    }
+    return {
+        ...actions,
+        handleAskKick: (name) =>
+            refocus(() => actions.handleAskKick(name), ".room-kick-cancel-btn"),
+        handleCancelKick: () => {
+            const seat = state.players.findIndex(({ name }) => name === state.kickCandidate);
+            refocus(actions.handleCancelKick, `[data-seat="${seat}"] .room-kick-ask-btn`);
+        },
+        handleKickPlayer: (name) =>
+            refocus(() => actions.handleKickPlayer(name), ".room-player-list"),
+        handlePickSeat: (seat, pick) =>
+            refocus(() => actions.handlePickSeat(seat, pick), `[data-seat="${seat}"]`),
+        handleUnpickSeat: (seat) =>
+            refocus(() => actions.handleUnpickSeat(seat), `[data-seat="${seat}"]`),
+    };
 }
 
 function playerListTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
@@ -362,12 +390,13 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
     const offered = offersBots(state);
     function rowTemplate(player: PlayerInfo, seat: number): TemplateResult {
         if (!player.is_bot) {
-            return playerRowTemplate(state, actions, player);
+            return playerRowTemplate(state, actions, player, seat);
         }
         const enabled = canChangeBot(state, seat);
         const bot = getSeatBot(state, seat);
         if (bot !== null) {
             return pickedSeatRowTemplate(
+                seat,
                 bot,
                 offered
                     ? removeBotTemplate(enabled, () => actions.handleUnpickSeat(seat))
@@ -375,6 +404,7 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
             );
         }
         return openSeatRowTemplate(
+            seat,
             offered
                 ? seatChoicesTemplate(seatChoices(state), enabled, (choice) =>
                       actions.handlePickSeat(seat, choice),
@@ -382,7 +412,7 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
                 : nothing,
         );
     }
-    return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
+    return html`<div class="room-player-list" tabindex="-1">${state.players.map(rowTemplate)}</div>`;
 }
 
 function startFailureTemplate({ startFailure }: RoomState): TemplateResult | typeof nothing {
@@ -533,12 +563,13 @@ function viewClass(tab: RoomTab, shown: boolean): string {
     return `room-view room-view--${tab} ${shown ? "" : "inactive"}`;
 }
 
-function viewsTemplate({ actions, chatMaxLength, state }: RoomPage): TemplateResult {
+function viewsTemplate(page: RoomPage): TemplateResult {
+    const { actions, chatMaxLength, state } = page;
     const shown = getShownTab(state);
     return html`
         <div class="room-views">
             <div class=${viewClass("players", shown === "players")} id="room-tabpanel-players" role="tabpanel" aria-labelledby="room-tab-players">
-                <div class="room-panel room-players-panel">${playerListTemplate(state, actions)}</div>
+                <div class="room-panel room-players-panel">${playerListTemplate(state, keepSeatFocus(page))}</div>
             </div>
             <div class=${viewClass("chat", isChatShown(state))} id="room-tabpanel-chat" role=${state.wide ? "region" : "tabpanel"} aria-label=${t("room.chat_title")}>
                 <div class="room-panel room-chat-panel">
