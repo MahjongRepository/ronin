@@ -417,6 +417,8 @@
 
     .lobby-table-name {
         min-width: 0;
+        margin-left: -0.125em;
+        padding-left: 0.125em;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -484,6 +486,8 @@
 
 .seat-name {
     min-width: 0;
+    margin-left: -0.125em;
+    padding-left: 0.125em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -495,6 +499,8 @@
     position: relative;
     z-index: 1;
     max-width: 100%;
+    margin-left: -0.125em;
+    padding-left: 0.125em;
     overflow: hidden;
     text-overflow: ellipsis;
     vertical-align: top;
