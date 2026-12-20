@@ -12,9 +12,9 @@ import (
 
 type Roster struct {
 	GameID     string
-	Names      [tile.SeatCount]string
-	AI         [tile.SeatCount]bool
-	Characters [tile.SeatCount]play.Option[character.ID]
+	Names      [tile.MaxSeats]string
+	AI         [tile.MaxSeats]bool
+	Characters [tile.MaxSeats]play.Option[character.ID]
 }
 
 type Table struct {
@@ -82,8 +82,8 @@ func eventMap(event wire.EventType, k wire.Key, v wire.Value) wire.Map {
 	return wire.Map{{Key: wire.KeyEventType, Value: wire.Int(event)}, {Key: k, Value: v}}
 }
 
-func rosterPlayers(roster Roster, standIns [tile.SeatCount]play.Option[wire.SeatControlReason]) wire.Array {
-	players := make(wire.Array, 0, tile.SeatCount)
+func rosterPlayers(roster Roster, standIns [tile.MaxSeats]play.Option[wire.SeatControlReason]) wire.Array {
+	players := make(wire.Array, 0, tile.MaxSeats)
 	for _, s := range tile.Seats() {
 		ai := 0
 		if roster.AI[s.Index()] {
@@ -113,7 +113,7 @@ func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
 		{Key: wire.KeyEventType, Value: wire.Int(wire.EventGameStarted)},
 		{Key: wire.KeyGameID, Value: wire.Str(roster.GameID)},
 		{Key: wire.KeyGameType, Value: wire.Int(wire.GameHanchan)},
-		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, [tile.SeatCount]play.Option[wire.SeatControlReason]{})},
+		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, [tile.MaxSeats]play.Option[wire.SeatControlReason]{})},
 		{Key: wire.KeyDealer, Value: seatValue(e.FirstDealer)},
 		{Key: wire.KeyDealerDice, Value: dealerDice(e.Dice)},
 		{Key: wire.KeyRiichiStickValue, Value: scoreValue(e.RiichiStickValue)},
@@ -121,14 +121,14 @@ func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
 }
 
 func roundStartedPayload(e play.RoundStarted) wire.Map {
-	var hands [tile.SeatCount]play.Option[[]tile.TileID]
+	var hands [tile.MaxSeats]play.Option[[]tile.TileID]
 	return dealPayload(e, play.Some(e), hands)
 }
 
 func dealPayload(
-	e play.RoundStarted, own play.Option[play.RoundStarted], hands [tile.SeatCount]play.Option[[]tile.TileID],
+	e play.RoundStarted, own play.Option[play.RoundStarted], hands [tile.MaxSeats]play.Option[[]tile.TileID],
 ) wire.Map {
-	players := make(wire.Array, 0, tile.SeatCount)
+	players := make(wire.Array, 0, tile.MaxSeats)
 	for _, s := range tile.Seats() {
 		player := wire.Map{
 			{Key: wire.KeySeat, Value: seatValue(s)},
@@ -159,7 +159,7 @@ func dealPayload(
 
 func gameEndedPayload(standings play.Standings, record play.SeatRecord) wire.Map {
 	ranked := standings.Ranked(record.FirstDealer)
-	placed := make(wire.Array, 0, tile.SeatCount)
+	placed := make(wire.Array, 0, tile.MaxSeats)
 	for _, s := range ranked {
 		placed = append(placed, wire.Map{
 			{Key: wire.KeySeat, Value: seatValue(s)},
@@ -247,7 +247,7 @@ func ReplayRoundStartedPayload(dealt []play.RoundStarted) wire.Map {
 		return nil
 	}
 
-	var hands [tile.SeatCount]play.Option[[]tile.TileID]
+	var hands [tile.MaxSeats]play.Option[[]tile.TileID]
 	for _, e := range dealt {
 		hands[e.Seat.Index()] = play.Some(e.Hand)
 	}

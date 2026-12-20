@@ -39,7 +39,7 @@ func (Fixed) isWallSource()  {}
 // tobi threshold, the scores and the riichi sticks adding up to four starting scores, and the wind
 // East, South or, where the ruleset plays it, West.
 type StartPosition struct {
-	Scores       [tile.SeatCount]int
+	Scores       [tile.MaxSeats]int
 	Honba        int
 	RiichiSticks int
 	Dealer       tile.Seat
@@ -56,6 +56,6 @@ type RoundDeal struct {
 	Live          []tile.TileID
 	DeadWall      []tile.TileID
 	DoraIndicator tile.TileID
-	Hands         [tile.SeatCount][]tile.TileID
+	Hands         [tile.MaxSeats][]tile.TileID
 	DealerDraw    tile.TileID
 }

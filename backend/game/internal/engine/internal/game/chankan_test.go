@@ -50,7 +50,7 @@ func threePinWall(t *testing.T, seatZero, seatThree, laterDraws []tile.TileID) t
 	seatTwo := slices.Concat(copies(t, 1, "33p"), copies(t, 1, "123456789s"),
 		[]tile.TileID{tileOf(t, 0, "5z"), seatTwoDiscardAfterPon(t)})
 	return testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{seatZero, chankanBystander(t, 0), seatTwo, seatThree},
+		Hands: [tile.MaxSeats][]tile.TileID{seatZero, chankanBystander(t, 0), seatTwo, seatThree},
 		Draws: slices.Concat([]tile.TileID{hatsu(t, 0), threePin(t, 0)}, laterDraws),
 		Dora:  play.Some(tileOf(t, 3, "5z")),
 	}
@@ -261,7 +261,7 @@ func fourMan(t *testing.T, first int) tile.TileID {
 func openYakulessWaitRobsFourManAddedKan(t *testing.T) (game.Game, []tile.Seat) {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 1, "123456789p"), copies(t, 0, "1234z")),
 			slices.Concat(copies(t, 1, "11m"), copies(t, 0, "23m456p67899s"), copies(t, 1, "7z")),
 			slices.Concat(copies(t, 1, "44m"), copies(t, 2, "123456789p"), copies(t, 0, "5z"),
@@ -318,7 +318,7 @@ func oneManQuadAfterDraw(t *testing.T, seatOne []tile.TileID, kanDora tile.TileI
 	oneMan := copies(t, 0, "1111m")
 	dealer := slices.Concat(oneMan[:3], copies(t, 1, "123456789p"), copies(t, 1, "2s"))
 	w := testkit.StartWall{
-		Hands:   [tile.SeatCount][]tile.TileID{dealer, seatOne, filler(t, 2), filler(t, 3)},
+		Hands:   [tile.MaxSeats][]tile.TileID{dealer, seatOne, filler(t, 2), filler(t, 3)},
 		Draws:   oneMan[3:],
 		KanDora: []tile.TileID{kanDora},
 	}
@@ -345,7 +345,7 @@ func TestKokushiChankan_WhenKokushiWaitsOnTheClosedKanTile_ShouldPromptTheRobber
 func TestKokushiChankan_WhenTheTenpaiHandIsNotKokushi_ShouldNotRobTheClosedKan(t *testing.T) {
 	dealer := slices.Concat(copies(t, 0, "111m"), copies(t, 1, "123456789s"), copies(t, 0, "1z"))
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			dealer,
 			copies(t, 0, "23456789m12355p"),
 			slices.Concat(copies(t, 2, "123456789p"), copies(t, 0, "2345z")),

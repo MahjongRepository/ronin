@@ -13,7 +13,7 @@ const anchorCharlie = "Charlie"
 
 func anchorEast1(s *staging) stagedWall {
 	return stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(0, "123456789m1234p"),
 			s.ids(1, "13579m24689p129s"),
 			s.ids(2, "2468m13579p3469s"),
@@ -51,7 +51,7 @@ func anchorEast2(s *staging) stagedWall {
 	}
 
 	return stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "1234567m23567p8s"),
 			slices.Concat(s.ids(0, "23469m134p58s4z"), s.ids(1, "5m5p")),
 			slices.Concat(s.ids(2, "136m458p679s"), s.ids(0, "257z"), s.ids(1, "7z")),

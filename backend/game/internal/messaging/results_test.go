@@ -27,7 +27,7 @@ func idsOf(ns []int) []tile.TileID {
 }
 
 func roundEnd(result play.RoundResult, riichiSticks int, scoreList ...int) play.RoundEnded {
-	return play.RoundEnded{Result: result, Scores: [tile.SeatCount]int(scoreList), RiichiSticks: riichiSticks}
+	return play.RoundEnded{Result: result, Scores: [tile.MaxSeats]int(scoreList), RiichiSticks: riichiSticks}
 }
 
 func handResult(t *testing.T, win wire.Map) wire.Map {
@@ -47,14 +47,14 @@ func TestRoundEndPayload_WhenARonHasTwoWins_ShouldGiveTheCloserWinnerTheHonbaAnd
 	closer := play.WinResult{
 		Winner: seat(t, 2), Loser: play.Some(seat(t, 1)), WinTile: id(t, 50), Value: play.Han{Han: 2, Fu: 30},
 		Yaku: []play.YakuID{play.YakuRiichi}, Dora: play.DoraCount{UraDora: 1}, UraIndicators: ids(t, 30),
-		HonbaBonus: 300, ScoreChanges: [tile.SeatCount]int{0, -2300, 2300 + 1000, 0},
+		HonbaBonus: 300, ScoreChanges: [tile.MaxSeats]int{0, -2300, 2300 + 1000, 0},
 	}
 	farther := play.WinResult{
 		Winner: seat(t, 3), Loser: play.Some(seat(t, 1)), WinTile: id(t, 50), Value: play.Han{Han: 3, Fu: 40},
 		Melds: []play.MeldView{{
 			Kind: play.MeldPon, Tiles: ids(t, 108, 109, 110), Called: play.Some(id(t, 108)), From: play.Some(seat(t, 0)),
 		}},
-		Yaku: []play.YakuID{play.YakuHonitsu, play.YakuHaku}, ScoreChanges: [tile.SeatCount]int{0, -5200, 0, 5200},
+		Yaku: []play.YakuID{play.YakuHonitsu, play.YakuHaku}, ScoreChanges: [tile.MaxSeats]int{0, -5200, 0, 5200},
 	}
 	ron := play.Ron{Discarder: seat(t, 1), Wins: []play.WinResult{closer, farther}}
 
@@ -102,7 +102,7 @@ func TestRoundEndPayload_WhenARonOfAnotherSeatHasPao_ShouldNameAHalfShare(t *tes
 	win := play.WinResult{
 		Winner: seat(t, 0), Loser: play.Some(seat(t, 1)), WinTile: id(t, 3), Value: play.Yakuman{Count: 2},
 		Limit: play.Some(play.LimitYakuman), Yaku: []play.YakuID{play.YakuDaisangen, play.YakuTsuuiisou},
-		Pao: play.Some(seat(t, 2)), ScoreChanges: [tile.SeatCount]int{64000, -32000, -32000, 0},
+		Pao: play.Some(seat(t, 2)), ScoreChanges: [tile.MaxSeats]int{64000, -32000, -32000, 0},
 	}
 
 	m := payload(t, roundEnd(play.Ron{Discarder: seat(t, 1), Wins: []play.WinResult{win}}, 0, 89000, -7000, -7000, 25000), endedRound(0))

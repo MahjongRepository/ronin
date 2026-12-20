@@ -14,7 +14,7 @@ func riichiFixture() (recording, error) {
 	secondRiichiTile := s.id(0, "4z")
 	ura := s.id(1, "8p")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(3, "18m268p168s1234z"), s.ids(0, "5m")),
 			slices.Concat(s.ids(0, "123m456789p349s"), s.ids(1, "9s")),
 			slices.Concat(s.ids(2, "147m1p147s2356z"), s.ids(0, "7z"), s.ids(1, "7z")),
@@ -56,7 +56,7 @@ func kansFixture() (recording, error) {
 	addedKanTile := s.id(3, "5z")
 	closedKanTile := s.id(3, "1s")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat([]tile.TileID{openKanTile}, s.ids(1, "147m147p258s123z")),
 			slices.Concat(s.ids(0, "55z"), s.ids(1, "258m258p369s47z")),
 			slices.Concat(s.ids(0, "66z"), s.ids(2, "36m369p479s126z")),
@@ -93,7 +93,7 @@ func ronRiichiDiscard() (recording, error) {
 	var s staging
 	riichiDiscard := s.id(1, "4p")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "1m1569p1589s1234z"),
 			s.ids(0, "123456789m23p11s"),
 			slices.Concat(s.ids(0, "789p234567s"), s.ids(1, "5567m")),
@@ -114,7 +114,7 @@ func ronRiichiDiscard() (recording, error) {
 func doubleRonFixture() (recording, error) {
 	var s staging
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "178m129p159s1234z"),
 			s.ids(0, "123456789m23p11s"),
 			s.ids(1, "23499m56p456678s"),
@@ -140,7 +140,7 @@ func doubleRonFixture() (recording, error) {
 
 func chankanWall(s *staging, seat3 []tile.TileID, seat3Draw tile.TileID) stagedWall {
 	return stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(2, "258m17p369s1234z"), s.ids(2, "6p")),
 			slices.Concat(s.ids(0, "66p"), s.ids(1, "147m19p258s123z")),
 			s.ids(0, "123456789m45p19s"),
@@ -200,7 +200,7 @@ func chankanClosedKokushi() (recording, error) {
 	var s staging
 	closedKanTile := s.id(3, "9m")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "357m357p35789s12z"),
 			slices.Concat(s.ids(0, "999m"), s.ids(1, "246m2468p246s")),
 			s.ids(0, "11m19p19s1234567z"),
@@ -226,7 +226,7 @@ func paoFixture() (recording, error) {
 	var s staging
 	firstDragon, secondDragon, liableDragon := s.id(2, "5z"), s.id(2, "6z"), s.id(2, "7z")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(2, "258m258p258s12z"), []tile.TileID{firstDragon, liableDragon}),
 			s.ids(0, "1234m9p19s556677z"),
 			slices.Concat(s.ids(1, "258m258p258s123z"), []tile.TileID{secondDragon}),
@@ -263,7 +263,7 @@ func kazoeFixture() (recording, error) {
 	var s staging
 	const junk = "2468m2468s12345z"
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(0, "23344667788p"), s.ids(1, "5p"), s.ids(2, "5p")),
 			s.ids(1, junk),
 			s.ids(2, junk),

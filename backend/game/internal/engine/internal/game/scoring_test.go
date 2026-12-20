@@ -42,9 +42,9 @@ func soleRon(t *testing.T, events []play.Emitted) play.Ron {
 	return ron
 }
 
-func ittsuDealerHands(t *testing.T) [tile.SeatCount][]tile.TileID {
+func ittsuDealerHands(t *testing.T) [tile.MaxSeats][]tile.TileID {
 	t.Helper()
-	return [tile.SeatCount][]tile.TileID{
+	return [tile.MaxSeats][]tile.TileID{
 		dealerIttsuTankiOnFivePin(t), souWithHighPin(t, 1), souWithHighPin(t, 2), souWithHighPin(t, 3),
 	}
 }
@@ -60,7 +60,7 @@ func dealerRiichiOnSecondDiscard(t *testing.T, afterTwoMoreGoArounds []tile.Tile
 
 func TestTsumo_WhenARiichiDealerWinsWithHonbaAndSticks_ShouldChargeEachSeatEquallyAndClearTheSticks(t *testing.T) {
 	g := dealerRiichiOnSecondDiscard(t, []tile.TileID{fivePinWinTile(t)})
-	assertEqual(t, "scores before", g.Scores(), [tile.SeatCount]int{23000, 25000, 25000, 25000})
+	assertEqual(t, "scores before", g.Scores(), [tile.MaxSeats]int{23000, 25000, 25000, 25000})
 
 	_, events := script(t, g, act(seat(t, 0), play.TsumoAction()))
 
@@ -69,7 +69,7 @@ func TestTsumo_WhenARiichiDealerWinsWithHonbaAndSticks_ShouldChargeEachSeatEqual
 		t.Fatalf("result = %+v, want a tsumo", roundResult(t, events))
 	}
 	assertEqual(t, "limit", tsumo.Win.Limit, play.Some(play.LimitHaneman))
-	assertEqual(t, "score changes", tsumo.Win.ScoreChanges, [tile.SeatCount]int{20300, -6100, -6100, -6100})
+	assertEqual(t, "score changes", tsumo.Win.ScoreChanges, [tile.MaxSeats]int{20300, -6100, -6100, -6100})
 	assertEqual(t, "hand", tsumo.Win.Hand, dealerIttsuTankiOnFivePin(t))
 	assertEqual(t, "win tile", tsumo.Win.WinTile, fivePinWinTile(t))
 	assertEqual(t, "ura indicators", tsumo.Win.UraIndicators, []tile.TileID{doraFreeUra(t)})
@@ -77,14 +77,14 @@ func TestTsumo_WhenARiichiDealerWinsWithHonbaAndSticks_ShouldChargeEachSeatEqual
 	if !ok {
 		t.Fatalf("last event = %+v, want the round's end", events[len(events)-1].Event)
 	}
-	assertEqual(t, "scores", ended.Scores, [tile.SeatCount]int{43300, 18900, 18900, 18900})
+	assertEqual(t, "scores", ended.Scores, [tile.MaxSeats]int{43300, 18900, 18900, 18900})
 	assertEqual(t, "riichi sticks", ended.RiichiSticks, 0)
 }
 
 func threePinDiscardedBy(t *testing.T, loser tile.Seat) game.Game {
 	t.Helper()
 	manWithHonors := func(first int) []tile.TileID { return copies(t, first, "123456789m4567z") }
-	var hands [tile.SeatCount][]tile.TileID
+	var hands [tile.MaxSeats][]tile.TileID
 	hands[0] = slices.Concat(copies(t, 0, "123456789s"), copies(t, 1, "12p"), copies(t, 2, "5p"), copies(t, 3, "5p"))
 	hands[2] = copies(t, 0, "123456789m1255p")
 	seats := tile.Seats()
@@ -139,7 +139,7 @@ func TestRon_WhenHonbaAndRiichiSticksAreOnTheTable_ShouldChargeTheDiscarderAndGi
 	assertEqual(t, "loser", win.Loser, play.Some(seat(t, 1)))
 	assertEqual[play.Value](t, "value", win.Value, play.Han{Han: 5, Fu: 40})
 	assertEqual(t, "limit", win.Limit, play.Some(play.LimitMangan))
-	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{0, -8600, 10600, 0})
+	assertEqual(t, "score changes", win.ScoreChanges, [tile.MaxSeats]int{0, -8600, 10600, 0})
 	assertEqual(t, "ura indicators", win.UraIndicators, []tile.TileID{doraFreeUra(t)})
 	assertSticksCleared(t, events)
 }
@@ -148,21 +148,21 @@ func TestDoubleRon_ShouldChargeTheDiscarderBothHandsAndGiveHonbaAndSticksToTheCl
 	for _, c := range []struct {
 		name                   string
 		loser, closer, farther tile.Seat
-		scoreChanges           [tile.SeatCount]int
+		scoreChanges           [tile.MaxSeats]int
 	}{
 		{
 			name:         "seat 1 discards",
 			loser:        seat(t, 1),
 			closer:       seat(t, 2),
 			farther:      seat(t, 0),
-			scoreChanges: [tile.SeatCount]int{7700, -16300, 10600, 0},
+			scoreChanges: [tile.MaxSeats]int{7700, -16300, 10600, 0},
 		},
 		{
 			name:         "seat 3 discards",
 			loser:        seat(t, 3),
 			closer:       seat(t, 0),
 			farther:      seat(t, 2),
-			scoreChanges: [tile.SeatCount]int{10300, 0, 8000, -16300},
+			scoreChanges: [tile.MaxSeats]int{10300, 0, 8000, -16300},
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -204,14 +204,14 @@ func riichiRonFuWithAnEastPair(t *testing.T, wind tile.Wind) int {
 	t.Helper()
 	hand := slices.Concat(copies(t, 0, "111m4m"), copies(t, 1, "5m"), copies(t, 0, "6m789p23s11z"))
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			hand, pinWithHighTerminals(t, 1), pinWithHighTerminals(t, 2), pinWithHighTerminals(t, 3),
 		},
 		Draws: []tile.TileID{tileOf(t, 0, "7z"), tileOf(t, 0, "4s")},
 		Dora:  play.Some(tileOf(t, 0, "9s")),
 		Ura:   []tile.TileID{doraFreeUra(t)},
 	}
-	start := testkit.EastStart([tile.SeatCount]int{25000, 25000, 25000, 25000}, 0, 0)
+	start := testkit.EastStart([tile.MaxSeats]int{25000, 25000, 25000, 25000}, 0, 0)
 	start.Wind = wind
 	g, _ := script(t, begun(t, w, play.Some(start)), act(seat(t, 0), play.RiichiAction(tileOf(t, 0, "7z"))))
 	g, _ = discardDrawn(t, g, 1)
@@ -241,7 +241,7 @@ func TestRon_WhenTheHandIsOpen_ShouldScoreItsYakuhaiMeld(t *testing.T) {
 	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuHaku})
 	assertEqual(t, "dora", win.Dora, play.DoraCount{Dora: 1, AkaDora: 2})
 	assertEqual[play.Value](t, "value", win.Value, play.Han{Han: 4, Fu: 30})
-	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{11600, 0, 0, -11600})
+	assertEqual(t, "score changes", win.ScoreChanges, [tile.MaxSeats]int{11600, 0, 0, -11600})
 }
 
 func TestRon_WhenAnOpenPinfuShapeWins_ShouldScore30Fu(t *testing.T) {

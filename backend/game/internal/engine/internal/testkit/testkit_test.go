@@ -54,7 +54,7 @@ func notenGame(t *testing.T) game.Game {
 
 func TestStartWall_ShouldDealItsHandsAndStageDrawsDeadWallAndUra(t *testing.T) {
 	for _, dealer := range []tile.Seat{seat(t, 0), seat(t, 2)} {
-		var hands [tile.SeatCount][]tile.TileID
+		var hands [tile.MaxSeats][]tile.TileID
 		hands[0] = ids(t, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 16)
 		hands[1] = ids(t, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84)
 		hands[3] = ids(t, 108, 109, 110, 112, 113, 114, 116, 117, 118, 120, 121, 122, 124)

@@ -12,7 +12,7 @@ func Tenhou() Ruleset {
 		Agariyame:             true, // the last hand's dealer, leading after a win or tenpai, ends the game instead of repeating
 		WestRound:             true,
 
-		Uma:                         [tile.SeatCount]int{20, 10, -10, -20},
+		Uma:                         [tile.MaxSeats]int{20, 10, -10, -20},
 		LeftoverRiichiSticksToFirst: true,
 		SplitTiedPlaces:             false,
 		RoundFinalPoints:            false,

@@ -239,7 +239,7 @@ func (f *follower) follow(t *testing.T, batch []play.Emitted) {
 		return r.fromView && f.batches-r.fromViewAt >= viewRecordBatches
 	})
 	if f.batches%viewStartEvery == 0 {
-		s := tile.Seats()[f.batches/viewStartEvery%tile.SeatCount]
+		s := tile.Seats()[f.batches/viewStartEvery%tile.MaxSeats]
 		f.records = append(f.records, followedRecord{fromViewAt: f.batches, fromView: true, record: f.game.SeatView(s).Record})
 		f.facts[factRecordFromView]++
 	}
@@ -247,7 +247,7 @@ func (f *follower) follow(t *testing.T, batch []play.Emitted) {
 
 func (f *follower) assertRecordsAgree(t *testing.T) {
 	t.Helper()
-	var views [tile.SeatCount]play.SeatRecord
+	var views [tile.MaxSeats]play.SeatRecord
 	for _, s := range tile.Seats() {
 		views[s.Index()] = f.game.SeatView(s).Record
 	}
@@ -320,7 +320,7 @@ func (f *follower) countResult(result play.RoundResult) {
 
 func (f *follower) play(t *testing.T) {
 	t.Helper()
-	var players [tile.SeatCount]player
+	var players [tile.MaxSeats]player
 	for _, s := range tile.Seats() {
 		players[s.Index()] = seatedPlayer(f.gameNumber, s)
 	}

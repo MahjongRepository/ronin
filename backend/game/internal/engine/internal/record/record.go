@@ -124,7 +124,7 @@ func startRound(r play.SeatRecord, event play.RoundStarted) play.SeatRecord {
 	return r
 }
 
-func withScores(players [tile.SeatCount]play.PublicSeat, scores [tile.SeatCount]int) [tile.SeatCount]play.PublicSeat {
+func withScores(players [tile.MaxSeats]play.PublicSeat, scores [tile.MaxSeats]int) [tile.MaxSeats]play.PublicSeat {
 	for i := range players {
 		players[i].Score = scores[i]
 	}
@@ -242,7 +242,7 @@ func endEveryIppatsu(r play.SeatRecord) play.SeatRecord {
 
 func endRound(r play.SeatRecord, event play.RoundEnded) play.SeatRecord {
 	if _, exhaustive := event.Result.(play.ExhaustiveDraw); exhaustive {
-		r.Current = r.Current.Next()
+		r.Current = tile.FourPlayer.Next(r.Current)
 	}
 
 	r.Players = withScores(r.Players, event.Scores)

@@ -10,7 +10,7 @@ import (
 func aiReplacements() (recording, error) {
 	var s staging
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "1m1569p1589s1234z"),
 			s.ids(0, "123456789m23p11s"),
 			slices.Concat(s.ids(0, "789p234567s"), s.ids(1, "5567m")),
@@ -45,7 +45,7 @@ func riichiAIReplacement() (recording, error) {
 	var s staging
 	riichiTile := s.id(0, "7z")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "1m1569p1589s1234z"),
 			slices.Concat(s.ids(0, "123m456789p349s"), s.ids(1, "9s")),
 			slices.Concat(s.ids(0, "456789m123p56z"), s.ids(1, "7z"), s.ids(2, "7z")),
@@ -71,7 +71,7 @@ func riichiAIReplacement() (recording, error) {
 func aiDealerAbsent() (recording, error) {
 	var s staging
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(1, "147m147p147s1234z"),
 			s.ids(2, "258m258p258s1234z"),
 			slices.Concat(s.ids(0, "123456789m234p"), s.ids(0, "5s")),

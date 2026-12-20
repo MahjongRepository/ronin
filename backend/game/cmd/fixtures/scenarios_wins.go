@@ -13,7 +13,7 @@ func chankanRobbed(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	kanTile := s.id(0, "9m")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "357m357p35789s12z"),
 			slices.Concat(s.ids(0, "999m"), s.ids(1, "246m2468p246s")),
 			s.ids(3, "357m357p35789s12z"),
@@ -25,7 +25,7 @@ func chankanRobbed(ctx context.Context, e env) ([]transcript, error) {
 		},
 	}
 
-	start := play.StartPosition{Scores: [tile.SeatCount]int{22000, 34000, 22000, 22000}}
+	start := play.StartPosition{Scores: [tile.MaxSeats]int{22000, 34000, 22000, 22000}}
 	return e.play(ctx, &s, withRobber("seat-chankan-robbed", staged).from(start), func(g *seatedGame) ([]transcript, error) {
 		alice, bob := g.client(player), g.client(robber)
 		joinAndConfirm(g, player, robber)
@@ -56,7 +56,7 @@ func chankanPassed(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	ponned := s.id(2, "6p")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "258m17p369s12345z"),
 			slices.Concat(s.ids(0, "66p"), s.ids(1, "147m19p258s123z")),
 			s.ids(3, "258m17p369s12345z"),
@@ -91,7 +91,7 @@ func chankanPassed(ctx context.Context, e env) ([]transcript, error) {
 
 func doubleRonWall(s *staging, alice []tile.TileID) stagedWall {
 	return stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "258m258p258s1234z"),
 			alice,
 			s.ids(3, "258m258p258s1234z"),
@@ -150,7 +150,7 @@ func firstTurnWin(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	eastWind := s.id(1, "1z")
 	east1 := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(1, "123456789m1234p"),
 			s.ids(0, "456789p13579s56z"),
 			s.ids(2, "123456789m1234p"),
@@ -161,7 +161,7 @@ func firstTurnWin(ctx context.Context, e env) ([]transcript, error) {
 		},
 	}
 	east2 := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "123456789m1234s"),
 			slices.Concat(s.ids(0, "123456789m123p"), s.ids(1, "1p")),
 			s.ids(1, "123456789m1234s"),
@@ -172,7 +172,7 @@ func firstTurnWin(ctx context.Context, e env) ([]transcript, error) {
 	}
 
 	setup := withRobber("seat-first-turn-win", east1, east2).from(play.StartPosition{
-		Scores: [tile.SeatCount]int{33000, 25000, 25000, 17000},
+		Scores: [tile.MaxSeats]int{33000, 25000, 25000, 17000},
 	})
 	return e.play(ctx, &s, setup, func(g *seatedGame) ([]transcript, error) {
 		alice, bob := g.client(player), g.client(robber)

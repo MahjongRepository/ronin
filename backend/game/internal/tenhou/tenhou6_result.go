@@ -101,7 +101,7 @@ func (c *jsonConverter) winEntries(win wire.Map, from int) []any {
 	return []any{c.pointDeltas(win), info}
 }
 
-func (c *jsonConverter) pointDeltas(m wire.Map) [tile.SeatCount]int {
+func (c *jsonConverter) pointDeltas(m wire.Map) [tile.MaxSeats]int {
 	deltas := c.seatScores(m, wire.KeyScoreChanges)
 	for s := range deltas {
 		deltas[s] *= wire.ScoreDivisor
@@ -192,7 +192,7 @@ func (c *jsonConverter) exhaustiveDrawName(event wire.Map) string {
 	}
 
 	switch len(c.r.ints(event, wire.KeyTenpaiSeats)) {
-	case tile.SeatCount:
+	case tile.MaxSeats:
 		return allTenpaiName
 	case 0:
 		return allNotenName

@@ -20,7 +20,7 @@ const (
 	basePointsHanOffset = 2
 )
 
-const tsumoPayers = tile.SeatCount - 1
+const tsumoPayers = tile.MaxSeats - 1
 
 // HonbaBonus returns what each payer of a win adds for honba repeat counters worth honbaValue
 // each: the whole value from a ron's discarder, an even share from each of a tsumo's payers.

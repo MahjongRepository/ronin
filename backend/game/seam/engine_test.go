@@ -48,7 +48,7 @@ func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T)
 
 	deal := engine.DealRound(seed, 0, dealer)
 
-	var hands [tile.SeatCount][]tile.TileID
+	var hands [tile.MaxSeats][]tile.TileID
 	var draws []play.Drew
 	for _, e := range slices.Concat(dealt, drew) {
 		if started, ok := e.Event.(play.RoundStarted); ok {
@@ -71,7 +71,7 @@ func TestFollow_WhenASeatFollowsTheEventsOfADiscard_ShouldReachItsViewAfterIt(t 
 	g, _ := newGame(t, seededSetup(t, "cd"))
 	g, _ = begun(t, g)
 	discarder := turnSeat(t, g)
-	watcher := discarder.Next()
+	watcher := tile.FourPlayer.Next(discarder)
 	seen := g.View(watcher).Record
 
 	next, events := act(t, g, discarder, play.DiscardAction(g.View(discarder).Record.Drawn.Value))
@@ -383,7 +383,7 @@ func TestAct_WhenRefused_ShouldChangeNothing(t *testing.T) {
 func TestDisguised_ShouldPickAmongTheHeldCopiesThatLookTheSameAndLeaveEveryOtherActionAsNamed(t *testing.T) {
 	hand := slices.Concat(copies(t, 0, "22m3m2468p135s"), copies(t, 0, "111z"))
 	w := startWall{
-		hands: [tile.SeatCount][]tile.TileID{hand, junk(t, 1), junk(t, 2), junk(t, 3)},
+		hands: [tile.MaxSeats][]tile.TileID{hand, junk(t, 1), junk(t, 2), junk(t, 3)},
 		draws: []tile.TileID{copyOf(t, 3, "1z")},
 	}
 	started, _ := newGame(t, fixedSetup(t, w))

@@ -58,7 +58,7 @@ func TestPackMeld_ShouldPackEachKindToTheIntegerTheWireCarries(t *testing.T) {
 }
 
 func TestUnpackMeld_WhenThePackedValueIsOutOfRange_ShouldRefuseWithAnInvalidMeldError(t *testing.T) {
-	for _, packed := range []int{-1, meldIndexCount * tile.SeatCount} {
+	for _, packed := range []int{-1, meldIndexCount * tile.MaxSeats} {
 		_, err := UnpackMeld(packed)
 		if _, isType := errors.AsType[InvalidMeldError](err); !isType {
 			t.Errorf("UnpackMeld(%d) = %v, want an InvalidMeldError", packed, err)

@@ -20,14 +20,14 @@ const (
 	liveWallSize   = 122
 	dealBlocks     = 3
 	dealBlockSize  = 4
-	dealRoundSize  = tile.SeatCount * dealBlockSize
+	dealRoundSize  = tile.MaxSeats * dealBlockSize
 	finalDealStart = dealBlocks * dealRoundSize
-	firstDrawSlot  = tile.SeatCount * handSize
+	firstDrawSlot  = tile.MaxSeats * handSize
 )
 
 var rinshanSlots = [...]int{122, 129, 123, 130}
 
-var testRoster = messaging.Roster{GameID: "game-0001", Names: [tile.SeatCount]string{"P0", "P1", "P2", "P3"}}
+var testRoster = messaging.Roster{GameID: "game-0001", Names: [tile.MaxSeats]string{"P0", "P1", "P2", "P3"}}
 
 func seat(t *testing.T, n int) tile.Seat {
 	t.Helper()
@@ -77,7 +77,7 @@ func join(parts ...[]tile.TileID) []tile.TileID {
 }
 
 type stagedWall struct {
-	hands   [tile.SeatCount][]tile.TileID
+	hands   [tile.MaxSeats][]tile.TileID
 	draws   []tile.TileID
 	rinshan []tile.TileID
 }

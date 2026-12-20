@@ -14,8 +14,8 @@ import (
 
 const nagashiManganType = "nm"
 
-func (c *seatedReader) seatScores(m wire.Map, k wire.Key) [tile.SeatCount]int {
-	var moved [tile.SeatCount]int
+func (c *seatedReader) seatScores(m wire.Map, k wire.Key) [tile.MaxSeats]int {
+	var moved [tile.MaxSeats]int
 	for i, score := range c.r.scoreMap(m, k) {
 		s, _ := tile.NewSeat(i)
 		moved[c.seat(s)] = score
@@ -56,7 +56,7 @@ type winTable struct {
 	dora []int
 }
 
-func (c *converter) win(win wire.Map, table winTable, before [tile.SeatCount]int) [tile.SeatCount]int {
+func (c *converter) win(win wire.Map, table winTable, before [tile.MaxSeats]int) [tile.MaxSeats]int {
 	winner := c.readSeat(win, wire.KeyWinnerSeat)
 	hand := c.r.object(win, wire.KeyHandResult)
 	changes := c.seatScores(win, wire.KeyScoreChanges)
@@ -86,7 +86,7 @@ func (c *converter) win(win wire.Map, table winTable, before [tile.SeatCount]int
 	tag.WriteString(` sc="` + scoreChanges(before, changes) + `"` + tagClose)
 	c.add(tag.String())
 
-	var after [tile.SeatCount]int
+	var after [tile.MaxSeats]int
 	for s := range after {
 		after[s] = before[s] + changes[s]
 	}
@@ -205,14 +205,14 @@ func tenhouYakuID(id int) (tenhouID int, yakuman, ok bool) {
 	return 0, false, false
 }
 
-func (c *converter) exhaustiveDraw(event wire.Map, scores, changes [tile.SeatCount]int) {
+func (c *converter) exhaustiveDraw(event wire.Map, scores, changes [tile.MaxSeats]int) {
 	kind := ""
 	if len(c.optionalInts(event, wire.KeyQualifyingSeats)) > 0 {
 		kind = ` type="` + nagashiManganType + `"`
 	}
 
-	var shown [tile.SeatCount][]int
-	var isShown [tile.SeatCount]bool
+	var shown [tile.MaxSeats][]int
+	var isShown [tile.MaxSeats]bool
 	for _, hand := range c.r.objects(event, wire.KeyTenpaiHands) {
 		s := c.readSeat(hand, wire.KeySeat)
 		shown[s], isShown[s] = c.r.ints(hand, wire.KeyClosedTiles), true
@@ -222,7 +222,7 @@ func (c *converter) exhaustiveDraw(event wire.Map, scores, changes [tile.SeatCou
 		scoreChanges(scores, changes) + `"` + revealedHands(shown, isShown) + tagClose)
 }
 
-func (c *converter) abortiveDraw(event wire.Map, scores, changes [tile.SeatCount]int) {
+func (c *converter) abortiveDraw(event wire.Map, scores, changes [tile.MaxSeats]int) {
 	reason := wire.AbortReason(c.r.str(event, wire.KeyAbortiveReason))
 	var revealed []int
 	var code string
@@ -251,8 +251,8 @@ func (c *converter) abortiveDraw(event wire.Map, scores, changes [tile.SeatCount
 		return
 	}
 
-	var shown [tile.SeatCount][]int
-	var isShown [tile.SeatCount]bool
+	var shown [tile.MaxSeats][]int
+	var isShown [tile.MaxSeats]bool
 	for _, s := range revealed {
 		shown[s], isShown[s] = c.hands[s], true
 	}
@@ -261,7 +261,7 @@ func (c *converter) abortiveDraw(event wire.Map, scores, changes [tile.SeatCount
 		scoreChanges(scores, changes) + `"` + revealedHands(shown, isShown) + tagClose)
 }
 
-func revealedHands(hands [tile.SeatCount][]int, shown [tile.SeatCount]bool) string {
+func revealedHands(hands [tile.MaxSeats][]int, shown [tile.MaxSeats]bool) string {
 	var attributes strings.Builder
 	for s, hand := range hands {
 		if !shown[s] {
@@ -274,8 +274,8 @@ func revealedHands(hands [tile.SeatCount][]int, shown [tile.SeatCount]bool) stri
 	return attributes.String()
 }
 
-func scoreChanges(scores, changes [tile.SeatCount]int) string {
-	parts := make([]int, 0, 2*tile.SeatCount)
+func scoreChanges(scores, changes [tile.MaxSeats]int) string {
+	parts := make([]int, 0, 2*tile.MaxSeats)
 	for s := range scores {
 		parts = append(parts, scores[s], changes[s])
 	}

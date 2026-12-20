@@ -24,7 +24,7 @@ func HasNineTerminalKinds(hand []tile.TileID) bool {
 // IsFourWinds reports whether the discards of the round, in order, are exactly the first four and
 // all the same wind.
 func IsFourWinds(discards []tile.TileID) bool {
-	if len(discards) != tile.SeatCount {
+	if len(discards) != tile.MaxSeats {
 		return false
 	}
 

@@ -10,7 +10,7 @@ import (
 
 func ownTurnWall(s *staging) stagedWall {
 	return stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "2456789m19p1234s"),
 			slices.Concat(s.ids(0, "111m"), s.ids(0, "234p"), s.ids(1, "567p"), s.ids(0, "78s"), s.ids(1, "55s")),
 			s.ids(2, "2345678m123p123s"),
@@ -111,7 +111,7 @@ func reconnect(ctx context.Context, e env) ([]transcript, error) {
 	haku := s.id(2, "5z")
 	junk := s.id(0, "4z")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "156789m1234p123s"),
 			slices.Concat(s.ids(0, "55z"), s.ids(0, "234m78s"), s.ids(1, "567p"), s.ids(1, "55s"), []tile.TileID{junk}),
 			s.ids(2, "156789m1234p123s"),
@@ -211,7 +211,7 @@ func furitenReconnect(ctx context.Context, e env) ([]transcript, error) {
 
 func kyuushuWall(s *staging) stagedWall {
 	return stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "258m258p258s1234z"),
 			s.ids(0, "159m159p159s1234z"),
 			s.ids(3, "258m258p258s1234z"),
@@ -302,7 +302,7 @@ func seatLeft(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	aliceDraw := s.id(0, "6z")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(2, "258m258p258s1234z"),
 			s.ids(0, "147m147p147s1234z"),
 			s.ids(3, "369m369p369s1234z"),

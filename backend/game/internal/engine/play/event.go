@@ -65,7 +65,7 @@ type GameStarted struct {
 type RoundStarted struct {
 	Seat           tile.Seat
 	Header         RoundHeader
-	Scores         [tile.SeatCount]int
+	Scores         [tile.MaxSeats]int
 	Hand           []tile.TileID
 	DoraIndicators []tile.TileID
 	LiveTiles      int
@@ -130,7 +130,7 @@ type DoraRevealed struct {
 // on the table. Seen by all.
 type RoundEnded struct {
 	Result       RoundResult
-	Scores       [tile.SeatCount]int
+	Scores       [tile.MaxSeats]int
 	RiichiSticks int
 }
 

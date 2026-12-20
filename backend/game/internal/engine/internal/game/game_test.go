@@ -33,7 +33,7 @@ func dealerTenpaiWall(t *testing.T, dealer tile.Seat) testkit.StartWall {
 	return w
 }
 
-func startAt(t *testing.T, dealer int, wind tile.Wind, scores [tile.SeatCount]int, riichiSticks int) play.Option[play.StartPosition] {
+func startAt(t *testing.T, dealer int, wind tile.Wind, scores [tile.MaxSeats]int, riichiSticks int) play.Option[play.StartPosition] {
 	t.Helper()
 	return play.Some(play.StartPosition{Scores: scores, RiichiSticks: riichiSticks, Dealer: seat(t, dealer), Wind: wind})
 }
@@ -98,7 +98,7 @@ func assertGameOver(t *testing.T, g game.Game, events []play.Emitted) play.Stand
 }
 
 func TestDealNextRound_ShouldDealTheNextFixedWallFromTheNewDealerAndAwaitItsFirstDraw(t *testing.T) {
-	var hands [tile.SeatCount][]tile.TileID
+	var hands [tile.MaxSeats][]tile.TileID
 	for i := range hands {
 		hands[i] = copies(t, i, "123456789m1234p")
 	}
@@ -111,7 +111,7 @@ func TestDealNextRound_ShouldDealTheNextFixedWallFromTheNewDealerAndAwaitItsFirs
 
 	g, events, refused := g.DealNextRound()
 	assertEqual(t, "refusal", refused, play.Option[play.Refusal]{})
-	assertEqual(t, "events", len(events), tile.SeatCount)
+	assertEqual(t, "events", len(events), tile.MaxSeats)
 	header := play.RoundHeader{
 		RoundNumber: 1, Wind: tile.East, RoundInWind: 2, Dealer: seat(t, 1), Honba: 1,
 		Dice: evenDice(),
@@ -167,9 +167,9 @@ func TestDealNextRound_WhenTheLastFixedWallWasDealt_ShouldEndTheGame(t *testing.
 	ended, _ := events[0].Event.(play.GameEnded)
 	assertEqual(t, "standings", ended.Standings, play.Standings{
 		Cause:      play.EndFixedWallsDealt,
-		Scores:     [tile.SeatCount]int{25000, 25000, 25000, 25000},
-		Placements: [tile.SeatCount]int{1, 2, 3, 4},
-		Points:     [tile.SeatCount]int{350, 50, -150, -250},
+		Scores:     [tile.MaxSeats]int{25000, 25000, 25000, 25000},
+		Placements: [tile.MaxSeats]int{1, 2, 3, 4},
+		Points:     [tile.MaxSeats]int{350, 50, -150, -250},
 	})
 	assertEqual(t, "phase", g.Phase(), play.PhaseGameOver)
 	assertEqual(t, "awaiting", g.Awaiting(), play.Awaiting(play.AwaitingGameOver{}))
@@ -179,22 +179,22 @@ func TestDealNextRound_WhenTheLastFixedWallWasDealt_ShouldEndTheGame(t *testing.
 }
 
 func TestFinishRound_WhenAScoreFallsBelowZero_ShouldEndTheGameByTobiRightAfterTheRound(t *testing.T) {
-	start := startAt(t, 0, tile.East, [tile.SeatCount]int{49500, 25000, 25000, 500}, 0)
+	start := startAt(t, 0, tile.East, [tile.MaxSeats]int{49500, 25000, 25000, 500}, 0)
 
 	g, events := finishRoundByDefaults(t, begun(t, dealerTenpaiWall(t, seat(t, 0)), start))
 
 	standings := assertGameOver(t, g, events)
 	assertEqual(t, "standings", standings, play.Standings{
 		Cause:      play.EndTobi,
-		Scores:     [tile.SeatCount]int{52500, 24000, 24000, -500},
-		Placements: [tile.SeatCount]int{1, 2, 3, 4},
-		Points:     [tile.SeatCount]int{625, 40, -160, -505},
+		Scores:     [tile.MaxSeats]int{52500, 24000, 24000, -500},
+		Placements: [tile.MaxSeats]int{1, 2, 3, 4},
+		Points:     [tile.MaxSeats]int{625, 40, -160, -505},
 	})
 	assertEqual(t, "scores", g.Scores(), standings.Scores)
 }
 
 func TestDealNextRound_WhenEastFourEndsWithASeatAtTheThreshold_ShouldPlaySouthOne(t *testing.T) {
-	start := startAt(t, 3, tile.East, [tile.SeatCount]int{35000, 21700, 21700, 21600}, 0)
+	start := startAt(t, 3, tile.East, [tile.MaxSeats]int{35000, 21700, 21700, 21600}, 0)
 	source := fixed(wallTiles(t, notenWall(t), seat(t, 3)), wallTiles(t, notenWall(t), seat(t, 0)))
 	g, _ := newGame(t, source, start)
 	g, _ = finishRoundByDefaults(t, g)
@@ -206,17 +206,17 @@ func TestDealNextRound_WhenEastFourEndsWithASeatAtTheThreshold_ShouldPlaySouthOn
 }
 
 func TestFinishRound_WhenTheSouthFourDealerIsTenpaiFirstAtTheTarget_ShouldStopAndTakeTheSticksLeft(t *testing.T) {
-	start := startAt(t, 3, tile.South, [tile.SeatCount]int{24000, 23000, 23000, 28000}, 2)
+	start := startAt(t, 3, tile.South, [tile.MaxSeats]int{24000, 23000, 23000, 28000}, 2)
 
 	g, events := finishRoundByDefaults(t, begun(t, dealerTenpaiWall(t, seat(t, 3)), start))
 
 	roundEnded, _ := events[len(events)-2].Event.(play.RoundEnded)
 	assertEqual(t, "round end", [2]any{roundEnded.Scores, roundEnded.RiichiSticks},
-		[2]any{[tile.SeatCount]int{23000, 22000, 22000, 31000}, 2})
+		[2]any{[tile.MaxSeats]int{23000, 22000, 22000, 31000}, 2})
 	standings := assertGameOver(t, g, events)
 	assertEqual(t, "cause", standings.Cause, play.EndLength)
-	assertEqual(t, "scores", standings.Scores, [tile.SeatCount]int{23000, 22000, 22000, 33000})
-	assertEqual(t, "placements", standings.Placements, [tile.SeatCount]int{2, 3, 4, 1})
+	assertEqual(t, "scores", standings.Scores, [tile.MaxSeats]int{23000, 22000, 22000, 33000})
+	assertEqual(t, "placements", standings.Placements, [tile.MaxSeats]int{2, 3, 4, 1})
 	assertEqual(t, "sticks", g.RiichiSticks(), 0)
 }
 

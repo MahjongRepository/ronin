@@ -24,7 +24,7 @@ func daisangenRonReplay(t *testing.T) []byte {
 	callerDiscards := copies(t, 0, "123z")
 	north, sou9 := copyOf(t, 0, "4z"), copyOf(t, 1, "9s")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			join(dragons[:1], copies(t, 1, "123456789m123p")),
 			join(copies(t, 0, "556677z123m9s"), callerDiscards),
 			join(dragons[1:], copies(t, 2, "2468m2468p246s")),
@@ -49,7 +49,7 @@ func daisangenRonReplay(t *testing.T) []byte {
 		act(t, dealer, play.RonAction()),
 		act(t, dragonCaller, play.RonAction()))
 	start := play.Some(play.StartPosition{
-		Scores: [tile.SeatCount]int{25000, 25000, 25000, 24000}, Honba: 1, RiichiSticks: 1,
+		Scores: [tile.MaxSeats]int{25000, 25000, 25000, 24000}, Honba: 1, RiichiSticks: 1,
 	})
 	return playedReplay(t, stagedSetup(t, wall, start), actions)
 }
@@ -79,7 +79,7 @@ func TestConvert_WhenAnAddedKanCallerWinsOnTheRinshanTile_ShouldListOnlyTheKanAm
 	ponDiscard, west := copyOf(t, 0, "4z"), copyOf(t, 1, "3z")
 	souths := copies(t, 1, "222z")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			join([]tile.TileID{pon3p}, copies(t, 1, "1357m1357s1579p")),
 			join(copies(t, 0, "33p123456789m3z"), []tile.TileID{ponDiscard}),
 			join(copies(t, 2, "2468m2468s2468p"), copies(t, 2, "7z")),
@@ -120,7 +120,7 @@ func TestConvert_WhenAnAddedKanCallerWinsOnTheRinshanTile_ShouldListOnlyTheKanAm
 func TestConvert_WhenARiichiPlayerIsTheSecondRonWinnerUnderRRC_ShouldGiveEachWinTheSticksItTook(t *testing.T) {
 	riichiDiscard, ronTile := copyOf(t, 0, "2z"), copyOf(t, 2, "5p")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "234m567m234p678s5p"),
 			copies(t, 1, "234m567m678p345s5p"),
 			copies(t, 2, "2468m2468p2468s9m"),
@@ -137,7 +137,7 @@ func TestConvert_WhenARiichiPlayerIsTheSecondRonWinnerUnderRRC_ShouldGiveEachWin
 		act(t, 1, play.RonAction()),
 	}
 	setup := stagedSetup(t, wall, play.Some(play.StartPosition{
-		Scores: [tile.SeatCount]int{30000, 30000, 30000, 29000}, Honba: 1, RiichiSticks: 1,
+		Scores: [tile.MaxSeats]int{30000, 30000, 30000, 29000}, Honba: 1, RiichiSticks: 1,
 	}))
 	setup.Ruleset = play.RulesetRRC
 
@@ -183,7 +183,7 @@ func TestConvertJSON_WhenAnOpenKanCallerPlaysItsRinshanTile_ShouldKeepTheKanPlac
 		t.Run(tc.name, func(t *testing.T) {
 			east, chun := copyOf(t, 0, "1z"), copyOf(t, 3, "7z")
 			wall := stagedWall{
-				hands: [tile.SeatCount][]tile.TileID{
+				hands: [tile.MaxSeats][]tile.TileID{
 					copies(t, 0, "777z123456789m1p"),
 					join(copies(t, 2, "2468m"), copies(t, 3, "1357m2468s1z")),
 					copies(t, 1, "123456789m999p9s"),

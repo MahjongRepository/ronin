@@ -46,7 +46,7 @@ func dealerPassedThreePin(t *testing.T, discardAs func(tile.TileID) play.Action)
 	t.Helper()
 	chun := func(first int) tile.TileID { return tileOf(t, first, "7z") }
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m1255p"), souWithWinds(t, 1), souWithWinds(t, 2), souWithWinds(t, 3),
 		},
 		Draws: []tile.TileID{chun(0), tileOf(t, 0, "3p"), chun(1), chun(2), tileOf(t, 1, "3p")},
@@ -87,7 +87,7 @@ func TestTsumo_WhenTemporaryOrRiichiFuriten_ShouldStillBeAllowed(t *testing.T) {
 func dealerTsumoOnDealtHand(t *testing.T) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m1112p"), souWithWinds(t, 1), souWithWinds(t, 2), souWithWinds(t, 3),
 		},
 		Draws: copies(t, 1, "2p"),
@@ -97,7 +97,7 @@ func dealerTsumoOnDealtHand(t *testing.T) game.Game {
 
 func TestTsumo_WhenTheHandDoesNotWin_ShouldBeNotOfferedAndChangeNothing(t *testing.T) {
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "1357m2468p13579s"), souWithWinds(t, 1), souWithWinds(t, 2), souWithWinds(t, 3),
 		},
 		Draws: []tile.TileID{tileOf(t, 0, "7z")},
@@ -240,7 +240,7 @@ func TestWaits_WhenTheHandHasAnOpenPon_ShouldMakeADiscardedWaitFuriten(t *testin
 func TestFuriten_WhenAWaitWasDiscardedTurnsAgoAndClaimed_ShouldBlockTheRon(t *testing.T) {
 	claimedThreePin, sixPin := tileOf(t, 0, "3p"), tileOf(t, 0, "6p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m345p9s"),
 			slices.Concat(copies(t, 1, "33p"), copies(t, 1, "123456789m"), copies(t, 3, "17z")),
 			slices.Concat(copies(t, 2, "123456789s"), copies(t, 2, "1234z")),
@@ -307,7 +307,7 @@ func souWithHonors(t *testing.T, first, honorsFirst int) []tile.TileID {
 func TestTenhou_WhenAClosedKanWasMade_ShouldNotBeScored(t *testing.T) {
 	oneMan := copies(t, 0, "1111m")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(oneMan, copies(t, 0, "234567789p")), manWithWinds(t, 1), manWithWinds(t, 2), manWithWinds(t, 3),
 		},
 		Draws:   copies(t, 0, "5s"),
@@ -326,7 +326,7 @@ func TestTenhou_WhenAClosedKanWasMade_ShouldNotBeScored(t *testing.T) {
 func TestChiihou_WhenTheDealerMadeAClosedKan_ShouldNotBeScored(t *testing.T) {
 	east := copies(t, 0, "1111z")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(east, copies(t, 1, "123456789s")),
 			copies(t, 0, "123456789m1255p"),
 			souWithHonors(t, 2, 0),
@@ -349,7 +349,7 @@ func TestRon_WhenOnTheFirstTurnAfterAClosedKan_ShouldScoreNoFirstTurnYaku(t *tes
 	east := copies(t, 0, "1111z")
 	threePin := tileOf(t, 0, "3p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(east, copies(t, 1, "123456789s")),
 			copies(t, 0, "123456789m1255p"),
 			souWithHonors(t, 2, 0),

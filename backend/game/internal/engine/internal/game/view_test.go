@@ -50,7 +50,7 @@ func discardedTiles(events []play.Emitted) []seatDiscard {
 func hakuRiichiWall(t *testing.T) testkit.StartWall {
 	t.Helper()
 	return testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m123p9s"),
 			junk(t, 1),
 			slices.Concat(copies(t, 2, "1357m2468p135s"), copies(t, 0, "55z")),
@@ -72,7 +72,7 @@ func dealerRiichiOnHaku(t *testing.T) (game.Game, []play.Emitted) {
 
 func kyuushuWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	w := testkit.StartWall{Hands: [tile.SeatCount][]tile.TileID{copies(t, 0, "19m19p19s1234567z")}}
+	w := testkit.StartWall{Hands: [tile.MaxSeats][]tile.TileID{copies(t, 0, "19m19p19s1234567z")}}
 	return wallTiles(t, w, seat(t, 0))
 }
 
@@ -123,7 +123,7 @@ func TestSeatView_ShouldKeepHowEachDiscardFellInTheRivers(t *testing.T) {
 	events = append(events, called...)
 
 	view := g.SeatView(seat(t, 1))
-	var rivers [tile.SeatCount][]play.RiverTile
+	var rivers [tile.MaxSeats][]play.RiverTile
 	for i, player := range view.Record.Players {
 		rivers[i] = player.River
 	}
@@ -132,7 +132,7 @@ func TestSeatView_ShouldKeepHowEachDiscardFellInTheRivers(t *testing.T) {
 		return play.RiverTile{Tile: tileOf(t, first, mpsz), Tsumogiri: tsumogiri, Riichi: riichi}
 	}
 
-	assertEqual(t, "rivers", rivers, [tile.SeatCount][]play.RiverTile{
+	assertEqual(t, "rivers", rivers, [tile.MaxSeats][]play.RiverTile{
 		{river(0, "9s", false, false), river(2, "5z", true, true)},
 		{river(0, "2z", true, false)},
 		{river(0, "3z", true, false), river(2, "1m", false, false)},
@@ -189,7 +189,7 @@ func TestSeatView_WhenARonEndsTheRound_ShouldShowTheEndedRoundAndItsResult(t *te
 	assertEqual(t, "result", view.Record.Result, result)
 	assertEqual(t, "latest discard", view.Record.LatestDiscard, play.Option[tile.Seat]{})
 	assertEqual(t, "decision", view.Decision.OK, false)
-	var scores [tile.SeatCount]int
+	var scores [tile.MaxSeats]int
 	for i, player := range view.Record.Players {
 		scores[i] = player.Score
 	}

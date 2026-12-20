@@ -55,7 +55,7 @@ func (r *Round) Kyuushu(seat tile.Seat) (Transition, play.Option[play.Refusal]) 
 
 func (r *Round) settleDiscard(seat tile.Seat, id tile.TileID, tsumogiri bool, points *Points) Transition {
 	riichi := r.undepositedRiichi.OK && r.undepositedRiichi.Value == seat
-	events := make([]play.Emitted, 0, 1+tile.SeatCount)
+	events := make([]play.Emitted, 0, 1+tile.MaxSeats)
 	events = append(events, toAll(play.Discarded{Seat: seat, Tile: id, Tsumogiri: tsumogiri, Riichi: riichi}))
 	events = append(events, doraRevealed(r.wall.RevealPendingDora())...)
 	if r.isFourWinds() {
@@ -71,7 +71,7 @@ func (r *Round) settleDiscard(seat tile.Seat, id tile.TileID, tsumogiri bool, po
 		return ended(events, result)
 	}
 
-	return r.drawTurn(seat.Next(), events)
+	return r.drawTurn(tile.FourPlayer.Next(seat), events)
 }
 
 func (r *Round) drawTurn(seat tile.Seat, events []play.Emitted) Transition {
@@ -222,11 +222,11 @@ func (r *Round) isFourWinds() bool {
 		total += len(river)
 	}
 
-	if !r.settings().AbortFourWinds || total != tile.SeatCount || r.hasAnyCall() {
+	if !r.settings().AbortFourWinds || total != tile.MaxSeats || r.hasAnyCall() {
 		return false
 	}
 
-	discards := make([]tile.TileID, 0, tile.SeatCount)
+	discards := make([]tile.TileID, 0, tile.MaxSeats)
 	for _, river := range r.rivers {
 		for _, discard := range river {
 			discards = append(discards, discard.Tile)

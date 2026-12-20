@@ -16,13 +16,13 @@ func noten(t *testing.T, first int) []tile.TileID {
 	return copies(t, first, "2345678m2468p68s")
 }
 
-func notenHands(t *testing.T) [tile.SeatCount][]tile.TileID {
+func notenHands(t *testing.T) [tile.MaxSeats][]tile.TileID {
 	t.Helper()
-	return [tile.SeatCount][]tile.TileID{noten(t, 0), noten(t, 1), noten(t, 2), noten(t, 3)}
+	return [tile.MaxSeats][]tile.TileID{noten(t, 0), noten(t, 1), noten(t, 2), noten(t, 3)}
 }
 
 func inSeatOrder(index int) tile.Seat {
-	return tile.Seats()[index%tile.SeatCount]
+	return tile.Seats()[index%tile.MaxSeats]
 }
 
 type forcedDraw struct {
@@ -31,7 +31,7 @@ type forcedDraw struct {
 }
 
 func nagashiWall(
-	t *testing.T, hands [tile.SeatCount][]tile.TileID, forced []forcedDraw, qualifying []tile.Seat,
+	t *testing.T, hands [tile.MaxSeats][]tile.TileID, forced []forcedDraw, qualifying []tile.Seat,
 	seatOfDraw func(int) tile.Seat,
 ) testkit.StartWall {
 	t.Helper()
@@ -61,7 +61,7 @@ func nagashiWall(
 		return last
 	}
 
-	var drawnOnce [tile.SeatCount]bool
+	var drawnOnce [tile.MaxSeats]bool
 	for index := range wall.LiveTilesAtDeal {
 		drawer := seatOfDraw(index)
 		first := !drawnOnce[drawer.Index()]
@@ -127,8 +127,8 @@ func TestNagashiMangan_WhenANonDealerQualifies_ShouldChargeTheDealer4000AndTheOt
 
 	draw := exhaustiveDraw(t, events)
 	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 1)})
-	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{-4000, 8000, -2000, -2000})
-	assertEqual(t, "scores", roundEnded(t, events).Scores, [tile.SeatCount]int{21000, 33000, 23000, 23000})
+	assertEqual(t, "score changes", draw.ScoreChanges, [tile.MaxSeats]int{-4000, 8000, -2000, -2000})
+	assertEqual(t, "scores", roundEnded(t, events).Scores, [tile.MaxSeats]int{21000, 33000, 23000, 23000})
 }
 
 func TestNagashiMangan_WhenTwoSeatsQualify_ShouldNetThePaymentsToAZeroSum(t *testing.T) {
@@ -136,24 +136,24 @@ func TestNagashiMangan_WhenTwoSeatsQualify_ShouldNetThePaymentsToAZeroSum(t *tes
 
 	draw := exhaustiveDraw(t, events)
 	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 0), seat(t, 2)})
-	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{8000, -6000, 4000, -6000})
+	assertEqual(t, "score changes", draw.ScoreChanges, [tile.MaxSeats]int{8000, -6000, 4000, -6000})
 }
 
 func TestNagashiMangan_WhenRiichiSticksAreOnTheTable_ShouldLeaveThemThere(t *testing.T) {
 	events := playedNagashi(t, []tile.Seat{seat(t, 0)}, eastStart(sticksPaidScores(3), 0, 3))
 
 	ended := roundEnded(t, events)
-	assertEqual(t, "scores", ended.Scores, [tile.SeatCount]int{36000, 20000, 20000, 21000})
+	assertEqual(t, "scores", ended.Scores, [tile.MaxSeats]int{36000, 20000, 20000, 21000})
 	assertEqual(t, "riichi sticks", ended.RiichiSticks, 3)
 }
 
 func TestNagashiMangan_WhenHonbaIsOnTheTable_ShouldAddNoBonus(t *testing.T) {
-	scores := [tile.SeatCount]int{25000, 25000, 25000, 25000}
+	scores := [tile.MaxSeats]int{25000, 25000, 25000, 25000}
 	events := playedNagashi(t, []tile.Seat{seat(t, 1)}, eastStart(scores, 5, 0))
 
 	draw := exhaustiveDraw(t, events)
 	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 1)})
-	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{-4000, 8000, -2000, -2000})
+	assertEqual(t, "score changes", draw.ScoreChanges, [tile.MaxSeats]int{-4000, 8000, -2000, -2000})
 }
 
 func TestNagashiMangan_WhenTheSeatCalledAnothersTile_ShouldStillQualify(t *testing.T) {
@@ -162,14 +162,14 @@ func TestNagashiMangan_WhenTheSeatCalledAnothersTile_ShouldStillQualify(t *testi
 	hands[0] = slices.Concat(copies(t, 0, "2345678m246p"), copies(t, 0, "11z"), []tile.TileID{nineMan})
 	forced := []forcedDraw{{1, tileOf(t, 0, "2s")}, {2, tileOf(t, 1, "2s")}, {3, tileOf(t, 2, "1z")}}
 	firstGoAroundThenFromSeatOne := func(index int) tile.Seat {
-		if index < tile.SeatCount {
+		if index < tile.MaxSeats {
 			return inSeatOrder(index)
 		}
 
 		return inSeatOrder(index + 1)
 	}
 	w := nagashiWall(t, hands, forced, []tile.Seat{seat(t, 0)}, firstGoAroundThenFromSeatOne)
-	g, _ := discardDrawn(t, begun(t, w, noStart()), tile.SeatCount)
+	g, _ := discardDrawn(t, begun(t, w, noStart()), tile.MaxSeats)
 	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 0)))
 	g, _ = script(t, g, act(seat(t, 0), firstPon(t, g, seat(t, 0))), act(seat(t, 0), play.DiscardAction(nineMan)))
 
@@ -177,7 +177,7 @@ func TestNagashiMangan_WhenTheSeatCalledAnothersTile_ShouldStillQualify(t *testi
 
 	draw := exhaustiveDraw(t, events)
 	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 0)})
-	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{12000, -4000, -4000, -4000})
+	assertEqual(t, "score changes", draw.ScoreChanges, [tile.MaxSeats]int{12000, -4000, -4000, -4000})
 }
 
 func seatOneDealsAfterSeatZeroTenpaiOnSevenSou(t *testing.T) (testkit.StartWall, play.Option[play.StartPosition]) {
@@ -186,7 +186,7 @@ func seatOneDealsAfterSeatZeroTenpaiOnSevenSou(t *testing.T) (testkit.StartWall,
 	hands[0] = copies(t, 0, "234567m234p5568s")
 	fromSeatOne := func(index int) tile.Seat { return inSeatOrder(index + 1) }
 	w := nagashiWall(t, hands, nil, []tile.Seat{seat(t, 0)}, fromSeatOne)
-	start := testkit.EastStart([tile.SeatCount]int{25000, 25000, 25000, 25000}, 0, 0)
+	start := testkit.EastStart([tile.MaxSeats]int{25000, 25000, 25000, 25000}, 0, 0)
 	start.Dealer, start.RoundNumber = seat(t, 1), 1
 	return w, play.Some(start)
 }
@@ -202,7 +202,7 @@ func TestExhaustiveDraw_WhenOnlyTerminalAndHonorDiscards_ShouldPayNagashiManganO
 	}
 	assertEqual(t, "tenpai hand", draw.Tenpai[0].Hand, copies(t, 0, "234567m234p5568s"))
 	assertEqual(t, "nagashi", nagashiSeats(draw), []tile.Seat{seat(t, 0)})
-	assertEqual(t, "score changes", draw.ScoreChanges, [tile.SeatCount]int{8000, -4000, -2000, -2000})
+	assertEqual(t, "score changes", draw.ScoreChanges, [tile.MaxSeats]int{8000, -4000, -2000, -2000})
 	assertEqual(t, "seat 0 score", roundEnded(t, events).Scores[0], 33000)
 }
 

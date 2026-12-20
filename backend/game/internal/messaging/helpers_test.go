@@ -98,7 +98,7 @@ func intArray(ns ...int) wire.Array {
 }
 
 func testRoster() messaging.Roster {
-	return messaging.Roster{GameID: "game1", Names: [tile.SeatCount]string{"Alice", "Bob", "Charlie", "Dave"}}
+	return messaging.Roster{GameID: "game1", Names: [tile.MaxSeats]string{"Alice", "Bob", "Charlie", "Dave"}}
 }
 
 func timerSettings() messaging.TimerSettings {

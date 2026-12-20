@@ -33,7 +33,7 @@ func seeded(t *testing.T) play.WallSource {
 func stagedWall(t *testing.T) testkit.StartWall {
 	t.Helper()
 	return testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			ids(t, 0, 4, 8, 12, 36, 40, 44, 48, 72, 76, 80, 84, 108),
 			ids(t, 1, 5, 9, 13, 37, 41, 45, 49, 73, 77, 81, 85, 112),
 			ids(t, 2, 6, 10, 14, 38, 42, 46, 50, 74, 78, 82, 86, 116),
@@ -59,7 +59,7 @@ func TestNew_WhenTheWallIsFixed_ShouldDealSeatZeroAndAnnounceEveryHand(t *testin
 		want = append(want, play.Emitted{To: play.ToSeat(s), Event: play.RoundStarted{
 			Seat:           s,
 			Header:         header,
-			Scores:         [tile.SeatCount]int{25000, 25000, 25000, 25000},
+			Scores:         [tile.MaxSeats]int{25000, 25000, 25000, 25000},
 			Hand:           g.Hand(s)[:wall.StartingHandSize],
 			DoraIndicators: ids(t, 124),
 			LiveTiles:      70,
@@ -88,7 +88,7 @@ func TestNew_WhenSeeded_ShouldTakeTheFirstDealerAndTheRoundZeroWallFromTheSeed(t
 
 func TestNew_WhenSeededWithAStartPosition_ShouldDealThatRoundsWall(t *testing.T) {
 	start := play.StartPosition{
-		Scores:       [tile.SeatCount]int{30000, 19000, 25000, 24000},
+		Scores:       [tile.MaxSeats]int{30000, 19000, 25000, 24000},
 		Honba:        1,
 		RiichiSticks: 2,
 		Dealer:       seat(t, 1),
@@ -115,7 +115,7 @@ func TestNew_WhenSeededWithAStartPosition_ShouldDealThatRoundsWall(t *testing.T)
 
 func TestNew_WhenTheWallIsFixedWithAStartPosition_ShouldDealTheStagedHandsFromItsDealer(t *testing.T) {
 	start := play.StartPosition{
-		Scores: [tile.SeatCount]int{25000, 25000, 25000, 25000}, Dealer: seat(t, 2), Wind: tile.West, RoundNumber: 9,
+		Scores: [tile.MaxSeats]int{25000, 25000, 25000, 25000}, Dealer: seat(t, 2), Wind: tile.West, RoundNumber: 9,
 	}
 	w := stagedWall(t)
 
@@ -144,12 +144,12 @@ func TestNew_WhenNoWallSourceIsGiven_ShouldRefuseItAsNoFixedWall(t *testing.T) {
 	}
 }
 
-func startError(t *testing.T, scores [tile.SeatCount]int, riichiSticks int, wind tile.Wind) error {
+func startError(t *testing.T, scores [tile.MaxSeats]int, riichiSticks int, wind tile.Wind) error {
 	t.Helper()
 	return startErrorUnder(t, play.RulesetTenhou, scores, riichiSticks, wind)
 }
 
-func startErrorUnder(t *testing.T, ruleset play.Ruleset, scores [tile.SeatCount]int, riichiSticks int, wind tile.Wind) error {
+func startErrorUnder(t *testing.T, ruleset play.Ruleset, scores [tile.MaxSeats]int, riichiSticks int, wind tile.Wind) error {
 	t.Helper()
 	start := play.StartPosition{Scores: scores, RiichiSticks: riichiSticks, Dealer: seat(t, 0), Wind: wind}
 	_, _, err := game.New(ruleset, seeded(t), play.Some(start))
@@ -157,14 +157,14 @@ func startErrorUnder(t *testing.T, ruleset play.Ruleset, scores [tile.SeatCount]
 }
 
 func TestNew_WhenAStartScoreIsOffTheHundreds_ShouldRefuseIt(t *testing.T) {
-	err := startError(t, [tile.SeatCount]int{25000, 25050, 24950, 25000}, 0, tile.East)
+	err := startError(t, [tile.MaxSeats]int{25000, 25050, 24950, 25000}, 0, tile.East)
 	if !errors.Is(err, game.StartScoreOffHundredsError{Seat: seat(t, 1)}) {
 		t.Errorf("error = %v, want StartScoreOffHundredsError of seat 1", err)
 	}
 }
 
 func TestNew_WhenAStartScoreIsBelowTheTobiThreshold_ShouldRefuseIt(t *testing.T) {
-	err := startError(t, [tile.SeatCount]int{50100, 25000, 25000, -100}, 0, tile.East)
+	err := startError(t, [tile.MaxSeats]int{50100, 25000, 25000, -100}, 0, tile.East)
 	if !errors.Is(err, game.StartScoreBelowTobiError{Seat: seat(t, 3)}) {
 		t.Errorf("error = %v, want StartScoreBelowTobiError of seat 3", err)
 	}
@@ -173,12 +173,12 @@ func TestNew_WhenAStartScoreIsBelowTheTobiThreshold_ShouldRefuseIt(t *testing.T)
 func TestNew_WhenStartPointsAreOffTheTableTotal_ShouldRefuseThem(t *testing.T) {
 	for _, c := range []struct {
 		name         string
-		scores       [tile.SeatCount]int
+		scores       [tile.MaxSeats]int
 		riichiSticks int
 		found        int
 	}{
-		{name: "a riichi stick too many", scores: [tile.SeatCount]int{25000, 25000, 25000, 25000}, riichiSticks: 1, found: 101000},
-		{name: "scores over the total", scores: [tile.SeatCount]int{40000, 30000, 30000, 20000}, riichiSticks: 0, found: 120000},
+		{name: "a riichi stick too many", scores: [tile.MaxSeats]int{25000, 25000, 25000, 25000}, riichiSticks: 1, found: 101000},
+		{name: "scores over the total", scores: [tile.MaxSeats]int{40000, 30000, 30000, 20000}, riichiSticks: 0, found: 120000},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			err := startError(t, c.scores, c.riichiSticks, tile.South)
@@ -193,11 +193,11 @@ func TestNew_WhenStartPointsOverflow_ShouldReportTheTotalSaturated(t *testing.T)
 	largest := math.MaxInt - math.MaxInt%100
 	for _, c := range []struct {
 		name         string
-		scores       [tile.SeatCount]int
+		scores       [tile.MaxSeats]int
 		riichiSticks int
 	}{
-		{name: "scores overflow", scores: [tile.SeatCount]int{largest, largest, 0, 0}, riichiSticks: 0},
-		{name: "sticks overflow", scores: [tile.SeatCount]int{0, 0, 0, 100000}, riichiSticks: math.MaxInt / 10},
+		{name: "scores overflow", scores: [tile.MaxSeats]int{largest, largest, 0, 0}, riichiSticks: 0},
+		{name: "sticks overflow", scores: [tile.MaxSeats]int{0, 0, 0, 100000}, riichiSticks: math.MaxInt / 10},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			err := startError(t, c.scores, c.riichiSticks, tile.East)
@@ -209,7 +209,7 @@ func TestNew_WhenStartPointsOverflow_ShouldReportTheTotalSaturated(t *testing.T)
 }
 
 func TestNew_WhenTheHonbaCountIsNegative_ShouldRefuseIt(t *testing.T) {
-	start := play.StartPosition{Scores: [tile.SeatCount]int{25000, 25000, 25000, 25000}, Honba: -1}
+	start := play.StartPosition{Scores: [tile.MaxSeats]int{25000, 25000, 25000, 25000}, Honba: -1}
 
 	_, _, err := game.New(play.RulesetTenhou, seeded(t), play.Some(start))
 	if !errors.Is(err, game.NegativeStartCountError{}) {
@@ -219,14 +219,14 @@ func TestNew_WhenTheHonbaCountIsNegative_ShouldRefuseIt(t *testing.T) {
 
 func TestNew_WhenTheStartIsInNorthOrPastIt_ShouldRefuseIt(t *testing.T) {
 	for _, wind := range []tile.Wind{tile.North, tile.North + 1} {
-		if err := startError(t, [tile.SeatCount]int{25000, 25000, 25000, 25000}, 0, wind); !errors.Is(err, game.StartInNorthError{}) {
+		if err := startError(t, [tile.MaxSeats]int{25000, 25000, 25000, 25000}, 0, wind); !errors.Is(err, game.StartInNorthError{}) {
 			t.Errorf("wind %d error = %v, want StartInNorthError", wind, err)
 		}
 	}
 }
 
 func TestNew_WhenTheRulesetPlaysNoWestRound_ShouldRefuseAWestStart(t *testing.T) {
-	err := startErrorUnder(t, play.RulesetRRC, [tile.SeatCount]int{30000, 30000, 30000, 30000}, 0, tile.West)
+	err := startErrorUnder(t, play.RulesetRRC, [tile.MaxSeats]int{30000, 30000, 30000, 30000}, 0, tile.West)
 	if !errors.Is(err, game.StartInWestError{}) {
 		t.Errorf("error = %v, want StartInWestError", err)
 	}
@@ -234,13 +234,13 @@ func TestNew_WhenTheRulesetPlaysNoWestRound_ShouldRefuseAWestStart(t *testing.T)
 
 func TestNew_WhenANoBustStartSumsPastTheIntRangeOnTheWay_ShouldStillAddUpTheTable(t *testing.T) {
 	huge := math.MaxInt - math.MaxInt%100
-	if err := startErrorUnder(t, play.RulesetRRC, [tile.SeatCount]int{huge, 120000, -huge, 0}, 0, tile.South); err != nil {
+	if err := startErrorUnder(t, play.RulesetRRC, [tile.MaxSeats]int{huge, 120000, -huge, 0}, 0, tile.South); err != nil {
 		t.Errorf("error = %v, want none", err)
 	}
 }
 
 func TestNew_WhenTheStartHasSticksPaidFromTheScoresAndASeatAtZero_ShouldTakeIt(t *testing.T) {
-	if err := startError(t, [tile.SeatCount]int{49000, 25000, 24000, 0}, 2, tile.West); err != nil {
+	if err := startError(t, [tile.MaxSeats]int{49000, 25000, 24000, 0}, 2, tile.West); err != nil {
 		t.Errorf("error = %v, want none", err)
 	}
 }

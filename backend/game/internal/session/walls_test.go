@@ -12,9 +12,9 @@ const (
 	handSize       = 13
 	dealBlocks     = 3
 	dealBlockSize  = 4
-	dealRoundSize  = tile.SeatCount * dealBlockSize
+	dealRoundSize  = tile.MaxSeats * dealBlockSize
 	finalDealStart = dealBlocks * dealRoundSize
-	firstDrawSlot  = tile.SeatCount * handSize
+	firstDrawSlot  = tile.MaxSeats * handSize
 )
 
 func copies(t *testing.T, first int, mpsz string) []tile.TileID {
@@ -48,7 +48,7 @@ func dealSlot(offset, i int) int {
 	return finalDealStart + offset
 }
 
-func fixedWall(t *testing.T, hands [tile.SeatCount][]tile.TileID, draws []tile.TileID) [tile.TileIDCount]tile.TileID {
+func fixedWall(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.TileID) [tile.TileIDCount]tile.TileID {
 	t.Helper()
 	var slots [tile.TileIDCount]tile.TileID
 	var filled [tile.TileIDCount]bool
@@ -100,7 +100,7 @@ func junkHand(t *testing.T, first int) []tile.TileID {
 
 func doubleRonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	return fixedWall(t, [tile.SeatCount][]tile.TileID{
+	return fixedWall(t, [tile.MaxSeats][]tile.TileID{
 		junkHand(t, 2),
 		copies(t, 0, "123456789m123p5s"),
 		copies(t, 1, "123456789p111z5s"),
@@ -120,7 +120,7 @@ func chiAndPonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 
 func ronAndPonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	return fixedWall(t, [tile.SeatCount][]tile.TileID{
+	return fixedWall(t, [tile.MaxSeats][]tile.TileID{
 		junkHand(t, 2),
 		copies(t, 0, "123456789m123p5s"),
 		copies(t, 1, "1357m2468p55s79s6z"),

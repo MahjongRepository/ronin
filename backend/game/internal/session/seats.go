@@ -146,7 +146,7 @@ func (g *game) resync(conn Connection) error {
 
 func (g *game) sendSeatState(p *participant, conn Connection) error {
 	view := g.shownView(p.seat)
-	var standIns [tile.SeatCount]play.Option[wire.SeatControlReason]
+	var standIns [tile.MaxSeats]play.Option[wire.SeatControlReason]
 	for _, other := range g.participants {
 		standIns[other.seat.Index()] = other.standIn
 	}

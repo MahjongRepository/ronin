@@ -92,11 +92,11 @@ func tilesOf(ids []tile.TileID, aka tile.AkaDora) []tile.Tile {
 func TsumoScoreChanges(
 	winner, dealer tile.Seat, payment play.Payment, honba, riichiSticks int, pao play.Option[tile.Seat],
 	ruleset play.Ruleset,
-) [tile.SeatCount]int {
+) [tile.MaxSeats]int {
 	settings := rules.Of(ruleset)
 	dealerShare, nonDealerShare := tsumoShares(payment, winner == dealer)
 	honbaPerPayer := score.HonbaBonus(score.WinTsumo, honba, settings.HonbaValue)
-	var changes [tile.SeatCount]int
+	var changes [tile.MaxSeats]int
 	for _, payer := range tile.Seats() {
 		if payer == winner {
 			continue
@@ -197,7 +197,7 @@ func (e MisfitWinError) Error() string {
 func RonScoreChanges(
 	winner, discarder tile.Seat, payment play.Payment, honba, riichiSticks int, pao play.Option[tile.Seat],
 	ruleset play.Ruleset,
-) [tile.SeatCount]int {
+) [tile.MaxSeats]int {
 	settings := rules.Of(ruleset)
 	ron, ok := payment.(play.RonPayment)
 	if !ok {
@@ -206,7 +206,7 @@ func RonScoreChanges(
 
 	handPoints, honbaPoints := ron.Discarder, score.HonbaBonus(score.WinRon, honba, settings.HonbaValue)
 
-	var changes [tile.SeatCount]int
+	var changes [tile.MaxSeats]int
 	switch {
 	case pao.OK && pao.Value != discarder && settings.PaoHonbaFromDiscarder:
 		liableHalf := handPoints / 2

@@ -9,7 +9,8 @@ import (
 const ScoreDivisor = 100
 
 const (
-	seatTileSpace = tile.SeatCount * tile.TileIDCount
+	packedSeats   = tile.MaxSeats
+	seatTileSpace = packedSeats * tile.TileIDCount
 	discardFlags  = 4
 	tsumogiriFlag = 1
 	riichiFlag    = 2

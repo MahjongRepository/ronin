@@ -29,7 +29,7 @@ func noFuritenChange() []play.FuritenChanged {
 func furitenStartWall(t *testing.T) testkit.StartWall {
 	t.Helper()
 	dealer := slices.Concat(copies(t, 3, "3p"), copies(t, 1, "1234567z"), copies(t, 2, "12z"), copies(t, 3, "246s"))
-	return testkit.StartWall{Hands: [tile.SeatCount][]tile.TileID{
+	return testkit.StartWall{Hands: [tile.MaxSeats][]tile.TileID{
 		dealer, copies(t, 0, "123456789p11s45m"), copies(t, 1, "123456789p2468s"), copies(t, 2, "123456789p3579s"),
 	}}
 }
@@ -183,7 +183,7 @@ func riichiSeatWaitingOnThreePin(t *testing.T, history threePinHistory) game.Gam
 	}
 
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 2, "3p"), copies(t, 0, "123456789s"), copies(t, 1, "123z")),
 			copies(t, 0, "123456789m1255p"),
 			slices.Concat(copies(t, 3, "3p"), copies(t, 1, "123456789s"), copies(t, 2, "123z")),
@@ -193,7 +193,7 @@ func riichiSeatWaitingOnThreePin(t *testing.T, history threePinHistory) game.Gam
 	}
 	g, _ := discardDrawn(t, begun(t, w, noStart()), 1)
 	if discardsTheWaitFirst {
-		g, _ = discardDrawn(t, g, tile.SeatCount)
+		g, _ = discardDrawn(t, g, tile.MaxSeats)
 	}
 
 	g, _ = script(t, g, act(seat(t, 1), play.RiichiAction(riichiDiscard)))
@@ -229,7 +229,7 @@ func TestRiichiFuriten_WhenTheRiichiSeatPassesTheWinningTile_ShouldBlockRonForTh
 func TestTemporaryFuriten_WhenAWinningTileWithoutYakuPasses_ShouldBlockRonUntilTheOwnDiscard(t *testing.T) {
 	threeManWithoutYaku, sixManWithIttsu, laterSixManWithIttsu := tileOf(t, 1, "3m"), tileOf(t, 1, "6m"), tileOf(t, 2, "6m")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 1, "12345678p9s"), copies(t, 2, "1234z")),
 			slices.Concat(copies(t, 0, "12345789m9p22s"), copies(t, 1, "9p"), copies(t, 2, "9p")),
 			copies(t, 0, "13456789s12345z"),
@@ -260,7 +260,7 @@ func TestTemporaryFuriten_WhenAWinningTileWithoutYakuPasses_ShouldBlockRonUntilT
 func ittsuSeatPassesThreeManThenSeatThreeDiscards(t *testing.T, seatThreeDraw tile.TileID, laterDraws []tile.TileID) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 1, "123456789s19m19p"),
 			copies(t, 0, "123456789p45m55z"),
 			slices.Concat(copies(t, 2, "123456789s"), copies(t, 0, "3m77z1z")),

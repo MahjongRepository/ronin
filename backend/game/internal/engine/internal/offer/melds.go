@@ -24,7 +24,7 @@ const (
 // meld.DuplicateTileError for the first tile id held twice in hand.
 func checkedMeldOffers(
 	hand []tile.TileID, inRiichi bool, seat, from tile.Seat, discard tile.TileID,
-	kans [tile.SeatCount]int, liveTiles int, ruleset play.Ruleset,
+	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
 ) ([]play.Action, error) {
 	if err := meld.CheckHandInput(hand, nil); err != nil {
 		return nil, err
@@ -35,7 +35,7 @@ func checkedMeldOffers(
 
 func MeldOffers(
 	hand []tile.TileID, inRiichi bool, seat, from tile.Seat, discard tile.TileID,
-	kans [tile.SeatCount]int, liveTiles int, ruleset play.Ruleset,
+	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
 ) []play.Action {
 	if seat == from || liveTiles == 0 || IsFourKans(kans, ruleset) {
 		return nil
@@ -47,7 +47,7 @@ func MeldOffers(
 
 	var chiBuffer [maxChiOptions][2]tile.TileID
 	chis := chiBuffer[:0]
-	if seat.Kamicha() == from {
+	if tile.FourPlayer.Kamicha(seat) == from {
 		chis = appendChiOptions(chis, hand, inRiichi, discard, aka)
 	}
 

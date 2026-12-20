@@ -20,7 +20,7 @@ type Ruleset struct {
 	Agariyame             bool // the last hand's dealer, leading after a win or tenpai, ends the game instead of repeating
 	WestRound             bool
 
-	Uma                         [tile.SeatCount]int // placement bonus
+	Uma                         [tile.MaxSeats]int // placement bonus
 	LeftoverRiichiSticksToFirst bool
 	SplitTiedPlaces             bool
 	RoundFinalPoints            bool

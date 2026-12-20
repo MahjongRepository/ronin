@@ -98,14 +98,14 @@ func TestIsKeishikiTenpai_WhenCopiesOfTheWaitRemainElsewhere_ShouldBeTrue(t *tes
 func TestNotenPayments_ShouldSplitThePenaltyBetweenNotenAndTenpaiSeats(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		tenpai [tile.SeatCount]bool
-		want   [tile.SeatCount]int
+		tenpai [tile.MaxSeats]bool
+		want   [tile.MaxSeats]int
 	}{
-		{"nobody tenpai", [tile.SeatCount]bool{}, [tile.SeatCount]int{}},
-		{"one tenpai", [tile.SeatCount]bool{false, true, false, false}, [tile.SeatCount]int{-1000, 3000, -1000, -1000}},
-		{"two tenpai", [tile.SeatCount]bool{true, true, false, false}, [tile.SeatCount]int{1500, 1500, -1500, -1500}},
-		{"three tenpai", [tile.SeatCount]bool{true, true, true, false}, [tile.SeatCount]int{1000, 1000, 1000, -3000}},
-		{"all tenpai", [tile.SeatCount]bool{true, true, true, true}, [tile.SeatCount]int{}},
+		{"nobody tenpai", [tile.MaxSeats]bool{}, [tile.MaxSeats]int{}},
+		{"one tenpai", [tile.MaxSeats]bool{false, true, false, false}, [tile.MaxSeats]int{-1000, 3000, -1000, -1000}},
+		{"two tenpai", [tile.MaxSeats]bool{true, true, false, false}, [tile.MaxSeats]int{1500, 1500, -1500, -1500}},
+		{"three tenpai", [tile.MaxSeats]bool{true, true, true, false}, [tile.MaxSeats]int{1000, 1000, 1000, -3000}},
+		{"all tenpai", [tile.MaxSeats]bool{true, true, true, true}, [tile.MaxSeats]int{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := notenPayments(tc.tenpai); got != tc.want {
@@ -117,7 +117,7 @@ func TestNotenPayments_ShouldSplitThePenaltyBetweenNotenAndTenpaiSeats(t *testin
 
 func ronOnly(t *testing.T, from tile.Seat, ronCallers ...tile.Seat) CallPrompt {
 	t.Helper()
-	return newCallPrompt(id(t, 0), from, ronCallers, [tile.SeatCount][]play.Action{})
+	return newCallPrompt(id(t, 0), from, ronCallers, [tile.MaxSeats][]play.Action{})
 }
 
 func TestNewCallPrompt_ShouldOrderRonCallersFromTheDiscarderAndAwaitThemInSeatOrder(t *testing.T) {
@@ -152,7 +152,7 @@ func TestDeclaredRons_ShouldListTheClosestCallerFirstWhateverTheAnswerOrder(t *t
 func TestOffers_ShouldListRonThenTheMeldsThenPassAndAwaitMeldCallersToo(t *testing.T) {
 	chi := play.ChiAction([2]tile.TileID{id(t, 4), id(t, 8)})
 	pon := play.PonAction([2]tile.TileID{id(t, 1), id(t, 2)})
-	var meldOffers [tile.SeatCount][]play.Action
+	var meldOffers [tile.MaxSeats][]play.Action
 	meldOffers[1] = []play.Action{pon, chi}
 	meldOffers[3] = []play.Action{pon}
 

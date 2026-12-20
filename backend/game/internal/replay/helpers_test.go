@@ -28,7 +28,7 @@ const (
 	maxTraceLine        = 1 << 20
 )
 
-var testRoster = messaging.Roster{GameID: "game-0001", Names: [tile.SeatCount]string{"Alice", "Bob", "Charlie", "Diana"}}
+var testRoster = messaging.Roster{GameID: "game-0001", Names: [tile.MaxSeats]string{"Alice", "Bob", "Charlie", "Diana"}}
 
 type traceHeader struct {
 	Game   string  `json:"game"`

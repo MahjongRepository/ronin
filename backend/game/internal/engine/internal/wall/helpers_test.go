@@ -77,7 +77,7 @@ func orderedWall(t *testing.T) wall.Wall {
 	return w
 }
 
-func dealtTiles(hands [tile.SeatCount][wall.StartingHandSize]tile.TileID) []tile.TileID {
+func dealtTiles(hands [tile.MaxSeats][wall.StartingHandSize]tile.TileID) []tile.TileID {
 	var dealt []tile.TileID
 	for _, hand := range hands {
 		dealt = append(dealt, hand[:]...)

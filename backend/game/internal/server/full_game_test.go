@@ -71,7 +71,7 @@ func readFullGameScript(tb testing.TB) fullGameScript {
 	}
 
 	permutation := engine.SeatPermutation(loaded.Seed)
-	names := make([]string, tile.SeatCount)
+	names := make([]string, tile.MaxSeats)
 	players := map[tile.Seat]int{}
 	for i, seat := range permutation {
 		names[i] = loaded.Names[seat.Index()]

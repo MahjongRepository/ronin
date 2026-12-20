@@ -29,7 +29,7 @@ func fullGameFixture() (recording, error) {
 		return recording{}, fmt.Errorf("full_game: parse seed %s: %w", seedHex, err)
 	}
 
-	roster := messaging.Roster{GameID: fullGameID, Names: [tile.SeatCount]string{"Wanjirou", "Ojisan", "Ichihime", "Akagi"}}
+	roster := messaging.Roster{GameID: fullGameID, Names: [tile.MaxSeats]string{"Wanjirou", "Ojisan", "Ichihime", "Akagi"}}
 	want := endsInGame(result(wire.ResultExhaustiveDraw))
 	return playPolicyGame("full_game", seed, roster, defaultPolicy, want)
 }

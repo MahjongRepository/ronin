@@ -15,10 +15,10 @@ const (
 	handSize       = 13
 	liveWallSize   = tile.TileIDCount - deadWallSize
 	deadWallSize   = 14
-	firstDrawSlot  = tile.SeatCount * handSize
+	firstDrawSlot  = tile.MaxSeats * handSize
 	dealBlocks     = 3
 	dealBlockSize  = 4
-	dealRoundSize  = tile.SeatCount * dealBlockSize
+	dealRoundSize  = tile.MaxSeats * dealBlockSize
 	finalDealStart = dealBlocks * dealRoundSize
 	firstUraSlot   = 9
 	maxRinshan     = 4
@@ -43,7 +43,7 @@ type stagedDraw struct {
 }
 
 type stagedWall struct {
-	hands   [tile.SeatCount][]tile.TileID
+	hands   [tile.MaxSeats][]tile.TileID
 	draws   []stagedDraw
 	rinshan []tile.TileID
 	ura     []tile.TileID
@@ -69,7 +69,7 @@ func (w stagedWall) tiles() ([tile.TileIDCount]tile.TileID, error) {
 	placed := map[int]tile.TileID{}
 	for _, seat := range tile.Seats() {
 		for i, id := range w.hands[seat.Index()] {
-			placed[dealSlot(seat.DistanceFrom(w.dealer), i)] = id
+			placed[dealSlot(tile.FourPlayer.Distance(seat, w.dealer), i)] = id
 		}
 	}
 
@@ -166,14 +166,14 @@ func (d fillerDealers) of(roundNumber uint32, lastStaged tile.Seat) tile.Seat {
 
 const (
 	stacksPerSeat  = 17
-	totalStacks    = tile.SeatCount * stacksPerSeat
+	totalStacks    = tile.MaxSeats * stacksPerSeat
 	deadWallStacks = deadWallSize / 2
 )
 
 func seededWall(seed engine.Seed, roundNumber uint32, dealer tile.Seat) [tile.TileIDCount]tile.TileID {
 	shuffled, dice := engine.RoundWall(seed, roundNumber)
 	diceSum := dice.Sum()
-	target := (dealer.Index() + diceSum - 1) % tile.SeatCount
+	target := (dealer.Index() + diceSum - 1) % tile.MaxSeats
 	start := ((target+1)*stacksPerSeat - diceSum) % totalStacks
 
 	var tiles [tile.TileIDCount]tile.TileID

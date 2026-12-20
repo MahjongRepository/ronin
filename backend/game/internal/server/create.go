@@ -16,7 +16,7 @@ import (
 
 const (
 	defaultAIPlayers = 3
-	maxAIPlayers     = tile.SeatCount - 1
+	maxAIPlayers     = tile.MaxSeats - 1
 	maxNameLength    = 50
 	maxUserIDLength  = 100
 	maxTicketLength  = 2000
@@ -54,7 +54,7 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 	}
 
 	players, ok := playersOf(fields["players"])
-	if !ok || len(players) != tile.SeatCount-aiPlayers || !unique(players) {
+	if !ok || len(players) != tile.MaxSeats-aiPlayers || !unique(players) {
 		return createGameRequest{}, false
 	}
 
@@ -196,7 +196,7 @@ func playersOf(raw json.RawMessage) ([]session.PlayerSpec, bool) {
 
 	var items []json.RawMessage
 	err := json.Unmarshal(raw, &items)
-	if err != nil || len(items) == 0 || len(items) > tile.SeatCount {
+	if err != nil || len(items) == 0 || len(items) > tile.MaxSeats {
 		return nil, false
 	}
 

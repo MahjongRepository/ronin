@@ -18,7 +18,7 @@ import (
 const scoreStep = 100
 
 func tablePoints(ruleset rules.Ruleset) int {
-	return ruleset.StartingScore * tile.SeatCount
+	return ruleset.StartingScore * tile.MaxSeats
 }
 
 type walls struct {
@@ -93,7 +93,7 @@ func New(
 
 	at := start.Value
 	if !start.OK {
-		at = play.StartPosition{Scores: [tile.SeatCount]int{
+		at = play.StartPosition{Scores: [tile.MaxSeats]int{
 			settings.StartingScore, settings.StartingScore, settings.StartingScore, settings.StartingScore,
 		}, Dealer: g.firstDealer}
 	}
@@ -102,7 +102,7 @@ func New(
 		roundNumber:   at.RoundNumber,
 		dealer:        at.Dealer,
 		wind:          at.Wind,
-		uniqueDealers: uniqueDealersAt(at.Wind, at.Dealer.DistanceFrom(g.firstDealer)+1),
+		uniqueDealers: uniqueDealersAt(at.Wind, tile.FourPlayer.Distance(at.Dealer, g.firstDealer)+1),
 		honba:         at.Honba,
 	}
 	w, ok := g.walls.wallFor(p)
@@ -187,7 +187,7 @@ func (g *Game) deal(p position, w wall.Wall) {
 	g.header = play.RoundHeader{
 		RoundNumber:  p.roundNumber,
 		Wind:         p.wind,
-		RoundInWind:  p.dealer.DistanceFrom(g.firstDealer) + 1,
+		RoundInWind:  tile.FourPlayer.Distance(p.dealer, g.firstDealer) + 1,
 		Dealer:       p.dealer,
 		Honba:        p.honba,
 		RiichiSticks: g.points.RiichiSticks(),
@@ -202,7 +202,7 @@ func (g *Game) deal(p position, w wall.Wall) {
 
 func (g *Game) roundStartedEvents() []play.Emitted {
 	w := g.round.Wall()
-	events := make([]play.Emitted, 0, tile.SeatCount)
+	events := make([]play.Emitted, 0, tile.MaxSeats)
 	for _, seat := range tile.Seats() {
 		events = append(events, toSeat(seat, play.RoundStarted{
 			Seat:           seat,
@@ -474,7 +474,7 @@ func (g Game) SeatView(seat tile.Seat) play.SeatView {
 		latestDiscard = play.Option[tile.Seat]{}
 	}
 
-	var players [tile.SeatCount]play.PublicSeat
+	var players [tile.MaxSeats]play.PublicSeat
 	for _, player := range tile.Seats() {
 		players[player.Index()] = play.PublicSeat{
 			Seat:        player,
@@ -551,7 +551,7 @@ func (g Game) CheckInvariants() error {
 	}
 }
 
-func ranksFromFirst(sortedPlaces [tile.SeatCount]int, tiesShare bool) bool {
+func ranksFromFirst(sortedPlaces [tile.MaxSeats]int, tiesShare bool) bool {
 	for i, place := range sortedPlaces {
 		sharesTheOneBefore := tiesShare && i > 0 && place == sortedPlaces[i-1]
 		if place != i+1 && !sharesTheOneBefore {
@@ -573,7 +573,7 @@ func (g Game) Header() play.RoundHeader {
 }
 
 // Scores returns the scores by seat; once the game is over, the final ones.
-func (g Game) Scores() [tile.SeatCount]int {
+func (g Game) Scores() [tile.MaxSeats]int {
 	return g.points.Scores()
 }
 

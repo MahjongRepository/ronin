@@ -31,7 +31,7 @@ func selfPlayAgents(game uint64) agents {
 	for i := range seated {
 		at := uint64(i)
 		if game>>at&1 == 0 {
-			seated[i] = newRandomLegal(game*tile.SeatCount + at)
+			seated[i] = newRandomLegal(game*tile.MaxSeats + at)
 		} else {
 			seated[i] = tsumogiri{}
 		}

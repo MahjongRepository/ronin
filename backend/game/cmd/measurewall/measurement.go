@@ -37,23 +37,23 @@ func abs(n int) int {
 
 func firstDealerProbabilities() []float64 {
 	sums := diceSumProbabilities()
-	counts := make([]float64, tile.SeatCount)
+	counts := make([]float64, tile.MaxSeats)
 	for first := lowestSum; first <= highestSum; first++ {
 		for second := lowestSum; second <= highestSum; second++ {
-			temporary := (first - 1) % tile.SeatCount
-			counts[(temporary+second-1)%tile.SeatCount] += sums[first-lowestSum] * sums[second-lowestSum]
+			temporary := (first - 1) % tile.MaxSeats
+			counts[(temporary+second-1)%tile.MaxSeats] += sums[first-lowestSum] * sums[second-lowestSum]
 		}
 	}
 
 	return counts
 }
 
-func seatPermutationIndex(seats [tile.SeatCount]int) int {
-	remaining := identity(tile.SeatCount)
+func seatPermutationIndex(seats [tile.MaxSeats]int) int {
+	remaining := identity(tile.MaxSeats)
 	index := 0
 	for i, seat := range seats {
 		position := slices.Index(remaining, seat)
-		index = index*(tile.SeatCount-i) + position
+		index = index*(tile.MaxSeats-i) + position
 		remaining = slices.Delete(remaining, position, position+1)
 	}
 
@@ -70,7 +70,7 @@ func shantenLabels(lowest int) []string {
 }
 
 func seatShantenStats() []*meanStat {
-	stats := make([]*meanStat, tile.SeatCount)
+	stats := make([]*meanStat, tile.MaxSeats)
 	for offset := range stats {
 		stats[offset] = newMeanStat("mean shanten of 13-tile hands, seat " + strconv.Itoa(offset) + " after the dealer")
 	}
@@ -80,7 +80,7 @@ func seatShantenStats() []*meanStat {
 
 type gameAccumulator struct {
 	adjacent, pairs, honors, reds, shanten13, shanten14, sameID, sameType []int
-	seatShanten                                                           [tile.SeatCount][]int
+	seatShanten                                                           [tile.MaxSeats][]int
 }
 
 type report struct {
@@ -137,7 +137,7 @@ func newMeasurement() *measurement {
 		dealtTypeBySeat: newSampledCellFamily(
 			"tile type among the dealt 13, by seat after the dealer",
 			uniform(tile.KindCount),
-			tile.SeatCount,
+			tile.MaxSeats,
 			float64(tile.TileIDCount-handSize)/float64(tile.TileIDCount-1),
 		),
 		doraType:         newCellFamily("first dora indicator type", uniform(tile.KindCount), 1),
@@ -146,7 +146,7 @@ func newMeasurement() *measurement {
 		breakSums:        newCellFamily("wall-break dice sum (triangular)", diceSumProbabilities(), 1),
 		dealerFaces:      newCellFamily("first-dealer dice faces, by roll and die", uniform(dieFaces), 4),
 		firstDealer:      newCellFamily("first dealer seat (two-roll rule)", firstDealerProbabilities(), 1),
-		dealerInputIndex: newCellFamily("first dealer among the input players", uniform(tile.SeatCount), 1),
+		dealerInputIndex: newCellFamily("first dealer among the input players", uniform(tile.MaxSeats), 1),
 		seatPermutation:  newCellFamily("seat permutation", uniform(permutations), 1),
 		adjacentTypes:    newExpectedMeanStat("adjacent equal types per wall", expectedPairs),
 		handPairs: newExpectedMeanStat(
@@ -198,9 +198,9 @@ func (m *measurement) observeEngine(game gameSample) error {
 }
 
 func (m *measurement) observeControl(rounds []controlRound) error {
-	var bySeat [tile.SeatCount][]int
+	var bySeat [tile.MaxSeats][]int
 	var all, shanten14 []int
-	for seat := range tile.SeatCount {
+	for seat := range tile.MaxSeats {
 		for _, sample := range rounds {
 			value, err := controlShanten(sample.hands[seat])
 			if err != nil {
@@ -321,8 +321,8 @@ func (m *measurement) comparisons() []comparison {
 		}
 	}
 
-	threshold := warnThreshold(tile.SeatCount)
-	for seat := range tile.SeatCount {
+	threshold := warnThreshold(tile.MaxSeats)
+	for seat := range tile.MaxSeats {
 		out = append(out, compare(m.engineSeatShanten[seat].summary(), m.controlSeatShanten[seat].summary(), threshold))
 	}
 
@@ -361,7 +361,7 @@ func (m *measurement) observePositions(sample roundSample, acc *gameAccumulator)
 }
 
 func (m *measurement) observeHands(sample roundSample, acc *gameAccumulator) error {
-	for offset := range tile.SeatCount {
+	for offset := range tile.MaxSeats {
 		hand := sample.handAtOffset(offset)
 		counts := kindCounts(hand)
 		pairs, honors := 0, 0

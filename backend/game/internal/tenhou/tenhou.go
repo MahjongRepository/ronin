@@ -102,15 +102,15 @@ type converter struct {
 	started bool
 	tags    []string
 
-	scores      [tile.SeatCount]int
+	scores      [tile.MaxSeats]int
 	honba       int
 	tableSticks int
 	deposits    int
-	hands       [tile.SeatCount][]int
+	hands       [tile.MaxSeats][]int
 }
 
 func (c *seatedReader) seat(s tile.Seat) int {
-	return s.DistanceFrom(c.firstDealer)
+	return tile.FourPlayer.Distance(s, c.firstDealer)
 }
 
 func (c *seatedReader) readSeat(m wire.Map, k wire.Key) int {
@@ -171,7 +171,7 @@ func (c *converter) gameStarted(event wire.Map) {
 		goType |= goNoAkadora
 	}
 
-	var names [tile.SeatCount]string
+	var names [tile.MaxSeats]string
 	for s, player := range c.bySeat(c.r.objects(event, wire.KeyPlayers)) {
 		names[s] = escapeName(c.r.str(player, wire.KeyName))
 	}
@@ -184,8 +184,8 @@ func (c *converter) gameStarted(event wire.Map) {
 	c.add(`<TAIKYOKU oya="` + strconv.Itoa(c.seat(c.firstDealer)) + `"/>`)
 }
 
-func (c *seatedReader) bySeat(entries []wire.Map) [tile.SeatCount]wire.Map {
-	var seated [tile.SeatCount]wire.Map
+func (c *seatedReader) bySeat(entries []wire.Map) [tile.MaxSeats]wire.Map {
+	var seated [tile.MaxSeats]wire.Map
 	for _, entry := range entries {
 		s := c.readSeat(entry, wire.KeySeat)
 		if seated[s] != nil {
@@ -195,7 +195,7 @@ func (c *seatedReader) bySeat(entries []wire.Map) [tile.SeatCount]wire.Map {
 		seated[s] = entry
 	}
 
-	if len(entries) != tile.SeatCount {
+	if len(entries) != tile.MaxSeats {
 		c.r.fail(errors.New("not every seat is listed"))
 	}
 
@@ -204,7 +204,7 @@ func (c *seatedReader) bySeat(entries []wire.Map) [tile.SeatCount]wire.Map {
 
 func (c *converter) roundStarted(event wire.Map) {
 	dealer := c.readSeat(event, wire.KeyDealer)
-	roundCounter := c.r.int(event, wire.KeyWind)*tile.SeatCount + dealer
+	roundCounter := c.r.int(event, wire.KeyWind)*tile.MaxSeats + dealer
 	c.honba = c.r.int(event, wire.KeyHonba)
 	c.tableSticks = c.r.int(event, wire.KeyRiichiSticks)
 	c.deposits = 0
@@ -214,7 +214,7 @@ func (c *converter) roundStarted(event wire.Map) {
 		firstDora = dora[0]
 	}
 
-	var hands [tile.SeatCount]string
+	var hands [tile.MaxSeats]string
 	for s, player := range c.bySeat(c.r.objects(event, wire.KeyPlayers)) {
 		c.scores[s] = c.r.int(player, wire.KeyScore)
 		c.hands[s] = c.r.ints(player, wire.KeyTiles)

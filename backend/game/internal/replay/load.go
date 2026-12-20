@@ -18,9 +18,9 @@ type Replay struct {
 	Records    []wire.Map
 	Seed       engine.Seed
 	Ruleset    play.Ruleset
-	Names      [tile.SeatCount]string
-	AI         [tile.SeatCount]bool
-	Characters [tile.SeatCount]play.Option[character.ID]
+	Names      [tile.MaxSeats]string
+	AI         [tile.MaxSeats]bool
+	Characters [tile.MaxSeats]play.Option[character.ID]
 	Actions    []SeatAction
 }
 
@@ -135,7 +135,7 @@ func readGameStart(record wire.Map) (Replay, error) {
 func readPlayers(r *Replay, record wire.Map) error {
 	raw, _ := record.Get(wire.KeyPlayers)
 	players, _ := raw.(wire.Array)
-	if len(players) != tile.SeatCount {
+	if len(players) != tile.MaxSeats {
 		return fmt.Errorf("the game start names %d players", len(players))
 	}
 

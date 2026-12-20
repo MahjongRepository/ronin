@@ -115,9 +115,9 @@ func (r *reader) objects(m wire.Map, k wire.Key) []wire.Map {
 	return objects
 }
 
-func (r *reader) scoreMap(m wire.Map, k wire.Key) [tile.SeatCount]int {
+func (r *reader) scoreMap(m wire.Map, k wire.Key) [tile.MaxSeats]int {
 	scores := field[wire.StrMap](r, m, k, "a score map")
-	var bySeat [tile.SeatCount]int
+	var bySeat [tile.MaxSeats]int
 	for i := range bySeat {
 		v, _ := scores.Get(strconv.Itoa(i))
 		n, ok := v.(wire.Int)

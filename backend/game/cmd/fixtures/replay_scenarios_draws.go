@@ -13,7 +13,7 @@ func tripleRon() (recording, error) {
 	var s staging
 	discard := s.id(2, "3p")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(0, "12347z"), s.ids(1, "1234z"), s.ids(2, "1234z")),
 			slices.Concat(s.ids(0, "123456789m12p5z"), s.ids(1, "5z")),
 			slices.Concat(s.ids(0, "45p123456789s6z"), s.ids(1, "6z")),
@@ -31,7 +31,7 @@ func tripleRon() (recording, error) {
 
 func riichiToExhaustiveDraw(s *staging, r stagedReplay, want outcome, after func(g *stagedGame)) (recording, error) {
 	r.wall = stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(0, "777z"), s.ids(0, "147m147p258s1z")),
 			slices.Concat(s.ids(1, "123456789p111s"), s.ids(3, "7z")),
 			slices.Concat(s.ids(2, "234567m345678s"), s.ids(3, "6z")),
@@ -62,7 +62,7 @@ func exhaustiveTenpai() (recording, error) {
 func leftoverRiichi() (recording, error) {
 	var s staging
 	r := staged("leftover-riichi", stagedWall{})
-	r.start = play.Some(play.StartPosition{Scores: [tile.SeatCount]int{25000, 25000, 49000, 1000}})
+	r.start = play.Some(play.StartPosition{Scores: [tile.MaxSeats]int{25000, 25000, 49000, 1000}})
 	want := thenRecord(twoTenpaiDraw(), wire.EventGameEnd, wire.Map{
 		field(wire.KeyWinnerSeat, n(2)), field(wire.KeyLeftoverBonus, n(10)), field(wire.KeyLeftoverRiichi, n(1)),
 	})
@@ -72,7 +72,7 @@ func leftoverRiichi() (recording, error) {
 func nagashiFixture() (recording, error) {
 	var s staging
 	const nagashiSeat = 1
-	hands := [tile.SeatCount][]tile.TileID{
+	hands := [tile.MaxSeats][]tile.TileID{
 		slices.Concat(s.ids(0, "555z"), s.ids(0, "258m258p258s1z")),
 		s.ids(1, "23468m2468p2468s"),
 		s.ids(2, "2468m2468p2468s2z"),
@@ -88,7 +88,7 @@ func nagashiFixture() (recording, error) {
 
 	drawSeats := make([]int, 0, liveWallSize-firstDrawSlot)
 	for i := range liveWallSize - firstDrawSlot {
-		drawSeats = append(drawSeats, i%tile.SeatCount)
+		drawSeats = append(drawSeats, i%tile.MaxSeats)
 	}
 
 	var undealt, qualifying, others []tile.TileID
@@ -142,7 +142,7 @@ func countOf(seats []int, seat int) int {
 func kyuushuFixture() (recording, error) {
 	var s staging
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(1, "258m258p258s567z"), s.ids(1, "4m")),
 			s.ids(0, "12349m19p19s1234z"),
 			slices.Concat(s.ids(2, "258m258p258s567z"), s.ids(2, "4m")),
@@ -166,28 +166,28 @@ func fourWindsRiichi() (recording, error) {
 			s.draw(0, s.id(0, "2z")), s.draw(1, s.id(1, "2z")), s.draw(2, s.id(2, "2z")), s.draw(3, s.id(0, "4p")),
 		},
 	}
-	if len(winds) == tile.SeatCount {
-		for seat := range tile.SeatCount - 1 {
+	if len(winds) == tile.MaxSeats {
+		for seat := range tile.MaxSeats - 1 {
 			wall.hands[seat] = slices.Concat(winds[seat:seat+1], s.ids(seat+1, "258m169p258s567z"))
 		}
 
-		wall.hands[tile.SeatCount-1] = slices.Concat(s.ids(0, "123456789m223p"), winds[tile.SeatCount-1:])
+		wall.hands[tile.MaxSeats-1] = slices.Concat(s.ids(0, "123456789m223p"), winds[tile.MaxSeats-1:])
 	}
 
 	want := endsAt(aborted(wire.AbortFourWinds))
 	return playStaged(&s, staged("four-winds-riichi", wall), want, func(g *stagedGame) {
-		for seat := range tile.SeatCount - 1 {
+		for seat := range tile.MaxSeats - 1 {
 			g.discard(seat, winds[seat])
 		}
 
-		g.riichiOn(tile.SeatCount-1, winds[tile.SeatCount-1])
+		g.riichiOn(tile.MaxSeats-1, winds[tile.MaxSeats-1])
 	})
 }
 
 func fourRiichi() (recording, error) {
 	var s staging
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(0, "123456789m23p55z"),
 			s.ids(1, "123456789m23s66z"),
 			s.ids(2, "123456789p67s77z"),
@@ -198,7 +198,7 @@ func fourRiichi() (recording, error) {
 
 	want := endsAt(aborted(wire.AbortFourRiichi))
 	return playStaged(&s, staged("four-riichi", wall), want, func(g *stagedGame) {
-		for seat := range tile.SeatCount {
+		for seat := range tile.MaxSeats {
 			g.riichi(seat)
 		}
 	})
@@ -208,7 +208,7 @@ func fourKans() (recording, error) {
 	var s staging
 	openKanTile := s.id(3, "7p")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(s.ids(0, "11112222m"), s.ids(0, "19p19s1z")),
 			slices.Concat(s.ids(0, "3333777p"), s.ids(1, "2468s23z")),
 			s.ids(2, "369m258p369s4567z"),

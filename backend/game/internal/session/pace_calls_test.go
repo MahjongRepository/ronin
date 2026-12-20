@@ -45,7 +45,7 @@ func TestCallTimers_WhenOneOfTwoCallersPasses_ShouldKeepTheOtherCallersPromptAnd
 
 func TestCallTimers_WhenAPonOutranksAChiWhileARonIsOpen_ShouldKeepTheChiPromptUntilTheRonIsAnswered(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		wall := fixedWall(t, [tile.SeatCount][]tile.TileID{
+		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			junkHand(t, 2),
 			copies(t, 1, "1357m2468p1346s7z"),
 			slices.Concat(copies(t, 3, "1357m2468p79s6z"), copies(t, 1, "55s")),
@@ -161,7 +161,7 @@ func TestCallTimers_WhenBothCallersTimeOutWithNothingHeld_ShouldDropTheirLatePas
 
 func TestCallTimers_WhenTwoClaimsInARowCloseASeatsPrompts_ShouldDropItsInFlightAnswersToBoth(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		wall := fixedWall(t, [tile.SeatCount][]tile.TileID{
+		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			junkHand(t, 2),
 			copies(t, 1, "1357m2468p346s11z"),
 			slices.Concat(copies(t, 3, "1357m2468p79s1z"), copies(t, 1, "55s")),

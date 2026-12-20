@@ -13,7 +13,7 @@ import (
 func dealerAfterDrawFrom(t *testing.T, dealer, draws []tile.TileID, start play.Option[play.StartPosition]) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{dealer, souWithWinds(t, 1), souWithWinds(t, 2), souWithWinds(t, 3)},
+		Hands: [tile.MaxSeats][]tile.TileID{dealer, souWithWinds(t, 1), souWithWinds(t, 2), souWithWinds(t, 3)},
 		Draws: draws,
 	}
 	return begun(t, w, start)
@@ -119,7 +119,7 @@ func TestRiichi_WhenValid_ShouldEmitTheRiichiDiscardThenDepositTheStick(t *testi
 		{To: play.ToAll(), Event: play.Discarded{Seat: seat(t, 0), Tile: drawnChun(t), Tsumogiri: true, Riichi: true}},
 		{To: play.ToAll(), Event: play.RiichiDeposited{Seat: seat(t, 0), Score: 24000, RiichiSticks: 1}},
 	})
-	assertEqual(t, "scores", g.Scores(), [tile.SeatCount]int{24000, 25000, 25000, 25000})
+	assertEqual(t, "scores", g.Scores(), [tile.MaxSeats]int{24000, 25000, 25000, 25000})
 	assertEqual(t, "awaiting", g.Awaiting(), awaitingTurn(seat(t, 1)))
 }
 
@@ -159,15 +159,15 @@ func riichiRonYakuWithinIppatsu(t *testing.T, earlierGoArounds int) []play.YakuI
 	t.Helper()
 	riichiDiscard, oneMan := tileOf(t, 1, "7z"), tileOf(t, 2, "1m")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			tenpaiOnOneAndNineMan(t),
 			copies(t, 1, "123456789p159s5z"),
 			copies(t, 2, "123456789p159s5z"),
 			copies(t, 3, "123456789p159s5z"),
 		},
-		Draws: slices.Concat(copies(t, 0, "1234z")[:tile.SeatCount*earlierGoArounds], []tile.TileID{riichiDiscard, oneMan}),
+		Draws: slices.Concat(copies(t, 0, "1234z")[:tile.MaxSeats*earlierGoArounds], []tile.TileID{riichiDiscard, oneMan}),
 	}
-	g, _ := discardDrawn(t, begun(t, w, noStart()), tile.SeatCount*earlierGoArounds)
+	g, _ := discardDrawn(t, begun(t, w, noStart()), tile.MaxSeats*earlierGoArounds)
 	g, _ = script(t, g, act(seat(t, 0), play.RiichiAction(riichiDiscard)))
 	g, _ = discardDrawn(t, g, 1)
 
@@ -192,7 +192,7 @@ func TestRiichi_WhenTheSeatHasAlreadyDiscarded_ShouldScoreRiichiAndIppatsuButNot
 func TestRiichiDiscard_WhenItIsRonned_ShouldNeverDepositItsStick(t *testing.T) {
 	threePin := tileOf(t, 0, "3p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			tenpaiOnOneAndNineMan(t), copies(t, 1, "123456789s1255p"), souWithWinds(t, 2), souWithWinds(t, 3),
 		},
 		Draws: []tile.TileID{threePin},
@@ -209,7 +209,7 @@ func TestRiichiDiscard_WhenItIsRonned_ShouldNeverDepositItsStick(t *testing.T) {
 	if !ok {
 		t.Fatalf("last event = %+v, want the round's end", events[len(events)-1].Event)
 	}
-	assertEqual(t, "scores", ended.Scores, [tile.SeatCount]int{22400, 27600, 25000, 25000})
+	assertEqual(t, "scores", ended.Scores, [tile.MaxSeats]int{22400, 27600, 25000, 25000})
 	assertEqual(t, "riichi sticks", ended.RiichiSticks, 0)
 }
 
@@ -233,7 +233,7 @@ func TestRiichi_WhenTheFirstDiscardFollowsACall_ShouldScoreRiichiAndIppatsuButNo
 	south, east := copies(t, 0, "2222z"), copies(t, 0, "1111z")
 	riichiDiscard := tileOf(t, 0, "7z")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789p1234s"),
 			tenpaiOnOneAndNineMan(t),
 			slices.Concat(copies(t, 1, "123456789p1s"), south[1:3], east[2:3]),
@@ -258,7 +258,7 @@ func TestRiichi_WhenTheFirstDiscardFollowsACall_ShouldScoreRiichiAndIppatsuButNo
 func dealerAfterClosedKan(t *testing.T, dealer []tile.TileID, draw, kanTile tile.TileID) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands:   [tile.SeatCount][]tile.TileID{dealer, pinWithWinds(t, 1), pinWithWinds(t, 2), pinWithWinds(t, 3)},
+		Hands:   [tile.MaxSeats][]tile.TileID{dealer, pinWithWinds(t, 1), pinWithWinds(t, 2), pinWithWinds(t, 3)},
 		Draws:   []tile.TileID{draw},
 		Rinshan: copies(t, 0, "1z"),
 	}
@@ -285,7 +285,7 @@ func TestRiichi_WhenTheFirstDiscardFollowsAClosedKan_ShouldScoreRiichiAndIppatsu
 	east := copies(t, 0, "1111z")
 	riichiDiscard := tileOf(t, 0, "7z")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(east, copies(t, 0, "123456789p")),
 			copies(t, 0, "1123456788899m"),
 			slices.Concat(copies(t, 2, "123456789s"), copies(t, 1, "5566z")),
@@ -312,7 +312,7 @@ func TestRiichi_WhenTheFirstDiscardFollowsAClosedKan_ShouldScoreRiichiAndIppatsu
 func riichiDealerWall(t *testing.T, waitingHand []tile.TileID, drawnTile tile.TileID) testkit.StartWall {
 	t.Helper()
 	return testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{waitingHand, pinWithWinds(t, 1), pinWithWinds(t, 2), pinWithWinds(t, 3)},
+		Hands: [tile.MaxSeats][]tile.TileID{waitingHand, pinWithWinds(t, 1), pinWithWinds(t, 2), pinWithWinds(t, 3)},
 		Draws: []tile.TileID{tileOf(t, 0, "5z"), tileOf(t, 0, "6z"), tileOf(t, 1, "6z"), tileOf(t, 2, "6z"), drawnTile},
 	}
 }

@@ -13,10 +13,10 @@ import (
 
 const (
 	deadWallStart    = wall.LiveWallSize
-	firstDrawSlot    = tile.SeatCount * wall.StartingHandSize
+	firstDrawSlot    = tile.MaxSeats * wall.StartingHandSize
 	dealBlocks       = 3
 	dealBlockSize    = 4
-	dealRoundSize    = tile.SeatCount * dealBlockSize
+	dealRoundSize    = tile.MaxSeats * dealBlockSize
 	finalDealStart   = dealBlocks * dealRoundSize
 	doraSlot         = 2
 	firstKanDoraSlot = 3
@@ -72,7 +72,7 @@ func (b *builder) tile(first int, mpsz string) tile.TileID {
 }
 
 type StartWall struct {
-	Hands   [tile.SeatCount][]tile.TileID
+	Hands   [tile.MaxSeats][]tile.TileID
 	Draws   []tile.TileID
 	Rinshan []tile.TileID
 	Dora    play.Option[tile.TileID]
@@ -157,7 +157,7 @@ func (w StartWall) placements(dealer tile.Seat) []placement {
 	var placements []placement
 	for _, seat := range tile.Seats() {
 		for i, id := range w.Hands[seat.Index()] {
-			placements = append(placements, placement{dealSlot(seat.DistanceFrom(dealer), i), id})
+			placements = append(placements, placement{dealSlot(tile.FourPlayer.Distance(seat, dealer), i), id})
 		}
 	}
 
@@ -196,7 +196,7 @@ func dealSlot(offset, i int) int {
 	return finalDealStart + offset
 }
 
-func longest(hands [tile.SeatCount][]tile.TileID) int {
+func longest(hands [tile.MaxSeats][]tile.TileID) int {
 	most := 0
 	for _, held := range hands {
 		most = max(most, len(held))

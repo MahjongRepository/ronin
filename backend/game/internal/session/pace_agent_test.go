@@ -234,7 +234,7 @@ func TestAgent_WhenAPonOutranksAnAIChiWhileAnAIRonIsOpen_ShouldAskTheRonCallerAt
 			return d.Default, nil
 		})
 
-		wall := fixedWall(t, [tile.SeatCount][]tile.TileID{
+		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			junkHand(t, 2),
 			copies(t, 1, "1357m2468p1346s7z"),
 			slices.Concat(copies(t, 3, "1357m2468p79s6z"), copies(t, 1, "55s")),

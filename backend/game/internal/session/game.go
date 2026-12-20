@@ -56,7 +56,7 @@ type participant struct {
 
 type pause struct {
 	startsGame   bool
-	owing        [tile.SeatCount]bool
+	owing        [tile.MaxSeats]bool
 	resultsShown int
 }
 
@@ -102,9 +102,9 @@ type game struct {
 	asked         agentRequest
 	hold          discardHold
 	end           ending
-	answerTimes   [tile.SeatCount]answerTimes
+	answerTimes   [tile.MaxSeats]answerTimes
 
-	drawNoticeFrameByDrawingSeat [tile.SeatCount][]byte
+	drawNoticeFrameByDrawingSeat [tile.MaxSeats][]byte
 }
 
 func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, settings GameSettings) *game {

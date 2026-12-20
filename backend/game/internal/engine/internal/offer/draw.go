@@ -9,7 +9,7 @@ import (
 
 // NagashiSeats returns the seats with a nagashi mangan, in seat order: every own discard a
 // terminal or honor, and none of them called.
-func NagashiSeats(rivers [tile.SeatCount][]play.RiverTile, melds [tile.SeatCount][]play.MeldView) []tile.Seat {
+func NagashiSeats(rivers [tile.MaxSeats][]play.RiverTile, melds [tile.MaxSeats][]play.MeldView) []tile.Seat {
 	var seats []tile.Seat
 	for _, seat := range tile.Seats() {
 		river := rivers[seat.Index()]
@@ -24,7 +24,7 @@ func NagashiSeats(rivers [tile.SeatCount][]play.RiverTile, melds [tile.SeatCount
 	return seats
 }
 
-func isCalledFrom(melds [tile.SeatCount][]play.MeldView, seat tile.Seat) bool {
+func isCalledFrom(melds [tile.MaxSeats][]play.MeldView, seat tile.Seat) bool {
 	for _, seatMelds := range melds {
 		for _, view := range seatMelds {
 			if view.From.OK && view.From.Value == seat {

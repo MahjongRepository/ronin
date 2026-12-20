@@ -55,7 +55,7 @@ func (r *Round) tsumoWin(seat tile.Seat) (tile.TileID, score.HandValue, bool) {
 
 func (r *Round) winResult(
 	winner tile.Seat, loser play.Option[tile.Seat], winTile tile.TileID, value score.HandValue,
-	honba int, changes [tile.SeatCount]int,
+	honba int, changes [tile.MaxSeats]int,
 ) play.WinResult {
 	concealed := r.Hand(winner)
 	if !loser.OK {
@@ -115,7 +115,7 @@ func (r *Round) rons(winners []tile.Seat, prompt CallPrompt, honba, riichiSticks
 }
 
 func (r *Round) exhaustiveDraw() play.RoundResult {
-	var tenpaiSeats [tile.SeatCount]bool
+	var tenpaiSeats [tile.MaxSeats]bool
 	for _, seat := range tile.Seats() {
 		tenpaiSeats[seat.Index()] = isKeishikiTenpai(r.hand(seat), r.meldedTiles(seat))
 	}
@@ -148,8 +148,8 @@ func (r *Round) shownHand(seat tile.Seat) play.ShownHand {
 	return play.ShownHand{Seat: seat, Hand: r.Hand(seat), Melds: r.Melds(seat)}
 }
 
-func (r *Round) nagashiPayments(nagashi []tile.Seat) [tile.SeatCount]int {
-	var total [tile.SeatCount]int
+func (r *Round) nagashiPayments(nagashi []tile.Seat) [tile.MaxSeats]int {
+	var total [tile.MaxSeats]int
 	for _, seat := range nagashi {
 		payment := score.NagashiMangan(r.seatWind(seat))
 		changes := offer.TsumoScoreChanges(seat, r.dealer, payment, 0, 0, play.Option[tile.Seat]{}, r.ruleset)
@@ -167,7 +167,7 @@ func isKeishikiTenpai(closed, melded []tile.TileID) bool {
 
 const notenPenaltyTotal = 3000
 
-func notenPayments(tenpai [tile.SeatCount]bool) [tile.SeatCount]int {
+func notenPayments(tenpai [tile.MaxSeats]bool) [tile.MaxSeats]int {
 	tenpaiCount := 0
 	for _, isTenpai := range tenpai {
 		if isTenpai {
@@ -175,13 +175,13 @@ func notenPayments(tenpai [tile.SeatCount]bool) [tile.SeatCount]int {
 		}
 	}
 
-	notenCount := tile.SeatCount - tenpaiCount
+	notenCount := tile.MaxSeats - tenpaiCount
 	if tenpaiCount == 0 || notenCount == 0 {
-		return [tile.SeatCount]int{}
+		return [tile.MaxSeats]int{}
 	}
 
 	gain, loss := notenPenaltyTotal/tenpaiCount, notenPenaltyTotal/notenCount
-	var payments [tile.SeatCount]int
+	var payments [tile.MaxSeats]int
 	for i, isTenpai := range tenpai {
 		payments[i] = -loss
 		if isTenpai {

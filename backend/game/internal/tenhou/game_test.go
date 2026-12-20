@@ -69,7 +69,7 @@ func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCount
 	var want [][]string
 	for round := range 12 {
 		counter := strconv.Itoa(round)
-		want = append(want, []string{counter, counter, strconv.Itoa(round % tile.SeatCount)})
+		want = append(want, []string{counter, counter, strconv.Itoa(round % tile.MaxSeats)})
 	}
 
 	var got [][]string
@@ -105,7 +105,7 @@ func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCount
 
 		assertJSON(t, "kyoku header", kyoku[0], "["+strconv.Itoa(round)+","+strconv.Itoa(round)+",0]")
 		assertJSON(t, "start scores", kyoku[1], `[25000,25000,25000,25000]`)
-		for s := range tile.SeatCount {
+		for s := range tile.MaxSeats {
 			if discards, ok := discardRow(kyoku, s).([]any); ok && slices.Contains(discards, any(60.0)) {
 				sawTsumogiri = true
 			}

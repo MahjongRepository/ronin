@@ -37,7 +37,7 @@ func TestSeatPlayers_WhenSeatingFixed_ShouldSeatThePlayersInWindOrderFromTheFirs
 	if want := []tile.Seat{seat[3], seat[0], seat[1], seat[2]}; !slices.Equal(seats, want) {
 		t.Errorf("SeatPlayers seats = %v, want %v", seats, want)
 	}
-	if want := [tile.SeatCount]string{"Bob", "Charlie", "Dave", "Alice"}; roster.Names != want || roster.AI != [tile.SeatCount]bool{} {
+	if want := [tile.MaxSeats]string{"Bob", "Charlie", "Dave", "Alice"}; roster.Names != want || roster.AI != [tile.MaxSeats]bool{} {
 		t.Errorf("SeatPlayers roster = %v %v, want %v and no AI seat", roster.Names, roster.AI, want)
 	}
 }

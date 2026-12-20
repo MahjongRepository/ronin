@@ -94,10 +94,10 @@ func validateScoreMap(v Value) error {
 		return errors.New("a score map must be a string-keyed map")
 	}
 
-	var seen [tile.SeatCount]bool
+	var seen [tile.MaxSeats]bool
 	for _, f := range scores {
 		seat, err := strconv.Atoi(f.Key)
-		if err != nil || seat < 0 || seat >= tile.SeatCount || strconv.Itoa(seat) != f.Key {
+		if err != nil || seat < 0 || seat >= tile.MaxSeats || strconv.Itoa(seat) != f.Key {
 			return fmt.Errorf("score map key %q is no seat", f.Key)
 		}
 

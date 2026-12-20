@@ -149,7 +149,7 @@ func (g *game) startGame() error {
 }
 
 func (g *game) recordStart() error {
-	seats := make([]store.Player, tile.SeatCount)
+	seats := make([]store.Player, tile.MaxSeats)
 	for i, name := range g.roster.Names {
 		seats[i].Name = name
 	}
@@ -243,7 +243,7 @@ func playerSeats(count int, seed engine.Seed, seating Seating) []tile.Seat {
 		seat, _, _ := engine.FirstDealer(seed)
 		seats := make([]tile.Seat, count)
 		for i := range seats {
-			seats[i], seat = seat, seat.Next()
+			seats[i], seat = seat, tile.FourPlayer.Next(seat)
 		}
 
 		return seats
@@ -253,11 +253,11 @@ func playerSeats(count int, seed engine.Seed, seating Seating) []tile.Seat {
 	return permutation[:count]
 }
 
-func namesFromEast(names [tile.SeatCount]string, seed engine.Seed) [tile.SeatCount]string {
-	var fromEast [tile.SeatCount]string
+func namesFromEast(names [tile.MaxSeats]string, seed engine.Seed) [tile.MaxSeats]string {
+	var fromEast [tile.MaxSeats]string
 	seat, _, _ := engine.FirstDealer(seed)
 	for i := range fromEast {
-		fromEast[i], seat = names[seat.Index()], seat.Next()
+		fromEast[i], seat = names[seat.Index()], tile.FourPlayer.Next(seat)
 	}
 
 	return fromEast

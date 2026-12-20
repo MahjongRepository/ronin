@@ -13,7 +13,7 @@ func RRC() Ruleset {
 		Agariyame:             false, // the last hand's dealer, leading after a win or tenpai, ends the game instead of repeating
 		WestRound:             false,
 
-		Uma:                         [tile.SeatCount]int{30, 10, -10, -30},
+		Uma:                         [tile.MaxSeats]int{30, 10, -10, -30},
 		LeftoverRiichiSticksToFirst: true,
 		SplitTiedPlaces:             true,
 		RoundFinalPoints:            false,

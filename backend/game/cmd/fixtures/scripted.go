@@ -30,7 +30,7 @@ type scriptedGame struct {
 	roster    messaging.Roster
 	log       *messaging.ReplayLog
 	callEnds  []int
-	ai        [tile.SeatCount]bool
+	ai        [tile.MaxSeats]bool
 	draws     map[tile.Seat]tile.TileID
 	dealt     fillerDealers
 	staged    []stagedDraw

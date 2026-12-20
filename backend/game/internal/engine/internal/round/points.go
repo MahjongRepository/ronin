@@ -8,14 +8,14 @@ import (
 // Points is the table's points ledger: each seat's score and the riichi sticks on the table. It
 // is a value; its zero value is every score at 0 with no stick.
 type Points struct {
-	scores       [tile.SeatCount]int
+	scores       [tile.MaxSeats]int
 	riichiSticks int
 	stickValue   int
 }
 
 // NewPoints returns the ledger of scores with riichiSticks on the table, each stick worth
 // stickValue points.
-func NewPoints(scores [tile.SeatCount]int, riichiSticks, stickValue int) Points {
+func NewPoints(scores [tile.MaxSeats]int, riichiSticks, stickValue int) Points {
 	return Points{scores: scores, riichiSticks: riichiSticks, stickValue: stickValue}
 }
 
@@ -25,7 +25,7 @@ func (p Points) Score(seat tile.Seat) int {
 }
 
 // Scores returns every score, by seat.
-func (p Points) Scores() [tile.SeatCount]int {
+func (p Points) Scores() [tile.MaxSeats]int {
 	return p.scores
 }
 
@@ -51,7 +51,7 @@ func (p *Points) depositRiichi(seat tile.Seat) play.Emitted {
 }
 
 // ApplyChanges adds changes to the scores, by seat.
-func (p *Points) ApplyChanges(changes [tile.SeatCount]int) {
+func (p *Points) ApplyChanges(changes [tile.MaxSeats]int) {
 	for seat, change := range changes {
 		p.scores[seat] += change
 	}
@@ -63,7 +63,7 @@ func (p *Points) ClearSticks() {
 }
 
 // SetFinal puts in the final scores, the riichi sticks already in them.
-func (p *Points) SetFinal(scores [tile.SeatCount]int) {
+func (p *Points) SetFinal(scores [tile.MaxSeats]int) {
 	p.scores = scores
 	p.riichiSticks = 0
 }

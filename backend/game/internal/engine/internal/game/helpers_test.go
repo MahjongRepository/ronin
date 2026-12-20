@@ -303,7 +303,7 @@ func dragonFillers(t *testing.T) []tile.TileID {
 }
 
 func goAroundGame(
-	t *testing.T, hands [tile.SeatCount][]tile.TileID, drawsAfter []tile.TileID, start play.Option[play.StartPosition],
+	t *testing.T, hands [tile.MaxSeats][]tile.TileID, drawsAfter []tile.TileID, start play.Option[play.StartPosition],
 	dora tile.TileID,
 ) game.Game {
 	t.Helper()
@@ -313,16 +313,16 @@ func goAroundGame(
 		Dora:  play.Some(dora),
 		Ura:   []tile.TileID{doraFreeUra(t)},
 	}
-	g, _ := discardDrawn(t, begun(t, w, start), tile.SeatCount)
+	g, _ := discardDrawn(t, begun(t, w, start), tile.MaxSeats)
 	return g
 }
 
-func sticksPaidScores(riichiSticks int) [tile.SeatCount]int {
+func sticksPaidScores(riichiSticks int) [tile.MaxSeats]int {
 	tenhou := rules.Tenhou()
 	start := tenhou.StartingScore
-	scores := [tile.SeatCount]int{start, start, start, start}
+	scores := [tile.MaxSeats]int{start, start, start, start}
 	for i := range riichiSticks {
-		scores[i%tile.SeatCount] -= tenhou.RiichiStickValue
+		scores[i%tile.MaxSeats] -= tenhou.RiichiStickValue
 	}
 
 	return scores

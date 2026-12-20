@@ -35,17 +35,17 @@ const (
 )
 
 type tenhou6Log struct {
-	Ver        float64                     `json:"ver"`
-	Ref        string                      `json:"ref"`
-	Log        [][]any                     `json:"log"`
-	RatingC    string                      `json:"ratingc"`
-	Rule       tenhou6Rule                 `json:"rule"`
-	Lobby      int                         `json:"lobby"`
-	Dan        [tile.SeatCount]string      `json:"dan"`
-	Rate       [tile.SeatCount]int         `json:"rate"`
-	Sx         [tile.SeatCount]string      `json:"sx"`
-	Scores     [2 * tile.SeatCount]float64 `json:"sc"`
-	PlayerName [tile.SeatCount]string      `json:"name"`
+	Ver        float64                    `json:"ver"`
+	Ref        string                     `json:"ref"`
+	Log        [][]any                    `json:"log"`
+	RatingC    string                     `json:"ratingc"`
+	Rule       tenhou6Rule                `json:"rule"`
+	Lobby      int                        `json:"lobby"`
+	Dan        [tile.MaxSeats]string      `json:"dan"`
+	Rate       [tile.MaxSeats]int         `json:"rate"`
+	Sx         [tile.MaxSeats]string      `json:"sx"`
+	Scores     [2 * tile.MaxSeats]float64 `json:"sc"`
+	PlayerName [tile.MaxSeats]string      `json:"name"`
 }
 
 type tenhou6Rule struct {
@@ -57,16 +57,16 @@ type tenhou6Rule struct {
 
 type kyoku struct {
 	header      [3]int
-	startScores [tile.SeatCount]int
+	startScores [tile.MaxSeats]int
 	dora        []int
 	ura         []int
-	haipai      [tile.SeatCount][]int
-	draws       [tile.SeatCount][]any
-	discards    [tile.SeatCount][]any
+	haipai      [tile.MaxSeats][]int
+	draws       [tile.MaxSeats][]any
+	discards    [tile.MaxSeats][]any
 }
 
 func (k *kyoku) dealer() int {
-	return k.header[0] % tile.SeatCount
+	return k.header[0] % tile.MaxSeats
 }
 
 func ConvertJSON(content []byte) ([]byte, error) {
@@ -140,9 +140,9 @@ func (c *jsonConverter) gameStarted(event wire.Map) {
 		Log:     [][]any{},
 		RatingC: tenhou6RatingClass,
 		Rule:    rule,
-		Dan:     [tile.SeatCount]string{neutralDan, neutralDan, neutralDan, neutralDan},
-		Rate:    [tile.SeatCount]int{neutralRate, neutralRate, neutralRate, neutralRate},
-		Sx:      [tile.SeatCount]string{neutralSex, neutralSex, neutralSex, neutralSex},
+		Dan:     [tile.MaxSeats]string{neutralDan, neutralDan, neutralDan, neutralDan},
+		Rate:    [tile.MaxSeats]int{neutralRate, neutralRate, neutralRate, neutralRate},
+		Sx:      [tile.MaxSeats]string{neutralSex, neutralSex, neutralSex, neutralSex},
 	}
 	for s, player := range c.bySeat(c.r.objects(event, wire.KeyPlayers)) {
 		c.log.PlayerName[s] = c.r.str(player, wire.KeyName)
@@ -153,7 +153,7 @@ func (c *jsonConverter) roundStarted(event wire.Map) {
 	dealer := c.readSeat(event, wire.KeyDealer)
 	c.round = kyoku{
 		header: [3]int{
-			c.r.int(event, wire.KeyWind)*tile.SeatCount + dealer,
+			c.r.int(event, wire.KeyWind)*tile.MaxSeats + dealer,
 			c.r.int(event, wire.KeyHonba),
 			c.r.int(event, wire.KeyRiichiSticks),
 		},
@@ -229,7 +229,7 @@ func (c *jsonConverter) closeKyoku(result []any) {
 	k := &c.round
 	slots := make([]any, 0, kyokuSlotCount)
 	slots = append(slots, k.header, k.startScores, k.dora, k.ura)
-	for s := range tile.SeatCount {
+	for s := range tile.MaxSeats {
 		discards := k.discards[s]
 		if last := len(discards) - 1; last >= 0 && discards[last] == any(openKanDiscardCode) {
 			discards = discards[:last]
@@ -330,7 +330,7 @@ func callString(m wire.Meld, aka tile.AkaDora) (string, error) {
 	case play.MeldClosedKan:
 	}
 
-	at := callMarkerIndex(m.From.Value.DistanceFrom(m.Caller), len(hand))
+	at := callMarkerIndex(tile.FourPlayer.Distance(m.From.Value, m.Caller), len(hand))
 	return strings.Join(hand[:at], "") + marker + strings.Join(hand[at:], ""), nil
 }
 

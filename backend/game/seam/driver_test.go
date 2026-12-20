@@ -81,7 +81,7 @@ func (e engineBrokeError) Error() string {
 	return "the engine broke its contract: " + e.reason
 }
 
-type agents = [tile.SeatCount]agent
+type agents = [tile.MaxSeats]agent
 
 func deliverEvents(batch []play.Emitted, seated agents, sink eventSink) error {
 	for _, event := range batch {

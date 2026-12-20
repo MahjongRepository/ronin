@@ -108,11 +108,11 @@ func (s *shapedGame) apply(next engine.Game, events []play.Emitted) {
 			}
 		}
 
-		if seat.Index() != s.batches%tile.SeatCount {
+		if seat.Index() != s.batches%tile.MaxSeats {
 			continue
 		}
 
-		snapshot, err := messaging.ReconnectionPayload(view.Record, testRoster(), [tile.SeatCount]play.Option[wire.SeatControlReason]{})
+		snapshot, err := messaging.ReconnectionPayload(view.Record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
 		if err != nil {
 			s.t.Fatalf("ReconnectionPayload error = %v", err)
 		}

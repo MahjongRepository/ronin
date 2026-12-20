@@ -13,12 +13,12 @@ func TestReconnectionPayload_WhenARoundEndedBefore_ShouldListItsRiichiAndTenpaiS
 	record := play.SeatRecord{History: []play.FinishedRound{{
 		Result: play.ExhaustiveDraw{
 			Tenpai:       []play.ShownHand{{Seat: seat(t, 1)}, {Seat: seat(t, 3)}},
-			ScoreChanges: [tile.SeatCount]int{-1500, 1500, -1500, 1500},
+			ScoreChanges: [tile.MaxSeats]int{-1500, 1500, -1500, 1500},
 		},
 		RiichiSeats: []tile.Seat{seat(t, 1)},
 	}}}
 
-	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.SeatCount]play.Option[wire.SeatControlReason]{})
+	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
 	if err != nil {
 		t.Fatalf("ReconnectionPayload error = %v", err)
 	}

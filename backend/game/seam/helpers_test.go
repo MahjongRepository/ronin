@@ -18,11 +18,11 @@ const (
 	handSize       = 13
 	dealBlocks     = 3
 	dealBlockSize  = 4
-	dealRoundSize  = tile.SeatCount * dealBlockSize
+	dealRoundSize  = tile.MaxSeats * dealBlockSize
 	finalDealStart = dealBlocks * dealRoundSize
-	firstDrawSlot  = tile.SeatCount * handSize
+	firstDrawSlot  = tile.MaxSeats * handSize
 	startingScore  = 25000
-	tablePoints    = startingScore * tile.SeatCount
+	tablePoints    = startingScore * tile.MaxSeats
 )
 
 func seat(t *testing.T, n int) tile.Seat {
@@ -79,13 +79,13 @@ func junk(t *testing.T, first int) []tile.TileID {
 }
 
 type startWall struct {
-	hands [tile.SeatCount][]tile.TileID
+	hands [tile.MaxSeats][]tile.TileID
 	draws []tile.TileID
 }
 
 func notenWall(t *testing.T) startWall {
 	t.Helper()
-	return startWall{hands: [tile.SeatCount][]tile.TileID{junk(t, 0), junk(t, 1), junk(t, 2), junk(t, 3)}}
+	return startWall{hands: [tile.MaxSeats][]tile.TileID{junk(t, 0), junk(t, 1), junk(t, 2), junk(t, 3)}}
 }
 
 func dealSlot(offset, i int) int {
@@ -120,7 +120,7 @@ func (w startWall) tiles(t *testing.T, dealer tile.Seat) [tile.TileIDCount]tile.
 		}
 
 		for i, held := range w.hands[s.Index()] {
-			place(dealSlot(s.DistanceFrom(dealer), i), held)
+			place(dealSlot(tile.FourPlayer.Distance(s, dealer), i), held)
 		}
 	}
 
@@ -226,7 +226,7 @@ func turnSeat(t *testing.T, g engine.Game) tile.Seat {
 func threePinWall(t *testing.T) startWall {
 	t.Helper()
 	return startWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m1255p"),
 			copies(t, 2, "123456789s1234z"),
 			copies(t, 3, "123456789s1234z"),
@@ -236,7 +236,7 @@ func threePinWall(t *testing.T) startWall {
 	}
 }
 
-func scoreTotal(scores [tile.SeatCount]int) int {
+func scoreTotal(scores [tile.MaxSeats]int) int {
 	total := 0
 	for _, score := range scores {
 		total += score

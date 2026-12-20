@@ -14,7 +14,7 @@ import (
 func paoDealerGame(t *testing.T, dealer, draws, rinshan []tile.TileID) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			dealer, copies(t, 1, "123456789p1234s"), copies(t, 2, "123456789p1234s"), copies(t, 3, "123456789p1234s"),
 		},
 		Draws:   draws,
@@ -50,11 +50,11 @@ func TestPao_WhenAnOpenKanCompletesTheThirdDragon_ShouldBeAnnouncedToAllRightAft
 	assertEqual(t, "pao", events[1], play.Emitted{To: play.ToAll(), Event: play.PaoAssigned{
 		Seat: seat(t, 0), Liable: seat(t, 1),
 	}})
-	var paoSeats [tile.SeatCount]play.Option[tile.Seat]
+	var paoSeats [tile.MaxSeats]play.Option[tile.Seat]
 	for i, player := range g.SeatView(seat(t, 2)).Record.Players {
 		paoSeats[i] = player.Pao
 	}
-	assertEqual(t, "pao in the view", paoSeats, [tile.SeatCount]play.Option[tile.Seat]{play.Some(seat(t, 1))})
+	assertEqual(t, "pao in the view", paoSeats, [tile.MaxSeats]play.Option[tile.Seat]{play.Some(seat(t, 1))})
 	for _, e := range events {
 		followed = record.Apply(followed, e)
 	}
@@ -101,7 +101,7 @@ func paoDraws(t *testing.T, table paoTable) []tile.TileID {
 
 	var draws []tile.TileID
 	drawJunkUntil := func(current, stop tile.Seat) {
-		for ; current != stop; current = current.Next() {
+		for ; current != stop; current = tile.FourPlayer.Next(current) {
 			draws, junk = append(draws, junk[0]), junk[1:]
 		}
 	}
@@ -110,7 +110,7 @@ func paoDraws(t *testing.T, table paoTable) []tile.TileID {
 	for _, dragon := range dragonPons() {
 		drawJunkUntil(current, table.pao)
 		draws = append(draws, tileOf(t, 2, dragon))
-		current = table.winner.Next()
+		current = tile.FourPlayer.Next(table.winner)
 	}
 
 	drawJunkUntil(current, table.lastSeat())
@@ -120,7 +120,7 @@ func paoDraws(t *testing.T, table paoTable) []tile.TileID {
 func threeDragonPonsFedByThePaoSeat(t *testing.T, table paoTable) game.Game {
 	t.Helper()
 	winnerHand := slices.Concat(copies(t, 0, "556677z"), table.closed, paoExtras(t))
-	var hands [tile.SeatCount][]tile.TileID
+	var hands [tile.MaxSeats][]tile.TileID
 	fillerCopy := 1
 	for _, s := range tile.Seats() {
 		switch {
@@ -162,7 +162,7 @@ func paoTsumo(t *testing.T, table paoTable) play.WinResult {
 	return tsumo.Win
 }
 
-func paoRons(t *testing.T, table paoTable) ([]play.WinResult, [tile.SeatCount]int) {
+func paoRons(t *testing.T, table paoTable) ([]play.WinResult, [tile.MaxSeats]int) {
 	t.Helper()
 	g := threeDragonPonsFedByThePaoSeat(t, table)
 	prompt, ok := g.Awaiting().(play.AwaitingCall)
@@ -205,8 +205,8 @@ func paoSeats(wins []play.WinResult) []play.Option[tile.Seat] {
 	return pao
 }
 
-func scoreChangesByWin(wins []play.WinResult) [][tile.SeatCount]int {
-	changes := make([][tile.SeatCount]int, len(wins))
+func scoreChangesByWin(wins []play.WinResult) [][tile.MaxSeats]int {
+	changes := make([][tile.MaxSeats]int, len(wins))
 	for i, win := range wins {
 		changes[i] = win.ScoreChanges
 	}
@@ -218,7 +218,7 @@ func TestPao_WhenTheDealerTsumosAStackedYakuman_ShouldChargeThePaoSeatTheWholeHa
 	win := paoTsumo(t, daisangenAndTsuuiisouTable(t, play.Option[tile.Seat]{}))
 	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuDaisangen, play.YakuTsuuiisou})
 	assertEqual(t, "yakuman", yakumanCount(win.Value), 2)
-	assertEqual(t, "score changes", win.ScoreChanges, [tile.SeatCount]int{96300, 0, 0, -96300})
+	assertEqual(t, "score changes", win.ScoreChanges, [tile.MaxSeats]int{96300, 0, 0, -96300})
 }
 
 func TestPao_WhenTheDealerRonsOffAnotherSeat_ShouldSplitTheHandAndGiveTheSticksToTheWinner(t *testing.T) {
@@ -227,13 +227,13 @@ func TestPao_WhenTheDealerRonsOffAnotherSeat_ShouldSplitTheHandAndGiveTheSticksT
 
 	wins, changes := paoRons(t, table)
 	assertEqual(t, "pao", wins[0].Pao, play.Some(seat(t, 2)))
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{49000, -24000, -24000, 0})
+	assertEqual(t, "score changes", changes, [tile.MaxSeats]int{49000, -24000, -24000, 0})
 }
 
 func TestPao_WhenTheDealerRonsAStackedYakuman_ShouldChargeThePaoSeatHalfTheWholeHandAndHonba(t *testing.T) {
 	wins, changes := paoRons(t, daisangenAndTsuuiisouTable(t, play.Some(seat(t, 1))))
 	assertEqual(t, "yaku", wins[0].Yaku, []play.YakuID{play.YakuDaisangen, play.YakuTsuuiisou})
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{96300, -48000, 0, -48300})
+	assertEqual(t, "score changes", changes, [tile.MaxSeats]int{96300, -48000, 0, -48300})
 }
 
 func TestPao_WhenThePaoWinnerHeadsADoubleRonWithHonba_ShouldChargeItsHonbaToThePaoSeat(t *testing.T) {
@@ -242,10 +242,10 @@ func TestPao_WhenThePaoWinnerHeadsADoubleRonWithHonba_ShouldChargeItsHonbaToTheP
 
 	wins, changes := paoRons(t, table)
 	assertEqual(t, "pao", paoSeats(wins), []play.Option[tile.Seat]{play.Some(seat(t, 2)), {}})
-	assertEqual(t, "changes by win", scoreChangesByWin(wins), [][tile.SeatCount]int{
+	assertEqual(t, "changes by win", scoreChangesByWin(wins), [][tile.MaxSeats]int{
 		{48300, 0, -24300, -24000}, {0, 5200, 0, -5200},
 	})
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{48300, 5200, -24300, -29200})
+	assertEqual(t, "score changes", changes, [tile.MaxSeats]int{48300, 5200, -24300, -29200})
 }
 
 func TestPao_WhenThePaoWinnerIsTheFartherOfADoubleRon_ShouldChargeThePaoSeatNoHonba(t *testing.T) {
@@ -254,7 +254,7 @@ func TestPao_WhenThePaoWinnerIsTheFartherOfADoubleRon_ShouldChargeThePaoSeatNoHo
 
 	wins, changes := paoRons(t, table)
 	assertEqual(t, "pao", paoSeats(wins), []play.Option[tile.Seat]{{}, play.Some(seat(t, 3))})
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{-21500, 5500, 32000, -16000})
+	assertEqual(t, "score changes", changes, [tile.MaxSeats]int{-21500, 5500, 32000, -16000})
 }
 
 func TestPao_WhenTheLiableSeatIsTheOtherWinnerOfADoubleRon_ShouldChargeItHalfTheYakuman(t *testing.T) {
@@ -263,10 +263,10 @@ func TestPao_WhenTheLiableSeatIsTheOtherWinnerOfADoubleRon_ShouldChargeItHalfThe
 
 	wins, changes := paoRons(t, table)
 	assertEqual(t, "pao", paoSeats(wins), []play.Option[tile.Seat]{{}, play.Some(seat(t, 1))})
-	assertEqual(t, "changes by win", scoreChangesByWin(wins), [][tile.SeatCount]int{
+	assertEqual(t, "changes by win", scoreChangesByWin(wins), [][tile.MaxSeats]int{
 		{-5200, 5200, 0, 0}, {-16000, -16000, 32000, 0},
 	})
-	assertEqual(t, "score changes", changes, [tile.SeatCount]int{-21200, -10800, 32000, 0})
+	assertEqual(t, "score changes", changes, [tile.MaxSeats]int{-21200, -10800, 32000, 0})
 }
 
 func callAndDiscard(t *testing.T, g game.Game, call play.Action, discard tile.TileID) game.Game {

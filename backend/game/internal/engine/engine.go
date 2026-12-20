@@ -247,7 +247,7 @@ func FirstDealer(seed Seed) (dealer tile.Seat, first, second tile.Dice) {
 
 // SeatPermutation returns the order seed seats a game's players in: the first player at the first
 // seat it lists, and so on.
-func SeatPermutation(seed Seed) [tile.SeatCount]tile.Seat {
+func SeatPermutation(seed Seed) [tile.MaxSeats]tile.Seat {
 	return rng.SeatPermutation(seed)
 }
 

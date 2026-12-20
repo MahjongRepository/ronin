@@ -102,7 +102,7 @@ func threePinWithTwoRonCallers(t *testing.T) game.Game {
 func doubleRiichiWall(t *testing.T, firstDrawAfter tile.TileID) testkit.StartWall {
 	t.Helper()
 	return testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m123p9s"),
 			junk(t, 1),
 			slices.Concat(copies(t, 2, "1357m2468p135s"), copies(t, 1, "55z")),

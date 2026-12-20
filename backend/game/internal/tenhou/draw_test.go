@@ -13,7 +13,7 @@ import (
 func kyuushuGame(t *testing.T) (stagedWall, []replay.SeatAction) {
 	t.Helper()
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "19m19p19s123z2345m"),
 			copies(t, 1, "2468m2468p2468s5z"),
 			copies(t, 2, "2468m2468p2468s5z"),
@@ -28,7 +28,7 @@ func fourRiichiGame(t *testing.T) (stagedWall, []replay.SeatAction) {
 	t.Helper()
 	winds := copies(t, 0, "1234z")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m123p9p"),
 			copies(t, 1, "123456789m123s9s"),
 			copies(t, 2, "123456789m456p7z"),
@@ -51,7 +51,7 @@ func tripleRonGame(t *testing.T) (stagedWall, []replay.SeatAction) {
 	souths, easts := copies(t, 1, "222z"), copies(t, 1, "11z")
 	ronDiscard := copyOf(t, 3, "5m")
 	wall := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			join([]tile.TileID{pon3p}, copies(t, 2, "1357m"), copies(t, 3, "9m"), copies(t, 1, "19s"),
 				copies(t, 2, "9p"), copies(t, 1, "67z"), copies(t, 2, "67z")),
 			join(copies(t, 0, "33p123456789m3z"), []tile.TileID{ponDiscard}),
@@ -156,7 +156,7 @@ func nagashiWall(t *testing.T) stagedWall {
 	var w stagedWall
 	var dealt []tile.TileID
 	for s := range w.hands {
-		for i := s; len(w.hands[s]) < handSize; i += tile.SeatCount {
+		for i := s; len(w.hands[s]) < handSize; i += tile.MaxSeats {
 			w.hands[s] = append(w.hands[s], simples[i])
 		}
 
@@ -169,7 +169,7 @@ func nagashiWall(t *testing.T) stagedWall {
 	others = append(others, reversed...)
 	nagashiDraws := terminals
 	for i := range liveWallSize - len(dealt) {
-		if i%tile.SeatCount == nagashiSeat {
+		if i%tile.MaxSeats == nagashiSeat {
 			w.draws, nagashiDraws = append(w.draws, nagashiDraws[0]), nagashiDraws[1:]
 		} else {
 			w.draws, others = append(w.draws, others[0]), others[1:]
@@ -183,10 +183,10 @@ func TestConvert_WhenTobiFollowsANagashiMangan_ShouldWriteAnNMRyuukyokuCarryingT
 	wall := nagashiWall(t)
 	var actions []replay.SeatAction
 	for i, drawn := range wall.draws {
-		actions = append(actions, act(t, i%tile.SeatCount, play.DiscardAction(drawn)))
+		actions = append(actions, act(t, i%tile.MaxSeats, play.DiscardAction(drawn)))
 	}
 
-	start := play.Some(play.StartPosition{Scores: [tile.SeatCount]int{1000, 97000, 1000, 1000}})
+	start := play.Some(play.StartPosition{Scores: [tile.MaxSeats]int{1000, 97000, 1000, 1000}})
 	content := playedReplay(t, stagedSetup(t, wall, start), actions)
 	xml := converted(t, content)
 

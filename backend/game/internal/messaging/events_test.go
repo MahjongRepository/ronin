@@ -23,9 +23,9 @@ func payload(t *testing.T, e play.Event, record play.SeatRecord) wire.Map {
 func TestEventPayload_WhenTheGameEndsWithSticksUnawarded_ShouldNameTheirCountBonusRoundsAndCause(t *testing.T) {
 	ended := play.GameEnded{Standings: play.Standings{
 		Cause:      play.EndExtensionLimit,
-		Scores:     [tile.SeatCount]int{23000, 31000, 24000, 22000},
-		Placements: [tile.SeatCount]int{3, 1, 2, 4},
-		Points:     [tile.SeatCount]int{-170, 510, 40, -380},
+		Scores:     [tile.MaxSeats]int{23000, 31000, 24000, 22000},
+		Placements: [tile.MaxSeats]int{3, 1, 2, 4},
+		Points:     [tile.MaxSeats]int{-170, 510, 40, -380},
 	}}
 	record := play.SeatRecord{
 		Header:           play.RoundHeader{RoundNumber: 7},
@@ -64,9 +64,9 @@ func TestEventPayload_WhenTheGameEndsWithSticksUnawarded_ShouldNameTheirCountBon
 func TestEventPayload_WhenTwoSeatsShareFirstPlace_ShouldListBothFromTheFirstDealerOnWithTheSharedPlace(t *testing.T) {
 	ended := play.GameEnded{Standings: play.Standings{
 		Cause:      play.EndLength,
-		Scores:     [tile.SeatCount]int{35500, 25000, 35500, 24000},
-		Placements: [tile.SeatCount]int{1, 3, 1, 4},
-		Points:     [tile.SeatCount]int{255, -150, 255, -360},
+		Scores:     [tile.MaxSeats]int{35500, 25000, 35500, 24000},
+		Placements: [tile.MaxSeats]int{1, 3, 1, 4},
+		Points:     [tile.MaxSeats]int{255, -150, 255, -360},
 	}}
 	record := play.SeatRecord{FirstDealer: seat(t, 2), RiichiStickValue: 1000}
 

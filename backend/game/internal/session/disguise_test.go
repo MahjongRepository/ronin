@@ -15,7 +15,7 @@ import (
 
 func threeDragonCopiesWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	return fixedWall(t, [tile.SeatCount][]tile.TileID{
+	return fixedWall(t, [tile.MaxSeats][]tile.TileID{
 		junkHand(t, 2),
 		junkHand(t, 0),
 		copies(t, 1, "1357m2468p9s555z6z"),

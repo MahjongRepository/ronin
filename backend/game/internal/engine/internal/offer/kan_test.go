@@ -21,7 +21,7 @@ func TestKanOffers_WhenTwoQuadsAreHeld_ShouldNameTheFirstCopyOfEachInHandOrder(t
 }
 
 func TestIsFourKans_WhenOneSeatHoldsAllFour_ShouldBeFalseUntilASecondSeatHoldsOne(t *testing.T) {
-	var melds [tile.SeatCount][]play.MeldView
+	var melds [tile.MaxSeats][]play.MeldView
 	melds[0] = []play.MeldView{
 		closedKan(t, "1111s"), closedKan(t, "2222s"), closedKan(t, "3333s"), closedKan(t, "4444s"),
 	}

@@ -120,7 +120,7 @@ func (e FinalPointsError) Error() string {
 
 // PlacementsError reports final places, by seat, that do not rank the seats 1 to 4.
 type PlacementsError struct {
-	Placements [tile.SeatCount]int
+	Placements [tile.MaxSeats]int
 }
 
 func (e PlacementsError) Error() string {

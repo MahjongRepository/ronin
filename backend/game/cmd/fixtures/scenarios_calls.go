@@ -12,7 +12,7 @@ func callPrompt(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	called := s.id(0, "3m")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "1245689m13579p1s"),
 			slices.Concat(s.ids(0, "12m"), s.ids(1, "333m"), s.ids(0, "4m678p2s7s"), s.ids(1, "7s"), s.ids(0, "3z")),
 			s.ids(2, "1245689m24689p2s"),
@@ -52,7 +52,7 @@ func callPrompt(ctx context.Context, e env) ([]transcript, error) {
 func chiPrompt(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "1245689m13579p1s"),
 			s.ids(0, "459m2468p1357s34z"),
 			s.ids(2, "1245689m24689p2s"),
@@ -77,7 +77,7 @@ func redFivePon(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	fives := s.ids(0, "5555m")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "124689m13579p1s1z"),
 			slices.Concat(fives[:3], s.ids(0, "2468p1357s34z")),
 			s.ids(2, "124689m24689p2s2z"),
@@ -101,7 +101,7 @@ func redFivePon(ctx context.Context, e env) ([]transcript, error) {
 func ronCall(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "1245689m13579p1s"),
 			slices.Concat(s.ids(0, "45m123456789p"), s.ids(1, "33m")),
 			s.ids(2, "1245689m24689p2s"),
@@ -127,7 +127,7 @@ func addedKan(ctx context.Context, e env) ([]transcript, error) {
 	chun := s.id(2, "7z")
 	junk := s.id(0, "4z")
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "156789m1234p123s"),
 			slices.Concat(s.ids(0, "77z"), s.ids(0, "234m78s"), s.ids(1, "567p"), s.ids(1, "55s"), []tile.TileID{junk}),
 			s.ids(2, "156789m1234p123s"),
@@ -155,7 +155,7 @@ func addedKan(ctx context.Context, e env) ([]transcript, error) {
 func fullTurn(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(3, "1245689m13579p1s"),
 			slices.Concat(s.ids(0, "3333m"), s.ids(0, "45m456789p9s")),
 			s.ids(2, "1245689m24689p2s"),
@@ -182,7 +182,7 @@ func fullTurn(ctx context.Context, e env) ([]transcript, error) {
 func kanChoice(ctx context.Context, e env) ([]transcript, error) {
 	var s staging
 	staged := stagedWall{
-		hands: [tile.SeatCount][]tile.TileID{
+		hands: [tile.MaxSeats][]tile.TileID{
 			s.ids(1, "2345678m12p1346s"),
 			slices.Concat(s.ids(0, "1111m"), s.ids(0, "999p"), s.ids(0, "246p258s")),
 			s.ids(2, "2345678m12p1346s"),

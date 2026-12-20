@@ -70,8 +70,8 @@ func scoreValue(points int) wire.Int {
 	return wire.Int(points / wire.ScoreDivisor)
 }
 
-func scoreMap(points [tile.SeatCount]int) wire.StrMap {
-	scores := make(wire.StrMap, 0, tile.SeatCount)
+func scoreMap(points [tile.MaxSeats]int) wire.StrMap {
+	scores := make(wire.StrMap, 0, tile.MaxSeats)
 	for _, s := range tile.Seats() {
 		scores = append(scores, wire.StrField{Key: strconv.Itoa(s.Index()), Value: scoreValue(points[s.Index()])})
 	}

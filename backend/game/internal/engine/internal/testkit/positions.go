@@ -44,7 +44,7 @@ func DealerCallFromSeatThree(
 	var b builder
 	seats := tile.Seats()
 	w := StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			dealer,
 			b.copies(1, "123456789p1379s"),
 			b.copies(2, "123456789p1379s"),
@@ -68,7 +68,7 @@ func DealerCallFromSeatThree(
 func ThreePinWithTwoRonCallers() (game.Game, error) {
 	var b builder
 	w := StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			b.copies(0, "123456789m1255p"),
 			b.copies(2, "123456789s1234z"),
 			b.copies(3, "123456789s1234z"),
@@ -83,6 +83,6 @@ func ThreePinWithTwoRonCallers() (game.Game, error) {
 
 // EastStart returns the start position of East 1 dealt by seat 0, with scores, honba and
 // riichiSticks.
-func EastStart(scores [tile.SeatCount]int, honba, riichiSticks int) play.StartPosition {
+func EastStart(scores [tile.MaxSeats]int, honba, riichiSticks int) play.StartPosition {
 	return play.StartPosition{Scores: scores, Honba: honba, RiichiSticks: riichiSticks, Dealer: tile.Seats()[0], Wind: tile.East}
 }

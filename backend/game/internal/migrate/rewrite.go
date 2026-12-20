@@ -137,8 +137,8 @@ func Rewrite(content []byte) (Rewritten, error) {
 type rewriter struct {
 	out       []wire.Map
 	applied   [transformCount]bool
-	melds     [tile.SeatCount][]wire.Meld
-	pao       [tile.SeatCount]play.Option[tile.Seat]
+	melds     [tile.MaxSeats][]wire.Meld
+	pao       [tile.MaxSeats]play.Option[tile.Seat]
 	drawer    play.Option[tile.Seat]
 	gameEnded bool
 }
@@ -183,7 +183,7 @@ func (r *rewriter) add(record wire.Map) (FailureKind, error) {
 	event, _ := intOf(record, wire.KeyEventType)
 	switch wire.EventType(event) {
 	case wire.EventRoundStarted:
-		r.melds, r.pao, r.drawer = [tile.SeatCount][]wire.Meld{}, [tile.SeatCount]play.Option[tile.Seat]{}, play.Option[tile.Seat]{}
+		r.melds, r.pao, r.drawer = [tile.MaxSeats][]wire.Meld{}, [tile.MaxSeats]play.Option[tile.Seat]{}, play.Option[tile.Seat]{}
 	case wire.EventDraw:
 		err = r.drew(record)
 	case wire.EventMeld:

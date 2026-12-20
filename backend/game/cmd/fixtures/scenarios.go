@@ -81,5 +81,5 @@ func joinAndConfirm(g *seatedGame, names ...string) {
 }
 
 func south1() play.StartPosition {
-	return play.StartPosition{Scores: [tile.SeatCount]int{32000, 24000, 23000, 21000}, Wind: tile.South}
+	return play.StartPosition{Scores: [tile.MaxSeats]int{32000, 24000, 23000, 21000}, Wind: tile.South}
 }

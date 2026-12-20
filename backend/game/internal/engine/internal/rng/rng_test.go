@@ -20,9 +20,9 @@ func repeatedSeed(t *testing.T, pair string) rng.Seed {
 	return seed
 }
 
-func seats(t *testing.T, ns ...int) [tile.SeatCount]tile.Seat {
+func seats(t *testing.T, ns ...int) [tile.MaxSeats]tile.Seat {
 	t.Helper()
-	var out [tile.SeatCount]tile.Seat
+	var out [tile.MaxSeats]tile.Seat
 	for i, n := range ns {
 		seat, ok := tile.NewSeat(n)
 		if !ok {
@@ -145,7 +145,7 @@ func TestFirstDealer_ShouldMatchThePinnedVectors(t *testing.T) {
 func TestSeatPermutation_ShouldMatchThePinnedVectors(t *testing.T) {
 	cases := []struct {
 		pair string
-		want [tile.SeatCount]tile.Seat
+		want [tile.MaxSeats]tile.Seat
 	}{
 		{"ab", seats(t, 2, 3, 0, 1)},
 		{"cd", seats(t, 3, 2, 0, 1)},

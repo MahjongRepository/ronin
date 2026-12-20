@@ -31,7 +31,7 @@ func kanFreeBystander(t *testing.T, first int) []tile.TileID {
 	return copies(t, first, "2468m123468p123z")
 }
 
-func gameOf(t *testing.T, hands [tile.SeatCount][]tile.TileID, draws []tile.TileID, w testkit.StartWall) game.Game {
+func gameOf(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.TileID, w testkit.StartWall) game.Game {
 	t.Helper()
 	w.Hands, w.Draws = hands, draws
 	return begun(t, w, noStart())
@@ -39,7 +39,7 @@ func gameOf(t *testing.T, hands [tile.SeatCount][]tile.TileID, draws []tile.Tile
 
 func dealerGame(t *testing.T, dealer, draws []tile.TileID, w testkit.StartWall) game.Game {
 	t.Helper()
-	return gameOf(t, [tile.SeatCount][]tile.TileID{dealer, filler(t, 1), filler(t, 2), filler(t, 3)}, draws, w)
+	return gameOf(t, [tile.MaxSeats][]tile.TileID{dealer, filler(t, 1), filler(t, 2), filler(t, 3)}, draws, w)
 }
 
 func rinshanDraw(t *testing.T, n int, id tile.TileID) play.Drew {
@@ -155,7 +155,7 @@ func TestAddedKan_WhenNoSeatMayRobIt_ShouldUpgradeThePonToAnAddedKanAndDrawTheRi
 func fivePinPonBySeatOne(t *testing.T, rest []tile.TileID) game.Game {
 	t.Helper()
 	fivePin := copies(t, 0, "5555p")
-	g := gameOf(t, [tile.SeatCount][]tile.TileID{
+	g := gameOf(t, [tile.MaxSeats][]tile.TileID{
 		slices.Concat(fivePin[2:3], copies(t, 0, "123456789s123z")),
 		slices.Concat(fivePin[:2], rest),
 		copies(t, 1, "123456789m2345z"),
@@ -172,7 +172,7 @@ func TestAddedKan_WhenTheSeatHoldsATripletButNoPon_ShouldBeNotOfferedAndChangeNo
 	fivePin := copies(t, 0, "5555p")
 	build := func() game.Game {
 		hand := slices.Concat(fivePin[:2], fivePin[3:], copies(t, 0, "123456789m5z"))
-		g := gameOf(t, [tile.SeatCount][]tile.TileID{copies(t, 0, "123456789s1234z"), hand, filler(t, 2), filler(t, 3)},
+		g := gameOf(t, [tile.MaxSeats][]tile.TileID{copies(t, 0, "123456789s1234z"), hand, filler(t, 2), filler(t, 3)},
 			[]tile.TileID{tileOf(t, 1, "1z"), tileOf(t, 1, "7z")}, testkit.StartWall{})
 		g, _ = discardDrawn(t, g, 1)
 		return g
@@ -223,7 +223,7 @@ func TestKan_WhenTheTurnFollowsACall_ShouldOfferNeitherAClosedNorAnAddedKanAndRe
 func TestTsumo_WhenTheOpenKansRinshanCompletesTheHand_ShouldBeOfferedAndAccepted(t *testing.T) {
 	oneMan := copies(t, 0, "1111m")
 	tanki, rinshanFiveSou := tileOf(t, 0, "5s"), tileOf(t, 1, "5s")
-	g := gameOf(t, [tile.SeatCount][]tile.TileID{
+	g := gameOf(t, [tile.MaxSeats][]tile.TileID{
 		slices.Concat(copies(t, 0, "1234567z"), copies(t, 1, "123456z")),
 		slices.Concat(oneMan[:3], copies(t, 0, "234567p789s"), []tile.TileID{tanki}),
 		copies(t, 2, "456789m1234567z")[:13],
@@ -253,7 +253,7 @@ func TestTsumo_WhenTheOpenKansRinshanCompletesTheHand_ShouldBeOfferedAndAccepted
 
 func TestCallPrompt_WhenAnOpenKanIsDeclaredOnTheLastLiveTile_ShouldResolveTheKan(t *testing.T) {
 	fiveMan := copies(t, 0, "5555m")
-	g := gameOf(t, [tile.SeatCount][]tile.TileID{
+	g := gameOf(t, [tile.MaxSeats][]tile.TileID{
 		slices.Concat(fiveMan[:1], copies(t, 0, "123456789p123z")),
 		slices.Concat(fiveMan[1:], copies(t, 0, "123456789s5z")),
 		copies(t, 1, "123456789p1234z"),
@@ -273,7 +273,7 @@ func TestCallPrompt_WhenAnOpenKanIsDeclaredOnTheLastLiveTile_ShouldResolveTheKan
 
 func TestCallPrompt_WhenAnOpenKanAndAChiAreDeclared_ShouldMakeTheKan(t *testing.T) {
 	fiveMan := tileOf(t, 0, "5m")
-	g := gameOf(t, [tile.SeatCount][]tile.TileID{
+	g := gameOf(t, [tile.MaxSeats][]tile.TileID{
 		copies(t, 0, "123456789p1234z"),
 		copies(t, 0, "46m123456789s56z"),
 		copies(t, 1, "123456789p1234z"),
@@ -293,7 +293,7 @@ func TestCallPrompt_WhenAnOpenKanAndAChiAreDeclared_ShouldMakeTheKan(t *testing.
 func TestChankanPass_WhenARiichiSeatPasses_ShouldSetItsRiichiFuriten(t *testing.T) {
 	threePin := copies(t, 0, "3333p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(threePin[:2], copies(t, 3, "123456789s"), copies(t, 1, "57z")),
 			slices.Concat(copies(t, 0, "123456789m45p9s"), copies(t, 2, "1z")),
 			copies(t, 1, "123456789s1234z")[:13],
@@ -344,7 +344,7 @@ func TestChankanPass_WhenANonRiichiSeatPasses_ShouldRefuseItARonOnTheNextDiscard
 func TestFourKans_WhenOneSeatDeclaresAllFour_ShouldNotAbort(t *testing.T) {
 	fiveMan := copies(t, 0, "5555m")
 	loneChun := tileOf(t, 0, "7z")
-	g := gameOf(t, [tile.SeatCount][]tile.TileID{
+	g := gameOf(t, [tile.MaxSeats][]tile.TileID{
 		slices.Concat(copies(t, 0, "1111s9999s4444z"), fiveMan[:1]),
 		kanFreeBystander(t, 1), kanFreeBystander(t, 2), kanFreeBystander(t, 3),
 	}, fiveMan[1:2], testkit.StartWall{Rinshan: []tile.TileID{fiveMan[2], fiveMan[3], loneChun, tileOf(t, 0, "9m")}})
@@ -361,7 +361,7 @@ func TestAddedKan_WhenTheTableHoldsFourKans_ShouldBeNotOfferedAndChangeNothing(t
 	fivePin, fourSou := copies(t, 0, "5555p"), copies(t, 0, "4444s")
 	pon := play.PonAction([2]tile.TileID{fivePin[0], fivePin[1]})
 	beforePon := func() game.Game {
-		g := gameOf(t, [tile.SeatCount][]tile.TileID{
+		g := gameOf(t, [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 0, "1111s2222s3333s"), copies(t, 0, "7z")),
 			slices.Concat(fivePin[:3], copies(t, 0, "123456789m1z")),
 			copies(t, 1, "123456789m2345z"),
@@ -410,7 +410,7 @@ func threeKansOnTable(t *testing.T, table threeKans) game.Game {
 		[]tile.TileID{tileOf(t, 0, "7z")})
 	seatOne := slices.Concat(copies(t, 0, "4444z"), copies(t, 0, "13579p2468s"))
 	w := testkit.StartWall{
-		Hands:   [tile.SeatCount][]tile.TileID{seatZero, seatOne, table.westHand, table.northHand},
+		Hands:   [tile.MaxSeats][]tile.TileID{seatZero, seatOne, table.westHand, table.northHand},
 		Draws:   slices.Concat([]tile.TileID{tileOf(t, 1, "7z"), tileOf(t, 1, "1z"), table.westDraw}, table.northDraws),
 		Rinshan: []tile.TileID{tileOf(t, 2, "7z"), tileOf(t, 0, "9m"), tileOf(t, 1, "9m"), eightPin(t, 3)},
 		KanDora: fourKansDora(t),

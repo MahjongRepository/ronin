@@ -15,7 +15,7 @@ const (
 	indicatorStacks = 5
 	rinshanStacks   = deadWallStacks - indicatorStacks
 	rinshanTiles    = 2 * rinshanStacks
-	dealtTiles      = tile.SeatCount * StartingHandSize
+	dealtTiles      = tile.MaxSeats * StartingHandSize
 )
 
 const LiveWallSize = tile.TileIDCount - 2*deadWallStacks
@@ -76,7 +76,7 @@ func (IndicatorsExhaustedError) Error() string {
 // the dealer picks a seat, and the break is that many stacks from the right end of its 17.
 func BreakStack(dice tile.Dice, dealer tile.Seat) int {
 	diceSum := dice.Sum()
-	target := (dealer.Index() + diceSum - 1) % tile.SeatCount
+	target := (dealer.Index() + diceSum - 1) % tile.MaxSeats
 	return ((target+1)*stacksPerSeat - diceSum) % totalStacks
 }
 
@@ -137,18 +137,18 @@ func fromParts(live [LiveWallSize]tile.TileID, dead [deadWallStacks]Stack, dice 
 	}
 }
 
-func (w *Wall) Deal(dealer tile.Seat) [tile.SeatCount][StartingHandSize]tile.TileID {
-	var hands [tile.SeatCount][StartingHandSize]tile.TileID
-	var held [tile.SeatCount]int
+func (w *Wall) Deal(dealer tile.Seat) [tile.MaxSeats][StartingHandSize]tile.TileID {
+	var hands [tile.MaxSeats][StartingHandSize]tile.TileID
+	var held [tile.MaxSeats]int
 	next := 0
 	for _, size := range [...]int{4, 4, 4, 1} {
 		seat := dealer
-		for range tile.SeatCount {
+		for range tile.MaxSeats {
 			i := seat.Index()
 			copy(hands[i][held[i]:], w.live[next:next+size])
 			held[i] += size
 			next += size
-			seat = seat.Next()
+			seat = tile.FourPlayer.Next(seat)
 		}
 	}
 

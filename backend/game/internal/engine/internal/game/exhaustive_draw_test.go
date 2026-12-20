@@ -17,7 +17,7 @@ func seatOneTenpaiOnThreePinHand(t *testing.T) []tile.TileID {
 
 func seatOneTenpaiOnThreePin(t *testing.T) game.Game {
 	t.Helper()
-	w := testkit.StartWall{Hands: [tile.SeatCount][]tile.TileID{
+	w := testkit.StartWall{Hands: [tile.MaxSeats][]tile.TileID{
 		junk(t, 1), seatOneTenpaiOnThreePinHand(t), junk(t, 2), junk(t, 3),
 	}}
 	return begun(t, w, noStart())
@@ -39,9 +39,9 @@ func TestExhaustiveDraw_WhenTheLastDiscardHasNoCallers_ShouldEndTheRound(t *test
 	slices.SortFunc(tenpaiHand, tile.TileID.Compare)
 	result := play.ExhaustiveDraw{
 		Tenpai:       []play.ShownHand{{Seat: seat(t, 1), Hand: tenpaiHand}},
-		ScoreChanges: [tile.SeatCount]int{-1000, 3000, -1000, -1000},
+		ScoreChanges: [tile.MaxSeats]int{-1000, 3000, -1000, -1000},
 	}
-	scores := [tile.SeatCount]int{24000, 28000, 24000, 24000}
+	scores := [tile.MaxSeats]int{24000, 28000, 24000, 24000}
 	assertEqual(t, "kinds", testkit.EventKinds(events), []string{"discarded", "round_ended"})
 	assertEqual(t, "round end", events[1], play.Emitted{To: play.ToAll(), Event: play.RoundEnded{
 		Result: result, Scores: scores,

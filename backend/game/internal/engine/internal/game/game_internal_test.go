@@ -28,7 +28,7 @@ func seededGame(t *testing.T) Game {
 
 func TestCheckInvariants_WhenPointsAppearFromNowhere_ShouldFindThem(t *testing.T) {
 	g := seededGame(t)
-	g.points.ApplyChanges([tile.SeatCount]int{100, 0, 0, 0})
+	g.points.ApplyChanges([tile.MaxSeats]int{100, 0, 0, 0})
 
 	if err := g.CheckInvariants(); !errors.Is(err, TablePointsError{Found: 100100, Expected: 100000}) {
 		t.Errorf("CheckInvariants error = %v, want TablePointsError found 100100", err)
@@ -37,7 +37,7 @@ func TestCheckInvariants_WhenPointsAppearFromNowhere_ShouldFindThem(t *testing.T
 
 func TestCheckInvariants_WhenTheFinalStandingsBreakTheTotals_ShouldFindThem(t *testing.T) {
 	g := seededGame(t)
-	scores := [tile.SeatCount]int{25000, 25000, 25000, 25000}
+	scores := [tile.MaxSeats]int{25000, 25000, 25000, 25000}
 	for _, c := range []struct {
 		name      string
 		standings play.Standings
@@ -45,22 +45,22 @@ func TestCheckInvariants_WhenTheFinalStandingsBreakTheTotals_ShouldFindThem(t *t
 	}{
 		{
 			name:      "duplicate placements",
-			standings: play.Standings{Scores: scores, Placements: [tile.SeatCount]int{1, 2, 2, 4}},
-			want:      PlacementsError{Placements: [tile.SeatCount]int{1, 2, 2, 4}},
+			standings: play.Standings{Scores: scores, Placements: [tile.MaxSeats]int{1, 2, 2, 4}},
+			want:      PlacementsError{Placements: [tile.MaxSeats]int{1, 2, 2, 4}},
 		},
 		{
 			name:      "final points off zero",
-			standings: play.Standings{Scores: scores, Placements: [tile.SeatCount]int{1, 2, 3, 4}, Points: [tile.SeatCount]int{1}},
+			standings: play.Standings{Scores: scores, Placements: [tile.MaxSeats]int{1, 2, 3, 4}, Points: [tile.MaxSeats]int{1}},
 			want:      FinalPointsError{Points: 1},
 		},
 		{
 			name:      "final scores off total",
-			standings: play.Standings{Scores: [tile.SeatCount]int{25000}, Placements: [tile.SeatCount]int{1, 2, 3, 4}},
+			standings: play.Standings{Scores: [tile.MaxSeats]int{25000}, Placements: [tile.MaxSeats]int{1, 2, 3, 4}},
 			want:      FinalScoresError{Found: 25000, Expected: 100000},
 		},
 		{
 			name:      "valid standings",
-			standings: play.Standings{Scores: scores, Placements: [tile.SeatCount]int{4, 3, 2, 1}},
+			standings: play.Standings{Scores: scores, Placements: [tile.MaxSeats]int{4, 3, 2, 1}},
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {

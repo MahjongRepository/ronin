@@ -60,7 +60,7 @@ func heldCall(t *testing.T) (h *harness, bob, carol *fakeConn) {
 
 func ponOverChi(t *testing.T) (alice, bob *fakeConn, pon func()) {
 	t.Helper()
-	wall := fixedWall(t, [tile.SeatCount][]tile.TileID{
+	wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 		junkHand(t, 2), copies(t, 0, "1357m2468p346s57z"),
 		copies(t, 1, "1357m2468p55s79s6z"), junkHand(t, 3),
 	}, copies(t, 3, "5s"))
@@ -218,7 +218,7 @@ func TestDiscardHold_WhenASeatResyncsDuringIt_ShouldSnapshotTheDiscardAndRelease
 
 func TestDiscardHold_WhenTheDiscardBringsItsSeatFuriten_ShouldTellTheSeatWithTheDiscard(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		wall := fixedWall(t, [tile.SeatCount][]tile.TileID{
+		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m123p5s"), junkHand(t, 1), junkHand(t, 2), junkHand(t, 3),
 		}, copies(t, 1, "5s"))
 		h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(wall), withTiming(noWaits),
@@ -238,7 +238,7 @@ func TestDiscardHold_WhenTheDiscardBringsItsSeatFuriten_ShouldTellTheSeatWithThe
 
 func TestDiscardHold_WhenASeatDeclaresAClosedKan_ShouldShowTheKanAtOnceAndItsDrawAtTheDeadline(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		wall := fixedWall(t, [tile.SeatCount][]tile.TileID{
+		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "222m2468p1379s66z"), junkHand(t, 1), junkHand(t, 2), junkHand(t, 3),
 		}, copies(t, 3, "2m"))
 		h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(wall), withTiming(noWaits),
@@ -293,7 +293,7 @@ func TestRandomDiscardHold_ShouldPauseAboutEightInAHundredDiscardsWithinItsBound
 
 func heldGameEnd(t *testing.T) (h *harness, alice, bob, carol *fakeConn) {
 	t.Helper()
-	bustedDealer := play.StartPosition{Scores: [tile.SeatCount]int{1000, 33000, 33000, 33000}}
+	bustedDealer := play.StartPosition{Scores: [tile.MaxSeats]int{1000, 33000, 33000, 33000}}
 	h = newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withTiming(noWaits), withDiscardHold(2*time.Second),
 		func(c *session.Config) {
 			c.Setup = func(engine.Seed) engine.Setup {
@@ -351,7 +351,7 @@ func TestDiscardHold_WhenASeatLeavesAndReturnsWhileTheGamesEndIsHeld_ShouldShowT
 
 func TestDiscardHold_WhenASeatThatLeftReturnsWhileTheGamesEndIsHeld_ShouldShowItsOwnSeatAsPlayedByItself(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		bustedDealer := play.StartPosition{Scores: [tile.SeatCount]int{1000, 33000, 33000, 33000}}
+		bustedDealer := play.StartPosition{Scores: [tile.MaxSeats]int{1000, 33000, 33000, 33000}}
 		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withTiming(noWaits), withDiscardHold(2*time.Second),
 			func(c *session.Config) {
 				c.Setup = func(engine.Seed) engine.Setup {

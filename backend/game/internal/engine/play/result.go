@@ -12,7 +12,7 @@ import (
 //sumtype:decl
 type RoundResult interface {
 	isRoundResult()
-	TotalScoreChanges() [tile.SeatCount]int
+	TotalScoreChanges() [tile.MaxSeats]int
 }
 
 // ExhaustiveDraw is a round whose live wall ran out: each tenpai seat's hand and each nagashi
@@ -21,7 +21,7 @@ type RoundResult interface {
 type ExhaustiveDraw struct {
 	Tenpai       []ShownHand
 	Nagashi      []NagashiRiver
-	ScoreChanges [tile.SeatCount]int
+	ScoreChanges [tile.MaxSeats]int
 }
 
 // Tsumo is a round a seat won on its own draw.
@@ -48,18 +48,18 @@ func (Ron) isRoundResult()            {}
 func (Abortive) isRoundResult()       {}
 
 // TotalScoreChanges returns what the draw moved by seat.
-func (r ExhaustiveDraw) TotalScoreChanges() [tile.SeatCount]int {
+func (r ExhaustiveDraw) TotalScoreChanges() [tile.MaxSeats]int {
 	return r.ScoreChanges
 }
 
 // TotalScoreChanges returns what the win moved by seat.
-func (r Tsumo) TotalScoreChanges() [tile.SeatCount]int {
+func (r Tsumo) TotalScoreChanges() [tile.MaxSeats]int {
 	return r.Win.ScoreChanges
 }
 
 // TotalScoreChanges returns what the round moved by seat, every win of a double ron together.
-func (r Ron) TotalScoreChanges() [tile.SeatCount]int {
-	var total [tile.SeatCount]int
+func (r Ron) TotalScoreChanges() [tile.MaxSeats]int {
+	var total [tile.MaxSeats]int
 	for _, win := range r.Wins {
 		for seat, change := range win.ScoreChanges {
 			total[seat] += change
@@ -70,8 +70,8 @@ func (r Ron) TotalScoreChanges() [tile.SeatCount]int {
 }
 
 // TotalScoreChanges returns nothing moved: an aborted round pays nobody.
-func (Abortive) TotalScoreChanges() [tile.SeatCount]int {
-	return [tile.SeatCount]int{}
+func (Abortive) TotalScoreChanges() [tile.MaxSeats]int {
+	return [tile.MaxSeats]int{}
 }
 
 // AbortKind is why a round was aborted, and the seats that caused it: KyuushuKyuuhai, FourWinds,
@@ -148,7 +148,7 @@ type WinResult struct {
 	UraIndicators []tile.TileID
 	Pao           Option[tile.Seat]
 	HonbaBonus    int
-	ScoreChanges  [tile.SeatCount]int
+	ScoreChanges  [tile.MaxSeats]int
 }
 
 // GameEndCause is the rule that ended a game.
@@ -168,20 +168,20 @@ const (
 // otherwise the seat nearer after the first dealer takes it.
 type Standings struct {
 	Cause      GameEndCause
-	Scores     [tile.SeatCount]int
-	Placements [tile.SeatCount]int
-	Points     [tile.SeatCount]int
+	Scores     [tile.MaxSeats]int
+	Placements [tile.MaxSeats]int
+	Points     [tile.MaxSeats]int
 }
 
 // Ranked returns the seats from first place to fourth; seats sharing a place go by score, then from
 // firstDealer on, as the leftover riichi sticks' remainder went.
-func (s Standings) Ranked(firstDealer tile.Seat) [tile.SeatCount]tile.Seat {
+func (s Standings) Ranked(firstDealer tile.Seat) [tile.MaxSeats]tile.Seat {
 	ranked := tile.Seats()
 	slices.SortFunc(ranked[:], func(a, b tile.Seat) int {
 		return cmp.Or(
 			cmp.Compare(s.Placements[a.Index()], s.Placements[b.Index()]),
 			cmp.Compare(s.Scores[b.Index()], s.Scores[a.Index()]),
-			cmp.Compare(a.DistanceFrom(firstDealer), b.DistanceFrom(firstDealer)),
+			cmp.Compare(tile.FourPlayer.Distance(a, firstDealer), tile.FourPlayer.Distance(b, firstDealer)),
 		)
 	})
 	return ranked

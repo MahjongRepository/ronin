@@ -34,7 +34,7 @@ func meldCode(m wire.Meld) (int, error) {
 
 	offset := 0
 	if m.From.OK {
-		offset = m.From.Value.DistanceFrom(m.Caller)
+		offset = tile.FourPlayer.Distance(m.From.Value, m.Caller)
 	}
 
 	kind := tiles[0] / tile.CopiesPerKind

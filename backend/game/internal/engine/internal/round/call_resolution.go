@@ -62,7 +62,7 @@ func (r *Round) passRonWindow(events []play.Emitted, points *Points) ([]play.Emi
 	}
 }
 
-const tripleRonCallers = tile.SeatCount - 1
+const tripleRonCallers = tile.MaxSeats - 1
 
 func (r *Round) resolveCall(honba int, points *Points) Transition {
 	prompt := r.prompt.Value
@@ -105,7 +105,7 @@ func (r *Round) passCall(prompt CallPrompt, points *Points) Transition {
 
 	winning, ok := prompt.winningMeld()
 	if !ok {
-		return r.drawTurn(prompt.from.Next(), events)
+		return r.drawTurn(tile.FourPlayer.Next(prompt.from), events)
 	}
 
 	meld, pao := r.call(winning.seat, winning.call, prompt.from, prompt.tile)
@@ -137,7 +137,7 @@ func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
 		}
 	}
 
-	var meldOffers [tile.SeatCount][]play.Action
+	var meldOffers [tile.MaxSeats][]play.Action
 	anyMeld := false
 	kans := offer.KansBySeat(r.meldsBySeat())
 	for _, seat := range tile.Seats() {
@@ -153,7 +153,7 @@ func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
 	return true
 }
 
-func (r *Round) meldOffers(seat, from tile.Seat, id tile.TileID, kans [tile.SeatCount]int) []play.Action {
+func (r *Round) meldOffers(seat, from tile.Seat, id tile.TileID, kans [tile.MaxSeats]int) []play.Action {
 	return offer.MeldOffers(r.hand(seat), r.InRiichi(seat), seat, from, id, kans, r.LiveTiles(), r.ruleset)
 }
 

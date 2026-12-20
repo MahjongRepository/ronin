@@ -14,7 +14,7 @@ import (
 
 const (
 	handSize    = 13
-	dealtTiles  = tile.SeatCount * handSize
+	dealtTiles  = tile.MaxSeats * handSize
 	controlName = "random.Random(experiment seed).shuffle, hands cut from the front of the permutation"
 )
 
@@ -31,12 +31,12 @@ func (s roundSample) dealerHand() []tile.TileID {
 }
 
 func (s roundSample) handAtOffset(offset int) []tile.TileID {
-	return s.deal.Hands[(s.dealer+offset)%tile.SeatCount]
+	return s.deal.Hands[(s.dealer+offset)%tile.MaxSeats]
 }
 
 type gameSample struct {
 	seed        string
-	seats       [tile.SeatCount]int
+	seats       [tile.MaxSeats]int
 	firstDealer int
 	firstRoll   tile.Dice
 	secondRoll  tile.Dice
@@ -44,7 +44,7 @@ type gameSample struct {
 }
 
 type controlRound struct {
-	hands      [tile.SeatCount][]int
+	hands      [tile.MaxSeats][]int
 	dealerHand []int
 }
 
@@ -66,7 +66,7 @@ func sampleEngineGame(seedHex string, rounds int) (gameSample, error) {
 	}
 
 	for roundNumber := range rounds {
-		game.rounds = append(game.rounds, sampleRound(seed, roundNumber, (dealer.Index()+roundNumber)%tile.SeatCount))
+		game.rounds = append(game.rounds, sampleRound(seed, roundNumber, (dealer.Index()+roundNumber)%tile.MaxSeats))
 	}
 
 	return game, nil
@@ -142,7 +142,7 @@ func controlRounds(experimentSeed, count int) []controlRound {
 	for i := range rounds {
 		tiles := identity(tile.TileIDCount)
 		stream.shuffle(tiles)
-		for seat := range tile.SeatCount {
+		for seat := range tile.MaxSeats {
 			rounds[i].hands[seat] = tiles[seat*handSize : (seat+1)*handSize]
 		}
 

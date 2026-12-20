@@ -21,7 +21,7 @@ func pinWithHighSou(t *testing.T, first int) []tile.TileID {
 func secondDrawGame(t *testing.T, hand []tile.TileID, dora play.Option[tile.TileID], ura []tile.TileID) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			hand[:wall.StartingHandSize], pinWithHighSou(t, 1), pinWithHighSou(t, 2), pinWithHighSou(t, 3),
 		},
 		Draws: slices.Concat(copies(t, 2, "34z"), copies(t, 3, "34z"), hand[wall.StartingHandSize:]),
@@ -33,7 +33,7 @@ func secondDrawGame(t *testing.T, hand []tile.TileID, dora play.Option[tile.Tile
 
 func tsumoOnSecondDraw(t *testing.T, hand []tile.TileID, dora tile.TileID) play.WinResult {
 	t.Helper()
-	g, _ := discardDrawn(t, secondDrawGame(t, hand, play.Some(dora), nil), tile.SeatCount)
+	g, _ := discardDrawn(t, secondDrawGame(t, hand, play.Some(dora), nil), tile.MaxSeats)
 	_, events := script(t, g, act(seat(t, 0), play.TsumoAction()))
 	return firstWin(t, events)
 }
@@ -84,7 +84,7 @@ func TestUraDora_WhenADoubleRiichiWinnerTsumos_ShouldRevealTheIndicatorAndAddIts
 
 func TestUraDora_WhenTheWinnerIsNotInRiichi_ShouldRevealNoneAndAddNoHan(t *testing.T) {
 	g := secondDrawGame(t, baseDoraHand(t), play.Some(threeManDora(t)), []tile.TileID{fiveSouUra(t)})
-	g, _ = discardDrawn(t, g, tile.SeatCount)
+	g, _ = discardDrawn(t, g, tile.MaxSeats)
 
 	_, events := script(t, g, act(seat(t, 0), play.TsumoAction()))
 
@@ -97,7 +97,7 @@ func TestHandValue_WhenRiichiIsFollowedByAKan_ShouldCountUraDoraUnderEachIndicat
 	eastQuad := copies(t, 0, "1111z")
 	ura := []tile.TileID{tileOf(t, 1, "4s"), tileOf(t, 1, "1s")}
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m1235s"),
 			slices.Concat(eastQuad, copies(t, 1, "123456789p")),
 			pinWithHighSou(t, 2),
@@ -136,7 +136,7 @@ func firstGoAroundToSeatThree(t *testing.T, fourth tile.TileID) []tile.TileID {
 func oneManDiscardedBySeatThree(t *testing.T, dealer []tile.TileID) game.Game {
 	t.Helper()
 	g := dealerGame(t, dealer, firstGoAroundToSeatThree(t, tileOf(t, 3, "1m")), kanDoraWall(t))
-	g, _ = discardDrawn(t, g, tile.SeatCount)
+	g, _ = discardDrawn(t, g, tile.MaxSeats)
 	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 0)))
 	return g
 }
@@ -171,11 +171,11 @@ func TestKanDora_WhenAnOpenKanIsDeclared_ShouldDeferItsIndicatorToTheReplacement
 
 func TestKanDora_WhenTheRulesetTurnsOpenKanDoraAtOnce_ShouldRevealItAtTheKan(t *testing.T) {
 	w := kanDoraWall(t)
-	w.Hands = [tile.SeatCount][]tile.TileID{
+	w.Hands = [tile.MaxSeats][]tile.TileID{
 		slices.Concat(copies(t, 0, "111m"), copies(t, 1, "123456789p2s")), filler(t, 1), filler(t, 2), filler(t, 3),
 	}
 	w.Draws = firstGoAroundToSeatThree(t, tileOf(t, 3, "1m"))
-	g, _ := discardDrawn(t, begunUnder(t, play.RulesetRRC, w, noStart()), tile.SeatCount)
+	g, _ := discardDrawn(t, begunUnder(t, play.RulesetRRC, w, noStart()), tile.MaxSeats)
 
 	g, kan := script(t, g, act(seat(t, 0), play.KanAction(play.KanOpen, tileOf(t, 3, "1m"))))
 	assertEqual(t, "kan kinds", testkit.EventKinds(kan), []string{"called", "dora_revealed", "drew", "drew", "drew", "drew"})
@@ -187,7 +187,7 @@ func TestKanDora_WhenAnAddedKanIsDeclared_ShouldDeferItsIndicatorToTheReplacemen
 	dealer := slices.Concat(copies(t, 0, "11m"), copies(t, 1, "123456789p2s"), copies(t, 0, "6z"))
 	draws := slices.Concat(firstGoAroundToSeatThree(t, tileOf(t, 2, "1m")),
 		[]tile.TileID{tileOf(t, 0, "4z"), tileOf(t, 1, "1z"), tileOf(t, 1, "2z"), tileOf(t, 3, "1m")})
-	g, _ := discardDrawn(t, dealerGame(t, dealer, draws, kanDoraWall(t)), tile.SeatCount)
+	g, _ := discardDrawn(t, dealerGame(t, dealer, draws, kanDoraWall(t)), tile.MaxSeats)
 	g, _ = script(t, g, act(seat(t, 0), firstPon(t, g, seat(t, 0))), act(seat(t, 0), play.DiscardAction(tileOf(t, 0, "6z"))))
 	g, _ = discardDrawn(t, g, 3)
 
@@ -203,7 +203,7 @@ func TestKanDora_WhenAnAddedKanIsDeclared_ShouldDeferItsIndicatorToTheReplacemen
 func ninePinOpenKanBySeatOne(t *testing.T, seatTwo, seatThree []tile.TileID, w testkit.StartWall) game.Game {
 	t.Helper()
 	ninePin := copies(t, 0, "9999p")
-	w.Hands = [tile.SeatCount][]tile.TileID{
+	w.Hands = [tile.MaxSeats][]tile.TileID{
 		copies(t, 0, "123456789m2345z"),
 		slices.Concat(ninePin[:3], copies(t, 0, "1z"), copies(t, 1, "123456789s")),
 		seatTwo,
@@ -270,7 +270,7 @@ func openKanAfterTwoManPon(t *testing.T, rest []tile.TileID, w testkit.StartWall
 		rest, copies(t, 0, "6z"))
 	draws := slices.Concat(firstGoAroundToSeatThree(t, tileOf(t, 2, "2m")),
 		[]tile.TileID{tileOf(t, 0, "4z"), tileOf(t, 1, "1z"), tileOf(t, 3, "1m")})
-	g, _ := discardDrawn(t, dealerGame(t, dealer, draws, w), tile.SeatCount)
+	g, _ := discardDrawn(t, dealerGame(t, dealer, draws, w), tile.MaxSeats)
 	g, _ = script(t, g, act(seat(t, 0), firstPon(t, g, seat(t, 0))), act(seat(t, 0), play.DiscardAction(tileOf(t, 0, "6z"))))
 	g, _ = discardDrawn(t, g, 3)
 	g, openKan := script(t, g, act(seat(t, 0), play.KanAction(play.KanOpen, tileOf(t, 3, "1m"))))
@@ -333,7 +333,7 @@ func openKanOnTheLastLiveTile(t *testing.T, rinshan tile.TileID) game.Game {
 	t.Helper()
 	nineSou := tileOf(t, 0, "9s")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat([]tile.TileID{nineSou}, copies(t, 1, "12345678s2356z")),
 			slices.Concat(copies(t, 1, "999s"), copies(t, 3, "123456789p"), copies(t, 0, "4z")),
 			copies(t, 0, "123456789m444p1z"),
@@ -392,7 +392,7 @@ func TestRinshan_WhenTheClosedKansReplacementTileCompletesTheHand_ShouldAwardItW
 		t.Run(tc.name, func(t *testing.T) {
 			kanSeat := seat(t, tc.kanSeat)
 			oneMan, north := copies(t, 0, "1111m"), copies(t, 0, "44z")
-			var hands [tile.SeatCount][]tile.TileID
+			var hands [tile.MaxSeats][]tile.TileID
 			bystanderCopy := 0
 			for _, handSeat := range tile.Seats() {
 				if handSeat == kanSeat {

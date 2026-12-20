@@ -20,8 +20,8 @@ func isKan(view play.MeldView) bool {
 }
 
 // KansBySeat returns the kans each seat declared in the round, from its melds.
-func KansBySeat(melds [tile.SeatCount][]play.MeldView) [tile.SeatCount]int {
-	var kans [tile.SeatCount]int
+func KansBySeat(melds [tile.MaxSeats][]play.MeldView) [tile.MaxSeats]int {
+	var kans [tile.MaxSeats]int
 	for seat, seatMelds := range melds {
 		kans[seat] = kanCount(seatMelds)
 	}
@@ -43,11 +43,11 @@ func kanCount(melds []play.MeldView) int {
 
 // mayAddKan reports whether one more kan may stand beside the kans of each seat: a live tile left
 // for the dead wall to take and a rinshan tile left to draw.
-func mayAddKan(kans [tile.SeatCount]int, liveTiles int) bool {
+func mayAddKan(kans [tile.MaxSeats]int, liveTiles int) bool {
 	return liveTiles > 0 && totalKans(kans) < maxKans
 }
 
-func totalKans(kans [tile.SeatCount]int) int {
+func totalKans(kans [tile.MaxSeats]int) int {
 	total := 0
 	for _, count := range kans {
 		total += min(count, maxKans)
@@ -57,7 +57,7 @@ func totalKans(kans [tile.SeatCount]int) int {
 }
 
 // IsFourKans reports whether four kans stand and more than one seat declared them.
-func IsFourKans(kans [tile.SeatCount]int, ruleset play.Ruleset) bool {
+func IsFourKans(kans [tile.MaxSeats]int, ruleset play.Ruleset) bool {
 	declaring := 0
 	for _, count := range kans {
 		if count > 0 {
@@ -70,7 +70,7 @@ func IsFourKans(kans [tile.SeatCount]int, ruleset play.Ruleset) bool {
 
 func checkedKanOffers(
 	hand []tile.TileID, melds []play.MeldView, drawn tile.TileID, inRiichi bool,
-	kans [tile.SeatCount]int, liveTiles int, ruleset play.Ruleset,
+	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
 ) ([]play.Action, error) {
 	if err := meld.CheckHandInput(hand, melds); err != nil {
 		return nil, err
@@ -81,7 +81,7 @@ func checkedKanOffers(
 
 func KanOffers(
 	hand []tile.TileID, melds []play.MeldView, drawn tile.TileID, inRiichi bool,
-	kans [tile.SeatCount]int, liveTiles int, ruleset play.Ruleset,
+	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
 ) []play.Action {
 	if !mayAddKan(kans, liveTiles) {
 		return nil

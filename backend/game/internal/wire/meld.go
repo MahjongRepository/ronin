@@ -75,7 +75,7 @@ func PackMeld(m Meld) (int, error) {
 		return 0, err
 	}
 
-	return index*tile.SeatCount + m.Caller.Index(), nil
+	return index*packedSeats + m.Caller.Index(), nil
 }
 
 func chiIndex(m Meld, tiles []tile.TileID) (int, error) {
@@ -89,7 +89,7 @@ func chiIndex(m Meld, tiles []tile.TileID) (int, error) {
 		return 0, InvalidMeldError{Reason: "a chi is three suited tiles in a row"}
 	}
 
-	if m.From != play.Some(m.Caller.Kamicha()) {
+	if m.From != play.Some(tile.FourPlayer.Kamicha(m.Caller)) {
 		return 0, InvalidMeldError{Reason: "a chi calls the kamicha's discard"}
 	}
 
@@ -197,7 +197,11 @@ func fromOffset(m Meld) (int, error) {
 		return 0, InvalidMeldError{Reason: "a called meld calls another seat's discard"}
 	}
 
-	return m.From.Value.DistanceFrom(m.Caller) - 1, nil
+	return packedDistance(m.From.Value, m.Caller) - 1, nil
+}
+
+func packedDistance(from, caller tile.Seat) int {
+	return tile.FourPlayer.Distance(from, caller)
 }
 
 func copyOf(t tile.TileID) int {
@@ -205,12 +209,12 @@ func copyOf(t tile.TileID) int {
 }
 
 func UnpackMeld(packed int) (Meld, error) {
-	if packed < 0 || packed >= meldIndexCount*tile.SeatCount {
+	if packed < 0 || packed >= meldIndexCount*packedSeats {
 		return Meld{}, InvalidMeldError{Reason: "packed meld " + strconv.Itoa(packed) + " out of range"}
 	}
 
-	caller, _ := tile.NewSeat(packed % tile.SeatCount)
-	index := packed / tile.SeatCount
+	caller, _ := tile.NewSeat(packed % packedSeats)
+	index := packed / packedSeats
 
 	switch {
 	case index < ponOffset:
@@ -242,7 +246,7 @@ func unpackChi(caller tile.Seat, index int) Meld {
 		Kind:   play.MeldChi,
 		Tiles:  tiles,
 		Called: play.Some(tiles[calledAt]),
-		From:   play.Some(caller.Kamicha()),
+		From:   play.Some(tile.FourPlayer.Kamicha(caller)),
 	}
 }
 
@@ -312,6 +316,6 @@ func tileOf(kind, copyIndex int) tile.TileID {
 }
 
 func seatAfter(caller tile.Seat, offset int) tile.Seat {
-	seat, _ := tile.NewSeat((caller.Index() + offset + 1) % tile.SeatCount)
+	seat, _ := tile.NewSeat((caller.Index() + offset + 1) % packedSeats)
 	return seat
 }

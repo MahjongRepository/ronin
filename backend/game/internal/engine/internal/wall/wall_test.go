@@ -121,7 +121,7 @@ func TestDeal_ShouldGiveTheDealerTheFirstBlock(t *testing.T) {
 		if got := numbers(hands[dealer.Index()][:4]); !slices.Equal(got, []int{0, 1, 2, 3}) {
 			t.Errorf("dealer %d first block = %v, want 0..3", dealer.Index(), got)
 		}
-		if got := numbers(hands[dealer.Next().Index()][:4]); !slices.Equal(got, []int{4, 5, 6, 7}) {
+		if got := numbers(hands[tile.FourPlayer.Next(dealer).Index()][:4]); !slices.Equal(got, []int{4, 5, 6, 7}) {
 			t.Errorf("dealer %d shimocha first block = %v, want 4..7", dealer.Index(), got)
 		}
 	}

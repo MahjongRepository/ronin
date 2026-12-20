@@ -22,7 +22,7 @@ func fourManChiPair(t *testing.T) [2]tile.TileID {
 func fourManDiscarded(t *testing.T) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789p1234z"),
 			copies(t, 0, "567m123456789s5z"),
 			slices.Concat(copies(t, 1, "44m"), copies(t, 1, "123456789s56z")),
@@ -95,7 +95,7 @@ func TestKuikae_WhenThePlayerDiscards_ShouldClearTheRestriction(t *testing.T) {
 
 func TestTsumo_WhenRightAfterTheSeatsOwnCall_ShouldBeNeitherOfferedNorAcceptedUntilTheNextDraw(t *testing.T) {
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789p1234z"),
 			slices.Concat(copies(t, 0, "234567m23455s"), copies(t, 0, "77z")),
 			copies(t, 1, "123456789p1234z"),
@@ -127,7 +127,7 @@ func TestTsumo_WhenRightAfterTheSeatsOwnCall_ShouldBeNeitherOfferedNorAcceptedUn
 	}
 }
 
-func nineManDiscarded(t *testing.T, hands [tile.SeatCount][]tile.TileID) game.Game {
+func nineManDiscarded(t *testing.T, hands [tile.MaxSeats][]tile.TileID) game.Game {
 	t.Helper()
 	w := testkit.StartWall{Hands: hands, Draws: []tile.TileID{tileOf(t, 0, "9m")}}
 	g, _ := discardDrawn(t, begun(t, w, noStart()), 1)
@@ -136,7 +136,7 @@ func nineManDiscarded(t *testing.T, hands [tile.SeatCount][]tile.TileID) game.Ga
 
 func nineManPonAndChiSeats(t *testing.T) game.Game {
 	t.Helper()
-	g := nineManDiscarded(t, [tile.SeatCount][]tile.TileID{
+	g := nineManDiscarded(t, [tile.MaxSeats][]tile.TileID{
 		copies(t, 0, "123456789s1234z"),
 		slices.Concat(copies(t, 0, "678m159p567z"), copies(t, 1, "1234z")),
 		slices.Concat(copies(t, 1, "999m"), copies(t, 1, "123456789s5z")),
@@ -152,7 +152,7 @@ func nineManPonAndChiSeats(t *testing.T) game.Game {
 }
 
 func TestResolveCall_WhenPonIsDeclared_ShouldEmitTheMeldThenATurnForbiddingTheCalledKind(t *testing.T) {
-	g := nineManDiscarded(t, [tile.SeatCount][]tile.TileID{
+	g := nineManDiscarded(t, [tile.MaxSeats][]tile.TileID{
 		copies(t, 0, "123456789p1234z"),
 		copies(t, 1, "123456789p1234z"),
 		slices.Concat(copies(t, 1, "99m"), copies(t, 0, "123456789s56z")),
@@ -217,7 +217,7 @@ func TestChiValidation_ShouldAcceptTheOfferedShapeInEitherTileOrder(t *testing.T
 func redFiveManDiscarded(t *testing.T, fives []tile.TileID, discard tile.TileID) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789s1234z"),
 			slices.Concat(fives, copies(t, 1, "123456789p"), copies(t, 0, "5z")),
 			copies(t, 1, "123456789s1234z"),
@@ -253,7 +253,7 @@ func TestPonValidation_ShouldAcceptAnyTwoHeldCopiesOfTheDiscardsKindAndRefuseThe
 func dealerAboutToDiscardThreePin(t *testing.T) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789s1122z"),
 			copies(t, 0, "123456789m3555p"),
 			slices.Concat(copies(t, 1, "33p"), copies(t, 1, "1357m13579s34z")),
@@ -274,7 +274,7 @@ func threePinDiscarded(t *testing.T) game.Game {
 }
 
 func TestDiscardClaim_WhenTheRonCallerPassesAndAPonIsClaimed_ShouldMakeThePon(t *testing.T) {
-	g := nineManDiscarded(t, [tile.SeatCount][]tile.TileID{
+	g := nineManDiscarded(t, [tile.MaxSeats][]tile.TileID{
 		copies(t, 0, "123456789s1234z"),
 		slices.Concat(copies(t, 0, "678m159p567z"), copies(t, 1, "1234z")),
 		slices.Concat(copies(t, 1, "99m"), copies(t, 1, "123456789s56z")),
@@ -331,7 +331,7 @@ func TestDiscardClaim_WhenBothCallersPass_ShouldClearThePromptAndAdvanceTheTurn(
 func TestResponseAction_WhenASeatSendsACallItWasNotOffered_ShouldBeNotOfferedAndChangeNothing(t *testing.T) {
 	riichiDiscard := tileOf(t, 1, "7z")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789s1122z"),
 			copies(t, 0, "123456789m1255p"),
 			slices.Concat(copies(t, 1, "33p"), copies(t, 1, "1357m13579s34z")),
@@ -369,7 +369,7 @@ func TestResponseAction_WhenASeatSendsACallItWasNotOffered_ShouldBeNotOfferedAnd
 func TestDiscardClaim_WhenASeatMayRonAndPonAndChoosesPon_ShouldOfferBothAndMakeItFuriten(t *testing.T) {
 	threePin := tileOf(t, 2, "3p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 0, "1234567z"), copies(t, 1, "123456z")),
 			slices.Concat(copies(t, 0, "123456789m35p"), copies(t, 1, "35p")),
 			slices.Concat(copies(t, 0, "123456789s"), copies(t, 2, "1234z")),
@@ -395,7 +395,7 @@ func TestDiscardClaim_WhenASeatMayRonAndPonAndChoosesPon_ShouldOfferBothAndMakeI
 func TestDiscardClaim_WhenASeatChoosesChiOverRonAndLosesItToAPon_ShouldBeFuritenOnItsOtherWait(t *testing.T) {
 	fourPin, otherWinningOnePin := tileOf(t, 3, "4p"), tileOf(t, 1, "1p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 1, "1234567z"), copies(t, 2, "123456z")),
 			slices.Concat(copies(t, 0, "123456789m235p"), copies(t, 1, "5p")),
 			slices.Concat(copies(t, 1, "44p"), []tile.TileID{otherWinningOnePin}, copies(t, 0, "13579s12345z")),
@@ -427,7 +427,7 @@ func TestDiscardClaim_WhenASeatChoosesChiOverRonAndLosesItToAPon_ShouldBeFuriten
 func TestDiscardClaim_WhenADualSeatCallsAMeldAndAnotherSeatRons_ShouldResolveTheRon(t *testing.T) {
 	oneTwoPin := [2]tile.TileID{tileOf(t, 0, "1p"), tileOf(t, 0, "2p")}
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 0, "123467z"), copies(t, 1, "123467z"), copies(t, 2, "1z")),
 			slices.Concat(copies(t, 0, "123456789m125p"), copies(t, 1, "5p")),
 			slices.Concat(copies(t, 0, "123456789s5z"), copies(t, 1, "12p5z")),
@@ -455,7 +455,7 @@ func TestDiscardClaim_WhenADualSeatCallsAMeldAndAnotherSeatRons_ShouldResolveThe
 
 func TestDiscardClaim_WhenTheLastDiscardMayBeRonnedPonnedAndChied_ShouldOfferRonOnly(t *testing.T) {
 	lastThreePin := tileOf(t, 3, "3p")
-	w := testkit.StartWall{Hands: [tile.SeatCount][]tile.TileID{
+	w := testkit.StartWall{Hands: [tile.MaxSeats][]tile.TileID{
 		slices.Concat(copies(t, 0, "123456789m24p"), copies(t, 1, "55p")),
 		slices.Concat(copies(t, 0, "3p"), copies(t, 3, "123456789s"), copies(t, 0, "567z")),
 		slices.Concat(copies(t, 1, "4p"), copies(t, 3, "5p"), copies(t, 1, "1357m13579s12z")),

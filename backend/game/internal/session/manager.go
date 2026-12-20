@@ -89,7 +89,7 @@ type StartedGame struct {
 	GameID       string
 	StartedAt    time.Time
 	GameType     string
-	Names        [tile.SeatCount]string
+	Names        [tile.MaxSeats]string
 	ObserveDelay time.Duration
 }
 
@@ -212,7 +212,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 	switch {
 	case m.closed:
 		return ErrShuttingDown
-	case len(players) == 0 || len(players) > tile.SeatCount:
+	case len(players) == 0 || len(players) > tile.MaxSeats:
 		return ErrPlayerCount
 	case m.anyPlayingLocked(players):
 		return ErrPlayerPlaying

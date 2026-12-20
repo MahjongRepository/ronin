@@ -7,14 +7,14 @@ import (
 
 func CheckedKanOffers(
 	hand []tile.TileID, melds []play.MeldView, drawn tile.TileID, inRiichi bool,
-	kans [tile.SeatCount]int, liveTiles int,
+	kans [tile.MaxSeats]int, liveTiles int,
 ) ([]play.Action, error) {
 	return checkedKanOffers(hand, melds, drawn, inRiichi, kans, liveTiles, play.RulesetTenhou)
 }
 
 func CheckedMeldOffers(
 	hand []tile.TileID, inRiichi bool, seat, from tile.Seat, discard tile.TileID,
-	kans [tile.SeatCount]int, liveTiles int,
+	kans [tile.MaxSeats]int, liveTiles int,
 ) ([]play.Action, error) {
 	return checkedMeldOffers(hand, inRiichi, seat, from, discard, kans, liveTiles, play.RulesetTenhou)
 }
@@ -25,7 +25,7 @@ func CheckedRiichiDiscards(
 	return checkedRiichiDiscards(hand, melds, inRiichi, score, liveTiles, play.RulesetTenhou)
 }
 
-func MayAddKan(kans [tile.SeatCount]int, liveTiles int) bool {
+func MayAddKan(kans [tile.MaxSeats]int, liveTiles int) bool {
 	return mayAddKan(kans, liveTiles)
 }
 

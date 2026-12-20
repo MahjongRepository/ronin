@@ -27,7 +27,7 @@ func shown(t *testing.T, n int, tiles []tile.TileID) play.ShownHand {
 	return play.ShownHand{Seat: seat(t, n), Hand: sorted(tiles)}
 }
 
-func eastStart(scores [tile.SeatCount]int, honba, riichiSticks int) play.Option[play.StartPosition] {
+func eastStart(scores [tile.MaxSeats]int, honba, riichiSticks int) play.Option[play.StartPosition] {
 	return play.Some(testkit.EastStart(scores, honba, riichiSticks))
 }
 
@@ -39,7 +39,7 @@ func kyuushuDealer(t *testing.T, start play.Option[play.StartPosition]) game.Gam
 func kyuushuDealerUnder(t *testing.T, ruleset play.Ruleset, start play.Option[play.StartPosition]) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{nineTerminalTypes(t), junk(t, 1), junk(t, 2), junk(t, 3)},
+		Hands: [tile.MaxSeats][]tile.TileID{nineTerminalTypes(t), junk(t, 1), junk(t, 2), junk(t, 3)},
 		Draws: copies(t, 0, "6m"),
 	}
 	return begunUnder(t, ruleset, w, start)
@@ -58,7 +58,7 @@ func TestKyuushu_WhenTheRulesetHasNoKyuushuAbort_ShouldNotBeOffered(t *testing.T
 }
 
 func TestKyuushu_WhenValid_ShouldEndTheRoundShowingTheWholeHandAndNoScoreChange(t *testing.T) {
-	scores := [tile.SeatCount]int{24000, 25000, 26000, 24000}
+	scores := [tile.MaxSeats]int{24000, 25000, 26000, 24000}
 	g := kyuushuDealer(t, eastStart(scores, 0, 1))
 
 	g, events := script(t, g, act(seat(t, 0), play.KyuushuAction()))
@@ -69,14 +69,14 @@ func TestKyuushu_WhenValid_ShouldEndTheRoundShowingTheWholeHandAndNoScoreChange(
 	assertEqual[play.Event](t, "round end", events[len(events)-1].Event, play.RoundEnded{
 		Result: result, Scores: scores, RiichiSticks: 1,
 	})
-	assertEqual(t, "score changes", result.TotalScoreChanges(), [tile.SeatCount]int{})
+	assertEqual(t, "score changes", result.TotalScoreChanges(), [tile.MaxSeats]int{})
 	assertEqual(t, "phase", g.Phase(), play.PhaseRoundOver)
 }
 
 func kyuushuSeatTwo(t *testing.T) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{junk(t, 1), junk(t, 2), nineTerminalTypes(t), junk(t, 3)},
+		Hands: [tile.MaxSeats][]tile.TileID{junk(t, 1), junk(t, 2), nineTerminalTypes(t), junk(t, 3)},
 		Draws: slices.Concat(copies(t, 0, "56z"), copies(t, 0, "6m")),
 	}
 	g, _ := discardDrawn(t, begun(t, w, noStart()), 2)
@@ -91,7 +91,7 @@ func TestKyuushu_WhenANonDealerHasItsFirstDrawAfterOthersDiscarded_ShouldBeOffer
 
 func TestKyuushu_WhenThePlayerHasDiscarded_ShouldBeNotOfferedAndRefused(t *testing.T) {
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{nineTerminalTypes(t), junk(t, 1), junk(t, 2), junk(t, 3)},
+		Hands: [tile.MaxSeats][]tile.TileID{nineTerminalTypes(t), junk(t, 1), junk(t, 2), junk(t, 3)},
 		Draws: slices.Concat(copies(t, 2, "6z"), copies(t, 0, "56z"), copies(t, 1, "5z"), copies(t, 0, "7z")),
 	}
 	build := func() game.Game {
@@ -109,7 +109,7 @@ func TestKyuushu_WhenAMeldExists_ShouldBeNotOfferedAndRefused(t *testing.T) {
 	fourPin := tileOf(t, 2, "4p")
 	ponSeat := slices.Concat(copies(t, 0, "4p"), copies(t, 3, "4p"), copies(t, 3, "1379m1379s"), copies(t, 2, "123z"))
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{junk(t, 1), junk(t, 2), ponSeat, nineTerminalTypes(t)},
+		Hands: [tile.MaxSeats][]tile.TileID{junk(t, 1), junk(t, 2), ponSeat, nineTerminalTypes(t)},
 		Draws: slices.Concat(copies(t, 0, "6z"), copies(t, 0, "7z"), copies(t, 0, "6m")),
 	}
 	beforePon := func() game.Game {
@@ -135,7 +135,7 @@ func TestKyuushu_WhenAClosedKanExists_ShouldBeNotOfferedAndRefused(t *testing.T)
 	fivePin := copies(t, 0, "5555p")
 	rinshanNorth := tileOf(t, 1, "4z")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(fivePin, copies(t, 1, "2345678s"), copies(t, 0, "67z")),
 			nineTerminalTypes(t),
 			junk(t, 2),
@@ -162,7 +162,7 @@ func TestKyuushu_WhenAClosedKanExists_ShouldBeNotOfferedAndRefused(t *testing.T)
 func TestFourWinds_WhenASeatHasAClosedKan_ShouldNotAbort(t *testing.T) {
 	fivePin, east := copies(t, 0, "5555p"), copies(t, 0, "1111z")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "123456789m2346z"),
 			slices.Concat(fivePin, copies(t, 1, "123456789m")),
 			slices.Concat(copies(t, 2, "123456789m"), copies(t, 1, "2346z")),
@@ -186,12 +186,12 @@ func TestFourWinds_WhenASeatHasAClosedKan_ShouldNotAbort(t *testing.T) {
 }
 
 func TestFourWinds_WhenTheFourthSameWindDiscardDeclaresRiichi_ShouldAbortWithoutTheBet(t *testing.T) {
-	var hands [tile.SeatCount][]tile.TileID
+	var hands [tile.MaxSeats][]tile.TileID
 	for i := range hands {
 		hands[i] = copies(t, i, "123456789m1234p")
 	}
 
-	scores := [tile.SeatCount]int{24000, 24000, 26000, 24000}
+	scores := [tile.MaxSeats]int{24000, 24000, 26000, 24000}
 	g, _ := discardDrawn(t, begun(t, testkit.StartWall{Hands: hands, Draws: copies(t, 0, "1111z")}, eastStart(scores, 0, 2)), 3)
 
 	_, events := script(t, g, act(seat(t, 3), play.RiichiAction(tileOf(t, 3, "1z"))))
@@ -204,8 +204,8 @@ func TestFourWinds_WhenTheFourthSameWindDiscardDeclaresRiichi_ShouldAbortWithout
 	})
 }
 
-func tripleRonScores() [tile.SeatCount]int {
-	return [tile.SeatCount]int{25000, 25000, 25000, 24000}
+func tripleRonScores() [tile.MaxSeats]int {
+	return [tile.MaxSeats]int{25000, 25000, 25000, 24000}
 }
 
 func tripleRonPrompt(t *testing.T, discardAs func(tile.TileID) play.Action) game.Game {
@@ -219,7 +219,7 @@ func tripleRonPromptUnder(
 	t.Helper()
 	discard := tileOf(t, 2, "3p")
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 0, "12347z"), copies(t, 1, "1234z"), copies(t, 2, "1234z")),
 			slices.Concat(copies(t, 0, "123456789m12p5z"), copies(t, 1, "5z")),
 			slices.Concat(copies(t, 0, "123456789s45p6z"), copies(t, 1, "6z")),
@@ -293,7 +293,7 @@ func TestTripleRon_WhenOneOfThreeRonCallersPasses_ShouldResolveADoubleRon(t *tes
 }
 
 func TestTripleRon_WhenTheRulesetPaysEveryRon_ShouldGiveEachWinnerTheHonbaAndTheNearestTheSticks(t *testing.T) {
-	start := eastStart([tile.SeatCount]int{30000, 30000, 30000, 29000}, 1, 1)
+	start := eastStart([tile.MaxSeats]int{30000, 30000, 30000, 29000}, 1, 1)
 	_, events := script(t, tripleRonPromptUnder(t, play.RulesetRRC, start, play.DiscardAction),
 		act(seat(t, 1), play.RonAction()), act(seat(t, 2), play.RonAction()), act(seat(t, 3), play.RonAction()))
 
@@ -335,7 +335,7 @@ func declareFourthRiichi(t *testing.T, riichiDiscard tile.TileID) (game.Game, []
 func declareFourthRiichiUnder(t *testing.T, ruleset play.Ruleset, riichiDiscard tile.TileID) (game.Game, []play.Emitted) {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 2, "123456789m"), copies(t, 0, "3344z")),
 			copies(t, 0, "123456789m11p46s"),
 			copies(t, 0, "234567p789s1122z"),
@@ -352,7 +352,7 @@ func declareFourthRiichiUnder(t *testing.T, ruleset play.Ruleset, riichiDiscard 
 		g, _ = script(t, g, act(seat(t, riichi.seat), play.RiichiAction(tileOf(t, 0, riichi.tile))))
 	}
 	start := rules.Of(ruleset).StartingScore
-	assertEqual(t, "scores", g.Scores(), [tile.SeatCount]int{start, start - 1000, start - 1000, start - 1000})
+	assertEqual(t, "scores", g.Scores(), [tile.MaxSeats]int{start, start - 1000, start - 1000, start - 1000})
 	return script(t, g, act(seat(t, 0), play.RiichiAction(riichiDiscard)))
 }
 
@@ -374,7 +374,7 @@ func TestFourRiichi_WhenNobodyMayCallTheFourthRiichiDiscard_ShouldAbortAtOnceSho
 			shown(t, 2, copies(t, 0, "234567p789s1122z")),
 			shown(t, 3, copies(t, 1, "123456789m99p13s")),
 		}}},
-		Scores:       [tile.SeatCount]int{24000, 24000, 24000, 24000},
+		Scores:       [tile.MaxSeats]int{24000, 24000, 24000, 24000},
 		RiichiSticks: 4,
 	})
 	assertEqual(t, "phase", g.Phase(), play.PhaseRoundOver)

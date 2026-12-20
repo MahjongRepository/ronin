@@ -162,7 +162,7 @@ type Placed struct {
 
 func PlaceOpenings(events []play.Emitted, openings []Opening) iter.Seq[Placed] {
 	return func(yield func(Placed) bool) {
-		var draws [tile.SeatCount]play.Option[Opening]
+		var draws [tile.MaxSeats]play.Option[Opening]
 		for _, o := range openings {
 			if o.ReplacesDraw {
 				draws[o.Seat.Index()] = play.Some(o)

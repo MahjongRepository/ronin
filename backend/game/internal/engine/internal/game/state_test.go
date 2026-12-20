@@ -63,7 +63,7 @@ func TestAct_WhenAnAddedKanAndADiscardBranchFromOneState_ShouldLeaveTheStateAndE
 func TestAct_WhenARiichiAndAPlainDiscardBranchFromOneState_ShouldLeaveTheStateAndEachBranchApart(t *testing.T) {
 	build := func() game.Game {
 		draws := []tile.TileID{tileOf(t, 0, "7z"), tileOf(t, 0, "5z"), tileOf(t, 0, "6z"), tileOf(t, 1, "7z"), tileOf(t, 1, "5z")}
-		g, _ := discardDrawn(t, dealerAfterDraw(t, copies(t, 0, "1123456788899m"), draws), tile.SeatCount)
+		g, _ := discardDrawn(t, dealerAfterDraw(t, copies(t, 0, "1123456788899m"), draws), tile.MaxSeats)
 		return g
 	}
 
@@ -76,7 +76,7 @@ func TestAct_WhenARiichiAndAPlainDiscardBranchFromOneState_ShouldLeaveTheStateAn
 func kokushiDealerGameInItsFourthRound(t *testing.T) game.Game {
 	t.Helper()
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{copies(t, 0, "19m19p19s1234567z"), junk(t, 1), junk(t, 2), junk(t, 3)},
+		Hands: [tile.MaxSeats][]tile.TileID{copies(t, 0, "19m19p19s1234567z"), junk(t, 1), junk(t, 2), junk(t, 3)},
 		Draws: copies(t, 1, "7z"),
 	}
 	tiles := wallTiles(t, w, seat(t, 0))
@@ -108,7 +108,7 @@ func TestMelds_WhenASeatCallsFourPons_ShouldReachItsBoundOfFourMelds(t *testing.
 	}
 
 	w := testkit.StartWall{
-		Hands: [tile.SeatCount][]tile.TileID{
+		Hands: [tile.MaxSeats][]tile.TileID{
 			slices.Concat(copies(t, 0, "11223344m5m"), copies(t, 0, "1234z")),
 			bystander(1), bystander(2), bystander(3),
 		},

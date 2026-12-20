@@ -31,17 +31,17 @@ type Round struct {
 	wall              wall.Wall
 	dealer            tile.Seat
 	roundWind         tile.Wind
-	hands             [tile.SeatCount]handTiles
-	rivers            [tile.SeatCount][]play.RiverTile
+	hands             [tile.MaxSeats]handTiles
+	rivers            [tile.MaxSeats][]play.RiverTile
 	latestDiscard     play.Option[tile.Seat]
-	melds             [tile.SeatCount]seatMelds
+	melds             [tile.MaxSeats]seatMelds
 	kuikae            []tile.Kind
-	pao               [tile.SeatCount]play.Option[tile.Seat]
+	pao               [tile.MaxSeats]play.Option[tile.Seat]
 	current           tile.Seat
 	drawn             play.Option[tile.TileID]
 	rinshan           bool
-	riichi            [tile.SeatCount]play.Option[play.Riichi]
-	furiten           [tile.SeatCount]offer.Furiten
+	riichi            [tile.MaxSeats]play.Option[play.Riichi]
+	furiten           [tile.MaxSeats]offer.Furiten
 	undepositedRiichi play.Option[tile.Seat]
 	prompt            play.Option[CallPrompt]
 	ruleset           play.Ruleset
@@ -145,8 +145,8 @@ func (r *Round) seatMelds(seat tile.Seat) []play.MeldView {
 	return r.melds[seat.Index()].view()
 }
 
-func (r *Round) meldsBySeat() [tile.SeatCount][]play.MeldView {
-	var melds [tile.SeatCount][]play.MeldView
+func (r *Round) meldsBySeat() [tile.MaxSeats][]play.MeldView {
+	var melds [tile.MaxSeats][]play.MeldView
 	for i := range melds {
 		melds[i] = r.melds[i].view()
 	}
@@ -179,7 +179,7 @@ func (r *Round) Begin() []play.Emitted {
 }
 
 func (r *Round) seatWind(seat tile.Seat) tile.Wind {
-	return seat.Wind(r.dealer)
+	return tile.FourPlayer.Wind(seat, r.dealer)
 }
 
 func (r *Round) CheckOwnership() error {
@@ -220,7 +220,7 @@ const (
 
 func appendDrawEvents(events []play.Emitted, seat tile.Seat, id tile.TileID, source drawSource) []play.Emitted {
 	rinshan := bool(source)
-	events = append(slices.Grow(events, tile.SeatCount), toSeat(seat, play.Drew{Seat: seat, Tile: id, Rinshan: rinshan}))
+	events = append(slices.Grow(events, tile.MaxSeats), toSeat(seat, play.Drew{Seat: seat, Tile: id, Rinshan: rinshan}))
 	var notice play.Event = play.DrewNotice{Seat: seat, Rinshan: rinshan}
 	for _, other := range tile.Seats() {
 		if other != seat {

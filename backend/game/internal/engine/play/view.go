@@ -56,7 +56,7 @@ type SeatRecord struct {
 	Hand             []tile.TileID
 	Drawn            Option[tile.TileID]
 	Furiten          bool
-	Players          [tile.SeatCount]PublicSeat
+	Players          [tile.MaxSeats]PublicSeat
 	DoraIndicators   []tile.TileID
 	LiveTiles        int
 	RiichiSticks     int

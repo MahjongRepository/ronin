@@ -7,7 +7,7 @@ import (
 )
 
 func ReconnectionPayload(
-	record play.SeatRecord, roster Roster, standIns [tile.SeatCount]play.Option[wire.SeatControlReason],
+	record play.SeatRecord, roster Roster, standIns [tile.MaxSeats]play.Option[wire.SeatControlReason],
 ) (wire.Map, error) {
 	players, err := playerStates(record.Players)
 	if err != nil {
@@ -48,7 +48,7 @@ func ReconnectionPayload(
 		return m, nil
 	}
 
-	var scores [tile.SeatCount]int
+	var scores [tile.MaxSeats]int
 	for i, player := range record.Players {
 		scores[i] = player.Score
 	}
@@ -61,7 +61,7 @@ func ReconnectionPayload(
 	return append(m, wire.Field{Key: wire.KeyRoundResult, Value: result}), nil
 }
 
-func playerStates(players [tile.SeatCount]play.PublicSeat) (wire.Array, error) {
+func playerStates(players [tile.MaxSeats]play.PublicSeat) (wire.Array, error) {
 	states := make(wire.Array, 0, len(players))
 	for _, player := range players {
 		melds, err := packMelds(player.Seat, player.Melds)
