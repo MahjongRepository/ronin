@@ -163,7 +163,8 @@ const STANDING_SHINE: ShineSurface = {
 function Shine({ height, top, width }: ShineSurface) {
     return svg`<svg class="tile__shine" y="${top}" width="${width}" height="${height}" viewBox="0 0 1 1" preserveAspectRatio="none"><g mask="url(#tile-shine-across)"><g mask="url(#tile-shine-down)"><rect class="tile__shine-band" x="-0.5" y="-0.5" width="2" height="2"/></g></g></svg>`;
 }
-const FACE_LABEL_INSET = { baseline: 128, right: 19 } as const;
+const FACE_LABEL_INSET = { right: 19, top: 36 } as const;
+const FACE_LABEL_BASELINE_BELOW_TOP = 92;
 const SUITS_BUT_HONORS: readonly FaceSuit[] = ["m", "p", "s"];
 
 function faceSuit(face: TileFace): FaceSuit {
@@ -322,7 +323,7 @@ function FaceArt(face: TileFace, view: FaceBox, { labels, room, squeeze }: FaceL
     const labelMark =
         label === null
             ? nothing
-            : svg`<text class="tile__label${onRedArt ? " tile__label--on-red-art" : ""}" x="${view.left + view.width + room.right - FACE_LABEL_INSET.right}" y="${view.top - room.top + FACE_LABEL_INSET.baseline}" aria-hidden="true">${label}</text>`;
+            : svg`<g transform="translate(${view.left + view.width + room.right - FACE_LABEL_INSET.right} ${view.top - room.top + FACE_LABEL_INSET.top})"><text class="tile__label${onRedArt ? " tile__label--on-red-art" : ""}" y="${FACE_LABEL_BASELINE_BELOW_TOP}" aria-hidden="true">${label}</text></g>`;
     return svg`<g class="tile__art"><text class="tile__name${red}" x="150" y="200" aria-hidden="true">${placeholderFace(face)}</text><use href="#tile-${face}" width="${FACE_ART_VIEW.width}" height="${FACE_ART_VIEW.height}" transform="${roundOnScreen(face, view, squeeze)}"/></g>${labelMark}`;
 }
 
@@ -333,9 +334,9 @@ function StandingTile(face: TileFace, labels: WindScript | null = pageTileLabels
         across: 1,
         down: STANDING_BODY.height,
         surface: {
-            height: STANDING_BODY.footStart - STANDING_BODY.frontStart,
+            height: STANDING_BODY.footStart - STANDING_BODY.ridge,
             left: 0,
-            top: STANDING_BODY.frontStart,
+            top: STANDING_BODY.ridge,
             width: 1,
         },
         turn: 0,

@@ -205,7 +205,24 @@ $max-strip-melds: 4;
     }
 }
 
+$tile-label-floor: 6.5px;
+$tile-label-share: 0.3333;
+
+.tile {
+    --tile-label-boost: 1;
+
+    @supports (scale: tan(atan2(1px, 1px))) {
+        --tile-label-boost: max(
+            1,
+            tan(atan2(#{$tile-label-floor}, var(--tile-w) * #{$tile-label-share}))
+        );
+    }
+}
+
 .tile__label {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    scale: var(--tile-label-boost);
     font-size: 125px;
     font-weight: 800;
     text-anchor: end;

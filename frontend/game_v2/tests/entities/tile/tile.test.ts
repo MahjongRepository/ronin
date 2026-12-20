@@ -91,7 +91,7 @@ describe("injectTileBodies", () => {
 });
 
 describe("StandingTile", () => {
-    function artOf(face: "1m" | "1p"): Record<"bottom" | "top" | "width", number> {
+    function artOf(face: "1m" | "1p" | "5s"): Record<"bottom" | "top" | "width", number> {
         const el = renderTo(StandingTile(face, null));
         const box = el.querySelector("svg.tile__face");
         const art = box?.querySelector(`use[href="#tile-${face}"]`);
@@ -120,7 +120,27 @@ describe("StandingTile", () => {
             expect(art.bottom).toBeLessThan(STANDING_BODY.height * 100);
         }
     });
+
+    test("starts a hand tile's corner label at the top of its front, above its art", () => {
+        const el = renderTo(StandingTile("5s", "latin"));
+        const box = el.querySelector("svg.tile__face");
+        const [, viewTop = 0, , viewHeight = 0] = (box?.getAttribute("viewBox") ?? "")
+            .split(" ")
+            .map(Number);
+        const [, labelTop] = labelCorner(el);
+        const top = (labelTop - viewTop) * (Number(box?.getAttribute("height")) / viewHeight);
+
+        expect(top).toBeGreaterThan(STANDING_BODY.frontStart * 100);
+        expect(top).toBeLessThan(artOf("5s").top);
+    });
 });
+
+function labelCorner(el: Element): [number, number] {
+    const corner = el.querySelector(".tile__label")?.parentElement?.getAttribute("transform") ?? "";
+    const { across = "NaN", down = "NaN" } =
+        /translate\((?<across>[-\d.]+) (?<down>[-\d.]+)\)/.exec(corner)?.groups ?? {};
+    return [Number(across), Number(down)];
+}
 
 describe("Tile", () => {
     test("spans a face's viewport over the whole body, so a corner label past the art box stays whole", () => {
@@ -130,7 +150,7 @@ describe("Tile", () => {
         const [left = 0, , width = 0] = (face?.getAttribute("viewBox") ?? "")
             .split(" ")
             .map(Number);
-        const labelX = Number(el.querySelector(".tile__label")?.getAttribute("x"));
+        const [labelX] = labelCorner(el);
 
         expect(`0 0 ${face?.getAttribute("width")} ${face?.getAttribute("height")}`).toBe(
             body?.getAttribute("viewBox"),
