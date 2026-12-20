@@ -1,7 +1,7 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
 import { apiGet, isRecord } from "@/api";
-import { LOG_TYPE_SYSTEM } from "@/chat";
+import { type ChatLine } from "@/chat";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
@@ -277,18 +277,14 @@ function buildMessageHandlers(
     render: RenderRoom,
     rejoin: () => void,
 ): MessageHandlerMap {
-    function appendChat(sender: string, text: string): void {
-        state.chatMessages.push({
-            sender,
-            text,
-            timestamp: formatTime(new Date()),
-        });
+    function appendChat(line: ChatLine): void {
+        state.chatMessages.push({ ...line, timestamp: formatTime(new Date()) });
         render();
     }
 
     function appendError(code: unknown): void {
         state.chatUnread = !isChatShown(state);
-        appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
+        appendChat({ kind: "system", text: describeRoomError(code) });
     }
 
     function endPage(code: string, seatedRoomId?: string): void {
@@ -309,7 +305,7 @@ function buildMessageHandlers(
         state.isOwner = (message.is_owner as boolean) ?? false;
         updateFromServerState(state, message, render);
         if (!reconnected) {
-            appendChat(LOG_TYPE_SYSTEM, t("room.chat.you_joined"));
+            appendChat({ kind: "system", text: t("room.chat.you_joined") });
         }
     }
 
@@ -320,7 +316,10 @@ function buildMessageHandlers(
             state.startFailure = null;
             updateFromServerState(state, message, render);
             if (message.player_name) {
-                appendChat(LOG_TYPE_SYSTEM, t(key, { name: String(message.player_name) }));
+                appendChat({
+                    kind: "system",
+                    text: t(key, { name: String(message.player_name) }),
+                });
             }
         };
     }
@@ -328,7 +327,7 @@ function buildMessageHandlers(
     function onOwnerChanged(message: Record<string, unknown>): void {
         state.isOwner = (message.is_owner as boolean) ?? false;
         updateFromServerState(state, message, render);
-        appendChat(LOG_TYPE_SYSTEM, t("room.chat.now_host"));
+        appendChat({ kind: "system", text: t("room.chat.now_host") });
     }
 
     function onTableChanged(message: Record<string, unknown>): void {
@@ -410,7 +409,11 @@ function buildMessageHandlers(
         bots_changed: onTableChanged,
         chat: (msg) => {
             state.chatUnread = !isChatShown(state);
-            appendChat(msg.player_name as string, msg.text as string);
+            appendChat({
+                kind: "player",
+                sender: msg.player_name as string,
+                text: msg.text as string,
+            });
             playChatSound();
         },
         error: onError,

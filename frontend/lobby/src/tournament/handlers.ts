@@ -1,7 +1,7 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet, apiPost } from "@/api";
-import { type ChatEntry, LOG_TYPE_SYSTEM } from "@/chat";
+import { type ChatEntry, type ChatLine } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
@@ -87,7 +87,12 @@ function readHistoryChat(entry: unknown): ChatEntry | null {
     if (sender === null || text === null) {
         return null;
     }
-    return { sender, text, timestamp: formatTime(new Date(entry.time * 1000)) };
+    return {
+        kind: "player",
+        sender,
+        text,
+        timestamp: formatTime(new Date(entry.time * 1000)),
+    };
 }
 
 function cancelReconnect(state: TournamentState): void {
@@ -179,8 +184,8 @@ function buildMessageHandlers(
     render: RenderTournament,
     reload: () => void,
 ): MessageHandlerMap {
-    function appendChat(sender: string, text: string, at = new Date()): void {
-        state.chatMessages.push({ sender, text, timestamp: formatTime(at) });
+    function appendChat(line: ChatLine, at = new Date()): void {
+        state.chatMessages.push({ ...line, timestamp: formatTime(at) });
     }
 
     function endPage(code: string): void {
@@ -215,7 +220,10 @@ function buildMessageHandlers(
             return;
         }
         const { time } = message;
-        appendChat(sender, text, typeof time === "number" ? new Date(time * 1000) : new Date());
+        appendChat(
+            { kind: "player", sender, text },
+            typeof time === "number" ? new Date(time * 1000) : new Date(),
+        );
         if (!state.chatOpen) {
             state.chatUnread += 1;
         }
@@ -234,7 +242,7 @@ function buildMessageHandlers(
             endPage(String(code));
             return;
         }
-        appendChat(LOG_TYPE_SYSTEM, describeTournamentError(code));
+        appendChat({ kind: "system", text: describeTournamentError(code) });
         render();
     }
 

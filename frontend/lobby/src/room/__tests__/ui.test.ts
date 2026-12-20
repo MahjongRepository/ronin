@@ -179,6 +179,20 @@ describe("renderRoom", () => {
         expect(chatInput(container).value).toBe("");
     });
 
+    test("draws the chat of a player named system with its sender, and a system line without one", () => {
+        const state = seatedState();
+        const { container, draw } = mountDrawn(state);
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+
+        handleMessage(handlers, { player_name: "system", text: "hi", type: "chat" });
+        handleMessage(handlers, { message: "rate_limited", type: "error" });
+
+        const senders = [...container.querySelectorAll(".room-chat-entry")].map(
+            (entry) => entry.querySelector(".room-chat-sender")?.textContent,
+        );
+        expect(senders).toEqual(["system", undefined]);
+    });
+
     test("does not submit the chat on the Enter that confirms an IME composition", () => {
         const container = mount(seatedState());
         const input = chatInput(container);

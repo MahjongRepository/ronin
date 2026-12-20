@@ -1,12 +1,6 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
-import {
-    type ChatEntry,
-    LOG_TYPE_SYSTEM,
-    chatComposerTemplate,
-    chatLogTemplate,
-    scrollChatToLatest,
-} from "@/chat";
+import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { currentGameRowsTemplate } from "@/current-games";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
@@ -139,7 +133,9 @@ function onlineTemplate(state: TournamentState): TemplateResult {
     </details>`;
 }
 
-function chatPeekTemplate(entry: ChatEntry | undefined): TemplateResult | typeof nothing {
+function chatPeekTemplate(
+    entry: Extract<ChatEntry, { kind: "player" }> | undefined,
+): TemplateResult | typeof nothing {
     if (entry === undefined) {
         return nothing;
     }
@@ -155,7 +151,7 @@ function chatTemplate(page: TournamentPage): TemplateResult {
             actions.setChatOpen(event.currentTarget.open);
         }
     }
-    const humanLines = state.chatMessages.filter((entry) => entry.sender !== LOG_TYPE_SYSTEM);
+    const humanLines = state.chatMessages.filter((entry) => entry.kind === "player");
     return html`<details class="tournament-fold tournament-chat" ?open=${state.chatOpen} @toggle=${toggle}>
         <summary>
             <span class="tournament-fold-title">${t("tournament.chat_title")}</span>

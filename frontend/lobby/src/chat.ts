@@ -3,14 +3,11 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { t } from "@/i18n";
 
 const IME_PROCESS_KEY_CODE = 229;
-const LOG_TYPE_SYSTEM = "system";
 const CHAT_LOG_ID = "room-chat-messages";
 
-interface ChatEntry {
-    sender: string;
-    text: string;
-    timestamp: string;
-}
+type ChatLine = { kind: "player"; sender: string; text: string } | { kind: "system"; text: string };
+
+type ChatEntry = ChatLine & { timestamp: string };
 
 interface ChatComposer {
     chatMaxLength: number;
@@ -19,11 +16,10 @@ interface ChatComposer {
 }
 
 function chatEntryTemplate(entry: ChatEntry): TemplateResult {
-    const system = entry.sender === LOG_TYPE_SYSTEM;
     return html`
-        <div class="room-chat-entry ${system ? "system" : ""}">
+        <div class="room-chat-entry ${entry.kind === "system" ? "system" : ""}">
             <span class="room-chat-time">${entry.timestamp}</span>
-            ${system ? nothing : html`<span class="room-chat-sender">${entry.sender}</span>`}
+            ${entry.kind === "system" ? nothing : html`<span class="room-chat-sender">${entry.sender}</span>`}
             <span class="room-chat-text">${entry.text}</span>
         </div>
     `;
@@ -85,5 +81,5 @@ function scrollChatToLatest(container: HTMLElement, count: number): void {
     log.scrollTop = log.scrollHeight;
 }
 
-export { LOG_TYPE_SYSTEM, chatComposerTemplate, chatLogTemplate, scrollChatToLatest };
-export type { ChatEntry };
+export { chatComposerTemplate, chatLogTemplate, scrollChatToLatest };
+export type { ChatEntry, ChatLine };
