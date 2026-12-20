@@ -276,7 +276,7 @@ describe("renderRoom table settings", () => {
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
             settings: {
                 bots: null,
-                table: { hints: false, live_delay_minutes: 0, timer: "300+0" },
+                table: { hints: false, live_delay_minutes: 0, timer: "600+0" },
                 tsumogiri: 0,
             },
             type: "settings_changed",
@@ -289,7 +289,7 @@ describe("renderRoom table settings", () => {
             [...(panel?.querySelectorAll(".settings__value") ?? [])].map(
                 (value) => value.textContent,
             ),
-        ).toEqual(["300+0s", "0 min", "Off"]);
+        ).toEqual(["600+0s", "0 min", "Off"]);
         expect(panel?.querySelectorAll("button, [role=switch]")).toHaveLength(0);
     });
 

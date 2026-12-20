@@ -3,7 +3,7 @@ import { localStore } from "@ronin/shared/local-store";
 import { isRecord } from "@/api";
 import { t } from "@/i18n";
 
-const TABLE_TIMERS = ["3+5", "5+10", "10+20", "60+0", "300+0"] as const;
+const TABLE_TIMERS = ["3+5", "5+10", "10+20", "60+0", "600+0"] as const;
 
 type TableTimer = (typeof TABLE_TIMERS)[number];
 

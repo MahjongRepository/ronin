@@ -35,7 +35,7 @@ const LISTED_ROOMS: LobbyRooms["rooms"] = [
             { isBot: true, name: "ai-4" },
         ],
         roomId: "r1",
-        table: { hints: false, live_delay_minutes: 0, timer: "300+0" },
+        table: { hints: false, live_delay_minutes: 0, timer: "600+0" },
     },
 ];
 
@@ -118,7 +118,7 @@ describe("renderLobby", () => {
         ).toEqual(["Live", undefined]);
         expect(
             [...host.querySelectorAll(".lobby-room-label-part")].map((part) => part.textContent),
-        ).toEqual(["300+0s", "Live", "Hints off"]);
+        ).toEqual(["600+0s", "Live", "Hints off"]);
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

@@ -117,7 +117,7 @@ function storybookTemplate(): TemplateResult {
                 <h3 class="last-table-title">Last table</h3>
                 <p class="last-table-about">
                     <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
-                    <span class="lobby-room-label"><span class="lobby-room-label-part">Hanchan</span><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">Hints off</span><span class="lobby-room-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span>
+                    <span class="lobby-room-label"><span class="lobby-room-label-part">Hanchan</span><span class="lobby-room-label-part">600+0s</span><span class="lobby-room-label-part">Hints off</span><span class="lobby-room-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span>
                 </p>
                 <button type="button" class="secondary last-table-btn">Play again</button>
                 <button type="button" class="last-table-remove" aria-label="Remove last table">
@@ -143,7 +143,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-table-name">Misty Onsen</span>
-                        <span class="lobby-room-label"><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">Live</span><span class="lobby-room-label-part">Hints off</span></span>
+                        <span class="lobby-room-label"><span class="lobby-room-label-part">600+0s</span><span class="lobby-room-label-part">Live</span><span class="lobby-room-label-part">Hints off</span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="a_very_long_username_for_tests">a_very_long_username_for_tests</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>

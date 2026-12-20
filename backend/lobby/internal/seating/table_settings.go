@@ -19,7 +19,7 @@ var (
 		"5+10":  {turn: 5, bank: 10},
 		"10+20": {turn: 10, bank: 20},
 		"60+0":  {turn: 60, bank: 0},
-		"300+0": {turn: 300, bank: 0},
+		"600+0": {turn: 600, bank: 0},
 	}
 	liveDelaysInMinutes = []int{0, 5}
 	standardTable       = tableSettings{Timer: "10+20", LiveDelayMinutes: 5, Hints: true}
