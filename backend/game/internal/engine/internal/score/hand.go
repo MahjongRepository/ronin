@@ -20,9 +20,10 @@ const (
 // Hand is the tiles of a winning hand: Concealed are the tiles outside the declared melds, the
 // winning tile not among them, 13 less 3 for each meld.
 type Hand struct {
-	Concealed []tile.Tile
-	WinTile   tile.Tile
-	Melds     []meld.Meld
+	Concealed      []tile.Tile
+	WinTile        tile.Tile
+	Melds          []meld.Meld
+	NorthsSetAside int
 }
 
 // Dora is the dora indicators; the ura indicators count only for a riichi.
@@ -47,17 +48,18 @@ func EstimateHandValue(h Hand, situation Situation, dora Dora, rules Rules) (Han
 		return HandValue{}, err
 	}
 
-	err = validateSituation(situation, h.Melds)
+	err = validateSituation(situation, h.Melds, h.NorthsSetAside)
 	if err != nil {
 		return HandValue{}, err
 	}
 
 	doraCount := play.DoraCount{
-		Dora:    countDoraForHand(counts.tiles, dora.Indicators, rules.Table),
-		AkaDora: counts.akaDora,
+		Dora:      countDoraForHand(counts.tiles, h.NorthsSetAside, dora.Indicators, rules.Table),
+		AkaDora:   counts.akaDora,
+		NorthDora: h.NorthsSetAside,
 	}
 	if situation.Riichi.OK {
-		doraCount.UraDora = countDoraForHand(counts.tiles, dora.UraIndicators, rules.Table)
+		doraCount.UraDora = countDoraForHand(counts.tiles, h.NorthsSetAside, dora.UraIndicators, rules.Table)
 	}
 
 	open := slices.ContainsFunc(h.Melds, meld.Meld.IsOpen)
@@ -162,13 +164,13 @@ func countHand(h Hand) (handCounts, error) {
 	return counts, cmp.Or(concealedErr, divideErr)
 }
 
-func validateSituation(situation Situation, melds []meld.Meld) error {
+func validateSituation(situation Situation, melds []meld.Meld, northsSetAside int) error {
 	riichi := situation.Riichi
 	firstTurn := situation.FirstTurn
 	switch {
 	case riichi.OK && slices.ContainsFunc(melds, meld.Meld.IsOpen):
 		return OpenHandRiichiError{}
-	case situation.Win == WinRinshan && !slices.ContainsFunc(melds, meld.Meld.IsKan):
+	case situation.Win == WinRinshan && northsSetAside == 0 && !slices.ContainsFunc(melds, meld.Meld.IsKan):
 		return RinshanWithoutKanError{}
 	case situation.Win == WinRinshan && riichi.OK && riichi.Value.Ippatsu:
 		return IppatsuWithRinshanError{}
@@ -247,7 +249,7 @@ func (w winningHand) score(reading hand.Reading, winBlock hand.WinBlock) calcula
 		dora = w.dora
 	}
 
-	han = min(han+dora.Dora+dora.AkaDora+dora.UraDora, sextupleYakumanHan)
+	han = min(han+dora.Dora+dora.AkaDora+dora.UraDora+dora.NorthDora, sextupleYakumanHan)
 
 	calculated := calculatedHand{
 		hasYaku:        hasYaku,
@@ -428,11 +430,10 @@ func (OpenHandRiichiError) Error() string {
 	return "riichi needs a hand with no open meld"
 }
 
-// RinshanWithoutKanError reports a rinshan win with no kan among the melds.
 type RinshanWithoutKanError struct{}
 
 func (RinshanWithoutKanError) Error() string {
-	return "a rinshan win needs a kan among the melds"
+	return "a rinshan win needs a kan among the melds or a North set aside"
 }
 
 // IppatsuWithRinshanError reports ippatsu on a rinshan win: the kan ends the ippatsu.

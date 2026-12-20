@@ -32,10 +32,16 @@ func doraKind(indicator tile.Kind, table tile.Table) tile.Kind {
 	}
 }
 
-func countDoraForHand(counts [tile.KindCount]uint8, indicators []tile.Tile, table tile.Table) int {
+func countDoraForHand(
+	counts [tile.KindCount]uint8, northsSetAside int, indicators []tile.Tile, table tile.Table,
+) int {
 	dora := 0
 	for _, indicator := range indicators {
-		dora += int(counts[doraKind(indicator.Kind(), table)])
+		kind := doraKind(indicator.Kind(), table)
+		dora += int(counts[kind])
+		if kind == tile.KindNorth {
+			dora += northsSetAside
+		}
 	}
 
 	return dora

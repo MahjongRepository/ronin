@@ -28,6 +28,7 @@ type Scoring struct {
 	Melds          []play.MeldView
 	DoraIndicators []tile.TileID
 	UraIndicators  []tile.TileID
+	NorthsSetAside int
 }
 
 func HandValue(concealed []tile.TileID, winTile tile.TileID, scoring Scoring) (score.HandValue, error) {
@@ -43,7 +44,12 @@ func HandValue(concealed []tile.TileID, winTile tile.TileID, scoring Scoring) (s
 		melds = append(melds, m)
 	}
 
-	h := score.Hand{Concealed: tilesOf(concealed, aka), WinTile: winTile.Tile(aka), Melds: melds}
+	h := score.Hand{
+		Concealed:      tilesOf(concealed, aka),
+		WinTile:        winTile.Tile(aka),
+		Melds:          melds,
+		NorthsSetAside: scoring.NorthsSetAside,
+	}
 	dora := score.Dora{Indicators: tilesOf(scoring.DoraIndicators, aka), UraIndicators: tilesOf(scoring.UraIndicators, aka)}
 	return score.EstimateHandValue(h, scoring.Situation, dora, score.HandRules(settings, scoring.Ruleset.Table()))
 }

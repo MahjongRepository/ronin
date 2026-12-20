@@ -113,9 +113,10 @@ func (p DealerTsumoPayment) Sum(tsumoPayers int) int {
 
 // DoraCount is the dora a hand scored, all 0 for a yakuman; UraDora counts only with a riichi.
 type DoraCount struct {
-	Dora    int
-	AkaDora int
-	UraDora int
+	Dora      int
+	AkaDora   int
+	UraDora   int
+	NorthDora int
 }
 
 // Riichi is a riichi in effect: Double when declared on the first discard before any call

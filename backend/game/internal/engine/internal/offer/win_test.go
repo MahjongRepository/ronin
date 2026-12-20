@@ -169,6 +169,31 @@ func TestHandValue_WhenAMeldDoesNotFitItsKind_ShouldReportTheMisfitMeld(t *testi
 	}
 }
 
+func closedHandWaitingOnNineMan(t *testing.T) []tile.TileID {
+	t.Helper()
+	return copies(t, 1, "9m123456p234789s")
+}
+
+func TestOfferedValue_WhenANorthSetAsideGaveTheReplacement_ShouldScoreRinshanWithoutAKan(t *testing.T) {
+	situation := offer.BaseSituation(score.WinRinshan, tile.South, tile.East, play.Option[play.Riichi]{})
+	scoring := offer.Scoring{Ruleset: play.RulesetSanma, Situation: situation, NorthsSetAside: 1}
+
+	got, ok := offer.OfferedValue(closedHandWaitingOnNineMan(t), copyOf(t, 2, "9m"), scoring)
+
+	wantYaku := []score.Yaku{{ID: play.YakuTsumo, Han: 1}, {ID: play.YakuRinshan, Han: 1}}
+	if !ok || !slices.Equal(got.Yaku, wantYaku) || got.Dora != (play.DoraCount{NorthDora: 1}) {
+		t.Errorf("OfferedValue = yaku %v, dora %+v, %v, want %v with one North dora", got.Yaku, got.Dora, ok, wantYaku)
+	}
+}
+
+func TestOfferedValue_WhenTheHandHasOnlyNorthsSetAside_ShouldOfferNoWin(t *testing.T) {
+	scoring := offer.Scoring{Ruleset: play.RulesetSanma, Situation: ronSituation(), NorthsSetAside: 2}
+
+	if got, ok := offer.OfferedValue(closedHandWaitingOnNineMan(t), copyOf(t, 2, "9m"), scoring); ok {
+		t.Errorf("OfferedValue = %+v, want no win without a yaku", got)
+	}
+}
+
 func TestSettledValue_WhenTheHandHasNoYaku_ShouldPanicWithAnEngineFault(t *testing.T) {
 	concealed, melds := openNoYakuHand(t)
 	scoring := offer.Scoring{Ruleset: play.RulesetTenhou, Situation: ronSituation(), Melds: melds}

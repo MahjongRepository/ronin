@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/meld"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/score"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -417,6 +418,40 @@ func TestEstimateHandValue_WhenUraIndicatorsGiven_ShouldCountUraDoraOnlyWithRiic
 	if want := (play.TsumoPayment{Dealer: 3900, NonDealer: 2000}); tsumoWin.Payment != want || tsumoWin.Total != 7900 {
 		t.Errorf("EstimateHandValue(tsumo) payment, total = %+v, %d, want %+v, 7900",
 			tsumoWin.Payment, tsumoWin.Total, want)
+	}
+}
+
+func handValueWithTwoNorthsSetAside(t *testing.T, wholeHand, winTile string, situation score.Situation) score.HandValue {
+	t.Helper()
+	h := score.Hand{
+		Concealed:      concealedOf(t, wholeHand, winTile, nil),
+		WinTile:        oneTile(t, winTile),
+		NorthsSetAside: 2,
+	}
+	dora := score.Dora{Indicators: tiles(t, "3z"), UraIndicators: tiles(t, "3z")}
+	value, err := score.EstimateHandValue(h, situation, dora, score.HandRules(rules.Sanma(), tile.ThreePlayer))
+	if err != nil {
+		t.Fatalf("EstimateHandValue(%s on %s, two Norths set aside) error = %v", wholeHand, winTile, err)
+	}
+
+	return value
+}
+
+func TestEstimateHandValue_WhenIndicatorsPointToNorthsSetAside_ShouldCountThemAgainForEach(t *testing.T) {
+	got := yakuSummaryOf(handValueWithTwoNorthsSetAside(t, "99m123456p234789s", "2p", withRiichi(ron())))
+
+	want := yakuHanWithDora(7, 40, play.DoraCount{Dora: 2, UraDora: 2, NorthDora: 2}, play.YakuRiichi)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("EstimateHandValue(two Norths set aside) = %+v, want %+v", got, want)
+	}
+}
+
+func TestEstimateHandValue_WhenAYakumanHasNorthsSetAside_ShouldCountNoDora(t *testing.T) {
+	got := yakuSummaryOf(handValueWithTwoNorthsSetAside(t, "99m123p555666777z", "2p", withRiichi(ron())))
+
+	want := yakuSummary{Value: play.Yakuman{Count: 1, Fu: play.Some(60)}, Yaku: []play.YakuID{play.YakuDaisangen}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("EstimateHandValue(yakuman with two Norths set aside) = %+v, want %+v", got, want)
 	}
 }
 
