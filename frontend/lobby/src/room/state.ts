@@ -1,7 +1,7 @@
 import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type MessageKey, formatList, t } from "@/i18n";
-import { type LobbySocket, type SocketStatus } from "@/lobby-socket";
+import { type LobbySocket, type SocketStatus, readString } from "@/lobby-socket";
 import {
     type TableSettings,
     isSameTable,
@@ -27,7 +27,9 @@ type BotCounts = Record<BotLevel, number>;
 
 const TSUMOGIRI = "tsumogiri";
 
-type SeatPick = BotLevel | typeof TSUMOGIRI;
+const SEAT_PICKS = [...BOT_LEVELS, TSUMOGIRI] as const;
+
+type SeatPick = (typeof SEAT_PICKS)[number];
 
 interface BotPicks {
     readonly bots: Readonly<Partial<BotCounts>>;
@@ -46,6 +48,13 @@ interface RoomConfig {
     readonly roomName: string;
     readonly table: TableSettings;
     readonly wsUrl: string;
+}
+
+interface RoomSnapshot {
+    readonly botsAvailable: BotCounts;
+    readonly canStart: boolean;
+    readonly players: PlayerInfo[];
+    readonly table: TableSettings | null;
 }
 
 interface GameReopen {
@@ -383,6 +392,47 @@ function parseRoomConfig(data: unknown): RoomConfig | null {
     return { chatMaxLength, roomName, table, wsUrl };
 }
 
+function parsePlayer(data: unknown): PlayerInfo | null {
+    if (!isRecord(data)) {
+        return null;
+    }
+    const { is_bot: isBot, is_owner: isOwner, ready } = data;
+    const name = readString(data, "name");
+    const bot = SEAT_PICKS.find((known) => known === data.bot);
+    if (
+        name === null ||
+        typeof ready !== "boolean" ||
+        typeof isBot !== "boolean" ||
+        typeof isOwner !== "boolean" ||
+        (data.bot !== undefined && bot === undefined)
+    ) {
+        return null;
+    }
+    return { bot, is_bot: isBot, is_owner: isOwner, name, ready };
+}
+
+function parsePlayers(data: unknown): PlayerInfo[] | null {
+    if (!Array.isArray(data)) {
+        return null;
+    }
+    const players = data.map(parsePlayer).filter((player) => player !== null);
+    return players.length === data.length ? players : null;
+}
+
+function parseRoomSnapshot(message: Record<string, unknown>): RoomSnapshot | null {
+    const { can_start: canStart, settings } = message;
+    const players = parsePlayers(message.players);
+    const table = isRecord(settings) ? readTableSettings(settings.table) : null;
+    if (
+        players === null ||
+        typeof canStart !== "boolean" ||
+        (settings !== undefined && table === null)
+    ) {
+        return null;
+    }
+    return { botsAvailable: readBotCounts(message.bots_available), canStart, players, table };
+}
+
 function readGameUrl(data: unknown): string | null {
     return isRecord(data) && typeof data.game_url === "string" && data.game_url !== ""
         ? data.game_url
@@ -432,6 +482,7 @@ export {
     offersBots,
     offersKick,
     parseRoomConfig,
+    parseRoomSnapshot,
     readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
@@ -450,6 +501,7 @@ export type {
     RoomConfig,
     RoomConfigAnswer,
     RoomPreview,
+    RoomSnapshot,
     RoomState,
     RoomTab,
     SeatPick,

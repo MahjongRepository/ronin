@@ -193,6 +193,48 @@ describe("renderRoom", () => {
         expect(senders).toEqual(["system", undefined]);
     });
 
+    test("keeps the seats and Start as they are when a server message is malformed", () => {
+        const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        onTestFinished(() => report.mockRestore());
+        const state = createRoomState();
+        state.connectionStatus = "connected";
+        const { container, draw } = mountDrawn(state);
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        const host = { is_bot: false, is_owner: true, name: "dev", ready: true };
+        const guest = { is_bot: false, is_owner: false, name: "bob", ready: true };
+        const joined = {
+            can_start: true,
+            is_owner: true,
+            player_name: "dev",
+            players: [host, guest],
+            type: "room_joined",
+        };
+        function readSeatsAndStart(): unknown {
+            return {
+                seats: seatLabels(container),
+                startDisabled: startButton(container)?.disabled,
+            };
+        }
+        handleMessage(handlers, joined);
+        const drawn = readSeatsAndStart();
+
+        const malformed = [
+            { ...joined, players: [host, { name: "bob" }] },
+            { ...joined, is_owner: "no", players: [host] },
+            { can_start: false, type: "player_ready_changed" },
+            { players: [host], type: "settings_changed" },
+            { can_start: false, players: [host], type: "player_left" },
+        ];
+        const afterMalformed = malformed.map((message) => {
+            handleMessage(handlers, message);
+            draw();
+            return readSeatsAndStart();
+        });
+
+        expect(drawn).toMatchObject({ startDisabled: false });
+        expect(afterMalformed).toEqual(malformed.map(() => drawn));
+    });
+
     test("does not submit the chat on the Enter that confirms an IME composition", () => {
         const container = mount(seatedState());
         const input = chatInput(container);
@@ -311,6 +353,8 @@ describe("renderRoom table settings", () => {
         const { container, draw, state } = mountOwnerWithGuest();
         state.currentPlayerName = "bob";
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            can_start: false,
+            players: state.players,
             settings: { table: { hints: false, live_delay_minutes: 0, timer: "600+0" } },
             type: "settings_changed",
         });
@@ -331,6 +375,7 @@ describe("renderRoom table settings", () => {
         const handlers = buildMessageHandlers(state, draw, vi.fn());
         function receiveAsBob(type: string, ready: boolean, timer: string): void {
             handleMessage(handlers, {
+                can_start: false,
                 is_owner: false,
                 player_name: "bob",
                 players: [
@@ -364,7 +409,8 @@ describe("renderRoom table settings", () => {
         expect(startFailure(container)).toBeUndefined();
 
         handleMessage(handlers, { message: "game_server_full", type: "error" });
-        handleMessage(handlers, { players: state.players, type: "player_ready_changed" });
+        const room = { can_start: false, players: state.players };
+        handleMessage(handlers, { ...room, type: "player_ready_changed" });
         expect(startFailure(container)).toBe(
             "The game server is full. Try again in a few minutes.",
         );
@@ -373,7 +419,7 @@ describe("renderRoom table settings", () => {
         expect(startFailure(container)).toBeUndefined();
 
         handleMessage(handlers, { message: "game_server_full", type: "error" });
-        handleMessage(handlers, { type: "settings_changed" });
+        handleMessage(handlers, { ...room, type: "settings_changed" });
         expect(startFailure(container)).toBeUndefined();
     });
 

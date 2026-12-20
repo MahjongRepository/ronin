@@ -1,6 +1,6 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { apiGet, isRecord } from "@/api";
+import { apiGet } from "@/api";
 import { type ChatLine } from "@/chat";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
@@ -13,6 +13,7 @@ import {
     PAGE_ERROR,
     type PlayerInfo,
     type RoomConfigAnswer,
+    type RoomSnapshot,
     type RoomState,
     type RoomTab,
     type SeatPick,
@@ -31,6 +32,7 @@ import {
     isMe,
     isSeated,
     offersKick,
+    parseRoomSnapshot,
     readBotCounts,
     readRoomConfigAnswer,
     resetSeat,
@@ -40,7 +42,6 @@ import {
 import {
     type TableSettings,
     isSameTable,
-    readTableSettings,
     savedTableStore,
     withoutStandard,
 } from "@/room/table-settings";
@@ -156,23 +157,22 @@ function describeRoomError(code: unknown): string {
     return t("room.error.unknown");
 }
 
-function updateFromServerState(
-    state: RoomState,
-    message: Record<string, unknown>,
-    render: RenderRoom,
-): void {
+function reportInvalidMessage(message: Record<string, unknown>): void {
+    console.error("room message invalid", message);
+}
+
+function applySnapshot(state: RoomState, snapshot: RoomSnapshot, render: RenderRoom): void {
     const before = { ready: getMyReadyState(state), table: state.table };
-    state.players = (message.players as PlayerInfo[]) ?? state.players;
-    state.canStart = (message.can_start as boolean) ?? false;
-    state.botsAvailable = readBotCounts(message.bots_available);
+    state.players = snapshot.players;
+    state.canStart = snapshot.canStart;
+    state.botsAvailable = snapshot.botsAvailable;
     // Derive isOwner from the authoritative player list as a fallback,
     // so ownership is corrected even if the owner_changed message was missed.
     const self = state.players.find((player) => isMe(state, player));
     if (self) {
         state.isOwner = self.is_owner;
     }
-    const table = isRecord(message.settings) ? readTableSettings(message.settings.table) : null;
-    state.table = table ?? state.table;
+    state.table = snapshot.table ?? state.table;
     trackClearedReady(state, before);
     dropConfirmedBots(state);
     dropGoneKickCandidate(state);
@@ -294,6 +294,13 @@ function buildMessageHandlers(
     }
 
     function onRoomJoined(message: Record<string, unknown>): void {
+        const snapshot = parseRoomSnapshot(message);
+        const playerName = readString(message, "player_name");
+        const isOwner = message.is_owner;
+        if (snapshot === null || playerName === null || typeof isOwner !== "boolean") {
+            reportInvalidMessage(message);
+            return;
+        }
         const reconnected = state.reconnecting;
         state.reconnecting = false;
         state.reconnectAttempts = 0;
@@ -301,9 +308,9 @@ function buildMessageHandlers(
         state.startPending = false;
         state.unconfirmedBots.clear();
         state.startFailure = null;
-        state.currentPlayerName = (message.player_name as string) ?? "";
-        state.isOwner = (message.is_owner as boolean) ?? false;
-        updateFromServerState(state, message, render);
+        state.currentPlayerName = playerName;
+        state.isOwner = isOwner;
+        applySnapshot(state, snapshot, render);
         if (!reconnected) {
             appendChat({ kind: "system", text: t("room.chat.you_joined") });
         }
@@ -313,26 +320,59 @@ function buildMessageHandlers(
         key: "room.chat.player_joined" | "room.chat.player_kicked" | "room.chat.player_left",
     ): (message: Record<string, unknown>) => void {
         return (message) => {
-            state.startFailure = null;
-            updateFromServerState(state, message, render);
-            if (message.player_name) {
-                appendChat({
-                    kind: "system",
-                    text: t(key, { name: String(message.player_name) }),
-                });
+            const snapshot = parseRoomSnapshot(message);
+            const name = readString(message, "player_name");
+            if (snapshot === null || name === null) {
+                reportInvalidMessage(message);
+                return;
             }
+            state.startFailure = null;
+            applySnapshot(state, snapshot, render);
+            appendChat({ kind: "system", text: t(key, { name }) });
         };
     }
 
     function onOwnerChanged(message: Record<string, unknown>): void {
-        state.isOwner = (message.is_owner as boolean) ?? false;
-        updateFromServerState(state, message, render);
+        const snapshot = parseRoomSnapshot(message);
+        const isOwner = message.is_owner;
+        if (snapshot === null || typeof isOwner !== "boolean") {
+            reportInvalidMessage(message);
+            return;
+        }
+        state.isOwner = isOwner;
+        applySnapshot(state, snapshot, render);
         appendChat({ kind: "system", text: t("room.chat.now_host") });
     }
 
     function onTableChanged(message: Record<string, unknown>): void {
+        const snapshot = parseRoomSnapshot(message);
+        if (snapshot === null) {
+            reportInvalidMessage(message);
+            return;
+        }
         state.startFailure = null;
-        updateFromServerState(state, message, render);
+        applySnapshot(state, snapshot, render);
+    }
+
+    function onReadyChanged(message: Record<string, unknown>): void {
+        const snapshot = parseRoomSnapshot(message);
+        if (snapshot === null) {
+            reportInvalidMessage(message);
+            return;
+        }
+        applySnapshot(state, snapshot, render);
+    }
+
+    function onChat(message: Record<string, unknown>): void {
+        const sender = readString(message, "player_name");
+        const text = readString(message, "text");
+        if (sender === null || text === null) {
+            reportInvalidMessage(message);
+            return;
+        }
+        state.chatUnread = !isChatShown(state);
+        appendChat({ kind: "player", sender, text });
+        playChatSound();
     }
 
     function scheduleRejoin(code: unknown): void {
@@ -407,31 +447,22 @@ function buildMessageHandlers(
             render();
         },
         bots_changed: onTableChanged,
-        chat: (msg) => {
-            state.chatUnread = !isChatShown(state);
-            appendChat({
-                kind: "player",
-                sender: msg.player_name as string,
-                text: msg.text as string,
-            });
-            playChatSound();
-        },
+        chat: onChat,
         error: onError,
         game_starting: onGameStarting,
         owner_changed: onOwnerChanged,
         player_joined: announcePlayerChange("room.chat.player_joined"),
         player_kicked: announcePlayerChange("room.chat.player_kicked"),
         player_left: announcePlayerChange("room.chat.player_left"),
-        player_ready_changed: (msg) => updateFromServerState(state, msg, render),
+        player_ready_changed: onReadyChanged,
         room_joined: onRoomJoined,
         settings_changed: onTableChanged,
     };
 }
 
 function handleMessage(handlers: MessageHandlerMap, message: Record<string, unknown>): void {
-    const handler = handlers[message.type as string];
-    if (handler) {
-        handler(message);
+    if (typeof message.type === "string") {
+        handlers[message.type]?.(message);
     }
 }
 
