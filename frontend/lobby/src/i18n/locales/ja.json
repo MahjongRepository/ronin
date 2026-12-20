@@ -140,8 +140,6 @@
     "lobby.error.bots_unavailable": "この対局のボットは現在そろっていません。しばらくしてからもう一度お試しください。",
     "lobby.error.create_failed": "卓を作成できませんでした。もう一度お試しください。",
     "lobby.error.start_failed": "対局を開始できませんでした。もう一度お試しください。",
-    "lobby.last_table.hard_short": "上級の空き：{needed}体中{free}体",
-    "lobby.last_table.medium_short": "中級の空き：{needed}体中{free}体",
     "lobby.last_table.mix_hard": {
         "other": "上級{count}体"
     },
@@ -152,6 +150,7 @@
         "other": "ツモ切り{count}体"
     },
     "lobby.last_table.play_again": "もう一度対局",
+    "lobby.last_table.remove": "前回の卓を消す",
     "lobby.last_table.title": "前回の卓",
     "lobby.maintenance.text": "新しい対局はおよそ1時間後に再開予定です。しばらくお待ちください。",
     "lobby.maintenance.title": "ただいまメンテナンス中です",

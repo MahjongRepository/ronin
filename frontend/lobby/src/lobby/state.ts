@@ -2,7 +2,7 @@ import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
 import { type LastTable, lastTableStore } from "@/room/last-table";
-import { BOT_LEVELS, type BotCounts, type BotLevel } from "@/room/state";
+import { type BotCounts } from "@/room/state";
 import { type TableSettings, readTableSettings } from "@/room/table-settings";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 
@@ -50,7 +50,7 @@ export interface LobbyState {
     failure: MessageKey | null;
     games: CurrentGame[] | null;
     gamesUnavailable: boolean;
-    readonly lastTable: LastTable | null;
+    lastTable: LastTable | null;
     loadFailed: boolean;
     maintenance: boolean;
     readonly notice: MessageKey | null;
@@ -85,26 +85,6 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
 /** The rooms the page lists: while a table is being created, the list as it was when the creation began. */
 export function shownRooms(state: LobbyState): LobbyRooms | null {
     return state.creating === null ? state.rooms : state.creating.shownRooms;
-}
-
-export interface BotShortage {
-    readonly free: number;
-    readonly level: BotLevel;
-    readonly needed: number;
-}
-
-export function findBotShortage(
-    { bots }: LastTable,
-    botsAvailable: BotCounts | null,
-): BotShortage | null {
-    for (const level of BOT_LEVELS.toReversed()) {
-        const needed = bots[level] ?? 0;
-        const free = botsAvailable?.[level] ?? 0;
-        if (free < needed) {
-            return { free, level, needed };
-        }
-    }
-    return null;
 }
 
 export function needsCharacter(account: LobbyAccount): boolean {

@@ -12,6 +12,7 @@ const NO_ACTIONS = {
     playLastTable: () => {},
     playWithBots: () => {},
     reloadAccount: () => {},
+    removeLastTable: () => {},
     retryGames: () => {},
     returnToGame: () => {},
 };

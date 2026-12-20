@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type SessionUser } from "@/app/session";
 import { type LobbyRooms, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
-import { lastTableStore } from "@/room/last-table";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -11,6 +10,7 @@ const NO_ACTIONS = {
     playLastTable: () => {},
     playWithBots: () => {},
     reloadAccount: () => {},
+    removeLastTable: () => {},
     retryGames: () => {},
     returnToGame: () => {},
 };
@@ -95,27 +95,6 @@ describe("renderLobby", () => {
             ["3 bots free", false],
         ]);
         expect(playWithBots).toHaveBeenCalledExactlyOnceWith("hard");
-    });
-
-    it("offers the last table only while every bot it needs is free, and names the missing ones", () => {
-        lastTableStore.save({
-            bots: { hard: 2, medium: 1 },
-            table: { hints: false, live_delay_minutes: 5, timer: "10+20" },
-            tsumogiri: 0,
-        });
-        const state = lobbyStateOf(ACCOUNT);
-        const host = document.createElement("main");
-        function showWith(hard: number): [string | undefined, boolean | undefined] {
-            state.botsAvailable = { hard, medium: 1 };
-            renderLobby(host, state, NO_ACTIONS);
-            return [
-                host.querySelector(".last-table-shortage")?.textContent?.trim(),
-                host.querySelector<HTMLButtonElement>(".last-table-btn")?.disabled,
-            ];
-        }
-
-        expect(showWith(1)).toEqual(["Hard: 1 of 2 free", true]);
-        expect(showWith(2)).toEqual(["", false]);
     });
 
     it("tags only a game without a delay as live, and a table with no delay and no hints as both", () => {

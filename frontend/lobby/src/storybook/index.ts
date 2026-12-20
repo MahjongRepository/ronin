@@ -117,11 +117,12 @@ function storybookTemplate(): TemplateResult {
                 <h3 class="last-table-title">Last table</h3>
                 <p class="last-table-about">
                     <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
-                    <span class="lobby-room-label"><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">0 min delay</span><span class="lobby-room-label-part">Hints off</span></span>
+                    <span class="last-table-settings"><span class="lobby-room-label"><span class="lobby-room-label-part">Hanchan</span><span class="lobby-room-label-part">300+0s</span><span class="lobby-room-label-part">0 min delay</span><span class="lobby-room-label-part">Hints off</span></span> <span class="room-live-warning">Spectators see all hands live.</span></span>
                 </p>
-                <p class="last-table-warning room-live-warning">Spectators see all hands live.</p>
-                <p class="last-table-shortage">Hard: 0 of 1 free</p>
-                <button type="button" class="secondary last-table-btn" disabled>Play again</button>
+                <button type="button" class="secondary last-table-btn">Play again</button>
+                <button type="button" class="last-table-remove" aria-label="Remove last table">
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11"/></svg>
+                </button>
             </div>
         </section>
 

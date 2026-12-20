@@ -15,6 +15,7 @@ import {
 import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
+import { lastTableStore } from "@/room/last-table";
 import { type BotLevel } from "@/room/state";
 import { returnToGame, showPlaying } from "@/session";
 
@@ -101,6 +102,12 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         },
         playWithBots: (level: BotLevel) => void startBotGame(state, context, { level }),
         reloadAccount: () => void loadAccount(state, context),
+        removeLastTable: () => {
+            lastTableStore.save(null);
+            state.lastTable = null;
+            render();
+            host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.focus();
+        },
         retryGames: () => gamesFeed?.retry(),
         returnToGame: () => void returnToGame(state.liveGame, context),
     };
@@ -115,10 +122,15 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         }
     }
 
-    function dropLoaderOnReturn(event: PageTransitionEvent): void {
-        if (event.persisted && state.botGame !== null) {
+    function reloadLastTable(): void {
+        state.lastTable = lastTableStore.load();
+        render();
+    }
+
+    function refreshOnReturn(event: PageTransitionEvent): void {
+        if (event.persisted) {
             state.botGame = null;
-            render();
+            reloadLastTable();
         }
     }
 
@@ -129,7 +141,8 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         state.account = { kind: "loaded", user: session.user };
         render();
     });
-    window.addEventListener("pageshow", dropLoaderOnReturn);
+    window.addEventListener("pageshow", refreshOnReturn);
+    window.addEventListener("storage", reloadLastTable);
     const stopElapsedRedraw = redrawElapsedTimes(render);
     return {
         rerender: render,
@@ -138,7 +151,8 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
             gamesFeed?.stop();
             stopElapsedRedraw();
             stopFollowingSession();
-            window.removeEventListener("pageshow", dropLoaderOnReturn);
+            window.removeEventListener("pageshow", refreshOnReturn);
+            window.removeEventListener("storage", reloadLastTable);
             freeCoveredPage?.();
         },
     };

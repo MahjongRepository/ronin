@@ -120,6 +120,21 @@ describe("the bot shortcut", () => {
         expect(JSON.parse(String(request?.body))).toEqual(LAST_TABLE);
     });
 
+    it("follows the last table another tab remembers, so the cross never drops one it does not show", () => {
+        lastTableStore.save({ ...LAST_TABLE, bots: { hard: 1 }, tsumogiri: 2 });
+        window.dispatchEvent(new Event("storage"));
+
+        expect(host.querySelector(".last-table-mix")?.textContent).toContain("1 Hard");
+    });
+
+    it("removes the last table for good, and takes the focus to the custom table", () => {
+        host.querySelector<HTMLButtonElement>(".last-table-remove")?.click();
+
+        expect(host.querySelector(".last-table")).toBeNull();
+        expect(lastTableStore.load()).toBeNull();
+        expect(document.activeElement).toBe(host.querySelector(".lobby-create-btn"));
+    });
+
     it("gives the lobby back when the start is never answered", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const deadline = new AbortController();

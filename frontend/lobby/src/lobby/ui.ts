@@ -12,7 +12,6 @@ import {
     type LobbyState,
     SHORTCUT_BOT_COUNT,
     type SeatedTable,
-    findBotShortage,
     needsCharacter,
     roomPath,
     seatedTable,
@@ -38,6 +37,7 @@ export interface LobbyActions {
     readonly playLastTable: () => void;
     readonly playWithBots: (level: BotLevel) => void;
     readonly reloadAccount: () => void;
+    readonly removeLastTable: () => void;
     readonly retryGames: () => void;
     readonly returnToGame: () => void;
 }
@@ -159,11 +159,6 @@ const MIX_PART = {
     tsumogiri: "lobby.last_table.mix_tsumogiri",
 } as const satisfies Readonly<Record<SeatPick, MessageKey>>;
 
-const BOTS_SHORT = {
-    hard: "lobby.last_table.hard_short",
-    medium: "lobby.last_table.medium_short",
-} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
-
 function settingsLabelTemplate(parts: readonly string[]): TemplateResult {
     return html`<span class="lobby-room-label"
         >${parts.map((part) => html`<span class="lobby-room-label-part">${part}</span> `)}</span
@@ -180,19 +175,12 @@ function mixParts({ bots, tsumogiri }: LastTable): string[] {
         .map(({ count, pick }) => t(MIX_PART[pick], { count }));
 }
 
-function shortageText(last: LastTable, botsAvailable: BotCounts | null): string | null {
-    const shortage = botsAvailable === null ? null : findBotShortage(last, botsAvailable);
-    return shortage === null
-        ? null
-        : t(BOTS_SHORT[shortage.level], { free: shortage.free, needed: shortage.needed });
-}
-
 function lastTableTemplate(
     last: LastTable,
     view: ActionsView,
     actions: LobbyActions,
 ): TemplateResult {
-    const short = findBotShortage(last, view.botsAvailable) !== null;
+    const warning = liveWarningText(last.table);
     return html`<section
         class="last-table${view.seated ? " last-table--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
         aria-labelledby="last-table-title"
@@ -203,22 +191,28 @@ function lastTableTemplate(
             <span class="last-table-mix"
                 >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
             >
-            ${settingsLabelTemplate(tableSummaryParts(last.table))}
-        </p>
-        <p id="last-table-warning" class="last-table-warning room-live-warning">
-            ${liveWarningText(last.table) ?? nothing}
-        </p>
-        <p id="last-table-shortage" class="last-table-shortage">
-            ${shortageText(last, view.botsAvailable) ?? nothing}
+            <span class="last-table-settings">
+                ${settingsLabelTemplate(tableSummaryParts(last.table))}
+                ${warning === null ? nothing : html`<span class="room-live-warning">${warning}</span>`}
+            </span>
         </p>
         <button
             type="button"
             class="secondary last-table-btn"
-            aria-describedby="last-table-about last-table-warning last-table-shortage"
-            ?disabled=${view.maintenance || view.creating || short}
+            aria-describedby="last-table-about"
+            ?disabled=${view.maintenance || view.creating}
             @click=${actions.playLastTable}
         >
             ${t("lobby.last_table.play_again")}
+        </button>
+        <button
+            type="button"
+            class="last-table-remove"
+            title=${t("lobby.last_table.remove")}
+            aria-label=${t("lobby.last_table.remove")}
+            @click=${actions.removeLastTable}
+        >
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11" /></svg>
         </button>
     </section>`;
 }

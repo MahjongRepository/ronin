@@ -266,30 +266,21 @@
 .last-table {
     display: grid;
     grid-template:
-        "title shortage button" auto
-        "about about button" auto
-        "warning warning button" auto / auto minmax(0, 1fr) auto;
+        "title button" auto
+        "about button" auto / minmax(0, 1fr) auto;
     column-gap: 1.25rem;
     align-items: center;
     margin-block: -1.75rem 2.5rem;
-    padding: 0.75rem 1rem 0.75rem 1.25rem;
+    position: relative;
+    padding: 0.75rem var(--ronin-touch-target) 0.75rem 1.25rem;
     border: 1px solid var(--ronin-edge);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-surface);
-
-    @media (width >= 1280px) {
-        grid-template:
-            "title . button" auto
-            "about shortage button" auto
-            "about warning button" auto / minmax(0, 1fr) auto auto;
-    }
 
     @media (width <= 768px) {
         grid-template:
             "title" auto
             "about" auto
-            "warning" auto
-            "shortage" auto
             "button" auto / minmax(0, 1fr);
         padding: 0.75rem;
     }
@@ -339,25 +330,42 @@
     }
 }
 
-.last-table-shortage {
-    grid-area: shortage;
-    min-height: 1.6em;
-    font-size: 0.8125rem;
-    line-height: 1.6;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: var(--ronin-text-secondary);
-
-    @media (width <= 768px) {
-        text-align: left;
-    }
+.last-table-settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 1rem;
 }
 
-.last-table-warning {
-    grid-area: warning;
+.last-table-remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: start end;
+    width: var(--ronin-touch-target);
+    height: var(--ronin-touch-target);
+    margin: 0;
+    padding: 0.625rem;
+    color: var(--ronin-text-secondary);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
 
-    @media (width >= 1280px) {
-        text-align: right;
+    svg {
+        width: 0.75rem;
+        height: 0.75rem;
+        overflow: visible;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            color: var(--pico-h3-color);
+        }
     }
 }
 
@@ -377,7 +385,7 @@
     }
 
     @media (width <= 768px) {
-        margin-top: 0.25rem;
+        margin-top: 0.75rem;
     }
 }
 
