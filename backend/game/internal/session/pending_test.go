@@ -63,12 +63,14 @@ func TestCreatePendingGame_WhenTheGameHasItsOwnSettings_ShouldPlayByThem(t *test
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}
+
 		alice := h.join("Alice")
 
 		started := ofEvent(alice.messages(), wire.EventGameStarted)
 		if len(started) != 1 {
 			t.Fatalf("alice got %d game starts, want 1", len(started))
 		}
+
 		options, _ := started[0].Get(wire.KeyGameOptions)
 		if diff := cmp.Diff(wire.Value(wire.Map{{Key: wire.KeyHints, Value: wire.Bool(false)}}), options); diff != "" {
 			t.Errorf("game options differ (-want +got):\n%s", diff)

@@ -155,6 +155,11 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 		return isGameStarted(m)
 	})
 
+	settings, _ := started.Get(wire.KeyTimerSettings)
+	if bank, _ := settings.(wire.Map).Get(wire.KeyMaxBankSeconds); bank != wire.Float(0) {
+		t.Errorf("game start bank = %v, want the created game's 0", bank)
+	}
+
 	seated, _ := started.Get(wire.KeyPlayers)
 	characters := map[int]wire.Value{}
 	for _, entry := range seated.(wire.Array) {
