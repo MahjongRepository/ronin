@@ -1,6 +1,7 @@
 import { clearAllGameSessions } from "@ronin/shared/session-storage";
 
 import { type ApiResult, apiGet, apiPost } from "@/api";
+import { fetchSession } from "@/app/session";
 import {
     type AuthFields,
     type AuthState,
@@ -42,11 +43,14 @@ interface SignInRequest {
 
 function finishSignIn(state: AuthState, context: AuthViewContext, result: ApiResult): void {
     const next = result.ok ? parseSignedInNext(result.data) : null;
-    if (next !== null) {
-        window.location.replace(next);
+    if (context.isDisposed()) {
+        if (next !== null) {
+            void fetchSession();
+        }
         return;
     }
-    if (context.isDisposed()) {
+    if (next !== null) {
+        window.location.replace(next);
         return;
     }
     state.submitting = false;

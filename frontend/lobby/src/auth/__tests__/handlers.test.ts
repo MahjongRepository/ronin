@@ -92,6 +92,24 @@ describe("submitCredentials", () => {
         expect(handoffsAtSend).toEqual([null]);
         expect(replace).toHaveBeenCalledWith("/games");
     });
+
+    it("does not navigate when the sign-in succeeds after the view is gone", async () => {
+        setMetaToken("token");
+        mockFetch({ body: { next: "/games" }, status: 200 }, { body: { user: null }, status: 200 });
+        const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+        const { context, state } = setUpForm("login");
+        let disposed = false;
+
+        const submitted = submitCredentials(
+            state,
+            { ...context, isDisposed: () => disposed },
+            { confirmPassword: null, password: "secret-password", username: "dev" },
+        );
+        disposed = true;
+        await submitted;
+
+        expect(replace).not.toHaveBeenCalled();
+    });
 });
 
 describe("startGuestSession", () => {

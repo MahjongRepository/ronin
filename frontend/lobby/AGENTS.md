@@ -108,7 +108,9 @@ over unasked. A user who plays any game is offered the way back instead (`sessio
 to open or join a table meanwhile. A tournament's own `game_starting` still hands the player off at once.
 
 Sounds live in `lobby-sounds.ts`. While a game start sound delays the handoff, the page counts as handed off, so its
-closed socket never reconnects.
+closed socket never reconnects. This handoff is the exception to "no redirect after dispose": once `game_starting`
+arrived, the page enters the game even if the view was unmounted while the sound played, because the seat is the
+player's.
 
 A join refused as `already_in_game` can be answered with `game_starting` as its first and only message
 (`docs/architecture.md`, Recovering a lost handoff), so each page handles `game_starting` the same way
