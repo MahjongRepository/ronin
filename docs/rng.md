@@ -115,9 +115,53 @@ the first player is East, the next is South, then West and North. The first deal
 from the dealer stream. The replay records the name at each seat like in any other game, so it
 does not store a seating mode.
 
+## Three players (sanma)
+
+A three-player game uses the same seed, word stream, uniform numbers and dice. What differs is the
+tile set, the number of seats and the domains, so one seed gives a three-player game and a
+four-player game that share nothing:
+
+| use | domain | extra |
+|---|---|---|
+| wall and dice of a round | `ronin-sanma-wall-shake256-v1:` | the round number, 4 bytes, little-endian |
+| first dealer | `ronin-sanma-dealer-shake256-v1:` | none |
+| seating | `ronin-sanma-seat-shake256-v1:` | none |
+
+- **Tiles:** 2m to 8m are not used, so there are 108 tile ids: 0 to 3 (1m) and 32 to 135 (9m, pin,
+  sou and honours). An id means the same tile as in a four-player game. The red fives are ids 52
+  and 88. The shuffle starts from these ids in order, then the two dice are rolled.
+- **Break:** the shuffled list forms a ring of 54 stacks, and seat `s` owns stacks `18s` to
+  `18s+17`. With dice sum `d` and the round's dealer at seat `D`:
+
+  ```
+  t = (D + d - 1) mod 3
+  b = ((t + 1) * 18 - d) mod 54
+  ```
+
+- **Dead wall:** the seven stacks from `b`, with the same roles as in a four-player game.
+- **Live wall:** the other 47 stacks, going the other way from the break, 94 tiles. The deal takes
+  39 of them in the same way, for three seats, and leaves 55.
+- **Rinshan draw:** there can be eight. Each one takes the last tile of the live wall out of play.
+  The first four draws take the tiles of the two rinshan stacks. The fifth to eighth draws take the
+  tiles that earlier rinshan draws took out of the live wall, the oldest first. So the dead wall
+  always keeps 14 tiles, and a hand has at most 55 draws, the rinshan draws among them.
+- **First dealer:** the same two throws, counted over three seats:
+
+  ```
+  thrower      = (first sum - 1) mod 3
+  first dealer = (thrower + second sum - 1) mod 3
+  ```
+
+  This has no bias: each seat gets 432 of the 1296 possible results.
+- **Seating:** the seat stream shuffles the three seats with the same Fisher-Yates method.
+
+`make measure-wall` measures four-player walls only.
+
 ## Versioning
 
-Every replay stores `RNG_VERSION` (`shake256-v1`, the Go engine's `rng.Version`). A replay depends
+Every replay stores `RNG_VERSION` (`shake256-v1`, the Go engine's `rng.Version`) and the rules
+profile of its game. The two together say how the seed becomes the walls and the first dealer: the
+rules profile gives the number of players, and so the tiles and the domains. A replay depends
 on how the seed becomes the walls and the first dealer, so any change to that needs a new version.
 The replay loader rejects other versions, so an old replay can only be loaded by the code that
 recorded it. A change to the seating alone needs no new version, because a replay uses its recorded

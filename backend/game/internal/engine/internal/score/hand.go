@@ -53,11 +53,11 @@ func EstimateHandValue(h Hand, situation Situation, dora Dora, rules Rules) (Han
 	}
 
 	doraCount := play.DoraCount{
-		Dora:    countDoraForHand(counts.tiles, dora.Indicators),
+		Dora:    countDoraForHand(counts.tiles, dora.Indicators, rules.Table),
 		AkaDora: counts.akaDora,
 	}
 	if situation.Riichi.OK {
-		doraCount.UraDora = countDoraForHand(counts.tiles, dora.UraIndicators)
+		doraCount.UraDora = countDoraForHand(counts.tiles, dora.UraIndicators, rules.Table)
 	}
 
 	open := slices.ContainsFunc(h.Melds, meld.Meld.IsOpen)

@@ -37,11 +37,12 @@ func stackOf(t *testing.T, index int) wall.Stack {
 }
 
 func TestFromShuffle_WhenAnyDealerThrowsAnyDice_ShouldMatchThePhysicalCount(t *testing.T) {
+	ring := tile.AllTileIDs()
 	for dealer := range tile.FourPlayer.Seats() {
 		for first := 1; first <= 6; first++ {
 			for second := 1; second <= 6; second++ {
 				dice := tile.Dice{First: first, Second: second}
-				w := wall.FromShuffle(tile.AllTileIDs(), dice, dealer, tile.FourPlayer)
+				w := wall.FromShuffle(ring[:], dice, dealer, tile.FourPlayer)
 				live, dead := physicalLayout(dealer.Index(), dice)
 
 				var wantLive []int

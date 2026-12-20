@@ -9,8 +9,6 @@ import (
 )
 
 const (
-	stacksPerSeat   = 17
-	totalStacks     = tile.TileIDCount / 2
 	deadWallStacks  = 7
 	indicatorStacks = 5
 	rinshanStacks   = deadWallStacks - indicatorStacks
@@ -31,14 +29,44 @@ type Stack struct {
 }
 
 type Wall struct {
-	live       [LiveWallSize]tile.TileID
-	drawn      int
-	reserved   int
-	rinshan    [rinshanTiles]tile.TileID
-	indicators [indicatorStacks]Stack
-	revealed   int
-	pending    int
-	dice       tile.Dice
+	live             [LiveWallSize]tile.TileID
+	liveSize         uint8
+	replacementDraws uint8
+	drawn            int
+	reserved         int
+	rinshan          [rinshanTiles]tile.TileID
+	indicators       [indicatorStacks]Stack
+	revealed         int
+	pending          int
+	dice             tile.Dice
+}
+
+type shape struct {
+	stacksPerSeat    int
+	replacementDraws int
+}
+
+func fourPlayerShape() shape {
+	return shape{stacksPerSeat: 17, replacementDraws: rinshanTiles}
+}
+
+func shapeOf(table tile.Table) shape {
+	switch table {
+	case tile.FourPlayer:
+		return fourPlayerShape()
+	case tile.ThreePlayer:
+		return sanmaShape()
+	default:
+		panic("wall: unknown table")
+	}
+}
+
+func stackCount(table tile.Table) int {
+	return shapeOf(table).stacksPerSeat * table.SeatCount()
+}
+
+func liveWallSize(table tile.Table) int {
+	return 2 * (stackCount(table) - deadWallStacks)
 }
 
 // DuplicateTileError reports an explicit wall that lists Tile more than once.
@@ -50,7 +78,6 @@ func (e DuplicateTileError) Error() string {
 	return "the wall lists tile " + strconv.Itoa(e.Tile.Index()) + " twice"
 }
 
-// RinshanExhaustedError reports a rinshan draw after all four rinshan tiles are drawn.
 type RinshanExhaustedError struct{}
 
 func (RinshanExhaustedError) Error() string {
@@ -72,24 +99,30 @@ func (IndicatorsExhaustedError) Error() string {
 	return "every dora indicator is revealed or pending"
 }
 
-// BreakStack returns the stack, 0 to 67, where the dead wall starts: counting the dice sum from
-// the dealer picks a seat, and the break is that many stacks from the right end of its 17.
 func BreakStack(dice tile.Dice, dealer tile.Seat, table tile.Table) int {
 	diceSum := dice.Sum()
 	target := (dealer.Index() + diceSum - 1) % table.SeatCount()
-	return ((target+1)*stacksPerSeat - diceSum) % totalStacks
+	return ((target+1)*shapeOf(table).stacksPerSeat - diceSum) % stackCount(table)
 }
 
 // FromSeed returns the wall of round roundNumber of the game with seed, broken for dealer.
 func FromSeed(seed rng.Seed, roundNumber uint32, dealer tile.Seat, table tile.Table) Wall {
-	shuffled, dice := rng.RoundWall(seed, roundNumber)
-	return FromShuffle(shuffled, dice, dealer, table)
+	switch table {
+	case tile.FourPlayer:
+		shuffled, dice := rng.RoundWall(seed, roundNumber)
+		return FromShuffle(shuffled[:], dice, dealer, table)
+	case tile.ThreePlayer:
+		shuffled, dice := rng.SanmaRoundWall(seed, roundNumber)
+		return FromShuffle(shuffled[:], dice, dealer, table)
+	default:
+		panic("wall: unknown table")
+	}
 }
 
 // FromShuffle breaks a shuffled ring at the stack dice and dealer pick. Stack k of the ring holds
 // shuffled[2k] on top of shuffled[2k+1].
-func FromShuffle(shuffled [tile.TileIDCount]tile.TileID, dice tile.Dice, dealer tile.Seat, table tile.Table) Wall {
-	start := BreakStack(dice, dealer, table)
+func FromShuffle(shuffled []tile.TileID, dice tile.Dice, dealer tile.Seat, table tile.Table) Wall {
+	start, totalStacks := BreakStack(dice, dealer, table), stackCount(table)
 	stack := func(k int) Stack {
 		return Stack{Top: shuffled[2*k], Bottom: shuffled[2*k+1]}
 	}
@@ -105,12 +138,21 @@ func FromShuffle(shuffled [tile.TileIDCount]tile.TileID, dice tile.Dice, dealer 
 		live[2*i], live[2*i+1] = s.Top, s.Bottom
 	}
 
-	return fromParts(live, dead, dice)
+	return fromParts(live, dead, dice, table)
 }
 
 func FromTiles(tiles [tile.TileIDCount]tile.TileID) (Wall, error) {
+	return fromTiles(tiles[:], tile.FourPlayer)
+}
+
+func fromTiles(tiles []tile.TileID, table tile.Table) (Wall, error) {
+	tileSet := table.Kinds()
 	var seen [tile.TileIDCount]bool
 	for _, id := range tiles {
+		if !tileSet.Contains(id.Kind()) {
+			return Wall{}, ForeignTileError{Tile: id}
+		}
+
 		if seen[id.Index()] {
 			return Wall{}, DuplicateTileError{Tile: id}
 		}
@@ -118,22 +160,26 @@ func FromTiles(tiles [tile.TileIDCount]tile.TileID) (Wall, error) {
 		seen[id.Index()] = true
 	}
 
+	liveSize := liveWallSize(table)
 	var dead [deadWallStacks]Stack
 	for i := range dead {
-		dead[i] = Stack{Top: tiles[LiveWallSize+i], Bottom: tiles[LiveWallSize+deadWallStacks+i]}
+		dead[i] = Stack{Top: tiles[liveSize+i], Bottom: tiles[liveSize+deadWallStacks+i]}
 	}
 
-	live := [LiveWallSize]tile.TileID(tiles[:LiveWallSize])
-	return fromParts(live, dead, tile.Dice{First: 1, Second: 1}), nil
+	var live [LiveWallSize]tile.TileID
+	copy(live[:], tiles[:liveSize])
+	return fromParts(live, dead, tile.Dice{First: 1, Second: 1}, table), nil
 }
 
-func fromParts(live [LiveWallSize]tile.TileID, dead [deadWallStacks]Stack, dice tile.Dice) Wall {
+func fromParts(live [LiveWallSize]tile.TileID, dead [deadWallStacks]Stack, dice tile.Dice, table tile.Table) Wall {
 	return Wall{
-		live:       live,
-		rinshan:    [rinshanTiles]tile.TileID{dead[0].Top, dead[0].Bottom, dead[1].Top, dead[1].Bottom},
-		indicators: [indicatorStacks]Stack(dead[2:]),
-		revealed:   1,
-		dice:       dice,
+		live:             live,
+		liveSize:         uint8(liveWallSize(table)),
+		replacementDraws: uint8(shapeOf(table).replacementDraws),
+		rinshan:          [rinshanTiles]tile.TileID{dead[0].Top, dead[0].Bottom, dead[1].Top, dead[1].Bottom},
+		indicators:       [indicatorStacks]Stack(dead[2:]),
+		revealed:         1,
+		dice:             dice,
 	}
 }
 
@@ -171,7 +217,7 @@ func (w *Wall) Draw() (tile.TileID, bool) {
 }
 
 func (w *Wall) DrawRinshan() (tile.TileID, error) {
-	if w.reserved == rinshanTiles {
+	if w.reserved == int(w.replacementDraws) {
 		return tile.TileID{}, RinshanExhaustedError{}
 	}
 
@@ -179,23 +225,24 @@ func (w *Wall) DrawRinshan() (tile.TileID, error) {
 		return tile.TileID{}, LiveWallEmptyError{}
 	}
 
+	drawn := w.nextReplacement()
 	w.reserved++
-	return w.rinshan[w.reserved-1], nil
+	return drawn, nil
 }
 
 // Live returns a copy of the live tiles in draw order.
 func (w Wall) Live() []tile.TileID {
-	return slices.Clone(w.live[w.drawn : LiveWallSize-w.reserved])
+	return slices.Clone(w.live[w.drawn : int(w.liveSize)-w.reserved])
 }
 
 // LiveCount returns how many live tiles are left.
 func (w Wall) LiveCount() int {
-	return LiveWallSize - w.reserved - w.drawn
+	return int(w.liveSize) - w.reserved - w.drawn
 }
 
 // Rinshan returns a copy of the rinshan tiles left, in draw order.
 func (w Wall) Rinshan() []tile.TileID {
-	return slices.Clone(w.rinshan[w.reserved:])
+	return slices.Clone(w.rinshan[min(w.reserved, rinshanTiles):])
 }
 
 // Indicators returns the five indicator stacks, in reveal order.
@@ -203,12 +250,10 @@ func (w Wall) Indicators() [indicatorStacks]Stack {
 	return w.indicators
 }
 
-// Reserve returns the live tiles that rinshan draws moved into the dead wall, in the order they
-// moved.
 func (w Wall) Reserve() []tile.TileID {
 	reserve := make([]tile.TileID, 0, w.reserved)
-	for i := range w.reserved {
-		reserve = append(reserve, w.live[LiveWallSize-1-i])
+	for i := w.retiredThenDrawn(); i < w.reserved; i++ {
+		reserve = append(reserve, w.retired(i))
 	}
 
 	return reserve

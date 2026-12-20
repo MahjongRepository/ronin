@@ -66,14 +66,10 @@ func New(
 
 	settings := rules.Of(ruleset)
 	g := Game{firstDealerDice: [2]tile.Dice{{First: 1, Second: 1}, {First: 1, Second: 1}}, ruleset: ruleset}
-	var fixedWalls [][tile.TileIDCount]tile.TileID
-	switch s := source.(type) {
-	case play.Seeded:
-		seed := rng.Seed(s.Seed)
+	if seeded, ok := source.(play.Seeded); ok {
+		seed := rng.Seed(seeded.Seed)
 		dealer, first, second := rng.FirstDealer(seed)
 		g.firstDealer, g.firstDealerDice, g.walls.seed = dealer, [2]tile.Dice{first, second}, play.Some(seed)
-	case play.Fixed:
-		fixedWalls = s.Walls
 	}
 
 	if start.OK {
@@ -82,15 +78,12 @@ func New(
 		}
 	}
 
-	for _, tiles := range fixedWalls {
-		w, err := wall.FromTiles(tiles)
-		if err != nil {
-			return Game{}, nil, InvalidWallError{Err: err}
-		}
-
-		g.walls.fixed = append(g.walls.fixed, w)
+	fixed, err := fixedWalls(source, g.table())
+	if err != nil {
+		return Game{}, nil, err
 	}
 
+	g.walls.fixed = fixed
 	at := start.Value
 	if !start.OK {
 		at = play.StartPosition{Dealer: g.firstDealer}
@@ -118,6 +111,40 @@ func New(
 		RiichiStickValue: settings.RiichiStickValue,
 	})}
 	return g, append(events, g.roundStartedEvents()...), nil
+}
+
+func fixedWalls(source play.WallSource, table tile.Table) ([]wall.Wall, error) {
+	switch s := source.(type) {
+	case play.Fixed:
+		if table != tile.FourPlayer {
+			return nil, WallsOffTableError{}
+		}
+
+		return buildWalls(s.Walls, wall.FromTiles)
+	case play.SanmaFixed:
+		if table != tile.ThreePlayer {
+			return nil, WallsOffTableError{}
+		}
+
+		return buildWalls(s.Walls, wall.SanmaFromTiles)
+	case play.Seeded:
+	}
+
+	return nil, nil
+}
+
+func buildWalls[T any](listed []T, build func(T) (wall.Wall, error)) ([]wall.Wall, error) {
+	var built []wall.Wall
+	for _, tiles := range listed {
+		w, err := build(tiles)
+		if err != nil {
+			return nil, InvalidWallError{Err: err}
+		}
+
+		built = append(built, w)
+	}
+
+	return built, nil
 }
 
 func (g *Game) settings() rules.Ruleset {

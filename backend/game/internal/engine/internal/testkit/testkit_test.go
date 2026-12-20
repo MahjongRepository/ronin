@@ -107,7 +107,7 @@ func TestStartWall_ShouldDealItsHandsAndStageDrawsDeadWallAndUra(t *testing.T) {
 		}
 
 		held := slices.Concat(dealt[0][:], dealt[1][:], dealt[2][:], dealt[3][:], drawn)
-		if err := wall.CheckOwnership(w, slices.Values(held)); err != nil {
+		if err := wall.CheckOwnership(w, slices.Values(held), tile.FourPlayer.Kinds()); err != nil {
 			t.Errorf("CheckOwnership error = %v", err)
 		}
 	}

@@ -188,7 +188,7 @@ func (r *Round) seatWind(seat tile.Seat) tile.Wind {
 }
 
 func (r *Round) CheckOwnership() error {
-	return wall.CheckOwnership(r.wall, slices.Values(r.heldTiles()))
+	return wall.CheckOwnership(r.wall, slices.Values(r.heldTiles()), r.table().Kinds())
 }
 
 func (r *Round) heldTiles() []tile.TileID {

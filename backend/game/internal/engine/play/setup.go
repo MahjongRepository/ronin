@@ -31,8 +31,6 @@ func (e UnknownRulesetError) Error() string {
 	return "unknown ruleset " + strconv.Itoa(int(e.Ruleset))
 }
 
-// WallSource is where a game's walls come from: Seeded or Fixed.
-//
 //sumtype:decl
 type WallSource interface {
 	isWallSource()
@@ -50,8 +48,13 @@ type Fixed struct {
 	Walls [][tile.TileIDCount]tile.TileID
 }
 
-func (Seeded) isWallSource() {}
-func (Fixed) isWallSource()  {}
+type SanmaFixed struct {
+	Walls [][tile.SanmaTileIDCount]tile.TileID
+}
+
+func (Seeded) isWallSource()     {}
+func (Fixed) isWallSource()      {}
+func (SanmaFixed) isWallSource() {}
 
 // StartPosition is a game state to start from instead of East 1 with the starting scores. Scores
 // are by seat; Honba and RiichiSticks count 0 or more; RoundNumber counts every hand played

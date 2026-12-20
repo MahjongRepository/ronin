@@ -61,6 +61,8 @@ func NewGame(setup Setup) (Game, []play.Emitted, error) {
 // the error naming the first tile listed twice.
 type InvalidWallError = game.InvalidWallError
 
+type WallsOffTableError = game.WallsOffTableError
+
 // NoFixedWallError reports a setup with no wall to deal: an empty Fixed list, or no source.
 type NoFixedWallError = game.NoFixedWallError
 

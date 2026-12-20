@@ -81,8 +81,7 @@ func (s Seed) String() string {
 }
 
 func RoundWall(seed Seed, roundNumber uint32) ([tile.TileIDCount]tile.TileID, tile.Dice) {
-	round := []byte{byte(roundNumber), byte(roundNumber >> 8), byte(roundNumber >> 16), byte(roundNumber >> 24)}
-	words := newWordStream(wallDomain, seed[:], round)
+	words := newRoundStream(wallDomain, seed, roundNumber)
 
 	tiles := tile.AllTileIDs()
 	shuffle(tiles[:], words.next)
@@ -91,13 +90,15 @@ func RoundWall(seed Seed, roundNumber uint32) ([tile.TileIDCount]tile.TileID, ti
 }
 
 func FirstDealer(seed Seed) (dealer tile.Seat, first, second tile.Dice) {
-	words := newWordStream(dealerDomain, seed[:])
+	return throwForDealer(newWordStream(dealerDomain, seed[:]), tile.FourPlayer)
+}
 
+func throwForDealer(words wordStream, table tile.Table) (dealer tile.Seat, first, second tile.Dice) {
 	first = rollDice(words.next)
-	thrower := (first.Sum() - 1) % tile.MaxSeats
+	thrower := (first.Sum() - 1) % table.SeatCount()
 
 	second = rollDice(words.next)
-	dealer, _ = tile.NewSeat((thrower + second.Sum() - 1) % tile.MaxSeats)
+	dealer, _ = tile.NewSeat((thrower + second.Sum() - 1) % table.SeatCount())
 
 	return dealer, first, second
 }
@@ -126,6 +127,11 @@ func newWordStream(domain string, data ...[]byte) wordStream {
 	}
 
 	return wordStream{shake: shake}
+}
+
+func newRoundStream(domain string, seed Seed, roundNumber uint32) wordStream {
+	round := []byte{byte(roundNumber), byte(roundNumber >> 8), byte(roundNumber >> 16), byte(roundNumber >> 24)}
+	return newWordStream(domain, seed[:], round)
 }
 
 func (s wordStream) next() uint64 {

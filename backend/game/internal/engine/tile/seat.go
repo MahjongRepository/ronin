@@ -42,6 +42,17 @@ func (t Table) SeatCount() int {
 	}
 }
 
+func (t Table) Kinds() Kinds {
+	switch t {
+	case FourPlayer:
+		return allKinds()
+	case ThreePlayer:
+		return sanmaKinds()
+	default:
+		panic("tile: unknown table")
+	}
+}
+
 func (t Table) OpponentCount() int {
 	return t.SeatCount() - 1
 }

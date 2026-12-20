@@ -15,6 +15,10 @@ func KindsFromBits(mask uint64) Kinds {
 	return Kinds{bits: mask}
 }
 
+func allKinds() Kinds {
+	return Kinds{bits: 1<<KindCount - 1}
+}
+
 // Contains reports whether kind is in k.
 func (k Kinds) Contains(kind Kind) bool {
 	return k.bits>>kind&1 == 1

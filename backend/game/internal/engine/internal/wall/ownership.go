@@ -25,7 +25,15 @@ func (e TileInTwoPlacesError) Error() string {
 	return "tile " + strconv.Itoa(e.Tile.Index()) + " is in more than one place"
 }
 
-func CheckOwnership(w Wall, held iter.Seq[tile.TileID]) error {
+type ForeignTileError struct {
+	Tile tile.TileID
+}
+
+func (e ForeignTileError) Error() string {
+	return "tile " + strconv.Itoa(e.Tile.Index()) + " is not in the tile set"
+}
+
+func CheckOwnership(w Wall, held iter.Seq[tile.TileID], tileSet tile.Kinds) error {
 	var counts [tile.TileIDCount]int
 	for _, id := range w.Tiles() {
 		counts[id.Index()]++
@@ -36,8 +44,11 @@ func CheckOwnership(w Wall, held iter.Seq[tile.TileID]) error {
 	}
 
 	for _, id := range tile.AllTileIDs() {
+		inSet := tileSet.Contains(id.Kind())
 		switch count := counts[id.Index()]; {
-		case count == 0:
+		case count > 0 && !inSet:
+			return ForeignTileError{Tile: id}
+		case count == 0 && inSet:
 			return MissingTileError{Tile: id}
 		case count > 1:
 			return TileInTwoPlacesError{Tile: id}

@@ -21,6 +21,12 @@ func (e InvalidWallError) Unwrap() error {
 	return e.Err
 }
 
+type WallsOffTableError struct{}
+
+func (WallsOffTableError) Error() string {
+	return "the fixed walls are not for the ruleset's table"
+}
+
 // NoFixedWallError reports a setup with no wall to deal: an empty Fixed list, or no source.
 type NoFixedWallError struct{}
 

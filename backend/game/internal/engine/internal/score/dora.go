@@ -21,10 +21,21 @@ func indicatorToDora(indicator tile.Kind) tile.Kind {
 	return tile.KindHaku + (indicator-tile.KindHaku+1)%dragonCount
 }
 
-func countDoraForHand(counts [tile.KindCount]uint8, indicators []tile.Tile) int {
+func doraKind(indicator tile.Kind, table tile.Table) tile.Kind {
+	switch table {
+	case tile.FourPlayer:
+		return indicatorToDora(indicator)
+	case tile.ThreePlayer:
+		return sanmaIndicatorToDora(indicator)
+	default:
+		panic("score: unknown table")
+	}
+}
+
+func countDoraForHand(counts [tile.KindCount]uint8, indicators []tile.Tile, table tile.Table) int {
 	dora := 0
 	for _, indicator := range indicators {
-		dora += int(counts[indicatorToDora(indicator.Kind())])
+		dora += int(counts[doraKind(indicator.Kind(), table)])
 	}
 
 	return dora
