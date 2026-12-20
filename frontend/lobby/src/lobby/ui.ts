@@ -1,5 +1,6 @@
 import { type CharacterId } from "@ronin/shared/characters";
 import { type TemplateResult, html, nothing, render } from "lit-html";
+import { repeat } from "lit-html/directives/repeat.js";
 
 import { pageFailedView } from "@/app/page-failed";
 import { characterPickerTemplate } from "@/character/picker";
@@ -307,7 +308,11 @@ function tablesTemplate(
             >
         </div>
         <ul class="lobby-room-list">
-            ${rooms.rooms.map((room) => roomRow(room, rooms.myRoomId, playing))}
+            ${repeat(
+                rooms.rooms,
+                (room) => room.roomId,
+                (room) => roomRow(room, rooms.myRoomId, playing),
+            )}
         </ul>
     </section>`;
 }

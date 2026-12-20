@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type SessionUser } from "@/app/session";
-import { type LobbyRooms, type LobbyState, createLobbyState } from "@/lobby/state";
+import { type LobbyRooms, type LobbyState, createLobbyState, roomPath } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 
 const NO_ACTIONS = {
@@ -23,8 +23,8 @@ function lobbyStateOf(user: SessionUser): LobbyState {
     return state;
 }
 
-const LISTED_ROOMS: LobbyRooms["rooms"] = [
-    {
+function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
+    return {
         name: "Jade Crane",
         numAiPlayers: 3,
         playerCount: 1,
@@ -34,10 +34,12 @@ const LISTED_ROOMS: LobbyRooms["rooms"] = [
             { isBot: true, name: "ai-3" },
             { isBot: true, name: "ai-4" },
         ],
-        roomId: "r1",
+        roomId,
         table: { hints: false, live_delay_minutes: 0, timer: "600+0" },
-    },
-];
+    };
+}
+
+const LISTED_ROOMS = [listedRoom("r1")];
 
 function renderListedFor(user: SessionUser): HTMLElement {
     const state = lobbyStateOf(user);
@@ -119,6 +121,21 @@ describe("renderLobby", () => {
         expect(
             [...host.querySelectorAll(".lobby-room-label-part")].map((part) => part.textContent),
         ).toEqual(["600+0s", "Live", "Hints off"]);
+    });
+
+    it("keeps a focused Join on its own table when the table above it goes away", () => {
+        const tables = ["a", "b", "c"].map(listedRoom);
+        const state = lobbyStateOf(ACCOUNT);
+        state.rooms = { myRoomId: null, rooms: tables };
+        const host = document.createElement("main");
+        document.body.append(host);
+        renderLobby(host, state, NO_ACTIONS);
+        host.querySelector<HTMLAnchorElement>(`.lobby-join-btn[href="${roomPath("b")}"]`)?.focus();
+
+        state.rooms = { myRoomId: null, rooms: tables.slice(1) };
+        renderLobby(host, state, NO_ACTIONS);
+
+        expect(document.activeElement?.getAttribute("href")).toBe(roomPath("b"));
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {
