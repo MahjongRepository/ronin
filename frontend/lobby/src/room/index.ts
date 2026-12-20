@@ -89,7 +89,7 @@ function bindRoomToPage(state: RoomState, rejoin: () => void): () => void {
 }
 
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
-    const state = createRoomState(deps.preview);
+    const state = createRoomState(deps.preview, config.table);
     const page = {
         actions: buildActionCallbacks(state, draw, deps.navigate),
         chatMaxLength: config.chatMaxLength,

@@ -1,0 +1,60 @@
+import { isRecord } from "@/api";
+import { t } from "@/i18n";
+
+const TABLE_TIMERS = ["3+5", "5+10", "10+20", "60+0", "300+0"] as const;
+
+type TableTimer = (typeof TABLE_TIMERS)[number];
+
+const LIVE_DELAYS = [0, 5] as const;
+
+type LiveDelay = (typeof LIVE_DELAYS)[number];
+
+interface TableSettings {
+    readonly timer: TableTimer;
+    readonly live_delay_minutes: LiveDelay;
+    readonly hints: boolean;
+}
+
+const STANDARD_TABLE: TableSettings = { hints: true, live_delay_minutes: 5, timer: "10+20" };
+
+function readTableSettings(data: unknown): TableSettings | null {
+    if (!isRecord(data) || typeof data.hints !== "boolean") {
+        return null;
+    }
+    const timer = TABLE_TIMERS.find((known) => known === data.timer);
+    const liveDelay = LIVE_DELAYS.find((known) => known === data.live_delay_minutes);
+    if (timer === undefined || liveDelay === undefined) {
+        return null;
+    }
+    return { hints: data.hints, live_delay_minutes: liveDelay, timer };
+}
+
+function timerLabel(timer: TableTimer): string {
+    return t("table_settings.timer_value", { timer });
+}
+
+function liveDelayLabel(minutes: LiveDelay): string {
+    return t("table_settings.live_delay_value", { minutes });
+}
+
+function hintsLabel(hints: boolean): string {
+    return hints ? t("table_settings.hints_value_on") : t("table_settings.hints_value_off");
+}
+
+function tableSummaryParts(table: TableSettings): string[] {
+    return [
+        timerLabel(table.timer),
+        t("table_settings.summary.live_delay", { minutes: table.live_delay_minutes }),
+        table.hints ? t("table_settings.summary.hints_on") : t("table_settings.summary.hints_off"),
+    ];
+}
+
+export {
+    STANDARD_TABLE,
+    hintsLabel,
+    liveDelayLabel,
+    readTableSettings,
+    tableSummaryParts,
+    timerLabel,
+};
+export type { TableSettings };

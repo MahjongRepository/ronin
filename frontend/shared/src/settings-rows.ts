@@ -5,12 +5,15 @@ export interface SwitchRowProps {
     readonly onToggle: () => void;
 }
 
+type SettingHint = TemplateResult | string;
+
 interface SwitchRowLabel {
     readonly setting: string;
     readonly name: string;
     readonly icon?: TemplateResult;
     readonly picture?: TemplateResult;
     readonly slider?: TemplateResult;
+    readonly hint?: SettingHint;
 }
 
 interface ChoiceRowProps {
@@ -18,6 +21,14 @@ interface ChoiceRowProps {
     readonly name: string;
     readonly choices: TemplateResult | readonly TemplateResult[];
     readonly disabled?: boolean;
+    readonly hint?: SettingHint;
+}
+
+interface ValueRowProps {
+    readonly setting: string;
+    readonly name: string;
+    readonly value: string;
+    readonly hint?: SettingHint;
 }
 
 type GroupRow = TemplateResult | typeof nothing;
@@ -26,6 +37,10 @@ export function SettingsGroup(rows: readonly GroupRow[]): GroupRow {
     return rows.every((row) => row === nothing)
         ? nothing
         : html`<div class="settings__group">${rows}</div>`;
+}
+
+function Hint(hint: SettingHint | undefined): GroupRow {
+    return hint === undefined ? nothing : html`<span class="settings__hint">${hint}</span>`;
 }
 
 export function SwitchRow(label: SwitchRowLabel, { on, onToggle }: SwitchRowProps): TemplateResult {
@@ -40,10 +55,17 @@ export function SwitchRow(label: SwitchRowLabel, { on, onToggle }: SwitchRowProp
             aria-checked=${String(on)}
             @click=${onToggle}
         ><span class="settings__track" aria-hidden="true"></span></button>
+        ${Hint(label.hint)}
     </div>`;
 }
 
-export function ChoiceRow({ choices, disabled, name, setting }: ChoiceRowProps): TemplateResult {
+export function ChoiceRow({
+    choices,
+    disabled,
+    hint,
+    name,
+    setting,
+}: ChoiceRowProps): TemplateResult {
     return html`<div
         class="settings__row settings__row--choice"
         data-setting=${setting}
@@ -53,5 +75,14 @@ export function ChoiceRow({ choices, disabled, name, setting }: ChoiceRowProps):
     >
         <span class="settings__name" aria-hidden="true">${name}</span>
         <span class="settings__choices">${choices}</span>
+        ${Hint(hint)}
+    </div>`;
+}
+
+export function ValueRow({ hint, name, setting, value }: ValueRowProps): TemplateResult {
+    return html`<div class="settings__row" data-setting=${setting}>
+        <span class="settings__name">${name}</span>
+        <span class="settings__value">${value}</span>
+        ${Hint(hint)}
     </div>`;
 }

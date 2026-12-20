@@ -2,6 +2,7 @@ import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type MessageKey, formatList, t } from "@/i18n";
 import { type LobbySocket, type SocketStatus } from "@/lobby-socket";
+import { type TableSettings, readTableSettings } from "@/room/table-settings";
 
 interface PlayerInfo {
     name: string;
@@ -37,6 +38,7 @@ interface PageError {
 interface RoomConfig {
     readonly chatMaxLength: number;
     readonly roomName: string;
+    readonly table: TableSettings;
     readonly wsUrl: string;
 }
 
@@ -48,6 +50,8 @@ interface GameReopen {
 interface RoomPreview {
     readonly playerName: string;
 }
+
+type RoomTab = "chat" | "settings";
 
 type RoomConfigAnswer =
     | { readonly kind: "open"; readonly config: RoomConfig }
@@ -68,6 +72,7 @@ interface RoomState {
     players: PlayerInfo[];
     presetPicksApplied: boolean;
     chatMessages: ChatEntry[];
+    chatUnread: boolean;
     connectionStatus: ConnectionStatus;
     isOwner: boolean;
     canStart: boolean;
@@ -85,17 +90,24 @@ interface RoomState {
     socket: LobbySocket | null;
     seatPicks: Map<number, SeatPick>;
     botsAvailable: BotCounts;
+    startFailure: string | null;
     startPending: boolean;
+    tab: RoomTab;
+    table: TableSettings | null;
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
     shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
 }
 
-function createRoomState(preview: RoomPreview | null = null): RoomState {
+function createRoomState(
+    preview: RoomPreview | null = null,
+    table: TableSettings | null = null,
+): RoomState {
     return {
         botsAvailable: { hard: 0, medium: 0 },
         canStart: false,
         chatMessages: [],
+        chatUnread: false,
         connectionStatus: "connecting",
         currentPlayerName: "",
         gameReopen: null,
@@ -116,13 +128,16 @@ function createRoomState(preview: RoomPreview | null = null): RoomState {
         shareOutcome: null,
         shareOutcomeTimer: null,
         socket: null,
+        startFailure: null,
         startPending: false,
+        tab: preview === null ? "chat" : "settings",
+        table,
     };
 }
 
 function resetSeat(state: RoomState): void {
-    const { socket } = state;
-    Object.assign(state, createRoomState(), { socket });
+    const { socket, tab, table } = state;
+    Object.assign(state, createRoomState(), { socket, tab, table });
 }
 
 function hasEnded(state: RoomState): boolean {
@@ -313,7 +328,9 @@ function parseRoomConfig(data: unknown): RoomConfig | null {
         return null;
     }
     const { chat_max_length: chatMaxLength, room_name: roomName, ws_url: wsUrl } = data;
+    const table = readTableSettings(data.table);
     if (
+        table === null ||
         typeof roomName !== "string" ||
         roomName === "" ||
         typeof wsUrl !== "string" ||
@@ -324,7 +341,7 @@ function parseRoomConfig(data: unknown): RoomConfig | null {
     ) {
         return null;
     }
-    return { chatMaxLength, roomName, wsUrl };
+    return { chatMaxLength, roomName, table, wsUrl };
 }
 
 function readGameUrl(data: unknown): string | null {
@@ -384,6 +401,7 @@ export type {
     RoomConfigAnswer,
     RoomPreview,
     RoomState,
+    RoomTab,
     SeatPick,
     ShareOutcome,
 };

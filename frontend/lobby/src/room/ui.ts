@@ -13,6 +13,7 @@ import {
     ROOM_SEATS,
     type RoomPreview,
     type RoomState,
+    type RoomTab,
     type SeatPick,
     type ShareOutcome,
     TSUMOGIRI,
@@ -29,6 +30,7 @@ import {
     offersBots,
     offersKick,
 } from "@/room/state";
+import { tableSettingsTemplate, tableSummaryTemplate } from "@/room/table-settings-ui";
 import { gameLoaderTemplate } from "@/session";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
@@ -53,6 +55,13 @@ const STATUS_LABEL: Readonly<Record<ConnectionStatus, MessageKey>> = {
 const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
     copied: "room.share.copied",
     failed: "room.share.failed",
+};
+
+const ROOM_TABS: readonly RoomTab[] = ["chat", "settings"];
+
+const TAB_LABEL: Readonly<Record<RoomTab, MessageKey>> = {
+    chat: "room.chat_title",
+    settings: "table_settings.title",
 };
 
 interface RoomPage {
@@ -378,8 +387,22 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
     return html`<div class="room-player-list">${state.players.map(rowTemplate)}</div>`;
 }
 
-function actionHintTemplate(hint: string | null): TemplateResult {
-    return html`<p class="room-action-hint" id="room-action-hint">${hint ?? nothing}</p>`;
+function actionNotesTemplate(
+    hint: string | null,
+    failure: TemplateResult | typeof nothing = nothing,
+): TemplateResult {
+    return html`
+        <div class="room-action-notes">
+            ${failure}
+            <p class="room-action-hint" id="room-action-hint">${hint ?? nothing}</p>
+        </div>
+    `;
+}
+
+function startFailureTemplate({ startFailure }: RoomState): TemplateResult | typeof nothing {
+    return startFailure === null
+        ? nothing
+        : html`<p class="room-start-failure" role="alert">${describeRoomError(startFailure)}</p>`;
 }
 
 function actionTemplate(
@@ -388,7 +411,7 @@ function actionTemplate(
 ): TemplateResult | typeof nothing {
     if (!isSeated(state)) {
         return html`<button class="room-start-btn" disabled>${t("room.start")}</button>
-            ${actionHintTemplate(null)}`;
+            ${actionNotesTemplate(null)}`;
     }
     const enabled = canAct(state);
     if (state.isOwner) {
@@ -406,7 +429,7 @@ function actionTemplate(
                     @click=${actions.handleStartGame}>
                 ${state.startPending ? t("room.starting") : t("room.start")}
             </button>
-            ${actionHintTemplate(blocker)}
+            ${actionNotesTemplate(blocker, startFailureTemplate(state))}
         `;
     }
     const ready = getMyReadyState(state);
@@ -418,28 +441,74 @@ function actionTemplate(
                 @click=${actions.handleToggleReady}>
             ${ready ? t("room.cancel_ready") : t("room.ready")}
         </button>
-        ${actionHintTemplate(enabled ? hint : null)}
+        ${actionNotesTemplate(enabled ? hint : null)}
+    `;
+}
+
+function tabTemplate(state: RoomState, actions: ActionCallbacks, tab: RoomTab): TemplateResult {
+    return html`
+        <button type="button" role="tab" id="room-tab-${tab}"
+                aria-controls="room-tabpanel-${tab}"
+                aria-selected=${tab === state.tab ? "true" : "false"}
+                @click=${() => actions.handleSelectTab(tab)}>
+            ${t(TAB_LABEL[tab])}
+            ${
+                tab === "chat" && state.chatUnread
+                    ? html`<span class="room-tab-unread"><span class="lobby-visually-hidden">${t("room.chat_unread")}</span></span>`
+                    : nothing
+            }
+        </button>
+    `;
+}
+
+function tabPanelClass(state: RoomState, tab: RoomTab): string {
+    return tab === state.tab ? "room-tabpanel" : "room-tabpanel inactive";
+}
+
+function sidePanelTemplate(page: RoomPage): TemplateResult {
+    const { actions, state } = page;
+    return html`
+        <section class="room-panel room-side-panel">
+            <div class="lobby-tabs" role="tablist">
+                ${ROOM_TABS.map((tab) => tabTemplate(state, actions, tab))}
+            </div>
+            <div class="room-tabpanels">
+                <div class=${tabPanelClass(state, "chat")} id="room-tabpanel-chat" role="tabpanel" aria-labelledby="room-tab-chat">
+                    ${chatLogTemplate(state.chatMessages)}
+                    ${chatComposerTemplate({
+                        chatMaxLength: page.chatMaxLength,
+                        enabled: canAct(state),
+                        send: actions.handleSendChat,
+                    })}
+                </div>
+                <div class=${tabPanelClass(state, "settings")} id="room-tabpanel-settings" role="tabpanel" aria-labelledby="room-tab-settings">
+                    ${tableSettingsTemplate(state.table)}
+                </div>
+            </div>
+        </section>
     `;
 }
 
 function panelsTemplate(page: RoomPage): TemplateResult {
-    const { actions, state } = page;
+    const { actions, container, state } = page;
+    function openTableSettings(): void {
+        actions.handleSelectTab("settings");
+        container.querySelector(".room-side-panel")?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+        });
+    }
     return html`
         <div class="room-content">
             <section class="room-panel room-players-panel" aria-labelledby="room-players-title">
                 <h3 class="room-panel-title" id="room-players-title">${t("room.players_title")}</h3>
                 ${playerListTemplate(state, actions)}
-                <div class="room-action">${actionTemplate(state, actions)}</div>
+                <div class="room-action">
+                    ${tableSummaryTemplate(state.table, openTableSettings)}
+                    ${actionTemplate(state, actions)}
+                </div>
             </section>
-            <section class="room-panel room-chat-panel" aria-labelledby="room-chat-title">
-                <h3 class="room-panel-title" id="room-chat-title">${t("room.chat_title")}</h3>
-                ${chatLogTemplate(state.chatMessages)}
-                ${chatComposerTemplate({
-                    chatMaxLength: page.chatMaxLength,
-                    enabled: canAct(state),
-                    send: actions.handleSendChat,
-                })}
-            </section>
+            ${sidePanelTemplate(page)}
         </div>
     `;
 }

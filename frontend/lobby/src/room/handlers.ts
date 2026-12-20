@@ -1,6 +1,6 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { apiGet } from "@/api";
+import { apiGet, isRecord } from "@/api";
 import { LOG_TYPE_SYSTEM } from "@/chat";
 import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
@@ -13,6 +13,7 @@ import {
     type PlayerInfo,
     type RoomConfigAnswer,
     type RoomState,
+    type RoomTab,
     type SeatPick,
     type ShareOutcome,
     TSUMOGIRI,
@@ -34,6 +35,7 @@ import {
     readRoomSettings,
     resetSeat,
 } from "@/room/state";
+import { readTableSettings } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
 
 type RenderRoom = () => void;
@@ -47,6 +49,7 @@ interface ActionCallbacks {
     handleLeaveRoom: () => void;
     handlePickSeat: (seat: number, pick: SeatPick) => void;
     handleReopenGame: () => void;
+    handleSelectTab: (tab: RoomTab) => void;
     handleSendChat: (text: string) => boolean;
     handleShareRoom: (text: string) => void;
     handleStartGame: () => void;
@@ -149,6 +152,8 @@ function updateFromServerState(
         state.isOwner = self.is_owner;
     }
     const settings = readRoomSettings(message.settings);
+    const table = isRecord(message.settings) ? readTableSettings(message.settings.table) : null;
+    state.table = table ?? state.table;
     if (state.isOwner && settings !== null) {
         applyPresetPicks(state, settings);
     }
@@ -233,6 +238,7 @@ function sendStartGame(state: RoomState, render: RenderRoom): void {
             ([, count]) => count !== 0,
         ),
     );
+    state.startFailure = null;
     state.startPending = state.socket.send({
         bots,
         tsumogiri: countPicks(state, TSUMOGIRI),
@@ -253,6 +259,11 @@ function buildMessageHandlers(
             timestamp: formatTime(new Date()),
         });
         render();
+    }
+
+    function appendError(code: unknown): void {
+        state.chatUnread = state.tab !== "chat";
+        appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
     }
 
     function endPage(code: string, seatedRoomId?: string): void {
@@ -279,6 +290,7 @@ function buildMessageHandlers(
         key: "room.chat.player_joined" | "room.chat.player_kicked" | "room.chat.player_left",
     ): (message: Record<string, unknown>) => void {
         return (message) => {
+            state.startFailure = null;
             updateFromServerState(state, message, render);
             if (message.player_name) {
                 appendChat(LOG_TYPE_SYSTEM, t(key, { name: String(message.player_name) }));
@@ -298,7 +310,7 @@ function buildMessageHandlers(
             return;
         }
         if (state.joinRetries === 0) {
-            appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
+            appendError(code);
         }
         state.joinRetries += 1;
         cancelJoinRetry(state);
@@ -310,8 +322,9 @@ function buildMessageHandlers(
 
     function onError(message: Record<string, unknown>): void {
         const code = message.message;
-        if (!OTHER_THAN_START_ERRORS.has(code)) {
+        if (state.startPending && !OTHER_THAN_START_ERRORS.has(code)) {
             state.startPending = false;
+            state.startFailure = String(code);
         }
         const joined = state.currentPlayerName !== "" && !state.reconnecting;
         if (!joined && RETRYABLE_JOIN_ERRORS.has(code)) {
@@ -322,7 +335,7 @@ function buildMessageHandlers(
             endPage(String(code), readSeatedRoomId(message));
             return;
         }
-        appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
+        appendError(code);
     }
 
     function offerGameReopen(url: string): void {
@@ -355,6 +368,7 @@ function buildMessageHandlers(
             render();
         },
         chat: (msg) => {
+            state.chatUnread = state.tab !== "chat";
             appendChat(msg.player_name as string, msg.text as string);
             playChatSound();
         },
@@ -366,6 +380,10 @@ function buildMessageHandlers(
         player_left: announcePlayerChange("room.chat.player_left"),
         player_ready_changed: (msg) => updateFromServerState(state, msg, render),
         room_joined: onRoomJoined,
+        settings_changed: (msg) => {
+            state.startFailure = null;
+            updateFromServerState(state, msg, render);
+        },
     };
 }
 
@@ -478,12 +496,20 @@ function buildActionCallbacks(
                 return;
             }
             pickSeat(state, seat, pick);
+            state.startFailure = null;
             render();
         },
         handleReopenGame() {
             if (state.gameReopen?.offered === true) {
                 window.location.replace(state.gameReopen.url);
             }
+        },
+        handleSelectTab(tab) {
+            state.tab = tab;
+            if (tab === "chat") {
+                state.chatUnread = false;
+            }
+            render();
         },
         handleSendChat(text) {
             const trimmed = text.trim();
@@ -509,6 +535,7 @@ function buildActionCallbacks(
                 return;
             }
             state.seatPicks.delete(seat);
+            state.startFailure = null;
             render();
         },
     };

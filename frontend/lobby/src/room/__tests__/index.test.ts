@@ -8,6 +8,7 @@ import type * as PageLifetimeModule from "@/page-lifetime";
 import { type PageLifetime } from "@/page-lifetime";
 import { handOverCreatedRoom } from "@/room/created-room";
 import { JOIN_RETRY_DELAY_MS } from "@/room/handlers";
+import { STANDARD_TABLE } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
 
 let capturedMessageHandler: ((message: Record<string, unknown>) => void) | null = null;
@@ -50,7 +51,12 @@ vi.mock("@/page-lifetime", async (importOriginal) => {
 const { mountRoomView } = await import("@/room");
 
 const WS_URL = "ws://lobby/ws/rooms/room-1";
-const ROOM_CONFIG = { chat_max_length: 1000, room_name: "Jade Crane", ws_url: WS_URL };
+const ROOM_CONFIG = {
+    chat_max_length: 1000,
+    room_name: "Jade Crane",
+    table: STANDARD_TABLE,
+    ws_url: WS_URL,
+};
 
 const navigate = vi.fn();
 let mounted: MountedView | null = null;
@@ -205,7 +211,12 @@ describe("mountRoomView", () => {
     test("opens a table the lobby just created at once with its name and the user's seat, then shows the seats the server confirms", () => {
         vi.stubGlobal("fetch", vi.fn());
         handOverCreatedRoom("room-1", {
-            config: { chatMaxLength: 1000, roomName: "Jade Crane", wsUrl: WS_URL },
+            config: {
+                chatMaxLength: 1000,
+                roomName: "Jade Crane",
+                table: STANDARD_TABLE,
+                wsUrl: WS_URL,
+            },
             preview: { playerName: "dev" },
         });
         const host = mountRoom();

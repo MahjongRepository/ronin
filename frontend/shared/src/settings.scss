@@ -196,6 +196,22 @@ $volume-thumb: 1rem;
     }
 }
 
+.settings .settings__row:has(> .settings__hint) {
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+    align-content: center;
+    padding-block: 0.65rem;
+
+    > .settings__switch {
+        margin-block: -0.7rem;
+    }
+}
+
+.settings .settings__row--choice:has(> .settings__hint) {
+    row-gap: 0;
+    padding-block: 0 0.65rem;
+}
+
 .settings :is([data-setting="rightClick"], [data-setting="keyHints"]) {
     @media (hover: none) and (pointer: coarse) {
         display: none;
@@ -217,6 +233,15 @@ $volume-thumb: 1rem;
 
 .settings__value {
     color: var(--settings-muted);
+}
+
+.settings__hint {
+    flex: 0 0 100%;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--settings-muted);
+    text-wrap: pretty;
+    word-break: auto-phrase;
 }
 
 .settings .settings__switch {

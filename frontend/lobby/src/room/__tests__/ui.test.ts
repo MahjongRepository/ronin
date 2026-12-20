@@ -113,6 +113,10 @@ function startButton(container: HTMLElement): HTMLButtonElement | null {
     return container.querySelector<HTMLButtonElement>(".room-start-btn");
 }
 
+function startFailure(container: HTMLElement): string | null | undefined {
+    return container.querySelector(".room-start-failure")?.textContent;
+}
+
 function startHint(container: HTMLElement): string | null | undefined {
     return container.querySelector("#room-action-hint")?.textContent;
 }
@@ -227,6 +231,35 @@ describe("renderRoom kick", () => {
     });
 });
 
+describe("renderRoom table settings", () => {
+    afterEach(() => {
+        document.body.replaceChildren();
+    });
+
+    test("shows a guest the settings the server sends, with nothing to change them", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        state.currentPlayerName = "bob";
+        handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
+            settings: {
+                bots: null,
+                table: { hints: false, live_delay_minutes: 0, timer: "300+0" },
+                tsumogiri: 0,
+            },
+            type: "settings_changed",
+        });
+
+        click(container, "#room-tab-settings");
+
+        const panel = container.querySelector(".room-tabpanel:not(.inactive)");
+        expect(
+            [...(panel?.querySelectorAll(".settings__value") ?? [])].map(
+                (value) => value.textContent,
+            ),
+        ).toEqual(["300+0s", "0 min", "Off"]);
+        expect(panel?.querySelectorAll("button, [role=switch]")).toHaveLength(0);
+    });
+});
+
 describe("renderRoom bot seats", () => {
     afterEach(() => {
         document.body.replaceChildren();
@@ -268,6 +301,7 @@ describe("renderRoom bot seats", () => {
         pickButtons(container, "medium").at(-1)?.click();
         pickButtons(container, "hard")[0]?.click();
         pickButtons(container, "tsumogiri")[0]?.click();
+        click(container, "#room-tab-settings");
         clickStart(container);
         clickStart(container);
         const pendingStart = [
@@ -278,6 +312,7 @@ describe("renderRoom bot seats", () => {
             message: "bots_unavailable",
             type: "error",
         });
+        const failureShown = startFailure(container);
         container.querySelector<HTMLButtonElement>('[aria-label="Remove bot"]')?.click();
         clickStart(container);
         handleMessage(buildMessageHandlers(state, draw, vi.fn()), {
@@ -294,6 +329,10 @@ describe("renderRoom bot seats", () => {
         clickStart(container);
 
         expect(pendingStart).toEqual(["true", true]);
+        expect(failureShown).toBe(
+            "The bots you picked aren't free right now. Change the bot seats or try again.",
+        );
+        expect(startFailure(container)).toBeUndefined();
         expect(seatLabels(container)).toEqual(["Host", "Ready", TSUMOGIRI_SEAT, "Medium bot"]);
         expect(send.mock.calls).toEqual([
             [{ bots: { hard: 1, medium: 1 }, tsumogiri: 1, type: "start_game" }],

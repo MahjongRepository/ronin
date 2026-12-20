@@ -210,31 +210,66 @@ function storybookTemplate(): TemplateResult {
                             </div>
                         </div>
                         <div class="room-action">
+                            <div class="room-table-summary">
+                                <button type="button" class="room-table-summary-btn" title="Table settings"><span class="room-table-summary-part">10+20s</span><span class="room-table-summary-part">0 min delay</span><span class="room-table-summary-part">Hints on</span></button>
+                                <span class="room-live-warning">Spectators see all hands live.</span>
+                            </div>
                             <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
-                            <p class="room-action-hint" id="sb-action-hint">Waiting for dev2 to get ready.</p>
+                            <div class="room-action-notes">
+                                <p class="room-start-failure">The game server couldn't be reached. Try starting again.</p>
+                                <p class="room-action-hint" id="sb-action-hint">Waiting for dev2 to get ready.</p>
+                            </div>
                         </div>
                     </section>
-                    <section class="room-panel room-chat-panel" aria-labelledby="sb-chat-title">
-                        <h3 class="room-panel-title" id="sb-chat-title">Chat</h3>
-                        <div class="room-chat-messages" role="log">
-                            <div class="room-chat-entry system">
-                                <span class="room-chat-time">12:04 PM</span>
-                                <span class="room-chat-text">You joined the table</span>
+                    <section class="room-panel room-side-panel">
+                        <div class="lobby-tabs" role="tablist">
+                            <button type="button" role="tab" id="sb-tab-chat" aria-controls="sb-tabpanel-chat" aria-selected="false">Chat<span class="room-tab-unread"><span class="lobby-visually-hidden">New messages</span></span></button>
+                            <button type="button" role="tab" id="sb-tab-settings" aria-controls="sb-tabpanel-settings" aria-selected="true">Table settings</button>
+                        </div>
+                        <div class="room-tabpanels">
+                            <div class="room-tabpanel inactive" id="sb-tabpanel-chat" role="tabpanel" aria-labelledby="sb-tab-chat">
+                                <div class="room-chat-messages" role="log">
+                                    <div class="room-chat-entry system">
+                                        <span class="room-chat-time">12:04 PM</span>
+                                        <span class="room-chat-text">You joined the table</span>
+                                    </div>
+                                    <div class="room-chat-entry system">
+                                        <span class="room-chat-time">12:04 PM</span>
+                                        <span class="room-chat-text">dev2 joined</span>
+                                    </div>
+                                    <div class="room-chat-entry">
+                                        <span class="room-chat-time">12:05 PM</span>
+                                        <span class="room-chat-sender">dev2</span>
+                                        <span class="room-chat-text">Ready when you are.</span>
+                                    </div>
+                                </div>
+                                <form class="room-chat-input" role="group">
+                                    <input type="text" aria-label="Chat message" autocomplete="off" placeholder="Type a message…">
+                                    <button type="button" class="outline">Send</button>
+                                </form>
                             </div>
-                            <div class="room-chat-entry system">
-                                <span class="room-chat-time">12:04 PM</span>
-                                <span class="room-chat-text">dev2 joined</span>
-                            </div>
-                            <div class="room-chat-entry">
-                                <span class="room-chat-time">12:05 PM</span>
-                                <span class="room-chat-sender">dev2</span>
-                                <span class="room-chat-text">Ready when you are.</span>
+                            <div class="room-tabpanel" id="sb-tabpanel-settings" role="tabpanel" aria-labelledby="sb-tab-settings">
+                                <div class="settings">
+                                    <div class="settings__group">
+                                        <div class="settings__row">
+                                            <span class="settings__name">Timer</span>
+                                            <span class="settings__value">10+20s</span>
+                                            <span class="settings__hint">Seconds for each turn, plus a time bank that refills every round.</span>
+                                        </div>
+                                        <div class="settings__row">
+                                            <span class="settings__name">Live delay</span>
+                                            <span class="settings__value">0 min</span>
+                                            <span class="settings__hint">How far behind the table spectators watch. <span class="room-live-warning">Spectators see all hands live.</span></span>
+                                        </div>
+                                        <div class="settings__row">
+                                            <span class="settings__name">Hints</span>
+                                            <span class="settings__value">On</span>
+                                            <span class="settings__hint">Marks waits, dora and matching tiles during play.</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <form class="room-chat-input" role="group">
-                            <input type="text" aria-label="Chat message" autocomplete="off" placeholder="Type a message…">
-                            <button type="button" class="outline">Send</button>
-                        </form>
                     </section>
                 </div>
             </div>
