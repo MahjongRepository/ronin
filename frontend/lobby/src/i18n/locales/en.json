@@ -90,6 +90,7 @@
     "footer.terms": "Terms",
     "game_type.hanchan": "Hanchan",
     "game_type.tonpusen": "Tonpuu",
+    "hint.label": "Explanation",
     "history.clear_filters": "Clear filters",
     "history.copy.copied": "Copied",
     "history.copy.failed": "Couldn't copy",

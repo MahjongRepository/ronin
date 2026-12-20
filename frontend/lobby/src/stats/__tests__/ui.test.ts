@@ -83,10 +83,15 @@ function renderedCategory(category: object): Element {
     return drawn;
 }
 
+function labelWithoutHint(row: Element): string {
+    const hint = row.querySelector('[role="tooltip"]')?.textContent ?? "";
+    return (row.querySelector("dt")?.textContent ?? "").replace(hint, "").trim();
+}
+
 function figures(category: Element): Map<string, string> {
     return new Map(
         [...category.querySelectorAll(".stats-row, .stats-bar-row")].map((row) => [
-            row.querySelector("dt")?.textContent?.trim() ?? "",
+            labelWithoutHint(row),
             row.querySelector(".stats-value")?.textContent?.trim() ?? "",
         ]),
     );

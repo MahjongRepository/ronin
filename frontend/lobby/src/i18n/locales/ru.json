@@ -94,6 +94,7 @@
     "footer.terms": "Условия",
     "game_type.hanchan": "Ханчан",
     "game_type.tonpusen": "Тонпусен",
+    "hint.label": "Пояснение",
     "history.clear_filters": "Сбросить фильтры",
     "history.copy.copied": "Скопировано",
     "history.copy.failed": "Не удалось скопировать",

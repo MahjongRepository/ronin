@@ -3,6 +3,7 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { isRecord } from "@/api";
 import { gameTypeNameKey, gameTypeWind } from "@/game-types";
+import { hintControl } from "@/hint";
 import { formatTime, t } from "@/i18n";
 import { readString } from "@/lobby-socket";
 import { seatNamesTemplate } from "@/seat-names";
@@ -163,7 +164,7 @@ export function currentGamesTemplate(
     return html`<section class="lobby-section current-games" aria-labelledby=${titleId}>
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
-            <button type="button" class="hint" aria-label=${t("current_games.delay_hint")}></button>
+            ${hintControl(t("current_games.delay_hint"))}
         </div>
         ${games === null ? unknownGamesTemplate(retryUnavailable) : gamesListTemplate(games)}
     </section>`;

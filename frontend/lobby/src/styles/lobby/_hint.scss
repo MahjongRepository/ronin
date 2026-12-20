@@ -2,7 +2,13 @@
     white-space: nowrap;
 }
 
+.hint-control {
+    display: contents;
+}
+
 .hint {
+    position: relative;
+    z-index: 1;
     display: inline-grid;
     place-items: center;
     align-self: baseline;
@@ -26,25 +32,34 @@
 
     &::after {
         position: absolute;
-        z-index: 2;
-        top: calc(100% + 0.25rem);
-        right: 0;
-        left: 0;
-        display: none;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid var(--ronin-edge);
-        border-radius: var(--ronin-corner-panel);
-        background: var(--ronin-surface-overlay);
-        color: var(--ronin-text);
-        content: attr(aria-label);
-        font-size: 0.85rem;
-        font-weight: 400;
-        line-height: 1.4;
-        text-align: left;
-        white-space: normal;
-    }
+        top: 50%;
+        left: 50%;
+        width: 1.5rem;
+        height: 1.5rem;
+        content: "";
+        translate: -50% -50%;
 
-    &:is(:hover, :focus)::after {
-        display: block;
+        @media (pointer: coarse) {
+            width: var(--ronin-touch-target);
+            height: var(--ronin-touch-target);
+        }
     }
+}
+
+.hint-text {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    left: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface-overlay);
+    color: var(--ronin-text);
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
 }

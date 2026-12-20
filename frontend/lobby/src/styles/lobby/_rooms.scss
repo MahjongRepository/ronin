@@ -84,7 +84,7 @@
         list-style: none;
     }
 
-    .hint::after {
+    .hint-text {
         right: auto;
         width: max-content;
         max-width: min(24rem, calc(100vw - 2rem));
@@ -92,7 +92,7 @@
     }
 
     @media (width <= 768px) {
-        li:nth-child(even) .hint::after {
+        li:nth-child(even) .hint-text {
             right: 0;
             left: auto;
         }
@@ -126,16 +126,14 @@
 .current-games .lobby-section-header {
     position: relative;
 
-    > .hint {
+    .hint {
         margin-left: -0.25rem;
     }
 
-    .hint::after {
+    .hint-text {
         right: auto;
         width: max-content;
         max-width: min(22rem, 100%);
-        font-family: var(--ronin-font-body);
-        letter-spacing: normal;
         box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
     }
 }
