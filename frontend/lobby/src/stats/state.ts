@@ -225,8 +225,8 @@ function isDefaultSort(sort: PlayersSort): boolean {
     );
 }
 
-function modeParams(mode: GameMode): URLSearchParams {
-    return new URLSearchParams(mode === FOUR_PLAYER ? {} : { [MODE_PARAM]: mode.gameType });
+function modeParams(mode: GameMode, bareAddressMode: GameMode = FOUR_PLAYER): URLSearchParams {
+    return new URLSearchParams(mode === bareAddressMode ? {} : { [MODE_PARAM]: mode.gameType });
 }
 
 function addressWithQuery(path: string, params: URLSearchParams): string {
@@ -249,10 +249,14 @@ export function playersListAddress(list: PlayersListParams): string {
     return addressWithQuery(PLAYERS_LIST_PATH, params);
 }
 
-export function playerStatsPath(username: string, mode: GameMode = FOUR_PLAYER): string {
+export function playerStatsPath(
+    username: string,
+    mode: GameMode = FOUR_PLAYER,
+    bareAddressMode: GameMode = FOUR_PLAYER,
+): string {
     return addressWithQuery(
         `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
-        modeParams(mode),
+        modeParams(mode, bareAddressMode),
     );
 }
 
@@ -559,16 +563,16 @@ export function offeredModes(card: PlayerStatsCard): readonly GameMode[] {
     );
 }
 
+export function openingMode(card: PlayerStatsCard): GameMode {
+    return GAME_MODES.find((mode) => categoryOfMode(card, mode) !== undefined) ?? FOUR_PLAYER;
+}
+
 export function shownMode(
     card: PlayerStatsCard,
     modes: readonly GameMode[],
     chosen: GameMode | null,
 ): GameMode {
-    return (
-        modes.find((mode) => mode === chosen) ??
-        modes.find((mode) => categoryOfMode(card, mode) !== undefined) ??
-        FOUR_PLAYER
-    );
+    return modes.find((mode) => mode === chosen) ?? openingMode(card);
 }
 
 export function isOwnCard(state: PlayerStatsState): boolean {

@@ -2,11 +2,12 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
 import { fetchSession } from "@/app/session";
-import { type GameMode } from "@/game-modes";
+import { FOUR_PLAYER, type GameMode } from "@/game-modes";
 import {
     type PlayerStatsState,
     createPlayerStatsState,
     gameModeParam,
+    openingMode,
     parsePlayerStatsCard,
     playerStatsPath,
 } from "@/stats/state";
@@ -47,7 +48,9 @@ export function playerStatsRenderer(
 ): () => void {
     function selectMode(mode: GameMode): void {
         state.chosenMode = mode;
-        window.history.replaceState(window.history.state, "", playerStatsPath(username, mode));
+        const bareAddressMode = state.card === null ? FOUR_PLAYER : openingMode(state.card);
+        const address = playerStatsPath(username, mode, bareAddressMode);
+        window.history.replaceState(window.history.state, "", address);
         render();
     }
     function render(): void {

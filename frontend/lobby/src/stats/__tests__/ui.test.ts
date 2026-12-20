@@ -281,13 +281,15 @@ describe("mountPlayerStatsView", () => {
         expect(gamesLink(host)).toBe("/games?scope=all&player=amy&exact=1");
     });
 
-    it("opens on sanma for a player who finished no hanchan", async () => {
-        const host = await mountedPlayerPage(
-            "san",
-            Response.json({ categories: [SANMA], is_bot: false, username: "san" }),
-        );
+    it("opens on sanma for a player who finished no hanchan and keeps a chosen hanchan in the address", async () => {
+        const card = { categories: [SANMA], is_bot: false, username: "san" };
+        const host = await mountedPlayerPage("san", Response.json(card));
 
         expect(placeRates(host)).toHaveLength(3);
+        clickGameType(host, "Hanchan");
+        const reloaded = await mountedPlayerPage("san", Response.json(card));
+        expect(window.location.search).toBe("?type=hanchan");
+        expect(placeRates(reloaded)).toEqual([]);
     });
 });
 
