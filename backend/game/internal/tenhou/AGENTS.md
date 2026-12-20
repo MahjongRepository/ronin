@@ -11,7 +11,8 @@ It owns the Tenhou ids and names: each yaku's, the dora counts' and the limit co
 * A ron writes one AGARI per win, each from the scores the win before it left, as Tenhou does: the
   riichi sticks each win collected on its own `ba`, the honba on every win's, a winner's melds newest first.
 * Only a four-player game has an export: a game start that carries a `GAME_MODE` fails both writers with
-  `ErrThreePlayer` before any other record is read, so a game that never finished answers the same.
+  `ErrThreePlayer` before any other record is converted, so a game that never finished answers the same. This holds for
+  an intact replay: a damaged one fails to decode first and is an error of any mode.
 * A replay with no game end has no log, and a record the log cannot be written from fails the export;
   neither ever answers a partial log. Both writers share only these input checks and the seat mapping.
 * The JSON writer walks the records on its own, beside the XML one, and tracks no hands: our own server
