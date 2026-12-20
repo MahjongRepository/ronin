@@ -4,6 +4,7 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
+import { BOT_LEVELS, type BotLevel, FOUR_PLAYER, type GameMode, SANMA } from "@/game-modes";
 import { hintedText } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
 import {
@@ -17,22 +18,16 @@ import {
     seatedTable,
     shownRooms,
 } from "@/lobby/state";
+import { modeBadgeTemplate } from "@/mode-badge";
 import { type LastTable } from "@/room/last-table";
-import {
-    BOT_LEVELS,
-    type BotCounts,
-    type BotLevel,
-    ROOM_SEATS,
-    type SeatPick,
-    TSUMOGIRI,
-} from "@/room/state";
+import { type BotCounts, type SeatPick, TSUMOGIRI } from "@/room/state";
 import { tableLabelParts, tableSummaryParts } from "@/room/table-settings";
 import { liveWarningText } from "@/room/table-settings-ui";
 import { seatNamesTemplate } from "@/seat-names";
 import { gameLoaderTemplate } from "@/session";
 
 export interface LobbyActions {
-    readonly createRoom: () => void;
+    readonly createRoom: (mode: GameMode) => void;
     readonly pickCharacter: (character: CharacterId) => void;
     readonly playLastTable: () => void;
     readonly playWithBots: (level: BotLevel) => void;
@@ -44,7 +39,7 @@ export interface LobbyActions {
 
 interface ActionsView {
     readonly botsAvailable: BotCounts | null;
-    readonly creating: boolean;
+    readonly creating: GameMode | null;
     readonly held: boolean;
     readonly lastTable: LastTable | null;
     readonly maintenance: boolean;
@@ -80,7 +75,7 @@ function returnToGameTile(view: ActionsView, actions: LobbyActions): TemplateRes
     return html`<button
         type="button"
         class="lobby-action-tile lobby-action-tile--primary lobby-return-btn"
-        ?disabled=${returning || view.creating}
+        ?disabled=${returning || view.creating !== null}
         aria-busy=${returning ? "true" : "false"}
         @click=${actions.returnToGame}
     >
@@ -125,7 +120,7 @@ function playWithBotsTile(
         type="button"
         class="lobby-action-tile lobby-action-tile--primary lobby-bots-btn"
         data-level=${level}
-        ?disabled=${view.maintenance || view.creating || free < SHORTCUT_BOT_COUNT}
+        ?disabled=${view.maintenance || view.creating !== null || free < SHORTCUT_BOT_COUNT}
         @click=${() => actions.playWithBots(level)}
     >
         <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -192,7 +187,7 @@ function lastTableTemplate(
                 >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
             >
             ${settingsLabelTemplate([
-                ...tableSummaryParts(last.table),
+                ...tableSummaryParts(last.table, FOUR_PLAYER),
                 ...(warning === null
                     ? []
                     : [html`<span class="room-live-warning">${warning}</span>`]),
@@ -202,7 +197,7 @@ function lastTableTemplate(
             type="button"
             class="secondary last-table-btn"
             aria-describedby="last-table-about"
-            ?disabled=${view.maintenance || view.creating}
+            ?disabled=${view.maintenance || view.creating !== null}
             @click=${actions.playLastTable}
         >
             ${t("lobby.last_table.play_again")}
@@ -219,11 +214,61 @@ function lastTableTemplate(
     </section>`;
 }
 
-function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResult {
+interface CreateTile {
+    readonly className: string;
+    readonly hintKey: MessageKey;
+    readonly labelKey: MessageKey;
+    readonly mode: GameMode;
+}
+
+const CREATE_TILES: readonly CreateTile[] = [
+    {
+        className: "lobby-create-btn",
+        hintKey: "lobby.action.custom_table_hint",
+        labelKey: "lobby.action.custom_table",
+        mode: FOUR_PLAYER,
+    },
+    {
+        className: "lobby-sanma-btn",
+        hintKey: "lobby.action.sanma_table_hint",
+        labelKey: "lobby.action.sanma_table",
+        mode: SANMA,
+    },
+];
+
+function createTableTile(
+    { className, hintKey, labelKey, mode }: CreateTile,
+    view: ActionsView,
+    actions: LobbyActions,
+): TemplateResult {
     function submitCreate(event: SubmitEvent): void {
         event.preventDefault();
-        actions.createRoom();
+        actions.createRoom(mode);
     }
+    const opening = view.creating === mode;
+    const openingOther = view.creating !== null && !opening;
+    return html`<form class="lobby-action-form" @submit=${submitCreate}>
+        <button
+            type="submit"
+            class="lobby-action-tile ${className}"
+            ?disabled=${view.playing || view.maintenance || openingOther}
+            aria-busy=${opening ? "true" : "false"}
+            aria-disabled=${opening ? "true" : nothing}
+        >
+            <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span class="lobby-action-text">
+                <span class="lobby-action-label">${t(labelKey)}</span>
+                <span class="lobby-action-hint"
+                    >${t(opening ? "lobby.action.opening_table" : hintKey)}</span
+                >
+            </span>
+        </button>
+    </form>`;
+}
+
+function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResult {
     return html`${view.playing ? nothing : botsIntroTemplate(view.held, view.maintenance)}
         <div
         class="lobby-actions${view.seated ? " lobby-actions--seated" : ""}${view.held ? " lobby-actions--held" : ""}"
@@ -234,26 +279,7 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
                 ? returnToGameTile(view, actions)
                 : BOT_LEVELS.map((level) => playWithBotsTile(level, view, actions))
         }
-
-        <form class="lobby-action-form" @submit=${submitCreate}>
-            <button
-                type="submit"
-                class="lobby-action-tile lobby-create-btn"
-                ?disabled=${view.playing || view.maintenance}
-                aria-busy=${view.creating ? "true" : "false"}
-                aria-disabled=${view.creating ? "true" : nothing}
-            >
-                <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span class="lobby-action-text">
-                    <span class="lobby-action-label">${t("lobby.action.custom_table")}</span>
-                    <span class="lobby-action-hint"
-                        >${view.creating ? t("lobby.action.opening_table") : t("lobby.action.custom_table_hint")}</span
-                    >
-                </span>
-            </button>
-        </form>
+        ${CREATE_TILES.map((tile) => createTableTile(tile, view, actions))}
     </div>
         ${view.playing || view.lastTable === null ? nothing : lastTableTemplate(view.lastTable, view, actions)}`;
 }
@@ -271,7 +297,7 @@ function joinTemplate(
             >${t("lobby.back_to_table")}</a
         >`;
     }
-    if (room.playerCount < ROOM_SEATS) {
+    if (room.playerCount < room.mode.seatCount) {
         return html`<a href=${roomPath(room.roomId)} class="lobby-link-btn lobby-join-btn lobby-join-btn--ghost"
             >${t("lobby.room.join")}</a
         >`;
@@ -283,7 +309,9 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
     const isMine = room.roomId === myRoomId;
     return html`<li class="lobby-room-row${isMine ? " lobby-room-row--mine" : ""}">
         <span class="lobby-room-lead">
-            <span class="lobby-table-name">${room.name}</span>
+            <span class="lobby-room-title">
+                <span class="lobby-table-name">${room.name}</span>${modeBadgeTemplate(room.mode)}
+            </span>
             ${settingsLabelTemplate(tableLabelParts(room.table))}
         </span>
         ${seatNamesTemplate(room.players.map((player) => (player.isBot ? null : player.name)))}
@@ -394,7 +422,7 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
         ${actionsTemplate(
             {
                 botsAvailable: state.botsAvailable,
-                creating: state.creating !== null,
+                creating: state.creating?.mode ?? null,
                 held,
                 lastTable: state.lastTable,
                 maintenance: state.maintenance,

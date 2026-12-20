@@ -2,18 +2,17 @@ import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 import { keyed } from "lit-html/directives/keyed.js";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
+import { type BotLevel, FOUR_PLAYER, type GameMode } from "@/game-modes";
 import { type MessageKey, formatList, t } from "@/i18n";
+import { modeBadgeTemplate } from "@/mode-badge";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { describeRoomError } from "@/room/errors";
 import { type RoomActions } from "@/room/focus";
 import { type ActionCallbacks } from "@/room/handlers";
 import {
-    BOT_LEVELS,
-    type BotLevel,
     PAGE_ERROR,
     type PageError,
     type PlayerInfo,
-    ROOM_SEATS,
     type RoomPreview,
     type RoomState,
     type RoomTab,
@@ -79,10 +78,15 @@ interface RoomPage {
     actions: RoomActions;
     chatMaxLength: number;
     container: HTMLElement;
+    mode: GameMode | null;
     mountKey: symbol;
     roomName: string | null;
     roomUrl: string | null;
     state: RoomState;
+}
+
+function pageMode({ mode }: RoomPage): GameMode {
+    return mode ?? FOUR_PLAYER;
 }
 
 interface RecoveryLink {
@@ -237,15 +241,16 @@ function playerRowTemplate(
     `;
 }
 
-function openSeatRowTemplate(
-    seat: number,
-    controls: TemplateResult | typeof nothing,
-): TemplateResult {
+function openSeatNameTemplate(): TemplateResult {
+    return html`<span class="room-player-name">${t("room.seat.open")}</span>`;
+}
+
+function openSeatRowTemplate(seat: number, controls: TemplateResult | null): TemplateResult {
     const label = t("room.seat.open");
     return html`
         <li class="room-player-item open" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark open" role="img" title=${label} aria-label=${label}></span>
-            ${controls === nothing ? html`<span class="room-player-name">${label}</span>` : controls}
+            ${controls ?? openSeatNameTemplate()}
         </li>
     `;
 }
@@ -260,20 +265,26 @@ interface SeatChoice {
     pick: SeatPick;
 }
 
-function seatChoices(state: RoomState): SeatChoice[] {
+function seatChoices(state: RoomState, mode: GameMode): SeatChoice[] {
     return [
         { available: true, freeLabel: null, pick: TSUMOGIRI },
-        ...BOT_LEVELS.map((level) => {
+        ...mode.standbyBotLevels.map((level) => {
             const free = countFreeBots(state, level);
             return { available: free > 0, freeLabel: freeBotsLabel(free), pick: level };
         }),
     ];
 }
 
-const UNCOUNTED_SEAT_CHOICES: readonly SeatChoice[] = [
-    { available: false, freeLabel: null, pick: TSUMOGIRI },
-    ...BOT_LEVELS.map((level) => ({ available: false, freeLabel: "\u00a0", pick: level })),
-];
+function uncountedSeatChoices(mode: GameMode): SeatChoice[] {
+    return [
+        { available: false, freeLabel: null, pick: TSUMOGIRI },
+        ...mode.standbyBotLevels.map((level) => ({
+            available: false,
+            freeLabel: "\u00a0",
+            pick: level,
+        })),
+    ];
+}
 
 function seatChoicesTemplate(
     choices: readonly SeatChoice[],
@@ -281,6 +292,7 @@ function seatChoicesTemplate(
     onPick: (pick: SeatPick) => void,
 ): TemplateResult {
     return html`
+        ${choices.length === 1 ? openSeatNameTemplate() : nothing}
         <div class="room-seat-picks">
             ${choices.map(
                 ({ available, freeLabel, pick }) => html`
@@ -338,11 +350,11 @@ function pickedSeatRowTemplate(
     `;
 }
 
-function pendingSeatsTemplate(): TemplateResult {
+function pendingSeatsTemplate(mode: GameMode): TemplateResult {
     return html`
         <ul class="room-player-list" aria-busy="true">
             ${Array.from(
-                { length: ROOM_SEATS },
+                { length: mode.seatCount },
                 (_seat, index) => html`
                     <li class="room-player-item open">
                         <span class="room-seat-mark open"></span>
@@ -354,8 +366,8 @@ function pendingSeatsTemplate(): TemplateResult {
     `;
 }
 
-function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
-    const choices = seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {});
+function previewSeatsTemplate({ playerName }: RoomPreview, mode: GameMode): TemplateResult {
+    const choices = seatChoicesTemplate(uncountedSeatChoices(mode), false, () => {});
     return html`
         <ul class="room-player-list" aria-busy="true">
             <li class="room-player-item me">
@@ -363,16 +375,18 @@ function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
                 <span class="room-player-name">${playerName}</span>
                 <span class="room-player-badge room-player-badge--unconfirmed" aria-hidden="true">${t("room.seat.host")}</span>
             </li>
-            ${Array.from({ length: ROOM_SEATS - 1 }, (_seat, index) => openSeatRowTemplate(index + 1, choices))}
+            ${Array.from({ length: mode.seatCount - 1 }, (_seat, index) => openSeatRowTemplate(index + 1, choices))}
         </ul>
     `;
 }
 
-function playerListTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
+function playerListTemplate(page: RoomPage): TemplateResult {
+    const { actions, state } = page;
+    const mode = pageMode(page);
     if (state.players.length === 0) {
         return state.preview === null
-            ? pendingSeatsTemplate()
-            : previewSeatsTemplate(state.preview);
+            ? pendingSeatsTemplate(mode)
+            : previewSeatsTemplate(state.preview, mode);
     }
     const offered = offersBots(state);
     function rowTemplate(player: PlayerInfo, seat: number): TemplateResult {
@@ -393,10 +407,10 @@ function playerListTemplate(state: RoomState, actions: ActionCallbacks): Templat
         return openSeatRowTemplate(
             seat,
             offered
-                ? seatChoicesTemplate(seatChoices(state), enabled, (choice) =>
+                ? seatChoicesTemplate(seatChoices(state, mode), enabled, (choice) =>
                       actions.handlePickSeat(seat, choice),
                   )
-                : nothing,
+                : null,
         );
     }
     return html`<ul class="room-player-list" tabindex="-1">${state.players.map(rowTemplate)}</ul>`;
@@ -497,7 +511,8 @@ function isHosting(state: RoomState): boolean {
     return state.isOwner || state.preview !== null;
 }
 
-function actionBarTemplate({ actions, state }: RoomPage): TemplateResult {
+function actionBarTemplate(page: RoomPage): TemplateResult {
+    const { actions, state } = page;
     const hint = describeAction(state);
     const summaryLink =
         getShownTab(state) === "settings"
@@ -505,7 +520,7 @@ function actionBarTemplate({ actions, state }: RoomPage): TemplateResult {
             : { editable: isHosting(state), open: actions.handleOpenTableSettings };
     return html`
         <div class="room-action">
-            ${tableSummaryTemplate(state.table, summaryLink)}
+            ${tableSummaryTemplate(state.table, pageMode(page), summaryLink)}
             ${actionButtonTemplate(state, actions, hint)}
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}
@@ -515,12 +530,13 @@ function actionBarTemplate({ actions, state }: RoomPage): TemplateResult {
     `;
 }
 
-function tabLabel(state: RoomState, tab: RoomTab): TemplateResult | string {
+function tabLabel(page: RoomPage, tab: RoomTab): TemplateResult | string {
+    const { state } = page;
     switch (tab) {
         case "players": {
             const seated = countSeated(state);
             return html`${t("room.players_title")}
-                <span class="room-tab-count ${seated === null ? "unknown" : ""}">${seated ?? 0}/${ROOM_SEATS}</span>`;
+                <span class="room-tab-count ${seated === null ? "unknown" : ""}">${seated ?? 0}/${pageMode(page).seatCount}</span>`;
         }
         case "chat": {
             return t("room.chat_title");
@@ -536,7 +552,8 @@ function unreadTemplate({ wide }: RoomState): TemplateResult {
     return html`<span class="room-tab-unread"><span class="lobby-visually-hidden">${label}</span></span>`;
 }
 
-function tabsTemplate({ actions, roomName, state }: RoomPage): TemplateResult {
+function tabsTemplate(page: RoomPage): TemplateResult {
+    const { actions, roomName, state } = page;
     const shown = getShownTab(state);
     const chatTab = getChatTab(state);
     function tabTemplate(tab: RoomTab): TemplateResult {
@@ -551,7 +568,7 @@ function tabsTemplate({ actions, roomName, state }: RoomPage): TemplateResult {
                     tabindex=${tab === shown ? "0" : "-1"}
                     ?disabled=${roomName === null}
                     @click=${() => actions.handleSelectTab(tab)}>
-                ${tabLabel(state, tab)}
+                ${tabLabel(page, tab)}
                 ${tab === chatTab && state.chatUnread ? unreadTemplate(state) : nothing}
             </button>
         `;
@@ -586,7 +603,7 @@ function viewsTemplate(page: RoomPage): TemplateResult {
     return html`
         <div class="room-views">
             <div class=${viewClass("players", shown === "players")} id="room-tabpanel-players" role="tabpanel" aria-labelledby="room-tab-players">
-                <div class="room-panel room-players-panel">${playerListTemplate(state, actions)}</div>
+                <div class="room-panel room-players-panel">${playerListTemplate(page)}</div>
             </div>
             <div class=${viewClass("chat", isChatShown(state))} id="room-tabpanel-chat" role=${state.wide ? "region" : "tabpanel"} aria-label=${t("room.chat_title")}>
                 <div class="room-panel room-chat-panel">
@@ -624,12 +641,12 @@ function shareIconTemplate(outcome: ShareOutcome | null): TemplateResult {
 }
 
 function shareButtonTemplate(page: RoomPage): TemplateResult {
-    const { actions, roomName, roomUrl, state } = page;
+    const { actions, mode, roomName, roomUrl, state } = page;
     const outcome = state.shareOutcome === null ? null : t(SHARE_OUTCOME_LABEL[state.shareOutcome]);
     const text =
-        roomUrl === null || roomName === null
+        mode === null || roomUrl === null || roomName === null
             ? null
-            : t("room.share.text", { name: roomName, rules: t("game_type.hanchan"), url: roomUrl });
+            : t("room.share.text", { name: roomName, rules: t(mode.labelKey), url: roomUrl });
     return html`
         <button class="outline secondary lobby-small-btn room-share-btn"
                 aria-label=${t("room.share.invite")}
@@ -645,7 +662,7 @@ function shareButtonTemplate(page: RoomPage): TemplateResult {
 }
 
 function headerTemplate(page: RoomPage): TemplateResult {
-    const { actions, roomName, state } = page;
+    const { actions, mode, roomName, state } = page;
     return html`
         <header class="room-header">
             <div class="room-title">
@@ -654,6 +671,7 @@ function headerTemplate(page: RoomPage): TemplateResult {
                         ? html`<h2 class="room-name-unknown">\u00a0</h2>`
                         : html`<h2>${roomName}</h2>`
                 }
+                ${modeBadgeTemplate(mode)}
                 ${state.pageError ? nothing : shareButtonTemplate(page)}
             </div>
             ${

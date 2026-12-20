@@ -1,7 +1,8 @@
 import { localStore } from "@ronin/shared/local-store";
 
 import { isCount, isRecord } from "@/api";
-import { BOT_LEVELS, type BotPicks, ROOM_SEATS } from "@/room/state";
+import { BOT_LEVELS, FOUR_PLAYER } from "@/game-modes";
+import { type BotPicks } from "@/room/state";
 import {
     STANDARD_TABLE,
     type TableSettings,
@@ -13,7 +14,7 @@ interface LastTable extends BotPicks {
     readonly table: TableSettings;
 }
 
-const OTHER_SEATS = ROOM_SEATS - 1;
+const OTHER_SEATS = FOUR_PLAYER.seatCount - 1;
 
 function readBots(data: unknown): BotPicks["bots"] | null {
     if (!isRecord(data)) {

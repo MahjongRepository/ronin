@@ -2,6 +2,7 @@ import { type NavigateOptions } from "@ronin/shared/router";
 
 import { apiGet, readString } from "@/api";
 import { type ChatLine } from "@/chat";
+import { BOT_LEVELS } from "@/game-modes";
 import { t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
@@ -14,7 +15,6 @@ import {
 } from "@/room/errors";
 import { fillOtherSeats, isStartedByBotTile, lastTableStore } from "@/room/last-table";
 import {
-    BOT_LEVELS,
     PAGE_ERROR,
     type PlayerInfo,
     type RoomConfigAnswer,

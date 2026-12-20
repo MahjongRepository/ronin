@@ -3,6 +3,7 @@ import { type CharacterId } from "@ronin/shared/characters";
 import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
 import { type SessionUser, fetchSession } from "@/app/session";
 import { saveCharacter } from "@/character/picker";
+import { type BotLevel, type GameMode } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 import { afterGameStartSound } from "@/lobby-sounds";
 import {
@@ -19,7 +20,7 @@ import {
 import { OCCUPANCY_TEXT, isOccupancyCode } from "@/occupancy-errors";
 import { handOverCreatedRoom } from "@/room/created-room";
 import { type LastTable } from "@/room/last-table";
-import { type BotLevel, type RoomConfig, parseRoomConfig } from "@/room/state";
+import { type RoomConfig, parseRoomConfig } from "@/room/state";
 import { savedTableStore } from "@/room/table-settings";
 import {
     GAME_REOPEN_OFFER_MS,
@@ -80,9 +81,11 @@ interface NewRoom {
 
 type NewRoomAnswer = NewRoom | typeof MAINTENANCE_MODE | null;
 
-async function postNewRoom(): Promise<NewRoomAnswer> {
-    const table = savedTableStore.load();
-    const result = await apiPost("/api/lobby/rooms", table === null ? {} : { table });
+async function postNewRoom(mode: GameMode): Promise<NewRoomAnswer> {
+    const result = await apiPost("/api/lobby/rooms", {
+        mode: mode.roomMode,
+        table: savedTableStore.load() ?? undefined,
+    });
     if (!result.ok && result.error === MAINTENANCE_MODE) {
         return MAINTENANCE_MODE;
     }
@@ -121,14 +124,18 @@ function enterCreatedRoom(state: LobbyState, context: LobbyViewContext, room: Ne
     context.navigate(roomPath(room.roomId));
 }
 
-export async function createRoom(state: LobbyState, context: LobbyViewContext): Promise<void> {
+export async function createRoom(
+    state: LobbyState,
+    context: LobbyViewContext,
+    mode: GameMode,
+): Promise<void> {
     if (state.creating !== null || state.botGame !== null) {
         return;
     }
-    state.creating = { shownRooms: state.rooms };
+    state.creating = { mode, shownRooms: state.rooms };
     state.failure = null;
     context.render();
-    const room = await postNewRoom();
+    const room = await postNewRoom(mode);
     if (!context.isDisposed()) {
         enterCreatedRoom(state, context, room);
     }

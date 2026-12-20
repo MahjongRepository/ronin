@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type SessionUser } from "@/app/session";
+import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { type LobbyRooms, type LobbyState, createLobbyState, roomPath } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 
@@ -25,6 +26,7 @@ function lobbyStateOf(user: SessionUser): LobbyState {
 
 function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
     return {
+        mode: FOUR_PLAYER,
         name: "Jade Crane",
         numAiPlayers: 3,
         playerCount: 1,
@@ -41,9 +43,9 @@ function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
 
 const LISTED_ROOMS = [listedRoom("r1")];
 
-function renderListedFor(user: SessionUser): HTMLElement {
+function renderListedFor(user: SessionUser, rooms = LISTED_ROOMS): HTMLElement {
     const state = lobbyStateOf(user);
-    state.rooms = { myRoomId: null, rooms: LISTED_ROOMS };
+    state.rooms = { myRoomId: null, rooms };
     const host = document.createElement("main");
     document.body.append(host);
     renderLobby(host, state, NO_ACTIONS);
@@ -97,6 +99,16 @@ describe("renderLobby", () => {
             ["3 bots free", false],
         ]);
         expect(playWithBots).toHaveBeenCalledExactlyOnceWith("hard");
+    });
+
+    it("offers no Join on a sanma table once its three seats are taken", () => {
+        const players = ["haru", "kazu", "niko"].map((name) => ({ isBot: false, name }));
+        const host = renderListedFor(ACCOUNT, [
+            { ...listedRoom("r2"), mode: SANMA, numAiPlayers: 0, playerCount: 3, players },
+        ]);
+
+        expect(host.querySelector(".lobby-full-badge")).not.toBeNull();
+        expect(host.querySelector("a.lobby-join-btn")).toBeNull();
     });
 
     it("tags only a game without a delay as live, and a table with no delay and no hints as both", () => {

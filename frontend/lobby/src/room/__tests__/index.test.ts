@@ -2,6 +2,7 @@ import { switchLocale } from "@ronin/shared/locale-switch";
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { FOUR_PLAYER } from "@/game-modes";
 import { t } from "@/i18n";
 import type * as LobbySocketModule from "@/lobby-socket";
 import { type SocketStatus } from "@/lobby-socket";
@@ -223,6 +224,7 @@ describe("mountRoomView", () => {
         handOverCreatedRoom("room-1", {
             config: {
                 chatMaxLength: 1000,
+                mode: FOUR_PLAYER,
                 roomName: "Jade Crane",
                 table: STANDARD_TABLE,
                 wsUrl: WS_URL,

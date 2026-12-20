@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FOUR_PLAYER } from "@/game-modes";
 import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
@@ -19,6 +20,7 @@ const NO_ACTIONS = {
 
 function listedRoom(name: string, roomId: string): LobbyRoom {
     return {
+        mode: FOUR_PLAYER,
         name,
         numAiPlayers: 3,
         playerCount: 1,
@@ -69,7 +71,7 @@ function mountLobby(playingWhileCreating = false): {
         render: () => renderLobby(host, state, NO_ACTIONS),
     };
     context.render();
-    void createRoom(state, context);
+    void createRoom(state, context, FOUR_PLAYER);
     state.rooms = { myRoomId: "r1", rooms: [LISTED, PUSHED] };
     state.liveGame.playing = playingWhileCreating;
     context.render();
@@ -98,6 +100,27 @@ afterEach(() => {
 });
 
 describe("createRoom", () => {
+    it.each([
+        { body: {}, tile: ".lobby-create-btn" },
+        { body: { mode: "sanma" }, tile: ".lobby-sanma-btn" },
+    ])("asks the server for the table of the pressed tile ($tile)", ({ body, tile }) => {
+        answerCreate();
+        const state = createLobbyState(null);
+        state.account = { kind: "loaded", user: null };
+        const host = document.createElement("main");
+        document.body.append(host);
+        const context = { isDisposed: () => false, navigate: vi.fn(), render: () => {} };
+        renderLobby(host, state, {
+            ...NO_ACTIONS,
+            createRoom: (mode) => void createRoom(state, context, mode),
+        });
+
+        host.querySelector<HTMLButtonElement>(tile)?.click();
+
+        const [[, request] = []] = vi.mocked(fetch).mock.calls;
+        expect(JSON.parse(String(request?.body))).toEqual(body);
+    });
+
     it("keeps the listed tables while the table is created and shows the latest list with the error once it fails", async () => {
         const answer = answerCreate();
         const { host } = mountLobby();
@@ -119,10 +142,10 @@ describe("createRoom", () => {
 
         expect(host.querySelectorAll(".lobby-alert")).toHaveLength(1);
         expect(
-            [...host.querySelectorAll<HTMLButtonElement>(".lobby-create-btn, .lobby-bots-btn")].map(
+            [...host.querySelectorAll<HTMLButtonElement>(".lobby-action-tile")].map(
                 (tile) => tile.disabled,
             ),
-        ).toEqual([true, true, true]);
+        ).toEqual([true, true, true, true]);
         expect(navigate).not.toHaveBeenCalled();
     });
 
@@ -162,6 +185,7 @@ describe("createRoom", () => {
         expect(takeCreatedRoom("r2")).toEqual({
             config: {
                 chatMaxLength: 1000,
+                mode: FOUR_PLAYER,
                 roomName: "Starry Bonsai",
                 table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
                 wsUrl: "ws://lobby/ws/rooms/r2",

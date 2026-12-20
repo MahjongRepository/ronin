@@ -242,7 +242,7 @@ variation. They differ from Tenhou's values above in these settings, and in no o
 ### Sanma
 
 Three-player mahjong as the large online platforms play it, with Tenhou's value where they differ. The
-game server plays it; the lobby does not offer it yet.
+lobby offers it as a table of its own (`docs/architecture.md`, Game modes).
 
 It starts from Tenhou's values above and changes these settings, and no other:
 

@@ -3,6 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { type Session, watchLoadedSessions } from "@/app/session";
 import { redrawElapsedTimes } from "@/current-games";
+import { type BotLevel, type GameMode } from "@/game-modes";
 import { makeInertOutside } from "@/inert-outside";
 import {
     type LobbyViewContext,
@@ -16,7 +17,6 @@ import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { lastTableStore } from "@/room/last-table";
-import { type BotLevel } from "@/room/state";
 import { returnToGame, showPlaying } from "@/session";
 
 export interface LobbyViewDeps {
@@ -107,7 +107,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         render,
     };
     const actions = {
-        createRoom: () => void createRoom(state, context),
+        createRoom: (mode: GameMode) => void createRoom(state, context, mode),
         pickCharacter: (character: CharacterId) => void pickCharacter(state, context, character),
         playLastTable: () => {
             if (state.lastTable !== null) {

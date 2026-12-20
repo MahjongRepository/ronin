@@ -1,6 +1,7 @@
 import { ChoiceRow, SettingsGroup, SwitchRow, ValueRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 
+import { type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 import {
     LIVE_DELAYS,
@@ -205,10 +206,14 @@ interface SummaryLink {
     readonly open: () => void;
 }
 
-function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): TemplateResult {
+function summaryLineTemplate(
+    table: TableSettings,
+    mode: GameMode,
+    link: SummaryLink | null,
+): TemplateResult {
     const warning = liveWarningText(table);
     const parts = html`
-        ${tableSummaryParts(table).map(
+        ${tableSummaryParts(table, mode).map(
             (part) => html`<span class="room-table-summary-part">${part}</span>`,
         )}
         ${
@@ -236,11 +241,12 @@ function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): Te
 
 function tableSummaryTemplate(
     table: TableSettings | null,
+    mode: GameMode,
     link: SummaryLink | null,
 ): TemplateResult {
     return html`
         <div class="room-table-summary">
-            ${table === null ? nothing : summaryLineTemplate(table, link)}
+            ${table === null ? nothing : summaryLineTemplate(table, mode, link)}
         </div>
         <div class="lobby-visually-hidden" role="status">${liveWarningText(table) ?? nothing}</div>
     `;

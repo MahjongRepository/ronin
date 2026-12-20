@@ -138,6 +138,8 @@
     "lobby.action.play_medium_bots": "中級ボット3体と対局",
     "lobby.action.return_to_game": "対局に戻る",
     "lobby.action.return_to_game_hint": "このタブで対局を続ける",
+    "lobby.action.sanma_table": "三麻卓",
+    "lobby.action.sanma_table_hint": "3人で対局",
     "lobby.back_to_table": "自分の卓へ戻る",
     "lobby.error.bots_unavailable": "この対局のボットは現在そろっていません。しばらくしてからもう一度お試しください。",
     "lobby.error.create_failed": "卓を作成できませんでした。もう一度お試しください。",

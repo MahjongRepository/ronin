@@ -1,6 +1,7 @@
 import { isCount, isRecord } from "@/api";
 import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
+import { type GameMode, gameModeOfRoom } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { type BotCounts } from "@/room/state";
@@ -13,6 +14,7 @@ export interface LobbyPlayer {
 }
 
 export interface LobbyRoom {
+    readonly mode: GameMode;
     readonly name: string;
     readonly numAiPlayers: number;
     readonly playerCount: number;
@@ -34,6 +36,7 @@ export type LobbyAccount =
 export const SHORTCUT_BOT_COUNT = 3;
 
 export interface TableCreation {
+    readonly mode: GameMode;
     readonly shownRooms: LobbyRooms | null;
 }
 
@@ -118,9 +121,11 @@ function parseRoom(value: unknown): LobbyRoom | null {
         player_count: playerCount,
         room_id: roomId,
     } = value;
+    const mode = gameModeOfRoom(value.mode);
     const players = value.players.map(parsePlayer);
     const table = readTableSettings(value.table);
     if (
+        mode === null ||
         typeof roomId !== "string" ||
         typeof name !== "string" ||
         !isCount(playerCount) ||
@@ -131,10 +136,11 @@ function parseRoom(value: unknown): LobbyRoom | null {
         return null;
     }
     return {
+        mode,
         name,
         numAiPlayers,
         playerCount,
-        players: players.filter((p) => p !== null),
+        players: players.filter((player) => player !== null),
         roomId,
         table,
     };

@@ -7,11 +7,11 @@
     gap: 0.75rem;
     margin-block: 1.5rem 2.5rem;
 
-    @media (width <= breakpoints.$tablet) {
+    @media (width < breakpoints.$laptop) {
         grid-auto-flow: row;
         grid-template-columns: repeat(2, minmax(0, 1fr));
 
-        > :last-child:nth-child(odd) {
+        > .lobby-return-btn {
             grid-column: 1 / -1;
         }
     }
@@ -41,12 +41,12 @@
 
 .lobby-bots-levels {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.75rem;
     margin: 0.5rem 0 0;
     padding: 0;
 
-    @media (width <= breakpoints.$tablet) {
+    @media (width < breakpoints.$laptop) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -63,7 +63,7 @@
         box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
     }
 
-    @media (width <= breakpoints.$tablet) {
+    @media (width < breakpoints.$laptop) {
         li:nth-child(even) .hint-text {
             right: 0;
             left: auto;
@@ -208,6 +208,7 @@
     font-size: 1.0625rem;
     font-weight: 600;
     line-height: 1.25;
+    text-wrap: balance;
 }
 
 .lobby-action-hint {
@@ -406,7 +407,16 @@
     gap: 0.125rem;
     min-width: 0;
 
+    .lobby-room-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.125rem 0.625rem;
+        min-width: 0;
+    }
+
     .lobby-table-name {
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -446,6 +456,18 @@
     font-family: var(--ronin-font-display);
     font-weight: 600;
     color: var(--pico-color);
+}
+
+.mode-badge {
+    flex: none;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--ronin-control-border);
+    border-radius: var(--ronin-corner-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ronin-text-secondary);
+    white-space: nowrap;
 }
 
 .seat-names {

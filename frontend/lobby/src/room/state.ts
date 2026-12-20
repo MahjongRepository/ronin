@@ -1,5 +1,6 @@
 import { type ApiResult, isCount, isRecord, readString } from "@/api";
 import { type ChatEntry } from "@/chat";
+import { BOT_LEVELS, type BotLevel, type GameMode, gameModeOfRoom } from "@/game-modes";
 import {
     type TableSettings,
     isSameTable,
@@ -15,10 +16,6 @@ interface PlayerInfo {
     bot?: SeatPick;
     is_owner: boolean;
 }
-
-const BOT_LEVELS = ["medium", "hard"] as const;
-
-type BotLevel = (typeof BOT_LEVELS)[number];
 
 type BotCounts = Record<BotLevel, number>;
 
@@ -42,6 +39,7 @@ interface PageError {
 
 interface RoomConfig {
     readonly chatMaxLength: number;
+    readonly mode: GameMode;
     readonly roomName: string;
     readonly table: TableSettings;
     readonly wsUrl: string;
@@ -71,8 +69,6 @@ type RoomConfigAnswer =
     | { readonly kind: "failed" };
 
 const ROOM_NOT_FOUND = "room_not_found";
-
-const ROOM_SEATS = 4;
 
 const WIDE_ROOM = "(width > 768px)";
 
@@ -326,8 +322,10 @@ function parseRoomConfig(data: unknown): RoomConfig | null {
         return null;
     }
     const { chat_max_length: chatMaxLength, room_name: roomName, ws_url: wsUrl } = data;
+    const mode = gameModeOfRoom(data.mode);
     const table = readTableSettings(data.table);
     if (
+        mode === null ||
         table === null ||
         typeof roomName !== "string" ||
         roomName === "" ||
@@ -339,7 +337,7 @@ function parseRoomConfig(data: unknown): RoomConfig | null {
     ) {
         return null;
     }
-    return { chatMaxLength, roomName, table, wsUrl };
+    return { chatMaxLength, mode, roomName, table, wsUrl };
 }
 
 function parsePlayer(data: unknown): PlayerInfo | null {
@@ -400,9 +398,7 @@ function readRoomConfigAnswer(result: ApiResult): RoomConfigAnswer {
 }
 
 export {
-    BOT_LEVELS,
     PAGE_ERROR,
-    ROOM_SEATS,
     TSUMOGIRI,
     WIDE_ROOM,
     canAct,
@@ -441,7 +437,6 @@ export {
 };
 export type {
     BotCounts,
-    BotLevel,
     BotPicks,
     GameReopen,
     PageError,

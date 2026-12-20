@@ -131,7 +131,7 @@ whether or not it was ever seated.
 ## Creating a table
 
 While its create request runs, the lobby lists the tables as they were when it began, keeps the feed's latest list
-for a failure to reveal, and disables every other way to open or join a table. The create answer carries the config the
+for a failure to reveal, and disables every other way to open or join a table, the other mode's tile included. The create answer carries the config the
 room's GET serves; the lobby hands it to the room view in memory (`room/created-room.ts`), so the room opens its socket
 at once and draws the user's own seat as a preview. The preview is never room state: besides the seat, it only draws
 the host's settings controls, disabled until the join, the server's `room_joined` replaces it whole, and a direct link,
@@ -159,7 +159,7 @@ user sees lobby, loader, board.
 * A tile is disabled while its level has fewer than three idle bots, a count the lobby feed's games
   message carries as `bots_available`.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
-  `game_starting` confirms its own start of a table with three bots, with the bots and the settings the room holds at that
+  `game_starting` confirms its own start of a table with three bots (so never a sanma one), with the bots and the settings the room holds at that
   moment. A table a tile already starts, three bots of one level
   with the standard settings, leaves the slot as it was. "Play again" sends it whole; the card says nothing of idle
   bots, and the server refuses the start while the mix lacks any. Its cross empties the slot, so the card follows the
@@ -167,6 +167,9 @@ user sees lobby, loader, board.
 
 ## Conventions
 
+* What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, standby
+  bot levels, names, stored type, the value a room request sends); a view never asks which mode it is. Only a mode with a
+  `badgeKey` is marked (`mode-badge.ts`), so four-player tables and games carry no badge.
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
   or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the
   `SocketSession` and the page's timers beside it), `ui.ts` (templates), `index.ts` (wiring). A page without a

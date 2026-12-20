@@ -205,6 +205,40 @@ neither field, a bot's, binds only while no claim owns the seat, so a client wit
 claimed seat back. Two tabs sharing one stored claim (a duplicated tab copies session storage) are one claim
 to the server.
 
+## Game modes
+
+Four players, or three (sanma, `docs/game-rules.md`). The mode is a value that travels with a game, and each area
+turns it into behaviour in one place. Every message and answer omits it for four players.
+
+```mermaid
+flowchart LR
+    Button["Lobby page<br/>game-modes.ts"] -->|"POST /api/lobby/rooms<br/>mode: sanma"| Room["Room<br/>gameserver.Mode"]
+    Room -->|"POST /games<br/>mode: sanma"| Create["server/create.go<br/>play.Ruleset"]
+    Create --> Engine["Engine<br/>rules.Ruleset and its table"]
+    Engine -->|"live messages and replay<br/>GAME_MODE: 1"| Client["Game client<br/>GameMode"]
+    Create -->|"game_type: sanma_hanchan"| Stored["played_games, player_stats,<br/>games being played"]
+    Stored --> Pages["History, stats, current games<br/>game-modes.ts"]
+```
+
+| Area | Where the mode becomes behaviour |
+|---|---|
+| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the standby bot levels its seats offer (none for sanma), the stored type, the names |
+| Lobby server | `gameserver.Mode` (`backend/lobby/internal/gameserver/mode.go`): the seat count and whether standby bots may play it. A room holds it from its creation, and its follow room keeps it |
+| Game creation | `backend/game/internal/server/create.go`: the body's `mode` becomes a `play.Ruleset` |
+| Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Sanma` the settings (`backend/game/AGENTS.md`, Rulesets) |
+| Wire and replays | `GameModeOf`, and `RulesProfileOf` for the rules a replay is verified under (`backend/game/internal/wire/replay.go`) |
+| Stored type | `gameTypeOf` in `backend/game/internal/session/start.go`, the seats of a stored game in `backend/game/internal/store/game_types.go`; the lobby lists the types it knows in `backend/lobby/internal/games/history.go` |
+| Game client | the `GameMode` descriptor (`frontend/game_v2/src/shared/game-mode/`), read from `GAME_MODE` or, before an observed game's first record, from the stored type. `seating.ts` there maps seats to the four sides of the board, where the missing North's chair stays vacant |
+
+Setting a North aside has files of its own, named `nuki` or `norths`, in the engine and in the client.
+
+Tournaments, the home page's bot games and bot standby play four players only; the only AI in a sanma game is the
+game server's tsumogiri seat. Sanma games have no Tenhou export and no AI review.
+
+A new option is a new `rules.Ruleset` field, with a descriptor field where a page shows it; a new mode is a new ruleset
+and a new entry at each place above. Code never asks whether a game is sanma: it asks the ruleset, the table, the lobby's
+mode or the descriptor for the property it needs.
+
 ## Rooms
 
 A room is a pre-game table of fixed seats, 4 or, for a sanma room, 3, open to the first joiners. Its mode is

@@ -1,6 +1,7 @@
 import { localStore } from "@ronin/shared/local-store";
 
 import { isRecord } from "@/api";
+import { type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 
 const TABLE_TIMERS = ["3+5", "5+10", "10+20", "60+0", "600+0"] as const;
@@ -61,9 +62,9 @@ function hintsLabel(hints: boolean): string {
     return hints ? t("table_settings.hints_value_on") : t("table_settings.hints_value_off");
 }
 
-function tableSummaryParts(table: TableSettings): string[] {
+function tableSummaryParts(table: TableSettings, mode: GameMode): string[] {
     return [
-        t("game_type.hanchan"),
+        t(mode.labelKey),
         timerLabel(table.timer),
         table.hints ? t("table_settings.summary.hints_on") : t("table_settings.summary.hints_off"),
     ];
