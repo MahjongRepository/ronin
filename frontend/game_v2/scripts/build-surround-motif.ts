@@ -10,7 +10,7 @@ const INK_OPACITY = 0.03;
 const FACE_W = 72;
 const FACE_H = 96;
 const TILE_REACH = 90;
-const INK_COLOURS = ["#0a0a0f", "#0a0a1c", "#08180d", "#6c0a10", "#9c0c12"];
+const INK_COLOURS = ["#0a0a0f", "#0a0a1c", "#0c3f22", "#850f17", "#b81219"];
 const CUT_COLOUR = "#ecebe4";
 
 interface Placement {
