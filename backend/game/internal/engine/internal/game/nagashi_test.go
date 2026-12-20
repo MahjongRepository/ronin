@@ -42,7 +42,7 @@ func nagashiWall(
 	}
 
 	var terminals, simples []tile.TileID
-	for _, free := range w.UnplacedTiles() {
+	for _, free := range w.UnplacedTiles(tile.FourPlayer) {
 		switch {
 		case isForced(free):
 		case free.Kind().IsTerminalOrHonor():

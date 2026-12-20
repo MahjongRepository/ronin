@@ -27,7 +27,7 @@ func selfPlaySeed(game uint64) engine.Seed {
 }
 
 func selfPlayAgents(game uint64) agents {
-	var seated agents
+	seated := make(agents, tile.MaxSeats)
 	for i := range seated {
 		at := uint64(i)
 		if game>>at&1 == 0 {

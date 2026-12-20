@@ -26,14 +26,14 @@ func TestSanmaSeedFunctions_ShouldMatchThePinnedVector(t *testing.T) {
 		t.Errorf("wall holds %v, want every id but those of 2m to 8m once", got)
 	}
 
-	dealer, first, second := rng.SanmaFirstDealer(seed)
+	dealer, first, second := rng.FirstDealer(seed, tile.ThreePlayer)
 	if dealer.Index() != 1 || first != (tile.Dice{First: 4, Second: 2}) || second != (tile.Dice{First: 2, Second: 1}) {
-		t.Errorf("SanmaFirstDealer = %d, %v, %v; want 1, (4, 2), (2, 1)", dealer.Index(), first, second)
+		t.Errorf("FirstDealer = %d, %v, %v; want 1, (4, 2), (2, 1)", dealer.Index(), first, second)
 	}
 
 	wantSeats := seats(t, 2, 0, 1)
-	if got := rng.SanmaSeatPermutation(seed); !slices.Equal(got, wantSeats[:3]) {
-		t.Errorf("SanmaSeatPermutation = %v, want %v", got, wantSeats[:3])
+	if got := rng.SeatPermutation(seed, tile.ThreePlayer); !slices.Equal(got, wantSeats[:3]) {
+		t.Errorf("SeatPermutation = %v, want %v", got, wantSeats[:3])
 	}
 }
 

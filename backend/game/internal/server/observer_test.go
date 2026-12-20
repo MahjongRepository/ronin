@@ -10,6 +10,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
@@ -126,7 +127,7 @@ func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedAndSeedFree(
 	got := [3]wire.Int{
 		fieldOf[wire.Int](t, sticker, "seat"), fieldOf[wire.Int](t, sticker, "character"), fieldOf[wire.Int](t, sticker, "sticker"),
 	}
-	if want := [3]wire.Int{wire.Int(engine.SeatPermutation(seed)[0].Index()), wire.Int(character.Yuki), 2}; got != want {
+	if want := [3]wire.Int{wire.Int(engine.SeatPermutation(seed, play.RulesetTenhou)[0].Index()), wire.Int(character.Yuki), 2}; got != want {
 		t.Errorf("sticker seat, character and number = %v, want %v", got, want)
 	}
 	if age := fieldOf[wire.Int](t, sticker, "age_ms"); age < 0 {

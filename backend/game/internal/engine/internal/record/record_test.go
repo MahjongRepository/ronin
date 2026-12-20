@@ -69,7 +69,7 @@ func TestRecord_WhenTakenFromAViewBeforeADoubleRon_ShouldFollowItToTheRoundEnd(t
 
 func TestFromStart_WhenTheDealerAbortsOnKyuushu_ShouldFollowItsAbort(t *testing.T) {
 	w := testkit.StartWall{Hands: [tile.MaxSeats][]tile.TileID{copies(t, 0, "19m19p19s1234567z")}}
-	source, err := testkit.FixedSetup(w, play.Option[play.StartPosition]{})
+	source, err := testkit.FixedSetup(play.RulesetTenhou, w, play.Option[play.StartPosition]{})
 	if err != nil {
 		t.Fatalf("FixedSetup error = %v", err)
 	}

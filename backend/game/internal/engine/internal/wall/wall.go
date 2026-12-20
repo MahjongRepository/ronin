@@ -65,7 +65,7 @@ func stackCount(table tile.Table) int {
 	return shapeOf(table).stacksPerSeat * table.SeatCount()
 }
 
-func liveWallSize(table tile.Table) int {
+func LiveSize(table tile.Table) int {
 	return 2 * (stackCount(table) - deadWallStacks)
 }
 
@@ -160,7 +160,7 @@ func fromTiles(tiles []tile.TileID, table tile.Table) (Wall, error) {
 		seen[id.Index()] = true
 	}
 
-	liveSize := liveWallSize(table)
+	liveSize := LiveSize(table)
 	var dead [deadWallStacks]Stack
 	for i := range dead {
 		dead[i] = Stack{Top: tiles[liveSize+i], Bottom: tiles[liveSize+deadWallStacks+i]}
@@ -174,7 +174,7 @@ func fromTiles(tiles []tile.TileID, table tile.Table) (Wall, error) {
 func fromParts(live [LiveWallSize]tile.TileID, dead [deadWallStacks]Stack, dice tile.Dice, table tile.Table) Wall {
 	return Wall{
 		live:             live,
-		liveSize:         uint8(liveWallSize(table)),
+		liveSize:         uint8(LiveSize(table)),
 		replacementDraws: uint8(shapeOf(table).replacementDraws),
 		rinshan:          [rinshanTiles]tile.TileID{dead[0].Top, dead[0].Bottom, dead[1].Top, dead[1].Bottom},
 		indicators:       [indicatorStacks]Stack(dead[2:]),

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"math/bits"
+	"slices"
 	"strconv"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -89,8 +90,8 @@ func RoundWall(seed Seed, roundNumber uint32) ([tile.TileIDCount]tile.TileID, ti
 	return tiles, rollDice(words.next)
 }
 
-func FirstDealer(seed Seed) (dealer tile.Seat, first, second tile.Dice) {
-	return throwForDealer(newWordStream(dealerDomain, seed[:]), tile.FourPlayer)
+func FirstDealer(seed Seed, table tile.Table) (dealer tile.Seat, first, second tile.Dice) {
+	return throwForDealer(newWordStream(domainsOf(table).dealer, seed[:]), table)
 }
 
 func throwForDealer(words wordStream, table tile.Table) (dealer tile.Seat, first, second tile.Dice) {
@@ -103,16 +104,25 @@ func throwForDealer(words wordStream, table tile.Table) (dealer tile.Seat, first
 	return dealer, first, second
 }
 
-// SeatPermutation returns the seed's permutation of the four seats. ronin seats its k players at
-// the first k entries, in the order they joined.
-func SeatPermutation(seed Seed) [tile.MaxSeats]tile.Seat {
-	var seats [tile.MaxSeats]tile.Seat
-	for i := range seats {
-		seats[i], _ = tile.NewSeat(i)
-	}
-
-	shuffle(seats[:], newWordStream(seatDomain, seed[:]).next)
+func SeatPermutation(seed Seed, table tile.Table) []tile.Seat {
+	seats := slices.Collect(table.Seats())
+	shuffle(seats, newWordStream(domainsOf(table).seat, seed[:]).next)
 	return seats
+}
+
+type gameDomains struct {
+	dealer, seat string
+}
+
+func domainsOf(table tile.Table) gameDomains {
+	switch table {
+	case tile.FourPlayer:
+		return gameDomains{dealer: dealerDomain, seat: seatDomain}
+	case tile.ThreePlayer:
+		return gameDomains{dealer: sanmaDealerDomain, seat: sanmaSeatDomain}
+	default:
+		panic("rng: unknown table")
+	}
 }
 
 type wordStream struct {

@@ -510,7 +510,7 @@ func seedSeating(t *testing.T, seats ...int) engine.Seed {
 	var seed engine.Seed
 	for n := range 1 << 16 {
 		seed[0], seed[1] = byte(n), byte(n>>8)
-		permutation := engine.SeatPermutation(seed)
+		permutation := engine.SeatPermutation(seed, play.RulesetTenhou)
 		matches := true
 		for i, want := range seats {
 			matches = matches && permutation[i].Index() == want

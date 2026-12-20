@@ -22,9 +22,9 @@ func TestSeedFunctions_WhenGivenTheSeedOfAGame_ShouldDescribeItsStartAndSeating(
 	seed := seedOf(t, "ab")
 	_, events := newGame(t, engine.Setup{Walls: play.Seeded{Seed: seed}})
 
-	dealer, first, second := engine.FirstDealer(seed)
+	dealer, first, second := engine.FirstDealer(seed, play.RulesetTenhou)
 	_, dice := engine.RoundWall(seed, 0)
-	permutation := engine.SeatPermutation(seed)
+	permutation := engine.SeatPermutation(seed, play.RulesetTenhou)
 	assertEqual[play.Event](t, "game started", events[0].Event, play.GameStarted{
 		FirstDealer: dealer, Dice: [2]tile.Dice{first, second}, Ruleset: play.RulesetTenhou, AkaDora: tile.AkaDoraEnabled,
 		RiichiStickValue: 1000,
@@ -35,16 +35,15 @@ func TestSeedFunctions_WhenGivenTheSeedOfAGame_ShouldDescribeItsStartAndSeating(
 	}
 
 	assertEqual(t, "first round dice", started.Header.Dice, dice)
-	sorted := permutation
-	slices.SortFunc(sorted[:], func(a, b tile.Seat) int { return cmp.Compare(a.Index(), b.Index()) })
-	assertEqual(t, "seated", sorted[:], slices.Collect(tile.FourPlayer.Seats()))
+	slices.SortFunc(permutation, func(a, b tile.Seat) int { return cmp.Compare(a.Index(), b.Index()) })
+	assertEqual(t, "seated", permutation, slices.Collect(tile.FourPlayer.Seats()))
 }
 
 func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T) {
 	seed := seedOf(t, "ab")
 	g, dealt := newGame(t, engine.Setup{Walls: play.Seeded{Seed: seed}})
 	_, drew := begun(t, g)
-	dealer, _, _ := engine.FirstDealer(seed)
+	dealer, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
 
 	deal := engine.DealRound(seed, 0, dealer)
 

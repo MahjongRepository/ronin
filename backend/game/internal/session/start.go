@@ -240,7 +240,7 @@ func SeatPlayers(gameID string, names []string, seed engine.Seed, seating Seatin
 
 func playerSeats(count int, seed engine.Seed, seating Seating) []tile.Seat {
 	if seating == SeatingFixed {
-		seat, _, _ := engine.FirstDealer(seed)
+		seat, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
 		seats := make([]tile.Seat, count)
 		for i := range seats {
 			seats[i], seat = seat, tile.FourPlayer.Next(seat)
@@ -249,13 +249,13 @@ func playerSeats(count int, seed engine.Seed, seating Seating) []tile.Seat {
 		return seats
 	}
 
-	permutation := engine.SeatPermutation(seed)
+	permutation := engine.SeatPermutation(seed, play.RulesetTenhou)
 	return permutation[:count]
 }
 
 func namesFromEast(names [tile.MaxSeats]string, seed engine.Seed) [tile.MaxSeats]string {
 	var fromEast [tile.MaxSeats]string
-	seat, _, _ := engine.FirstDealer(seed)
+	seat, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
 	for i := range fromEast {
 		fromEast[i], seat = names[seat.Index()], tile.FourPlayer.Next(seat)
 	}

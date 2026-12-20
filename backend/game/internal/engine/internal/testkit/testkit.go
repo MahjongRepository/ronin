@@ -12,12 +12,8 @@ import (
 )
 
 const (
-	deadWallStart    = wall.LiveWallSize
-	firstDrawSlot    = tile.MaxSeats * wall.StartingHandSize
 	dealBlocks       = 3
 	dealBlockSize    = 4
-	dealRoundSize    = tile.MaxSeats * dealBlockSize
-	finalDealStart   = dealBlocks * dealRoundSize
 	doraSlot         = 2
 	firstKanDoraSlot = 3
 	firstUraSlot     = 9
@@ -81,11 +77,11 @@ type StartWall struct {
 }
 
 // UnplacedTiles returns every tile id w does not place, in id order.
-func (w StartWall) UnplacedTiles() []tile.TileID {
-	placed := w.placedTiles()
+func (w StartWall) UnplacedTiles(table tile.Table) []tile.TileID {
+	placed, tileSet := w.placedTiles(), table.Kinds()
 	var free []tile.TileID
 	for _, id := range tile.AllTileIDs() {
-		if !slices.Contains(placed, id) {
+		if tileSet.Contains(id.Kind()) && !slices.Contains(placed, id) {
 			free = append(free, id)
 		}
 	}
@@ -116,54 +112,65 @@ type placement struct {
 
 func (w StartWall) Tiles(dealer tile.Seat) ([tile.TileIDCount]tile.TileID, error) {
 	var tiles [tile.TileIDCount]tile.TileID
+	err := w.layOut(tiles[:], dealer, play.RulesetTenhou.Table())
+	return tiles, err
+}
+
+func (w StartWall) SanmaTiles(dealer tile.Seat) ([tile.SanmaTileIDCount]tile.TileID, error) {
+	var tiles [tile.SanmaTileIDCount]tile.TileID
+	err := w.layOut(tiles[:], dealer, play.RulesetSanma.Table())
+	return tiles, err
+}
+
+func (w StartWall) layOut(tiles []tile.TileID, dealer tile.Seat, table tile.Table) error {
 	for _, role := range []struct {
 		name         string
 		count, limit int
 	}{
 		{"hand", longest(w.Hands), wall.StartingHandSize},
-		{"draws", len(w.Draws), deadWallStart - firstDrawSlot},
+		{"draws", len(w.Draws), wall.LiveSize(table) - firstDrawSlot(table)},
 		{"rinshan", len(w.Rinshan), maxRinshan},
 		{"kan dora", len(w.KanDora), maxKanDora},
 		{"ura", len(w.Ura), maxUra},
 	} {
 		if role.count > role.limit {
-			return tiles, WallLayoutError{Reason: "too many " + role.name + " tiles: " + strconv.Itoa(role.count)}
+			return WallLayoutError{Reason: "too many " + role.name + " tiles: " + strconv.Itoa(role.count)}
 		}
 	}
 
 	placed := w.placedTiles()
 	for i, id := range placed {
 		if slices.Contains(placed[:i], id) {
-			return tiles, WallLayoutError{Reason: "tile " + strconv.Itoa(id.Index()) + " is placed twice"}
+			return WallLayoutError{Reason: "tile " + strconv.Itoa(id.Index()) + " is placed twice"}
 		}
 	}
 
-	var filled [tile.TileIDCount]bool
-	for _, p := range w.placements(dealer) {
+	filled := make([]bool, len(tiles))
+	for _, p := range w.placements(dealer, table) {
 		tiles[p.slot], filled[p.slot] = p.id, true
 	}
 
-	free := w.UnplacedTiles()
+	free := w.UnplacedTiles(table)
 	for slot := range tiles {
 		if !filled[slot] {
 			tiles[slot], free = free[0], free[1:]
 		}
 	}
 
-	return tiles, nil
+	return nil
 }
 
-func (w StartWall) placements(dealer tile.Seat) []placement {
+func (w StartWall) placements(dealer tile.Seat, table tile.Table) []placement {
 	var placements []placement
-	table := play.RulesetTenhou.Table()
+	deadWallStart := wall.LiveSize(table)
 	for seat := range table.Seats() {
 		for i, id := range w.Hands[seat.Index()] {
-			placements = append(placements, placement{dealSlot(table.Distance(seat, dealer), i), id})
+			placements = append(placements, placement{dealSlot(table.Distance(seat, dealer), i, table), id})
 		}
 	}
 
 	for i, id := range w.Draws {
-		placements = append(placements, placement{firstDrawSlot + i, id})
+		placements = append(placements, placement{firstDrawSlot(table) + i, id})
 	}
 
 	for i, id := range w.Rinshan {
@@ -189,12 +196,17 @@ func rinshanSlots() [maxRinshan]int {
 	return [maxRinshan]int{0, 7, 1, 8}
 }
 
-func dealSlot(offset, i int) int {
+func firstDrawSlot(table tile.Table) int {
+	return table.SeatCount() * wall.StartingHandSize
+}
+
+func dealSlot(offset, i int, table tile.Table) int {
+	dealRoundSize := table.SeatCount() * dealBlockSize
 	if block := i / dealBlockSize; block < dealBlocks {
 		return block*dealRoundSize + offset*dealBlockSize + i%dealBlockSize
 	}
 
-	return finalDealStart + offset
+	return dealBlocks*dealRoundSize + offset
 }
 
 func longest(hands [tile.MaxSeats][]tile.TileID) int {
@@ -217,7 +229,12 @@ func (e WallLayoutError) Error() string {
 
 // FixedSetup returns the wall source of the one wall w, dealt from the start position's dealer or
 // seat 0.
-func FixedSetup(w StartWall, start play.Option[play.StartPosition]) (play.WallSource, error) {
+func FixedSetup(ruleset play.Ruleset, w StartWall, start play.Option[play.StartPosition]) (play.WallSource, error) {
+	if ruleset.Table() == tile.ThreePlayer {
+		tiles, err := w.SanmaTiles(start.Value.Dealer)
+		return play.SanmaFixed{Walls: [][tile.SanmaTileIDCount]tile.TileID{tiles}}, err
+	}
+
 	tiles, err := w.Tiles(start.Value.Dealer)
 	return play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{tiles}}, err
 }
@@ -230,7 +247,7 @@ func BegunGame(w StartWall, start play.Option[play.StartPosition]) (game.Game, e
 
 // BegunGameUnder returns the game dealt from w alone under ruleset, its dealer's first draw made.
 func BegunGameUnder(ruleset play.Ruleset, w StartWall, start play.Option[play.StartPosition]) (game.Game, error) {
-	source, err := FixedSetup(w, start)
+	source, err := FixedSetup(ruleset, w, start)
 	if err != nil {
 		return game.Game{}, err
 	}

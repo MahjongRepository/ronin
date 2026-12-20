@@ -22,6 +22,8 @@ const TenhouRulesProfileID = 2
 
 const RRCRulesProfileID = 3
 
+const SanmaRulesProfileID = 4
+
 const noRulesProfile = 0
 
 // RulesProfileOf returns the rules profile a replay records for ruleset: 0, which no replay
@@ -32,6 +34,8 @@ func RulesProfileOf(ruleset play.Ruleset) Int {
 		return TenhouRulesProfileID
 	case play.RulesetRRC:
 		return RRCRulesProfileID
+	case play.RulesetSanma:
+		return SanmaRulesProfileID
 	}
 
 	return noRulesProfile
@@ -45,6 +49,8 @@ func RulesetOfProfile(id Value) (play.Ruleset, bool) {
 		return play.RulesetTenhou, true
 	case Int(RRCRulesProfileID):
 		return play.RulesetRRC, true
+	case Int(SanmaRulesProfileID):
+		return play.RulesetSanma, true
 	}
 
 	return 0, false

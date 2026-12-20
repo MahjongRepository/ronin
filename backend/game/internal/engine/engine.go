@@ -166,10 +166,6 @@ func (g Game) Standings() play.Option[play.Standings] {
 	return g.game.Standings()
 }
 
-// CheckInvariants checks what every step of a game keeps: each of the 136 tiles in exactly one
-// place, the scores and riichi sticks adding up to the points the game started with, and once the
-// game is over final scores that add up to them too, points that sum to 0 and the places 1 to 4.
-// The first broken one is returned.
 func (g Game) CheckInvariants() error {
 	return g.game.CheckInvariants()
 }
@@ -187,7 +183,6 @@ type FinalScoresError = game.FinalScoresError
 // FinalPointsError reports final points that do not sum to 0.
 type FinalPointsError = game.FinalPointsError
 
-// PlacementsError reports final places, by seat, that do not rank the seats 1 to 4.
 type PlacementsError = game.PlacementsError
 
 func detachFreshEvents(freshEvents []play.Emitted) []play.Emitted {
@@ -241,14 +236,14 @@ func RoundWall(seed Seed, roundNumber uint32) ([tile.TileIDCount]tile.TileID, ti
 }
 
 // FirstDealer returns the first dealer seed picks and the two throws that pick it.
-func FirstDealer(seed Seed) (dealer tile.Seat, first, second tile.Dice) {
-	return rng.FirstDealer(seed)
+func FirstDealer(seed Seed, ruleset play.Ruleset) (dealer tile.Seat, first, second tile.Dice) {
+	return rng.FirstDealer(seed, ruleset.Table())
 }
 
 // SeatPermutation returns the order seed seats a game's players in: the first player at the first
 // seat it lists, and so on.
-func SeatPermutation(seed Seed) [tile.MaxSeats]tile.Seat {
-	return rng.SeatPermutation(seed)
+func SeatPermutation(seed Seed, ruleset play.Ruleset) []tile.Seat {
+	return rng.SeatPermutation(seed, ruleset.Table())
 }
 
 // DealRound returns the round seed deals as roundNumber with dealer dealing: its wall broken at the

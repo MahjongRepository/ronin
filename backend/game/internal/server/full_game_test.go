@@ -70,7 +70,7 @@ func readFullGameScript(tb testing.TB) fullGameScript {
 		tb.Fatalf("the full game replay seats an AI player: %v", loaded.AI)
 	}
 
-	permutation := engine.SeatPermutation(loaded.Seed)
+	permutation := engine.SeatPermutation(loaded.Seed, play.RulesetTenhou)
 	names := make([]string, tile.MaxSeats)
 	players := map[tile.Seat]int{}
 	for i, seat := range permutation {

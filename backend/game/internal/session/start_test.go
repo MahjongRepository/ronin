@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
@@ -27,7 +28,7 @@ func TestSeatPlayers_WhenSeatingFixed_ShouldSeatThePlayersInWindOrderFromTheFirs
 	if err != nil {
 		t.Fatalf("ParseSeed error = %v", err)
 	}
-	if dealer, _, _ := engine.FirstDealer(seed); dealer.Index() != 3 {
+	if dealer, _, _ := engine.FirstDealer(seed, play.RulesetTenhou); dealer.Index() != 3 {
 		t.Fatalf("seed's first dealer = %d, want 3", dealer.Index())
 	}
 

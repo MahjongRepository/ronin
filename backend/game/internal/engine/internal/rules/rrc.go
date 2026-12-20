@@ -39,6 +39,7 @@ func RRC() Ruleset {
 		FuForPinfuTsumo:     false, // pinfu (no-points hand) by self-draw still gets the 2 tsumo fu
 		FuForDoubleWindPair: 4,     // a pair of the wind that is both the seat and the round wind
 
+		Chi:                     true,
 		Atamahane:               false,
 		MultiRonSticksToNearest: false,
 		PaoHonbaFromDiscarder:   true,

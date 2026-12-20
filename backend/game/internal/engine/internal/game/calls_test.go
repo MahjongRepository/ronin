@@ -462,7 +462,7 @@ func TestDiscardClaim_WhenTheLastDiscardMayBeRonnedPonnedAndChied_ShouldOfferRon
 		slices.Concat(copies(t, 1, "33p"), copies(t, 2, "1357m13579s34z")),
 	}}
 	var draws []tile.TileID
-	for _, free := range w.UnplacedTiles() {
+	for _, free := range w.UnplacedTiles(tile.FourPlayer) {
 		if free.Kind() != lastThreePin.Kind() && len(draws) < 69 {
 			draws = append(draws, free)
 		}

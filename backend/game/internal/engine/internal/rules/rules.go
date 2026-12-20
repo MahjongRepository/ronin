@@ -44,6 +44,7 @@ type Ruleset struct {
 	FuForPinfuTsumo     bool // pinfu (no-points hand) by self-draw still gets the 2 tsumo fu
 	FuForDoubleWindPair int  // a pair of the wind that is both the seat and the round wind
 
+	Chi                     bool
 	Atamahane               bool // of several rons on one discard only the nearest after the discarder wins
 	MultiRonSticksToNearest bool // else each ron winner takes the honba and its own riichi stick, the nearest the rest
 	PaoHonbaFromDiscarder   bool
@@ -106,6 +107,8 @@ func lookup(ruleset play.Ruleset) (Ruleset, bool) {
 		return Tenhou(), true
 	case play.RulesetRRC:
 		return RRC(), true
+	case play.RulesetSanma:
+		return Sanma(), true
 	}
 
 	return Ruleset{}, false

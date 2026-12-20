@@ -197,6 +197,7 @@ type followedRecord struct {
 
 type follower struct {
 	gameNumber uint64
+	table      tile.Table
 	game       game.Game
 	records    []followedRecord
 	batches    int
@@ -210,8 +211,8 @@ func newFollower(t *testing.T, ruleset play.Ruleset, gameNumber uint64) *followe
 		t.Fatalf("New error = %v", err)
 	}
 
-	f := &follower{gameNumber: gameNumber, game: g}
-	for s := range tile.FourPlayer.Seats() {
+	f := &follower{gameNumber: gameNumber, table: ruleset.Table(), game: g}
+	for s := range f.table.Seats() {
 		r, ok := record.FromStart(s, initial)
 		if !ok {
 			t.Fatalf("game %d: FromStart found no start for seat %d", gameNumber, s.Index())
@@ -239,7 +240,7 @@ func (f *follower) follow(t *testing.T, batch []play.Emitted) {
 		return r.fromView && f.batches-r.fromViewAt >= viewRecordBatches
 	})
 	if f.batches%viewStartEvery == 0 {
-		s, _ := tile.NewSeat(f.batches / viewStartEvery % tile.MaxSeats)
+		s, _ := tile.NewSeat(f.batches / viewStartEvery % f.table.SeatCount())
 		f.records = append(f.records, followedRecord{fromViewAt: f.batches, fromView: true, record: f.game.SeatView(s).Record})
 		f.facts[factRecordFromView]++
 	}
@@ -248,7 +249,7 @@ func (f *follower) follow(t *testing.T, batch []play.Emitted) {
 func (f *follower) assertRecordsAgree(t *testing.T) {
 	t.Helper()
 	var views [tile.MaxSeats]play.SeatRecord
-	for s := range tile.FourPlayer.Seats() {
+	for s := range f.table.Seats() {
 		views[s.Index()] = f.game.SeatView(s).Record
 	}
 
@@ -321,7 +322,7 @@ func (f *follower) countResult(result play.RoundResult) {
 func (f *follower) play(t *testing.T) {
 	t.Helper()
 	var players [tile.MaxSeats]player
-	for s := range tile.FourPlayer.Seats() {
+	for s := range f.table.Seats() {
 		players[s.Index()] = seatedPlayer(f.gameNumber, s)
 	}
 
@@ -387,6 +388,17 @@ func TestSeatRecord_WhenFedItsSeatsEvents_ShouldEqualEverySeatViewAfterEveryBatc
 		t.Run("RRC", func(t *testing.T) {
 			t.Parallel()
 			newFollower(t, play.RulesetRRC, parityGames).play(t)
+		})
+
+		t.Run("sanma", func(t *testing.T) {
+			t.Parallel()
+			f := newFollower(t, play.RulesetSanma, parityGames)
+			f.play(t)
+			for _, required := range []fact{factPon, factRiichi, factRinshanDraw, factExhaustiveDraw, factRon, factTsumo} {
+				if f.facts[required] == 0 {
+					t.Errorf("no %s in the sanma game: %v", required, f.facts)
+				}
+			}
 		})
 	})
 	if t.Failed() {

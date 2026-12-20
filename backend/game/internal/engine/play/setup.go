@@ -12,12 +12,15 @@ type Ruleset uint8
 const (
 	RulesetTenhou Ruleset = iota
 	RulesetRRC
+	RulesetSanma
 )
 
 func (r Ruleset) Table() tile.Table {
 	switch r {
 	case RulesetTenhou, RulesetRRC:
 		return tile.FourPlayer
+	case RulesetSanma:
+		return tile.ThreePlayer
 	default:
 		panic(EngineFaultError{Err: UnknownRulesetError{Ruleset: r}})
 	}
@@ -58,10 +61,6 @@ func (SanmaFixed) isWallSource() {}
 
 // StartPosition is a game state to start from instead of East 1 with the starting scores. Scores
 // are by seat; Honba and RiichiSticks count 0 or more; RoundNumber counts every hand played
-// before this one, which also picks a seeded wall. A game accepts only a position it can reach:
-// every score a whole number of hundreds and, where the ruleset busts players, at or above the
-// tobi threshold, the scores and the riichi sticks adding up to four starting scores, and the wind
-// East, South or, where the ruleset plays it, West.
 type StartPosition struct {
 	Scores       [tile.MaxSeats]int
 	Honba        int

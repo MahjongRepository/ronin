@@ -304,6 +304,15 @@ formats the lobby reads.
   own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
 * `play.Ruleset.Table` is the only statement of how many seats a ruleset plays. Engine code takes seats and
   seat arithmetic from that table, never from `tile.FourPlayer`; `tile.MaxSeats` is only the capacity of per-seat arrays.
+  At a three-player table slot 3 of such an array is unused and stays zero, so a loop over a per-seat array goes
+  through the table.
+* The table also picks the tiles (`tile.Table.Kinds`: 136, or 108 without 2m to 8m for `tile.ThreePlayer`), the
+  wall's shape, the domains of the seed's randomness (`docs/rng.md`) and the step from an indicator to its dora. Each is one switch over the table
+  in the package that owns it, and everything else about a mode is a `rules.Ruleset` field. Code asks the ruleset or the
+  table for the property it needs, never which mode it is. Tile kinds and ids keep their numbers at every table.
+* An explicit wall fits one table: `play.Fixed` four players, `play.SanmaFixed` three. testkit stages both from the
+  same `StartWall`, by the ruleset it is given.
+* `RulesetSanma` is playable through the engine alone: no server code selects it.
 
 ## Engine purity
 

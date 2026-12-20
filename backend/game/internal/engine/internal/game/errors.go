@@ -130,11 +130,10 @@ func (e FinalPointsError) Error() string {
 	return "final points total " + strconv.Itoa(e.Points) + ", not 0"
 }
 
-// PlacementsError reports final places, by seat, that do not rank the seats 1 to 4.
 type PlacementsError struct {
 	Placements [tile.MaxSeats]int
 }
 
 func (e PlacementsError) Error() string {
-	return fmt.Sprintf("placements %v do not rank the seats 1 to 4", e.Placements)
+	return fmt.Sprintf("placements %v do not rank the playing seats from first to last", e.Placements)
 }

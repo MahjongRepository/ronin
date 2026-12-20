@@ -1,9 +1,9 @@
 # Ronin Game Rules
 
-Standard Japanese Riichi Mahjong (4-player), as the Go game server (`backend/game`) plays it. This document records Ronin's choices among rule variants and its decided edge cases; a rule every Riichi reference gives the same way is left out. Its rules are of three kinds:
+Standard Japanese Riichi Mahjong for four players, and for three (sanma), as the Go game server (`backend/game`) plays it. This document records Ronin's choices among rule variants and its decided edge cases; a rule every Riichi reference gives the same way is left out. Its rules are of three kinds:
 
 - Fixed rules: the same in every game. The engine holds them as constants or logic, and no ruleset can change them. Some are still written as "Enabled" or "Allowed" under Ruleset Settings, to record the variant chosen.
-- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Tenhou, the default, or RRC). Only an entry with a field there is a setting. The values shown are Tenhou's, and the RRC section lists where RRC differs.
+- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Tenhou, the default, RRC or Sanma). Only an entry with a field there is a setting. The values shown are Tenhou's, and the RRC and Sanma sections list where those differ. The text describes a four-player table; the Sanma section says what a three-player table changes.
 - Session timing: the decision clocks under Time Controls. They belong to the game session (`backend/game/internal/session`), not to the engine or a ruleset.
 
 ---
@@ -38,12 +38,12 @@ How a hand plays. These rules are fixed unless an entry names a ruleset setting;
 
 ### Riichi
 
-- Riichi stick value: 1,000 points per stick (a ruleset setting, the same in both rulesets)
+- Riichi stick value: 1,000 points per stick (a ruleset setting, the same in every ruleset)
 - Riichi bet on interrupted declaration: Not paid (void if the discard is ronned, draws a triple ron, or ends the hand in four winds)
 - Riichi discard claimed for a meld: Riichi stands. Ippatsu is lost.
 - Riichi at exactly 1,000 points: Allowed (player goes to 0 points; game continues unless another player wins and triggers tobi).
 - Shakkin riichi (a ruleset setting): Disabled; a riichi needs at least the riichi stick's value in points. When enabled, riichi is allowed at any score, which may then go negative.
-- Minimum wall tiles for declaration: 4 (a ruleset setting, the same in both rulesets)
+- Minimum wall tiles for declaration: 4 (a ruleset setting, 3 in Sanma)
 - After riichi is established, every discard must be the tile just drawn. The player may instead declare a legal win or a permitted concealed kan. The declaration discard itself may be any tile that keeps the hand tenpai.
 - Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan leaves the set of waiting tiles unchanged. A kan that narrows the waits, breaks tenpai, or quads a tile that is itself a wait is refused. A kan that changes only how the hand splits into sets, or its yaku, is allowed: 111222333m456p5s waiting on 5s may quad a drawn 1m although the hand loses its ippeikou reading. Applies to concealed kan only: shouminkan is blocked during riichi. The waits before and after the kan are compared under our karaten rule (Keishiki tenpai, below): a tile whose 4 copies are all in the player's own hand and melds is not a wait.
 - Riichi kan readings (a ruleset setting): Disabled; a concealed quad in riichi need only keep the waits. When enabled, every reading of the hand must also keep the quad's triplet: 333444555m11p23s cannot then quad a drawn 3m, since 345m can be read three times.
@@ -97,8 +97,8 @@ When the caller declares another quad on the replacement tile instead of discard
 
 ### Scoring Fundamentals
 
-- Honba: +300 points per counter (a ruleset setting, the same in both rulesets). A ron takes it from the discarder; a tsumo takes +100 per counter from each losing player.
-- Noten penalty (exhaustive draw only): 3,000 points total redistributed (split evenly among noten payers, distributed evenly to tenpai players). No noten payments on abortive draws.
+- Honba: +300 points per counter (a ruleset setting, +200 in Sanma). A ron takes it from the discarder; a tsumo takes +100 per counter from each losing player.
+- Noten penalty (exhaustive draw only): 3,000 points total (a ruleset setting, 2,000 in Sanma) redistributed (split evenly among noten payers, distributed evenly to tenpai players). No noten payments on abortive draws.
 - Keishiki tenpai (形式聴牌): Counts as tenpai for noten payments, except pure karaten (all 4 copies in own hand/melds). Tiles in the player's own melds count toward the 4 copies, whether concealed or called. Waiting for a tile where all 4 copies are visible in others' discards/melds still counts as tenpai.
 - Best reading: A hand that reads several ways scores the reading that pays the most; a tie goes to a real yakuman over a counted one, then to the double forms, then to the reading on the given winning tile, then to the higher han, fu and unrounded fu.
 - Final points: each player's difference from the target score, in thousands, plus uma, kept to a tenth of a point (for 42,300, 28,100, 18,600 and 11,000: +52.3, +8.1, −21.4, −39.0). First place adds the oka. Whether they are rounded is a ruleset setting (Final points rounding, below).
@@ -142,13 +142,13 @@ Applies when the game type and winning score threshold settings allow the game t
 ## Ruleset Settings
 
 A game is set up with a ruleset: Tenhou, the default, whose values are shown,
-or RRC, whose differences are listed at the end of this section. The settings a ruleset can change are the fields of
+or RRC or Sanma, whose differences are listed at the end of this section. The settings a ruleset can change are the fields of
 `rules.Ruleset`; an entry below with no field there is a fixed rule, the same in every ruleset.
 
 ### Game Structure
 
 - Game type: Hanchan (East + South rounds) only
-- Number of players: 4
+- Number of players: 4 (3 in Sanma)
 - Starting score: 25,000
 - Target score: 30,000
 - Winning score threshold: 30,000 (distinct from target score; controls game-end check after primary wind completes)
@@ -157,7 +157,7 @@ or RRC, whose differences are listed at the end of this section. The settings a 
 - Tobi (negative score): Game ends immediately. Tobi threshold: Below 0 points (0 points does not end the game)
 - Agariyame (dealer stops in all-last while leading): Enabled and automatic. One setting covers both the dealer's win (agariyame) and the dealer's tenpai at an exhaustive draw (tenpaiyame). From South-4 on, a dealer who wins and places first with at least the winning score threshold ends the game. Ties for first follow the final standings. A dealer tenpai at an exhaustive draw stops the game under the same conditions, nagashi mangan with a tenpai dealer included. An abortive draw never stops the game.
 - West round: Enabled. A hanchan with no player at the winning score threshold after South 4 plays on into West in sudden death, up to West 4. When disabled, the game ends after South 4.
-- Leftover riichi sticks: Awarded to 1st place at game end, in both rulesets. The setting cannot be turned off as the engine stands: the sticks would then belong to no player, and the engine's check of a finished game requires the final scores to sum to the table's total.
+- Leftover riichi sticks: Awarded to 1st place at game end, in every ruleset. The setting cannot be turned off as the engine stands: the sticks would then belong to no player, and the engine's check of a finished game requires the final scores to sum to the table's total.
 - Tied places: Disabled; equal final scores rank by seat (Tie-breaking, above). When enabled, players with equal scores before the leftover sticks share the higher place (1, 1, 3, 4) and split evenly the uma and oka of the places they cover and, when tied for first, the leftover riichi sticks. An indivisible remainder goes one unit at a time (a tenth of a point, or 100 points of sticks) to the tied players closest counter-clockwise to the starting dealer: three leaders splitting 1,000 points get 400, 300 and 300.
 - Final points rounding: Disabled; the points sum to zero without adjustment. When enabled, 2nd to 4th place are rounded to a whole point, halves away from zero (+10.5 to +11, −20.5 to −21), and 1st place takes what keeps the total unchanged.
 
@@ -171,6 +171,7 @@ or RRC, whose differences are listed at the end of this section. The settings a 
 
 ### Call Rules
 
+- Chii: Allowed. When disabled, no chii is ever offered.
 - Kuikae (swap-calling): Not allowed
   - Same-tile restriction: For the discard immediately after pon or chii, cannot discard the same tile type that was claimed
   - Suji restriction: For the discard immediately after chii, also forbid the tile that would complete a sequence with the two tiles contributed from hand: calling 1m with 23m forbids discarding 4m; calling 4m with 23m forbids 1m. Calling the middle tile (2m with 13m) adds no suji restriction.
@@ -237,3 +238,35 @@ variation. They differ from Tenhou's values above in these settings, and in no o
 
 - With triple ron off, every ron on a discard wins, three included.
 - Tied places: RRC only says the leftover sticks are split equally, and its own scoring software rounds each share down to a whole point (1,000 among three: 333 each, 1 point lost); ronin keeps scores in hundreds and gives the remainder to the tied player closest to the starting dealer instead (400, 300, 300)
+
+### Sanma
+
+Three-player mahjong as the large online platforms play it, with Tenhou's value where they differ. The
+game server does not offer it yet, and setting a North aside (nuki) is not implemented: a North is an ordinary tile.
+
+It starts from Tenhou's values above and changes these settings, and no other:
+
+| Setting | Tenhou | Sanma |
+|---|---|---|
+| Starting score | 25,000 | 35,000 |
+| Target score and winning score threshold | 30,000 | 40,000, so an oka of 15,000 |
+| Uma | +20/+10/−10/−20 | +20/0/−20 |
+| Honba | 300 | 200 |
+| Noten penalty, in total | 3,000 | 2,000 |
+| Minimum wall tiles for a riichi | 4 | 3 |
+| Chii | Allowed | Off |
+| Four winds, four riichi, triple ron | On | Off |
+
+A three-player table also changes what follows from the number of seats and the tiles:
+
+- Seats: East, South and West, in that turn order. Nobody sits across from a player.
+- Tiles: 2m to 8m are not used, which leaves 27 kinds and 108 tiles with two red fives, 5p and 5s. A 1m dora indicator points to 9m; every other indicator points as in a four-player game, a West indicator to North.
+- Wall: 14 tiles stay in the dead wall, and 55 live tiles are left after the deal, so a hand that runs to an exhaustive draw has exactly 55 draws, replacement draws included. The wall holds 8 replacement tiles (`docs/rng.md`).
+- Tsumo: each of the two opponents pays the share it would pay at a four-player table, and nobody pays the missing player's share (tsumo loss). A 3 han 40 fu tsumo by a non-dealer brings 2,600 from the dealer and 1,300 from the other player. A ron is worth the same as at a four-player table.
+- Honba on a tsumo: 100 per counter from each of the two opponents.
+- Pao on a tsumo: the liable player pays what the tsumo brings with tsumo loss, 24,000 for a non-dealer's yakuman and 32,000 for the dealer's, and the whole honba bonus.
+- Noten penalty: one tenpai player receives 1,000 from each of the others; two tenpai players receive 1,000 each from the third.
+- Nagashi mangan: paid as a mangan tsumo with tsumo loss, so a non-dealer receives 4,000 from the dealer and 2,000 from the other player, and the dealer 4,000 from each.
+- Length: each wind has three hands. A hanchan is East 1 to 3 and South 1 to 3; with nobody at 40,000 after South 3 it plays on into West, up to West 3. The all-last rules that name South 4 and West 4 above apply from South 3 and to West 3.
+- Three riichi do not end the hand. Kyuushu kyuuhai and four kans by two or more players are the only abortive draws.
+- A finished game has three places; a tie goes to the player closest counter-clockwise to the starting dealer, as at a four-player table.

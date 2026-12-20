@@ -55,7 +55,7 @@ func actDefault(t *testing.T, g engine.Game, s tile.Seat) (engine.Game, []play.E
 
 func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCountRoundsFrom0(t *testing.T) {
 	seed := engine.Seed{0x5a, 17}
-	firstDealer, _, _ := engine.FirstDealer(seed)
+	firstDealer, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
 	if firstDealer.Index() != 1 {
 		t.Fatalf("seed's first dealer = %d, want 1", firstDealer.Index())
 	}

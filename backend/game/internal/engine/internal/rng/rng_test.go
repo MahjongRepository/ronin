@@ -133,7 +133,7 @@ func TestFirstDealer_ShouldMatchThePinnedVectors(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.pair, func(t *testing.T) {
-			dealer, first, second := rng.FirstDealer(repeatedSeed(t, c.pair))
+			dealer, first, second := rng.FirstDealer(repeatedSeed(t, c.pair), tile.FourPlayer)
 			if dealer.Index() != c.dealer || first != c.first || second != c.second {
 				t.Errorf("FirstDealer(%s) = %d, %v, %v; want %d, %v, %v",
 					c.pair, dealer.Index(), first, second, c.dealer, c.first, c.second)
@@ -152,7 +152,7 @@ func TestSeatPermutation_ShouldMatchThePinnedVectors(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.pair, func(t *testing.T) {
-			if got := rng.SeatPermutation(repeatedSeed(t, c.pair)); got != c.want {
+			if got := rng.SeatPermutation(repeatedSeed(t, c.pair), tile.FourPlayer); !slices.Equal(got, c.want[:]) {
 				t.Errorf("SeatPermutation(%s) = %v, want %v", c.pair, got, c.want)
 			}
 		})

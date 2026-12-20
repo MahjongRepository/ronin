@@ -1,6 +1,7 @@
 package game
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
@@ -464,6 +465,11 @@ func TestFinalStandings_WhenThreeTiedLeadersSplitOneStick_ShouldGiveTheSpareHund
 	}
 	if standings != want {
 		t.Errorf("standings = %+v, want %+v", standings, want)
+	}
+
+	ranked := []tile.Seat{seat(t, 2), seat(t, 3), seat(t, 1), seat(t, 0)}
+	if got := standings.Ranked(seat(t, 2), tile.FourPlayer); !slices.Equal(got, ranked) {
+		t.Errorf("ranked = %v, want %v", got, ranked)
 	}
 }
 

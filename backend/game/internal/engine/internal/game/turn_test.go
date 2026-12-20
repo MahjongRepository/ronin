@@ -129,7 +129,7 @@ func TestNew_WhenTheWallIsFixedWithAStartPosition_ShouldDealTheStagedHandsFromIt
 }
 
 func TestNew_WhenTheRulesetIsUnknown_ShouldRefuseIt(t *testing.T) {
-	unknown := play.RulesetRRC + 1
+	unknown := play.RulesetSanma + 1
 
 	_, _, err := game.New(unknown, seeded(t), noStart())
 	if !errors.Is(err, play.UnknownRulesetError{Ruleset: unknown}) {

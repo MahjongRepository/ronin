@@ -54,14 +54,14 @@ func sampleEngineGame(seedHex string, rounds int) (gameSample, error) {
 		return gameSample{}, fmt.Errorf("parse seed %s: %w", seedHex, err)
 	}
 
-	dealer, firstRoll, secondRoll := engine.FirstDealer(seed)
+	dealer, firstRoll, secondRoll := engine.FirstDealer(seed, play.RulesetTenhou)
 	game := gameSample{
 		seed:        seedHex,
 		firstDealer: dealer.Index(),
 		firstRoll:   firstRoll,
 		secondRoll:  secondRoll,
 	}
-	for i, s := range engine.SeatPermutation(seed) {
+	for i, s := range engine.SeatPermutation(seed, play.RulesetTenhou) {
 		game.seats[i] = s.Index()
 	}
 

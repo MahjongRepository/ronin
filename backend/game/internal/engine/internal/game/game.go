@@ -68,7 +68,7 @@ func New(
 	g := Game{firstDealerDice: [2]tile.Dice{{First: 1, Second: 1}, {First: 1, Second: 1}}, ruleset: ruleset}
 	if seeded, ok := source.(play.Seeded); ok {
 		seed := rng.Seed(seeded.Seed)
-		dealer, first, second := rng.FirstDealer(seed)
+		dealer, first, second := rng.FirstDealer(seed, g.table())
 		g.firstDealer, g.firstDealerDice, g.walls.seed = dealer, [2]tile.Dice{first, second}, play.Some(seed)
 	}
 

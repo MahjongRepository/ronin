@@ -306,7 +306,7 @@ func TestRinshanTsumo_WhenAnAddedKanFollowsAnOpenKan_ShouldCountOnlyTheOpenKansD
 func safeFillers(t *testing.T, w testkit.StartWall, count int, excluded ...tile.Kind) []tile.TileID {
 	t.Helper()
 	var suited, honors []tile.TileID
-	for _, free := range w.UnplacedTiles() {
+	for _, free := range w.UnplacedTiles(tile.FourPlayer) {
 		switch kind := free.Kind(); {
 		case slices.Contains(excluded, kind):
 		case kind.IsHonor():

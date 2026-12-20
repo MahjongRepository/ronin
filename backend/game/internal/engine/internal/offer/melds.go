@@ -42,12 +42,13 @@ func MeldOffers(
 	}
 
 	openKan := holdsOpenKan(hand, inRiichi, discard) && mayAddKan(kans, liveTiles)
-	aka := rules.Of(ruleset).AkaDora
+	settings := rules.Of(ruleset)
+	aka := settings.AkaDora
 	pons := ponOptions(hand, inRiichi, discard, aka)
 
 	var chiBuffer [maxChiOptions][2]tile.TileID
 	chis := chiBuffer[:0]
-	if ruleset.Table().Kamicha(seat) == from {
+	if settings.Chi && ruleset.Table().Kamicha(seat) == from {
 		chis = appendChiOptions(chis, hand, inRiichi, discard, aka)
 	}
 

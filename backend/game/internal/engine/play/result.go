@@ -162,10 +162,6 @@ const (
 	EndFixedWallsDealt
 )
 
-// Standings are the end of a game: the final scores by seat with the leftover riichi sticks added
-// to first place, places 1 to 4, and the uma- and oka-adjusted points by seat in tenths of a point,
-// summing to 0. Tied seats share the higher place where the ruleset splits ties, as 1, 1, 3, 4;
-// otherwise the seat nearer after the first dealer takes it.
 type Standings struct {
 	Cause      GameEndCause
 	Scores     [tile.MaxSeats]int
@@ -173,8 +169,6 @@ type Standings struct {
 	Points     [tile.MaxSeats]int
 }
 
-// Ranked returns the seats from first place to fourth; seats sharing a place go by score, then from
-// firstDealer on, as the leftover riichi sticks' remainder went.
 func (s Standings) Ranked(firstDealer tile.Seat, table tile.Table) []tile.Seat {
 	return s.appendRanked(make([]tile.Seat, 0, tile.MaxSeats), firstDealer, table)
 }

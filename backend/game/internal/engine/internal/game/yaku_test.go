@@ -96,7 +96,7 @@ func playedToTheLastDraw(t *testing.T, hands [tile.MaxSeats][]tile.TileID, rinsh
 		Ura:     []tile.TileID{doraFreeUra(t)},
 	}
 	var fillers []tile.TileID
-	for _, free := range w.UnplacedTiles() {
+	for _, free := range w.UnplacedTiles(tile.FourPlayer) {
 		if free != lastEast && len(fillers) < wall.LiveTilesAtDeal-1 {
 			fillers = append(fillers, free)
 		}

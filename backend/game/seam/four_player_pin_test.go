@@ -464,7 +464,7 @@ func playPinnedGame(t *testing.T, ruleset play.Ruleset, number uint64) (text, en
 	t.Helper()
 	g, initial := newGame(t, engine.Setup{Ruleset: ruleset, Walls: play.Seeded{Seed: selfPlaySeed(number)}})
 	log := &factLog{game: &g}
-	var seated agents
+	seated := make(agents, tile.MaxSeats)
 	for s := range tile.FourPlayer.Seats() {
 		seated[s.Index()] = loggedAgent{log: log, agent: &shantenCaller{
 			random: newRandomLegal(number*uint64(len(seated)) + uint64(s.Index())),
@@ -484,7 +484,7 @@ func playPinnedGame(t *testing.T, ruleset play.Ruleset, number uint64) (text, en
 
 func assertRanksEverySeatByPlace(t *testing.T, standings play.Standings, number uint64) {
 	t.Helper()
-	firstDealer, _, _ := engine.FirstDealer(selfPlaySeed(number))
+	firstDealer, _, _ := engine.FirstDealer(selfPlaySeed(number), play.RulesetTenhou)
 	ranked := standings.Ranked(firstDealer, tile.FourPlayer)
 	place := func(s tile.Seat) int { return standings.Placements[s.Index()] }
 	if !slices.IsSortedFunc(ranked, func(a, b tile.Seat) int { return cmp.Compare(place(a), place(b)) }) {
