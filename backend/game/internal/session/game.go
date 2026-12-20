@@ -85,6 +85,7 @@ type game struct {
 	lifecycle     lifecycle
 	seating       Seating
 	options       messaging.GameOptions
+	observeDelay  time.Duration
 	participants  []*participant
 	engine        engine.Game
 	published     engine.Game
@@ -106,17 +107,22 @@ type game struct {
 	drawNoticeFrameByDrawingSeat [tile.SeatCount][]byte
 }
 
-func newGame(m *Manager, id string, players []PlayerSpec, seating Seating) *game {
+func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, settings GameSettings) *game {
+	timing := m.cfg.Timing
+	timing.BaseTurn = settingOr(settings.BaseTurn, timing.BaseTurn)
+	timing.InitialBank = settingOr(settings.InitialBank, timing.InitialBank)
+
 	g := &game{
-		m:       m,
-		id:      id,
-		log:     m.log.With("game_id", id),
-		timing:  &m.cfg.Timing,
-		clock:   m.cfg.Clock,
-		inbox:   make(chan func()),
-		ended:   make(chan struct{}),
-		seating: seating,
-		options: messaging.GameOptions{Hints: true},
+		m:            m,
+		id:           id,
+		log:          m.log.With("game_id", id),
+		timing:       &timing,
+		clock:        m.cfg.Clock,
+		inbox:        make(chan func()),
+		ended:        make(chan struct{}),
+		seating:      seating,
+		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true)},
+		observeDelay: settingOr(settings.ObserveDelay, m.cfg.ObserveDelay),
 	}
 	for _, spec := range players {
 		g.participants = append(g.participants, &participant{

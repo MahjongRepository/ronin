@@ -86,10 +86,11 @@ type GameCounts struct {
 // StartedGame is a game playing as the lobby lists it: its id, its start, its game type and every
 // seat's name East to North, from the first dealer, AI players included.
 type StartedGame struct {
-	GameID    string
-	StartedAt time.Time
-	GameType  string
-	Names     [tile.SeatCount]string
+	GameID       string
+	StartedAt    time.Time
+	GameType     string
+	Names        [tile.SeatCount]string
+	ObserveDelay time.Duration
 }
 
 // Playing is the game a user plays, the game ticket of their participant in it and the seat
@@ -204,7 +205,7 @@ func (m *Manager) playingLocked(userID string) (Playing, bool) {
 	return Playing{}, false
 }
 
-func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating) error {
+func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating, settings GameSettings) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -225,7 +226,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 		return ErrGameWithdrawn
 	}
 
-	g := newGame(m, gameID, players, seating)
+	g := newGame(m, gameID, players, seating, settings)
 	l := &listing{
 		game:            g,
 		players:         players,
@@ -546,7 +547,7 @@ func (m *Manager) release(g *game, conns []Connection) {
 
 	m.sweepObservedLocked(m.cfg.Clock.Now())
 	if entry := m.observed[g.id]; entry != nil && entry.timeline == g.observed {
-		entry.expiresAt = play.Some(g.end.endedAt.Add(m.cfg.ObserveDelay + observedRetention))
+		entry.expiresAt = play.Some(g.end.endedAt.Add(entry.timeline.started.ObserveDelay + observedRetention))
 	}
 }
 

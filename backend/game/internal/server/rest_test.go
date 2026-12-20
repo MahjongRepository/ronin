@@ -100,6 +100,10 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"ai count as a float", map[string]any{"game_id": testGameID, "num_ai_players": 3.5, "players": []any{alice}}, "Invalid request body"},
 		{"ai count missing its players", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
+		{"turn of zero", map[string]any{"game_id": testGameID, "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
+		{"negative bank", map[string]any{"game_id": testGameID, "players": []any{alice}, "bank_seconds": -1}, "Invalid request body"},
+		{"observe delay over an hour", map[string]any{"game_id": testGameID, "players": []any{alice}, "observe_delay_seconds": 3601}, "Invalid request body"},
+		{"hints as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "hints": "true"}, "Invalid request body"},
 		{"duplicate names", twoAlices, "Invalid request body"},
 		{"player with an unknown key", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "seat": 0}}}, "Invalid request body"},
 		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
@@ -136,7 +140,10 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	h := newHarness(t, withSeed(seed))
 	players := gameBody(testGameID, "alice").Players
 	players[0].Character = 2
-	fixed := map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": players, "fixed_seats": true}
+	fixed := map[string]any{
+		"game_id": testGameID, "num_ai_players": 3, "players": players, "fixed_seats": true,
+		"bank_seconds": 0, "observe_delay_seconds": 0,
+	}
 	if got := h.postGame(fixed); got.status != http.StatusCreated {
 		t.Fatalf("POST /games with fixed seats = %d %v, want 201", got.status, got.body)
 	}
@@ -181,9 +188,10 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 
 	delete(game, "started_at")
 	want := []any{map[string]any{
-		"game_id":   testGameID,
-		"game_type": "hanchan",
-		"players":   []any{"alice", "ai-tsumogiri-1", "ai-tsumogiri-2", "ai-tsumogiri-3"},
+		"game_id":               testGameID,
+		"game_type":             "hanchan",
+		"players":               []any{"alice", "ai-tsumogiri-1", "ai-tsumogiri-2", "ai-tsumogiri-3"},
+		"observe_delay_seconds": 0.0,
 	}}
 	if listed.status != http.StatusOK || !cmp.Equal(games, want) {
 		t.Errorf("GET /games = %d %v, want 200 %v", listed.status, listed.body, want)

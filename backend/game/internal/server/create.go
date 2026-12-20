@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"strconv"
+	"time"
 	"unicode/utf8"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -19,18 +20,25 @@ const (
 	maxNameLength    = 50
 	maxUserIDLength  = 100
 	maxTicketLength  = 2000
+
+	minTurnSeconds         = 1
+	maxTurnSeconds         = 600
+	maxBankSeconds         = 600
+	maxObserveDelaySeconds = 3600
 )
 
 var strictInteger = regexp.MustCompile(`^-?[0-9]+$`)
 
 type createGameRequest struct {
-	gameID  string
-	players []session.PlayerSpec
-	seating session.Seating
+	gameID   string
+	players  []session.PlayerSpec
+	seating  session.Seating
+	settings session.GameSettings
 }
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats")
+	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats",
+		"turn_seconds", "bank_seconds", "observe_delay_seconds", "hints")
 	if !ok {
 		return createGameRequest{}, false
 	}
@@ -55,12 +63,57 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 		return createGameRequest{}, false
 	}
 
-	request := createGameRequest{gameID: gameID, players: players}
+	settings, ok := settingsOf(fields)
+	if !ok {
+		return createGameRequest{}, false
+	}
+
+	request := createGameRequest{gameID: gameID, players: players, settings: settings}
 	if fixed {
 		request.seating = session.SeatingFixed
 	}
 
 	return request, true
+}
+
+func settingsOf(fields map[string]json.RawMessage) (session.GameSettings, bool) {
+	turn, turnOK := secondsOf(fields, "turn_seconds", minTurnSeconds, maxTurnSeconds)
+	bank, bankOK := secondsOf(fields, "bank_seconds", 0, maxBankSeconds)
+	delay, delayOK := secondsOf(fields, "observe_delay_seconds", 0, maxObserveDelaySeconds)
+	hints, hintsOK := hintsOf(fields)
+	if !turnOK || !bankOK || !delayOK || !hintsOK {
+		return session.GameSettings{}, false
+	}
+
+	return session.GameSettings{BaseTurn: turn, InitialBank: bank, ObserveDelay: delay, Hints: hints}, true
+}
+
+func secondsOf(fields map[string]json.RawMessage, key string, lowest, highest int) (play.Option[time.Duration], bool) {
+	raw, present := fields[key]
+	if !present {
+		return play.Option[time.Duration]{}, true
+	}
+
+	if !strictInteger.Match(raw) {
+		return play.Option[time.Duration]{}, false
+	}
+
+	n, err := strconv.Atoi(string(raw))
+	if err != nil || n < lowest || n > highest {
+		return play.Option[time.Duration]{}, false
+	}
+
+	return play.Some(time.Duration(n) * time.Second), true
+}
+
+func hintsOf(fields map[string]json.RawMessage) (play.Option[bool], bool) {
+	raw, present := fields["hints"]
+	if !present {
+		return play.Option[bool]{}, true
+	}
+
+	hints, ok := boolOf(raw)
+	return play.Option[bool]{Value: hints, OK: ok}, ok
 }
 
 func boolOf(raw json.RawMessage) (value, ok bool) {

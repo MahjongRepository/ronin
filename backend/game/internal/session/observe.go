@@ -91,11 +91,11 @@ func (t *observerTimeline) seal(endedAt time.Time) {
 	t.endedAt = play.Some(endedAt)
 }
 
-func (t *observerTimeline) observe(from int, now time.Time, delay time.Duration) Observation {
+func (t *observerTimeline) observe(from int, now time.Time) Observation {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	cutoff := now.Add(-delay)
+	cutoff := now.Add(-t.started.ObserveDelay)
 	first := min(from, len(t.entries))
 	last := first
 	for last < len(t.entries) && !t.entries[last].stamp.After(cutoff) {
@@ -136,7 +136,7 @@ func (m *Manager) Observe(gameID string, from int) (Observation, bool) {
 		return Observation{}, false
 	}
 
-	return t.observe(from, now, m.cfg.ObserveDelay), true
+	return t.observe(from, now), true
 }
 
 func (m *Manager) observedTimeline(gameID string, now time.Time) *observerTimeline {

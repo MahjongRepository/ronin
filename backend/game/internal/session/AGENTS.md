@@ -45,7 +45,8 @@ order.
 * The session owns the game's options (`messaging.GameOptions`), what the table's players are given
   that no rule of the game reads: the engine never sees them, the game start and the reconnect
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field
-  there and a key inside that map. Every game has `hints` on.
+  there and a key inside that map. `hints` is on unless the game was created
+  with it off.
 
 ## Pending games and the start
 
@@ -110,7 +111,8 @@ order.
   accepts: pace outranks hiding it.
 * A timeout plays the seat's default action as its own answer. Turns and calls draw from one bank
   after their free base time, and ending a wait charges every running decision, a call another seat
-  resolved included. `DefaultTiming` holds the values.
+  resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
+  base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included.
 * The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's
   start to its accepted answer; an AI player's moves are not timed.
   The client's play switches answer at once and the server cannot tell them apart, so the median
@@ -203,9 +205,10 @@ order.
   batch stamped once with the `Clock` when the replay collected it. It shares the replay's own
   records, which nothing writes to, except the game start, stored as a copy without the seed, so
   nothing an observer reads can hold the seed, which derives every wall.
-* A read serves only the records older than the delay (`Config.ObserveDelay`), off the game's
-  goroutine. The end claim seals the timeline for every reason and the release sets its expiry, so
-  an observer follows the game to its end. It lives in memory only.
+* A read serves only the records older than the game's delay, off the game's goroutine. The delay is
+  the one the game's creation names (`GameSettings.ObserveDelay`), else `Config.ObserveDelay`; 0 shows
+  the table live, every hand included, on purpose. The end claim seals the timeline for every reason
+  and the release sets its expiry, so an observer follows the game to its end. It lives in memory only.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's
   guards the registry of timelines and their expiry, and neither is taken under the other.
 * Stickers are session messages only, never in `ReplayLog`: they reach spectators only as the

@@ -133,10 +133,11 @@ func (g *game) startGame() error {
 	g.startRecorded = true
 
 	listed := StartedGame{
-		GameID:    g.id,
-		StartedAt: g.start.StartedAt,
-		GameType:  g.start.GameType,
-		Names:     namesFromEast(roster.Names, seed),
+		GameID:       g.id,
+		StartedAt:    g.start.StartedAt,
+		GameType:     g.start.GameType,
+		Names:        namesFromEast(roster.Names, seed),
+		ObserveDelay: g.observeDelay,
 	}
 	g.observed = newObserverTimeline(listed)
 	g.m.markPlaying(g, listed)

@@ -277,7 +277,7 @@ sequenceDiagram
     C->>T: StartGame(players, numAIPlayers, fixedSeats)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?}
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?}
     GS->>GS: bind tickets, refuse user already playing (409), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
@@ -454,14 +454,14 @@ honours this contract can replace it.
   row is at most 40 tiles. The art is the game client's own, written into the kit the game server embeds by
   `npm run kit` (`frontend/game_v2/AGENTS.md`, Conventions).
 * **Observing:** `GET /api/observe/{game_id}?from=N` is a live game's delayed observer stream, no login
-  required, `Cache-Control: no-store`. The game server serves only records older than the observe delay
-  (`session.Config.ObserveDelay`, 5 minutes by default) and never the seed, which derives every wall. The
-  lobby validates the id and the cursor (404, 400), forwards to the internal observe route with the internal
+  required, `Cache-Control: no-store`. The game server serves only records older than the game's own
+  observe delay (`observe_delay_seconds` of `POST /games`, 5 minutes when absent; at 0 the stream is live)
+  and never the seed, which derives every wall. The lobby validates the id and the cursor (404, 400), forwards to the internal observe route with the internal
   API secret and passes the answer through unchanged: one MessagePack map whose fields are the schema's
   (`frontend/game_v2/src/shared/protocol/schemas/observe.ts`), its records in the replay encoding
   (`docs/replay-format.md`). The `next` cursor counts records and stickers alike, so a caller passes it back
-  unchanged. `cutoff_ms` is the delay's cutoff in milliseconds since `started_at`, negative until the start
-  is that old, and no returned record or sticker is stamped after it. 404 means the game server observes no such game: it never started, or it ended longer ago than
+  unchanged. `delay_ms` is the game's delay, and `cutoff_ms` its cutoff in milliseconds since
+  `started_at`, negative until the start is that old, and no returned record or sticker is stamped after it. 404 means the game server observes no such game: it never started, or it ended longer ago than
   the delay plus a minute. 503 means the game server could not be asked, and the client polls again. The
   observe page `/play/observe/{game_id}` polls one request at a time until `ended` or a 404 and plays the
   stream in the replay viewer at the table's own pace

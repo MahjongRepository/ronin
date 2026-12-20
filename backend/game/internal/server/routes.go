@@ -174,10 +174,11 @@ func (s *Server) playerGameSession(w http.ResponseWriter, r *http.Request) {
 }
 
 type playingGameJSON struct {
-	GameID    string   `json:"game_id"`
-	StartedAt float64  `json:"started_at"`
-	GameType  string   `json:"game_type"`
-	Players   []string `json:"players"`
+	GameID              string   `json:"game_id"`
+	StartedAt           float64  `json:"started_at"`
+	GameType            string   `json:"game_type"`
+	Players             []string `json:"players"`
+	ObserveDelaySeconds int      `json:"observe_delay_seconds"`
 }
 
 func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
@@ -191,10 +192,11 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 	games := make([]playingGameJSON, 0, len(playing.Started))
 	for _, g := range playing.Started {
 		games = append(games, playingGameJSON{
-			GameID:    g.GameID,
-			StartedAt: float64(g.StartedAt.UnixMicro()) / float64(time.Second/time.Microsecond),
-			GameType:  g.GameType,
-			Players:   g.Names[:],
+			GameID:              g.GameID,
+			StartedAt:           float64(g.StartedAt.UnixMicro()) / float64(time.Second/time.Microsecond),
+			GameType:            g.GameType,
+			Players:             g.Names[:],
+			ObserveDelaySeconds: int(g.ObserveDelay / time.Second),
 		})
 	}
 
@@ -266,6 +268,7 @@ func (s *Server) observeGame(w http.ResponseWriter, r *http.Request) {
 		{Key: "started_at", Value: wire.Int(seen.Game.StartedAt.UnixMilli())},
 		{Key: "game_type", Value: wire.Str(seen.Game.GameType)},
 		{Key: "players", Value: players},
+		{Key: "delay_ms", Value: wire.Int(seen.Game.ObserveDelay.Milliseconds())},
 		{Key: "available_in_ms", Value: wire.Int(seen.AvailableIn.Milliseconds())},
 		{Key: "next", Value: wire.Int(seen.Next)},
 		{Key: "ended", Value: wire.Bool(seen.Ended)},
@@ -391,7 +394,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating)
+	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating, request.settings)
 	if err != nil {
 		status, message := creationRefusal(err)
 		if status == http.StatusInternalServerError {

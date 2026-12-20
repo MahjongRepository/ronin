@@ -91,6 +91,21 @@ const (
 	SeatingFixed
 )
 
+type GameSettings struct {
+	BaseTurn     play.Option[time.Duration]
+	InitialBank  play.Option[time.Duration]
+	ObserveDelay play.Option[time.Duration]
+	Hints        play.Option[bool]
+}
+
+func settingOr[T any](setting play.Option[T], fallback T) T {
+	if setting.OK {
+		return setting.Value
+	}
+
+	return fallback
+}
+
 type Agent interface {
 	Decide(ctx context.Context, view play.SeatView) (play.Action, error)
 }

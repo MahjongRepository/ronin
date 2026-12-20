@@ -2,12 +2,14 @@ package session_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -30,20 +32,60 @@ func TestCreatePendingGame_WhenItCannotRegister_ShouldRefuseWithItsReason(t *tes
 			{name: "five players", gameID: "game-0002", players: specs("A", "B", "C", "D", "E"), want: session.ErrPlayerCount},
 		}
 		for _, tc := range cases {
-			err := h.m.CreatePendingGame(tc.gameID, tc.players, session.SeatingShuffled)
+			err := h.m.CreatePendingGame(tc.gameID, tc.players, session.SeatingShuffled, session.GameSettings{})
 			if !errors.Is(err, tc.want) {
 				t.Errorf("%s: CreatePendingGame error = %v, want %v", tc.name, err, tc.want)
 			}
 		}
 
-		err := h.m.CreatePendingGame("game-0002", specs("Bob"), session.SeatingShuffled)
+		err := h.m.CreatePendingGame("game-0002", specs("Bob"), session.SeatingShuffled, session.GameSettings{})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}
 
-		err = h.m.CreatePendingGame("game-0003", specs("Carol"), session.SeatingShuffled)
+		err = h.m.CreatePendingGame("game-0003", specs("Carol"), session.SeatingShuffled, session.GameSettings{})
 		if !errors.Is(err, session.ErrAtCapacity) {
 			t.Errorf("CreatePendingGame at capacity error = %v, want ErrAtCapacity", err)
+		}
+	})
+}
+
+func TestCreatePendingGame_WhenTheGameHasItsOwnSettings_ShouldPlayByThem(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noStartPause))
+		err := h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled, session.GameSettings{
+			BaseTurn:     play.Some(3 * time.Second),
+			InitialBank:  play.Some(time.Duration(0)),
+			ObserveDelay: play.Some(time.Duration(0)),
+			Hints:        play.Some(false),
+		})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+		alice := h.join("Alice")
+
+		started := ofEvent(alice.messages(), wire.EventGameStarted)
+		if len(started) != 1 {
+			t.Fatalf("alice got %d game starts, want 1", len(started))
+		}
+		options, _ := started[0].Get(wire.KeyGameOptions)
+		if diff := cmp.Diff(wire.Value(wire.Map{{Key: wire.KeyHints, Value: wire.Bool(false)}}), options); diff != "" {
+			t.Errorf("game options differ (-want +got):\n%s", diff)
+		}
+
+		if seen := eventTypes(h.observe(t, 0).Records); !slices.Contains(seen, wire.EventGameStarted) {
+			t.Errorf("an observer at the start read %v, want the game start", seen)
+		}
+
+		sleep(3*time.Second - time.Millisecond)
+		if got := h.m.Stats().TurnTimeouts; got != 0 {
+			t.Fatalf("the turn timed out before its 3 s")
+		}
+
+		sleep(time.Millisecond)
+		if got := h.m.Stats().TurnTimeouts; got != 1 {
+			t.Errorf("TurnTimeouts = %d after 3 s with no bank, want 1", got)
 		}
 	})
 }
@@ -62,7 +104,7 @@ func TestWithdrawGame_WhenNobodyJoined_ShouldAbandonItAndRefuseItsIDAfterwards(t
 			t.Error("Alice still plays the withdrawn game")
 		}
 
-		err := h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled)
+		err := h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled, session.GameSettings{})
 		if !errors.Is(err, session.ErrGameWithdrawn) {
 			t.Errorf("CreatePendingGame after withdrawal error = %v, want ErrGameWithdrawn", err)
 		}
@@ -80,13 +122,13 @@ func TestWithdrawGame_WhenItsCreationArrivesLater_ShouldRefuseTheCreationForADay
 			t.Fatal("WithdrawGame of an unknown game = false, want true")
 		}
 
-		err := h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled)
+		err := h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled, session.GameSettings{})
 		if !errors.Is(err, session.ErrGameWithdrawn) {
 			t.Errorf("CreatePendingGame error = %v, want ErrGameWithdrawn", err)
 		}
 
 		sleep(24 * time.Hour)
-		err = h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled)
+		err = h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled, session.GameSettings{})
 		if err != nil {
 			t.Errorf("CreatePendingGame a day later error = %v", err)
 		}
