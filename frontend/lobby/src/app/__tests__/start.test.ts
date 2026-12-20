@@ -283,6 +283,7 @@ describe("startLobbyApp", () => {
         expect(document.querySelector("dialog")?.open).toBe(true);
 
         expect(showsLoadedRooms(host)).toBe(true);
+        expect(document.activeElement).not.toBe(host);
         expect(back).not.toHaveBeenCalled();
     });
 
@@ -298,6 +299,32 @@ describe("startLobbyApp", () => {
 
         expect(host.querySelector(".lobby-create-btn")).not.toBeNull();
         expect(back).not.toHaveBeenCalled();
+    });
+
+    it("moves focus to the page on a route change, but not on the first load", async () => {
+        const host = await startLobbyHomeWithLoadedRooms();
+        expect(document.activeElement).not.toBe(host);
+        document.querySelector<HTMLElement>('[data-lobby-nav] a[href="/games"]')?.focus();
+
+        popTo(null, "/games");
+
+        expect(document.activeElement).toBe(host);
+    });
+
+    it("leaves focus on the username after a route change to an auth page", async () => {
+        const host = shellHost();
+        history.replaceState(null, "", "/login");
+        seedSession({ limits: LIMITS, user: null });
+        answerSessionWith(null);
+        const start = await freshStartLobbyApp();
+        start(host);
+
+        popTo(null, "/register");
+
+        await vi.waitFor(() => {
+            expect(host.querySelector("#confirm_password")).not.toBeNull();
+        });
+        expect(document.activeElement).toBe(host.querySelector("#username"));
     });
 
     it("replaces the first-character picker with the tables once a loaded session has a character", async () => {

@@ -47,9 +47,14 @@ function withChromeRender(
     chrome: Chrome,
     afterMount: () => void,
 ): Route[] {
+    let firstMount = true;
     return routes.map((route) => ({
         mount(host, params, url) {
             dismissLobbyDialogs();
+            if (!firstMount) {
+                host.focus({ preventScroll: true });
+            }
+            firstMount = false;
             const mounted = route.mount(host, params, url);
             afterMount();
             chrome.render();
@@ -120,6 +125,7 @@ export function startLobbyApp(host: HTMLElement): void {
         render(pageFailedView(), host);
         return;
     }
+    host.tabIndex = -1;
     startLobbySounds();
     startShell(host, mounts, meta);
 }
