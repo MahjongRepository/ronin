@@ -89,6 +89,15 @@ const OTHER_THAN_START_ERRORS: ReadonlySet<unknown> = new Set([
     "invalid_kick_target",
     "owner_cannot_ready",
 ]);
+const START_FAILURES_SENT_TO_EVERYONE: ReadonlySet<unknown> = new Set([
+    "bots_unavailable",
+    "game_server_error",
+    "game_server_full",
+    "game_server_unavailable",
+    "internal_error",
+    "player_in_game",
+    "seats_changed",
+]);
 const SEAT_ENDING_ERRORS: ReadonlySet<unknown> = new Set([
     KICKED_FROM_ROOM,
     OCCUPANCY.REPLACED_BY_NEW_CONNECTION,
@@ -339,9 +348,15 @@ function buildMessageHandlers(
         }, JOIN_RETRY_DELAY_MS);
     }
 
+    function isStartFailure(code: unknown): boolean {
+        return state.isOwner
+            ? state.startPending && !OTHER_THAN_START_ERRORS.has(code)
+            : START_FAILURES_SENT_TO_EVERYONE.has(code);
+    }
+
     function onError(message: Record<string, unknown>): void {
         const code = message.message;
-        if (state.startPending && !OTHER_THAN_START_ERRORS.has(code)) {
+        if (isStartFailure(code)) {
             state.startPending = false;
             state.startFailure = String(code);
         }

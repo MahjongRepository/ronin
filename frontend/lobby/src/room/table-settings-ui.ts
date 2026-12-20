@@ -16,14 +16,14 @@ import {
 
 const UNKNOWN_VALUE = "\u00a0";
 
-function liveWarningTemplate(table: TableSettings | null): TemplateResult | typeof nothing {
-    return table?.live_delay_minutes === 0
-        ? html`<span class="room-live-warning">${t("table_settings.live_delay_warning")}</span>`
-        : nothing;
+function liveWarningText(table: TableSettings | null): string | null {
+    return table?.live_delay_minutes === 0 ? t("table_settings.live_delay_warning") : null;
 }
 
 function liveDelayHint(table: TableSettings | null): TemplateResult {
-    return html`${t("table_settings.live_delay_hint")} ${liveWarningTemplate(table)}`;
+    const warning = liveWarningText(table);
+    return html`${t("table_settings.live_delay_hint")}
+        ${warning === null ? nothing : html`<span class="room-live-warning">${warning}</span>`}`;
 }
 
 function tableSettingsTemplate(table: TableSettings | null): TemplateResult {
@@ -191,33 +191,36 @@ interface SummaryLink {
     readonly open: () => void;
 }
 
+function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): TemplateResult {
+    const parts = tableSummaryParts(table).map(
+        (part) => html`<span class="room-table-summary-part">${part}</span>`,
+    );
+    if (link === null) {
+        return html`<span class="room-table-summary-line">${parts}</span>`;
+    }
+    return html`
+        <button type="button" class="room-table-summary-line"
+                title=${t("table_settings.title")}
+                @click=${link.open}>
+            ${parts}
+            ${
+                link.editable
+                    ? html`<span class="room-table-summary-part room-table-summary-change">${t("table_settings.change")}</span>`
+                    : nothing
+            }
+        </button>
+    `;
+}
+
 function tableSummaryTemplate(
     table: TableSettings | null,
-    { editable, open }: SummaryLink,
+    link: SummaryLink | null,
 ): TemplateResult {
     return html`
         <div class="room-table-summary">
-            ${
-                table === null
-                    ? nothing
-                    : html`
-                          <button type="button" class="room-table-summary-btn"
-                                  title=${t("table_settings.title")}
-                                  @click=${open}>
-                              ${tableSummaryParts(table).map(
-                                  (part) =>
-                                      html`<span class="room-table-summary-part">${part}</span>`,
-                              )}
-                              ${
-                                  editable
-                                      ? html`<span class="room-table-summary-part room-table-summary-change">${t("table_settings.change")}</span>`
-                                      : nothing
-                              }
-                          </button>
-                      `
-            }
+            ${table === null ? nothing : summaryLineTemplate(table, link)}
         </div>
-        ${liveWarningTemplate(table)}
+        <div class="room-live-warning" role="status">${liveWarningText(table) ?? nothing}</div>
     `;
 }
 

@@ -241,9 +241,9 @@ function storybookTemplate(): TemplateResult {
                 </div>
                 <div class="room-action">
                     <div class="room-table-summary">
-                        <button type="button" class="room-table-summary-btn" title="Table settings"><span class="room-table-summary-part">10+20s</span><span class="room-table-summary-part">0 min delay</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
+                        <button type="button" class="room-table-summary-line" title="Table settings"><span class="room-table-summary-part">10+20s</span><span class="room-table-summary-part">0 min delay</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
                     </div>
-                    <span class="room-live-warning">Spectators see all hands live.</span>
+                    <div class="room-live-warning" role="status">Spectators see all hands live.</div>
                     <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
                     <div class="room-action-notes">
                         <p class="room-start-failure">The game server couldn't be reached. Try starting again.</p>

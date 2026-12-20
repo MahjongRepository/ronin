@@ -454,14 +454,16 @@ function isHosting(state: RoomState): boolean {
 function actionBarTemplate({ actions, container, state }: RoomPage): TemplateResult {
     function openTableSettings(): void {
         actions.handleSelectTab("settings");
-        container
-            .querySelector(".room-tabs")
-            ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        container.querySelector<HTMLButtonElement>("#room-tab-settings")?.focus();
     }
     const hint = describeAction(state);
+    const summaryLink =
+        getShownTab(state) === "settings"
+            ? null
+            : { editable: isHosting(state), open: openTableSettings };
     return html`
         <div class="room-action">
-            ${tableSummaryTemplate(state.table, { editable: isHosting(state), open: openTableSettings })}
+            ${tableSummaryTemplate(state.table, summaryLink)}
             ${actionButtonTemplate(state, actions, hint)}
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}

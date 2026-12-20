@@ -250,7 +250,7 @@
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
     "room.badge.you": "You",
-    "room.cancel_ready": "Not ready",
+    "room.cancel_ready": "Cancel ready",
     "room.chat.now_host": "You're now the host",
     "room.chat.player_joined": "{name} joined",
     "room.chat.player_kicked": "The host kicked {name}",

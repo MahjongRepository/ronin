@@ -174,6 +174,39 @@ describe("renderRoom", () => {
     });
 });
 
+describe("renderRoom unread chat", () => {
+    afterEach(() => {
+        document.body.replaceChildren();
+    });
+
+    test("marks the tab that holds the chat while a new message is out of sight, on a phone and a laptop", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+        function receiveChat(): void {
+            handleMessage(handlers, { player_name: "bob", text: "hi", type: "chat" });
+        }
+        function unreadTabs(): string[] {
+            return [...container.querySelectorAll("[role=tab]:has(.room-tab-unread)")].map(
+                (tab) => tab.id,
+            );
+        }
+
+        state.wide = false;
+        receiveChat();
+        expect(unreadTabs()).toEqual(["room-tab-chat"]);
+        click(container, "#room-tab-chat");
+        expect(unreadTabs()).toEqual([]);
+
+        state.wide = true;
+        click(container, "#room-tab-players");
+        receiveChat();
+        expect(unreadTabs()).toEqual([]);
+        click(container, "#room-tab-settings");
+        receiveChat();
+        expect(unreadTabs()).toEqual(["room-tab-players"]);
+    });
+});
+
 function mountOwnerWithGuest(): {
     container: HTMLElement;
     draw: () => void;
@@ -286,6 +319,24 @@ describe("renderRoom table settings", () => {
 
         receiveAsBob("room_joined", false, "60+0");
         expect(actionHint(container)).toBe(notice);
+    });
+
+    test("tells a guest why the start failed until the host changes the settings, but not why their own message was refused", () => {
+        const { container, draw, state } = mountOwnerWithGuest();
+        state.currentPlayerName = "bob";
+        state.isOwner = false;
+        const handlers = buildMessageHandlers(state, draw, vi.fn());
+
+        handleMessage(handlers, { message: "rate_limited", type: "error" });
+        expect(startFailure(container)).toBeUndefined();
+
+        handleMessage(handlers, { message: "game_server_full", type: "error" });
+        expect(startFailure(container)).toBe(
+            "The game server is full. Try again in a few minutes.",
+        );
+
+        handleMessage(handlers, { type: "settings_changed" });
+        expect(startFailure(container)).toBeUndefined();
     });
 
     test("sends only the timer the host picks, and nothing for the one in use", () => {

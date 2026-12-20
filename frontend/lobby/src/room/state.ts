@@ -377,9 +377,8 @@ function describeShortage(state: RoomState): string | null {
     });
 }
 
-/** Why the owner cannot start yet: guests not ready, open seats without a pick, then picks over the free bots. */
 function describeStartBlocker(state: RoomState): string | null {
-    return describeWaitingFor(state) ?? describeOpenSeats(state) ?? describeShortage(state);
+    return describeOpenSeats(state) ?? describeWaitingFor(state) ?? describeShortage(state);
 }
 
 function parseRoomConfig(data: unknown): RoomConfig | null {

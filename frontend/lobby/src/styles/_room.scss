@@ -200,17 +200,23 @@
         visibility: hidden;
     }
 
-    :is(button, input) {
+    &:not(.room-view--chat) :is(button, input) {
         scroll-margin-bottom: 9rem;
     }
 }
 
 .room-view--chat:not(.inactive) {
-    height: clamp(16rem, 100svh - 18rem, 22rem);
+    height: clamp(14.5rem + 2px, 100svh - 19rem, 22rem);
 }
 
 .room-view--settings {
     grid-column: 1 / -1;
+}
+
+@media (width > 768px) {
+    .room[data-view="players"] .room-action {
+        position: static;
+    }
 }
 
 @media (width <= 768px) {
@@ -501,7 +507,7 @@
         grid-area: button;
         width: auto;
         margin: 0;
-        padding-block: 0.6rem;
+        padding: 0.6rem 0.5rem;
     }
 
     > .room-live-warning {
@@ -514,7 +520,7 @@
         padding-block: 0.25rem;
         text-align: center;
 
-        > .room-live-warning {
+        > .room-live-warning:not(:empty) {
             margin-block: -0.4rem 0.2rem;
         }
     }
@@ -525,7 +531,7 @@
     min-height: var(--ronin-touch-target);
 }
 
-.room-table-summary-btn {
+.room-table-summary-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -542,7 +548,7 @@
     line-height: 1.4;
 
     @media (hover: hover) {
-        &:hover {
+        &:is(button):hover {
             background: transparent;
             color: var(--ronin-text);
         }
@@ -564,6 +570,10 @@
     }
 
     &:last-child::after {
+        content: none;
+    }
+
+    button > &:last-child::after {
         content: "›";
         content: "›" / "";
         margin-inline: 0.5em 0;
@@ -575,7 +585,7 @@
     font-weight: 600;
     color: var(--pico-primary);
 
-    &:last-child::after {
+    button > &:last-child::after {
         content: none;
     }
 

@@ -266,7 +266,7 @@
     "page.title.default": "Ronin Beta",
     "page.title.with_page": "{page} · Ronin Beta",
     "room.badge.you": "Вы",
-    "room.cancel_ready": "Не готов",
+    "room.cancel_ready": "Отменить готовность",
     "room.chat.now_host": "Теперь вы хост",
     "room.chat.player_joined": "Игрок {name} присоединился",
     "room.chat.player_kicked": "Хост исключил игрока {name}",
