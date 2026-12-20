@@ -17,8 +17,8 @@ import (
 
 const scoreStep = 100
 
-func tablePoints(ruleset rules.Ruleset) int {
-	return ruleset.StartingScore * tile.MaxSeats
+func tablePoints(ruleset rules.Ruleset, table tile.Table) int {
+	return ruleset.StartingScore * table.SeatCount()
 }
 
 type walls struct {
@@ -61,7 +61,7 @@ func New(
 	ruleset play.Ruleset, source play.WallSource, start play.Option[play.StartPosition],
 ) (Game, []play.Emitted, error) {
 	if !rules.Known(ruleset) {
-		return Game{}, nil, rules.UnknownRulesetError{Ruleset: ruleset}
+		return Game{}, nil, play.UnknownRulesetError{Ruleset: ruleset}
 	}
 
 	settings := rules.Of(ruleset)
@@ -93,16 +93,17 @@ func New(
 
 	at := start.Value
 	if !start.OK {
-		at = play.StartPosition{Scores: [tile.MaxSeats]int{
-			settings.StartingScore, settings.StartingScore, settings.StartingScore, settings.StartingScore,
-		}, Dealer: g.firstDealer}
+		at = play.StartPosition{Dealer: g.firstDealer}
+		for seat := range g.table().Seats() {
+			at.Scores[seat.Index()] = settings.StartingScore
+		}
 	}
 
 	p := position{
 		roundNumber:   at.RoundNumber,
 		dealer:        at.Dealer,
 		wind:          at.Wind,
-		uniqueDealers: uniqueDealersAt(at.Wind, g.table().Distance(at.Dealer, g.firstDealer)+1),
+		uniqueDealers: uniqueDealersAt(at.Wind, g.table().Distance(at.Dealer, g.firstDealer)+1, g.table()),
 		honba:         at.Honba,
 	}
 	w, ok := g.walls.wallFor(p, g.table())
@@ -133,6 +134,9 @@ func checkStart(start play.StartPosition, ruleset rules.Ruleset, table tile.Tabl
 		return StartInNorthError{}
 	case start.Wind == tile.West && !ruleset.WestRound:
 		return StartInWestError{}
+	case start.Dealer.Index() >= table.SeatCount(),
+		slices.ContainsFunc(start.Scores[table.SeatCount():], func(score int) bool { return score != 0 }):
+		return StartOutsideTableError{}
 	}
 
 	for seat := range table.Seats() {
@@ -156,7 +160,7 @@ func checkStart(start play.StartPosition, ruleset rules.Ruleset, table tile.Tabl
 		found = found.plus(score)
 	}
 
-	if expected := tablePoints(ruleset); found != (wideSum{}).plus(expected) {
+	if expected := tablePoints(ruleset, table); found != (wideSum{}).plus(expected) {
 		return StartPointsOffTotalError{Found: found.saturated(), Expected: expected}
 	}
 
@@ -183,8 +187,8 @@ func (s wideSum) saturated() int {
 	}
 }
 
-func uniqueDealersAt(wind tile.Wind, roundInWind int) int {
-	return int(wind)*dealersPerWind + roundInWind
+func uniqueDealersAt(wind tile.Wind, roundInWind int, table tile.Table) int {
+	return int(wind)*table.SeatCount() + roundInWind
 }
 
 func (g *Game) deal(p position, w wall.Wall) {
@@ -381,8 +385,8 @@ func (g Game) Act(seat tile.Seat, action play.Action) (Game, []play.Emitted, pla
 	}
 
 	if t.Ended != nil {
-		finished := next.finishRound(t.Ended)
-		return next, append(t.Events, finished...), play.Option[play.Refusal]{}
+		events := next.finishRound(t.Events, t.Ended)
+		return next, events, play.Option[play.Refusal]{}
 	}
 
 	furiten := next.round.ReportFuriten()
@@ -409,7 +413,7 @@ func (g *Game) turnAction(seat tile.Seat, action play.Action) (round.Transition,
 	return round.Transition{}, play.Some(play.Refusal{Kind: play.RefusalNotOffered, Code: play.CodeNotOffered})
 }
 
-func (g *Game) finishRound(result play.RoundResult) []play.Emitted {
+func (g *Game) finishRound(events []play.Emitted, result play.RoundResult) []play.Emitted {
 	g.points.ApplyChanges(result.TotalScoreChanges())
 	switch result.(type) {
 	case play.Tsumo, play.Ron:
@@ -441,11 +445,11 @@ func (g *Game) finishRound(result play.RoundResult) []play.Emitted {
 		RiichiSeats: riichiSeats,
 	})
 
-	events := []play.Emitted{toAll(play.RoundEnded{
+	events = append(events, toAll(play.RoundEnded{
 		Result:       result,
 		Scores:       g.points.Scores(),
 		RiichiSticks: g.points.RiichiSticks(),
-	})}
+	}))
 	if !ends {
 		g.next = play.Some(next)
 		g.phase = play.PhaseRoundOver
@@ -526,8 +530,9 @@ func (g Game) CheckInvariants() error {
 		return OwnershipError{Err: err}
 	}
 
-	expected := tablePoints(g.settings())
-	if found := g.points.Total(); found != expected {
+	settings, table := g.settings(), g.table()
+	expected := tablePoints(settings, table)
+	if found := g.points.Total(table); found != expected {
 		return TablePointsError{Found: found, Expected: expected}
 	}
 
@@ -537,26 +542,27 @@ func (g Game) CheckInvariants() error {
 
 	standings := g.standings.Value
 	scores, points := 0, 0
-	for seat := range standings.Scores {
-		scores += standings.Scores[seat]
-		points += standings.Points[seat]
+	for seat := range table.Seats() {
+		scores += standings.Scores[seat.Index()]
+		points += standings.Points[seat.Index()]
 	}
 
 	placements := standings.Placements
-	slices.Sort(placements[:])
+	playing := placements[:table.SeatCount()]
+	slices.Sort(playing)
 	switch {
 	case scores != expected:
 		return FinalScoresError{Found: scores, Expected: expected}
 	case points != 0:
 		return FinalPointsError{Points: points}
-	case !ranksFromFirst(placements, g.settings().SplitTiedPlaces):
+	case !ranksFromFirst(playing, settings.SplitTiedPlaces):
 		return PlacementsError{Placements: standings.Placements}
 	default:
 		return nil
 	}
 }
 
-func ranksFromFirst(sortedPlaces [tile.MaxSeats]int, tiesShare bool) bool {
+func ranksFromFirst(sortedPlaces []int, tiesShare bool) bool {
 	for i, place := range sortedPlaces {
 		sharesTheOneBefore := tiesShare && i > 0 && place == sortedPlaces[i-1]
 		if place != i+1 && !sharesTheOneBefore {

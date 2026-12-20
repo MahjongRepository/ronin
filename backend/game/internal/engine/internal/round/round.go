@@ -58,10 +58,11 @@ func (r *Round) table() tile.Table {
 // Deal deals the starting hands of a fresh wall from dealer, in a round of roundWind played under
 // ruleset. The dealer is on turn and has not drawn yet.
 func Deal(w wall.Wall, dealer tile.Seat, roundWind tile.Wind, ruleset play.Ruleset) Round {
-	dealt := w.Deal(dealer, ruleset.Table())
+	table := ruleset.Table()
+	dealt := w.Deal(dealer, table)
 	r := Round{wall: w, dealer: dealer, roundWind: roundWind, current: dealer, ruleset: ruleset}
-	for i, held := range dealt {
-		r.hands[i] = newHand(held)
+	for seat := range table.Seats() {
+		r.hands[seat.Index()] = newHand(dealt[seat.Index()])
 	}
 
 	return r

@@ -176,7 +176,7 @@ func TestPositionAfter_WhenTheDealRepeats_ShouldStillCountTheRound(t *testing.T)
 func TestPositionAfter_WhenTheDealPassesToTheNinthToTwelfthDealer_ShouldPlayWest(t *testing.T) {
 	for uniqueDealers := 8; uniqueDealers < 12; uniqueDealers++ {
 		dealer := (uniqueDealers - 1) % tile.MaxSeats
-		ended := at(t, uniqueDealers, windOf(uniqueDealers), dealer, 0)
+		ended := at(t, uniqueDealers, windOf(uniqueDealers, tile.FourPlayer), dealer, 0)
 		next := ended.after(tsumo(t, (dealer+1)%tile.MaxSeats), tile.FourPlayer)
 		if next.uniqueDealers != uniqueDealers+1 || next.dealer != tile.FourPlayer.Next(ended.dealer) || next.wind != tile.West {
 			t.Errorf("after %d unique dealers = %+v, want the next dealer in West", uniqueDealers, next)
@@ -396,28 +396,28 @@ func rankedPlaces() [tile.MaxSeats]int {
 
 func TestFinalPoints_WhenScoresAreEqual_ShouldGiveEachPlaceItsUma(t *testing.T) {
 	want := [tile.MaxSeats]int{350, 50, -150, -250}
-	if got := finalPoints([tile.MaxSeats]int{25000, 25000, 25000, 25000}, rankedPlaces(), rules.Tenhou()); got != want {
+	if got := finalPoints([tile.MaxSeats]int{25000, 25000, 25000, 25000}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenScoresTie_ShouldGiveTheOkaToFirstPlaceOnly(t *testing.T) {
 	want := [tile.MaxSeats]int{400, 100, -200, -300}
-	if got := finalPoints([tile.MaxSeats]int{30000, 30000, 20000, 20000}, rankedPlaces(), rules.Tenhou()); got != want {
+	if got := finalPoints([tile.MaxSeats]int{30000, 30000, 20000, 20000}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenARawScoreIsNegative_ShouldStillSumToZero(t *testing.T) {
 	want := [tile.MaxSeats]int{650, 50, -150, -550}
-	if got := finalPoints([tile.MaxSeats]int{55000, 25000, 25000, -5000}, rankedPlaces(), rules.Tenhou()); got != want {
+	if got := finalPoints([tile.MaxSeats]int{55000, 25000, 25000, -5000}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenScoresHaveHundreds_ShouldKeepThemUnrounded(t *testing.T) {
 	want := [tile.MaxSeats]int{406, 105, -205, -306}
-	if got := finalPoints([tile.MaxSeats]int{30600, 30500, 19500, 19400}, rankedPlaces(), rules.Tenhou()); got != want {
+	if got := finalPoints([tile.MaxSeats]int{30600, 30500, 19500, 19400}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
@@ -427,14 +427,14 @@ func TestFinalPoints_WhenTheRulesetRoundsThem_ShouldRoundHalvesAwayFromZeroAndLe
 	rounding.RoundFinalPoints = true
 
 	want := [tile.MaxSeats]int{410, 110, -210, -310}
-	if got := finalPoints([tile.MaxSeats]int{30600, 30500, 19500, 19400}, rankedPlaces(), rounding); got != want {
+	if got := finalPoints([tile.MaxSeats]int{30600, 30500, 19500, 19400}, rankedPlaces(), rounding, tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenATieSplitsABonusThatDoesNotDivide_ShouldGiveTheRemainderToTheFirstOfThem(t *testing.T) {
 	want := [tile.MaxSeats]int{500, -166, -167, -167}
-	if got := finalPoints([tile.MaxSeats]int{40000, 20000, 20000, 20000}, [tile.MaxSeats]int{0, 1, 1, 1}, rules.Tenhou()); got != want {
+	if got := finalPoints([tile.MaxSeats]int{40000, 20000, 20000, 20000}, [tile.MaxSeats]int{0, 1, 1, 1}, rules.Tenhou(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }

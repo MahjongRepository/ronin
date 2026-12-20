@@ -109,8 +109,8 @@ func startRound(r play.SeatRecord, event play.RoundStarted) play.SeatRecord {
 	r.Hand = slices.Clone(event.Hand)
 	r.Drawn = play.Option[tile.TileID]{}
 	r.Furiten = false
-	for i := range r.Players {
-		r.Players[i] = play.PublicSeat{Seat: r.Players[i].Seat, ClosedTiles: len(event.Hand)}
+	for player := range r.Ruleset.Table().Seats() {
+		r.Players[player.Index()] = play.PublicSeat{Seat: player, ClosedTiles: len(event.Hand)}
 	}
 
 	r.Players = withScores(r.Players, event.Scores)

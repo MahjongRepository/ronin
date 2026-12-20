@@ -23,7 +23,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/hand"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/record"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rng"
-	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/shanten"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/wall"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -58,9 +57,6 @@ func NewGame(setup Setup) (Game, []play.Emitted, error) {
 	return Game{game: g}, detachFreshEvents(events), nil
 }
 
-// UnknownRulesetError reports a setup whose Ruleset names no ruleset.
-type UnknownRulesetError = rules.UnknownRulesetError
-
 // InvalidWallError reports a fixed wall that does not hold every tile id exactly once; it wraps
 // the error naming the first tile listed twice.
 type InvalidWallError = game.InvalidWallError
@@ -83,6 +79,8 @@ type StartPointsOffTotalError = game.StartPointsOffTotalError
 
 // StartInNorthError reports a start in North, which a hanchan never reaches, or past it.
 type StartInNorthError = game.StartInNorthError
+
+type StartOutsideTableError = game.StartOutsideTableError
 
 // StartInWestError reports a start in West under a ruleset that plays no West round.
 type StartInWestError = game.StartInWestError

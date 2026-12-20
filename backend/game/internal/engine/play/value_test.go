@@ -17,7 +17,7 @@ func TestPaymentSum_ShouldAddWhatEveryPayerPays(t *testing.T) {
 		{name: "dealer tsumo", payment: play.DealerTsumoPayment{NonDealer: 4000}, want: 12000},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if got := c.payment.Sum(); got != c.want {
+			if got := c.payment.Sum(3); got != c.want {
 				t.Errorf("%#v Sum = %d, want %d", c.payment, got, c.want)
 			}
 		})

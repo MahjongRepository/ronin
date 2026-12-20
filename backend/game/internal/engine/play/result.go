@@ -176,11 +176,17 @@ type Standings struct {
 // Ranked returns the seats from first place to fourth; seats sharing a place go by score, then from
 // firstDealer on, as the leftover riichi sticks' remainder went.
 func (s Standings) Ranked(firstDealer tile.Seat, table tile.Table) []tile.Seat {
-	return slices.SortedFunc(table.Seats(), func(a, b tile.Seat) int {
+	return s.appendRanked(make([]tile.Seat, 0, tile.MaxSeats), firstDealer, table)
+}
+
+func (s Standings) appendRanked(ranked []tile.Seat, firstDealer tile.Seat, table tile.Table) []tile.Seat {
+	ranked = slices.AppendSeq(ranked, table.Seats())
+	slices.SortFunc(ranked, func(a, b tile.Seat) int {
 		return cmp.Or(
 			cmp.Compare(s.Placements[a.Index()], s.Placements[b.Index()]),
 			cmp.Compare(s.Scores[b.Index()], s.Scores[a.Index()]),
 			cmp.Compare(table.Distance(a, firstDealer), table.Distance(b, firstDealer)),
 		)
 	})
+	return ranked
 }

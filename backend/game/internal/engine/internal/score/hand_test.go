@@ -441,8 +441,8 @@ func TestNagashiMangan_WhenDealer_ShouldTakeAManganTsumoFromEach(t *testing.T) {
 	if want := (play.DealerTsumoPayment{NonDealer: 4000}); got != want {
 		t.Errorf("NagashiMangan(East) = %+v, want %+v", got, want)
 	}
-	if got.Sum() != 12000 {
-		t.Errorf("NagashiMangan(East).Sum() = %d, want 12000", got.Sum())
+	if got.Sum(3) != 12000 {
+		t.Errorf("NagashiMangan(East).Sum() = %d, want 12000", got.Sum(3))
 	}
 }
 
@@ -453,8 +453,8 @@ func TestNagashiMangan_WhenNonDealer_ShouldTakeAManganTsumoFromEach(t *testing.T
 			if want := (play.TsumoPayment{Dealer: 4000, NonDealer: 2000}); got != want {
 				t.Errorf("NagashiMangan(%d) = %+v, want %+v", wind, got, want)
 			}
-			if got.Sum() != 8000 {
-				t.Errorf("NagashiMangan(%d).Sum() = %d, want 8000", wind, got.Sum())
+			if got.Sum(3) != 8000 {
+				t.Errorf("NagashiMangan(%d).Sum() = %d, want 8000", wind, got.Sum(3))
 			}
 		})
 	}

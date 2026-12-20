@@ -115,23 +115,24 @@ func (r *Round) rons(winners []tile.Seat, prompt CallPrompt, honba, riichiSticks
 }
 
 func (r *Round) exhaustiveDraw() play.RoundResult {
+	settings, table := r.settings(), r.table()
 	var tenpaiSeats [tile.MaxSeats]bool
-	for seat := range r.table().Seats() {
+	for seat := range table.Seats() {
 		tenpaiSeats[seat.Index()] = isKeishikiTenpai(r.hand(seat), r.meldedTiles(seat))
 	}
 
 	var nagashi []tile.Seat
-	if r.settings().NagashiMangan {
-		nagashi = offer.NagashiSeats(r.rivers, r.meldsBySeat(), r.table())
+	if settings.NagashiMangan {
+		nagashi = offer.NagashiSeats(r.rivers, r.meldsBySeat(), table)
 	}
 
-	scoreChanges := notenPayments(tenpaiSeats)
+	scoreChanges := notenPayments(tenpaiSeats, settings.NotenPaymentTotal, table)
 	if len(nagashi) > 0 {
 		scoreChanges = r.nagashiPayments(nagashi)
 	}
 
 	result := play.ExhaustiveDraw{ScoreChanges: scoreChanges}
-	for seat := range r.table().Seats() {
+	for seat := range table.Seats() {
 		if tenpaiSeats[seat.Index()] {
 			result.Tenpai = append(result.Tenpai, r.shownHand(seat))
 		}
@@ -165,27 +166,25 @@ func isKeishikiTenpai(closed, melded []tile.TileID) bool {
 	return hand.IsTenpai(countsOf(closed), countsOf(melded))
 }
 
-const notenPenaltyTotal = 3000
-
-func notenPayments(tenpai [tile.MaxSeats]bool) [tile.MaxSeats]int {
+func notenPayments(tenpai [tile.MaxSeats]bool, total int, table tile.Table) [tile.MaxSeats]int {
 	tenpaiCount := 0
-	for _, isTenpai := range tenpai {
-		if isTenpai {
+	for seat := range table.Seats() {
+		if tenpai[seat.Index()] {
 			tenpaiCount++
 		}
 	}
 
-	notenCount := tile.MaxSeats - tenpaiCount
+	notenCount := table.SeatCount() - tenpaiCount
 	if tenpaiCount == 0 || notenCount == 0 {
 		return [tile.MaxSeats]int{}
 	}
 
-	gain, loss := notenPenaltyTotal/tenpaiCount, notenPenaltyTotal/notenCount
+	gain, loss := total/tenpaiCount, total/notenCount
 	var payments [tile.MaxSeats]int
-	for i, isTenpai := range tenpai {
-		payments[i] = -loss
-		if isTenpai {
-			payments[i] = gain
+	for seat := range table.Seats() {
+		payments[seat.Index()] = -loss
+		if tenpai[seat.Index()] {
+			payments[seat.Index()] = gain
 		}
 	}
 

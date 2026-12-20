@@ -77,7 +77,7 @@ func (l Limit) String() string {
 //sumtype:decl
 type Payment interface {
 	isPayment()
-	Sum() int
+	Sum(tsumoPayers int) int
 }
 
 // RonPayment is a ron: the player who dealt in pays it all.
@@ -85,14 +85,11 @@ type RonPayment struct {
 	Discarder int
 }
 
-// TsumoPayment is a non-dealer's tsumo: the dealer pays Dealer, the two other players NonDealer
-// each.
 type TsumoPayment struct {
 	Dealer    int
 	NonDealer int
 }
 
-// DealerTsumoPayment is the dealer's tsumo: the three other players pay NonDealer each.
 type DealerTsumoPayment struct {
 	NonDealer int
 }
@@ -102,18 +99,16 @@ func (TsumoPayment) isPayment()       {}
 func (DealerTsumoPayment) isPayment() {}
 
 // Sum returns what the discarder pays.
-func (p RonPayment) Sum() int {
+func (p RonPayment) Sum(int) int {
 	return p.Discarder
 }
 
-// Sum returns what the three payers pay together.
-func (p TsumoPayment) Sum() int {
-	return p.Dealer + 2*p.NonDealer
+func (p TsumoPayment) Sum(tsumoPayers int) int {
+	return p.Dealer + (tsumoPayers-1)*p.NonDealer
 }
 
-// Sum returns what the three payers pay together.
-func (p DealerTsumoPayment) Sum() int {
-	return 3 * p.NonDealer
+func (p DealerTsumoPayment) Sum(tsumoPayers int) int {
+	return tsumoPayers * p.NonDealer
 }
 
 // DoraCount is the dora a hand scored, all 0 for a yakuman; UraDora counts only with a riichi.

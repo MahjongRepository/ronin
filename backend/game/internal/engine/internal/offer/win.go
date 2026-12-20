@@ -45,7 +45,7 @@ func HandValue(concealed []tile.TileID, winTile tile.TileID, scoring Scoring) (s
 
 	h := score.Hand{Concealed: tilesOf(concealed, aka), WinTile: winTile.Tile(aka), Melds: melds}
 	dora := score.Dora{Indicators: tilesOf(scoring.DoraIndicators, aka), UraIndicators: tilesOf(scoring.UraIndicators, aka)}
-	return score.EstimateHandValue(h, scoring.Situation, dora, score.HandRules(settings))
+	return score.EstimateHandValue(h, scoring.Situation, dora, score.HandRules(settings, scoring.Ruleset.Table()))
 }
 
 func OfferedValue(concealed []tile.TileID, winTile tile.TileID, scoring Scoring) (score.HandValue, bool) {
@@ -93,11 +93,11 @@ func TsumoScoreChanges(
 	winner, dealer tile.Seat, payment play.Payment, honba, riichiSticks int, pao play.Option[tile.Seat],
 	ruleset play.Ruleset,
 ) [tile.MaxSeats]int {
-	settings := rules.Of(ruleset)
+	settings, table := rules.Of(ruleset), ruleset.Table()
 	dealerShare, nonDealerShare := tsumoShares(payment, winner == dealer)
-	honbaPerPayer := score.HonbaBonus(score.WinTsumo, honba, settings.HonbaValue)
+	honbaPerPayer := score.HonbaBonus(score.WinTsumo, honba, settings.HonbaValue, table.OpponentCount())
 	var changes [tile.MaxSeats]int
-	for payer := range ruleset.Table().Seats() {
+	for payer := range table.Seats() {
 		if payer == winner {
 			continue
 		}
@@ -204,7 +204,8 @@ func RonScoreChanges(
 		panic(play.EngineFaultError{Err: MisfitPaymentError{Payment: payment}})
 	}
 
-	handPoints, honbaPoints := ron.Discarder, score.HonbaBonus(score.WinRon, honba, settings.HonbaValue)
+	handPoints := ron.Discarder
+	honbaPoints := score.HonbaBonus(score.WinRon, honba, settings.HonbaValue, ruleset.Table().OpponentCount())
 
 	var changes [tile.MaxSeats]int
 	switch {

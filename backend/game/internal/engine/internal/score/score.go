@@ -17,9 +17,10 @@ type Rules struct {
 	Renhou              rules.Renhou
 	RiichiStickValue    int
 	HonbaValue          int
+	Table               tile.Table
 }
 
-func HandRules(ruleset rules.Ruleset) Rules {
+func HandRules(ruleset rules.Ruleset, table tile.Table) Rules {
 	return Rules{
 		OpenTanyao:          ruleset.OpenTanyao,
 		DoubleYakuman:       ruleset.DoubleYakuman,
@@ -31,6 +32,7 @@ func HandRules(ruleset rules.Ruleset) Rules {
 		Renhou:              ruleset.Renhou,
 		RiichiStickValue:    ruleset.RiichiStickValue,
 		HonbaValue:          ruleset.HonbaValue,
+		Table:               table,
 	}
 }
 

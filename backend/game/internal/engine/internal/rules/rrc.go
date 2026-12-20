@@ -23,6 +23,7 @@ func RRC() Ruleset {
 		ShakkinRiichi:          true, // riichi with fewer points than the stick, into a negative score
 		RiichiKanKeepsReadings: true,
 		HonbaValue:             300,
+		NotenPaymentTotal:      3000,
 
 		AkaDora:                      tile.AkaDoraEnabled,
 		KanDoraImmediateForClosedKan: true,

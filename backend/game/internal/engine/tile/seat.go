@@ -42,6 +42,10 @@ func (t Table) SeatCount() int {
 	}
 }
 
+func (t Table) OpponentCount() int {
+	return t.SeatCount() - 1
+}
+
 func (t Table) Seats() iter.Seq[Seat] {
 	return func(yield func(Seat) bool) {
 		for n := range t.SeatCount() {

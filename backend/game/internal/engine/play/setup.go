@@ -1,6 +1,10 @@
 package play
 
-import "github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+import (
+	"strconv"
+
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+)
 
 // Ruleset names the rules a game plays under. Its zero value is RulesetTenhou, the default.
 type Ruleset uint8
@@ -15,8 +19,16 @@ func (r Ruleset) Table() tile.Table {
 	case RulesetTenhou, RulesetRRC:
 		return tile.FourPlayer
 	default:
-		panic("play: unknown ruleset")
+		panic(EngineFaultError{Err: UnknownRulesetError{Ruleset: r}})
 	}
+}
+
+type UnknownRulesetError struct {
+	Ruleset Ruleset
+}
+
+func (e UnknownRulesetError) Error() string {
+	return "unknown ruleset " + strconv.Itoa(int(e.Ruleset))
 }
 
 // WallSource is where a game's walls come from: Seeded or Fixed.

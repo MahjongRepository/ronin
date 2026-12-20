@@ -346,6 +346,10 @@ func exhaustiveDrawFields(draw play.ExhaustiveDraw, scores [tile.MaxSeats]int) (
 }
 
 func tenpaiSeats(draw play.ExhaustiveDraw) (tenpai, noten []tile.Seat) {
+	return appendTenpaiSeats(make([]tile.Seat, 0, tile.MaxSeats), make([]tile.Seat, 0, tile.MaxSeats), draw)
+}
+
+func appendTenpaiSeats(tenpai, noten []tile.Seat, draw play.ExhaustiveDraw) (withTenpai, withNoten []tile.Seat) {
 	var isTenpai [tile.MaxSeats]bool
 	for _, hand := range draw.Tenpai {
 		isTenpai[hand.Seat.Index()] = true

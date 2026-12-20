@@ -20,11 +20,9 @@ const (
 	basePointsHanOffset = 2
 )
 
-const tsumoPayers = tile.MaxSeats - 1
-
 // HonbaBonus returns what each payer of a win adds for honba repeat counters worth honbaValue
 // each: the whole value from a ron's discarder, an even share from each of a tsumo's payers.
-func HonbaBonus(win Win, honba, honbaValue int) int {
+func HonbaBonus(win Win, honba, honbaValue, tsumoPayers int) int {
 	if win.IsTsumo() {
 		return honba * honbaValue / tsumoPayers
 	}
@@ -56,7 +54,7 @@ func paymentOf(value play.Value, win Win, seatWind tile.Wind, honba int, rules R
 	play.Option[play.Limit], play.Payment,
 ) {
 	limit, paid := limitAndShares(value, rules)
-	bonus := HonbaBonus(win, honba, rules.HonbaValue)
+	bonus := HonbaBonus(win, honba, rules.HonbaValue, rules.Table.OpponentCount())
 	isDealer := seatWind == tile.East
 	switch {
 	case win.IsTsumo() && isDealer:

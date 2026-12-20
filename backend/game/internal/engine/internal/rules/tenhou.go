@@ -22,6 +22,7 @@ func Tenhou() Ruleset {
 		ShakkinRiichi:          false, // riichi with fewer points than the stick, into a negative score
 		RiichiKanKeepsReadings: false,
 		HonbaValue:             300,
+		NotenPaymentTotal:      3000,
 
 		AkaDora:                      tile.AkaDoraEnabled,
 		KanDoraImmediateForClosedKan: true,

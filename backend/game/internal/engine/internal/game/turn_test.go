@@ -8,7 +8,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/game"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rng"
-	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/testkit"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/wall"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -133,7 +132,7 @@ func TestNew_WhenTheRulesetIsUnknown_ShouldRefuseIt(t *testing.T) {
 	unknown := play.RulesetRRC + 1
 
 	_, _, err := game.New(unknown, seeded(t), noStart())
-	if !errors.Is(err, rules.UnknownRulesetError{Ruleset: unknown}) {
+	if !errors.Is(err, play.UnknownRulesetError{Ruleset: unknown}) {
 		t.Errorf("New(ruleset %d) error = %v, want UnknownRulesetError", unknown, err)
 	}
 }

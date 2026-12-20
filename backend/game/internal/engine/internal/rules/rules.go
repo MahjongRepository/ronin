@@ -4,8 +4,6 @@
 package rules
 
 import (
-	"strconv"
-
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
@@ -30,6 +28,7 @@ type Ruleset struct {
 	ShakkinRiichi          bool
 	RiichiKanKeepsReadings bool
 	HonbaValue             int // repeat counter, added to every win
+	NotenPaymentTotal      int
 
 	AkaDora                      tile.AkaDora // red fives, each an extra dora
 	KanDoraImmediateForClosedKan bool         // turned at the kan, not at the next discard
@@ -95,19 +94,10 @@ func Known(ruleset play.Ruleset) bool {
 func Of(ruleset play.Ruleset) Ruleset {
 	settings, known := lookup(ruleset)
 	if !known {
-		panic(play.EngineFaultError{Err: UnknownRulesetError{Ruleset: ruleset}})
+		panic(play.EngineFaultError{Err: play.UnknownRulesetError{Ruleset: ruleset}})
 	}
 
 	return settings
-}
-
-// UnknownRulesetError reports a Ruleset that names no ruleset.
-type UnknownRulesetError struct {
-	Ruleset play.Ruleset
-}
-
-func (e UnknownRulesetError) Error() string {
-	return "unknown ruleset " + strconv.Itoa(int(e.Ruleset))
 }
 
 func lookup(ruleset play.Ruleset) (Ruleset, bool) {

@@ -108,7 +108,7 @@ func TestNotenPayments_ShouldSplitThePenaltyBetweenNotenAndTenpaiSeats(t *testin
 		{"all tenpai", [tile.MaxSeats]bool{true, true, true, true}, [tile.MaxSeats]int{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := notenPayments(tc.tenpai); got != tc.want {
+			if got := notenPayments(tc.tenpai, 3000, tile.FourPlayer); got != tc.want {
 				t.Errorf("notenPayments(%v) = %v, want %v", tc.tenpai, got, tc.want)
 			}
 		})

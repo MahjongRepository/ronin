@@ -10,12 +10,10 @@ import (
 )
 
 const (
-	dealersPerWind   = tile.MaxSeats
-	eastDealers      = dealersPerWind
-	hanchanDealers   = dealersPerWind * 2
-	extensionDealers = dealersPerWind * 3
-	scorePerTenth    = 100
-	tenthsPerPoint   = 10
+	hanchanWinds   = 2
+	extensionWinds = 3
+	scorePerTenth  = 100
+	tenthsPerPoint = 10
 )
 
 type position struct {
@@ -47,7 +45,7 @@ func (p position) after(result play.RoundResult, table tile.Table) position {
 	if !dealerStays {
 		next.dealer = table.Next(p.dealer)
 		next.uniqueDealers++
-		next.wind = windOf(next.uniqueDealers)
+		next.wind = windOf(next.uniqueDealers, table)
 	}
 
 	return next
@@ -61,11 +59,11 @@ func (p position) afterWins(wins []play.WinResult) (honba int, dealerStays bool)
 	return 0, false
 }
 
-func windOf(uniqueDealers int) tile.Wind {
+func windOf(uniqueDealers int, table tile.Table) tile.Wind {
 	switch {
-	case uniqueDealers <= eastDealers:
+	case uniqueDealers <= table.SeatCount():
 		return tile.East
-	case uniqueDealers <= hanchanDealers:
+	case uniqueDealers <= hanchanWinds*table.SeatCount():
 		return tile.South
 	default:
 		return tile.West
@@ -80,7 +78,8 @@ func gameEndCause(
 	ruleset rules.Ruleset,
 	table tile.Table,
 ) (play.GameEndCause, bool) {
-	if slices.ContainsFunc(scores[:], ruleset.Tobi.Busts) {
+	playing := scores[:table.SeatCount()]
+	if slices.ContainsFunc(playing, ruleset.Tobi.Busts) {
 		return play.EndTobi, true
 	}
 
@@ -89,6 +88,7 @@ func gameEndCause(
 		targetCause = play.EndLength
 	}
 
+	hanchanDealers := hanchanWinds * table.SeatCount()
 	if ruleset.Agariyame && next.dealer == ended.dealer && next.uniqueDealers >= hanchanDealers {
 		_, isAbortive := result.(play.Abortive)
 		first := placementOrder(scores, firstDealer, table)[0]
@@ -101,14 +101,14 @@ func gameEndCause(
 		return targetCause, true
 	}
 
-	hasWinner := slices.ContainsFunc(scores[:], func(score int) bool {
+	hasWinner := slices.ContainsFunc(playing, func(score int) bool {
 		return score >= ruleset.WinningScoreThreshold
 	})
 	if next.uniqueDealers > hanchanDealers && (hasWinner || !ruleset.WestRound) {
 		return targetCause, true
 	}
 
-	if next.uniqueDealers > extensionDealers {
+	if next.uniqueDealers > extensionWinds*table.SeatCount() {
 		return play.EndExtensionLimit, true
 	}
 
@@ -129,12 +129,12 @@ func finalStandings(
 		scoresByOrder[i] = scores[seat.Index()]
 	}
 
-	places := placesOf(scoresByOrder, ruleset.SplitTiedPlaces)
+	places := placesOf(scoresByOrder, ruleset.SplitTiedPlaces, table)
 	if ruleset.LeftoverRiichiSticksToFirst {
-		scoresByOrder = withLeftoverSticks(scoresByOrder, places, riichiSticks*ruleset.RiichiStickValue)
+		scoresByOrder = withLeftoverSticks(scoresByOrder, places, riichiSticks*ruleset.RiichiStickValue, table)
 	}
 
-	pointsByOrder := finalPoints(scoresByOrder, places, ruleset)
+	pointsByOrder := finalPoints(scoresByOrder, places, ruleset, table)
 	standings := play.Standings{Cause: cause}
 	for i, seat := range order {
 		standings.Scores[seat.Index()] = scoresByOrder[i]
@@ -146,17 +146,25 @@ func finalStandings(
 }
 
 func placementOrder(scores [tile.MaxSeats]int, firstDealer tile.Seat, table tile.Table) []tile.Seat {
-	return slices.SortedFunc(table.Seats(), func(a, b tile.Seat) int {
+	return appendByPlacement(make([]tile.Seat, 0, tile.MaxSeats), scores, firstDealer, table)
+}
+
+func appendByPlacement(
+	order []tile.Seat, scores [tile.MaxSeats]int, firstDealer tile.Seat, table tile.Table,
+) []tile.Seat {
+	order = slices.AppendSeq(order, table.Seats())
+	slices.SortFunc(order, func(a, b tile.Seat) int {
 		return cmp.Or(
 			cmp.Compare(scores[b.Index()], scores[a.Index()]),
 			cmp.Compare(table.Distance(a, firstDealer), table.Distance(b, firstDealer)),
 		)
 	})
+	return order
 }
 
-func placesOf(scoresByOrder [tile.MaxSeats]int, splitTies bool) [tile.MaxSeats]int {
+func placesOf(scoresByOrder [tile.MaxSeats]int, splitTies bool, table tile.Table) [tile.MaxSeats]int {
 	var places [tile.MaxSeats]int
-	for i := range places {
+	for i := range table.SeatCount() {
 		places[i] = i
 		if splitTies && i > 0 && scoresByOrder[i] == scoresByOrder[i-1] {
 			places[i] = places[i-1]
@@ -166,9 +174,11 @@ func placesOf(scoresByOrder [tile.MaxSeats]int, splitTies bool) [tile.MaxSeats]i
 	return places
 }
 
-func withLeftoverSticks(scoresByOrder, places [tile.MaxSeats]int, leftover int) [tile.MaxSeats]int {
+func withLeftoverSticks(
+	scoresByOrder, places [tile.MaxSeats]int, leftover int, table tile.Table,
+) [tile.MaxSeats]int {
 	leaders := 0
-	for _, place := range places {
+	for _, place := range places[:table.SeatCount()] {
 		if place == 0 {
 			leaders++
 		}
@@ -199,17 +209,20 @@ func evenShares(total, count int) []int {
 	return shares
 }
 
-func finalPoints(scoresByOrder, places [tile.MaxSeats]int, ruleset rules.Ruleset) [tile.MaxSeats]int {
+func finalPoints(
+	scoresByOrder, places [tile.MaxSeats]int, ruleset rules.Ruleset, table tile.Table,
+) [tile.MaxSeats]int {
+	seatCount := table.SeatCount()
 	var bonuses [tile.MaxSeats]int
-	for i, uma := range ruleset.Uma {
+	for i, uma := range ruleset.Uma[:seatCount] {
 		bonuses[i] = uma * tenthsPerPoint
 	}
 
-	bonuses[0] += (ruleset.TargetScore - ruleset.StartingScore) * tile.MaxSeats / scorePerTenth
+	bonuses[0] += (ruleset.TargetScore - ruleset.StartingScore) * seatCount / scorePerTenth
 	var points [tile.MaxSeats]int
-	for first := 0; first < tile.MaxSeats; {
+	for first := 0; first < seatCount; {
 		next := first + 1
-		for next < tile.MaxSeats && places[next] == places[first] {
+		for next < seatCount && places[next] == places[first] {
 			next++
 		}
 
@@ -222,7 +235,7 @@ func finalPoints(scoresByOrder, places [tile.MaxSeats]int, ruleset rules.Ruleset
 	}
 
 	if ruleset.RoundFinalPoints {
-		return roundedPoints(points)
+		return roundedPoints(points, table)
 	}
 
 	return points
@@ -237,10 +250,10 @@ func sum(values []int) int {
 	return total
 }
 
-func roundedPoints(points [tile.MaxSeats]int) [tile.MaxSeats]int {
-	total := sum(points[:])
+func roundedPoints(points [tile.MaxSeats]int, table tile.Table) [tile.MaxSeats]int {
+	total := sum(points[:table.SeatCount()])
 	rounded := points
-	for place := 1; place < tile.MaxSeats; place++ {
+	for place := 1; place < table.SeatCount(); place++ {
 		rounded[place] = roundedToWholePoint(points[place])
 		total -= rounded[place]
 	}

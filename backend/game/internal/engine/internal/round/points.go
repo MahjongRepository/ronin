@@ -35,10 +35,10 @@ func (p Points) RiichiSticks() int {
 }
 
 // Total returns the points of the scores and the riichi sticks together.
-func (p Points) Total() int {
+func (p Points) Total(table tile.Table) int {
 	total := p.riichiSticks * p.stickValue
-	for _, score := range p.scores {
-		total += score
+	for seat := range table.Seats() {
+		total += p.Score(seat)
 	}
 
 	return total

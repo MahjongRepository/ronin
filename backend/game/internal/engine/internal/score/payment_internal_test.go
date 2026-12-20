@@ -165,9 +165,9 @@ func TestPaymentOf_WhenHonbaAreOnTheTable_ShouldAddThemToEveryPayer(t *testing.T
 	} {
 		t.Run(fmt.Sprintf("%v honba %d", tc.value, tc.honba), func(t *testing.T) {
 			limit, payment := paymentOf(tc.value, tc.win, tc.seatWind, tc.honba, defaultRules())
-			if limit != tc.limit || payment != tc.payment || payment.Sum() != tc.sum {
+			if limit != tc.limit || payment != tc.payment || payment.Sum(3) != tc.sum {
 				t.Errorf("paymentOf(%v, honba %d) = %v, %+v (sum %d); want %v, %+v (sum %d)", tc.value, tc.honba, limit,
-					payment, payment.Sum(), tc.limit, tc.payment, tc.sum)
+					payment, payment.Sum(3), tc.limit, tc.payment, tc.sum)
 			}
 		})
 	}
@@ -220,12 +220,12 @@ func TestHonbaBonus_ShouldPay300PerHonbaOnRonAnd100PerPayerOnTsumo(t *testing.T)
 		{WinRon, 900}, {WinChankan, 900}, {WinHoutei, 900}, {WinTsumo, 300}, {WinRinshan, 300}, {WinHaitei, 300},
 	} {
 		t.Run(fmt.Sprint(tc.win), func(t *testing.T) {
-			if got := HonbaBonus(tc.win, 3, 300); got != tc.want {
+			if got := HonbaBonus(tc.win, 3, 300, 3); got != tc.want {
 				t.Errorf("HonbaBonus(%v, 3) = %d, want %d", tc.win, got, tc.want)
 			}
 		})
 	}
-	if got := HonbaBonus(WinRon, 0, 300); got != 0 {
+	if got := HonbaBonus(WinRon, 0, 300, 3); got != 0 {
 		t.Errorf("HonbaBonus(WinRon, 0, 300) = %d, want 0", got)
 	}
 }
@@ -240,7 +240,7 @@ func TestHonbaBonus_ShouldMatchWhatHonbaAddToAPayment(t *testing.T) {
 		t.Run(fmt.Sprintf("win %d seat %d", tc.win, tc.seatWind), func(t *testing.T) {
 			_, without := paymentOf(value, tc.win, tc.seatWind, 0, defaultRules())
 			_, with := paymentOf(value, tc.win, tc.seatWind, 2, defaultRules())
-			if got, want := with.Sum()-without.Sum(), tc.payers*HonbaBonus(tc.win, 2, defaultRules().HonbaValue); got != want {
+			if got, want := with.Sum(3)-without.Sum(3), tc.payers*HonbaBonus(tc.win, 2, defaultRules().HonbaValue, 3); got != want {
 				t.Errorf("2 honba add %d to a %v by %v, want %d", got, tc.win, tc.seatWind, want)
 			}
 		})

@@ -216,7 +216,7 @@ func (w winningHand) scoreValue(value play.Value, dora play.DoraCount) scored {
 		value:   value,
 		limit:   limit,
 		payment: payment,
-		total:   payment.Sum() + situation.RiichiSticks*w.input.rules.RiichiStickValue,
+		total:   payment.Sum(w.input.rules.Table.OpponentCount()) + situation.RiichiSticks*w.input.rules.RiichiStickValue,
 		dora:    dora,
 	}
 }

@@ -223,7 +223,7 @@ func compareWin(win Win, settled engine.SettledWin) []Mismatch {
 		add(CheckLimit, "limit = %d, want %d", got, win.Limit)
 	}
 
-	if got := value.Payment.Sum(); got != win.Points {
+	if got := value.Payment.Sum(play.RulesetTenhou.Table().OpponentCount()); got != win.Points {
 		add(CheckPoints, "points = %d, want %d", got, win.Points)
 	}
 

@@ -89,7 +89,7 @@ func yakumanLimit(count, fu int, yaku []play.YakuID, payment play.Payment) yakum
 		Value:   play.Yakuman{Count: count, Fu: play.Some(fu)},
 		Yaku:    yaku,
 		Payment: payment,
-		Total:   payment.Sum(),
+		Total:   payment.Sum(3),
 		Limit:   play.Some(play.LimitYakuman),
 	}
 }
@@ -434,7 +434,7 @@ func TestEstimateHandValue_WhenTenhou_ShouldKeepTheFuOfTheGivenWinTile(t *testin
 		{"9p", 30},
 	} {
 		t.Run(row.winTile, func(t *testing.T) {
-			got, err := yakumanEstimate(t, yakumanTenhouPinfuShape, row.winTile, nil, yakumanTenhou(), score.HandRules(rules.Tenhou()))
+			got, err := yakumanEstimate(t, yakumanTenhouPinfuShape, row.winTile, nil, yakumanTenhou(), score.HandRules(rules.Tenhou(), tile.FourPlayer))
 			want := play.Yakuman{Count: 1, Fu: play.Some(row.fu)}
 			if err != nil || got.Value != want {
 				t.Errorf("EstimateHandValue(%s on %s) = %v, %v, want %v",
