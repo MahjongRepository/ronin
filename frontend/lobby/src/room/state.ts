@@ -2,7 +2,12 @@ import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type MessageKey, formatList, t } from "@/i18n";
 import { type LobbySocket, type SocketStatus } from "@/lobby-socket";
-import { type TableSettings, isSameTable, readTableSettings } from "@/room/table-settings";
+import {
+    type TableSettings,
+    isSameTable,
+    readTableSettings,
+    savedTableStore,
+} from "@/room/table-settings";
 
 interface PlayerInfo {
     name: string;
@@ -97,6 +102,8 @@ interface RoomState {
     startPending: boolean;
     tab: RoomTab;
     table: TableSettings | null;
+    savedTable: TableSettings | null;
+    tableSavedTimer: ReturnType<typeof setTimeout> | null;
     shareAttempt: number;
     shareOutcome: ShareOutcome | null;
     shareOutcomeTimer: ReturnType<typeof setTimeout> | null;
@@ -128,6 +135,7 @@ function createRoomState(
         readyCleared: false,
         reconnectAttempts: 0,
         reconnecting: false,
+        savedTable: savedTableStore.load(),
         seatPicks: new Map(),
         shareAttempt: 0,
         shareOutcome: null,
@@ -137,6 +145,7 @@ function createRoomState(
         startPending: false,
         tab: "players",
         table,
+        tableSavedTimer: null,
         wide: window.matchMedia(WIDE_ROOM).matches,
     };
 }

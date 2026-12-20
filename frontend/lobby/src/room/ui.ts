@@ -523,6 +523,9 @@ function settingsTemplate(state: RoomState, actions: ActionCallbacks): TemplateR
         ? tableControlsTemplate(state.table, {
               change: actions.handleChangeSettings,
               enabled: canEditSeats(state),
+              justSaved: state.tableSavedTimer !== null,
+              save: actions.handleSaveTable,
+              saved: state.savedTable,
           })
         : tableSettingsTemplate(state.table);
 }

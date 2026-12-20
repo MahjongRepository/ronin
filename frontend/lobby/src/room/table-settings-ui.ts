@@ -4,9 +4,11 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { t } from "@/i18n";
 import {
     LIVE_DELAYS,
+    STANDARD_TABLE,
     TABLE_TIMERS,
     type TableSettings,
     hintsLabel,
+    isSameTable,
     liveDelayLabel,
     tableSummaryParts,
     timerLabel,
@@ -55,6 +57,9 @@ function tableSettingsTemplate(table: TableSettings | null): TemplateResult {
 interface TableEditing {
     readonly change: (change: Partial<TableSettings>) => void;
     readonly enabled: boolean;
+    readonly justSaved: boolean;
+    readonly save: () => void;
+    readonly saved: TableSettings | null;
 }
 
 interface TableOption {
@@ -72,10 +77,71 @@ function optionTemplate({ change, enabled }: TableEditing, option: TableOption):
     `;
 }
 
+interface TablePreset {
+    readonly label: string;
+    readonly set: TableSettings;
+}
+
+function presetTemplate(
+    table: TableSettings,
+    { change, enabled }: TableEditing,
+    { label, set }: TablePreset,
+): TemplateResult {
+    return html`
+        <button type="button" class="secondary table-preset"
+                aria-pressed=${isSameTable(table, set) ? "true" : "false"}
+                ?disabled=${!enabled}
+                @click=${() => change(set)}>${label}</button>
+    `;
+}
+
+function savePresetTemplate(
+    table: TableSettings,
+    { justSaved, save, saved }: TableEditing,
+): TemplateResult {
+    const label = t("table_settings.presets.save");
+    const unsaved = !isSameTable(table, saved ?? STANDARD_TABLE);
+    const confirmation = justSaved && !unsaved ? t("table_settings.presets.saved") : null;
+    return html`
+        ${
+            unsaved || confirmation !== null
+                ? html`
+                      <button type="button" class="secondary table-presets-save"
+                              aria-label=${label}
+                              data-saved=${unsaved ? "false" : "true"}
+                              @click=${save}>${confirmation ?? label}</button>
+                  `
+                : nothing
+        }
+        <span class="lobby-visually-hidden" role="status">${confirmation ?? nothing}</span>
+    `;
+}
+
+function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
+    const presets: TablePreset[] = [
+        { label: t("table_settings.presets.standard"), set: STANDARD_TABLE },
+    ];
+    if (editing.saved !== null) {
+        presets.push({ label: t("table_settings.presets.mine"), set: editing.saved });
+    }
+    const name = t("table_settings.presets");
+    return html`
+        <div class="settings__row table-presets" data-setting="presets" role="group" aria-label=${name}>
+            <span class="settings__name" aria-hidden="true">${name}</span>
+            <span class="table-presets-sets">
+                ${presets.map((preset) => presetTemplate(table, editing, preset))}
+            </span>
+            ${savePresetTemplate(table, editing)}
+            <span class="settings__hint">${t("table_settings.presets.hint")}</span>
+        </div>
+    `;
+}
+
 function tableControlsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
     const disabled = !editing.enabled;
     return html`
         <div class="settings table-settings">
+            ${SettingsGroup([presetsTemplate(table, editing)])}
             ${SettingsGroup([
                 ChoiceRow({
                     choices: TABLE_TIMERS.map((timer) =>

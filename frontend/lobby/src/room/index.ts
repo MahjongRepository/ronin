@@ -13,6 +13,7 @@ import {
     buildStatusHandler,
     cancelGameReopen,
     cancelShare,
+    cancelTableSaved,
     fetchRoomConfig,
     handleMessage,
     joinRoom,
@@ -140,6 +141,7 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         unmount: () => {
             disposed = true;
             cancelShare(state);
+            cancelTableSaved(state);
             cancelGameReopen(state);
             leaveOnPageExit(state);
             unbindPage();

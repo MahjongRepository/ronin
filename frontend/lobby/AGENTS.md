@@ -123,6 +123,10 @@ at once and draws the user's own seat as a preview. The preview is never room st
 the host's settings controls, disabled until the join, the server's `room_joined` replaces it whole, and a direct link,
 reload or missing config loads through the GET.
 
+The host's one saved set of table settings lives in this browser (`savedTableStore`, `room/table-settings.ts`), since a
+guest can host and has no account to keep it on. Only the create request applies it, so the new room's first paint
+already shows it; a change of host or a follow room never does.
+
 Every room opens on its Players view, for the creator too, and no socket message switches the view. Above 768px Players
 holds the seats beside the chat; at 768px or less the chat is a view of its own, so `room/state.ts` derives the shown
 view and the tab that carries the unread dot from the chosen tab and the width. A hidden view stays rendered at zero

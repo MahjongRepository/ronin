@@ -19,6 +19,7 @@ import {
 import { OCCUPANCY_TEXT, isOccupancyCode } from "@/occupancy-errors";
 import { handOverCreatedRoom } from "@/room/created-room";
 import { type BotLevel, type RoomConfig, parseRoomConfig } from "@/room/state";
+import { savedTableStore } from "@/room/table-settings";
 import {
     GAME_REOPEN_OFFER_MS,
     type GameStart,
@@ -78,7 +79,8 @@ interface NewRoom {
 type NewRoomAnswer = NewRoom | typeof MAINTENANCE_MODE | null;
 
 async function postNewRoom(): Promise<NewRoomAnswer> {
-    const result = await apiPost("/api/lobby/rooms", {});
+    const table = savedTableStore.load();
+    const result = await apiPost("/api/lobby/rooms", table === null ? {} : { table });
     if (!result.ok && result.error === MAINTENANCE_MODE) {
         return MAINTENANCE_MODE;
     }

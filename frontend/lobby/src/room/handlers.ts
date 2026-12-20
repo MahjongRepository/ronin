@@ -38,7 +38,12 @@ import {
     showTab,
     trackClearedReady,
 } from "@/room/state";
-import { type TableSettings, isSameTable, readTableSettings } from "@/room/table-settings";
+import {
+    type TableSettings,
+    isSameTable,
+    readTableSettings,
+    savedTableStore,
+} from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
 
 type RenderRoom = () => void;
@@ -53,6 +58,7 @@ interface ActionCallbacks {
     handleLeaveRoom: () => void;
     handlePickSeat: (seat: number, pick: SeatPick) => void;
     handleReopenGame: () => void;
+    handleSaveTable: () => void;
     handleSelectTab: (tab: RoomTab) => void;
     handleSendChat: (text: string) => boolean;
     handleShareRoom: (text: string) => void;
@@ -70,6 +76,7 @@ const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
 const SHARE_OUTCOME_MS = 2000;
+const TABLE_SAVED_MS = 2000;
 const LOBBY_PATH = "/";
 const ROOM_EXPIRED = "room_expired";
 const KICKED_FROM_ROOM = "kicked_from_room";
@@ -458,6 +465,27 @@ async function shareRoom(state: RoomState, render: RenderRoom, text: string): Pr
     render();
 }
 
+function cancelTableSaved(state: RoomState): void {
+    if (state.tableSavedTimer !== null) {
+        clearTimeout(state.tableSavedTimer);
+        state.tableSavedTimer = null;
+    }
+}
+
+function saveTable(state: RoomState, render: RenderRoom): void {
+    if (state.table === null) {
+        return;
+    }
+    cancelTableSaved(state);
+    savedTableStore.save(state.table);
+    state.savedTable = state.table;
+    state.tableSavedTimer = setTimeout(() => {
+        state.tableSavedTimer = null;
+        render();
+    }, TABLE_SAVED_MS);
+    render();
+}
+
 async function fetchRoomConfig(roomId: string): Promise<RoomConfigAnswer> {
     const result = await apiGet(`/api/lobby/rooms/${encodeURIComponent(roomId)}`);
     const answer = readRoomConfigAnswer(result);
@@ -526,6 +554,9 @@ function buildActionCallbacks(
                 window.location.replace(state.gameReopen.url);
             }
         },
+        handleSaveTable() {
+            saveTable(state, render);
+        },
         handleSelectTab(tab) {
             showTab(state, tab);
             render();
@@ -572,6 +603,7 @@ export {
     buildStatusHandler,
     cancelGameReopen,
     cancelShare,
+    cancelTableSaved,
     describeRoomError,
     fetchRoomConfig,
     handleMessage,

@@ -4,6 +4,7 @@ import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeCreatedRoom } from "@/room/created-room";
+import { type TableSettings, savedTableStore } from "@/room/table-settings";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -88,6 +89,7 @@ function listedNames(host: HTMLElement): string[] {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
     document.body.replaceChildren();
     takeCreatedRoom("");
 });
@@ -163,5 +165,16 @@ describe("createRoom", () => {
             },
             preview: { playerName: "Nanashi-1089" },
         });
+    });
+
+    it("sends the set of settings saved on this device with the next new table", () => {
+        const saved: TableSettings = { hints: false, live_delay_minutes: 0, timer: "3+5" };
+        savedTableStore.save(saved);
+        answerCreate();
+
+        mountLobby();
+
+        const request = vi.mocked(fetch).mock.calls[0]?.[1];
+        expect(JSON.parse(String(request?.body))).toEqual({ table: saved });
     });
 });

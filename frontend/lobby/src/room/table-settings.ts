@@ -1,3 +1,5 @@
+import { localStore } from "@ronin/shared/local-store";
+
 import { isRecord } from "@/api";
 import { t } from "@/i18n";
 
@@ -37,6 +39,12 @@ function isSameTable(left: TableSettings, right: TableSettings): boolean {
     );
 }
 
+const savedTableStore = localStore<TableSettings | null>(
+    "ronin.v2.table-settings",
+    readTableSettings,
+    null,
+);
+
 function timerLabel(timer: TableTimer): string {
     return t("table_settings.timer_value", { timer });
 }
@@ -65,6 +73,7 @@ export {
     isSameTable,
     liveDelayLabel,
     readTableSettings,
+    savedTableStore,
     tableSummaryParts,
     timerLabel,
 };
