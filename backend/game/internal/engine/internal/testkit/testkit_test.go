@@ -113,6 +113,17 @@ func TestStartWall_ShouldDealItsHandsAndStageDrawsDeadWallAndUra(t *testing.T) {
 	}
 }
 
+func TestStartWall_WhenAHandIsStagedOutsideTheTable_ShouldRefuseItsLayout(t *testing.T) {
+	var start testkit.StartWall
+	start.Hands[3] = ids(t, 108)
+
+	_, err := start.SanmaTiles(seat(t, 0))
+
+	if _, ok := errors.AsType[testkit.WallLayoutError](err); !ok {
+		t.Errorf("SanmaTiles error = %v, want a WallLayoutError", err)
+	}
+}
+
 func TestScript_WhenAnActionIsRefused_ShouldStopThereWithTheEarlierEvents(t *testing.T) {
 	g := notenGame(t)
 	drawn, _ := testkit.Drawn(g)

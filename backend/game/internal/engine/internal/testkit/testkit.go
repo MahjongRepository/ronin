@@ -138,6 +138,14 @@ func (w StartWall) layOut(tiles []tile.TileID, dealer tile.Seat, table tile.Tabl
 		}
 	}
 
+	for seat, held := range w.Hands {
+		if seat >= table.SeatCount() && len(held) > 0 {
+			return WallLayoutError{
+				Reason: "seat " + strconv.Itoa(seat) + " holds tiles outside the table of " + strconv.Itoa(table.SeatCount()),
+			}
+		}
+	}
+
 	placed := w.placedTiles()
 	for i, id := range placed {
 		if slices.Contains(placed[:i], id) {
