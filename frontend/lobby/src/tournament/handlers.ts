@@ -1,18 +1,22 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { type ApiResult, apiGet, apiPost } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
 import { type ChatEntry, type ChatLine } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
-import { type MessageKey, formatTime, reportI18nError, t } from "@/i18n";
+import { formatTime } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
+import {
+    TOURNAMENT_DELETED,
+    TOURNAMENT_FINISHED,
+    describeTournamentError,
+} from "@/tournament/errors";
 import { addPlayedGame, readPlayedGame, readPlayedGames } from "@/tournament/played-games";
 import {
     PAGE_ERROR,
-    TOURNAMENT_NOT_FOUND,
     type TournamentConfigAnswer,
     type TournamentState,
     createTournamentState,
@@ -42,41 +46,6 @@ const RECONNECT_FIRST_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 15_000;
 const MAX_RECONNECT_ATTEMPTS = 24;
 const RESUME_RECONNECT_AFTER_HIDDEN_MS = 20_000;
-
-const TOURNAMENT_DELETED = "tournament_deleted";
-const TOURNAMENT_FINISHED = "tournament_finished";
-
-const TOURNAMENT_ERROR_CODES = [
-    "rate_limited",
-    TOURNAMENT_NOT_FOUND,
-    TOURNAMENT_DELETED,
-    TOURNAMENT_FINISHED,
-    OCCUPANCY.REPLACED_BY_NEW_CONNECTION,
-    PAGE_ERROR.GAME_START_INVALID,
-    PAGE_ERROR.PAGE_SETUP_FAILED,
-] as const;
-
-type TournamentErrorCode = (typeof TOURNAMENT_ERROR_CODES)[number];
-
-function isTournamentErrorCode(code: unknown): code is TournamentErrorCode {
-    return TOURNAMENT_ERROR_CODES.some((known) => known === code);
-}
-
-function tournamentErrorKey(code: TournamentErrorCode): MessageKey {
-    return `tournament.error.${code}`;
-}
-
-function describeTournamentError(code: unknown): string {
-    if (isTournamentErrorCode(code)) {
-        return t(tournamentErrorKey(code));
-    }
-    reportI18nError(`tournament.error.${String(code)}`, "unknown tournament error code");
-    return t("tournament.error.unknown");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function readHistoryChat(entry: unknown): ChatEntry | null {
     if (!isRecord(entry) || typeof entry.time !== "number") {
@@ -432,11 +401,9 @@ function leaveDeleted(state: TournamentState, context: OwnerContext, result: Api
 
 export {
     RESUME_RECONNECT_AFTER_HIDDEN_MS,
-    TOURNAMENT_ERROR_CODES,
     buildMessageHandlers,
     buildStatusHandler,
     deleteTournament,
-    describeTournamentError,
     fetchTournamentConfig,
     finishTournament,
     handleMessage,

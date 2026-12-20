@@ -9,7 +9,7 @@ import {
 } from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { STANDARD_TABLE, savedTableStore } from "@/room/table-settings";
-import { renderRoom } from "@/room/ui";
+import { describeStartBlocker, renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
 const ROOM_URL = "https://ronin.example/rooms/r1";
@@ -681,5 +681,27 @@ describe("renderRoom bot seats", () => {
         ]);
         expect(seatLabels(guestView).slice(1)).toEqual(["Open seat", "Hard bot"]);
         expect(guestView.querySelectorAll(".room-player-list button")).toHaveLength(0);
+    });
+});
+
+describe("describeStartBlocker", () => {
+    test("names the seats nobody picked, then every guest who is not ready, ignoring the host and bots", () => {
+        const state = createRoomState();
+        state.players = [
+            { is_bot: false, is_owner: true, name: "host", ready: false },
+            { is_bot: false, is_owner: false, name: "dev2", ready: false },
+            { is_bot: true, is_owner: false, name: "Bot", ready: true },
+            { is_bot: false, is_owner: false, name: "dev3", ready: false },
+        ];
+        expect(describeStartBlocker(state)).toBe("1 seat open. Add a bot or wait for a player");
+
+        state.players = state.players.map((player) =>
+            player.is_bot ? { ...player, bot: "tsumogiri" } : player,
+        );
+        expect(describeStartBlocker(state)).toBe("Waiting for dev2 and dev3 to get ready.");
+
+        state.players = state.players.map((player) => ({ ...player, ready: true }));
+        state.canStart = true;
+        expect(describeStartBlocker(state)).toBeNull();
     });
 });

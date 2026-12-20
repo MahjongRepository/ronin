@@ -1,7 +1,7 @@
 import { localStore } from "@ronin/shared/local-store";
 
-import { isRecord } from "@/api";
-import { BOT_LEVELS, type BotPicks, ROOM_SEATS, isCount } from "@/room/state";
+import { isCount, isRecord } from "@/api";
+import { BOT_LEVELS, type BotPicks, ROOM_SEATS } from "@/room/state";
 import {
     STANDARD_TABLE,
     type TableSettings,

@@ -1,3 +1,5 @@
+import { isCount, isRecord } from "@/api";
+
 export interface TournamentRow {
     readonly createdAt: Date;
     readonly finished: number;
@@ -23,14 +25,6 @@ export interface TournamentsState {
 
 export function createTournamentsState(): TournamentsState {
     return { createFailed: false, creating: false, lists: null, loadFailed: false };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
-}
-
-function isCount(value: unknown): value is number {
-    return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function parseTournamentRow(value: unknown): TournamentRow | null {

@@ -4,7 +4,7 @@ import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLate
 import { currentGameRowsTemplate } from "@/current-games";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
-import { describeTournamentError } from "@/tournament/handlers";
+import { describeTournamentError } from "@/tournament/errors";
 import { playedGamesTemplate } from "@/tournament/played-games";
 import {
     PAGE_ERROR,

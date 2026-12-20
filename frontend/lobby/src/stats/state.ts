@@ -1,4 +1,4 @@
-import { isRecord } from "@/api";
+import { isCount, isRecord } from "@/api";
 
 const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
@@ -341,10 +341,6 @@ export function statsFigures(category: StatsCategory): StatsFigures {
         wins,
         yakumanWins,
     };
-}
-
-function isCount(value: unknown): value is number {
-    return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
 function parseCount(value: unknown): number | null {

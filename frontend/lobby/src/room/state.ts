@@ -1,6 +1,5 @@
-import { type ApiResult, isRecord } from "@/api";
+import { type ApiResult, isCount, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
-import { type MessageKey, formatList, t } from "@/i18n";
 import { type LobbySocket, type SocketStatus, readString } from "@/lobby-socket";
 import {
     type TableSettings,
@@ -316,10 +315,6 @@ function canSendStart(state: RoomState): boolean {
     return state.canStart && state.unconfirmedBots.size === 0 && countUnpickedSeats(state) === 0;
 }
 
-function isCount(value: unknown): value is number {
-    return typeof value === "number" && Number.isInteger(value) && value >= 0;
-}
-
 function readBotCounts(data: unknown): BotCounts {
     const counts: BotCounts = { hard: 0, medium: 0 };
     if (!isRecord(data)) {
@@ -332,43 +327,6 @@ function readBotCounts(data: unknown): BotCounts {
         }
     }
     return counts;
-}
-
-const SHORT_BOTS_BLOCKER = {
-    hard: "room.start_blocker.hard_short",
-    medium: "room.start_blocker.medium_short",
-} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
-
-function describeWaitingFor(state: RoomState): string | null {
-    if (state.canStart) {
-        return null;
-    }
-    const waitingFor = state.players
-        .filter((player) => !player.is_bot && !player.is_owner && !player.ready)
-        .map((player) => player.name);
-    return waitingFor.length === 0
-        ? null
-        : t("room.waiting_for", { names: formatList(waitingFor) });
-}
-
-function describeOpenSeats(state: RoomState): string | null {
-    const open = countUnpickedSeats(state);
-    return open === 0 ? null : t("room.start_blocker.seats_open", { count: open });
-}
-
-function describeShortage(state: RoomState): string | null {
-    const level = findShortLevel(state);
-    if (level === undefined) {
-        return null;
-    }
-    return t(SHORT_BOTS_BLOCKER[level], {
-        count: countPicks(state, level),
-        free: state.botsAvailable[level],
-    });
-}
-
-function describeStartBlocker(state: RoomState): string | null {
-    return describeOpenSeats(state) ?? describeWaitingFor(state) ?? describeShortage(state);
 }
 
 function parseRoomConfig(data: unknown): RoomConfig | null {
@@ -462,8 +420,8 @@ export {
     countFreeBots,
     countPicks,
     countSeated,
+    countUnpickedSeats,
     createRoomState,
-    describeStartBlocker,
     dropConfirmedBots,
     dropGoneKickCandidate,
     findShortLevel,
@@ -476,7 +434,6 @@ export {
     isConnectionLost,
     isWaitingForSeat,
     mayRejoinWithinASecond,
-    isCount,
     isMe,
     isSeated,
     offersBots,

@@ -1,11 +1,13 @@
 import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
-import { type MessageKey, t } from "@/i18n";
+import { type MessageKey, formatList, t } from "@/i18n";
 import { OCCUPANCY } from "@/occupancy-errors";
-import { type ActionCallbacks, describeRoomError } from "@/room/handlers";
+import { describeRoomError } from "@/room/errors";
+import { type ActionCallbacks } from "@/room/handlers";
 import {
     BOT_LEVELS,
+    type BotLevel,
     PAGE_ERROR,
     type PageError,
     type PlayerInfo,
@@ -21,8 +23,9 @@ import {
     canEditSeats,
     canSendStart,
     countFreeBots,
+    countPicks,
     countSeated,
-    describeStartBlocker,
+    countUnpickedSeats,
     findShortLevel,
     getChatTab,
     getMyReadyState,
@@ -60,6 +63,11 @@ const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
     copied: "room.share.copied",
     failed: "room.share.failed",
 };
+
+const SHORT_BOTS_BLOCKER = {
+    hard: "room.start_blocker.hard_short",
+    medium: "room.start_blocker.medium_short",
+} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
 
 const WIDE_TABS: readonly RoomTab[] = ["players", "settings"];
 const NARROW_TABS: readonly RoomTab[] = ["players", "chat", "settings"];
@@ -421,6 +429,38 @@ function startFailureTemplate({ startFailure }: RoomState): TemplateResult | typ
         : html`<p class="room-start-failure" role="alert">${describeRoomError(startFailure)}</p>`;
 }
 
+function describeWaitingFor(state: RoomState): string | null {
+    if (state.canStart) {
+        return null;
+    }
+    const waitingFor = state.players
+        .filter((player) => !player.is_bot && !player.is_owner && !player.ready)
+        .map((player) => player.name);
+    return waitingFor.length === 0
+        ? null
+        : t("room.waiting_for", { names: formatList(waitingFor) });
+}
+
+function describeOpenSeats(state: RoomState): string | null {
+    const open = countUnpickedSeats(state);
+    return open === 0 ? null : t("room.start_blocker.seats_open", { count: open });
+}
+
+function describeShortage(state: RoomState): string | null {
+    const level = findShortLevel(state);
+    if (level === undefined) {
+        return null;
+    }
+    return t(SHORT_BOTS_BLOCKER[level], {
+        count: countPicks(state, level),
+        free: state.botsAvailable[level],
+    });
+}
+
+function describeStartBlocker(state: RoomState): string | null {
+    return describeOpenSeats(state) ?? describeWaitingFor(state) ?? describeShortage(state);
+}
+
 function describeAction(state: RoomState): string | null {
     if (isWaitingForSeat(state)) {
         return state.reconnecting ? t("room.hint.reconnecting") : t("room.hint.connecting");
@@ -675,5 +715,5 @@ function renderRoom(page: RoomPage): void {
     scrollChatToLatest(container, state.chatMessages.length);
 }
 
-export { renderRoom };
+export { describeStartBlocker, renderRoom };
 export type { RoomPage };

@@ -1,3 +1,4 @@
+import { isCount, isRecord } from "@/api";
 import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
@@ -98,14 +99,6 @@ export function needsCharacter(account: LobbyAccount): boolean {
 
 export function noticeFromUrl(url: URL): MessageKey | null {
     return LOBBY_NOTICES.get(url.searchParams.get("notice") ?? "") ?? null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
-}
-
-function isCount(value: unknown): value is number {
-    return Number.isInteger(value) && Number(value) >= 0;
 }
 
 function parsePlayer(value: unknown): LobbyPlayer | null {
