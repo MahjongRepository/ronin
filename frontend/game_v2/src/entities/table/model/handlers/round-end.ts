@@ -35,7 +35,7 @@ function settleScores(players: readonly PlayerState[], event: RoundEndEvent): Pl
  */
 export interface RoundEndContext {
     readonly riichiStickValue: number | null;
-    readonly players: readonly Pick<PlayerState, "seat" | "melds">[];
+    readonly players: readonly Pick<PlayerState, "seat" | "melds" | "norths">[];
 }
 
 interface WinnerSource {
@@ -147,38 +147,49 @@ function resultDraw(event: RoundEndEvent): DrawResult | null {
     }
 }
 
-/** Whether a ron robbed a kan: its won tile lies in a kan of the loser's, declared before the ron. */
-function robsKan(event: RonRoundEnd, context: RoundEndContext): boolean {
+function robbery(
+    event: RonRoundEnd,
+    context: RoundEndContext,
+): Pick<RonDetail, "kanRobbed" | "nukiRobbed"> {
     const loser = context.players.find((player) => player.seat === event.loserSeat);
     if (loser === undefined) {
         throw new DesyncError(`The ron's loser, seat ${event.loserSeat}, is not at the table`);
     }
-    return loser.melds.some(
-        (meld) =>
-            (meld.meldType === "added_kan" || meld.meldType === "closed_kan") &&
-            meld.tileIds.includes(event.winningTile),
-    );
+    return {
+        kanRobbed: loser.melds.some(
+            (meld) =>
+                (meld.meldType === "added_kan" || meld.meldType === "closed_kan") &&
+                meld.tileIds.includes(event.winningTile),
+        ),
+        nukiRobbed: loser.norths.includes(event.winningTile),
+    };
 }
 
 interface RonDetail {
     readonly loserSeat: number | null;
     readonly headBumpedSeats: readonly number[];
     readonly kanRobbed: boolean;
+    readonly nukiRobbed: boolean;
 }
 
 function ronDetail(event: RoundEndEvent, context: RoundEndContext): RonDetail {
     switch (event.resultType) {
         case ROUND_RESULT_TYPE.RON: {
             return {
+                ...robbery(event, context),
                 headBumpedSeats: event.headBumpedSeats,
-                kanRobbed: robsKan(event, context),
                 loserSeat: event.loserSeat,
             };
         }
         case ROUND_RESULT_TYPE.TSUMO:
         case ROUND_RESULT_TYPE.EXHAUSTIVE_DRAW:
         case ROUND_RESULT_TYPE.ABORTIVE_DRAW: {
-            return { headBumpedSeats: NO_SEATS, kanRobbed: false, loserSeat: null };
+            return {
+                headBumpedSeats: NO_SEATS,
+                kanRobbed: false,
+                loserSeat: null,
+                nukiRobbed: false,
+            };
         }
         default: {
             return assertNever(event);

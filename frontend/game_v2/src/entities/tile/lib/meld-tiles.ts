@@ -1,3 +1,4 @@
+import { FOUR_PLAYER, type GameMode } from "@/shared/game-mode";
 import { type MeldType, seatDistance, tileType } from "@/shared/protocol";
 
 import { RED_FIVES, type TileFace, tile136toString } from "./tile-utils";
@@ -38,14 +39,24 @@ export type MeldTile =
           readonly topId?: number;
       };
 
-/**
- * The slot of the sideways tile among `slotCount`, turned toward the seat it came from. Play runs to the caller's
- * right, so the feeder's distance from the caller is 1 for shimocha (right: the last slot), 2 for toimen (the middle:
- * slot 1, also of a four-tile kan) and 3 for kamicha (left: the first slot).
- */
-function sidewaysPosition(callerSeat: number, fromSeat: number, slotCount: number): number {
-    const distance = seatDistance(callerSeat, fromSeat);
-    return distance === 1 ? slotCount - 1 : 3 - distance;
+interface SidewaysSource {
+    readonly callerSeat: number;
+    readonly fromSeat: number;
+    readonly mode: GameMode;
+}
+
+function sidewaysPosition(
+    { callerSeat, fromSeat, mode }: SidewaysSource,
+    slotCount: number,
+): number {
+    const distance = seatDistance(callerSeat, fromSeat, mode);
+    const kamichaDistance = mode.seatCount - 1;
+    return distance === 1 ? slotCount - 1 : kamichaDistance - distance;
+}
+
+interface LaidIn {
+    readonly hasAkadora: boolean;
+    readonly mode: GameMode;
 }
 
 /** A chi is always fed by kamicha: its called tile sideways at the left, the other two in order after it. */
@@ -67,11 +78,18 @@ function chiTiles(input: MeldInput, hasAkadora: boolean): MeldTile[] {
     ];
 }
 
-function openMeldTiles(input: MeldInput, tileCount: number, hasAkadora: boolean): MeldTile[] {
+function openMeldTiles(
+    input: MeldInput,
+    tileCount: number,
+    { hasAkadora, mode }: LaidIn,
+): MeldTile[] {
     if (input.fromSeat === null || input.calledTileId === null) {
         throw new Error(`fromSeat and calledTileId are required for ${input.meldType}`);
     }
-    const pos = sidewaysPosition(input.callerSeat, input.fromSeat, tileCount);
+    const pos = sidewaysPosition(
+        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, mode },
+        tileCount,
+    );
     const calledId = input.calledTileId;
     const otherTiles = input.tileIds.filter((id) => id !== calledId);
     let otherIdx = 0;
@@ -96,12 +114,15 @@ function closedKanTiles(input: MeldInput, hasAkadora: boolean): MeldTile[] {
 
 function addedKanTiles(
     input: MeldInput & { readonly meldType: "added_kan" },
-    hasAkadora: boolean,
+    { hasAkadora, mode }: LaidIn,
 ): MeldTile[] {
     if (input.fromSeat === null || input.calledTileId === null) {
         throw new Error("fromSeat and calledTileId are required for added_kan");
     }
-    const pos = sidewaysPosition(input.callerSeat, input.fromSeat, 3);
+    const pos = sidewaysPosition(
+        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, mode },
+        3,
+    );
     const calledId = input.calledTileId;
     const addedId = input.addedTileId;
     const otherTiles = input.tileIds.filter((id) => id !== addedId && id !== calledId);
@@ -124,22 +145,27 @@ function toUprightTile(tileId: number, hasAkadora: boolean): MeldTile {
 }
 
 /** The tiles a meld is laid as, left to right. */
-export function meldTiles(input: MeldInput, hasAkadora = true): MeldTile[] {
+export function meldTiles(
+    input: MeldInput,
+    hasAkadora = true,
+    mode: GameMode = FOUR_PLAYER,
+): MeldTile[] {
+    const laidIn = { hasAkadora, mode };
     switch (input.meldType) {
         case "chi": {
             return chiTiles(input, hasAkadora);
         }
         case "pon": {
-            return openMeldTiles(input, 3, hasAkadora);
+            return openMeldTiles(input, 3, laidIn);
         }
         case "open_kan": {
-            return openMeldTiles(input, 4, hasAkadora);
+            return openMeldTiles(input, 4, laidIn);
         }
         case "closed_kan": {
             return closedKanTiles(input, hasAkadora);
         }
         case "added_kan": {
-            return addedKanTiles(input, hasAkadora);
+            return addedKanTiles(input, laidIn);
         }
     }
 }

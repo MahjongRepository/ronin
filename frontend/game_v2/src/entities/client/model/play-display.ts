@@ -191,7 +191,6 @@ export interface PlayDisplay {
     readonly switchNames: boolean;
     /** The result panel's controls while the viewer has a round result to confirm or waits on one; else null. */
     readonly result: ResultControls | null;
-    /** The server keeps the game's replay: false for a solo game, one player against three AI seats. */
     readonly replayKept: boolean;
     /** The opening screen's controls while it shows; else null. */
     readonly opening: OpeningControls | null;
@@ -275,7 +274,7 @@ function chankanSource(
     );
     return meld === -1
         ? null
-        : { meld, position: seatDistance(state.viewerSeat, decision.fromSeat) };
+        : { meld, position: seatDistance(state.viewerSeat, decision.fromSeat, table.mode) };
 }
 
 function viewerBoard(
@@ -372,13 +371,13 @@ function openingControls(state: LiveClient): OpeningControls | null {
 
 /** The live calls as the viewer's board shows them, keyed by the move that produced them. */
 function liveCallouts(state: LiveClient): BoardCallouts | null {
-    const { calls, viewerSeat } = state;
+    const { calls, table, viewerSeat } = state;
     if (calls === null || viewerSeat === null) {
         return null;
     }
     return {
         announced: true,
-        items: boardCallouts(calls.calls, viewerSeat),
+        items: boardCallouts(calls.calls, viewerSeat, table.mode),
         key: calls,
     };
 }
@@ -388,8 +387,10 @@ function liveCallouts(state: LiveClient): BoardCallouts | null {
  * player keeps stickers off.
  */
 function liveStickers(state: LiveClient, { stickersOn }: PlayUi): BoardStickers {
-    const { stickers, viewerSeat } = state;
-    return viewerSeat === null || !stickersOn ? [] : boardStickers(stickers, viewerSeat);
+    const { stickers, table, viewerSeat } = state;
+    return viewerSeat === null || !stickersOn
+        ? []
+        : boardStickers(stickers, viewerSeat, table.mode);
 }
 
 /**
@@ -409,7 +410,7 @@ function stickerMutes(
         .map(({ seat }) => ({
             muted: stickerMutedSeats.includes(seat),
             open: plateMenu === seat,
-            position: SEAT_POSITIONS[seatDistance(viewerSeat, seat)],
+            position: SEAT_POSITIONS[seatDistance(viewerSeat, seat, table.mode)],
             seat,
         }));
 }
@@ -682,10 +683,9 @@ function openWaitIdOf(state: LiveClient): number | null {
     return decision === null || decision.status.kind === "submitted" ? null : decision.waitId;
 }
 
-const SOLO_GAME_AI_SEATS = 3;
-
 function keepsReplay(table: LiveClient["table"]): boolean {
-    return table.players.filter((player) => player.isAiPlayer).length < SOLO_GAME_AI_SEATS;
+    const soloGameAiSeats = table.mode.seatCount - 1;
+    return table.players.filter((player) => player.isAiPlayer).length < soloGameAiSeats;
 }
 
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {

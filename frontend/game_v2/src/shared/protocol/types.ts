@@ -11,6 +11,7 @@ import {
     type gameEndSchema,
     type gameStartedSchema,
     type meldSchema,
+    type nukiSchema,
     type paoAssignedSchema,
     type riichiDeclaredSchema,
     type roundStartedSchema,
@@ -29,6 +30,7 @@ export type DiscardEvent = z.output<typeof discardSchema>;
 export type MeldEvent = z.output<typeof meldSchema>;
 /** A meld on another seat's tile, which names that seat and tile: every meld but a closed kan. */
 export type ClaimedMeldEvent = Exclude<MeldEvent, { meldType: "closed_kan" }>;
+export type NukiEvent = z.output<typeof nukiSchema>;
 export type RiichiDeclaredEvent = z.output<typeof riichiDeclaredSchema>;
 export type DoraRevealedEvent = z.output<typeof doraRevealedSchema>;
 export type PaoAssignedEvent = z.output<typeof paoAssignedSchema>;
@@ -45,6 +47,7 @@ export type {
     CallPromptEvent,
     ChankanPromptEvent,
     MeldPromptEvent,
+    NukiPromptEvent,
     RonPromptEvent,
 } from "./schemas/call-prompt";
 

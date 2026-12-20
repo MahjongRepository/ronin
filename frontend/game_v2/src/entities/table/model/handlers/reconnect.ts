@@ -1,3 +1,4 @@
+import { requireEntryPerSeat } from "@/entities/table/model/helpers";
 import { createInitialPlayerState } from "@/entities/table/model/initial-state";
 import {
     type DiscardRecord,
@@ -49,6 +50,7 @@ function snapshotPlayer(
         discards: snapshotDiscards(seatState, claimed),
         isRiichi: seatState.isRiichi,
         melds: seatState.melds,
+        norths: seatState.norths,
         tiles: isViewer ? snapshot.myTiles : [],
     };
 }
@@ -81,6 +83,7 @@ export function applyGameReconnected(
         honbaSticks: snapshot.honbaSticks,
         inStep: true,
         lastDiscardSeat: snapshot.latestDiscardSeat,
+        mode: snapshot.mode,
         options: snapshot.options,
         phase: roundResult === null ? "in_round" : "round_ended",
         players: snapshot.players.map((info) => snapshotPlayer(snapshot, info.seat, claimed)),
@@ -97,6 +100,7 @@ export function applyGameReconnected(
     if (roundResult === null) {
         return rebuilt;
     }
+    requireEntryPerSeat(roundResult, snapshot.mode);
     return revealHands(
         { ...rebuilt, roundEndResult: extractRoundEndResult(roundResult, rebuilt) },
         roundResult,

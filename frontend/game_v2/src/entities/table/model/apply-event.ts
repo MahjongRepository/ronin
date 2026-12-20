@@ -13,9 +13,16 @@ import {
 
 import { DesyncError } from "./desync-error";
 import { applyMeld } from "./handlers/meld";
+import { applyNuki } from "./handlers/nuki";
 import { applyGameReconnected } from "./handlers/reconnect";
 import { applyRoundEnd } from "./handlers/round-end";
-import { passTileOpenToRon, requirePlayer, takeFromHand, updatePlayer } from "./helpers";
+import {
+    passTileOpenToRon,
+    requireEntryPerSeat,
+    requirePlayer,
+    takeFromHand,
+    updatePlayer,
+} from "./helpers";
 import { createInitialPlayerState } from "./initial-state";
 import { type GamePhase, type PlayerState, type TableEvent, type TableState } from "./types";
 
@@ -37,6 +44,7 @@ function applyGameStarted(state: TableState, event: GameStartedEvent): TableStat
         gameId: event.gameId,
         gameType: event.gameType,
         hasAkadora: event.hasAkadora,
+        mode: event.mode,
         options: event.options,
         phase: "pre_game",
         players,
@@ -81,6 +89,7 @@ function applyRoundStarted(state: TableState, event: RoundStartedEvent): TableSt
         hasMissedWin: false,
         isRiichi: false,
         melds: [],
+        norths: [],
         passedKinds: [],
         score: dealtScore(event, p.seat),
     }));
@@ -267,6 +276,7 @@ const PHASES_TAKING: Readonly<Record<TableEvent["type"], readonly OrderPhase[]>>
     human_return: ANY_PHASE,
     lost_step: ANY_PHASE,
     meld: IN_ROUND,
+    nuki: IN_ROUND,
     pao_assigned: IN_ROUND,
     riichi_declared: IN_ROUND,
     round_end: ["in_round", "out_of_step"],
@@ -280,16 +290,23 @@ function orderPhase(state: TableState): OrderPhase {
     return state.phase === "pre_game" && state.players.length === 0 ? "unseated" : state.phase;
 }
 
+function requireTakeable(state: TableState, event: TableEvent): void {
+    const phase = orderPhase(state);
+    if (!PHASES_TAKING[event.type].includes(phase)) {
+        throw new DesyncError(`A ${event.type} event reached a table in phase ${phase}`);
+    }
+    if (state.inStep) {
+        requireEntryPerSeat(event, state.mode);
+    }
+}
+
 /**
  * The table transition: the next table after one event, never changing the one it was given. An event outside the
  * phases that take it (`PHASES_TAKING`) throws a `DesyncError`, as do the draw, discard and meld
  * handlers on an impossible state (a missing tile, player or caller).
  */
 export function applyEvent(state: TableState, event: TableEvent): TableState {
-    const phase = orderPhase(state);
-    if (!PHASES_TAKING[event.type].includes(phase)) {
-        throw new DesyncError(`A ${event.type} event reached a table in phase ${phase}`);
-    }
+    requireTakeable(state, event);
     switch (event.type) {
         case "game_started": {
             return applyGameStarted(state, event);
@@ -308,6 +325,9 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
         }
         case "meld": {
             return applyMeld(state, event);
+        }
+        case "nuki": {
+            return applyNuki(state, event);
         }
         case "pao_assigned": {
             return state;

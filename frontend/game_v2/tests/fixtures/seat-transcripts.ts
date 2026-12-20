@@ -33,7 +33,14 @@ export function scenarioFromTranscript(transcript: SeatTranscript): GeneratedSce
 }
 
 export function loadSeatScenario(name: string): GeneratedScenario {
-    const raw = SEAT_TRANSCRIPTS.get(name);
+    return loadScenarioFrom(SEAT_TRANSCRIPTS, name);
+}
+
+export function loadScenarioFrom(
+    transcripts: ReadonlyMap<string, unknown>,
+    name: string,
+): GeneratedScenario {
+    const raw = transcripts.get(name);
     if (raw === undefined) {
         throw new Error(`No seat transcript named ${name}`);
     }

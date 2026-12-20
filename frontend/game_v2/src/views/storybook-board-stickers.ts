@@ -12,6 +12,7 @@ import {
     characterStickerFaces,
 } from "@/entities/table";
 import { type Clock } from "@/shared/clock";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 
 /** The character the board storybook's viewer plays, whose set its sticker button offers. */
 const VIEWER_CHARACTER: CharacterId = 1;
@@ -68,7 +69,7 @@ function storyBoardStickers(held: boolean, { muted, sent }: StoryStickers): Boar
     const kept = (held ? HELD_STICKERS : []).filter(
         (card) => (own.length === 0 || card.seat !== 0) && !muted.includes(card.seat),
     );
-    return boardStickers([...kept, ...own], 0);
+    return boardStickers([...kept, ...own], 0, FOUR_PLAYER);
 }
 
 interface StoryStickerHandlers {

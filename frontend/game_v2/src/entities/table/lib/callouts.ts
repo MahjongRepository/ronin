@@ -5,6 +5,7 @@ import {
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import { type TableEvent, type TableState } from "@/entities/table/model/types";
+import { type GameMode } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
 import {
     ABORTIVE_DRAW_TYPE,
@@ -99,6 +100,7 @@ export function eventCalls(event: TableEvent, after: TableState): readonly Call[
         case "round_started":
         case "draw":
         case "draw_notice":
+        case "nuki":
         case "game_end": {
             return NO_CALLS;
         }
@@ -109,10 +111,14 @@ export function eventCalls(event: TableEvent, after: TableState): readonly Call[
 }
 
 /** The calls as the board shows them, each at its seat's position from the seat at the bottom. */
-export function boardCallouts(calls: readonly Call[], bottomSeat: number): BoardCallout[] {
+export function boardCallouts(
+    calls: readonly Call[],
+    bottomSeat: number,
+    mode: GameMode,
+): BoardCallout[] {
     return calls.map(({ kind, seat }) => ({
         kind,
         label: t(CALLOUT_LABELS[kind]),
-        position: SEAT_POSITIONS[seatDistance(bottomSeat, seat)],
+        position: SEAT_POSITIONS[seatDistance(bottomSeat, seat, mode)],
     }));
 }

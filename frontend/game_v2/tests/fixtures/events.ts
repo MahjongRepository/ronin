@@ -1,5 +1,6 @@
 import { DEFAULT_CHARACTER } from "@ronin/shared/characters";
 
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import {
     type ClaimedMeldEvent,
     type DiscardEvent,
@@ -47,6 +48,7 @@ export function makeGameStartedEvent(overrides: Partial<GameStartedEvent> = {}):
         gameId: "test-game-1",
         gameType: GAME_TYPE.HANCHAN,
         hasAkadora: true,
+        mode: FOUR_PLAYER,
         options: null,
         players: [
             {

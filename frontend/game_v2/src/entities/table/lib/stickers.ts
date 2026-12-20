@@ -1,6 +1,7 @@
 import { type CharacterId, characterName, characterStickers } from "@ronin/shared/characters";
 
 import { type BoardSticker, SEAT_POSITIONS } from "@/entities/table/model/board-types";
+import { type GameMode } from "@/shared/game-mode";
 import { isMessageKey, t } from "@/shared/i18n";
 import { seatDistance } from "@/shared/protocol";
 
@@ -67,7 +68,7 @@ export function characterStickerFaces(character: CharacterId): StickerFace[] {
         .filter((shown) => shown !== null);
 }
 
-function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | null {
+function boardSticker(sent: SeatSticker, bottomSeat: number, mode: GameMode): BoardSticker | null {
     const { at, character, lateMs, seat, sticker } = sent;
     const shown = stickerFace(character, sticker);
     if (shown === null) {
@@ -79,7 +80,7 @@ function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | nul
         key: `${seat}-${at}`,
         label: shown.label,
         lateMs,
-        position: SEAT_POSITIONS[seatDistance(bottomSeat, seat)],
+        position: SEAT_POSITIONS[seatDistance(bottomSeat, seat, mode)],
     };
 }
 
@@ -87,6 +88,9 @@ function boardSticker(sent: SeatSticker, bottomSeat: number): BoardSticker | nul
 export function boardStickers(
     stickers: readonly SeatSticker[],
     bottomSeat: number,
+    mode: GameMode,
 ): BoardSticker[] {
-    return stickers.map((sent) => boardSticker(sent, bottomSeat)).filter((shown) => shown !== null);
+    return stickers
+        .map((sent) => boardSticker(sent, bottomSeat, mode))
+        .filter((shown) => shown !== null);
 }

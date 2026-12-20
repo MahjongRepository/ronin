@@ -12,6 +12,7 @@ import {
     extractRoundEndResult,
     roundEndDisplay,
 } from "@/entities/table";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import { type PaoLiability } from "@/shared/protocol";
 import { PAO_SHARE } from "@/shared/protocol/constants";
 
@@ -91,6 +92,7 @@ function headBumpNotes(headBumpedSeats: number[]): readonly string[] {
         firstDealerSeat: 0,
         honbaSticks: 0,
         inStep: true,
+        mode: FOUR_PLAYER,
         players,
         result,
         roundInWind: 1,

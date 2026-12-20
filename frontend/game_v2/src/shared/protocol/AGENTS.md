@@ -20,6 +20,11 @@ in that file).
   - A malformed, duplicate or replay-only key fails decoding before the message reaches its consumer.
 - A schema requires what its consumer needs and does not default it: a defaulted field lets the table drift silently,
   while a failed parse forces a resync. The reconnect snapshot follows the same rule, so a partial one fails.
+- A parser knows no table, so a list or score map of every seat parses for the seats of any game mode, 0 to 2 or 0 to 3.
+  Only the game start and the snapshot name their mode (`WIRE_KEY.GAME_MODE`, absent for four players) and are held to its
+  seats; the table checks every later event. `shared/game-mode`'s `gameModeOf` and `gameModeOfStoredType` are the only
+  places a wire value or a stored game type becomes a mode, and an unknown wire value fails the parse.
+- Turn order is the mode's (`seatDistance`), while the packed values (`decoders/`) count four seats in every mode.
 - Live and recorded parsing stay distinct. A field the live socket stamps for its recipient is required live and
   null in a replay; a new one joins `liveStamps` (`schemas/message.ts`). A replay's aka-dora flag is read from its
   recorded game start, which the live parse does not carry. Its compact rules reference stays opaque to the browser:

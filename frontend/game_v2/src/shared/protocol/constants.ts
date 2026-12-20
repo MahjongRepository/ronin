@@ -2,11 +2,11 @@
 
 export const NUM_TILES = 136;
 export const NUM_TILE_TYPES = 34;
-export const NUM_PLAYERS = 4;
+export const MAX_SEATS = 4;
 export const WIRE_SCORE_DIVISOR = 100;
 /** A standing's final score crosses the wire in tenths of a point: 523 for +52.3. */
 export const WIRE_FINAL_SCORE_DIVISOR = 10;
-export const SEAT_TILE_SPACE = 544; // NUM_PLAYERS * NUM_TILES
+export const SEAT_TILE_SPACE = MAX_SEATS * NUM_TILES;
 export const NUM_DISCARD_FLAGS = 4;
 
 export const EVENT_TYPE = {
@@ -20,6 +20,7 @@ export const EVENT_TYPE = {
     GAME_END: 10,
     GAME_STARTED: 8,
     MELD: 0,
+    NUKI: 15,
     PAO_ASSIGNED: 14,
     RIICHI_DECLARED: 5,
     ROUND_END: 4,
@@ -69,8 +70,6 @@ export const CLIENT_MESSAGE_TYPE = {
 
 export type ClientMessageType = (typeof CLIENT_MESSAGE_TYPE)[keyof typeof CLIENT_MESSAGE_TYPE];
 
-// --- Game actions (integer `a` field, 0-9) ---
-
 export const GAME_ACTION = {
     CALL_CHI: 5,
     CALL_KAN: 6,
@@ -81,6 +80,7 @@ export const GAME_ACTION = {
     DECLARE_RIICHI: 1,
     DECLARE_TSUMO: 2,
     DISCARD: 0,
+    NUKI: 10,
     PASS: 8,
 } as const;
 
@@ -107,6 +107,7 @@ export const PLAYER_ACTION = {
     DISCARD: 0,
     KAN: 3,
     KYUUSHU: 5,
+    NUKI: 6,
     RIICHI: 1,
     TSUMO: 2,
 } as const;
@@ -118,6 +119,7 @@ export type PlayerAction = (typeof PLAYER_ACTION)[keyof typeof PLAYER_ACTION];
 export const CALL_TYPE = {
     CHANKAN: 2,
     MELD: 1,
+    NUKI: 3,
     RON: 0,
 } as const;
 

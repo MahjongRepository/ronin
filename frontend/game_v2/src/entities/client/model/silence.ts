@@ -1,4 +1,4 @@
-import { NUM_PLAYERS, type TimerSettings } from "@/shared/protocol";
+import { MAX_SEATS, type TimerSettings } from "@/shared/protocol";
 import { DEFAULT_SERVER_SILENCE_LIMIT_MS } from "@/shared/websocket";
 
 import { type LiveClient } from "./types";
@@ -11,7 +11,7 @@ const MS_PER_SECOND = 1000;
  * setting allows. The limit covers a round end the client may never have read (out of step), so it takes this bound
  * rather than the timeout a round end names.
  */
-const MAX_RESULTS_SHOWN = NUM_PLAYERS - 1;
+const MAX_RESULTS_SHOWN = MAX_SEATS - 1;
 
 /** What late timers and a slow network may add to the longest wait before the server speaks again. */
 const SILENCE_MARGIN_MS = 25_000;

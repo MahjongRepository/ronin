@@ -9,7 +9,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
-const nukiDiscardHold = time.Second
+const nukiDiscardHold = 1500 * time.Millisecond
 
 func sanmaSeatScenarios() []scenario {
 	return []scenario{
@@ -113,13 +113,13 @@ func nukiHeldReconnect(ctx context.Context, e env) ([]transcript, error) {
 		alice.labelEvent("nuki", wire.EventNuki)
 
 		alice.dropUnseen(secs(4.25))
-		alice.reconnect(secs(4.5))
+		alice.reconnect(secs(5.25))
 		alice.labelSession("reconnected", gameReconnectedType)
 
-		g.waitUntil(secs(5.25))
+		g.waitUntil(secs(5.75))
 		alice.labelEvent("replacement draw", wire.EventDraw)
 
-		alice.discard(secs(6), "discarded", replacement)
+		alice.discard(secs(6.5), "discarded", replacement)
 		return g.transcripts(player)
 	})
 }

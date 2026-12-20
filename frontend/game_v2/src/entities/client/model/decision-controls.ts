@@ -55,6 +55,7 @@ const OFFER_LABELS: Readonly<Record<Offer["kind"], MessageKey>> = {
     chi: "game.call.chi",
     kan: "game.call.kan",
     kyuushu: "game.call.abort",
+    nuki: "game.call.nuki",
     pon: "game.call.pon",
     riichi: "game.call.riichi",
     ron: "game.call.ron",
@@ -236,6 +237,7 @@ function offerTiles(offer: Offer): TileFace[] {
         case "tsumo":
         case "ron":
         case "kyuushu":
+        case "nuki":
         case "riichi": {
             return [];
         }
@@ -301,6 +303,10 @@ function offerActions(
         rank: "call",
     });
     const riichi = offers.some((offer) => offer.kind === "riichi") ? [riichiToggle] : [];
+    const nuki = offers
+        .filter((offer) => offer.kind === "nuki")
+        .slice(0, 1)
+        .map((offer) => offerAction(offer));
     const passControl = control({
         command: intentCommand(PASS),
         kind: "pass",
@@ -308,7 +314,7 @@ function offerActions(
         rank: "pass",
     });
     const pass = takes(PASS) ? [passControl] : [];
-    return [...wins, ...riichi, ...meldActions(offers, waitId), ...pass];
+    return [...wins, ...riichi, ...nuki, ...meldActions(offers, waitId), ...pass];
 }
 
 function meldChoices(offers: readonly Offer[], pick: MeldPick): DecisionAction[] {

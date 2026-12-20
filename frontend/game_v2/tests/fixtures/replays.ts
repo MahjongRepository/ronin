@@ -8,14 +8,20 @@ const REPLAY_FILES = import.meta.glob("/src/fixtures/replays/*.msgpack", {
     query: "?inline",
 });
 
-const REPLAY_DIR = "/src/fixtures/replays/";
+export function replaysByName(
+    files: Readonly<Record<string, unknown>>,
+): ReadonlyMap<string, Uint8Array> {
+    return new Map(
+        Object.entries(files).map(([path, text]) => [
+            path.slice(path.lastIndexOf("/") + 1, -".msgpack".length),
+            Uint8Array.from(atob(String(text).split(",")[1]), (character) =>
+                character.charCodeAt(0),
+            ),
+        ]),
+    );
+}
 
-export const ENGINE_REPLAYS: ReadonlyMap<string, Uint8Array> = new Map(
-    Object.entries(REPLAY_FILES).map(([path, text]) => [
-        path.slice(REPLAY_DIR.length, -".msgpack".length),
-        Uint8Array.from(atob(String(text).split(",")[1]), (character) => character.charCodeAt(0)),
-    ]),
-);
+export const ENGINE_REPLAYS = replaysByName(REPLAY_FILES);
 
 export function engineReplayBytes(name: string): Uint8Array {
     const text = ENGINE_REPLAYS.get(name);
@@ -36,7 +42,11 @@ export interface EngineReplay {
 }
 
 export function loadEngineReplay(name: string): EngineReplay {
-    const read = readReplayTimeline(engineReplayBytes(name), "archive");
+    return readEngineReplay(name, engineReplayBytes(name));
+}
+
+export function readEngineReplay(name: string, content: Uint8Array): EngineReplay {
+    const read = readReplayTimeline(content, "archive");
     if (!read.ok) {
         throw new Error(`${name}: ${JSON.stringify(read.refusal)}`);
     }

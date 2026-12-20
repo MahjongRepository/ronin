@@ -5,7 +5,7 @@ import {
     GAME_END_CAUSE,
     HAND_LIMIT,
     type HandLimit,
-    NUM_PLAYERS,
+    MAX_SEATS,
     PLAYER_ACTION,
     WIRE_FINAL_SCORE_DIVISOR,
     WIRE_SCORE_DIVISOR,
@@ -16,11 +16,12 @@ import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
 import {
     compactMeldSchema,
-    coversEverySeat,
+    coversSeatsInOrder,
+    coversSeatsOfSomeMode,
+    gameModeSchema,
     gameOptionsSchema,
     gamePlayerInfoSchema,
     gameTypeSchema,
-    namesDistinctSeats,
     roundInWindSchema,
     seatSchema,
     secondsSchema,
@@ -41,7 +42,10 @@ import {
 const availableActionSchema = z.union([
     z.pipe(
         z.object({
-            [WIRE_KEY.ACTION]: z.literal(PLAYER_ACTION.RIICHI),
+            [WIRE_KEY.ACTION]: z.union([
+                z.literal(PLAYER_ACTION.RIICHI),
+                z.literal(PLAYER_ACTION.NUKI),
+            ]),
             [WIRE_KEY.TILES]: z.array(tileIdSchema).check(z.minLength(1)),
         }),
         z.transform((raw) => ({ action: raw[WIRE_KEY.ACTION], tileIds: raw[WIRE_KEY.TILES] })),
@@ -141,7 +145,7 @@ export const handResultSchema = z.pipe(
 const playerStandingSchema = z.pipe(
     z.object({
         [WIRE_KEY.FINAL_SCORE]: z.int(),
-        [WIRE_KEY.PLACE]: z.optional(z.int().check(z.gte(1), z.lte(NUM_PLAYERS))),
+        [WIRE_KEY.PLACE]: z.optional(z.int().check(z.gte(1), z.lte(MAX_SEATS))),
         [WIRE_KEY.SEAT]: seatSchema,
         [WIRE_KEY.SCORE]: z.number(),
     }),
@@ -163,6 +167,7 @@ export const gameStartedSchema = z.pipe(
             [WIRE_KEY.DEALER]: seatSchema,
             [WIRE_KEY.GAME_ID]: z.string(),
             [WIRE_KEY.GAME_TYPE]: gameTypeSchema,
+            [WIRE_KEY.GAME_MODE]: gameModeSchema,
             [WIRE_KEY.GAME_OPTIONS]: z.optional(gameOptionsSchema),
             [WIRE_KEY.PLAYERS]: z.array(gamePlayerInfoSchema),
             [WIRE_KEY.RIICHI_STICK_VALUE]: wireSettingAmountSchema,
@@ -171,9 +176,14 @@ export const gameStartedSchema = z.pipe(
             [WIRE_KEY.TIMER_SETTINGS]: z.optional(timerSettingsSchema),
         })
         .check(
-            z.refine((raw) => coversEverySeat(raw[WIRE_KEY.PLAYERS]), {
-                message: "the game start does not seat each of the four seats once, in seat order",
-            }),
+            z.refine(
+                (raw) =>
+                    coversSeatsInOrder(raw[WIRE_KEY.PLAYERS], raw[WIRE_KEY.GAME_MODE].seatCount),
+                {
+                    message:
+                        "the game start does not seat each of the four seats once, in seat order",
+                },
+            ),
         ),
     z.transform((raw) => ({
         dealerDice: raw[WIRE_KEY.DEALER_DICE],
@@ -181,6 +191,7 @@ export const gameStartedSchema = z.pipe(
         gameId: raw[WIRE_KEY.GAME_ID],
         gameType: raw[WIRE_KEY.GAME_TYPE],
         hasAkadora: true,
+        mode: raw[WIRE_KEY.GAME_MODE],
         options: raw[WIRE_KEY.GAME_OPTIONS] ?? null,
         players: raw[WIRE_KEY.PLAYERS],
         riichiStickValue: raw[WIRE_KEY.RIICHI_STICK_VALUE],
@@ -230,7 +241,7 @@ export const roundStartedSchema = z.pipe(
             [WIRE_KEY.WAIT_ID]: z.optional(waitIdSchema),
         })
         .check(
-            z.refine((raw) => coversEverySeat(raw[WIRE_KEY.PLAYERS]), {
+            z.refine((raw) => coversSeatsOfSomeMode(raw[WIRE_KEY.PLAYERS]), {
                 message: "the deal does not list each of the four seats once, in seat order",
             }),
             z.refine(
@@ -334,6 +345,19 @@ export const meldSchema = z.pipe(
     })),
 );
 
+export const nukiSchema = z.pipe(
+    z.object({
+        [WIRE_KEY.SEAT]: seatSchema,
+        [WIRE_KEY.EVENT_TYPE]: z.literal(EVENT_TYPE.NUKI),
+        [WIRE_KEY.TILE_ID]: tileIdSchema,
+    }),
+    z.transform((raw) => ({
+        seat: raw[WIRE_KEY.SEAT],
+        tileId: raw[WIRE_KEY.TILE_ID],
+        type: "nuki" as const,
+    })),
+);
+
 /** An accepted riichi: the declarer's score after its deposit and the riichi sticks on the table with it. */
 export const riichiDeclaredSchema = z.pipe(
     z.object({
@@ -414,8 +438,11 @@ export const gameEndSchema = z.pipe(
         .check(
             z.refine(
                 (raw) =>
-                    raw[WIRE_KEY.STANDINGS].length === NUM_PLAYERS &&
-                    namesDistinctSeats(raw[WIRE_KEY.STANDINGS].map((standing) => standing.seat)),
+                    coversSeatsOfSomeMode(
+                        raw[WIRE_KEY.STANDINGS].toSorted(
+                            (first, second) => first.seat - second.seat,
+                        ),
+                    ),
                 { message: "the standings do not rank each of the four seats once" },
             ),
         ),

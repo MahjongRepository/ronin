@@ -11,6 +11,12 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   never inferred from a later discard.
 - A kan is the server's meld event, which comes before anyone may rob it (chankan); the client never builds a kan
   from a prompt or a result.
+- A game's mode (`TableState.mode`, a `GameMode` of `shared/game-mode`) enters with the game start or the snapshot,
+  never later, and code asks it for the property it needs, never which mode it is. Every later event that lists the
+  seats must list as many as the mode has, else it is a desync; only a table out of step takes a game end as it comes.
+- A North set aside (nuki) is `PlayerState.norths`, never a meld and never a kan. It leaves the hand closed and stays with its
+  declarer when a ron robs it. It is open to ron as a discard is, until the replacement draw passes it, a kan dora
+  turned in between included.
 - **Out of order is a desync** (`PHASES_TAKING`). A handler that meets an impossible state throws `DesyncError`,
   never returns the state unchanged: the live client recovers from that error alone (`entities/client/AGENTS.md`,
   Desync).
@@ -25,8 +31,8 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   deposit and a game end's standings the leftover sticks paid; take both as they are. A score map missing a seat is
   a desync.
 - A result's dealer, dora indicators and nagashi seats come from the round end, never the table, so a result shown
-  out of step (`inStep`) is still right. The client computes only three things of a result: a ron's robbed kan, read
-  from the loser's melds (a table out of step that missed the kan's meld shows that ron as dealt in); a shown hand's
+  out of step (`inStep`) is still right. The client computes only three things of a result: a ron's robbed kan or
+  nuki, read from the loser's melds and Norths (a table out of step that missed either shows that ron as dealt in); a shown hand's
   furiten, `isFuriten` over the seat's discards and passed tiles (the live viewer's by `isViewerFuriten`), which a
   table out of step leaves unnamed; and the waits a draw or a win shows, from the round end's own hands.
 - The live furiten mark is the server's. A reconnect's snapshot carries the viewer's flag but none of the passes, so
@@ -36,7 +42,7 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   declarer whose fourth riichi ended the round takes no flag in its result. Another seat's shown hand keeps the passes the table saw. `isFuriten`, a replay's whole rule, must agree with the engine: a
   tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted riichi),
   never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand
-  they passed, so the seat's own kan first turns a wait among them into `hasMissedWin` and empties them, and a pointed
+  they passed, so the seat's own kan or nuki first turns a wait among them into `hasMissedWin` and empties them, and a pointed
   discard never judges them by the hand it leaves. Passing a tile computes no waits: a replay's load pays for every tile.
 - The latest discard is the server's on reconnect (the snapshot's `latestDiscardSeat`,
   `WIRE_KEY.LATEST_DISCARD_SEAT`); the client never infers it. Any draw ends it.

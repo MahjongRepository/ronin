@@ -23,6 +23,7 @@ export type Offer =
     | { readonly kind: "riichi"; readonly tileId: number }
     | { readonly kind: "kan"; readonly kanType: KanType; readonly tileId: number }
     | { readonly kind: "kyuushu" }
+    | { readonly kind: "nuki"; readonly tileId: number }
     | { readonly kind: "ron" }
     | { readonly kind: "pon"; readonly tileId: number; readonly pair: readonly [number, number] }
     | {

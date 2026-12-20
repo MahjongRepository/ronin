@@ -1,5 +1,4 @@
-import { missedWin } from "@/entities/table/lib/furiten";
-import { settledWaits } from "@/entities/table/lib/seat-waits";
+import { settleMissedWin } from "@/entities/table/lib/furiten";
 import { DesyncError } from "@/entities/table/model/desync-error";
 import {
     passTileOpenToRon,
@@ -163,10 +162,7 @@ function keepMissedWin(state: TableState, event: MeldEvent): TableState {
     const caller = findCaller(state, event);
     return {
         ...state,
-        players: updatePlayer(state.players, event.callerSeat, {
-            hasMissedWin: missedWin(settledWaits(caller), caller),
-            passedKinds: [],
-        }),
+        players: updatePlayer(state.players, event.callerSeat, settleMissedWin(caller)),
     };
 }
 

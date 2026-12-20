@@ -26,8 +26,11 @@ function snapshotsStart(snapshot: Snapshot): boolean {
     return (
         snapshot.roundNumber === 0 &&
         snapshot.playerStates.every(
-            ({ discards, melds, tileCount }) =>
-                discards.length === 0 && melds.length === 0 && tileCount === DEALT_HAND_SIZE,
+            ({ discards, melds, norths, tileCount }) =>
+                discards.length === 0 &&
+                melds.length === 0 &&
+                norths.length === 0 &&
+                tileCount === DEALT_HAND_SIZE,
         )
     );
 }

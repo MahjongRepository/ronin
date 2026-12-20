@@ -127,6 +127,15 @@ export function buildKyuushuAction(waitId: number) {
     } as const;
 }
 
+export function buildNukiAction(tileId: number, waitId: number) {
+    return {
+        [WIRE_KEY.ACTION]: GAME_ACTION.NUKI,
+        [WIRE_KEY.EVENT_TYPE]: CLIENT_MESSAGE_TYPE.GAME_ACTION,
+        [WIRE_KEY.TILE_ID]: tileId,
+        [WIRE_KEY.WAIT_ID]: waitId,
+    } as const;
+}
+
 export function buildPassAction(waitId: number) {
     return {
         [WIRE_KEY.ACTION]: GAME_ACTION.PASS,
@@ -158,6 +167,7 @@ export type ClientMessage = ReturnType<
     | typeof buildChiAction
     | typeof buildKanAction
     | typeof buildKyuushuAction
+    | typeof buildNukiAction
     | typeof buildPassAction
     | typeof buildConfirmRoundAction
 >;

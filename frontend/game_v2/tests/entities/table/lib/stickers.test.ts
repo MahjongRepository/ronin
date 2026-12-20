@@ -2,6 +2,7 @@ import { CHARACTERS, CHARACTER_IDS } from "@ronin/shared/characters";
 import { describe, expect, it } from "vitest";
 
 import { boardStickers } from "@/entities/table/lib/stickers";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import en from "@/shared/i18n/locales/en.json";
 import ja from "@/shared/i18n/locales/ja.json";
 import ru from "@/shared/i18n/locales/ru.json";
@@ -33,6 +34,7 @@ describe("boardStickers", () => {
                 sticker,
             })),
             0,
+            FOUR_PLAYER,
         );
 
         expect(unlabelled).toEqual([]);

@@ -46,7 +46,7 @@ function seatsInWindOrder(
     { dealer, scored, viewerSeat, viewpointSeat }: SeatingView,
 ): GameStartSeat[] {
     function windOf(seat: number): number {
-        return seatDistance(dealer, seat);
+        return seatDistance(dealer, seat, table.mode);
     }
     return table.players
         .toSorted((first, second) => windOf(first.seat) - windOf(second.seat))

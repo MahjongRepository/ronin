@@ -81,6 +81,29 @@ const chankanPromptSchema = z.pipe(
     })),
 );
 
+const nukiPromptSchema = z.pipe(
+    z.object({
+        [WIRE_KEY.BANK_SECONDS]: z.optional(secondsSchema),
+        [WIRE_KEY.CALL_TYPE]: z.literal(CALL_TYPE.NUKI),
+        [WIRE_KEY.CALLER_SEAT]: seatSchema,
+        [WIRE_KEY.WAIT_ELAPSED]: z.optional(secondsSchema),
+        [WIRE_KEY.FROM_SEAT]: seatSchema,
+        [WIRE_KEY.EVENT_TYPE]: z.literal(EVENT_TYPE.CALL_PROMPT),
+        [WIRE_KEY.TILE_ID]: tileIdSchema,
+        [WIRE_KEY.WAIT_ID]: z.optional(waitIdSchema),
+    }),
+    z.transform((raw) => ({
+        bankSeconds: raw[WIRE_KEY.BANK_SECONDS] ?? null,
+        callType: CALL_TYPE.NUKI as typeof CALL_TYPE.NUKI,
+        callerSeat: raw[WIRE_KEY.CALLER_SEAT],
+        elapsedSeconds: raw[WIRE_KEY.WAIT_ELAPSED] ?? null,
+        fromSeat: raw[WIRE_KEY.FROM_SEAT],
+        tileId: raw[WIRE_KEY.TILE_ID],
+        type: "call_prompt" as const,
+        waitId: raw[WIRE_KEY.WAIT_ID] ?? null,
+    })),
+);
+
 const meldPromptSchema = z.pipe(
     z.object({
         [WIRE_KEY.AVAILABLE_CALLS]: z.array(availableCallSchema).check(z.minLength(1)),
@@ -111,7 +134,12 @@ const meldPromptSchema = z.pipe(
 export type RonPromptEvent = z.output<typeof ronPromptSchema>;
 export type ChankanPromptEvent = z.output<typeof chankanPromptSchema>;
 export type MeldPromptEvent = z.output<typeof meldPromptSchema>;
-export type CallPromptEvent = RonPromptEvent | ChankanPromptEvent | MeldPromptEvent;
+export type NukiPromptEvent = z.output<typeof nukiPromptSchema>;
+export type CallPromptEvent =
+    | RonPromptEvent
+    | ChankanPromptEvent
+    | MeldPromptEvent
+    | NukiPromptEvent;
 
 /** Dispatch on `WIRE_KEY.CALL_TYPE` by hand: Zod's discriminatedUnion does not work with `.transform()`. */
 export function parseCallPrompt(raw: Record<string, unknown>): CallPromptEvent {
@@ -125,6 +153,9 @@ export function parseCallPrompt(raw: Record<string, unknown>): CallPromptEvent {
         }
         case CALL_TYPE.CHANKAN: {
             return chankanPromptSchema.parse(raw);
+        }
+        case CALL_TYPE.NUKI: {
+            return nukiPromptSchema.parse(raw);
         }
         default: {
             throw new Error(`Unknown call prompt type: CALL_TYPE=${String(clt)}`);

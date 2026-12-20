@@ -1,4 +1,4 @@
-import { NUM_PLAYERS } from "./constants";
+import { type GameMode } from "@/shared/game-mode";
 
 /** The copies of each tile type in the wall: a tile id is its type's first id plus its copy. */
 const COPIES_PER_TILE_TYPE = 4;
@@ -15,6 +15,10 @@ export function tileTypeCopies(type: number): number[] {
 }
 
 /** How many seats on from `fromSeat` `toSeat` sits, in turn order: 0 for itself, 1 for the next seat. */
-export function seatDistance(fromSeat: number, toSeat: number): number {
-    return (toSeat - fromSeat + NUM_PLAYERS) % NUM_PLAYERS;
+export function seatDistance(
+    fromSeat: number,
+    toSeat: number,
+    { seatCount }: Pick<GameMode, "seatCount">,
+): number {
+    return (toSeat - fromSeat + seatCount) % seatCount;
 }

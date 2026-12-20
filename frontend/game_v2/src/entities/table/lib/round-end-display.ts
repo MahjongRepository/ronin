@@ -30,6 +30,7 @@ import {
     meldTiles,
     tile136toString,
 } from "@/entities/tile";
+import { type GameMode } from "@/shared/game-mode";
 import { type MessageKey, formatList, formatNumber, t } from "@/shared/i18n";
 import {
     DORA_YAKU_ID,
@@ -181,7 +182,7 @@ export interface NagashiPageDisplay {
 /** A round's result with the table it ended on that the panel reads: the names, the round and the first dealer. */
 export interface RoundEndTable extends Pick<
     TableState,
-    "players" | "firstDealerSeat" | "roundWind" | "roundInWind" | "honbaSticks" | "inStep"
+    "players" | "mode" | "firstDealerSeat" | "roundWind" | "roundInWind" | "honbaSticks" | "inStep"
 > {
     readonly result: RoundEndResult;
 }
@@ -221,11 +222,15 @@ interface SeatNames {
     readonly wind: (seat: number) => number;
 }
 
-function seatNames(players: readonly PlayerState[], dealerSeat: number): SeatNames {
+function playerNameOf(players: readonly PlayerState[]): SeatNames["name"] {
+    return (seat) =>
+        players.find((p) => p.seat === seat)?.name ?? t("game.seat.fallback_name", { seat });
+}
+
+function seatNames({ mode, players, result }: RoundEndTable): SeatNames {
     return {
-        name: (seat) =>
-            players.find((p) => p.seat === seat)?.name ?? t("game.seat.fallback_name", { seat }),
-        wind: (seat) => seatDistance(dealerSeat, seat),
+        name: playerNameOf(players),
+        wind: (seat) => seatDistance(result.dealerSeat, seat, mode),
     };
 }
 
@@ -292,10 +297,10 @@ function shownWaits(
 function resultHand(
     closedTiles: readonly number[],
     melds: readonly MeldRecord[],
-    hasAkadora: boolean,
+    { hasAkadora, mode }: Pick<Viewing, "hasAkadora" | "mode">,
 ): ResultHandDisplay {
     return {
-        melds: melds.map((meld) => meldTiles(meld, hasAkadora)),
+        melds: melds.map((meld) => meldTiles(meld, hasAkadora, mode)),
         tiles: closedTiles
             .toSorted((first, second) => first - second)
             .map((tile) => handTile(tile, hasAkadora)),
@@ -449,6 +454,7 @@ function winnerSticks(winner: WinnerResult, honbaSticks: number | null): ResultS
 interface Viewing {
     readonly names: SeatNames;
     readonly hasAkadora: boolean;
+    readonly mode: GameMode;
     readonly honbaSticks: number | null;
     /** The table's seats, to judge a shown hand's furiten by; null on a table out of step. */
     readonly players: readonly PlayerState[] | null;
@@ -462,7 +468,7 @@ function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing)
         from: fromPhrase(result, names),
         fromSeat: result.loserSeat,
         hanFu: hanFuLabel(winner),
-        hand: resultHand(winner.closedTiles, winner.melds, hasAkadora),
+        hand: resultHand(winner.closedTiles, winner.melds, viewing),
         limit: handLimitName(winner.handResult),
         notes: winNotes(result, winner, names),
         points: winner.handResult.points,
@@ -502,7 +508,7 @@ function evenDrawSubtitle(draw: DrawResult): string | null {
 
 function shownHand(hand: ShownHandResult, viewing: Viewing): DrawPageDisplay["hands"][number] {
     return {
-        hand: resultHand(hand.closedTiles, hand.melds, viewing.hasAkadora),
+        hand: resultHand(hand.closedTiles, hand.melds, viewing),
         name: viewing.names.name(hand.seat),
         ...shownWaits(hand.seat, hand, viewing),
     };
@@ -583,14 +589,17 @@ function seatTags(
 }
 
 /** Each seat's placement at `scores`, ties ranked by seat distance from the game's first dealer. */
-function ranks(scores: readonly number[], firstDealerSeat: number): number[] {
+function ranks(
+    scores: readonly number[],
+    { firstDealerSeat, mode }: Pick<RoundEndTable, "firstDealerSeat" | "mode">,
+): number[] {
     const order = scores
         .map((score, seat) => ({ score, seat }))
         .toSorted(
             (first, second) =>
                 second.score - first.score ||
-                seatDistance(firstDealerSeat, first.seat) -
-                    seatDistance(firstDealerSeat, second.seat),
+                seatDistance(firstDealerSeat, first.seat, mode) -
+                    seatDistance(firstDealerSeat, second.seat, mode),
         )
         .map((entry) => entry.seat);
     return scores.map((_score, seat) => order.indexOf(seat));
@@ -646,10 +655,10 @@ function resultSeats(
     { bottomSeat, index }: { readonly bottomSeat: number; readonly index: number },
 ): ResultSeat[] {
     const { after, changes } = settledScores(table, index);
-    const placed = ranks(after, table.firstDealerSeat);
+    const placed = ranks(after, table);
     const placedBefore = ranks(
         after.map((score, seat) => score - (changes[seat] ?? 0)),
-        table.firstDealerSeat,
+        table,
     );
     const tags = seatTags(table, index, changes);
     return changes
@@ -658,7 +667,7 @@ function resultSeats(
             delta,
             name: names.name(seat),
             placeMoved: placed[seat] !== placedBefore[seat],
-            position: listed(SEAT_POSITIONS, seatDistance(bottomSeat, seat)),
+            position: listed(SEAT_POSITIONS, seatDistance(bottomSeat, seat, table.mode)),
             rank: t(listed(RANK_NAMES, placed[seat] ?? -1)),
             rankShort: t(listed(SHORT_RANK_NAMES, placed[seat] ?? -1)),
             role: role(delta),
@@ -673,18 +682,18 @@ function resultSeats(
         );
 }
 
-function pageNames(result: RoundEndResult, names: SeatNames): string[] {
+function pageNames(result: RoundEndResult, name: SeatNames["name"]): string[] {
     if (result.draw !== null) {
         return [drawName(result.draw.kind)];
     }
-    return result.winners.map((winner) => names.name(winner.seat));
+    return result.winners.map((winner) => name(winner.seat));
 }
 
 /** Whose each page of a result is, as the buttons between them name it: a winner's name, or the draw's title. */
 export function roundEndPageNames(
     table: Pick<RoundEndTable, "players" | "result">,
 ): readonly string[] {
-    return pageNames(table.result, seatNames(table.players, table.result.dealerSeat));
+    return pageNames(table.result, playerNameOf(table.players));
 }
 
 /**
@@ -699,11 +708,12 @@ export function roundEndDisplay(
     hasAkadora = true,
 ): RoundEndDisplayState {
     const { players, result } = table;
-    const names = seatNames(players, result.dealerSeat);
+    const names = seatNames(table);
     const shown = roundEndPageAt(result, view.page);
     const viewing = {
         hasAkadora,
         honbaSticks: table.inStep ? table.honbaSticks : null,
+        mode: table.mode,
         names,
         players: table.inStep ? players : null,
         viewer: view.viewer,
@@ -712,7 +722,7 @@ export function roundEndDisplay(
         body: resultBody(table, shown.page, viewing),
         page: shown.index,
         pageCount: shown.count,
-        pageNames: pageNames(result, names),
+        pageNames: pageNames(result, names.name),
         round: table.inStep
             ? formatRoundName(table.roundWind, table.roundInWind, table.honbaSticks)
             : null,

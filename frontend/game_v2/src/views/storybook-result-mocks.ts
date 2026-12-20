@@ -5,6 +5,7 @@ import {
     extractRoundEndResult,
     seatEntry,
 } from "@/entities/table";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import { WIRE_KEY, parseRoundEnd } from "@/shared/protocol";
 
 const NAMES = ["Diana", "Alice", "Charlie", "Bob"];
@@ -78,6 +79,7 @@ export function realisticDoubleRon(): RoundEndTable {
         firstDealerSeat: 0,
         honbaSticks: 1,
         inStep: true,
+        mode: FOUR_PLAYER,
         players,
         result: extractRoundEndResult(event, { players, riichiStickValue: 1000 }),
         roundInWind: 2,

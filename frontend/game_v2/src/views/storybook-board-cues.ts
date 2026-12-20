@@ -6,6 +6,7 @@ import {
     SEAT_POSITIONS,
     boardCallouts,
 } from "@/entities/table";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 
 /** Every call the board shows, one of which the story may show at every seat at once. */
 const CALLOUT_KINDS: readonly CalloutKind[] = [
@@ -113,5 +114,9 @@ export function storyCallouts(
     if (call === null) {
         return null;
     }
-    return { announced: true, items: boardCallouts(storyCalls(call, state), 0), key: call };
+    return {
+        announced: true,
+        items: boardCallouts(storyCalls(call, state), 0, FOUR_PLAYER),
+        key: call,
+    };
 }

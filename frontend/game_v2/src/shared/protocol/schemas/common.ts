@@ -1,9 +1,10 @@
 import { CHARACTER_IDS, DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { z } from "zod/mini";
 
+import { GAME_MODES, gameModeOf } from "@/shared/game-mode";
 import {
     GAME_TYPE,
-    NUM_PLAYERS,
+    MAX_SEATS,
     SEAT_CONTROL_REASON,
     WIRE_SCORE_DIVISOR,
 } from "@/shared/protocol/constants";
@@ -19,8 +20,7 @@ export const tileIdSchema = z.int().check(z.gte(0), z.lte(135));
 
 export const tileTypeSchema = z.int().check(z.gte(0), z.lte(33));
 
-// Seat: integer 0-3 (4-player game)
-export const seatSchema = z.int().check(z.gte(0), z.lte(3));
+export const seatSchema = z.int().check(z.gte(0), z.lte(MAX_SEATS - 1));
 
 export const waitIdSchema = z.int().check(z.gte(0));
 
@@ -28,6 +28,8 @@ export const gameTypeSchema = z.union([
     z.literal(GAME_TYPE.HANCHAN),
     z.literal(GAME_TYPE.TONPUSEN),
 ]);
+
+export const gameModeSchema = z.pipe(z.optional(z.int()), z.transform(gameModeOf));
 
 /** The live wall's tiles left, as the server counts them. */
 export const tilesRemainingSchema = z.int().check(z.gte(0));
@@ -46,9 +48,15 @@ export function calledBy(melds: readonly DecodedMeld[], seat: number): boolean {
     return melds.every((meld) => meld.callerSeat === seat);
 }
 
-/** Whether a per-seat list names each of the four seats once, in seat order, as the server builds every such list. */
-export function coversEverySeat(entries: readonly { readonly seat: number }[]): boolean {
-    return entries.length === NUM_PLAYERS && entries.every((entry, index) => entry.seat === index);
+export function coversSeatsInOrder(
+    entries: readonly { readonly seat: number }[],
+    seatCount: number,
+): boolean {
+    return entries.length === seatCount && entries.every((entry, index) => entry.seat === index);
+}
+
+export function coversSeatsOfSomeMode(entries: readonly { readonly seat: number }[]): boolean {
+    return GAME_MODES.some(({ seatCount }) => coversSeatsInOrder(entries, seatCount));
 }
 
 /** Whether a list names no seat twice, in whatever order (a game end's ranked standings, a double ron's winners). */
@@ -88,12 +96,10 @@ export const wireSettingAmountSchema = z.pipe(
     z.transform((value) => value * WIRE_SCORE_DIVISOR),
 );
 
-const SEAT_KEYS = Array.from({ length: NUM_PLAYERS }, (_seat, index) => String(index));
-
 /** Whether a score map names every seat once and nothing else, as every map the server builds does. */
 function namesEverySeat(rec: Readonly<Record<string, number>>): boolean {
-    const keys = Object.keys(rec);
-    return keys.length === NUM_PLAYERS && SEAT_KEYS.every((key) => key in rec);
+    const seats = Object.keys(rec).map((_key, index) => ({ seat: index }));
+    return coversSeatsOfSomeMode(seats) && seats.every(({ seat }) => String(seat) in rec);
 }
 
 /**

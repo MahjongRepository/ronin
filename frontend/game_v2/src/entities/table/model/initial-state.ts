@@ -1,5 +1,7 @@
 import { DEFAULT_CHARACTER } from "@ronin/shared/characters";
 
+import { FOUR_PLAYER } from "@/shared/game-mode";
+
 import { type PlayerState, type TableState } from "./types";
 
 export function createInitialTableState(): TableState {
@@ -15,6 +17,7 @@ export function createInitialTableState(): TableState {
         honbaSticks: 0,
         inStep: true,
         lastDiscardSeat: null,
+        mode: FOUR_PLAYER,
         options: null,
         phase: "pre_game",
         players: [],
@@ -50,6 +53,7 @@ export function createInitialPlayerState(params: InitialPlayerParams): PlayerSta
         isRiichi: false,
         melds: [],
         name: params.name,
+        norths: [],
         passedKinds: [],
         score: params.score,
         seat: params.seat,

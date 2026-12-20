@@ -15,6 +15,7 @@ import {
     roundEndDisplay,
     tablePanel,
 } from "@/entities/table";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 
 import { type BoardStoryHandlers, type BoardStoryState } from "./storybook-board-story";
 import { STORYBOOK_INDEX } from "./storybook-nav";
@@ -156,6 +157,7 @@ export function storyResultTable({
                   firstDealerSeat: 0,
                   honbaSticks: 0,
                   inStep: true,
+                  mode: FOUR_PLAYER,
                   roundInWind: 1,
                   roundWind: 0,
               };

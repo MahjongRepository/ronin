@@ -14,6 +14,7 @@ import {
     gameEndSchema,
     gameStartedSchema,
     meldSchema,
+    nukiSchema,
     paoAssignedSchema,
     riichiDeclaredSchema,
     roundStartedSchema,
@@ -32,6 +33,7 @@ export type GameEvent =
     | z.output<typeof drawNoticeSchema>
     | z.output<typeof discardSchema>
     | z.output<typeof meldSchema>
+    | z.output<typeof nukiSchema>
     | z.output<typeof riichiDeclaredSchema>
     | z.output<typeof doraRevealedSchema>
     | z.output<typeof errorEventSchema>
@@ -93,6 +95,9 @@ function parseGameEvent(raw: Record<string, unknown>, t: number): GameEvent {
         }
         case EVENT_TYPE.DRAW_NOTICE: {
             return drawNoticeSchema.parse(raw);
+        }
+        case EVENT_TYPE.NUKI: {
+            return nukiSchema.parse(raw);
         }
         case EVENT_TYPE.PAO_ASSIGNED: {
             return paoAssignedSchema.parse(raw);

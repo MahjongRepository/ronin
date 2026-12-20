@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
 
+import { type GameMode } from "@/shared/game-mode";
 import {
     ABORTIVE_DRAW_TYPE,
     ROUND_RESULT_TYPE,
@@ -11,8 +12,9 @@ import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 import {
     calledBy,
     compactMeldSchema,
-    coversEverySeat,
+    coversSeatsInOrder,
     discardInfoSchema,
+    gameModeSchema,
     gameOptionsSchema,
     gamePlayerInfoSchema,
     gameTypeSchema,
@@ -45,6 +47,7 @@ const playerReconnectStateSchema = z.pipe(
             [WIRE_KEY.DISCARDS]: z.array(discardInfoSchema),
             [WIRE_KEY.MELDS]: z.array(compactMeldSchema),
             [WIRE_KEY.IS_RIICHI]: z.boolean(),
+            [WIRE_KEY.NUKI_TILES]: z.optional(z.array(tileIdSchema)),
             [WIRE_KEY.SEAT]: seatSchema,
             [WIRE_KEY.SCORE]: z.number(),
             [WIRE_KEY.TILE_COUNT]: z.int().check(z.gte(0)),
@@ -61,6 +64,7 @@ const playerReconnectStateSchema = z.pipe(
         discards: raw[WIRE_KEY.DISCARDS],
         isRiichi: raw[WIRE_KEY.IS_RIICHI],
         melds: raw[WIRE_KEY.MELDS],
+        norths: raw[WIRE_KEY.NUKI_TILES] ?? [],
         score: raw[WIRE_KEY.SCORE] * WIRE_SCORE_DIVISOR,
         seat: raw[WIRE_KEY.SEAT],
         tileCount: raw[WIRE_KEY.TILE_COUNT],
@@ -99,6 +103,7 @@ const roundHistoryEntrySchema = z.pipe(
 // --- Game reconnected ---
 
 interface SnapshotWhole {
+    readonly [WIRE_KEY.GAME_MODE]: GameMode;
     readonly [WIRE_KEY.MY_TILES]: readonly number[];
     readonly [WIRE_KEY.ROUND_NUMBER]: number;
     readonly [WIRE_KEY.PLAYERS]: readonly { readonly seat: number }[];
@@ -107,7 +112,9 @@ interface SnapshotWhole {
         readonly tileCount: number;
     }[];
     readonly [WIRE_KEY.ROUND_RESULT]?: unknown;
-    readonly [WIRE_KEY.ROUND_HISTORY]: readonly unknown[];
+    readonly [WIRE_KEY.ROUND_HISTORY]: readonly {
+        readonly scoreChanges: Readonly<Record<string, number>>;
+    }[];
     readonly [WIRE_KEY.SEAT]: number;
 }
 
@@ -128,11 +135,15 @@ function holdsOwnHand(raw: SnapshotWhole): boolean {
 function isComplete(raw: SnapshotWhole): boolean {
     const finished =
         raw[WIRE_KEY.ROUND_NUMBER] + (raw[WIRE_KEY.ROUND_RESULT] === undefined ? 0 : 1);
+    const { seatCount } = raw[WIRE_KEY.GAME_MODE];
     return (
-        coversEverySeat(raw[WIRE_KEY.PLAYERS]) &&
-        coversEverySeat(raw[WIRE_KEY.PLAYER_STATES]) &&
+        coversSeatsInOrder(raw[WIRE_KEY.PLAYERS], seatCount) &&
+        coversSeatsInOrder(raw[WIRE_KEY.PLAYER_STATES], seatCount) &&
         holdsOwnHand(raw) &&
-        raw[WIRE_KEY.ROUND_HISTORY].length === finished
+        raw[WIRE_KEY.ROUND_HISTORY].length === finished &&
+        raw[WIRE_KEY.ROUND_HISTORY].every(
+            ({ scoreChanges }) => Object.keys(scoreChanges).length === seatCount,
+        )
     );
 }
 
@@ -167,6 +178,7 @@ export const gameReconnectedSchema = z.pipe(
             [WIRE_KEY.FIRST_DEALER]: seatSchema,
             [WIRE_KEY.GAME_ID]: z.string(),
             [WIRE_KEY.GAME_TYPE]: gameTypeSchema,
+            [WIRE_KEY.GAME_MODE]: gameModeSchema,
             [WIRE_KEY.GAME_OPTIONS]: gameOptionsSchema,
             [WIRE_KEY.HONBA]: z.int(),
             [WIRE_KEY.LATEST_DISCARD_SEAT]: z.optional(seatSchema),
@@ -215,6 +227,7 @@ export const gameReconnectedSchema = z.pipe(
         honbaSticks: raw[WIRE_KEY.HONBA],
         isFuriten: raw[WIRE_KEY.FURITEN],
         latestDiscardSeat: raw[WIRE_KEY.LATEST_DISCARD_SEAT] ?? null,
+        mode: raw[WIRE_KEY.GAME_MODE],
         myTiles: raw[WIRE_KEY.MY_TILES],
         options: raw[WIRE_KEY.GAME_OPTIONS],
         playerStates: raw[WIRE_KEY.PLAYER_STATES],

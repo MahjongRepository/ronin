@@ -113,6 +113,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         case "draw_notice":
         case "discard":
         case "meld":
+        case "nuki":
         case "pao_assigned":
         case "riichi_declared":
         case "dora_revealed":

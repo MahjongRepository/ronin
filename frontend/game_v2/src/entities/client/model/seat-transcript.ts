@@ -8,7 +8,7 @@ import {
     EVENT_TYPE,
     GAME_ACTION,
     KAN_TYPE,
-    NUM_PLAYERS,
+    MAX_SEATS,
     NUM_TILES,
     SESSION_MESSAGE_TYPE,
     WIRE_KEY,
@@ -74,6 +74,11 @@ const sentActionSchema = z.discriminatedUnion(String(WIRE_KEY.ACTION), [
         [WIRE_KEY.TILE_ID]: tileIdSchema,
     }),
     z.strictObject({ ...actionBase, [WIRE_KEY.ACTION]: z.literal(GAME_ACTION.CALL_KYUUSHU) }),
+    z.strictObject({
+        ...actionBase,
+        [WIRE_KEY.ACTION]: z.literal(GAME_ACTION.NUKI),
+        [WIRE_KEY.TILE_ID]: tileIdSchema,
+    }),
     z.strictObject({ ...actionBase, [WIRE_KEY.ACTION]: z.literal(GAME_ACTION.PASS) }),
     z.strictObject({ ...actionBase, [WIRE_KEY.ACTION]: z.literal(GAME_ACTION.CONFIRM_ROUND) }),
 ]);
@@ -144,7 +149,7 @@ const transcriptEventsSchema = z
     .check(z.refine(inTimeOrder, "a transcript's times never go back"));
 
 const nameSchema = z.string().check(z.minLength(1));
-const seatSchema = z.int().check(z.gte(0), z.lte(NUM_PLAYERS - 1));
+const seatSchema = z.int().check(z.gte(0), z.lte(MAX_SEATS - 1));
 
 const seatTranscriptSchema = z.pipe(
     z.strictObject({
@@ -236,6 +241,9 @@ function chosenOffer(action: ChosenAction): Offer {
         }
         case GAME_ACTION.CALL_KYUUSHU: {
             return { kind: "kyuushu" };
+        }
+        case GAME_ACTION.NUKI: {
+            return { kind: "nuki", tileId: action[WIRE_KEY.TILE_ID] };
         }
         default: {
             return assertNever(action);

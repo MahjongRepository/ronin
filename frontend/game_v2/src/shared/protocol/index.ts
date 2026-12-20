@@ -1,6 +1,6 @@
 export {
     NUM_TILES,
-    NUM_PLAYERS,
+    MAX_SEATS,
     EVENT_TYPE,
     CLIENT_MESSAGE_TYPE,
     GAME_ACTION,
@@ -74,6 +74,7 @@ export {
     buildChiAction,
     buildKanAction,
     buildKyuushuAction,
+    buildNukiAction,
     buildPassAction,
     buildConfirmRoundAction,
 } from "./builders/client-messages";
@@ -88,6 +89,7 @@ export type {
     DiscardEvent,
     MeldEvent,
     ClaimedMeldEvent,
+    NukiEvent,
     RiichiDeclaredEvent,
     DoraRevealedEvent,
     PaoAssignedEvent,

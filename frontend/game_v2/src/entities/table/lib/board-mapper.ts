@@ -126,7 +126,7 @@ function mapPlayerDisplay(
         ),
         drawnTile,
         hand: baseTiles,
-        melds: player.melds.map((meld) => meldTiles(meld, state.hasAkadora)),
+        melds: player.melds.map((meld) => meldTiles(meld, state.hasAkadora, state.mode)),
     };
 }
 
@@ -169,7 +169,7 @@ function mapNameplate(player: PlayerState, slots: SeatSlots, state: TableState):
             : formatScoreDiff(player.score, other.score);
     }
     const [bottom, right, top, left] = slots;
-    const wind = seatDistance(state.dealerSeat, player.seat);
+    const wind = seatDistance(state.dealerSeat, player.seat, state.mode);
     return {
         away: awayWords(player),
         isCurrent: state.phase === "in_round" && player.seat === state.currentPlayerSeat,

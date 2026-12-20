@@ -1,7 +1,8 @@
-import { tileType } from "@/shared/protocol";
+import { type GameMode } from "@/shared/game-mode";
+import { ROUND_RESULT_TYPE, tileType } from "@/shared/protocol";
 
 import { DesyncError } from "./desync-error";
-import { type MeldRecord, type PlayerState, type TableState } from "./types";
+import { type MeldRecord, type PlayerState, type TableEvent, type TableState } from "./types";
 
 type ClosedHand = Pick<PlayerState, "tiles" | "concealedCount">;
 
@@ -48,6 +49,36 @@ export function seatEntry(map: Readonly<Record<string, number>>, seat: number): 
         throw new DesyncError(`A score map names no entry for seat ${seat}`);
     }
     return entry;
+}
+
+function seatEntryCounts(event: TableEvent): readonly number[] {
+    switch (event.type) {
+        case "round_started": {
+            return [event.players.length];
+        }
+        case "round_end": {
+            const winners = event.resultType === ROUND_RESULT_TYPE.RON ? event.winners : [];
+            return [
+                event.scores,
+                event.scoreChanges,
+                ...winners.map((winner) => winner.scoreChanges),
+            ].map((scoreMap) => Object.keys(scoreMap).length);
+        }
+        case "game_end": {
+            return [event.standings.length];
+        }
+        default: {
+            return [];
+        }
+    }
+}
+
+export function requireEntryPerSeat(event: TableEvent, { id, seatCount }: GameMode): void {
+    if (seatEntryCounts(event).some((count) => count !== seatCount)) {
+        throw new DesyncError(
+            `A ${event.type} event does not list the ${seatCount} seats of ${id}`,
+        );
+    }
 }
 
 /** The game's riichi stick value; a win collecting sticks on a table that never learned it is an impossible state. */

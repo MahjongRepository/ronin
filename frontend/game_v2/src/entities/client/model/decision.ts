@@ -18,6 +18,7 @@ import {
     buildDiscardAction,
     buildKanAction,
     buildKyuushuAction,
+    buildNukiAction,
     buildPassAction,
     buildPonAction,
     buildRiichiAction,
@@ -61,6 +62,7 @@ const DECISION_AFTER: Readonly<Record<ParsedServerMessage["type"], "close" | "ke
     game_started: "close",
     human_return: "keep",
     meld: "close",
+    nuki: "close",
     pao_assigned: "keep",
     riichi_declared: "keep",
     round_end: "close",
@@ -136,6 +138,9 @@ function actionOffers(
         case PLAYER_ACTION.RIICHI: {
             return [...new Set(action.tileIds)].map((tileId) => ({ kind: "riichi", tileId }));
         }
+        case PLAYER_ACTION.NUKI: {
+            return action.tileIds.map((tileId) => ({ kind: "nuki", tileId }));
+        }
         case PLAYER_ACTION.TSUMO: {
             return [{ kind: "tsumo" }];
         }
@@ -156,7 +161,7 @@ function actionOffers(
 
 function promptOffers(prompt: CallPromptEvent): Offer[] {
     const ron: Offer[] = prompt.callType === CALL_TYPE.MELD ? [] : [{ kind: "ron" }];
-    if (prompt.callType === CALL_TYPE.CHANKAN) {
+    if (prompt.callType === CALL_TYPE.CHANKAN || prompt.callType === CALL_TYPE.NUKI) {
         return ron;
     }
     const { tileId } = prompt;
@@ -328,8 +333,9 @@ function offerKey(offer: Offer): string {
         case "ron": {
             return offer.kind;
         }
-        case "riichi": {
-            return `riichi:${offer.tileId}`;
+        case "riichi":
+        case "nuki": {
+            return `${offer.kind}:${offer.tileId}`;
         }
         case "pon": {
             return `pon:${offer.tileId}:${offer.pair.join(",")}`;
@@ -377,6 +383,9 @@ function offerMessage(offer: Offer, waitId: number): ClientMessage {
         }
         case "kyuushu": {
             return buildKyuushuAction(waitId);
+        }
+        case "nuki": {
+            return buildNukiAction(offer.tileId, waitId);
         }
         case "ron": {
             return buildRonAction(waitId);

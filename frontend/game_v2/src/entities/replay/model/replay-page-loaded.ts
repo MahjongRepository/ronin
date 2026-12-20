@@ -396,7 +396,8 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
             return switchView(screen, SEAT_POSITIONS.indexOf(event.position));
         }
         case "view_seat": {
-            return switchView(screen, seatDistance(screen.view.bottomSeat, event.seat));
+            const { mode } = screen.replay.startTable;
+            return switchView(screen, seatDistance(screen.view.bottomSeat, event.seat, mode));
         }
         case "toggle_hands": {
             return toggleHands(screen);

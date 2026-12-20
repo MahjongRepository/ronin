@@ -14,6 +14,10 @@ export function missedWin(
     return hasMissedWin || waits.some((kind) => passedKinds.includes(kind));
 }
 
+export function settleMissedWin(player: PlayerState): MissedWin {
+    return { hasMissedWin: missedWin(settledWaits(player), player), passedKinds: [] };
+}
+
 export function isFuriten(
     waits: readonly number[],
     hand: Pick<FuritenHand, "discards" | keyof MissedWin>,

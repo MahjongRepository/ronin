@@ -1,6 +1,7 @@
 import { type CharacterId } from "@ronin/shared/characters";
 
 import { type MeldInput } from "@/entities/tile";
+import { type GameMode } from "@/shared/game-mode";
 import {
     type AbortiveDrawType,
     type DiscardEvent,
@@ -14,6 +15,7 @@ import {
     type GameType,
     type HandLimit,
     type MeldEvent,
+    type NukiEvent,
     type PaoAssignedEvent,
     type PaoLiability,
     type RiichiDeclaredEvent,
@@ -57,6 +59,7 @@ export interface PlayerState {
     readonly drawnConcealed: boolean;
     readonly discards: readonly DiscardRecord[];
     readonly melds: readonly MeldRecord[];
+    readonly norths: readonly number[];
     readonly isRiichi: boolean;
     readonly hasMissedWin: boolean;
     readonly passedKinds: readonly number[];
@@ -141,6 +144,7 @@ export interface RoundEndResult {
     readonly headBumpedSeats: readonly number[];
     /** Whether the ron robbed the loser's kan (chankan) rather than taking a discard. */
     readonly kanRobbed: boolean;
+    readonly nukiRobbed: boolean;
     /** The aggregate payments, which the table settles once. */
     readonly scoreChanges: Readonly<Record<string, number>>;
     /** The wire's `scores`: after riichi deposits, before this round's payments. */
@@ -173,6 +177,7 @@ export type GamePhase = "pre_game" | "in_round" | "round_ended" | "game_ended";
 
 export interface TableState {
     readonly gameId: string;
+    readonly mode: GameMode;
     /** The game's length (east-only or hanchan) from its start; null when the table began at a reconnect's snapshot. */
     readonly gameType: GameType | null;
     readonly players: readonly PlayerState[];
@@ -226,6 +231,7 @@ export type ReplayEvent =
     | DrawEvent
     | DiscardEvent
     | MeldEvent
+    | NukiEvent
     | RiichiDeclaredEvent
     | DoraRevealedEvent
     | PaoAssignedEvent
