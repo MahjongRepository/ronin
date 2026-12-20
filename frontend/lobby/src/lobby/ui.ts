@@ -166,7 +166,7 @@ const BOTS_SHORT = {
 
 function settingsLabelTemplate(parts: readonly string[]): TemplateResult {
     return html`<span class="lobby-room-label"
-        >${parts.map((part) => html`<span class="lobby-room-label-part">${part}</span>`)}</span
+        >${parts.map((part) => html`<span class="lobby-room-label-part">${part}</span> `)}</span
     >`;
 }
 
@@ -205,14 +205,16 @@ function lastTableTemplate(
             >
             ${settingsLabelTemplate(tableSummaryParts(last.table))}
         </p>
+        <p id="last-table-warning" class="last-table-warning room-live-warning">
+            ${liveWarningText(last.table) ?? nothing}
+        </p>
         <p id="last-table-shortage" class="last-table-shortage">
             ${shortageText(last, view.botsAvailable) ?? nothing}
         </p>
-        <p class="last-table-warning room-live-warning">${liveWarningText(last.table) ?? nothing}</p>
         <button
             type="button"
             class="secondary last-table-btn"
-            aria-describedby="last-table-about last-table-shortage"
+            aria-describedby="last-table-about last-table-warning last-table-shortage"
             ?disabled=${view.maintenance || view.creating || short}
             @click=${actions.playLastTable}
         >

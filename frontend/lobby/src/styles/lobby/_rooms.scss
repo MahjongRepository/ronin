@@ -286,11 +286,11 @@
 
     @media (width <= 768px) {
         grid-template:
-            "title shortage" auto
-            "about about" auto
-            "warning warning" auto
-            "button button" auto / auto minmax(0, 1fr);
-        column-gap: 0.75rem;
+            "title" auto
+            "about" auto
+            "warning" auto
+            "shortage" auto
+            "button" auto / minmax(0, 1fr);
         padding: 0.75rem;
     }
 
@@ -341,11 +341,16 @@
 
 .last-table-shortage {
     grid-area: shortage;
+    min-height: 1.6em;
     font-size: 0.8125rem;
     line-height: 1.6;
     text-align: right;
     font-variant-numeric: tabular-nums;
     color: var(--ronin-text-secondary);
+
+    @media (width <= 768px) {
+        text-align: left;
+    }
 }
 
 .last-table-warning {
@@ -372,7 +377,7 @@
     }
 
     @media (width <= 768px) {
-        margin-top: 0.625rem;
+        margin-top: 0.25rem;
     }
 }
 

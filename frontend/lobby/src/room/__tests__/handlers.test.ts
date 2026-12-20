@@ -15,7 +15,7 @@ import {
     handleMessage,
     reconnectOnResume,
 } from "@/room/handlers";
-import { lastTableStore } from "@/room/last-table";
+import { type LastTable, lastTableStore } from "@/room/last-table";
 import { type SeatPick, canAct, createRoomState, isConnectionLost } from "@/room/state";
 
 function buildRoom() {
@@ -337,15 +337,23 @@ describe("the last table", () => {
         });
     });
 
-    test("is not remembered from a table with a guest or a refused start", () => {
+    test("is kept when a table with a guest starts or a start is refused", () => {
+        const previous: LastTable = {
+            bots: { medium: 3 },
+            table: { hints: true, live_delay_minutes: 0, timer: "60+0" },
+            tsumogiri: 0,
+        };
+        lastTableStore.save(previous);
+
         startTable([host, guest, bot, bot], { bots: { hard: 2 }, tsumogiri: 0 });
+        expect(lastTableStore.load()).toEqual(previous);
+
         startTable(
             [host, bot, bot, bot],
             { bots: { hard: 2 }, tsumogiri: 1 },
             { message: "bots_unavailable", type: "error" },
         );
-
-        expect(lastTableStore.load()).toBeNull();
+        expect(lastTableStore.load()).toEqual(previous);
     });
 });
 
