@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { LobbySocket } from "@/lobby-socket";
-import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
+import { STOPPED_NAVIGATION_GRACE_MS, bindToPageLifetime, bindToResume } from "@/page-lifetime";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];
@@ -66,29 +66,41 @@ describe("bindToPageLifetime", () => {
         expect([release.mock.calls.length, restore.mock.calls.length]).toEqual([1, 1]);
     });
 
-    it("restores once when the user returns to the page after stopping the navigation", () => {
+    it("restores once, after the grace period, when the user returns to the page after stopping the navigation", () => {
+        vi.useFakeTimers();
         const restore = vi.fn();
         onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
 
         window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(new Event("focus"));
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS - 1);
+        window.dispatchEvent(new Event("focus"));
         expect(restore).not.toHaveBeenCalled();
 
+        vi.advanceTimersByTime(1);
+        expect(restore).toHaveBeenCalledOnce();
+
         window.dispatchEvent(new Event("focus"));
-        window.dispatchEvent(new Event("focus"));
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);
         expect(restore).toHaveBeenCalledOnce();
     });
 
-    it("leaves the restore to the back-forward cache once the navigation went through", () => {
+    it("leaves the restore to the back-forward cache when the navigation goes through after a focus", () => {
+        vi.useFakeTimers();
         const restore = vi.fn();
         onTestFinished(bindToPageLifetime({ release: vi.fn(), restore }));
 
         window.dispatchEvent(new Event("beforeunload"));
-        window.dispatchEvent(new Event("pagehide"));
         window.dispatchEvent(new Event("focus"));
+        window.dispatchEvent(new Event("pagehide"));
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);
         expect(restore).not.toHaveBeenCalled();
 
         showPage(true);
+        expect(restore).toHaveBeenCalledOnce();
+
         window.dispatchEvent(new Event("focus"));
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);
         expect(restore).toHaveBeenCalledOnce();
     });
 
@@ -119,7 +131,7 @@ describe("bindToResume", () => {
         expect(resume).toHaveBeenCalledOnce();
     });
 
-    it("leaves a page released by a stopped navigation to its one restore, even after a long time hidden", () => {
+    it("leaves a page released by a stopped navigation to its one restore, once it is visible again", () => {
         vi.useFakeTimers();
         const restore = vi.fn();
         const resume = vi.fn();
@@ -128,9 +140,11 @@ describe("bindToResume", () => {
 
         window.dispatchEvent(new Event("beforeunload"));
         window.dispatchEvent(new Event("online"));
-        hidePageFor(20_001);
         window.dispatchEvent(new Event("focus"));
+        hidePageFor(20_001);
+        expect([restore.mock.calls.length, resume.mock.calls.length]).toEqual([0, 0]);
 
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);
         expect([restore.mock.calls.length, resume.mock.calls.length]).toEqual([1, 0]);
     });
 });
