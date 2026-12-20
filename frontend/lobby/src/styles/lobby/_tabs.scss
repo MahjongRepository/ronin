@@ -1,9 +1,12 @@
+@use "@/styles/breakpoints";
+
 .lobby-tabs {
     display: flex;
+    justify-content: flex-start;
     gap: 1.5rem;
     border-bottom: 1px solid var(--ronin-border-subtle);
 
-    [role="tab"] {
+    :is([role="tab"], a) {
         width: auto;
         margin: 0 0 -1px;
         padding: 0.5rem 0;
@@ -12,13 +15,23 @@
         border-radius: 0;
         background: none;
         color: var(--pico-muted-color);
+        text-decoration: none;
 
-        @media (width <= 576px), (pointer: coarse) {
+        @media (width <= breakpoints.$phone), (pointer: coarse) {
             min-height: var(--ronin-touch-target);
         }
     }
 
-    [role="tab"][aria-selected="true"] {
+    a {
+        display: inline-flex;
+        align-items: center;
+
+        &:hover {
+            color: var(--pico-color);
+        }
+    }
+
+    :is([aria-selected="true"], [aria-current="page"]) {
         border-bottom-color: var(--pico-primary);
         color: var(--pico-color);
     }

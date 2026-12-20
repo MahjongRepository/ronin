@@ -135,7 +135,7 @@ function gamesUnavailableTemplate(retry: () => void): TemplateResult {
     return html`<div class="lobby-empty lobby-empty--boxed" role="alert">
         <p class="lobby-empty-title">${t("current_games.unavailable")}</p>
         <p class="lobby-empty-hint">
-            <button type="button" class="current-games-retry" @click=${retry}>
+            <button type="button" class="lobby-empty-retry" @click=${retry}>
                 ${t("current_games.retry")}
             </button>
         </p>

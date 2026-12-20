@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 // Games list (history page)
 
 .games-toolbar {
@@ -9,37 +11,30 @@
     margin-bottom: 1.25rem;
     border-bottom: 1px solid var(--ronin-border-subtle);
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         border-bottom: none;
     }
 }
 
 .games-tabs {
-    display: flex;
-    justify-content: flex-start;
-    gap: 1.5rem;
+    border-bottom: none;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         flex: 1 1 100%;
         border-bottom: 1px solid var(--ronin-border-subtle);
     }
-}
 
-.games-tab {
-    margin-bottom: -1px;
-    padding: 0.625rem 0;
-    border-bottom: 2px solid transparent;
-    color: var(--ronin-text-muted);
-    font-size: 0.95rem;
-    text-decoration: none;
+    .games-tab {
+        padding-block: 0.625rem;
+        font-size: 0.95rem;
 
-    &:hover {
-        color: var(--ronin-text-secondary);
-    }
+        &:hover {
+            color: var(--ronin-text-secondary);
+        }
 
-    &[aria-current="page"] {
-        border-bottom-color: var(--pico-primary);
-        color: var(--ronin-text);
+        &[aria-current="page"] {
+            color: var(--ronin-text);
+        }
     }
 }
 
@@ -52,7 +47,7 @@
     color: var(--ronin-text-muted);
     font-size: 0.85rem;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         flex: 1 1 100%;
         justify-content: space-between;
     }
@@ -196,7 +191,7 @@
         color: var(--ronin-text-secondary);
     }
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         flex: 1 1 8rem;
 
         input {

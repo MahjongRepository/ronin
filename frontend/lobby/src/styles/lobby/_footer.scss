@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 // Lobby footer
 
 .footer-content {
@@ -9,7 +11,7 @@
     padding: 1.5rem 0;
     border-top: 1px solid var(--ronin-border-subtle);
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         grid-template-areas: "meta" "lang" "dev";
         grid-template-columns: minmax(0, 1fr);
         justify-items: start;
@@ -26,7 +28,7 @@
     font-size: 0.8125rem;
     color: var(--pico-muted-color);
 
-    @media (width > 576px) and (pointer: coarse) {
+    @media (width > breakpoints.$phone) and (pointer: coarse) {
         display: flex;
         align-items: center;
         min-height: var(--ronin-touch-target);
@@ -78,7 +80,7 @@
         }
     }
 
-    @media (width <= 576px), (pointer: coarse) {
+    @media (width <= breakpoints.$phone), (pointer: coarse) {
         gap: 0 1.25rem;
 
         button {

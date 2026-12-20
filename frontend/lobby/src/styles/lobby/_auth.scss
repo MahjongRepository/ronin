@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 // Auth pages (login / register)
 
 .auth-card {
@@ -20,7 +22,7 @@
         color: var(--pico-muted-color);
     }
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         margin-top: 0.5rem;
         padding: 1rem 0 0;
         border: none;

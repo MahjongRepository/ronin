@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 .lobby-legal {
     max-width: 44rem;
     margin: 2rem auto;
@@ -12,7 +14,7 @@
         margin: 1.75rem 0 0.5rem;
     }
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         margin-top: 1rem;
 
         h1 {

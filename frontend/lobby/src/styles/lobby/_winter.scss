@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 $santa-fur: #f7fbfc;
 $santa-red: #df3544;
 $santa-red-shade: #aa2034;
@@ -17,7 +19,7 @@ $santa-outline: #0b1112;
     filter: drop-shadow(0 0.045em 0 $santa-outline);
     pointer-events: none;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         top: -0.49em;
         left: -0.24em;
     }

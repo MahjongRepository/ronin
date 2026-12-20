@@ -221,7 +221,7 @@ function emptyHistoryHint(): TemplateResult {
 
 function scopeTabs(filters: HistoryFilters): TemplateResult {
     const scopes: readonly HistoryScope[] = ["mine", "all"];
-    return html`<nav class="games-tabs" aria-label=${t("history.filter.scope_label")}>
+    return html`<nav class="lobby-tabs games-tabs" aria-label=${t("history.filter.scope_label")}>
         ${scopes.map(
             (scope) =>
                 html`<a

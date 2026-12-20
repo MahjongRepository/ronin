@@ -1,0 +1,77 @@
+.lobby-section {
+    margin-top: 0.5rem;
+}
+
+.lobby-section + .lobby-section {
+    margin-top: 2.5rem;
+}
+
+.lobby-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.625rem;
+    margin-bottom: 0.75rem;
+
+    h2 {
+        margin-bottom: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+}
+
+.lobby-table-count {
+    color: var(--pico-muted-color);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lobby-empty {
+    padding: 1.5rem 0;
+    color: var(--pico-muted-color);
+
+    p {
+        color: inherit;
+        margin-bottom: 0.25rem;
+    }
+
+    .lobby-empty-title {
+        font-family: var(--ronin-font-display);
+        font-weight: 600;
+        color: var(--ronin-text-secondary);
+    }
+
+    .lobby-empty-hint {
+        font-size: 0.875rem;
+    }
+
+    .lobby-empty-retry {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: inherit;
+        font-weight: 400;
+        color: var(--pico-primary);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+
+        &:hover {
+            color: var(--pico-primary-hover);
+        }
+    }
+
+    &.lobby-empty--boxed {
+        padding: 1rem 1.25rem;
+        border: 1px solid var(--ronin-edge);
+        border-radius: var(--ronin-corner-panel);
+        background: var(--ronin-surface);
+
+        p:last-child {
+            margin-bottom: 0;
+        }
+    }
+}

@@ -1,0 +1,121 @@
+@use "@/styles/breakpoints";
+
+.current-games .lobby-section-header {
+    position: relative;
+
+    .hint {
+        margin-left: -0.25rem;
+    }
+
+    .hint-text {
+        right: auto;
+        width: max-content;
+        max-width: min(22rem, 100%);
+        box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
+    }
+}
+
+.current-games-pending {
+    position: relative;
+
+    .current-games-pending-note {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--pico-muted-color);
+        animation: appear-late 0.2s ease-out 0.4s both;
+    }
+}
+
+.current-games-pending-lines {
+    visibility: hidden;
+}
+
+.current-game {
+    display: grid;
+    grid-template-columns: var(--lobby-row-lead) minmax(0, 1fr) var(--lobby-row-tail);
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    min-height: 3.75rem;
+    position: relative;
+    padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+
+    & + & {
+        border-top: 1px solid var(--ronin-border-subtle);
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background: var(--ronin-surface-elevated);
+        }
+
+        .current-game-wind,
+        time,
+        .seat-name {
+            position: relative;
+            z-index: 1;
+        }
+    }
+
+    .seat-name {
+        color: var(--pico-color);
+    }
+
+    .lobby-join-btn.lobby-join-btn--ghost {
+        --pico-background-color: transparent;
+        --pico-color: var(--pico-primary);
+    }
+
+    @media (width <= breakpoints.$phone) {
+        grid-template:
+            "meta watch" auto
+            "seats seats" auto / minmax(0, 1fr) auto;
+        padding: 0.625rem 0.625rem 0.75rem 0.875rem;
+
+        .current-game-meta {
+            grid-area: meta;
+        }
+
+        .seat-names {
+            grid-area: seats;
+        }
+
+        .lobby-join-btn {
+            grid-area: watch;
+        }
+    }
+}
+
+.current-game-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    color: var(--pico-muted-color);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+}
+
+abbr.current-game-wind,
+.current-game-wind {
+    min-width: 1.25em;
+    color: var(--ronin-text-secondary);
+    font-family: var(--ronin-font-display);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 0;
+    cursor: help;
+}
+
+.current-game-live {
+    flex: none;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid color-mix(in srgb, var(--ronin-danger) 55%, transparent);
+    border-radius: var(--ronin-corner-label);
+    color: var(--ronin-danger-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+}

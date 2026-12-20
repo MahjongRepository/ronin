@@ -324,7 +324,7 @@ function tablesFailedTemplate(actions: LobbyActions): TemplateResult {
         <div class="lobby-empty lobby-empty--boxed" role="alert">
             <p class="lobby-empty-title">${t("lobby.tables.unavailable")}</p>
             <p class="lobby-empty-hint">
-                <button type="button" class="current-games-retry" @click=${actions.retryGames}>
+                <button type="button" class="lobby-empty-retry" @click=${actions.retryGames}>
                     ${t("current_games.retry")}
                 </button>
             </p>

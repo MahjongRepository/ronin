@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 .tournament {
     margin-block: 1.5rem 2rem;
 
@@ -336,7 +338,7 @@
     }
 }
 
-@media (width <= 768px) {
+@media (width <= breakpoints.$tablet) {
     .tournament-side {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -393,7 +395,7 @@
     }
 }
 
-@media (width <= 576px) {
+@media (width <= breakpoints.$phone) {
     .tournament-start-game {
         padding-inline: 1rem;
     }

@@ -185,8 +185,9 @@ user sees lobby, loader, board.
 * Styles: the locally maintained Pico subset (`src/assets/vendor/pico/`, assembled by `styles/_pico.scss`)
   styles semantic HTML; add classes only for
   project-specific components. Use the `--ronin-*` tokens from `styles/_theme.scss` rather than
-  literal colors and fonts. `styles/lobby-app.scss` is the one entry stylesheet. Block text
-  inherits `color`, so set it on the wrapper; focus comes from the one shared outline in
+  literal colors and fonts, and the phone and tablet widths from `styles/_breakpoints.scss`, which emits no CSS, so
+  the separately compiled `development.scss` can use it too. `styles/lobby-app.scss` is the one entry stylesheet.
+  Block text inherits `color`, so set it on the wrapper; focus comes from the one shared outline in
   `_theme.scss`, so components add no focus rings of their own.
 * Named exports only in `src/` (tool configs such as `vite.config.ts` keep their default export).
 * The console is for failures worth a report (`console.error`, `console.warn`), never debug logging.

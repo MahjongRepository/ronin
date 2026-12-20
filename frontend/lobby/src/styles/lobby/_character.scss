@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 .character-picker[role="group"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8,7 +10,7 @@
     border-radius: 0;
     box-shadow: none;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         gap: 0.75rem;
     }
 }
@@ -117,7 +119,7 @@
         text-align: left;
     }
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         padding-block: 1.5rem 0.5rem;
 
         h2 {

@@ -1,0 +1,66 @@
+@use "@/styles/breakpoints";
+
+.room-chat-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.room-chat-panel .room-chat-input :is(input, button) {
+    @media (width > breakpoints.$tablet) {
+        height: 2.8rem;
+        padding-block: 0;
+    }
+}
+
+.room-chat-messages {
+    flex: 1;
+    min-height: 0;
+    margin-bottom: 0.75rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.room-chat-entry {
+    padding: 0.2rem 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+
+    &.system {
+        color: var(--ronin-text-secondary);
+    }
+}
+
+.room-chat-time {
+    margin-right: 0.5rem;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ronin-text-muted);
+}
+
+.room-chat-sender {
+    margin-right: 0.4rem;
+    font-weight: 600;
+    color: var(--pico-primary);
+}
+
+.room-chat-input {
+    margin-bottom: 0;
+
+    input {
+        min-width: 0;
+        background: var(--pico-background-color);
+    }
+
+    button:not(:disabled) {
+        border-color: var(--pico-form-element-border-color);
+    }
+
+    button {
+        flex: none;
+
+        @media (width <= breakpoints.$phone) {
+            padding-inline: 1rem;
+        }
+    }
+}

@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 .settings {
     max-width: 34rem;
 }
@@ -39,7 +41,7 @@
         max-width: none;
     }
 
-    @media (width > 576px) {
+    @media (width > breakpoints.$phone) {
         .character-picker__option {
             display: grid;
             grid-template-columns: auto minmax(0, 1fr);

@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 @keyframes list-loading-pulse {
     50% {
         opacity: 0.45;
@@ -102,7 +104,7 @@
     }
 }
 
-@media (width <= 576px) {
+@media (width <= breakpoints.$phone) {
     .list-loading--rows .list-loading-row {
         grid-template:
             "lead tail" auto

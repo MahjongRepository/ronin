@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 [data-theme="dark"] {
     --pico-background-color: #0b1112;
     --pico-card-background-color: #141f20;
@@ -192,7 +194,7 @@ main:focus {
     font-size: 0.8rem;
     white-space: nowrap;
 
-    @media (width <= 576px), (pointer: coarse) {
+    @media (width <= breakpoints.$phone), (pointer: coarse) {
         min-height: var(--ronin-touch-target);
         padding-inline: 1rem;
     }

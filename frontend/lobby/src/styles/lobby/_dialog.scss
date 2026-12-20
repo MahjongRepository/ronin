@@ -1,3 +1,5 @@
+@use "@/styles/breakpoints";
+
 .lobby-dialog {
     width: 100%;
     max-width: none;
@@ -45,7 +47,7 @@ html:has(.lobby-dialog[open]) {
     margin-top: var(--dialog-top);
     overflow: hidden;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         width: 100%;
         height: 100%;
         max-height: none;
@@ -62,7 +64,7 @@ html:has(.lobby-dialog[open]) {
 .settings-dialog .settings-header {
     padding: 0.75rem 0.75rem 0.25rem 1.5rem;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         padding: 0.5rem 0.25rem 0 1rem;
     }
 }
@@ -74,7 +76,7 @@ html:has(.lobby-dialog[open]) {
     overflow-y: auto;
     overscroll-behavior: contain;
 
-    @media (width <= 576px) {
+    @media (width <= breakpoints.$phone) {
         padding-inline: 1rem;
     }
 }

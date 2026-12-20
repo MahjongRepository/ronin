@@ -1,0 +1,223 @@
+@use "@/styles/breakpoints";
+
+.settings.table-settings {
+    max-width: none;
+    container-type: inline-size;
+
+    .settings__value {
+        font-weight: 600;
+        color: var(--settings-text);
+    }
+
+    .settings__row.settings__row--choice {
+        row-gap: 0.4rem;
+        padding-block: 0.65rem;
+
+        > .settings__name {
+            margin-block: 0;
+        }
+    }
+
+    .settings__choices {
+        flex-wrap: nowrap;
+        gap: 0.125rem;
+        margin-inline: 0;
+        padding: 0.1875rem;
+        background: var(--pico-background-color);
+        border: 1px solid var(--settings-line);
+        border-radius: var(--ronin-corner-panel);
+    }
+
+    .settings__option {
+        --option-height: 2rem;
+        --option-inset: 0.7rem;
+
+        flex: 1 1 auto;
+        min-height: var(--option-height);
+        padding: 0.2rem var(--option-inset);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+        white-space: nowrap;
+        border-radius: var(--ronin-corner-label);
+
+        @media (width <= breakpoints.$phone), (pointer: coarse) {
+            --option-height: var(--settings-hit);
+        }
+
+        &[aria-pressed="true"] {
+            color: var(--settings-text);
+            text-decoration: none;
+            background: color-mix(in srgb, var(--settings-accent) 50%, var(--settings-surface));
+        }
+
+        &:focus-visible {
+            outline-offset: 1px;
+        }
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    .settings__row.table-presets {
+        display: grid;
+        gap: 0.4rem 1.25rem;
+        padding-block: 0.65rem;
+
+        > .settings__name {
+            grid-area: name;
+        }
+
+        > .settings__choices {
+            grid-area: sets;
+            justify-self: start;
+        }
+    }
+
+    .table-presets--single {
+        --track-edge: calc(0.1875rem + 1px);
+
+        > .settings__choices {
+            background: transparent;
+            border-color: transparent;
+        }
+
+        .settings__option {
+            min-height: calc(var(--option-height) + 2 * var(--track-edge));
+            margin: calc(-1 * var(--track-edge));
+            padding-inline: calc(var(--option-inset) + var(--track-edge));
+            border-radius: var(--ronin-corner-panel);
+
+            &[aria-pressed="false"] {
+                box-shadow: inset 0 0 0 1px var(--settings-rim);
+            }
+        }
+    }
+
+    .table-hint-variants {
+        display: grid;
+
+        > * {
+            grid-area: 1 / 1;
+        }
+
+        > .inactive {
+            visibility: hidden;
+        }
+    }
+
+    .table-presets-save {
+        grid-area: save;
+        width: auto;
+        min-height: 2.5rem;
+        margin: 0;
+        padding: 0.2rem 0;
+        font-size: var(--settings-font);
+        font-weight: 600;
+        letter-spacing: 0;
+        color: var(--settings-accent);
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+
+        @media (width <= breakpoints.$phone), (pointer: coarse) {
+            min-height: var(--settings-hit);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--settings-text);
+            }
+        }
+
+        &[data-saved="true"] {
+            color: var(--settings-text);
+
+            &::before {
+                content: "✓";
+                content: "✓" / "";
+                margin-inline-end: 0.4em;
+                color: var(--ronin-success);
+            }
+        }
+    }
+
+    .table-presets-failure {
+        grid-column: sets-start / -1;
+        margin: 0;
+        font-size: var(--settings-font);
+        color: var(--ronin-danger-text);
+    }
+
+    @container (width >= 38rem) {
+        > .settings__group > .settings__row {
+            display: grid;
+            grid-template-columns: 9.5rem minmax(0, 1fr);
+            gap: 0.35rem 1.25rem;
+            padding-block: 0.65rem;
+
+            > :is(.settings__choices, .settings__value, .settings__switch) {
+                justify-self: start;
+            }
+
+            > .settings__hint {
+                grid-column: 2;
+            }
+        }
+
+        > .settings__group:has(> .table-presets) {
+            overflow: visible;
+            background: transparent;
+            border-color: transparent;
+            border-inline-width: 0;
+        }
+
+        > .settings__group > .settings__row.table-presets {
+            grid-template:
+                "name sets save" auto
+                / calc(9.5rem + var(--settings-inset) + 1px) minmax(0, 1fr) auto;
+            min-height: 0;
+            padding: 0;
+        }
+
+        .table-presets-save {
+            margin-block: -0.25rem;
+        }
+    }
+
+    @container (width < 38rem) {
+        .settings__row {
+            padding-inline: 0.9rem;
+        }
+
+        .settings__row.table-presets {
+            grid-template:
+                "name save" minmax(var(--settings-hit), auto)
+                "sets sets" auto
+                / minmax(0, 1fr) auto;
+            padding-block-start: 0.15rem;
+            row-gap: 0;
+        }
+
+        .table-presets-failure {
+            margin-block-start: 0.4rem;
+        }
+
+        .settings__row--choice > :is(.settings__name, .settings__choices) {
+            flex: 1 0 100%;
+        }
+
+        .settings__option {
+            --option-inset: 0.1rem;
+
+            flex-basis: 0;
+            min-width: max-content;
+            font-size: clamp(0.75rem, 4.3cqi, var(--settings-font));
+        }
+
+        .table-presets .settings__option {
+            --option-inset: 0.9rem;
+        }
+    }
+}
