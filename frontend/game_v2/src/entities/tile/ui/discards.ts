@@ -131,5 +131,5 @@ function Discards(
     >`;
 }
 
-export { Discards, joinedInRows, rowsPaintOrder };
+export { Discards };
 export type { DiscardTile };
