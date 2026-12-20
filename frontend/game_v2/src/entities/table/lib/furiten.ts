@@ -18,6 +18,15 @@ export function settleMissedWin(player: PlayerState): MissedWin {
     return { hasMissedWin: missedWin(settledWaits(player), player), passedKinds: [] };
 }
 
+function hidesRiichiWaits({ concealedCount, isRiichi }: PlayerState): boolean {
+    return isRiichi && concealedCount > 0;
+}
+
+export function settleMissedWinUnlessRiichiWaitsHidden(player: PlayerState): MissedWin {
+    const { hasMissedWin, passedKinds } = player;
+    return hidesRiichiWaits(player) ? { hasMissedWin, passedKinds } : settleMissedWin(player);
+}
+
 export function isFuriten(
     waits: readonly number[],
     hand: Pick<FuritenHand, "discards" | keyof MissedWin>,

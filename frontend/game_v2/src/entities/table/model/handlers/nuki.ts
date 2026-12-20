@@ -1,4 +1,4 @@
-import { settleMissedWin } from "@/entities/table/lib/furiten";
+import { settleMissedWinUnlessRiichiWaitsHidden } from "@/entities/table/lib/furiten";
 import { DesyncError } from "@/entities/table/model/desync-error";
 import {
     passTileOpenToRon,
@@ -21,7 +21,7 @@ export function applyNuki(state: TableState, event: NukiEvent): TableState {
         currentPlayerSeat: event.seat,
         players: updatePlayer(passed.players, event.seat, {
             ...hand,
-            ...settleMissedWin(player),
+            ...settleMissedWinUnlessRiichiWaitsHidden(player),
             drawnConcealed: false,
             drawnTileId: null,
             norths: [...player.norths, event.tileId],
