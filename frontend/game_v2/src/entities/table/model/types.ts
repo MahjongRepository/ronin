@@ -4,6 +4,7 @@ import { type MeldInput } from "@/entities/tile";
 import { type GameMode } from "@/shared/game-mode";
 import {
     type AbortiveDrawType,
+    type CallPromptEvent,
     type DiscardEvent,
     type DoraRevealedEvent,
     type DrawEvent,
@@ -255,10 +256,11 @@ export interface LostStepEvent {
 /**
  * Everything that changes the table: the events a replay stores, the seat control lines (a replay's, or the live
  * session's messages, parsed alike), the reconnect snapshot that rebuilds the table, a live seat's notice of another
- * seat's draw, and a live client's loss of step.
+ * seat's draw, the prompt that names the tile open to ron, and a live client's loss of step.
  */
 export type TableEvent =
     | ReplayEvent
+    | CallPromptEvent
     | DrawNoticeEvent
     | LostStepEvent
     | SeatControlLine

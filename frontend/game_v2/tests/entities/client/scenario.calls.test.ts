@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { forbiddingIo } from "#tests/fixtures/scenario";
-import { discardAt, runClean, seatsAt, stateAt } from "#tests/fixtures/scenario-runs";
+import { discardAt, lastState, runClean, seatsAt, stateAt } from "#tests/fixtures/scenario-runs";
 import { branchAfter, loadSeatScenario, receivedPayload } from "#tests/fixtures/seat-transcripts";
 import {
     type LiveClient,
@@ -14,7 +14,14 @@ import {
     stepGameClient,
     timelineStates,
 } from "@/entities/client";
-import { CALL_TYPE, EVENT_TYPE, KAN_TYPE, WIRE_KEY, buildPonAction } from "@/shared/protocol";
+import {
+    CALL_TYPE,
+    EVENT_TYPE,
+    KAN_TYPE,
+    WIRE_KEY,
+    buildPonAction,
+    tileType,
+} from "@/shared/protocol";
 
 const CALL_PROMPT = loadSeatScenario("call_prompt_seat_1");
 const CHANKAN_ROBBED_DECLARER = loadSeatScenario("chankan_robbed_seat_1");
@@ -312,5 +319,11 @@ describe("stepGameClient - generated chankan", () => {
         expect(stateAt(scenario, run, "kan").table.players[1].melds[0]).toMatchObject({
             addedTileId: 59,
         });
+        expect(lastState(run).table.players.map(({ passedKinds }) => passedKinds)).toEqual([
+            [tileType(59)],
+            [],
+            [tileType(59)],
+            [tileType(59)],
+        ]);
     });
 });

@@ -57,7 +57,7 @@ import {
     settledPending,
     withPending,
 } from "./pending";
-import { SWITCHES_OFF, snapshotLeftHand, switchesForNewHand, unseenWait } from "./play-switches";
+import { SWITCHES_OFF, snapshotLeftHand, switchesForNewHand } from "./play-switches";
 import {
     confirmStep,
     followRoundConfirm,
@@ -114,6 +114,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         case "discard":
         case "meld":
         case "nuki":
+        case "call_prompt":
         case "pao_assigned":
         case "riichi_declared":
         case "dora_revealed":
@@ -126,7 +127,6 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         }
         case "call_closed":
         case "sticker":
-        case "call_prompt":
         case "turn":
         case "furiten":
         case "error":
@@ -248,14 +248,6 @@ function withPendingAfter(state: LiveClient, message: ParsedServerMessage): Live
         return replaceRoundConfirm(state, confirm.confirm);
     }
     return withPending(state, followedPending(pendingOf(state), message));
-}
-
-function repeatedCallPrompt(state: LiveClient, message: TracedStep["parsed"]): boolean {
-    return (
-        message?.type === "call_prompt" &&
-        message.waitId !== null &&
-        !unseenWait(message.waitId, state.highestOpenedWaitId)
-    );
 }
 
 function applyMessageTable(state: LiveClient, message: ParsedServerMessage): LiveClient {
@@ -603,12 +595,10 @@ export function traceLiveClient(state: LiveClient, stamped: LiveEvent): TracedSt
     const settled = settleDesync({ ...step, state: settledPending(step.state) });
     const expired = expireAt(settled.state, event.at);
     const next = settleAutomaticAnswer(expired);
-    const changed = next.table !== state.table;
-    const reset =
-        step.parsed?.type === "game_reconnected" ||
-        repeatedCallPrompt(state, step.parsed) ||
-        !next.table.inStep;
-    const boardMotion = changed
+    const onlyPrompted = step.parsed?.type === "call_prompt" && next.table.inStep;
+    const boardMoved = next.table !== state.table && !onlyPrompted;
+    const reset = step.parsed?.type === "game_reconnected" || !next.table.inStep;
+    const boardMotion = boardMoved
         ? {
               mode: reset ? ("reset" as const) : ("step" as const),
               sequence: state.boardMotion.sequence + 1,

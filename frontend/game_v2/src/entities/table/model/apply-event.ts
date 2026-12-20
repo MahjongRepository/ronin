@@ -1,11 +1,14 @@
 import { assertNever } from "@/shared/lib";
 import {
+    CALL_TYPE,
+    type CallPromptEvent,
     type DiscardEvent,
     type DoraRevealedEvent,
     type DrawEvent,
     type DrawNoticeEvent,
     type GameEndEvent,
     type GameStartedEvent,
+    KAN_TYPE,
     type RiichiDeclaredEvent,
     type RoundStartedEvent,
     type SeatControlLine,
@@ -205,6 +208,14 @@ function applyRiichiDeclared(state: TableState, event: RiichiDeclaredEvent): Tab
     };
 }
 
+function applyCallPrompt(state: TableState, event: CallPromptEvent): TableState {
+    const offersClosedKan =
+        event.callType === CALL_TYPE.CHANKAN && event.kanType === KAN_TYPE.CLOSED;
+    return offersClosedKan || state.tileOpenToRon === event.tileId
+        ? state
+        : { ...state, tileOpenToRon: event.tileId };
+}
+
 function applyDoraRevealed(state: TableState, event: DoraRevealedEvent): TableState {
     return {
         ...state,
@@ -266,6 +277,7 @@ const IN_ROUND: readonly OrderPhase[] = ["in_round"];
  */
 const PHASES_TAKING: Readonly<Record<TableEvent["type"], readonly OrderPhase[]>> = {
     ai_replacement: ANY_PHASE,
+    call_prompt: IN_ROUND,
     discard: IN_ROUND,
     dora_revealed: IN_ROUND,
     draw: IN_ROUND,
@@ -328,6 +340,9 @@ export function applyEvent(state: TableState, event: TableEvent): TableState {
         }
         case "nuki": {
             return applyNuki(state, event);
+        }
+        case "call_prompt": {
+            return applyCallPrompt(state, event);
         }
         case "pao_assigned": {
             return state;

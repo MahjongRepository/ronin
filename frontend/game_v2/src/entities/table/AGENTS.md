@@ -17,6 +17,8 @@ The game table model and board UI. `entities/client` steps it; views read the ta
 - A North set aside (nuki) is `PlayerState.norths`, never a meld and never a kan. It leaves the hand closed and stays with its
   declarer when a ron robs it. It is open to ron as a discard is, until the replacement draw passes it, a kan dora
   turned in between included.
+- After a reconnect the tile open to ron comes back only with the viewer's re-sent prompt: the snapshot does not name it,
+  so a seat the server asks nothing records no pass of that tile.
 - **Out of order is a desync** (`PHASES_TAKING`). A handler that meets an impossible state throws `DesyncError`,
   never returns the state unchanged: the live client recovers from that error alone (`entities/client/AGENTS.md`,
   Desync).
@@ -42,7 +44,7 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   declarer whose fourth riichi ended the round takes no flag in its result. Another seat's shown hand keeps the passes the table saw. `isFuriten`, a replay's whole rule, must agree with the engine: a
   tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted riichi),
   never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand
-  they passed, so the seat's own kan or nuki first turns a wait among them into `hasMissedWin` and empties them (a nuki in riichi on a hand
+  they passed, so the seat's own kan or nuki first turns a wait among them into `hasMissedWin` and empties them (a closed kan or a nuki in riichi on a hand
   the table does not know keeps them: the waits cannot have changed, and a revealed hand judges them), and a pointed
   discard never judges them by the hand it leaves. Passing a tile computes no waits: a replay's load pays for every tile.
 - The latest discard is the server's on reconnect (the snapshot's `latestDiscardSeat`,

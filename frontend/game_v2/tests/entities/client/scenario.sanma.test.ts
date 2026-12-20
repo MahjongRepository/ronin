@@ -175,6 +175,7 @@ describe("sanma seat transcripts", () => {
         expect(playDisplay(passed, NO_PLAY_UI).board?.sourceNorth).toBeUndefined();
         expect(decisionOf(passed)).toBeNull();
         expect(passed.furiten).toBe(true);
+        expect(seatsPassingNorth(passed.table)).toEqual([1, 2]);
     });
 
     it.each(["nuki_robbed_seat_0", "nuki_robbed_seat_2"])(

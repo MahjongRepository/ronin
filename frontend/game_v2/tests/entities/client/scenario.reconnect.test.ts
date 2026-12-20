@@ -149,6 +149,7 @@ describe("stepGameClient - generated reconnect", () => {
             status: { kind: "open" },
             waitId: receivedPayload(transcript, "prompt re-sent")[WIRE_KEY.WAIT_ID],
         });
+        expect(resent.table.tileOpenToRon).toBe(HAKU);
     });
 
     it("pons the re-sent prompt, keeps haku back by kuikae, and rons into the round end", () => {

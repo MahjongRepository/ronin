@@ -1,4 +1,4 @@
-import { settleMissedWin } from "@/entities/table/lib/furiten";
+import { settleMissedWinUnlessRiichiWaitsHidden } from "@/entities/table/lib/furiten";
 import { DesyncError } from "@/entities/table/model/desync-error";
 import {
     passTileOpenToRon,
@@ -162,7 +162,11 @@ function keepMissedWin(state: TableState, event: MeldEvent): TableState {
     const caller = findCaller(state, event);
     return {
         ...state,
-        players: updatePlayer(state.players, event.callerSeat, settleMissedWin(caller)),
+        players: updatePlayer(
+            state.players,
+            event.callerSeat,
+            settleMissedWinUnlessRiichiWaitsHidden(caller),
+        ),
     };
 }
 
