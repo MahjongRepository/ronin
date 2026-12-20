@@ -45,6 +45,8 @@ const HANCHAN_WITHOUT_WINS = {
     rounds: 5,
 };
 
+const SANMA = { ...HANCHAN, game_type: "sanma_hanchan", places: [2, 1, 1, 0], rounds: 30 };
+
 const TONPUSEN = { ...HANCHAN, game_type: "tonpusen" };
 
 const PLAYERS = {
@@ -60,6 +62,8 @@ const PLAYERS = {
             username: "ai-hard",
         },
         { ...TONPUSEN, is_bot: false, username: "cat" },
+        { ...SANMA, is_bot: false, username: "san" },
+        { game_type: "sanma_tonpusen", is_bot: false, places: [1, 0, 0], username: "new" },
     ],
 };
 
@@ -73,7 +77,7 @@ function renderedCategories(categories: readonly object[]): Element[] {
     state.viewer = "dev";
     const host = document.createElement("main");
     document.body.append(host);
-    renderPlayerStats(host, state, "dev");
+    renderPlayerStats(host, state, "dev", () => {});
     return [...host.querySelectorAll(".stats-category")];
 }
 
@@ -100,6 +104,12 @@ function figures(category: Element, labels: readonly MessageKey[]): (string | un
     return labels.map((label) => shown.get(t(label)));
 }
 
+const PLAYER_FIGURES: readonly MessageKey[] = [
+    "stats.win_rate",
+    "stats.tsumo_rate",
+    "stats.avg_win_points",
+];
+
 function crowdOfPlayers(count: number): object[] {
     return Array.from({ length: count }, (_entry, index) => ({
         game_type: "hanchan",
@@ -112,6 +122,22 @@ function crowdOfPlayers(count: number): object[] {
 
 function playerNames(host: Element): string[] {
     return [...host.querySelectorAll(".stats-players tbody th a")].map((name) => name.textContent);
+}
+
+function clickGameType(host: Element, label: string): void {
+    [...host.querySelectorAll<HTMLButtonElement>(".stats-game-types button")]
+        .find((button) => button.textContent.trim() === label)
+        ?.click();
+}
+
+function placeRates(host: Element): (string | undefined)[] {
+    return [...host.querySelectorAll(".stats-bar-row .stats-value")].map((rate) =>
+        rate.textContent.trim(),
+    );
+}
+
+function gamesLink(host: Element): string | null | undefined {
+    return host.querySelector(".stats-player-games")?.getAttribute("href");
 }
 
 function clickColumn(host: Element, label: MessageKey): void {
@@ -163,7 +189,7 @@ async function mountedList(
 async function mountedPlayerPage(username: string, card: Response): Promise<HTMLElement> {
     stubApi({ [`/api/lobby/stats/players/${username}`]: card });
     const host = newHost();
-    mountPlayerStatsView(host, username);
+    mountPlayerStatsView(host, username, new URL(window.location.href));
     await settled();
     return host;
 }
@@ -219,6 +245,49 @@ describe("renderPlayerStats", () => {
         expect(
             [...hanchan.querySelectorAll(".stats-yaku-name")].map((name) => name.textContent),
         ).toEqual([12, 0, 1, 3, 8].map(yakuName));
+    });
+});
+
+describe("mountPlayerStatsView", () => {
+    it("switches a player's card between hanchan and sanma, skipping a type it does not know", async () => {
+        const unknown = { game_type: "sanma_tonpusen", places: [1, 0, 0] };
+        const host = await mountedPlayerPage(
+            "amy",
+            Response.json({
+                categories: [HANCHAN, SANMA, unknown],
+                is_bot: false,
+                username: "amy",
+            }),
+        );
+        const hanchan = figures(host, PLAYER_FIGURES);
+
+        clickGameType(host, "Sanma");
+        expect(placeRates(host)).toEqual(["50.0%", "25.0%", "25.0%"]);
+        expect(gamesLink(host)).toBe("/games?scope=all&type=sanma_hanchan&player=amy&exact=1");
+        expect(window.location.search).toBe("?type=sanma_hanchan");
+        clickGameType(host, "Hanchan");
+        expect(placeRates(host)).toHaveLength(4);
+        expect(figures(host, PLAYER_FIGURES)).toEqual(hanchan);
+        expect(gamesLink(host)).toBe("/games?scope=all&type=hanchan&player=amy&exact=1");
+    });
+
+    it("offers a player without sanma games no switch to it and links to all their games", async () => {
+        const host = await mountedPlayerPage(
+            "amy",
+            Response.json({ categories: [HANCHAN], is_bot: false, username: "amy" }),
+        );
+
+        expect(host.querySelectorAll(".stats-game-types button:not([disabled])")).toHaveLength(1);
+        expect(gamesLink(host)).toBe("/games?scope=all&player=amy&exact=1");
+    });
+
+    it("opens on sanma for a player who finished no hanchan", async () => {
+        const host = await mountedPlayerPage(
+            "san",
+            Response.json({ categories: [SANMA], is_bot: false, username: "san" }),
+        );
+
+        expect(placeRates(host)).toHaveLength(3);
     });
 });
 
@@ -285,6 +354,18 @@ describe("mountPlayersListView", () => {
         );
         clickColumn(host, "stats.players.column.avg_place");
         expect(playerNames(host)).toEqual(["bob", "dev", "amy"]);
+    });
+
+    it("lists only the chosen game type's players, in its URL and their links too", async () => {
+        const host = await mountedList("/stats/players");
+
+        clickGameType(host, "Sanma");
+
+        expect(playerNames(host)).toEqual(["san"]);
+        expect(window.location.search).toBe("?type=sanma_hanchan");
+        expect(host.querySelector(".stats-players-name a")?.getAttribute("href")).toBe(
+            "/stats/players/san?type=sanma_hanchan",
+        );
     });
 
     it("pages the players by 50 for a guest too, numbering on, and goes back to the first page on a re-sort", async () => {

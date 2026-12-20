@@ -2,13 +2,14 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet } from "@/api";
 import { type Session, fetchSession } from "@/app/session";
+import { playerStatsRenderer } from "@/stats/player";
 import {
     type PlayerStatsCard,
     createPlayerStatsState,
     parsePlayerStatsCard,
     playerStatsPath,
 } from "@/stats/state";
-import { type StatsLandingState, renderPlayerStats, renderStatsLanding } from "@/stats/ui";
+import { type StatsLandingState, renderStatsLanding } from "@/stats/ui";
 
 export { mountPlayerStatsView } from "@/stats/player";
 export { mountPlayersListView } from "@/stats/players-list";
@@ -28,15 +29,14 @@ function ownCard(viewer: string, result: ApiResult): PlayerStatsCard | null {
 /** The viewer's own stats, loaded together with the session and shown at their canonical address without a remount. */
 export function mountStatsView(host: HTMLElement): MountedView {
     const landing: StatsLandingState = { guest: false, loadFailed: false };
-    let own: PlayerStatsCard | null = null;
+    let renderOwn: (() => void) | null = null;
     let disposed = false;
     function render(): void {
-        if (own === null) {
+        if (renderOwn === null) {
             renderStatsLanding(host, landing);
             return;
         }
-        const state = { ...createPlayerStatsState(), card: own, viewer: own.username };
-        renderPlayerStats(host, state, own.username);
+        renderOwn();
     }
 
     function settle(session: Session | null, result: ApiResult): void {
@@ -47,10 +47,12 @@ export function mountStatsView(host: HTMLElement): MountedView {
             render();
             return;
         }
-        own = ownCard(user.username, result);
-        landing.loadFailed = own === null;
-        if (own !== null) {
-            window.history.replaceState(window.history.state, "", playerStatsPath(own.username));
+        const card = ownCard(user.username, result);
+        landing.loadFailed = card === null;
+        if (card !== null) {
+            window.history.replaceState(window.history.state, "", playerStatsPath(card.username));
+            const state = { ...createPlayerStatsState(), card, viewer: card.username };
+            renderOwn = playerStatsRenderer(host, state, card.username);
         }
         render();
     }

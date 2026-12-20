@@ -2,6 +2,7 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
 import { fetchSession } from "@/app/session";
+import { type GameMode } from "@/game-modes";
 import { rememberPlayersList } from "@/stats/list-address";
 import {
     type PlayerColumn,
@@ -49,6 +50,12 @@ function listActions(state: PlayersListState, render: () => void): PlayersListAc
         render();
     }
     return {
+        selectMode: (mode: GameMode) => {
+            changeList(() => {
+                state.mode = mode;
+                state.playersPage = 0;
+            });
+        },
         sortPlayers: (column: PlayerColumn) => {
             changeList(() => {
                 state.playersSort = nextPlayersSort(state.playersSort, column);

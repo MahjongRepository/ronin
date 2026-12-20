@@ -224,7 +224,31 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 		}
 	}
 
+	recordSanmaGame(t, db)
 	checkGameServerRows(t, path)
+}
+
+func recordSanmaGame(t *testing.T, db *store.DB) {
+	t.Helper()
+	start := fixtureStart("game-sanma", fixtureStartedAt)
+	start.GameType, start.Seats = store.GameTypeSanmaHanchan, fixtureSeats[:3]
+	result := store.Result{
+		RoundsPlayed: 7,
+		Placements: []store.Placement{
+			{Seat: 0, Place: 1, Score: 52300, FinalScore: 473},
+			{Seat: 2, Place: 2, Score: 34700, FinalScore: -53},
+			{Seat: 1, Place: 3, Score: 18000, FinalScore: -420},
+		},
+		SeatStats: []playerstats.Stats{
+			{Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{123: 2}},
+			{Places: [4]int{0, 0, 1, 0}, Rounds: 7},
+			{Places: [4]int{0, 1, 0, 0}, Rounds: 7},
+		},
+	}
+	err := errors.Join(db.RecordStart(t.Context(), start), db.RecordCompleted(t.Context(), start, fixtureEndedAt, result))
+	if err != nil {
+		t.Fatalf("record the sanma game: %v", err)
+	}
 }
 
 func checkGameServerRows(t *testing.T, path string) {

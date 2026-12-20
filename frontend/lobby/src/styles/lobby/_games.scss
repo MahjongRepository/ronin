@@ -471,6 +471,7 @@
 .games-card-actions {
     display: flex;
     align-items: center;
+    min-height: var(--ronin-touch-target);
     gap: 0.25rem;
     margin-left: auto;
 }

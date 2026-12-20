@@ -107,39 +107,48 @@ function metaTemplate(game: HistoryGame, copyOutcome: CopyOutcome | null): Templ
     </div>`;
 }
 
+function aiReviewButton(copyLog: () => void): TemplateResult {
+    return html`<button
+        class="games-copy-btn"
+        title=${t("history.copy_ai_review")}
+        aria-label=${t("history.copy_ai_review")}
+        type="button"
+        @click=${copyLog}
+    >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect
+                x="5.5"
+                y="5.5"
+                width="9"
+                height="9"
+                rx="1.5"
+                stroke="currentColor"
+                stroke-width="1.5"
+            />
+            <path
+                d="M11 1.5H3A1.5 1.5 0 0 0 1.5 3v8"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+            />
+        </svg>
+    </button>`;
+}
+
 function actionsTemplate(
     game: HistoryGame,
     number: number,
     actions: HistoryActions,
 ): TemplateResult {
+    const { aiReviewUrl } = game;
     return html`<div class="games-card-actions">
-        <button
-            class="games-copy-btn"
-            title=${t("history.copy_ai_review")}
-            aria-label=${t("history.copy_ai_review")}
-            type="button"
-            @click=${() => {
-                actions.copyLog(game);
-            }}
-        >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect
-                    x="5.5"
-                    y="5.5"
-                    width="9"
-                    height="9"
-                    rx="1.5"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                />
-                <path
-                    d="M11 1.5H3A1.5 1.5 0 0 0 1.5 3v8"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linecap="round"
-                />
-            </svg>
-        </button>
+        ${
+            aiReviewUrl === null
+                ? nothing
+                : aiReviewButton(() => {
+                      actions.copyLog(aiReviewUrl, game.gameId);
+                  })
+        }
         <a
             class="games-card-link"
             href=${game.viewerReplayUrl}
@@ -151,7 +160,7 @@ function actionsTemplate(
 }
 
 export interface HistoryActions {
-    readonly copyLog: (game: HistoryGame) => void;
+    readonly copyLog: (aiReviewUrl: string, gameId: string) => void;
     readonly loadMore: () => void;
     readonly searchPlayer: (player: string) => void;
     readonly selectGameType: (gameType: string) => void;

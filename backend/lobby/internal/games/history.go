@@ -18,9 +18,35 @@ import (
 
 const historyPageSize = 24
 
-var gameTypeWinds = map[string]string{
-	"hanchan":  "南",
-	"tonpusen": "東",
+type gameTypeInfo struct {
+	name            string
+	wind            string
+	refusesAIReview bool
+}
+
+var knownGameTypes = [...]gameTypeInfo{
+	{name: "hanchan", wind: "南"},
+	{name: "sanma_hanchan", wind: "南", refusesAIReview: true},
+	{name: "tonpusen", wind: "東"},
+}
+
+func gameTypeRank(gameType string) int {
+	for i, known := range knownGameTypes {
+		if known.name == gameType {
+			return i
+		}
+	}
+
+	return len(knownGameTypes)
+}
+
+func knownGameType(gameType string) (info gameTypeInfo, known bool) {
+	rank := gameTypeRank(gameType)
+	if rank == len(knownGameTypes) {
+		return gameTypeInfo{}, false
+	}
+
+	return knownGameTypes[rank], true
 }
 
 type playedGame struct {
@@ -88,8 +114,8 @@ func historyFilterOf(query url.Values, userID string) historyFilter {
 		filter.userID = userID
 	}
 
-	if _, known := gameTypeWinds[query.Get("type")]; known {
-		filter.gameType = query.Get("type")
+	if gameType, known := knownGameType(query.Get("type")); known {
+		filter.gameType = gameType.name
 	}
 
 	return filter
@@ -202,7 +228,7 @@ type historyEntry struct {
 	Players         []historyPlayer    `json:"players"`
 	ReplayURL       string             `json:"replay_url"`
 	ViewerReplayURL string             `json:"viewer_replay_url"`
-	AIReviewURL     string             `json:"ai_review_url"`
+	AIReviewURL     *string            `json:"ai_review_url"`
 	Tournament      *historyTournament `json:"tournament"`
 }
 
@@ -284,7 +310,6 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		GameType:     game.GameType,
 		Players:      make([]historyPlayer, 0, len(game.Standings)),
 		ReplayURL:    replayPageURL(game.GameID, nil),
-		AIReviewURL:  "/api/replays/" + game.GameID + "/tenhou.json",
 	}
 	if game.EndedAt != nil {
 		endedAt, endErr := parseStoredTime(*game.EndedAt)
@@ -295,8 +320,13 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		view.DurationSeconds = new(endedAt.Sub(startedAt).Seconds())
 	}
 
-	if wind, known := gameTypeWinds[game.GameType]; known {
-		view.Wind = &wind
+	gameType, known := knownGameType(game.GameType)
+	if known {
+		view.Wind = &gameType.wind
+	}
+
+	if !gameType.refusesAIReview {
+		view.AIReviewURL = new("/api/replays/" + game.GameID + "/tenhou.json")
 	}
 
 	if entry.tournamentID.Valid && entry.tournamentName.Valid {

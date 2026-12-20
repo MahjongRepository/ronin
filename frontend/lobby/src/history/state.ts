@@ -1,4 +1,5 @@
 import { isRecord } from "@/api";
+import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { type CopyOutcome } from "@/games-history";
 
 /** The history API sends a standing's uma/oka-adjusted final score in whole tenths of a point: 523 for +52.3. */
@@ -19,7 +20,7 @@ export interface HistoryTournament {
 }
 
 export interface HistoryGame {
-    readonly aiReviewUrl: string;
+    readonly aiReviewUrl: string | null;
     readonly durationSeconds: number | null;
     readonly gameId: string;
     readonly gameType: string;
@@ -41,7 +42,7 @@ export interface HistoryPage {
 
 export type HistoryScope = "mine" | "all";
 
-export const HISTORY_GAME_TYPES = ["hanchan", "tonpusen"] as const;
+export const HISTORY_GAME_TYPES = [FOUR_PLAYER.gameType, SANMA.gameType, "tonpusen"] as const;
 
 export type HistoryGameType = (typeof HISTORY_GAME_TYPES)[number];
 
@@ -221,7 +222,7 @@ function parseGame(value: unknown): HistoryGame | null {
         !isNumberOrNull(numRoundsPlayed) ||
         !isNumberOrNull(durationSeconds) ||
         typeof viewerReplayUrl !== "string" ||
-        typeof aiReviewUrl !== "string" ||
+        !isStringOrNull(aiReviewUrl) ||
         players.includes(null)
     ) {
         return null;

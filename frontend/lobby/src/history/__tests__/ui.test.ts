@@ -19,6 +19,13 @@ const VIEWER_GAME = {
     wind: "南",
 };
 
+const SANMA_GAME = {
+    ...VIEWER_GAME,
+    ai_review_url: null,
+    game_id: "g3",
+    game_type: "sanma_hanchan",
+};
+
 function mountHistory(address: string, navigate: (url: string) => void = () => {}): HTMLElement {
     return mountHistoryWithView(address, navigate).host;
 }
@@ -99,6 +106,23 @@ describe("mountHistoryView", () => {
         ]);
         expect(host.querySelector(".lobby-table-count")?.textContent).toBe("2 games");
         expect(host.querySelector(".games-more")).toBeNull();
+    });
+
+    it("shows a four-player and a sanma game together, only the four-player one with the AI review", async () => {
+        answerHistory({ games: [VIEWER_GAME, SANMA_GAME], next_before: null, total: 2 });
+
+        const host = mountHistory("https://ronin.test/games");
+        await settled();
+
+        expect(
+            [...host.querySelectorAll(".games-card")].map((card) => [
+                card.querySelector(".games-type")?.textContent,
+                card.querySelector(".games-copy-btn") !== null,
+            ]),
+        ).toEqual([
+            ["Hanchan", true],
+            ["Sanma", false],
+        ]);
     });
 
     it("navigates to the address the player search, the type or the tournament switch asks for, a typed name matching any part", () => {

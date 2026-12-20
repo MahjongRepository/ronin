@@ -4,7 +4,6 @@ import { type ApiResult, apiGet } from "@/api";
 import { copyAiReviewLog } from "@/games-history";
 import {
     type HistoryFilters,
-    type HistoryGame,
     type HistoryPage,
     type HistoryState,
     appendHistoryPage,
@@ -131,7 +130,7 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         }
     }
 
-    async function copyLog({ aiReviewUrl, gameId }: HistoryGame): Promise<void> {
+    async function copyLog(aiReviewUrl: string, gameId: string): Promise<void> {
         const outcome = await copyAiReviewLog(aiReviewUrl);
         if (disposed) {
             return;

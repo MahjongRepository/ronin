@@ -1,7 +1,9 @@
+import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 
 const GAME_TYPE_NAMES: ReadonlyMap<string, MessageKey> = new Map([
-    ["hanchan", "game_type.hanchan"],
+    [FOUR_PLAYER.gameType, FOUR_PLAYER.labelKey],
+    [SANMA.gameType, SANMA.labelKey],
     ["tonpusen", "game_type.tonpusen"],
 ]);
 
@@ -10,7 +12,8 @@ export function gameTypeNameKey(gameType: string): MessageKey | null {
 }
 
 const GAME_TYPE_WINDS: ReadonlyMap<string, string> = new Map([
-    ["hanchan", "南"],
+    [FOUR_PLAYER.gameType, "南"],
+    [SANMA.gameType, "南"],
     ["tonpusen", "東"],
 ]);
 

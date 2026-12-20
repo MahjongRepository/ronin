@@ -15,19 +15,9 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
-var leadingGameTypes = [...]string{"hanchan", "tonpusen"}
-
 type statsCategory struct {
 	GameType string `json:"game_type"`
 	playerstats.Stats
-}
-
-func gameTypeRank(gameType string) int {
-	if i := slices.Index(leadingGameTypes[:], gameType); i >= 0 {
-		return i
-	}
-
-	return len(leadingGameTypes)
 }
 
 func compareCategories(a, b statsCategory) int {

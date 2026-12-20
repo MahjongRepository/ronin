@@ -2,7 +2,14 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
 import { fetchSession } from "@/app/session";
-import { type PlayerStatsState, createPlayerStatsState, parsePlayerStatsCard } from "@/stats/state";
+import { type GameMode } from "@/game-modes";
+import {
+    type PlayerStatsState,
+    createPlayerStatsState,
+    gameModeParam,
+    parsePlayerStatsCard,
+    playerStatsPath,
+} from "@/stats/state";
 import { renderPlayerStats } from "@/stats/ui";
 
 const PLAYER_NOT_FOUND = "player_not_found";
@@ -33,12 +40,26 @@ async function loadPage(state: PlayerStatsState, username: string): Promise<void
     state.viewer = session?.user?.username ?? null;
 }
 
-export function mountPlayerStatsView(host: HTMLElement, username: string): MountedView {
-    const state = createPlayerStatsState();
-    let disposed = false;
-    function render(): void {
-        renderPlayerStats(host, state, username);
+export function playerStatsRenderer(
+    host: HTMLElement,
+    state: PlayerStatsState,
+    username: string,
+): () => void {
+    function selectMode(mode: GameMode): void {
+        state.chosenMode = mode;
+        window.history.replaceState(window.history.state, "", playerStatsPath(username, mode));
+        render();
     }
+    function render(): void {
+        renderPlayerStats(host, state, username, selectMode);
+    }
+    return render;
+}
+
+export function mountPlayerStatsView(host: HTMLElement, username: string, url: URL): MountedView {
+    const state = createPlayerStatsState(gameModeParam(url.searchParams));
+    const render = playerStatsRenderer(host, state, username);
+    let disposed = false;
 
     render();
     void loadPage(state, username).then(() => {

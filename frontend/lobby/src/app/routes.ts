@@ -117,7 +117,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         {
             mount: (host, params, url) =>
                 mountSignedInOnly(url, deps, () =>
-                    mountPlayerStatsView(host, params.username ?? ""),
+                    mountPlayerStatsView(host, params.username ?? "", url),
                 ),
             pattern: /^\/stats\/players\/(?<username>[^/]+)\/?$/,
         },

@@ -66,6 +66,18 @@
         opacity: 1;
         cursor: default;
     }
+
+    button:enabled:hover {
+        color: var(--pico-color);
+    }
+
+    @media (width <= 576px) {
+        &:has(button:nth-child(3)) button {
+            flex-direction: column;
+            justify-content: center;
+            gap: 0.125rem;
+        }
+    }
 }
 
 .stats-soon {
@@ -429,7 +441,11 @@
     }
 }
 
-.stats-bots-switch {
+.stats-players-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
     margin-bottom: 0.75rem;
 }
 

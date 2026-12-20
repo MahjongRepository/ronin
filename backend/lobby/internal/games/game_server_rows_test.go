@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -51,6 +52,30 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Errorf("completed game (-want +got):\n%s", diff)
 	}
 
+	sanmaPage, err := completedGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, aliceID), "")
+	if err != nil || len(sanmaPage.games) != 1 {
+		t.Fatalf("sanma history = %+v, %v; want the one sanma game", sanmaPage, err)
+	}
+
+	sanmaEntry, err := historyEntryOf(sanmaPage.games[0], aliceID)
+	if err != nil {
+		t.Fatalf("historyEntryOf: %v", err)
+	}
+
+	wantEntry := historyEntry{
+		GameID: "game-sanma", StartedAt: "2026-11-19T10:00:00.123456Z", RoundsPlayed: new(7), DurationSeconds: new(2526.876549),
+		GameType: "sanma_hanchan", Wind: new("南"),
+		Players: []historyPlayer{
+			{Name: "alice", Score: new(52300), FinalScore: new(473), IsWinner: true, IsViewer: true},
+			{Name: "Алиса <&>", Score: new(34700), FinalScore: new(-53)},
+			{Name: "Tsumogiri 1", Score: new(18000), FinalScore: new(-420)},
+		},
+		ReplayURL: "/play/history/game-sanma", ViewerReplayURL: "/play/history/game-sanma?seat=0",
+	}
+	if diff := cmp.Diff(wantEntry, sanmaEntry); diff != "" {
+		t.Errorf("sanma history entry (-want +got):\n%s", diff)
+	}
+
 	card, err := statsCardWhere(t.Context(), conn, "id = ?", aliceID)
 	if err != nil {
 		t.Fatalf("statsCardWhere: %v", err)
@@ -59,7 +84,12 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	stats := playerstats.Stats{
 		Places: [4]int{0, 1, 0, 0}, Rounds: 9, FinalScoreTenths: 81, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1},
 	}
-	wantCard := &statsCard{Username: "alice", Categories: []statsCategory{{GameType: "hanchan", Stats: stats}}}
+	sanmaStats := playerstats.Stats{
+		Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{123: 2},
+	}
+	wantCard := &statsCard{Username: "alice", Categories: []statsCategory{
+		{GameType: "hanchan", Stats: stats}, {GameType: "sanma_hanchan", Stats: sanmaStats},
+	}}
 	if diff := cmp.Diff(wantCard, card); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
 	}
@@ -74,7 +104,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatal(err)
 	}
 
-	_, err = conn.ExecContext(t.Context(), "UPDATE player_stats SET data = ? WHERE user_id = ?", string(written), aliceID)
+	_, err = conn.ExecContext(t.Context(), "UPDATE player_stats SET data = ? WHERE user_id = ? AND game_type = 'hanchan'", string(written), aliceID)
 	if err != nil {
 		t.Fatalf("rewrite alice's stats: %v", err)
 	}
@@ -84,7 +114,11 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatalf("playersTableRows: %v", err)
 	}
 
-	wantTable := []playersTableRow{{Username: "alice", GameType: "hanchan", playersTableCounters: counters}}
+	sanmaCounters := playersTableCounters{Places: [4]int{1, 0, 0, 0}, Rounds: 7, WinsDama: 1}
+	wantTable := []playersTableRow{
+		{Username: "alice", GameType: "hanchan", playersTableCounters: counters},
+		{Username: "alice", GameType: "sanma_hanchan", playersTableCounters: sanmaCounters},
+	}
 	if diff := cmp.Diff(wantTable, table, cmp.AllowUnexported(playersTableRow{})); diff != "" {
 		t.Errorf("players table (-want +got):\n%s", diff)
 	}

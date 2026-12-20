@@ -1,4 +1,6 @@
 import { isCount, isRecord } from "@/api";
+import { FOUR_PLAYER, GAME_MODES, type GameMode, gameModeOfType } from "@/game-modes";
+import { gameTypeNameKey } from "@/game-types";
 
 const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
@@ -156,6 +158,7 @@ export interface PlayersPage {
 
 export interface PlayersListState {
     loadFailed: boolean;
+    mode: GameMode;
     players: readonly StatsPlayer[] | null;
     playersPage: number;
     playersSort: PlayersSort;
@@ -184,10 +187,20 @@ function playersPageParam(params: URLSearchParams): number {
     return Number.isInteger(page) && page > 1 ? page - 1 : 0;
 }
 
-type PlayersListParams = Pick<PlayersListState, "playersPage" | "playersSort" | "showBots">;
+type PlayersListParams = Pick<
+    PlayersListState,
+    "mode" | "playersPage" | "playersSort" | "showBots"
+>;
+
+const MODE_PARAM = "type";
+
+export function gameModeParam(params: URLSearchParams): GameMode | null {
+    return gameModeOfType(params.get(MODE_PARAM));
+}
 
 function playersListParams(params: URLSearchParams): PlayersListParams {
     return {
+        mode: gameModeParam(params) ?? FOUR_PLAYER,
         playersPage: playersPageParam(params),
         playersSort: playersSortParam(params),
         showBots: params.get("bots") === "1",
@@ -212,8 +225,17 @@ function isDefaultSort(sort: PlayersSort): boolean {
     );
 }
 
+function modeParams(mode: GameMode): URLSearchParams {
+    return new URLSearchParams(mode === FOUR_PLAYER ? {} : { [MODE_PARAM]: mode.gameType });
+}
+
+function addressWithQuery(path: string, params: URLSearchParams): string {
+    const query = params.toString();
+    return query === "" ? path : `${path}?${query}`;
+}
+
 export function playersListAddress(list: PlayersListParams): string {
-    const params = new URLSearchParams();
+    const params = modeParams(list.mode);
     if (!isDefaultSort(list.playersSort)) {
         params.set("sort", list.playersSort.column);
         params.set("order", list.playersSort.descending ? "desc" : "asc");
@@ -224,12 +246,14 @@ export function playersListAddress(list: PlayersListParams): string {
     if (list.showBots) {
         params.set("bots", "1");
     }
-    const query = params.toString();
-    return query === "" ? PLAYERS_LIST_PATH : `${PLAYERS_LIST_PATH}?${query}`;
+    return addressWithQuery(PLAYERS_LIST_PATH, params);
 }
 
-export function playerStatsPath(username: string): string {
-    return `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`;
+export function playerStatsPath(username: string, mode: GameMode = FOUR_PLAYER): string {
+    return addressWithQuery(
+        `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
+        modeParams(mode),
+    );
 }
 
 const GUEST_NAME = /^Nanashi-\d+$/u;
@@ -458,15 +482,21 @@ function parseCategory(value: unknown): StatsCategory | null {
     return { ...counters, gameType: value.game_type, places, winLimits, yaku };
 }
 
+function isOfKnownType(value: unknown): boolean {
+    return (
+        !isRecord(value) ||
+        typeof value.game_type !== "string" ||
+        gameTypeNameKey(value.game_type) !== null
+    );
+}
+
 export function parseStats(data: unknown): readonly StatsCategory[] | null {
     if (!isRecord(data) || !Array.isArray(data.categories)) {
         return null;
     }
-    const categories = data.categories.map(parseCategory);
+    const categories = data.categories.filter(isOfKnownType).map(parseCategory);
     return categories.includes(null) ? null : categories.filter((category) => category !== null);
 }
-
-export const STATS_GAME_TYPE = "hanchan";
 
 export function playersPage(rows: readonly PlayerRow[], requested: number): PlayersPage {
     const count = Math.max(1, Math.ceil(rows.length / PLAYERS_PAGE_SIZE));
@@ -497,7 +527,7 @@ export function parsePlayers(data: unknown): readonly StatsPlayer[] | null {
     if (!isRecord(data) || !Array.isArray(data.players)) {
         return null;
     }
-    const players = data.players.map(parsePlayer);
+    const players = data.players.filter(isOfKnownType).map(parsePlayer);
     return players.includes(null) ? null : players.filter((player) => player !== null);
 }
 
@@ -509,13 +539,36 @@ export interface PlayerStatsCard {
 
 export interface PlayerStatsState {
     card: PlayerStatsCard | null;
+    chosenMode: GameMode | null;
     loadFailed: boolean;
     notFound: boolean;
     viewer: string | null;
 }
 
-export function createPlayerStatsState(): PlayerStatsState {
-    return { card: null, loadFailed: false, notFound: false, viewer: null };
+export function createPlayerStatsState(chosenMode: GameMode | null = null): PlayerStatsState {
+    return { card: null, chosenMode, loadFailed: false, notFound: false, viewer: null };
+}
+
+export function categoryOfMode(card: PlayerStatsCard, mode: GameMode): StatsCategory | undefined {
+    return card.categories.find((category) => category.gameType === mode.gameType);
+}
+
+export function offeredModes(card: PlayerStatsCard): readonly GameMode[] {
+    return GAME_MODES.filter(
+        (mode) => mode === FOUR_PLAYER || categoryOfMode(card, mode) !== undefined,
+    );
+}
+
+export function shownMode(
+    card: PlayerStatsCard,
+    modes: readonly GameMode[],
+    chosen: GameMode | null,
+): GameMode {
+    return (
+        modes.find((mode) => mode === chosen) ??
+        modes.find((mode) => categoryOfMode(card, mode) !== undefined) ??
+        FOUR_PLAYER
+    );
 }
 
 export function isOwnCard(state: PlayerStatsState): boolean {
@@ -534,6 +587,10 @@ export function playersListPage(
     state: PlayersListState,
     players: readonly StatsPlayer[],
 ): PlayersPage {
-    const view = { gameType: STATS_GAME_TYPE, showBots: state.showBots, sort: state.playersSort };
+    const view = {
+        gameType: state.mode.gameType,
+        showBots: state.showBots,
+        sort: state.playersSort,
+    };
     return playersPage(playerRows(players, view), state.playersPage);
 }
