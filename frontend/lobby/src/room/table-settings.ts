@@ -29,6 +29,14 @@ function readTableSettings(data: unknown): TableSettings | null {
     return { hints: data.hints, live_delay_minutes: liveDelay, timer };
 }
 
+function isSameTable(left: TableSettings, right: TableSettings): boolean {
+    return (
+        left.timer === right.timer &&
+        left.live_delay_minutes === right.live_delay_minutes &&
+        left.hints === right.hints
+    );
+}
+
 function timerLabel(timer: TableTimer): string {
     return t("table_settings.timer_value", { timer });
 }
@@ -50,8 +58,11 @@ function tableSummaryParts(table: TableSettings): string[] {
 }
 
 export {
+    LIVE_DELAYS,
     STANDARD_TABLE,
+    TABLE_TIMERS,
     hintsLabel,
+    isSameTable,
     liveDelayLabel,
     readTableSettings,
     tableSummaryParts,

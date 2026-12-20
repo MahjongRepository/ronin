@@ -247,6 +247,7 @@
     "room.chat.player_joined": "{name}が参加しました",
     "room.chat.player_kicked": "ホストが{name}を退出させました",
     "room.chat.player_left": "{name}が退席しました",
+    "room.chat.settings_changed": "ホストが卓の設定を変更しました。もう一度「準備完了にする」を押してください。",
     "room.chat.you_joined": "卓に参加しました",
     "room.chat_title": "チャット",
     "room.chat_unread": "新しいメッセージ",

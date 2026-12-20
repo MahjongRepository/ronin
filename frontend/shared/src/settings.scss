@@ -262,6 +262,11 @@ $volume-thumb: 1rem;
             box-shadow: 0 0 0 3px var(--settings-hover);
         }
     }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
 }
 
 @mixin volume-track {

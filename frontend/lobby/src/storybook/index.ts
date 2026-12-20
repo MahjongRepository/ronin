@@ -249,7 +249,7 @@ function storybookTemplate(): TemplateResult {
                                 </form>
                             </div>
                             <div class="room-tabpanel" id="sb-tabpanel-settings" role="tabpanel" aria-labelledby="sb-tab-settings">
-                                <div class="settings">
+                                <div class="settings table-settings">
                                     <div class="settings__group">
                                         <div class="settings__row">
                                             <span class="settings__name">Timer</span>

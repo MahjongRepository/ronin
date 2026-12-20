@@ -30,7 +30,11 @@ import {
     offersBots,
     offersKick,
 } from "@/room/state";
-import { tableSettingsTemplate, tableSummaryTemplate } from "@/room/table-settings-ui";
+import {
+    tableControlsTemplate,
+    tableSettingsTemplate,
+    tableSummaryTemplate,
+} from "@/room/table-settings-ui";
 import { gameLoaderTemplate } from "@/session";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
@@ -465,6 +469,16 @@ function tabPanelClass(state: RoomState, tab: RoomTab): string {
     return tab === state.tab ? "room-tabpanel" : "room-tabpanel inactive";
 }
 
+function settingsTabTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
+    const isHost = state.isOwner || state.preview !== null;
+    return isHost && state.table !== null
+        ? tableControlsTemplate(state.table, {
+              change: actions.handleChangeSettings,
+              enabled: canEditSeats(state),
+          })
+        : tableSettingsTemplate(state.table);
+}
+
 function sidePanelTemplate(page: RoomPage): TemplateResult {
     const { actions, state } = page;
     return html`
@@ -482,7 +496,7 @@ function sidePanelTemplate(page: RoomPage): TemplateResult {
                     })}
                 </div>
                 <div class=${tabPanelClass(state, "settings")} id="room-tabpanel-settings" role="tabpanel" aria-labelledby="room-tab-settings">
-                    ${tableSettingsTemplate(state.table)}
+                    ${settingsTabTemplate(state, actions)}
                 </div>
             </div>
         </section>

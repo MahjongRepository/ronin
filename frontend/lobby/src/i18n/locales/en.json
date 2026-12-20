@@ -255,6 +255,7 @@
     "room.chat.player_joined": "{name} joined",
     "room.chat.player_kicked": "The host kicked {name}",
     "room.chat.player_left": "{name} left",
+    "room.chat.settings_changed": "The host changed the table settings. Press Ready again.",
     "room.chat.you_joined": "You joined the table",
     "room.chat_title": "Chat",
     "room.chat_unread": "New messages",

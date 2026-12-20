@@ -271,6 +271,7 @@
     "room.chat.player_joined": "Игрок {name} присоединился",
     "room.chat.player_kicked": "Хост исключил игрока {name}",
     "room.chat.player_left": "Игрок {name} вышел",
+    "room.chat.settings_changed": "Хост изменил настройки стола. Нажмите «Готов» ещё раз.",
     "room.chat.you_joined": "Вы сели за стол",
     "room.chat_title": "Чат",
     "room.chat_unread": "Новые сообщения",

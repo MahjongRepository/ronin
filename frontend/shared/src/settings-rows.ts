@@ -1,6 +1,7 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
 export interface SwitchRowProps {
+    readonly disabled?: boolean;
     readonly on: boolean;
     readonly onToggle: () => void;
 }
@@ -43,7 +44,10 @@ function Hint(hint: SettingHint | undefined): GroupRow {
     return hint === undefined ? nothing : html`<span class="settings__hint">${hint}</span>`;
 }
 
-export function SwitchRow(label: SwitchRowLabel, { on, onToggle }: SwitchRowProps): TemplateResult {
+export function SwitchRow(
+    label: SwitchRowLabel,
+    { disabled, on, onToggle }: SwitchRowProps,
+): TemplateResult {
     return html`<div class="settings__row" data-setting=${label.setting}>
         ${label.icon ?? nothing}<span class="settings__name" aria-hidden="true">${label.name}</span>
         ${label.picture ?? nothing}${label.slider ?? nothing}
@@ -53,6 +57,7 @@ export function SwitchRow(label: SwitchRowLabel, { on, onToggle }: SwitchRowProp
             role="switch"
             aria-label=${label.name}
             aria-checked=${String(on)}
+            ?disabled=${disabled ?? false}
             @click=${onToggle}
         ><span class="settings__track" aria-hidden="true"></span></button>
         ${Hint(label.hint)}

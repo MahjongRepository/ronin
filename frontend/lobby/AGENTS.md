@@ -120,8 +120,9 @@ While its create request runs, the lobby lists the tables as they were when it b
 for a failure to reveal, and disables every other way to open or join a table. The create answer carries the config the
 room's GET serves; the lobby hands it to the room view in memory (`room/created-room.ts`), so the room opens its socket
 at once and draws the user's own seat as a preview. The preview is never room state: it only picks the tab the page
-opens on (Table settings for the table's creator, Chat for everyone else), the server's `room_joined` replaces it whole,
-and a direct link, reload or missing config loads through the GET.
+opens on (Table settings for the table's creator, Chat for everyone else) and draws the host's settings controls,
+disabled until the join, the server's `room_joined` replaces it whole, and a direct link, reload or missing config loads
+through the GET.
 
 ## Bot shortcut
 

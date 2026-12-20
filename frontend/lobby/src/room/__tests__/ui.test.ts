@@ -8,6 +8,7 @@ import {
     handleMessage,
 } from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
+import { STANDARD_TABLE } from "@/room/table-settings";
 import { renderRoom } from "@/room/ui";
 
 const ROOM_NAME = "Jade Crane";
@@ -257,6 +258,20 @@ describe("renderRoom table settings", () => {
             ),
         ).toEqual(["300+0s", "0 min", "Off"]);
         expect(panel?.querySelectorAll("button, [role=switch]")).toHaveLength(0);
+    });
+
+    test("sends only the timer the host picks, and nothing for the one in use", () => {
+        const { container, draw, send, state } = mountOwnerWithGuest();
+        state.table = STANDARD_TABLE;
+        draw();
+
+        click(container, '[data-setting="timer"] [aria-pressed="true"]');
+        click(container, '[data-setting="timer"] .settings__option');
+
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            table: { timer: "3+5" },
+            type: "change_settings",
+        });
     });
 });
 

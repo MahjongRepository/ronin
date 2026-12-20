@@ -505,14 +505,76 @@
         padding-block: 0 calc(0.75rem - 1px);
         font-size: 0.875rem;
     }
+}
 
-    .settings {
-        max-width: none;
-    }
+.settings.table-settings {
+    max-width: none;
+    container-type: inline-size;
 
     .settings__value {
         font-weight: 600;
         color: var(--settings-text);
+    }
+
+    .settings__row.settings__row--choice {
+        row-gap: 0.4rem;
+        padding-block: 0.65rem;
+
+        > .settings__name {
+            margin-block: 0;
+        }
+    }
+
+    .settings__choices {
+        flex-wrap: nowrap;
+        gap: 0.125rem;
+        margin-inline: 0;
+        padding: 0.1875rem;
+        background: var(--pico-background-color);
+        border: 1px solid var(--settings-line);
+        border-radius: var(--ronin-corner-panel);
+    }
+
+    .settings__option {
+        flex: 1 1 auto;
+        min-height: 2rem;
+        padding: 0.2rem 0.7rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+        white-space: nowrap;
+        border-radius: var(--ronin-corner-label);
+
+        @media (width <= 576px), (pointer: coarse) {
+            min-height: var(--settings-hit);
+        }
+
+        &[aria-pressed="true"] {
+            color: var(--settings-text);
+            text-decoration: none;
+            background: color-mix(in srgb, var(--settings-accent) 32%, var(--settings-surface));
+        }
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    @container (width < 32rem) {
+        .settings__row {
+            padding-inline: 0.9rem;
+        }
+
+        .settings__row--choice > :is(.settings__name, .settings__choices) {
+            flex: 1 0 100%;
+        }
+
+        .settings__option {
+            flex-basis: 0;
+            min-width: max-content;
+            padding-inline: 0.1rem;
+            font-size: clamp(0.75rem, 4.3cqi, var(--settings-font));
+        }
     }
 }
 

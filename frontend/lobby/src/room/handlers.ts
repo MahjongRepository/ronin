@@ -35,7 +35,7 @@ import {
     readRoomSettings,
     resetSeat,
 } from "@/room/state";
-import { readTableSettings } from "@/room/table-settings";
+import { type TableSettings, isSameTable, readTableSettings } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
 
 type RenderRoom = () => void;
@@ -45,6 +45,7 @@ type Navigate = (url: string, options?: NavigateOptions) => void;
 interface ActionCallbacks {
     handleAskKick: (name: string) => void;
     handleCancelKick: () => void;
+    handleChangeSettings: (change: Partial<TableSettings>) => void;
     handleKickPlayer: (name: string) => void;
     handleLeaveRoom: () => void;
     handlePickSeat: (seat: number, pick: SeatPick) => void;
@@ -261,9 +262,13 @@ function buildMessageHandlers(
         render();
     }
 
-    function appendError(code: unknown): void {
+    function appendUnreadNotice(text: string): void {
         state.chatUnread = state.tab !== "chat";
-        appendChat(LOG_TYPE_SYSTEM, describeRoomError(code));
+        appendChat(LOG_TYPE_SYSTEM, text);
+    }
+
+    function appendError(code: unknown): void {
+        appendUnreadNotice(describeRoomError(code));
     }
 
     function endPage(code: string, seatedRoomId?: string): void {
@@ -302,6 +307,15 @@ function buildMessageHandlers(
         state.isOwner = (message.is_owner as boolean) ?? false;
         updateFromServerState(state, message, render);
         appendChat(LOG_TYPE_SYSTEM, t("room.chat.now_host"));
+    }
+
+    function onSettingsChanged(message: Record<string, unknown>): void {
+        const wasReady = getMyReadyState(state);
+        state.startFailure = null;
+        updateFromServerState(state, message, render);
+        if (wasReady && !getMyReadyState(state)) {
+            appendUnreadNotice(t("room.chat.settings_changed"));
+        }
     }
 
     function scheduleRejoin(code: unknown): void {
@@ -380,10 +394,7 @@ function buildMessageHandlers(
         player_left: announcePlayerChange("room.chat.player_left"),
         player_ready_changed: (msg) => updateFromServerState(state, msg, render),
         room_joined: onRoomJoined,
-        settings_changed: (msg) => {
-            state.startFailure = null;
-            updateFromServerState(state, msg, render);
-        },
+        settings_changed: onSettingsChanged,
     };
 }
 
@@ -477,6 +488,19 @@ function buildActionCallbacks(
         handleCancelKick() {
             state.kickCandidate = null;
             render();
+        },
+        handleChangeSettings(change) {
+            const { socket, table } = state;
+            if (
+                !socket ||
+                !state.isOwner ||
+                !canEditSeats(state) ||
+                table === null ||
+                isSameTable(table, { ...table, ...change })
+            ) {
+                return;
+            }
+            socket.send({ table: change, type: "change_settings" });
         },
         handleKickPlayer(name) {
             if (!state.socket || !canEditSeats(state) || findKickable(name) === undefined) {
