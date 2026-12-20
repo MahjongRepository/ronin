@@ -339,8 +339,8 @@ formats the lobby reads.
   neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
   that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
 * A live game's ruleset comes from its creation body: an absent `mode` is `RulesetTenhou`, `"sanma"` is `RulesetSanma`, and
-  `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends no
-  `mode` yet, and no body selects `RulesetRRC`.
+  `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends
+  `mode` for a sanma room only, and no body selects `RulesetRRC`.
 
 ## Engine purity
 

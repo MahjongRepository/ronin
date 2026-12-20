@@ -21,11 +21,12 @@ type roomsAnswer struct {
 }
 
 type roomConfig struct {
-	RoomID        string        `json:"room_id,omitempty"`
-	RoomName      string        `json:"room_name"`
-	WSURL         string        `json:"ws_url"`
-	ChatMaxLength int           `json:"chat_max_length"`
-	Table         tableSettings `json:"table"`
+	RoomID        string          `json:"room_id,omitempty"`
+	RoomName      string          `json:"room_name"`
+	Mode          gameserver.Mode `json:"mode,omitzero"`
+	WSURL         string          `json:"ws_url"`
+	ChatMaxLength int             `json:"chat_max_length"`
+	Table         tableSettings   `json:"table"`
 }
 
 type roomGoneAnswer struct {
@@ -33,12 +34,13 @@ type roomGoneAnswer struct {
 	GameURL *string `json:"game_url"`
 }
 
-func roomConfigOf(r *http.Request, roomID, name string, table tableSettings) roomConfig {
+func roomConfigOf(r *http.Request, opened *room) roomConfig {
 	return roomConfig{
-		RoomName:      name,
-		WSURL:         web.LobbyWebSocketURL(r, "/ws/rooms/"+url.PathEscape(roomID)),
+		RoomName:      opened.name,
+		Mode:          opened.mode,
+		WSURL:         web.LobbyWebSocketURL(r, "/ws/rooms/"+url.PathEscape(opened.id)),
 		ChatMaxLength: socket.ChatMaxLength,
-		Table:         table,
+		Table:         opened.table,
 	}
 }
 
@@ -87,7 +89,8 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 	}
 
 	var body struct {
-		Table *tableChange `json:"table"`
+		Mode  gameserver.Mode `json:"mode"`
+		Table *tableChange    `json:"table"`
 	}
 	if json.Unmarshal(raw, &body) != nil || (body.Table != nil && (!body.Table.isComplete() || !body.Table.isValid())) {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
@@ -109,18 +112,30 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 	}
 
 	s.mu.Lock()
-	created := s.createRoomLocked(roomSettings{table: table}, nil)
-	config := roomConfigOf(r, created.id, created.name, table)
+	created := s.createRoomLocked(roomSettings{mode: body.Mode, table: table}, nil)
+	config := roomConfigOf(r, created)
 	s.unlock()
 
 	config.RoomID = created.id
 	web.NoStoreJSON(w, http.StatusCreated, config)
 }
 
+func (s *Seating) findRoomConfig(r *http.Request, roomID string) (roomConfig, bool) {
+	s.mu.Lock()
+	defer s.unlock()
+
+	opened, ok := s.rooms[roomID]
+	if !ok {
+		return roomConfig{}, false
+	}
+
+	return roomConfigOf(r, opened), true
+}
+
 func (s *Seating) roomConfig(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	roomID := r.PathValue("room_id")
-	if name, table, ok := s.roomNameAndTable(roomID); ok {
-		web.NoStoreJSON(w, http.StatusOK, roomConfigOf(r, roomID, name, table))
+	if config, ok := s.findRoomConfig(r, roomID); ok {
+		web.NoStoreJSON(w, http.StatusOK, config)
 		return
 	}
 

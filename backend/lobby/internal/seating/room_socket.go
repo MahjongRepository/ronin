@@ -12,6 +12,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
@@ -40,17 +41,17 @@ func (p botPicks) seatCount() int {
 }
 
 func (p botPicks) fitTheOpenSeats() bool {
-	if p.Tsumogiri < 0 || p.Tsumogiri > totalSeats-1 {
+	if p.Tsumogiri < 0 || p.Tsumogiri > botGameOpponents {
 		return false
 	}
 
 	for level, count := range p.Bots {
-		if (level != BotMedium && level != BotHard) || count < 0 || count > totalSeats-1 {
+		if (level != BotMedium && level != BotHard) || count < 0 || count > botGameOpponents {
 			return false
 		}
 	}
 
-	return p.seatCount() <= totalSeats-1
+	return p.seatCount() <= botGameOpponents
 }
 
 type roomRequest struct {
@@ -64,7 +65,7 @@ type roomRequest struct {
 }
 
 func (req roomRequest) namesASeat() bool {
-	return req.Seat != nil && *req.Seat >= 0 && *req.Seat < totalSeats
+	return req.Seat != nil && *req.Seat >= 0
 }
 
 func parseRoomRequest(data []byte, receiveErr error) (roomRequest, string) {
@@ -194,6 +195,10 @@ func (s *Seating) roomStateLocked(r *room, messageType string, fields map[string
 		"bots_available": s.idleCountsLocked(),
 		"settings":       map[string]any{"table": r.table},
 	}
+	if r.mode != gameserver.FourPlayer {
+		message["mode"] = r.mode
+	}
+
 	maps.Copy(message, fields)
 	return message
 }
@@ -377,6 +382,11 @@ func (s *Seating) setSeatBot(c *socket.Conn, roomID string, seat int, bot seatBo
 		return
 	}
 
+	if seat >= len(r.seats) || (bot.standsBy() && !r.mode.TakesStandbyBots()) {
+		sendError(c, socket.InvalidMessage)
+		return
+	}
+
 	if r.seats[seat] != nil || r.bots[seat] == bot {
 		return
 	}
@@ -403,7 +413,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 	}
 
 	r, settings := start.room, start.settings
-	gameID, err := s.StartGame(ctx, start.players, StartOptions{NumAIPlayers: settings.picks.Tsumogiri, table: &settings.table})
+	gameID, err := s.StartGame(ctx, start.players, StartOptions{Mode: r.mode, NumAIPlayers: settings.picks.Tsumogiri, table: &settings.table})
 	s.ReleaseBots(start.claimed)
 
 	s.mu.Lock()
@@ -468,7 +478,7 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string) (roomStart, bool) 
 
 	return roomStart{
 		room:     r,
-		settings: roomSettings{picks: picks, table: r.table},
+		settings: roomSettings{mode: r.mode, picks: picks, table: r.table},
 		players:  append(players, claimed...),
 		claimed:  claimed,
 	}, true

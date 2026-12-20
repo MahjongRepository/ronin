@@ -67,7 +67,8 @@ package only when one is needed.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
   registry.
-* `gameserver`: the game server's REST client.
+* `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
+  count and whether standby bots may take its seats. Code asks the mode for the property, never which mode it is.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
   game-session recovery.
 * `socket`: the socket prologue, the queued writer, keepalive, and the inbound checks the room and
@@ -209,7 +210,9 @@ such a leaf.
 
 ## Rooms
 
-* A room is a pre-game table of four fixed seats; an open seat is sent as a bot named `ai-tsumogiri-{n}`.
+* A room is a pre-game table of its mode's fixed seats, four or sanma's three; an open seat is sent as a bot named
+  `ai-tsumogiri-{n}`. The mode is set at creation, because it sets the seat count before anyone joins, and never
+  changes; every answer and message omits it for four players.
   Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
   Players see a room by its name; the room id stays the identifier in URLs, sockets and logs, and pages
   never show it.
@@ -221,6 +224,8 @@ such a leaf.
   when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
   seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
   a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
+  Standby bots play four seats only, so a pick of one in a room whose mode takes none is refused to the owner
+  alone as an invalid message, as is a pick for a seat the mode does not have.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.
@@ -231,7 +236,7 @@ such a leaf.
   A real change clears every ready flag, so nobody plays under settings they did not accept; a change to the
   values already set is silent. A transitioning room refuses it, so the game plays on what the start read.
 * A room's start is remembered by game id for a day, in memory, with the room's humans and settings. `roomSettings`
-  is the one model for what a follow room carries, the bot picks and the table settings; a new game setting
+  is the one model for what a follow room carries, the mode, the bot picks and the table settings; a new game setting
   joins it. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's one follow room in one locked step, so two Confirms never open two rooms, and a late Confirm the room
   can no longer admit goes to the lobby instead of opening a second one. The room is held off the lobby's
   list until every remembered human is seated at once or its `time.AfterFunc` hold runs out. The hold
@@ -255,6 +260,7 @@ such a leaf.
 
 ## Bot games
 
+* A bot game is always four-player: its bots come from standby.
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
   asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
   `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.

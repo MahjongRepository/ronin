@@ -16,6 +16,7 @@ import (
 
 type createdGame struct {
 	Authorization string
+	Mode          string `json:"mode"`
 	Players       []struct {
 		Name       string `json:"name"`
 		UserID     string `json:"user_id"`
@@ -46,6 +47,13 @@ func (f *fakeGameServer) setPlaying(userID, ticket string) {
 	defer f.mu.Unlock()
 
 	f.playing[userID] = ticket
+}
+
+func (f *fakeGameServer) endGames() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	clear(f.playing)
 }
 
 func (f *fakeGameServer) blockNextLookup() (began, release chan struct{}) {

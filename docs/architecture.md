@@ -207,8 +207,11 @@ to the server.
 
 ## Rooms
 
-A room is a pre-game table of 4 fixed seats, open to the first joiners; its owner, the earliest arrival
-still seated, is the only one who can start it. Nothing starts automatically, and a room stays open while anyone is seated in it.
+A room is a pre-game table of fixed seats, 4 or, for a sanma room, 3, open to the first joiners. Its mode is
+set when it is created (`POST /api/lobby/rooms` with an optional `"mode": "sanma"`) and never changes; the
+room's config, its state messages, its line in the rooms list and its game's creation carry it, and omit it
+for four players. The owner, the earliest arrival still seated, is the only one who can start the room.
+Nothing starts automatically, and a room stays open while anyone is seated in it.
 What the rest of the system depends on:
 
 * A room holds its table settings (timer, live delay, hints): the standard set, or the one its creation names.
@@ -220,11 +223,13 @@ What the rest of the system depends on:
   turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then claims exactly
   that many idle standby bots of each level, all or none, and calls the shared `seating.StartGame` (Game start).
   The tsumogiri picks become the game's AI seats, and the table settings its timer, observe delay and hints.
+  Standby bots play four-player games only, so in a sanma room a pick of a medium or hard bot is refused to the
+  owner alone as an invalid message and changes nothing.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
 * A successful start leaves a record in the seating's memory for 24 h: the game's humans and the room's
-  settings (the bot picks, as counts per level, and the table settings). The first of those humans to confirm the game's end (Game client contract,
+  settings (the mode, the bot picks, as counts per level, and the table settings). The first of those humans to confirm the game's end (Game client contract,
   Continue) opens the game's one follow room with those settings and the bots already picked. The follow room stays off the lobby's list until all those humans
   are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
@@ -289,7 +294,7 @@ sequenceDiagram
     participant SM as Manager
     actor P as Each player
 
-    C->>T: StartGame(players, options: AI players, fixed seats, table settings)
+    C->>T: StartGame(players, options: mode, AI players, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
     T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, mode?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?}

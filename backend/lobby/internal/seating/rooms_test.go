@@ -350,6 +350,68 @@ func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t
 	}
 }
 
+func awaitRoomGone(t *testing.T, client *lobbytest.Client) {
+	t.Helper()
+	feed, status := client.Dial("/ws/lobby", browserOrigin)
+	if feed == nil {
+		t.Fatalf("lobby feed handshake = %d, want an upgrade", status)
+	}
+
+	for {
+		if readMessageOfType(t, feed, "rooms")["my_room"] == nil {
+			return
+		}
+	}
+}
+
+func TestSanmaRoom_WhenOneHumanStartsWithTsumogiriSeats_ShouldCreateAThreeSeatSanmaGameAndFollowRoom(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
+	pickBot(t, owner, 1, "tsumogiri")
+	pickBot(t, owner, 2, "tsumogiri")
+	send(t, owner, map[string]any{"type": "start_game"})
+	gameID, _ := readMessageOfType(t, owner, "game_starting")["game_id"].(string)
+
+	gameServer.mu.Lock()
+	game := gameServer.created[0]
+	gameServer.mu.Unlock()
+	if game.Mode != "sanma" || len(game.Players) != 1 || game.NumAIPlayers != 2 {
+		t.Errorf("created mode %q with %d players and %d AI seats, want sanma with 1 and 2", game.Mode, len(game.Players), game.NumAIPlayers)
+	}
+
+	awaitRoomGone(t, alice)
+	gameServer.endGames()
+	followRoom := alice.Get("/games/"+gameID+"/continue", nil).Header.Get("Location")
+	ws, status := alice.Dial("/ws"+followRoom, browserOrigin)
+	if ws == nil {
+		t.Fatalf("handshake of the follow room %q = %d, want an upgrade", followRoom, status)
+	}
+
+	joined := readMessageOfType(t, ws, "room_joined")
+	if diff := cmp.Diff([]any{"alice", "tsumogiri", "tsumogiri"}, seatsOf(joined)); joined["mode"] != "sanma" || diff != "" {
+		t.Errorf("follow room has mode %v, want sanma; its seats (-want +got):\n%s", joined["mode"], diff)
+	}
+}
+
+func TestSanmaRoom_WhenTheOwnerPicksAStandbyBotOrAFourthSeat_ShouldRefuseIt(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	alice := signedIn(t, lobby, "alice")
+	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
+
+	for _, request := range []map[string]any{
+		{"type": "pick_bot", "seat": 1, "bot": "medium"},
+		{"type": "pick_bot", "seat": 3, "bot": "tsumogiri"},
+	} {
+		send(t, owner, request)
+
+		if diff := cmp.Diff(refusal("Invalid message"), lobbytest.ReadJSON(t, owner)); diff != "" {
+			t.Errorf("answer to %v (-want +got):\n%s", request, diff)
+		}
+	}
+}
+
 func TestCredentialRevocation_WhenTheUserLogsOut_ShouldCloseTheirLobbySocketWith4001(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	alice := signedIn(t, lobby, "alice")

@@ -14,6 +14,8 @@ import (
 
 const startTimeoutWithinShutdownDrain = 10 * time.Second
 
+var botGameOpponents = gameserver.FourPlayer.SeatCount() - 1
+
 type botGameRequest struct {
 	Level     *BotLevel        `json:"level"`
 	Table     *tableChange     `json:"table"`
@@ -29,7 +31,7 @@ func parseBotGameRequest(raw []byte) (botPicks, *tableSettings, bool) {
 
 	if req.Level != nil {
 		isMixed := req.Table != nil || req.Bots != nil || req.Tsumogiri != nil
-		picks := botPicks{Bots: map[BotLevel]int{*req.Level: totalSeats - 1}}
+		picks := botPicks{Bots: map[BotLevel]int{*req.Level: botGameOpponents}}
 		return picks, nil, !isMixed && picks.fitTheOpenSeats()
 	}
 
@@ -39,7 +41,7 @@ func parseBotGameRequest(raw []byte) (botPicks, *tableSettings, bool) {
 
 	picks := botPicks{Bots: req.Bots, Tsumogiri: *req.Tsumogiri}
 	table := req.Table.mergedOnto(standardTable)
-	return picks, &table, picks.fitTheOpenSeats() && picks.seatCount() == totalSeats-1
+	return picks, &table, picks.fitTheOpenSeats() && picks.seatCount() == botGameOpponents
 }
 
 func (s *Seating) createBotGame(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -113,7 +115,7 @@ func (s *Seating) startBotGame(
 		players = append(players, bot.Principal)
 	}
 
-	_, handoffs, err := s.createGame(ctx, players, StartOptions{NumAIPlayers: picks.Tsumogiri, table: table})
+	_, handoffs, err := s.createGame(ctx, players, StartOptions{Mode: gameserver.FourPlayer, NumAIPlayers: picks.Tsumogiri, table: table})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
 	}

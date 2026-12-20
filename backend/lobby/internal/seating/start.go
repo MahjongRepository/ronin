@@ -35,6 +35,7 @@ func (e *StartError) Error() string {
 }
 
 type StartOptions struct {
+	Mode         gameserver.Mode
 	NumAIPlayers int
 	FixedSeats   bool
 	table        *tableSettings
@@ -79,7 +80,9 @@ func (s *Seating) createGame(
 		return "", nil, &StartError{Reason: internalError}
 	}
 
-	game := gameserver.NewGame{GameID: gameID, NumAIPlayers: options.NumAIPlayers, FixedSeats: options.FixedSeats}
+	game := gameserver.NewGame{
+		GameID: gameID, Mode: options.Mode, NumAIPlayers: options.NumAIPlayers, FixedSeats: options.FixedSeats,
+	}
 	if options.table != nil {
 		options.table.applyTo(&game)
 	}

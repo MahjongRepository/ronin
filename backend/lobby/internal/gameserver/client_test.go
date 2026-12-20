@@ -23,8 +23,9 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	}
 
 	var exchange struct {
-		Request  json.RawMessage `json:"request"`
-		Response struct {
+		Request      json.RawMessage `json:"request"`
+		SanmaRequest json.RawMessage `json:"sanma_request"`
+		Response     struct {
 			Status int             `json:"status"`
 			Body   json.RawMessage `json:"body"`
 		} `json:"response"`
@@ -37,12 +38,6 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	err = json.Unmarshal(content, &exchange)
 	if err != nil {
 		t.Fatalf("decode %s: %v", createGamePath, err)
-	}
-
-	var game gameserver.NewGame
-	err = json.Unmarshal(exchange.Request, &game)
-	if err != nil {
-		t.Fatalf("decode the request into NewGame: %v", err)
 	}
 
 	sent := make(chan []byte, 1)
@@ -81,13 +76,21 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	t.Cleanup(srv.Close)
 
 	client := gameserver.New(srv.URL, "secret", slog.New(slog.DiscardHandler))
-	err = client.CreateGame(t.Context(), game)
-	if err != nil {
-		t.Fatalf("CreateGame answered with %s's response = %v, want nil", createGamePath, err)
-	}
+	for _, request := range []json.RawMessage{exchange.Request, exchange.SanmaRequest} {
+		var game gameserver.NewGame
+		err = json.Unmarshal(request, &game)
+		if err != nil {
+			t.Fatalf("decode %s into NewGame: %v", request, err)
+		}
 
-	if diff := cmp.Diff(decodeJSON(t, exchange.Request), decodeJSON(t, <-sent)); diff != "" {
-		t.Errorf("request body differs from %s's (-committed +sent):\n%s", createGamePath, diff)
+		err = client.CreateGame(t.Context(), game)
+		if err != nil {
+			t.Fatalf("CreateGame answered with %s's response = %v, want nil", createGamePath, err)
+		}
+
+		if diff := cmp.Diff(decodeJSON(t, request), decodeJSON(t, <-sent)); diff != "" {
+			t.Errorf("request body differs from %s's (-committed +sent):\n%s", createGamePath, diff)
+		}
 	}
 
 	seat, err := client.SeatOf(t.Context(), exchange.GameSession.UserID)

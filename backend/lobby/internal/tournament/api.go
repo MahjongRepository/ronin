@@ -15,6 +15,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -187,7 +188,7 @@ func (t *Tournaments) startTable(ctx context.Context, tournamentID string, names
 		return tableResult{Error: reason}
 	}
 
-	gameID, err := t.seating.StartGame(ctx, players, seating.StartOptions{FixedSeats: true})
+	gameID, err := t.seating.StartGame(ctx, players, seating.StartOptions{Mode: gameserver.FourPlayer, FixedSeats: true})
 	if err != nil {
 		reason := internalError
 		if startErr, ok := errors.AsType[*seating.StartError](err); ok {

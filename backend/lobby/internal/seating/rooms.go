@@ -11,11 +11,11 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
 const (
-	totalSeats       = 4
 	tsumogiriBotName = "ai-tsumogiri-"
 
 	unclaimedRoomTTL   = 300 * time.Second
@@ -64,10 +64,15 @@ const (
 )
 
 func (b seatBot) isKnown() bool {
-	return b == tsumogiriBot || b == mediumBot || b == hardBot
+	return b == tsumogiriBot || b.standsBy()
+}
+
+func (b seatBot) standsBy() bool {
+	return b == mediumBot || b == hardBot
 }
 
 type roomSettings struct {
+	mode  gameserver.Mode
 	picks botPicks
 	table tableSettings
 }
@@ -84,15 +89,16 @@ func (m *member) isHeld() bool {
 	return !m.disconnectedAt.IsZero()
 }
 
-// room is a pre-game table of four fixed seats, a nil seat being a bot; its owner is the earliest
+// room is a pre-game table of its mode's fixed seats, a nil seat being a bot; its owner is the earliest
 // arrival still seated. A held follow room (holdFor) stays off the lobby's list.
 type room struct {
 	id            string
 	name          string
+	mode          gameserver.Mode
 	transitioning bool
 	createdAt     time.Time
-	seats         [totalSeats]*member
-	bots          [totalSeats]seatBot
+	seats         []*member
+	bots          []seatBot
 	kicked        map[string]struct{}
 	table         tableSettings
 	holdFor       map[string]struct{}
@@ -140,7 +146,7 @@ func (r *room) numAIPlayers() int {
 }
 
 func (r *room) isEmpty() bool {
-	return r.numAIPlayers() == totalSeats
+	return r.numAIPlayers() == len(r.seats)
 }
 
 func (r *room) canStart() bool {
@@ -208,7 +214,7 @@ func (r *room) pickBotsFromLastSeat(picks botPicks) {
 	bots = append(bots, slices.Repeat([]seatBot{mediumBot}, picks.Bots[BotMedium])...)
 	bots = append(bots, slices.Repeat([]seatBot{hardBot}, picks.Bots[BotHard])...)
 	bots = append(bots, slices.Repeat([]seatBot{tsumogiriBot}, picks.Tsumogiri)...)
-	copy(r.bots[totalSeats-len(bots):], bots)
+	copy(r.bots[len(r.bots)-len(bots):], bots)
 }
 
 func (r *room) pickedBots() (botPicks, bool) {
@@ -277,7 +283,7 @@ type seatInfo struct {
 
 func (r *room) seatInfos() []seatInfo {
 	host := r.host()
-	infos := make([]seatInfo, totalSeats)
+	infos := make([]seatInfo, len(r.seats))
 	for i, m := range r.seats {
 		if m == nil {
 			infos[i] = seatInfo{Name: tsumogiriBotName + strconv.Itoa(i+1), Ready: true, IsBot: true, Bot: r.bots[i]}
@@ -310,12 +316,13 @@ func pickRoomName(taken map[string]struct{}) string {
 }
 
 type roomSummary struct {
-	ID      string        `json:"room_id"`
-	Name    string        `json:"name"`
-	Count   int           `json:"player_count"`
-	AICount int           `json:"num_ai_players"`
-	Players []listedSeat  `json:"players"`
-	Table   tableSettings `json:"table"`
+	ID      string          `json:"room_id"`
+	Name    string          `json:"name"`
+	Mode    gameserver.Mode `json:"mode,omitzero"`
+	Count   int             `json:"player_count"`
+	AICount int             `json:"num_ai_players"`
+	Players []listedSeat    `json:"players"`
+	Table   tableSettings   `json:"table"`
 }
 
 type listedSeat struct {
@@ -332,7 +339,10 @@ func (s *Seating) createRoomLocked(settings roomSettings, holdFor map[string]str
 	r := &room{
 		id:        uuid.New().String(),
 		name:      pickRoomName(taken),
+		mode:      settings.mode,
 		createdAt: time.Now(),
+		seats:     make([]*member, settings.mode.SeatCount()),
+		bots:      make([]seatBot, settings.mode.SeatCount()),
 		kicked:    map[string]struct{}{},
 		table:     settings.table,
 		holdFor:   holdFor,
@@ -344,18 +354,6 @@ func (s *Seating) createRoomLocked(settings roomSettings, holdFor map[string]str
 	return r
 }
 
-func (s *Seating) roomNameAndTable(roomID string) (string, tableSettings, bool) {
-	s.mu.Lock()
-	defer s.unlock()
-
-	r, ok := s.rooms[roomID]
-	if !ok {
-		return "", tableSettings{}, false
-	}
-
-	return r.name, r.table, true
-}
-
 func (s *Seating) listedRoomsLocked() []roomSummary {
 	rooms := []roomSummary{}
 	for _, r := range s.rooms {
@@ -363,14 +361,14 @@ func (s *Seating) listedRoomsLocked() []roomSummary {
 			continue
 		}
 
-		seats := make([]listedSeat, 0, totalSeats)
+		seats := make([]listedSeat, 0, len(r.seats))
 		for _, info := range r.seatInfos() {
 			seats = append(seats, listedSeat{Name: info.Name, IsBot: info.IsBot})
 		}
 
 		ai := r.numAIPlayers()
 		rooms = append(rooms, roomSummary{
-			ID: r.id, Name: r.name, Count: totalSeats - ai, AICount: ai, Players: seats, Table: r.table,
+			ID: r.id, Name: r.name, Mode: r.mode, Count: len(r.seats) - ai, AICount: ai, Players: seats, Table: r.table,
 		})
 	}
 
