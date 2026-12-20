@@ -24,7 +24,6 @@ import {
     isChatShown,
     isFinished,
     isLive,
-    isOnline,
     parseFinishedAt,
     parseRenamedName,
     readTournamentConfigAnswer,
@@ -119,7 +118,7 @@ function buildStatusHandler(
 }
 
 function reconnectOnResume(state: TournamentState, rejoin: () => void): void {
-    if (!isOnline(state)) {
+    if (hasEnded(state)) {
         return;
     }
     cancelReconnect(state);

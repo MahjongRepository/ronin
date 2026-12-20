@@ -154,6 +154,19 @@ describe("the tournament's socket", () => {
         expect(socket?.close).toHaveBeenCalledExactlyOnceWith(1000);
     });
 
+    it("is replaced by a new one a second after its first connection fails", async () => {
+        await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
+        const failed = TournamentWebSocket.latest;
+
+        failed?.dispatchEvent(new Event("error"));
+        failed?.dispatchEvent(new Event("close"));
+        vi.advanceTimersByTime(999);
+        expect(TournamentWebSocket.latest).toBe(failed);
+
+        vi.advanceTimersByTime(1);
+        expect(TournamentWebSocket.latest).not.toBe(failed);
+    });
+
     it("is replaced by a new one a second after it drops", async () => {
         const dropped = await joinOpenTournament();
 

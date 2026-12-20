@@ -102,6 +102,7 @@ interface RoomState {
     pageError: PageError | null;
     unconfirmedBots: Map<number, SeatPick | null>;
     reconnectAttempts: number;
+    reconnectTimer: ReturnType<typeof setTimeout> | null;
     readyCleared: boolean;
     reconnecting: boolean;
     socket: LobbySocket | null;
@@ -142,6 +143,7 @@ function createRoomState(
         preview,
         readyCleared: false,
         reconnectAttempts: 0,
+        reconnectTimer: null,
         reconnecting: false,
         savedTable: savedTableStore.load(),
         shareAttempt: 0,
@@ -180,9 +182,13 @@ function canAct(state: RoomState): boolean {
     return isSeated(state) && state.connectionStatus === "connected" && !state.reconnecting;
 }
 
+function isRetryPending(state: RoomState): boolean {
+    return state.joinRetryTimer !== null || state.reconnectTimer !== null;
+}
+
 function isConnectionLost(state: RoomState): boolean {
     const closed = state.connectionStatus === "disconnected" || state.connectionStatus === "error";
-    return closed && state.pageError === null && state.joinRetryTimer === null;
+    return closed && state.pageError === null && !isRetryPending(state);
 }
 
 function isWaitingForSeat(state: RoomState): boolean {
@@ -437,6 +443,7 @@ export {
     isWaitingForSeat,
     mayRejoinWithinASecond,
     isMe,
+    isRetryPending,
     isSeated,
     offersBots,
     offersKick,

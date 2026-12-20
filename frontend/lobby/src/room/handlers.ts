@@ -36,6 +36,7 @@ import {
     hasEnded,
     isChatShown,
     isMe,
+    isRetryPending,
     isSeated,
     offersKick,
     parseRoomSnapshot,
@@ -137,10 +138,14 @@ function readSeatedRoomId(message: Record<string, unknown>): string | undefined 
     return readString(message, "room_id") ?? undefined;
 }
 
-function cancelJoinRetry(state: RoomState): void {
+function cancelRetries(state: RoomState): void {
     if (state.joinRetryTimer !== null) {
         clearTimeout(state.joinRetryTimer);
         state.joinRetryTimer = null;
+    }
+    if (state.reconnectTimer !== null) {
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
     }
 }
 
@@ -163,8 +168,8 @@ function scheduleReconnect(state: RoomState, render: RenderRoom, rejoin: () => v
     state.reconnectAttempts += 1;
     state.reconnecting = isSeated(state);
     state.connectionStatus = "connecting";
-    state.joinRetryTimer = setTimeout(() => {
-        state.joinRetryTimer = null;
+    state.reconnectTimer = setTimeout(() => {
+        state.reconnectTimer = null;
         rejoin();
     }, delay);
     render();
@@ -180,7 +185,7 @@ function buildStatusHandler(
             state.startPending = false;
             state.unconfirmedBots.clear();
         }
-        if (status !== "connected" && !hasEnded(state) && state.joinRetryTimer === null) {
+        if (status !== "connected" && !hasEnded(state) && !isRetryPending(state)) {
             scheduleReconnect(state, render, rejoin);
             return;
         }
@@ -190,14 +195,14 @@ function buildStatusHandler(
 }
 
 function reconnectNow(state: RoomState, rejoin: () => void): void {
-    cancelJoinRetry(state);
+    cancelRetries(state);
     state.reconnectAttempts = 0;
-    state.reconnecting = true;
+    state.reconnecting = isSeated(state);
     rejoin();
 }
 
 function reconnectOnResume(state: RoomState, rejoin: () => void): void {
-    if (isSeated(state)) {
+    if (!hasEnded(state) && state.joinRetryTimer === null) {
         reconnectNow(state, rejoin);
     }
 }
@@ -242,7 +247,7 @@ function buildMessageHandlers(
     }
 
     function endPage(code: string, seatedRoomId?: string): void {
-        cancelJoinRetry(state);
+        cancelRetries(state);
         state.pageError = { code, seatedRoomId };
         render();
     }
@@ -339,7 +344,7 @@ function buildMessageHandlers(
             appendError(code);
         }
         state.joinRetries += 1;
-        cancelJoinRetry(state);
+        cancelRetries(state);
         state.joinRetryTimer = setTimeout(() => {
             state.joinRetryTimer = null;
             rejoin();
@@ -390,7 +395,7 @@ function buildMessageHandlers(
             return;
         }
         rememberTable(state);
-        cancelJoinRetry(state);
+        cancelRetries(state);
         state.handedOff = true;
         dismissLobbyDialogs();
         offerGameReopen(gamePageUrl(start));
@@ -424,7 +429,7 @@ function handleMessage(handlers: MessageHandlerMap, message: Record<string, unkn
 }
 
 function leaveOnPageExit(state: RoomState): void {
-    cancelJoinRetry(state);
+    cancelRetries(state);
     state.socket?.disconnect();
 }
 
@@ -432,7 +437,7 @@ function rejoinOnPageShow(state: RoomState, rejoin: () => void): void {
     if (hasEnded(state)) {
         return;
     }
-    cancelJoinRetry(state);
+    cancelRetries(state);
     resetSeat(state);
     rejoin();
 }

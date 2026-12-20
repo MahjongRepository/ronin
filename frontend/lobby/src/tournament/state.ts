@@ -188,7 +188,6 @@ export {
     isConnectionLost,
     isFinished,
     isLive,
-    isOnline,
     parseFinishedAt,
     parseRenamedName,
     readTournamentConfigAnswer,

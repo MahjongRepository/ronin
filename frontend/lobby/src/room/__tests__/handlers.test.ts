@@ -167,16 +167,38 @@ describe("buildStatusHandler", () => {
         expect(isConnectionLost(state)).toBe(true);
     });
 
-    test("reconnects a seated page at once on resume, dropping the pending delay", () => {
-        const { handlers, loseConnection, rejoin, state } = buildRoom();
-        reconnectOnResume(state, rejoin);
-        expect(rejoin).not.toHaveBeenCalled();
-        takeSeat(handlers);
+    test.each([
+        ["before the first join", () => {}],
+        ["once seated", takeSeat],
+    ])(
+        "reconnects at once on resume %s, dropping the pending delay, and says the user joined once",
+        (_when, before) => {
+            const { handlers, loseConnection, rejoin, state } = buildRoom();
+            before(handlers);
 
+            loseConnection();
+            reconnectOnResume(state, rejoin);
+            expect(rejoin).toHaveBeenCalledTimes(1);
+            vi.runOnlyPendingTimers();
+            takeSeat(handlers);
+
+            expect(rejoin).toHaveBeenCalledTimes(1);
+            expect(state.chatMessages.map((entry) => entry.text)).toEqual(["You joined the table"]);
+        },
+    );
+
+    test("leaves the join retry of a starting table and a refused page alone on resume", () => {
+        const { handlers, loseConnection, rejoin, state } = buildRoom();
+
+        handleMessage(handlers, { message: "room_transitioning", type: "error" });
         loseConnection();
         reconnectOnResume(state, rejoin);
-        vi.runOnlyPendingTimers();
+        expect(rejoin).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(JOIN_RETRY_DELAY_MS);
+        expect(rejoin).toHaveBeenCalledTimes(1);
 
+        handleMessage(handlers, { message: "room_not_found", type: "error" });
+        reconnectOnResume(state, rejoin);
         expect(rejoin).toHaveBeenCalledTimes(1);
     });
 });
