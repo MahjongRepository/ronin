@@ -1,3 +1,5 @@
+import { isRecord } from "@/api";
+
 export type SocketStatus = "connected" | "disconnected" | "error";
 
 const LEAVING_CLOSE_CODE = 1000;
@@ -8,6 +10,21 @@ export type StatusHandler = (status: SocketStatus) => void;
 export function readString(message: Record<string, unknown>, key: string): string | null {
     const value = message[key];
     return typeof value === "string" && value !== "" ? value : null;
+}
+
+function parseMessage(data: string): Record<string, unknown> | null {
+    let message: unknown = null;
+    try {
+        message = JSON.parse(data);
+    } catch (error: unknown) {
+        console.error("socket message not parsed", error);
+        return null;
+    }
+    if (!isRecord(message)) {
+        console.error("socket message invalid", message);
+        return null;
+    }
+    return message;
 }
 
 export class LobbySocket {
@@ -38,11 +55,9 @@ export class LobbySocket {
                 return;
             }
             if (typeof event.data === "string") {
-                try {
-                    const message = JSON.parse(event.data) as Record<string, unknown>;
+                const message = parseMessage(event.data);
+                if (message !== null) {
                     this.onMessage(message);
-                } catch {
-                    this.onMessage({ message: "Failed to parse server message", type: "error" });
                 }
             }
         });

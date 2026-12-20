@@ -14,7 +14,7 @@ const HTTP_UNAUTHORIZED = 401;
 const NETWORK_FAILURE: ApiResult = { error: API_ERROR.NETWORK, ok: false };
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
+    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function readText(response: Response, path: string): Promise<string | null> {

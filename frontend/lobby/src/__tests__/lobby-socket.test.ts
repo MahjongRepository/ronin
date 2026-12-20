@@ -23,6 +23,7 @@ describe("LobbySocket", () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
     test("keeps the error status when the close that follows an error arrives", () => {
@@ -60,5 +61,33 @@ describe("LobbySocket", () => {
         const [replaced, left] = FakeWebSocket.instances;
         expect(replaced.close).toHaveBeenCalledWith(4100);
         expect(left.close).toHaveBeenCalledWith(1000);
+    });
+
+    test.each(["not json", "[]", "1", "null"])("drops the frame %s", (data) => {
+        vi.spyOn(console, "error").mockReturnValue();
+        const onMessage = vi.fn();
+        const socket = new LobbySocket(onMessage, vi.fn());
+        socket.connect("ws://test");
+        const [ws] = FakeWebSocket.instances;
+
+        ws.dispatchEvent(new MessageEvent("message", { data }));
+
+        expect(onMessage).not.toHaveBeenCalled();
+    });
+
+    test("lets a handler's own error escape, without reporting it as a server message", () => {
+        const failure = new Error("handler bug");
+        const received: unknown[] = [];
+        const socket = new LobbySocket((message) => {
+            received.push(message);
+            throw failure;
+        }, vi.fn());
+        socket.connect("ws://test");
+        const [ws] = FakeWebSocket.instances;
+
+        expect(() =>
+            ws.dispatchEvent(new MessageEvent("message", { data: '{"type":"chat"}' })),
+        ).toThrow(failure);
+        expect(received).toEqual([{ type: "chat" }]);
     });
 });
