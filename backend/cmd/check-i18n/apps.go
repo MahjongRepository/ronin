@@ -54,6 +54,7 @@ var apps = []app{
 			"game.status.round_trip",
 			"list.separator",
 			"replay.observe.live",
+			"replay.outcome.draw_seats",
 			"replay.outcome.win_separator",
 			"replay.step_count",
 			"replay.tip",
