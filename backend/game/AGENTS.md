@@ -85,8 +85,8 @@ a contract.
 * The engine emits facts only. Every field a message names beyond them comes from the session (the
   roster, wait ids, timers, the pause) or is derived from the engine's output (a win's points,
   honba bonus, collected sticks, per-yaku han and pao share; a game end's leftover sticks), never
-  from engine state. A round end and a game end take their table context from a seat's record once
-  the call's events are applied.
+  from engine state. A deal, a round end and a game end take their table context from a seat's
+  record once the call's events are applied.
 * A decision's opening is built from the `play.Decision` alone and the reconnect snapshot from a
   seat's `play.SeatRecord` alone, so a live wait and its re-send match and the wire never follows the
   engine's internals. Engine refusals map to the wire's own game error codes; a refusal no client
@@ -302,6 +302,7 @@ formats the lobby reads.
 * A `rules.Ruleset` field exists only for a setting the engine reads. A new ruleset gets its constructor
   file in `internal/engine/internal/rules`, its case in `rules.lookup`, its table in `play.Ruleset.Table` and its
   own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
+  `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players.
 * `play.Ruleset.Table` is the only statement of how many seats a ruleset plays. Engine code takes seats and
   seat arithmetic from that table, never from `tile.FourPlayer`; `tile.MaxSeats` is only the capacity of per-seat arrays.
   At a three-player table slot 3 of such an array is unused and stays zero, so a loop over a per-seat array goes
@@ -312,7 +313,8 @@ formats the lobby reads.
   table for the property it needs, never which mode it is. Tile kinds and ids keep their numbers at every table.
 * An explicit wall fits one table: `play.Fixed` four players, `play.SanmaFixed` three. testkit stages both from the
   same `StartWall`, by the ruleset it is given.
-* `RulesetSanma` is playable through the engine alone: no server code selects it.
+* Messages and replays list only the seats of the ruleset's table, and the replay loader refuses a seat outside it.
+* `RulesetSanma` is playable through the engine alone: no session or server code selects it.
 
 ## Engine purity
 

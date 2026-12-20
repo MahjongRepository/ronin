@@ -62,7 +62,13 @@ func Load(content []byte) (Replay, error) {
 
 	r.Records = records
 
+	table := r.Ruleset.Table()
 	for i, record := range records[gameStartPosition:] {
+		seatsErr := checkSeats(record, table)
+		if seatsErr != nil {
+			return Replay{}, LoadError{Record: gameStartPosition + 1 + i, Err: seatsErr}
+		}
+
 		actions, actionsErr := recordActions(record)
 		if actionsErr != nil {
 			return Replay{}, LoadError{Record: gameStartPosition + 1 + i, Err: actionsErr}
@@ -120,6 +126,12 @@ func readGameStart(record wire.Map) (Replay, error) {
 
 	r.Ruleset = ruleset
 
+	recordedMode, hasMode := record.Int(wire.KeyGameMode)
+	mode := wire.GameModeOf(ruleset)
+	if hasMode != mode.OK || recordedMode != int(mode.Value) {
+		return r, errors.New("the game start's mode is not the one its rules profile plays")
+	}
+
 	raw, _ := record.Get(wire.KeySeed)
 	bin, _ := raw.(wire.Bin)
 	if len(bin) != len(r.Seed) {
@@ -129,14 +141,18 @@ func readGameStart(record wire.Map) (Replay, error) {
 	copy(r.Seed[:], bin)
 
 	err := readPlayers(&r, record)
-	return r, err
+	if err != nil {
+		return r, err
+	}
+
+	return r, checkSeats(record, ruleset.Table())
 }
 
 func readPlayers(r *Replay, record wire.Map) error {
 	raw, _ := record.Get(wire.KeyPlayers)
 	players, _ := raw.(wire.Array)
-	if len(players) != tile.MaxSeats {
-		return fmt.Errorf("the game start names %d players", len(players))
+	if seats := r.Ruleset.Table().SeatCount(); len(players) != seats {
+		return fmt.Errorf("the game start names %d players at a table of %d", len(players), seats)
 	}
 
 	for _, entry := range players {

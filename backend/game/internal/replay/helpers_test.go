@@ -279,6 +279,78 @@ func playTracedGame(t *testing.T, traced tracedGame) []replay.Step {
 	return steps
 }
 
+func playSanmaGame(t *testing.T, seed engine.Seed) []replay.Step {
+	t.Helper()
+	g, events, err := engine.NewGame(engine.Setup{Ruleset: play.RulesetSanma, Walls: play.Seeded{Seed: seed}})
+	if err != nil {
+		t.Fatalf("NewGame error = %v", err)
+	}
+
+	steps := []replay.Step{{Events: events, Game: g}}
+	for {
+		var refusal play.Option[play.Refusal]
+		switch awaiting := g.Awaiting().(type) {
+		case play.AwaitingTurn:
+			g, events, refusal = g.Act(awaiting.Seat, sanmaAction(t, g, awaiting.Seat, len(steps)))
+		case play.AwaitingCall:
+			g, events, refusal = g.Act(awaiting.Seats[0], sanmaAction(t, g, awaiting.Seats[0], len(steps)))
+		case play.AwaitingRoundOver:
+			g, events, refusal = g.DealNextRound()
+		case play.AwaitingDealt:
+			g, events, refusal = g.Begin()
+		case play.AwaitingGameOver:
+			return steps
+		}
+
+		if refusal.OK {
+			t.Fatalf("step %d refused: %+v", len(steps), refusal.Value)
+		}
+
+		steps = append(steps, replay.Step{Events: events, Game: g})
+	}
+}
+
+func sanmaAction(t *testing.T, g engine.Game, s tile.Seat, step int) play.Action {
+	t.Helper()
+	wanted := []play.ActionKind{play.ActionTsumo, play.ActionRon, play.ActionRiichi, play.ActionKan}
+	if step%4 == 0 {
+		wanted = append(wanted, play.ActionPon)
+	}
+
+	legal := g.LegalActions(s)
+	for _, kind := range wanted {
+		if i := slices.IndexFunc(legal, func(a play.Action) bool { return a.Kind() == kind }); i >= 0 {
+			return legal[i]
+		}
+	}
+
+	held, err := tile.KindCounts(g.View(s).Record.Hand)
+	if err != nil {
+		t.Fatalf("KindCounts error = %v", err)
+	}
+
+	best, _ := g.DefaultAction(s)
+	lowest := tile.KindCount
+	for _, action := range legal {
+		discarded, _ := action.Tile()
+		kept, ok := held.WithoutOne(discarded.Kind())
+		if action.Kind() != play.ActionDiscard || !ok {
+			continue
+		}
+
+		shanten, shantenErr := engine.Shanten(kept)
+		if shantenErr != nil {
+			t.Fatalf("Shanten error = %v", shantenErr)
+		}
+
+		if shanten < lowest {
+			best, lowest = action, shanten
+		}
+	}
+
+	return best
+}
+
 func recordSteps(t *testing.T, seed engine.Seed, steps []replay.Step) []wire.Map {
 	t.Helper()
 	log := messaging.NewReplayLog(seed, testRoster)

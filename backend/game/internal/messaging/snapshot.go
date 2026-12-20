@@ -9,7 +9,8 @@ import (
 func ReconnectionPayload(
 	record play.SeatRecord, roster Roster, standIns [tile.MaxSeats]play.Option[wire.SeatControlReason],
 ) (wire.Map, error) {
-	players, err := playerStates(record.Players)
+	table := record.Ruleset.Table()
+	players, err := playerStates(record.Players, table)
 	if err != nil {
 		return nil, err
 	}
@@ -18,7 +19,7 @@ func ReconnectionPayload(
 	m := wire.Map{
 		{Key: wire.KeyGameID, Value: wire.Str(roster.GameID)},
 		{Key: wire.KeyGameType, Value: wire.Int(wire.GameHanchan)},
-		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, standIns, record.Ruleset.Table())},
+		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, standIns, table)},
 		{Key: wire.KeyDealer, Value: seatValue(header.Dealer)},
 		{Key: wire.KeyFirstDealer, Value: seatValue(record.FirstDealer)},
 		{Key: wire.KeyDealerDice, Value: dealerDice(record.FirstDealerDice)},
@@ -29,6 +30,7 @@ func ReconnectionPayload(
 		{Key: wire.KeyRoundInWind, Value: wire.Int(header.RoundInWind)},
 		{Key: wire.KeyCurrentPlayer, Value: seatValue(record.Current)},
 	}
+	m = gameModeField(m, record.Ruleset)
 	m = optionField(m, wire.KeyLatestDiscardSeat, record.LatestDiscard, func(s tile.Seat) wire.Value {
 		return seatValue(s)
 	})
@@ -42,7 +44,7 @@ func ReconnectionPayload(
 		wire.Field{Key: wire.KeyTilesRemaining, Value: wire.Int(record.LiveTiles)},
 		wire.Field{Key: wire.KeyPlayerStates, Value: players},
 		wire.Field{Key: wire.KeyFuriten, Value: wire.Bool(record.Furiten)},
-		wire.Field{Key: wire.KeyRoundHistory, Value: roundHistory(record.History)},
+		wire.Field{Key: wire.KeyRoundHistory, Value: roundHistory(record.History, table)},
 	)
 	if record.Result == nil {
 		return m, nil
@@ -61,9 +63,10 @@ func ReconnectionPayload(
 	return append(m, wire.Field{Key: wire.KeyRoundResult, Value: result}), nil
 }
 
-func playerStates(players [tile.MaxSeats]play.PublicSeat) (wire.Array, error) {
-	states := make(wire.Array, 0, len(players))
-	for _, player := range players {
+func playerStates(players [tile.MaxSeats]play.PublicSeat, table tile.Table) (wire.Array, error) {
+	states := make(wire.Array, 0, table.SeatCount())
+	for s := range table.Seats() {
+		player := players[s.Index()]
 		melds, err := packMelds(player.Seat, player.Melds)
 		if err != nil {
 			return nil, err
@@ -85,10 +88,10 @@ func playerStates(players [tile.MaxSeats]play.PublicSeat) (wire.Array, error) {
 	return states, nil
 }
 
-func roundHistory(history []play.FinishedRound) wire.Array {
+func roundHistory(history []play.FinishedRound, table tile.Table) wire.Array {
 	entries := make(wire.Array, 0, len(history))
 	for _, round := range history {
-		entries = append(entries, historyEntry(round))
+		entries = append(entries, historyEntry(round, table))
 	}
 
 	return entries

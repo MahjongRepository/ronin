@@ -79,6 +79,10 @@ type GameType uint8
 
 const GameHanchan GameType = 0
 
+type GameMode uint8
+
+const GameModeSanma GameMode = 1
+
 const (
 	YakuIDDora    = 120
 	YakuIDAkaDora = 121

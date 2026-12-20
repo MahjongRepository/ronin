@@ -22,6 +22,7 @@ func roundEndFields(
 		return nil, errors.New("no round result to shape")
 	}
 
+	table := record.Ruleset.Table()
 	var before [tile.MaxSeats]int
 	for i, change := range result.TotalScoreChanges() {
 		before[i] = scores[i] - change
@@ -33,16 +34,16 @@ func roundEndFields(
 	switch r := result.(type) {
 	case play.Tsumo:
 		code = wire.ResultTsumo
-		fields, err = tsumoFields(r.Win, before, record.RiichiStickValue)
+		fields, err = tsumoFields(r.Win, before, record.RiichiStickValue, table)
 	case play.Ron:
 		code = wire.ResultRon
-		fields, err = ronFields(r, before, record.RiichiStickValue)
+		fields, err = ronFields(r, before, record.RiichiStickValue, table)
 	case play.ExhaustiveDraw:
 		code = wire.ResultExhaustiveDraw
-		fields, err = exhaustiveDrawFields(r, before)
+		fields, err = exhaustiveDrawFields(r, before, table)
 	case play.Abortive:
 		code = wire.ResultAbortiveDraw
-		fields, err = abortiveFields(r.Kind, before)
+		fields, err = abortiveFields(r.Kind, before, table)
 	}
 
 	if err != nil {
@@ -57,7 +58,9 @@ func roundEndFields(
 	}, fields...), nil
 }
 
-func tsumoFields(win play.WinResult, scores [tile.MaxSeats]int, stickValue int) (wire.Map, error) {
+func tsumoFields(
+	win play.WinResult, scores [tile.MaxSeats]int, stickValue int, table tile.Table,
+) (wire.Map, error) {
 	melds, err := packMelds(win.Winner, win.Melds)
 	if err != nil {
 		return nil, err
@@ -66,8 +69,8 @@ func tsumoFields(win play.WinResult, scores [tile.MaxSeats]int, stickValue int) 
 	m := wire.Map{
 		{Key: wire.KeyWinnerSeat, Value: seatValue(win.Winner)},
 		{Key: wire.KeyHandResult, Value: handResult(win, stickValue)},
-		{Key: wire.KeyScores, Value: scoreMap(scores)},
-		{Key: wire.KeyScoreChanges, Value: scoreMap(win.ScoreChanges)},
+		{Key: wire.KeyScores, Value: scoreMap(scores, table)},
+		{Key: wire.KeyScoreChanges, Value: scoreMap(win.ScoreChanges, table)},
 		{Key: wire.KeyRiichiCollected, Value: wire.Int(collectedSticks(win, stickValue))},
 		{Key: wire.KeyClosedTiles, Value: shownTilesValue(win.Hand)},
 		{Key: wire.KeyMelds, Value: melds},
@@ -77,11 +80,11 @@ func tsumoFields(win play.WinResult, scores [tile.MaxSeats]int, stickValue int) 
 	return winExtras(m, win, stickValue), nil
 }
 
-func ronFields(ron play.Ron, scores [tile.MaxSeats]int, stickValue int) (wire.Map, error) {
+func ronFields(ron play.Ron, scores [tile.MaxSeats]int, stickValue int, table tile.Table) (wire.Map, error) {
 	wins := make(wire.Array, 0, len(ron.Wins))
 	winTile := tile.TileID{}
 	for _, win := range ron.Wins {
-		shaped, err := ronWin(win, stickValue)
+		shaped, err := ronWin(win, stickValue, table)
 		if err != nil {
 			return nil, err
 		}
@@ -94,8 +97,8 @@ func ronFields(ron play.Ron, scores [tile.MaxSeats]int, stickValue int) (wire.Ma
 		{Key: wire.KeyLoserSeat, Value: seatValue(ron.Discarder)},
 		{Key: wire.KeyWinningTile, Value: tileValue(winTile)},
 		{Key: wire.KeyWinners, Value: wins},
-		{Key: wire.KeyScores, Value: scoreMap(scores)},
-		{Key: wire.KeyScoreChanges, Value: scoreMap(ron.TotalScoreChanges())},
+		{Key: wire.KeyScores, Value: scoreMap(scores, table)},
+		{Key: wire.KeyScoreChanges, Value: scoreMap(ron.TotalScoreChanges(), table)},
 	}
 	if len(ron.HeadBumped) > 0 {
 		m = append(m, wire.Field{Key: wire.KeyHeadBumpedSeats, Value: seatsValue(ron.HeadBumped)})
@@ -104,7 +107,7 @@ func ronFields(ron play.Ron, scores [tile.MaxSeats]int, stickValue int) (wire.Ma
 	return m, nil
 }
 
-func ronWin(win play.WinResult, stickValue int) (wire.Map, error) {
+func ronWin(win play.WinResult, stickValue int, table tile.Table) (wire.Map, error) {
 	melds, err := packMelds(win.Winner, win.Melds)
 	if err != nil {
 		return nil, err
@@ -113,7 +116,7 @@ func ronWin(win play.WinResult, stickValue int) (wire.Map, error) {
 	m := wire.Map{
 		{Key: wire.KeyWinnerSeat, Value: seatValue(win.Winner)},
 		{Key: wire.KeyHandResult, Value: handResult(win, stickValue)},
-		{Key: wire.KeyScoreChanges, Value: scoreMap(win.ScoreChanges)},
+		{Key: wire.KeyScoreChanges, Value: scoreMap(win.ScoreChanges, table)},
 		{Key: wire.KeyRiichiCollected, Value: wire.Int(collectedSticks(win, stickValue))},
 		{Key: wire.KeyClosedTiles, Value: shownTilesValue(win.Hand)},
 		{Key: wire.KeyMelds, Value: melds},
@@ -311,7 +314,9 @@ func riverValue(river []play.RiverTile) wire.Array {
 	return discards
 }
 
-func exhaustiveDrawFields(draw play.ExhaustiveDraw, scores [tile.MaxSeats]int) (wire.Map, error) {
+func exhaustiveDrawFields(
+	draw play.ExhaustiveDraw, scores [tile.MaxSeats]int, table tile.Table,
+) (wire.Map, error) {
 	hands, err := shownHands(draw.Tenpai)
 	if err != nil {
 		return nil, err
@@ -335,27 +340,29 @@ func exhaustiveDrawFields(draw play.ExhaustiveDraw, scores [tile.MaxSeats]int) (
 		}
 	}
 
-	tenpai, noten := tenpaiSeats(draw)
+	tenpai, noten := tenpaiSeats(draw, table)
 	return append(m,
 		wire.Field{Key: wire.KeyTenpaiSeats, Value: seatsValue(tenpai)},
 		wire.Field{Key: wire.KeyNotenSeats, Value: seatsValue(noten)},
 		wire.Field{Key: wire.KeyTenpaiHands, Value: hands},
-		wire.Field{Key: wire.KeyScores, Value: scoreMap(scores)},
-		wire.Field{Key: wire.KeyScoreChanges, Value: scoreMap(draw.ScoreChanges)},
+		wire.Field{Key: wire.KeyScores, Value: scoreMap(scores, table)},
+		wire.Field{Key: wire.KeyScoreChanges, Value: scoreMap(draw.ScoreChanges, table)},
 	), nil
 }
 
-func tenpaiSeats(draw play.ExhaustiveDraw) (tenpai, noten []tile.Seat) {
-	return appendTenpaiSeats(make([]tile.Seat, 0, tile.MaxSeats), make([]tile.Seat, 0, tile.MaxSeats), draw)
+func tenpaiSeats(draw play.ExhaustiveDraw, table tile.Table) (tenpai, noten []tile.Seat) {
+	return appendTenpaiSeats(make([]tile.Seat, 0, tile.MaxSeats), make([]tile.Seat, 0, tile.MaxSeats), draw, table)
 }
 
-func appendTenpaiSeats(tenpai, noten []tile.Seat, draw play.ExhaustiveDraw) (withTenpai, withNoten []tile.Seat) {
+func appendTenpaiSeats(
+	tenpai, noten []tile.Seat, draw play.ExhaustiveDraw, table tile.Table,
+) (withTenpai, withNoten []tile.Seat) {
 	var isTenpai [tile.MaxSeats]bool
 	for _, hand := range draw.Tenpai {
 		isTenpai[hand.Seat.Index()] = true
 	}
 
-	for s := range tile.FourPlayer.Seats() {
+	for s := range table.Seats() {
 		if isTenpai[s.Index()] {
 			tenpai = append(tenpai, s)
 		} else {
@@ -383,7 +390,7 @@ func abortReason(kind play.AbortKind) (wire.AbortReason, bool) {
 	return "", false
 }
 
-func abortiveFields(kind play.AbortKind, scores [tile.MaxSeats]int) (wire.Map, error) {
+func abortiveFields(kind play.AbortKind, scores [tile.MaxSeats]int, table tile.Table) (wire.Map, error) {
 	reason, ok := abortReason(kind)
 	if !ok {
 		return nil, errors.New("no abort kind to shape")
@@ -391,8 +398,8 @@ func abortiveFields(kind play.AbortKind, scores [tile.MaxSeats]int) (wire.Map, e
 
 	m := wire.Map{
 		{Key: wire.KeyAbortiveReason, Value: wire.Str(reason)},
-		{Key: wire.KeyScores, Value: scoreMap(scores)},
-		{Key: wire.KeyScoreChanges, Value: scoreMap([tile.MaxSeats]int{})},
+		{Key: wire.KeyScores, Value: scoreMap(scores, table)},
+		{Key: wire.KeyScoreChanges, Value: scoreMap([tile.MaxSeats]int{}, table)},
 	}
 
 	var hands []play.ShownHand
@@ -425,7 +432,7 @@ func abortiveFields(kind play.AbortKind, scores [tile.MaxSeats]int) (wire.Map, e
 	return append(m, wire.Field{Key: wire.KeyShownHands, Value: shown}), nil
 }
 
-func historyEntry(round play.FinishedRound) wire.Map {
+func historyEntry(round play.FinishedRound, table tile.Table) wire.Map {
 	m := wire.Map{
 		{Key: wire.KeyWind, Value: wire.Int(round.Header.Wind)},
 		{Key: wire.KeyDealer, Value: seatValue(round.Header.Dealer)},
@@ -438,17 +445,17 @@ func historyEntry(round play.FinishedRound) wire.Map {
 	switch r := round.Result.(type) {
 	case play.Tsumo:
 		m = append(m, wire.Field{Key: wire.KeyResultType, Value: wire.Int(wire.ResultTsumo)})
-		winners, pao = []tile.Seat{r.Win.Winner}, paoSeats([]play.WinResult{r.Win})
+		winners, pao = []tile.Seat{r.Win.Winner}, paoSeats([]play.WinResult{r.Win}, table)
 	case play.Ron:
 		m = append(m, wire.Field{Key: wire.KeyResultType, Value: wire.Int(wire.ResultRon)})
 		for _, win := range r.Wins {
 			winners = append(winners, win.Winner)
 		}
 
-		loser, pao = play.Some(r.Discarder), paoSeats(r.Wins)
+		loser, pao = play.Some(r.Discarder), paoSeats(r.Wins, table)
 	case play.ExhaustiveDraw:
 		m = append(m, wire.Field{Key: wire.KeyResultType, Value: wire.Int(wire.ResultExhaustiveDraw)})
-		seats, _ := tenpaiSeats(r)
+		seats, _ := tenpaiSeats(r, table)
 		tenpai = play.Some(seats)
 	case play.Abortive:
 		reason, _ := abortReason(r.Kind)
@@ -468,10 +475,10 @@ func historyEntry(round play.FinishedRound) wire.Map {
 		changes = round.Result.TotalScoreChanges()
 	}
 
-	return append(m, wire.Field{Key: wire.KeyScoreChanges, Value: scoreMap(changes)})
+	return append(m, wire.Field{Key: wire.KeyScoreChanges, Value: scoreMap(changes, table)})
 }
 
-func paoSeats(wins []play.WinResult) []tile.Seat {
+func paoSeats(wins []play.WinResult, table tile.Table) []tile.Seat {
 	var liable [tile.MaxSeats]bool
 	for _, win := range wins {
 		if win.Pao.OK {
@@ -480,7 +487,7 @@ func paoSeats(wins []play.WinResult) []tile.Seat {
 	}
 
 	var seats []tile.Seat
-	for s := range tile.FourPlayer.Seats() {
+	for s := range table.Seats() {
 		if liable[s.Index()] {
 			seats = append(seats, s)
 		}

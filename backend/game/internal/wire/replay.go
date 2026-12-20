@@ -56,9 +56,19 @@ func RulesetOfProfile(id Value) (play.Ruleset, bool) {
 	return 0, false
 }
 
+func GameModeOf(ruleset play.Ruleset) play.Option[GameMode] {
+	switch ruleset {
+	case play.RulesetSanma:
+		return play.Some(GameModeSanma)
+	case play.RulesetTenhou, play.RulesetRRC:
+	}
+
+	return play.Option[GameMode]{}
+}
+
 var replayKeys = keySet(func(k Key) bool {
 	return k <= KeyYakuYakumanCount || k == KeyShownHands || k == KeyPlace || k == KeyCharacter ||
-		k == KeySeatControlReason || k == KeyPaysHonba
+		k == KeySeatControlReason || k == KeyPaysHonba || k == KeyGameMode
 })
 
 var replayProfile = profile{

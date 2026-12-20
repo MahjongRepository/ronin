@@ -27,7 +27,7 @@ func EventPayload(event play.Event, table func() Table) (wire.Map, error) {
 	case play.GameStarted:
 		return gameStartedPayload(e, table().Roster), nil
 	case play.RoundStarted:
-		return roundStartedPayload(e), nil
+		return roundStartedPayload(e, table().Record.Ruleset.Table()), nil
 	case play.Drew:
 		return eventMap(wire.EventDraw, wire.KeyPackedMove, wire.Int(wire.PackDraw(e.Seat, e.Tile))), nil
 	case play.DrewNotice:
@@ -111,7 +111,7 @@ func dealerDice(dice [2]tile.Dice) wire.Array {
 }
 
 func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
-	return wire.Map{
+	return gameModeField(wire.Map{
 		{Key: wire.KeyEventType, Value: wire.Int(wire.EventGameStarted)},
 		{Key: wire.KeyGameID, Value: wire.Str(roster.GameID)},
 		{Key: wire.KeyGameType, Value: wire.Int(wire.GameHanchan)},
@@ -119,28 +119,26 @@ func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
 		{Key: wire.KeyDealer, Value: seatValue(e.FirstDealer)},
 		{Key: wire.KeyDealerDice, Value: dealerDice(e.Dice)},
 		{Key: wire.KeyRiichiStickValue, Value: scoreValue(e.RiichiStickValue)},
+	}, e.Ruleset)
+}
+
+func roundStartedPayload(e play.RoundStarted, table tile.Table) wire.Map {
+	players := make(wire.Array, 0, table.SeatCount())
+	for s := range table.Seats() {
+		players = append(players, dealtPlayer(s, e.Scores))
+	}
+
+	return dealPayload(e, play.Some(e), players)
+}
+
+func dealtPlayer(s tile.Seat, scores [tile.MaxSeats]int) wire.Map {
+	return wire.Map{
+		{Key: wire.KeySeat, Value: seatValue(s)},
+		{Key: wire.KeyScore, Value: scoreValue(scores[s.Index()])},
 	}
 }
 
-func roundStartedPayload(e play.RoundStarted) wire.Map {
-	var hands [tile.MaxSeats]play.Option[[]tile.TileID]
-	return dealPayload(e, play.Some(e), hands)
-}
-
-func dealPayload(
-	e play.RoundStarted, own play.Option[play.RoundStarted], hands [tile.MaxSeats]play.Option[[]tile.TileID],
-) wire.Map {
-	players := make(wire.Array, 0, tile.MaxSeats)
-	for s := range tile.FourPlayer.Seats() {
-		player := wire.Map{
-			{Key: wire.KeySeat, Value: seatValue(s)},
-			{Key: wire.KeyScore, Value: scoreValue(e.Scores[s.Index()])},
-		}
-		players = append(players, optionField(player, wire.KeyTiles, hands[s.Index()], func(ids []tile.TileID) wire.Value {
-			return tilesValue(ids)
-		}))
-	}
-
+func dealPayload(e play.RoundStarted, own play.Option[play.RoundStarted], players wire.Array) wire.Map {
 	m := wire.Map{{Key: wire.KeyEventType, Value: wire.Int(wire.EventRoundStarted)}}
 	m = optionField(m, wire.KeySeat, own, func(e play.RoundStarted) wire.Value { return seatValue(e.Seat) })
 	m = append(m,
@@ -249,10 +247,11 @@ func ReplayRoundStartedPayload(dealt []play.RoundStarted) wire.Map {
 		return nil
 	}
 
-	var hands [tile.MaxSeats]play.Option[[]tile.TileID]
+	players := make(wire.Array, 0, len(dealt))
 	for _, e := range dealt {
-		hands[e.Seat.Index()] = play.Some(e.Hand)
+		players = append(players, append(dealtPlayer(e.Seat, e.Scores),
+			wire.Field{Key: wire.KeyTiles, Value: tilesValue(e.Hand)}))
 	}
 
-	return dealPayload(dealt[0], play.Option[play.RoundStarted]{}, hands)
+	return dealPayload(dealt[0], play.Option[play.RoundStarted]{}, players)
 }

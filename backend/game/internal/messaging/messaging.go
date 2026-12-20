@@ -70,9 +70,9 @@ func scoreValue(points int) wire.Int {
 	return wire.Int(points / wire.ScoreDivisor)
 }
 
-func scoreMap(points [tile.MaxSeats]int) wire.StrMap {
-	scores := make(wire.StrMap, 0, tile.MaxSeats)
-	for s := range tile.FourPlayer.Seats() {
+func scoreMap(points [tile.MaxSeats]int, table tile.Table) wire.StrMap {
+	scores := make(wire.StrMap, 0, table.SeatCount())
+	for s := range table.Seats() {
 		scores = append(scores, wire.StrField{Key: strconv.Itoa(s.Index()), Value: scoreValue(points[s.Index()])})
 	}
 
@@ -81,6 +81,12 @@ func scoreMap(points [tile.MaxSeats]int) wire.StrMap {
 
 func diceValue(d tile.Dice) wire.Array {
 	return wire.Array{wire.Int(d.First), wire.Int(d.Second)}
+}
+
+func gameModeField(m wire.Map, ruleset play.Ruleset) wire.Map {
+	return optionField(m, wire.KeyGameMode, wire.GameModeOf(ruleset), func(mode wire.GameMode) wire.Value {
+		return wire.Int(mode)
+	})
 }
 
 func optionField[T any](m wire.Map, k wire.Key, o play.Option[T], value func(T) wire.Value) wire.Map {

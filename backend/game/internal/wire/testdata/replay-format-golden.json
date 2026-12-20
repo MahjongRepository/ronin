@@ -439,6 +439,7 @@
     "PLACE": 111,
     "CHARACTER": 114,
     "SEAT_CONTROL_REASON": 119,
-    "PAYS_HONBA": 120
+    "PAYS_HONBA": 120,
+    "GAME_MODE": 121
   }
 }

@@ -36,3 +36,34 @@ func TestReconnectionPayload_WhenARoundEndedBefore_ShouldListItsRiichiAndTenpaiS
 		assertMap(t, c.key.String(), wire.Map{{Key: c.key, Value: field(t, entry, c.key)}}, wire.Map{{Key: c.key, Value: c.want}})
 	}
 }
+
+func TestReconnectionPayload_WhenTheGameIsSanma_ShouldNameItsModeAndOnlyTheSeatsThatPlay(t *testing.T) {
+	draw := play.ExhaustiveDraw{
+		Tenpai:       []play.ShownHand{{Seat: seat(t, 1)}},
+		ScoreChanges: [tile.MaxSeats]int{-1000, 2000, -1000},
+	}
+	record := play.SeatRecord{Ruleset: play.RulesetSanma, Result: draw, History: []play.FinishedRound{{Result: draw}}}
+
+	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
+	if err != nil {
+		t.Fatalf("ReconnectionPayload error = %v", err)
+	}
+
+	result := field(t, m, wire.KeyRoundResult).(wire.Map)
+	entry := field(t, m, wire.KeyRoundHistory).(wire.Array)[0].(wire.Map)
+	assertMap(t, "mode, noten seats and score changes", wire.Map{
+		{Key: wire.KeyGameMode, Value: field(t, m, wire.KeyGameMode)},
+		{Key: wire.KeyNotenSeats, Value: field(t, result, wire.KeyNotenSeats)},
+		{Key: wire.KeyScoreChanges, Value: field(t, entry, wire.KeyScoreChanges)},
+	}, wire.Map{
+		{Key: wire.KeyGameMode, Value: wire.Int(1)},
+		{Key: wire.KeyNotenSeats, Value: intArray(0, 2)},
+		{Key: wire.KeyScoreChanges, Value: scores(-10, 20, -10)},
+	})
+
+	for _, k := range []wire.Key{wire.KeyPlayers, wire.KeyPlayerStates} {
+		if seats := field(t, m, k).(wire.Array); len(seats) != 3 {
+			t.Errorf("%v holds %d seats, want 3: %v", k, len(seats), seats)
+		}
+	}
+}

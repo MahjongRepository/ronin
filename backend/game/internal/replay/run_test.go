@@ -43,6 +43,25 @@ func TestRun_WhenReplayingTheRecordsOfEachReferenceGame_ShouldRecordTheSameRepla
 	}
 }
 
+func TestRun_WhenReplayingASeededSanmaGame_ShouldRecordTheSameReplayUnderItsRuleset(t *testing.T) {
+	seed := engine.Seed{0x53, 1}
+	records := recordSteps(t, seed, playSanmaGame(t, seed))
+
+	loaded := loadRecords(t, records)
+	if loaded.Ruleset != play.RulesetSanma {
+		t.Fatalf("Load read ruleset %d, want sanma", loaded.Ruleset)
+	}
+
+	replayed, err := replay.Run(engine.Setup{Ruleset: loaded.Ruleset, Walls: play.Seeded{Seed: loaded.Seed}}, loaded.Actions)
+	if err != nil {
+		t.Fatalf("Run error = %v", err)
+	}
+
+	if diff := cmp.Diff(records, recordSteps(t, loaded.Seed, replayed)); diff != "" {
+		t.Errorf("the run records another replay (-recorded +replayed):\n%s", diff)
+	}
+}
+
 func TestRun_WhenActionsRemainAfterTheGameEnds_ShouldReturnActionAfterGameEndError(t *testing.T) {
 	traced := readReferenceTraces(t)[0]
 	loaded := loadRecords(t, recordSteps(t, traced.seed, playTracedGame(t, traced)))

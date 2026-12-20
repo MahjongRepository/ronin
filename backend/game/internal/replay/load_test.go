@@ -3,6 +3,7 @@ package replay_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -33,6 +34,9 @@ func TestLoad_WhenTheGameStartIsNotOfThisServersRules_ShouldRefuseItsRecord(t *t
 	players, _ := start.Get(wire.KeyPlayers)
 	twiceSeated := append(wire.Array{}, players.(wire.Array)...)
 	twiceSeated[1] = with(twiceSeated[1].(wire.Map), wire.KeySeat, wire.Int(0))
+	sanma := messaging.ReplayGameStartedPayload(play.GameStarted{Ruleset: play.RulesetSanma}, testRoster, engine.Seed{7})
+	sanmaPlayers, _ := sanma.Get(wire.KeyPlayers)
+	withoutMode := slices.DeleteFunc(slices.Clone(sanma), func(f wire.Field) bool { return f.Key == wire.KeyGameMode })
 
 	cases := []struct {
 		name  string
@@ -44,6 +48,12 @@ func TestLoad_WhenTheGameStartIsNotOfThisServersRules_ShouldRefuseItsRecord(t *t
 		{"another randomness scheme", with(start, wire.KeyRNGVersion, wire.Str("mt19937"))},
 		{"a seat named twice", with(start, wire.KeyPlayers, twiceSeated)},
 		{"a draw in its place", messaging.ReplayDrawPayload(play.Drew{}, 0)},
+		{"an unknown game mode", with(sanma, wire.KeyGameMode, wire.Int(2))},
+		{"a sanma profile without its mode", withoutMode},
+		{"a four-player profile with a mode", append(slices.Clone(start), wire.Field{Key: wire.KeyGameMode, Value: wire.Int(wire.GameModeSanma)})},
+		{"four players at a sanma table", with(sanma, wire.KeyPlayers, players)},
+		{"three players at a four-player table", with(start, wire.KeyPlayers, sanmaPlayers)},
+		{"a first dealer outside a sanma table", with(sanma, wire.KeyDealer, wire.Int(3))},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -55,6 +65,49 @@ func TestLoad_WhenTheGameStartIsNotOfThisServersRules_ShouldRefuseItsRecord(t *t
 			_, err = replay.Load(content)
 			if got, ok := errors.AsType[replay.LoadError](err); !ok || got.Record != 2 {
 				t.Errorf("Load error = %v, want a LoadError at record 2", err)
+			}
+		})
+	}
+}
+
+func TestLoad_WhenASanmaRecordNamesTheFourthSeat_ShouldRefuseThatRecord(t *testing.T) {
+	outside := seat(t, 3)
+	pon := play.MeldView{
+		Kind: play.MeldPon, Tiles: []tile.TileID{id(t, 32), id(t, 33), id(t, 34)},
+		Called: play.Some(id(t, 32)), From: play.Some(outside),
+	}
+	win := play.WinResult{Winner: seat(t, 1), Value: play.Yakuman{Count: 1}}
+	winWithPon := win
+	winWithPon.Melds = []play.MeldView{pon}
+
+	cases := []struct {
+		name    string
+		ruleset play.Ruleset
+		event   play.Event
+	}{
+		{"a discard", play.RulesetSanma, play.Discarded{Seat: outside}},
+		{"a pon of its discard", play.RulesetSanma, play.Called{Seat: seat(t, 0), Meld: pon}},
+		{"a shown pon of its discard", play.RulesetSanma, play.RoundEnded{Result: play.Tsumo{Win: winWithPon}}},
+		{"a score of its own", play.RulesetTenhou, play.RoundEnded{Result: play.Tsumo{Win: win}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			record, err := messaging.EventPayload(c.event, func() messaging.Table {
+				return messaging.Table{Record: play.SeatRecord{Ruleset: c.ruleset, RiichiStickValue: 1000}}
+			})
+			if err != nil {
+				t.Fatalf("EventPayload error = %v", err)
+			}
+
+			start := messaging.ReplayGameStartedPayload(play.GameStarted{Ruleset: play.RulesetSanma}, testRoster, engine.Seed{7})
+			content, err := messaging.EncodeReplayRecords([]wire.Map{start, record})
+			if err != nil {
+				t.Fatalf("EncodeReplayRecords error = %v", err)
+			}
+
+			_, err = replay.Load(content)
+			if got, ok := errors.AsType[replay.LoadError](err); !ok || got.Record != 3 {
+				t.Errorf("Load error = %v, want a LoadError at record 3", err)
 			}
 		})
 	}

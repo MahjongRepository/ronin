@@ -31,6 +31,7 @@ export const WIRE_KEY = {
     GAME_ERROR_CODE: 77,
     GAME_ERROR_MESSAGE: 93,
     GAME_ID: 15,
+    GAME_MODE: 121,
     GAME_OPTIONS: 115,
     GAME_SETTINGS: 16,
     GAME_START_CONFIRM: 87,
@@ -142,6 +143,7 @@ export const REPLAY_WIRE_KEYS: ReadonlySet<number> = new Set(
             id === WIRE_KEY.PLACE ||
             id === WIRE_KEY.CHARACTER ||
             id === WIRE_KEY.SEAT_CONTROL_REASON ||
-            id === WIRE_KEY.PAYS_HONBA,
+            id === WIRE_KEY.PAYS_HONBA ||
+            id === WIRE_KEY.GAME_MODE,
     ),
 );

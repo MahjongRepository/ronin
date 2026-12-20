@@ -5,7 +5,8 @@
   written with its decimal point, a replay seed in hex) and the bytes it encodes to. Edit a payload,
   then run `go test ./internal/wire -update` to rewrite the bytes and the named keys, and review the
   diff. The frames derive from the Python game server's golden, whose bytes every shared frame keeps;
-  only the snapshot differs, its double ron now a ron of two wins. The replay golden adds the
+  only the snapshot differs, its double ron now a ron of two wins. `sanma_game_started` and
+  `sanma_snapshot` are what `internal/messaging` shaped for a seeded three-player game. The replay golden adds the
   record shapes the Python one lacked: a pao assigned, a ron holding its win under `WINNERS`, an
   abort showing a hand, an exhaustive draw paying a nagashi mangan. The live golden also carries
   the character catalogue (`characters`), rewritten by `-update` from `character.go`. The game client's codec and
