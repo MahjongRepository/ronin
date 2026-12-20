@@ -1,15 +1,4 @@
-import { type MessageKey, t } from "@/i18n";
-
-const COPY_STATUS_MS = 2000;
-
-type CopyOutcome = "copied" | "failed";
-
-const COPY_STATUS_TEXT: Readonly<Record<CopyOutcome, MessageKey>> = {
-    copied: "history.copy.copied",
-    failed: "history.copy.failed",
-};
-
-const clearStatusTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+export type CopyOutcome = "copied" | "failed";
 
 async function fetchLogText(url: string): Promise<Blob> {
     const response = await fetch(url);
@@ -19,45 +8,12 @@ async function fetchLogText(url: string): Promise<Blob> {
     return new Blob([await response.text()], { type: "text/plain" });
 }
 
-async function copyFetchedText(url: string): Promise<CopyOutcome> {
+export async function copyAiReviewLog(url: string): Promise<CopyOutcome> {
     try {
         await navigator.clipboard.write([new ClipboardItem({ "text/plain": fetchLogText(url) })]);
         return "copied";
-    } catch {
+    } catch (error) {
+        console.error("log export not copied", error);
         return "failed";
     }
-}
-
-function clearStatusLater(status: HTMLElement): void {
-    clearTimeout(clearStatusTimers.get(status));
-    const timer = setTimeout(() => {
-        clearStatusTimers.delete(status);
-        status.textContent = "";
-        delete status.dataset.outcome;
-    }, COPY_STATUS_MS);
-    clearStatusTimers.set(status, timer);
-}
-
-function showCopyOutcome(btn: HTMLButtonElement, outcome: CopyOutcome): void {
-    const status = btn
-        .closest(".games-card-footer")
-        ?.querySelector<HTMLElement>(".games-copy-status");
-    if (!status) {
-        return;
-    }
-    status.textContent = t(COPY_STATUS_TEXT[outcome]);
-    status.dataset.outcome = outcome;
-    clearStatusLater(status);
-}
-
-export async function copyAiReviewLog(event: Event): Promise<void> {
-    const btn = event.currentTarget;
-    if (!(btn instanceof HTMLButtonElement)) {
-        return;
-    }
-    const { logUrl } = btn.dataset;
-    if (!logUrl) {
-        return;
-    }
-    showCopyOutcome(btn, await copyFetchedText(logUrl));
 }

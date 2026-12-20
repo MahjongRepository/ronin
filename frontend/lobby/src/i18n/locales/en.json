@@ -341,12 +341,12 @@
     "room.share.text": "Ronin table {name} ({rules}): {url}",
     "room.start": "Start game",
     "room.start_blocker.hard_short": {
-        "one": "{count} hard bot picked, {free} free — change a pick",
-        "other": "{count} hard bots picked, {free} free — change a pick"
+        "one": "{count} hard bot picked, {free} free. Change a pick",
+        "other": "{count} hard bots picked, {free} free. Change a pick"
     },
     "room.start_blocker.medium_short": {
-        "one": "{count} medium bot picked, {free} free — change a pick",
-        "other": "{count} medium bots picked, {free} free — change a pick"
+        "one": "{count} medium bot picked, {free} free. Change a pick",
+        "other": "{count} medium bots picked, {free} free. Change a pick"
     },
     "room.start_blocker.seats_open": {
         "one": "{count} seat open. Add a bot or wait for a player",

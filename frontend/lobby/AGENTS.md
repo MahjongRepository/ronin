@@ -51,7 +51,7 @@ navigation.
 
 Text follows `docs/i18n.md` (In code) through `@/i18n`. The lobby's own consequence: the language
 switch redraws the chrome and the page in place through each view's `rerender`, and chat lines keep the
-language they arrived in.
+language they arrived in, except their times.
 
 `lobby-socket.ts`'s close codes are a contract with the server; change them only together. The page
 closes with one code when the user leaves and with another when it replaces its own socket to reconnect,

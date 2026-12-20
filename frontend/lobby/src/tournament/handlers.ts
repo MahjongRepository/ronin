@@ -3,7 +3,6 @@ import { type NavigateOptions } from "@ronin/shared/router";
 import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
 import { type ChatEntry, type ChatLine } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
-import { formatTime } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
@@ -60,8 +59,8 @@ function readHistoryChat(entry: unknown): ChatEntry | null {
     return {
         kind: "player",
         sender,
+        sentAt: new Date(entry.time * 1000),
         text,
-        timestamp: formatTime(new Date(entry.time * 1000)),
     };
 }
 
@@ -154,8 +153,8 @@ function buildMessageHandlers(
     render: RenderTournament,
     reload: () => void,
 ): MessageHandlerMap {
-    function appendChat(line: ChatLine, at = new Date()): void {
-        state.chatMessages.push({ ...line, timestamp: formatTime(at) });
+    function appendChat(line: ChatLine, sentAt = new Date()): void {
+        state.chatMessages.push({ ...line, sentAt });
     }
 
     function endPage(code: string): void {

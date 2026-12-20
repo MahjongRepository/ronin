@@ -5,8 +5,9 @@ import { repeat } from "lit-html/directives/repeat.js";
 import { pageFailedView } from "@/app/page-failed";
 import { formatDuration } from "@/format-duration";
 import { gameTypeNameKey } from "@/game-types";
-import { copyAiReviewLog } from "@/games-history";
+import { type CopyOutcome } from "@/games-history";
 import {
+    type CopyStatus,
     HISTORY_GAME_TYPES,
     type HistoryFilters,
     type HistoryGame,
@@ -22,6 +23,11 @@ import {
 import { type MessageKey, formatDateTime, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { statsPathOfPlayer } from "@/stats/state";
+
+const COPY_STATUS_TEXT: Readonly<Record<CopyOutcome, MessageKey>> = {
+    copied: "history.copy.copied",
+    failed: "history.copy.failed",
+};
 
 function finalScoreClass(finalScore: number): string {
     if (finalScore > 0) {
@@ -81,9 +87,11 @@ function gameTypeLabel(game: HistoryGame, number: number): TemplateResult | type
         <span class="games-type" id="games-type-${number}">${t(nameKey)}</span>`;
 }
 
-function metaTemplate(game: HistoryGame): TemplateResult {
+function metaTemplate(game: HistoryGame, copyOutcome: CopyOutcome | null): TemplateResult {
     return html`<div class="games-meta">
-        <span class="games-copy-status" role="status"></span>
+        <span class="games-copy-status" role="status" data-outcome=${copyOutcome ?? nothing}
+            >${copyOutcome === null ? nothing : t(COPY_STATUS_TEXT[copyOutcome])}</span
+        >
         ${
             game.durationSeconds === null
                 ? nothing
@@ -99,15 +107,20 @@ function metaTemplate(game: HistoryGame): TemplateResult {
     </div>`;
 }
 
-function actionsTemplate(game: HistoryGame, number: number): TemplateResult {
+function actionsTemplate(
+    game: HistoryGame,
+    number: number,
+    actions: HistoryActions,
+): TemplateResult {
     return html`<div class="games-card-actions">
         <button
             class="games-copy-btn"
-            data-log-url=${game.aiReviewUrl}
             title=${t("history.copy_ai_review")}
             aria-label=${t("history.copy_ai_review")}
             type="button"
-            @click=${copyAiReviewLog}
+            @click=${() => {
+                actions.copyLog(game);
+            }}
         >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                 <rect
@@ -138,6 +151,7 @@ function actionsTemplate(game: HistoryGame, number: number): TemplateResult {
 }
 
 export interface HistoryActions {
+    readonly copyLog: (game: HistoryGame) => void;
     readonly loadMore: () => void;
     readonly searchPlayer: (player: string) => void;
     readonly selectGameType: (gameType: string) => void;
@@ -164,8 +178,14 @@ function tournamentTemplate(tournament: HistoryTournament | null): TemplateResul
     </p>`;
 }
 
-function gameCard(game: HistoryGame, index: number): TemplateResult {
+function gameCard(
+    game: HistoryGame,
+    index: number,
+    copyStatus: CopyStatus | null,
+    actions: HistoryActions,
+): TemplateResult {
     const number = index + 1;
+    const copyOutcome = copyStatus?.gameId === game.gameId ? copyStatus.outcome : null;
     return html`<article class="games-card">
         <header class="games-card-header">
             <div class="games-card-label">${gameTypeLabel(game, number)}</div>
@@ -189,7 +209,7 @@ function gameCard(game: HistoryGame, index: number): TemplateResult {
         </div>
 
         <footer class="games-card-footer">
-            ${metaTemplate(game)} ${actionsTemplate(game, number)}
+            ${metaTemplate(game, copyOutcome)} ${actionsTemplate(game, number, actions)}
         </footer>
     </article>`;
 }
@@ -342,7 +362,7 @@ function gamesTemplate(
             ${repeat(
                 page.games,
                 (game) => game.gameId,
-                (game, index) => gameCard(game, index),
+                (game, index) => gameCard(game, index, state.copyStatus, actions),
             )}
         </div>
         ${moreGamesTemplate(state, page, actions)}`;

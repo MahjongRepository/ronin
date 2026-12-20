@@ -2,7 +2,7 @@ import { type NavigateOptions } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
 import { type ChatLine } from "@/chat";
-import { formatTime, t } from "@/i18n";
+import { t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { type SocketStatus, readString } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
@@ -237,7 +237,7 @@ function buildMessageHandlers(
     rejoin: () => void,
 ): MessageHandlerMap {
     function appendChat(line: ChatLine): void {
-        state.chatMessages.push({ ...line, timestamp: formatTime(new Date()) });
+        state.chatMessages.push({ ...line, sentAt: new Date() });
         render();
     }
 
@@ -462,7 +462,8 @@ async function copyToClipboard(text: string): Promise<ShareOutcome> {
     try {
         await navigator.clipboard.writeText(text);
         return "copied";
-    } catch {
+    } catch (error) {
+        console.error("room invite not copied", error);
         return "failed";
     }
 }

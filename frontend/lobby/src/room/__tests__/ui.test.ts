@@ -748,7 +748,7 @@ describe("renderRoom bot seats", () => {
 
         expect(seatLabels(container).slice(1)).toEqual(["Hard bot", "Medium bot", TSUMOGIRI_SEAT]);
         expect(startButton(container)?.disabled).toBe(true);
-        expect(actionHint(container)).toBe("1 hard bot picked, 0 free — change a pick");
+        expect(actionHint(container)).toBe("1 hard bot picked, 0 free. Change a pick");
     });
 
     test("offers the owner every choice on an open seat, a level with no free bot disabled, and shows a guest the bots with nothing to change them", () => {

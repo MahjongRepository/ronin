@@ -61,8 +61,14 @@ function settled(): Promise<void> {
     });
 }
 
+function copyStatuses(host: HTMLElement): (string | null)[] {
+    return [...host.querySelectorAll(".games-copy-status")].map((status) => status.textContent);
+}
+
 afterEach(() => {
     document.body.replaceChildren();
+    document.documentElement.lang = "";
+    vi.useRealTimers();
     vi.unstubAllGlobals();
 });
 
@@ -179,7 +185,7 @@ describe("mountHistoryView", () => {
         expect(host.querySelectorAll(".games-card")).toHaveLength(1);
     });
 
-    it("shows a copy's outcome on the game it was copied for after new filters reorder the cards", async () => {
+    it("shows a copy's outcome for a while on the game it was copied for, through new filters that reorder the cards and a language switch", async () => {
         const second = {
             ...VIEWER_GAME,
             ai_review_url: "/api/replays/g2/tenhou.json",
@@ -214,11 +220,15 @@ describe("mountHistoryView", () => {
         host.querySelector<HTMLButtonElement>(".games-copy-btn")?.click();
         view.update?.(new URL("https://ronin.test/games?scope=all"));
         await settled();
+        vi.useFakeTimers();
         copies[0]?.();
-        await settled();
+        await vi.advanceTimersByTimeAsync(0);
 
-        expect(
-            [...host.querySelectorAll(".games-copy-status")].map((status) => status.textContent),
-        ).toEqual(["", "Copied"]);
+        expect(copyStatuses(host)).toEqual(["", "Copied"]);
+        document.documentElement.lang = "ru";
+        view.rerender();
+        expect(copyStatuses(host)).toEqual(["", "Скопировано"]);
+        vi.runAllTimers();
+        expect(copyStatuses(host)).toEqual(["", ""]);
     });
 });

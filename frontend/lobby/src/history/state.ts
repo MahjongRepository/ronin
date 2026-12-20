@@ -1,4 +1,5 @@
 import { isRecord } from "@/api";
+import { type CopyOutcome } from "@/games-history";
 
 /** The history API sends a standing's uma/oka-adjusted final score in whole tenths of a point: 523 for +52.3. */
 const FINAL_SCORE_TENTHS = 10;
@@ -52,9 +53,15 @@ export interface HistoryFilters {
     readonly tournamentOnly: boolean;
 }
 
+export interface CopyStatus {
+    readonly gameId: string;
+    readonly outcome: CopyOutcome;
+}
+
 export type MoreGamesStatus = "idle" | "loading" | "failed";
 
 export interface HistoryState {
+    copyStatus: CopyStatus | null;
     filters: HistoryFilters;
     loadFailed: boolean;
     moreGames: MoreGamesStatus;
@@ -64,7 +71,14 @@ export interface HistoryState {
 }
 
 export function createHistoryState(filters: HistoryFilters): HistoryState {
-    return { filters, loadFailed: false, moreGames: "idle", page: null, updating: false };
+    return {
+        copyStatus: null,
+        filters,
+        loadFailed: false,
+        moreGames: "idle",
+        page: null,
+        updating: false,
+    };
 }
 
 export function isHistoryGameType(value: string | null): value is HistoryGameType {

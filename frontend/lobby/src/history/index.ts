@@ -1,8 +1,10 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet } from "@/api";
+import { copyAiReviewLog } from "@/games-history";
 import {
     type HistoryFilters,
+    type HistoryGame,
     type HistoryPage,
     type HistoryState,
     appendHistoryPage,
@@ -14,6 +16,8 @@ import {
     parseHistory,
 } from "@/history/state";
 import { type HistoryActions, renderHistory } from "@/history/ui";
+
+const COPY_STATUS_MS = 2000;
 
 export interface HistoryViewDeps {
     readonly navigate: (url: string) => void;
@@ -39,7 +43,7 @@ function loadedPage(result: ApiResult): HistoryPage | null {
 function historyFilterActions(
     state: HistoryState,
     navigate: (url: string) => void,
-): Omit<HistoryActions, "loadMore"> {
+): Omit<HistoryActions, "copyLog" | "loadMore"> {
     return {
         searchPlayer: (player) => {
             navigate(historyUrl({ ...state.filters, player: player.trim(), playerExact: false }));
@@ -65,9 +69,10 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
     const filterActions = historyFilterActions(state, deps.navigate);
     let disposed = false;
     let firstPageRequest = 0;
+    let copyStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
     function render(): void {
-        renderHistory(host, state, { loadMore, ...filterActions });
+        renderHistory(host, state, { copyLog, loadMore, ...filterActions });
     }
 
     async function loadFirstPage(): Promise<void> {
@@ -119,12 +124,35 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         }
     }
 
+    function cancelCopyStatusTimer(): void {
+        if (copyStatusTimer !== null) {
+            clearTimeout(copyStatusTimer);
+            copyStatusTimer = null;
+        }
+    }
+
+    async function copyLog({ aiReviewUrl, gameId }: HistoryGame): Promise<void> {
+        const outcome = await copyAiReviewLog(aiReviewUrl);
+        if (disposed) {
+            return;
+        }
+        cancelCopyStatusTimer();
+        state.copyStatus = { gameId, outcome };
+        copyStatusTimer = setTimeout(() => {
+            copyStatusTimer = null;
+            state.copyStatus = null;
+            render();
+        }, COPY_STATUS_MS);
+        render();
+    }
+
     render();
     void loadFirstPage();
     return {
         rerender: render,
         unmount: () => {
             disposed = true;
+            cancelCopyStatusTimer();
         },
         update,
     };
