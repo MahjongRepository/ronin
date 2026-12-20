@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { LobbySocket } from "@/lobby-socket";
-import { bindToPageLifetime } from "@/page-lifetime";
+import { bindToPageLifetime, bindToResume } from "@/page-lifetime";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];
@@ -22,11 +22,25 @@ function openBoundSocket(statuses: string[]): FakeWebSocket {
     return ws;
 }
 
-describe("bindToPageLifetime", () => {
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
+function showPage(persisted: boolean): void {
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+}
 
+function hidePageFor(ms: number): void {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(ms);
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+}
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe("bindToPageLifetime", () => {
     it("releases the socket once a navigation starts, so the browser aborting it for that navigation reports no lost connection", () => {
         const statuses: string[] = [];
         const ws = openBoundSocket(statuses);
@@ -39,6 +53,19 @@ describe("bindToPageLifetime", () => {
         expect(statuses).toEqual([]);
     });
 
+    it("releases when the page is hidden and restores only when the back-forward cache brings it back", () => {
+        const release = vi.fn();
+        const restore = vi.fn();
+        onTestFinished(bindToPageLifetime({ release, restore }));
+
+        showPage(false);
+        window.dispatchEvent(new Event("pagehide"));
+        expect([release.mock.calls.length, restore.mock.calls.length]).toEqual([1, 0]);
+
+        showPage(true);
+        expect([release.mock.calls.length, restore.mock.calls.length]).toEqual([1, 1]);
+    });
+
     it("stops releasing and restoring once unbound", () => {
         const release = vi.fn();
         const restore = vi.fn();
@@ -47,8 +74,22 @@ describe("bindToPageLifetime", () => {
         unbind();
         window.dispatchEvent(new Event("beforeunload"));
         window.dispatchEvent(new Event("pagehide"));
-        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+        showPage(true);
 
         expect([release.mock.calls.length, restore.mock.calls.length]).toEqual([0, 0]);
+    });
+});
+
+describe("bindToResume", () => {
+    it("resumes a page that was hidden longer than the threshold, not one hidden for less", () => {
+        vi.useFakeTimers();
+        const resume = vi.fn();
+        onTestFinished(bindToResume(resume, 20_000));
+
+        hidePageFor(19_999);
+        expect(resume).not.toHaveBeenCalled();
+
+        hidePageFor(20_001);
+        expect(resume).toHaveBeenCalledOnce();
     });
 });

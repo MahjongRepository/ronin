@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mountTournamentView } from "@/tournament";
 
+let finishStartSound: (() => void) | null = null;
+
+vi.mock("@/lobby-sounds", () => ({
+    afterGameStartSound: (next: () => void) => {
+        finishStartSound = next;
+    },
+    playChatSound: vi.fn(),
+}));
+
 const CONFIG_PATH = "/api/lobby/tournaments/cup";
 const FINISH_PATH = `${CONFIG_PATH}/finish`;
 const FINISHED_AT = 1_700_000_300;
@@ -37,13 +46,12 @@ const FINISHED_CONFIG = {
 
 class TournamentWebSocket extends EventTarget {
     static latest: TournamentWebSocket | null = null;
+    close = vi.fn();
 
     constructor() {
         super();
         TournamentWebSocket.latest = this;
     }
-
-    close(): void {}
 
     receive(message: Record<string, unknown>): void {
         this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
@@ -69,9 +77,13 @@ async function answer(
     status = 200,
 ): Promise<void> {
     request?.settle(Response.json(body, { status }));
-    await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-    });
+    await vi.advanceTimersByTimeAsync(0);
+}
+
+async function joinOpenTournament(): Promise<TournamentWebSocket | null> {
+    await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
+    TournamentWebSocket.latest?.receive({ players: [], type: "joined" });
+    return TournamentWebSocket.latest;
 }
 
 function standings(): (string | null)[] {
@@ -79,6 +91,7 @@ function standings(): (string | null)[] {
 }
 
 beforeEach(() => {
+    vi.useFakeTimers();
     vi.stubGlobal("WebSocket", TournamentWebSocket);
     vi.stubGlobal(
         "fetch",
@@ -99,6 +112,9 @@ afterEach(() => {
     mounted = null;
     requests = [];
     TournamentWebSocket.latest = null;
+    finishStartSound = null;
+    vi.useRealTimers();
+    sessionStorage.clear();
     document.body.replaceChildren();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -107,8 +123,7 @@ afterEach(() => {
 describe("finishing the tournament", () => {
     it("keeps the final standings when the earlier of its two page loads fails last", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
-        TournamentWebSocket.latest?.receive({ players: [], type: "joined" });
+        await joinOpenTournament();
         host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
         host.querySelector<HTMLButtonElement>(".tournament-finish button")?.click();
         TournamentWebSocket.latest?.receive({ message: "tournament_finished", type: "error" });
@@ -121,5 +136,53 @@ describe("finishing the tournament", () => {
         expect(earlier).toBeDefined();
         expect(standings()).toEqual(["Bob", "Dave", "Alice", "Carol"]);
         expect(host.querySelector("[role='alert']")).toBeNull();
+    });
+});
+
+describe("the tournament's socket", () => {
+    it("is closed as leaving when the page is unmounted", async () => {
+        const socket = await joinOpenTournament();
+
+        mounted?.unmount();
+
+        expect(socket?.close).toHaveBeenCalledExactlyOnceWith(1000);
+    });
+
+    it("is replaced by a new one a second after it drops", async () => {
+        const dropped = await joinOpenTournament();
+
+        dropped?.dispatchEvent(new Event("close"));
+        vi.advanceTimersByTime(999);
+        expect(TournamentWebSocket.latest).toBe(dropped);
+
+        vi.advanceTimersByTime(1);
+        expect(TournamentWebSocket.latest).not.toBe(dropped);
+    });
+});
+
+describe("a starting tournament game", () => {
+    it("is entered once the start sound ends, even when the page was unmounted meanwhile", async () => {
+        const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+        const socket = await joinOpenTournament();
+        socket?.receive({
+            game_client_url: "/play",
+            game_id: "game-1",
+            game_ticket: "ticket-1",
+            seat_version: 2,
+            type: "game_starting",
+            ws_url: "ws://game/ws",
+        });
+        mounted?.unmount();
+        expect(replace).not.toHaveBeenCalled();
+
+        finishStartSound?.();
+
+        expect(JSON.parse(sessionStorage.getItem("game_session:game-1") ?? "null")).toEqual({
+            claimId: expect.any(String),
+            gameTicket: "ticket-1",
+            seatVersion: 2,
+            wsUrl: "ws://game/ws",
+        });
+        expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
     });
 });
