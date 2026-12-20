@@ -26,9 +26,9 @@ type walls struct {
 	fixed []wall.Wall
 }
 
-func (w *walls) wallFor(p position) (wall.Wall, bool) {
+func (w *walls) wallFor(p position, table tile.Table) (wall.Wall, bool) {
 	if w.seed.OK {
-		return wall.FromSeed(w.seed.Value, p.roundNumber, p.dealer), true
+		return wall.FromSeed(w.seed.Value, p.roundNumber, p.dealer, table), true
 	}
 
 	if len(w.fixed) == 0 {
@@ -77,7 +77,7 @@ func New(
 	}
 
 	if start.OK {
-		if err := checkStart(start.Value, settings); err != nil {
+		if err := checkStart(start.Value, settings, g.table()); err != nil {
 			return Game{}, nil, err
 		}
 	}
@@ -102,10 +102,10 @@ func New(
 		roundNumber:   at.RoundNumber,
 		dealer:        at.Dealer,
 		wind:          at.Wind,
-		uniqueDealers: uniqueDealersAt(at.Wind, tile.FourPlayer.Distance(at.Dealer, g.firstDealer)+1),
+		uniqueDealers: uniqueDealersAt(at.Wind, g.table().Distance(at.Dealer, g.firstDealer)+1),
 		honba:         at.Honba,
 	}
-	w, ok := g.walls.wallFor(p)
+	w, ok := g.walls.wallFor(p, g.table())
 	if !ok {
 		return Game{}, nil, NoFixedWallError{}
 	}
@@ -123,7 +123,11 @@ func (g *Game) settings() rules.Ruleset {
 	return rules.Of(g.ruleset)
 }
 
-func checkStart(start play.StartPosition, ruleset rules.Ruleset) error {
+func (g *Game) table() tile.Table {
+	return g.ruleset.Table()
+}
+
+func checkStart(start play.StartPosition, ruleset rules.Ruleset, table tile.Table) error {
 	switch {
 	case start.Wind >= tile.North:
 		return StartInNorthError{}
@@ -131,7 +135,7 @@ func checkStart(start play.StartPosition, ruleset rules.Ruleset) error {
 		return StartInWestError{}
 	}
 
-	for _, seat := range tile.Seats() {
+	for seat := range table.Seats() {
 		score := start.Scores[seat.Index()]
 		if score%scoreStep != 0 {
 			return StartScoreOffHundredsError{Seat: seat}
@@ -187,7 +191,7 @@ func (g *Game) deal(p position, w wall.Wall) {
 	g.header = play.RoundHeader{
 		RoundNumber:  p.roundNumber,
 		Wind:         p.wind,
-		RoundInWind:  tile.FourPlayer.Distance(p.dealer, g.firstDealer) + 1,
+		RoundInWind:  g.table().Distance(p.dealer, g.firstDealer) + 1,
 		Dealer:       p.dealer,
 		Honba:        p.honba,
 		RiichiSticks: g.points.RiichiSticks(),
@@ -203,7 +207,7 @@ func (g *Game) deal(p position, w wall.Wall) {
 func (g *Game) roundStartedEvents() []play.Emitted {
 	w := g.round.Wall()
 	events := make([]play.Emitted, 0, tile.MaxSeats)
-	for _, seat := range tile.Seats() {
+	for seat := range g.table().Seats() {
 		events = append(events, toSeat(seat, play.RoundStarted{
 			Seat:           seat,
 			Header:         g.header,
@@ -223,7 +227,7 @@ func (g Game) DealNextRound() (Game, []play.Emitted, play.Option[play.Refusal]) 
 	}
 
 	next := g
-	w, ok := next.walls.wallFor(g.next.Value)
+	w, ok := next.walls.wallFor(g.next.Value, g.table())
 	if !ok {
 		ended := next.endGame(play.EndFixedWallsDealt)
 		return next, []play.Emitted{ended}, play.Option[play.Refusal]{}
@@ -421,11 +425,11 @@ func (g *Game) finishRound(result play.RoundResult) []play.Emitted {
 		honba:         g.header.Honba,
 	}
 
-	next := ended.after(result)
-	cause, ends := gameEndCause(ended, next, result, g.points.Scores(), g.firstDealer, g.settings())
+	next := ended.after(result, g.table())
+	cause, ends := gameEndCause(ended, next, result, g.points.Scores(), g.firstDealer, g.settings(), g.table())
 
 	var riichiSeats []tile.Seat
-	for _, seat := range tile.Seats() {
+	for seat := range g.table().Seats() {
 		if g.round.InRiichi(seat) {
 			riichiSeats = append(riichiSeats, seat)
 		}
@@ -452,7 +456,7 @@ func (g *Game) finishRound(result play.RoundResult) []play.Emitted {
 }
 
 func (g *Game) endGame(cause play.GameEndCause) play.Emitted {
-	standings := finalStandings(g.points.Scores(), g.points.RiichiSticks(), g.firstDealer, cause, g.settings())
+	standings := finalStandings(g.points.Scores(), g.points.RiichiSticks(), g.firstDealer, cause, g.settings(), g.table())
 	g.points.SetFinal(standings.Scores)
 	g.standings = play.Some(standings)
 	g.next = play.Option[position]{}
@@ -475,7 +479,7 @@ func (g Game) SeatView(seat tile.Seat) play.SeatView {
 	}
 
 	var players [tile.MaxSeats]play.PublicSeat
-	for _, player := range tile.Seats() {
+	for player := range g.table().Seats() {
 		players[player.Index()] = play.PublicSeat{
 			Seat:        player,
 			Score:       g.points.Score(player),
@@ -488,6 +492,7 @@ func (g Game) SeatView(seat tile.Seat) play.SeatView {
 	}
 
 	seen := play.SeatRecord{
+		Ruleset:          g.ruleset,
 		Seat:             seat,
 		Hand:             g.round.Hand(seat),
 		Drawn:            drawn,

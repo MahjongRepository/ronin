@@ -37,6 +37,7 @@ func fromStart(seat tile.Seat, events []play.Emitted) (play.SeatRecord, bool) {
 
 func startedRecord(seat tile.Seat, started play.GameStarted, header play.RoundHeader) play.SeatRecord {
 	r := play.SeatRecord{
+		Ruleset:         started.Ruleset,
 		Seat:            seat,
 		RiichiSticks:    header.RiichiSticks,
 		Current:         header.Dealer,
@@ -46,7 +47,7 @@ func startedRecord(seat tile.Seat, started play.GameStarted, header play.RoundHe
 		FirstDealerDice: started.Dice,
 	}
 
-	for _, player := range tile.Seats() {
+	for player := range r.Ruleset.Table().Seats() {
 		r.Players[player.Index()].Seat = player
 	}
 
@@ -62,6 +63,7 @@ func Apply(r play.SeatRecord, e play.Emitted) play.SeatRecord {
 
 	switch event := e.Event.(type) {
 	case play.GameStarted:
+		r.Ruleset = event.Ruleset
 		r.FirstDealer = event.FirstDealer
 		r.FirstDealerDice = event.Dice
 		r.RiichiStickValue = event.RiichiStickValue
@@ -242,7 +244,7 @@ func endEveryIppatsu(r play.SeatRecord) play.SeatRecord {
 
 func endRound(r play.SeatRecord, event play.RoundEnded) play.SeatRecord {
 	if _, exhaustive := event.Result.(play.ExhaustiveDraw); exhaustive {
-		r.Current = tile.FourPlayer.Next(r.Current)
+		r.Current = r.Ruleset.Table().Next(r.Current)
 	}
 
 	r.Players = withScores(r.Players, event.Scores)
@@ -253,7 +255,7 @@ func endRound(r play.SeatRecord, event play.RoundEnded) play.SeatRecord {
 	r.Result = CloneResult(event.Result)
 
 	var riichiSeats []tile.Seat
-	for _, seat := range tile.Seats() {
+	for seat := range r.Ruleset.Table().Seats() {
 		if r.Players[seat.Index()].Riichi.OK {
 			riichiSeats = append(riichiSeats, seat)
 		}

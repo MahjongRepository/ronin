@@ -51,10 +51,14 @@ func (r *Round) settings() rules.Ruleset {
 	return rules.Of(r.ruleset)
 }
 
+func (r *Round) table() tile.Table {
+	return r.ruleset.Table()
+}
+
 // Deal deals the starting hands of a fresh wall from dealer, in a round of roundWind played under
 // ruleset. The dealer is on turn and has not drawn yet.
 func Deal(w wall.Wall, dealer tile.Seat, roundWind tile.Wind, ruleset play.Ruleset) Round {
-	dealt := w.Deal(dealer)
+	dealt := w.Deal(dealer, ruleset.Table())
 	r := Round{wall: w, dealer: dealer, roundWind: roundWind, current: dealer, ruleset: ruleset}
 	for i, held := range dealt {
 		r.hands[i] = newHand(held)
@@ -179,7 +183,7 @@ func (r *Round) Begin() []play.Emitted {
 }
 
 func (r *Round) seatWind(seat tile.Seat) tile.Wind {
-	return tile.FourPlayer.Wind(seat, r.dealer)
+	return r.table().Wind(seat, r.dealer)
 }
 
 func (r *Round) CheckOwnership() error {
@@ -218,11 +222,13 @@ const (
 	rinshanDraw drawSource = true
 )
 
-func appendDrawEvents(events []play.Emitted, seat tile.Seat, id tile.TileID, source drawSource) []play.Emitted {
+func (r *Round) appendDrawEvents(
+	events []play.Emitted, seat tile.Seat, id tile.TileID, source drawSource,
+) []play.Emitted {
 	rinshan := bool(source)
 	events = append(slices.Grow(events, tile.MaxSeats), toSeat(seat, play.Drew{Seat: seat, Tile: id, Rinshan: rinshan}))
 	var notice play.Event = play.DrewNotice{Seat: seat, Rinshan: rinshan}
-	for _, other := range tile.Seats() {
+	for other := range r.table().Seats() {
 		if other != seat {
 			events = append(events, toSeat(other, notice))
 		}

@@ -62,7 +62,7 @@ func fixedWall(t *testing.T, hands [tile.MaxSeats][]tile.TileID, draws []tile.Ti
 		placed = append(placed, at)
 	}
 
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		for i, held := range hands[s.Index()] {
 			place(dealSlot(s.Index(), i), held)
 		}

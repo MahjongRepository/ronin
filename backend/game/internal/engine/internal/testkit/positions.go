@@ -42,7 +42,7 @@ func DealerCallFromSeatThree(
 	laterDraws []tile.TileID, dora play.Option[tile.TileID],
 ) (game.Game, error) {
 	var b builder
-	seats := tile.Seats()
+	seats := slices.Collect(play.RulesetTenhou.Table().Seats())
 	w := StartWall{
 		Hands: [tile.MaxSeats][]tile.TileID{
 			dealer,
@@ -84,5 +84,5 @@ func ThreePinWithTwoRonCallers() (game.Game, error) {
 // EastStart returns the start position of East 1 dealt by seat 0, with scores, honba and
 // riichiSticks.
 func EastStart(scores [tile.MaxSeats]int, honba, riichiSticks int) play.StartPosition {
-	return play.StartPosition{Scores: scores, Honba: honba, RiichiSticks: riichiSticks, Dealer: tile.Seats()[0], Wind: tile.East}
+	return play.StartPosition{Scores: scores, Honba: honba, RiichiSticks: riichiSticks, Wind: tile.East}
 }

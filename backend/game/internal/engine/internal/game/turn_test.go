@@ -55,7 +55,7 @@ func TestNew_WhenTheWallIsFixed_ShouldDealSeatZeroAndAnnounceEveryHand(t *testin
 		FirstDealer: seat(t, 0), Dice: [2]tile.Dice{evenDice(), evenDice()},
 		Ruleset: play.RulesetTenhou, AkaDora: tile.AkaDoraEnabled, RiichiStickValue: 1000,
 	}}}
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		want = append(want, play.Emitted{To: play.ToSeat(s), Event: play.RoundStarted{
 			Seat:           s,
 			Header:         header,
@@ -98,9 +98,9 @@ func TestNew_WhenSeededWithAStartPosition_ShouldDealThatRoundsWall(t *testing.T)
 
 	g, events := newGame(t, seeded(t), play.Some(start))
 
-	w := wall.FromSeed(fixedSeed(t), 3, seat(t, 1))
-	hands := w.Deal(seat(t, 1))
-	for _, s := range tile.Seats() {
+	w := wall.FromSeed(fixedSeed(t), 3, seat(t, 1), tile.FourPlayer)
+	hands := w.Deal(seat(t, 1), tile.FourPlayer)
+	for s := range tile.FourPlayer.Seats() {
 		assertEqual(t, "hand", g.Hand(s)[:wall.StartingHandSize], hands[s.Index()][:])
 	}
 	assertEqual(t, "header", g.Header(), play.RoundHeader{

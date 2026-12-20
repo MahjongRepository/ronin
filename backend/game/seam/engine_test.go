@@ -37,7 +37,7 @@ func TestSeedFunctions_WhenGivenTheSeedOfAGame_ShouldDescribeItsStartAndSeating(
 	assertEqual(t, "first round dice", started.Header.Dice, dice)
 	sorted := permutation
 	slices.SortFunc(sorted[:], func(a, b tile.Seat) int { return cmp.Compare(a.Index(), b.Index()) })
-	assertEqual(t, "seated", sorted, tile.Seats())
+	assertEqual(t, "seated", sorted[:], slices.Collect(tile.FourPlayer.Seats()))
 }
 
 func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T) {
@@ -95,7 +95,7 @@ func TestDecision_ShouldCarryTheLegalActionsAndDefaultActionOfItsSeat(t *testing
 				t.Fatalf("game %d does not end", gameIndex)
 			}
 
-			for _, s := range tile.Seats() {
+			for s := range tile.FourPlayer.Seats() {
 				decision, ok := g.Decision(s)
 				fallback, hasDefault := g.DefaultAction(s)
 				if !ok {
@@ -271,7 +271,7 @@ func TestGame_WhenACallerWritesIntoEverySliceItReturns_ShouldStayAsItsTwin(t *te
 			}
 
 			returned = append(returned, events, g.Awaiting())
-			for _, s := range tile.Seats() {
+			for s := range tile.FourPlayer.Seats() {
 				decision, _ := g.Decision(s)
 				returned = append(returned, decision, g.LegalActions(s), g.View(s))
 			}
@@ -341,7 +341,7 @@ func TestAct_WhenRefused_ShouldChangeNothing(t *testing.T) {
 		t.Helper()
 		kinds := &kindsByCase[at]
 		playTwins(t, c, func(g engine.Game, _ []play.Emitted) engine.Game {
-			for _, s := range tile.Seats() {
+			for s := range tile.FourPlayer.Seats() {
 				legal := g.LegalActions(s)
 				for _, action := range refusalProbes(g, s) {
 					if isOffered(legal, action) {

@@ -68,7 +68,7 @@ func (s *shapedGame) record(event play.Emitted) {
 func (s *shapedGame) payload(e play.Event) wire.Map {
 	s.t.Helper()
 	m, err := messaging.EventPayload(e, func() messaging.Table {
-		return messaging.Table{Roster: testRoster(), Record: s.game.View(tile.Seats()[0]).Record}
+		return messaging.Table{Roster: testRoster(), Record: s.game.View(tile.Seat{}).Record}
 	})
 	if err != nil {
 		s.t.Fatalf("EventPayload(%T) error = %v", e, err)
@@ -97,7 +97,7 @@ func (s *shapedGame) apply(next engine.Game, events []play.Emitted) {
 	s.replay.flushDeal()
 
 	s.batches++
-	for _, seat := range tile.Seats() {
+	for seat := range tile.FourPlayer.Seats() {
 		view := next.View(seat)
 		if view.Decision.OK {
 			opening := messaging.BuildOpening(view.Decision.Value)

@@ -17,7 +17,7 @@ func TestNagashiSeats_ShouldListTheSeatsWhoseDiscardsAreAllTerminalsOrHonorsAndU
 	var melds [tile.MaxSeats][]play.MeldView
 	melds[3] = []play.MeldView{calledMeld(t, play.MeldPon, 1, "222z", seat(t, 1))}
 
-	got := offer.NagashiSeats(rivers, melds)
+	got := offer.NagashiSeats(rivers, melds, tile.FourPlayer)
 	if want := []tile.Seat{seat(t, 0)}; !slices.Equal(got, want) {
 		t.Errorf("NagashiSeats = %v, want %v", got, want)
 	}

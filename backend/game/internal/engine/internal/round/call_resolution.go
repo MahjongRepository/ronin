@@ -50,7 +50,7 @@ func (r *Round) passRonWindow(events []play.Emitted, points *Points) ([]play.Emi
 	switch {
 	case r.isFourRiichi():
 		var hands []play.ShownHand
-		for _, seat := range tile.Seats() {
+		for seat := range r.table().Seats() {
 			hands = append(hands, r.shownHand(seat))
 		}
 
@@ -105,7 +105,7 @@ func (r *Round) passCall(prompt CallPrompt, points *Points) Transition {
 
 	winning, ok := prompt.winningMeld()
 	if !ok {
-		return r.drawTurn(tile.FourPlayer.Next(prompt.from), events)
+		return r.drawTurn(r.table().Next(prompt.from), events)
 	}
 
 	meld, pao := r.call(winning.seat, winning.call, prompt.from, prompt.tile)
@@ -123,7 +123,7 @@ func (r *Round) passCall(prompt CallPrompt, points *Points) Transition {
 
 func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
 	var callers []tile.Seat
-	for _, seat := range tile.Seats() {
+	for seat := range r.table().Seats() {
 		if seat == from {
 			continue
 		}
@@ -140,7 +140,7 @@ func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
 	var meldOffers [tile.MaxSeats][]play.Action
 	anyMeld := false
 	kans := offer.KansBySeat(r.meldsBySeat())
-	for _, seat := range tile.Seats() {
+	for seat := range r.table().Seats() {
 		meldOffers[seat.Index()] = r.meldOffers(seat, from, id, kans)
 		anyMeld = anyMeld || len(meldOffers[seat.Index()]) > 0
 	}
@@ -149,7 +149,7 @@ func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
 		return false
 	}
 
-	r.prompt = play.Some(newCallPrompt(id, from, callers, meldOffers))
+	r.prompt = play.Some(newCallPrompt(id, from, callers, meldOffers, r.table()))
 	return true
 }
 

@@ -122,7 +122,7 @@ func threeDragonPonsFedByThePaoSeat(t *testing.T, table paoTable) game.Game {
 	winnerHand := slices.Concat(copies(t, 0, "556677z"), table.closed, paoExtras(t))
 	var hands [tile.MaxSeats][]tile.TileID
 	fillerCopy := 1
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		switch {
 		case s == table.winner:
 			hands[s.Index()] = winnerHand

@@ -67,7 +67,7 @@ func (w stagedWall) tiles() ([tile.TileIDCount]tile.TileID, error) {
 	}
 
 	placed := map[int]tile.TileID{}
-	for _, seat := range tile.Seats() {
+	for seat := range tile.FourPlayer.Seats() {
 		for i, id := range w.hands[seat.Index()] {
 			placed[dealSlot(tile.FourPlayer.Distance(seat, w.dealer), i)] = id
 		}

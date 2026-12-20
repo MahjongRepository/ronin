@@ -11,7 +11,7 @@ import (
 
 func endedRound(honba int, dora ...int) play.SeatRecord {
 	return play.SeatRecord{
-		Header:           play.RoundHeader{Dealer: tile.Seats()[3], Honba: honba},
+		Header:           play.RoundHeader{Dealer: tile.FourPlayer.Kamicha(tile.Seat{}), Honba: honba},
 		DoraIndicators:   idsOf(dora),
 		RiichiStickValue: 1000,
 	}

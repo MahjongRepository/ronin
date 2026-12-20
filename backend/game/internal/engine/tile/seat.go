@@ -19,11 +19,6 @@ func NewSeat(n int) (Seat, bool) {
 	return Seat{n: uint8(n)}, true
 }
 
-// Seats returns the four seats in order.
-func Seats() [MaxSeats]Seat {
-	return [MaxSeats]Seat{{0}, {1}, {2}, {3}}
-}
-
 // Index returns the seat number, an index into per-seat arrays.
 func (s Seat) Index() int {
 	return int(s.n)

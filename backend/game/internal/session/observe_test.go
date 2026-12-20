@@ -234,7 +234,7 @@ func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepIt
 
 		sleep(time.Millisecond)
 		stuck := watching.take()
-		want := session.ObservedSticker{Seat: tile.Seats()[0], Character: character.Yuki, Sticker: 3}
+		want := session.ObservedSticker{Seat: tile.Seat{}, Character: character.Yuki, Sticker: 3}
 		if len(stuck.Records) != 0 || len(stuck.Stickers) != 1 || stuck.Stickers[0] != want || stuck.Next != moves.Next+1 {
 			t.Errorf("shown with the sticker = %d records, stickers %v, next %d, want only %v, next %d",
 				len(stuck.Records), stuck.Stickers, stuck.Next, want, moves.Next+1)

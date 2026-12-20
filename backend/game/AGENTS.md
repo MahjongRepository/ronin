@@ -300,8 +300,10 @@ formats the lobby reads.
   rule needs one. A mechanic no ruleset varies is a constant in the package that uses it, never in
   `internal/engine/internal/rules`.
 * A `rules.Ruleset` field exists only for a setting the engine reads. A new ruleset gets its constructor
-  file in `internal/engine/internal/rules`, its case in `rules.lookup` and its own replay profile ID in
-  `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
+  file in `internal/engine/internal/rules`, its case in `rules.lookup`, its table in `play.Ruleset.Table` and its
+  own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
+* `play.Ruleset.Table` is the only statement of how many seats a ruleset plays. Engine code takes seats and
+  seat arithmetic from that table, never from `tile.FourPlayer`; `tile.MaxSeats` is only the capacity of per-seat arrays.
 
 ## Engine purity
 

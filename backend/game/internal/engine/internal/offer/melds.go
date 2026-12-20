@@ -47,7 +47,7 @@ func MeldOffers(
 
 	var chiBuffer [maxChiOptions][2]tile.TileID
 	chis := chiBuffer[:0]
-	if tile.FourPlayer.Kamicha(seat) == from {
+	if ruleset.Table().Kamicha(seat) == from {
 		chis = appendChiOptions(chis, hand, inRiichi, discard, aka)
 	}
 

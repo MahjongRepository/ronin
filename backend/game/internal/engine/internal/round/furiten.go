@@ -47,12 +47,22 @@ func (r *Round) endsOnceItsPromptPasses() bool {
 		return false
 	}
 
-	lastRiichi := r.undepositedRiichi.OK
-	for _, seat := range tile.Seats() {
-		lastRiichi = lastRiichi && (r.InRiichi(seat) || r.undepositedRiichi.Value == seat)
+	return r.LiveTiles() == 0 || r.isFourKans() || r.isFourthRiichiPending()
+}
+
+func (r *Round) isFourthRiichiPending() bool {
+	if !r.undepositedRiichi.OK {
+		return false
 	}
 
-	return r.LiveTiles() == 0 || r.isFourKans() || lastRiichi
+	riichis := 1
+	for _, deposited := range r.riichi {
+		if deposited.OK {
+			riichis++
+		}
+	}
+
+	return riichis == tile.MaxSeats
 }
 
 func (r *Round) ReportFuriten() []play.Emitted {
@@ -61,7 +71,7 @@ func (r *Round) ReportFuriten() []play.Emitted {
 	}
 
 	var events []play.Emitted
-	for _, seat := range tile.Seats() {
+	for seat := range r.table().Seats() {
 		if r.isAwaitingChankanOn(seat) {
 			continue
 		}

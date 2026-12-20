@@ -378,8 +378,8 @@ func TestFourRiichi_WhenNobodyMayCallTheFourthRiichiDiscard_ShouldAbortAtOnceSho
 		RiichiSticks: 4,
 	})
 	assertEqual(t, "phase", g.Phase(), play.PhaseRoundOver)
-	seats := tile.Seats()
-	assertEqual(t, "riichi seats", g.History()[0].RiichiSeats, seats[:])
+	seats := slices.Collect(tile.FourPlayer.Seats())
+	assertEqual(t, "riichi seats", g.History()[0].RiichiSeats, seats)
 }
 
 func TestFourRiichi_WhenTheRonCallerPassesTheFourthRiichiDiscard_ShouldAbortWithItsStickDeposited(t *testing.T) {

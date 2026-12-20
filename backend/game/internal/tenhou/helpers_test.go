@@ -163,7 +163,7 @@ func recordedReplay(t *testing.T, seed engine.Seed, steps []replay.Step) []byte 
 	log := messaging.NewReplayLog(seed, testRoster)
 	for _, step := range steps {
 		table := func() messaging.Table {
-			return messaging.Table{Roster: testRoster, Record: step.Game.View(tile.Seats()[0]).Record}
+			return messaging.Table{Roster: testRoster, Record: step.Game.View(tile.Seat{}).Record}
 		}
 
 		if err := log.Collect(step.Events, table); err != nil {

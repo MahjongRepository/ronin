@@ -203,15 +203,15 @@ type follower struct {
 	facts      [factCount]int
 }
 
-func newFollower(t *testing.T, gameNumber uint64) *follower {
+func newFollower(t *testing.T, ruleset play.Ruleset, gameNumber uint64) *follower {
 	t.Helper()
-	g, initial, err := game.New(play.RulesetTenhou, paritySeed(gameNumber), play.Option[play.StartPosition]{})
+	g, initial, err := game.New(ruleset, paritySeed(gameNumber), play.Option[play.StartPosition]{})
 	if err != nil {
 		t.Fatalf("New error = %v", err)
 	}
 
 	f := &follower{gameNumber: gameNumber, game: g}
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		r, ok := record.FromStart(s, initial)
 		if !ok {
 			t.Fatalf("game %d: FromStart found no start for seat %d", gameNumber, s.Index())
@@ -239,7 +239,7 @@ func (f *follower) follow(t *testing.T, batch []play.Emitted) {
 		return r.fromView && f.batches-r.fromViewAt >= viewRecordBatches
 	})
 	if f.batches%viewStartEvery == 0 {
-		s := tile.Seats()[f.batches/viewStartEvery%tile.MaxSeats]
+		s, _ := tile.NewSeat(f.batches / viewStartEvery % tile.MaxSeats)
 		f.records = append(f.records, followedRecord{fromViewAt: f.batches, fromView: true, record: f.game.SeatView(s).Record})
 		f.facts[factRecordFromView]++
 	}
@@ -248,7 +248,7 @@ func (f *follower) follow(t *testing.T, batch []play.Emitted) {
 func (f *follower) assertRecordsAgree(t *testing.T) {
 	t.Helper()
 	var views [tile.MaxSeats]play.SeatRecord
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		views[s.Index()] = f.game.SeatView(s).Record
 	}
 
@@ -321,7 +321,7 @@ func (f *follower) countResult(result play.RoundResult) {
 func (f *follower) play(t *testing.T) {
 	t.Helper()
 	var players [tile.MaxSeats]player
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		players[s.Index()] = seatedPlayer(f.gameNumber, s)
 	}
 
@@ -378,11 +378,16 @@ func TestSeatRecord_WhenFedItsSeatsEvents_ShouldEqualEverySeatViewAfterEveryBatc
 		for gameNumber := range uint64(parityGames) {
 			t.Run(strconv.FormatUint(gameNumber, 10), func(t *testing.T) {
 				t.Parallel()
-				f := newFollower(t, gameNumber)
+				f := newFollower(t, play.RulesetTenhou, gameNumber)
 				f.play(t)
 				played[gameNumber] = f
 			})
 		}
+
+		t.Run("RRC", func(t *testing.T) {
+			t.Parallel()
+			newFollower(t, play.RulesetRRC, parityGames).play(t)
+		})
 	})
 	if t.Failed() {
 		return

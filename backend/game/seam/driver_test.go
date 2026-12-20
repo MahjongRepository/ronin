@@ -91,7 +91,7 @@ func deliverEvents(batch []play.Emitted, seated agents, sink eventSink) error {
 	}
 
 	for _, event := range batch {
-		for _, s := range tile.Seats() {
+		for s := range tile.FourPlayer.Seats() {
 			if !event.To.Includes(s) {
 				continue
 			}

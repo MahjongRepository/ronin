@@ -22,7 +22,8 @@ func notenHands(t *testing.T) [tile.MaxSeats][]tile.TileID {
 }
 
 func inSeatOrder(index int) tile.Seat {
-	return tile.Seats()[index%tile.MaxSeats]
+	inOrder, _ := tile.NewSeat(index % tile.MaxSeats)
+	return inOrder
 }
 
 type forcedDraw struct {

@@ -136,7 +136,7 @@ func scriptFullGame(loaded replay.Replay, players map[tile.Seat]int) ([]scripted
 }
 
 func (w *scriptWriter) confirmAll() {
-	for _, seat := range tile.Seats() {
+	for seat := range tile.FourPlayer.Seats() {
 		w.actions = append(w.actions, scriptedAction{player: w.players[seat], action: messaging.GameActionConfirmRound})
 	}
 }

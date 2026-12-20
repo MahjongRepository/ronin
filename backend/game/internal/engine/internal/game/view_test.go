@@ -15,7 +15,7 @@ import (
 
 func publicPart(view play.SeatView) play.SeatRecord {
 	public := view.Record
-	public.Seat = tile.Seats()[0]
+	public.Seat = tile.Seat{}
 	public.Hand = nil
 	public.Drawn = play.Option[tile.TileID]{}
 	public.Furiten = false
@@ -25,7 +25,7 @@ func publicPart(view play.SeatView) play.SeatRecord {
 func assertPublicPartsAgree(t *testing.T, g game.Game) {
 	t.Helper()
 	first := publicPart(g.SeatView(seat(t, 0)))
-	seats := tile.Seats()
+	seats := slices.Collect(tile.FourPlayer.Seats())
 	for _, s := range seats[1:] {
 		assertEqual(t, "public part of seat "+strconv.Itoa(s.Index()), publicPart(g.SeatView(s)), first)
 	}
@@ -79,7 +79,7 @@ func kyuushuWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 func TestSeatView_ShouldShowOnlyTheSeatsOwnHandAndDecision(t *testing.T) {
 	g, _ := script(t, threePinWithTwoRonCallers(t), act(seat(t, 3), play.RonAction()))
 
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		view := g.SeatView(s)
 		assertEqual(t, "seat", view.Record.Seat, s)
 		assertEqual(t, "hand", view.Record.Hand, g.Hand(s))
@@ -141,7 +141,7 @@ func TestSeatView_ShouldKeepHowEachDiscardFellInTheRivers(t *testing.T) {
 	fromEvents := discardedTiles(events)
 	slices.SortStableFunc(fromEvents, func(a, b seatDiscard) int { return cmp.Compare(a.seat.Index(), b.seat.Index()) })
 	var fromRivers []seatDiscard
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		for _, discard := range rivers[s.Index()] {
 			fromRivers = append(fromRivers, seatDiscard{s, discard})
 		}
@@ -285,7 +285,7 @@ func TestSeatView_ShouldShareNoSliceWithTheGame(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			state := map[uintptr]bool{}
 			sliceArrays(reflect.ValueOf(c.g), state)
-			for _, s := range tile.Seats() {
+			for s := range tile.FourPlayer.Seats() {
 				view := map[uintptr]bool{}
 				sliceArrays(reflect.ValueOf(c.g.SeatView(s)), view)
 				for data := range view {

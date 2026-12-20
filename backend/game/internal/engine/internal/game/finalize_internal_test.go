@@ -73,7 +73,7 @@ type rotation struct {
 }
 
 func rotationAfter(before position, result play.RoundResult) rotation {
-	after := before.after(result)
+	after := before.after(result, tile.FourPlayer)
 	return rotation{honba: after.honba, rotated: after.dealer != before.dealer}
 }
 
@@ -92,12 +92,12 @@ func endsBy(cause play.GameEndCause) ending {
 
 func causeAfter(t *testing.T, ended position, result play.RoundResult, scores [tile.MaxSeats]int) ending {
 	t.Helper()
-	cause, ends := gameEndCause(ended, ended.after(result), result, scores, seat(t, 0), rules.Tenhou())
+	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou(), tile.FourPlayer)
 	return ending{cause: cause, ends: ends}
 }
 
 func TestPositionAfter_WhenTheDealerWinsByTsumo_ShouldKeepTheDealAndAddHonba(t *testing.T) {
-	next := eastOne(t, 0).after(tsumo(t, 0))
+	next := eastOne(t, 0).after(tsumo(t, 0), tile.FourPlayer)
 	if next.dealer != seat(t, 0) || next.uniqueDealers != 1 || next.honba != 1 {
 		t.Errorf("after = %+v, want dealer 0, 1 unique dealer, 1 honba", next)
 	}
@@ -116,7 +116,7 @@ func TestPositionAfter_WhenTheDealerIsTenpaiAtADraw_ShouldKeepTheDealAndAddHonba
 }
 
 func TestPositionAfter_WhenTheDealerIsNotenAtADraw_ShouldPassTheDealOnAndAddHonba(t *testing.T) {
-	next := eastOne(t, 1).after(draw(t, []int{1, 2}))
+	next := eastOne(t, 1).after(draw(t, []int{1, 2}), tile.FourPlayer)
 	if next.dealer != seat(t, 1) || next.honba != 2 {
 		t.Errorf("after = %+v, want dealer 1, 2 honba", next)
 	}
@@ -129,7 +129,7 @@ func TestPositionAfter_WhenTheRoundIsAborted_ShouldKeepTheDealAndAddHonba(t *tes
 }
 
 func TestPositionAfter_WhenANonDealerWinsByTsumo_ShouldPassTheDealOnAndResetHonba(t *testing.T) {
-	next := eastOne(t, 3).after(tsumo(t, 2))
+	next := eastOne(t, 3).after(tsumo(t, 2), tile.FourPlayer)
 	if next.dealer != seat(t, 1) || next.uniqueDealers != 2 || next.honba != 0 {
 		t.Errorf("after = %+v, want dealer 1, 2 unique dealers, 0 honba", next)
 	}
@@ -148,7 +148,7 @@ func TestPositionAfter_WhenEverySeatIsNotenAtADraw_ShouldPassTheDealOnAndAddHonb
 }
 
 func TestPositionAfter_WhenTheDealerAtSeatThreePassesTheDeal_ShouldWrapToSeatZeroInSouth(t *testing.T) {
-	next := at(t, 4, tile.East, 3, 0).after(tsumo(t, 1))
+	next := at(t, 4, tile.East, 3, 0).after(tsumo(t, 1), tile.FourPlayer)
 	if next.dealer != seat(t, 0) || next.wind != tile.South {
 		t.Errorf("after = %+v, want dealer 0 in South", next)
 	}
@@ -167,8 +167,8 @@ func TestPositionAfter_WhenNagashiManganPaysWithTheDealerNoten_ShouldPassTheDeal
 }
 
 func TestPositionAfter_WhenTheDealRepeats_ShouldStillCountTheRound(t *testing.T) {
-	renchan := eastOne(t, 0).after(abortive())
-	if got := renchan.after(tsumo(t, 1)).roundNumber; got != 2 {
+	renchan := eastOne(t, 0).after(abortive(), tile.FourPlayer)
+	if got := renchan.after(tsumo(t, 1), tile.FourPlayer).roundNumber; got != 2 {
 		t.Errorf("round number = %d, want 2", got)
 	}
 }
@@ -177,7 +177,7 @@ func TestPositionAfter_WhenTheDealPassesToTheNinthToTwelfthDealer_ShouldPlayWest
 	for uniqueDealers := 8; uniqueDealers < 12; uniqueDealers++ {
 		dealer := (uniqueDealers - 1) % tile.MaxSeats
 		ended := at(t, uniqueDealers, windOf(uniqueDealers), dealer, 0)
-		next := ended.after(tsumo(t, (dealer+1)%tile.MaxSeats))
+		next := ended.after(tsumo(t, (dealer+1)%tile.MaxSeats), tile.FourPlayer)
 		if next.uniqueDealers != uniqueDealers+1 || next.dealer != tile.FourPlayer.Next(ended.dealer) || next.wind != tile.West {
 			t.Errorf("after %d unique dealers = %+v, want the next dealer in West", uniqueDealers, next)
 		}
@@ -204,12 +204,12 @@ func TestGameEndCause_WhenSouthEndsWithNoSeatAtTheThreshold_ShouldPlayWestOnlyWh
 	result := draw(t, nil)
 	scores := [tile.MaxSeats]int{29900, 29900, 29900, 29900}
 
-	westCause, westEnds := gameEndCause(ended, ended.after(result), result, scores, seat(t, 0), rules.Tenhou())
+	westCause, westEnds := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou(), tile.FourPlayer)
 	if got := (ending{cause: westCause, ends: westEnds}); got != playsOn() {
 		t.Errorf("end with a West round = %+v, want play on", got)
 	}
 
-	cause, ends := gameEndCause(ended, ended.after(result), result, scores, seat(t, 0), rules.RRC())
+	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.RRC(), tile.FourPlayer)
 	if got := (ending{cause: cause, ends: ends}); got != endsBy(play.EndLength) {
 		t.Errorf("end without a West round = %+v, want by length", got)
 	}
@@ -257,7 +257,7 @@ func TestGameEndCause_WhenSouthThreeEndsWithASeatAtTheThreshold_ShouldPlayOn(t *
 
 func TestGameEndCause_WhenAWestDealerWinsAtTheThreshold_ShouldEndByTarget(t *testing.T) {
 	ended := at(t, 9, tile.West, 0, 0)
-	if next := ended.after(tsumo(t, 0)); next.uniqueDealers != 9 || next.dealer != seat(t, 0) {
+	if next := ended.after(tsumo(t, 0), tile.FourPlayer); next.uniqueDealers != 9 || next.dealer != seat(t, 0) {
 		t.Errorf("after = %+v, want dealer 0 again, 9 unique dealers", next)
 	}
 
@@ -276,7 +276,7 @@ func TestGameEndCause_WhenAWestDealerWinsBelowTheThreshold_ShouldPlayOn(t *testi
 
 func TestGameEndCause_WhenAWestDealerIsTenpaiAtTheThreshold_ShouldEndByTarget(t *testing.T) {
 	ended := at(t, 10, tile.West, 1, 0)
-	if next := ended.after(draw(t, []int{1})); next.dealer != seat(t, 1) {
+	if next := ended.after(draw(t, []int{1}), tile.FourPlayer); next.dealer != seat(t, 1) {
 		t.Errorf("after = %+v, want dealer 1 again", next)
 	}
 
@@ -354,7 +354,7 @@ func TestGameEndCause_WhenWestFourAbortsWithTheDealerFirstAtTheThreshold_ShouldR
 
 func TestGameEndCause_WhenANonDealerWinsWestFour_ShouldEndByExtensionLimit(t *testing.T) {
 	ended := at(t, 12, tile.West, 3, 0)
-	if next := ended.after(tsumo(t, 1)); next.uniqueDealers != 13 {
+	if next := ended.after(tsumo(t, 1), tile.FourPlayer); next.uniqueDealers != 13 {
 		t.Errorf("unique dealers after = %d, want 13", next.uniqueDealers)
 	}
 
@@ -373,7 +373,7 @@ func TestGameEndCause_WhenTheWestFourDealerIsNotenAtADraw_ShouldEndByExtensionLi
 
 func TestGameEndCause_WhenTheWestFourDealerWinsBelowTheThreshold_ShouldPlayOn(t *testing.T) {
 	ended := at(t, 12, tile.West, 3, 0)
-	if next := ended.after(tsumo(t, 3)); next.uniqueDealers != 12 || next.dealer != seat(t, 3) {
+	if next := ended.after(tsumo(t, 3), tile.FourPlayer); next.uniqueDealers != 12 || next.dealer != seat(t, 3) {
 		t.Errorf("after = %+v, want dealer 3 again, 12 unique dealers", next)
 	}
 
@@ -440,7 +440,7 @@ func TestFinalPoints_WhenATieSplitsABonusThatDoesNotDivide_ShouldGiveTheRemainde
 }
 
 func TestFinalStandings_WhenTheRulesetSplitsTies_ShouldShareThePlaceItsUmaAndTheLeftoverSticks(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{35000, 25000, 24000, 35000}, 1, seat(t, 0), play.EndLength, rules.RRC())
+	standings := finalStandings([tile.MaxSeats]int{35000, 25000, 24000, 35000}, 1, seat(t, 0), play.EndLength, rules.RRC(), tile.FourPlayer)
 
 	want := play.Standings{
 		Cause:      play.EndLength,
@@ -454,7 +454,7 @@ func TestFinalStandings_WhenTheRulesetSplitsTies_ShouldShareThePlaceItsUmaAndThe
 }
 
 func TestFinalStandings_WhenThreeTiedLeadersSplitOneStick_ShouldGiveTheSpareHundredToTheSeatNearestTheFirstDealer(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{29000, 30000, 30000, 30000}, 1, seat(t, 2), play.EndLength, rules.RRC())
+	standings := finalStandings([tile.MaxSeats]int{29000, 30000, 30000, 30000}, 1, seat(t, 2), play.EndLength, rules.RRC(), tile.FourPlayer)
 
 	want := play.Standings{
 		Cause:      play.EndLength,
@@ -468,7 +468,7 @@ func TestFinalStandings_WhenThreeTiedLeadersSplitOneStick_ShouldGiveTheSpareHund
 }
 
 func TestFinalStandings_WhenSeatsAreOutOfOrder_ShouldPlaceThemByScore(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{28100, 11000, 42300, 18600}, 0, seat(t, 0), play.EndLength, rules.Tenhou())
+	standings := finalStandings([tile.MaxSeats]int{28100, 11000, 42300, 18600}, 0, seat(t, 0), play.EndLength, rules.Tenhou(), tile.FourPlayer)
 	if want := [tile.MaxSeats]int{2, 4, 1, 3}; standings.Placements != want {
 		t.Errorf("placements = %v, want %v", standings.Placements, want)
 	}
@@ -479,7 +479,7 @@ func TestFinalStandings_WhenSeatsAreOutOfOrder_ShouldPlaceThemByScore(t *testing
 }
 
 func TestFinalStandings_WhenRiichiSticksAreLeft_ShouldGiveThemToTheTopPlayer(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, rules.Tenhou())
+	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, rules.Tenhou(), tile.FourPlayer)
 	if want := [tile.MaxSeats]int{32000, 25000, 22000, 23000}; standings.Scores != want {
 		t.Errorf("scores = %v, want %v", standings.Scores, want)
 	}
@@ -493,7 +493,7 @@ func TestFinalStandings_WhenTheRulesetLosesLeftoverRiichiSticks_ShouldGiveThemTo
 	losing := rules.Tenhou()
 	losing.LeftoverRiichiSticksToFirst = false
 
-	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, losing)
+	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, losing, tile.FourPlayer)
 	if want := [tile.MaxSeats]int{30000, 25000, 22000, 23000}; standings.Scores != want {
 		t.Errorf("scores = %v, want %v", standings.Scores, want)
 	}
@@ -505,11 +505,11 @@ func TestFinalStandings_WhenTheRulesetLosesLeftoverRiichiSticks_ShouldGiveThemTo
 
 func TestFinalStandings_WhenScoresAreEqual_ShouldRankBySeatFromTheFirstDealer(t *testing.T) {
 	equal := [tile.MaxSeats]int{25000, 25000, 25000, 25000}
-	if got, want := finalStandings(equal, 0, seat(t, 0), play.EndLength, rules.Tenhou()).Placements, [tile.MaxSeats]int{1, 2, 3, 4}; got != want {
+	if got, want := finalStandings(equal, 0, seat(t, 0), play.EndLength, rules.Tenhou(), tile.FourPlayer).Placements, [tile.MaxSeats]int{1, 2, 3, 4}; got != want {
 		t.Errorf("placements from seat 0 = %v, want %v", got, want)
 	}
 
-	if got, want := finalStandings(equal, 0, seat(t, 2), play.EndLength, rules.Tenhou()).Placements, [tile.MaxSeats]int{3, 4, 1, 2}; got != want {
+	if got, want := finalStandings(equal, 0, seat(t, 2), play.EndLength, rules.Tenhou(), tile.FourPlayer).Placements, [tile.MaxSeats]int{3, 4, 1, 2}; got != want {
 		t.Errorf("placements from seat 2 = %v, want %v", got, want)
 	}
 }
@@ -526,7 +526,7 @@ func TestPlacementOrder_WhenScoresTie_ShouldPlaceTheSeatNearerAfterTheFirstDeale
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			order := placementOrder(tc.scores, seat(t, tc.firstDealer))
+			order := placementOrder(tc.scores, seat(t, tc.firstDealer), tile.FourPlayer)
 			var got [tile.MaxSeats]int
 			for place, placed := range order {
 				got[place] = placed.Index()

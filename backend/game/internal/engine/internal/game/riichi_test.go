@@ -41,7 +41,7 @@ func tenpaiDealerAfterDraw(t *testing.T) game.Game {
 
 func riichis(g game.Game) []play.Action {
 	var offered []play.Action
-	for _, action := range g.LegalActions(tile.Seats()[0]) {
+	for _, action := range g.LegalActions(tile.Seat{}) {
 		if action.Kind() == play.ActionRiichi {
 			offered = append(offered, action)
 		}

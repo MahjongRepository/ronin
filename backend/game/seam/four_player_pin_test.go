@@ -130,7 +130,7 @@ func (a loggedAgent) decide(decision play.Decision) (play.Action, error) {
 }
 
 func (l *factLog) prompts() {
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		decision, awaited := l.game.Decision(s)
 		if !awaited {
 			continue
@@ -390,7 +390,7 @@ func pinnedGameText(t *testing.T, ruleset play.Ruleset, number uint64) string {
 	g, initial := newGame(t, engine.Setup{Ruleset: ruleset, Walls: play.Seeded{Seed: selfPlaySeed(number)}})
 	log := &factLog{game: &g}
 	var seated agents
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		seated[s.Index()] = loggedAgent{log: log, agent: &shantenCaller{
 			random: newRandomLegal(number*uint64(len(seated)) + uint64(s.Index())),
 			seen:   play.SeatRecord{Seat: s},

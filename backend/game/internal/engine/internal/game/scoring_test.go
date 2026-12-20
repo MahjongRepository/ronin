@@ -87,7 +87,7 @@ func threePinDiscardedBy(t *testing.T, loser tile.Seat) game.Game {
 	var hands [tile.MaxSeats][]tile.TileID
 	hands[0] = slices.Concat(copies(t, 0, "123456789s"), copies(t, 1, "12p"), copies(t, 2, "5p"), copies(t, 3, "5p"))
 	hands[2] = copies(t, 0, "123456789m1255p")
-	seats := tile.Seats()
+	seats := slices.Collect(tile.FourPlayer.Seats())
 	for _, other := range seats[1:] {
 		switch {
 		case other == loser:

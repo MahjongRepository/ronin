@@ -71,7 +71,7 @@ func (r *Round) settleDiscard(seat tile.Seat, id tile.TileID, tsumogiri bool, po
 		return ended(events, result)
 	}
 
-	return r.drawTurn(tile.FourPlayer.Next(seat), events)
+	return r.drawTurn(r.table().Next(seat), events)
 }
 
 func (r *Round) drawTurn(seat tile.Seat, events []play.Emitted) Transition {
@@ -80,7 +80,7 @@ func (r *Round) drawTurn(seat tile.Seat, events []play.Emitted) Transition {
 		return ended(events, r.exhaustiveDraw())
 	}
 
-	return playing(appendDrawEvents(events, seat, id, liveDraw))
+	return playing(r.appendDrawEvents(events, seat, id, liveDraw))
 }
 
 func (r *Round) draw(seat tile.Seat) (tile.TileID, bool) {

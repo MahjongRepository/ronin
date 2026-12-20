@@ -20,7 +20,7 @@ func dealerTenpaiWall(t *testing.T, dealer tile.Seat) testkit.StartWall {
 	t.Helper()
 	var w testkit.StartWall
 	junkCopy := 1
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if s == dealer {
 			w.Hands[s.Index()] = copies(t, 0, "123456789m1234p")
 			continue
@@ -116,14 +116,14 @@ func TestDealNextRound_ShouldDealTheNextFixedWallFromTheNewDealerAndAwaitItsFirs
 		RoundNumber: 1, Wind: tile.East, RoundInWind: 2, Dealer: seat(t, 1), Honba: 1,
 		Dice: evenDice(),
 	}
-	for i, s := range tile.Seats() {
+	for i, s := range slices.Collect(tile.FourPlayer.Seats()) {
 		started, _ := events[i].Event.(play.RoundStarted)
 		assertEqual(t, "dealt", [3]any{started.Seat, started.Header, started.Hand}, [3]any{s, header, hands[i]})
 	}
 	assertEqual(t, "phase", g.Phase(), play.PhasePlaying)
 	assertEqual(t, "header", g.Header(), header)
 	assertEqual(t, "awaiting", g.Awaiting(), play.Awaiting(play.AwaitingDealt{}))
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if _, awaited := g.Decision(s); awaited {
 			t.Errorf("seat %d has a decision before the first draw", s.Index())
 		}

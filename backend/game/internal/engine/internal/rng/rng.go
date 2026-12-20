@@ -92,13 +92,12 @@ func RoundWall(seed Seed, roundNumber uint32) ([tile.TileIDCount]tile.TileID, ti
 
 func FirstDealer(seed Seed) (dealer tile.Seat, first, second tile.Dice) {
 	words := newWordStream(dealerDomain, seed[:])
-	seats := tile.Seats()
 
 	first = rollDice(words.next)
-	thrower := seats[(first.Sum()-1)%tile.MaxSeats]
+	thrower := (first.Sum() - 1) % tile.MaxSeats
 
 	second = rollDice(words.next)
-	dealer = seats[(thrower.Index()+second.Sum()-1)%tile.MaxSeats]
+	dealer, _ = tile.NewSeat((thrower + second.Sum() - 1) % tile.MaxSeats)
 
 	return dealer, first, second
 }
@@ -106,7 +105,11 @@ func FirstDealer(seed Seed) (dealer tile.Seat, first, second tile.Dice) {
 // SeatPermutation returns the seed's permutation of the four seats. ronin seats its k players at
 // the first k entries, in the order they joined.
 func SeatPermutation(seed Seed) [tile.MaxSeats]tile.Seat {
-	seats := tile.Seats()
+	var seats [tile.MaxSeats]tile.Seat
+	for i := range seats {
+		seats[i], _ = tile.NewSeat(i)
+	}
+
 	shuffle(seats[:], newWordStream(seatDomain, seed[:]).next)
 	return seats
 }

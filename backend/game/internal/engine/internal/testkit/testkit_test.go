@@ -76,7 +76,7 @@ func TestStartWall_ShouldDealItsHandsAndStageDrawsDeadWallAndUra(t *testing.T) {
 			t.Fatalf("FromTiles error = %v", err)
 		}
 
-		dealt := w.Deal(dealer)
+		dealt := w.Deal(dealer, tile.FourPlayer)
 		for _, n := range []int{0, 1, 3} {
 			if !slices.Equal(dealt[n][:], hands[n]) {
 				t.Errorf("dealer %d: hand %d = %v, want %v", dealer.Index(), n, dealt[n], hands[n])

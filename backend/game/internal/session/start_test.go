@@ -33,7 +33,7 @@ func TestSeatPlayers_WhenSeatingFixed_ShouldSeatThePlayersInWindOrderFromTheFirs
 
 	roster, seats := session.SeatPlayers("game-fixed", []string{"Alice", "Bob", "Charlie", "Dave"}, seed, session.SeatingFixed)
 
-	seat := tile.Seats()
+	seat := slices.Collect(tile.FourPlayer.Seats())
 	if want := []tile.Seat{seat[3], seat[0], seat[1], seat[2]}; !slices.Equal(seats, want) {
 		t.Errorf("SeatPlayers seats = %v, want %v", seats, want)
 	}

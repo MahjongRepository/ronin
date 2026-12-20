@@ -394,7 +394,7 @@ func TestRinshan_WhenTheClosedKansReplacementTileCompletesTheHand_ShouldAwardItW
 			oneMan, north := copies(t, 0, "1111m"), copies(t, 0, "44z")
 			var hands [tile.MaxSeats][]tile.TileID
 			bystanderCopy := 0
-			for _, handSeat := range tile.Seats() {
+			for handSeat := range tile.FourPlayer.Seats() {
 				if handSeat == kanSeat {
 					hands[handSeat.Index()] = slices.Concat(oneMan, copies(t, 0, "123456789p"))
 					continue

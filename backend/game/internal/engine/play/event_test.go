@@ -19,7 +19,7 @@ func TestVisibility_WhenZero_ShouldIncludeNoSeat(t *testing.T) {
 		t.Error("Seat reports a single seat")
 	}
 
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if unset.Includes(s) {
 			t.Errorf("Includes(%d) = true", s.Index())
 		}
@@ -37,7 +37,7 @@ func TestVisibility_WhenToSeat_ShouldIncludeOnlyThatSeat(t *testing.T) {
 	}
 
 	var included []int
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if only.Includes(s) {
 			included = append(included, s.Index())
 		}

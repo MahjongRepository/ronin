@@ -114,7 +114,7 @@ func TestSendEvents_WhenAnEventHasNoAudience_ShouldFailTheGameAndSendNothingOfIt
 		g := m.games["game-audience"].game
 		m.mu.Unlock()
 
-		east := tile.Seats()[0]
+		east := tile.Seat{}
 		events := []play.Emitted{
 			{To: play.ToAll(), Event: play.RiichiDeposited{Seat: east, Score: 24000, RiichiSticks: 1}},
 			{Event: play.DoraRevealed{}},

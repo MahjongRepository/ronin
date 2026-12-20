@@ -66,7 +66,7 @@ func TestAct_WhenTheRoundIsOver_ShouldRefuseEveryPlayCallAndChangeNothing(t *tes
 	g := build()
 	assertRefused(t, build, seat(t, 2), play.DiscardAction(g.Hand(seat(t, 2))[0]),
 		refusal(play.RefusalNotAwaited, play.CodeWrongPhase))
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if _, ok := g.Decision(s); ok || len(g.LegalActions(s)) != 0 {
 			t.Errorf("seat %d is offered actions in a round over", s.Index())
 		}

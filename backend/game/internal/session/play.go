@@ -275,7 +275,7 @@ func (g *game) lazyTable() func() messaging.Table {
 	computed := false
 	return func() messaging.Table {
 		if !computed {
-			table = messaging.Table{Roster: g.roster, Record: g.engine.View(tile.Seats()[0]).Record}
+			table = messaging.Table{Roster: g.roster, Record: g.engine.View(tile.Seat{}).Record}
 			computed = true
 		}
 
@@ -312,7 +312,7 @@ func gameResult(events []play.Emitted, table func() messaging.Table) (store.Resu
 
 		record := table().Record
 		result := store.Result{RoundsPlayed: int(record.Header.RoundNumber) + 1}
-		for _, s := range ended.Standings.Ranked(record.FirstDealer) {
+		for _, s := range ended.Standings.Ranked(record.FirstDealer, record.Ruleset.Table()) {
 			result.Placements = append(result.Placements, store.Placement{
 				Seat:       s.Index(),
 				Place:      ended.Standings.Placements[s.Index()],

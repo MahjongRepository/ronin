@@ -82,9 +82,11 @@ func eventMap(event wire.EventType, k wire.Key, v wire.Value) wire.Map {
 	return wire.Map{{Key: wire.KeyEventType, Value: wire.Int(event)}, {Key: k, Value: v}}
 }
 
-func rosterPlayers(roster Roster, standIns [tile.MaxSeats]play.Option[wire.SeatControlReason]) wire.Array {
-	players := make(wire.Array, 0, tile.MaxSeats)
-	for _, s := range tile.Seats() {
+func rosterPlayers(
+	roster Roster, standIns [tile.MaxSeats]play.Option[wire.SeatControlReason], table tile.Table,
+) wire.Array {
+	players := make(wire.Array, 0, table.SeatCount())
+	for s := range table.Seats() {
 		ai := 0
 		if roster.AI[s.Index()] {
 			ai = 1
@@ -113,7 +115,7 @@ func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
 		{Key: wire.KeyEventType, Value: wire.Int(wire.EventGameStarted)},
 		{Key: wire.KeyGameID, Value: wire.Str(roster.GameID)},
 		{Key: wire.KeyGameType, Value: wire.Int(wire.GameHanchan)},
-		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, [tile.MaxSeats]play.Option[wire.SeatControlReason]{})},
+		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, [tile.MaxSeats]play.Option[wire.SeatControlReason]{}, e.Ruleset.Table())},
 		{Key: wire.KeyDealer, Value: seatValue(e.FirstDealer)},
 		{Key: wire.KeyDealerDice, Value: dealerDice(e.Dice)},
 		{Key: wire.KeyRiichiStickValue, Value: scoreValue(e.RiichiStickValue)},
@@ -129,7 +131,7 @@ func dealPayload(
 	e play.RoundStarted, own play.Option[play.RoundStarted], hands [tile.MaxSeats]play.Option[[]tile.TileID],
 ) wire.Map {
 	players := make(wire.Array, 0, tile.MaxSeats)
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		player := wire.Map{
 			{Key: wire.KeySeat, Value: seatValue(s)},
 			{Key: wire.KeyScore, Value: scoreValue(e.Scores[s.Index()])},
@@ -158,7 +160,7 @@ func dealPayload(
 }
 
 func gameEndedPayload(standings play.Standings, record play.SeatRecord) wire.Map {
-	ranked := standings.Ranked(record.FirstDealer)
+	ranked := standings.Ranked(record.FirstDealer, record.Ruleset.Table())
 	placed := make(wire.Array, 0, tile.MaxSeats)
 	for _, s := range ranked {
 		placed = append(placed, wire.Map{

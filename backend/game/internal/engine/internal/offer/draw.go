@@ -9,9 +9,9 @@ import (
 
 // NagashiSeats returns the seats with a nagashi mangan, in seat order: every own discard a
 // terminal or honor, and none of them called.
-func NagashiSeats(rivers [tile.MaxSeats][]play.RiverTile, melds [tile.MaxSeats][]play.MeldView) []tile.Seat {
+func NagashiSeats(rivers [tile.MaxSeats][]play.RiverTile, melds [tile.MaxSeats][]play.MeldView, table tile.Table) []tile.Seat {
 	var seats []tile.Seat
-	for _, seat := range tile.Seats() {
+	for seat := range table.Seats() {
 		river := rivers[seat.Index()]
 		allTerminalOrHonor := !slices.ContainsFunc(river, func(discard play.RiverTile) bool {
 			return !discard.Tile.Kind().IsTerminalOrHonor()

@@ -9,7 +9,7 @@ import (
 )
 
 func TestSeatWind_ShouldStartEastAtTheDealerAndFollowTurnOrder(t *testing.T) {
-	seats := tile.Seats()
+	seats := slices.Collect(tile.FourPlayer.Seats())
 	for _, c := range []struct {
 		dealer tile.Seat
 		want   [4]tile.Wind

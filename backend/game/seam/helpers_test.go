@@ -114,7 +114,7 @@ func (w startWall) tiles(t *testing.T, dealer tile.Seat) [tile.TileIDCount]tile.
 		placed = append(placed, at)
 	}
 
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if len(w.hands[s.Index()]) > handSize {
 			t.Fatalf("start wall deals seat %d %d tiles", s.Index(), len(w.hands[s.Index()]))
 		}

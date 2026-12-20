@@ -66,19 +66,20 @@ func sampleEngineGame(seedHex string, rounds int) (gameSample, error) {
 	}
 
 	for roundNumber := range rounds {
-		game.rounds = append(game.rounds, sampleRound(seed, roundNumber, (dealer.Index()+roundNumber)%tile.MaxSeats))
+		game.rounds = append(game.rounds, sampleRound(seed, roundNumber, dealer))
+		dealer = tile.FourPlayer.Next(dealer)
 	}
 
 	return game, nil
 }
 
-func sampleRound(seed engine.Seed, roundNumber, dealer int) roundSample {
+func sampleRound(seed engine.Seed, roundNumber int, dealer tile.Seat) roundSample {
 	shuffled, dice := engine.RoundWall(seed, uint32(roundNumber))
 	sample := roundSample{
 		roundNumber: roundNumber,
-		dealer:      dealer,
+		dealer:      dealer.Index(),
 		dice:        dice,
-		deal:        engine.DealRound(seed, uint32(roundNumber), tile.Seats()[dealer]),
+		deal:        engine.DealRound(seed, uint32(roundNumber), dealer),
 	}
 	for i, id := range shuffled {
 		sample.permutation[i] = id.Index()

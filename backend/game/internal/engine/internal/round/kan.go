@@ -29,7 +29,7 @@ func (r *Round) DeclareKan(seat tile.Seat, kind play.KanKind, id tile.TileID) (T
 func (r *Round) standKan(seat tile.Seat, kind play.KanKind) []play.Emitted {
 	r.endEveryIppatsu()
 	events := doraRevealed(r.revealKanDora(kind))
-	return appendDrawEvents(events, seat, r.drawRinshan(seat), rinshanDraw)
+	return r.appendDrawEvents(events, seat, r.drawRinshan(seat), rinshanDraw)
 }
 
 func (r *Round) drawRinshan(seat tile.Seat) tile.TileID {
@@ -71,7 +71,7 @@ func kanTile(kind play.KanKind, named, held tile.TileID) tile.TileID {
 
 func (r *Round) openChankanPrompt(seat tile.Seat, kind play.KanKind, id tile.TileID) bool {
 	var robbers []tile.Seat
-	for _, other := range tile.Seats() {
+	for other := range r.table().Seats() {
 		if other != seat && offer.MayRobKan(r.ronCandidate(other), kind, id) {
 			robbers = append(robbers, other)
 		}
@@ -81,7 +81,7 @@ func (r *Round) openChankanPrompt(seat tile.Seat, kind play.KanKind, id tile.Til
 		return false
 	}
 
-	r.prompt = play.Some(newChankanPrompt(id, seat, kind, robbers))
+	r.prompt = play.Some(newChankanPrompt(id, seat, kind, robbers, r.table()))
 	return true
 }
 

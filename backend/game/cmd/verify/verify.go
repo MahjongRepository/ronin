@@ -77,7 +77,7 @@ func replayedRecords(seed engine.Seed, roster messaging.Roster, steps []replay.S
 	log := messaging.NewReplayLog(seed, roster)
 	for _, step := range steps {
 		table := func() messaging.Table {
-			return messaging.Table{Roster: roster, Record: step.Game.View(tile.Seats()[0]).Record}
+			return messaging.Table{Roster: roster, Record: step.Game.View(tile.Seat{}).Record}
 		}
 		if err := log.Collect(step.Events, table); err != nil {
 			return nil, err

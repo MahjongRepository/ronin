@@ -52,6 +52,7 @@ type FinishedRound struct {
 // discard and once a meld claimed it, the next seat drew or the round ended. Result is nil while a
 // round is in play.
 type SeatRecord struct {
+	Ruleset          Ruleset
 	Seat             tile.Seat
 	Hand             []tile.TileID
 	Drawn            Option[tile.TileID]

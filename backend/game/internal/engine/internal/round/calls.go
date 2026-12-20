@@ -27,11 +27,12 @@ type seatCall struct {
 
 func newCallPrompt(
 	id tile.TileID, from tile.Seat, ronCallers []tile.Seat, meldOffers [tile.MaxSeats][]play.Action,
+	table tile.Table,
 ) CallPrompt {
 	callers := slices.Clone(ronCallers)
-	slices.SortFunc(callers, func(a, b tile.Seat) int { return tile.FourPlayer.Distance(a, from) - tile.FourPlayer.Distance(b, from) })
+	slices.SortFunc(callers, func(a, b tile.Seat) int { return table.Distance(a, from) - table.Distance(b, from) })
 	var pending []tile.Seat
-	for _, seat := range tile.Seats() {
+	for seat := range table.Seats() {
 		if slices.Contains(callers, seat) || len(meldOffers[seat.Index()]) > 0 {
 			pending = append(pending, seat)
 		}
@@ -47,8 +48,10 @@ func newCallPrompt(
 	}
 }
 
-func newChankanPrompt(id tile.TileID, from tile.Seat, kind play.KanKind, robbers []tile.Seat) CallPrompt {
-	prompt := newCallPrompt(id, from, robbers, [tile.MaxSeats][]play.Action{})
+func newChankanPrompt(
+	id tile.TileID, from tile.Seat, kind play.KanKind, robbers []tile.Seat, table tile.Table,
+) CallPrompt {
+	prompt := newCallPrompt(id, from, robbers, [tile.MaxSeats][]play.Action{}, table)
 	prompt.source = play.SourceAddedKan
 	if kind == play.KanClosed {
 		prompt.source = play.SourceClosedKan

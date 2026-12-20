@@ -116,13 +116,13 @@ func (r *Round) rons(winners []tile.Seat, prompt CallPrompt, honba, riichiSticks
 
 func (r *Round) exhaustiveDraw() play.RoundResult {
 	var tenpaiSeats [tile.MaxSeats]bool
-	for _, seat := range tile.Seats() {
+	for seat := range r.table().Seats() {
 		tenpaiSeats[seat.Index()] = isKeishikiTenpai(r.hand(seat), r.meldedTiles(seat))
 	}
 
 	var nagashi []tile.Seat
 	if r.settings().NagashiMangan {
-		nagashi = offer.NagashiSeats(r.rivers, r.meldsBySeat())
+		nagashi = offer.NagashiSeats(r.rivers, r.meldsBySeat(), r.table())
 	}
 
 	scoreChanges := notenPayments(tenpaiSeats)
@@ -131,7 +131,7 @@ func (r *Round) exhaustiveDraw() play.RoundResult {
 	}
 
 	result := play.ExhaustiveDraw{ScoreChanges: scoreChanges}
-	for _, seat := range tile.Seats() {
+	for seat := range r.table().Seats() {
 		if tenpaiSeats[seat.Index()] {
 			result.Tenpai = append(result.Tenpai, r.shownHand(seat))
 		}

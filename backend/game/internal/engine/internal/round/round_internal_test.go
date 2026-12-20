@@ -117,7 +117,7 @@ func TestNotenPayments_ShouldSplitThePenaltyBetweenNotenAndTenpaiSeats(t *testin
 
 func ronOnly(t *testing.T, from tile.Seat, ronCallers ...tile.Seat) CallPrompt {
 	t.Helper()
-	return newCallPrompt(id(t, 0), from, ronCallers, [tile.MaxSeats][]play.Action{})
+	return newCallPrompt(id(t, 0), from, ronCallers, [tile.MaxSeats][]play.Action{}, tile.FourPlayer)
 }
 
 func TestNewCallPrompt_ShouldOrderRonCallersFromTheDiscarderAndAwaitThemInSeatOrder(t *testing.T) {
@@ -156,7 +156,7 @@ func TestOffers_ShouldListRonThenTheMeldsThenPassAndAwaitMeldCallersToo(t *testi
 	meldOffers[1] = []play.Action{pon, chi}
 	meldOffers[3] = []play.Action{pon}
 
-	prompt := newCallPrompt(id(t, 0), seat(t, 0), []tile.Seat{seat(t, 1)}, meldOffers)
+	prompt := newCallPrompt(id(t, 0), seat(t, 0), []tile.Seat{seat(t, 1)}, meldOffers, tile.FourPlayer)
 
 	if want := []tile.Seat{seat(t, 1), seat(t, 3)}; !slices.Equal(prompt.Pending(), want) {
 		t.Errorf("pending = %v, want %v", prompt.Pending(), want)

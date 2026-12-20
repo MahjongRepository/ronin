@@ -26,7 +26,7 @@ type position struct {
 	honba         int
 }
 
-func (p position) after(result play.RoundResult) position {
+func (p position) after(result play.RoundResult, table tile.Table) position {
 	honba, dealerStays := p.honba+1, false
 	switch result := result.(type) {
 	case play.Abortive:
@@ -45,7 +45,7 @@ func (p position) after(result play.RoundResult) position {
 	next.roundNumber++
 	next.honba = honba
 	if !dealerStays {
-		next.dealer = tile.FourPlayer.Next(p.dealer)
+		next.dealer = table.Next(p.dealer)
 		next.uniqueDealers++
 		next.wind = windOf(next.uniqueDealers)
 	}
@@ -78,6 +78,7 @@ func gameEndCause(
 	scores [tile.MaxSeats]int,
 	firstDealer tile.Seat,
 	ruleset rules.Ruleset,
+	table tile.Table,
 ) (play.GameEndCause, bool) {
 	if slices.ContainsFunc(scores[:], ruleset.Tobi.Busts) {
 		return play.EndTobi, true
@@ -90,7 +91,7 @@ func gameEndCause(
 
 	if ruleset.Agariyame && next.dealer == ended.dealer && next.uniqueDealers >= hanchanDealers {
 		_, isAbortive := result.(play.Abortive)
-		first := placementOrder(scores, firstDealer)[0]
+		first := placementOrder(scores, firstDealer, table)[0]
 		dealerFirstAtTarget := first == next.dealer &&
 			scores[first.Index()] >= ruleset.WinningScoreThreshold
 		if isAbortive || !dealerFirstAtTarget {
@@ -120,8 +121,9 @@ func finalStandings(
 	firstDealer tile.Seat,
 	cause play.GameEndCause,
 	ruleset rules.Ruleset,
+	table tile.Table,
 ) play.Standings {
-	order := placementOrder(scores, firstDealer)
+	order := placementOrder(scores, firstDealer, table)
 	var scoresByOrder [tile.MaxSeats]int
 	for i, seat := range order {
 		scoresByOrder[i] = scores[seat.Index()]
@@ -143,15 +145,13 @@ func finalStandings(
 	return standings
 }
 
-func placementOrder(scores [tile.MaxSeats]int, firstDealer tile.Seat) [tile.MaxSeats]tile.Seat {
-	order := tile.Seats()
-	slices.SortFunc(order[:], func(a, b tile.Seat) int {
+func placementOrder(scores [tile.MaxSeats]int, firstDealer tile.Seat, table tile.Table) []tile.Seat {
+	return slices.SortedFunc(table.Seats(), func(a, b tile.Seat) int {
 		return cmp.Or(
 			cmp.Compare(scores[b.Index()], scores[a.Index()]),
-			cmp.Compare(tile.FourPlayer.Distance(a, firstDealer), tile.FourPlayer.Distance(b, firstDealer)),
+			cmp.Compare(table.Distance(a, firstDealer), table.Distance(b, firstDealer)),
 		)
 	})
-	return order
 }
 
 func placesOf(scoresByOrder [tile.MaxSeats]int, splitTies bool) [tile.MaxSeats]int {

@@ -97,7 +97,7 @@ func TsumoScoreChanges(
 	dealerShare, nonDealerShare := tsumoShares(payment, winner == dealer)
 	honbaPerPayer := score.HonbaBonus(score.WinTsumo, honba, settings.HonbaValue)
 	var changes [tile.MaxSeats]int
-	for _, payer := range tile.Seats() {
+	for payer := range ruleset.Table().Seats() {
 		if payer == winner {
 			continue
 		}

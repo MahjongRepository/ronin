@@ -10,6 +10,15 @@ const (
 	RulesetRRC
 )
 
+func (r Ruleset) Table() tile.Table {
+	switch r {
+	case RulesetTenhou, RulesetRRC:
+		return tile.FourPlayer
+	default:
+		panic("play: unknown ruleset")
+	}
+}
+
 // WallSource is where a game's walls come from: Seeded or Fixed.
 //
 //sumtype:decl

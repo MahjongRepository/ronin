@@ -155,9 +155,10 @@ func (w StartWall) Tiles(dealer tile.Seat) ([tile.TileIDCount]tile.TileID, error
 
 func (w StartWall) placements(dealer tile.Seat) []placement {
 	var placements []placement
-	for _, seat := range tile.Seats() {
+	table := play.RulesetTenhou.Table()
+	for seat := range table.Seats() {
 		for i, id := range w.Hands[seat.Index()] {
-			placements = append(placements, placement{dealSlot(tile.FourPlayer.Distance(seat, dealer), i), id})
+			placements = append(placements, placement{dealSlot(table.Distance(seat, dealer), i), id})
 		}
 	}
 
@@ -217,12 +218,7 @@ func (e WallLayoutError) Error() string {
 // FixedSetup returns the wall source of the one wall w, dealt from the start position's dealer or
 // seat 0.
 func FixedSetup(w StartWall, start play.Option[play.StartPosition]) (play.WallSource, error) {
-	dealer := tile.Seats()[0]
-	if start.OK {
-		dealer = start.Value.Dealer
-	}
-
-	tiles, err := w.Tiles(dealer)
+	tiles, err := w.Tiles(start.Value.Dealer)
 	return play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{tiles}}, err
 }
 

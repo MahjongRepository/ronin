@@ -57,7 +57,7 @@ func TestDoraReveals_WhenKansAndRevealsInterleave_ShouldKeepIndicatorsPairedAndO
 	}
 
 	for _, sequence := range sequences {
-		w := wall.FromSeed(fixedSeed(t), 0, seat(t, 0))
+		w := wall.FromSeed(fixedSeed(t), 0, seat(t, 0), tile.FourPlayer)
 		original := w.Indicators()
 		var drawn []tile.TileID
 		kans := 0

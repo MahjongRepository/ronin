@@ -74,22 +74,22 @@ func (IndicatorsExhaustedError) Error() string {
 
 // BreakStack returns the stack, 0 to 67, where the dead wall starts: counting the dice sum from
 // the dealer picks a seat, and the break is that many stacks from the right end of its 17.
-func BreakStack(dice tile.Dice, dealer tile.Seat) int {
+func BreakStack(dice tile.Dice, dealer tile.Seat, table tile.Table) int {
 	diceSum := dice.Sum()
-	target := (dealer.Index() + diceSum - 1) % tile.MaxSeats
+	target := (dealer.Index() + diceSum - 1) % table.SeatCount()
 	return ((target+1)*stacksPerSeat - diceSum) % totalStacks
 }
 
 // FromSeed returns the wall of round roundNumber of the game with seed, broken for dealer.
-func FromSeed(seed rng.Seed, roundNumber uint32, dealer tile.Seat) Wall {
+func FromSeed(seed rng.Seed, roundNumber uint32, dealer tile.Seat, table tile.Table) Wall {
 	shuffled, dice := rng.RoundWall(seed, roundNumber)
-	return FromShuffle(shuffled, dice, dealer)
+	return FromShuffle(shuffled, dice, dealer, table)
 }
 
 // FromShuffle breaks a shuffled ring at the stack dice and dealer pick. Stack k of the ring holds
 // shuffled[2k] on top of shuffled[2k+1].
-func FromShuffle(shuffled [tile.TileIDCount]tile.TileID, dice tile.Dice, dealer tile.Seat) Wall {
-	start := BreakStack(dice, dealer)
+func FromShuffle(shuffled [tile.TileIDCount]tile.TileID, dice tile.Dice, dealer tile.Seat, table tile.Table) Wall {
+	start := BreakStack(dice, dealer, table)
 	stack := func(k int) Stack {
 		return Stack{Top: shuffled[2*k], Bottom: shuffled[2*k+1]}
 	}
@@ -137,18 +137,18 @@ func fromParts(live [LiveWallSize]tile.TileID, dead [deadWallStacks]Stack, dice 
 	}
 }
 
-func (w *Wall) Deal(dealer tile.Seat) [tile.MaxSeats][StartingHandSize]tile.TileID {
+func (w *Wall) Deal(dealer tile.Seat, table tile.Table) [tile.MaxSeats][StartingHandSize]tile.TileID {
 	var hands [tile.MaxSeats][StartingHandSize]tile.TileID
 	var held [tile.MaxSeats]int
 	next := 0
 	for _, size := range [...]int{4, 4, 4, 1} {
 		seat := dealer
-		for range tile.MaxSeats {
+		for range table.SeatCount() {
 			i := seat.Index()
 			copy(hands[i][held[i]:], w.live[next:next+size])
 			held[i] += size
 			next += size
-			seat = tile.FourPlayer.Next(seat)
+			seat = table.Next(seat)
 		}
 	}
 
@@ -156,7 +156,7 @@ func (w *Wall) Deal(dealer tile.Seat) [tile.MaxSeats][StartingHandSize]tile.Tile
 		slices.SortFunc(hands[i][:], tile.TileID.Compare)
 	}
 
-	w.drawn = dealtTiles
+	w.drawn = next
 	return hands
 }
 

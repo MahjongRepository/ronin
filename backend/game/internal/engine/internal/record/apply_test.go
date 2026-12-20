@@ -36,7 +36,7 @@ func recordWithSpareCapacity(t *testing.T) play.SeatRecord {
 		LiveTiles:      60,
 	}
 
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		r.Players[s.Index()].Seat = s
 		r.Players[s.Index()].ClosedTiles = 13
 	}

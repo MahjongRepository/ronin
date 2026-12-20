@@ -124,7 +124,7 @@ func SettleRon(table Table, discarder tile.Seat, winners []WinningHand) ([]Settl
 }
 
 func settledValue(table Table, h WinningHand) (HandValue, error) {
-	situation := offer.BaseSituation(h.Win, tile.FourPlayer.Wind(h.Seat, table.Dealer), table.RoundWind, h.Riichi)
+	situation := offer.BaseSituation(h.Win, table.Ruleset.Table().Wind(h.Seat, table.Dealer), table.RoundWind, h.Riichi)
 	situation.FirstTurn = h.FirstTurn
 	return offer.HandValue(h.Concealed, h.WinTile, offer.Scoring{
 		Ruleset:        table.Ruleset,

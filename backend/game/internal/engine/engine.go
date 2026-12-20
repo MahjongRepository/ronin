@@ -254,7 +254,8 @@ func SeatPermutation(seed Seed) [tile.MaxSeats]tile.Seat {
 // DealRound returns the round seed deals as roundNumber with dealer dealing: its wall broken at the
 // dice and dealt, as a game deals that round.
 func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
-	w := wall.FromSeed(seed, roundNumber, dealer)
+	table := play.RulesetTenhou.Table()
+	w := wall.FromSeed(seed, roundNumber, dealer, table)
 	tiles := w.Tiles()
 	live := w.LiveCount()
 	deal := play.RoundDeal{
@@ -263,7 +264,7 @@ func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
 		DoraIndicator: w.DoraIndicators()[0],
 	}
 
-	hands := w.Deal(dealer)
+	hands := w.Deal(dealer, table)
 	for i := range hands {
 		deal.Hands[i] = slices.Clone(hands[i][:])
 	}

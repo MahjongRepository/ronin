@@ -37,11 +37,11 @@ func stackOf(t *testing.T, index int) wall.Stack {
 }
 
 func TestFromShuffle_WhenAnyDealerThrowsAnyDice_ShouldMatchThePhysicalCount(t *testing.T) {
-	for _, dealer := range tile.Seats() {
+	for dealer := range tile.FourPlayer.Seats() {
 		for first := 1; first <= 6; first++ {
 			for second := 1; second <= 6; second++ {
 				dice := tile.Dice{First: first, Second: second}
-				w := wall.FromShuffle(tile.AllTileIDs(), dice, dealer)
+				w := wall.FromShuffle(tile.AllTileIDs(), dice, dealer, tile.FourPlayer)
 				live, dead := physicalLayout(dealer.Index(), dice)
 
 				var wantLive []int
@@ -70,9 +70,9 @@ func TestFromShuffle_WhenAnyDealerThrowsAnyDice_ShouldMatchThePhysicalCount(t *t
 }
 
 func TestFromSeed_WhenSeedIsTheFixedSeed_ShouldMatchThePinnedLayout(t *testing.T) {
-	w := wall.FromSeed(fixedSeed(t), 0, seat(t, 0))
+	w := wall.FromSeed(fixedSeed(t), 0, seat(t, 0), tile.FourPlayer)
 
-	if got := wall.BreakStack(w.Dice(), seat(t, 0)); got != 24 {
+	if got := wall.BreakStack(w.Dice(), seat(t, 0), tile.FourPlayer); got != 24 {
 		t.Errorf("break stack = %d, want 24", got)
 	}
 	if got := numbers(w.Live()[:8]); !slices.Equal(got, []int{0, 73, 43, 55, 19, 51, 95, 112}) {
@@ -89,7 +89,7 @@ func TestFromSeed_WhenSeedIsTheFixedSeed_ShouldMatchThePinnedLayout(t *testing.T
 		t.Errorf("indicators = %v, want %v", got, wantIndicators)
 	}
 
-	hands := w.Deal(seat(t, 0))
+	hands := w.Deal(seat(t, 0), tile.FourPlayer)
 	wantHands := [4][]int{
 		{0, 6, 26, 35, 43, 54, 55, 62, 67, 73, 79, 88, 100},
 		{4, 19, 23, 49, 51, 95, 101, 106, 112, 122, 124, 130, 134},
@@ -117,7 +117,7 @@ func TestFromTiles_WhenATileIsListedTwice_ShouldRefuseNamingIt(t *testing.T) {
 func TestDeal_ShouldGiveTheDealerTheFirstBlock(t *testing.T) {
 	for _, dealer := range []tile.Seat{seat(t, 0), seat(t, 2)} {
 		w := orderedWall(t)
-		hands := w.Deal(dealer)
+		hands := w.Deal(dealer, tile.FourPlayer)
 		if got := numbers(hands[dealer.Index()][:4]); !slices.Equal(got, []int{0, 1, 2, 3}) {
 			t.Errorf("dealer %d first block = %v, want 0..3", dealer.Index(), got)
 		}

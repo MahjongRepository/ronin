@@ -351,7 +351,7 @@ func tenpaiSeats(draw play.ExhaustiveDraw) (tenpai, noten []tile.Seat) {
 		isTenpai[hand.Seat.Index()] = true
 	}
 
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if isTenpai[s.Index()] {
 			tenpai = append(tenpai, s)
 		} else {
@@ -476,7 +476,7 @@ func paoSeats(wins []play.WinResult) []tile.Seat {
 	}
 
 	var seats []tile.Seat
-	for _, s := range tile.Seats() {
+	for s := range tile.FourPlayer.Seats() {
 		if liable[s.Index()] {
 			seats = append(seats, s)
 		}

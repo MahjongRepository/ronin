@@ -108,7 +108,7 @@ func (g *scriptedGame) collect(events []play.Emitted) {
 	}
 
 	table := func() messaging.Table {
-		return messaging.Table{Roster: g.roster, Record: g.game.View(tile.Seats()[0]).Record}
+		return messaging.Table{Roster: g.roster, Record: g.game.View(tile.Seat{}).Record}
 	}
 	err := g.log.Collect(events, table)
 	if err != nil {
@@ -238,12 +238,7 @@ type stagedGame struct {
 func openStagedGame(id string, staged stagedWall, seats seating, start play.Option[play.StartPosition],
 	dealers fillerDealers,
 ) *stagedGame {
-	dealer := tile.Seats()[0]
-	if start.OK {
-		dealer = start.Value.Dealer
-	}
-
-	if staged.dealer != dealer {
+	if dealer := start.Value.Dealer; staged.dealer != dealer {
 		failed := &scriptedGame{id: id}
 		failed.fail(fmt.Errorf("a staged game's first round is dealt from seat %d, not %d",
 			dealer.Index(), staged.dealer.Index()))
