@@ -172,6 +172,7 @@
         "other": "{count} open"
     },
     "lobby.tables.title": "Custom tables",
+    "lobby.tables.unavailable": "Tables can't be shown right now.",
     "monitoring.chart.latest": "Latest {value}, {age} ago",
     "monitoring.chart.never_collected": "Never collected",
     "monitoring.chart.no_samples": "No samples in this range",

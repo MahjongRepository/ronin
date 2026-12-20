@@ -192,6 +192,7 @@
         "other": "открыто: {count}"
     },
     "lobby.tables.title": "Столы игроков",
+    "lobby.tables.unavailable": "Сейчас не удаётся показать столы.",
     "monitoring.chart.latest": "Последнее: {value}, {age} назад",
     "monitoring.chart.never_collected": "Не собиралось",
     "monitoring.chart.no_samples": "В этом периоде нет замеров",

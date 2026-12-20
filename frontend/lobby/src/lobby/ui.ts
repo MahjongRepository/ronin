@@ -2,7 +2,6 @@ import { type CharacterId } from "@ronin/shared/characters";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
-import { pageFailedView } from "@/app/page-failed";
 import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
 import { hintedText } from "@/hint";
@@ -317,6 +316,38 @@ function tablesTemplate(
     </section>`;
 }
 
+function tablesFailedTemplate(actions: LobbyActions): TemplateResult {
+    return html`<section class="lobby-section lobby-tables">
+        <div class="lobby-section-header">
+            <h2>${t("lobby.tables.title")}</h2>
+        </div>
+        <div class="lobby-empty lobby-empty--boxed" role="alert">
+            <p class="lobby-empty-title">${t("lobby.tables.unavailable")}</p>
+            <p class="lobby-empty-hint">
+                <button type="button" class="current-games-retry" @click=${actions.retryGames}>
+                    ${t("current_games.retry")}
+                </button>
+            </p>
+        </div>
+    </section>`;
+}
+
+function listsTemplate(
+    state: LobbyState,
+    rooms: LobbyRooms | null,
+    actions: LobbyActions,
+): TemplateResult {
+    if (state.loadFailed) {
+        return tablesFailedTemplate(actions);
+    }
+    return html`${tablesTemplate(rooms, state.liveGame.playing, state.creating !== null)}
+        ${currentGamesTemplate(
+            state.account.kind === "loaded" ? state.games : null,
+            "lobby-games-title",
+            state.gamesUnavailable ? actions.retryGames : null,
+        )}`;
+}
+
 function characterPromptTemplate(state: LobbyState, actions: LobbyActions): TemplateResult {
     return html`<section class="lobby-section character-prompt">
         <div class="lobby-section-header">
@@ -347,9 +378,6 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
     if (state.botGame !== null) {
         return gameLoaderTemplate(state.botGame.openGame);
     }
-    if (state.loadFailed) {
-        return pageFailedView();
-    }
     if (needsCharacter(state.account)) {
         return html`${state.maintenance ? maintenanceNotice() : nothing}
         ${characterPromptTemplate(state, actions)}`;
@@ -376,12 +404,7 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
             },
             actions,
         )}
-        ${tablesTemplate(rooms, state.liveGame.playing, state.creating !== null)}
-        ${currentGamesTemplate(
-            held ? null : state.games,
-            "lobby-games-title",
-            state.gamesUnavailable ? actions.retryGames : null,
-        )}`;
+        ${listsTemplate(state, rooms, actions)}`;
 }
 
 export function renderLobby(host: HTMLElement, state: LobbyState, actions: LobbyActions): void {

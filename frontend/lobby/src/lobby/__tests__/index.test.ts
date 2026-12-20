@@ -2,6 +2,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mountLobbyView } from "@/lobby";
+import * as lobbyFeed from "@/lobby/lobby-feed";
 import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
@@ -172,5 +173,47 @@ describe("the bot shortcut", () => {
         expect(host.querySelector("#page-loader")).toBeNull();
         expect(nav.inert).toBe(false);
         expect(tile()?.disabled).toBe(false);
+    });
+});
+
+describe("the tables request", () => {
+    it("offers one Try again when it fails, which shows the tables and attaches one feed", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const attachFeed = vi.spyOn(lobbyFeed, "watchLobbyFeed");
+        mounted?.unmount();
+        vi.mocked(fetch)
+            .mockRejectedValueOnce(new TypeError("offline"))
+            .mockResolvedValueOnce(
+                Response.json({
+                    lobby_ws_url: "ws://lobby",
+                    my_room: null,
+                    rooms: [
+                        {
+                            name: "Quiet Pond",
+                            num_ai_players: 0,
+                            player_count: 0,
+                            players: [],
+                            room_id: "room-1",
+                            table: LAST_TABLE.table,
+                        },
+                    ],
+                }),
+            );
+        mounted = mountLobbyView(host, new URL("http://lobby/"), {
+            navigate: vi.fn(),
+            seededSession: { user: { character: 1, isGuest: false, username: "dev" } },
+        });
+
+        await vi.waitFor(() => expect(host.querySelector("[role='alert']")).not.toBeNull());
+        const retries = host.querySelectorAll<HTMLButtonElement>("[role='alert'] button");
+        expect(retries).toHaveLength(1);
+        expect(tile()).not.toBeNull();
+        expect(attachFeed).not.toHaveBeenCalled();
+
+        retries[0]?.click();
+        await vi.waitFor(() => expect(attachFeed).toHaveBeenCalledOnce());
+
+        expect(host.querySelector("[role='alert']")).toBeNull();
+        expect(host.querySelector('a[href="/rooms/room-1"]')).not.toBeNull();
     });
 });

@@ -20,9 +20,11 @@ navigation.
   name or a lone *Connecting…*. The lobby's current games, empty
   more often than not, instead wait in their empty box with its lines hidden under a late muted loading line,
   grow only for real rows, and say they are unavailable, with Try again, once a first-games deadline passes
-  without a games message. The deadline runs apart from the socket's opens, from the view's start or an explicit
+  without a games message. The deadline runs apart from the socket's opens, from the feed's start or an explicit
   retry until the first games message or stop; the feed keeps reconnecting meanwhile, and a late games message
-  still replaces the unavailable box. An unknown list never reads as empty.
+  still replaces the unavailable box. The feed starts once the tables request succeeds; a failed one shows the tables
+  as unavailable, with the one Try again in place of both lists, which repeats the request. An unknown list never
+  reads as empty.
 * The first view of a page load and the chrome draw from the session the shell carries (`app/session.ts`,
   `readSessionSeed`); any later view asks the server, since the user may have changed it meanwhile, and the chrome
   follows every session the app loads. Concurrent session requests share one.

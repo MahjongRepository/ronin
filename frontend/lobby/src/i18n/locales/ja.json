@@ -162,6 +162,7 @@
         "other": "募集中 {count}"
     },
     "lobby.tables.title": "カスタム卓",
+    "lobby.tables.unavailable": "現在カスタム卓を表示できません。",
     "monitoring.chart.latest": "最新 {value}（{age}前）",
     "monitoring.chart.never_collected": "未収集",
     "monitoring.chart.no_samples": "この期間のサンプルはありません",

@@ -39,8 +39,9 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
     }
     let feed: LobbyFeedWatch | null = null;
     let stopped = false;
-    void loadRooms(state, context).then((lobbyWsUrl) => {
-        if (lobbyWsUrl === null || stopped) {
+    async function loadRoomsAndWatch(): Promise<void> {
+        const lobbyWsUrl = await loadRooms(state, context);
+        if (lobbyWsUrl === null || feed !== null || stopped) {
             return;
         }
         feed = watchLobbyFeed(lobbyWsUrl, {
@@ -65,12 +66,18 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
                 }
             },
         });
-    });
+    }
+    void loadRoomsAndWatch();
     return {
         retry: () => {
             state.gamesUnavailable = false;
+            state.loadFailed = false;
             context.render();
-            feed?.retry();
+            if (feed === null) {
+                void loadRoomsAndWatch();
+            } else {
+                feed.retry();
+            }
         },
         stop: () => {
             stopped = true;

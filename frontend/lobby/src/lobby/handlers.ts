@@ -64,6 +64,7 @@ export async function loadRooms(
     const answer = readRoomsAnswer(result);
     if (answer === null) {
         state.loadFailed = true;
+        state.gamesUnavailable = true;
     } else {
         state.rooms = answer.rooms;
         state.maintenance = answer.maintenance;
