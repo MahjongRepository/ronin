@@ -35,6 +35,7 @@ type Round struct {
 	rivers            [tile.MaxSeats][]play.RiverTile
 	latestDiscard     play.Option[tile.Seat]
 	melds             [tile.MaxSeats]seatMelds
+	norths            [tile.MaxSeats]northsAside
 	kuikae            []tile.Kind
 	pao               [tile.MaxSeats]play.Option[tile.Seat]
 	current           tile.Seat
@@ -83,7 +84,6 @@ func (r *Round) Current() tile.Seat {
 	return r.current
 }
 
-// Drawn returns the tile the current seat drew, until its discard, call or kan.
 func (r *Round) Drawn() play.Option[tile.TileID] {
 	return r.drawn
 }
@@ -160,8 +160,8 @@ func (r *Round) meldsBySeat() [tile.MaxSeats][]play.MeldView {
 }
 
 func (r *Round) hasAnyCall() bool {
-	for _, melds := range r.melds {
-		if melds.count > 0 {
+	for i := range r.melds {
+		if r.melds[i].count > 0 || r.norths[i].count > 0 {
 			return true
 		}
 	}
@@ -211,6 +211,10 @@ func (r *Round) heldTiles() []tile.TileID {
 				}
 			}
 		}
+	}
+
+	for i := range r.norths {
+		held = append(held, r.norths[i].view()...)
 	}
 
 	return held

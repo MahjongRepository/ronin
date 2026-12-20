@@ -242,7 +242,7 @@ variation. They differ from Tenhou's values above in these settings, and in no o
 ### Sanma
 
 Three-player mahjong as the large online platforms play it, with Tenhou's value where they differ. The
-game server does not offer it yet, and setting a North aside (nuki) is not implemented: a North is an ordinary tile.
+game server does not offer it yet.
 
 It starts from Tenhou's values above and changes these settings, and no other:
 
@@ -255,6 +255,7 @@ It starts from Tenhou's values above and changes these settings, and no other:
 | Noten penalty, in total | 3,000 | 2,000 |
 | Minimum wall tiles for a riichi | 4 | 3 |
 | Chii | Allowed | Off |
+| Setting a North aside (nuki) | Off | Allowed |
 | Four winds, four riichi, triple ron | On | Off |
 
 A three-player table also changes what follows from the number of seats and the tiles:
@@ -270,3 +271,24 @@ A three-player table also changes what follows from the number of seats and the 
 - Length: each wind has three hands. A hanchan is East 1 to 3 and South 1 to 3; with nobody at 40,000 after South 3 it plays on into West, up to West 3. The all-last rules that name South 4 and West 4 above apply from South 3 and to West 3.
 - Three riichi do not end the hand. Kyuushu kyuuhai and four kans by two or more players are the only abortive draws.
 - A finished game has three places; a tie goes to the player closest counter-clockwise to the starting dealer, as at a four-player table.
+
+#### Nuki (setting a North aside)
+
+A player may set a North aside as a bonus tile: it lies face up beside the hand for the rest of the hand, the player draws a
+replacement tile from the dead wall, and the turn goes on.
+
+- When: on the player's own turn after a draw, while at least one live tile is left. Any North in the hand will do, the dealer's first turn, an open hand and the replacement tile of a kan or of another nuki included. Not right after the player's own pon, which draws no tile.
+- In riichi only the North just drawn may be set aside.
+- It is never forced. A North can also be kept, discarded, ponned or used in a kan; a set of Norths has no yaku.
+- It is neither a call that opens the hand nor a kan: the hand stays closed, the kan count does not change and nuki turns no dora indicator of its own. The North is not a discard, so nagashi mangan and the player's own furiten do not see it, and the player's same-turn furiten lasts until the discard.
+
+What happens, in order:
+
+1. The other two players may win on the North by ron. The hand needs a yaku, and no Chankan is scored. Ippatsu still counts. Both may win, and the player who set the North aside pays as the discarder. The hand then ends with no dora turned and no tile drawn.
+2. A player who waits on the North and does not win on it, for lack of a yaku too, is in temporary furiten, or riichi furiten after a riichi.
+3. With four kans by two or more players on the table, the hand ends here in the Four Kans abortive draw, with no replacement draw.
+4. Ippatsu ends for everyone, and the first go-around is broken for everyone: no Tenhou, Chiihou, double riichi or kyuushu kyuuhai.
+5. The deferred dora of an open kan made earlier in the turn is turned.
+6. The player draws the replacement tile. A win on it scores Rinshan Kaihou, never Haitei, and no kan is needed.
+
+Value: each North set aside is 1 han of North dora, and each dora, kan dora or ura dora indicator that points to North (a West) adds 1 more per North set aside. Like other dora they are no yaku and count nothing in a yakuman. A North kept in the hand is worth something only if an indicator points to it.

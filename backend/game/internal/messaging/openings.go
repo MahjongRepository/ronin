@@ -40,17 +40,9 @@ func BuildOpening(decision play.Decision) Opening {
 }
 
 func callPrompt(decision play.Decision, context play.Call) wire.Map {
-	callType := wire.CallMeld
-	switch {
-	case context.Source != play.SourceDiscard:
-		callType = wire.CallChankan
-	case slices.Contains(decision.Legal, play.RonAction()):
-		callType = wire.CallRon
-	}
-
 	payload := wire.Map{
 		{Key: wire.KeyEventType, Value: wire.Int(wire.EventCallPrompt)},
-		{Key: wire.KeyCallType, Value: wire.Int(callType)},
+		{Key: wire.KeyCallType, Value: wire.Int(callTypeOf(decision, context))},
 		{Key: wire.KeyTileID, Value: tileValue(context.Tile)},
 		{Key: wire.KeyFromSeat, Value: seatValue(context.From)},
 	}
@@ -59,7 +51,7 @@ func callPrompt(decision play.Decision, context play.Call) wire.Map {
 		payload = append(payload, wire.Field{Key: wire.KeyKanType, Value: wire.Str(kanName(play.KanAdded))})
 	case play.SourceClosedKan:
 		payload = append(payload, wire.Field{Key: wire.KeyKanType, Value: wire.Str(kanName(play.KanClosed))})
-	case play.SourceDiscard:
+	case play.SourceDiscard, play.SourceNuki:
 	}
 
 	payload = append(payload, wire.Field{Key: wire.KeyCallerSeat, Value: seatValue(decision.Seat)})
@@ -70,16 +62,36 @@ func callPrompt(decision play.Decision, context play.Call) wire.Map {
 	return payload
 }
 
-func drawOffers(legal []play.Action) wire.Array {
-	var riichi []tile.TileID
+func callTypeOf(decision play.Decision, context play.Call) wire.CallType {
+	switch context.Source {
+	case play.SourceAddedKan, play.SourceClosedKan:
+		return wire.CallChankan
+	case play.SourceNuki:
+		return wire.CallNuki
+	case play.SourceDiscard:
+	}
+
+	if slices.Contains(decision.Legal, play.RonAction()) {
+		return wire.CallRon
+	}
+
+	return wire.CallMeld
+}
+
+func tilesOfKind(legal []play.Action, kind play.ActionKind) []tile.TileID {
+	var tiles []tile.TileID
 	for _, action := range legal {
-		if id, ok := action.Tile(); ok && action.Kind() == play.ActionRiichi {
-			riichi = append(riichi, id)
+		if id, ok := action.Tile(); ok && action.Kind() == kind {
+			tiles = append(tiles, id)
 		}
 	}
 
+	return tiles
+}
+
+func drawOffers(legal []play.Action) wire.Array {
 	var offers wire.Array
-	if len(riichi) > 0 {
+	if riichi := tilesOfKind(legal, play.ActionRiichi); len(riichi) > 0 {
 		offers = append(offers, offer(wire.ActionRiichi, tilesValue(riichi)))
 	}
 
@@ -93,6 +105,10 @@ func drawOffers(legal []play.Action) wire.Array {
 
 	if kinds := kanKinds(legal, play.KanAdded); len(kinds) > 0 {
 		offers = append(offers, offer(wire.ActionAddedKan, kinds))
+	}
+
+	if norths := tilesOfKind(legal, play.ActionNuki); len(norths) > 0 {
+		offers = append(offers, offer(wire.ActionNuki, tilesValue(norths)))
 	}
 
 	if slices.Contains(legal, play.KyuushuAction()) {

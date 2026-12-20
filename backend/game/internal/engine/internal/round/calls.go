@@ -7,8 +7,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-// CallPrompt is the call prompt on a discard, or on a kan a chankan may rob: who may call the tile
-// and how, who still owes an answer and what they answered.
 type CallPrompt struct {
 	tile       tile.TileID
 	from       tile.Seat
@@ -71,7 +69,7 @@ func (p CallPrompt) robbedKan() play.Option[play.KanKind] {
 		return play.Some(play.KanAdded)
 	case play.SourceClosedKan:
 		return play.Some(play.KanClosed)
-	case play.SourceDiscard:
+	case play.SourceDiscard, play.SourceNuki:
 	}
 
 	return play.Option[play.KanKind]{}
@@ -82,7 +80,6 @@ func (p CallPrompt) Tile() tile.TileID {
 	return p.tile
 }
 
-// From returns the seat whose discard or kan the prompt is on.
 func (p CallPrompt) From() tile.Seat {
 	return p.from
 }
@@ -136,7 +133,7 @@ func (p *CallPrompt) recordAnswer(seat tile.Seat, action play.Action) {
 		p.meldCalls = appendTo(p.meldCalls, seatCall{seat, play.ChiCall{Held: held}})
 	case play.ActionKan:
 		p.meldCalls = appendTo(p.meldCalls, seatCall{seat, play.OpenKanCall{}})
-	case play.ActionPass, play.ActionDiscard, play.ActionRiichi, play.ActionTsumo, play.ActionKyuushu:
+	case play.ActionPass, play.ActionDiscard, play.ActionRiichi, play.ActionTsumo, play.ActionKyuushu, play.ActionNuki:
 	}
 
 	var pending []tile.Seat

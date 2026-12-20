@@ -57,6 +57,7 @@ export const WIRE_KEY = {
     MY_TILES: 94,
     NAME: 31,
     NOTEN_SEATS: 33,
+    NUKI_TILES: 122,
     PACKED_MELD: 28,
     PACKED_MOVE: 6,
     PAO_LIABILITY: 35,

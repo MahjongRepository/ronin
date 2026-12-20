@@ -128,9 +128,10 @@ const (
 	KeySeatControlReason   Key = 119
 	KeyPaysHonba           Key = 120
 	KeyGameMode            Key = 121
+	KeyNukiTiles           Key = 122
 )
 
-const keyCount = int(KeyGameMode) + 1
+const keyCount = int(KeyNukiTiles) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -255,6 +256,7 @@ var keyNames = [keyCount]string{
 	KeySeatControlReason:   "SEAT_CONTROL_REASON",
 	KeyPaysHonba:           "PAYS_HONBA",
 	KeyGameMode:            "GAME_MODE",
+	KeyNukiTiles:           "NUKI_TILES",
 }
 
 func (k Key) String() string {

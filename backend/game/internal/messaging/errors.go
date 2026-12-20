@@ -90,7 +90,7 @@ func answersACall(action play.Action) bool {
 	case play.ActionKan:
 		kind, _ := action.Kan()
 		return kind == play.KanOpen
-	case play.ActionDiscard, play.ActionRiichi, play.ActionTsumo, play.ActionKyuushu:
+	case play.ActionDiscard, play.ActionRiichi, play.ActionTsumo, play.ActionKyuushu, play.ActionNuki:
 	}
 
 	return false
@@ -112,7 +112,7 @@ func invalidCode(action play.Action) GameErrorCode {
 		return GameInvalidKan
 	case play.ActionPass:
 		return GameInvalidPass
-	case play.ActionTsumo, play.ActionKyuushu:
+	case play.ActionTsumo, play.ActionKyuushu, play.ActionNuki:
 	}
 
 	return GameInvalidAction

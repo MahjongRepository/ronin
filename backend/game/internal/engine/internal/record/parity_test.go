@@ -110,6 +110,10 @@ func greedy(t *testing.T, decision play.Decision, hand []tile.TileID, word uint6
 		return win
 	}
 
+	if north, ok := firstOfKinds(legal, play.ActionNuki); ok {
+		return north
+	}
+
 	if riichi, ok := firstOfKinds(legal, play.ActionRiichi); ok {
 		return riichi
 	}
@@ -179,6 +183,7 @@ const (
 	factExhaustiveDraw
 	factAbortive
 	factRecordFromView
+	factNuki
 	factCount
 )
 
@@ -186,6 +191,7 @@ func (f fact) String() string {
 	return [factCount]string{
 		"chi", "pon", "open kan", "added kan", "closed kan", "rinshan draw", "riichi", "ippatsu win",
 		"chankan win", "furiten", "tsumo", "ron", "exhaustive draw", "abortive", "record from view",
+		"nuki",
 	}[f]
 }
 
@@ -280,6 +286,8 @@ func (f *follower) countFacts(batch []play.Emitted) {
 			if event.Rinshan {
 				f.facts[factRinshanDraw]++
 			}
+		case play.NukiDeclared:
+			f.facts[factNuki]++
 		case play.RiichiDeposited:
 			f.facts[factRiichi]++
 		case play.FuritenChanged:
@@ -394,7 +402,7 @@ func TestSeatRecord_WhenFedItsSeatsEvents_ShouldEqualEverySeatViewAfterEveryBatc
 			t.Parallel()
 			f := newFollower(t, play.RulesetSanma, parityGames)
 			f.play(t)
-			for _, required := range []fact{factPon, factRiichi, factRinshanDraw, factExhaustiveDraw, factRon, factTsumo} {
+			for _, required := range []fact{factPon, factNuki, factRiichi, factRinshanDraw, factExhaustiveDraw, factRon, factTsumo} {
 				if f.facts[required] == 0 {
 					t.Errorf("no %s in the sanma game: %v", required, f.facts)
 				}

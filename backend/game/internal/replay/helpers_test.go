@@ -314,7 +314,7 @@ func sanmaAction(t *testing.T, g engine.Game, s tile.Seat, step int) play.Action
 	t.Helper()
 	wanted := []play.ActionKind{play.ActionTsumo, play.ActionRon, play.ActionRiichi, play.ActionKan}
 	if step%4 == 0 {
-		wanted = append(wanted, play.ActionPon)
+		wanted = append(wanted, play.ActionNuki, play.ActionPon)
 	}
 
 	legal := g.LegalActions(s)

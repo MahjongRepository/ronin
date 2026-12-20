@@ -216,8 +216,8 @@ func yakuList(win play.WinResult) wire.Array {
 		}
 	}
 
-	doraIDs := [...]int{wire.YakuIDDora, wire.YakuIDAkaDora, wire.YakuIDUraDora}
-	counts := [len(doraIDs)]int{win.Dora.Dora, win.Dora.AkaDora, win.Dora.UraDora}
+	doraIDs := [...]int{wire.YakuIDDora, wire.YakuIDAkaDora, wire.YakuIDUraDora, wire.YakuIDNorthDora}
+	counts := [len(doraIDs)]int{win.Dora.Dora, win.Dora.AkaDora, win.Dora.UraDora, win.Dora.NorthDora}
 	list := make(wire.Array, 0, len(win.Yaku)+len(doraIDs))
 	for _, id := range win.Yaku {
 		list = append(list, yakuEntry(int(id), yakuHan(id, hand), yakuClassOf(id)))

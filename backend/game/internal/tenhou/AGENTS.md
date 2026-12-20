@@ -10,6 +10,7 @@ It owns the Tenhou ids and names: each yaku's, the dora counts' and the limit co
   the dealer order and each INIT's round counter counts the dealer rotations.
 * A ron writes one AGARI per win, each from the scores the win before it left, as Tenhou does: the
   riichi sticks each win collected on its own `ba`, the honba on every win's, a winner's melds newest first.
+* Only a four-player game has an export: a nuki fails both writers with `ErrThreePlayer`.
 * A replay with no game end has no log, and a record the log cannot be written from fails the export;
   neither ever answers a partial log. Both writers share only these input checks and the seat mapping.
 * The JSON writer walks the records on its own, beside the XML one, and tracks no hands: our own server

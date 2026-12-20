@@ -19,6 +19,7 @@ const (
 	EventTurn           EventType = 12
 	EventDrawNotice     EventType = 13
 	EventPaoAssigned    EventType = 14
+	EventNuki           EventType = 15
 	EventSeatControl    EventType = 101
 )
 
@@ -54,6 +55,7 @@ const (
 	CallRon     CallType = 0
 	CallMeld    CallType = 1
 	CallChankan CallType = 2
+	CallNuki    CallType = 3
 )
 
 type MeldCallType uint8
@@ -73,6 +75,7 @@ const (
 	ActionKan      PlayerAction = 3
 	ActionAddedKan PlayerAction = 4
 	ActionKyuushu  PlayerAction = 5
+	ActionNuki     PlayerAction = 6
 )
 
 type GameType uint8
@@ -84,9 +87,10 @@ type GameMode uint8
 const GameModeSanma GameMode = 1
 
 const (
-	YakuIDDora    = 120
-	YakuIDAkaDora = 121
-	YakuIDUraDora = 122
+	YakuIDDora      = 120
+	YakuIDAkaDora   = 121
+	YakuIDUraDora   = 122
+	YakuIDNorthDora = 123
 )
 
 const (

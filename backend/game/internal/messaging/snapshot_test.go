@@ -43,6 +43,7 @@ func TestReconnectionPayload_WhenTheGameIsSanma_ShouldNameItsModeAndOnlyTheSeats
 		ScoreChanges: [tile.MaxSeats]int{-1000, 2000, -1000},
 	}
 	record := play.SeatRecord{Ruleset: play.RulesetSanma, Result: draw, History: []play.FinishedRound{{Result: draw}}}
+	record.Players[1].Norths = ids(t, 121, 120)
 
 	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
 	if err != nil {
@@ -64,6 +65,18 @@ func TestReconnectionPayload_WhenTheGameIsSanma_ShouldNameItsModeAndOnlyTheSeats
 	for _, k := range []wire.Key{wire.KeyPlayers, wire.KeyPlayerStates} {
 		if seats := field(t, m, k).(wire.Array); len(seats) != 3 {
 			t.Errorf("%v holds %d seats, want 3: %v", k, len(seats), seats)
+		}
+	}
+
+	for s, state := range field(t, m, wire.KeyPlayerStates).(wire.Array) {
+		norths, hasNorths := state.(wire.Map).Get(wire.KeyNukiTiles)
+		if wantsNorths := s == 1; hasNorths != wantsNorths {
+			t.Errorf("seat %d names Norths set aside = %t, want %t", s, hasNorths, wantsNorths)
+		}
+
+		if hasNorths {
+			assertMap(t, "Norths set aside", wire.Map{{Key: wire.KeyNukiTiles, Value: norths}},
+				wire.Map{{Key: wire.KeyNukiTiles, Value: intArray(121, 120)}})
 		}
 	}
 }

@@ -46,11 +46,13 @@ func (c *shantenCaller) observe(event play.Emitted) error {
 }
 
 func (c *shantenCaller) decide(decision play.Decision) (play.Action, error) {
-	var riichis, ownKans, calls, discards []play.Action
+	var norths, riichis, ownKans, calls, discards []play.Action
 	for _, action := range decision.Legal {
 		switch action.Kind() {
 		case play.ActionTsumo, play.ActionRon:
 			return action, nil
+		case play.ActionNuki:
+			norths = append(norths, action)
 		case play.ActionRiichi:
 			riichis = append(riichis, action)
 		case play.ActionPon, play.ActionChi:
@@ -68,6 +70,8 @@ func (c *shantenCaller) decide(decision play.Decision) (play.Action, error) {
 	}
 
 	switch {
+	case len(norths) > 0:
+		return c.oneOf(norths), nil
 	case len(riichis) > 0:
 		return c.oneOf(riichis), nil
 	case len(ownKans) > 0:
@@ -209,6 +213,8 @@ func (l *factLog) record(emitted play.Emitted) error {
 		l.line("furiten_changed seat=%d furiten=%t", e.Seat.Index(), e.Furiten)
 	case play.Called:
 		l.line("called seat=%d meld=%s", e.Seat.Index(), meldText(e.Meld))
+	case play.NukiDeclared:
+		l.line("nuki_declared seat=%d tile=%d", e.Seat.Index(), e.Tile.Index())
 	case play.PaoAssigned:
 		l.line("pao_assigned seat=%d liable=%d", e.Seat.Index(), e.Liable.Index())
 	case play.DoraRevealed:

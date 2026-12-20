@@ -324,6 +324,9 @@ formats the lobby reads.
 * `CheckInvariants` holds at every step: each tile of the table's set is in exactly one place and no other tile is in play,
   and the scores and riichi sticks add up to one starting score per seat that plays. Once the game is over, the final scores
   add up to the same total, the points sum to 0 and the places run from 1 without a gap, except that tied seats share a place where the ruleset splits ties.
+* A North set aside (`rules.Ruleset.Nuki`, `internal/engine/internal/round/nuki.go`) is its own action, event and call source,
+  neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
+  that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
 * `RulesetSanma` is playable through the engine alone: no session or server code selects it.
 
 ## Engine purity

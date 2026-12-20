@@ -97,8 +97,6 @@ func (r *Round) draw(seat tile.Seat) (tile.TileID, bool) {
 	return id, true
 }
 
-// TurnActions returns every action of seat on its turn with score points: the discards in hand
-// order, the riichi discards, tsumo, the kans and kyuushu.
 func (r *Round) TurnActions(seat tile.Seat, score int) []play.Action {
 	var actions []play.Action
 	for _, id := range offer.TurnDiscards(r.hand(seat), r.drawn, r.InRiichi(seat), r.kuikae) {
@@ -114,6 +112,7 @@ func (r *Round) TurnActions(seat tile.Seat, score int) []play.Action {
 	}
 
 	actions = append(actions, r.kanOffers(seat)...)
+	actions = append(actions, r.nukiOffers(seat)...)
 	if r.mayKyuushu(seat) {
 		actions = append(actions, play.KyuushuAction())
 	}

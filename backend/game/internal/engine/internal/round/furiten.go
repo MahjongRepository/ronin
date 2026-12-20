@@ -28,8 +28,8 @@ func (r *Round) waits(seat tile.Seat) tile.Kinds {
 	return held.waitsUntilHandMoves.Value
 }
 
-func (r *Round) isAwaitingChankanOn(seat tile.Seat) bool {
-	return r.prompt.OK && r.prompt.Value.robbedKan().OK && r.prompt.Value.from == seat
+func (r *Round) isMidTurnBehindARonPrompt(seat tile.Seat) bool {
+	return r.prompt.OK && r.prompt.Value.source != play.SourceDiscard && r.prompt.Value.from == seat
 }
 
 func (r *Round) shownFuriten(seat tile.Seat) bool {
@@ -43,8 +43,16 @@ func (r *Round) shownFuriten(seat tile.Seat) bool {
 }
 
 func (r *Round) endsOnceItsPromptPasses() bool {
-	if !r.prompt.OK || r.prompt.Value.robbedKan().OK {
+	if !r.prompt.OK {
 		return false
+	}
+
+	switch r.prompt.Value.source {
+	case play.SourceAddedKan, play.SourceClosedKan:
+		return false
+	case play.SourceNuki:
+		return r.isFourKans()
+	case play.SourceDiscard:
 	}
 
 	return r.LiveTiles() == 0 || r.isFourKans() || r.isFourthRiichiPending()
@@ -72,7 +80,7 @@ func (r *Round) ReportFuriten() []play.Emitted {
 
 	var events []play.Emitted
 	for seat := range r.table().Seats() {
-		if r.isAwaitingChankanOn(seat) {
+		if r.isMidTurnBehindARonPrompt(seat) {
 			continue
 		}
 

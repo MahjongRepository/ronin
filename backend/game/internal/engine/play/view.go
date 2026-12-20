@@ -19,6 +19,7 @@ type PublicSeat struct {
 	ClosedTiles int
 	River       []RiverTile
 	Melds       []MeldView
+	Norths      []tile.TileID
 	Riichi      Option[Riichi]
 	Pao         Option[tile.Seat]
 }

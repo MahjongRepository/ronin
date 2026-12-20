@@ -24,6 +24,7 @@ const (
 	ActionPon
 	ActionChi
 	ActionKan
+	ActionNuki
 )
 
 // Action is one answer of a seat to the game. It is comparable, and two actions built alike are
@@ -83,18 +84,23 @@ func KanAction(kind KanKind, t tile.TileID) Action {
 	return Action{kind: ActionKan, tiles: [2]tile.TileID{t}, kan: kind}
 }
 
+func NukiAction(north tile.TileID) Action {
+	return Action{kind: ActionNuki, tiles: [2]tile.TileID{north}}
+}
+
 // Kind returns what a does.
 func (a Action) Kind() ActionKind {
 	return a.kind
 }
 
-// Tile returns the tile of a discard, riichi or kan; false for any other kind.
 func (a Action) Tile() (tile.TileID, bool) {
-	if a.kind != ActionDiscard && a.kind != ActionRiichi && a.kind != ActionKan {
-		return tile.TileID{}, false
+	switch a.kind {
+	case ActionDiscard, ActionRiichi, ActionKan, ActionNuki:
+		return a.tiles[0], true
+	case ActionTsumo, ActionRon, ActionKyuushu, ActionPass, ActionPon, ActionChi:
 	}
 
-	return a.tiles[0], true
+	return tile.TileID{}, false
 }
 
 // Held returns the two held tiles of a pon or chi; false for any other kind.
@@ -119,7 +125,7 @@ func (a Action) AnswersCall() bool {
 		return true
 	case ActionKan:
 		return a.kan == KanOpen
-	case ActionDiscard, ActionRiichi, ActionTsumo, ActionKyuushu:
+	case ActionDiscard, ActionRiichi, ActionTsumo, ActionKyuushu, ActionNuki:
 	}
 
 	return false

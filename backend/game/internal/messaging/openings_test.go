@@ -47,6 +47,33 @@ func TestBuildOpening_WhenARonCallerMayAlsoMeld_ShouldSendARonPromptListingItsMe
 	})
 }
 
+func TestBuildOpening_WhenANorthMayBeSetAsideOrRonned_ShouldNameItsTilesAndPromptApartFromAChankan(t *testing.T) {
+	turn := play.Decision{
+		Seat:    seat(t, 1),
+		Context: play.TurnAfterDraw{Drawn: id(t, 121)},
+		Legal:   []play.Action{play.DiscardAction(id(t, 121)), play.NukiAction(id(t, 120)), play.NukiAction(id(t, 121))},
+	}
+	offers := field(t, messaging.BuildOpening(turn).Payload, wire.KeyAvailableActions)
+	assertMap(t, "offers", wire.Map{{Key: wire.KeyAvailableActions, Value: offers}}, wire.Map{
+		{Key: wire.KeyAvailableActions, Value: wire.Array{
+			wire.Map{{Key: wire.KeyAction, Value: wire.Int(6)}, {Key: wire.KeyTiles, Value: intArray(120, 121)}},
+		}},
+	})
+
+	call := play.Decision{
+		Seat:    seat(t, 2),
+		Context: play.Call{Tile: id(t, 120), From: seat(t, 1), Source: play.SourceNuki},
+		Legal:   []play.Action{play.RonAction(), play.PassAction()},
+	}
+	assertMap(t, "ron prompt", messaging.BuildOpening(call).Payload, wire.Map{
+		{Key: wire.KeyEventType, Value: wire.Int(3)},
+		{Key: wire.KeyCallType, Value: wire.Int(3)},
+		{Key: wire.KeyTileID, Value: wire.Int(120)},
+		{Key: wire.KeyFromSeat, Value: wire.Int(1)},
+		{Key: wire.KeyCallerSeat, Value: wire.Int(2)},
+	})
+}
+
 func TestPlaceOpenings_ShouldReplaceTheOpenedDrawAndPutEveryOtherOpeningAfterTheEvents(t *testing.T) {
 	discard := play.Emitted{To: play.ToAll(), Event: play.Discarded{Seat: seat(t, 0), Tile: id(t, 1)}}
 	drawToTwo := play.Emitted{To: play.ToSeat(seat(t, 2)), Event: play.Drew{Seat: seat(t, 2), Tile: id(t, 2)}}

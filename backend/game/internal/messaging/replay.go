@@ -88,8 +88,8 @@ func (r *ReplayLog) record(event play.Event, table func() Table) (wire.Map, bool
 		return ReplayDrawPayload(e, r.liveTiles), true, nil
 	case play.DrewNotice, play.FuritenChanged, play.RoundStarted:
 		return nil, false, nil
-	case play.Discarded, play.RiichiDeposited, play.Called, play.PaoAssigned, play.DoraRevealed, play.RoundEnded,
-		play.GameEnded:
+	case play.Discarded, play.RiichiDeposited, play.Called, play.NukiDeclared, play.PaoAssigned, play.DoraRevealed,
+		play.RoundEnded, play.GameEnded:
 	}
 
 	record, err := EventPayload(event, table)

@@ -180,6 +180,8 @@ func recordActions(record wire.Map) ([]SeatAction, error) {
 		return discardAction(record)
 	case wire.EventMeld:
 		return meldAction(record)
+	case wire.EventNuki:
+		return nukiAction(record)
 	case wire.EventRoundEnd:
 		return roundEndActions(record)
 	case wire.EventDraw, wire.EventRiichiDeclared, wire.EventDoraRevealed, wire.EventRoundStarted,
@@ -204,6 +206,17 @@ func discardAction(record wire.Map) ([]SeatAction, error) {
 	}
 
 	return []SeatAction{{Seat: move.Seat, Action: play.DiscardAction(move.Tile)}}, nil
+}
+
+func nukiAction(record wire.Map) ([]SeatAction, error) {
+	s, seated := seatField(record, wire.KeySeat)
+	index, _ := record.Int(wire.KeyTileID)
+	north, valid := tile.NewTileID(index)
+	if !seated || !valid {
+		return nil, errors.New("a nuki names no seat or no tile")
+	}
+
+	return []SeatAction{{Seat: s, Action: play.NukiAction(north)}}, nil
 }
 
 func meldAction(record wire.Map) ([]SeatAction, error) {

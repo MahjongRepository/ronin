@@ -86,6 +86,7 @@ func TestLoad_WhenASanmaRecordNamesTheFourthSeat_ShouldRefuseThatRecord(t *testi
 		event   play.Event
 	}{
 		{"a discard", play.RulesetSanma, play.Discarded{Seat: outside}},
+		{"a nuki of its own", play.RulesetSanma, play.NukiDeclared{Seat: outside, Tile: id(t, 120)}},
 		{"a pon of its discard", play.RulesetSanma, play.Called{Seat: seat(t, 0), Meld: pon}},
 		{"a shown pon of its discard", play.RulesetSanma, play.RoundEnded{Result: play.Tsumo{Win: winWithPon}}},
 		{"a score of its own", play.RulesetTenhou, play.RoundEnded{Result: play.Tsumo{Win: win}}},

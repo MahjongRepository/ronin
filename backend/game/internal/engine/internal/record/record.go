@@ -90,6 +90,8 @@ func Apply(r play.SeatRecord, e play.Emitted) play.SeatRecord {
 		}
 	case play.Called:
 		r = call(r, event.Seat, event.Meld)
+	case play.NukiDeclared:
+		r = setNorthAside(r, event)
 	case play.PaoAssigned:
 		r.Players[event.Seat.Index()].Pao = play.Some(event.Liable)
 	case play.DoraRevealed:
@@ -173,7 +175,7 @@ func discard(r play.SeatRecord, event play.Discarded) play.SeatRecord {
 func depositRiichi(r play.SeatRecord, event play.RiichiDeposited) play.SeatRecord {
 	double := len(r.Players[event.Seat.Index()].River) == 1
 	for _, player := range r.Players {
-		double = double && len(player.Melds) == 0
+		double = double && len(player.Melds) == 0 && len(player.Norths) == 0
 	}
 
 	player := &r.Players[event.Seat.Index()]
@@ -216,6 +218,18 @@ func call(r play.SeatRecord, seat tile.Seat, meld play.MeldView) play.SeatRecord
 
 	if seat == r.Seat {
 		r.Hand = slices.DeleteFunc(slices.Clone(r.Hand), func(held tile.TileID) bool { return slices.Contains(taken, held) })
+		r.Drawn = play.Option[tile.TileID]{}
+	}
+
+	return r
+}
+
+func setNorthAside(r play.SeatRecord, event play.NukiDeclared) play.SeatRecord {
+	player := &r.Players[event.Seat.Index()]
+	player.Norths = append(slices.Clip(player.Norths), event.Tile)
+	player.ClosedTiles = max(0, player.ClosedTiles-1)
+	if event.Seat == r.Seat {
+		r.Hand = slices.DeleteFunc(slices.Clone(r.Hand), func(held tile.TileID) bool { return held == event.Tile })
 		r.Drawn = play.Option[tile.TileID]{}
 	}
 

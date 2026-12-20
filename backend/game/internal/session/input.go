@@ -131,6 +131,8 @@ func actionName(action play.Action) string {
 		name = "chi"
 	case play.ActionKan:
 		name = "kan"
+	case play.ActionNuki:
+		name = "nuki"
 	}
 
 	if id, ok := action.Tile(); ok {

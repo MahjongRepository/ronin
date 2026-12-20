@@ -281,6 +281,8 @@ func (w *scriptWriter) message(sa replay.SeatAction) (scriptedAction, error) {
 		scripted.action = messaging.GameActionKan
 		kind, _ := sa.Action.Kan()
 		scripted.fields = []wire.Field{{Key: wire.KeyActionKanType, Value: wire.Str(kanTypeName(kind))}}
+	case play.ActionNuki:
+		scripted.action = messaging.GameActionNuki
 	}
 	if id, ok := sa.Action.Tile(); ok {
 		scripted.fields = append(scripted.fields, tileIDField(id))

@@ -158,7 +158,10 @@ type twinCase struct {
 
 func twinCases(t *testing.T) []twinCase {
 	t.Helper()
-	cases := []twinCase{{setup: fixedSetup(t, threePinWall(t)), seated: tsumogiriAgents()}}
+	cases := []twinCase{
+		{setup: fixedSetup(t, threePinWall(t)), seated: tsumogiriAgents()},
+		{setup: engine.Setup{Ruleset: play.RulesetSanma, Walls: play.Seeded{Seed: seedOf(t, "5a")}}, seated: selfPlayAgents(0)},
+	}
 	for game := range uint64(twinGames) {
 		cases = append(cases, twinCase{setup: seededSetup(t, fmt.Sprintf("%02x", game+0x10)), seated: selfPlayAgents(game + 1)})
 	}
@@ -196,7 +199,7 @@ func playTwins(t *testing.T, c twinCase, probe func(g engine.Game, events []play
 }
 
 type scribbled struct {
-	called, afterCall, prompt, win bool
+	called, norths, afterCall, prompt, win bool
 }
 
 func (s *scribbled) note(value any) {
@@ -216,6 +219,10 @@ func (s *scribbled) note(value any) {
 		s.afterCall = s.afterCall || afterCall
 	case play.AwaitingCall:
 		s.prompt = true
+	case play.SeatView:
+		for _, player := range v.Record.Players {
+			s.norths = s.norths || len(player.Norths) > 0
+		}
 	}
 }
 
@@ -270,7 +277,7 @@ func TestGame_WhenACallerWritesIntoEverySliceItReturns_ShouldStayAsItsTwin(t *te
 			}
 
 			returned = append(returned, events, g.Awaiting())
-			for s := range tile.FourPlayer.Seats() {
+			for s := range c.setup.Ruleset.Table().Seats() {
 				decision, _ := g.Decision(s)
 				returned = append(returned, decision, g.LegalActions(s), g.View(s))
 			}
@@ -291,20 +298,21 @@ func TestGame_WhenACallerWritesIntoEverySliceItReturns_ShouldStayAsItsTwin(t *te
 	for _, s := range seenByCase {
 		seen = scribbled{
 			called:    seen.called || s.called,
+			norths:    seen.norths || s.norths,
 			afterCall: seen.afterCall || s.afterCall,
 			prompt:    seen.prompt || s.prompt,
 			win:       seen.win || s.win,
 		}
 	}
 
-	assertEqual(t, "scribbled", seen, scribbled{called: true, afterCall: true, prompt: true, win: true})
+	assertEqual(t, "scribbled", seen, scribbled{called: true, norths: true, afterCall: true, prompt: true, win: true})
 }
 
 func refusalProbes(g engine.Game, s tile.Seat) []play.Action {
 	record := g.View(s).Record
 	probes := []play.Action{play.PassAction(), play.TsumoAction(), play.RonAction(), play.KyuushuAction()}
 	for _, held := range record.Hand {
-		probes = append(probes, play.DiscardAction(held), play.RiichiAction(held))
+		probes = append(probes, play.DiscardAction(held), play.RiichiAction(held), play.NukiAction(held))
 	}
 
 	if len(record.Hand) >= 2 {
@@ -340,7 +348,7 @@ func TestAct_WhenRefused_ShouldChangeNothing(t *testing.T) {
 		t.Helper()
 		kinds := &kindsByCase[at]
 		playTwins(t, c, func(g engine.Game, _ []play.Emitted) engine.Game {
-			for s := range tile.FourPlayer.Seats() {
+			for s := range c.setup.Ruleset.Table().Seats() {
 				legal := g.LegalActions(s)
 				for _, action := range refusalProbes(g, s) {
 					if isOffered(legal, action) {

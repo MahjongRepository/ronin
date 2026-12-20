@@ -24,6 +24,8 @@ func EventKinds(events []play.Emitted) []string {
 			kind = "furiten_changed"
 		case play.Called:
 			kind = "called"
+		case play.NukiDeclared:
+			kind = "nuki_declared"
 		case play.PaoAssigned:
 			kind = "pao_assigned"
 		case play.DoraRevealed:

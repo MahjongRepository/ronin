@@ -124,7 +124,7 @@ func (g *scriptedGame) collect(events []play.Emitted) {
 			g.checkDraw(event)
 			g.draws[event.Seat] = event.Tile
 		case play.GameStarted, play.DrewNotice, play.Discarded, play.RiichiDeposited, play.FuritenChanged,
-			play.Called, play.PaoAssigned, play.DoraRevealed, play.RoundEnded, play.GameEnded:
+			play.Called, play.NukiDeclared, play.PaoAssigned, play.DoraRevealed, play.RoundEnded, play.GameEnded:
 		}
 	}
 }

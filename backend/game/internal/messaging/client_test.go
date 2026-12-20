@@ -73,6 +73,9 @@ func TestParseClientMessage_WhenAGameActionIsWellFormed_ShouldCarryItsEngineActi
 		{"added kan", gameAction(messaging.GameActionKan, tileField(8), kanTypeField("added")), messaging.GameActionMessage{
 			Action: messaging.GameActionKan, WaitID: 4, Play: play.Some(play.KanAction(play.KanAdded, id(t, 8))),
 		}},
+		{"nuki", gameAction(10, tileField(120)), messaging.GameActionMessage{
+			Action: messaging.GameActionNuki, WaitID: 4, Play: play.Some(play.NukiAction(id(t, 120))),
+		}},
 		{"pass with stray fields", gameAction(messaging.GameActionPass, tileField(999), heldField()), messaging.GameActionMessage{
 			Action: messaging.GameActionPass, WaitID: 4, Play: play.Some(play.PassAction()),
 		}},

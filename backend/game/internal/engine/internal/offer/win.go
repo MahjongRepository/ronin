@@ -238,11 +238,13 @@ func RonWin(source play.CallSource, liveTiles int) score.Win {
 		return score.WinHoutei
 	}
 
-	if source == play.SourceDiscard {
-		return score.WinRon
+	switch source {
+	case play.SourceAddedKan, play.SourceClosedKan:
+		return score.WinChankan
+	case play.SourceDiscard, play.SourceNuki:
 	}
 
-	return score.WinChankan
+	return score.WinRon
 }
 
 // BaseSituation returns what a win is scored with besides the tiles, with no first turn, honba or

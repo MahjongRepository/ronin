@@ -44,6 +44,9 @@ func EventPayload(event play.Event, table func() Table) (wire.Map, error) {
 	case play.Called:
 		packed, err := packMeld(e.Seat, e.Meld)
 		return eventMap(wire.EventMeld, wire.KeyPackedMeld, packed), err
+	case play.NukiDeclared:
+		return append(eventMap(wire.EventNuki, wire.KeySeat, seatValue(e.Seat)),
+			wire.Field{Key: wire.KeyTileID, Value: tileValue(e.Tile)}), nil
 	case play.PaoAssigned:
 		return append(eventMap(wire.EventPaoAssigned, wire.KeySeat, seatValue(e.Seat)),
 			wire.Field{Key: wire.KeyPaoSeat, Value: seatValue(e.Liable)}), nil

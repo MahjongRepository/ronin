@@ -11,6 +11,7 @@ func Clone(r play.SeatRecord) play.SeatRecord {
 	for i := range r.Players {
 		r.Players[i].River = cloneSlice(r.Players[i].River)
 		r.Players[i].Melds = cloneMelds(r.Players[i].Melds)
+		r.Players[i].Norths = cloneSlice(r.Players[i].Norths)
 	}
 
 	r.DoraIndicators = cloneSlice(r.DoraIndicators)

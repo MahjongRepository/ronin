@@ -9,6 +9,7 @@ const (
 	SourceDiscard CallSource = iota
 	SourceAddedKan
 	SourceClosedKan
+	SourceNuki
 )
 
 // DecisionContext is where the awaited seat stands: TurnAfterDraw, TurnAfterCall or Call.

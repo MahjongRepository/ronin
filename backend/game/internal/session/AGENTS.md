@@ -152,8 +152,9 @@ order.
   order never tells a seat whether its pass was the last answer.
 * With `Config.Pick` (nil plays everything as named) it plays a pon, a chi and a closed kan with
   copies picked among those that look the same (`engine.Game.Disguised`), since a client names the
-  first copies in hand order, and after a seat's own chi or pon a timeout or an AI player's default
-  discards a picked legal tile, never the last in hand order.
+  first copies in hand order. It sets aside a North picked among those the seat may set aside now, so
+  the table never learns whether it was the drawn one. After a seat's own chi or pon a timeout or an AI
+  player's default discards a picked legal tile, never the last in hand order.
 * `cmd/gameserver` always picks at random, from the process, never the game seed; the fixtures and
   the benchmarks pick nothing.
 

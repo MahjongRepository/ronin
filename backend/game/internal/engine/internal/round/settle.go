@@ -30,6 +30,7 @@ func (r *Round) scoring(seat tile.Seat, win score.Win) offer.Scoring {
 		Melds:          r.seatMelds(seat),
 		DoraIndicators: r.wall.DoraIndicators(),
 		UraIndicators:  r.uraIndicators(seat),
+		NorthsSetAside: int(r.norths[seat.Index()].count),
 	}
 }
 

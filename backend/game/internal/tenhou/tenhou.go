@@ -23,7 +23,10 @@ const (
 	dieFaceOffset = 1
 )
 
-var ErrNoGameEnd = errors.New("replay has no game end")
+var (
+	ErrNoGameEnd   = errors.New("replay has no game end")
+	ErrThreePlayer = errors.New("a three-player game has no Tenhou export")
+)
 
 var errBeforeGameStart = errors.New("a record comes before the game start")
 
@@ -145,6 +148,8 @@ func (c *converter) convert(event wire.Map) {
 		c.riichiDeclared(event)
 	case wire.EventMeld:
 		c.called(event)
+	case wire.EventNuki:
+		c.r.fail(ErrThreePlayer)
 	case wire.EventDoraRevealed:
 		c.add(`<DORA hai="` + strconv.Itoa(c.r.tileID(event, wire.KeyTileID)) + `"/>`)
 	case wire.EventRoundEnd:

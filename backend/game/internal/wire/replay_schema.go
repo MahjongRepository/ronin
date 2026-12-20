@@ -72,6 +72,7 @@ var eventFields = map[EventType][]Key{
 		KeyEndCause,
 	},
 	EventPaoAssigned: {KeyEventType, KeySeat, KeyPaoSeat},
+	EventNuki:        {KeyEventType, KeySeat, KeyTileID},
 	EventSeatControl: {KeyEventType, KeySeat, KeyAIPlayer},
 }
 

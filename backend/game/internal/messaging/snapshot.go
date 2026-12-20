@@ -80,6 +80,10 @@ func playerStates(players [tile.MaxSeats]play.PublicSeat, table tile.Table) (wir
 			{Key: wire.KeyIsRiichi, Value: wire.Bool(player.Riichi.OK)},
 			{Key: wire.KeyTileCount, Value: wire.Int(player.ClosedTiles)},
 		}
+		if len(player.Norths) > 0 {
+			state = append(state, wire.Field{Key: wire.KeyNukiTiles, Value: tilesValue(player.Norths)})
+		}
+
 		states = append(states, optionField(state, wire.KeyPaoSeat, player.Pao, func(s tile.Seat) wire.Value {
 			return seatValue(s)
 		}))

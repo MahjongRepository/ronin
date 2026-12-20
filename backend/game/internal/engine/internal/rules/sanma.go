@@ -12,6 +12,7 @@ func Sanma() Ruleset {
 	sanma.HonbaValue = 200
 	sanma.NotenPaymentTotal = 2000
 	sanma.Chi = false
+	sanma.Nuki = true
 	sanma.AbortFourWinds = false
 	sanma.AbortFourRiichi = false
 	sanma.AbortTripleRon = false

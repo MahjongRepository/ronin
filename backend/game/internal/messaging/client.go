@@ -34,6 +34,7 @@ const (
 	GameActionKyuushu      GameAction = 7
 	GameActionPass         GameAction = 8
 	GameActionConfirmRound GameAction = 9
+	GameActionNuki         GameAction = 10
 )
 
 const (
@@ -180,7 +181,7 @@ func parseGameAction(m wire.Map) (ClientMessage, error) {
 	}
 
 	code, ok := m.Int(wire.KeyAction)
-	if !ok || code < int(GameActionDiscard) || code > int(GameActionConfirmRound) {
+	if !ok || code < int(GameActionDiscard) || code > int(GameActionNuki) {
 		return nil, InvalidMessageError{Reason: "unknown game action"}
 	}
 
@@ -204,6 +205,8 @@ func parseAction(m wire.Map, message GameActionMessage) (ClientMessage, error) {
 		return parseCall(m, message)
 	case GameActionKan:
 		return parseKan(m, message)
+	case GameActionNuki:
+		return parseNuki(m, message)
 	}
 
 	return message, nil
@@ -220,6 +223,16 @@ func parseDiscard(m wire.Map, message GameActionMessage) (ClientMessage, error) 
 		message.Play = play.Some(play.RiichiAction(id))
 	}
 
+	return message, nil
+}
+
+func parseNuki(m wire.Map, message GameActionMessage) (ClientMessage, error) {
+	id, err := tileField(m)
+	if err != nil {
+		return nil, err
+	}
+
+	message.Play = play.Some(play.NukiAction(id))
 	return message, nil
 }
 

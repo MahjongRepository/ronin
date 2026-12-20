@@ -89,6 +89,8 @@ func (f *folder) fold(record wire.Map) {
 		f.riichiDeclared(record)
 	case wire.EventMeld:
 		f.melded(record)
+	case wire.EventNuki:
+		f.setNorthAside(record)
 	case wire.EventRoundEnd:
 		f.roundEnded(record)
 	case wire.EventGameEnd:
@@ -251,6 +253,16 @@ func (f *folder) melded(record wire.Map) {
 	f.game.Seats[s].Called++
 }
 
+func (f *folder) setNorthAside(record wire.Map) {
+	north, ok := tile.NewTileID(f.int(record, wire.KeyTileID))
+	if !ok {
+		f.fail(fmt.Errorf("field %s is no tile id", wire.KeyTileID))
+		return
+	}
+
+	f.take(f.seat(record, wire.KeySeat), north)
+}
+
 func (f *folder) roundEnded(record wire.Map) {
 	switch wire.ResultType(f.int(record, wire.KeyResultType)) {
 	case wire.ResultTsumo:
@@ -341,7 +353,12 @@ func (f *folder) won(s int, win wire.Map) int {
 }
 
 func isDoraYaku(id int) bool {
-	return id == wire.YakuIDDora || id == wire.YakuIDAkaDora || id == wire.YakuIDUraDora
+	switch id {
+	case wire.YakuIDDora, wire.YakuIDAkaDora, wire.YakuIDUraDora, wire.YakuIDNorthDora:
+		return true
+	}
+
+	return false
 }
 
 func (f *folder) gameEnded(record wire.Map) {

@@ -46,7 +46,7 @@ func yakuEntry(id, han, yakuman int) wire.Map {
 func TestRoundEndPayload_WhenARonHasTwoWins_ShouldGiveTheCloserWinnerTheHonbaAndSticksOnly(t *testing.T) {
 	closer := play.WinResult{
 		Winner: seat(t, 2), Loser: play.Some(seat(t, 1)), WinTile: id(t, 50), Value: play.Han{Han: 2, Fu: 30},
-		Yaku: []play.YakuID{play.YakuRiichi}, Dora: play.DoraCount{UraDora: 1}, UraIndicators: ids(t, 30),
+		Yaku: []play.YakuID{play.YakuRiichi}, Dora: play.DoraCount{UraDora: 1, NorthDora: 2}, UraIndicators: ids(t, 30),
 		HonbaBonus: 300, ScoreChanges: [tile.MaxSeats]int{0, -2300, 2300 + 1000, 0},
 	}
 	farther := play.WinResult{
@@ -84,7 +84,7 @@ func TestRoundEndPayload_WhenARonHasTwoWins_ShouldGiveTheCloserWinnerTheHonbaAnd
 		{"closer honba", field(t, first, wire.KeyHonbaBonus), wire.Int(3)},
 		{"closer sticks", field(t, first, wire.KeyRiichiCollected), wire.Int(1)},
 		{"closer points", field(t, handResult(t, first), wire.KeyPoints), wire.Int(20)},
-		{"closer yaku", field(t, handResult(t, first), wire.KeyYaku), wire.Array{yakuEntry(1, 1, 0), yakuEntry(122, 1, 0)}},
+		{"closer yaku", field(t, handResult(t, first), wire.KeyYaku), wire.Array{yakuEntry(1, 1, 0), yakuEntry(122, 1, 0), yakuEntry(123, 2, 0)}},
 		{"farther honba", field(t, second, wire.KeyHonbaBonus), wire.Int(0)},
 		{"farther sticks", field(t, second, wire.KeyRiichiCollected), wire.Int(0)},
 		{"farther open yaku", field(t, handResult(t, second), wire.KeyYaku), wire.Array{yakuEntry(36, 2, 0), yakuEntry(15, 1, 0)}},

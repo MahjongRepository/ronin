@@ -436,11 +436,10 @@ func (RinshanWithoutKanError) Error() string {
 	return "a rinshan win needs a kan among the melds or a North set aside"
 }
 
-// IppatsuWithRinshanError reports ippatsu on a rinshan win: the kan ends the ippatsu.
 type IppatsuWithRinshanError struct{}
 
 func (IppatsuWithRinshanError) Error() string {
-	return "ippatsu cannot come with a rinshan win, as the kan ends it"
+	return "ippatsu cannot come with a rinshan win, as the kan or the North set aside ends it"
 }
 
 // FirstTurnWithMeldError reports a first-turn win after a call or a kan.

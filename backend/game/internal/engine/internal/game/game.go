@@ -434,6 +434,8 @@ func (g *Game) turnAction(seat tile.Seat, action play.Action) (round.Transition,
 		return g.round.Kyuushu(seat)
 	case play.ActionKan:
 		return g.round.DeclareKan(seat, kan, id)
+	case play.ActionNuki:
+		return g.round.DeclareNuki(seat, id)
 	case play.ActionRon, play.ActionPass, play.ActionPon, play.ActionChi:
 	}
 
@@ -517,6 +519,7 @@ func (g Game) SeatView(seat tile.Seat) play.SeatView {
 			ClosedTiles: len(g.round.Hand(player)),
 			River:       g.round.River(player),
 			Melds:       g.round.Melds(player),
+			Norths:      g.round.Norths(player),
 			Riichi:      g.round.Riichi(player),
 			Pao:         g.round.Pao(player),
 		}

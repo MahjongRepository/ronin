@@ -198,7 +198,7 @@ func cloneEvent(event play.Event) play.Event {
 		e.Result = record.CloneResult(e.Result)
 		return e
 	case play.GameStarted, play.RoundStarted, play.Drew, play.DrewNotice, play.Discarded, play.RiichiDeposited,
-		play.FuritenChanged, play.PaoAssigned, play.DoraRevealed, play.GameEnded:
+		play.FuritenChanged, play.NukiDeclared, play.PaoAssigned, play.DoraRevealed, play.GameEnded:
 	}
 
 	return event

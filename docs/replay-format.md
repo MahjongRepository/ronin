@@ -56,6 +56,11 @@ assignments, pinned together by `backend/game/internal/wire/testdata/replay-form
 * A kan's meld event comes before the chankan decision, so a robbed kan is the meld event ahead of the
   ron that robs it, and no round end names `ROBBED_KAN`.
 * `PAO_ASSIGNED` (event 14) follows the call that makes a seat liable.
+* A nuki (event 15, sanma only) names the `SEAT` and the `TILE_ID` of the North it sets aside. It comes before the ron
+  decision, as a kan does: a robbed nuki is this event ahead of the ron's round end, with no replacement draw between them. With
+  four kans by two seats on the table the round end is the abortive draw, again with no draw.
+* Yaku id 123 in a hand's `YAKU` is the North dora, one han per North set aside. The han an indicator adds to those Norths
+  are counted under the dora (120) and ura dora (122).
 * A standing's `FINAL_SCORE` is the uma/oka-adjusted result in whole tenths of a point, unrounded.
 * A standing's `PLACE` counts from 1, and tied seats share it under a ruleset that splits ties. It is
   optional: without it the standings rank by their order.

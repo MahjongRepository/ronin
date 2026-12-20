@@ -188,6 +188,8 @@ func (r *rewriter) add(record wire.Map) (FailureKind, error) {
 		err = r.drew(record)
 	case wire.EventMeld:
 		return FailureInconsistent, r.called(record)
+	case wire.EventNuki:
+		return FailureShape, errUnknownEvent
 	case wire.EventRoundEnd:
 		return FailureInconsistent, r.roundEnded(record)
 	case wire.EventGameEnd:

@@ -41,9 +41,6 @@ type Emitted struct {
 	Event Event
 }
 
-// Event is one fact of a game: GameStarted, RoundStarted, Drew, DrewNotice, Discarded,
-// RiichiDeposited, FuritenChanged, Called, PaoAssigned, DoraRevealed, RoundEnded or GameEnded.
-//
 //sumtype:decl
 type Event interface {
 	isEvent()
@@ -114,6 +111,11 @@ type Called struct {
 	Meld MeldView
 }
 
+type NukiDeclared struct {
+	Seat tile.Seat
+	Tile tile.TileID
+}
+
 // PaoAssigned reports that Liable fed the call just made that completes Seat's third dragon or
 // fourth wind set, so pays for its yakuman. Seen by all.
 type PaoAssigned struct {
@@ -147,6 +149,7 @@ func (Discarded) isEvent()       {}
 func (RiichiDeposited) isEvent() {}
 func (FuritenChanged) isEvent()  {}
 func (Called) isEvent()          {}
+func (NukiDeclared) isEvent()    {}
 func (PaoAssigned) isEvent()     {}
 func (DoraRevealed) isEvent()    {}
 func (RoundEnded) isEvent()      {}

@@ -98,6 +98,10 @@ func (r *Round) passCall(prompt CallPrompt, points *Points) Transition {
 		return playing(r.standKan(prompt.from, kind.Value))
 	}
 
+	if prompt.source == play.SourceNuki {
+		return r.standNuki(prompt.from, nil)
+	}
+
 	events, result := r.passRonWindow(nil, points)
 	if result != nil {
 		return ended(events, result)
@@ -121,14 +125,14 @@ func (r *Round) passCall(prompt CallPrompt, points *Points) Transition {
 	return playing(events)
 }
 
-func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
+func (r *Round) ronCallers(from tile.Seat, id tile.TileID, source play.CallSource) []tile.Seat {
 	var callers []tile.Seat
 	for seat := range r.table().Seats() {
 		if seat == from {
 			continue
 		}
 
-		switch r.ronOutcome(seat, id) {
+		switch r.ronOutcome(seat, id, source) {
 		case offer.RonNotComplete:
 		case offer.RonMissed:
 			r.furiten[seat.Index()] = r.furiten[seat.Index()].MissRon(r.InRiichi(seat))
@@ -137,6 +141,11 @@ func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
 		}
 	}
 
+	return callers
+}
+
+func (r *Round) openCallPrompt(from tile.Seat, id tile.TileID) bool {
+	callers := r.ronCallers(from, id, play.SourceDiscard)
 	var meldOffers [tile.MaxSeats][]play.Action
 	anyMeld := false
 	kans := offer.KansBySeat(r.meldsBySeat())
@@ -266,8 +275,8 @@ func (r *Round) call(seat tile.Seat, call play.MeldCall, from tile.Seat, id tile
 	return meld, pao
 }
 
-func (r *Round) ronOutcome(seat tile.Seat, id tile.TileID) offer.RonOutcome {
-	win := offer.RonWin(play.SourceDiscard, r.LiveTiles())
+func (r *Round) ronOutcome(seat tile.Seat, id tile.TileID, source play.CallSource) offer.RonOutcome {
+	win := offer.RonWin(source, r.LiveTiles())
 	return offer.DiscardRon(r.ronCandidate(seat), id, r.situation(seat, win), r.ruleset)
 }
 

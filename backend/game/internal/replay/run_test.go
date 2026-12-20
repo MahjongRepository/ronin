@@ -10,6 +10,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/replay"
+	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
 func TestRun_WhenReplayingTheRecordsOfEachReferenceGame_ShouldRecordTheSameReplayAndEndInTheSameGame(t *testing.T) {
@@ -43,9 +44,25 @@ func TestRun_WhenReplayingTheRecordsOfEachReferenceGame_ShouldRecordTheSameRepla
 	}
 }
 
-func TestRun_WhenReplayingASeededSanmaGame_ShouldRecordTheSameReplayUnderItsRuleset(t *testing.T) {
-	seed := engine.Seed{0x53, 1}
+func endsARoundByARobbedNuki(records []wire.Map) bool {
+	for i, record := range records[:len(records)-1] {
+		event, _ := record.Int(wire.KeyEventType)
+		next, _ := records[i+1].Int(wire.KeyEventType)
+		result, _ := records[i+1].Int(wire.KeyResultType)
+		if event == int(wire.EventNuki) && next == int(wire.EventRoundEnd) && result == int(wire.ResultRon) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func TestRun_WhenReplayingASanmaGameWithARobbedNuki_ShouldRecordTheSameReplayUnderItsRuleset(t *testing.T) {
+	seed := engine.Seed{0x53, 4}
 	records := recordSteps(t, seed, playSanmaGame(t, seed))
+	if !endsARoundByARobbedNuki(records) {
+		t.Fatal("no nuki of the seeded game is robbed")
+	}
 
 	loaded := loadRecords(t, records)
 	if loaded.Ruleset != play.RulesetSanma {

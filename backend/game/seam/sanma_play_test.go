@@ -17,20 +17,25 @@ const (
 )
 
 type sanmaDrawCounter struct {
-	draws, rinshanDraws           int
-	exhausted, exhaustedAfterKans int
+	draws, kans, norths                      int
+	exhaustedAfterKans, exhaustedAfterNorths int
 }
 
 func (c *sanmaDrawCounter) record(emitted play.Emitted) error {
 	if _, started := emitted.Event.(play.RoundStarted); started {
-		c.draws, c.rinshanDraws = 0, 0
+		c.draws, c.kans, c.norths = 0, 0, 0
 	}
 
-	if drew, ok := emitted.Event.(play.Drew); ok {
+	if _, drew := emitted.Event.(play.Drew); drew {
 		c.draws++
-		if drew.Rinshan {
-			c.rinshanDraws++
-		}
+	}
+
+	if called, ok := emitted.Event.(play.Called); ok && called.Meld.Kind != play.MeldPon {
+		c.kans++
+	}
+
+	if _, declared := emitted.Event.(play.NukiDeclared); declared {
+		c.norths++
 	}
 
 	ended, ok := emitted.Event.(play.RoundEnded)
@@ -42,9 +47,12 @@ func (c *sanmaDrawCounter) record(emitted play.Emitted) error {
 		return nil
 	}
 
-	c.exhausted++
-	if c.rinshanDraws > 0 {
+	if c.kans > 0 {
 		c.exhaustedAfterKans++
+	}
+
+	if c.norths > 0 {
+		c.exhaustedAfterNorths++
 	}
 
 	if c.draws != drawsToASanmaExhaustiveEnd {
@@ -80,13 +88,13 @@ func TestSanmaGames_WhenPlayedByAFixedPolicy_ShouldKeepEveryInvariantAndExhaustA
 		}
 	})
 
-	exhausted, exhaustedAfterKans := 0, 0
+	exhaustedAfterKans, exhaustedAfterNorths := 0, 0
 	for _, c := range counters {
-		exhausted += c.exhausted
 		exhaustedAfterKans += c.exhaustedAfterKans
+		exhaustedAfterNorths += c.exhaustedAfterNorths
 	}
 
-	if exhausted == exhaustedAfterKans || exhaustedAfterKans == 0 {
-		t.Errorf("%d hands were exhausted, %d of them after a kan; want some with and some without", exhausted, exhaustedAfterKans)
+	if exhaustedAfterKans == 0 || exhaustedAfterNorths == 0 {
+		t.Errorf("%d hands were exhausted after a kan and %d after a nuki, want some of each", exhaustedAfterKans, exhaustedAfterNorths)
 	}
 }

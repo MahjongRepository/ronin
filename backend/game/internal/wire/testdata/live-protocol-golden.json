@@ -736,7 +736,8 @@
     "PENDING_GAME_TIMEOUT": 118,
     "SEAT_CONTROL_REASON": 119,
     "PAYS_HONBA": 120,
-    "GAME_MODE": 121
+    "GAME_MODE": 121,
+    "NUKI_TILES": 122
   },
   "characters": {
     "1": {

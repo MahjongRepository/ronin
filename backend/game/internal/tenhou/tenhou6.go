@@ -109,6 +109,8 @@ func (c *jsonConverter) convert(event wire.Map) {
 		c.discarded(event)
 	case wire.EventMeld:
 		c.called(event)
+	case wire.EventNuki:
+		c.r.fail(ErrThreePlayer)
 	case wire.EventDoraRevealed:
 		c.round.dora = append(c.round.dora, c.code(c.r.tileID(event, wire.KeyTileID)))
 	case wire.EventRoundEnd:

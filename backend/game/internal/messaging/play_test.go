@@ -56,8 +56,8 @@ func (s *shapedGame) record(event play.Emitted) {
 		return
 	case play.DrewNotice, play.FuritenChanged:
 		return
-	case play.Discarded, play.RiichiDeposited, play.Called, play.PaoAssigned, play.DoraRevealed, play.RoundEnded,
-		play.GameEnded:
+	case play.Discarded, play.RiichiDeposited, play.Called, play.NukiDeclared, play.PaoAssigned, play.DoraRevealed,
+		play.RoundEnded, play.GameEnded:
 	}
 
 	s.replay.flushDeal()
