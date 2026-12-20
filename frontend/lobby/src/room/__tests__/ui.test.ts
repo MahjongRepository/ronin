@@ -1,7 +1,7 @@
 import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
-import { FOUR_PLAYER, type GameMode, SANMA } from "@/game-modes";
+import { FOUR_PLAYER } from "@/game-modes";
 import { formatList, t } from "@/i18n";
 import { withFocus } from "@/room/focus";
 import {
@@ -44,7 +44,6 @@ function handlersFor(
 function mountDrawn(
     state: RoomState,
     session: SocketSession | null = null,
-    mode: GameMode = FOUR_PLAYER,
 ): { container: HTMLElement; draw: () => void } {
     const container = document.createElement("div");
     const mountKey = Symbol("test mount");
@@ -54,7 +53,7 @@ function mountDrawn(
             actions,
             chatMaxLength: 1000,
             container,
-            mode,
+            mode: FOUR_PLAYER,
             mountKey,
             roomName: ROOM_NAME,
             roomUrl: ROOM_URL,
@@ -857,16 +856,6 @@ describe("renderRoom bot seats", () => {
             t("room.seat.hard_bot"),
         ]);
         expect(guestView.querySelectorAll(".room-player-list button")).toHaveLength(0);
-    });
-
-    test("offers the owner of a sanma table medium bots but never hard ones", () => {
-        const owner = seatedState();
-        owner.botsAvailable = { hard: 3, medium: 3 };
-
-        expect(pickButtonStates(mountDrawn(owner, null, SANMA).container)).toEqual([
-            [t("room.seat.pick_tsumogiri"), false],
-            [`${t("room.seat.pick_medium")} ${t("room.seat.free_count", { free: 3 })}`, false],
-        ]);
     });
 });
 

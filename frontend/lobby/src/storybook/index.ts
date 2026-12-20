@@ -318,16 +318,6 @@ function storybookTemplate(): TemplateResult {
                     </div>
                 </div>
             </div>
-            <p class="lobby-muted storybook-caption">An open seat of a sanma table, with no hard bot.</p>
-            <div class="room-player-list">
-                <div class="room-player-item open">
-                    <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
-                    <div class="room-seat-picks">
-                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Tsumogiri</span></button>
-                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium</span><span class="room-seat-pick-free">2 free</span></button>
-                    </div>
-                </div>
-            </div>
             <p class="lobby-muted storybook-caption">The host's kick, asking to confirm (<code>.room-kick-confirm</code>).</p>
             <ul class="room-player-list">
                 <li class="room-player-item">

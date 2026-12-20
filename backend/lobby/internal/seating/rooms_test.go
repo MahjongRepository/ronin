@@ -77,9 +77,9 @@ func standByMedium(t *testing.T, lobby *lobbytest.Lobby, apiKey string) *websock
 	return bot
 }
 
-func standByMediumSanma(t *testing.T, lobby *lobbytest.Lobby, name string) *websocket.Conn {
+func standBySanma(t *testing.T, lobby *lobbytest.Lobby, name, level string) *websocket.Conn {
 	t.Helper()
-	bot := standbyAs(t, lobby, lobby.CreateBot(t, name), "medium&mode=sanma")
+	bot := standbyAs(t, lobby, lobby.CreateBot(t, name), level+"&mode=sanma")
 	want := map[string]any{"type": "standby_joined", "mode": "sanma"}
 	if diff := cmp.Diff(want, lobbytest.ReadJSON(t, bot)); diff != "" {
 		t.Fatalf("sanma bot standby (-want +got):\n%s", diff)
@@ -440,21 +440,21 @@ func TestSanmaRoom_WhenBotsOfBothModesStandBy_ShouldCountAndClaimOnlySanmaBots(t
 	gameServer := newFakeGameServer()
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	standByMedium(t, lobby, lobby.CreateBot(t, "ai-four-a"))
-	standByMedium(t, lobby, lobby.CreateBot(t, "ai-four-b"))
-	first := standByMediumSanma(t, lobby, "ai-sanma-a")
+	lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, "ai-four-b"), "hard"))
+	first := standBySanma(t, lobby, "ai-sanma-medium", "medium")
 	alice := signedIn(t, lobby, "alice")
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
 
 	pickBot(t, owner, 1, "medium")
-	pickBot(t, owner, 2, "medium")
+	pickBot(t, owner, 2, "hard")
 	start := map[string]any{"type": "start_game"}
 	send(t, owner, start)
 	if diff := cmp.Diff(refusal("bots_unavailable"), readMessageOfType(t, owner, "error")); diff != "" {
 		t.Errorf("start with one sanma bot idle (-want +got):\n%s", diff)
 	}
 
-	second := standByMediumSanma(t, lobby, "ai-sanma-b")
-	want := map[string]any{"type": "bots_available", "bots_available": map[string]any{"medium": float64(2), "hard": float64(0)}}
+	second := standBySanma(t, lobby, "ai-sanma-hard", "hard")
+	want := map[string]any{"type": "bots_available", "bots_available": map[string]any{"medium": float64(1), "hard": float64(1)}}
 	if diff := cmp.Diff(want, readMessageOfType(t, owner, "bots_available")); diff != "" {
 		t.Errorf("sanma room's free bots (-want +got):\n%s", diff)
 	}
@@ -471,7 +471,7 @@ func TestSanmaRoom_WhenBotsOfBothModesStandBy_ShouldCountAndClaimOnlySanmaBots(t
 	if game.Mode != "sanma" || len(game.Players) != 3 || game.NumAIPlayers != 0 {
 		t.Errorf("created mode %q with %d players and %d AI seats, want sanma with 3 and 0", game.Mode, len(game.Players), game.NumAIPlayers)
 	}
-	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 2}); len(idle) != 2 {
+	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1, seating.BotHard: 1}); len(idle) != 2 {
 		t.Errorf("%d four-player bots idle after the sanma start, want 2", len(idle))
 	}
 }

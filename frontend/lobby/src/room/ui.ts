@@ -2,7 +2,7 @@ import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 import { keyed } from "lit-html/directives/keyed.js";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
-import { type BotLevel, FOUR_PLAYER, type GameMode } from "@/game-modes";
+import { BOT_LEVELS, type BotLevel, FOUR_PLAYER, type GameMode } from "@/game-modes";
 import { type MessageKey, formatList, t } from "@/i18n";
 import { modeBadgeTemplate } from "@/mode-badge";
 import { OCCUPANCY } from "@/occupancy-errors";
@@ -241,16 +241,15 @@ function playerRowTemplate(
     `;
 }
 
-function openSeatNameTemplate(): TemplateResult {
-    return html`<span class="room-player-name">${t("room.seat.open")}</span>`;
-}
-
-function openSeatRowTemplate(seat: number, controls: TemplateResult | null): TemplateResult {
+function openSeatRowTemplate(
+    seat: number,
+    controls: TemplateResult | typeof nothing,
+): TemplateResult {
     const label = t("room.seat.open");
     return html`
         <li class="room-player-item open" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark open" role="img" title=${label} aria-label=${label}></span>
-            ${controls ?? openSeatNameTemplate()}
+            ${controls === nothing ? html`<span class="room-player-name">${label}</span>` : controls}
         </li>
     `;
 }
@@ -265,26 +264,20 @@ interface SeatChoice {
     pick: SeatPick;
 }
 
-function seatChoices(state: RoomState, mode: GameMode): SeatChoice[] {
+function seatChoices(state: RoomState): SeatChoice[] {
     return [
         { available: true, freeLabel: null, pick: TSUMOGIRI },
-        ...mode.standbyBotLevels.map((level) => {
+        ...BOT_LEVELS.map((level) => {
             const free = countFreeBots(state, level);
             return { available: free > 0, freeLabel: freeBotsLabel(free), pick: level };
         }),
     ];
 }
 
-function uncountedSeatChoices(mode: GameMode): SeatChoice[] {
-    return [
-        { available: false, freeLabel: null, pick: TSUMOGIRI },
-        ...mode.standbyBotLevels.map((level) => ({
-            available: false,
-            freeLabel: "\u00a0",
-            pick: level,
-        })),
-    ];
-}
+const UNCOUNTED_SEAT_CHOICES: readonly SeatChoice[] = [
+    { available: false, freeLabel: null, pick: TSUMOGIRI },
+    ...BOT_LEVELS.map((level) => ({ available: false, freeLabel: "\u00a0", pick: level })),
+];
 
 function seatChoicesTemplate(
     choices: readonly SeatChoice[],
@@ -366,7 +359,7 @@ function pendingSeatsTemplate(mode: GameMode): TemplateResult {
 }
 
 function previewSeatsTemplate({ playerName }: RoomPreview, mode: GameMode): TemplateResult {
-    const choices = seatChoicesTemplate(uncountedSeatChoices(mode), false, () => {});
+    const choices = seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {});
     return html`
         <ul class="room-player-list" aria-busy="true">
             <li class="room-player-item me">
@@ -406,10 +399,10 @@ function playerListTemplate(page: RoomPage): TemplateResult {
         return openSeatRowTemplate(
             seat,
             offered
-                ? seatChoicesTemplate(seatChoices(state, mode), enabled, (choice) =>
+                ? seatChoicesTemplate(seatChoices(state), enabled, (choice) =>
                       actions.handlePickSeat(seat, choice),
                   )
-                : null,
+                : nothing,
         );
     }
     return html`<ul class="room-player-list" tabindex="-1">${state.players.map(rowTemplate)}</ul>`;

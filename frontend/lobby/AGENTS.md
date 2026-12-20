@@ -169,8 +169,8 @@ user sees lobby, loader, board.
 
 ## Conventions
 
-* What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, standby
-  bot levels, names, stored type, the value a room request sends); a view never asks which mode it is. Only a mode with a
+* What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,
+  stored type, the value a room request sends); a view never asks which mode it is. Only a mode with a
   `badgeKey` is marked (`mode-badge.ts`), so four-player tables and games carry no badge.
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
   or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the

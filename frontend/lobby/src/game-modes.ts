@@ -10,7 +10,6 @@ interface GameModeShape {
     readonly labelKey: MessageKey;
     readonly roomMode: string | undefined;
     readonly seatCount: number;
-    readonly standbyBotLevels: readonly BotLevel[];
 }
 
 export const FOUR_PLAYER = {
@@ -19,7 +18,6 @@ export const FOUR_PLAYER = {
     labelKey: "game_type.hanchan",
     roomMode: undefined,
     seatCount: 4,
-    standbyBotLevels: BOT_LEVELS,
 } as const satisfies GameModeShape;
 
 export const SANMA = {
@@ -28,7 +26,6 @@ export const SANMA = {
     labelKey: "game_type.sanma_hanchan",
     roomMode: "sanma",
     seatCount: 3,
-    standbyBotLevels: ["medium"],
 } as const satisfies GameModeShape;
 
 export const GAME_MODES = [FOUR_PLAYER, SANMA] as const;
