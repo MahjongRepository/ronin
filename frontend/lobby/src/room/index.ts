@@ -3,6 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { t } from "@/i18n";
 import { makeInertOutside } from "@/inert-outside";
 import { takeCreatedRoom } from "@/room/created-room";
+import { withFocus } from "@/room/focus";
 import {
     type Navigate,
     buildActionCallbacks,
@@ -58,7 +59,11 @@ function showRoomFrame(
     state.pageError = pageError;
     function draw(): void {
         renderRoom({
-            actions: buildActionCallbacks(state, { navigate, render: draw, session: null, timers }),
+            actions: withFocus(
+                host,
+                state,
+                buildActionCallbacks(state, { navigate, render: draw, session: null, timers }),
+            ),
             chatMaxLength: 0,
             container: host,
             mountKey,
@@ -101,12 +106,16 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
     });
     const handlers = buildMessageHandlers(state, draw, session, timers);
     const page = {
-        actions: buildActionCallbacks(state, {
-            navigate: deps.navigate,
-            render: draw,
-            session,
-            timers,
-        }),
+        actions: withFocus(
+            host,
+            state,
+            buildActionCallbacks(state, {
+                navigate: deps.navigate,
+                render: draw,
+                session,
+                timers,
+            }),
+        ),
         chatMaxLength: config.chatMaxLength,
         container: host,
         mountKey: deps.mountKey,

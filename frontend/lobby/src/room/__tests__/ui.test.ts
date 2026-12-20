@@ -2,6 +2,7 @@ import { type MockInstance, afterEach, describe, expect, onTestFinished, test, v
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
 import { formatList, t } from "@/i18n";
+import { withFocus } from "@/room/focus";
 import {
     buildActionCallbacks,
     buildMessageHandlers,
@@ -57,12 +58,16 @@ function mountDrawn(
             state,
         });
     }
-    const actions = buildActionCallbacks(state, {
-        navigate: () => {},
-        render: draw,
-        session,
-        timers: createRoomTimers(),
-    });
+    const actions = withFocus(
+        container,
+        state,
+        buildActionCallbacks(state, {
+            navigate: () => {},
+            render: draw,
+            session,
+            timers: createRoomTimers(),
+        }),
+    );
     draw();
     return { container, draw };
 }

@@ -1,8 +1,29 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { loadLimits, startGuestSession, submitCredentials } from "@/auth/handlers";
-import { type AuthFields, type AuthPage, createAuthState } from "@/auth/state";
-import { clearPasswordsAndFocusErrorField, focusUsername, renderAuth } from "@/auth/ui";
+import {
+    AUTH_FIELD,
+    type AuthFields,
+    type AuthPage,
+    type AuthState,
+    createAuthState,
+    errorField,
+} from "@/auth/state";
+import { renderAuth } from "@/auth/ui";
+
+function focusUsername(host: HTMLElement): void {
+    host.querySelector<HTMLInputElement>(`#${AUTH_FIELD.USERNAME}`)?.focus();
+}
+
+function clearPasswordsAndFocusErrorField(host: HTMLElement, state: AuthState): void {
+    for (const input of host.querySelectorAll<HTMLInputElement>("input[type=password]")) {
+        input.value = "";
+    }
+    const field = errorField(state);
+    if (field !== null) {
+        host.querySelector<HTMLInputElement>(`#${field}`)?.focus();
+    }
+}
 
 function mountAuthView(
     host: HTMLElement,

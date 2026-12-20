@@ -266,17 +266,3 @@ export function renderAuth(host: HTMLElement, state: AuthState, actions: AuthAct
         state.page === "login" ? loginTemplate(state, actions) : registerTemplate(state, actions);
     render(template, host);
 }
-
-export function focusUsername(host: HTMLElement): void {
-    host.querySelector<HTMLInputElement>(`#${AUTH_FIELD.USERNAME}`)?.focus();
-}
-
-export function clearPasswordsAndFocusErrorField(host: HTMLElement, state: AuthState): void {
-    for (const input of host.querySelectorAll<HTMLInputElement>("input[type=password]")) {
-        input.value = "";
-    }
-    const field = errorField(state);
-    if (field !== null) {
-        host.querySelector<HTMLInputElement>(`#${field}`)?.focus();
-    }
-}

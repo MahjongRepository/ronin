@@ -5,6 +5,7 @@ import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/cha
 import { type MessageKey, formatList, t } from "@/i18n";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { describeRoomError } from "@/room/errors";
+import { type RoomActions } from "@/room/focus";
 import { type ActionCallbacks } from "@/room/handlers";
 import {
     BOT_LEVELS,
@@ -75,7 +76,7 @@ const WIDE_TABS: readonly RoomTab[] = ["players", "settings"];
 const NARROW_TABS: readonly RoomTab[] = ["players", "chat", "settings"];
 
 interface RoomPage {
-    actions: ActionCallbacks;
+    actions: RoomActions;
     chatMaxLength: number;
     container: HTMLElement;
     mountKey: symbol;
@@ -367,31 +368,6 @@ function previewSeatsTemplate({ playerName }: RoomPreview): TemplateResult {
     `;
 }
 
-function keepSeatFocus({ actions, container, state }: RoomPage): ActionCallbacks {
-    function refocus(act: () => void, replacement: string): void {
-        const focused = document.activeElement;
-        act();
-        if (focused?.isConnected === false) {
-            container.querySelector<HTMLElement>(replacement)?.focus();
-        }
-    }
-    return {
-        ...actions,
-        handleAskKick: (name) =>
-            refocus(() => actions.handleAskKick(name), ".room-kick-cancel-btn"),
-        handleCancelKick: () => {
-            const seat = state.players.findIndex(({ name }) => name === state.kickCandidate);
-            refocus(actions.handleCancelKick, `[data-seat="${seat}"] .room-kick-ask-btn`);
-        },
-        handleKickPlayer: (name) =>
-            refocus(() => actions.handleKickPlayer(name), ".room-player-list"),
-        handlePickSeat: (seat, pick) =>
-            refocus(() => actions.handlePickSeat(seat, pick), `[data-seat="${seat}"]`),
-        handleUnpickSeat: (seat) =>
-            refocus(() => actions.handleUnpickSeat(seat), `[data-seat="${seat}"]`),
-    };
-}
-
 function playerListTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
     if (state.players.length === 0) {
         return state.preview === null
@@ -521,16 +497,12 @@ function isHosting(state: RoomState): boolean {
     return state.isOwner || state.preview !== null;
 }
 
-function actionBarTemplate({ actions, container, state }: RoomPage): TemplateResult {
-    function openTableSettings(): void {
-        actions.handleSelectTab("settings");
-        container.querySelector<HTMLButtonElement>("#room-tab-settings")?.focus();
-    }
+function actionBarTemplate({ actions, state }: RoomPage): TemplateResult {
     const hint = describeAction(state);
     const summaryLink =
         getShownTab(state) === "settings"
             ? null
-            : { editable: isHosting(state), open: openTableSettings };
+            : { editable: isHosting(state), open: actions.handleOpenTableSettings };
     return html`
         <div class="room-action">
             ${tableSummaryTemplate(state.table, summaryLink)}
@@ -614,7 +586,7 @@ function viewsTemplate(page: RoomPage): TemplateResult {
     return html`
         <div class="room-views">
             <div class=${viewClass("players", shown === "players")} id="room-tabpanel-players" role="tabpanel" aria-labelledby="room-tab-players">
-                <div class="room-panel room-players-panel">${playerListTemplate(state, keepSeatFocus(page))}</div>
+                <div class="room-panel room-players-panel">${playerListTemplate(state, actions)}</div>
             </div>
             <div class=${viewClass("chat", isChatShown(state))} id="room-tabpanel-chat" role=${state.wide ? "region" : "tabpanel"} aria-label=${t("room.chat_title")}>
                 <div class="room-panel room-chat-panel">

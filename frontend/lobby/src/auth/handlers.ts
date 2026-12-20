@@ -2,10 +2,10 @@ import { clearAllGameSessions } from "@ronin/shared/session-storage";
 
 import { type ApiResult, apiGet, apiPost } from "@/api";
 import { fetchSession } from "@/app/session";
+import { describeAuthFailure } from "@/auth/errors";
 import {
     type AuthFields,
     type AuthState,
-    describeAuthFailure,
     parseAccountLimits,
     parseSignedInNext,
 } from "@/auth/state";

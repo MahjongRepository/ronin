@@ -15,6 +15,44 @@
                 "max-statements": "off",
                 "no-await-in-loop": "off"
             }
+        },
+        {
+            "files": ["src/**/ui.ts", "src/**/*-ui.ts"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^@/(api|lobby-socket)$|(^|/)handlers$",
+                                "allowTypeImports": true,
+                                "message": "A view module only builds templates: take the action as a callback."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": ["src/**/state.ts"],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "patterns": [
+                            {
+                                "regex": "^lit-html(/|$)|^@/lobby-socket$|(^|/)(handlers|ui|[^/]+-ui)$",
+                                "message": "A state module holds data and pure queries: no templates, sockets or handlers."
+                            },
+                            {
+                                "regex": "^@/i18n$",
+                                "allowTypeImports": true,
+                                "message": "A state module holds catalog keys: the view translates them."
+                            }
+                        ]
+                    }
+                ]
+            }
         }
     ],
     "ignorePatterns": ["public/**"]

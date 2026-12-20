@@ -5,8 +5,8 @@ to the chrome on the server-rendered pages (terms, privacy, error pages). `app/r
 list and the allowlist of links and URLs navigated in place; any other destination is a document
 navigation.
 
-* **Chrome** (`app/chrome.ts`): the one nav and footer of every page, whose logout
-  form posts the meta CSRF token current at submit, since `api.ts` rotates it in place.
+* **Chrome** (`app/chrome.ts`, its templates in `app/chrome-ui.ts`): the one nav and footer of every page, whose
+  logout form posts the meta CSRF token current at submit, since `api.ts` rotates it in place.
 * **Views** export `mount<Page>View(host, ...)` returning
   `{unmount, rerender}`: `unmount` closes sockets, listeners and timers and drops any fetch that
   settles after it (no socket, render or redirect after dispose); `rerender` redraws from state for
@@ -63,7 +63,7 @@ for the page: a newer connection of the same user took its place, so the page en
 reconnect, or two tabs would take the place from each other forever.
 
 The nav bar fits one row on a phone in every language; a new nav item folds like the existing ones
-(`app/chrome.ts`, `styles/lobby/_nav.scss`).
+(`app/chrome-ui.ts`, `styles/lobby/_nav.scss`).
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
@@ -168,9 +168,16 @@ user sees lobby, loader, board.
 
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
   or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the
-  `SocketSession` and the page's timers beside it), `ui.ts` (templates only, never the
-  socket), `index.ts` (wiring). A page without a socket needs no `handlers.ts`. The server is
-  authoritative: derive ready state, owner and start permission from its messages, don't keep a local copy.
+  `SocketSession` and the page's timers beside it), `ui.ts` (templates), `index.ts` (wiring). A page without a
+  socket needs no `handlers.ts`.
+* A `ui.ts` or `*-ui.ts` module is pure template construction plus one DOM edge per view: its `render<Page>`, which
+  draws into the host and may set `document.title` and scroll the chat to its latest line. Any other DOM work around a
+  render (moving focus, clearing a field) lives in the page's `index.ts` or a small adapter beside it (`room/focus.ts`).
+* The lint holds the layers (`no-restricted-imports` in `.oxlintrc.json`): a `ui.ts` or `*-ui.ts` takes only types from
+  `@/api`, `@/lobby-socket` and a `handlers` module; a `state.ts` takes only types from `@/i18n`, and nothing from
+  `lit-html`, `@/lobby-socket`, a `handlers` or a view module. What turns a server's error code into text or a catalog
+  key and reports an unknown one is the page's `errors.ts`.
+* The server is authoritative: derive ready state, owner and start permission from its messages, don't keep a local copy.
   The host's bot change shows at once but stays unconfirmed (`unconfirmedBots`) until the server's echo: it locks its
   seat and Start, since the server starts with the bots it holds, which must be the ones the host sees.
   An error names no request, so one that arrives while a bot change is unconfirmed unlocks nothing: the page rejoins,
