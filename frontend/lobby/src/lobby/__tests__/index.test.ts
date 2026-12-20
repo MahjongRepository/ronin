@@ -45,6 +45,36 @@ const LAST_TABLE: LastTable = {
     tsumogiri: 1,
 };
 
+function listedRoom(roomId: string): Record<string, unknown> {
+    return {
+        name: "Quiet Pond",
+        num_ai_players: 0,
+        player_count: 0,
+        players: [],
+        room_id: roomId,
+        table: LAST_TABLE.table,
+    };
+}
+
+class FeedWebSocket extends EventTarget {
+    static latest: FeedWebSocket | null = null;
+    close = vi.fn();
+
+    constructor() {
+        super();
+        FeedWebSocket.latest = this;
+    }
+
+    sendLists(roomId: string): void {
+        for (const message of [
+            { my_room: null, rooms: [listedRoom(roomId)], type: "rooms" },
+            { games: [], type: "games" },
+        ]) {
+            this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
+        }
+    }
+}
+
 beforeEach(async () => {
     lastTableStore.save(LAST_TABLE);
     vi.stubGlobal(
@@ -74,6 +104,7 @@ afterEach(() => {
     mounted?.unmount();
     mounted = null;
     showGames = null;
+    FeedWebSocket.latest = null;
     settleStart = null;
     document.body.replaceChildren();
     localStorage.clear();
@@ -176,6 +207,37 @@ describe("the bot shortcut", () => {
     });
 });
 
+describe("the lobby feed", () => {
+    it("takes its stale lists down for one Try again once it gives up, which brings the new lists", async () => {
+        const actual = await vi.importActual<typeof lobbyFeed>("@/lobby/lobby-feed");
+        vi.spyOn(lobbyFeed, "watchLobbyFeed").mockImplementation(actual.watchLobbyFeed);
+        vi.stubGlobal("WebSocket", FeedWebSocket);
+        mounted?.unmount();
+        vi.useFakeTimers();
+        mounted = mountLobbyView(host, new URL("http://lobby/"), {
+            navigate: vi.fn(),
+            seededSession: { user: { character: 1, isGuest: false, username: "dev" } },
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        FeedWebSocket.latest?.sendLists("room-1");
+        expect(host.querySelector('a[href="/rooms/room-1"]')).not.toBeNull();
+
+        for (let lost = 0; lost < 30; lost += 1) {
+            FeedWebSocket.latest?.dispatchEvent(new Event("close"));
+            vi.advanceTimersByTime(15_000);
+        }
+        const retries = host.querySelectorAll<HTMLButtonElement>("[role='alert'] button");
+        expect(retries).toHaveLength(1);
+        expect(host.querySelector('a[href="/rooms/room-1"]')).toBeNull();
+
+        retries[0]?.click();
+        FeedWebSocket.latest?.sendLists("room-2");
+
+        expect(host.querySelector("[role='alert']")).toBeNull();
+        expect(host.querySelector('a[href="/rooms/room-2"]')).not.toBeNull();
+    });
+});
+
 describe("the tables request", () => {
     it("offers one Try again when it fails, which shows the tables and attaches one feed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
@@ -187,16 +249,7 @@ describe("the tables request", () => {
                 Response.json({
                     lobby_ws_url: "ws://lobby",
                     my_room: null,
-                    rooms: [
-                        {
-                            name: "Quiet Pond",
-                            num_ai_players: 0,
-                            player_count: 0,
-                            players: [],
-                            room_id: "room-1",
-                            table: LAST_TABLE.table,
-                        },
-                    ],
+                    rooms: [listedRoom("room-1")],
                 }),
             );
         mounted = mountLobbyView(host, new URL("http://lobby/"), {

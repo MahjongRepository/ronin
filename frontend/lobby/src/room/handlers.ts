@@ -161,7 +161,7 @@ function scheduleReconnect(state: RoomState, render: RenderRoom, rejoin: () => v
         RECONNECT_MAX_DELAY_MS,
     );
     state.reconnectAttempts += 1;
-    state.reconnecting = true;
+    state.reconnecting = isSeated(state);
     state.connectionStatus = "connecting";
     state.joinRetryTimer = setTimeout(() => {
         state.joinRetryTimer = null;
@@ -180,7 +180,7 @@ function buildStatusHandler(
             state.startPending = false;
             state.unconfirmedBots.clear();
         }
-        if (status !== "connected" && isSeated(state) && state.joinRetryTimer === null) {
+        if (status !== "connected" && !hasEnded(state) && state.joinRetryTimer === null) {
             scheduleReconnect(state, render, rejoin);
             return;
         }
@@ -258,6 +258,7 @@ function buildMessageHandlers(
         const reconnected = state.reconnecting;
         state.reconnecting = false;
         state.reconnectAttempts = 0;
+        state.joinRetries = 0;
         state.preview = null;
         state.startPending = false;
         state.unconfirmedBots.clear();

@@ -56,7 +56,7 @@ interface Watching {
     readonly retry: () => void;
     readonly shown: string[][];
     readonly stop: () => void;
-    readonly unavailable: { count: number };
+    readonly unavailable: string[];
 }
 
 function startWatching(): Watching {
@@ -67,7 +67,7 @@ function startWatching(): Watching {
     const rooms: LobbyRooms[] = [];
     const playing: (boolean | null)[] = [];
     const maintenance: boolean[] = [];
-    const unavailable = { count: 0 };
+    const unavailable: string[] = [];
     const { retry, stop } = watchLobbyFeed("ws://test/ws/lobby", {
         showGames: (
             games: CurrentGame[],
@@ -81,7 +81,7 @@ function startWatching(): Watching {
             maintenance.push(inMaintenance);
         },
         showRooms: (listed) => rooms.push(listed),
-        showUnavailable: () => (unavailable.count += 1),
+        showUnavailable: (lists) => unavailable.push(lists),
     });
     return { bots, maintenance, playing, retry, rooms, shown, stop, unavailable };
 }
@@ -166,19 +166,20 @@ describe("watchLobbyFeed", () => {
         expect(shown).toEqual([["g1"]]);
     });
 
-    it("reports the feed unavailable once while its reconnects fail, and shows the games after a retry reconnects", () => {
+    it("reports the games unavailable while its reconnects fail, then every list once it gives up, and a retry after a stopped navigation shows the games", () => {
         const { retry, shown, stop, unavailable } = startWatching();
         let ws = FakeWebSocket.instances[0];
         for (let failures = 0; failures < 30; failures += 1) {
             ws = loseConnection(ws);
         }
-        const unavailableBeforeRetry = unavailable.count;
+        const unavailableBeforeRetry = [...unavailable];
 
+        window.dispatchEvent(new Event("beforeunload"));
         retry();
         FakeWebSocket.instances.at(-1)?.receive(gamesMessage("g1"));
         stop();
 
-        expect(unavailableBeforeRetry).toBe(1);
+        expect(unavailableBeforeRetry).toEqual(["games", "all"]);
         expect(shown).toEqual([["g1"]]);
     });
 
@@ -189,9 +190,9 @@ describe("watchLobbyFeed", () => {
         ws.receive(roomsMessage(null, "r1"));
 
         vi.advanceTimersByTime(14_000);
-        const unavailableBeforeDeadline = unavailable.count;
+        const unavailableBeforeDeadline = unavailable.length;
         vi.advanceTimersByTime(1000);
-        const unavailableAtDeadline = unavailable.count;
+        const unavailableAtDeadline = unavailable.length;
         ws.receive(gamesMessage("g1"));
         vi.advanceTimersByTime(60_000);
         stop();
@@ -199,6 +200,6 @@ describe("watchLobbyFeed", () => {
         expect([unavailableBeforeDeadline, unavailableAtDeadline]).toEqual([0, 1]);
         expect(rooms).toHaveLength(1);
         expect(shown).toEqual([["g1"]]);
-        expect(unavailable.count).toBe(1);
+        expect(unavailable).toEqual(["games"]);
     });
 });

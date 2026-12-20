@@ -57,19 +57,26 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
             },
             showRooms: (rooms) => {
                 state.rooms = rooms;
+                state.loadFailed = false;
                 context.render();
             },
-            showUnavailable: () => {
-                if (state.games === null) {
-                    state.gamesUnavailable = true;
-                    context.render();
+            showUnavailable: (lists) => {
+                if (lists === "all") {
+                    state.games = null;
+                    state.rooms = null;
                 }
+                state.gamesUnavailable = true;
+                state.loadFailed = state.rooms === null;
+                context.render();
             },
         });
     }
     void loadRoomsAndWatch();
     return {
         retry: () => {
+            if (stopped) {
+                return;
+            }
             state.gamesUnavailable = false;
             state.loadFailed = false;
             context.render();

@@ -92,8 +92,12 @@ function isFinished(state: TournamentState): boolean {
     return state.finishedAt !== null;
 }
 
+function hasEnded(state: TournamentState): boolean {
+    return state.handedOff || state.pageError !== null || isFinished(state);
+}
+
 function isOnline(state: TournamentState): boolean {
-    return state.joined && !state.handedOff && state.pageError === null && !isFinished(state);
+    return state.joined && !hasEnded(state);
 }
 
 function isLive(state: TournamentState): boolean {
@@ -175,6 +179,7 @@ export {
     TOURNAMENT_NOT_FOUND,
     TOURNAMENT_TABS,
     createTournamentState,
+    hasEnded,
     isConnectionLost,
     isFinished,
     isLive,

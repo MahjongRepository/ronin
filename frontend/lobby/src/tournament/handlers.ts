@@ -20,6 +20,7 @@ import {
     type TournamentConfigAnswer,
     type TournamentState,
     createTournamentState,
+    hasEnded,
     isFinished,
     isLive,
     isOnline,
@@ -107,7 +108,7 @@ function buildStatusHandler(
     rejoin: () => void,
 ): (status: SocketStatus) => void {
     return (status) => {
-        if (status !== "connected" && isOnline(state) && state.reconnectTimer === null) {
+        if (status !== "connected" && !hasEnded(state) && state.reconnectTimer === null) {
             scheduleReconnect(state, render, rejoin);
             return;
         }

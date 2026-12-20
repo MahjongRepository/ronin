@@ -7,7 +7,7 @@ import { type SocketStatus } from "@/lobby-socket";
 import type * as PageLifetimeModule from "@/page-lifetime";
 import { type PageLifetime } from "@/page-lifetime";
 import { handOverCreatedRoom } from "@/room/created-room";
-import { JOIN_RETRY_DELAY_MS } from "@/room/handlers";
+import { JOIN_RETRY_DELAY_MS, MAX_RECONNECT_ATTEMPTS } from "@/room/handlers";
 import { STANDARD_TABLE } from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
 
@@ -301,13 +301,33 @@ describe("mountRoomView", () => {
         expect(actionHint(host)).toBe("");
     });
 
-    test("shows the lost connection with a reload when the retried join fails", async () => {
+    test("connects again after the backoff when the first connection fails, and takes the seat as a first join", async () => {
+        const host = await openRoom();
+
+        capturedStatusHandler?.("error");
+        vi.advanceTimersByTime(999);
+        expect(mockConnect).toHaveBeenCalledTimes(1);
+        expect(readRoom(host)).toMatchObject({ actionHint: "Connecting…", chat: [] });
+        vi.advanceTimersByTime(1);
+        expect(mockConnect).toHaveBeenCalledTimes(2);
+        capturedStatusHandler?.("connected");
+        joinAsHost();
+
+        expect(readRoom(host)).toMatchObject({ actionHint: "", chat: ["You joined the table"] });
+    });
+
+    test("shows the lost connection with a reload once the reconnects of a retried join run out", async () => {
         const host = await openRoom();
         refuseWhileTheGameStarts();
         expect(host.querySelector(".lobby-alert")).toBeNull();
 
         vi.advanceTimersByTime(JOIN_RETRY_DELAY_MS);
         expect(mockConnect).toHaveBeenCalledTimes(2);
+        for (let attempt = 0; attempt < MAX_RECONNECT_ATTEMPTS; attempt += 1) {
+            capturedStatusHandler?.("error");
+            vi.runOnlyPendingTimers();
+        }
+        expect(host.querySelector(".lobby-alert")).toBeNull();
         capturedStatusHandler?.("error");
 
         expect(alertText(host)).toContain("The connection to the table was lost.");

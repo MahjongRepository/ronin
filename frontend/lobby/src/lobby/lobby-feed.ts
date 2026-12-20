@@ -20,7 +20,7 @@ export interface LobbyFeedListeners {
         maintenance: boolean,
     ) => void;
     readonly showRooms: (rooms: LobbyRooms) => void;
-    readonly showUnavailable: () => void;
+    readonly showUnavailable: (lists: "all" | "games") => void;
 }
 
 export interface LobbyFeedWatch {
@@ -53,10 +53,12 @@ class LobbyFeed {
     private attempts = 0;
     private released = false;
     private timer: ReturnType<typeof setTimeout> | null = null;
+    private readonly listeners: LobbyFeedListeners;
     private readonly socket: LobbySocket;
     private readonly url: string;
 
     constructor(url: string, listeners: LobbyFeedListeners) {
+        this.listeners = listeners;
         this.url = url;
         this.socket = new LobbySocket(
             (message) => readFeedMessage(message, listeners),
@@ -66,6 +68,7 @@ class LobbyFeed {
 
     connect(): void {
         this.cancelReconnect();
+        this.attempts = 0;
         this.released = false;
         this.socket.connect(this.url);
     }
@@ -78,7 +81,6 @@ class LobbyFeed {
 
     reconnectOnResume(): void {
         if (!this.released) {
-            this.attempts = 0;
             this.connect();
         }
     }
@@ -92,7 +94,11 @@ class LobbyFeed {
     }
 
     private scheduleReconnect(): void {
-        if (this.released || this.timer !== null || this.attempts >= MAX_RECONNECT_ATTEMPTS) {
+        if (this.released || this.timer !== null) {
+            return;
+        }
+        if (this.attempts >= MAX_RECONNECT_ATTEMPTS) {
+            this.listeners.showUnavailable("all");
             return;
         }
         const delay = Math.min(
@@ -130,7 +136,7 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
         }
         firstGamesDeadline = setTimeout(() => {
             firstGamesDeadline = null;
-            listeners.showUnavailable();
+            listeners.showUnavailable("games");
         }, FIRST_GAMES_DEADLINE_MS);
     }
     const feed = new LobbyFeed(url, {
@@ -139,6 +145,10 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
             gamesShown = true;
             clearFirstGamesDeadline();
             listeners.showGames(games, botsAvailable, playing, maintenance);
+        },
+        showUnavailable: (lists) => {
+            gamesShown = false;
+            listeners.showUnavailable(lists);
         },
     });
     const unbindLifetime = bindToPageLifetime({
@@ -154,7 +164,7 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
     return {
         retry: () => {
             armFirstGamesDeadline();
-            feed.reconnectOnResume();
+            feed.connect();
         },
         stop: () => {
             clearFirstGamesDeadline();

@@ -22,9 +22,9 @@ navigation.
   grow only for real rows, and say they are unavailable, with Try again, once a first-games deadline passes
   without a games message. The deadline runs apart from the socket's opens, from the feed's start or an explicit
   retry until the first games message or stop; the feed keeps reconnecting meanwhile, and a late games message
-  still replaces the unavailable box. The feed starts once the tables request succeeds; a failed one shows the tables
-  as unavailable, with the one Try again in place of both lists, which repeats the request. An unknown list never
-  reads as empty.
+  still replaces the unavailable box. The feed starts once the tables request succeeds. A failed request, or a feed that
+  gave up reconnecting, shows the tables as unavailable, with the one Try again in place of both lists, which repeats
+  the request or reconnects the feed. An unknown list never reads as empty.
 * The first view of a page load and the chrome draw from the session the shell carries (`app/session.ts`,
   `readSessionSeed`); any later view asks the server, since the user may have changed it meanwhile, and the chrome
   follows every session the app loads. Concurrent session requests share one.
@@ -78,8 +78,8 @@ A page that holds a lobby socket binds it to `page-lifetime.ts`:
 * It releases it on `pagehide` and rejoins after a back-forward-cache restore, since Chromium keeps a
   cached page's socket open and answers the server's pings for it, so a user who navigates away would
   keep their seat.
-* It reconnects with backoff, and also at once through `bindToResume`, since a socket can die without
-  a close event while the page is in the background.
+* It reconnects with backoff, also before its first join, and also at once through `bindToResume`, since a
+  socket can die without a close event while the page is in the background.
 
 A page leaves for the game with `location.replace` (the bot shortcut aside, see Bot shortcut), and the room's Leave table goes to the lobby with
 an in-place navigation that replaces the history entry, so Back never restores a page whose rejoin
