@@ -27,9 +27,8 @@ export const FOUR_PLAYER: GameMode = {
     isExportableForReview: true,
     nameKey: null,
     placeCount: 4,
-    riichiStickPoints: 1000,
     seatCount: 4,
     setsNorthsAside: false,
-    storedGameTypes: ["hanchan", "tonpusen"],
+    storedGameTypes: { hanchan: "hanchan", tonpusen: "tonpusen" },
     tileKinds: TILE_KINDS,
 };

@@ -13,10 +13,9 @@ export const SANMA: GameMode = {
     isExportableForReview: false,
     nameKey: "game.type.sanma",
     placeCount: 3,
-    riichiStickPoints: 1000,
     seatCount: 3,
     setsNorthsAside: true,
-    storedGameTypes: ["sanma_hanchan"],
+    storedGameTypes: { hanchan: "sanma_hanchan" },
     tileKinds: FOUR_PLAYER.tileKinds.filter(
         (kind) => kind <= ONE_MAN_KIND || kind >= NINE_MAN_KIND,
     ),

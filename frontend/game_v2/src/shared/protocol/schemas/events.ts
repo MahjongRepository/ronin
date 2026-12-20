@@ -181,7 +181,7 @@ export const gameStartedSchema = z.pipe(
                     coversSeatsInOrder(raw[WIRE_KEY.PLAYERS], raw[WIRE_KEY.GAME_MODE].seatCount),
                 {
                     message:
-                        "the game start does not seat each of the four seats once, in seat order",
+                        "the game start does not seat every seat of its mode once, in seat order",
                 },
             ),
         ),
@@ -242,7 +242,7 @@ export const roundStartedSchema = z.pipe(
         })
         .check(
             z.refine((raw) => coversSeatsOfSomeMode(raw[WIRE_KEY.PLAYERS]), {
-                message: "the deal does not list each of the four seats once, in seat order",
+                message: "the deal does not list every seat of a game mode once, in seat order",
             }),
             z.refine(
                 (raw) =>
@@ -443,7 +443,7 @@ export const gameEndSchema = z.pipe(
                             (first, second) => first.seat - second.seat,
                         ),
                     ),
-                { message: "the standings do not rank each of the four seats once" },
+                { message: "the standings do not rank every seat of a game mode once" },
             ),
         ),
     z.transform((raw) => ({

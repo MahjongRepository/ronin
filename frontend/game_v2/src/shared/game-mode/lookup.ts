@@ -1,6 +1,6 @@
 import { FOUR_PLAYER } from "./four-player";
 import { SANMA } from "./sanma";
-import { type GameMode } from "./types";
+import { GAME_LENGTHS, type GameLength, type GameMode } from "./types";
 
 export const GAME_MODES: readonly GameMode[] = [FOUR_PLAYER, SANMA];
 
@@ -18,7 +18,13 @@ export function gameModeOf(wireValue: number | undefined): GameMode {
 
 export function gameModeOfStoredType(storedGameType: string): GameMode {
     return (
-        GAME_MODES.find(({ storedGameTypes }) => storedGameTypes.includes(storedGameType)) ??
-        FOUR_PLAYER
+        GAME_MODES.find(({ storedGameTypes }) =>
+            Object.values(storedGameTypes).includes(storedGameType),
+        ) ?? FOUR_PLAYER
     );
+}
+
+export function gameLengthOfStoredType(storedGameType: string): GameLength | null {
+    const { storedGameTypes } = gameModeOfStoredType(storedGameType);
+    return GAME_LENGTHS.find((length) => storedGameTypes[length] === storedGameType) ?? null;
 }

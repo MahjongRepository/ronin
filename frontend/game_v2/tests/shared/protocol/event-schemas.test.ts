@@ -76,12 +76,12 @@ describe("gameStartedSchema", () => {
 
         for (const p of [players.slice(0, 3), [players[1], players[0], ...players.slice(2)]]) {
             expect(() => gameStartedSchema.parse({ ...start, [WIRE_KEY.PLAYERS]: p })).toThrow(
-                "the game start does not seat each of the four seats once, in seat order",
+                "the game start does not seat every seat of its mode once, in seat order",
             );
         }
         expect(() =>
             roundStartedSchema.parse({ ...deal, [WIRE_KEY.PLAYERS]: views.slice(1) }),
-        ).toThrow("the deal does not list each of the four seats once, in seat order");
+        ).toThrow("the deal does not list every seat of a game mode once, in seat order");
     });
 });
 
@@ -303,6 +303,6 @@ describe("gameEndSchema", () => {
         ).toBe(1);
         expect(() =>
             gameEndSchema.parse({ ...wire, [WIRE_KEY.STANDINGS]: [1, 2, 3, 1].map(standing) }),
-        ).toThrow("rank each of the four seats once");
+        ).toThrow("rank every seat of a game mode once");
     });
 });
