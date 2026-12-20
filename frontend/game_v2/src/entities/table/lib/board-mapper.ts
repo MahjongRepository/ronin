@@ -11,15 +11,7 @@ import { type DiscardTile, type HandTile, meldTiles, tile136toString } from "@/e
 import { t } from "@/shared/i18n";
 import { SEAT_CONTROL_REASON, seatDistance } from "@/shared/protocol";
 
-const REQUIRED_PLAYERS = 4;
 const WALL_RUNNING_OUT_AT = 10;
-
-type SeatSlots = readonly [
-    PlayerState | undefined,
-    PlayerState | undefined,
-    PlayerState | undefined,
-    PlayerState | undefined,
-];
 
 const CONCEALED_TILE: HandTile = { show: "concealed" };
 
@@ -96,13 +88,6 @@ export function buildDiscardTiles(
     );
 }
 
-const EMPTY_PLAYER: BoardPlayerDisplay = {
-    discards: [],
-    drawnTile: undefined,
-    hand: [],
-    melds: [],
-};
-
 function isFaceUp(
     { revealedSeats }: Pick<TableState, "revealedSeats">,
     seat: number,
@@ -127,6 +112,12 @@ function mapPlayerDisplay(
         drawnTile,
         hand: baseTiles,
         melds: player.melds.map((meld) => meldTiles(meld, state.hasAkadora, state.mode)),
+        norths: state.mode.setsNorthsAside
+            ? player.norths.map((tileId) => ({
+                  face: tile136toString(tileId, state.hasAkadora),
+                  tileId,
+              }))
+            : undefined,
     };
 }
 
@@ -150,25 +141,17 @@ function awayWords(player: PlayerState): string | null {
     return null;
 }
 
-const EMPTY_NAMEPLATE: BoardNameplate = {
-    away: null,
-    isCurrent: false,
-    isDealer: false,
-    isRiichi: false,
-    name: "",
-    score: "",
-    scoreDiffs: { bottom: "", left: "", right: "", top: "" },
-    wind: "",
-    windName: "",
-};
-
-function mapNameplate(player: PlayerState, slots: SeatSlots, state: TableState): BoardNameplate {
+function mapNameplate(
+    player: PlayerState,
+    seated: readonly PlayerState[],
+    state: TableState,
+): BoardNameplate {
     function diffFrom(other: PlayerState | undefined): string {
         return other === undefined || other === player
             ? ""
             : formatScoreDiff(player.score, other.score);
     }
-    const [bottom, right, top, left] = slots;
+    const [bottom, right, top, left] = seated;
     const wind = seatDistance(state.dealerSeat, player.seat, state.mode);
     return {
         away: awayWords(player),
@@ -188,37 +171,29 @@ function mapNameplate(player: PlayerState, slots: SeatSlots, state: TableState):
     };
 }
 
-/** The players by board position: the perspective's seat at the bottom, then the next seats right, top, left. */
-function slotsFrom(players: readonly PlayerState[], bottomSeat: number): SeatSlots {
-    for (const p of players) {
-        if (p.seat < 0 || p.seat >= REQUIRED_PLAYERS) {
-            throw new Error(`Invalid seat ${p.seat}, expected 0–${REQUIRED_PLAYERS - 1}`);
+function playersFrom(
+    { mode, players }: Pick<TableState, "mode" | "players">,
+    bottomSeat: number,
+): readonly PlayerState[] {
+    return mode.screenSlotsByTurnDistance.map((_slot, turns) => {
+        const seat = (bottomSeat + turns) % mode.seatCount;
+        const player = players.find((candidate) => candidate.seat === seat);
+        if (player === undefined) {
+            throw new Error(`No player at seat ${seat} of ${mode.seatCount}`);
         }
-    }
-    function slotOf(position: number): PlayerState | undefined {
-        return players.find((p) => p.seat === (bottomSeat + position) % REQUIRED_PLAYERS);
-    }
-    return [slotOf(0), slotOf(1), slotOf(2), slotOf(3)];
+        return player;
+    });
 }
 
-/** The board as `perspective` sees the table, or null until the table seats four players. */
 function tableStateToDisplayState(
     state: TableState,
     perspective: BoardPerspective,
 ): BoardDisplayState | null {
-    if (state.players.length !== REQUIRED_PLAYERS) {
+    if (state.players.length !== state.mode.seatCount) {
         return null;
     }
 
-    const slots = slotsFrom(state.players, perspective.bottomSeat);
-    const [bottom, right, top, left] = slots;
-    function display(player: PlayerState | undefined): BoardPlayerDisplay {
-        return player ? mapPlayerDisplay(player, { perspective, state }) : EMPTY_PLAYER;
-    }
-    function nameplate(player: PlayerState | undefined): BoardNameplate {
-        return player ? mapNameplate(player, slots, state) : EMPTY_NAMEPLATE;
-    }
-
+    const seated = playersFrom(state, perspective.bottomSeat);
     return {
         center: {
             doraIndicators: state.doraIndicators.map((id) => tile136toString(id, state.hasAkadora)),
@@ -230,8 +205,8 @@ function tableStateToDisplayState(
         },
         motionContext: JSON.stringify([state.gameId, perspective.bottomSeat, perspective.reveal]),
         motionRound: state.roundNumber,
-        nameplates: [nameplate(bottom), nameplate(right), nameplate(top), nameplate(left)],
-        players: [display(bottom), display(right), display(top), display(left)],
+        nameplates: seated.map((player) => mapNameplate(player, seated, state)),
+        players: seated.map((player) => mapPlayerDisplay(player, { perspective, state })),
     };
 }
 

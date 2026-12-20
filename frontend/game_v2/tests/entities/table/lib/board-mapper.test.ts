@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { loadEngineReplay } from "#tests/fixtures/replays";
+import { sanmaCheckpoint } from "#tests/fixtures/sanma";
 import { checkpointState } from "#tests/fixtures/seat-transcripts";
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
 import { type BoardPerspective } from "@/entities/table/model/board-types";
@@ -329,4 +330,24 @@ describe("tableStateToDisplayState last discard", () => {
         ].map((name) => marked(checkpointState(name, "reconnected").table));
         expect(marks).toEqual([["0:0 5z"], ["2:0 6s"], [], [], []]);
     });
+});
+
+describe("tableStateToDisplayState at a table of three", () => {
+    const { table } = sanmaCheckpoint("nuki_robbed_seat_2", "ron prompt");
+
+    test.each([
+        [0, ["Alice E", "ai-tsumogiri-1 S", "Bob W"]],
+        [1, ["ai-tsumogiri-1 S", "Bob W", "Alice E"]],
+        [2, ["Bob W", "Alice E", "ai-tsumogiri-1 S"]],
+    ] as const)(
+        "seats the next player right and the previous one at the top from seat %i, the left side vacant",
+        (bottomSeat, seated) => {
+            const display = tableStateToDisplayState(table, { bottomSeat, reveal: "bottom" })!;
+
+            expect(display.nameplates.map(({ name, wind }) => `${name} ${wind}`)).toEqual(seated);
+            expect(display.players.map(({ norths }) => norths?.length)).toEqual(
+                seated.map((plate) => (plate.startsWith("Alice") ? 1 : 0)),
+            );
+        },
+    );
 });

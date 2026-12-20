@@ -1,9 +1,9 @@
 import { type CharacterId, characterName, characterStickers } from "@ronin/shared/characters";
 
-import { type BoardSticker, SEAT_POSITIONS } from "@/entities/table/model/board-types";
+import { seatPosition } from "@/entities/table/lib/seat-position";
+import { type BoardSticker } from "@/entities/table/model/board-types";
 import { type GameMode } from "@/shared/game-mode";
 import { isMessageKey, t } from "@/shared/i18n";
-import { seatDistance } from "@/shared/protocol";
 
 /**
  * A sticker a seat sent: the seat, its character, the sticker's id in that character's set, when its showing starts
@@ -80,7 +80,7 @@ function boardSticker(sent: SeatSticker, bottomSeat: number, mode: GameMode): Bo
         key: `${seat}-${at}`,
         label: shown.label,
         lateMs,
-        position: SEAT_POSITIONS[seatDistance(bottomSeat, seat, mode)],
+        position: seatPosition(bottomSeat, seat, mode),
     };
 }
 

@@ -15,9 +15,10 @@ import {
     roundEndDisplay,
     tablePanel,
 } from "@/entities/table";
-import { FOUR_PLAYER } from "@/shared/game-mode";
+import { FOUR_PLAYER, SANMA } from "@/shared/game-mode";
 
-import { type BoardStoryHandlers, type BoardStoryState } from "./storybook-board-story";
+import { SANMA_END_TABLE, sanmaResultTable } from "./storybook-board-sanma";
+import { type BoardStoryHandlers, type BoardStoryState, storyMode } from "./storybook-board-story";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { realisticDoubleRon, withMaxIndicators } from "./storybook-result-mocks";
 import { resultStoryTable } from "./storybook-results";
@@ -109,6 +110,13 @@ function StoryResultControls(
     </span>`;
 }
 
+function endTable({ endTied, story }: BoardStoryState): TableState {
+    if (storyMode(story) === SANMA) {
+        return SANMA_END_TABLE;
+    }
+    return endTied ? END_TABLE_TIED : END_TABLE;
+}
+
 export function buildOverlay(
     story: BoardStoryState,
     handlers: BoardStoryHandlers,
@@ -130,7 +138,7 @@ export function buildOverlay(
     if (overlay !== "game_end") {
         return undefined;
     }
-    const panel = tablePanel(story.endTied ? END_TABLE_TIED : END_TABLE, {
+    const panel = tablePanel(endTable(story), {
         bottomSeat: 0,
         overGameEnd: false,
         page: 0,
@@ -148,7 +156,11 @@ export function buildOverlay(
 export function storyResultTable({
     maxIndicators,
     result,
-}: Pick<BoardStoryState, "maxIndicators" | "result">): RoundEndTable {
+    story,
+}: Pick<BoardStoryState, "maxIndicators" | "result" | "story">): RoundEndTable {
+    if (storyMode(story) === SANMA) {
+        return sanmaResultTable();
+    }
     const table =
         result === "double_ron"
             ? realisticDoubleRon()

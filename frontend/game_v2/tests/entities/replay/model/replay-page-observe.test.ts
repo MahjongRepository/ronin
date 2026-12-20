@@ -18,6 +18,7 @@ import {
     replayPageDeadline,
 } from "@/entities/replay";
 import { HELD_PANEL_DELAY_MS, STICKER_MS, readReplayFile } from "@/entities/table";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import {
     EVENT_TYPE,
     GAME_TYPE,
@@ -89,6 +90,7 @@ function answer(
             delayMs: 300_000,
             ended,
             gameType: GAME_TYPE.HANCHAN,
+            mode: FOUR_PLAYER,
             next: from + carried.length,
             players: PLAYERS,
             records: joinBytes(

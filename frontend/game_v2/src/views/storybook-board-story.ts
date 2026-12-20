@@ -1,10 +1,40 @@
 import { type PlayCommand, type PlaySwitches } from "@/entities/client";
+import { type BoardDisplayState } from "@/entities/table";
+import { FOUR_PLAYER, type GameMode, SANMA } from "@/shared/game-mode";
 
 import { type StoryCall, type StoryRiichiSticks } from "./storybook-board-cues";
 import { type StoryOffers } from "./storybook-board-offers";
-import { BOARD_STORIES, type BoardStory, DEFAULT_STORY } from "./storybook-board-states";
+import {
+    SANMA_STATES,
+    SANMA_STORIES,
+    SANMA_STORY_LABELS,
+    type SanmaStory,
+} from "./storybook-board-sanma";
+import {
+    BOARD_STATES,
+    BOARD_STORIES,
+    BOARD_STORY_LABELS,
+    type BoardStory,
+    DEFAULT_STORY,
+} from "./storybook-board-states";
 import { type StoryStickers } from "./storybook-board-stickers";
 import { RESULT_STORIES, type ResultStory } from "./storybook-results";
+
+export type TableStory = BoardStory | SanmaStory;
+
+export const TABLE_STORIES: readonly TableStory[] = [...BOARD_STORIES, ...SANMA_STORIES];
+export const TABLE_STORY_LABELS: Readonly<Record<TableStory, string>> = {
+    ...BOARD_STORY_LABELS,
+    ...SANMA_STORY_LABELS,
+};
+export const TABLE_STATES: Readonly<Record<TableStory, BoardDisplayState>> = {
+    ...BOARD_STATES,
+    ...SANMA_STATES,
+};
+
+export function storyMode(story: TableStory): GameMode {
+    return story in SANMA_STATES ? SANMA : FOUR_PLAYER;
+}
 
 export type OverlayMode = "none" | "round_end" | "game_end";
 
@@ -22,7 +52,7 @@ export interface BoardStoryState {
     readonly overlay: OverlayMode;
     /** The game ends with two seats sharing first place, kept in the page's `?end=tied`. */
     readonly endTied: boolean;
-    readonly story: BoardStory;
+    readonly story: TableStory;
     readonly result: ResultStory;
     /** The result shows the most indicators a hand can, kept in the page's `?indicators=max`. */
     readonly maxIndicators: boolean;
@@ -62,8 +92,8 @@ export function parseOverlayParam(param: string | null): OverlayMode {
     return OVERLAY_MODES.find((mode) => mode === param) ?? "none";
 }
 
-export function parseStoryParam(param: string | null): BoardStory {
-    return BOARD_STORIES.find((story) => story === param) ?? DEFAULT_STORY;
+export function parseStoryParam(param: string | null): TableStory {
+    return TABLE_STORIES.find((story) => story === param) ?? DEFAULT_STORY;
 }
 
 export function syncQueryParam(name: string, value: string, fallback: string): void {

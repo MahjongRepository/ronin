@@ -12,7 +12,6 @@ import {
     type BoardStickers,
     type BoardWaits,
     type PanelFade,
-    SEAT_POSITIONS,
     type StickerFace,
     type TablePanel,
     type TableState,
@@ -24,6 +23,7 @@ import {
     handAfterDiscard,
     isViewerFuriten,
     panelFade,
+    seatPosition,
     seenTiles,
     settledWaits,
     tablePanel,
@@ -293,17 +293,13 @@ function viewerBoard(
     if (board === null) {
         return null;
     }
-    const [bottom, right, top, left] = board.players;
     const source = chankanSource(state, table);
     function marked(player: BoardPlayerDisplay, position: number): BoardPlayerDisplay {
         return source?.position === position ? { ...player, sourceMeld: source.meld } : player;
     }
-    const players: BoardDisplayState["players"] = [
-        marked(playHand(arrangedHand(bottom, order), plays), 0),
-        marked(right, 1),
-        marked(top, 2),
-        marked(left, 3),
-    ];
+    const players = board.players.map((player, position) =>
+        marked(position === 0 ? playHand(arrangedHand(player, order), plays) : player, position),
+    );
     return { ...board, players };
 }
 
@@ -410,7 +406,7 @@ function stickerMutes(
         .map(({ seat }) => ({
             muted: stickerMutedSeats.includes(seat),
             open: plateMenu === seat,
-            position: SEAT_POSITIONS[seatDistance(viewerSeat, seat, table.mode)],
+            position: seatPosition(viewerSeat, seat, table.mode),
             seat,
         }));
 }

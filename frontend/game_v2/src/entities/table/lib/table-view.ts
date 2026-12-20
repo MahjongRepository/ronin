@@ -26,6 +26,9 @@ const TABLE_PIECES = [
     "strip-top",
     "strip-right",
     "strip-left",
+    "norths-bottom",
+    "norths-right",
+    "norths-top",
 ] as const;
 
 type TablePiece = (typeof TABLE_PIECES)[number];
@@ -90,6 +93,9 @@ function tablePieces(plane: BoardGeometry): Record<TablePiece, BoardRect> {
     return {
         centre: rect([cx - hx, cy - h, at("w"), at("c")]),
         dora: rect([at("counters-x"), at("counters-top"), at("counters-w"), at("counters-h")]),
+        "norths-bottom": plane.areas["norths-bottom"] ?? none,
+        "norths-right": plane.areas["norths-right"] ?? none,
+        "norths-top": plane.areas["norths-top"] ?? none,
         "river-bottom": rect([cx - hx, cy + h + gap, along, across]),
         "river-left": rect([cx - hx - gap - sideAcross, cy - h, sideAcross, sideAlong]),
         "river-right": rect([
@@ -111,6 +117,9 @@ function stillShifts(): Record<TablePiece, PlanePoint> {
     return {
         centre: still,
         dora: still,
+        "norths-bottom": still,
+        "norths-right": still,
+        "norths-top": still,
         "river-bottom": still,
         "river-left": still,
         "river-right": still,

@@ -104,6 +104,7 @@ $max-strip-melds: 4;
 :where(
         .discards,
         .meld,
+        .norths,
         .hand:not(:has(> button)),
         .board-dora__tiles,
         .round-end-result__wall-row,

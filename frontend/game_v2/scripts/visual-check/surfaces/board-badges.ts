@@ -34,8 +34,7 @@ export function checkSettingsCog(board: BoardMeasure, screen: Box, report: PageR
 }
 
 /** Every badge is a control: its tap area, the plate's button, meets the control floor whatever its pill's size. */
-export function checkBadgeTaps(board: BoardMeasure, report: PageReport): void {
-    const expected = 4;
+export function checkBadgeTaps(board: BoardMeasure, expected: number, report: PageReport): void {
     const small = board.nameplates.filter(
         (plate) =>
             plate.width < MIN_ACTION_SIZE - EPSILON || plate.height < MIN_ACTION_SIZE - EPSILON,

@@ -5,6 +5,7 @@ import { isFuriten, isViewerFuriten } from "@/entities/table/lib/furiten";
 import { handLimitName, isYakumanHand, yakumanName } from "@/entities/table/lib/hand-limit";
 import { type ResultStages, resultStages } from "@/entities/table/lib/result-stages";
 import { formatRoundName } from "@/entities/table/lib/round-name";
+import { seatPosition } from "@/entities/table/lib/seat-position";
 import { settledWaits } from "@/entities/table/lib/seat-waits";
 import { windLetter, windName } from "@/entities/table/lib/wind-name";
 import { yakumanKanji, yakumanSeal } from "@/entities/table/lib/yakuman-seal";
@@ -667,7 +668,7 @@ function resultSeats(
             delta,
             name: names.name(seat),
             placeMoved: placed[seat] !== placedBefore[seat],
-            position: listed(SEAT_POSITIONS, seatDistance(bottomSeat, seat, table.mode)),
+            position: seatPosition(bottomSeat, seat, table.mode),
             rank: t(listed(RANK_NAMES, placed[seat] ?? -1)),
             rankShort: t(listed(SHORT_RANK_NAMES, placed[seat] ?? -1)),
             role: role(delta),

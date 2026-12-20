@@ -120,19 +120,21 @@ function Nameplate(props: NameplateProps): TemplateResult {
  * opening its seat's sticker control where it has one.
  */
 function Nameplates(
-    plates: readonly [BoardNameplate, BoardNameplate, BoardNameplate, BoardNameplate],
+    plates: readonly BoardNameplate[],
     onView: SeatView | null,
     stickerMutes: StickerMutesProps | undefined,
-): Readonly<Record<SeatPosition, TemplateResult>> {
-    const [bottom, right, top, left] = SEAT_POSITIONS.map((position, index) => {
-        const mute = stickerMutes?.seats.find((seat) => seat.position === position);
-        const stickers =
-            mute === undefined || stickerMutes === undefined
-                ? null
-                : { mute, onToggleMenu: stickerMutes.onToggleMenu };
-        return Nameplate({ onView, plate: plates[index], position, stickers });
-    });
-    return { bottom, left, right, top };
+): Readonly<Partial<Record<SeatPosition, TemplateResult>>> {
+    return Object.fromEntries(
+        plates.map((plate, index) => {
+            const position = SEAT_POSITIONS[index];
+            const mute = stickerMutes?.seats.find((seat) => seat.position === position);
+            const stickers =
+                mute === undefined || stickerMutes === undefined
+                    ? null
+                    : { mute, onToggleMenu: stickerMutes.onToggleMenu };
+            return [position, Nameplate({ onView, plate, position, stickers })];
+        }),
+    );
 }
 
 export { Nameplates };

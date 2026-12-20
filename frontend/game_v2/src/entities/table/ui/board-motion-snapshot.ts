@@ -183,7 +183,7 @@ function captureTile(
 type TileReader<Tile> = (element: HTMLElement, location: TileLocation) => readonly Tile[];
 
 function readSeat<Tile>(board: HTMLElement, seat: SeatPosition, read: TileReader<Tile>): Tile[] {
-    return (["hand", "discards", "melds"] as const).flatMap((region) => {
+    return (["hand", "discards", "melds", "norths"] as const).flatMap((region) => {
         const area = board.querySelector(`[data-area="${seat}-${region}"]`);
         if (area === null) {
             return [];

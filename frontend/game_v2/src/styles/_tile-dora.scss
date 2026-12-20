@@ -1,7 +1,7 @@
 @use "@/styles/tile-match" as match;
 
 $shine-period: 2.1s;
-$shined: ":is(.board-table, .board-local) :is(.discards, .meld:not(.meld--source), .hand) :not(.discard-tile--last) >";
+$shined: ":is(.board-table, .board-local) :is(.discards, .meld:not(.meld--source), .norths, .hand) :not(.discard-tile--last) >";
 
 .tile__shine {
     display: none;

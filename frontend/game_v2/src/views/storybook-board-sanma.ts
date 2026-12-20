@@ -1,0 +1,241 @@
+import {
+    type BoardDisplayState,
+    type MeldRecord,
+    type PlayerState,
+    type RoundEndTable,
+    type TableState,
+    createInitialPlayerState,
+    createInitialTableState,
+    extractRoundEndResult,
+    seatEntry,
+    tableStateToDisplayState,
+} from "@/entities/table";
+import { SANMA } from "@/shared/game-mode";
+import { SEAT_CONTROL_REASON, WIRE_KEY, parseRoundEnd, tileTypeCopies } from "@/shared/protocol";
+
+export const SANMA_STORIES = [
+    "sanma_spread",
+    "sanma_rack_bottom",
+    "sanma_rack_right",
+    "sanma_rack_top",
+] as const;
+
+export type SanmaStory = (typeof SANMA_STORIES)[number];
+
+export const SANMA_STORY_LABELS: Readonly<Record<SanmaStory, string>> = {
+    sanma_rack_bottom: "Sanma: four Norths, own seat",
+    sanma_rack_right: "Sanma: four Norths, right seat",
+    sanma_rack_top: "Sanma: four Norths, top seat",
+    sanma_spread: "Sanma: Norths at every seat",
+};
+
+const NORTH_KIND = 30;
+const NORTHS = tileTypeCopies(NORTH_KIND);
+const NEXT_SEAT = 1;
+const PREVIOUS_SEAT = 2;
+
+const WALL_WITHOUT_NORTHS = SANMA.tileKinds
+    .filter((kind) => kind !== NORTH_KIND)
+    .flatMap(tileTypeCopies);
+const RIVER_STRIDE = 5;
+const LONGEST_RIVER = 20;
+
+function river(seat: number, length: number, riichiAt: number | null): PlayerState["discards"] {
+    return Array.from({ length }, (_unused, index) => ({
+        isRiichi: index === riichiAt,
+        isTsumogiri: false,
+        tileId: WALL_WITHOUT_NORTHS[
+            ((seat * LONGEST_RIVER + index) * RIVER_STRIDE) % WALL_WITHOUT_NORTHS.length
+        ],
+    }));
+}
+
+const OPEN_HAND = [0, 32, 36, 40, 44, 52, 56, 60, 76, 80, 84, 108, 109];
+const DRAWN_TILE = 132;
+
+function kan(seat: number, kind: number, fedFrom: number): MeldRecord {
+    const tileIds = tileTypeCopies(kind);
+    return {
+        calledTileId: tileIds[1],
+        callerSeat: seat,
+        fromSeat: (seat + fedFrom) % SANMA.seatCount,
+        meldType: "open_kan",
+        tileIds,
+    };
+}
+
+function fourMelds(seat: number): readonly MeldRecord[] {
+    const closed = tileTypeCopies(8);
+    const added = tileTypeCopies(18);
+    const pon = tileTypeCopies(33).slice(0, 3);
+    return [
+        {
+            calledTileId: null,
+            callerSeat: seat,
+            fromSeat: null,
+            meldType: "closed_kan",
+            tileIds: closed,
+        },
+        kan(seat, 13, PREVIOUS_SEAT),
+        {
+            addedTileId: added[3],
+            calledTileId: added[1],
+            callerSeat: seat,
+            fromSeat: (seat + NEXT_SEAT) % SANMA.seatCount,
+            meldType: "added_kan",
+            tileIds: added,
+        },
+        {
+            calledTileId: pon[1],
+            callerSeat: seat,
+            fromSeat: (seat + PREVIOUS_SEAT) % SANMA.seatCount,
+            meldType: "pon",
+            tileIds: pon,
+        },
+    ];
+}
+
+function player(seat: number, name: string, score: number): PlayerState {
+    return createInitialPlayerState({ isAiPlayer: false, name, score, seat });
+}
+
+const LONG_NAMES: readonly PlayerState[] = [
+    player(0, "Bartholomew Featherstonehaugh", 61_300),
+    { ...player(1, "Wolfeschlegelsteinhausenberger", -2600), aiStandIn: SEAT_CONTROL_REASON.LEFT },
+    { ...player(2, "ai-tsumogiri-2", 46_300), isAiPlayer: true },
+];
+
+function board(table: Partial<TableState>): BoardDisplayState {
+    const display = tableStateToDisplayState(
+        { ...createInitialTableState(), mode: SANMA, ...table },
+        { bottomSeat: 0, reveal: "bottom" },
+    );
+    if (display === null) {
+        throw new Error("a sanma story seats three players");
+    }
+    return display;
+}
+
+function rackStory(rackSeat: number): BoardDisplayState {
+    return board({
+        doraIndicators: [0, 32, 72, 108, 128],
+        lastDiscardSeat: PREVIOUS_SEAT,
+        players: LONG_NAMES.map((seated) => {
+            const { seat } = seated;
+            const holdsRack = seat === rackSeat;
+            return {
+                ...seated,
+                concealedCount: 0,
+                discards: river(seat, LONGEST_RIVER, 15),
+                drawnTileId: DRAWN_TILE,
+                isRiichi: !holdsRack,
+                melds: holdsRack ? fourMelds(seat) : [],
+                norths: holdsRack ? NORTHS : [],
+                tiles: holdsRack ? [40, DRAWN_TILE] : [...OPEN_HAND, DRAWN_TILE],
+            };
+        }),
+        revealedSeats: [0, 1, 2],
+        riichiSticks: 2,
+        roundInWind: 3,
+        roundWind: 1,
+    });
+}
+
+const SPREAD = board({
+    currentPlayerSeat: 0,
+    doraIndicators: [52],
+    lastDiscardSeat: PREVIOUS_SEAT,
+    players: [
+        {
+            ...player(0, "Alice", 35_000),
+            discards: river(0, 8, null),
+            drawnTileId: DRAWN_TILE,
+            norths: NORTHS.slice(0, 1),
+            tiles: [...OPEN_HAND, DRAWN_TILE],
+        },
+        {
+            ...player(1, "Bob", 41_300),
+            concealedCount: 10,
+            discards: river(1, 9, null),
+            melds: fourMelds(1).slice(3),
+            norths: NORTHS.slice(1, 3),
+        },
+        {
+            ...player(2, "Charlie", 28_700),
+            concealedCount: 13,
+            discards: river(2, 9, 6),
+            isRiichi: true,
+            norths: NORTHS.slice(3),
+        },
+    ],
+    riichiSticks: 1,
+    tilesRemaining: 27,
+});
+
+export const SANMA_STATES: Readonly<Record<SanmaStory, BoardDisplayState>> = {
+    sanma_rack_bottom: rackStory(0),
+    sanma_rack_right: rackStory(1),
+    sanma_rack_top: rackStory(2),
+    sanma_spread: SPREAD,
+};
+
+export const SANMA_END_TABLE: TableState = {
+    ...createInitialTableState(),
+    gameEndResult: {
+        standings: [
+            { finalScore: 51.3, place: 1, score: 61_300, seat: 0 },
+            { finalScore: 6.3, place: 2, score: 46_300, seat: 2 },
+            { finalScore: -57.6, place: 3, score: -2600, seat: 1 },
+        ],
+        winnerSeat: 0,
+    },
+    gameType: 0,
+    mode: SANMA,
+    phase: "game_ended",
+    players: LONG_NAMES,
+};
+
+function yaku(yakuId: number, han: number): Readonly<Record<number, number>> {
+    return { [WIRE_KEY.YAKU_ID]: yakuId, [WIRE_KEY.HAN]: han, [WIRE_KEY.YAKU_YAKUMAN_COUNT]: 0 };
+}
+
+const TSUMO_WIRE = {
+    [WIRE_KEY.EVENT_TYPE]: 4,
+    [WIRE_KEY.RESULT_TYPE]: 0,
+    [WIRE_KEY.RIICHI_STICKS]: 0,
+    [WIRE_KEY.DEALER]: 2,
+    [WIRE_KEY.DORA_INDICATORS]: [116],
+    [WIRE_KEY.WINNER_SEAT]: 1,
+    [WIRE_KEY.WINNING_TILE]: 60,
+    [WIRE_KEY.HAND_RESULT]: {
+        [WIRE_KEY.HAN]: 7,
+        [WIRE_KEY.FU]: 30,
+        [WIRE_KEY.YAKU]: [yaku(1, 1), yaku(0, 1), yaku(12, 1), yaku(120, 4)],
+        [WIRE_KEY.POINTS]: 90,
+        [WIRE_KEY.HAND_LIMIT]: "haneman",
+    },
+    [WIRE_KEY.RIICHI_COLLECTED]: 1,
+    [WIRE_KEY.CLOSED_TILES]: [36, 40, 44, 52, 56, 72, 76, 80, 84, 88, 92, 112, 113],
+    [WIRE_KEY.MELDS]: [],
+    [WIRE_KEY.HONBA_BONUS]: 4,
+    [WIRE_KEY.URA_DORA]: [128],
+    [WIRE_KEY.SCORES]: { "0": 613, "1": -36, "2": 463 },
+    [WIRE_KEY.SCORE_CHANGES]: { "0": -31, "1": 104, "2": -63 },
+};
+
+export function sanmaResultTable(): RoundEndTable {
+    const event = parseRoundEnd(TSUMO_WIRE);
+    const players = LONG_NAMES.map(({ isAiPlayer, name, seat }) =>
+        createInitialPlayerState({ isAiPlayer, name, score: seatEntry(event.scores, seat), seat }),
+    );
+    return {
+        firstDealerSeat: 0,
+        honbaSticks: 2,
+        inStep: true,
+        mode: SANMA,
+        players,
+        result: extractRoundEndResult(event, { players, riichiStickValue: 1000 }),
+        roundInWind: 3,
+        roundWind: 1,
+    };
+}

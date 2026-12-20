@@ -1,6 +1,12 @@
 import { type Box, describeBox, findOverlaps, intersects } from "../boxes.ts";
 import { ACTION, boardCase, documentCase } from "../cases.ts";
-import { type BoardRun, type PageCase, type Surface, type Viewport } from "../model.ts";
+import {
+    type BoardOptions,
+    type BoardRun,
+    type PageCase,
+    type Surface,
+    type Viewport,
+} from "../model.ts";
 import {
     CHROME_PHONE,
     FLOOR,
@@ -37,11 +43,56 @@ import {
     checkHandReach,
     checkHandScale,
     checkLocalHand,
+    checkNorthsFaces,
     checkPlacement,
     checkRiverGaps,
     checkStripsApart,
 } from "./board-layout.ts";
 import { checkSeparatedHandDepth } from "./hand-depth.ts";
+
+const SANMA_VIEWPORTS: readonly string[] = [SAFARI_PHONE, CHROME_PHONE, MID_DESKTOP];
+
+function sanmaCase(
+    name: string,
+    query: string,
+    extra: readonly string[],
+    options: BoardOptions = {},
+): PageCase {
+    return {
+        ...boardCase(`board-sanma-${name}`, query, extra),
+        ...options,
+        at: SANMA_VIEWPORTS,
+        seats: 3,
+    };
+}
+
+function sanmaRackCase(rack: "bottom" | "right" | "top"): PageCase {
+    return sanmaCase(
+        `rack-${rack}`,
+        `?state=sanma_rack_${rack}&offers=five&dora=corner`,
+        [ACTION, `.board-norths--${rack} .tile`, ".meld .tile"],
+        { longNames: true },
+    );
+}
+
+const PANEL = [".board-overlay__panel"];
+
+const SANMA_BOARD_PAGES: readonly PageCase[] = [
+    sanmaCase("spread", "?state=sanma_spread&offers=riichi", [
+        ACTION,
+        ".board-norths--bottom .tile",
+        ".board-norths--right .tile",
+        ".board-norths--top .tile",
+    ]),
+    sanmaRackCase("bottom"),
+    sanmaRackCase("right"),
+    sanmaRackCase("top"),
+    sanmaCase("callouts", "?state=sanma_spread&callout=riichi", [".board-callout"], {
+        showsCallouts: true,
+    }),
+    sanmaCase("round-end", "?state=sanma_rack_right&overlay=round_end", PANEL, { longNames: true }),
+    sanmaCase("game-end", "?state=sanma_rack_right&overlay=game_end", PANEL, { longNames: true }),
+];
 
 /**
  * The board's worst cases. The full hands with five offers bind the decisions' band and the worst case is the densest table, so
@@ -184,6 +235,7 @@ const PAGES: readonly PageCase[] = [
         at: [FLOOR, LAPTOP_WINDOW, NARROW_DESKTOP, ...LAPTOPS, ...WIDER_PHONES],
         longNames: true,
     },
+    ...SANMA_BOARD_PAGES,
 ];
 
 /**
@@ -226,7 +278,7 @@ async function checkBoard({
     checkPlacement(board, { measure, screen }, report);
     checkTurnCue(await measureTurnCues(page), board, report);
     if (viewport.supported) {
-        checkBadgeTaps(board, report);
+        checkBadgeTaps(board, options.seats ?? 4, report);
     }
     if (!viewport.supported) {
         return;
@@ -240,6 +292,7 @@ async function checkBoard({
     BADGE_ANCHORS.keep(report, badgeAnchors(board));
     checkSettingsCog(board, screen, report);
     checkFaces(board, viewport, report);
+    checkNorthsFaces(board, report);
     checkHandReach(board, report);
     checkHandScale(board, report);
     checkDerivedProportions(board, viewport.name, report);

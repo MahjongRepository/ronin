@@ -11,6 +11,7 @@ import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
 import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Clock, browserClock } from "@/shared/clock";
 import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, shortcutKeysOf } from "@/shared/lib";
 import { GAME_TYPE, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
@@ -205,6 +206,7 @@ function observesOnce(load: LoadReplay): OpenObserve {
                 delayMs: 300_000,
                 ended: false,
                 gameType: GAME_TYPE.HANCHAN,
+                mode: FOUR_PLAYER,
                 next: 1,
                 players: OBSERVED_PLAYERS,
                 records: loaded.content,

@@ -58,7 +58,7 @@ export const BOARD_STORY_LABELS: Readonly<Record<BoardStory, string>> = {
 };
 
 /** The capacity stories, drawn as a played board's row (its furiten slot kept), as the live game draws it. */
-export const PLAYED_ROW_STORIES: ReadonlySet<BoardStory> = new Set([
+export const PLAYED_ROW_STORIES: ReadonlySet<string> = new Set([
     "full_hands",
     "concealed_hands",
     "mixed_hands_a",

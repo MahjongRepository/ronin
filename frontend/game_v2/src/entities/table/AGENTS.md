@@ -118,6 +118,11 @@ Only the display is held back; the table's own values are settled at the round e
   (`docs/game-client-look.md`, Composition (decisions) and Proportions); how CSS reads it is `styles/AGENTS.md`'s.
 - `lib/strip-layout.ts`'s `stripLayout` lays out a strip's melds from what it holds. `sizeBoard` takes it beside
   the slots and never hands it to `boardGeometry`, so contents never move a place.
+- The racks of set-aside Norths are laid by `lib/board-geometry-norths.ts` over the finished `boardGeometry`, which
+  knows nothing of them, and only for a mode that sets Norths aside, so no other mode's board can move for them. They
+  are never `StripContent` melds, which would take their tiles off the hand's reserved reach.
+- A board lists its seats in `SEAT_POSITIONS` order and simply has no entry for a vacant side, so a mode's vacant
+  screen slots must be the last ones. A seat's position comes from `seatPosition`, never from its distance as an index.
 - GameBoard never binds `style` on its root, which would clear what `sizeBoard` wrote.
 - The board has no camera (`docs/game-client-look.md`, Principles). `lib/table-view.ts`'s `tableView` and the values
   it emits (`boardViewValues`, `surfaceViewValues`) are a seam kept on purpose for a later camera, not dead code:

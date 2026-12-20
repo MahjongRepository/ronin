@@ -1,19 +1,13 @@
+import { seatPosition } from "@/entities/table/lib/seat-position";
 import {
     type BoardCallout,
     type CalloutKind,
-    SEAT_POSITIONS,
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import { type TableEvent, type TableState } from "@/entities/table/model/types";
 import { type GameMode } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
-import {
-    ABORTIVE_DRAW_TYPE,
-    MELD_TYPE,
-    type MeldType,
-    ROUND_RESULT_TYPE,
-    seatDistance,
-} from "@/shared/protocol";
+import { ABORTIVE_DRAW_TYPE, MELD_TYPE, type MeldType, ROUND_RESULT_TYPE } from "@/shared/protocol";
 
 /** A call made by one seat on a table move. */
 export interface Call {
@@ -119,6 +113,6 @@ export function boardCallouts(
     return calls.map(({ kind, seat }) => ({
         kind,
         label: t(CALLOUT_LABELS[kind]),
-        position: SEAT_POSITIONS[seatDistance(bottomSeat, seat, mode)],
+        position: seatPosition(bottomSeat, seat, mode),
     }));
 }

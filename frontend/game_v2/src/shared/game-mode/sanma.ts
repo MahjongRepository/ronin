@@ -11,10 +11,12 @@ export const SANMA: GameMode = {
     honbaPoints: 200,
     id: "sanma",
     isExportableForReview: false,
+    nameKey: "game.type.sanma",
     placeCount: 3,
     riichiStickPoints: 1000,
     screenSlotsByTurnDistance: ["bottom", "right", "top"],
     seatCount: 3,
+    setsNorthsAside: true,
     storedGameTypes: ["sanma_hanchan"],
     tileKinds: FOUR_PLAYER.tileKinds.filter(
         (kind) => kind <= ONE_MAN_KIND || kind >= NINE_MAN_KIND,

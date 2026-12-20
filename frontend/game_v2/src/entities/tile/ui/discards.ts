@@ -21,12 +21,12 @@ function rowOf(index: number, overflow: RiverOverflow): number {
     return Math.min(RIVER_ROWS[overflow] - 1, Math.floor(index / RIVER_ROW_SIZE));
 }
 
-interface RiverPlace {
+interface RowsPlace {
     readonly rowsAfter: number;
     readonly tilesAfter: number;
 }
 
-function paintOrder(turn: SeatTurn, { rowsAfter, tilesAfter }: RiverPlace) {
+function rowsPaintOrder(turn: SeatTurn, { rowsAfter, tilesAfter }: RowsPlace) {
     if (turn === 180) {
         return `z-index: ${rowsAfter + 1}`;
     }
@@ -41,9 +41,9 @@ function paintOrder(turn: SeatTurn, { rowsAfter, tilesAfter }: RiverPlace) {
  * tile of the row before on the bottom river, the rows nearer the centre on the top one, and along a side river's row
  * every tile but the one its paint order leaves uncovered.
  */
-function joinedInRiver(
+function joinedInRows(
     turn: SeatTurn,
-    rows: readonly (readonly DiscardTile[])[],
+    rows: readonly (readonly unknown[])[],
     { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
 ): boolean {
     switch (turn) {
@@ -118,12 +118,12 @@ function Discards(
                                 classes.push("discard-tile--bordered");
                             }
                         }
-                        const order = paintOrder(turn, {
+                        const order = rowsPaintOrder(turn, {
                             rowsAfter: rows.length - 1 - rowIndex,
                             tilesAfter: row.length - 1 - index,
                         });
                         const paint = t.riichi === true ? riichiSlotStyle(turn, order) : order;
-                        const joined = joinedInRiver(turn, rows, { index, rowIndex });
+                        const joined = joinedInRows(turn, rows, { index, rowIndex });
                         return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { joined, sideways: t.riichi === true, turn })}</span>`;
                     })}</span
                 >`,
@@ -131,5 +131,5 @@ function Discards(
     >`;
 }
 
-export { Discards };
+export { Discards, joinedInRows, rowsPaintOrder };
 export type { DiscardTile };

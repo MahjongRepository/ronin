@@ -156,6 +156,7 @@ export function countdownOf(answer: ObserveAnswer, at: number): ObserveCountdown
         availableAt,
         delayMs: answer.delayMs,
         gameType: answer.gameType,
+        mode: answer.mode,
         players: answer.players,
         redrawAt: nextRedraw(availableAt, at),
         remainingMs: answer.availableInMs,

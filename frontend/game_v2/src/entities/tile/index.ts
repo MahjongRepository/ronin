@@ -28,7 +28,7 @@ export type { HandProps, HandTile, PlayableState, TileAction } from "./ui/hand";
 export { Meld } from "./ui/meld";
 export { meldTiles } from "./lib/meld-tiles";
 export type { MeldInput, MeldTile } from "./lib/meld-tiles";
-export { Discards } from "./ui/discards";
+export { Discards, joinedInRows, rowsPaintOrder } from "./ui/discards";
 export type { DiscardTile } from "./ui/discards";
 export { RIVER_ROWS, RIVER_ROW_SIZE } from "./lib/river-shape";
 export type { RiverOverflow } from "./lib/river-shape";

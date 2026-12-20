@@ -1,5 +1,6 @@
 import { type EngineReplay, readEngineReplay, replaysByName } from "#tests/fixtures/replays";
 import { type GeneratedScenario, loadScenarioFrom } from "#tests/fixtures/seat-transcripts";
+import { type LiveClient, scenarioCheckpoint } from "@/entities/client";
 import { SANMA_SEAT_TRANSCRIPTS } from "@/fixtures/seat-transcripts-sanma";
 
 const SANMA_REPLAYS = replaysByName(
@@ -23,4 +24,8 @@ export function loadSanmaReplay(name: string): EngineReplay {
         throw new Error(`No sanma replay named ${name}`);
     }
     return readEngineReplay(name, content);
+}
+
+export function sanmaCheckpoint(name: string, label: string): LiveClient {
+    return scenarioCheckpoint(loadSanmaScenario(name).scenario, label);
 }

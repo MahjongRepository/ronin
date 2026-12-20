@@ -2,6 +2,7 @@ import { formatPoints } from "@/entities/table/lib/round-end-display";
 import { formatRoundName, roundName } from "@/entities/table/lib/round-name";
 import { windLetter, windName } from "@/entities/table/lib/wind-name";
 import { type TableState } from "@/entities/table/model/types";
+import { type GameMode } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
 import { GAME_TYPE, type GameType, WIND, seatDistance } from "@/shared/protocol";
 
@@ -64,7 +65,11 @@ function seatsInWindOrder(
 }
 
 export function gameTypeName(table: TableState): string | null {
-    return table.gameType === null ? null : t(GAME_TYPE_NAMES[table.gameType]);
+    return gameName(table.mode, table.gameType);
+}
+
+function gameName({ nameKey }: GameMode, gameType: GameType | null): string | null {
+    return gameType === null ? null : t(nameKey ?? GAME_TYPE_NAMES[gameType]);
 }
 
 /**
@@ -109,10 +114,11 @@ export function replaySeatingDisplay(
 
 export function observeSeatingDisplay(
     players: readonly string[],
+    mode: GameMode,
     gameType: GameType | null,
 ): GameStartDisplayState {
     return {
-        gameType: gameType === null ? null : t(GAME_TYPE_NAMES[gameType]),
+        gameType: gameName(mode, gameType),
         round: roundName(WIND.EAST, 1),
         seats: players.map((name, wind) => ({
             isAiPlayer: false,

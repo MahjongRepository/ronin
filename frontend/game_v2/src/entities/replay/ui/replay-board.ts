@@ -324,7 +324,7 @@ export function ObserveWaitingBoard(countdown: ObserveCountdown): TemplateResult
     return GameBoard({
         debug: false,
         overlay: GameStartDisplay(
-            observeSeatingDisplay(countdown.players, countdown.gameType),
+            observeSeatingDisplay(countdown.players, countdown.mode, countdown.gameType),
             [],
             { controls: ObserveCountdownControls(countdown) },
         ),

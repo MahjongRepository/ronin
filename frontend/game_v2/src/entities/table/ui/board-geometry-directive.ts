@@ -9,6 +9,7 @@ import {
     type BoardInput,
     type BoardSlots,
 } from "@/entities/table/lib/board-geometry-frame";
+import { norths } from "@/entities/table/lib/board-geometry-norths";
 import {
     type MeldShape,
     type StripContent,
@@ -113,6 +114,7 @@ class SizeBoard extends AsyncDirective {
     private frame: number | null = null;
     private slots: BoardSlots | null = null;
     private strips: StripContents | null = null;
+    private setsNorthsAside = false;
     private geometry: BoardGeometry | null = null;
     private view: TableView | null = null;
     private readonly written = new Map<string, string>();
@@ -125,13 +127,13 @@ class SizeBoard extends AsyncDirective {
         }
     }
 
-    render(_slots: BoardSlots, _strips: StripContents): typeof nothing {
+    render(_slots: BoardSlots, _strips: StripContents, _setsNorthsAside: boolean): typeof nothing {
         return nothing;
     }
 
     override update(
         part: ElementPart,
-        [slots, strips]: [BoardSlots, StripContents],
+        [slots, strips, setsNorthsAside]: [BoardSlots, StripContents, boolean],
     ): typeof nothing {
         if (part.element instanceof HTMLElement) {
             this.board = part.element;
@@ -139,10 +141,12 @@ class SizeBoard extends AsyncDirective {
         const moved =
             this.slots?.band !== slots.band ||
             this.slots?.decisionCapacity !== slots.decisionCapacity ||
-            this.slots?.stickers !== slots.stickers;
+            this.slots?.stickers !== slots.stickers ||
+            this.setsNorthsAside !== setsNorthsAside;
         const changed = JSON.stringify(this.strips) !== JSON.stringify(strips);
         this.slots = slots;
         this.strips = strips;
+        this.setsNorthsAside = setsNorthsAside;
         this.schedule(moved, changed);
         return nothing;
     }
@@ -205,12 +209,15 @@ class SizeBoard extends AsyncDirective {
         }
         this.cancelFrame();
         const edges = pageEdges(board);
-        const { geometry, view } = solveBoard({
-            appliedEdges: edges?.appliedEdges ?? NO_EDGES,
-            box: { height, width },
-            safeInsets: edges?.safeInsets ?? NO_EDGES,
-            slots,
-        });
+        const { geometry, view } = solveBoard(
+            {
+                appliedEdges: edges?.appliedEdges ?? NO_EDGES,
+                box: { height, width },
+                safeInsets: edges?.safeInsets ?? NO_EDGES,
+                slots,
+            },
+            this.setsNorthsAside,
+        );
         if (delivering && edges !== null && geometry.gutter !== edges.gutter) {
             this.frame = requestAnimationFrame(() => {
                 this.frame = null;
@@ -294,8 +301,12 @@ class SizeBoard extends AsyncDirective {
     }
 }
 
-function solveBoard(input: BoardInput): { geometry: BoardGeometry; view: TableView } {
-    const geometry = boardGeometry(input);
+function solveBoard(
+    input: BoardInput,
+    setsNorthsAside: boolean,
+): { geometry: BoardGeometry; view: TableView } {
+    const board = boardGeometry(input);
+    const geometry = setsNorthsAside ? norths(board) : board;
     return { geometry, view: tableView(geometry) };
 }
 

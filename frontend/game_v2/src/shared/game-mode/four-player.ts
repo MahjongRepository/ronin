@@ -25,10 +25,12 @@ export const FOUR_PLAYER: GameMode = {
     honbaPoints: 300,
     id: "four_player",
     isExportableForReview: true,
+    nameKey: null,
     placeCount: 4,
     riichiStickPoints: 1000,
     screenSlotsByTurnDistance: ["bottom", "right", "top", "left"],
     seatCount: 4,
+    setsNorthsAside: false,
     storedGameTypes: ["hanchan", "tonpusen"],
     tileKinds: TILE_KINDS,
 };

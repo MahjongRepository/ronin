@@ -14,6 +14,7 @@ import {
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import {
     EVENT_TYPE,
     GAME_TYPE,
@@ -60,6 +61,7 @@ function observeAnswer(
         delayMs: 300_000,
         ended: false,
         gameType: GAME_TYPE.HANCHAN,
+        mode: FOUR_PLAYER,
         next,
         players: ["Akagi", "Washizu", "Ten", "Hiro"],
         records,

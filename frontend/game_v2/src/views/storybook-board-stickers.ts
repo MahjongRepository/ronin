@@ -4,15 +4,17 @@ import { type TemplateResult } from "lit-html";
 import { STICKER_COOLDOWN_MS, StickerPicker } from "@/entities/client";
 import {
     type BoardStickers,
-    SEAT_POSITIONS,
     STICKER_MS,
     type SeatSticker,
     type StickerMutesProps,
     boardStickers,
     characterStickerFaces,
+    seatPosition,
 } from "@/entities/table";
 import { type Clock } from "@/shared/clock";
-import { FOUR_PLAYER } from "@/shared/game-mode";
+import { type GameMode } from "@/shared/game-mode";
+
+import { type BoardStoryHandlers } from "./storybook-board-story";
 
 /** The character the board storybook's viewer plays, whose set its sticker button offers. */
 const VIEWER_CHARACTER: CharacterId = 1;
@@ -53,7 +55,11 @@ const OPPONENT_SEATS: readonly number[] = [1, 2, 3];
  * The cards the board shows: the held sticker at every seat when the story asks for them, the viewer's sent one in
  * place of its own while it shows.
  */
-function storyBoardStickers(held: boolean, { muted, sent }: StoryStickers): BoardStickers {
+function storyBoardStickers(
+    held: boolean,
+    { muted, sent }: StoryStickers,
+    mode: GameMode,
+): BoardStickers {
     const own: readonly SeatSticker[] =
         sent === null
             ? []
@@ -69,7 +75,7 @@ function storyBoardStickers(held: boolean, { muted, sent }: StoryStickers): Boar
     const kept = (held ? HELD_STICKERS : []).filter(
         (card) => (own.length === 0 || card.seat !== 0) && !muted.includes(card.seat),
     );
-    return boardStickers([...kept, ...own], 0, FOUR_PLAYER);
+    return boardStickers([...kept, ...own], 0, mode);
 }
 
 interface StoryStickerHandlers {
@@ -118,16 +124,19 @@ function sentStoryStickers(
 /** The opponents' sticker controls, each pressed while the storybook hides that seat's cards, opened from its plate. */
 function storyStickerMutes(
     { menu, muted }: StoryStickers,
-    onToggle: (seat: number) => void,
-    onToggleMenu: (seat: number) => void,
+    mode: GameMode,
+    {
+        toggleStickerMenu,
+        toggleStickerMute,
+    }: Pick<BoardStoryHandlers, "toggleStickerMenu" | "toggleStickerMute">,
 ): StickerMutesProps {
     return {
-        onToggle,
-        onToggleMenu,
-        seats: OPPONENT_SEATS.map((seat) => ({
+        onToggle: toggleStickerMute,
+        onToggleMenu: toggleStickerMenu,
+        seats: OPPONENT_SEATS.filter((seat) => seat < mode.seatCount).map((seat) => ({
             muted: muted.includes(seat),
             open: menu === seat,
-            position: SEAT_POSITIONS[seat],
+            position: seatPosition(0, seat, mode),
             seat,
         })),
     };

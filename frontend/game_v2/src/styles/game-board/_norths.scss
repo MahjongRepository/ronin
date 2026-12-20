@@ -1,0 +1,72 @@
+@use "@/styles/game-board/grid" as *;
+
+.board-norths {
+    --board-tile-w: var(--geo-norths-tile);
+    --board-tile-h: calc(var(--board-tile-w) * 4 / 3);
+
+    position: relative;
+
+    &--bottom {
+        --frame-turn: 0deg;
+
+        grid-area: norths-bottom;
+        transform: var(--geo-camera-norths-bottom);
+    }
+
+    &--right {
+        --frame-turn: -90deg;
+
+        grid-area: norths-right;
+        transform: var(--geo-camera-norths-right);
+    }
+
+    &--top {
+        --frame-turn: 180deg;
+
+        grid-area: norths-top;
+        transform: var(--geo-camera-norths-top);
+    }
+}
+
+.board-norths__frame {
+    position: absolute;
+    left: 100%;
+    top: 100%;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    transform: rotate(var(--frame-turn));
+
+    .board-norths--top > & {
+        left: 0;
+        top: 0;
+    }
+}
+
+.norths {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+
+    .board-norths--right & {
+        right: auto;
+        left: 0;
+    }
+}
+
+.norths__row {
+    display: flex;
+    flex-direction: row-reverse;
+
+    .board-norths--right & {
+        flex-direction: row;
+    }
+}
+
+.norths__tile {
+    position: relative;
+    flex: none;
+    line-height: 0;
+}

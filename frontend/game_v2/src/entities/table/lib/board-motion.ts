@@ -51,7 +51,7 @@ export interface MotionTile {
     readonly key: string;
     readonly id: string;
     readonly seat: SeatPosition;
-    readonly region: "hand" | "discards" | "melds" | "dora";
+    readonly region: "hand" | "discards" | "melds" | "norths" | "dora";
     readonly index: number;
     readonly drawn: boolean;
     readonly concealed: boolean;
@@ -354,6 +354,10 @@ interface MoveContext {
     readonly shifts: ReadonlyMap<string, MotionTile>;
 }
 
+function isLaidDown({ region }: MotionTile): boolean {
+    return region === "discards" || region === "melds" || region === "norths";
+}
+
 function findMoveSource(
     target: MotionTile,
     { before, calls }: MoveContext,
@@ -362,7 +366,7 @@ function findMoveSource(
     if (source !== undefined) {
         return source;
     }
-    if (target.region === "discards") {
+    if (target.region === "discards" || target.region === "norths") {
         return concealedSource(target, before);
     }
     if (target.region === "hand" && !target.concealed) {
@@ -441,7 +445,7 @@ function isOpeningDraw(target: MotionTile, mode: BoardMotionCue["mode"]): boolea
 }
 
 function opensRound(after: readonly MotionTile[]): boolean {
-    return after.every((tile) => tile.region !== "discards" && tile.region !== "melds");
+    return !after.some(isLaidDown);
 }
 
 function drawCue(target: MotionTile, mode: BoardMotionCue["mode"]): number {

@@ -52,6 +52,7 @@ const observeAnswerSchema = z.pipe(
         delayMs: raw.delay_ms,
         ended: raw.ended,
         gameType: OBSERVED_GAME_TYPES.get(raw.game_type) ?? null,
+        mode: gameModeOfStoredType(raw.game_type),
         next: raw.next,
         players: raw.players,
         records: raw.records,

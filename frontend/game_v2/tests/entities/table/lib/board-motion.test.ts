@@ -350,6 +350,32 @@ describe("planTileMotion", () => {
         expect(planTileMotion([], [own, dealerDrawn, opponent], "replay")).toEqual([]);
     });
 
+    it("flies an opponent's North out of its concealed hand to its rack", () => {
+        const slots = ["left", "middle", "end"].map((key, index) =>
+            tile(key, { concealed: true, id: "", index, seat: "top" }),
+        );
+        const north = tile("top-norths-120", {
+            id: "120",
+            rect: { height: 20, left: 200, top: 10, width: 15 },
+            region: "norths",
+            seat: "top",
+        });
+
+        const result = planTileMotion(slots, [...slots.slice(0, 2), north]);
+
+        expect(result).toMatchObject([{ kind: "flight", source: "middle", target: north.key }]);
+    });
+
+    it("draws the replacement of a first-turn North as any draw, never with the deal's hold", () => {
+        const hand = tile("own");
+        const north = tile("norths", { region: "norths" });
+        const drawn = tile("own-drawn", { drawn: true });
+
+        expect(planTileMotion([hand, north], [hand, north, drawn])).toEqual([
+            cued(heldDraw("own-drawn")),
+        ]);
+    });
+
     it("reveals unknown hand slots in order without turning another seat's hidden tiles face up", () => {
         const before = [0, 1].map((index) =>
             tile(`slot-${index}`, { concealed: true, id: "", index }),

@@ -398,6 +398,14 @@ export function checkFaces(board: BoardMeasure, viewport: Viewport, report: Page
     );
 }
 
+export function checkNorthsFaces(board: BoardMeasure, report: PageReport): void {
+    const small = board.northsTileWidths.filter((width) => width < MIN_FACE.width - EPSILON);
+    report.expect(
+        small.length === 0,
+        `set-aside Norths under ${MIN_FACE.width}px: ${small.map((width) => width.toFixed(1)).join(", ")}`,
+    );
+}
+
 /**
  * The rivers keep their pinwheel's gaps: no river's tile comes within a few pixels of another seat's river or of the
  * centre, so a dense board still reads as four blocks, never one pile (look spec, Rivers).

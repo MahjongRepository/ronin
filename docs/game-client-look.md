@@ -92,7 +92,8 @@ hand's start or a laid meld's place. Badges, an opponent's full hand reach, the 
 replay's controls never move with tile counts or with what a stop shows. Only a call or a kan may refit melds, inside
 their fixed room: off a phone the own melds shrink together where the row cannot hold them beside a full hand; on a
 phone they take one size per viewport, chosen so four open kans fit, so no call resizes them. A strip reserves its full
-reach whatever it holds, and nothing else stands in that reach but a phone's decisions over the right strip.
+reach whatever it holds, and nothing else stands in that reach but a phone's decisions over the right strip. A sanma
+seat's rack of Norths is a fixed place too, empty or full, and no control or tile stands in it.
 
 ### Colour and material
 
@@ -149,6 +150,26 @@ The diagram shows the rings, the corners and the bars, not exact placements.
 - **Orientation.** A seat's tiles and the score facing it are turned toward that seat as on a real table, every river
   reading left to right from its own seat. A side seat's name turns with its seat; the top name, notices, callouts and
   controls stay upright.
+
+### A table of three
+
+Decision: sanma plays on the same board with its left side vacant, from every viewpoint. The own seat is at the bottom,
+the next player at the right, the previous one at the top. The left side draws nothing at all: no strip, river, plate,
+tint, score or turn cue, nothing for a screen reader and nothing to press. No other place moves or grows into it, so a
+player of both games finds everything where it was. Only the own Norths stand in its lane.
+
+Three directions are told apart. A seat's place on the screen is the one above. Winds and turn order run round the three
+players. A called tile lies toward the next or the previous player, sideways at the meld's right or left, never across.
+
+- **Set-aside Norths.** Each seat's lie face up, turned toward it, in its own rack: a fixed place per viewport holding
+  all four, filled outward from where the seat's hand or plate stands, so no North laid ever moves. The own rack is two
+  by two at the vacant lane's foot, beside the hand or, on a phone whose lanes stand above the own row, over it by more
+  than a lifted tile rises. The right one is a column on the inner side of the right lane, between the top and right
+  plates. The top one is two by two beside the start of the top hand.
+- One tile size serves the three racks, smaller than the river tile and never under the face floor, so they read as set
+  aside, neither a meld nor a river. Setting one aside resizes no hand, meld or river. They take the match tint, the
+  deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also while a ron on one is offered
+  (Never marked).
 
 ### Proportions
 

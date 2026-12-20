@@ -118,6 +118,7 @@ export interface BoardMeasure {
         readonly hands: readonly number[];
         readonly own: number | null;
     };
+    readonly northsTileWidths: readonly number[];
     readonly center: Box | null;
     /** The centre's corners as the table's camera shows them, clockwise from its top left. */
     readonly centerQuad: readonly Point[] | null;
@@ -450,6 +451,9 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             localTiles: localTileElements.map(box),
             menu,
             nameplates: nameplates.map((plate) => plate.box),
+            northsTileWidths: [...board.querySelectorAll<HTMLElement>(".board-norths .tile")].map(
+                tileWidth,
+            ),
             noticesField: noticesField === null ? null : box(noticesField),
             opponentFaces: [...board.querySelectorAll(".board-strip .tile:not(.tile-back)")].map(
                 box,

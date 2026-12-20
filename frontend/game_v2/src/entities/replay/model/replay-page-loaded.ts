@@ -34,7 +34,7 @@ import {
     isToggle,
     quiet,
 } from "@/entities/replay/model/replay-page-screen";
-import { type PlayerState, SEAT_POSITIONS, type TableState } from "@/entities/table";
+import { type PlayerState, type TableState } from "@/entities/table";
 import { type TileFace, tile136toString } from "@/entities/tile";
 import { handAnalysisPageUrl } from "@/shared/config";
 import { assertNever } from "@/shared/lib";
@@ -393,7 +393,8 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
             return togglePlay(screen, event.at);
         }
         case "view_position": {
-            return switchView(screen, SEAT_POSITIONS.indexOf(event.position));
+            const { screenSlotsByTurnDistance } = screen.replay.startTable.mode;
+            return switchView(screen, screenSlotsByTurnDistance.indexOf(event.position));
         }
         case "view_seat": {
             const { mode } = screen.replay.startTable;

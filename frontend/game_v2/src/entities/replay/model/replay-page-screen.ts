@@ -21,6 +21,7 @@ import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
 import { type SeatPosition, type SeatSticker } from "@/entities/table";
 import { type ReplayFetch } from "@/shared/api";
+import { type GameMode } from "@/shared/game-mode";
 import { type WheelGesture } from "@/shared/lib";
 import { type GameType, type ObserveAnswer } from "@/shared/protocol";
 
@@ -91,6 +92,7 @@ export interface ObserveStream {
  */
 export interface ObserveCountdown {
     readonly players: readonly string[];
+    readonly mode: GameMode;
     readonly gameType: GameType | null;
     readonly delayMs: number;
     readonly availableAt: number;

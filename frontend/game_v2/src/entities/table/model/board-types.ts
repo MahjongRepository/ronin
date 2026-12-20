@@ -119,6 +119,8 @@ interface TileCounts {
     readonly tiles: readonly TileLeft[];
 }
 
+type NorthTile = Pick<DiscardTile, "face" | "tileId">;
+
 interface BoardPlayerDisplay {
     readonly hand: readonly HandTile[];
     readonly drawnTile?: HandTile;
@@ -127,20 +129,16 @@ interface BoardPlayerDisplay {
     /** The meld an open chankan offer names, by its index in `melds`: an action source, never marked. */
     readonly sourceMeld?: number;
     readonly discards: readonly DiscardTile[];
+    readonly norths?: readonly NorthTile[];
 }
 
 interface BoardDisplayState {
     readonly motionContext?: string;
     readonly motionRound?: number;
-    readonly players: readonly [
-        BoardPlayerDisplay,
-        BoardPlayerDisplay,
-        BoardPlayerDisplay,
-        BoardPlayerDisplay,
-    ];
+    readonly players: readonly BoardPlayerDisplay[];
     readonly center: BoardCenterInfo;
     /** Each seat's nameplate, by board position like `players`. */
-    readonly nameplates: readonly [BoardNameplate, BoardNameplate, BoardNameplate, BoardNameplate];
+    readonly nameplates: readonly BoardNameplate[];
     /** The kinds a shown seat waits on, tinted in every river and meld; a replay's hint, empty or absent elsewhere. */
     readonly ronpaiKinds?: readonly TileFace[];
 }
@@ -174,6 +172,7 @@ export type {
     BoardCallouts,
     BoardCenterInfo,
     CalloutKind,
+    NorthTile,
     BoardPerspective,
     BoardDisplayState,
     BoardMotionCue,

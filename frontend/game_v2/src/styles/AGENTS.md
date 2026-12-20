@@ -57,6 +57,8 @@ below).
   unturned. A stylesheet never fits tiles to the room content leaves: the strips' meld lengths are `stripLayout`'s
   (`entities/table/AGENTS.md`), and the own row's melds take `--own-meld-w` from `ownMeldTile` over the melds'
   structure, never from the hand's current width.
+- **A rack of Norths is a grid area too** (`norths-<seat>`, `game-board/_norths.scss`), inside `.board-strips` for the
+  shared shadow but outside every `.board-strip`: its tile is `--geo-norths-tile`, not a strip's.
 - **One river primitive, four seats.** A river's overflow is an explicit per-seat policy (`RIVER_OVERFLOW`,
   `entities/table/ui/game-board.ts`), never a stylesheet's wrap; its frame is turned to the seat by a rotation, as a
   strip's is.

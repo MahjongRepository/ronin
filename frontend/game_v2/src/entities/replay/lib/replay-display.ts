@@ -27,7 +27,6 @@ import {
     type PanelFade,
     type PlayerState,
     type ReplayLineError,
-    SEAT_POSITIONS,
     type SeatSticker,
     type TablePanel,
     type TableState,
@@ -43,6 +42,7 @@ import {
     panelFade,
     replaySeatingPanel,
     roundResultSummary,
+    seatPosition,
     seenTiles,
     settledWaits,
     tablePanel,
@@ -51,7 +51,7 @@ import {
 } from "@/entities/table";
 import { type HandTile, type TileFace, acceptedKinds, countKinds, kindFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
-import { seatDistance, tileType } from "@/shared/protocol";
+import { tileType } from "@/shared/protocol";
 
 /** A replay that is not the whole game: a short label, the shortest that a phone's narrow status holds, and why. */
 export interface ReplayIncompleteness {
@@ -294,7 +294,7 @@ function plateWaits(
     return seats
         .map(({ player, waits }) => ({
             isFuriten: isFuriten(waits, player),
-            position: SEAT_POSITIONS[seatDistance(bottomSeat, player.seat, table.mode)],
+            position: seatPosition(bottomSeat, player.seat, table.mode),
             tiles: waits.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
         }))
         .filter(({ tiles }) => tiles.length > 0);
@@ -336,27 +336,21 @@ function markRonpai(board: BoardDisplayState, seats: readonly FaceUpSeat[]): Boa
             ? tile
             : { ...tile, ronpai: true };
     }
-    const [bottom, right, top, left] = board.players;
     return {
         ...board,
-        players: [
-            markHand(bottom, markTile),
-            markHand(right, markTile),
-            markHand(top, markTile),
-            markHand(left, markTile),
-        ],
+        players: board.players.map((player) => markHand(player, markTile)),
         ronpaiKinds: ronpaiKinds(seats),
     };
 }
 
 function liftTile(board: BoardDisplayState, tileId: number): BoardDisplayState {
-    const [bottom, right, top, left] = board.players;
+    const [bottom, ...opponents] = board.players;
     const lifted = markHand(bottom, (tile) =>
         tile.show !== "concealed" && tile.state === undefined && tile.tileId === tileId
             ? { ...tile, armed: true }
             : tile,
     );
-    return { ...board, players: [lifted, right, top, left] };
+    return { ...board, players: [lifted, ...opponents] };
 }
 
 function ukeire(

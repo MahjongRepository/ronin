@@ -281,6 +281,7 @@
     "game.timer.seconds_then_bank": "残り秒数（その後は持ち時間）",
     "game.timer.time_up": "時間切れ",
     "game.type.hanchan": "半荘戦",
+    "game.type.sanma": "三麻",
     "game.type.tonpuu": "東風戦",
     "list.separator": "、",
     "replay.autoplay": "自動再生",

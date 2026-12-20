@@ -1,6 +1,7 @@
 import { encode } from "@msgpack/msgpack";
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FOUR_PLAYER } from "@/shared/game-mode";
 import { GAME_TYPE, type ObserveAnswer } from "@/shared/protocol";
 import { openObserve } from "@/shared/websocket";
 
@@ -87,6 +88,7 @@ describe("openObserve", () => {
             delayMs: 0,
             ended: false,
             gameType: GAME_TYPE.HANCHAN,
+            mode: FOUR_PLAYER,
             next: 52,
             players: ["East", "South", "West", "North"],
             records: new Uint8Array([129, 1, 2]),

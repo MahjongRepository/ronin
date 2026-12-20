@@ -3,10 +3,9 @@ import {
     type BoardDisplayState,
     type BoardMotionCue,
     type CalloutKind,
-    SEAT_POSITIONS,
     boardCallouts,
 } from "@/entities/table";
-import { FOUR_PLAYER } from "@/shared/game-mode";
+import { type GameMode } from "@/shared/game-mode";
 
 /** Every call the board shows, one of which the story may show at every seat at once. */
 const CALLOUT_KINDS: readonly CalloutKind[] = [
@@ -52,8 +51,8 @@ export interface StoryRiichiSticks {
 
 export const STICKS_CLEARED: BoardMotionCue = { mode: "reset", sequence: 0 };
 
-export function nextStickLaid(sticks: StoryRiichiSticks): StoryRiichiSticks {
-    const allLaid = sticks.laid === SEAT_POSITIONS.length;
+export function nextStickLaid(sticks: StoryRiichiSticks, mode: GameMode): StoryRiichiSticks {
+    const allLaid = sticks.laid === mode.seatCount;
     return {
         cue: { mode: allLaid ? "reset" : "step", sequence: sticks.cue.sequence + 1 },
         laid: allLaid ? 0 : sticks.laid + 1,
@@ -67,15 +66,12 @@ export function withStoryRiichiSticks(
     if (sticks === null) {
         return state;
     }
-    const [bottom, right, top, left] = state.nameplates;
     return {
         ...state,
-        nameplates: [
-            { ...bottom, isRiichi: sticks.laid > 0 },
-            { ...right, isRiichi: sticks.laid > 1 },
-            { ...top, isRiichi: sticks.laid > 2 },
-            { ...left, isRiichi: sticks.laid > 3 },
-        ],
+        nameplates: state.nameplates.map((plate, seat) => ({
+            ...plate,
+            isRiichi: sticks.laid > seat,
+        })),
     };
 }
 
@@ -96,9 +92,9 @@ function storyCalls(
     state: BoardDisplayState,
 ): readonly { readonly kind: CalloutKind; readonly seat: number }[] {
     if (call === "every") {
-        return EVERY_CALL.map((kind, seat) => ({ kind, seat }));
+        return state.players.map((_player, seat) => ({ kind: EVERY_CALL[seat], seat }));
     }
-    const seats = SEAT_POSITIONS.map((_position, seat) => seat);
+    const seats = state.players.map((_player, seat) => seat);
     if (call === "triple_ron") {
         const discarder = discarderSeat(state);
         return seats.filter((seat) => seat !== discarder).map((seat) => ({ kind: "ron", seat }));
@@ -110,13 +106,14 @@ function storyCalls(
 export function storyCallouts(
     call: StoryCall | null,
     state: BoardDisplayState,
+    mode: GameMode,
 ): BoardCallouts | null {
     if (call === null) {
         return null;
     }
     return {
         announced: true,
-        items: boardCallouts(storyCalls(call, state), 0, FOUR_PLAYER),
+        items: boardCallouts(storyCalls(call, state), 0, mode),
         key: call,
     };
 }

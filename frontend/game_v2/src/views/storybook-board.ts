@@ -11,12 +11,7 @@ import {
     sortControl,
     switchControl,
 } from "@/entities/client";
-import {
-    type BoardDisplayState,
-    GameBoard,
-    HELD_PANEL_DELAY_MS,
-    SEAT_POSITIONS,
-} from "@/entities/table";
+import { type BoardDisplayState, GameBoard, HELD_PANEL_DELAY_MS } from "@/entities/table";
 import { type Clock, browserClock } from "@/shared/clock";
 
 import {
@@ -43,13 +38,7 @@ import {
     storyNotices,
     storyResultTable,
 } from "./storybook-board-overlays";
-import {
-    BOARD_STATES,
-    BOARD_STORIES,
-    BOARD_STORY_LABELS,
-    DEFAULT_STORY,
-    PLAYED_ROW_STORIES,
-} from "./storybook-board-states";
+import { DEFAULT_STORY, PLAYED_ROW_STORIES } from "./storybook-board-states";
 import {
     NO_STORY_STICKERS,
     type StoryStickers,
@@ -63,11 +52,16 @@ import {
     type BoardStoryHandlers,
     type BoardStoryState,
     DEFAULT_RESULT,
+    TABLE_STATES,
+    TABLE_STORIES,
+    TABLE_STORY_LABELS,
+    type TableStory,
     parseOverlayParam,
     parsePageParam,
     parseResultParam,
     parseStoryParam,
     parseViewerParam,
+    storyMode,
     syncQueryParam,
 } from "./storybook-board-story";
 import { STORYBOOK_INDEX } from "./storybook-nav";
@@ -86,15 +80,9 @@ function cuedInTurn(state: BoardDisplayState, story: BoardStoryState): BoardDisp
         return state;
     }
     const cued = OWN_TURN_OFFERS.has(story.offers) ? 0 : discarderSeat(state);
-    const [bottom, right, top, left] = state.nameplates;
     return {
         ...state,
-        nameplates: [
-            { ...bottom, isCurrent: cued === 0 },
-            { ...right, isCurrent: cued === 1 },
-            { ...top, isCurrent: cued === 2 },
-            { ...left, isCurrent: cued === 3 },
-        ],
+        nameplates: state.nameplates.map((plate, seat) => ({ ...plate, isCurrent: cued === seat })),
     };
 }
 
@@ -120,6 +108,10 @@ function storyMenu(): TemplateResult {
         stickers: { on: true, onToggle: () => {} },
         tab: "game",
     });
+}
+
+function playsOwnRow(story: TableStory): boolean {
+    return PLAYED_ROW_STORIES.has(story) || storyMode(story).setsNorthsAside;
 }
 
 function activeClass(active: boolean): string {
@@ -160,8 +152,8 @@ function storyPicker({
     </select></div>`;
 }
 
-const STORY_OPTIONS: readonly PickerOption[] = BOARD_STORIES.map((value) => ({
-    label: BOARD_STORY_LABELS[value],
+const STORY_OPTIONS: readonly PickerOption[] = TABLE_STORIES.map((value) => ({
+    label: TABLE_STORY_LABELS[value],
     value,
 }));
 
@@ -233,7 +225,8 @@ function storybookBoardTemplate(
     story: BoardStoryState,
     handlers: BoardStoryHandlers,
 ): TemplateResult {
-    const state = withStoryRiichiSticks(cuedInTurn(BOARD_STATES[story.story], story), story.sticks);
+    const state = withStoryRiichiSticks(cuedInTurn(TABLE_STATES[story.story], story), story.sticks);
+    const mode = storyMode(story.story);
     const offers = storyOffers(story.offers);
     const notices = storyNotices(story, handlers);
     const sheet = story.noticeOpen ? noticeSheetOverlay(notices, handlers) : undefined;
@@ -246,16 +239,14 @@ function storybookBoardTemplate(
             <div class="board-page__board">
                 ${GameBoard({
                     actions: offers === null ? undefined : DecisionControls(offers, () => {}),
-                    callouts: storyCallouts(story.callout, state),
+                    callouts: storyCallouts(story.callout, state, mode),
                     compassDora: story.compassDora,
                     debug: story.debug,
                     decisionCapacity: offers?.actions.length ?? 0,
                     hints: true,
                     inert: sheet !== undefined,
                     localHand:
-                        offers !== null || PLAYED_ROW_STORIES.has(story.story)
-                            ? PLAYED_HAND
-                            : undefined,
+                        offers !== null || playsOwnRow(story.story) ? PLAYED_HAND : undefined,
                     menu: storyMenu(),
                     motion: story.sticks?.cue ?? STICKS_CLEARED,
                     notices,
@@ -265,16 +256,12 @@ function storybookBoardTemplate(
                             ? HELD_PANEL_DELAY_MS
                             : null,
                     state,
-                    stickerMutes: storyStickerMutes(
-                        story.stickers,
-                        handlers.toggleStickerMute,
-                        handlers.toggleStickerMenu,
-                    ),
+                    stickerMutes: storyStickerMutes(story.stickers, mode, handlers),
                     stickerPicker: storyStickerPicker(story.stickers, {
                         send: handlers.sendSticker,
                         toggle: handlers.toggleStickers,
                     }),
-                    stickers: storyBoardStickers(story.story === "stickers", story.stickers),
+                    stickers: storyBoardStickers(story.story === "stickers", story.stickers, mode),
                     switches: PlaySwitchBar(
                         [
                             sortControl(true),
@@ -313,7 +300,7 @@ function storybookBoardTemplate(
                     story.sticks === null
                         ? ""
                         : html`<button class="board-storybook__btn" @click=${handlers.layRiichiStick}>
-                              ${story.sticks.laid === SEAT_POSITIONS.length ? "Clear sticks" : "Lay next stick"}
+                              ${story.sticks.laid === mode.seatCount ? "Clear sticks" : "Lay next stick"}
                           </button>`
                 }
                 <button
@@ -411,7 +398,7 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
         confirmResult: () => show({ ...story, resultConfirmed: true }),
         layRiichiStick() {
             if (story.sticks !== null) {
-                show({ ...story, sticks: nextStickLaid(story.sticks) });
+                show({ ...story, sticks: nextStickLaid(story.sticks, storyMode(story.story)) });
             }
         },
         openNotice: (open) => show({ ...story, noticeOpen: open }),
@@ -455,7 +442,7 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             show({ ...story, page: 0, result, resultConfirmed: false });
         },
         showStory(value) {
-            const key = BOARD_STORIES.find((candidate) => candidate === value);
+            const key = TABLE_STORIES.find((candidate) => candidate === value);
             if (key === undefined) {
                 return;
             }
