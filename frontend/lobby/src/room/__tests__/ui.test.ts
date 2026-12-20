@@ -427,6 +427,11 @@ describe("renderRoom kick", () => {
         });
         expect(container.querySelectorAll(".room-kick-ask-btn")).toHaveLength(1);
         pickButtons(container, "tsumogiri")[0]?.click();
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            bot: "tsumogiri",
+            seat: 0,
+            type: "pick_bot",
+        });
         handleMessage(handlers, {
             can_start: true,
             players: [botSeat, host, carol, botSeat],

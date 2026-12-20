@@ -37,6 +37,7 @@ function parseTournamentRow(value: unknown): TournamentRow | null {
         !isCount(value.playing) ||
         !isCount(value.finished)
     ) {
+        console.error("tournament row invalid", value);
         return null;
     }
     return {

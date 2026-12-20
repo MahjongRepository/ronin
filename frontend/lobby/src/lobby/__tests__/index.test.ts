@@ -1,4 +1,4 @@
-import { type CharacterId } from "@ronin/shared/characters";
+import { type CharacterId, DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,7 +63,7 @@ function sendLists(roomId: string): void {
     FakeWebSocket.latest?.receive({ games: [], type: "games" });
 }
 
-function mountLobby(character: CharacterId | null = 1): MountedView {
+function mountLobby(character: CharacterId | null = DEFAULT_CHARACTER): MountedView {
     return mountLobbyView(host, new URL("http://lobby/"), {
         navigate: vi.fn(),
         seededSession: { user: { character, isGuest: false, username: "dev" } },

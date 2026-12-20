@@ -28,6 +28,7 @@ afterEach(() => {
 
 describe("the tournaments list", () => {
     it("still shows every other tournament when one row is malformed", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
         vi.stubGlobal(
             "fetch",
             vi.fn(async () =>
