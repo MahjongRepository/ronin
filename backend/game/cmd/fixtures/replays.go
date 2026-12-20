@@ -184,10 +184,10 @@ type replayFixture struct {
 	build func() (recording, error)
 }
 
-func generateReplayFixtures() (map[string][]byte, error) {
+func generateReplayFixtures(fixtures []replayFixture) (map[string][]byte, error) {
 	generated := map[string][]byte{}
 	var failures []error
-	for _, fixture := range replayFixtures() {
+	for _, fixture := range fixtures {
 		r, err := fixture.build()
 		if err != nil {
 			failures = append(failures, err)

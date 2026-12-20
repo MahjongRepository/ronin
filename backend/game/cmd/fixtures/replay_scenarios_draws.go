@@ -86,8 +86,9 @@ func nagashiFixture() (recording, error) {
 		}
 	}
 
-	drawSeats := make([]int, 0, liveWallSize-firstDrawSlot)
-	for i := range liveWallSize - firstDrawSlot {
+	drawCount := liveWallSize(tile.FourPlayer) - firstDrawSlot(tile.FourPlayer)
+	drawSeats := make([]int, 0, drawCount)
+	for i := range drawCount {
 		drawSeats = append(drawSeats, i%tile.MaxSeats)
 	}
 

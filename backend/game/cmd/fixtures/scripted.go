@@ -238,13 +238,6 @@ type stagedGame struct {
 func openStagedGame(id string, staged stagedWall, seats seating, start play.Option[play.StartPosition],
 	dealers fillerDealers,
 ) *stagedGame {
-	if dealer := start.Value.Dealer; staged.dealer != dealer {
-		failed := &scriptedGame{id: id}
-		failed.fail(fmt.Errorf("a staged game's first round is dealt from seat %d, not %d",
-			dealer.Index(), staged.dealer.Index()))
-		return &stagedGame{failed}
-	}
-
 	seed := stagedSeed()
 	setup, setupErr := stagedSetup(seed, []stagedWall{staged}, start, dealers)
 	roster, playerSeats := session.SeatPlayers(id, seats.players, seed, session.SeatingShuffled)
@@ -261,12 +254,26 @@ func openStagedGame(id string, staged stagedWall, seats seating, start play.Opti
 	}
 
 	if err := errors.Join(setupErr, absentErr); err != nil {
-		failed := &scriptedGame{id: id}
-		failed.fail(err)
-		return &stagedGame{failed}
+		return unopenedGame(id, err)
 	}
 
 	return &stagedGame{newScriptedGame(id, seed, roster, setup, absent, staged.draws)}
+}
+
+func openStagedSanmaGame(id string, rounds []stagedWall, start play.Option[play.StartPosition]) *stagedGame {
+	setup, err := stagedSanmaSetup(rounds, start)
+	if err != nil {
+		return unopenedGame(id, err)
+	}
+
+	roster := messaging.Roster{GameID: id, Names: [tile.MaxSeats]string{"Alice", "Bob", "Charlie"}}
+	return &stagedGame{newScriptedGame(id, stagedSeed(), roster, setup, nil, rounds[0].draws)}
+}
+
+func unopenedGame(id string, err error) *stagedGame {
+	failed := &scriptedGame{id: id}
+	failed.fail(err)
+	return &stagedGame{failed}
 }
 
 func (g *stagedGame) discard(seat int, id tile.TileID) {
@@ -309,6 +316,10 @@ func (g *stagedGame) pon(seat int) {
 
 func (g *stagedGame) kan(seat int, id tile.TileID, kind play.KanKind) {
 	g.act(seat, play.KanAction(kind, id))
+}
+
+func (g *stagedGame) nuki(seat int, north tile.TileID) {
+	g.act(seat, play.NukiAction(north))
 }
 
 func (g *stagedGame) tsumo(seat int) {

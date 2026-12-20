@@ -12,18 +12,14 @@ import (
 )
 
 const (
-	handSize       = 13
-	liveWallSize   = tile.TileIDCount - deadWallSize
-	deadWallSize   = 14
-	firstDrawSlot  = tile.MaxSeats * handSize
-	dealBlocks     = 3
-	dealBlockSize  = 4
-	dealRoundSize  = tile.MaxSeats * dealBlockSize
-	finalDealStart = dealBlocks * dealRoundSize
-	firstUraSlot   = 9
-	maxRinshan     = 4
-	maxUra         = 5
-	fillerWalls    = 40
+	handSize      = 13
+	deadWallSize  = 14
+	dealBlocks    = 3
+	dealBlockSize = 4
+	firstUraSlot  = 9
+	maxRinshan    = 4
+	maxUra        = 5
+	fillerWalls   = 40
 )
 
 const stagedSeedByte = 0x55
@@ -57,47 +53,60 @@ func (w stagedWall) drawOf(id tile.TileID) (int, bool) {
 
 func (w stagedWall) tiles() ([tile.TileIDCount]tile.TileID, error) {
 	var tiles [tile.TileIDCount]tile.TileID
+	err := w.layOut(tiles[:], tile.FourPlayer)
+	return tiles, err
+}
+
+func (w stagedWall) sanmaTiles() ([tile.SanmaTileIDCount]tile.TileID, error) {
+	var tiles [tile.SanmaTileIDCount]tile.TileID
+	err := w.layOut(tiles[:], tile.ThreePlayer)
+	return tiles, err
+}
+
+func (w stagedWall) layOut(tiles []tile.TileID, table tile.Table) error {
+	firstDraw, deadWall := firstDrawSlot(table), liveWallSize(table)
 	switch {
 	case slices.ContainsFunc(w.hands[:], func(h []tile.TileID) bool { return len(h) > handSize }):
-		return tiles, errors.New("a staged hand holds more than 13 tiles")
-	case firstDrawSlot+len(w.draws) > liveWallSize:
-		return tiles, fmt.Errorf("%d staged draws spill past the live wall", len(w.draws))
+		return errors.New("a staged hand holds more than 13 tiles")
+	case firstDraw+len(w.draws) > deadWall:
+		return fmt.Errorf("%d staged draws spill past the live wall", len(w.draws))
 	case len(w.rinshan) > maxRinshan || len(w.ura) > maxUra:
-		return tiles, errors.New("the dead wall holds 4 rinshan tiles and 5 ura indicators")
+		return errors.New("the dead wall holds 4 rinshan tiles and 5 ura indicators")
 	}
 
 	placed := map[int]tile.TileID{}
-	for seat := range tile.FourPlayer.Seats() {
+	for seat := range table.Seats() {
 		for i, id := range w.hands[seat.Index()] {
-			placed[dealSlot(tile.FourPlayer.Distance(seat, w.dealer), i)] = id
+			placed[dealSlot(table.Distance(seat, w.dealer), i, table)] = id
 		}
 	}
 
 	for i, d := range w.draws {
-		placed[firstDrawSlot+i] = d.id
+		placed[firstDraw+i] = d.id
 	}
 
 	for i, id := range w.rinshan {
-		placed[liveWallSize+rinshanSlots()[i]] = id
+		placed[deadWall+rinshanSlots()[i]] = id
 	}
 
 	for i, id := range w.ura {
-		placed[liveWallSize+firstUraSlot+i] = id
+		placed[deadWall+firstUraSlot+i] = id
 	}
 
 	var used [tile.TileIDCount]bool
 	for _, slot := range slices.Sorted(maps.Keys(placed)) {
 		id := placed[slot]
 		if used[id.Index()] {
-			return tiles, fmt.Errorf("a staged wall places tile %d twice", id.Index())
+			return fmt.Errorf("a staged wall places tile %d twice", id.Index())
 		}
 
 		used[id.Index()] = true
 	}
 
+	tileSet := table.Kinds()
 	var rest []tile.TileID
 	for _, id := range tile.AllTileIDs() {
-		if !used[id.Index()] {
+		if tileSet.Contains(id.Kind()) && !used[id.Index()] {
 			rest = append(rest, id)
 		}
 	}
@@ -111,24 +120,37 @@ func (w stagedWall) tiles() ([tile.TileIDCount]tile.TileID, error) {
 		tiles[slot] = id
 	}
 
-	return tiles, nil
+	return nil
+}
+
+func liveWallSize(table tile.Table) int {
+	return table.Kinds().Len()*tile.CopiesPerKind - deadWallSize
+}
+
+func firstDrawSlot(table tile.Table) int {
+	return table.SeatCount() * handSize
 }
 
 func rinshanSlots() [maxRinshan]int {
 	return [maxRinshan]int{0, 7, 1, 8}
 }
 
-func dealSlot(offset, i int) int {
+func dealSlot(offset, i int, table tile.Table) int {
+	dealRoundSize := table.SeatCount() * dealBlockSize
 	if block := i / dealBlockSize; block < dealBlocks {
 		return block*dealRoundSize + offset*dealBlockSize + i%dealBlockSize
 	}
 
-	return finalDealStart + offset
+	return dealBlocks*dealRoundSize + offset
 }
 
 func stagedSetup(
 	seed engine.Seed, rounds []stagedWall, start play.Option[play.StartPosition], dealers fillerDealers,
 ) (engine.Setup, error) {
+	if err := requireFirstDealer(rounds[0], start); err != nil {
+		return engine.Setup{}, err
+	}
+
 	walls := make([][tile.TileIDCount]tile.TileID, 0, len(rounds)+fillerWalls)
 	for _, round := range rounds {
 		tiles, err := round.tiles()
@@ -145,6 +167,32 @@ func stagedSetup(
 	}
 
 	return engine.Setup{Walls: play.Fixed{Walls: walls}, Start: start}, nil
+}
+
+func stagedSanmaSetup(rounds []stagedWall, start play.Option[play.StartPosition]) (engine.Setup, error) {
+	if err := requireFirstDealer(rounds[0], start); err != nil {
+		return engine.Setup{}, err
+	}
+
+	walls := make([][tile.SanmaTileIDCount]tile.TileID, 0, len(rounds))
+	for _, round := range rounds {
+		tiles, err := round.sanmaTiles()
+		if err != nil {
+			return engine.Setup{}, err
+		}
+
+		walls = append(walls, tiles)
+	}
+
+	return engine.Setup{Ruleset: play.RulesetSanma, Walls: play.SanmaFixed{Walls: walls}, Start: start}, nil
+}
+
+func requireFirstDealer(first stagedWall, start play.Option[play.StartPosition]) error {
+	if dealer := start.Value.Dealer; first.dealer != dealer {
+		return fmt.Errorf("a staged game's first round is dealt from seat %d, not %d", dealer.Index(), first.dealer.Index())
+	}
+
+	return nil
 }
 
 func firstFillerRound(rounds []stagedWall, start play.Option[play.StartPosition]) uint32 {
@@ -177,9 +225,10 @@ func seededWall(seed engine.Seed, roundNumber uint32, dealer tile.Seat) [tile.Ti
 	start := ((target+1)*stacksPerSeat - diceSum) % totalStacks
 
 	var tiles [tile.TileIDCount]tile.TileID
+	deadWall := liveWallSize(tile.FourPlayer)
 	for i := range deadWallStacks {
 		k := (start + i) % totalStacks
-		tiles[liveWallSize+i], tiles[liveWallSize+deadWallStacks+i] = shuffled[2*k], shuffled[2*k+1]
+		tiles[deadWall+i], tiles[deadWall+deadWallStacks+i] = shuffled[2*k], shuffled[2*k+1]
 	}
 
 	for i := range totalStacks - deadWallStacks {

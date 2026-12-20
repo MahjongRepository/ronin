@@ -67,11 +67,6 @@ type gameSetup struct {
 }
 
 func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (*seatedGame, error) {
-	if dealer := setup.start.Value.Dealer; setup.rounds[0].dealer != dealer {
-		return nil, fmt.Errorf("%s: a staged game's first round is dealt from seat %d, not %d",
-			setup.gameID, dealer.Index(), setup.rounds[0].dealer.Index())
-	}
-
 	engineSetup, err := stagedSetup(stagedSeed(), setup.rounds, setup.start, setup.dealers)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", setup.gameID, err)

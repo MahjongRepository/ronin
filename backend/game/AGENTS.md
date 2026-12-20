@@ -179,14 +179,17 @@ writes what each named seat's client met, the game client's end-to-end pin of th
 
 ## Replay fixtures
 
-`cmd/fixtures` also writes the replay files the game client's replay tests and storybook read. One
-run writes or checks both sets: `make generate-fixtures` and the `make fixtures-check` gate.
+`cmd/fixtures` also writes the replay files the game client's replay tests and storybook read: the
+four-player set and, in a folder of its own that the four-player client tests do not read, the sanma set. One
+run writes or checks every set: `make generate-fixtures` and the `make fixtures-check` gate.
 
 * A replay scenario plays the engine directly (`cmd/fixtures/replay_scenarios*.go`, `scripted.go`, `replays.go`) and
   records each call through `messaging.ReplayLog` as the session would.
 * Each replay must end in the outcome its scenario names and reproduce its game through
   `internal/replay` from the same setup before it is written; a cut falls between engine calls, as
   the server saves only between steps, and must still load and run.
+* A sanma scenario stages every round it reaches, since its fixed walls have no seeded rounds after them, and starts
+  late (`play.StartPosition`) where it needs a game end. Only its first round's draws are checked against the staging.
 
 ## Wall measurement and profiles
 

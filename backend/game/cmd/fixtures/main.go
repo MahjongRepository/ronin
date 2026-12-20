@@ -33,6 +33,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		"directory of the seat transcripts")
 	replayDir := flags.String("replays", "../frontend/game_v2/src/fixtures/replays",
 		"directory of the replay fixtures")
+	sanmaReplayDir := flags.String("sanma-replays", "../frontend/game_v2/src/fixtures/replays-sanma",
+		"directory of the sanma replay fixtures")
 	if flags.Parse(args) != nil || flags.NArg() > 0 {
 		return exitUsage
 	}
@@ -43,14 +45,23 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return report(stderr, "seat scenario failed: "+err.Error()+"\n", exitFailed)
 	}
 
-	replays, err := generateReplayFixtures()
+	replays, err := generateReplayFixtures(replayFixtures())
 	if err != nil {
 		return report(stderr, "replay scenario failed: "+err.Error()+"\n", exitFailed)
+	}
+
+	sanmaReplays, err := generateReplayFixtures(sanmaReplayFixtures())
+	if err != nil {
+		return report(stderr, "sanma replay scenario failed: "+err.Error()+"\n", exitFailed)
 	}
 
 	sets := []fixtureSet{
 		{kind: "seat transcript", dir: fixtureDir{path: *seatDir, suffix: ".json"}, generated: transcripts},
 		{kind: "replay fixture", dir: fixtureDir{path: *replayDir, suffix: ".msgpack"}, generated: replays},
+		{
+			kind: "sanma replay fixture", dir: fixtureDir{path: *sanmaReplayDir, suffix: ".msgpack"},
+			generated: sanmaReplays,
+		},
 	}
 	code := 0
 	for _, set := range sets {
