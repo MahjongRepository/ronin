@@ -234,11 +234,17 @@ func assertDealRepeats(t *testing.T, g game.Game) {
 }
 
 func TestSanmaGameEnd_WhenTheDealerWinsWestOneInFirstPlaceAtTheTarget_ShouldEndTheGame(t *testing.T) {
-	g, _ := sanmaHakuWin{winner: 0, doraIndicator: "6p", start: play.StartPosition{
-		Scores: [tile.MaxSeats]int{35800, 34600, 34600}, Wind: tile.West,
-	}}.play(t)
-	assertEqual(t, "dealer's score", g.Scores()[0], 41000)
-	assertGameEnds(t, g, play.EndTargetReached)
+	for _, tc := range []struct {
+		start       [tile.MaxSeats]int
+		dealerAfter int
+	}{
+		{start: [tile.MaxSeats]int{34800, 35100, 35100}, dealerAfter: 40000},
+		{start: [tile.MaxSeats]int{35800, 34600, 34600}, dealerAfter: 41000},
+	} {
+		g, _ := sanmaHakuWin{winner: 0, doraIndicator: "6p", start: play.StartPosition{Scores: tc.start, Wind: tile.West}}.play(t)
+		assertEqual(t, "dealer's score", g.Scores()[0], tc.dealerAfter)
+		assertGameEnds(t, g, play.EndTargetReached)
+	}
 }
 
 func TestSanmaGameEnd_WhenTheWestDealerWinsBehindAnOpponentAtTheTarget_ShouldPlayOn(t *testing.T) {

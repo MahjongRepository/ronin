@@ -59,8 +59,6 @@ func (Seeded) isWallSource()     {}
 func (Fixed) isWallSource()      {}
 func (SanmaFixed) isWallSource() {}
 
-// StartPosition is a game state to start from instead of East 1 with the starting scores. Scores
-// are by seat; Honba and RiichiSticks count 0 or more; RoundNumber counts every hand played
 type StartPosition struct {
 	Scores       [tile.MaxSeats]int
 	Honba        int

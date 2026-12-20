@@ -314,6 +314,16 @@ formats the lobby reads.
 * An explicit wall fits one table: `play.Fixed` four players, `play.SanmaFixed` three. testkit stages both from the
   same `StartWall`, by the ruleset it is given.
 * Messages and replays list only the seats of the ruleset's table, and the replay loader refuses a seat outside it.
+* A `play.StartPosition` replaces East 1 with even scores. Its `RoundNumber` counts the hands played before it,
+  repeats included, and picks the round's wall from a seed. `game.New` refuses a wind the ruleset never plays, a dealer or a nonzero score on
+  a seat outside the table, a score that is not in whole hundreds or that busts under the ruleset, a negative count of honba or
+  riichi sticks, and scores and sticks that do not add up to one starting score per seat that plays. It does not
+  compare `RoundNumber` with the wind and dealer.
+* `play.Standings` holds `Points` in tenths of a point, and `Scores` that already include the leftover riichi sticks.
+  `Ranked` lists the seats that play by place; seats sharing one go by score, then by distance in turn order from the first dealer.
+* `CheckInvariants` holds at every step: each tile of the table's set is in exactly one place and no other tile is in play,
+  and the scores and riichi sticks add up to one starting score per seat that plays. Once the game is over, the final scores
+  add up to the same total, the points sum to 0 and the places run from 1 without a gap, except that tied seats share a place where the ruleset splits ties.
 * `RulesetSanma` is playable through the engine alone: no session or server code selects it.
 
 ## Engine purity
