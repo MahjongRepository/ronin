@@ -8,14 +8,13 @@ import {
     systemMotionSetting,
 } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
-import { readReplayFile } from "@/entities/table";
-import { type LoadReplay, type ObserveFetch, type ReplayFetch } from "@/shared/api";
+import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Clock, browserClock } from "@/shared/clock";
 import { getLobbyHistoryUrl, getLobbyUrl, replayPageUrl } from "@/shared/config";
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, shortcutKeysOf } from "@/shared/lib";
 import { GAME_TYPE, REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
-import { type FetchObserve } from "@/views/replay";
+import { type OpenObserve } from "@/shared/websocket";
 
 /** A storybook replay plays no sound, with the sound off. */
 const SILENT: GameSound = {
@@ -51,7 +50,7 @@ type ReplayStory = (typeof REPLAY_STORIES)[number];
 
 interface StorySetup {
     readonly load: LoadReplay;
-    /** Watches the replay as a game still being played: its observe stream answers once with every record of `load`. */
+    /** Watches the replay as a game still being played: its observe stream brings every record of `load` at once. */
     readonly observed?: boolean;
     /** The page's query: the position the story opens at. */
     readonly search: string;
@@ -70,7 +69,6 @@ type FixtureImport = () => Promise<{ readonly default: string }>;
 
 const NEVER = new Promise<ReplayFetch>(() => {});
 const NOT_FOUND: ReplayFetch = { ok: false, status: 404 };
-const NEVER_OBSERVED = new Promise<ObserveFetch>(() => {});
 
 function paoReplay(): Promise<{ readonly default: string }> {
     return import("@/fixtures/replays/pao.msgpack?inline");
@@ -189,38 +187,34 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
 
 const OBSERVED_PLAYERS = ["Alice", "Bob", "Charlie", "Diana"];
 
-/** An observe stream that answers its first request with every record `load` serves, all past the delay, and never again. */
-function observesOnce(load: LoadReplay): FetchObserve {
-    let answered = false;
-    return async (gameId, _from, signal): Promise<ObserveFetch> => {
-        if (answered) {
-            return NEVER_OBSERVED;
-        }
-        answered = true;
-        const loaded = await load(gameId, signal);
-        if (!loaded.ok) {
-            return { ok: false, status: loaded.status };
-        }
-        const file = readReplayFile(loaded.content);
-        if (!file.ok) {
-            throw new Error("the live story's fixture is no replay");
-        }
-        return {
-            answer: {
+/** An observe stream that brings every record `load` serves in one message, and nothing more. */
+function observesOnce(load: LoadReplay): OpenObserve {
+    return (gameId, from, { onAnswer, onLost }) => {
+        const abort = new AbortController();
+        async function answer(): Promise<void> {
+            const loaded = await load(gameId, abort.signal);
+            if (abort.signal.aborted) {
+                return;
+            }
+            if (!loaded.ok) {
+                onLost(true);
+                return;
+            }
+            onAnswer({
                 availableInMs: 0,
-                cutoffMs: 0,
                 delayMs: 300_000,
                 ended: false,
                 gameType: GAME_TYPE.HANCHAN,
-                next: file.lines.length,
+                next: 1,
                 players: OBSERVED_PLAYERS,
                 records: loaded.content,
-                stamps: file.lines.map(() => 0),
-                startedAt: 0,
                 stickers: [],
-            },
-            ok: true,
-        };
+            });
+        }
+        if (from === 0) {
+            void answer();
+        }
+        return () => abort.abort();
     };
 }
 
@@ -269,7 +263,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             sound: SILENT,
             source:
                 story.observed === true
-                    ? { fetchObserve: observesOnce(story.load), kind: "observe" }
+                    ? { kind: "observe", openObserve: observesOnce(story.load) }
                     : { kind: "archive", loadReplay: story.load },
             stickerSetting: { load: () => DEFAULT_STICKER_SETTING, save: () => {} },
         });

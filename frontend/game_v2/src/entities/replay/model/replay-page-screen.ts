@@ -16,10 +16,10 @@ import { type AutoplayState } from "@/entities/replay/model/replay-autoplay";
 import { type ShownReplayCall } from "@/entities/replay/model/replay-calls";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
-import { type ReplayLineError, type SeatPosition, type SeatSticker } from "@/entities/table";
-import { type ObserveFetch, type ReplayFetch } from "@/shared/api";
+import { type SeatPosition, type SeatSticker } from "@/entities/table";
+import { type ReplayFetch } from "@/shared/api";
 import { type WheelGesture } from "@/shared/lib";
-import { type GameType } from "@/shared/protocol";
+import { type GameType, type ObserveAnswer } from "@/shared/protocol";
 
 /** The way a step button steps, which a pointer may hold to repeat. */
 export type StepDirection = "next" | "prev";
@@ -54,28 +54,20 @@ export interface ReplayHandCopy {
 }
 
 /**
- * The observe stream a page follows: every record received so far, the version record first, and its read so far,
- * null before the first answer, which each answer reads on from; when each record after the version record is due to
- * play on the page's clock; the offset that turns a record's stamp into that due time, fixed by the first answer (its
- * receipt less its cutoff, plus `OBSERVE_PACE_BUFFER_MS`), null before it; the stickers received, each at its due time
- * on the same pace, those still to show and those the board shows (one per seat); the cursor its next request asks
- * from; whether the stream has ended (or was cut, where an answer's stamps did not match its records, `cut` saying where)
- * or the server no longer holds the game; and when the next request is due, null while one is in flight and once the
- * stream is done.
+ * The observe stream a page follows: every record received so far, the version record first, and its read so far, null
+ * before the first message, which each message reads on from; the stickers the board shows, one per seat; the cursor
+ * it is opened again from; whether the stream has ended or the server no longer holds the game; and when the page
+ * opens it again (it was lost, or stayed silent until then), null once the stream is done.
  */
 export interface ObserveStream {
     readonly content: Uint8Array;
     readonly progress: ReplayTimelineProgress | null;
-    readonly cut: ReplayLineError | null;
     readonly delayMs: number;
-    readonly dueAts: readonly number[];
-    readonly paceOffset: number | null;
-    readonly pendingStickers: readonly SeatSticker[];
     readonly shownStickers: readonly SeatSticker[];
     readonly next: number;
     readonly ended: boolean;
     readonly gone: boolean;
-    readonly pollAt: number | null;
+    readonly reopenAt: number | null;
 }
 
 /**
@@ -199,8 +191,8 @@ const UNDRAWN = { hold: null, pressedStep: null, wheel: null } as const;
 /** What autoplay keeps but never draws: its next move's time. */
 const UNDRAWN_AUTOPLAY = { dueAt: null } as const;
 
-/** What an observe stream keeps but never draws: the cursor and time of its next request, and stickers still to show. */
-const UNDRAWN_OBSERVE = { next: null, pendingStickers: null, pollAt: null } as const;
+/** What an observe stream keeps but never draws: where and when it is opened again. */
+const UNDRAWN_OBSERVE = { next: null, reopenAt: null } as const;
 
 /** Whether two objects hold the same fields, each the same value. */
 function sameFields(first: object, second: object): boolean {
@@ -274,14 +266,17 @@ export interface ReplayOpening {
 /** Where an observed game opens: the reader's settings, the game's sound setting and the round list asked. */
 export type ObserveOpening = Omit<ReplayOpening, "autoplay" | "search">;
 
-/** An observe request's answer, or its network failure. */
+/** A message of the observe stream. */
+export interface ObserveAnswered {
+    readonly kind: "observe_answered";
+    readonly answer: ObserveAnswer;
+    readonly opening: ObserveOpening;
+}
+
+/** A message of the observe stream, or its loss: `gone` where the server no longer holds the game. */
 export type ObserveEvent =
-    | {
-          readonly kind: "observe_fetched";
-          readonly fetched: ObserveFetch;
-          readonly opening: ObserveOpening;
-      }
-    | { readonly kind: "observe_unreachable" };
+    | ObserveAnswered
+    | { readonly kind: "observe_lost"; readonly gone: boolean };
 
 type LoadEvent =
     | { readonly kind: "load_started" }
@@ -407,7 +402,7 @@ export type ReplayPageEffect =
     | { readonly kind: "save_keep_auto_win"; readonly keep: boolean }
     | { readonly kind: "save_prefs"; readonly prefs: ReplayPrefs }
     | { readonly kind: "focus"; readonly target: ReplayFocusTarget }
-    | { readonly kind: "fetch_observe"; readonly from: number };
+    | { readonly kind: "open_observe"; readonly from: number };
 
 export interface ReplayPageStep {
     readonly screen: ReplayScreen;

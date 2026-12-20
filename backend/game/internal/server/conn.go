@@ -104,7 +104,11 @@ func (c *connection) Close(code session.CloseCode, reason string) {
 }
 
 func (c *connection) closeForShutdown() {
-	c.enqueue(outgoing{close: true, code: websocket.StatusServiceRestart})
+	c.closeUncounted(websocket.StatusServiceRestart, "")
+}
+
+func (c *connection) closeUncounted(code websocket.StatusCode, reason string) {
+	c.enqueue(outgoing{close: true, code: code, reason: reason})
 }
 
 func (c *connection) enqueue(item outgoing) (accepted bool) {

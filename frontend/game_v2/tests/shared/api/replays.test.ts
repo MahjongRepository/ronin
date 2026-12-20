@@ -1,4 +1,3 @@
-import { encode } from "@msgpack/msgpack";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ManualClock } from "#tests/fixtures/clock";
@@ -6,12 +5,11 @@ import {
     type LoadReplay,
     type ReplayFetch,
     type ReplayLoadRetry,
-    fetchObserve,
     fetchReplay,
     isAbortError,
     loadReplayUntilFound,
 } from "@/shared/api";
-import { GAME_TYPE, REPLAY_VERSION, decodeObserveAnswer } from "@/shared/protocol";
+import { REPLAY_VERSION } from "@/shared/protocol";
 
 describe("fetchReplay", () => {
     afterEach(() => {
@@ -31,50 +29,6 @@ describe("fetchReplay", () => {
             `/api/replays/g%201?v=${encodeURIComponent(REPLAY_VERSION)}`,
             expect.anything(),
         );
-    });
-});
-
-describe("fetchObserve", () => {
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
-
-    test("asks the stream from the cursor given and decodes the server's MessagePack answer, its records as bytes and a game type it does not know as none", async () => {
-        const answer = {
-            available_in_ms: 0,
-            cutoff_ms: 61_250,
-            delay_ms: 300_000,
-            ended: false,
-            game_type: "hanchan",
-            next: 52,
-            players: ["East", "South", "West", "North"],
-            records: new Uint8Array([129, 1, 2]),
-            stamps: [60_100],
-            started_at: 1_790_000_000_123,
-            stickers: [{ character: 2, seat: 3, stamp: 60_900, sticker: 4 }],
-        };
-        const body = encode(answer);
-        const fetched = vi.fn(() => Promise.resolve(new Response(body)));
-        vi.stubGlobal("fetch", fetched);
-
-        await expect(fetchObserve("g 1", 37, new AbortController().signal)).resolves.toEqual({
-            answer: {
-                availableInMs: 0,
-                cutoffMs: 61_250,
-                delayMs: 300_000,
-                ended: false,
-                gameType: GAME_TYPE.HANCHAN,
-                next: 52,
-                players: ["East", "South", "West", "North"],
-                records: new Uint8Array([129, 1, 2]),
-                stamps: [60_100],
-                startedAt: 1_790_000_000_123,
-                stickers: [{ character: 2, seat: 3, stampMs: 60_900, sticker: 4 }],
-            },
-            ok: true,
-        });
-        expect(fetched).toHaveBeenCalledWith("/api/observe/g%201?from=37", expect.anything());
-        expect(decodeObserveAnswer(encode({ ...answer, game_type: "sanma" })).gameType).toBeNull();
     });
 });
 

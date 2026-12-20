@@ -3,11 +3,11 @@ export type { HandoffRecovery, RecoverHandoff } from "./game-session";
 export {
     OBSERVE_REQUEST_TIMEOUT_MS,
     REPLAY_REQUEST_TIMEOUT_MS,
-    fetchObserve,
+    fetchObserveUrl,
     fetchReplay,
     loadReplayUntilFound,
 } from "./replays";
-export type { LoadReplay, ObserveFetch, ReplayFetch, ReplayLoadRetry } from "./replays";
+export type { LoadReplay, ReplayFetch, ReplayLoadRetry } from "./replays";
 export { fetchHandAnalysis } from "./hand-analysis";
 export type {
     AnalysisFace,

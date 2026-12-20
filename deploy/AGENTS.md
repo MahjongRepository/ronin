@@ -53,7 +53,7 @@ the user's request.
     nothing, and with it off browsers get what the bot client (which never offers it) gets, so bot
     runs measure production's send path.
 * **Traefik routes only known socket paths.** `game-ws` matches `/ws/` plus a lowercase UUID, the
-  form of every game id the lobby creates, `lobby-ws` matches exactly the lobby's socket routes
+  form of every game id the lobby creates, alone or with `/observe` after it, `lobby-ws` matches exactly the lobby's socket routes
   (the `router.Socket` routes under `backend/lobby/internal`), and the lobby catch-all excludes `/ws/`, so any other
   socket path gets Traefik's own 404 and reaches no service: a socket path an app drops stops at the
   proxy, not at the game server's auth timeout. A new socket path, or another game id form, needs

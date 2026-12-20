@@ -8,13 +8,11 @@ import (
 	"os"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
@@ -22,7 +20,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
-	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
 
 var telegrafGameStatus = regexp.MustCompile(`(?s)name_override = "game_status".*?fieldinclude = \[([^\]]*)\]`)
@@ -235,217 +232,6 @@ func (c *steppedClock) advance(d time.Duration) {
 
 func withObserving(clock session.Clock, delay time.Duration) option {
 	return func(_ *server.Config, s *session.Config) { s.Clock, s.ObserveDelay = clock, delay }
-}
-
-type observed struct {
-	fields  wire.StrMap
-	records []wire.Map
-}
-
-func (h *harness) observe(from int) observed {
-	h.t.Helper()
-	got := h.internal(http.MethodGet, "/games/"+testGameID+"/observe?from="+strconv.Itoa(from))
-	if got.status != http.StatusOK || got.header.Get("Content-Type") != "application/msgpack" {
-		h.t.Fatalf("GET observe from %d = %d %q %q, want 200 msgpack", from, got.status, got.header.Get("Content-Type"), got.text)
-	}
-
-	fields, err := wire.DecodeStrMap([]byte(got.text))
-	if err != nil {
-		h.t.Fatalf("decode the observe answer from %d: %v", from, err)
-	}
-
-	raw, _ := fields.Get("records")
-	content, ok := raw.(wire.Bin)
-	if !ok {
-		h.t.Fatalf("observe answer records = %T, want bin", raw)
-	}
-
-	var records []wire.Map
-	if len(content) > 0 {
-		records, err = wire.DecodeRecords(content)
-		if err != nil {
-			h.t.Fatalf("decode the observed records from %d: %v", from, err)
-		}
-	}
-
-	return observed{fields: fields, records: records}
-}
-
-func (o observed) number(t *testing.T, key string) int {
-	t.Helper()
-	v, _ := o.fields.Get(key)
-	n, ok := v.(wire.Int)
-	if !ok {
-		t.Fatalf("observe answer %s = %v, want an int", key, v)
-	}
-
-	return int(n)
-}
-
-func (o observed) stamps(t *testing.T) []int {
-	t.Helper()
-	v, _ := o.fields.Get("stamps")
-	values, ok := v.(wire.Array)
-	if !ok {
-		t.Fatalf("observe answer stamps = %v, want an array", v)
-	}
-
-	stamps := make([]int, 0, len(values))
-	for _, value := range values {
-		stamp, ok := value.(wire.Int)
-		if !ok {
-			t.Fatalf("observe answer stamp = %v, want an int", value)
-		}
-
-		stamps = append(stamps, int(stamp))
-	}
-
-	return stamps
-}
-
-func (o observed) stickers(t *testing.T) []wire.StrMap {
-	t.Helper()
-	v, _ := o.fields.Get("stickers")
-	values, ok := v.(wire.Array)
-	if !ok {
-		t.Fatalf("observe answer stickers = %v, want an array", v)
-	}
-
-	stickers := make([]wire.StrMap, 0, len(values))
-	for _, value := range values {
-		sticker, ok := value.(wire.StrMap)
-		if !ok {
-			t.Fatalf("observe answer sticker = %v, want a map", value)
-		}
-
-		stickers = append(stickers, sticker)
-	}
-
-	return stickers
-}
-
-func checkStamps(t *testing.T, poll observed, records int) {
-	t.Helper()
-	stamps, cutoff := poll.stamps(t), poll.number(t, "cutoff_ms")
-	if len(stamps) != records || !slices.IsSorted(stamps) || slices.ContainsFunc(stamps, func(s int) bool { return s > cutoff }) {
-		t.Fatalf("observe stamps = %v with cutoff %d, want %d non-decreasing stamps none past the cutoff", stamps, cutoff, records)
-	}
-}
-
-func versionRecords(records []wire.Map) int {
-	count := 0
-	for _, record := range records {
-		if _, ok := record.Get(wire.KeyReplayVersion); ok {
-			count++
-		}
-	}
-
-	return count
-}
-
-func seeded(records []wire.Map) bool {
-	return slices.ContainsFunc(records, func(record wire.Map) bool {
-		_, ok := record.Get(wire.KeySeed)
-		return ok
-	})
-}
-
-func TestObserveGame_WhenPolledAcrossTheDelay_ShouldServeOldRecordsOnceVersionedAndSeedFree(t *testing.T) {
-	seed, err := engine.ParseSeed(strings.Repeat("ee", engine.SeedBytes))
-	if err != nil {
-		t.Fatalf("ParseSeed error = %v", err)
-	}
-
-	clock := newSteppedClock()
-	h := newHarness(t, withSeed(seed), withObserving(clock, time.Minute))
-	h.create("alice", "bob")
-	alice := h.joinAlice()
-	bob := h.dial(testGameID)
-	send(t, bob, joinMessage(ticketFor(testGameID, "bob")))
-	readUntil(t, alice, isGameStarted)
-
-	early := h.observe(0)
-	clock.advance(30 * time.Second)
-	later := h.observe(0)
-	for _, poll := range []observed{early, later} {
-		if poll.number(t, "next") != 0 || len(poll.records) != 0 || poll.number(t, "available_in_ms") <= 0 ||
-			len(poll.stamps(t)) != 0 || poll.number(t, "cutoff_ms") >= 0 {
-			t.Errorf("observe during the delay = %v, want no records or stamps, next 0, the wait left and a cutoff before the start", poll.fields)
-		}
-	}
-
-	startedAt := time.UnixMilli(int64(early.number(t, "started_at")))
-	if age := time.Since(startedAt); age < 0 || age > time.Minute {
-		t.Errorf("observe started_at = %v, want the start in Unix milliseconds", startedAt)
-	}
-
-	_ = bob.Close(websocket.StatusNormalClosure, "")
-	readUntil(t, alice, func(m wire.Map) bool { return sessionType(m) == "seat_control" })
-	send(t, alice, wire.Map{
-		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientSticker)},
-		{Key: wire.KeySticker, Value: wire.Int(2)},
-	})
-	readUntil(t, alice, func(m wire.Map) bool { return sessionType(m) == "sticker" })
-	clock.advance(31 * time.Second)
-	first := h.observe(0)
-	clock.advance(30 * time.Second)
-	delta := h.observe(first.number(t, "next"))
-
-	if len(first.records) < 2 || versionRecords(first.records) != 1 || versionRecords(first.records[:1]) != 1 ||
-		!isGameStarted(first.records[1]) {
-		t.Errorf("first observed batch = %v, want the version record and then the start", first.records)
-	}
-	if first.number(t, "next") != len(first.records)-1 {
-		t.Errorf("first observed batch next = %d, want its %d records past the version record", first.number(t, "next"), len(first.records)-1)
-	}
-	if len(delta.records) == 0 || versionRecords(delta.records) != 0 {
-		t.Fatalf("observed delta = %v, want bob's leave and no version record", delta.records)
-	}
-	if got := len(first.stickers(t)); got != 0 {
-		t.Errorf("first observed batch has %d stickers, want none", got)
-	}
-
-	wantSticker := []wire.StrMap{{
-		{Key: "stamp", Value: wire.Int(30_000)},
-		{Key: "seat", Value: wire.Int(engine.SeatPermutation(seed)[0].Index())},
-		{Key: "character", Value: wire.Int(character.Yuki)},
-		{Key: "sticker", Value: wire.Int(2)},
-	}}
-	if diff := cmp.Diff(wantSticker, delta.stickers(t)); diff != "" {
-		t.Errorf("observed delta stickers differ (-want +got):\n%s", diff)
-	}
-	if want := first.number(t, "next") + len(delta.records) + 1; delta.number(t, "next") != want {
-		t.Errorf("observed delta next = %d, want %d past its records and the sticker", delta.number(t, "next"), want)
-	}
-
-	checkStamps(t, first, len(first.records)-1)
-	checkStamps(t, delta, len(delta.records))
-	if slices.Min(delta.stamps(t)) < 30_000 || delta.number(t, "cutoff_ms") < 31_000 {
-		t.Errorf("observed delta stamps %v and cutoff %d, want milliseconds since the start, the leave 30 s in",
-			delta.stamps(t), delta.number(t, "cutoff_ms"))
-	}
-	if seeded(first.records) || seeded(delta.records) {
-		t.Errorf("an observed record holds the seed")
-	}
-}
-
-func TestObserveGame_WhenTheRequestIsRefused_ShouldAnswerNotFoundUnauthorizedOrBadRequest(t *testing.T) {
-	h := newHarness(t, withObserving(newSteppedClock(), time.Minute))
-	h.create("alice")
-
-	if gone := h.internal(http.MethodGet, "/games/game-9999/observe"); gone.status != http.StatusNotFound {
-		t.Errorf("GET observe of an unknown game = %d, want 404", gone.status)
-	}
-
-	refused := h.get("/games/" + testGameID + "/observe")
-	if refused.status != http.StatusUnauthorized || refused.header.Get("Cache-Control") != "no-store" {
-		t.Errorf("GET observe without the secret = %d, Cache-Control %q, want 401 no-store",
-			refused.status, refused.header.Get("Cache-Control"))
-	}
-
-	if negative := h.internal(http.MethodGet, "/games/"+testGameID+"/observe?from=-1"); negative.status != http.StatusBadRequest {
-		t.Errorf("GET observe from -1 = %d, want 400", negative.status)
-	}
 }
 
 func TestCreateGame_WhenAPlayerIsAlreadyPlaying_ShouldAnswer409(t *testing.T) {

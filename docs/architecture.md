@@ -33,7 +33,7 @@ flowchart LR
 
     subgraph Game["Game server"]
         REST["REST for the lobby<br/>(routes in backend/game/internal/server/server.go)"]
-        WS["WebSocket /ws/{game_id}<br/>MessagePack"]
+        WS["WebSocket /ws/{game_id}<br/>and /ws/{game_id}/observe<br/>MessagePack"]
         SM["Manager<br/>live games, timers, AI players"]
         Engine["Engine facade<br/>rules engine"]
         Replay["Replay records"]
@@ -458,18 +458,17 @@ honours this contract can replace it.
   `123m406p11z_x77zx_4-56s_33-3=3m`. `h` is an upright tile's height in pixels (16 to 256, default 64); a
   row is at most 40 tiles. The art is the game client's own, written into the kit the game server embeds by
   `npm run kit` (`frontend/game_v2/AGENTS.md`, Conventions).
-* **Observing:** `GET /api/observe/{game_id}?from=N` is a live game's delayed observer stream, no login
-  required, `Cache-Control: no-store`. The game server serves only records older than the game's own
-  observe delay (`observe_delay_seconds` of `POST /games`, 5 minutes when absent; at 0 the stream is live)
-  and never the seed, which derives every wall. The lobby validates the id and the cursor (404, 400), forwards to the internal observe route with the internal
-  API secret and passes the answer through unchanged: one MessagePack map whose fields are the schema's
+* **Observing:** `/play/observe/{game_id}` watches a live game, no login required. The page asks the lobby's
+  `GET /api/observe/{game_id}` for `{ws_url}`, `/ws/{game_id}/observe` on the game server, and listens there
+  from `?from=N`; it sends nothing. The game server pushes each event as it gets older than the game's own
+  observe delay (`observe_delay_seconds` of `POST /games`, 5 minutes when absent; at 0 at once, as the
+  players see it), never the seed, which derives every wall, and at least every 15 seconds an empty message,
+  so a silent socket is a lost one. A message is one MessagePack map whose fields are the schema's
   (`frontend/game_v2/src/shared/protocol/schemas/observe.ts`), its records in the replay encoding
-  (`docs/replay-format.md`). The `next` cursor counts records and stickers alike, so a caller passes it back
-  unchanged. `delay_ms` is the game's delay, and `cutoff_ms` its cutoff in milliseconds since
-  `started_at`, negative until the start is that old, and no returned record or sticker is stamped after it. 404 means the game server observes no such game: it never started, or it ended longer ago than
-  the delay plus a minute. 503 means the game server could not be asked, and the client polls again. The
-  observe page `/play/observe/{game_id}` polls one request at a time until `ended` or a 404 and plays the
-  stream in the replay viewer at the table's own pace
+  (`docs/replay-format.md`). The `next` cursor counts records and stickers alike: a page that lost its
+  socket opens it again from there. Close 1000 follows the game's end, 4010 says the game server observes no
+  such game (it never started, or it ended longer ago than the delay plus a minute), and after any other the
+  page comes back. It plays each event on arrival in the replay viewer
   (`frontend/game_v2/src/entities/replay/AGENTS.md`, Observed game).
 * **Language:** the game client follows the lobby's language contract and shares its `lang` cookie
   (`docs/i18n.md`). The game server sends codes, never text to show: errors carry a code beside an English

@@ -7,7 +7,7 @@ Moving through a recorded game, saved or observed live.
   `buildActionSteps`'; a turn move is the bottom seat's, so changing the viewpoint changes where it goes.
 - The replay page's screen moves only through `stepReplayPage`: stamped input in, screen and requested IO out. It
   reads no DOM or clock and arms no timer; autoplay, a held button's repeat, the copied hand's notice, the observe
-  stream's next poll, its countdown's redraw and its next sticker change are deadlines in the screen
+  stream's opening again, its countdown's redraw and its next sticker's end are deadlines in the screen
   (`replayPageDeadline`) that come back as ticks.
 - `ReplayBoard` assembles the replay's `GameBoard` from `replayDisplay` and the loaded screen, as `PlayBoard` does
   the live one; it decides nothing. Its controls fill the live board's slots; none places itself.
@@ -53,10 +53,8 @@ The page's query names what it shows, `/play/history/{game_id}?seat=&round=&step
 The observe page plays the same replay, read from the observe stream (`docs/architecture.md`, Game client contract,
 Observing) and read on as records arrive, keeping the view, the reader's settings and autoplay.
 
-- Each answer decodes and steps only its own records (`readReplayTimelineOn`), never the stream from its start again;
-  the result equals a read of the same bytes whole.
-- Every record it plays has its stamp: an answer whose stamps do not match its records ends the stream, cut at that
-  answer's first record as at a damaged one.
+- Each message decodes and steps only its own records (`readReplayTimelineOn`), never the stream from its start
+  again; the result equals a read of the same bytes whole.
 - Only that source may lack the seed.
 - It never reads or writes the address, opens with autoplay on and no seating, and takes no move of the cursor from
   the viewer (keys, wheel, round list, result pages).
@@ -64,8 +62,11 @@ Observing) and read on as records arrive, keeping the view, the reader's setting
 - A badge under the centre's wall count says it is live while the stream is; once the server no longer holds the game
   it keeps the board and its status links the saved replay.
 - It plays as live play does: the `observe` motion cue and results always held.
-- Autoplay keeps the table's pace (`observeAutoplayDueAt`, `observeHeldUntil`), crosses its results and waits only at
-  the newest stop of a stream that has not ended. Nothing the viewer does pauses it, the page hiding included.
+- The game server paces it: each move plays the moment it arrives, with no buffer (`followed`). A result shows until
+  the next deal arrives, its pages turning on their hold meanwhile. More than `OBSERVE_CATCH_UP_STOPS` behind (a lost
+  connection, a hidden tab), it goes straight to the newest stop. Nothing the viewer does pauses it.
+- A lost stream, or one silent past `OBSERVE_SILENCE_MS`, is opened again from its cursor. That limit must stay above
+  the server's heartbeat.
 - Its seats' stickers live on the `ObserveStream` and run on the page's clock apart from the cursor and autoplay, so
   one may show over a held result page, by design.
 - Which key runs which command is `REPLAY_KEYS` (`model/replay-keys.ts`, the copy's `REPLAY_COPY_KEY` beside it): the

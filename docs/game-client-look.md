@@ -479,7 +479,7 @@ usable beside it.
 - **Peek.** A press on the dim beside a result hides the panel to show the board under it until the press ends; the
   countdown runs on.
 - **Pause stops.** A saved replay's autoplay and a held step pause on every result page and at the last stop, so a
-  result is read before the next deal (`isPauseStop`); an observed game crosses them.
+  result is read before the next deal (`isPauseStop`); an observed game leaves a result as the next deal arrives.
 - **Game end.** The seating panel again: seats in the server's placement order, table points and adjusted results told
   apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay where one was kept, and
   Confirm, the primary one, on to the table's follow room, the tournament or the lobby. It does not name how the game

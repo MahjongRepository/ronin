@@ -26,12 +26,12 @@ serves `application/msgpack` with `Content-Encoding: gzip`, so the browser recei
 record stream. The client's URL carries the version (`?v=<version>`) so a browser's cached copy of an
 older version is never read as the current one.
 
-A live game's observer stream (`GET /games/{game_id}/observe`; `docs/architecture.md` describes its
+A live game's observer stream (`/ws/{game_id}/observe`; `docs/architecture.md`, Observing, describes its
 transport) carries the same records in the same encoding, except that its game start holds no `SEED`:
-the seed derives every wall, so no observer answer holds it. The version map comes only ahead of the
-records of the first answer that holds any to a read from the start (`from=0`); an empty answer and
-every answer to a later cursor carry none, so the answers' records joined in order read as a replay
-without its seed.
+the seed derives every wall, so no observer message holds it. The version map comes only ahead of the
+records of the first message that holds any on a socket opened from the start (`from=0`); an empty message
+and every message of a socket opened from a later cursor carry none, so the messages' records joined in
+order read as a replay without its seed.
 
 ## Keys and values
 

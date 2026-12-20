@@ -56,6 +56,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 		conns = append(conns, p.conn)
 	}
 
+	g.showObserversAll()
 	g.end = ending{reason: reason, conns: conns, result: result, endedAt: g.clock.Now()}
 	if g.replay != nil && reason != endAbandoned && !g.solo() {
 		g.end.keepReplay, g.end.records = true, g.replay.TakeRecords()

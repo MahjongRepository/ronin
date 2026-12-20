@@ -1,12 +1,16 @@
 package session_test
 
 import (
+	"context"
+	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -15,18 +19,67 @@ import (
 
 const testObserveDelay = time.Minute
 
-func withObserveDelay(d time.Duration) option {
-	return func(c *session.Config) { c.ObserveDelay = d }
+func withTestObserveDelay() option {
+	return func(c *session.Config) { c.ObserveDelay = testObserveDelay }
 }
 
-func (h *harness) observe(t *testing.T, from int) session.Observation {
+type spectator struct {
+	found chan bool
+	mu    sync.Mutex
+	seen  []session.Observation
+}
+
+func (s *spectator) show(seen session.Observation) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.seen = append(s.seen, seen)
+}
+
+func (h *harness) spectate(t *testing.T, from int) *spectator {
 	t.Helper()
-	got, found := h.m.Observe(testGameID, from)
-	if !found {
-		t.Fatalf("Observe(%d) found no game", from)
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+	s := &spectator{found: make(chan bool, 1)}
+	go func() { s.found <- h.m.Observe(ctx, testGameID, from, s.show) }()
+	synctest.Wait()
+
+	return s
+}
+
+func (s *spectator) take() session.Observation {
+	synctest.Wait()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var taken session.Observation
+	for _, seen := range s.seen {
+		seen.Records = slices.Concat(taken.Records, seen.Records)
+		seen.Stickers = slices.Concat(taken.Stickers, seen.Stickers)
+		taken = seen
 	}
 
-	return got
+	s.seen = nil
+	return taken
+}
+
+func discardDrawn(t *testing.T, h *harness, conn *fakeConn) {
+	t.Helper()
+	draw := lastDraw(t, conn)
+	h.act(conn, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+}
+
+func playOut(t *testing.T, conn *fakeConn) {
+	t.Helper()
+	for range 3 * 60 * 60 {
+		if _, closed := conn.closeCode(); closed {
+			return
+		}
+
+		sleep(time.Second)
+	}
+
+	t.Fatalf("the game did not end within 3 hours")
 }
 
 func eventTypes(records []wire.Map) []wire.EventType {
@@ -39,162 +92,162 @@ func eventTypes(records []wire.Map) []wire.EventType {
 	return kinds
 }
 
-func TestObserve_WhenTheDelayPasses_ShouldServeOnlyRecordsOlderThanIt(t *testing.T) {
+func TestObserve_WhenTheGameIsDelayed_ShouldShowEachRecordOnceItIsOldEnough(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h, alice := soloDealer(t, withTiming(noWaits), withObserveDelay(testObserveDelay))
-		before := h.observe(t, 0)
-		if len(before.Records) != 0 || before.Next != 0 || before.Ended || before.AvailableIn != testObserveDelay {
-			t.Fatalf("Observe at the start = %d records, next %d, ended %v, available in %v, want none for the delay",
-				len(before.Records), before.Next, before.Ended, before.AvailableIn)
+		h, alice := soloDealer(t, withTiming(noWaits), withTestObserveDelay())
+		watching := h.spectate(t, 0)
+		if before := watching.take(); len(before.Records) != 0 || before.Ended || before.AvailableIn != testObserveDelay {
+			t.Fatalf("shown on arrival = %+v, want no records and the whole delay left", before)
 		}
 
 		sleep(5 * time.Second)
-		draw := lastDraw(t, alice)
-		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
-		sleep(testObserveDelay - 5*time.Second)
+		discardDrawn(t, h, alice)
+		sleep(testObserveDelay - 5*time.Second - time.Millisecond)
+		if early := watching.take(); len(early.Records) != 0 {
+			t.Fatalf("records shown before the delay passed = %v, want none", eventTypes(early.Records))
+		}
 
-		started := h.observe(t, 0)
+		sleep(time.Millisecond)
+		started := watching.take()
 		wantStart := []wire.EventType{wire.EventGameStarted, wire.EventRoundStarted, wire.EventDraw}
 		if diff := cmp.Diff(wantStart, eventTypes(started.Records)); diff != "" {
 			t.Fatalf("records once the start is old enough differ (-want +got):\n%s", diff)
 		}
-		if started.Next != len(wantStart) || started.Ended || started.AvailableIn != 0 {
-			t.Errorf("Observe after the delay = next %d, ended %v, available in %v, want next 3, not ended, now",
-				started.Next, started.Ended, started.AvailableIn)
-		}
-
 		if _, seeded := started.Records[0].Get(wire.KeySeed); seeded {
 			t.Errorf("the observed game start holds the seed")
 		}
 
 		sleep(5 * time.Second)
-		turn := h.observe(t, started.Next)
 		wantTurn := []wire.EventType{wire.EventDiscard}
 		for range 3 {
 			wantTurn = append(wantTurn, wire.EventDraw, wire.EventDiscard)
 		}
+		turn := watching.take()
 		if diff := cmp.Diff(wantTurn, eventTypes(turn.Records)); diff != "" {
-			t.Errorf("records of alice's discard up to the one she may chi, her chi timeout left out, "+
-				"differ (-want +got):\n%s", diff)
+			t.Errorf("records of alice's discard up to the one she may chi differ (-want +got):\n%s", diff)
 		}
 
-		if turn.Next != started.Next+len(wantTurn) || turn.Ended {
-			t.Errorf("Observe of alice's turn = next %d, ended %v, want next %d, not ended",
-				turn.Next, turn.Ended, started.Next+len(wantTurn))
-		}
-
-		const pastEveryRecord = 1_000_000
-		beyond := h.observe(t, pastEveryRecord)
-		if len(beyond.Records) != 0 || beyond.Next != pastEveryRecord || beyond.Ended {
-			t.Errorf("Observe past every record = %d records, next %d, ended %v, want none, next %d, not ended",
-				len(beyond.Records), beyond.Next, beyond.Ended, pastEveryRecord)
+		back := h.spectate(t, started.Next).take()
+		if diff := cmp.Diff(turn.Records, back.Records); diff != "" || back.Next != turn.Next {
+			t.Errorf("a spectator back at %d was shown next %d, records differ (-want +got):\n%s", started.Next, back.Next, diff)
 		}
 	})
 }
 
-func TestObserve_WhenTheGameEnds_ShouldServeItToTheEndOnceTheEndIsOldEnoughThenExpire(t *testing.T) {
+func TestObserve_WhenTheGameIsLive_ShouldShowEachMoveTheMomentThePlayersSeeIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h := oneWallHarness(t, withObserveDelay(testObserveDelay))
+		const hold = 500 * time.Millisecond
+		seed := seedSeating(t, 0, 1)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits), withDiscardHold(hold))
+		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), session.SeatingShuffled,
+			session.GameSettings{ObserveDelay: play.Some(time.Duration(0))})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		alice, bob := h.join("Alice"), h.join("Bob")
+		watching := h.spectate(t, 0)
+		watching.take()
+
+		discardDrawn(t, h, alice)
+		if diff := cmp.Diff([]wire.EventType{wire.EventDiscard}, eventTypes(watching.take().Records)); diff != "" {
+			t.Errorf("records shown with alice's discard differ (-want +got):\n%s", diff)
+		}
+
+		sleep(hold / 2)
+		h.m.Disconnect(bob)
+		sleep(hold/2 - time.Millisecond)
+		if early := watching.take(); len(early.Records) != 0 {
+			t.Errorf("records shown while the players wait for the next draw = %v, want none", eventTypes(early.Records))
+		}
+
+		sleep(time.Millisecond)
+		if diff := cmp.Diff(wire.EventDraw, eventTypes(watching.take().Records)[0]); diff != "" {
+			t.Errorf("first record shown with the next draw differs (-want +got):\n%s", diff)
+		}
+	})
+}
+
+func TestObserve_WhenNothingHappens_ShouldStillShowTheStreamIsAlive(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, _ := soloDealer(t, withTiming(noWaits), withTestObserveDelay())
+		watching := h.spectate(t, 0)
+		watching.take()
+
+		sleep(testObserveDelay / 2)
+		if got := watching.take(); got.Game.GameID != testGameID {
+			t.Errorf("nothing was shown for half a minute, want a sign of life")
+		}
+	})
+}
+
+func TestObserve_WhenTheGameEnds_ShouldShowItToTheEndThenExpire(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := oneWallHarness(t, withTestObserveDelay())
 		h.create("Alice", "Bob")
 		alice := h.join("Alice")
-		for range 3 * 60 * 60 {
-			if _, closed := alice.closeCode(); closed {
-				break
-			}
-
-			sleep(time.Second)
-		}
-		if _, closed := alice.closeCode(); !closed {
-			t.Fatalf("the game did not end within 3 hours")
-		}
-
-		ending := h.observe(t, 0)
-		if ending.Ended || len(ending.Records) == 0 {
-			t.Errorf("Observe right after the end = %d records, ended %v, want the older records, not ended",
+		sleep(session.DefaultTiming().PendingGame)
+		watching := h.spectate(t, 0)
+		playOut(t, alice)
+		if ending := watching.take(); ending.Ended || len(ending.Records) == 0 {
+			t.Errorf("shown right after the end = %d records, ended %v, want the older records, not ended",
 				len(ending.Records), ending.Ended)
 		}
 
+		late := h.spectate(t, 0)
 		sleep(testObserveDelay)
-		ended := h.observe(t, 0)
-		saved := len(h.replay(t)) - 1
-		if !ended.Ended || len(ended.Records) != saved || ended.Next != saved {
-			t.Errorf("Observe once the end is old enough = %d records, next %d, ended %v, want all %d and ended",
-				len(ended.Records), ended.Next, ended.Ended, saved)
+		ended := late.take()
+		if saved := h.replay(t)[1:]; !ended.Ended || len(ended.Records) != len(saved) {
+			t.Errorf("shown once the end is old enough = %d records, ended %v, want all %d and ended",
+				len(ended.Records), ended.Ended, len(saved))
+		}
+		if found := <-watching.found; !found {
+			t.Errorf("Observe returned false for a game shown to its end")
 		}
 
 		sleep(time.Minute)
-		if _, found := h.m.Observe(testGameID, 0); found {
+		if found := <-h.spectate(t, 0).found; found {
 			t.Errorf("Observe past the retention found the game")
 		}
 	})
 }
 
-func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldServeItAloneOnItsTurnAndKeepItOutOfTheReplay(t *testing.T) {
+func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepItOutOfTheReplay(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h := oneWallHarness(t, withTiming(noWaits), withObserveDelay(testObserveDelay))
+		h := oneWallHarness(t, withTiming(noWaits), withTestObserveDelay())
 		h.create("Alice", "Bob")
 		alice := h.join("Alice")
 		sleep(session.DefaultTiming().PendingGame)
+		watching := h.spectate(t, 0)
 
 		sleep(2 * time.Second)
-		draw := lastDraw(t, alice)
-		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+		discardDrawn(t, h, alice)
 		sleep(2 * time.Second)
 		h.sticker(alice, 3)
-		sleep(2 * time.Second)
-		draw = lastDraw(t, alice)
-		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 
-		sleep(testObserveDelay - 4*time.Second)
-		first := h.observe(t, 0)
-		if len(first.Records) == 0 || len(first.Stickers) != 0 || first.Next != len(first.Records) {
-			t.Fatalf("Observe of the first move = %d records, %d stickers, next %d, want the moves alone",
-				len(first.Records), len(first.Stickers), first.Next)
-		}
-
-		sleep(2*time.Second - time.Millisecond)
-		early := h.observe(t, first.Next)
-		if len(early.Records) != 0 || len(early.Stickers) != 0 || early.Next != first.Next {
-			t.Errorf("Observe before the sticker is old enough = %d records, %d stickers, next %d, want none, next %d",
-				len(early.Records), len(early.Stickers), early.Next, first.Next)
+		sleep(testObserveDelay - time.Millisecond)
+		moves := watching.take()
+		if len(moves.Records) == 0 || len(moves.Stickers) != 0 {
+			t.Fatalf("shown before the sticker is old enough = %d records, %d stickers, want the moves alone",
+				len(moves.Records), len(moves.Stickers))
 		}
 
 		sleep(time.Millisecond)
-		stuck := h.observe(t, first.Next)
-		want := session.ObservedSticker{Stamp: 4 * time.Second, Seat: tile.Seats()[0], Character: character.Yuki, Sticker: 3}
-		if len(stuck.Records) != 0 || len(stuck.Stickers) != 1 || stuck.Stickers[0] != want || stuck.Next != first.Next+1 {
-			t.Errorf("Observe of the sticker = %d records, stickers %v, next %d, want none, only %v, next %d",
-				len(stuck.Records), stuck.Stickers, stuck.Next, want, first.Next+1)
+		stuck := watching.take()
+		want := session.ObservedSticker{Seat: tile.Seats()[0], Character: character.Yuki, Sticker: 3}
+		if len(stuck.Records) != 0 || len(stuck.Stickers) != 1 || stuck.Stickers[0] != want || stuck.Next != moves.Next+1 {
+			t.Errorf("shown with the sticker = %d records, stickers %v, next %d, want only %v, next %d",
+				len(stuck.Records), stuck.Stickers, stuck.Next, want, moves.Next+1)
 		}
 
-		sleep(2 * time.Second)
-		second := h.observe(t, stuck.Next)
-		if len(second.Records) == 0 || len(second.Stickers) != 0 || second.Next != stuck.Next+len(second.Records) {
-			t.Fatalf("Observe of the second move = %d records, %d stickers, next %d, want the moves alone, next %d",
-				len(second.Records), len(second.Stickers), second.Next, stuck.Next+len(second.Records))
+		sleep(time.Second)
+		late := h.spectate(t, moves.Next).take()
+		if len(late.Stickers) != 1 || late.Stickers[0].Age != time.Second {
+			t.Errorf("stickers shown a second late = %v, want the one, a second old", late.Stickers)
 		}
 
-		for range 3 * 60 * 60 {
-			if _, closed := alice.closeCode(); closed {
-				break
-			}
-
-			sleep(time.Second)
-		}
-		sleep(testObserveDelay)
-		saved := h.replay(t)
-		ended := h.observe(t, 0)
-		if !ended.Ended || len(ended.Records) != len(saved)-1 || len(ended.Stickers) != 1 || ended.Next != len(saved) {
-			t.Errorf("Observe once ended = %d records, %d stickers, next %d, ended %v, want the %d saved records, one sticker",
-				len(ended.Records), len(ended.Stickers), ended.Next, ended.Ended, len(saved)-1)
-		}
-
-		secondAt := 1 + len(first.Records)
-		if diff := cmp.Diff(saved[secondAt:secondAt+len(second.Records)], second.Records); diff != "" {
-			t.Errorf("the observed second move differs from the saved replay (-saved +observed):\n%s", diff)
-		}
-
-		for _, record := range saved {
+		playOut(t, alice)
+		for _, record := range h.replay(t) {
 			if _, ok := record.Get(wire.KeySticker); ok || sessionType(record) != "" {
 				t.Errorf("the saved replay holds a sticker or session record %v", record)
 			}

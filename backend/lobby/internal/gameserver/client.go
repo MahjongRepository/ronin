@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"strconv"
 	"time"
 )
 
@@ -28,7 +27,6 @@ const (
 	replayExportTimeout  = 10 * time.Second
 	handAnalysisTimeout  = 5 * time.Second
 	tileImageTimeout     = 5 * time.Second
-	observeTimeout       = 2 * time.Second
 )
 
 var (
@@ -220,11 +218,21 @@ type Handoff struct {
 	GameClientURL string `json:"game_client_url"`
 }
 
+// ObserveURL is the socket that shows a live game to a spectator, on the game server whose sockets
+// live at wsURL.
+func ObserveURL(wsURL, gameID string) string {
+	return socketURL(wsURL, gameID) + "/observe"
+}
+
+func socketURL(wsURL, gameID string) string {
+	return wsURL + "/ws/" + gameID
+}
+
 // Handoff is the seat's handoff on the game server whose sockets live at wsURL.
 func (s Seat) Handoff(wsURL, gameClientURL string) Handoff {
 	return Handoff{
 		GameID:        s.GameID,
-		WSURL:         wsURL + "/ws/" + s.GameID,
+		WSURL:         socketURL(wsURL, s.GameID),
 		GameTicket:    s.GameTicket,
 		SeatVersion:   s.SeatVersion,
 		GameClientURL: gameClientURL,
@@ -372,25 +380,6 @@ func (c *Client) refusableGet(ctx context.Context, timeout time.Duration, path s
 		}
 
 		return nil, &RefusedError{Status: a.status, Code: refusal.Error}
-	default:
-		return nil, unexpected(a)
-	}
-}
-
-// Observe answers a live game's delayed observer records from record from on, the game server's
-// MessagePack unread; ErrNotFound when it observes no such game.
-func (c *Client) Observe(ctx context.Context, gameID string, from int) ([]byte, error) {
-	a, err := c.call(ctx, observeTimeout, http.MethodGet, gamePath(gameID)+"/observe",
-		url.Values{"from": {strconv.Itoa(from)}}, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	switch a.status {
-	case http.StatusOK:
-		return a.body, nil
-	case http.StatusNotFound:
-		return nil, ErrNotFound
 	default:
 		return nil, unexpected(a)
 	}

@@ -8,15 +8,15 @@ import { seatSchema } from "./common";
 
 const observedStickerSchema = z.pipe(
     z.object({
+        age_ms: z.int().check(z.minimum(0)),
         character: z.literal(CHARACTER_IDS),
         seat: seatSchema,
-        stamp: z.int().check(z.minimum(0)),
         sticker: z.int().check(z.minimum(1)),
     }),
     z.transform((raw) => ({
+        ageMs: raw.age_ms,
         character: raw.character,
         seat: raw.seat,
-        stampMs: raw.stamp,
         sticker: raw.sticker,
     })),
 );
@@ -36,42 +36,35 @@ const observedGameTypeSchema = z.pipe(
 const observeAnswerSchema = z.pipe(
     z.object({
         available_in_ms: z.int().check(z.minimum(0)),
-        cutoff_ms: z.int(),
         delay_ms: z.int().check(z.minimum(0)),
         ended: z.boolean(),
         game_type: observedGameTypeSchema,
         next: z.int().check(z.minimum(0)),
         players: z.array(z.string()).check(z.length(NUM_PLAYERS)),
         records: z.custom<Uint8Array>((value) => value instanceof Uint8Array),
-        stamps: z.array(z.int().check(z.minimum(0))),
-        started_at: z.int(),
-        stickers: z.optional(z.array(observedStickerSchema)),
+        stickers: z.array(observedStickerSchema),
     }),
     z.transform((raw) => ({
         availableInMs: raw.available_in_ms,
-        cutoffMs: raw.cutoff_ms,
         delayMs: raw.delay_ms,
         ended: raw.ended,
         gameType: raw.game_type,
         next: raw.next,
         players: raw.players,
         records: raw.records,
-        stamps: raw.stamps,
-        startedAt: raw.started_at,
-        stickers: raw.stickers ?? [],
+        stickers: raw.stickers,
     })),
 );
 
 /**
- * One answer of a game's observe stream (`docs/architecture.md`, Game client contract): the game's start, type (null
- * for one this client does not know) and players East to North, the time left before its first records may be watched, the cursor after the records it
- * carries, whether the stream has ended, those records as replay bytes, when the game server collected each of them
- * (`stamps`, milliseconds since the start, the version record excepted), the stickers seats sent in the same range,
- * each stamped on that scale (none from a server that sends none), and the delay's cutoff on that scale.
+ * One message of a game's observe stream (`docs/architecture.md`, Game client contract): the game's delay, type (null
+ * for one this client does not know) and players East to North, the time left before its first records may be watched,
+ * the cursor after what it carries, whether the stream has ended, its records as replay bytes, and the stickers seats
+ * sent among them, each as old as the server had held it past its time to show.
  */
 export type ObserveAnswer = z.output<typeof observeAnswerSchema>;
 
-/** Decode an observe answer's body; throws on bytes that are not one such map. */
+/** Decode an observe message; throws on bytes that are not one such map. */
 export function decodeObserveAnswer(body: Uint8Array): ObserveAnswer {
     return observeAnswerSchema.parse(decode(body));
 }

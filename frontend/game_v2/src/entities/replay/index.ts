@@ -59,10 +59,11 @@ export type {
 } from "./model/replay-page-screen";
 export { loadedReplayDisplay, screensDrawAlike } from "./model/replay-page-screen";
 export { HAND_COPY_NOTICE_MS, showsHand } from "./model/replay-page-loaded";
-export { OBSERVE_PACE_BUFFER_MS, OBSERVE_POLL_MS } from "./model/replay-page-observe-stream";
+export { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "./model/replay-page-observe-stream";
 export type { PendingSounds } from "./model/replay-page-playback";
 export {
     HOLD_DELAY_MS,
+    OBSERVE_CATCH_UP_STOPS,
     WHEEL_RESULT_HOLD_MS,
     HOLD_REPEAT_MS,
     canStep,

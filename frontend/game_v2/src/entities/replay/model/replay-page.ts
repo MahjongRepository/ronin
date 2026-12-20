@@ -5,25 +5,24 @@ import { shownReplayCall } from "@/entities/replay/model/replay-calls";
 import { lastCursor } from "@/entities/replay/model/replay-cursor";
 import { stepLoaded } from "@/entities/replay/model/replay-page-loaded";
 import {
-    HTTP_NOT_FOUND,
-    type ObserveOutcome,
     STREAM_START,
     answeredStream,
     awaitsPlayable,
     countdownOf,
     earliest,
-    failedStream,
+    lostStream,
     nextRedraw,
-    outcomeOf,
-    polled,
+    openedStream,
+    reopenedStream,
     stickersChangeAt,
     streamReplay,
 } from "@/entities/replay/model/replay-page-observe-stream";
-import { NO_POINTED_TILE, armed, pacedObserve } from "@/entities/replay/model/replay-page-playback";
+import { NO_POINTED_TILE, armed, followed } from "@/entities/replay/model/replay-page-playback";
 import {
     type LoadedInput,
     type LoadedReplayScreen,
     type LoadedStep,
+    type ObserveAnswered,
     type ObserveEvent,
     type ObserveOpening,
     type ObserveStream,
@@ -41,14 +40,16 @@ import {
 } from "@/entities/replay/model/replay-page-screen";
 import { type ReplayFetch } from "@/shared/api";
 
+const HTTP_NOT_FOUND = 404;
+
 /**
  * The earliest logical time the page must be ticked at: autoplay's next move, a held button's next repeat, the hand
- * copy's notice ending, the observe stream's next request, its stickers' next change or the countdown's next second.
+ * copy's notice ending, the observe stream's opening again, its stickers' next end or the countdown's next second.
  * The view keeps one timer armed to it, as the live driver does to the client's deadlines.
  */
 export function replayPageDeadline(screen: ReplayScreen): number | null {
     if (screen.kind === "observe_waiting") {
-        return earliest([screen.stream.pollAt, screen.countdown?.redrawAt ?? null]);
+        return earliest([screen.stream.reopenAt, screen.countdown?.redrawAt ?? null]);
     }
     if (screen.kind !== "loaded") {
         return null;
@@ -57,7 +58,7 @@ export function replayPageDeadline(screen: ReplayScreen): number | null {
         screen.autoplay.dueAt,
         screen.hold?.repeatAt ?? null,
         screen.handCopy?.until ?? null,
-        screen.observe?.pollAt ?? null,
+        screen.observe?.reopenAt ?? null,
         screen.observe === null ? null : stickersChangeAt(screen.observe),
     ]);
 }
@@ -168,28 +169,23 @@ function observedScreen(
         view: { bottomSeat: replay.firstDealerSeat, cursor },
     });
     const heldUntil = observeHeldUntil(replay.navigation, cursor, { at, opened: true });
-    return quiet(pacedObserve({ ...screen, autoplay: { ...screen.autoplay, heldUntil } }, stream));
+    return quiet(followed({ ...screen, autoplay: { ...screen.autoplay, heldUntil } }, at));
 }
 
-/**
- * An answer before the game can be played: a 404 shows the game gone, another failure asks again later; records that
- * play open the board, else the countdown shows from the answer.
- */
-function onWaitingAnswer(screen: ObserveWaitingScreen, event: Timed<ObserveEvent>): ReplayPageStep {
-    const outcome = outcomeOf(event);
-    if (outcome.ok) {
-        return onWaitingRecords(screen, outcome, event.at);
+/** A loss before the game can be played: it shows the game gone, or opens the stream again later. */
+function onWaitingEvent(screen: ObserveWaitingScreen, event: Timed<ObserveEvent>): ReplayPageStep {
+    if (event.kind === "observe_answered") {
+        return onWaitingRecords(screen, event);
     }
-    return outcome.status === HTTP_NOT_FOUND
+    return event.gone
         ? quiet({ kind: "observe_gone" })
-        : quiet({ ...screen, stream: failedStream(screen.stream, outcome.status, event.at) });
+        : quiet({ ...screen, stream: lostStream(screen.stream, false, event.at) });
 }
 
 /** Records before the game could be played: they open the board once they play, else the countdown shows. */
 function onWaitingRecords(
     screen: ObserveWaitingScreen,
-    { answer, opening }: Extract<ObserveOutcome, { readonly ok: true }>,
-    at: number,
+    { answer, at, opening }: Timed<ObserveAnswered>,
 ): ReplayPageStep {
     const stream = answeredStream(screen.stream, answer, at);
     const read = streamReplay(stream);
@@ -206,60 +202,46 @@ function onWaitingRecords(
     return quiet({ countdown: countdownOf(answer, at), kind: "observe_waiting", stream });
 }
 
-/**
- * Autoplay waiting at the newest stop moves on once the stream brought a stop after it, when that stop is due, and
- * stops once the stream can bring none.
- */
-function resumedAutoplay(screen: LoadedReplayScreen, observe: ObserveStream): LoadedReplayScreen {
-    const { autoplay } = screen;
-    return !autoplay.playing || autoplay.dueAt !== null ? screen : pacedObserve(screen, observe);
+/** The board on its changed stream, autoplay going on with whatever it brought. */
+function onStream(screen: LoadedReplayScreen, at: number): ReplayPageStep {
+    return quiet(screen.autoplay.playing ? followed(screen, at) : screen);
 }
 
 /**
- * An answer while the board shows: new records extend the replay in place, keeping the view, the reader's settings and
- * autoplay; a 404 keeps the board and stops asking; another failure asks again later.
+ * The stream's news while the board shows: new records extend the replay in place, keeping the view, the reader's
+ * settings and autoplay; a loss keeps the board.
  */
-function onLoadedAnswer(
+function onLoadedEvent(
     screen: LoadedReplayScreen,
     stream: ObserveStream,
     event: Timed<ObserveEvent>,
 ): ReplayPageStep {
-    const outcome = outcomeOf(event);
-    if (!outcome.ok) {
-        const observe = failedStream(stream, outcome.status, event.at);
-        return quiet(resumedAutoplay({ ...screen, observe }, observe));
+    if (event.kind === "observe_lost") {
+        return onStream({ ...screen, observe: lostStream(stream, event.gone, event.at) }, event.at);
     }
-    return extendedScreen(screen, answeredStream(stream, outcome.answer, event.at));
-}
-
-/**
- * The replay extended from the stream's records read on when an answer brought new ones or cut the stream, the view and
- * autoplay kept.
- */
-function extendedScreen(screen: LoadedReplayScreen, observe: ObserveStream): ReplayPageStep {
-    if (observe.progress === screen.observe?.progress && observe.cut === screen.observe.cut) {
-        return quiet(resumedAutoplay({ ...screen, observe }, observe));
+    const observe = answeredStream(stream, event.answer, event.at);
+    if (observe.progress === stream.progress) {
+        return onStream({ ...screen, observe }, event.at);
     }
     const read = streamReplay(observe);
-    if (!read.ok) {
-        return quiet({ failure: read.unshowable, kind: "failed" });
-    }
-    return quiet(resumedAutoplay({ ...screen, observe, replay: read.replay }, observe));
+    return read.ok
+        ? onStream({ ...screen, observe, replay: read.replay }, event.at)
+        : quiet({ failure: read.unshowable, kind: "failed" });
 }
 
 function onObserveEvent(screen: ReplayScreen, event: Timed<ObserveEvent>): ReplayPageStep {
     if (screen.kind === "observe_waiting") {
-        return onWaitingAnswer(screen, event);
+        return onWaitingEvent(screen, event);
     }
     if (screen.kind === "loaded" && screen.observe !== null) {
-        return onLoadedAnswer(screen, screen.observe, event);
+        return onLoadedEvent(screen, screen.observe, event);
     }
     return quiet(screen);
 }
 
-/** A tick before the game can be played: the stream's next request and the countdown's next second, once due. */
+/** A tick before the game can be played: a lost stream opened again and the countdown's next second, once due. */
 function onWaitingTick(screen: ObserveWaitingScreen, at: number): ReplayPageStep {
-    const poll = polled(screen.stream, at);
+    const poll = reopenedStream(screen.stream, at);
     const { countdown } = screen;
     const redrawn =
         countdown === null || countdown.redrawAt === null || countdown.redrawAt > at
@@ -342,13 +324,14 @@ export function stepReplayPage(screen: ReplayScreen, event: ReplayPageEvent): Re
                 : quiet(screen);
         }
         case "observe_started": {
+            const opened = openedStream(STREAM_START, event.at);
             return {
-                effects: [{ from: 0, kind: "fetch_observe" }],
-                screen: { countdown: null, kind: "observe_waiting", stream: STREAM_START },
+                effects: opened.effects,
+                screen: { countdown: null, kind: "observe_waiting", stream: opened.stream },
             };
         }
-        case "observe_fetched":
-        case "observe_unreachable": {
+        case "observe_answered":
+        case "observe_lost": {
             return onObserveEvent(screen, event);
         }
         case "show_failed": {

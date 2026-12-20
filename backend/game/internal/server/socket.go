@@ -41,10 +41,26 @@ const (
 const maxIdleReadBufferCapacity = 4 << 10
 
 func (s *Server) serveSocket(w http.ResponseWriter, r *http.Request) {
+	conn := s.acceptSocket(w, r)
+	if conn == nil {
+		return
+	}
+	defer s.untrack(conn)
+
+	conn.ws.SetReadLimit(wire.MaxMessageBytes)
+	s.serveConnection(r.Context(), conn, func(ctx context.Context) {
+		s.cfg.Session.Connect(conn)
+		closeCode := s.readMessages(context.WithoutCancel(ctx), conn)
+		conn.log.Info(logDisconnected, "close_code", closeCode)
+		s.cfg.Session.Disconnect(conn)
+	})
+}
+
+func (s *Server) acceptSocket(w http.ResponseWriter, r *http.Request) *connection {
 	gameID := r.PathValue("game_id")
 	if !replayfile.IsValidGameID(gameID) {
 		http.Error(w, "invalid_game_id", http.StatusForbidden)
-		return
+		return nil
 	}
 
 	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{
@@ -53,25 +69,23 @@ func (s *Server) serveSocket(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.log.Info(logAcceptFailed, "game_id", gameID, "error", err)
-		return
+		return nil
 	}
-
-	ws.SetReadLimit(wire.MaxMessageBytes)
 
 	conn := newConnection(ws, gameID, s)
 	if !s.track(conn) {
 		_ = ws.Close(websocket.StatusServiceRestart, "")
-		return
+		return nil
 	}
-	defer s.untrack(conn)
 
+	return conn
+}
+
+func (s *Server) serveConnection(ctx context.Context, conn *connection, serve func(context.Context)) {
 	s.stats.accepted.Add(1)
 	s.stats.connections.Add(1)
 	defer s.stats.connections.Add(-1)
-	s.serveConnection(r.Context(), conn)
-}
 
-func (s *Server) serveConnection(ctx context.Context, conn *connection) {
 	stopClosingOnCancel := context.AfterFunc(ctx, func() { _ = conn.ws.CloseNow() })
 	defer stopClosingOnCancel()
 
@@ -82,10 +96,7 @@ func (s *Server) serveConnection(ctx context.Context, conn *connection) {
 	defer conn.stopWriter()
 
 	conn.log.Info(logConnected)
-	s.cfg.Session.Connect(conn)
-	closeCode := s.readMessages(context.WithoutCancel(ctx), conn)
-	conn.log.Info(logDisconnected, "close_code", closeCode)
-	s.cfg.Session.Disconnect(conn)
+	serve(ctx)
 }
 
 type reader struct {

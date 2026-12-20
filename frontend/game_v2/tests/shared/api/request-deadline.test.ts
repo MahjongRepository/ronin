@@ -5,7 +5,7 @@ import {
     OBSERVE_REQUEST_TIMEOUT_MS,
     REPLAY_REQUEST_TIMEOUT_MS,
     fetchGameHandoff,
-    fetchObserve,
+    fetchObserveUrl,
     fetchReplay,
 } from "@/shared/api";
 
@@ -29,8 +29,8 @@ const DEADLINED_REQUESTS = [
         timeoutMs: HANDOFF_REQUEST_TIMEOUT_MS,
     },
     {
-        name: "fetchObserve",
-        request: (signal: AbortSignal): Promise<unknown> => fetchObserve("g", 3, signal),
+        name: "fetchObserveUrl",
+        request: (signal: AbortSignal): Promise<unknown> => fetchObserveUrl("g", signal),
         timeoutMs: OBSERVE_REQUEST_TIMEOUT_MS,
     },
     {

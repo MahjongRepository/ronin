@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -24,6 +25,7 @@ type SocketConfig struct {
 	ResyncRate      float64
 	ResyncBurst     int
 	MaxDecodeErrors int
+	MaxObservers    int64
 }
 
 func DefaultSocketConfig() SocketConfig {
@@ -36,6 +38,7 @@ func DefaultSocketConfig() SocketConfig {
 		ResyncRate:      0.2,
 		ResyncBurst:     2,
 		MaxDecodeErrors: 5,
+		MaxObservers:    1000,
 	}
 }
 
@@ -61,7 +64,7 @@ func (c Config) valid() bool {
 		return false
 	case k.PingInterval <= 0 || k.PingTimeout <= 0 || k.SendDeadline <= 0:
 		return false
-	case k.Rate < 0 || k.ResyncRate < 0 || k.Burst <= 0 || k.ResyncBurst <= 0 || k.MaxDecodeErrors <= 0:
+	case k.Rate < 0 || k.ResyncRate < 0 || k.Burst <= 0 || k.ResyncBurst <= 0 || k.MaxDecodeErrors <= 0 || k.MaxObservers <= 0:
 		return false
 	}
 
@@ -75,6 +78,7 @@ type Server struct {
 	log       *slog.Logger
 	startedAt int64
 	stats     socketStats
+	observers atomic.Int64
 	router    *Router
 	tiles     tileimage.Kit
 	handler   http.Handler
@@ -115,7 +119,6 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("GET /status", s.status)
 	mux.HandleFunc("POST /games", s.createGame)
 	mux.HandleFunc("GET /games", s.playingGames)
-	mux.HandleFunc("GET /games/{game_id}/observe", s.observeGame)
 	mux.HandleFunc("DELETE /games/{game_id}", s.withdrawGame)
 	mux.HandleFunc("GET /players/{user_id}", s.playerGame)
 	mux.HandleFunc("GET /players/{user_id}/game-session", s.playerGameSession)
@@ -124,6 +127,7 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("GET /analysis/hand", s.analyzeHand)
 	mux.HandleFunc("GET /tiles", s.tileImage)
 	mux.HandleFunc("GET /ws/{game_id}", s.serveSocket)
+	mux.HandleFunc("GET /ws/{game_id}/observe", s.serveObserver)
 	s.handler = newCORS(cfg.CORSOrigins, mux)
 	return s, nil
 }

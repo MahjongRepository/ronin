@@ -20,7 +20,7 @@ http:
       priority: 15
 
     game-ws:
-      rule: "Host(`%%DOMAIN%%`) && PathRegexp(`^/ws/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)"
+      rule: "Host(`%%DOMAIN%%`) && PathRegexp(`^/ws/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/observe)?$`)"
       entryPoints: ["websecure"]
       service: game
       tls:

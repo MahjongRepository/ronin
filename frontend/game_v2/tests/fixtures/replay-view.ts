@@ -24,7 +24,8 @@ import {
 import { type LoadReplay, type ReplayFetch } from "@/shared/api";
 import { type Locale } from "@/shared/i18n";
 import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
-import { type FetchObserve, type ReplayLocation, mountReplayView } from "@/views/replay";
+import { type OpenObserve } from "@/shared/websocket";
+import { type ReplayLocation, mountReplayView } from "@/views/replay";
 
 export interface MountedReplay {
     readonly host: HTMLElement;
@@ -222,7 +223,7 @@ function fakeSound(soundOn: boolean): {
 
 interface MountOptions {
     /** Watch the game through this stream rather than load its saved replay. */
-    readonly fetchObserve?: FetchObserve;
+    readonly openObserve?: OpenObserve;
     readonly links?: ReplayLinks;
     readonly prefs?: ReplayPrefs;
     readonly soundOn?: boolean;
@@ -233,8 +234,8 @@ interface MountOptions {
 export function mountReplay(
     search = "",
     {
-        fetchObserve,
         links = LINKS,
+        openObserve,
         prefs = DEFAULT_REPLAY_PREFS,
         setLanguage = () => {},
         soundOn = false,
@@ -268,9 +269,9 @@ export function mountReplay(
         shortcuts: "other",
         sound: deps,
         source:
-            fetchObserve === undefined
+            openObserve === undefined
                 ? { kind: "archive", loadReplay }
-                : { fetchObserve, kind: "observe" },
+                : { kind: "observe", openObserve },
         stickerSetting: localStore(
             STICKER_SETTING_KEY,
             readStickerSetting,

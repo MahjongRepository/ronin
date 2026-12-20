@@ -25,7 +25,6 @@ const (
 	logCreateFailed       = "create game failed"
 	logReplayUnread       = "read stored replay failed"
 	logTenhouFailed       = "tenhou export failed"
-	logObserveFailed      = "encode observed records failed"
 	statusOK              = "ok"
 	statusPending         = "pending"
 	cacheControlNone      = "no-store"
@@ -204,85 +203,6 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 		Games          []playingGameJSON `json:"games"`
 		PlayingUserIDs []string          `json:"playing_user_ids"`
 	}{Games: games, PlayingUserIDs: playing.UserIDs})
-}
-
-func (s *Server) observeGame(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", cacheControlNone)
-	if !s.isInternalCaller(r) {
-		s.writeError(w, http.StatusUnauthorized, "Unauthorized")
-		return
-	}
-
-	from := 0
-	query := r.URL.Query()
-	if query.Has("from") {
-		n, err := strconv.Atoi(query.Get("from"))
-		if err != nil || n < 0 {
-			s.writeError(w, http.StatusBadRequest, "Invalid cursor")
-			return
-		}
-
-		from = n
-	}
-
-	gameID := r.PathValue("game_id")
-	seen, ok := s.cfg.Session.Observe(gameID, from)
-	if !ok {
-		s.writeError(w, http.StatusNotFound, "Game not found")
-		return
-	}
-
-	version := wire.WithoutVersionRecord
-	if from == 0 && len(seen.Records) > 0 {
-		version = wire.WithVersionRecord
-	}
-
-	records, err := wire.EncodeObserverRecords(seen.Records, version)
-	if err != nil {
-		s.log.Error(logObserveFailed, "game_id", gameID, "error", err)
-		s.writeError(w, http.StatusInternalServerError, "Internal server error")
-		return
-	}
-
-	players := make(wire.Array, 0, len(seen.Game.Names))
-	for _, name := range seen.Game.Names {
-		players = append(players, wire.Str(name))
-	}
-
-	stamps := make(wire.Array, 0, len(seen.Stamps))
-	for _, stamp := range seen.Stamps {
-		stamps = append(stamps, wire.Int(stamp.Milliseconds()))
-	}
-
-	stickers := make(wire.Array, 0, len(seen.Stickers))
-	for _, sticker := range seen.Stickers {
-		stickers = append(stickers, wire.StrMap{
-			{Key: "stamp", Value: wire.Int(sticker.Stamp.Milliseconds())},
-			{Key: "seat", Value: wire.Int(sticker.Seat.Index())},
-			{Key: "character", Value: wire.Int(sticker.Character)},
-			{Key: "sticker", Value: wire.Int(sticker.Sticker)},
-		})
-	}
-
-	body := wire.EncodeStrMap(wire.StrMap{
-		{Key: "started_at", Value: wire.Int(seen.Game.StartedAt.UnixMilli())},
-		{Key: "game_type", Value: wire.Str(seen.Game.GameType)},
-		{Key: "players", Value: players},
-		{Key: "delay_ms", Value: wire.Int(seen.Game.ObserveDelay.Milliseconds())},
-		{Key: "available_in_ms", Value: wire.Int(seen.AvailableIn.Milliseconds())},
-		{Key: "next", Value: wire.Int(seen.Next)},
-		{Key: "ended", Value: wire.Bool(seen.Ended)},
-		{Key: "records", Value: wire.Bin(records)},
-		{Key: "stamps", Value: stamps},
-		{Key: "stickers", Value: stickers},
-		{Key: "cutoff_ms", Value: wire.Int(seen.Cutoff.Milliseconds())},
-	})
-	w.Header().Set("Content-Type", "application/msgpack")
-	w.WriteHeader(http.StatusOK)
-	_, err = w.Write(body)
-	if err != nil {
-		s.log.Debug(logWriteFailed, "error", err)
-	}
 }
 
 func (s *Server) withdrawGame(w http.ResponseWriter, r *http.Request) {

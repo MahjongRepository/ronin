@@ -112,11 +112,15 @@ wait the seat is not part of, whether another seat still owes an answer.
 
 ## Server
 
-`internal/server` serves the lobby's REST routes, `/health`, `/status` and `WS /ws/{game_id}`.
+`internal/server` serves the lobby's REST routes, `/health`, `/status`, `WS /ws/{game_id}` and the
+spectators' `WS /ws/{game_id}/observe`.
 
 * The server owns each socket: one goroutine reads it, rate-limits and decodes each frame and
   hands the message to the session, one writes its queue, and one pings it. The session sees it only
   as a `session.Connection`, so it holds no socket state.
+* A spectator's socket has the same owner, queue, send deadline and ping, but takes no message: one it sends
+  closes it. Spectators have a process-wide limit of their own (`SocketConfig.MaxObservers`), since they need no
+  ticket. `session.Manager.Observe` runs on its goroutine and decides what it is shown and when.
 * A decoded message past the rate limit and the answers before routing (ping, the resync budget)
   goes through the `Router`, which parses it and calls the session, where a join's or reconnect's
   ticket is checked. It takes any `session.Connection`, so a harness with no socket routes through the same
@@ -130,7 +134,7 @@ wait the seat is not part of, whether another seat still owes an answer.
   `deploy/config/telegraf.conf`.
 * The list of games playing (`GET /games`) names players, East to North from the first dealer as
   the lobby shows them, and the user ids seated in every game, pending ones included, so it answers
-  only the internal secret; so does the observe route, which names them too.
+  only the internal secret.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
   root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every
   request, so it answers only the internal secret, and the lobby proxies it to the browser.

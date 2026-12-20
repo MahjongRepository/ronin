@@ -37,10 +37,8 @@ import {
 } from "@/entities/replay";
 import {
     type LoadReplay,
-    type ObserveFetch,
     type ReplayFetch,
     isAbortError,
-    isTimeoutError,
     loadReplayUntilFound,
 } from "@/shared/api";
 import { type Clock } from "@/shared/clock";
@@ -57,6 +55,8 @@ import {
     createThrottledWriter,
     focusByKey,
 } from "@/shared/lib";
+import { type ObserveAnswer } from "@/shared/protocol";
+import { type OpenObserve } from "@/shared/websocket";
 import { LandingClacks, discardLandingOf } from "@/views/landing-clacks";
 import {
     HOLD_EVENTS,
@@ -88,17 +88,10 @@ export interface ReplayLocation {
     readonly onPageHide: (listener: () => void) => () => void;
 }
 
-/** Fetch a game's observe stream from cursor `from`, as `fetchObserve` does. */
-export type FetchObserve = (
-    gameId: string,
-    from: number,
-    signal: AbortSignal,
-) => Promise<ObserveFetch>;
-
 /** Where the page's replay comes from: a saved game's file, or a game being played, watched behind the table. */
 export type ReplayViewSource =
     | { readonly kind: "archive"; readonly loadReplay: LoadReplay }
-    | { readonly kind: "observe"; readonly fetchObserve: FetchObserve };
+    | { readonly kind: "observe"; readonly openObserve: OpenObserve };
 
 export interface ReplayViewDeps {
     readonly source: ReplayViewSource;
@@ -158,14 +151,14 @@ function isShown(element: HTMLElement): boolean {
 
 /**
  * The replay viewer for one mount: it loads the replay through its source, a saved game's `loadReplay` (asking again
- * while the server has not stored it yet) or an observed game's `fetchObserve` (asked again whenever the page's
- * screen says so, one request at a time), steps the page's reducer (`stepReplayPage`) with every input stamped with the
+ * while the server has not stored it yet) or an observed game's `openObserve` (opened again whenever the page's
+ * screen says so, one stream at a time), steps the page's reducer (`stepReplayPage`) with every input stamped with the
  * clock's time, renders the screen it returns into its host and runs the effects it asks for: the address kept on the
  * position shown, a step's sounds played, the reader's settings saved and the focus moved. It keeps one timer armed to the screen's deadline
  * (autoplay's next move, a held button's next repeat), which comes back as a tick. Its input is its own: the keys
  * reach it only while focus is inside its focusable root, which it focuses on mount unless something else holds
  * focus, and an outside click closes only its own round list. A throw in a step or a render says the replay cannot be
- * shown, its error on the console. Disposing aborts the load and its retries or the observe request in flight, cancels
+ * shown, its error on the console. Disposing aborts the load and its retries or the observe stream, cancels
  * every timer, drops an address write still waiting, removes its listeners and clears its host; a load that settles afterwards renders nothing.
  */
 class ReplayViewController {
@@ -176,6 +169,7 @@ class ReplayViewController {
     private readonly addressWriter: ThrottledWriter<string>;
     private readonly removePageHide: () => void;
     private abort = new AbortController();
+    private closeObserve: () => void = () => {};
     private screen: ReplayScreen = { kind: "loading", waiting: false };
     private disposed = false;
     /** The failed screen could not be drawn either, so the page shows the bare notice and draws nothing more. */
@@ -273,6 +267,7 @@ class ReplayViewController {
         this.removePageHide();
         this.addressWriter.cancel();
         this.abort.abort();
+        this.closeObserve();
         render(nothing, this.host);
     }
 
@@ -353,6 +348,9 @@ class ReplayViewController {
         } else {
             this.show(screen);
         }
+        if (screen.kind === "failed" || screen.kind === "observe_gone") {
+            this.closeObserve();
+        }
         for (const effect of effects) {
             this.runEffect(effect);
         }
@@ -401,6 +399,7 @@ class ReplayViewController {
         this.timer.disarm();
         this.releaseHold();
         this.abort.abort();
+        this.closeObserve();
         this.addressWriter.cancel();
         render(brokenTemplate(this.deps.links), this.host);
     }
@@ -436,8 +435,8 @@ class ReplayViewController {
                 this.deps.openUrl(effect.url);
                 return;
             }
-            case "fetch_observe": {
-                void this.pollObserve(effect.from);
+            case "open_observe": {
+                this.openObserve(effect.from);
                 return;
             }
             default: {
@@ -610,6 +609,7 @@ class ReplayViewController {
 
     private startLoad(): void {
         this.abort.abort();
+        this.closeObserve();
         this.abort = new AbortController();
         const { source } = this.deps;
         if (source.kind === "observe") {
@@ -627,59 +627,29 @@ class ReplayViewController {
         }
     }
 
-    /**
-     * Ask the observe stream for its records from `from` and step the page with the answer; an answer after the page
-     * aborted the request (dispose, a retry) is dropped.
-     */
-    private async pollObserve(from: number): Promise<void> {
+    /** Open the observe stream from `from`, closing the one open before it. */
+    private openObserve(from: number): void {
         const { source } = this.deps;
         if (source.kind !== "observe") {
             return;
         }
-        const { signal } = this.abort;
-        const fetched = await this.askObserve(source.fetchObserve, from, signal);
-        if (fetched !== null && !signal.aborted) {
-            this.guard(() => this.apply(this.readObserved(fetched)));
-        }
+        this.closeObserve();
+        this.closeObserve = source.openObserve(this.gameId, from, {
+            onAnswer: (answer) => this.guard(() => this.apply(this.readObserved(answer))),
+            onLost: (gone) => this.dispatch({ gone, kind: "observe_lost" }),
+        });
     }
 
-    /** The page after an observe answer, a read that failed on a damaged record logged as the archive's is. */
-    private readObserved(fetched: ObserveFetch): ReplayPageStep {
+    /** The page after an observe message, a read that failed on a damaged record logged as the archive's is. */
+    private readObserved(answer: ObserveAnswer): ReplayPageStep {
         const step = stepReplayPage(this.screen, {
+            answer,
             at: this.deps.clock.now(),
-            fetched,
-            kind: "observe_fetched",
+            kind: "observe_answered",
             opening: this.observeOpening(),
         });
         logReadFailure(step.screen);
         return step;
-    }
-
-    /**
-     * The stream's answer, or null once the request was aborted or failed. A failure, which the page asks again after,
-     * is the network's, a request left unanswered past `OBSERVE_REQUEST_TIMEOUT_MS`, or a body that is no observe
-     * answer, whose cause alone goes to the console.
-     */
-    private async askObserve(
-        fetchObserve: FetchObserve,
-        from: number,
-        signal: AbortSignal,
-    ): Promise<ObserveFetch | null> {
-        try {
-            return await fetchObserve(this.gameId, from, signal);
-        } catch (error: unknown) {
-            if (!isAbortError(error) && !signal.aborted) {
-                this.onObserveFailed(error);
-            }
-            return null;
-        }
-    }
-
-    private onObserveFailed(error: unknown): void {
-        if (!(error instanceof TypeError) && !isTimeoutError(error)) {
-            console.error("The observe answer could not be read:", error);
-        }
-        this.dispatch({ kind: "observe_unreachable" });
     }
 
     private observeOpening(): ObserveOpening {

@@ -43,9 +43,14 @@ func (g *game) sticker(conn Connection, sticker int) error {
 	}
 
 	p.stickerReadyAt = now.Add(stickerCooldown)
+	err := g.broadcast(messaging.Sticker(p.seat, shown, sticker))
+	if err != nil {
+		return err
+	}
+
 	if g.replay != nil {
 		g.observed.annotate(ObservedSticker{Seat: p.seat, Character: shown, Sticker: sticker}, now)
 	}
 
-	return g.broadcast(messaging.Sticker(p.seat, shown, sticker))
+	return nil
 }

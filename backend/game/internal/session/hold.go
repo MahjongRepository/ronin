@@ -102,6 +102,21 @@ func splitAtHoldStart(events []play.Emitted, start int) (shown, kept []play.Emit
 	return shown, kept
 }
 
+func heldFrom(events []play.Emitted) int {
+	start := slices.IndexFunc(events, startsHold)
+	if start < 0 {
+		return 0
+	}
+
+	_, withDora := events[start].Event.(play.Discarded)
+	cut := start + 1
+	for cut < len(events) && showsAtOnce(events[cut], withDora) {
+		cut++
+	}
+
+	return cut
+}
+
 func showsAtOnce(emitted play.Emitted, withDora bool) bool {
 	_, furiten := emitted.Event.(play.FuritenChanged)
 	_, dora := emitted.Event.(play.DoraRevealed)

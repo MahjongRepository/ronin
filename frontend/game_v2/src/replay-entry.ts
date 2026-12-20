@@ -12,7 +12,7 @@ import {
     readStickerSetting,
 } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, readReplayPrefs } from "@/entities/replay";
-import { fetchObserve, fetchReplay } from "@/shared/api";
+import { fetchReplay } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
 import {
     aiReviewDownloadUrl,
@@ -23,6 +23,7 @@ import {
 import { applyPageLocale, applyWindScript } from "@/shared/i18n";
 import { applyBoardAppearanceChange, localStore, shortcutKeysOf } from "@/shared/lib";
 import { type ReplayOrigin } from "@/shared/protocol";
+import { openObserve } from "@/shared/websocket";
 import { type ReplayViewSource, mountReplayView } from "@/views/replay";
 
 const REPLAY_PREFS_KEY = "ronin.v2.replay-prefs";
@@ -58,7 +59,7 @@ export interface ReplayPage {
 
 const SOURCES: Readonly<Record<ReplayOrigin, ReplayViewSource>> = {
     archive: { kind: "archive", loadReplay: fetchReplay },
-    observe: { fetchObserve, kind: "observe" },
+    observe: { kind: "observe", openObserve },
 };
 
 export function mountReplay(host: HTMLElement, gameId: string, page: ReplayPage): () => void {

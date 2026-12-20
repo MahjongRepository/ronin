@@ -1,6 +1,6 @@
 import { type StepEvent } from "./action-steps";
 import { type NavigationIndex } from "./navigation-index";
-import { type ReplayCursor, nextCursor } from "./replay-cursor";
+import { type ReplayCursor, nextCursor, nextRoundCursor } from "./replay-cursor";
 import { OBSERVED_RESULT_PRESENTATION, resultPanelWaitMs } from "./replay-result";
 
 /** Whether autoplay runs: a view's state. */
@@ -53,21 +53,24 @@ export function autoplayStep(
 }
 
 /**
- * When observe autoplay moves on from the cursor shown to `next`: once the move `next` stops on is due, by `dueAts`
- * (each timeline entry's due time), and not before `heldUntil`, a result page's hold. The stream stamps every record
- * it plays (`answeredStream`), so a move with no due time is a bug, and throws.
+ * Where observe autoplay goes from the cursor shown: off a round's result to the next deal once that is there, whatever
+ * pages are left, as the players left it too; else one move on. Null where nothing came after it yet.
  */
-export function observeAutoplayDueAt(
-    nav: NavigationIndex,
-    dueAts: readonly number[],
-    { heldUntil, next }: { readonly heldUntil: number | null; readonly next: ReplayCursor },
-): number {
-    const { moveEntry } = nav.stops[next.stop];
-    const due = dueAts.at(moveEntry);
-    if (due === undefined) {
-        throw new Error(`The observed move at entry ${moveEntry} has no due time`);
-    }
-    return heldUntil === null ? due : Math.max(due, heldUntil);
+export function observeNextCursor(nav: NavigationIndex, cursor: ReplayCursor): ReplayCursor | null {
+    const nextDeal = isResultStop(nav, cursor) ? nextRoundCursor(nav, cursor) : null;
+    return nextDeal ?? nextCursor(nav, cursor);
+}
+
+/** When observe autoplay moves on to `next`: at once, but not off a round's result before its hold, save to a deal. */
+export function observeMoveAt(nav: NavigationIndex, { at, heldUntil, next }: ObserveMove): number {
+    const isDeal = nav.rounds[nav.stops[next.stop].round].firstStop === next.stop;
+    return heldUntil === null || isDeal ? at : Math.max(at, heldUntil);
+}
+
+interface ObserveMove {
+    readonly at: number;
+    readonly heldUntil: number | null;
+    readonly next: ReplayCursor;
 }
 
 /**

@@ -3,7 +3,6 @@ package games
 import (
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -17,7 +16,6 @@ const (
 	tenhouCacheControl       = "public, max-age=3600"
 	handAnalysisCacheControl = "public, max-age=3600"
 	tileImageCacheControl    = "public, max-age=86400"
-	maxObserveCursorChars    = 9
 	maxTileNotationChars     = 1024
 	maxTileHeightChars       = 8
 	tileImageSuffix          = ".svg"
@@ -70,10 +68,6 @@ func (g *Games) tenhouDownload(w http.ResponseWriter, r *http.Request, export, c
 	writeBytes(w, contentType, tenhouCacheControl, log)
 }
 
-func isObserveCursor(raw string) bool {
-	return raw != "" && len(raw) <= maxObserveCursorChars && strings.Trim(raw, "0123456789") == ""
-}
-
 func (g *Games) observe(w http.ResponseWriter, r *http.Request) {
 	gameID := r.PathValue("game_id")
 	if !replayfile.IsValidGameID(gameID) {
@@ -81,28 +75,9 @@ func (g *Games) observe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	raw := "0"
-	if query := r.URL.Query(); query.Has("from") {
-		raw = query.Get("from")
-	}
-
-	if !isObserveCursor(raw) {
-		writeText(w, http.StatusBadRequest, "Bad from", web.NoStore)
-		return
-	}
-
-	from, _ := strconv.Atoi(raw)
-	records, err := g.gameServer.Observe(r.Context(), gameID, from)
-	switch {
-	case errors.Is(err, gameserver.ErrNotFound):
-		writeText(w, http.StatusNotFound, notFoundText, web.NoStore)
-	case err != nil:
-		if g.warnUnlessClientGone(r, "observe stream fetch failed", "game_id", gameID, "error", err) {
-			writeText(w, http.StatusServiceUnavailable, "Observe unavailable", web.NoStore)
-		}
-	default:
-		writeBytes(w, "application/msgpack", web.NoStore, records)
-	}
+	web.NoStoreJSON(w, http.StatusOK, struct {
+		WSURL string `json:"ws_url"`
+	}{WSURL: gameserver.ObserveURL(g.cfg.GameServerWSURL, gameID)})
 }
 
 func (g *Games) answerRefusable(w http.ResponseWriter, r *http.Request, err error, failure string) bool {

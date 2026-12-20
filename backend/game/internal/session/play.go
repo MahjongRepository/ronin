@@ -84,7 +84,7 @@ func (g *game) requireAct(seat tile.Seat, action play.Action) ([]play.Emitted, e
 }
 
 func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat]) error {
-	err := g.recordReplay(events)
+	shownAtOnce, err := g.recordReplay(events)
 	if err != nil {
 		return err
 	}
@@ -97,7 +97,9 @@ func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat])
 	}
 
 	if holds {
-		return g.holdUpdate(shown, kept, actor)
+		err = g.holdUpdate(shown, kept, actor)
+		g.showObservers(shownAtOnce)
+		return err
 	}
 
 	return g.showUpdate(events, actor)
@@ -109,6 +111,7 @@ func (g *game) showUpdate(events []play.Emitted, actor play.Option[tile.Seat]) e
 		return err
 	}
 
+	g.showObserversAll()
 	g.playAIPlayers()
 	return nil
 }
@@ -324,18 +327,32 @@ func gameResult(events []play.Emitted, table func() messaging.Table) (store.Resu
 	return store.Result{}, false
 }
 
-func (g *game) recordReplay(events []play.Emitted) error {
+func (g *game) recordReplay(events []play.Emitted) (shownAtOnce int, err error) {
 	if g.replay == nil {
-		return nil
+		return 0, nil
 	}
 
-	err := g.replay.Collect(events, g.lazyTable())
+	table := g.lazyTable()
+	cut := heldFrom(events)
+	err = g.replay.Collect(events[:cut], table)
 	if err != nil {
-		return err
+		return 0, err
 	}
 
-	g.observed.follow(g.replay, g.clock.Now())
-	return nil
+	shownAtOnce = g.replay.Len()
+	return shownAtOnce, g.replay.Collect(events[cut:], table)
+}
+
+func (g *game) showObservers(upTo int) {
+	if g.replay != nil {
+		g.observed.follow(g.replay, upTo, g.clock.Now())
+	}
+}
+
+func (g *game) showObserversAll() {
+	if g.replay != nil {
+		g.showObservers(g.replay.Len())
+	}
 }
 
 func (g *game) sendEvents(events []play.Emitted, openings []messaging.Opening, table func() messaging.Table) error {

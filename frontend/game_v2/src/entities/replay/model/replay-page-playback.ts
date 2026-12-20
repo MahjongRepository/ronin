@@ -4,16 +4,16 @@ import {
     autoplayDelayMs,
     autoplayStep,
     isPauseStop,
-    observeAutoplayDueAt,
     observeHeldUntil,
+    observeMoveAt,
+    observeNextCursor,
 } from "@/entities/replay/model/replay-autoplay";
 import { type CallMove, shownReplayCall } from "@/entities/replay/model/replay-calls";
-import { type ReplayCursor, nextCursor } from "@/entities/replay/model/replay-cursor";
-import { polled, stickersAt } from "@/entities/replay/model/replay-page-observe-stream";
+import { type ReplayCursor, lastCursor } from "@/entities/replay/model/replay-cursor";
+import { reopenedStream, stickersAt } from "@/entities/replay/model/replay-page-observe-stream";
 import {
     type LoadedReplayScreen,
     type LoadedStep,
-    type ObserveStream,
     type PressInput,
     type ReplayHold,
     type ReplayPageEffect,
@@ -129,7 +129,7 @@ export function withoutPressedStep(screen: LoadedReplayScreen): LoadedReplayScre
 
 /**
  * Autoplay playing from the stop shown at `at`, the seating closed: a replay's next move armed at the stop's pace, an
- * observed game's at the table's (`pacedObserve`).
+ * observed game's as the table plays (`followed`).
  */
 export function armed(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
     const { autoplay, observe, replay, view } = screen;
@@ -139,29 +139,31 @@ export function armed(screen: LoadedReplayScreen, at: number): LoadedReplayScree
             at,
             opened: false,
         });
-        return pacedObserve({ ...playing, autoplay: { ...autoplay, heldUntil } }, observe);
+        return followed({ ...playing, autoplay: { ...autoplay, heldUntil } }, at);
     }
     const dueAt = at + autoplayDelayMs(replay, view.cursor);
     return { ...playing, autoplay: { ...autoplay, dueAt, playing: true } };
 }
 
+/** How many stops an observed game may be behind its newest before the page goes straight there. */
+export const OBSERVE_CATCH_UP_STOPS = 4;
+
 /**
- * An observed game's autoplay moving on once the next stop is due, not before the result page's hold; at the newest
- * stop it waits for the stream's next records, or stops once the stream can bring none.
+ * An observed game's autoplay at `at`: on to the next stop at once, past a result page once its hold is over or the
+ * next deal is there, and straight to the newest stop from too far behind it; at the newest it waits for the stream,
+ * or stops once the stream can bring no more.
  */
-export function pacedObserve(
-    screen: LoadedReplayScreen,
-    observe: ObserveStream,
-): LoadedReplayScreen {
+export function followed(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
     const { autoplay, replay, view } = screen;
-    const next = nextCursor(replay.navigation, view.cursor);
+    const newest = lastCursor(replay.navigation);
+    if (newest !== null && newest.stop - view.cursor.stop > OBSERVE_CATCH_UP_STOPS) {
+        return followed(withCursor(screen, { announce: false, at, to: newest }), at);
+    }
+    const next = observeNextCursor(replay.navigation, view.cursor);
     if (next === null) {
         return awaitsStream(screen) ? waitingForStream(screen) : paused(screen);
     }
-    const dueAt = observeAutoplayDueAt(replay.navigation, observe.dueAts, {
-        heldUntil: autoplay.heldUntil,
-        next,
-    });
+    const dueAt = observeMoveAt(replay.navigation, { at, heldUntil: autoplay.heldUntil, next });
     return { ...screen, autoplay: { ...autoplay, dueAt, playing: true } };
 }
 
@@ -286,20 +288,28 @@ function onWheel(screen: LoadedReplayScreen, deltaPx: number, at: number): Loade
     return { effects: moved.effects, screen: { ...moved.screen, wheel } };
 }
 
-/**
- * Autoplay's move on. A replay pauses on a result's page and at its last stop; an observed game crosses its results
- * and waits at the newest stop while the stream still grows.
- */
+/** Autoplay's move on in a saved game: it pauses on a result's page and at the last stop. */
 function autoplayTick(screen: LoadedReplayScreen, at: number): LoadedStep {
     const step = autoplayStep(screen.replay.navigation, screen.view.cursor);
     if (step === null) {
-        return quiet(awaitsStream(screen) ? waitingForStream(screen) : paused(screen));
+        return quiet(paused(screen));
     }
     const moved = withCursor(screen, { announce: true, at, to: step.cursor });
-    const pauses = screen.observe === null && step.pause;
     return {
         effects: moveEffects(screen, step.cursor),
-        screen: pauses ? paused(moved) : armed(moved, at),
+        screen: step.pause ? paused(moved) : armed(moved, at),
+    };
+}
+
+/** Autoplay's move on in an observed game: it crosses the results. */
+function observeTick(screen: LoadedReplayScreen, at: number): LoadedStep {
+    const next = observeNextCursor(screen.replay.navigation, screen.view.cursor);
+    if (next === null) {
+        return quiet(followed(screen, at));
+    }
+    return {
+        effects: moveEffects(screen, next),
+        screen: armed(withCursor(screen, { announce: true, at, to: next }), at),
     };
 }
 
@@ -325,7 +335,7 @@ function withoutPastHandCopy(screen: LoadedReplayScreen, at: number): LoadedRepl
 }
 
 /**
- * A tick ends the hand copy's notice, shows or ends the observe stream's stickers, asks its next records, and moves
+ * A tick ends the hand copy's notice and the observe stream's stickers, opens a lost stream again, and moves
  * autoplay or repeats a held button, once each one's time has come; one before all of them does nothing.
  */
 function onTick(shown: LoadedReplayScreen, at: number): LoadedStep {
@@ -333,7 +343,7 @@ function onTick(shown: LoadedReplayScreen, at: number): LoadedStep {
     if (notified.observe === null) {
         return onPlaybackTick(notified, at);
     }
-    const poll = polled(stickersAt(notified.observe, at), at);
+    const poll = reopenedStream(stickersAt(notified.observe, at), at);
     const stepped = onPlaybackTick(
         poll.stream === notified.observe ? notified : { ...notified, observe: poll.stream },
         at,
@@ -345,7 +355,7 @@ function onTick(shown: LoadedReplayScreen, at: number): LoadedStep {
 function onPlaybackTick(screen: LoadedReplayScreen, at: number): LoadedStep {
     const { autoplay, hold } = screen;
     if (autoplay.dueAt !== null && autoplay.dueAt <= at) {
-        return autoplayTick(screen, at);
+        return screen.observe === null ? autoplayTick(screen, at) : observeTick(screen, at);
     }
     if (hold !== null && hold.repeatAt !== null && hold.repeatAt <= at) {
         return holdTick(screen, hold, at);

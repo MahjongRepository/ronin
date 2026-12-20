@@ -172,7 +172,7 @@ func (g *game) openFirstWait(events []play.Emitted) error {
 		g.pause = &opened
 	}
 
-	err := g.recordReplay(events)
+	_, err := g.recordReplay(events)
 	if err != nil {
 		return err
 	}
@@ -181,6 +181,8 @@ func (g *game) openFirstWait(events []play.Emitted) error {
 	if err != nil {
 		return err
 	}
+
+	g.showObserversAll()
 
 	for _, p := range g.participants {
 		if p.conn == nil {

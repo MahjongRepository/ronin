@@ -1,5 +1,7 @@
+import { z } from "zod/mini";
+
 import { type CancelTimer } from "@/shared/clock";
-import { type ObserveAnswer, REPLAY_VERSION, decodeObserveAnswer } from "@/shared/protocol";
+import { REPLAY_VERSION } from "@/shared/protocol";
 
 import { requestWithDeadline } from "./request-deadline";
 
@@ -43,38 +45,27 @@ export function fetchReplay(gameId: string, signal: AbortSignal): Promise<Replay
     );
 }
 
-/** An answer of a game's observe stream, or the HTTP status the server refused it with. */
-export type ObserveFetch =
-    | { readonly ok: true; readonly answer: ObserveAnswer }
-    | { readonly ok: false; readonly status: number };
+const observeAddressSchema = z.object({ ws_url: z.string() });
 
-/** How long an observe request may take, its body included, before it fails as a `TimeoutError`. */
+/** How long the observe stream's address may take, its body included, before it fails as a `TimeoutError`. */
 export const OBSERVE_REQUEST_TIMEOUT_MS = 10_000;
 
-async function requestObserve(url: string, signal: AbortSignal): Promise<ObserveFetch> {
-    const response = await fetch(url, { signal });
-    if (!response.ok) {
-        return { ok: false, status: response.status };
+async function requestObserveUrl(url: string, signal: AbortSignal): Promise<string | null> {
+    const response = await fetch(url, { cache: "no-store", signal });
+    if (response.status === HTTP_NOT_FOUND) {
+        return null;
     }
-    return {
-        answer: decodeObserveAnswer(new Uint8Array(await response.arrayBuffer())),
-        ok: true,
-    };
+    if (!response.ok) {
+        throw new Error(`The observe stream's address was refused with HTTP ${response.status}`);
+    }
+    return observeAddressSchema.parse(await response.json()).ws_url;
 }
 
-/**
- * Fetch the observe stream's records from cursor `from`; rejects on a network failure or a body that is no observe
- * answer, with a `TimeoutError` once `OBSERVE_REQUEST_TIMEOUT_MS` passes without the whole answer, and with an
- * `AbortError` once `signal` aborts.
- */
-export function fetchObserve(
-    gameId: string,
-    from: number,
-    signal: AbortSignal,
-): Promise<ObserveFetch> {
-    const url = `/api/observe/${encodeURIComponent(gameId)}?from=${from}`;
+/** Ask the lobby for the socket of a game's observe stream; null where the id names no game. */
+export function fetchObserveUrl(gameId: string, signal: AbortSignal): Promise<string | null> {
+    const url = `/api/observe/${encodeURIComponent(gameId)}`;
     return requestWithDeadline(
-        (bounded) => requestObserve(url, bounded),
+        (bounded) => requestObserveUrl(url, bounded),
         signal,
         OBSERVE_REQUEST_TIMEOUT_MS,
     );

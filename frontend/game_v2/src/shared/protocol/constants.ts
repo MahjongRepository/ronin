@@ -272,6 +272,7 @@ export const GAME_ERROR_CODE = {
 export const CLOSE_CODE = {
     ABNORMAL: 1006,
     INVALID_GAME_ACTION: 1008,
+    NOT_OBSERVED: 4010,
     REPLACED_BY_NEW_CONNECTION: 4002,
 } as const;
 

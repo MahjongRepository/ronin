@@ -2,107 +2,84 @@ import { afterEach, assert, describe, expect, it, vi } from "vitest";
 
 import { type ManualClock } from "#tests/fixtures/clock";
 import { resetPageLanguage } from "#tests/fixtures/language";
+import { encodeReplayRecords, joinBytes } from "#tests/fixtures/replay-records";
 import {
     type MountedReplay,
     loaderKept,
     mountReplay,
     mounts,
     runTimers,
-    settle,
     textOf,
 } from "#tests/fixtures/replay-view";
 import { engineReplayBytes } from "#tests/fixtures/replays";
-import { OBSERVE_PACE_BUFFER_MS, OBSERVE_POLL_MS } from "@/entities/replay";
+import { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
-import { type ObserveFetch } from "@/shared/api";
-import { GAME_TYPE } from "@/shared/protocol";
-import { type FetchObserve } from "@/views/replay";
+import {
+    EVENT_TYPE,
+    GAME_TYPE,
+    type ObserveAnswer,
+    REPLAY_VERSION,
+    WIRE_KEY,
+} from "@/shared/protocol";
+import { type ObserveHandlers, type OpenObserve } from "@/shared/websocket";
 
 interface FakeObserve {
-    readonly fetchObserve: FetchObserve;
-    /** Every request asked, in order: the cursor it asked from and its signal. */
-    readonly requests: { readonly from: number; readonly signal: AbortSignal }[];
-    readonly answer: (fetched: ObserveFetch) => Promise<void>;
+    readonly openObserve: OpenObserve;
+    /** Every stream opened, in order: the cursor it was opened from and whether the page closed it. */
+    readonly streams: { readonly from: number; closed: boolean }[];
+    /** Push a message on the newest stream. */
+    readonly push: (answer: ObserveAnswer) => void;
+    readonly lose: () => void;
 }
 
-/** An observe stream whose every request waits until the test answers it. */
 function fakeObserve(): FakeObserve {
-    const requests: FakeObserve["requests"] = [];
-    const pending: ((fetched: ObserveFetch) => void)[] = [];
+    const streams: FakeObserve["streams"] = [];
+    let newest: ObserveHandlers | null = null;
     return {
-        async answer(fetched) {
-            await settle();
-            pending.shift()?.(fetched);
-            await settle();
+        lose: () => newest?.onLost(false),
+        openObserve: (_gameId, from, handlers) => {
+            const stream = { closed: false, from };
+            streams.push(stream);
+            newest = handlers;
+            return () => {
+                stream.closed = true;
+            };
         },
-        fetchObserve: (_gameId, from, signal) => {
-            requests.push({ from, signal });
-            return new Promise((resolve) => {
-                pending.push(resolve);
-            });
-        },
-        requests,
+        push: (answer) => newest?.onAnswer(answer),
+        streams,
     };
 }
 
-/** The stamps of an answer carrying `records`, each by its index. */
-function stampsOf(records: Uint8Array, stamp: (index: number) => number): number[] {
-    if (records.length === 0) {
-        return [];
-    }
-    const file = readReplayFile(records);
-    assert(file.ok);
-    return file.lines.map((_line, index) => stamp(index));
-}
-
-/** When the pao game's discard and the draw after it, its records 5 and 6, were collected; the records before at 0. */
-const PAO_DRAW_STAMP = 1000;
-
-function paoStampThroughDraw(index: number): number {
-    if (index < 5) {
-        return 0;
-    }
-    return index < 7 ? PAO_DRAW_STAMP : 60 * PAO_DRAW_STAMP;
-}
-
-interface ObserveAnswerOptions {
-    readonly ended?: boolean;
-    readonly availableInMs?: number;
-    readonly cutoffMs?: number;
-    readonly delayMs?: number;
-    readonly stamp?: (index: number) => number;
-}
-
-/**
- * An observe answer carrying `records`, the cursor after them `next`: by default the stream going on, the delay passed
- * and every record collected as the delay's cutoff came.
- */
 function observeAnswer(
     records: Uint8Array,
     next: number,
-    {
-        ended = false,
-        availableInMs = 0,
-        cutoffMs = 0,
-        delayMs = 300_000,
-        stamp = () => 0,
-    }: ObserveAnswerOptions = {},
-): ObserveFetch {
+    options: Partial<Pick<ObserveAnswer, "availableInMs" | "delayMs" | "ended">> = {},
+): ObserveAnswer {
     return {
-        answer: {
-            availableInMs,
-            cutoffMs,
-            delayMs,
-            ended,
-            gameType: GAME_TYPE.HANCHAN,
-            next,
-            players: ["Akagi", "Washizu", "Ten", "Hiro"],
-            records,
-            stamps: stampsOf(records, stamp),
-            startedAt: 0,
-            stickers: [],
-        },
-        ok: true,
+        availableInMs: 0,
+        delayMs: 300_000,
+        ended: false,
+        gameType: GAME_TYPE.HANCHAN,
+        next,
+        players: ["Akagi", "Washizu", "Ten", "Hiro"],
+        records,
+        stickers: [],
+        ...options,
+    };
+}
+
+/** The pao game's bytes up to its first discard, then the records after it, one by one. */
+function paoThroughDiscard(): { readonly opening: Uint8Array; readonly rest: Uint8Array[] } {
+    const file = readReplayFile(engineReplayBytes("pao"));
+    assert(file.ok);
+    const lines = file.lines.map(({ raw }) => encodeReplayRecords([raw]));
+    const discard = file.lines.findIndex(
+        ({ raw }) => raw[WIRE_KEY.EVENT_TYPE] === EVENT_TYPE.DISCARD,
+    );
+    const version = encodeReplayRecords([{ [WIRE_KEY.REPLAY_VERSION]: REPLAY_VERSION }]);
+    return {
+        opening: joinBytes([version, ...lines.slice(0, discard)]),
+        rest: lines.slice(discard),
     };
 }
 
@@ -132,64 +109,68 @@ afterEach(() => {
 });
 
 describe("mountReplayView - observing", () => {
-    it("asks the stream again from the cursor each answer returns, live until it ends, and nothing once it ended", async () => {
+    it("shows the stream live until it ends, opening a lost one again from its cursor", () => {
         const stream = fakeObserve();
-        const watched = mountReplay("", { fetchObserve: stream.fetchObserve });
-        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7, { delayMs: 0 }));
+        const watched = mountReplay("", { openObserve: stream.openObserve });
+        stream.push(observeAnswer(engineReplayBytes("full_game"), 7, { delayMs: 0 }));
         expect(textOf(watched.host, ".board-center__live")).toBe("Live");
         expect(watched.host.querySelector<HTMLElement>(".board-center__live")?.dataset.tip).toBe(
             "Live game, shown as it is played.",
         );
 
-        watched.clock.advanceTo(OBSERVE_POLL_MS);
-        await stream.answer(observeAnswer(new Uint8Array(), 7, { delayMs: 0, ended: true }));
+        stream.lose();
+        watched.clock.advanceTo(OBSERVE_REOPEN_MS);
+        stream.push(observeAnswer(new Uint8Array(), 7, { delayMs: 0, ended: true }));
         runTimers(watched.clock);
-        await settle();
 
-        expect(stream.requests.map(({ from }) => from)).toEqual([0, 7]);
+        expect(stream.streams.map(({ from }) => from)).toEqual([0, 7]);
         expect(textOf(watched.host, ".board-center__live")).toBeUndefined();
     });
 
-    it("keeps the page loader up, its line told to assistive tech, until the stream brings the game", async () => {
+    it("keeps the page loader up, its line told to assistive tech, until the stream brings the game", () => {
         const stream = fakeObserve();
-        const watched = mountReplay("", { fetchObserve: stream.fetchObserve });
+        const watched = mountReplay("", { openObserve: stream.openObserve });
         expect(textOf(watched.host, "[role=status]")).toBe("Loading the game…");
         expect(loaderKept(watched.host)).toBe(true);
 
-        await stream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
+        stream.push(observeAnswer(engineReplayBytes("full_game"), 7));
         expect(loaderKept(watched.host)).toBe(false);
     });
 
-    it("lets a discard's clack land on time when the next stop follows before its tile lands", async () => {
+    it("lets a discard's clack land on time when the next draw follows before its tile lands", () => {
         const stream = fakeObserve();
-        const watched = mountReplay("", { fetchObserve: stream.fetchObserve, soundOn: true });
-        await stream.answer(
-            observeAnswer(new Uint8Array(), 0, { availableInMs: 1000, cutoffMs: -1000 }),
-        );
-        watched.clock.advanceTo(OBSERVE_POLL_MS);
-        await stream.answer(
-            observeAnswer(engineReplayBytes("pao"), 0, { stamp: paoStampThroughDraw }),
-        );
-        const drawDue = 1000 + OBSERVE_PACE_BUFFER_MS + PAO_DRAW_STAMP;
-        advanceThrough(watched.clock, drawDue);
-        const atDraw = discardClacks(watched);
-        advanceThrough(watched.clock, drawDue + DISCARD_LANDING_MS);
+        const watched = mountReplay("", { openObserve: stream.openObserve, soundOn: true });
+        const { opening, rest } = paoThroughDiscard();
+        const [discard, draw] = rest;
+        stream.push(observeAnswer(opening, 4));
+        advanceThrough(watched.clock, 1000);
+        stream.push(observeAnswer(discard, 5));
+        advanceThrough(watched.clock, 1000 + DISCARD_LANDING_MS - 1);
+        stream.push(observeAnswer(draw, 6));
+        const beforeLanding = discardClacks(watched);
+        advanceThrough(watched.clock, 1000 + DISCARD_LANDING_MS);
 
-        expect(discardClacks(watched) - atDraw).toBe(1);
+        expect([beforeLanding, discardClacks(watched)]).toEqual([0, 1]);
     });
 
-    it("aborts the request in flight on dispose and asks nothing afterwards", async () => {
-        const disposedStream = fakeObserve();
-        const disposed = mountReplay("", { fetchObserve: disposedStream.fetchObserve });
-        await disposedStream.answer(observeAnswer(engineReplayBytes("full_game"), 7));
-        disposed.clock.advanceTo(OBSERVE_POLL_MS);
-        disposed.dispose();
-        disposed.clock.advanceTo(10 * OBSERVE_POLL_MS);
-        await settle();
+    it("closes the stream once a damaged message leaves nothing to show", () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const stream = fakeObserve();
+        const watched = mountReplay("", { openObserve: stream.openObserve });
+        stream.push(observeAnswer(new Uint8Array([193]), 1));
+        watched.clock.advanceTo(10 * OBSERVE_SILENCE_MS);
 
-        expect(disposedStream.requests.map(({ from, signal }) => [from, signal.aborted])).toEqual([
-            [0, true],
-            [7, true],
-        ]);
+        expect(textOf(watched.host, ".replay-state__title")).toBeDefined();
+        expect(stream.streams).toEqual([{ closed: true, from: 0 }]);
+    });
+
+    it("closes the stream on dispose and opens none afterwards", () => {
+        const stream = fakeObserve();
+        const disposed = mountReplay("", { openObserve: stream.openObserve });
+        stream.push(observeAnswer(engineReplayBytes("full_game"), 7));
+        disposed.dispose();
+        disposed.clock.advanceTo(10 * OBSERVE_SILENCE_MS);
+
+        expect(stream.streams).toEqual([{ closed: true, from: 0 }]);
     });
 });

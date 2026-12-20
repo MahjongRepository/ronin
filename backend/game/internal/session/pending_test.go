@@ -76,7 +76,7 @@ func TestCreatePendingGame_WhenTheGameHasItsOwnSettings_ShouldPlayByThem(t *test
 			t.Errorf("game options differ (-want +got):\n%s", diff)
 		}
 
-		if seen := eventTypes(h.observe(t, 0).Records); !slices.Contains(seen, wire.EventGameStarted) {
+		if seen := eventTypes(h.spectate(t, 0).take().Records); !slices.Contains(seen, wire.EventGameStarted) {
 			t.Errorf("an observer at the start read %v, want the game start", seen)
 		}
 

@@ -67,8 +67,12 @@ func (r *ReplayLog) TakeRecords() []wire.Map {
 	return records
 }
 
-func (r *ReplayLog) RecordsSince(n int) iter.Seq[wire.Map] {
-	return slices.Values(r.records[n:])
+func (r *ReplayLog) Len() int {
+	return len(r.records)
+}
+
+func (r *ReplayLog) RecordsBetween(from, to int) iter.Seq[wire.Map] {
+	return slices.Values(r.records[from:to])
 }
 
 func EncodeReplayRecords(records []wire.Map) ([]byte, error) {
