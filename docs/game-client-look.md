@@ -423,9 +423,13 @@ switches never stand at the board's top.
 
 ### Notices
 
-Reconnecting, a lost seat, a refused move, an unreadable message, tile faces that did not load, a phone browser's bars
-taking room a swipe would give back. They are worded for a player, and a recoverable interruption looks different from
-an end.
+Reconnecting, a lost seat, a server that stopped answering, a refused move, an unreadable message, tile faces that did
+not load, a phone browser's bars taking room a swipe would give back. They are worded for a player, and a recoverable
+interruption looks different from an end.
+
+- While the seat is held, three seconds without an incoming frame while a ping is outstanding shows "Connection
+  interrupted", long before the socket is taken for lost. The next frame clears it, and a drop replaces it in place. It
+  cannot tell where the delay occurred, so it names no cause, and its words carry no ticking seconds.
 
 - Decision: off a phone they are toasts in the core's bottom-left corner, on felt no tile or control reaches, past the
   play switches' column where it stands there, because a bar is too narrow for readable text. On a phone their place is the left rail's top, under the dora card. Either way
@@ -534,7 +538,9 @@ and the recorded voices as their callouts show. A game end plays none.
 
 A small cog at the right bar's top (the board's top-right corner where the bar is too narrow) opens the settings menu.
 It reserves no room. While the connection status has something to say the cog carries a dot in its tone, so a drop shows
-without opening the menu.
+without opening the menu. A slow round trip, an ongoing state the player only needs to notice, takes a larger badge of
+its own inside the cog's corner instead: signal bars and a mark on the warning colour, never a cause's symbol, with no
+motion; its word is the cog's title. While the server stops answering, the notice speaks and the badge stays off.
 
 - Two lines stay above the scrolling rows on either tab: the title, the connection status and the close button, then
   the tabs and the way out. The way out never sits beside the close button, so the two do not read as a pair; its text

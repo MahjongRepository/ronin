@@ -59,6 +59,8 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - **Silence and round trip** are `GameSocket`'s (`shared/websocket`). The silence limit is `serverSilenceLimitMs`,
   which copies none of the backend's pacing; the round trip is page IO in `PlayUi`, never client state. The limit grows
   with the turn timer, so a dead connection is told apart by its unanswered pings instead, whatever the timer.
+  The stall (a ping unanswered with nothing heard for `STALL_NOTICE_MS`) is display only, page IO in `PlayUi` like
+  the round trip: it never closes, resends or reconnects, and a ping the server refused for its rate limit starts none.
 
 ## The opening screen
 

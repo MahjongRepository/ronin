@@ -761,6 +761,7 @@ class GameViewController {
     private openSocket(url: string): void {
         this.closeSocket();
         this.ui = stepPlayUi(this.state, this.ui, { kind: "round_trip", roundTripMs: null });
+        this.ui = stepPlayUi(this.state, this.ui, { kind: "server_stall", stalled: false });
         try {
             this.socket = this.deps.connect(url, this.handlersFor(this.socketGeneration));
         } catch (error: unknown) {
@@ -815,12 +816,22 @@ class GameViewController {
                     this.guard(() => this.showRoundTrip(roundTripMs));
                 }
             },
+            onStall: (stalled) => {
+                if (generation === this.socketGeneration) {
+                    this.guard(() => this.showStall(stalled));
+                }
+            },
             onUndecodableFrame: (detail) =>
                 fromCurrent(
                     { at: clock.now(), detail, kind: "frame_undecodable" },
                     TRANSPORT_BOUNDARY,
                 ),
         };
+    }
+
+    private showStall(stalled: boolean): void {
+        this.ui = stepPlayUi(this.state, this.ui, { kind: "server_stall", stalled });
+        this.draw();
     }
 
     private showRoundTrip(roundTripMs: number): void {

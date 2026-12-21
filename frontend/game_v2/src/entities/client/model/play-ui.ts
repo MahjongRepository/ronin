@@ -78,7 +78,8 @@ export type PlayUiInput =
     | ({ readonly kind: "discard_preview" } & PreviewInput)
     | { readonly kind: "tile_sprite"; readonly status: TileSpriteStatus }
     | { readonly kind: "browser_bars"; readonly shown: boolean }
-    | { readonly kind: "round_trip"; readonly roundTripMs: number | null };
+    | { readonly kind: "round_trip"; readonly roundTripMs: number | null }
+    | { readonly kind: "server_stall"; readonly stalled: boolean };
 
 export const CLIENT_STEPPED: PlayUiInput = { kind: "client_stepped" };
 
@@ -132,6 +133,8 @@ export interface PlayUi {
     readonly canEnterFullscreen: boolean;
     /** The current socket's round trip in milliseconds; null until its first pong. */
     readonly roundTripMs: number | null;
+    /** The current socket's server stopped answering its ping (`GameSocket`'s stall); false on a new socket. */
+    readonly serverStalled: boolean;
     readonly discardPreview: DiscardPreview | null;
     readonly previewOutcome: PreviewOutcome;
     /** The order the player laid the hand's row in this deal; null while it sorts itself. */
@@ -157,6 +160,7 @@ export const NO_PLAY_UI: PlayUi = {
     rightClick: DEFAULT_INPUT_SETTING.rightClick,
     riichiPickWaitId: null,
     roundTripMs: null,
+    serverStalled: false,
     settingsOpen: false,
     settingsTab: "game",
     soundOn: true,

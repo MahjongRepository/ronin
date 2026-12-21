@@ -654,6 +654,6 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         tileAction: picking ? "riichi_discard" : "discard",
         tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
         tileIntents: intentsOf(plays),
-        ...connectionDisplay(describePlayerClientStatus(state), ui.roundTripMs),
+        ...connectionDisplay(describePlayerClientStatus(state), ui.roundTripMs, ui.serverStalled),
     };
 }

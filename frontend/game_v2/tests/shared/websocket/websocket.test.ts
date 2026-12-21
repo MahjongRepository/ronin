@@ -4,13 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import { type Clock } from "@/shared/clock";
 import {
+    SESSION_ERROR_CODE,
     SESSION_MESSAGE_TYPE,
     WIRE_KEY,
     buildPingMessage,
     decodeWireMessage,
     encodeWireMessage,
 } from "@/shared/protocol";
-import { GameSocket, PING_INTERVAL_MS, type SocketHandlers } from "@/shared/websocket/websocket";
+import {
+    GameSocket,
+    PING_INTERVAL_MS,
+    STALL_NOTICE_MS,
+    type SocketHandlers,
+} from "@/shared/websocket/websocket";
 
 class FakeWebSocket {
     static readonly OPEN = 1;
@@ -70,6 +76,7 @@ function connectedSocket(
             onMessage: () => {},
             onOpen: () => {},
             onRoundTrip: () => {},
+            onStall: () => {},
             onUndecodableFrame: () => {},
             ...handlers,
         },
@@ -291,6 +298,88 @@ describe("GameSocket pings", () => {
         answerPings(clock, ws, [10, 10, 10, 10]);
 
         expect(closes).toEqual([[1006, "server_silent"]]);
+    });
+});
+
+describe("GameSocket stall", () => {
+    beforeEach(() => {
+        FakeWebSocket.created = [];
+        vi.stubGlobal("WebSocket", FakeWebSocket);
+    });
+
+    afterEach(() => {
+        socket?.disconnect();
+        socket = null;
+        vi.unstubAllGlobals();
+    });
+
+    function stallingSocket(): { clock: ManualClock; stalls: boolean[]; ws: FakeWebSocket } {
+        const clock = new ManualClock();
+        const stalls: boolean[] = [];
+        const ws = connectedSocket(
+            [],
+            { onStall: (stalled) => stalls.push(stalled) },
+            steadyClockOn(clock),
+        );
+        return { clock, stalls, ws };
+    }
+
+    it("reports a stall once a ping goes unanswered with nothing heard for its limit, ended by any frame, and none once disconnected", () => {
+        const { clock, stalls, ws } = stallingSocket();
+
+        clock.advanceTo(STALL_NOTICE_MS - 1);
+        expect(stalls).toEqual([]);
+        clock.advanceTo(STALL_NOTICE_MS);
+        expect(stalls).toEqual([true]);
+
+        clock.advanceTo(4000);
+        ws.receiveFrame(encodeWireMessage({ [WIRE_KEY.EVENT_TYPE]: 1 }).buffer);
+        expect(stalls).toEqual([true, false]);
+        clock.advanceTo(4000 + STALL_NOTICE_MS);
+        expect(stalls).toEqual([true, false, true]);
+
+        receivePong(ws);
+        clock.advanceTo(PING_INTERVAL_MS * 2);
+        expect(stalls).toEqual([true, false, true, false]);
+
+        socket?.disconnect();
+        clock.advanceTo(PING_INTERVAL_MS * 4);
+        expect(stalls).toEqual([true, false, true, false]);
+    });
+
+    it("starts no stall from a ping the server refused for its rate limit, only from the next one it sends", () => {
+        const { clock, stalls, ws } = stallingSocket();
+
+        clock.advanceTo(100);
+        ws.receiveFrame(
+            encodeWireMessage({
+                [WIRE_KEY.SESSION_TYPE]: SESSION_MESSAGE_TYPE.ERROR,
+                [WIRE_KEY.SESSION_ERROR_CODE]: SESSION_ERROR_CODE.RATE_LIMITED,
+            }).buffer,
+        );
+        advanceInSteps(clock, 6 * PING_INTERVAL_MS);
+        clock.advanceTo(6 * PING_INTERVAL_MS + STALL_NOTICE_MS - 1);
+        expect(stalls).toEqual([]);
+
+        clock.advanceTo(6 * PING_INTERVAL_MS + STALL_NOTICE_MS);
+        expect(stalls).toEqual([true]);
+    });
+
+    it("lets the frames queued over a device's sleep arrive before the silence counts as a stall", () => {
+        const { clock, stalls, ws } = stallingSocket();
+
+        clock.advanceTo(20_000);
+        expect(stalls).toEqual([]);
+        clock.advanceTo(20_500);
+        receivePong(ws);
+        clock.advanceTo(22_000);
+        expect(stalls).toEqual([]);
+
+        clock.advanceTo(PING_INTERVAL_MS * 5);
+        clock.advanceTo(40_000);
+        expect(stalls).toEqual([]);
+        clock.advanceTo(41_000);
+        expect(stalls).toEqual([true]);
     });
 });
 

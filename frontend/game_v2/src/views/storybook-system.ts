@@ -12,6 +12,7 @@ interface ConnectionStory {
     readonly label: MessageKey;
     readonly word: MessageKey | null;
     readonly roundTripMs: number | null;
+    readonly stalled: boolean;
 }
 
 const CONNECTION_STORIES: readonly ConnectionStory[] = [
@@ -19,6 +20,15 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.connected",
         name: "connected",
         roundTripMs: 85,
+        stalled: false,
+        tone: CONNECTION_STATUS.CONNECTED,
+        word: null,
+    },
+    {
+        label: "game.status.connected",
+        name: "stalled",
+        roundTripMs: 520,
+        stalled: true,
         tone: CONNECTION_STATUS.CONNECTED,
         word: null,
     },
@@ -26,6 +36,7 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.connected",
         name: "slow",
         roundTripMs: 520,
+        stalled: false,
         tone: CONNECTION_STATUS.CONNECTED,
         word: null,
     },
@@ -33,6 +44,7 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.connected",
         name: "unmeasured",
         roundTripMs: null,
+        stalled: false,
         tone: CONNECTION_STATUS.CONNECTED,
         word: null,
     },
@@ -40,6 +52,7 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.connecting",
         name: "connecting",
         roundTripMs: null,
+        stalled: false,
         tone: CONNECTION_STATUS.CONNECTING,
         word: "game.status.connecting",
     },
@@ -47,6 +60,7 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.reconnecting",
         name: "offline",
         roundTripMs: null,
+        stalled: false,
         tone: CONNECTION_STATUS.DISCONNECTED,
         word: "game.status.word.offline",
     },
@@ -54,6 +68,7 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.disconnected",
         name: "error",
         roundTripMs: null,
+        stalled: false,
         tone: CONNECTION_STATUS.ERROR,
         word: "game.status.word.error",
     },
@@ -61,6 +76,7 @@ const CONNECTION_STORIES: readonly ConnectionStory[] = [
         label: "game.status.game_over",
         name: "ended",
         roundTripMs: null,
+        stalled: false,
         tone: CONNECTION_STATUS.DISCONNECTED,
         word: "game.status.word.ended",
     },
@@ -74,7 +90,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
         tone: story.tone,
         word: story.word === null ? "" : t(story.word),
     };
-    const display = connectionDisplay(status, story.roundTripMs);
+    const display = connectionDisplay(status, story.roundTripMs, story.stalled);
     return html`<div class="storybook-connection">
         <small>${story.name}</small>
         ${GameMenu({

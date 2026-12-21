@@ -52,6 +52,15 @@ function roundTrip(host: HTMLElement): string | null | undefined {
     return host.querySelector(".game__play .game-menu__round-trip")?.textContent;
 }
 
+function stallNotice(host: HTMLElement): string | null | undefined {
+    return host.querySelector(".game__play .board-notice--warning .board-notice__body")
+        ?.textContent;
+}
+
+function slowBadge(host: HTMLElement): Element | null {
+    return host.querySelector(".game__play .game-menu__slow");
+}
+
 describe("mountGameView", () => {
     it("reopens a dropped socket when its retry comes due and resumes the seat on it", () => {
         const { clock, connections } = mountWithFakes();
@@ -199,6 +208,22 @@ describe("mountGameView round trip", () => {
         connections[1].handlers.onOpen();
         expect(roundTrip(host)).toBeUndefined();
     });
+
+    it("says on the board that the server stopped answering, with the menu's slow round trip kept and the cog's slow badge off, until it answers", () => {
+        const { connections, host } = gameWithMenuOpen();
+        connections[0].handlers.onRoundTrip(520);
+        expect(slowBadge(host)).not.toBeNull();
+
+        connections[0].handlers.onStall(true);
+        expect(stallNotice(host)).toBe("Connection interrupted");
+        expect(roundTrip(host)).toBe("520 ms");
+        expect(host.querySelector(".game__play .game-menu__round-trip--slow")).not.toBeNull();
+        expect(slowBadge(host)).toBeNull();
+
+        connections[0].handlers.onStall(false);
+        expect(stallNotice(host)).toBeUndefined();
+        expect(slowBadge(host)).not.toBeNull();
+    });
 });
 
 describe("mountGameView after a sleep", () => {
@@ -272,7 +297,7 @@ describe("mountGameView connection", () => {
         expect(connections[0].disconnected).toBe(false);
         clock.advanceTo(10_000);
         expect(connections[0].disconnected).toBe(true);
-        expect(waitingNotices(host)).toEqual(["Cannot reach the game. Retrying…"]);
+        expect(waitingNotices(host)).toEqual(["Can't reach the game. Retrying…"]);
         clock.advanceTo(11_000);
 
         expect(connections).toHaveLength(2);

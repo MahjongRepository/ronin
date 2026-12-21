@@ -163,7 +163,6 @@ section {
     }
 }
 
-/* The cog's mark while the status has a word to say, or the round trip is poor: its tone's dot at the cog's corner. */
 .game-menu__alert {
     position: absolute;
     top: 4px;
@@ -173,8 +172,7 @@ section {
     border-radius: 50%;
     border: 1px solid var(--ronin-surface);
 
-    &.status-connecting,
-    &.status-slow {
+    &.status-connecting {
         background: var(--ronin-warning);
     }
 
@@ -185,6 +183,20 @@ section {
     &.status-error {
         background: var(--ronin-danger);
     }
+}
+
+.game-menu__toggle > .game-menu__slow {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 16px;
+    height: 16px;
+    fill: var(--ronin-surface);
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
+}
+
+.game-menu__slow-plate {
+    fill: var(--ronin-warning);
 }
 
 .game-menu__status-label {

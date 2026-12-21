@@ -328,6 +328,9 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
         case "round_trip": {
             return settledPlayUi(state, { ...ui, roundTripMs: input.roundTripMs });
         }
+        case "server_stall": {
+            return settledPlayUi(state, { ...ui, serverStalled: input.stalled });
+        }
         default: {
             return settledPlayUi(state, commandedPlayUi(state, ui, input));
         }

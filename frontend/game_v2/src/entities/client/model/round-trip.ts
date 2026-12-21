@@ -8,7 +8,7 @@ export interface RoundTripDisplay {
     readonly slow: boolean;
 }
 
-/** The settings cog's mark: a dot in its tone, and the word its label reads out. */
+/** The settings cog's mark: a dot in its tone (a slow round trip's badge), and the word its label reads out. */
 export interface CogAlert {
     readonly tone: ConnectionStatus | "slow";
     readonly word: string;
@@ -27,17 +27,18 @@ export const POOR_ROUND_TRIP_MS = 400;
 /**
  * The connection's display from the session's status and the socket's round trip: the round trip only while the
  * status reads connected, and the cog marked by the status while it has a word to say (a drop, an end), else by a slow
- * round trip.
+ * round trip, unless the server stalls: the board's notice says that, so the cog leaves the round trip out meanwhile.
  */
 export function connectionDisplay(
     status: SessionStatusDisplay,
     roundTripMs: number | null,
+    stalled: boolean,
 ): ConnectionDisplay {
     const roundTrip =
         status.tone === CONNECTION_STATUS.CONNECTED && roundTripMs !== null
             ? { ms: roundTripMs, slow: roundTripMs >= POOR_ROUND_TRIP_MS }
             : null;
-    return { cogAlert: cogAlert(status, roundTrip), roundTrip, status };
+    return { cogAlert: cogAlert(status, stalled ? null : roundTrip), roundTrip, status };
 }
 
 function cogAlert(

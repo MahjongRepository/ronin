@@ -65,6 +65,24 @@ function CogIcon(): TemplateResult {
     </svg>`;
 }
 
+/** Signal bars and an exclamation mark on a warning badge: a slow connection, whatever its cause. */
+function SlowBadge(): TemplateResult {
+    return html`<svg class="game-menu__slow" viewBox="0 0 16 16" aria-hidden="true">
+        <rect width="16" height="16" rx="4" class="game-menu__slow-plate" />
+        <rect x="2.5" y="9.5" width="2" height="3.5" rx="0.5" />
+        <rect x="5.5" y="6.5" width="2" height="6.5" rx="0.5" />
+        <rect x="8.5" y="3.5" width="2" height="9.5" rx="0.5" />
+        <rect x="12" y="3" width="2" height="6.5" rx="1" />
+        <circle cx="13" cy="12" r="1.1" />
+    </svg>`;
+}
+
+function CogMark(alert: CogAlert): TemplateResult {
+    return alert.tone === "slow"
+        ? SlowBadge()
+        : html`<span class="game-menu__alert status-${alert.tone}"></span>`;
+}
+
 /** A door with an arrow out of it: leaving. */
 function LeaveIcon(): TemplateResult {
     return html`<svg
@@ -285,17 +303,13 @@ function GameMenu(props: GameMenuProps): TemplateResult {
         <button
             type="button"
             class="secondary game-menu__toggle"
-            title=${t("game.settings.title")}
+            title=${alert === null ? t("game.settings.title") : t("game.settings.title_with_status", { status: alert.word })}
             aria-label=${alert === null ? t("game.settings.title") : t("game.settings.title_with_status", { status: alert.word })}
             aria-expanded=${open ? "true" : "false"}
             data-focus-key=${SETTINGS_FOCUS_KEY}
             @click=${onToggleOpen}
         >
-            ${CogIcon()}${
-                alert === null
-                    ? nothing
-                    : html`<span class="game-menu__alert status-${alert.tone}"></span>`
-            }
+            ${CogIcon()}${alert === null ? nothing : CogMark(alert)}
         </button>
         ${open ? SettingsPanel(props) : nothing}
     </nav>`;

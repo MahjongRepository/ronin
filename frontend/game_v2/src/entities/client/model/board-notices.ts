@@ -1,4 +1,4 @@
-import { type ConnectionTrouble, connectionTrouble } from "@/entities/session";
+import { type ConnectionTrouble, connectionTrouble, holdsSeat } from "@/entities/session";
 import { type Notice } from "@/entities/table";
 import { type TileSpriteStatus } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
@@ -62,6 +62,18 @@ function connectionNotice(trouble: ConnectionTrouble | null): PlayNotice | null 
             return assertNever(trouble);
         }
     }
+}
+
+/**
+ * The seat held, yet no frame for three seconds while a ping is outstanding (`PlayUi.serverStalled`); the next frame
+ * clears it. It cannot tell where the delay occurred. A drop or a lost seat takes its place (`connectionNotice`), under
+ * the same kind.
+ */
+function stallNotice(state: LiveClient, ui: PlayUi): PlayNotice | null {
+    if (!ui.serverStalled || !holdsSeat(state.session)) {
+        return null;
+    }
+    return { kind: "connection", text: t("game.notice.connection_interrupted"), tone: "warning" };
 }
 
 const REFUSAL_TEXTS: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>([
@@ -161,7 +173,7 @@ export function boardNotices(state: LiveClient, ui: PlayUi): PlayNotice[] {
         return [];
     }
     return [
-        connectionNotice(connectionTrouble(state.session)),
+        connectionNotice(connectionTrouble(state.session)) ?? stallNotice(state, ui),
         unreadNotice(desyncOf(state)?.unreadMessages ?? 0),
         tileSpriteNotice(ui.tileSprite),
         browserBarsNotice(ui),

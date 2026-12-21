@@ -2,6 +2,7 @@ import { type CancelTimer, type Clock, browserClock } from "@/shared/clock";
 import {
     CLOSE_CODE,
     type ClientMessage,
+    SESSION_ERROR_CODE,
     SESSION_MESSAGE_TYPE,
     WIRE_KEY,
     buildPingMessage,
@@ -20,6 +21,8 @@ export interface SocketHandlers {
     readonly onUndecodableFrame: (detail: string) => void;
     /** The connection's round trip as the median of its latest pings, in milliseconds, after each pong. */
     readonly onRoundTrip: (roundTripMs: number) => void;
+    /** Whether the server stopped answering: a ping unanswered and nothing else heard for `STALL_NOTICE_MS`; on change. */
+    readonly onStall: (stalled: boolean) => void;
 }
 
 /** One connection attempt: it never reconnects by itself, and `disconnect` silences it. */
@@ -50,6 +53,13 @@ const ROUND_TRIP_SAMPLES = 5;
 /** An unanswered ping this old is taken as lost (the server's rate limit drops a ping unanswered), and pinged anew. */
 const LOST_PING_MS = 30_000;
 const UNANSWERED_PINGS_LIMIT_MS = LOST_PING_MS + SILENCE_CHECK_INTERVAL_MS;
+/** How long a ping may go unanswered, with no other frame heard meanwhile, before the socket reports a stall. */
+export const STALL_NOTICE_MS = 3000;
+/**
+ * A stall check this late ran over a sleep or a frozen page: the frames queued meanwhile get this long to arrive before
+ * the silence counts.
+ */
+const LATE_STALL_CHECK_MS = 1000;
 
 type DecodedFrame =
     | { readonly ok: true; readonly message: Record<string, unknown> }
@@ -57,6 +67,18 @@ type DecodedFrame =
 
 function isPong(message: Record<string, unknown>): boolean {
     return message[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.PONG;
+}
+
+/**
+ * A rate limit refusal that may be the ping's: one naming a wait refused an answer instead. The server tags neither a
+ * refused ping nor a refused resync, so a resync's refusal also ends the probe, until the next ping.
+ */
+function mayRefusePing(message: Record<string, unknown>): boolean {
+    return (
+        message[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.ERROR &&
+        message[WIRE_KEY.SESSION_ERROR_CODE] === SESSION_ERROR_CODE.RATE_LIMITED &&
+        message[WIRE_KEY.WAIT_ID] === undefined
+    );
 }
 
 function median(samples: readonly number[]): number {
@@ -85,6 +107,10 @@ function decodeFrame(data: unknown): DecodedFrame {
  * It pings the server from its open on, one ping in flight at a time, and keeps the pongs to itself: each reports the
  * median of the latest round trips, so one late answer (a device waking) does not move it. A pong is no sign of the
  * game's life (the endpoint answers it without the session), so it never holds the silence watchdog off.
+ *
+ * A ping unanswered for `STALL_NOTICE_MS` with no other frame heard meanwhile is reported as a stall, long before the
+ * watchdog would take the connection for lost; any frame ends it. A ping the server refused for its rate limit measures
+ * nothing, so it starts no stall until the next ping (`mayRefusePing`).
  */
 export class GameSocket implements GameConnection {
     private readonly ws: WebSocket;
@@ -98,6 +124,9 @@ export class GameSocket implements GameConnection {
     private pingsUnansweredSince: number | null = null;
     private unansweredAtLastCheck = false;
     private roundTrips: readonly number[] = [];
+    private stallProbe = false;
+    private stalled = false;
+    private cancelStallCheck: CancelTimer | null = null;
 
     constructor(url: string, handlers: SocketHandlers, clock: Clock = browserClock) {
         this.handlers = handlers;
@@ -137,6 +166,7 @@ export class GameSocket implements GameConnection {
     private receive(data: unknown): void {
         this.unansweredAtLastCheck = false;
         const frame = decodeFrame(data);
+        this.hearServer(frame.ok && (isPong(frame.message) || mayRefusePing(frame.message)));
         if (frame.ok && isPong(frame.message)) {
             this.takePong();
             return;
@@ -156,6 +186,8 @@ export class GameSocket implements GameConnection {
             this.pingSentAt = now;
             this.pingsUnansweredSince ??= now;
             this.send(buildPingMessage());
+            this.stallProbe = true;
+            this.armStallCheck(STALL_NOTICE_MS);
         }
         this.cancelPing = this.clock.setTimer(PING_INTERVAL_MS, () => this.ping());
     }
@@ -169,6 +201,45 @@ export class GameSocket implements GameConnection {
         this.pingSentAt = null;
         this.roundTrips = [...this.roundTrips, roundTrip].slice(-ROUND_TRIP_SAMPLES);
         this.handlers.onRoundTrip(median(this.roundTrips));
+    }
+
+    /** Any frame ends a stall; one that answers or refuses the ping in flight also ends its probe. */
+    private hearServer(endsProbe: boolean): void {
+        if (endsProbe) {
+            this.stallProbe = false;
+        }
+        this.reportStall(false);
+        if (this.stallProbe) {
+            this.armStallCheck(STALL_NOTICE_MS);
+        } else {
+            this.cancelStallCheck?.();
+            this.cancelStallCheck = null;
+        }
+    }
+
+    private armStallCheck(delayMs: number): void {
+        this.cancelStallCheck?.();
+        const due = this.clock.now() + delayMs;
+        this.cancelStallCheck = this.clock.setTimer(delayMs, () => this.checkStall(due));
+    }
+
+    private checkStall(due: number): void {
+        this.cancelStallCheck = null;
+        if (!this.stallProbe) {
+            return;
+        }
+        if (this.clock.now() - due > LATE_STALL_CHECK_MS) {
+            this.armStallCheck(LATE_STALL_CHECK_MS);
+            return;
+        }
+        this.reportStall(true);
+    }
+
+    private reportStall(stalled: boolean): void {
+        if (stalled !== this.stalled) {
+            this.stalled = stalled;
+            this.handlers.onStall(stalled);
+        }
     }
 
     private armWatchdog(): void {
@@ -206,6 +277,8 @@ export class GameSocket implements GameConnection {
         this.cancelWatchdog = null;
         this.cancelPing?.();
         this.cancelPing = null;
+        this.cancelStallCheck?.();
+        this.cancelStallCheck = null;
         this.ws.onopen = null;
         this.ws.onmessage = null;
         this.ws.onclose = null;
