@@ -1,6 +1,7 @@
 import {
     type ActionKind,
     type ActionRank,
+    DEFAULT_INPUT_SETTING,
     type DecisionAction,
     type DecisionView,
     type Offer,
@@ -95,7 +96,7 @@ function fiveOffers(): DecisionView {
             secondsLeft: 25,
         },
         decisionStanding: "open",
-        keyHints: false,
+        input: DEFAULT_INPUT_SETTING,
     };
 }
 
@@ -126,7 +127,7 @@ function riichiOffer(): DecisionView {
             secondsLeft: 25,
         },
         decisionStanding: "open",
-        keyHints: false,
+        input: DEFAULT_INPUT_SETTING,
     };
 }
 
@@ -161,7 +162,7 @@ function bankOffers(): DecisionView {
             secondsLeft: 8,
         },
         decisionStanding: "open",
-        keyHints: false,
+        input: DEFAULT_INPUT_SETTING,
     };
 }
 

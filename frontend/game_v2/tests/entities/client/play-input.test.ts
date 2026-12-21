@@ -36,6 +36,8 @@ const NINE_PIN = 68;
 const manualClock = new ManualClock();
 const inputClock = steadyClockOn(manualClock);
 const SETTINGS_OPEN: PlayUi = { ...NO_PLAY_UI, settingsOpen: true };
+const TWO_CLICKS: PlayUi = { ...NO_PLAY_UI, input: { ...NO_PLAY_UI.input, discardClicks: "two" } };
+const DOUBLE_CLICK: PlayUi = { ...NO_PLAY_UI, input: { ...NO_PLAY_UI.input, doubleClick: true } };
 
 function passTime(ms: number): void {
     manualClock.advanceTo(manualClock.elapsedNow() + ms);
@@ -182,11 +184,30 @@ function fingerTap(target: HTMLElement, clientX = 0): void {
     target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX }));
 }
 
-function pointerClick(target: HTMLElement, pointerType: "mouse" | "touch"): void {
-    const press = { button: 0, pointerType };
+function pointerClick(
+    target: HTMLElement,
+    pointerType: "mouse" | "touch",
+    detail = 1,
+    init: MouseEventInit = {},
+): void {
+    const press = { button: 0, pointerType, ...init };
     pointer(target, "pointerdown", press);
     pointer(target, "pointerup", press);
-    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, detail, ...init }),
+    );
+}
+
+function doubleClick(
+    target: HTMLElement,
+    pointerType: "mouse" | "touch" = "mouse",
+    at: MouseEventInit = {},
+): void {
+    pointerClick(target, pointerType, 1, at);
+    pointerClick(target, pointerType, 2, at);
+    target.dispatchEvent(
+        new MouseEvent("dblclick", { bubbles: true, cancelable: true, detail: 2, ...at }),
+    );
 }
 
 function discardableTiles(state: LiveClient): readonly [number, number] {
@@ -304,22 +325,38 @@ describe("live board input", () => {
         ]);
     });
 
-    it("lifts a tile on a finger's first tap, moves the lift, drops it elsewhere, and discards on the second tap", () => {
-        const state = checkpointState("own_turn_seat_1", "rinshan");
-        const [first, second] = discardableTiles(state);
-        const { board, effects, host } = mountInput(state);
-        passTime(2 * NOTICE_MS);
-        fingerTap(tileButton(host, first));
-        expect(armedTiles(host)).toEqual([first]);
-        fingerTap(tileButton(host, second));
-        expect(armedTiles(host)).toEqual([second]);
-        fingerTap(board);
-        expect(armedTiles(host)).toEqual([]);
-        expect(messages(effects)).toEqual([]);
+    it.each([
+        { pointerType: "touch", tapper: "a finger's", ui: NO_PLAY_UI },
+        { pointerType: "mouse", tapper: "a mouse's, set to two clicks,", ui: TWO_CLICKS },
+    ] as const)(
+        "lifts a tile on $tapper first tap, moves the lift, drops it elsewhere, and discards on the second tap",
+        ({ pointerType, ui }) => {
+            const state = checkpointState("own_turn_seat_1", "rinshan");
+            const [first, second] = discardableTiles(state);
+            const { board, effects, host } = mountInput(state, ui);
+            passTime(2 * NOTICE_MS);
+            pointerClick(tileButton(host, first), pointerType);
+            expect(armedTiles(host)).toEqual([first]);
+            pointerClick(tileButton(host, second), pointerType);
+            expect(armedTiles(host)).toEqual([second]);
+            pointerClick(board, pointerType);
+            expect(armedTiles(host)).toEqual([]);
+            expect(messages(effects)).toEqual([]);
 
-        fingerTap(tileButton(host, first));
-        fingerTap(tileButton(host, first));
-        expect(messages(effects)).toEqual([buildDiscardAction(first, waitId(state))]);
+            pointerClick(tileButton(host, first), pointerType);
+            pointerClick(tileButton(host, first), pointerType);
+            expect(messages(effects)).toEqual([buildDiscardAction(first, waitId(state))]);
+        },
+    );
+
+    it("lifts, never discards, a tile on a mouse's Shift+click set to two clicks", () => {
+        const state = checkpointState("own_turn_seat_1", "rinshan");
+        const [first] = discardableTiles(state);
+        const { effects, host } = mountInput(state, TWO_CLICKS);
+        passTime(2 * NOTICE_MS);
+        pointerClick(tileButton(host, first), "mouse", 1, { shiftKey: true });
+        expect(armedTiles(host)).toEqual([first]);
+        expect(messages(effects)).toEqual([]);
     });
 
     it("lifts a waiting tile by finger off the turn, moves or drops the lift, and keeps it into the turn, where one tap on it discards", () => {
@@ -691,7 +728,7 @@ describe("live board gesture guards", () => {
     it("keeps the browser context menu shut but does nothing on a right-click when switched off", () => {
         const { board, effects } = mountInput(checkpointState("call_prompt_seat_1", "prompt"), {
             ...NO_PLAY_UI,
-            rightClick: false,
+            input: { ...NO_PLAY_UI.input, rightClick: false },
         });
         rightClick(board);
         const menu = new MouseEvent("contextmenu", { bubbles: true, button: 2, cancelable: true });
@@ -734,6 +771,102 @@ describe("live board gesture guards", () => {
         board.click();
         key(board, { key: "Escape" });
         rightClick(board);
+        expect(messages(effects)).toEqual([]);
+    });
+});
+
+describe("live board double-click", () => {
+    it("passes a call once on a double-click on the table, not between the call buttons, nor one too soon after the call showed", () => {
+        const state = checkpointState("call_prompt_seat_1", "prompt");
+        const { board, effects, host } = mountInput(state, DOUBLE_CLICK);
+        doubleClick(board);
+        expect(messages(effects)).toEqual([]);
+
+        passTime(2 * NOTICE_MS);
+        vi.spyOn(element(host, ".decision-controls"), "getBoundingClientRect").mockReturnValue(
+            new DOMRect(100, 100, 300, 60),
+        );
+        doubleClick(board, "mouse", { clientX: 250, clientY: 130 });
+        expect(messages(effects)).toEqual([]);
+
+        doubleClick(board);
+        doubleClick(board);
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
+    });
+
+    it("drops a mouse click on a call button that came up under it too soon to be noticed", () => {
+        const state = checkpointState("call_prompt_seat_1", "prompt");
+        const { effects, host } = mountInput(state);
+        pointerClick(element(host, ".decision-controls__action--pass"), "mouse");
+        expect(messages(effects)).toEqual([]);
+
+        passTime(2 * NOTICE_MS);
+        pointerClick(element(host, ".decision-controls__action--pass"), "mouse");
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
+    });
+
+    it("drops a mouse click on the drawn tile that came up under it too soon to be noticed", () => {
+        const state = checkpointState("own_turn_seat_1", "rinshan");
+        const { effects, host } = mountInput(state);
+        pointerClick(element(host, ".hand-drawn-gap"), "mouse");
+        expect(messages(effects)).toEqual([]);
+
+        passTime(2 * NOTICE_MS);
+        pointerClick(element(host, ".hand-drawn-gap"), "mouse");
+        expect(messages(effects)).toEqual([buildDiscardAction(120, waitId(state))]);
+    });
+
+    it("discards nothing on a double-click whose action Escape changed between its clicks", () => {
+        const { board, effects, host } = mountInput(
+            checkpointState("own_turn_seat_1", "rinshan"),
+            DOUBLE_CLICK,
+        );
+        element(host, '[data-focus-key~="riichi-pick"]').click();
+        passTime(2 * NOTICE_MS);
+        pointerClick(board, "mouse");
+        key(board, { key: "Escape" });
+        pointerClick(board, "mouse", 2);
+        board.dispatchEvent(
+            new MouseEvent("dblclick", { bubbles: true, cancelable: true, detail: 2 }),
+        );
+        expect(messages(effects)).toEqual([]);
+    });
+
+    it("passes a call on a double-click on the table under open settings, closing them with its first click", () => {
+        const state = checkpointState("call_prompt_seat_1", "prompt");
+        const { board, commands, effects } = mountInput(state, {
+            ...DOUBLE_CLICK,
+            settingsOpen: true,
+        });
+        passTime(2 * NOTICE_MS);
+        doubleClick(board);
+        expect(commands[0]).toEqual({ kind: "close_settings" });
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
+    });
+
+    it("discards nothing on a double-click whose first click came before the turn opened", () => {
+        const { board, effects, show } = mountInput(
+            checkpointState("call_prompt_seat_1", "prompt"),
+            DOUBLE_CLICK,
+        );
+        passTime(2 * NOTICE_MS);
+        pointerClick(board, "mouse");
+        show(checkpointState("own_turn_seat_1", "rinshan"));
+        passTime(2 * NOTICE_MS);
+        pointerClick(board, "mouse", 2);
+        board.dispatchEvent(
+            new MouseEvent("dblclick", { bubbles: true, cancelable: true, detail: 2 }),
+        );
+        expect(messages(effects)).toEqual([]);
+    });
+
+    it.each([
+        { pointerType: "mouse", ui: NO_PLAY_UI, when: "switched off" },
+        { pointerType: "touch", ui: DOUBLE_CLICK, when: "by finger" },
+    ] as const)("does nothing on a double-click on the table $when", ({ pointerType, ui }) => {
+        const { board, effects } = mountInput(checkpointState("call_prompt_seat_1", "prompt"), ui);
+        passTime(2 * NOTICE_MS);
+        doubleClick(board, pointerType);
         expect(messages(effects)).toEqual([]);
     });
 });

@@ -1,4 +1,5 @@
 import { type CharacterName, characterName } from "@ronin/shared/characters";
+import { type InputSetting } from "@ronin/shared/input-setting";
 
 import { type SessionStatusDisplay } from "@/entities/session";
 import {
@@ -100,7 +101,7 @@ export interface SwitchControl {
 export type PlayPanel =
     | { readonly kind: "failure"; readonly failure: FailureDisplay }
     | { readonly kind: "leave" }
-    | { readonly kind: "controls"; readonly rightClick: boolean }
+    | { readonly kind: "controls"; readonly input: InputSetting }
     | { readonly kind: "notice_sheet"; readonly sheet: NoticeSheetDisplay }
     | TablePanel;
 
@@ -203,8 +204,8 @@ export interface PlayDisplay {
     readonly animationsOn: boolean;
     readonly stickersOn: boolean;
     readonly keepAutoWin: boolean;
-    /** The decision controls show their digit keys, as the settings menu's switch shows. */
-    readonly keyHints: boolean;
+    /** The keyboard and mouse settings, as the settings menu shows them. */
+    readonly input: InputSetting;
 }
 
 const SWITCH_LABELS: Readonly<
@@ -471,7 +472,7 @@ function openedPanel(
         return { kind: "leave" };
     }
     if (ui.controlsHelp) {
-        return { kind: "controls", rightClick: ui.rightClick };
+        return { input: ui.input, kind: "controls" };
     }
     const sheet = noticeSheet(state, ui, notices);
     return sheet === null ? null : { kind: "notice_sheet", sheet };
@@ -636,8 +637,8 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         failure,
         furiten: furiten && viewer !== undefined && table.phase === "in_round",
         hints: table.options?.hints === true,
+        input: ui.input,
         keepAutoWin: state.keepAutoWin,
-        keyHints: ui.keyHints,
         leave,
         matchResult: overlay?.panel.kind === "game_end",
         motion: state.boardMotion,

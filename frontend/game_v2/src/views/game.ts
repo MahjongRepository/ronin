@@ -222,7 +222,7 @@ class GameViewController {
             animationsOn: deps.motionSetting.load().animations,
             browserBars: deps.browserBars.shown(),
             canEnterFullscreen: deps.browserBars.canEnterFullscreen(),
-            ...deps.inputSetting.load(),
+            input: deps.inputSetting.load(),
             soundOn: deps.sound.setting.load().sound_on,
             stickersOn: deps.stickerSetting.load().stickers,
             tileSprite: deps.tileSprite.status(),
@@ -379,11 +379,8 @@ class GameViewController {
         if (command.kind === "toggle_stickers_on") {
             this.deps.stickerSetting.save({ stickers: this.ui.stickersOn });
         }
-        if (command.kind === "toggle_right_click" || command.kind === "toggle_key_hints") {
-            this.deps.inputSetting.save({
-                keyHints: this.ui.keyHints,
-                rightClick: this.ui.rightClick,
-            });
+        if (command.kind === "set_input") {
+            this.deps.inputSetting.save(this.ui.input);
         }
     }
 

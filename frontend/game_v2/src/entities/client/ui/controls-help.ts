@@ -1,3 +1,4 @@
+import { type InputSetting } from "@ronin/shared/input-setting";
 import { type TemplateResult, html } from "lit-html";
 
 import { type PlayCommand } from "@/entities/client/model/play-ui";
@@ -12,27 +13,45 @@ interface KeyRow {
     readonly action: MessageKey;
 }
 
+const TILE_ROWS: Readonly<Record<InputSetting["discardClicks"], KeyRow>> = {
+    one: { action: "game.help.tile_action", key: "game.help.tile_key" },
+    two: { action: "game.help.tile_twice_action", key: "game.help.tile_twice_key" },
+};
+
 const KEY_ROWS: readonly KeyRow[] = [
-    { action: "game.help.tile_action", key: "game.help.tile_key" },
     { action: "game.help.arrows_action", key: "game.help.arrows_key" },
     { action: "game.help.activate_action", key: "game.help.activate_key" },
     { action: "game.help.digits_action", key: "game.help.digits_key" },
     { action: "game.help.escape_action", key: "game.help.escape_key" },
 ];
 
+const DOUBLE_CLICK_ROW: KeyRow = {
+    action: "game.help.double_click_action",
+    key: "game.help.double_click_key",
+};
+
 const RIGHT_CLICK_ROW: KeyRow = {
     action: "game.help.right_click_action",
     key: "game.help.right_click_key",
 };
 
+function keyRows(input: InputSetting): readonly KeyRow[] {
+    return [
+        TILE_ROWS[input.discardClicks],
+        ...KEY_ROWS,
+        ...(input.doubleClick ? [DOUBLE_CLICK_ROW] : []),
+        ...(input.rightClick ? [RIGHT_CLICK_ROW] : []),
+    ];
+}
+
 /**
  * The help over the board, opened from the settings menu: the keyboard and mouse controls, each key beside what it
- * does (right-click only while its shortcuts are on; a touch screen's shows none), how offers are declined, and the
- * centre's counters drawn large beside what each counts. Modal while the page makes the rest inert: Close, in its
+ * does as the input settings have it (a tile's clicks, double- and right-click only while on; a touch screen's shows
+ * none), how offers are declined, and the centre's counters drawn large beside what each counts. Modal while the page makes the rest inert: Close, in its
  * head beside the title, takes the focus, so a short screen opens it at its top; Tab stays on it, and Escape closes.
  */
 export function ControlsHelp(
-    rightClick: boolean,
+    input: InputSetting,
     onCommand: (command: PlayCommand) => void,
 ): TemplateResult {
     function onKeydown(event: KeyboardEvent): void {
@@ -45,7 +64,7 @@ export function ControlsHelp(
             onCommand(CLOSE);
         }
     }
-    const rows = rightClick ? [...KEY_ROWS, RIGHT_CLICK_ROW] : KEY_ROWS;
+    const rows = keyRows(input);
     return html`<div
         class="controls-help"
         role="dialog"

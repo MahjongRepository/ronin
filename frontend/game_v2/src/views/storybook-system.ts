@@ -1,6 +1,6 @@
 import { type TemplateResult, html } from "lit-html";
 
-import { GameMenu, connectionDisplay } from "@/entities/client";
+import { DEFAULT_INPUT_SETTING, GameMenu, connectionDisplay } from "@/entities/client";
 import { type SessionStatusDisplay } from "@/entities/session";
 import { type MessageKey, t } from "@/shared/i18n";
 import { CONNECTION_STATUS, type ConnectionStatus } from "@/shared/protocol";
@@ -97,12 +97,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             alert: display.cogAlert,
             animationsOn: true,
             backdrop: false,
-            input: {
-                keyHints: false,
-                onToggle: ignore,
-                onToggleKeyHints: ignore,
-                rightClick: true,
-            },
+            input: { onChange: ignore, setting: DEFAULT_INPUT_SETTING },
             keepAutoWin: { on: false, onToggle: ignore },
             leave: { asks: true, kind: "leave", onLeave: ignore },
             onBoardAppearance: ignore,

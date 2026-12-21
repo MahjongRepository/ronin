@@ -139,14 +139,11 @@ export function mountSettingsView(
                     ),
                 },
                 input: {
-                    keyHints: input.keyHints,
-                    onToggle: saveAndRender(() =>
-                        inputStore.save({ ...input, rightClick: !input.rightClick }),
-                    ),
-                    onToggleKeyHints: saveAndRender(() =>
-                        inputStore.save({ ...input, keyHints: !input.keyHints }),
-                    ),
-                    rightClick: input.rightClick,
+                    onChange: (setting) => {
+                        inputStore.save(setting);
+                        render();
+                    },
+                    setting: input,
                 },
                 keepAutoWin: {
                     on: autoWin.keepBetweenRounds,

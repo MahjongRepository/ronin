@@ -116,6 +116,8 @@ describe("mountGameView settings", () => {
         const first = mountInputMenu(inputSetting);
         press(first.host, '[data-setting="rightClick"] [role="switch"]');
         expect(JSON.parse(localStorage.getItem(INPUT_SETTING_KEY) ?? "null")).toEqual({
+            discardClicks: "one",
+            doubleClick: false,
             keyHints: false,
             rightClick: false,
         });

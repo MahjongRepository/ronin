@@ -6,7 +6,7 @@ import { type PlayDisplay } from "@/entities/client/model/play-display";
 import { type PlayShortcut, leavesBoardKeys } from "@/entities/client/model/play-shortcuts";
 import { type PlayCommand } from "@/entities/client/model/play-ui";
 import { DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
-import { HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
+import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
 import { focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
 
@@ -46,6 +46,35 @@ interface DigitPress {
     readonly digit: number;
     readonly at: number;
     readonly scope: string;
+}
+
+/** A double-click's first click: when it pressed, and what a double-click would have done then. */
+interface FirstClick {
+    readonly pressedAt: number;
+    readonly command: string;
+}
+
+/** What a double-click on it leaves alone: a control, a hand tile, a seat's plate, a popup or a panel. */
+const OFF_TABLE_SELECTOR = [
+    "button",
+    "a",
+    "summary",
+    "input",
+    "textarea",
+    "select",
+    "label",
+    "nav",
+    "[role=dialog]",
+    ".play-switches",
+    ".board-sticker-picker",
+    ".nameplate",
+    ".plate-menu",
+    GAME_MENU_SELECTOR,
+    `[data-focus-key~="${HAND_TILE_FOCUS_KEY}"]`,
+].join(", ");
+
+function onTable(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest(OFF_TABLE_SELECTOR) === null;
 }
 
 /** A digit key as the decision controls take it: the number row by position, the numpad only while it types digits. */
@@ -154,8 +183,10 @@ class PlayInput extends AsyncDirective {
     private pointer: PointerPress | null = null;
     private activation: KeyPress | null = null;
     private blockClick = false;
-    private fingerTap = false;
+    private liftingTap = false;
+    private pressPointer = "";
     private pressedAt = Number.NEGATIVE_INFINITY;
+    private firstClick: FirstClick | null = null;
     private openingNotice: OpeningNotice | null = null;
     private hoveredTile: HTMLElement | null = null;
     private hoveredTileId: number | null = null;
@@ -230,6 +261,7 @@ class PlayInput extends AsyncDirective {
         this.board?.addEventListener("pointermove", this.onPointermove, options);
         this.board?.addEventListener("contextmenu", this.onContextmenu, options);
         this.board?.addEventListener("click", this.onClick, options);
+        this.board?.addEventListener("dblclick", this.onDoubleClick, options);
     }
 
     protected override disconnected(): void {
@@ -450,7 +482,7 @@ class PlayInput extends AsyncDirective {
         }
         this.activation = { key: event.key, revision: this.revision };
         this.blockClick = false;
-        this.fingerTap = false;
+        this.liftingTap = false;
     }
 
     private readonly onKeyup = (event: KeyboardEvent): void => {
@@ -470,7 +502,7 @@ class PlayInput extends AsyncDirective {
     };
 
     private acceptsRightClick(event: MouseEvent): boolean {
-        return this.display?.shortcuts.rightClickEnabled === true && this.ownsRightClick(event);
+        return this.display?.input.rightClick === true && this.ownsRightClick(event);
     }
 
     /**
@@ -517,7 +549,8 @@ class PlayInput extends AsyncDirective {
             return;
         }
         this.blockClick = false;
-        this.fingerTap = false;
+        this.liftingTap = this.liftsOnTap(event.pointerType);
+        this.pressPointer = event.pointerType;
         this.pressedAt = this.pressTime(event);
         this.pointer = null;
         this.handDrag.cancel();
@@ -564,7 +597,7 @@ class PlayInput extends AsyncDirective {
         if (this.handDrag.release(event)) {
             this.pointer = null;
             this.blockClick = true;
-            this.fingerTap = false;
+            this.liftingTap = false;
             consume(event);
             return;
         }
@@ -578,7 +611,6 @@ class PlayInput extends AsyncDirective {
             return;
         }
         this.blockClick = press.revision !== this.revision;
-        this.fingerTap = event.pointerType === "touch";
         if (
             event.button !== 2 ||
             this.blockClick ||
@@ -640,8 +672,11 @@ class PlayInput extends AsyncDirective {
     };
 
     private readonly onClick = (event: MouseEvent): void => {
-        const { fingerTap } = this;
-        this.fingerTap = false;
+        const { liftingTap } = this;
+        this.liftingTap = false;
+        if (event.detail <= 1) {
+            this.firstClick = null;
+        }
         if (this.handDrag.dragging) {
             consume(event);
             return;
@@ -654,11 +689,97 @@ class PlayInput extends AsyncDirective {
             this.blockClick = false;
             return;
         }
+        if (this.missesNewControl(event)) {
+            consume(event);
+            return;
+        }
+        if (event.detail === 1 && this.pressPointer === "mouse") {
+            this.firstClick = {
+                command: JSON.stringify(this.display?.shortcuts.doubleClick?.command ?? null),
+                pressedAt: this.pressedAt,
+            };
+        }
         this.closeSettingsOutside(event);
-        if (fingerTap) {
-            this.armByFinger(event);
+        if (liftingTap) {
+            this.armByTap(event);
         }
     };
+
+    /**
+     * A mouse's double-click on the table runs its shortcut, once, unless it is no longer what the first click would
+     * have done (Escape stepped back in between) or the decision it would answer opened too recently for the first
+     * click to be meant for it.
+     */
+    private readonly onDoubleClick = (event: MouseEvent): void => {
+        const first = this.firstClick;
+        this.firstClick = null;
+        const shortcut = this.display?.shortcuts.doubleClick ?? null;
+        if (
+            shortcut === null ||
+            first?.command !== JSON.stringify(shortcut.command) ||
+            this.pressPointer !== "mouse" ||
+            event.button !== 0 ||
+            isModified(event) ||
+            !onTable(event.target) ||
+            this.overDecisionControls(event) ||
+            !this.noticed(shortcut, first.pressedAt)
+        ) {
+            return;
+        }
+        consume(event);
+        this.run(shortcut);
+    };
+
+    /** Whether a press tapped a tile's first time only to lift it: a finger's, or a mouse's set to two clicks. */
+    private liftsOnTap(pointerType: string): boolean {
+        return (
+            pointerType === "touch" ||
+            (pointerType === "mouse" && this.display?.input.discardClicks === "two")
+        );
+    }
+
+    /**
+     * Whether a mouse's click landed on a decision control or the drawn tile pressed too soon after it showed to be
+     * meant for it: one that came up under a pointer already on its way down, as the second click of a double-click on
+     * the table.
+     */
+    private missesNewControl({ detail, target }: MouseEvent): boolean {
+        const notice = this.openingNotice;
+        if (detail === 0 || this.pressPointer !== "mouse" || notice === null) {
+            return false;
+        }
+        if (tileAt(target, DECISION_ACTION_FOCUS_KEY) !== null) {
+            return !notice.offerNoticed(this.pressedAt);
+        }
+        const onDraw = target instanceof Element && target.closest(`.${DRAWN_SLOT_CLASS}`) !== null;
+        return onDraw && !notice.turnNoticed(this.pressedAt);
+    }
+
+    /**
+     * Whether a point lies inside the decision controls' box, whose gaps between buttons let a press through to the
+     * table, so a double-click aimed at a call button and landing beside it answers nothing.
+     */
+    private overDecisionControls({ clientX, clientY }: MouseEvent): boolean {
+        const box = this.board?.querySelector(".decision-controls")?.getBoundingClientRect();
+        return (
+            box !== undefined &&
+            clientX > box.left &&
+            clientX < box.right &&
+            clientY > box.top &&
+            clientY < box.bottom
+        );
+    }
+
+    /** Whether a press was late enough after the open decision showed to be meant for what the shortcut answers. */
+    private noticed({ command }: PlayShortcut, pressedAt: number): boolean {
+        const notice = this.openingNotice;
+        if (notice === null) {
+            return true;
+        }
+        return command.kind === "intent" && command.intent.type === "discard"
+            ? notice.turnNoticed(pressedAt)
+            : notice.offerNoticed(pressedAt);
+    }
 
     /**
      * A pointer's click outside the open settings menu, sticker picker or plate's sticker control (any plate's press
@@ -682,11 +803,12 @@ class PlayInput extends AsyncDirective {
 
     /**
      * A finger has no hover, so its first tap on a playable tile (a discard, or riichi's while it is picked) only lifts
-     * it; the tap that follows on that tile is left to play it, a tap on another moves the lift there, and one anywhere
-     * else but the sticker button and its picker drops it. A tile waiting for a decision lifts too, and a second
-     * tap puts it down, unless the turn has come, which plays it.
+     * it, as a mouse's first click does while tiles discard with two clicks; the tap that follows on that tile is left
+     * to play it, a tap on another moves the lift there, and one anywhere else but the sticker button and its picker
+     * drops it. A tile waiting for a decision lifts too, and a second tap puts it down, unless the turn has come, which
+     * plays it.
      */
-    private armByFinger(event: MouseEvent): void {
+    private armByTap(event: MouseEvent): void {
         if (this.missesOpening(event)) {
             consume(event);
             this.dropLift();

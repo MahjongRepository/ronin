@@ -1,6 +1,6 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { GameMenu, type SettingsTab } from "@/entities/client";
+import { GameMenu, type InputSetting, type SettingsTab } from "@/entities/client";
 import { type ReplayDisplay } from "@/entities/replay/lib/replay-display";
 import { type ReplayCursor, lastCursor } from "@/entities/replay/model/replay-cursor";
 import { showsHand } from "@/entities/replay/model/replay-page-loaded";
@@ -74,8 +74,7 @@ export interface ReplayBoardHandlers {
     readonly playVolumeSample: () => void;
     readonly toggleAnimations: () => void;
     readonly toggleStickers: () => void;
-    readonly toggleRightClick: () => void;
-    readonly toggleKeyHints: () => void;
+    readonly setInput: (input: InputSetting) => void;
     readonly toggleKeepAutoWin: () => void;
     readonly setLanguage: (locale: Locale) => void;
     readonly setWinds: (script: WindScript) => void;
@@ -219,12 +218,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         menu: GameMenu({
             animationsOn: screen.animationsOn,
             backdrop: true,
-            input: {
-                keyHints: screen.input.keyHints,
-                onToggle: handlers.toggleRightClick,
-                onToggleKeyHints: handlers.toggleKeyHints,
-                rightClick: screen.input.rightClick,
-            },
+            input: { onChange: handlers.setInput, setting: screen.input },
             keepAutoWin: { on: screen.keepAutoWin, onToggle: handlers.toggleKeepAutoWin },
             leave: { href: lobby, kind: "link" },
             onBoardAppearance: handlers.setBoardAppearance,

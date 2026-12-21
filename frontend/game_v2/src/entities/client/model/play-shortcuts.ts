@@ -19,8 +19,13 @@ export interface PlayShortcuts {
     readonly escape: PlayShortcut | null;
     /** What Enter or Space does outside a focused control: the opening screen's OK while it shows. */
     readonly confirm: PlayShortcut | null;
+    /** What a right-click does while its setting is on. */
     readonly rightClick: PlayShortcut | null;
-    readonly rightClickEnabled: boolean;
+    /**
+     * What a mouse's double-click on the table does while its setting is on: the board's own shortcut while nothing
+     * shows over the board; its first click closes any popup, which holds nothing back.
+     */
+    readonly doubleClick: PlayShortcut | null;
     /** The digit keys' decision controls, while nothing shows over the board; the settings menu never holds them back. */
     readonly digits: ReadonlyMap<number, PlayShortcut>;
 }
@@ -145,6 +150,7 @@ export function playShortcuts(
     const boardAction = boardShortcut(state, overlay, step);
     const escape = panelClose ?? popupClose ?? boardAction;
     const rightClick = panelClose ?? boardAction ?? popupClose;
+    const doubleClick = ui.input.doubleClick && overlay === null ? boardAction : null;
     const confirm = openingShortcut(state, overlay);
     const digits = digitShortcuts(overlay, actions);
     const decision = decisionOf(state);
@@ -152,9 +158,9 @@ export function playShortcuts(
     return {
         confirm,
         digits,
+        doubleClick,
         escape,
         rightClick,
-        rightClickEnabled: ui.rightClick,
         scope: JSON.stringify([
             decision?.waitId,
             decision?.status.kind === "submitted",
@@ -164,7 +170,8 @@ export function playShortcuts(
             escape,
             confirm,
             rightClick,
-            ui.rightClick,
+            doubleClick,
+            ui.input,
             [...digits],
         ]),
     };

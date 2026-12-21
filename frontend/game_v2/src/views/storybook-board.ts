@@ -2,6 +2,7 @@ import { pageCompassDora } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, render } from "lit-html";
 
 import {
+    DEFAULT_INPUT_SETTING,
     DecisionControls,
     GameMenu,
     PLAY_SWITCHES,
@@ -102,12 +103,7 @@ function storyMenu(): TemplateResult {
     return GameMenu({
         animationsOn: true,
         backdrop: false,
-        input: {
-            keyHints: false,
-            onToggle: () => {},
-            onToggleKeyHints: () => {},
-            rightClick: true,
-        },
+        input: { onChange: () => {}, setting: DEFAULT_INPUT_SETTING },
         keepAutoWin: { on: false, onToggle: () => {} },
         onBoardAppearance: () => {},
         onClose: () => {},

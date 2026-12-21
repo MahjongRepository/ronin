@@ -222,13 +222,6 @@ function armedTileUi(state: LiveClient, ui: PlayUi, tileId: number | null): Play
     return { ...ui, armedTile: arms ? { deal: dealOf(state.table), tileId } : null };
 }
 
-/** The keyboard and mouse setting a switch turns: right-click's shortcuts or the decision controls' keycaps. */
-function toggledInputSetting(ui: PlayUi, kind: "toggle_right_click" | "toggle_key_hints"): PlayUi {
-    return kind === "toggle_key_hints"
-        ? { ...ui, keyHints: !ui.keyHints }
-        : { ...ui, rightClick: !ui.rightClick };
-}
-
 /**
  * The view's `ui` after a command, before it settles: picking riichi's discard turns on or off for the open
  * decision, and an answered decision keeps it as it was; stepping back turns the riichi pick off; the result's panel turns to a page of the result showing;
@@ -239,9 +232,8 @@ function toggledInputSetting(ui: PlayUi, kind: "toggle_right_click" | "toggle_ke
  */
 function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): PlayUi {
     switch (command.kind) {
-        case "toggle_right_click":
-        case "toggle_key_hints": {
-            return toggledInputSetting(ui, command.kind);
+        case "set_input": {
+            return { ...ui, input: command.input };
         }
         case "intent":
         case "enter_fullscreen":

@@ -338,8 +338,7 @@ const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "toggle_sound",
     "toggle_animations",
     "toggle_stickers_on",
-    "toggle_right_click",
-    "toggle_key_hints",
+    "set_input",
     "toggle_keep_auto_win",
     "tick",
     "hand_copy",
@@ -391,14 +390,8 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         case "page_hide": {
             return quiet(screen.observe === null ? paused(unheld(screen)) : unheld(screen));
         }
-        case "toggle_right_click": {
-            return withInput(screen, {
-                ...screen.input,
-                rightClick: !screen.input.rightClick,
-            });
-        }
-        case "toggle_key_hints": {
-            return withInput(screen, { ...screen.input, keyHints: !screen.input.keyHints });
+        case "set_input": {
+            return withInput(screen, event.input);
         }
         case "toggle_keep_auto_win": {
             const keep = !screen.keepAutoWin;

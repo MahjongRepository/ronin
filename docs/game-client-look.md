@@ -357,6 +357,11 @@ seat's river.
 
 - A tile of the own hand is a native button. One click, Enter or Space on a selectable tile sends it; one that is not
   selectable takes the press and does nothing. A decision control sends on one press, except where tiles must be chosen.
+  A player may set the mouse to discard in two clicks, which then lift and send a tile as a finger's two taps do; the
+  keys keep sending on one press.
+- With its setting on (off by default), a mouse's double-click on the table, outside the own hand, the controls, plates
+  and panels, does what right-click does on the board: back, pass, or discard the drawn tile. A finger's double tap
+  does nothing, since it lands by accident on a phone.
 - Focus stays in the hand through a turn: an offer's controls and the play switches are reached from it, and an offer
   opening does not move the focus.
 - Decision: a finger discards in two taps, since a phone's tiles sit close enough for a wrong one to be tapped and a

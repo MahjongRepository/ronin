@@ -135,7 +135,12 @@ describe("mountReplayView - view", () => {
         }
 
         expect(storedSetting(AUTO_WIN_SETTING_KEY)).toEqual({ keepBetweenRounds: true });
-        expect(storedSetting(INPUT_SETTING_KEY)).toEqual({ keyHints: true, rightClick: false });
+        expect(storedSetting(INPUT_SETTING_KEY)).toEqual({
+            discardClicks: "one",
+            doubleClick: false,
+            keyHints: true,
+            rightClick: false,
+        });
         expect(storedSetting(STICKER_SETTING_KEY)).toEqual({ stickers: false });
     });
 

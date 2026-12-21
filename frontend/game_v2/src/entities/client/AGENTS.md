@@ -81,14 +81,18 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 ## Calls and the live board
 
 - A primary click or tap on the board's background never answers a decision or confirms or dismisses a round result.
-- Every key, digit and right-click goes through `playShortcuts` and the same intent gate as the visible controls. One
+  A mouse's double-click there may, while its setting is on: it never confirms a result, never acts inside the
+  decision controls' box (its gaps let presses through), only does what its first click would have, and never answers
+  a decision that opened too recently for that click to be meant for it (`OpeningNotice`); a mouse's press that recent
+  on a decision control or the drawn tile is dropped too.
+- Every key, digit, right-click and double-click goes through `playShortcuts` and the same intent gate as the visible controls. One
   gesture does one thing: it closes the topmost UI, backs out of a selection, or answers one decision, and a double
   press or a held key never acts twice (`SHORTCUT_SETTLE_MS`, `DIGIT_SETTLE_MS`). A result needs its explicit control, which takes
   the focus as it first shows. The settings menu is the exception and holds nothing back
   (`docs/game-client-look.md`, Settings). Digit keys follow the mapper's order (`DecisionAction.digit`),
   never a layout's. `playInput` owns the board's DOM listeners and cancels a press across an input scope change or
-  disposal. The right-click preference lives in browser storage through the live driver's dependencies, apart from
-  the replay's controls; turned off, a right-click does nothing, yet never opens the browser's menu where it would
+  disposal. The input settings (`InputSetting`) live in
+  browser storage through the live driver's dependencies, apart from the replay's controls; turned off, a right-click does nothing, yet never opens the browser's menu where it would
   have acted.
 - Each meld kind has one call button; several offers open a tile picker scoped to the wait
   (`docs/game-client-look.md`, Decisions).

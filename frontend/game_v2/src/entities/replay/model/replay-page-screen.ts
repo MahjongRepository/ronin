@@ -351,8 +351,7 @@ export type OptionInput =
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
     | { readonly kind: "toggle_stickers_on" }
-    | { readonly kind: "toggle_right_click" }
-    | { readonly kind: "toggle_key_hints" }
+    | { readonly kind: "set_input"; readonly input: InputSetting }
     | { readonly kind: "toggle_keep_auto_win" };
 
 export interface PointInput {

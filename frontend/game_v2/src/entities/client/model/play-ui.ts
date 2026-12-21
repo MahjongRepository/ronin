@@ -1,4 +1,4 @@
-import { DEFAULT_INPUT_SETTING } from "@ronin/shared/input-setting";
+import { DEFAULT_INPUT_SETTING, type InputSetting } from "@ronin/shared/input-setting";
 import { DEFAULT_STICKER_SETTING } from "@ronin/shared/sticker-setting";
 
 import { type TileFace, type TileSpriteStatus } from "@/entities/tile";
@@ -61,8 +61,7 @@ export type PlayCommand =
     | { readonly kind: "toggle_sound" }
     | { readonly kind: "toggle_animations" }
     | { readonly kind: "toggle_stickers_on" }
-    | { readonly kind: "toggle_right_click" }
-    | { readonly kind: "toggle_key_hints" }
+    | { readonly kind: "set_input"; readonly input: InputSetting }
     | { readonly kind: "reload" }
     | { readonly kind: "enter_fullscreen" }
     | { readonly kind: "play_volume_sample" };
@@ -125,9 +124,8 @@ export interface PlayUi {
     readonly animationsOn: boolean;
     /** The board shows stickers and their buttons, a setting the page keeps in this browser. */
     readonly stickersOn: boolean;
-    readonly rightClick: boolean;
-    /** The decision controls show their digit keys, a setting the page keeps in this browser. */
-    readonly keyHints: boolean;
+    /** The keyboard and mouse settings the page keeps in this browser. */
+    readonly input: InputSetting;
     readonly tileSprite: TileSpriteStatus;
     readonly browserBars: boolean;
     readonly canEnterFullscreen: boolean;
@@ -151,13 +149,12 @@ export const NO_PLAY_UI: PlayUi = {
     discardPreview: null,
     handOrder: null,
     hoveredTileId: null,
-    keyHints: DEFAULT_INPUT_SETTING.keyHints,
+    input: DEFAULT_INPUT_SETTING,
     meldPick: null,
     noticeSheet: null,
     plateMenu: null,
     previewOutcome: "none",
     resultPage: null,
-    rightClick: DEFAULT_INPUT_SETTING.rightClick,
     riichiPickWaitId: null,
     roundTripMs: null,
     serverStalled: false,

@@ -163,7 +163,7 @@ function bandAction(actions: readonly DecisionAction[]): DecisionAction | null {
 /** What the decision's controls draw: its controls, its countdown and where it stands. */
 export type DecisionView = Pick<
     PlayDisplay,
-    "actions" | "countdown" | "decisionStanding" | "keyHints"
+    "actions" | "countdown" | "decisionStanding" | "input"
 >;
 
 /**
@@ -187,9 +187,9 @@ export function DecisionControls(
         class="decision-controls decision-controls--${decisionStanding}"
         data-upper=${upper.length}
     >
-        <div class="decision-controls__upper">${repeat(upper, actionKey, (action) => ActionButton(action, onCommand, display.keyHints))}</div>
+        <div class="decision-controls__upper">${repeat(upper, actionKey, (action) => ActionButton(action, onCommand, display.input.keyHints))}</div>
         <div class="decision-controls__band">
-            ${band === null ? nothing : ActionButton(band, onCommand, display.keyHints)}${DecisionTimer(display)}
+            ${band === null ? nothing : ActionButton(band, onCommand, display.input.keyHints)}${DecisionTimer(display)}
         </div>
         <span class="decision-controls__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>
     </div>`;
@@ -444,7 +444,7 @@ function OverlayPanel(panel: PlayPanel, props: PlayBoardProps): TemplateResult {
             return LeaveConfirm(onCommand);
         }
         case "controls": {
-            return ControlsHelp(panel.rightClick, onCommand);
+            return ControlsHelp(panel.input, onCommand);
         }
         case "notice_sheet": {
             const { countdown, notices, opener } = panel.sheet;
@@ -525,10 +525,8 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             backdrop: false,
             extra: menuExtra,
             input: {
-                keyHints: display.keyHints,
-                onToggle: () => onCommand({ kind: "toggle_right_click" }),
-                onToggleKeyHints: () => onCommand({ kind: "toggle_key_hints" }),
-                rightClick: display.shortcuts.rightClickEnabled,
+                onChange: (input) => onCommand({ input, kind: "set_input" }),
+                setting: display.input,
             },
             keepAutoWin: {
                 on: display.keepAutoWin,

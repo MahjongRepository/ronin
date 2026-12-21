@@ -1,15 +1,14 @@
 import { type TemplateResult, html, nothing, svg } from "lit-html";
 
+import { DISCARD_CLICKS, type DiscardClicks, type InputSetting } from "./input-setting";
 import { LANGUAGE_NAMES, LOCALES, type Locale, pageLocale } from "./locale";
 import { ChoiceRow, SettingsGroup, SwitchRow, type SwitchRowProps } from "./settings-rows";
 import { t } from "./shared-i18n";
 import { VolumeSlider } from "./volume-slider";
 
 export interface InputRowsProps {
-    readonly rightClick: boolean;
-    readonly onToggle: () => void;
-    readonly keyHints: boolean;
-    readonly onToggleKeyHints: () => void;
+    readonly setting: InputSetting;
+    readonly onChange: (setting: InputSetting) => void;
 }
 
 export interface SoundRowProps extends SwitchRowProps {
@@ -46,14 +45,41 @@ function SoundIcon(on: boolean): TemplateResult {
     </svg>`;
 }
 
+const DISCARD_CLICK_NAMES = {
+    one: "settings.discard_clicks.one",
+    two: "settings.discard_clicks.two",
+} as const satisfies Readonly<Record<DiscardClicks, string>>;
+
+function DiscardClicksRow({ onChange, setting }: InputRowsProps): TemplateResult {
+    return ChoiceRow({
+        choices: DISCARD_CLICKS.map(
+            (clicks) => html`<button
+                type="button"
+                class="secondary settings__option"
+                aria-current=${clicks === setting.discardClicks ? "true" : nothing}
+                @click=${() => onChange({ ...setting, discardClicks: clicks })}
+            >${t(DISCARD_CLICK_NAMES[clicks])}</button>`,
+        ),
+        name: t("settings.discard_clicks"),
+        setting: "discardClicks",
+    });
+}
+
+function inputFlag(
+    { onChange, setting }: InputRowsProps,
+    name: "doubleClick" | "rightClick" | "keyHints",
+): SwitchRowProps {
+    return { on: setting[name], onToggle: () => onChange({ ...setting, [name]: !setting[name] }) };
+}
+
 function InputRows(input: InputRowsProps): TemplateResult {
-    return html`${SwitchRow(
-        { name: t("settings.right_click"), setting: "rightClick" },
-        { on: input.rightClick, onToggle: input.onToggle },
+    return html`${DiscardClicksRow(input)}${SwitchRow(
+        { name: t("settings.double_click"), setting: "doubleClick" },
+        inputFlag(input, "doubleClick"),
     )}${SwitchRow(
-        { name: t("settings.key_hints"), setting: "keyHints" },
-        { on: input.keyHints, onToggle: input.onToggleKeyHints },
-    )}`;
+        { name: t("settings.right_click"), setting: "rightClick" },
+        inputFlag(input, "rightClick"),
+    )}${SwitchRow({ name: t("settings.key_hints"), setting: "keyHints" }, inputFlag(input, "keyHints"))}`;
 }
 
 function LanguageRow(onLanguage: (locale: Locale) => void): TemplateResult {
