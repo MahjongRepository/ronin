@@ -3,10 +3,10 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { type NorthTile, SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
 import { Tile } from "@/entities/tile";
 
-const FIRST_NORTH_LOWEST_ON_SCREEN: ReadonlySet<SeatPosition> = new Set(["bottom", "left"]);
+const FIRST_NORTH_LOWEST_ON_SCREEN: ReadonlySet<SeatPosition> = new Set(["bottom", "right"]);
 
 function coversTheTileAbove(seat: SeatPosition, index: number, count: number): boolean {
-    return (seat === "right" && index > 0) || (seat === "left" && index < count - 1);
+    return (seat === "left" && index > 0) || (seat === "right" && index < count - 1);
 }
 
 function Norths(

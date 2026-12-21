@@ -2,46 +2,86 @@ import { describe, expect, it } from "vitest";
 
 import { NO_INSETS, SEATED_SLOTS, overlaps, windowInput } from "#tests/fixtures/board-geometry";
 import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
-import { FACE_FLOOR, PAGE_GUTTER } from "@/entities/table/lib/board-constants";
+import { PAGE_GUTTER, TILE_ASPECT } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 import { norths } from "@/entities/table/lib/board-geometry-norths";
-import { pillBox } from "@/entities/table/lib/table-view";
-import { SEAT_POSITIONS } from "@/entities/table/model/board-types";
+import { boardViewValues, pillBox, tableView } from "@/entities/table/lib/table-view";
+import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
 import { LYING_BODY } from "@/entities/tile";
 
-const RACKS = SEAT_POSITIONS.map((seat) => `norths-${seat}`);
 const FLOATING_OVER_THE_TABLE: ReadonlySet<string> = new Set(["actions", "field", "toasts"]);
+const RON_AND_PASS = 2;
 
-function boardWithRacks(width: number, height: number, gutter: number): BoardGeometry {
+function boardWithRacks(
+    width: number,
+    height: number,
+    gutter: number,
+    decisionCapacity?: number,
+): BoardGeometry {
     return norths(
         boardGeometry({
             ...windowInput({ height, width }, gutter, NO_INSETS),
-            slots: SEATED_SLOTS,
+            slots: { ...SEATED_SLOTS, decisionCapacity },
         }),
     );
 }
 
-function drawnRack({ areas, lengths }: BoardGeometry, name: string): BoardRect {
-    const rack = areas[name]!;
+function drawnRack({ areas, lengths }: BoardGeometry, seat: SeatPosition): BoardRect {
+    const rack = areas[`norths-${seat}`]!;
     return { ...rack, bottom: rack.bottom + LYING_BODY.edge * lengths["norths-tile"]! };
+}
+
+function ronRow({ areas, lengths }: BoardGeometry): BoardRect {
+    const band = areas["actions"]!;
+    return { ...band, top: band.bottom - lengths["call-h"]! };
 }
 
 function otherPlaces(
     board: BoardGeometry,
-    rack: string,
-): readonly (readonly [string, BoardRect])[] {
+    ron: BoardRect,
+    seat: SeatPosition,
+): readonly [string, BoardRect][] {
     const others: Readonly<Record<string, BoardRect>> = {
         ...board.areas,
         ...riverReserves(board),
         corner: cogSquare(board)!,
         ...Object.fromEntries(
-            SEAT_POSITIONS.map((seat) => [`plate-${seat}`, pillBox(board, seat)]),
+            SEAT_POSITIONS.map((plate) => [`plate-${plate}`, pillBox(board, plate)]),
         ),
+        ...(seat === "bottom" ? {} : { "ron-row": ron }),
     };
     return Object.entries(others).filter(
-        ([name]) => name !== rack && !FLOATING_OVER_THE_TABLE.has(name),
+        ([name]) => name !== `norths-${seat}` && !FLOATING_OVER_THE_TABLE.has(name),
     );
+}
+
+function centre({ bottom, left, right, top }: BoardRect): readonly [number, number] {
+    return [(left + right) / 2, (top + bottom) / 2];
+}
+
+function nearestPlate(board: BoardGeometry, rack: BoardRect): SeatPosition {
+    const [rackX, rackY] = centre(rack);
+    function away(seat: SeatPosition): number {
+        const [plateX, plateY] = centre(pillBox(board, seat));
+        return Math.hypot(plateX - rackX, plateY - rackY);
+    }
+    return SEAT_POSITIONS.reduce((near, seat) => (away(seat) < away(near) ? seat : near));
+}
+
+function oneWait(board: BoardGeometry, seat: SeatPosition): BoardRect {
+    const values = new Map(boardViewValues(tableView(board)));
+    const [left, top, tile] = [`-${seat}-x`, `-${seat}-y`, "-tile"].map((name) =>
+        Number.parseFloat(values.get(`--geo-waits${name}`)!),
+    );
+    const grows = seat === "right" || seat === "top" ? -tile! : tile!;
+    const half = (TILE_ASPECT * tile!) / 2;
+    return {
+        bottom: top! + half,
+        left: Math.min(left!, left! + grows),
+        right: Math.max(left!, left! + grows),
+        top: top! - half,
+    };
 }
 
 describe("norths", () => {
@@ -50,6 +90,7 @@ describe("norths", () => {
         [667, 375, 0],
         [750, 390, 0],
         [808, 275, 0],
+        [844, 390, 0],
         [891, 331, 0],
         [932, 430, 0],
         [768, 954, PAGE_GUTTER],
@@ -58,20 +99,35 @@ describe("norths", () => {
         [1366, 657, PAGE_GUTTER],
         [1440, 900, PAGE_GUTTER],
         [1920, 1080, PAGE_GUTTER],
+        [1920, 1200, PAGE_GUTTER],
         [2560, 1440, PAGE_GUTTER],
     ])(
-        "lays a %ix%i window's four racks at a readable face clear of every other place",
+        "keeps a %ix%i window's four racks by their own plates, clear of full rivers, a ron's buttons and the waits",
         (width, height, gutter) => {
             const board = boardWithRacks(width, height, gutter);
+            const offered = boardWithRacks(width, height, gutter, RON_AND_PASS);
 
-            const met = RACKS.flatMap((rack) =>
-                otherPlaces(board, rack)
-                    .filter(([, place]) => overlaps(drawnRack(board, rack), place))
-                    .map(([name]) => `${rack} x ${name}`),
+            const met = SEAT_POSITIONS.flatMap((seat) => {
+                const rack = drawnRack(board, seat);
+                return otherPlaces(board, ronRow(offered), seat)
+                    .filter(([, place]) => overlaps(rack, place))
+                    .map(([name]) => `norths-${seat} x ${name}`);
+            });
+            const waitsOnRacks = SEAT_POSITIONS.flatMap((waits) =>
+                SEAT_POSITIONS.filter((seat) =>
+                    overlaps(oneWait(board, waits), drawnRack(board, seat)),
+                ).map((seat) => `${waits} waits x norths-${seat}`),
+            );
+            const owners = SEAT_POSITIONS.map((seat) =>
+                nearestPlate(board, drawnRack(board, seat)),
             );
 
             expect(met).toEqual([]);
-            expect(board.lengths["norths-tile"]).toBeGreaterThanOrEqual(FACE_FLOOR);
+            expect(waitsOnRacks).toEqual([]);
+            expect(owners).toEqual(SEAT_POSITIONS);
+            expect(SEAT_POSITIONS.map((seat) => offered.areas[`norths-${seat}`])).toEqual(
+                SEAT_POSITIONS.map((seat) => board.areas[`norths-${seat}`]),
+            );
         },
     );
 });

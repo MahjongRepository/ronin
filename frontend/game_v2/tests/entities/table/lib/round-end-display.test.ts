@@ -2,6 +2,7 @@ import { assert, describe, expect, test } from "vitest";
 
 import { makeRonRoundEnd, makeRonWin } from "#tests/fixtures/events";
 import { loadEngineReplay } from "#tests/fixtures/replays";
+import { loadSanmaReplay } from "#tests/fixtures/sanma";
 import {
     type DrawPageDisplay,
     type ResultHandDisplay,
@@ -16,8 +17,8 @@ import { FOUR_PLAYER } from "@/shared/game-mode";
 import { type PaoLiability } from "@/shared/protocol";
 import { PAO_SHARE } from "@/shared/protocol/constants";
 
-function roundEndTables(name: string): TableState[] {
-    return loadEngineReplay(name).tables.filter(
+function roundEndTables(name: string, load = loadEngineReplay): TableState[] {
+    return load(name).tables.filter(
         (table, index, tables) =>
             table.phase === "round_ended" && tables[index - 1]?.phase !== "round_ended",
     );
@@ -159,6 +160,16 @@ describe("roundEndDisplay - a win", () => {
         expect(page.waits).toEqual(["1p", "4p"]);
         expect(page.doraIndicators).toHaveLength(table.doraIndicators.length);
         expect(page.uraIndicators).toHaveLength(winner.uraDoraIndicators.length);
+    });
+
+    test("a sanma win shows the Norths the winner set aside beside the hand", () => {
+        const table = roundEndTables("nuki_tsumo", loadSanmaReplay).at(-1);
+        assert(table !== undefined);
+        const winner = table.roundEndResult?.winners[0];
+        const norths = table.players.find((player) => player.seat === winner?.seat)?.norths;
+
+        expect(norths?.length).toBeGreaterThan(0);
+        expect(winPage(table).hand.norths).toEqual(norths?.map(() => "4z"));
     });
 
     test("the seats: each one's change, the score it leads to and its placement, placed as it sits from the bottom seat", () => {

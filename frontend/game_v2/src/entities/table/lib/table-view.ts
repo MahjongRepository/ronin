@@ -241,13 +241,19 @@ function waitsMiddle(plane: BoardGeometry, seat: SeatPosition): number {
     const { bottom, top } = pillBox(plane, seat);
     const middle = (top + bottom) / 2;
     const clear = WAITS_PLATE_GAP + (TILE_ASPECT * waitsTile(plane)) / 2;
-    const { "norths-bottom": ownNorths, "norths-top": topNorths } = plane.areas;
-    if (seat === "right" && ownNorths !== undefined) {
-        return Math.min(middle, ownNorths.top - clear);
+    const {
+        "norths-left": leftNorths,
+        "norths-right": rightNorths,
+        "norths-top": topNorths,
+    } = plane.areas;
+    const edge = LYING_BODY.edge * lengthOf(plane)("norths-tile");
+    if (seat === "right" && rightNorths !== undefined && topNorths !== undefined) {
+        const over = Math.min(middle, rightNorths.top - clear);
+        const roomOver = over - clear + WAITS_PLATE_GAP >= topNorths.bottom + edge;
+        return roomOver ? over : Math.max(middle, rightNorths.bottom + edge + clear);
     }
-    if (seat === "left" && topNorths !== undefined) {
-        const foot = topNorths.bottom + LYING_BODY.edge * lengthOf(plane)("norths-tile");
-        return Math.max(middle, foot + clear);
+    if (seat === "left" && leftNorths !== undefined) {
+        return Math.max(middle, leftNorths.bottom + edge + clear);
     }
     return middle;
 }
@@ -255,8 +261,12 @@ function waitsMiddle(plane: BoardGeometry, seat: SeatPosition): number {
 function waitsSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const pill = pillBox(plane, seat);
     const growsRight = seat === "bottom" || seat === "left";
+    const rack = plane.areas[`norths-${seat}`];
+    const pastRack = rack !== undefined && (seat === "bottom" || seat === "top");
+    const right = pastRack ? Math.max(pill.right, rack.right) : pill.right;
+    const left = pastRack ? Math.min(pill.left, rack.left) : pill.left;
     return {
-        left: growsRight ? pill.right + WAITS_PLATE_GAP : pill.left - WAITS_PLATE_GAP,
+        left: growsRight ? right + WAITS_PLATE_GAP : left - WAITS_PLATE_GAP,
         top: waitsMiddle(plane, seat),
     };
 }

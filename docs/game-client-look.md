@@ -164,18 +164,22 @@ Winds and turn order run round the three players, places on the screen round the
 past the vacant chair, at the top. A called tile lies toward the side its feeder sits at, as at a table of four, so
 East and West feed each other from across.
 
-- **Set-aside Norths.** Each seat's lie face up in one row in front of its hand's right end as its owner sees it, turned
-  toward the owner, the first at the owner's right and the next ones toward the left: the own ones bottom right, the
-  right seat's top right, the top seat's top left, the left seat's bottom left. A rack is a fixed place per viewport
-  holding all four, so no North laid ever moves. It stands clear of the plate at that corner, which is another seat's.
-  The own rack stands over the decisions' first row, so one row of controls never covers it; a second row, which only
-  several offers beside own melds take, may.
-- Where a corner has no room for the row, the rack is two by two: beside the own hand's end in a tall window, under the
-  left strip where a squarish window's play switches stand in its way.
-- One tile size serves the four racks, smaller than the river tile and never under the face floor, so they read as set
-  aside, neither a meld nor a river. Setting one aside resizes no hand, meld or river. They take the match tint, the
-  deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also while a ron on one is offered
-  (Never marked). The waits by a plate keep clear of them.
+- **Set-aside Norths.** Each seat's lie face up in one row by its own plate, on the field side, turned toward the owner,
+  the first where the plate's name starts and the next ones along it: the own ones over the own plate, flush with its
+  start, the right seat's beside its plate, down to the plate's foot, the top seat's under its plate, flush with its
+  right end, the left seat's beside its plate, down from the plate's top. Owned by the plate they touch, they never
+  stand by another seat's plate. A rack is a fixed place per viewport holding all four, so no North laid ever moves.
+- A rack gives way only where its row has no room. The own one rises over a squarish window's furiten mark. The right
+  one stands over the decisions' first row, so the buttons of a ron on that seat's North never hide it: where a column
+  of four would reach the right river there, it is two by two beside the plate, and under the plate where even that
+  meets the river (a tall window); only cramped phone windows, about 300px high or less, let the buttons cover its foot.
+  The top one is two by two where a small phone's right river reaches its row.
+- One tile size serves the four racks: three quarters of the river tile, smaller only where the own rack has no room for
+  it over a squarish window's furiten mark, never under the face floor, so in a cramped phone window it may touch the
+  left river's farthest reserve. The smaller tile and their place by a plate tell them from a river and a meld. Outside
+  that exception they keep clear of every river's twenty discards. Setting one aside resizes no hand, meld or river.
+  They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
+  while a ron on one is offered (Never marked). The waits by a plate keep clear of every rack.
 
 ### Proportions
 
@@ -504,11 +508,11 @@ usable beside it.
 ### Results
 
 - **Round result.** Decision: the winning hand on top, the winning tile set apart and the melds further apart so they
-  never read as the closed hand; the indicators in the panel's corner, the ura row under them for a riichi winner. Under
-  the hand one scoring column read down, ending in the points, large, with a note where a seat's payment is not the
-  hand's (pao, a head bump). Beside it the seats where they sit at the table. There is no headline: the winner's card is
-  tagged Ron or Tsumo and the dealer-in's Dealt in. Cards and columns keep one size whatever the hand, so nothing moves
-  as pages turn or figures count.
+  never read as the closed hand, a sanma winner's set-aside Norths last, each apart; the indicators in the panel's
+  corner, the ura row under them for a riichi winner. Under the hand one scoring column read down, ending in the points,
+  large, with a note where a seat's payment is not the hand's (pao, a head bump). Beside it the seats where they sit at
+  the table. There is no headline: the winner's card is tagged Ron or Tsumo and the dealer-in's Dealt in. Cards and
+  columns keep one size whatever the hand, so nothing moves as pages turn or figures count.
 - **Several winners.** A double ron shows one page per winner, the totals cumulative. A triple ron is an abortive result
   with no payouts unless the preset lets all three win, and then it shows three pages (`docs/game-rules.md`).
 - **Draws.** An exhaustive draw shows who was tenpai with their hands and waits, noten seats unrevealed, and the

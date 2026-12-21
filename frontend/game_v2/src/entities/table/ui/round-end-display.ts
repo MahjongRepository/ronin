@@ -92,6 +92,15 @@ function Melds(melds: ResultHandDisplay["melds"]): TemplateResult | typeof nothi
     return html`<span class="round-end-result__melds">${melds.map((meld) => Meld(meld))}</span>`;
 }
 
+function Norths(norths: readonly TileFace[]): TemplateResult | typeof nothing {
+    if (norths.length === 0) {
+        return nothing;
+    }
+    return html`<span class="round-end-result__melds round-end-result__norths"
+        >${norths.map((face) => Meld([{ face, kind: "upright" }]))}</span
+    >`;
+}
+
 function Waits(waits: readonly TileFace[]): TemplateResult | typeof nothing {
     if (waits.length === 0) {
         return nothing;
@@ -111,7 +120,7 @@ function HandCaption(
     </span>`;
 }
 
-/** The hand's waits over the closed tiles, then the winning tile set apart, then the melds. */
+/** The hand's waits over the closed tiles, then the winning tile set apart, then the melds and any set-aside Norths. */
 function WinHand(page: WinPageDisplay): TemplateResult {
     return html`<div class="round-end-result__win-hand">
         ${HandCaption(t("game.result.waits"), page)}
@@ -120,7 +129,7 @@ function WinHand(page: WinPageDisplay): TemplateResult {
             <span class="round-end-result__win-tile" role="group" aria-label=${page.winningTileLabel}
                 >${Hand({ tiles: [page.winningTile] })}</span
             >
-            ${Melds(page.hand.melds)}
+            ${Melds(page.hand.melds)} ${Norths(page.hand.norths)}
         </div>
     </div>`;
 }
@@ -490,7 +499,9 @@ function DrawResult(props: RoundEndDisplayProps, page: DrawPageDisplay): Templat
                           (shown) => html`<li class="round-end-result__tenpai-hand">
                               ${HandCaption(shown.name, shown)}
                               <span class="round-end-result__tenpai-tiles"
-                                  >${Hand({ tiles: shown.hand.tiles })}${Melds(shown.hand.melds)}</span
+                                  >${Hand({ tiles: shown.hand.tiles })}${Melds(shown.hand.melds)}${Norths(
+                                      shown.hand.norths,
+                                  )}</span
                               >
                           </li>`,
                       )}

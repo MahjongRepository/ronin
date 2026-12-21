@@ -154,6 +154,11 @@ const CALL_MIN_HEIGHT = 40;
 /** A phone's call buttons stand at most this far apart in a row, the group close to the right thumb (px). */
 const PHONE_CALL_GAP_MOST = 16;
 
+/** The tallest a call button grows at this decision height, whatever the decision (px). */
+function tallestCallButton(decisionHeight: number): number {
+    return Math.max(CALL_MIN_HEIGHT, decisionHeight * CALL_BUTTON_SCALE * FULL_CALL_SCALE.size);
+}
+
 /** Fit the same buttons throughout a decision, including its widest tile picker. */
 function fitCallButtons({ at, frame }: ShellRoom, band: BoardRect): [string, number][] {
     const count = frame.slots.decisionCapacity ?? 0;
@@ -238,4 +243,5 @@ export {
     phoneDecisionHeight,
     phonePromptHeight,
     phoneTimer,
+    tallestCallButton,
 };

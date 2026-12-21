@@ -9,6 +9,7 @@ import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 export const RIVERS = [
     "river-bottom",
     "river-right",
+    "river-right-wrap",
     "river-top",
     "river-left",
     "river-left-wrap",
@@ -55,8 +56,14 @@ export function riverReserves({
         "river-right": {
             bottom: cy + h - length("river-right-lift") + edge,
             left: cx + hx + gap,
-            right: length("reach-right"),
+            right: length("reach-right") - rh,
             top: cy + h - length("river-right-lift") - sideRow,
+        },
+        "river-right-wrap": {
+            bottom: cy + h - length("river-right-lift") + edge,
+            left: length("reach-right") - rh,
+            right: length("reach-right"),
+            top: cy + h - length("river-right-lift") - wrapRow,
         },
         "river-top": {
             bottom: cy - h - length("g-top") + edge,

@@ -63,6 +63,8 @@ const SHORT_RANK_NAMES: readonly MessageKey[] = [
 export interface ResultHandDisplay {
     readonly tiles: readonly HandTile[];
     readonly melds: readonly (readonly MeldTile[])[];
+    /** The Norths the seat set aside, in the order it set them aside. */
+    readonly norths: readonly TileFace[];
 }
 
 /** A named yakuman's line: its seal, its name in kanji and its count's name past one (Double yakuman). */
@@ -296,12 +298,13 @@ function shownWaits(
 }
 
 function resultHand(
-    closedTiles: readonly number[],
-    melds: readonly MeldRecord[],
-    { hasAkadora, seating }: Pick<Viewing, "hasAkadora" | "seating">,
+    { closedTiles, melds, seat }: Pick<ShownHandResult, "closedTiles" | "melds" | "seat">,
+    { hasAkadora, players, seating }: Pick<Viewing, "hasAkadora" | "players" | "seating">,
 ): ResultHandDisplay {
+    const norths = players?.find((player) => player.seat === seat)?.norths ?? [];
     return {
         melds: melds.map((meld) => meldTiles(meld, hasAkadora, seating)),
+        norths: norths.map((tile) => tile136toString(tile, hasAkadora)),
         tiles: closedTiles
             .toSorted((first, second) => first - second)
             .map((tile) => handTile(tile, hasAkadora)),
@@ -485,7 +488,7 @@ function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing)
         from: fromPhrase(result, names),
         fromSeat: result.loserSeat,
         hanFu: hanFuLabel(winner),
-        hand: resultHand(winner.closedTiles, winner.melds, viewing),
+        hand: resultHand(winner, viewing),
         limit: handLimitName(winner.handResult),
         notes: winNotes(result, winner, names),
         points: winner.handResult.points,
@@ -525,7 +528,7 @@ function evenDrawSubtitle(draw: DrawResult): string | null {
 
 function shownHand(hand: ShownHandResult, viewing: Viewing): DrawPageDisplay["hands"][number] {
     return {
-        hand: resultHand(hand.closedTiles, hand.melds, viewing),
+        hand: resultHand(hand, viewing),
         name: viewing.names.name(hand.seat),
         ...shownWaits(hand.seat, hand, viewing),
     };
