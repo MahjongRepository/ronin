@@ -20,7 +20,7 @@ import {
 import { type ArrivalClass, SESSION_ERROR_CODE, arrivalClassOf } from "@/shared/protocol";
 
 const DISCARD = arrivalClassOf(wireSeatDiscard(1, 40, {}));
-const RON_PROMPT = arrivalClassOf(wireRonPrompt(1, 40, 2));
+const RON_PROMPT = arrivalClassOf(wireRonPrompt(0, 1, 40, 2));
 const NOTICE = arrivalClassOf(wireDrawNotice(2));
 const OWN_DRAW = arrivalClassOf(WIRE_DRAW);
 const MELD = arrivalClassOf(wireMeld(16_530));
@@ -88,7 +88,7 @@ describe("arrival pacer", () => {
         expect(steps.map((step) => step.wakeAt)).toEqual(steps.map(() => null));
     });
 
-    it("plays a compressed go-around one beat move per 200 ms, in order", () => {
+    it("plays a compressed go-around one beat move per 300 ms in order, a kan's replacement draw with the kan", () => {
         const pace = pacer();
         const arrivals = [
             pace.arrive("d0", DISCARD, 0),
@@ -96,22 +96,22 @@ describe("arrival pacer", () => {
             pace.arrive("d1", DISCARD, 10),
             pace.arrive("sticker", STICKER, 10),
             pace.arrive("n2", NOTICE, 10),
+            pace.arrive("kan", MELD, 10),
+            pace.arrive("rinshan", NOTICE, 10),
             pace.arrive("d2", DISCARD, 10),
-            pace.arrive("n3", NOTICE, 10),
-            pace.arrive("d3", DISCARD, 10),
             pace.arrive("draw", OWN_DRAW, 10),
         ];
         expect(releasesOf(arrivals)).toEqual([["d0"], ["n1"], [], [], [], [], [], [], []]);
-        expect(arrivals.at(-1)?.wakeAt).toBe(200);
+        expect(arrivals.at(-1)?.wakeAt).toBe(300);
 
-        const wakes = [pace.wake(200), pace.wake(400), pace.wake(600), pace.wake(800)];
+        const wakes = [pace.wake(300), pace.wake(600), pace.wake(900), pace.wake(1200)];
         expect(releasesOf(wakes)).toEqual([
             ["d1", "sticker", "n2"],
-            ["d2", "n3"],
-            ["d3"],
+            ["kan", "rinshan"],
+            ["d2"],
             ["draw"],
         ]);
-        expect(wakes.map((step) => step.wakeAt)).toEqual([400, 600, 800, null]);
+        expect(wakes.map((step) => step.wakeAt)).toEqual([600, 900, 1200, null]);
     });
 
     it("jumps past four queued beat moves and lets the rest of the burst through", () => {
@@ -151,10 +151,10 @@ describe("arrival pacer", () => {
         expect(pace.arrive("own discard", DISCARD, 1000, true).release).toEqual(["own discard"]);
         const paced = pace.arrive("pon", MELD, 1010);
         expect(paced.release).toEqual([]);
-        expect(paced.wakeAt).toBe(1200);
+        expect(paced.wakeAt).toBe(1300);
     });
 
-    it("releases the whole queue by its 800 ms age budget when the first wake runs late", () => {
+    it("releases the whole queue by its 1200 ms age budget when the first wake runs late", () => {
         const pace = pacer();
         pace.arrive("d0", DISCARD, 0);
         for (const [label, arrival] of [
@@ -169,10 +169,10 @@ describe("arrival pacer", () => {
             pace.arrive(label, arrival, 0);
         }
 
-        const late = pace.wake(750);
+        const late = pace.wake(1150);
         expect(late.release).toEqual(["d1", "n2"]);
-        expect(late.wakeAt).toBe(800);
-        expect(pace.wake(800).release).toEqual(["d2", "n3", "d3", "draw"]);
+        expect(late.wakeAt).toBe(1200);
+        expect(pace.wake(1200).release).toEqual(["d2", "n3", "d3", "draw"]);
     });
 
     it("flushes the queued moves ahead of a boundary, in order", () => {

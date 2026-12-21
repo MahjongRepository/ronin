@@ -1,9 +1,9 @@
 import { type ArrivalClass, type TileMove } from "@/shared/protocol";
 
 const COMPRESSED_EDGE_MS = 75;
-const ARRIVAL_BEAT_MS = 200;
+const ARRIVAL_BEAT_MS = 300;
 const MAX_QUEUED_BEATS = 4;
-const MAX_QUEUE_AGE_MS = 800;
+const MAX_QUEUE_AGE_MS = 1200;
 
 export interface QueuedArrival<TEvent> {
     readonly event: TEvent;
@@ -33,7 +33,7 @@ export const ARRIVAL_PACE_CLEARED: ArrivalPace<never> = {
     queue: [],
 };
 
-function takesBeat(arrival: ArrivalClass): boolean {
+export function takesArrivalBeat(arrival: ArrivalClass): boolean {
     return arrival.kind === "move" && arrival.move !== "draw_notice";
 }
 
@@ -46,7 +46,7 @@ function lastBeatAfter<TEvent>(
     lastBeatAt: number | null,
     at: number,
 ): number | null {
-    return released.some((entry) => takesBeat(entry.arrival)) ? at : lastBeatAt;
+    return released.some((entry) => takesArrivalBeat(entry.arrival)) ? at : lastBeatAt;
 }
 
 function nextWake<TEvent>(state: ArrivalPace<TEvent>): number | null {
@@ -83,7 +83,7 @@ function releaseDue<TEvent>(state: ArrivalPace<TEvent>, at: number): PaceStep<TE
     let { lastBeatAt } = state;
     let dueCount = 0;
     for (const entry of state.queue) {
-        if (takesBeat(entry.arrival)) {
+        if (takesArrivalBeat(entry.arrival)) {
             if (lastBeatAt !== null && at < lastBeatAt + ARRIVAL_BEAT_MS) {
                 break;
             }
@@ -93,7 +93,7 @@ function releaseDue<TEvent>(state: ArrivalPace<TEvent>, at: number): PaceStep<TE
     }
     const released = state.queue.slice(0, dueCount);
     const queue = state.queue.slice(dueCount);
-    const releasedBeat = released.some((entry) => takesBeat(entry.arrival));
+    const releasedBeat = released.some((entry) => takesArrivalBeat(entry.arrival));
     const next: ArrivalPace<TEvent> = {
         ...state,
         awaitingBeat: queue.length === 0 && state.awaitingBeat && !releasedBeat,
@@ -141,7 +141,7 @@ function holds<TEvent>(state: ArrivalPace<TEvent>): boolean {
 }
 
 function paceHeld<TEvent>(state: ArrivalPace<TEvent>, at: number): PaceStep<TEvent> {
-    const beatsQueued = state.queue.filter((entry) => takesBeat(entry.arrival)).length;
+    const beatsQueued = state.queue.filter((entry) => takesArrivalBeat(entry.arrival)).length;
     if (beatsQueued > MAX_QUEUED_BEATS || headTooOld(state, at)) {
         return releaseAll(state, state.queue, at, true);
     }

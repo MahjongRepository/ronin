@@ -363,11 +363,16 @@ export function wireDrawNotice(seat: number): WirePayload {
     };
 }
 
-export function wireRonPrompt(fromSeat: number, tileId: number, waitId: number): WirePayload {
+export function wireRonPrompt(
+    callerSeat: number,
+    fromSeat: number,
+    tileId: number,
+    waitId: number,
+): WirePayload {
     return {
         [WIRE_KEY.BANK_SECONDS]: 20,
         [WIRE_KEY.CALL_TYPE]: CALL_TYPE.RON,
-        [WIRE_KEY.CALLER_SEAT]: 0,
+        [WIRE_KEY.CALLER_SEAT]: callerSeat,
         [WIRE_KEY.FROM_SEAT]: fromSeat,
         [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.CALL_PROMPT,
         [WIRE_KEY.TILE_ID]: tileId,

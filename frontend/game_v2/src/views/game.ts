@@ -33,6 +33,7 @@ import {
     startGameClient,
     stepPlayUi,
     stepPreviewedClient,
+    takesArrivalBeat,
     wakeArrivalPace,
 } from "@/entities/client";
 import { BOARD_SELECTOR, DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
@@ -124,6 +125,7 @@ const TRANSPORT_BOUNDARY: ArrivalClass = { kind: "boundary", newHand: false };
 const TRANSPORT_OPENED: ArrivalClass = { kind: "other" };
 
 interface SocketEvent {
+    readonly arrival: ArrivalClass;
     readonly event: LiveEvent;
     readonly generation: number;
 }
@@ -439,9 +441,17 @@ class GameViewController {
         }
     }
 
-    /** Queue the socket events the arrival pacer released, stamped with the time of their release. */
+    /**
+     * Queue the socket events the arrival pacer released, stamped with the time of their release, for the caller's
+     * settle. A release of at most one move draws what it queued before each next event, so the board flies that move
+     * instead of snapping over a discard and the draw notice behind it; a longer release stays one jump.
+     */
     private enqueueReleased(released: readonly SocketEvent[], at: number): void {
+        const drawEach = released.filter(({ arrival }) => takesArrivalBeat(arrival)).length <= 1;
         for (const { event, generation } of released) {
+            if (drawEach && this.queue.length > 0) {
+                this.settleUnlessDraining();
+            }
             this.enqueue({ ...event, at }, generation);
         }
     }
@@ -454,7 +464,7 @@ class GameViewController {
         this.guard(() => {
             const paced = arriveAtPace(
                 this.arrivals,
-                { arrival, event: { event, generation }, receivedAt: event.at },
+                { arrival, event: { arrival, event, generation }, receivedAt: event.at },
                 decisionOf(this.state) !== null,
             );
             this.arrivals = paced.state;
@@ -468,7 +478,7 @@ class GameViewController {
         });
     }
 
-    /** The timer came: first what the arrival pacer releases by now, then the dispatcher's tick, in one settle. */
+    /** The timer came: first what the arrival pacer releases by now, then the dispatcher's tick. */
     private wake(at: number): void {
         if (this.disposed) {
             return;

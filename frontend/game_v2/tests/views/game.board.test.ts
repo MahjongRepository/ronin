@@ -19,6 +19,7 @@ import {
     receivedPayload,
     receivedThrough,
 } from "#tests/fixtures/seat-transcripts";
+import { wireRonPrompt } from "#tests/fixtures/wire";
 import {
     type ClientMessage,
     EVENT_TYPE,
@@ -161,6 +162,10 @@ function pacedBoard(host: HTMLElement, tileIds: readonly number[]): PacedBoard {
     };
 }
 
+function decisionControls(host: HTMLElement): number {
+    return host.querySelectorAll(".game__play .decision-controls__action").length;
+}
+
 /**
  * Discard on the full turn, then receive at one instant, as a stall delivers them, every message the server sent after
  * it through the player's next draw; returns the tiles the opponents discarded in it.
@@ -183,7 +188,7 @@ describe("mountGameView board", () => {
         const opponentTiles = receiveBacklogAfterOwnDiscard(connections[0], host);
         const receivedAt = clock.elapsedNow();
 
-        const seen = [0, 200, 400, 600, 799, 800].map((after) => {
+        const seen = [0, 300, 600, 900, 1199, 1200].map((after) => {
             clock.advanceTo(receivedAt + after);
             return pacedBoard(host, opponentTiles);
         });
@@ -198,11 +203,53 @@ describe("mountGameView board", () => {
         ]);
     });
 
+    it("flies the first beat's discard of a played backlog instead of snapping it in with the draw notice behind it", async () => {
+        const animate = recordTileMotion();
+        const { clock, connections, host } = mountInDocument();
+        receiveBacklogAfterOwnDiscard(connections[0], host);
+        const receivedAt = clock.elapsedNow();
+        await restartMotionCount(animate);
+
+        clock.advanceTo(receivedAt + 300);
+        const firstBeat = await flightShows(host, animate);
+
+        expect(firstBeat.flyingTile).toBeInstanceOf(HTMLElement);
+    });
+
+    it("shows a backlog at once when the next move resolves the call prompt queued in it, the prompt's controls never shown", () => {
+        const { clock, connections, host } = mountWithFakes();
+        const [echo, notice, discard, nextNotice] = openFullTurn(connections[0]);
+        const offered = Number(discard[WIRE_KEY.PACKED_MOVE]) % NUM_TILES;
+        press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
+        for (const payload of [echo, notice, discard, wireRonPrompt(1, 2, offered, TURN_WAIT_ID)]) {
+            connections[0].handlers.onMessage(payload);
+        }
+        const receivedAt = clock.elapsedNow();
+        const beforeResolution = decisionControls(host);
+
+        clock.advanceTo(receivedAt + 100);
+        connections[0].handlers.onMessage(nextNotice);
+        const seen = [100, 300, 600].map((after) => {
+            clock.advanceTo(receivedAt + after);
+            return {
+                controls: decisionControls(host),
+                offeredInRiver: pacedBoard(host, [offered]).inRivers,
+            };
+        });
+
+        expect(beforeResolution).toBe(0);
+        expect(seen).toEqual([
+            { controls: 0, offeredInRiver: 1 },
+            { controls: 0, offeredInRiver: 1 },
+            { controls: 0, offeredInRiver: 1 },
+        ]);
+    });
+
     it("shows a backlog too old to play by the time its wake comes in one go, the player's turn with it", () => {
         const { clock, connections, host } = mountWithFakes();
         const opponentTiles = receiveBacklogAfterOwnDiscard(connections[0], host);
 
-        clock.advanceTo(clock.elapsedNow() + 800);
+        clock.advanceTo(clock.elapsedNow() + 1200);
 
         expect(pacedBoard(host, opponentTiles)).toEqual({ inRivers: 3, playable: true });
     });
