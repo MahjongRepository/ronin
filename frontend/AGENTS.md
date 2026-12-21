@@ -27,6 +27,9 @@ node-gyp fallback build unnecessary.
 
 Each app's `.oxfmtrc.json` keeps `embeddedLanguageFormatting` off: with it on, oxfmt reflows the
 HTML inside lit-html `html` templates, splitting tags as `</a\n>` to keep their whitespace exact.
+Format only with `make format-frontend`, never with `oxfmt` called directly: a run without an app's config falls
+back to oxfmt's defaults (2-space indent, reflowed templates) and rewrites dozens of unrelated files, and a later
+correct run does not undo the reflow, so those files have to be restored from git.
 
 Every deprecation the installed Sass marks active is fatal in each app's stylesheets, vendored Pico
 included (`fatalDeprecations` in `vite.config.ts`; `lint` runs the same build in memory through
