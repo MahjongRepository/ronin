@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/coder/websocket"
+
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
@@ -240,12 +242,21 @@ func (t *Tournaments) playersInGame(ctx context.Context, players []*socket.Conn)
 	return busy
 }
 
+// announceStart also closes, for a retry, a player's page that replaced the one the start went to: it joined
+// before the game was tracked, so only its next join hands the game back.
 func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	for _, c := range players {
 		t.disconnectLocked(started.TournamentID, c)
+	}
+
+	for _, name := range started.Players {
+		if c := t.findOnlineLocked(started.TournamentID, name); c != nil {
+			t.disconnectLocked(started.TournamentID, c)
+			c.Close(websocket.StatusTryAgainLater, "")
+		}
 	}
 
 	t.tracked[started.GameID] = started

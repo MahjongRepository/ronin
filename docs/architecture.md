@@ -180,11 +180,13 @@ re-minted, cached or rotated:
   id, and adds the `ws_url` and `game_client_url` a start would send (a start's own `game_starting`
   carries `seat_version` 0). A lookup failure is an error,
   not "not playing": unlike the occupancy lookup it never fails open.
-* Two entry points: a room or bot standby join refused as `already_in_game` is answered
+* Three entry points: a room or bot standby join refused as `already_in_game` is answered
   with `game_starting` (both lobby pages and the standby bot already follow it; the room page of a room
-  removed by its game's start redirects a playing user to that game's page), and the game page, finding no
-  handoff in its tab, fetches `GET /api/game-session` (a same-origin JSON route under the login), stores the
-  answer like the lobby does and plays on; a different live game sends it to that game's page.
+  removed by its game's start redirects a playing user to that game's page); a tournament page join of a
+  player of that tournament's live game gets its `game_starting` and a 1000 close (Tournaments); and the game
+  page, finding no handoff in its tab, fetches `GET /api/game-session` (a same-origin JSON route under the
+  login), stores the answer like the lobby does and plays on; a different live game sends it to that game's
+  page. The home page only offers the way back, from the lobby feed's `playing`.
 * The client then joins as after any start: JOIN_GAME while pending, RECONNECT after
   `join_game_already_started` once the game plays (it may start between the lookup and the join),
   taking the seat over from any socket still holding it. A game that ended meanwhile refuses the
@@ -261,8 +263,16 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
   finish row has `ended_at`, the lobby copies the end reason and standings into `tournament_games`
   and, only when that update finished the row, sends `game_ended` to the page and the owner's events
   sockets. A game with no finish row stays unfinished.
-* A player leaving a tournament game returns to the tournament page through the exit route (Game client
-  contract, Exit). Finishing a tournament closes its sockets and refuses new starts; running games play on
+* A player of one of the tournament's live games who joins its page, a person or a bot, however they
+  missed or left the game, is handed it back: the join checks the watched games in the same locked step that
+  puts the socket online, then reads the seat's handoff and sends it only when the seat's game is a watched
+  game of this tournament and the socket is still on the page. A player can be in several watched games (one
+  nobody joined never ends), so the seat's game decides, and another game the user plays is not the page's
+  business. A failed seat lookup closes the socket with 1013
+  so the client joins again, and a start also closes with 1013 a player's page that replaced the one the
+  start went to, whose join came before the game was watched. Being handed the game takes the page from
+  the player, so a game's Leave goes to the lobby (Game client contract, Exit).
+* Finishing a tournament closes its sockets and refuses new starts; running games play on
   and the poller still records their ends.
 
 ## Game start (shared by rooms, bot games and tournaments)
@@ -419,13 +429,11 @@ honours this contract can replace it.
   reconnect. After a terminal close or a refusal, the client forgets the handoff and stays on the page,
   saying why, with a way back to the lobby and, where it may help, a reload (which recovers the handoff
   afresh). Only a page that finds the player in no game, and the player's own leave, go to the lobby.
-* **Exit:** a live game's way back to the lobby goes to `GET /games/{game_id}/exit`, which the lobby
-  redirects to the tournament page when the game is a tournament's and to the lobby otherwise. It
-  decides by the game id and the stored rows alone, so it holds after a reload on the end screen,
-  once the handoff is gone. The router fallback and the unsupported-browser notice name no game and
-  go to the lobby at `/`.
+* **Exit:** every way out of a game page (Leave, the failure panel's way back, the router fallback,
+  the unsupported-browser notice) goes to the lobby at `/`, never a tournament's page, which would hand a
+  live game straight back (Tournaments).
 * **Continue:** the end screen's Confirm goes to `GET /games/{game_id}/continue`. A tournament's game
-  goes to its tournament page, like Exit. Any other game goes to its follow room (Rooms) when the user
+  goes to its tournament page. Any other game goes to its follow room (Rooms) when the user
   played it, maintenance mode is off and the room can still admit them, the first Confirm opening it, and
   to the lobby otherwise: a bot game, a forgotten one, or a follow room already started or gone. The
   route asks no game server whether the game ended.

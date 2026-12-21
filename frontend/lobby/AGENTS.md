@@ -114,9 +114,10 @@ the claim already stored, never a second claim or start. Start shows its pending
 starts, an error that may answer it arrives or the connection drops, and the seats stay locked meanwhile. The storage key and shape are the
 handoff contract in `docs/architecture.md`; change them only together with the game client.
 
-The lobby and tournament views never leave for a running game on their own, so a second tab cannot take a seat
-over unasked. A user who plays any game is offered the way back instead (`session/live-game.ts`), and the lobby hides every way
-to open or join a table meanwhile. A tournament's own `game_starting` still hands the player off at once.
+The lobby view never leaves for a running game on its own, so a second tab cannot take a seat over unasked. A user
+who plays any game is offered the way back instead (`session/live-game.ts`), and the lobby hides every way to open or
+join a table meanwhile. The tournament page leaves for one: the server sends a player of that tournament's live game
+its `game_starting` on every join, and the page hands off at once, as for a start.
 
 Sounds live in `lobby-sounds.ts`. While a game start sound delays the handoff, the page counts as handed off, so its
 closed socket never reconnects. This handoff is the exception to "no redirect after dispose": once `game_starting`

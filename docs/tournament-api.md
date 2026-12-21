@@ -24,7 +24,8 @@ Players take part by opening the tournament's page (`/tournaments/{id}`, the sha
 are online. The API addresses them by username, matched against the online usernames ignoring case (usernames are
 unique ignoring case); responses and events name every player in their account's own spelling, except that
 `players_not_online` repeats the names as the request spelled them. A player whose game starts leaves the online
-list at once and comes back online by returning to the page.
+list at once. Until the game ends, a player who opens the page again, or whose page reconnects, is handed the game
+back (`game_starting`, then a 1000 close) and leaves the online list again; a page closed with 1013 joins again.
 
 ## Start games: `POST /api/tournaments/{id}/games`
 

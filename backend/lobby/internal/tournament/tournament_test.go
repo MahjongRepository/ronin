@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
@@ -19,22 +20,36 @@ import (
 var browserOrigin = http.Header{"Origin": {lobbytest.AllowedOrigin}}
 
 type createdGame struct {
+	GameID  string `json:"game_id"`
 	Players []struct {
-		Name string `json:"name"`
+		Name       string `json:"name"`
+		UserID     string `json:"user_id"`
+		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
 	NumAIPlayers int  `json:"num_ai_players"`
 	FixedSeats   bool `json:"fixed_seats"`
 }
 
 type fakeGameServer struct {
-	mu      sync.Mutex
-	created []createdGame
+	mu          sync.Mutex
+	created     []createdGame
+	seatsHidden bool
 }
 
 func (f *fakeGameServer) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /players/{user_id}", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
+	})
+	mux.HandleFunc("GET /players/{user_id}/game-session", func(w http.ResponseWriter, r *http.Request) {
+		seat, ok := f.latestSeat(r.PathValue("user_id"))
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(seat)
 	})
 	mux.HandleFunc("POST /games", func(w http.ResponseWriter, r *http.Request) {
 		var game createdGame
@@ -49,6 +64,28 @@ func (f *fakeGameServer) handler() http.Handler {
 		w.WriteHeader(http.StatusCreated)
 	})
 	return mux
+}
+
+func (f *fakeGameServer) latestSeat(userID string) (map[string]any, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	for i := len(f.created) - 1; i >= 0 && !f.seatsHidden; i-- {
+		for _, p := range f.created[i].Players {
+			if p.UserID == userID {
+				return map[string]any{"game_id": f.created[i].GameID, "game_ticket": p.GameTicket, "seat_version": 2}, true
+			}
+		}
+	}
+
+	return nil, false
+}
+
+func (f *fakeGameServer) hideSeats(hidden bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.seatsHidden = hidden
 }
 
 func (f *fakeGameServer) creations() []createdGame {
@@ -76,9 +113,9 @@ func apiToken(t *testing.T, client *lobbytest.Client) string {
 	return token
 }
 
-func newTournament(t *testing.T, lobby *lobbytest.Lobby, owner string) string {
+func newTournament(t *testing.T, lobby *lobbytest.Lobby) string {
 	t.Helper()
-	id, err := tournament.Create(t.Context(), lobby.DB, lobby.UserID(t, owner), "Spring Cup")
+	id, err := tournament.Create(t.Context(), lobby.DB, lobby.UserID(t, "owner"), "Spring Cup")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +161,7 @@ func TestTournamentAPI_WhenUnauthorizedOrABatchIsInvalid_ShouldDiscloseNothingAn
 	owner := signedIn(t, lobby, "owner")
 	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
 	foreignKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "mallory"))}}
-	tournamentID := newTournament(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
 	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave")
 	table := []string{"alice", "bob", "carol", "dave"}
 
@@ -173,7 +210,7 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	owner := signedIn(t, lobby, "owner")
 	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
-	tournamentID := newTournament(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
 	events, status := lobby.NewClient(t).Dial("/ws/tournaments/"+tournamentID+"/events", ownerKey)
 	if events == nil {
 		t.Fatalf("events handshake = %d, want an upgrade", status)
@@ -274,6 +311,96 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 			t.Errorf("a second game_ended %v after the game had ended", message)
 		}
 	}
+}
+
+func TestTournamentPage_WhenAPlayerOfALiveGameReconnects_ShouldHandBackTheLiveGameNotAStaleOne(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	tournamentID := newTournament(t, lobby)
+	table := map[string]any{"games": [][]string{{"alice", "bob", "carol", "dave"}}}
+	gameServer.hideSeats(true)
+	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave")
+	for round := range 2 {
+		if round > 0 {
+			for _, name := range []string{"alice", "bob", "carol", "dave"} {
+				readMessageOfType(t, openPage(t, lobby, tournamentID, name), "joined")
+			}
+		}
+
+		if answer := startTables(t, lobby, tournamentID, ownerKey, table); answer.Status != http.StatusOK {
+			t.Fatalf("start %d answered %d %s, want 200", round, answer.Status, answer.Body)
+		}
+	}
+
+	created := gameServer.creations()
+	if len(created) != 2 {
+		t.Fatalf("game server got %d creations, want 2", len(created))
+	}
+
+	live := created[1]
+	gameServer.hideSeats(false)
+	page := openPage(t, lobby, tournamentID, "alice")
+	handoff := readMessageOfType(t, page, "game_starting")
+	if handoff["game_id"] != live.GameID || handoff["game_ticket"] != live.Players[0].GameTicket || handoff["seat_version"] != float64(2) {
+		t.Errorf("handoff %v, want alice's seat in the live game %s at seat version 2", handoff, live.GameID)
+	}
+
+	if code := lobbytest.ReadClose(t, page); code != websocket.StatusNormalClosure {
+		t.Errorf("page closed with %d after the handoff, want %d", code, websocket.StatusNormalClosure)
+	}
+}
+
+func TestTournamentPage_WhenAPlayersLiveGameIsAnotherTournaments_ShouldKeepThePage(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	cup, league := newTournament(t, lobby), newTournament(t, lobby)
+	players := []string{"alice", "bob", "carol", "dave"}
+	table := map[string]any{"games": [][]string{players}}
+	gameServer.hideSeats(true)
+	goOnline(t, lobby, cup, players...)
+	if answer := startTables(t, lobby, cup, ownerKey, table); answer.Status != http.StatusOK {
+		t.Fatalf("cup start answered %d %s, want 200", answer.Status, answer.Body)
+	}
+
+	for _, name := range players {
+		readMessageOfType(t, openPage(t, lobby, league, name), "joined")
+	}
+
+	if answer := startTables(t, lobby, league, ownerKey, table); answer.Status != http.StatusOK {
+		t.Fatalf("league start answered %d %s, want 200", answer.Status, answer.Body)
+	}
+
+	gameServer.hideSeats(false)
+	page := openPage(t, lobby, cup, "alice")
+	readMessageOfType(t, page, "joined")
+	if err := wsjson.Write(t.Context(), page, map[string]any{"type": "chat", "text": "still here"}); err != nil {
+		t.Fatal(err)
+	}
+
+	for {
+		message := lobbytest.ReadJSON(t, page)
+		if message["type"] == "game_starting" {
+			t.Fatalf("the cup page handed alice %v, the league's game", message)
+		}
+
+		if message["type"] == "chat" {
+			break
+		}
+	}
+}
+
+func openPage(t *testing.T, lobby *lobbytest.Lobby, tournamentID, username string) *websocket.Conn {
+	t.Helper()
+	client := lobby.NewClient(t)
+	client.Login(username, username+"-password")
+	page, status := client.Dial("/ws/tournaments/"+tournamentID, browserOrigin)
+	if page == nil {
+		t.Fatalf("%s's tournament page handshake = %d, want an upgrade", username, status)
+	}
+
+	return page
 }
 
 func readUntilClose(t *testing.T, ws *websocket.Conn) []map[string]any {

@@ -10,7 +10,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/coder/websocket"
+
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
@@ -95,8 +98,13 @@ func publicResult(standings []standing) []resultEntry {
 func (t *Tournaments) pageSocket(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	tournamentID := r.PathValue("tournament_id")
 	t.sockets.Serve(w, r, p, func(c *socket.Conn) {
-		if !t.join(r.Context(), c, tournamentID) {
+		playing, joined := t.join(r.Context(), c, tournamentID)
+		if !joined {
 			return
+		}
+
+		if playing {
+			t.handBackLiveGame(r.Context(), c, tournamentID)
 		}
 
 		t.serveChat(c, tournamentID)
@@ -124,17 +132,19 @@ func (t *Tournaments) refuseSocket(c *socket.Conn, tournamentID, reason string) 
 	refuse(c, reason)
 }
 
-func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID string) bool {
+// join puts c online on the page and answers whether its user plays a watched game of the tournament, read in
+// the same step as the registration so a game announced after it finds c among the player's current sockets.
+func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID string) (bool, bool) {
 	if refusal := t.refusalOf(ctx, c, tournamentID, false); refusal != "" {
 		t.refuseSocket(c, tournamentID, refusal)
-		return false
+		return false, false
 	}
 
 	games, err := listGames(ctx, t.db, tournamentID)
 	if err != nil {
 		t.log.Error("list the games of a tournament page", "tournament_id", tournamentID, "error", err)
 		t.refuseSocket(c, tournamentID, internalError)
-		return false
+		return false, false
 	}
 
 	joined := joinedMessage{Type: "joined", Games: currentGames(games), Played: playedGames(games)}
@@ -151,9 +161,62 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	joined.Players = t.onlineNamesLocked(tournamentID)
 	c.SendJSON(joined)
 	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
+	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
 	t.mu.Unlock()
 
 	t.log.Info("player online in tournament", "tournament_id", tournamentID, "username", c.Principal.Username)
+	return playing, true
+}
+
+func (t *Tournaments) playsWatchedGameLocked(tournamentID, username string) bool {
+	for _, g := range t.tracked {
+		if g.TournamentID == tournamentID && slices.ContainsFunc(g.Players, func(p string) bool { return strings.EqualFold(p, username) }) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// handBackLiveGame sends c the seat its user holds when that seat's game is the tournament's, taking c off the
+// page; a failed lookup closes c to be retried, so a bot that missed its game's start never waits for good.
+func (t *Tournaments) handBackLiveGame(ctx context.Context, c *socket.Conn, tournamentID string) {
+	seat, err := t.gameServer.SeatOf(ctx, c.Principal.UserID)
+	if errors.Is(err, gameserver.ErrNotFound) {
+		return
+	}
+
+	if err != nil {
+		t.log.Warn("live game lookup failed, closing the tournament page to retry",
+			"tournament_id", tournamentID, "username", c.Principal.Username, "error", err)
+		t.mu.Lock()
+		if t.takeOffPageLocked(c, tournamentID) {
+			c.Close(websocket.StatusTryAgainLater, "")
+		}
+
+		t.mu.Unlock()
+		return
+	}
+
+	t.mu.Lock()
+	handBack := t.tracked[seat.GameID].TournamentID == tournamentID && t.takeOffPageLocked(c, tournamentID)
+	t.mu.Unlock()
+
+	if handBack {
+		t.seating.HandOffSeat(c, seat)
+		t.log.Info("tournament game handed back", "tournament_id", tournamentID, "game_id", seat.GameID,
+			"username", c.Principal.Username)
+	}
+}
+
+// takeOffPageLocked removes c from the page's players and reports whether it was still on it, which only one
+// caller sees.
+func (t *Tournaments) takeOffPageLocked(c *socket.Conn, tournamentID string) bool {
+	if !t.disconnectLocked(tournamentID, c) {
+		return false
+	}
+
+	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), nil)
 	return true
 }
 

@@ -1,7 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { redrawElapsedTimes } from "@/current-games";
-import { checkLiveGame, returnToGame } from "@/session";
 import { SocketSession } from "@/socket-session";
 import {
     type Navigate,
@@ -43,7 +42,6 @@ const NO_ACTIONS: TournamentActions = {
     deleteTournament: () => {},
     finishTournament: () => {},
     renameTournament: () => {},
-    returnToGame: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},
@@ -75,7 +73,6 @@ function buildActions(
         deleteTournament: () => void deleteTournament(state, owner),
         finishTournament: () => void finishTournament(state, owner),
         renameTournament: (name) => void renameTournament(state, owner, name),
-        returnToGame: () => void returnToGame(state.liveGame, owner),
         selectTab: (tab) => {
             state.tab = tab;
             if (isChatShown(state)) {
@@ -138,7 +135,6 @@ function openTournament(mount: TournamentMount, config: TournamentConfig): Mount
     } else {
         session.connect();
     }
-    void checkLiveGame(state.liveGame, { isDisposed: () => disposed, render: draw });
     return {
         rerender: draw,
         unmount: () => {

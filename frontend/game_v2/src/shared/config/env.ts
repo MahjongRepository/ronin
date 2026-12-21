@@ -14,11 +14,6 @@ export function getLobbyHistoryUrl(): string {
     return lobbyPageUrl("/games");
 }
 
-/** Where leaving a live game leads: the lobby's exit route for it, to its tournament's page or the lobby. */
-export function gameExitUrl(gameId: string): string {
-    return lobbyPageUrl(`/games/${encodeURIComponent(gameId)}/exit`);
-}
-
 /**
  * Where the game end's confirm leads: the lobby's continue route for the game, to its follow room, its tournament's
  * page or the lobby.

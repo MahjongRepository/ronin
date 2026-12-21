@@ -5,12 +5,7 @@ import { t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
-import {
-    buildMessageHandlers,
-    buildStatusHandler,
-    handleMessage,
-    rejoinOnPageShow,
-} from "@/tournament/handlers";
+import { buildMessageHandlers, buildStatusHandler, handleMessage } from "@/tournament/handlers";
 import {
     TOURNAMENT_NOT_FOUND,
     type TournamentState,
@@ -41,7 +36,6 @@ function mountPage(state: ReturnType<typeof createTournamentState>) {
                     deleteTournament: () => {},
                     finishTournament: () => {},
                     renameTournament: () => {},
-                    returnToGame: () => {},
                     selectTab: () => {},
                     sendChat: () => false,
                     setChatOpen: () => {},
@@ -293,20 +287,6 @@ describe("buildStatusHandler", () => {
     });
 });
 
-describe("rejoinOnPageShow", () => {
-    test("keeps the way back into a live game while the restored page rejoins", () => {
-        const { state } = buildTournament();
-        state.liveGame.playing = true;
-        const rejoin = vi.fn();
-
-        rejoinOnPageShow(state, rejoin);
-
-        expect(rejoin).toHaveBeenCalledOnce();
-        expect(state.joined).toBe(false);
-        expect(state.liveGame.playing).toBe(true);
-    });
-});
-
 describe("renderTournament", () => {
     const config = {
         chatMaxLength: 100,
@@ -334,7 +314,6 @@ describe("renderTournament", () => {
                 deleteTournament: () => {},
                 finishTournament: () => {},
                 renameTournament: () => {},
-                returnToGame: () => {},
                 selectTab: () => {},
                 sendChat: () => false,
                 setChatOpen: () => {},
@@ -364,17 +343,6 @@ describe("renderTournament", () => {
         expect(player.querySelector(".tournament-delete")).toBeNull();
         expect(player.querySelector(".tournament-start-game")).toBeNull();
         expect(player.querySelector(".tournament-chat")).not.toBeNull();
-    });
-
-    test("offers a player of a live game the way back into it, on a finished tournament too", () => {
-        const finished = renderWith(false, "tournament", (state) => {
-            state.finishedAt = new Date(1_800_000_000 * 1000);
-            state.liveGame.playing = true;
-        });
-        const notPlaying = renderWith(false, "tournament");
-
-        expect(finished.querySelector(".tournament-return-btn")).not.toBeNull();
-        expect(notPlaying.querySelector(".tournament-return-btn")).toBeNull();
     });
 
     test("names the page only once the config loads, and the fallback only for a page error", () => {

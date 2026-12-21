@@ -278,15 +278,6 @@ func (t *Tournaments) tournamentPageOf(r *http.Request) (string, bool) {
 	return "/tournaments/" + url.PathEscape(tournamentID), true
 }
 
-func (t *Tournaments) exitGame(w http.ResponseWriter, r *http.Request, _ *account.Principal) {
-	page, ok := t.tournamentPageOf(r)
-	if !ok {
-		page = "/"
-	}
-
-	http.Redirect(w, r, page, http.StatusSeeOther)
-}
-
 func (t *Tournaments) continueGame(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	if page, ok := t.tournamentPageOf(r); ok {
 		http.Redirect(w, r, page, http.StatusSeeOther)

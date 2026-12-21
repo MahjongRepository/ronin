@@ -58,7 +58,6 @@ import { fetchGameHandoff, fetchHandAnalysis } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
 import {
     gameContinueUrl,
-    gameExitUrl,
     gamePageUrl,
     getLobbyUrl,
     isDebugRequested,
@@ -157,10 +156,6 @@ function gameSound(): GameSound {
 
 function leaveToLobby(): void {
     window.location.replace(getLobbyUrl());
-}
-
-function leaveGame(gameId: string): void {
-    window.location.replace(gameExitUrl(gameId));
 }
 
 /** Keep a recovered handoff for a reload, as the lobby would have; storage that refuses it only costs a refetch. */
@@ -316,7 +311,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
         setWinds: applyWindScript,
         sink: {
             clearHandoff: clearGameSession,
-            leaveToLobby: () => leaveGame(gameId),
+            leaveToLobby,
             openGame,
             reload: () => window.location.reload(),
             storeHandoff,

@@ -236,7 +236,6 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
         return;
     }
     Object.assign(state, createTournamentState(), {
-        liveGame: state.liveGame,
         name: state.name,
         tab: state.tab,
     });

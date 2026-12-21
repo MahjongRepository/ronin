@@ -75,7 +75,7 @@ package only when one is needed.
 * `seating`: occupancy, the bot pool, rooms, game start and ticket minting, standby, the lobby feed,
   the follow room.
 * `tournament`: tournament SQL, the lobby JSON, the external API, the hub, its sockets, the game-end
-  poller, the `/games/{id}/exit` and `/continue` handlers. Tournament calls seating, never the reverse.
+  poller, the `/games/{id}/continue` handler. Tournament calls seating, never the reverse.
 * `monitoring`: the `metrics.db` reader, its page data and report.
 * `app`: wires the config, database, game-server client, routes and background loops (`New`,
   `Handler`, `Run`, `Shutdown`).
@@ -277,10 +277,9 @@ such a leaf.
   by `ended_at IS NULL` is the dedup, so only the pass that finished the row publishes `game_ended`,
   whose result carries no `user_id`. Finishing or deleting a tournament closes its sockets with 4000;
   deleting also stops watching its games, which play on.
-* `/games/{id}/exit` and `/continue` decide by the game id, the user and the stored rows: a
-  tournament's game goes to its page, continue even in maintenance mode; otherwise exit goes to the
-  lobby and continue to `Seating.FollowRoom`'s room, or to the lobby in maintenance mode or when there
-  is none. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload
+* `/games/{id}/continue` decides by the game id, the user and the stored rows: a tournament's game goes
+  to its page, even in maintenance mode; any other game to `Seating.FollowRoom`'s room, or to the lobby in
+  maintenance mode or when there is none. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload
   on the end screen still finds it.
 * A tournament's page, the shareable link, opens for anyone signed in, guests included. Being online
   on it holds no occupancy place. `tournament_games` lists the players East to North. A rename reaches

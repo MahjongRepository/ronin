@@ -9,7 +9,6 @@ export {
 export {
     type LiveGameContext,
     type LiveGameReturn,
-    checkLiveGame,
     createLiveGameReturn,
     returnToGame,
     showPlaying,

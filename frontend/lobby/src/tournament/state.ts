@@ -2,7 +2,6 @@ import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type CurrentGame } from "@/current-games";
 import { type MessageKey } from "@/i18n";
-import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 import { type ConnectionStatus } from "@/socket-session";
 import { type PlayedGame, readPlayedGames } from "@/tournament/played-games";
 
@@ -48,7 +47,6 @@ interface TournamentState {
     games: CurrentGame[];
     handedOff: boolean;
     joined: boolean;
-    readonly liveGame: LiveGameReturn;
     pageError: string | null;
     played: readonly PlayedGame[];
     playedExpanded: boolean;
@@ -67,7 +65,6 @@ function createTournamentState(): TournamentState {
         games: [],
         handedOff: false,
         joined: false,
-        liveGame: createLiveGameReturn(),
         name: null,
         ownerBusy: false,
         ownerError: null,

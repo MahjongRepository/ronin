@@ -1,5 +1,5 @@
 // Package tournament serves tournaments: their rows, the lobby's JSON, the owner's external API, the
-// page and events sockets, the game-end poller and the routes a game's end screen leaves by.
+// page and events sockets, the game-end poller and the route a game's end screen continues by.
 package tournament
 
 import (
@@ -94,7 +94,6 @@ func (t *Tournaments) Register(router *account.Router) {
 	router.APIKeyJSON("POST /api/tournaments/{tournament_id}/games", t.startGames)
 	router.Socket("GET /ws/tournaments/{tournament_id}", t.pageSocket)
 	router.Socket("GET /ws/tournaments/{tournament_id}/events", t.eventsSocket)
-	router.ProtectedHTML("GET /games/{game_id}/exit", t.exitGame)
 	router.ProtectedHTML("GET /games/{game_id}/continue", t.continueGame)
 }
 

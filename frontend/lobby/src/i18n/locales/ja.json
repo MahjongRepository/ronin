@@ -528,7 +528,6 @@
         "other": "すべて表示（{count}）"
     },
     "tournament.played.title": "対局履歴",
-    "tournament.return_to_game": "自分の対局に戻る",
     "tournament.section_count": "（{total}）",
     "tournament.tab.settings": "設定",
     "tournament.tab.tournament": "大会",

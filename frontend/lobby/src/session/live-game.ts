@@ -53,16 +53,6 @@ async function lookUpLiveGame(): Promise<LiveGameLookup> {
     return { game, kind: "playing" };
 }
 
-/** Find whether the user plays a game, of any kind, so the page offers the way back into it. */
-export async function checkLiveGame(live: LiveGameReturn, context: LiveGameContext): Promise<void> {
-    const lookup = await lookUpLiveGame();
-    if (context.isDisposed()) {
-        return;
-    }
-    live.playing = lookup.kind === "playing";
-    context.render();
-}
-
 function finishReturn(
     live: LiveGameReturn,
     lookup: LiveGameLookup,
