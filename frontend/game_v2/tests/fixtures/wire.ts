@@ -1,4 +1,4 @@
-import { EVENT_TYPE, NUM_TILES, ROUND_RESULT_TYPE, WIRE_KEY } from "@/shared/protocol";
+import { CALL_TYPE, EVENT_TYPE, NUM_TILES, ROUND_RESULT_TYPE, WIRE_KEY } from "@/shared/protocol";
 
 export type WirePayload = Record<string, unknown>;
 
@@ -360,6 +360,18 @@ export function wireDrawNotice(seat: number): WirePayload {
     return {
         [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW_NOTICE,
         [WIRE_KEY.SEAT]: seat,
+    };
+}
+
+export function wireRonPrompt(fromSeat: number, tileId: number, waitId: number): WirePayload {
+    return {
+        [WIRE_KEY.BANK_SECONDS]: 20,
+        [WIRE_KEY.CALL_TYPE]: CALL_TYPE.RON,
+        [WIRE_KEY.CALLER_SEAT]: 0,
+        [WIRE_KEY.FROM_SEAT]: fromSeat,
+        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.CALL_PROMPT,
+        [WIRE_KEY.TILE_ID]: tileId,
+        [WIRE_KEY.WAIT_ID]: waitId,
     };
 }
 

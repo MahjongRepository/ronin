@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
     WIRE_DRAW,
     WIRE_STICKER,
     wireDrawNotice,
     wireMeld,
+    wireRonPrompt,
     wireRoundEnd,
     wireSeatDiscard,
 } from "#tests/fixtures/wire";
@@ -18,6 +19,7 @@ import {
 import { type ArrivalClass, arrivalClassOf } from "@/shared/protocol";
 
 const DISCARD = arrivalClassOf(wireSeatDiscard(1, 40, {}));
+const RON_PROMPT = arrivalClassOf(wireRonPrompt(1, 40, 2));
 const NOTICE = arrivalClassOf(wireDrawNotice(2));
 const OWN_DRAW = arrivalClassOf(WIRE_DRAW);
 const MELD = arrivalClassOf(wireMeld(16_530));
@@ -43,11 +45,13 @@ function pacer(): Pacer {
                 { arrival, event: label, receivedAt: at },
                 decisionPending,
             );
+            expectTypeOf(step).toEqualTypeOf<PaceStep<string>>();
             state = step.state;
             return step;
         },
         wake(at) {
             const step = wakeArrivalPace(state, at);
+            expectTypeOf(step).toEqualTypeOf<PaceStep<string>>();
             state = step.state;
             return step;
         },
@@ -135,6 +139,11 @@ describe("arrival pacer", () => {
         ];
         expect(releasesOf(tail)).toEqual([["n2b"], ["d2b"], ["n3b"], ["d3b"], ["draw"]]);
         expect(tail.at(-1)?.wakeAt).toBeNull();
+
+        expect(pace.arrive("own discard", DISCARD, 1000, true).release).toEqual(["own discard"]);
+        const paced = pace.arrive("pon", MELD, 1010);
+        expect(paced.release).toEqual([]);
+        expect(paced.wakeAt).toBe(1200);
     });
 
     it("releases the whole queue by its 800 ms age budget when the first wake runs late", () => {
@@ -180,9 +189,11 @@ describe("arrival pacer", () => {
     it("releases the queue through a move that follows a queued wait opening", () => {
         const pace = pacer();
         pace.arrive("d0", DISCARD, 0);
-        expect(pace.arrive("draw", OWN_DRAW, 10).release).toEqual([]);
-        const resolved = pace.arrive("own kan", MELD, 20);
-        expect(resolved.release).toEqual(["draw", "own kan"]);
+        pace.arrive("n1", NOTICE, 10);
+        expect(pace.arrive("d1", DISCARD, 10).release).toEqual([]);
+        expect(pace.arrive("ron prompt", RON_PROMPT, 10).release).toEqual([]);
+        const resolved = pace.arrive("pon", MELD, 20);
+        expect(resolved.release).toEqual(["d1", "ron prompt", "pon"]);
         expect(resolved.wakeAt).toBeNull();
     });
 });

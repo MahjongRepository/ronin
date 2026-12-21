@@ -132,6 +132,9 @@ describe("arrivalClassOf", () => {
             move: "meld",
             opensWait: false,
         });
-        expect(arrivalClassOf(WIRE_GAME_RECONNECTED)).toEqual({ kind: "boundary", newHand: false });
+        expect(arrivalClassOf({ ...wireMeld(seatTwoPon), ...WIRE_GAME_RECONNECTED })).toEqual({
+            kind: "boundary",
+            newHand: false,
+        });
     });
 });

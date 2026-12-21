@@ -131,7 +131,8 @@ function endsAfterJump<TEvent>(
     const previous = state.previousMove;
     return (
         arrival.kind === "move" &&
-        (previous === null || at - previous.receivedAt >= COMPRESSED_EDGE_MS)
+        previous !== null &&
+        at - previous.receivedAt >= COMPRESSED_EDGE_MS
     );
 }
 
@@ -166,13 +167,13 @@ export function arriveAtPace<TEvent>(
         arrival.kind === "move"
             ? { ...state, previousMove: { move: arrival.move, receivedAt: at } }
             : state;
+    const latched = state.afterJump && !endsAfterJump(state, arrival, at);
     if (
         arrival.kind === "move" &&
         (decisionPending || state.queue.some((queued) => opensWait(queued.arrival)))
     ) {
-        return releaseAll(moved, [...state.queue, entry], at, state.afterJump);
+        return releaseAll(moved, [...state.queue, entry], at, latched);
     }
-    const latched = state.afterJump && !endsAfterJump(state, arrival, at);
     if (latched) {
         return releaseAll(moved, [entry], at, true);
     }
