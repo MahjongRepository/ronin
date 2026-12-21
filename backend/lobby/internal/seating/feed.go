@@ -24,19 +24,25 @@ type roomsMessage struct {
 	MyRoom *string       `json:"my_room"`
 }
 
+type idleBotCounts struct {
+	FourPlayer map[BotLevel]int `json:"bots_available"`
+	Sanma      map[BotLevel]int `json:"sanma_bots_available"`
+}
+
 type gamesSnapshot struct {
 	games          []gameserver.PlayingGame
 	playingUserIDs []string
-	bots           map[BotLevel]int
+	bots           idleBotCounts
 	encoded        [2][]byte
 }
 
 type gamesMessage struct {
-	Type          string                   `json:"type"`
-	Games         []gameserver.PlayingGame `json:"games"`
-	BotsAvailable map[BotLevel]int         `json:"bots_available"`
-	Playing       bool                     `json:"playing"`
-	Maintenance   bool                     `json:"maintenance_mode"`
+	idleBotCounts
+
+	Type        string                   `json:"type"`
+	Games       []gameserver.PlayingGame `json:"games"`
+	Playing     bool                     `json:"playing"`
+	Maintenance bool                     `json:"maintenance_mode"`
 }
 
 func (g *gamesSnapshot) payload(userID string) []byte {
@@ -190,11 +196,15 @@ func (s *Seating) pollGamesOnce(ctx context.Context) {
 	}
 
 	s.gamesFailing = false
-	s.publishGamesLocked(games.Games, games.PlayingUserIDs, s.idleCountsLocked(gameserver.FourPlayer), maintenance)
+	bots := idleBotCounts{
+		FourPlayer: s.idleCountsLocked(gameserver.FourPlayer),
+		Sanma:      s.idleCountsLocked(gameserver.Sanma),
+	}
+	s.publishGamesLocked(games.Games, games.PlayingUserIDs, bots, maintenance)
 }
 
 func (s *Seating) publishGamesLocked(
-	games []gameserver.PlayingGame, playingUserIDs []string, bots map[BotLevel]int, maintenance bool,
+	games []gameserver.PlayingGame, playingUserIDs []string, bots idleBotCounts, maintenance bool,
 ) {
 	if len(s.feedWatchers) == 0 {
 		return
@@ -203,7 +213,7 @@ func (s *Seating) publishGamesLocked(
 	snapshot := &gamesSnapshot{games: games, playingUserIDs: playingUserIDs, bots: bots}
 	for i, playing := range [...]bool{false, true} {
 		encoded, err := json.Marshal(gamesMessage{
-			Type: "games", Games: games, BotsAvailable: bots, Playing: playing, Maintenance: maintenance,
+			idleBotCounts: bots, Type: "games", Games: games, Playing: playing, Maintenance: maintenance,
 		})
 		if err != nil {
 			s.logAfterUnlock(s.log.Error, "encode the games feed", "error", err)

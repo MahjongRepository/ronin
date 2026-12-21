@@ -264,7 +264,7 @@ such a leaf.
 
 ## Bot games
 
-* A bot game is always four-player and claims four-player standby bots.
+* A bot game names its mode as a room does, claims only standby bots of that mode, and its picks fill every seat but the user's.
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
   asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
   `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.

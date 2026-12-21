@@ -188,10 +188,12 @@ function openBotGame(
     });
 }
 
+type BotGameRequest = { readonly level: BotLevel; readonly mode: GameMode["roomMode"] } | LastTable;
+
 export async function startBotGame(
     state: LobbyState,
     context: LobbyViewContext,
-    request: { readonly level: BotLevel } | LastTable,
+    request: BotGameRequest,
 ): Promise<void> {
     if (state.creating !== null || state.botGame !== null) {
         return;

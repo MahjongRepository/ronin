@@ -1,10 +1,10 @@
 import { isCount, isRecord } from "@/api";
 import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
-import { type GameMode, gameModeOfRoom } from "@/game-modes";
+import { FOUR_PLAYER, type GameMode, SANMA, gameModeOfRoom } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 import { type LastTable, lastTableStore } from "@/room/last-table";
-import { type BotCounts } from "@/room/state";
+import { type BotCounts, readBotCounts } from "@/room/state";
 import { type TableSettings, readTableSettings } from "@/room/table-settings";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
 
@@ -33,7 +33,14 @@ export type LobbyAccount =
     | { readonly kind: "failed" }
     | { readonly kind: "loaded"; readonly user: SessionUser | null };
 
-export const SHORTCUT_BOT_COUNT = 3;
+export type ModeBotCounts = Readonly<Record<GameMode["gameType"], BotCounts>>;
+
+export function readModeBotCounts(message: Record<string, unknown>): ModeBotCounts {
+    return {
+        [FOUR_PLAYER.gameType]: readBotCounts(message[FOUR_PLAYER.botCountsKey]),
+        [SANMA.gameType]: readBotCounts(message[SANMA.botCountsKey]),
+    };
+}
 
 export interface TableCreation {
     readonly mode: GameMode;
@@ -47,7 +54,7 @@ export interface BotGameStart {
 export interface LobbyState {
     account: LobbyAccount;
     botGame: BotGameStart | null;
-    botsAvailable: BotCounts | null;
+    botsAvailable: ModeBotCounts | null;
     characterSaveFailed: boolean;
     characterSaving: boolean;
     creating: TableCreation | null;

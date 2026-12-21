@@ -166,3 +166,37 @@ func TestBotGame_WhenAskedForThreeTsumogiri_ShouldStartWithNoBotStandingBy(t *te
 		t.Errorf("sent %d players and %d AI players, want 1 and 3", len(created.Players), created.NumAIPlayers)
 	}
 }
+
+func TestBotGame_WhenAskedForSanma_ShouldSeatTheUserWithTwoSanmaBotsOnly(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+	ask := map[string]string{"mode": "sanma", "level": "hard"}
+	for i := range 3 {
+		lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, fmt.Sprintf("ai-four-%d", i)), "hard"))
+	}
+	if got := alice.PostJSON(botGamesPath, ask); got.Status != http.StatusConflict || got.JSON(t)["error"] != "bots_unavailable" {
+		t.Errorf("with four-player bots only = %d %s, want 409 bots_unavailable", got.Status, got.Body)
+	}
+
+	for i := range 2 {
+		lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, fmt.Sprintf("ai-sanma-%d", i)), "hard&mode=sanma"))
+	}
+	if got := alice.PostJSON(botGamesPath, ask); got.Status != http.StatusCreated {
+		t.Fatalf("start = %d %s, want 201", got.Status, got.Body)
+	}
+
+	gameServer.mu.Lock()
+	created := gameServer.created[0]
+	gameServer.mu.Unlock()
+	names := map[string]bool{}
+	for _, p := range created.Players {
+		names[p.Name] = true
+	}
+	if diff := cmp.Diff(map[string]bool{"alice": true, "ai-sanma-0": true, "ai-sanma-1": true}, names); diff != "" {
+		t.Errorf("players sent to the game server (-want +got):\n%s", diff)
+	}
+	if created.Mode != "sanma" {
+		t.Errorf("mode sent to the game server = %q, want sanma", created.Mode)
+	}
+}

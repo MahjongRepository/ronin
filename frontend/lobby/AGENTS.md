@@ -131,7 +131,7 @@ whether or not it was ever seated.
 ## Creating a table
 
 While its create request runs, the lobby lists the tables as they were when it began, keeps the feed's latest list
-for a failure to reveal, and disables every other way to open or join a table, the other mode's tile included. The create answer carries the config the
+for a failure to reveal, and disables every other way to open or join a table, the other mode's included. The create answer carries the config the
 room's GET serves; the lobby hands it to the room view in memory (`room/created-room.ts`), so the room opens its socket
 at once and draws the user's own seat as a preview. The preview is never room state: besides the seat, it only draws
 the host's settings controls, disabled until the join, the server's `room_joined` replaces it whole, and a direct link,
@@ -150,7 +150,11 @@ height, which keeps the chat's draft, scroll position and auto-scroll without ad
 
 ## Bot shortcut
 
-The home page's "play with 3 bots" tiles and its last table's "Play again" start the game with one request
+The home page has one section per mode of `GAME_MODES`, each with the same choices: the bot levels and a custom table.
+Both modes state the same bot ranks, and the ? beside each heading says what they mean and who plays. Only a
+choice's button acts, never its whole cell: solid for the bots, which start at once, secondary for the custom table.
+
+The bot choices and the last table's "Play again" start the game with one request
 (`POST /api/lobby/bot-games`) and open no room: the click puts the game page's loader over the lobby at once, so the
 user sees lobby, loader, board.
 
@@ -158,11 +162,11 @@ user sees lobby, loader, board.
   unanswered past the page's deadline, longer than the server's; if its game exists, the feed offers Return.
 * The lobby holds no seat, so it leaves with `enterGameKeepingPage` and Back returns to it. A back-forward-cache
   restore drops the loader.
-* A tile is disabled while its level has fewer than three idle bots, a count the lobby feed's games
-  message carries as `bots_available`.
+* A bot choice is disabled while its mode and level have fewer idle bots than the mode's other seats, a count the lobby
+  feed's games message carries per mode, under the descriptor's `botCountsKey`.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
   `game_starting` confirms its own start of a table with three bots (so never a sanma one), with the bots and the settings the room holds at that
-  moment. A table a tile already starts, three bots of one level
+  moment. A table a bot choice already starts, three bots of one level
   with the standard settings, leaves the slot as it was. "Play again" sends it whole; the card says nothing of idle
   bots, and the server refuses the start while the mix lacks any. Its cross empties the slot, so the card follows the
   slot across tabs and returns: it never clears a table it does not show.

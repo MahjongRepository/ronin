@@ -40,18 +40,18 @@ func (p botPicks) seatCount() int {
 	return p.botCount() + p.Tsumogiri
 }
 
-func (p botPicks) fitTheOpenSeats() bool {
-	if p.Tsumogiri < 0 || p.Tsumogiri > botGameOpponents {
+func (p botPicks) fills(seats int) bool {
+	if p.Tsumogiri < 0 || p.Tsumogiri > seats {
 		return false
 	}
 
 	for level, count := range p.Bots {
-		if (level != BotMedium && level != BotHard) || count < 0 || count > botGameOpponents {
+		if (level != BotMedium && level != BotHard) || count < 0 || count > seats {
 			return false
 		}
 	}
 
-	return p.seatCount() <= botGameOpponents
+	return p.seatCount() == seats
 }
 
 type roomRequest struct {

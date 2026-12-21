@@ -1,6 +1,11 @@
 import { type CurrentGame, readCurrentGames } from "@/current-games";
-import { type LobbyRooms, parseLobbyRooms, parseMaintenanceMode } from "@/lobby/state";
-import { type BotCounts, readBotCounts } from "@/room/state";
+import {
+    type LobbyRooms,
+    type ModeBotCounts,
+    parseLobbyRooms,
+    parseMaintenanceMode,
+    readModeBotCounts,
+} from "@/lobby/state";
 import { SocketSession } from "@/socket-session";
 
 const GAMES_MESSAGE = "games";
@@ -10,7 +15,7 @@ const FIRST_GAMES_DEADLINE_MS = 15_000;
 export interface LobbyFeedListeners {
     readonly showGames: (
         games: CurrentGame[],
-        botsAvailable: BotCounts,
+        botsAvailable: ModeBotCounts,
         playing: boolean | null,
         maintenance: boolean,
     ) => void;
@@ -27,7 +32,7 @@ function readFeedMessage(message: Record<string, unknown>, listeners: LobbyFeedL
     if (message.type === GAMES_MESSAGE) {
         listeners.showGames(
             readCurrentGames(message),
-            readBotCounts(message.bots_available),
+            readModeBotCounts(message),
             typeof message.playing === "boolean" ? message.playing : null,
             parseMaintenanceMode(message),
         );

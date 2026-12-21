@@ -101,8 +101,8 @@ afterEach(() => {
 
 describe("createRoom", () => {
     it.each([
-        { body: {}, tile: ".lobby-create-btn" },
-        { body: { mode: "sanma" }, tile: ".lobby-sanma-btn" },
+        { body: {}, tile: '[data-mode="hanchan"] .lobby-create-btn' },
+        { body: { mode: "sanma" }, tile: '[data-mode="sanma_hanchan"] .lobby-create-btn' },
     ])("asks the server for the table of the pressed tile ($tile)", ({ body, tile }) => {
         answerCreate();
         const state = createLobbyState(null);
@@ -142,10 +142,10 @@ describe("createRoom", () => {
 
         expect(host.querySelectorAll(".lobby-alert")).toHaveLength(1);
         expect(
-            [...host.querySelectorAll<HTMLButtonElement>(".lobby-action-tile")].map(
+            [...host.querySelectorAll<HTMLButtonElement>(".lobby-choice-btn")].map(
                 (tile) => tile.disabled,
             ),
-        ).toEqual([true, true, true, true]);
+        ).toEqual(Array.from({ length: 6 }, () => true));
         expect(navigate).not.toHaveBeenCalled();
     });
 

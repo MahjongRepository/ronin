@@ -124,8 +124,8 @@ function playerNames(host: Element): string[] {
     return [...host.querySelectorAll(".stats-players tbody th a")].map((name) => name.textContent);
 }
 
-function clickGameType(host: Element, label: string): void {
-    [...host.querySelectorAll<HTMLButtonElement>(".stats-game-types button")]
+function clickMode(host: Element, label: string): void {
+    [...host.querySelectorAll<HTMLButtonElement>(".stats-modes button")]
         .find((button) => button.textContent.trim() === label)
         ?.click();
 }
@@ -249,7 +249,7 @@ describe("renderPlayerStats", () => {
 });
 
 describe("mountPlayerStatsView", () => {
-    it("switches a player's card between hanchan and sanma, skipping a type it does not know", async () => {
+    it("switches a player's card between four and three players, skipping a type it does not know", async () => {
         const unknown = { game_type: "sanma_tonpusen", places: [1, 0, 0] };
         const host = await mountedPlayerPage(
             "amy",
@@ -261,24 +261,27 @@ describe("mountPlayerStatsView", () => {
         );
         const hanchan = figures(host, PLAYER_FIGURES);
 
-        clickGameType(host, "Sanma");
+        clickMode(host, "3 players");
         expect(placeRates(host)).toEqual(["50.0%", "25.0%", "25.0%"]);
         expect(gamesLink(host)).toBe("/games?scope=all&type=sanma_hanchan&player=amy&exact=1");
         expect(window.location.search).toBe("?type=sanma_hanchan");
-        clickGameType(host, "Hanchan");
+        clickMode(host, "4 players");
         expect(placeRates(host)).toHaveLength(4);
         expect(figures(host, PLAYER_FIGURES)).toEqual(hanchan);
         expect(gamesLink(host)).toBe("/games?scope=all&type=hanchan&player=amy&exact=1");
     });
 
-    it("offers a player without sanma games no switch to it and links to all their games", async () => {
+    it("keeps an asked-for sanma card for a player without sanma games and links to no games", async () => {
+        window.history.replaceState(null, "", "?type=sanma_hanchan");
         const host = await mountedPlayerPage(
             "amy",
             Response.json({ categories: [HANCHAN], is_bot: false, username: "amy" }),
         );
 
-        expect(host.querySelectorAll(".stats-game-types button:not([disabled])")).toHaveLength(1);
-        expect(gamesLink(host)).toBe("/games?scope=all&player=amy&exact=1");
+        expect(placeRates(host)).toEqual([]);
+        expect(gamesLink(host)).toBeUndefined();
+        clickMode(host, "4 players");
+        expect(placeRates(host)).toHaveLength(4);
     });
 
     it("opens on sanma for a player who finished no hanchan and keeps a chosen hanchan in the address", async () => {
@@ -286,7 +289,7 @@ describe("mountPlayerStatsView", () => {
         const host = await mountedPlayerPage("san", Response.json(card));
 
         expect(placeRates(host)).toHaveLength(3);
-        clickGameType(host, "Hanchan");
+        clickMode(host, "4 players");
         const reloaded = await mountedPlayerPage("san", Response.json(card));
         expect(window.location.search).toBe("?type=hanchan");
         expect(placeRates(reloaded)).toEqual([]);
@@ -361,12 +364,23 @@ describe("mountPlayersListView", () => {
     it("lists only the chosen game type's players, in its URL and their links too", async () => {
         const host = await mountedList("/stats/players");
 
-        clickGameType(host, "Sanma");
+        clickMode(host, "3 players");
 
         expect(playerNames(host)).toEqual(["san"]);
         expect(window.location.search).toBe("?type=sanma_hanchan");
         expect(host.querySelector(".stats-players-name a")?.getAttribute("href")).toBe(
             "/stats/players/san?type=sanma_hanchan",
+        );
+    });
+
+    it("sorts three-player lists by games when the asked-for sort is one they do not show", async () => {
+        const host = await mountedList("/stats/players?sort=topTwoRate");
+
+        clickMode(host, "3 players");
+
+        expect(window.location.search).toBe("?type=sanma_hanchan");
+        expect(host.querySelector('[aria-sort="descending"]')?.textContent?.trim()).toBe(
+            t("stats.players.column.games"),
         );
     });
 

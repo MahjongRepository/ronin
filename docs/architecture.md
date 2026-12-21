@@ -266,15 +266,15 @@ What the rest of the system depends on:
   are seated at once or 30 s pass. A lobby restart forgets the records, and Confirm then goes to the lobby.
 
 The seat, ready, ownership, kick and seat-hold mechanics are in `backend/lobby/internal/seating`; the
-lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with the room page. The home page's "Play with
-3 bots" tiles open no room (Bot games).
+lobby's `AGENTS.md` (Rooms) holds the decisions and the close-code contract with the room page. The home page's bot
+choices open no room (Bot games).
 
 ## Bot games
 
-`POST /api/lobby/bot-games` starts a game of the user and three bots in one request and answers the user's handoff,
-the fields of `game_starting`; the lobby page goes straight from its tile to the game page. The body is either
-`{level}`, three standby bots of the level with no table settings sent, or `{table, bots, tsumogiri}`, the complete
-table settings and picks that add up to three. A mix of the two is refused as `invalid_body`. The user is placed
+`POST /api/lobby/bot-games` starts a game of the user and bots in every other seat in one request and answers the user's handoff,
+the fields of `game_starting`; the lobby page goes straight from its home page to the game page. The body is either
+`{level}`, standby bots of the level with no table settings sent, or `{table, bots, tsumogiri}`, the complete
+table settings and picks that add up to the other seats. Either takes the room's optional `mode`. A mix of the two is refused as `invalid_body`. The user is placed
 by the same occupancy rules as a room join and claimed until the start settles. A user who already plays
 gets their live game's handoff instead, and any other refusal is a JSON error that starts nothing. The game is
 never remembered for a follow room.

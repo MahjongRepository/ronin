@@ -379,7 +379,7 @@ def play_guest_to_game(page: Page, clock: Clock) -> None:
     clock.mark("guest click")
     guest.click()
 
-    create = page.locator(f".lobby-actions:not([inert]) .lobby-create-btn{LIVE}")
+    create = page.locator(f".lobby-actions:not([inert]) [data-mode=hanchan] .lobby-create-btn{LIVE}")
     create.wait_for(state="visible")
     clock.mark("lobby live")
     page.wait_for_timeout(700)

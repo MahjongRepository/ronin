@@ -6,10 +6,11 @@ import { FakeWebSocket, settled } from "@/__tests__/test-helpers";
 import { mountLobbyView } from "@/lobby";
 import * as lobbyFeed from "@/lobby/lobby-feed";
 import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
+import { type ModeBotCounts } from "@/lobby/state";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
 
-type ShowGames = (games: [], bots: { hard: number; medium: number }) => void;
+type ShowGames = (games: [], bots: ModeBotCounts) => void;
 
 let showGames: ShowGames | null = null;
 
@@ -89,7 +90,10 @@ beforeEach(async () => {
     document.body.append(nav, host);
     mounted = mountLobby();
     await vi.waitFor(() => expect(showGames).not.toBeNull());
-    showGames?.([], { hard: 0, medium: 3 });
+    showGames?.([], {
+        hanchan: { hard: 0, medium: 3 },
+        sanma_hanchan: { hard: 0, medium: 2 },
+    });
 });
 
 afterEach(() => {
@@ -133,6 +137,18 @@ describe("the bot shortcut", () => {
         expect(host.querySelector("#page-loader")).toBeNull();
         expect(tile()).not.toBeNull();
         expect(nav.inert).toBe(false);
+    });
+
+    it.each([
+        { body: { level: "medium" }, mode: "hanchan" },
+        { body: { level: "medium", mode: "sanma" }, mode: "sanma_hanchan" },
+    ])("asks for the bots of the pressed tile's mode ($mode)", ({ body, mode }) => {
+        host.querySelector<HTMLButtonElement>(
+            `[data-mode="${mode}"] .lobby-bots-btn[data-level="medium"]`,
+        )?.click();
+
+        const request = vi.mocked(fetch).mock.lastCall?.[1];
+        expect(JSON.parse(String(request?.body))).toEqual(body);
     });
 
     it("starts the last table again with its settings and bots", () => {

@@ -10,7 +10,6 @@ import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { playersListHref } from "@/stats/list-address";
 import {
-    PLAYER_FIGURES,
     type PlayerColumn,
     type PlayerFigure,
     type PlayerRow,
@@ -19,16 +18,16 @@ import {
     type PlayersListState,
     type PlayersPage,
     type PlayersSort,
-    type StatsCategory,
     type StatsFigures,
     type YakuCount,
     categoryOfMode,
     isOwnCard,
-    offeredModes,
+    playerFigures,
     playerStatsPath,
     playersListPage,
     shownMode,
     statsFigures,
+    topTwoLeavesSeveralPlaces,
 } from "@/stats/state";
 
 export interface PlayersListActions {
@@ -46,7 +45,6 @@ export interface StatsLandingState {
 type StatsSection = "all" | "mine";
 
 interface ModeChoice {
-    readonly modes: readonly GameMode[];
     readonly select: (mode: GameMode) => void;
     readonly shown: GameMode;
 }
@@ -215,15 +213,19 @@ function rateRow(label: MessageKey, value: string): TemplateResult {
     </div>`;
 }
 
-function rankingBlock(figures: StatsFigures, seatCount: number): TemplateResult {
+function rankingBlock(figures: StatsFigures, mode: GameMode): TemplateResult {
     return html`<section class="stats-block">
         <h4>${t("stats.ranking.title")}</h4>
         <dl class="stats-bars">
-            ${PLACE_LABELS.slice(0, seatCount).map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
+            ${PLACE_LABELS.slice(0, mode.seatCount).map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
         </dl>
-        <dl class="stats-rows stats-ranking-total">
-            ${rateRow("stats.top_two_rate", percentText(figures.topTwoRate))}
-        </dl>
+        ${
+            topTwoLeavesSeveralPlaces(mode)
+                ? html`<dl class="stats-rows stats-ranking-total">
+                      ${rateRow("stats.top_two_rate", percentText(figures.topTwoRate))}
+                  </dl>`
+                : nothing
+        }
     </section>`;
 }
 
@@ -368,47 +370,46 @@ function modeButton(mode: GameMode, { select, shown }: ModeChoice): TemplateResu
             select(mode);
         }}
     >
-        ${t(mode.labelKey)}
+        ${t(mode.playersKey)}
     </button>`;
 }
 
-function gameTypeSwitch(
-    choice: ModeChoice,
-    comingSoon: TemplateResult | typeof nothing = nothing,
-): TemplateResult {
-    return html`<div class="stats-game-types" role="group" aria-label=${t("stats.game_type.label")}>
-        ${choice.modes.map((mode) => modeButton(mode, choice))} ${comingSoon}
+function modeSwitch(choice: ModeChoice): TemplateResult {
+    return html`<div class="stats-modes" role="group" aria-label=${t("stats.mode.label")}>
+        ${GAME_MODES.map((mode) => modeButton(mode, choice))}
     </div>`;
 }
 
-function cardSwitch(choice: ModeChoice): TemplateResult {
-    return gameTypeSwitch(
-        choice,
-        html`<button type="button" disabled>
-            ${t("game_type.tonpusen")}
-            <span class="stats-soon">${t("stats.game_type.soon")}</span>
-        </button>`,
-    );
+function cardTools(username: string, games: number, choice: ModeChoice): TemplateResult {
+    return html`<div class="stats-tools">
+        ${modeSwitch(choice)}
+        <small class="lobby-table-count">${t("stats.games_count", { count: games })}</small>
+        ${
+            games === 0
+                ? nothing
+                : html`<a class="stats-player-games" href=${playerGamesUrl(username, choice.shown.gameType)}
+                      >${t("stats.player.games")}</a
+                  >`
+        }
+    </div>`;
 }
 
-function categoryTemplate(category: StatsCategory, choice: ModeChoice): TemplateResult {
-    const figures = statsFigures(category);
-    return html`<section class="lobby-section stats-category">
-        <div class="lobby-section-header stats-category-header">
-            ${cardSwitch(choice)}
-            <small class="lobby-table-count">${t("stats.games_count", { count: figures.games })}</small>
-        </div>
+function categoryTemplate(
+    figures: StatsFigures,
+    yaku: readonly YakuCount[],
+    choice: ModeChoice,
+): TemplateResult {
+    return html`
         <section class="stats-group">
-            <div class="stats-overview">${rankingBlock(figures, choice.shown.seatCount)} ${winsBlock(figures)}</div>
+            <div class="stats-overview">${rankingBlock(figures, choice.shown)} ${winsBlock(figures)}</div>
             ${detailsBlock(overviewDetails(figures), true)}
         </section>
         ${groupSection("stats.section.riichi", detailsBlock(riichiDetails(figures)))}
         ${groupSection("stats.section.calls", detailsBlock(callsDetails(figures)))}
         ${groupSection(
             "stats.section.value",
-            html`${detailsBlock(valueDetails(figures))} ${yakuBlock(category.yaku)}`,
-        )}
-    </section>`;
+            html`${detailsBlock(valueDetails(figures))} ${yakuBlock(yaku)}`,
+        )}`;
 }
 
 function guestTemplate(): TemplateResult {
@@ -465,7 +466,7 @@ function playerRowTemplate(row: PlayerRow, place: number, state: PlayersListStat
         <th scope="row" class="stats-players-name">
             <a href=${playerStatsPath(row.username, state.mode)}>${row.username}</a>
         </th>
-        ${PLAYER_FIGURES.map(
+        ${playerFigures(state.mode).map(
             (figure) =>
                 html`<td class="stats-value">${PLAYER_FIGURE_COLUMNS[figure].text(row.figures)}</td>`,
         )}
@@ -484,7 +485,7 @@ function playersTable(
                 <tr>
                     <th scope="col" class="stats-players-rank">${t("stats.players.rank")}</th>
                     ${sortHeader({ column: "username", label: "stats.players.column.username" }, sort, onSort)}
-                    ${PLAYER_FIGURES.map((figure) =>
+                    ${playerFigures(state.mode).map((figure) =>
                         sortHeader(
                             { column: figure, ...PLAYER_FIGURE_COLUMNS[figure] },
                             sort,
@@ -546,9 +547,9 @@ function botsSwitch(state: PlayersListState, toggleBots: () => void): TemplateRe
 }
 
 function playersTools(state: PlayersListState, actions: PlayersListActions): TemplateResult {
-    const choice = { modes: GAME_MODES, select: actions.selectMode, shown: state.mode };
-    return html`<div class="stats-players-tools">
-        ${gameTypeSwitch(choice)} ${botsSwitch(state, actions.toggleBots)}
+    const choice = { select: actions.selectMode, shown: state.mode };
+    return html`<div class="stats-tools">
+        ${modeSwitch(choice)} ${botsSwitch(state, actions.toggleBots)}
     </div>`;
 }
 
@@ -569,6 +570,7 @@ function playersTemplate(state: PlayersListState, actions: PlayersListActions): 
                 : html`${playersTable(page, state, actions.sortPlayers)}
                   ${pagerTemplate(page, actions.turnPlayersPage)}`
         }
+        <p class="stats-footnote">${t("stats.players.footnote")}</p>
     </section>`;
 }
 
@@ -606,30 +608,24 @@ export function renderPlayersList(
     renderStatsPage(host, t("stats.tab.all"), playersListTemplate(state, actions));
 }
 
-function emptyCategoryTemplate(empty: TemplateResult, choice: ModeChoice): TemplateResult {
-    if (choice.modes.length === 1) {
-        return empty;
-    }
-    return html`<section class="lobby-section stats-category">
-        <div class="lobby-section-header stats-category-header">${cardSwitch(choice)}</div>
-        ${empty}
-    </section>`;
-}
-
 function cardTemplate(card: PlayerStatsCard, choice: ModeChoice, own: boolean): TemplateResult {
     const texts = CARD_TEXTS[choice.shown.gameType];
     const category = categoryOfMode(card, choice.shown);
     if (category === undefined) {
-        const empty = own
-            ? emptyTemplate(texts.ownEmpty)
-            : html`<p class="lobby-muted">${t(texts.empty)}</p>`;
-        return emptyCategoryTemplate(empty, choice);
+        return html`<section class="lobby-section stats-category">
+            ${cardTools(card.username, 0, choice)}
+            ${own ? emptyTemplate(texts.ownEmpty) : html`<p class="lobby-muted">${t(texts.empty)}</p>`}
+        </section>`;
     }
-    return html`${categoryTemplate(category, choice)}
+    const figures = statsFigures(category);
+    return html`<section class="lobby-section stats-category">
+            ${cardTools(card.username, figures.games, choice)}
+            ${categoryTemplate(figures, category.yaku, choice)}
+        </section>
         <p class="stats-footnote">${t(own ? texts.ownFootnote : texts.footnote)}</p>`;
 }
 
-function playerGamesUrl(username: string, gameType: HistoryGameType | null): string {
+function playerGamesUrl(username: string, gameType: HistoryGameType): string {
     return historyUrl({
         gameType,
         player: username,
@@ -639,15 +635,10 @@ function playerGamesUrl(username: string, gameType: HistoryGameType | null): str
     });
 }
 
-function playerHeader(
-    username: string,
-    isBot: boolean,
-    gameType: HistoryGameType | null = null,
-): TemplateResult {
+function playerHeader(username: string, isBot: boolean): TemplateResult {
     return html`<div class="lobby-section-header stats-player-header">
         <h2>${username}</h2>
         ${isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
-        <a class="stats-player-games" href=${playerGamesUrl(username, gameType)}>${t("stats.player.games")}</a>
     </div>`;
 }
 
@@ -670,7 +661,7 @@ function statsLoadingTemplate(username: string | null): TemplateResult {
                           </div>`
                         : nothing
                 }
-                <div class="lobby-section-header stats-category-header">
+                <div class="stats-tools">
                     <span class="list-loading-bar stats-loading-switch"></span>
                 </div>
                 <div class="stats-overview">
@@ -695,11 +686,9 @@ function playerStatsTemplate(
     if (card === null) {
         return statsLoadingTemplate(username);
     }
-    const modes = offeredModes(card);
-    const shown = shownMode(card, modes, state.chosenMode);
-    const gameType = modes.length === 1 ? null : shown.gameType;
-    return html`${playerHeader(card.username, card.isBot, gameType)}
-    ${cardTemplate(card, { modes, select, shown }, isOwnCard(state))}`;
+    const shown = shownMode(card, state.chosenMode);
+    return html`${playerHeader(card.username, card.isBot)}
+    ${cardTemplate(card, { select, shown }, isOwnCard(state))}`;
 }
 
 function playerPageTemplate(

@@ -14,34 +14,40 @@ import (
 
 const startTimeoutWithinShutdownDrain = 10 * time.Second
 
-var botGameOpponents = gameserver.FourPlayer.SeatCount() - 1
+type botGame struct {
+	mode  gameserver.Mode
+	picks botPicks
+	table *tableSettings
+}
 
 type botGameRequest struct {
+	Mode      gameserver.Mode  `json:"mode"`
 	Level     *BotLevel        `json:"level"`
 	Table     *tableChange     `json:"table"`
 	Bots      map[BotLevel]int `json:"bots"`
 	Tsumogiri *int             `json:"tsumogiri"`
 }
 
-func parseBotGameRequest(raw []byte) (botPicks, *tableSettings, bool) {
+func parseBotGameRequest(raw []byte) (botGame, bool) {
 	var req botGameRequest
 	if json.Unmarshal(raw, &req) != nil {
-		return botPicks{}, nil, false
+		return botGame{}, false
 	}
 
+	opponents := req.Mode.SeatCount() - 1
 	if req.Level != nil {
 		isMixed := req.Table != nil || req.Bots != nil || req.Tsumogiri != nil
-		picks := botPicks{Bots: map[BotLevel]int{*req.Level: botGameOpponents}}
-		return picks, nil, !isMixed && picks.fitTheOpenSeats()
+		picks := botPicks{Bots: map[BotLevel]int{*req.Level: opponents}}
+		return botGame{mode: req.Mode, picks: picks}, !isMixed && picks.fills(opponents)
 	}
 
 	if req.Table == nil || !req.Table.isComplete() || !req.Table.isValid() || req.Bots == nil || req.Tsumogiri == nil {
-		return botPicks{}, nil, false
+		return botGame{}, false
 	}
 
 	picks := botPicks{Bots: req.Bots, Tsumogiri: *req.Tsumogiri}
 	table := req.Table.mergedOnto(standardTable)
-	return picks, &table, picks.fitTheOpenSeats() && picks.seatCount() == botGameOpponents
+	return botGame{mode: req.Mode, picks: picks, table: &table}, picks.fills(opponents)
 }
 
 func (s *Seating) createBotGame(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -50,7 +56,7 @@ func (s *Seating) createBotGame(w http.ResponseWriter, r *http.Request, p *accou
 		return
 	}
 
-	picks, table, ok := parseBotGameRequest(raw)
+	game, ok := parseBotGameRequest(raw)
 	if !ok {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return
@@ -68,10 +74,10 @@ func (s *Seating) createBotGame(w http.ResponseWriter, r *http.Request, p *accou
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), startTimeoutWithinShutdownDrain)
 	defer cancel()
 
-	handoff, refusal := s.startBotGame(ctx, p, picks, table)
+	handoff, refusal := s.startBotGame(ctx, p, game)
 	if refusal != "" {
-		s.log.Info("bot game refused", "username", p.Username, "bots", picks.Bots, "tsumogiri", picks.Tsumogiri,
-			"reason", refusal)
+		s.log.Info("bot game refused", "username", p.Username, "mode", game.mode, "bots", game.picks.Bots,
+			"tsumogiri", game.picks.Tsumogiri, "reason", refusal)
 		web.NoStoreJSON(w, botGameRefusalStatus(refusal), web.ErrorAnswer{Error: refusal})
 		return
 	}
@@ -80,7 +86,7 @@ func (s *Seating) createBotGame(w http.ResponseWriter, r *http.Request, p *accou
 }
 
 func (s *Seating) startBotGame(
-	ctx context.Context, p *account.Principal, picks botPicks, table *tableSettings,
+	ctx context.Context, p *account.Principal, game botGame,
 ) (gameserver.Handoff, string) {
 	var bots []*socket.Conn
 	refusal := s.admit(ctx, p.UserID, func() string {
@@ -88,8 +94,8 @@ func (s *Seating) startBotGame(
 			return conflict
 		}
 
-		bots = s.claimBotsLocked(gameserver.FourPlayer, picks.Bots)
-		if len(bots) < picks.botCount() {
+		bots = s.claimBotsLocked(game.mode, game.picks.Bots)
+		if len(bots) < game.picks.botCount() {
 			return botsUnavailable
 		}
 
@@ -115,7 +121,7 @@ func (s *Seating) startBotGame(
 		players = append(players, bot.Principal)
 	}
 
-	_, handoffs, err := s.createGame(ctx, players, StartOptions{Mode: gameserver.FourPlayer, NumAIPlayers: picks.Tsumogiri, table: table})
+	_, handoffs, err := s.createGame(ctx, players, StartOptions{Mode: game.mode, NumAIPlayers: game.picks.Tsumogiri, table: game.table})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
 	}

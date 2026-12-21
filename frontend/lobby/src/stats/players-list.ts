@@ -12,6 +12,7 @@ import {
     parsePlayers,
     playersListAddress,
     playersListPage,
+    playersSortInMode,
 } from "@/stats/state";
 import { type PlayersListActions, renderPlayersList } from "@/stats/ui";
 
@@ -53,6 +54,7 @@ function listActions(state: PlayersListState, render: () => void): PlayersListAc
         selectMode: (mode: GameMode) => {
             changeList(() => {
                 state.mode = mode;
+                state.playersSort = playersSortInMode(state.playersSort, mode);
                 state.playersPage = 0;
             });
         },

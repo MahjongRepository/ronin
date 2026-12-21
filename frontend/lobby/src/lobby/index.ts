@@ -114,7 +114,8 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
                 void startBotGame(state, context, state.lastTable);
             }
         },
-        playWithBots: (level: BotLevel) => void startBotGame(state, context, { level }),
+        playWithBots: (mode: GameMode, level: BotLevel) =>
+            void startBotGame(state, context, { level, mode: mode.roomMode }),
         reloadAccount: () => void loadAccount(state, context),
         removeLastTable: () => {
             lastTableStore.save(null);

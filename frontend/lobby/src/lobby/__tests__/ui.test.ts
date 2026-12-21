@@ -71,7 +71,7 @@ describe("renderLobby", () => {
         host.querySelector<HTMLButtonElement>(".lobby-return-btn")?.click();
 
         expect(returnToGame).toHaveBeenCalledOnce();
-        expect(host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.disabled).toBe(true);
+        expect(host.querySelector(".lobby-create-btn")).toBeNull();
         expect(host.querySelector(".lobby-bots-btn")).toBeNull();
         expect(host.querySelector(".lobby-room-row .lobby-join-btn")).toBeNull();
         expect(host.querySelector(".lobby-seated-hint")).toBeNull();
@@ -93,10 +93,13 @@ describe("renderLobby", () => {
         },
     );
 
-    it("offers each bot level's shortcut with its idle count, only once three of that level are free", () => {
+    it("offers each mode's bots with their own idle count, only once enough of that mode and level are free", () => {
         const playWithBots = vi.fn();
         const state = lobbyStateOf(ACCOUNT);
-        state.botsAvailable = { hard: 3, medium: 2 };
+        state.botsAvailable = {
+            hanchan: { hard: 3, medium: 2 },
+            sanma_hanchan: { hard: 1, medium: 2 },
+        };
         const host = document.createElement("main");
         document.body.append(host);
         renderLobby(host, state, { ...NO_ACTIONS, playWithBots });
@@ -108,14 +111,20 @@ describe("renderLobby", () => {
 
         expect(
             tiles.map((tile) => [
-                tile.querySelector(".lobby-action-hint")?.textContent,
+                tile.closest(".lobby-choice")?.querySelector(".lobby-label-part:last-child")
+                    ?.textContent,
                 tile.disabled,
             ]),
         ).toEqual([
-            ["2 bots free", true],
-            ["3 bots free", false],
+            ["2 free", true],
+            ["3 free", false],
+            ["2 free", false],
+            ["1 free", true],
         ]);
-        expect(playWithBots).toHaveBeenCalledExactlyOnceWith("hard");
+        expect(playWithBots.mock.calls).toEqual([
+            [FOUR_PLAYER, "hard"],
+            [SANMA, "medium"],
+        ]);
     });
 
     it("offers no Join on a sanma table once its three seats are taken", () => {
@@ -148,7 +157,9 @@ describe("renderLobby", () => {
             ),
         ).toEqual(["Live", undefined]);
         expect(
-            [...host.querySelectorAll(".lobby-room-label-part")].map((part) => part.textContent),
+            [...host.querySelectorAll(".lobby-room-label .lobby-label-part")].map(
+                (part) => part.textContent,
+            ),
         ).toEqual(["600+0s", "Live", "Hints off"]);
     });
 

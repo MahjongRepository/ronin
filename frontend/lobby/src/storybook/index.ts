@@ -89,11 +89,11 @@ function storybookTemplate(): TemplateResult {
         <section class="lobby-section storybook-section">
             <div class="lobby-section-header">
                 <h2>Lobby actions</h2>
-                <small class="lobby-table-count">.lobby-action-tile</small>
+                <small class="lobby-table-count">.lobby-return-btn, .lobby-choices</small>
             </div>
             <div class="lobby-actions">
-                <button type="button" class="lobby-action-tile lobby-action-tile--primary lobby-return-btn">
-                    <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <button type="button" class="lobby-return-btn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M8 5l11 7-11 7z" stroke-linejoin="round"/>
                     </svg>
                     <span class="lobby-action-text">
@@ -101,34 +101,35 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-action-hint">Continue playing in this tab</span>
                     </span>
                 </button>
-                <div class="lobby-action-form">
-                    <button type="button" class="lobby-action-tile">
-                        <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14"/>
-                        </svg>
-                        <span class="lobby-action-text">
-                            <span class="lobby-action-label">Custom table</span>
-                            <span class="lobby-action-hint">Set it up your way</span>
-                        </span>
-                    </button>
+            </div>
+            <div class="lobby-choices">
+                <div class="lobby-choice">
+                    <span class="lobby-action-text">
+                        <span class="lobby-action-label">Medium bots</span>
+                        <span class="lobby-action-hint">3 free</span>
+                    </span>
+                    <button type="button" class="lobby-choice-btn">Play</button>
                 </div>
-                <div class="lobby-action-form">
-                    <button type="button" class="lobby-action-tile">
-                        <svg class="lobby-action-icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14"/>
-                        </svg>
-                        <span class="lobby-action-text">
-                            <span class="lobby-action-label">Sanma table</span>
-                            <span class="lobby-action-hint">For three players</span>
-                        </span>
-                    </button>
+                <div class="lobby-choice">
+                    <span class="lobby-action-text">
+                        <span class="lobby-action-label">Hard bots</span>
+                        <span class="lobby-action-hint">1 free</span>
+                    </span>
+                    <button type="button" class="lobby-choice-btn" disabled>Play</button>
+                </div>
+                <div class="lobby-choice">
+                    <span class="lobby-action-text">
+                        <span class="lobby-action-label">Custom table</span>
+                        <span class="lobby-action-hint">Set it up your way</span>
+                    </span>
+                    <button type="button" class="secondary lobby-choice-btn">Create</button>
                 </div>
             </div>
             <div class="last-table">
                 <h3 class="last-table-title">Last table</h3>
                 <p class="last-table-about">
                     <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
-                    <span class="lobby-room-label"><span class="lobby-room-label-part">Hanchan</span><span class="lobby-room-label-part">600+0s</span><span class="lobby-room-label-part">Hints off</span><span class="lobby-room-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span>
+                    <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">Hanchan</span><span class="lobby-label-part">600+0s</span><span class="lobby-label-part">Hints off</span><span class="lobby-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span></span>
                 </p>
                 <button type="button" class="secondary last-table-btn">Play again</button>
                 <button type="button" class="last-table-remove" aria-label="Remove last table">
@@ -146,7 +147,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Jade Torii</span></span>
-                        <span class="lobby-room-label"><span class="lobby-room-label-part">10+20s</span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
@@ -154,7 +155,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Misty Onsen</span></span>
-                        <span class="lobby-room-label"><span class="lobby-room-label-part">600+0s</span><span class="lobby-room-label-part">Live</span><span class="lobby-room-label-part">Hints off</span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">600+0s</span><span class="lobby-label-part">Live</span><span class="lobby-label-part">Hints off</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="a_very_long_username_for_tests">a_very_long_username_for_tests</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
@@ -162,7 +163,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row lobby-room-row--mine">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Crimson Origami</span></span>
-                        <span class="lobby-room-label"><span class="lobby-room-label-part">3+5s</span><span class="lobby-room-label-part">Live</span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">3+5s</span><span class="lobby-label-part">Live</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name" title="dev3">dev3</span></span>
                     <a href="#" class="lobby-link-btn lobby-join-btn">Back to your table</a>
@@ -170,7 +171,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Silver Koi</span></span>
-                        <span class="lobby-room-label"><span class="lobby-room-label-part">10+20s</span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name" title="dev3">dev3</span><span class="seat-name" title="dev4">dev4</span></span>
                     <span class="lobby-join-btn lobby-full-badge">Full</span>
@@ -178,7 +179,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Amber Crane</span><span class="mode-badge">Sanma</span></span>
-                        <span class="lobby-room-label"><span class="lobby-room-label-part">10+20s</span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>

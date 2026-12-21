@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type CurrentGame } from "@/current-games";
 import { watchLobbyFeed } from "@/lobby/lobby-feed";
-import { type LobbyRooms } from "@/lobby/state";
+import { type LobbyRooms, type ModeBotCounts } from "@/lobby/state";
 import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
-import { type BotCounts } from "@/room/state";
 import { STANDARD_TABLE } from "@/room/table-settings";
 
 class FakeWebSocket extends EventTarget {
@@ -50,7 +49,7 @@ function roomsMessage(myRoom: string | null, ...roomIds: string[]): Record<strin
 }
 
 interface Watching {
-    readonly bots: BotCounts[];
+    readonly bots: ModeBotCounts[];
     readonly maintenance: boolean[];
     readonly playing: (boolean | null)[];
     readonly rooms: LobbyRooms[];
@@ -64,7 +63,7 @@ function startWatching(): Watching {
     vi.useFakeTimers();
     vi.stubGlobal("WebSocket", FakeWebSocket);
     const shown: string[][] = [];
-    const bots: BotCounts[] = [];
+    const bots: ModeBotCounts[] = [];
     const rooms: LobbyRooms[] = [];
     const playing: (boolean | null)[] = [];
     const maintenance: boolean[] = [];
@@ -72,7 +71,7 @@ function startWatching(): Watching {
     const { retry, stop } = watchLobbyFeed("ws://test/ws/lobby", {
         showGames: (
             games: CurrentGame[],
-            botsAvailable: BotCounts,
+            botsAvailable: ModeBotCounts,
             plays: boolean | null,
             inMaintenance: boolean,
         ) => {
@@ -118,7 +117,7 @@ describe("watchLobbyFeed", () => {
         expect(FakeWebSocket.instances).toHaveLength(2);
     });
 
-    it("reads the idle bots per level, whether the user plays and whether maintenance is on beside the games, a malformed count as none, a malformed playing as unknown and a malformed flag as off", () => {
+    it("reads the idle bots per mode and level, whether the user plays and whether maintenance is on beside the games, a malformed count as none, a malformed playing as unknown and a malformed flag as off", () => {
         const { bots, maintenance, playing, stop } = startWatching();
         const [ws] = FakeWebSocket.instances;
         ws.dispatchEvent(new Event("open"));
@@ -128,6 +127,7 @@ describe("watchLobbyFeed", () => {
             bots_available: { hard: 4, medium: 3 },
             maintenance_mode: true,
             playing: true,
+            sanma_bots_available: { hard: 1, medium: 2 },
         });
         ws.receive({
             ...gamesMessage("g1"),
@@ -138,10 +138,11 @@ describe("watchLobbyFeed", () => {
         ws.receive(gamesMessage("g1"));
         stop();
 
+        const none = { hard: 0, medium: 0 };
         expect(bots).toEqual([
-            { hard: 4, medium: 3 },
-            { hard: 0, medium: 0 },
-            { hard: 0, medium: 0 },
+            { hanchan: { hard: 4, medium: 3 }, sanma_hanchan: { hard: 1, medium: 2 } },
+            { hanchan: none, sanma_hanchan: none },
+            { hanchan: none, sanma_hanchan: none },
         ]);
         expect(playing).toEqual([true, null, null]);
         expect(maintenance).toEqual([true, false, false]);

@@ -107,7 +107,7 @@ export interface StatsPlayer {
     readonly username: string;
 }
 
-export const PLAYER_FIGURES = [
+const PLAYER_FIGURES = [
     "games",
     "avgPlace",
     "topTwoRate",
@@ -121,6 +121,16 @@ export const PLAYER_FIGURES = [
 export type PlayerFigure = (typeof PLAYER_FIGURES)[number];
 
 export type PlayerColumn = "username" | PlayerFigure;
+
+export function topTwoLeavesSeveralPlaces(mode: GameMode): boolean {
+    return mode.seatCount - 2 > 1;
+}
+
+export function playerFigures(mode: GameMode): readonly PlayerFigure[] {
+    return topTwoLeavesSeveralPlaces(mode)
+        ? PLAYER_FIGURES
+        : PLAYER_FIGURES.filter((figure) => figure !== "topTwoRate");
+}
 
 export interface PlayersSort {
     readonly column: PlayerColumn;
@@ -170,6 +180,13 @@ function isPlayerColumn(value: string | null): value is PlayerColumn {
     return value === "username" || PLAYER_FIGURES.some((figure) => figure === value);
 }
 
+export function playersSortInMode(sort: PlayersSort, mode: GameMode): PlayersSort {
+    const { column } = sort;
+    return column === "username" || playerFigures(mode).includes(column)
+        ? sort
+        : DEFAULT_PLAYERS_SORT;
+}
+
 function playersSortParam(params: URLSearchParams): PlayersSort {
     const column = params.get("sort");
     if (!isPlayerColumn(column)) {
@@ -199,10 +216,11 @@ export function gameModeParam(params: URLSearchParams): GameMode | null {
 }
 
 function playersListParams(params: URLSearchParams): PlayersListParams {
+    const mode = gameModeParam(params) ?? FOUR_PLAYER;
     return {
-        mode: gameModeParam(params) ?? FOUR_PLAYER,
+        mode,
         playersPage: playersPageParam(params),
-        playersSort: playersSortParam(params),
+        playersSort: playersSortInMode(playersSortParam(params), mode),
         showBots: params.get("bots") === "1",
     };
 }
@@ -557,22 +575,12 @@ export function categoryOfMode(card: PlayerStatsCard, mode: GameMode): StatsCate
     return card.categories.find((category) => category.gameType === mode.gameType);
 }
 
-export function offeredModes(card: PlayerStatsCard): readonly GameMode[] {
-    return GAME_MODES.filter(
-        (mode) => mode === FOUR_PLAYER || categoryOfMode(card, mode) !== undefined,
-    );
-}
-
 export function openingMode(card: PlayerStatsCard): GameMode {
     return GAME_MODES.find((mode) => categoryOfMode(card, mode) !== undefined) ?? FOUR_PLAYER;
 }
 
-export function shownMode(
-    card: PlayerStatsCard,
-    modes: readonly GameMode[],
-    chosen: GameMode | null,
-): GameMode {
-    return modes.find((mode) => mode === chosen) ?? openingMode(card);
+export function shownMode(card: PlayerStatsCard, chosen: GameMode | null): GameMode {
+    return chosen ?? openingMode(card);
 }
 
 export function isOwnCard(state: PlayerStatsState): boolean {

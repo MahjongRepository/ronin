@@ -6,24 +6,30 @@ export type BotLevel = (typeof BOT_LEVELS)[number];
 
 interface GameModeShape {
     readonly badgeKey: MessageKey | null;
+    readonly botCountsKey: string;
     readonly gameType: string;
     readonly labelKey: MessageKey;
+    readonly playersKey: MessageKey;
     readonly roomMode: string | undefined;
     readonly seatCount: number;
 }
 
 export const FOUR_PLAYER = {
     badgeKey: null,
+    botCountsKey: "bots_available",
     gameType: "hanchan",
     labelKey: "game_type.hanchan",
+    playersKey: "game_mode.four_players",
     roomMode: undefined,
     seatCount: 4,
 } as const satisfies GameModeShape;
 
 export const SANMA = {
     badgeKey: "game_type.sanma_hanchan",
+    botCountsKey: "sanma_bots_available",
     gameType: "sanma_hanchan",
     labelKey: "game_type.sanma_hanchan",
+    playersKey: "game_mode.three_players",
     roomMode: "sanma",
     seatCount: 3,
 } as const satisfies GameModeShape;
