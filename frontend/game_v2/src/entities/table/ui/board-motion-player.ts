@@ -18,6 +18,7 @@ import {
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
 import { TileRevealPlayer } from "./tile-reveal-player";
+import { WallCountHold, wallFigure } from "./wall-count-hold";
 
 interface Flight {
     readonly fromPose: TilePose;
@@ -144,6 +145,7 @@ export class BoardMotionPlayer {
     private readonly board: HTMLElement;
     private layer: HTMLElement | null = null;
     private readonly hold = new TileHoldPlayer();
+    private readonly wallCount = new WallCountHold();
     private readonly reflow = new TileReflowPlayer();
     private readonly reveal = new TileRevealPlayer();
     private readonly sprites = new Set<RunningSprite>();
@@ -159,6 +161,7 @@ export class BoardMotionPlayer {
         plan: readonly TileMotion[],
         before: readonly TileSnapshot[],
         after: readonly TileSnapshot[],
+        wallShown: HTMLElement | null = null,
     ): void {
         const box = this.board.getBoundingClientRect();
         if (box.width === 0 || box.height === 0) {
@@ -167,10 +170,14 @@ export class BoardMotionPlayer {
         }
         const scene = { ...this.sceneOf(plan, before, after), box };
         this.hold.cancel();
+        this.wallCount.cancel();
         this.reconcile(scene.after, plan);
         this.reflow.reconcile(scene.after, plan);
         this.reveal.reconcile(scene.after, plan);
-        this.playPlan(plan, scene);
+        const drawShowsIn = this.playPlan(plan, scene);
+        if (wallShown !== null) {
+            this.wallCount.play(wallFigure(this.board), wallShown, drawShowsIn);
+        }
     }
 
     laySticks(positions: readonly SeatPosition[]): void {
@@ -211,7 +218,8 @@ export class BoardMotionPlayer {
         };
     }
 
-    private playPlan(plan: readonly TileMotion[], scene: Scene): void {
+    /** Play the plan; returns how long until its held draws show, 0 when none is hidden. */
+    private playPlan(plan: readonly TileMotion[], scene: Scene): number {
         const returnDelay = this.remainingHold(BOARD_MOTION.returnHold);
         for (const motion of plan.filter(({ kind }) => kind !== "hold")) {
             this.playTile(
@@ -219,9 +227,12 @@ export class BoardMotionPlayer {
                 scene,
             );
         }
-        for (const motion of plan.filter(({ kind }) => kind === "hold")) {
-            this.playHold(motion, scene);
-        }
+        return Math.max(
+            0,
+            ...plan
+                .filter(({ kind }) => kind === "hold")
+                .map((motion) => this.playHold(motion, scene)),
+        );
     }
 
     private remainingHold(afterLanding: number): number {
@@ -302,15 +313,16 @@ export class BoardMotionPlayer {
         }
     }
 
-    private playHold(motion: TileMotion, scene: Scene): void {
+    private playHold(motion: TileMotion, scene: Scene): number {
         const target = scene.after.get(motion.target);
         if (target === undefined) {
-            return;
+            return 0;
         }
         const ms = Math.max(motion.delay, this.remainingHold(BOARD_MOTION.drawHold));
         if (ms > 0 || motion.duration > 0) {
             this.hold.play(motion.target, target.element, { cue: motion.duration, ms });
         }
+        return ms;
     }
 
     private playMove(flight: Flight, target: TileSnapshot, scene: Scene): void {
@@ -405,6 +417,7 @@ export class BoardMotionPlayer {
 
     cancel(): void {
         this.hold.cancel();
+        this.wallCount.cancel();
         this.discardLandingAt = null;
         this.reveal.cancel();
         this.reflow.cancel();

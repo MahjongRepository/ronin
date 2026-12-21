@@ -495,7 +495,8 @@ usable beside it.
 Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions:
 
 - A draw appears in its slot without travelling, after the preceding discard has landed; the bottom seat's face-up draw
-  settles into it from just above. A discard travels from hand to river. Calls assemble their meld from the tiles'
+  settles into it from just above. The wall count drops as the draw appears, never with the discard before it, and
+  stays put while a call on that discard is pending. A discard travels from hand to river. Calls assemble their meld from the tiles'
   original places. There is no drawn wall; starting hands and indicators appear at once at each deal, and the dealer's
   opening draw after a short hold, so the dealt tiles are seen alone first. Live play and a watched game show draws
   alike; a replay shows every draw at once, the dealer's opening draw included, since the reader steps onto it.

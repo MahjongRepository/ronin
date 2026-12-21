@@ -274,7 +274,7 @@
     font-weight: 800;
 }
 
-.board-center__count--running-out .board-center__figure {
+.board-center__figure--running-out {
     color: var(--ronin-danger);
     text-decoration: underline solid var(--ronin-danger);
     text-decoration-thickness: max(1px, 0.12em);

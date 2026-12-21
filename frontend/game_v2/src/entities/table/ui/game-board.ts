@@ -374,6 +374,15 @@ function toggleScoreDiffs(event: Event): void {
     centre.toggleAttribute("data-diffs");
 }
 
+/** The counts line's characters, the wall's always two: a held draw keeps its old count showing past the drop to 9. */
+function countsChars({
+    honbaSticks,
+    riichiSticks,
+    tilesRemaining,
+}: BoardDisplayState["center"]): number {
+    return `${String(tilesRemaining).padStart(2, "0")}${honbaSticks}${riichiSticks}`.length;
+}
+
 function CenterInfo(
     { center, nameplates: plates }: BoardDisplayState,
     onView: SeatView | null,
@@ -384,14 +393,14 @@ function CenterInfo(
             ${SEAT_POSITIONS.map((position, index) => CenterSeat(plates[index], position, onView))}
             <div
                 class="board-center__info"
-                style="--counts-chars: ${`${center.tilesRemaining}${center.honbaSticks}${center.riichiSticks}`.length}"
+                style="--counts-chars: ${countsChars(center)}"
             >
                 ${compassDora ? DoraDisplay(center, true) : nothing}
                 <div class="board-center__round">${center.roundDisplay}</div>
                 <div class="board-center__counts">
-                    <span class="board-center__count board-center__count--wall ${center.wallRunningOut ? "board-center__count--running-out" : ""}" title=${t("game.board.wall_title")}
+                    <span class="board-center__count board-center__count--wall" title=${t("game.board.wall_title")}
                         >${WallTileIcon()}<span class="board-center__label">${t("game.board.wall")}</span>
-                        <span class="board-center__figure">${center.tilesRemaining}</span></span
+                        <span class="board-center__figure ${center.wallRunningOut ? "board-center__figure--running-out" : ""}">${center.tilesRemaining}</span></span
                     >
                     <span class="board-center__sticks">
                         <span class="board-center__count" title=${t("game.board.honba")}

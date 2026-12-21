@@ -55,7 +55,37 @@ function measureShiftedIndicator(this: HTMLElement): DOMRect {
     return new DOMRect(this.classList.contains("tile-back") ? 500 : 510, 100, 30, 40);
 }
 
+function shownWallCounts(): string[] {
+    const figures = host.querySelectorAll<HTMLElement>(
+        ".board-center__count--wall .board-center__figure",
+    );
+    return [...figures]
+        .filter((figure) => !figure.hidden)
+        .map((figure) =>
+            figure.classList.contains("board-center__figure--running-out")
+                ? `${figure.textContent} warned`
+                : (figure.textContent ?? ""),
+        );
+}
+
 describe("opponent draw hold", () => {
+    it("keeps the wall count and its warning until the held draw shows", async () => {
+        const view = { view: bottomOnly };
+        const dealt = { ...table(true), tilesRemaining: 11 };
+        await show(drawn(dealt), { mode: "reset", sequence: 0 }, view);
+        await show(discardDraw(dealt), { mode: "step", sequence: 1 }, view);
+        const drew = { ...opponentDrew(discardDraw(dealt)), tilesRemaining: 10 };
+        await show(drew, { mode: "step", sequence: 2 }, view);
+        expect(shownWallCounts()).toEqual(["11"]);
+        const [tileHold, countHold] = animations.slice(-2);
+        expect(targetOf(tileHold)).toBe(heldTile());
+        expect(countHold?.effect?.getTiming().duration).toBe(
+            tileHold?.effect?.getTiming().duration,
+        );
+        countHold?.finish();
+        expect(shownWallCounts()).toEqual(["10 warned"]);
+    });
+
     it("holds a round's opening draw shown after its deal for the deal hold", async () => {
         const dealt = table(true);
         await show(dealt, { mode: "reset", sequence: 0 }, { view: bottomOnly });
