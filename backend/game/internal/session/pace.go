@@ -88,6 +88,10 @@ func (g *game) timedOut(p *participant, kind timeoutKind, token uint64) error {
 	}
 
 	action := disguisedDefault(decision, g.m.cfg.Pick)
+	if win := offeredWin(decision); win.OK {
+		action = win.Value
+	}
+
 	message, counter := logTurnTimeout, &g.m.stats.turnTimeouts
 	if kind == timeoutMeld {
 		message, counter = logMeldTimeout, &g.m.stats.meldTimeouts

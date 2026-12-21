@@ -57,9 +57,8 @@ func TestCallTimers_WhenAPonOutranksAChiWhileARonIsOpen_ShouldKeepTheChiPromptUn
 		draw := lastDraw(t, alice)
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 		chiPrompt := callPrompt(t, bob)
-		callPrompt(t, dave)
+		ronPrompt := callPrompt(t, dave)
 
-		sleep(5 * time.Second)
 		pair := copies(t, 1, "55s")
 		h.act(carol, messaging.GameActionMessage{
 			Action: messaging.GameActionPon,
@@ -86,15 +85,10 @@ func TestCallTimers_WhenAPonOutranksAChiWhileARonIsOpen_ShouldKeepTheChiPromptUn
 			t.Errorf("errors for bob's chi on his still open prompt = %d, want none", got)
 		}
 
-		sleep(25*time.Second - time.Millisecond)
-		if got := h.m.Stats().MeldTimeouts; got != 0 {
-			t.Fatalf("dave timed out before his own deadline")
-		}
-
-		sleep(time.Millisecond)
+		h.act(dave, answer(intOf(t, ronPrompt, wire.KeyWaitID), play.PassAction()))
 		melds := ofEvent(alice.messages(), wire.EventMeld)
 		if len(melds) != 1 {
-			t.Fatalf("melds alice saw once dave timed out = %d, want 1", len(melds))
+			t.Fatalf("melds alice saw once dave passed = %d, want 1", len(melds))
 		}
 
 		meld, err := wire.UnpackMeld(intOf(t, melds[0], wire.KeyPackedMeld))
@@ -106,7 +100,7 @@ func TestCallTimers_WhenAPonOutranksAChiWhileARonIsOpen_ShouldKeepTheChiPromptUn
 
 func TestCallTimers_WhenBothCallersTimeOutWhileTheOutcomeIsHeld_ShouldCloseEachPromptAtOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits),
+		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(chiAndPonWall(t)), withTiming(noWaits),
 			withDiscardHold(40*time.Second))
 		conns := h.start("Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
@@ -139,12 +133,12 @@ func TestCallTimers_WhenBothCallersTimeOutWhileTheOutcomeIsHeld_ShouldCloseEachP
 
 func TestCallTimers_WhenBothCallersTimeOutWithNothingHeld_ShouldDropTheirLatePasses(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h, seats := threeHumans(t, ronAndPonWall(t))
+		h, seats := threeHumans(t, chiAndPonWall(t))
 		alice, bob, carol := seats[0], seats[1], seats[2]
 		draw := lastDraw(t, alice)
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 		ponWait := intOf(t, callPrompt(t, carol), wire.KeyWaitID)
-		ronWait := intOf(t, callPrompt(t, bob), wire.KeyWaitID)
+		chiWait := intOf(t, callPrompt(t, bob), wire.KeyWaitID)
 
 		sleep(30 * time.Second)
 		if got := len(ofEvent(bob.messages(), wire.EventDraw)); got != 1 {
@@ -152,7 +146,7 @@ func TestCallTimers_WhenBothCallersTimeOutWithNothingHeld_ShouldDropTheirLatePas
 		}
 
 		h.act(carol, answer(ponWait, play.PassAction()))
-		h.act(bob, answer(ronWait, play.PassAction()))
+		h.act(bob, answer(chiWait, play.PassAction()))
 
 		for _, conn := range []*fakeConn{bob, carol} {
 			if got := len(ofEvent(conn.messages(), wire.EventError)); got != 0 {

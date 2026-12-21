@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -50,6 +51,31 @@ func TestTurnTimeout_WhenBaseAndBankRunOut_ShouldDiscardTheDrawnTileAndEmptyTheB
 		}
 		h.assertSeatLogged(t, "turn timeout, auto-discarding")
 	})
+}
+
+func TestTimeout_WhenAWinIsOffered_ShouldDeclareIt(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		wall func(*testing.T) [tile.TileIDCount]tile.TileID
+		want wire.Value
+	}{
+		{name: "tsumo on a turn", wall: secondSeatTsumoWall, want: wire.Int(wire.ResultTsumo)},
+		{name: "ron on a call", wall: ronAndPonWall, want: wire.Int(wire.ResultRon)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h, seats := threeHumans(t, tc.wall(t))
+				alice := seats[0]
+				draw := lastDraw(t, alice)
+				h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+
+				sleep(30 * time.Second)
+				if got := roundEndResult(t, alice); got != tc.want {
+					t.Errorf("round end result once the winner timed out = %v, want %v", got, tc.want)
+				}
+			})
+		})
+	}
 }
 
 func TestBank_WhenTheSeatActsPastItsBaseTime_ShouldKeepWhatIsLeftWholeOrFractional(t *testing.T) {

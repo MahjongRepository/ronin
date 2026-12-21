@@ -109,9 +109,9 @@ order.
   `call_closed` when its prompt would otherwise stay up, the call still open or its outcome held.
 * The claimer sees its own claim wait only while a ron is outstanding. That is a timing tell the game
   accepts: pace outranks hiding it.
-* A timeout plays the seat's default action as its own answer. Turns and calls draw from one bank
-  after their free base time, and ending a wait charges every running decision, a call another seat
-  resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
+* A timeout plays an offered win (`offeredWin`), else the seat's default action, as its own answer.
+  Turns and calls draw from one bank after their free base time, and ending a wait charges every
+  running decision, a call another seat resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
   base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included.
 * The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's
   start to its accepted answer; an AI player's moves are not timed.
@@ -161,10 +161,8 @@ order.
 
 * A seat with no connected participant is an AI player's, answered through the engine like a
   participant's answer, by `Config.Agent` (by default its decision's default: it never wins, calls
-  or declares). A seat a participant holds while away declares an offered tsumo before the agent is
-  asked (`standInAgent`), so the player keeps a hand it completed. It never rons, which would take one
-  connected opponent's points, and a timeout keeps the default: the session cannot tell a dropped
-  connection from a player letting the clock run.
+  or declares). A seat a participant holds while away declares an offered win, tsumo or ron, before
+  the agent is asked (`standInAgent`), as its timeout would, so the player keeps a hand it completed.
 * The game waits for one AI answer at a time, a call's AI callers in seat order and an AI turn after
   the AI turn delay, so a human sees AI turns one at a time. The agent decides off the game's
   goroutine and its answer comes back as a step.

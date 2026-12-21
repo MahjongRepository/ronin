@@ -565,6 +565,21 @@ func threeHumans(t *testing.T, wall [tile.TileIDCount]tile.TileID) (*harness, [3
 	return h, [3]*fakeConn{conns[0], conns[1], conns[2]}
 }
 
+func roundEndResult(t *testing.T, conn *fakeConn) wire.Value {
+	t.Helper()
+	ends := ofEvent(conn.messages(), wire.EventRoundEnd)
+	if len(ends) > 1 {
+		t.Fatalf("%s got %d round ends, want at most 1", conn.id, len(ends))
+	}
+
+	if len(ends) == 0 {
+		return nil
+	}
+
+	result, _ := ends[0].Get(wire.KeyResultType)
+	return result
+}
+
 func callPrompt(t *testing.T, conn *fakeConn) wire.Map {
 	t.Helper()
 	prompts := ofEvent(conn.messages(), wire.EventCallPrompt)

@@ -136,7 +136,7 @@ func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCall
 			if d.Seat.Index() == 1 {
 				bobAsked.Store(true)
 				<-ctx.Done()
-				return offered(d, play.ActionRon, d.Default), nil
+				return offered(d, play.ActionChi, d.Default), nil
 			}
 
 			carolAsked.Store(true)
@@ -148,12 +148,11 @@ func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCall
 			return offered(d, play.ActionPon, d.Default), nil
 		})
 
-		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits),
+		h := newHarness(t, withSeed(seedSeating(t, 0, 1)), withWalls(chiAndPonWall(t)), withTiming(noWaits),
 			withAgent(agent))
-		conns := h.start("Alice", "Bob", "Carol")
+		conns := h.start("Alice", "Bob")
 		alice := conns[0]
 		h.m.Disconnect(conns[1])
-		h.m.Disconnect(conns[2])
 		synctest.Wait()
 		draw := lastDraw(t, alice)
 
@@ -168,14 +167,21 @@ func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCall
 			t.Fatal("carol's AI caller was not asked once bob took his seat back")
 		}
 
+		h.act(bob, answer(intOf(t, lastOpening(t, bob), wire.KeyWaitID), play.PassAction()))
+		if got := len(ofEvent(bob.messages(), wire.EventError)); got != 0 {
+			t.Errorf("errors for bob's pass on his reclaimed prompt = %d, want none: his AI's late chi took it", got)
+		}
+
 		close(releaseCarolsCall)
 		synctest.Wait()
-		h.act(bob, answer(intOf(t, lastOpening(t, bob), wire.KeyWaitID), play.PassAction()))
-		if got := len(ofEvent(alice.messages(), wire.EventRoundEnd)); got != 0 {
-			t.Errorf("round ends alice saw = %d, want none from the reclaimed seat's late ron", got)
+		melds := ofEvent(alice.messages(), wire.EventMeld)
+		if len(melds) != 1 {
+			t.Fatalf("melds alice saw = %d, want carol's AI pon only, not the reclaimed seat's late chi", len(melds))
 		}
-		if got := len(ofEvent(alice.messages(), wire.EventMeld)); got != 1 {
-			t.Errorf("melds alice saw = %d, want carol's AI pon once bob passed", got)
+
+		meld, err := wire.UnpackMeld(intOf(t, melds[0], wire.KeyPackedMeld))
+		if err != nil || meld.Kind != play.MeldPon || meld.Caller.Index() != 2 {
+			t.Errorf("meld alice saw = %+v (%v), want carol's AI pon", meld, err)
 		}
 	})
 }
@@ -198,12 +204,10 @@ func TestAgent_WhenAHumanAnswersWhileAnAICallerDecides_ShouldKeepItsRequest(t *t
 			return offered(d, play.ActionRon, d.Default), nil
 		})
 
-		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits),
+		h := newHarness(t, withSeed(seedSeating(t, 0, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits),
 			withAgent(agent))
-		conns := h.start("Alice", "Bob", "Carol")
-		alice, carol := conns[0], conns[2]
-		h.m.Disconnect(conns[1])
-		synctest.Wait()
+		conns := h.start("Alice", "Carol")
+		alice, carol := conns[0], conns[1]
 		draw := lastDraw(t, alice)
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 
@@ -236,13 +240,10 @@ func TestAgent_WhenAPonOutranksAnAIChiWhileAnAIRonIsOpen_ShouldAskTheRonCallerAt
 			slices.Concat(copies(t, 3, "1357m2468p79s6z"), copies(t, 1, "55s")),
 			copies(t, 0, "123456789m111z5s"),
 		}, copies(t, 3, "5s"))
-		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2, 3)), withWalls(wall), withTiming(noWaits),
+		h := newHarness(t, withSeed(seedSeating(t, 0, 2)), withWalls(wall), withTiming(noWaits),
 			withAgent(agent))
-		conns := h.start("Alice", "Bob", "Carol", "Dave")
-		alice, carol := conns[0], conns[2]
-		h.m.Disconnect(conns[1])
-		h.m.Disconnect(conns[3])
-		synctest.Wait()
+		conns := h.start("Alice", "Carol")
+		alice, carol := conns[0], conns[1]
 		draw := lastDraw(t, alice)
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 
@@ -269,18 +270,27 @@ func secondSeatTsumoWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	}, append(copies(t, 0, "1z"), copies(t, 1, "5s")...))
 }
 
-func TestAgent_WhenAnAISeatDrawsItsWinningTile_ShouldDeclareTsumoOnlyForAParticipantWhoLeft(t *testing.T) {
+func TestAgent_WhenAnAISeatIsOfferedAWin_ShouldDeclareItOnlyForAParticipantWhoLeft(t *testing.T) {
 	for _, tc := range []struct {
-		name      string
-		players   []string
-		wantTsumo bool
+		name    string
+		wall    func(*testing.T) [tile.TileIDCount]tile.TileID
+		players []string
+		want    wire.Value
 	}{
-		{name: "the seat of a participant who left", players: []string{"Alice", "Bob"}, wantTsumo: true},
-		{name: "a seat no participant holds", players: []string{"Alice"}},
+		{
+			name: "tsumo for a participant who left", wall: secondSeatTsumoWall, players: []string{"Alice", "Bob"},
+			want: wire.Int(wire.ResultTsumo),
+		},
+		{
+			name: "ron for a participant who left", wall: ronAndPonWall, players: []string{"Alice", "Bob"},
+			want: wire.Int(wire.ResultRon),
+		},
+		{name: "tsumo for a seat no participant holds", wall: secondSeatTsumoWall, players: []string{"Alice"}},
+		{name: "ron for a seat no participant holds", wall: ronAndPonWall, players: []string{"Alice"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				h := newHarness(t, withSeed(seedSeating(t, 0, 1)), withWalls(secondSeatTsumoWall(t)), withTiming(noWaits))
+				h := newHarness(t, withSeed(seedSeating(t, 0, 1)), withWalls(tc.wall(t)), withTiming(noWaits))
 				conns := h.start(tc.players...)
 				alice := conns[0]
 				if len(conns) > 1 {
@@ -290,14 +300,8 @@ func TestAgent_WhenAnAISeatDrawsItsWinningTile_ShouldDeclareTsumoOnlyForAPartici
 
 				draw := lastDraw(t, alice)
 				h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
-
-				var result wire.Value
-				ends := ofEvent(alice.messages(), wire.EventRoundEnd)
-				if len(ends) == 1 {
-					result, _ = ends[0].Get(wire.KeyResultType)
-				}
-				if tsumo := result == wire.Int(wire.ResultTsumo); tsumo != tc.wantTsumo {
-					t.Errorf("round ends = %v, want a tsumo %v", ends, tc.wantTsumo)
+				if got := roundEndResult(t, alice); got != tc.want {
+					t.Errorf("round end result = %v, want %v", got, tc.want)
 				}
 			})
 		})

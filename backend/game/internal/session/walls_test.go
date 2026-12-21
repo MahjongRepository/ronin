@@ -108,6 +108,16 @@ func doubleRonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	}, copies(t, 3, "5s"))
 }
 
+func chiAndPonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
+	t.Helper()
+	return fixedWall(t, [tile.SeatCount][]tile.TileID{
+		junkHand(t, 2),
+		copies(t, 1, "1357m2468p1346s7z"),
+		slices.Concat(copies(t, 3, "1357m2468p79s6z"), copies(t, 1, "55s")),
+		junkHand(t, 0),
+	}, copies(t, 3, "5s"))
+}
+
 func ronAndPonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
 	return fixedWall(t, [tile.SeatCount][]tile.TileID{

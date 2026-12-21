@@ -129,19 +129,28 @@ func (g *game) agentFor(seat tile.Seat) Agent {
 	return standInAgent{fallback: g.m.cfg.Agent}
 }
 
-// standInAgent plays for a participant who is away: it declares an offered tsumo, so the away
-// player keeps a hand it completed, and leaves every other decision to the fallback.
+// standInAgent plays for a participant who is away: it declares an offered win, tsumo or ron,
+// and leaves every other decision to the fallback.
 type standInAgent struct {
 	fallback Agent
 }
 
 func (a standInAgent) Decide(ctx context.Context, view play.SeatView) (play.Action, error) {
-	tsumo := play.TsumoAction()
-	if slices.Contains(view.Decision.Value.Legal, tsumo) {
-		return tsumo, nil
+	if win := offeredWin(view.Decision.Value); win.OK {
+		return win.Value, nil
 	}
 
 	return a.fallback.Decide(ctx, view)
+}
+
+func offeredWin(decision play.Decision) play.Option[play.Action] {
+	for _, win := range [...]play.Action{play.TsumoAction(), play.RonAction()} {
+		if slices.Contains(decision.Legal, win) {
+			return play.Some(win)
+		}
+	}
+
+	return play.Option[play.Action]{}
 }
 
 func (g *game) agentAnswered(answer agentAnswer) error {

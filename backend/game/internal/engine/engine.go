@@ -135,9 +135,8 @@ func (g Game) LegalActions(seat tile.Seat) []play.Action {
 	return g.game.LegalActions(seat)
 }
 
-// DefaultAction returns the action a timeout plays for seat: on a turn the drawn tile when it is
-// a legal discard, else the last legal discard; on a call prompt pass. False for a seat the game
-// does not await.
+// DefaultAction returns seat's fallback, never a win or a call: the drawn tile when it is a legal
+// discard, else the last legal discard; pass on a call prompt. False for a seat not awaited.
 func (g Game) DefaultAction(seat tile.Seat) (play.Action, bool) {
 	return g.game.DefaultAction(seat)
 }

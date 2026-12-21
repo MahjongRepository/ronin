@@ -349,7 +349,7 @@ clients rely on:
   the lobby's "playing" answer flips at once, and the finalizer then saves the replay, posts the finish
   record and closes the sockets.
 * Abandoned means no participant stayed connected, not that a player is at fault. While anyone stays
-  connected, human or bot account, a seat that leaves is played by the tsumogiri AI, which declares only an offered tsumo for it, and
+  connected, human or bot account, a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or ron), and
   the game plays on to its recorded end. Both hold before a game end is held: after it no seat is handed over and the game ends
   completed, at once when the last participant leaves. A solo game (one participant, three AI players) leaves no replay, stats or row.
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with

@@ -45,8 +45,7 @@ func (TurnAfterCall) isDecisionContext() {}
 func (Call) isDecisionContext()          {}
 
 // Decision is the single source of a seat's current prompt: where it stands, every action the
-// engine accepts from it now in Legal, and the action a timeout plays in Default, never a win and
-// never a call.
+// engine accepts from it now in Legal, and in Default a fallback that never wins or calls.
 type Decision struct {
 	Seat    tile.Seat
 	Context DecisionContext
