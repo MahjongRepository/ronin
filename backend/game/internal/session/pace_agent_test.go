@@ -258,3 +258,48 @@ func TestAgent_WhenAPonOutranksAnAIChiWhileAnAIRonIsOpen_ShouldAskTheRonCallerAt
 		}
 	})
 }
+
+func secondSeatTsumoWall(t *testing.T) [tile.TileIDCount]tile.TileID {
+	t.Helper()
+	return fixedWall(t, [tile.SeatCount][]tile.TileID{
+		junkHand(t, 2),
+		copies(t, 0, "123456789m123p5s"),
+		junkHand(t, 3),
+		junkHand(t, 1),
+	}, append(copies(t, 0, "1z"), copies(t, 1, "5s")...))
+}
+
+func TestAgent_WhenAnAISeatDrawsItsWinningTile_ShouldDeclareTsumoOnlyForAParticipantWhoLeft(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		players   []string
+		wantTsumo bool
+	}{
+		{name: "the seat of a participant who left", players: []string{"Alice", "Bob"}, wantTsumo: true},
+		{name: "a seat no participant holds", players: []string{"Alice"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h := newHarness(t, withSeed(seedSeating(t, 0, 1)), withWalls(secondSeatTsumoWall(t)), withTiming(noWaits))
+				conns := h.start(tc.players...)
+				alice := conns[0]
+				if len(conns) > 1 {
+					h.m.Disconnect(conns[1])
+					synctest.Wait()
+				}
+
+				draw := lastDraw(t, alice)
+				h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+
+				var result wire.Value
+				ends := ofEvent(alice.messages(), wire.EventRoundEnd)
+				if len(ends) == 1 {
+					result, _ = ends[0].Get(wire.KeyResultType)
+				}
+				if tsumo := result == wire.Int(wire.ResultTsumo); tsumo != tc.wantTsumo {
+					t.Errorf("round ends = %v, want a tsumo %v", ends, tc.wantTsumo)
+				}
+			})
+		})
+	}
+}

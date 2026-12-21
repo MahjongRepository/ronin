@@ -364,10 +364,16 @@ export interface LiveClient extends ClientBase {
     /**
      * The highest wait id a decision of this game opened, or null before the first, whether or not a switch was on:
      * kept across a dropped socket, a refusal and a deal, never lowered and never taken from a snapshot, so a switch
-     * answers a wait only the first time the client sees it, never one re-sent after a reconnect or reopened by a
-     * refusal.
+     * answers a wait only the first time the client sees it, never one re-sent after a reconnect (Auto win aside,
+     * `snapshotWaitId`) or reopened by a refusal.
      */
     readonly highestOpenedWaitId: number | null;
+    /**
+     * The wait a reconnect's snapshot named while its re-sent opening may still follow (only a session error may come
+     * between), else null: that opening is the one wait seen before that Auto win still answers, at once, since the
+     * drop may have lost the player's answer or left the prompt unanswered.
+     */
+    readonly snapshotWaitId: number | null;
 }
 
 /** The game client's state: a replay's, or a live seat's. */

@@ -268,6 +268,27 @@ function applyMessageTable(state: LiveClient, message: ParsedServerMessage): Liv
 }
 
 /**
+ * The wait a reconnect's snapshot named, kept after `message` while its re-sent opening may still follow: set by a
+ * snapshot, kept across a session error (a refused resync can come between the two), dropped by anything else.
+ */
+function snapshotWaitAfter(
+    snapshotWaitId: number | null,
+    message: ParsedServerMessage,
+): number | null {
+    switch (message.type) {
+        case "game_reconnected": {
+            return message.waitId;
+        }
+        case "session_error": {
+            return snapshotWaitId;
+        }
+        default: {
+            return null;
+        }
+    }
+}
+
+/**
  * The client after a server message the session took (`stepped`, from `before`): the table event it carries and its
  * calls, a seat's sticker, the viewer's facts, the play switches, what the seat owes, the game's last result, the notices and the
  * opening screen, then the automatic answer to a decision it opened on an unseen wait.
@@ -283,7 +304,12 @@ function takeMessage(
     const shown = { ...owed, showsLastResult: showsLastResultAfter(owed, message) };
     const noticeBefore = { session: before.session, submitted: submittedWaitId(viewed) };
     const noticed = withNotice(noticeBefore, shown, message);
-    return automaticStep(withOpening(noticed, message), viewed.highestOpenedWaitId);
+    const step = automaticStep(withOpening(noticed, message), {
+        highestBefore: viewed.highestOpenedWaitId,
+        snapshotWaitId: before.snapshotWaitId,
+    });
+    const snapshotWaitId = snapshotWaitAfter(before.snapshotWaitId, message);
+    return { ...step, state: { ...step.state, snapshotWaitId } };
 }
 
 /**
@@ -487,6 +513,7 @@ export function startGameClient(
         resyncRequests: 0,
         session: step.state,
         showsLastResult: false,
+        snapshotWaitId: null,
         stickerMutedSeats: [],
         stickerReadyAt: null,
         stickers: [],

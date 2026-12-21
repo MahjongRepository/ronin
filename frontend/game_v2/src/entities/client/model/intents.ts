@@ -135,21 +135,45 @@ function heldAnswer(
     };
 }
 
+/** The waits a message's automatic answer is judged against, both as they stood before the message. */
+export interface AutomaticWaits {
+    readonly highestBefore: number | null;
+    readonly snapshotWaitId: number | null;
+}
+
 /**
- * The automatic answer to a decision a message opened on a wait above the highest the game opened before
- * it (`highestBefore`), taken exactly where the player's press would be, held first when `heldAnswer` holds it;
- * nothing for a decision already open, re-sent after a reconnect or reopened by a refusal, which stay the player's.
+ * Which wait a switch's answer may answer `decision` on: Auto win's on the wait a reconnect's snapshot just named,
+ * sent right after it, seen before or not; else one above the highest the game opened before; else null.
  */
-export function automaticStep(
-    state: LiveClient,
-    highestBefore: number | null,
-): ClientStep<LiveClient> {
+function answeredWait(
+    decision: Decision,
+    answer: SwitchAnswer | null,
+    waits: AutomaticWaits,
+): "after_snapshot" | "unseen" | null {
+    if (answer?.bySwitch === "auto_win" && decision.waitId === waits.snapshotWaitId) {
+        return "after_snapshot";
+    }
+    return unseenWait(decision.waitId, waits.highestBefore) ? "unseen" : null;
+}
+
+/**
+ * The automatic answer to a decision a message opened on a wait the switches may answer (`answeredWait`), taken
+ * exactly where the player's press would be. One on an unseen wait is held first when `heldAnswer` holds it; Auto
+ * win's on the wait a snapshot named goes at once, since the snapshot restored the board with nothing to land and
+ * the wait's clock may have run since before the drop. Nothing for a decision already open, re-sent after a reconnect (but Auto
+ * win's) or reopened by a refusal, which stay the player's.
+ */
+export function automaticStep(state: LiveClient, waits: AutomaticWaits): ClientStep<LiveClient> {
     const decision = decisionOf(state);
-    if (decision?.status.kind !== "open" || !unseenWait(decision.waitId, highestBefore)) {
+    if (decision?.status.kind !== "open") {
         return { effects: [], state };
     }
     const answer = switchAnswer(decision, state.switches);
-    const held = heldAnswer(state, decision, answer);
+    const wait = answeredWait(decision, answer, waits);
+    if (wait === null) {
+        return { effects: [], state };
+    }
+    const held = wait === "unseen" ? heldAnswer(state, decision, answer) : null;
     if (held !== null) {
         return {
             effects: [],

@@ -161,7 +161,10 @@ order.
 
 * A seat with no connected participant is an AI player's, answered through the engine like a
   participant's answer, by `Config.Agent` (by default its decision's default: it never wins, calls
-  or declares).
+  or declares). A seat a participant holds while away declares an offered tsumo before the agent is
+  asked (`standInAgent`), so the player keeps a hand it completed. It never rons, which would take one
+  connected opponent's points, and a timeout keeps the default: the session cannot tell a dropped
+  connection from a player letting the clock run.
 * The game waits for one AI answer at a time, a call's AI callers in seat order and an AI turn after
   the AI turn delay, so a human sees AI turns one at a time. The agent decides off the game's
   goroutine and its answer comes back as a step.

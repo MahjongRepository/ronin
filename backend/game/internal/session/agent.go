@@ -105,7 +105,7 @@ func (g *game) askAgent(seat tile.Seat) {
 
 	token := g.asked.deadline.token
 
-	agent := g.m.cfg.Agent
+	agent := g.agentFor(seat)
 	g.m.inFlight.Add(1)
 	g.m.wg.Go(func() {
 		defer g.m.inFlight.Done()
@@ -119,6 +119,29 @@ func (g *game) askAgent(seat tile.Seat) {
 			g.guard("AI player failed", func() error { return g.agentAnswered(answer) })
 		})
 	})
+}
+
+func (g *game) agentFor(seat tile.Seat) Agent {
+	if g.atSeat(seat) == nil {
+		return g.m.cfg.Agent
+	}
+
+	return standInAgent{fallback: g.m.cfg.Agent}
+}
+
+// standInAgent plays for a participant who is away: it declares an offered tsumo, so the away
+// player keeps a hand it completed, and leaves every other decision to the fallback.
+type standInAgent struct {
+	fallback Agent
+}
+
+func (a standInAgent) Decide(ctx context.Context, view play.SeatView) (play.Action, error) {
+	tsumo := play.TsumoAction()
+	if slices.Contains(view.Decision.Value.Legal, tsumo) {
+		return tsumo, nil
+	}
+
+	return a.fallback.Decide(ctx, view)
 }
 
 func (g *game) agentAnswered(answer agentAnswer) error {

@@ -15,6 +15,7 @@ Session timing, the same under every ruleset.
 - Turns and calls (including ron and chankan) each receive 10 seconds of free decision time, then draw from the same 20-second reserve.
 - Every hand starts with exactly 20 seconds in reserve, including the first hand and seats temporarily played by AI. Unused time does not carry over, and quick decisions do not replenish it.
 - Elapsed time beyond the free allowance is charged when a decision ends, including a call resolved by another player. Reconnecting within a hand preserves the bank and any running deadline.
+- A timeout passes a call, ron included, and discards on a turn (the drawn tile when there is one): it never wins. A seat whose player is disconnected is played the same way, except that it declares tsumo whenever it is offered, so the hand the player completed is not lost; it never declares ron.
 - Round-result confirmation and the game-start confirmation (every player confirms the first deal before the dealer draws, or its timeout confirms for them) use separate timers and do not consume the reserve.
 
 ## Basic Mechanics

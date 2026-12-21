@@ -23,7 +23,7 @@ import {
     receivedPayload,
     switchedOnBefore,
 } from "#tests/fixtures/seat-transcripts";
-import { wireRoundEnd, wireRuleRefusal } from "#tests/fixtures/wire";
+import { wireRoundEnd, wireRuleRefusal, wireSessionError } from "#tests/fixtures/wire";
 import {
     AUTO_WIN_RON_HOLD_MS,
     NO_PLAY_UI,
@@ -42,6 +42,7 @@ import {
     EVENT_TYPE,
     NUM_TILES,
     PLAYER_ACTION,
+    SESSION_ERROR_CODE,
     WIRE_KEY,
     buildPassAction,
     buildResyncMessage,
@@ -144,7 +145,7 @@ describe("stepGameClient - play switches", () => {
         expect(bySwitch(stateAt(branch, run, "prompt re-sent"))).toBe("no_calls");
     });
 
-    it("answers a new wait first seen on a later reconnect whose snapshot names it", () => {
+    it("answers at once a new wait first seen on a later reconnect whose snapshot names it", () => {
         const generated = loadSeatScenario("reconnect_seat_1");
         const { scenario, transcript } = generated;
         const switchedOn = switchedOnBefore(scenario, "prompt", ["no_calls", "auto_win"]);
@@ -157,18 +158,42 @@ describe("stepGameClient - play switches", () => {
         const missed = branchAfter(passed, "discarded", [
             ...rejoined,
             {
+                effects: stepEffects(scenario, "ron chosen"),
                 event: { at: promptAt, kind: "server_message", raw: ronPrompt },
                 label: "ron prompt",
-            },
-            {
-                effects: stepEffects(scenario, "ron chosen"),
-                event: { at: promptAt + AUTO_WIN_RON_HOLD_MS, kind: "tick" },
-                label: "held answer",
             },
         ]);
         const run = runClean(missed);
 
-        expect(bySwitch(stateAt(missed, run, "held answer"))).toBe("auto_win");
+        expect(bySwitch(stateAt(missed, run, "ron prompt"))).toBe("auto_win");
+    });
+
+    it("Auto win answers at once a ron prompt re-sent after a reconnect, past a refused resync, the drop having cut its held answer", () => {
+        const generated = loadSeatScenario("reconnect_seat_1");
+        const { scenario, transcript } = generated;
+        const ronPrompt = receivedPayload(transcript, "ron prompt");
+        const rejoined = rejoinedAfter(generated, "ron prompt", ronPrompt[WIRE_KEY.WAIT_ID]);
+        const resentAt = rejoined.at(-1)?.event.at ?? 0;
+        const resent = branchAfter(
+            switchedOnBefore(scenario, "ron prompt", ["auto_win"]),
+            "ron prompt",
+            [
+                ...rejoined,
+                received(
+                    resentAt,
+                    wireSessionError(SESSION_ERROR_CODE.RATE_LIMITED),
+                    "resync refused",
+                ),
+                {
+                    effects: stepEffects(scenario, "ron chosen"),
+                    event: { at: resentAt, kind: "server_message", raw: ronPrompt },
+                    label: "ron prompt re-sent",
+                },
+            ],
+        );
+        const run = runClean(resent);
+
+        expect(bySwitch(stateAt(resent, run, "ron prompt re-sent"))).toBe("auto_win");
     });
 
     it("never answers a new wait while the client cannot send: a prompt or round end before the snapshot admits the reconnect is owed by no one, and the prompt re-sent after it is the player's to answer, once", () => {
