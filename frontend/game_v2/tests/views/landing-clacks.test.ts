@@ -57,6 +57,41 @@ describe("LandingClacks", () => {
     });
 
     it.each<{
+        readonly landing: DiscardLanding;
+        readonly heard: readonly (readonly [number, readonly SoundCue[]])[];
+    }>([
+        {
+            heard: [
+                [LANDING, ["discard"]],
+                [TICK - 1, ["discard"]],
+                [TICK, ["discard", "draw", "decision"]],
+            ],
+            landing: { kind: "flight" },
+        },
+        {
+            heard: [
+                [LANDING / 2, ["discard", "decision"]],
+                [DRAW_HOLD_MS, ["discard", "decision", "draw"]],
+            ],
+            landing: { kind: "motionless" },
+        },
+    ])(
+        "chimes a decision its own draw opens as the board shows the drawn tile ($landing.kind)",
+        ({ heard, landing }) => {
+            const { clock, clacks, played } = setupPlayback();
+
+            clacks.play(["discard"], landing);
+            clock.advanceTo(LANDING / 2);
+            clacks.play(["draw", "decision"], landing);
+
+            for (const [at, cues] of heard) {
+                clock.advanceTo(at);
+                expect(played, `at ${at} ms`).toEqual(cues);
+            }
+        },
+    );
+
+    it.each<{
         readonly case: string;
         readonly landing: DiscardLanding;
         readonly answerAt: number;

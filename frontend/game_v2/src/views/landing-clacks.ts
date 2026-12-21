@@ -24,6 +24,9 @@ function near(at: number, other: number): boolean {
     return Math.abs(at - other) < TILE_SOUND_MERGE_MS;
 }
 
+/** Cues that sound together, led by the first. */
+type SoundCues = readonly [SoundCue, ...SoundCue[]];
+
 interface PendingCues {
     readonly cancel: CancelTimer;
     readonly dueAt: number;
@@ -75,18 +78,24 @@ export class LandingClacks {
         this.sound = sound;
     }
 
-    /** Play a step's cues, its draw's tick as its tile shows: the draw hold after the latest landing. */
+    /**
+     * Play a step's cues, its draw's tick as its tile shows: the draw hold after the latest landing. A decision the
+     * step's own draw opens chimes with that tick while the board holds the tile; any other waits for a landing clack.
+     */
     play(cues: readonly SoundCue[], landing: DiscardLanding): void {
-        for (const cue of cues) {
+        const draws = cues.includes("draw");
+        const chimesWithDraw = landing.kind !== "motionless" && draws && cues.includes("decision");
+        const tickCues: SoundCues = chimesWithDraw ? ["draw", "decision"] : ["draw"];
+        for (const cue of chimesWithDraw ? cues.filter((other) => other !== "decision") : cues) {
             const delay = YAKUMAN_DELAY_MS.get(cue);
             const landingClack = this.pending.findLast((pending) => pending.lead === "discard");
             if (delay !== undefined) {
-                this.playAfter(delay, cue);
+                this.playAfter(delay, [cue]);
             } else if (cue === "discard") {
                 this.clack(landing);
             } else if (cue === "draw") {
-                this.drawAfterClack();
-            } else if (cue === "decision" && landingClack !== undefined) {
+                this.drawAfterClack(tickCues);
+            } else if (cue === "decision" && !draws && landingClack !== undefined) {
                 landingClack.cues.add(cue);
             } else {
                 this.sound.play(cue);
@@ -130,22 +139,27 @@ export class LandingClacks {
     private clack(landing: DiscardLanding): void {
         const now = this.clock.now();
         this.clackAt = clackAnchor(landing, now);
-        this.playAfter(landingWait(this.clackAt ?? now, now), "discard");
+        this.playAfter(landingWait(this.clackAt ?? now, now), ["discard"]);
     }
 
-    private drawAfterClack(): void {
-        this.playAfter(drawTickWait(this.clackAt, this.clock.now()), "draw");
+    private drawAfterClack(cues: SoundCues): void {
+        this.playAfter(drawTickWait(this.clackAt, this.clock.now()), cues);
     }
 
-    private playAfter(waitMs: number, cue: SoundCue): void {
+    /** Sound the cues together after the wait, led by the first: one due near a pending one of the same lead joins it. */
+    private playAfter(waitMs: number, [lead, ...rest]: SoundCues): void {
         const dueAt = this.clock.now() + Math.max(0, waitMs);
-        if (this.pending.some((pending) => pending.lead === cue && near(pending.dueAt, dueAt))) {
-            return;
-        }
-        if (waitMs > 0) {
-            this.playLater(waitMs, dueAt, cue);
+        const merged = this.pending.find(
+            (pending) => pending.lead === lead && near(pending.dueAt, dueAt),
+        );
+        if (merged !== undefined) {
+            for (const cue of rest) {
+                merged.cues.add(cue);
+            }
+        } else if (waitMs > 0) {
+            this.playLater(waitMs, dueAt, [lead, ...rest]);
         } else {
-            this.hear(new Set([cue]));
+            this.hear(new Set([lead, ...rest]));
         }
     }
 
@@ -171,8 +185,8 @@ export class LandingClacks {
         return true;
     }
 
-    private playLater(delayMs: number, dueAt: number, cue: SoundCue): void {
-        const cues = new Set([cue]);
+    private playLater(delayMs: number, dueAt: number, sounded: SoundCues): void {
+        const cues = new Set<SoundCue>(sounded);
         const pending: PendingCues = {
             cancel: this.clock.setTimer(delayMs, () => {
                 this.pending = this.pending.filter((other) => other !== pending);
@@ -180,7 +194,7 @@ export class LandingClacks {
             }),
             cues,
             dueAt,
-            lead: cue,
+            lead: sounded[0],
         };
         this.pending = [...this.pending, pending];
     }
