@@ -101,16 +101,22 @@ interface BoardStickerMute {
 /** The stickers a board shows at once, at most one a seat. */
 type BoardStickers = readonly BoardSticker[];
 
+/** A tile kind and how many of its copies are not yet seen. */
+interface TileLeft {
+    readonly face: TileFace;
+    readonly left: number;
+}
+
 interface BoardWaits {
     readonly isFuriten: boolean;
     readonly position: SeatPosition;
-    readonly tiles: readonly TileFace[];
+    readonly tiles: readonly TileLeft[];
 }
 
 interface TileCounts {
     readonly heading?: string;
     readonly isFuriten: boolean;
-    readonly tiles: readonly { readonly face: TileFace; readonly left: number }[];
+    readonly tiles: readonly TileLeft[];
 }
 
 interface BoardPlayerDisplay {

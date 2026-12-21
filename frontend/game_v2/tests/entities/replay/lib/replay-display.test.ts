@@ -103,6 +103,16 @@ function jumpedTo(replay: LoadedReplay, stop: number, seating: boolean): ReplayD
     });
 }
 
+function waitRows({
+    waits,
+}: ReplayDisplay): { isFuriten: boolean; position: string; tiles: string[] }[] {
+    return waits.map(({ isFuriten, position, tiles }) => ({
+        isFuriten,
+        position,
+        tiles: tiles.map(({ face, left }) => `${face} ${left}`),
+    }));
+}
+
 function ronpaiFaces({ board }: ReplayDisplay): TileFace[][] {
     assert(board);
     return board.players.map(({ drawnTile, hand }) =>
@@ -210,6 +220,10 @@ describe("replayDisplay", () => {
         expect(display.board.center.riichiSticks).toBe(1);
         expect(alice.score).toBe("24000");
         expect(alice.isRiichi).toBe(true);
+        expect(display.board.players[1].discards.at(-1)).toMatchObject({
+            last: true,
+            riichi: true,
+        });
         expect(charlie.away).toBe("Disconnected: an AI player plays this seat");
     });
 
@@ -300,12 +314,12 @@ describe("replayDisplay waits", () => {
         const hidden: BoardPerspective = { bottomSeat: 1, reveal: "bottom" };
 
         expect(displayAt(replay, tenpaiDraw).board?.players[1].drawnTile).toBeDefined();
-        expect(displayAt(replay, tenpaiDraw).waits).toEqual([
-            { isFuriten: false, position: "right", tiles: ["1p", "4p"] },
-            { isFuriten: false, position: "top", tiles: ["4p", "7p"] },
+        expect(waitRows(displayAt(replay, tenpaiDraw))).toEqual([
+            { isFuriten: false, position: "right", tiles: ["1p 2", "4p 4"] },
+            { isFuriten: false, position: "top", tiles: ["4p 4", "7p 4"] },
         ]);
-        expect(displayAt(replay, tenpaiDraw, { perspective: hidden }).waits).toEqual([
-            { isFuriten: false, position: "bottom", tiles: ["1p", "4p"] },
+        expect(waitRows(displayAt(replay, tenpaiDraw, { perspective: hidden }))).toEqual([
+            { isFuriten: false, position: "bottom", tiles: ["1p 4", "4p 4"] },
         ]);
         expect(displayAt(replay, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
@@ -315,12 +329,12 @@ describe("replayDisplay waits", () => {
         const inFuriten = withDiscard(replayOf(engineReplayBytes("double_ron")), "1p");
         const hidden: BoardPerspective = { bottomSeat: 2, reveal: "bottom" };
 
-        expect(displayAt(inFuriten, tenpaiDraw).waits).toEqual([
-            { isFuriten: true, position: "right", tiles: ["1p", "4p"] },
-            { isFuriten: false, position: "top", tiles: ["4p", "7p"] },
+        expect(waitRows(displayAt(inFuriten, tenpaiDraw))).toEqual([
+            { isFuriten: true, position: "right", tiles: ["1p 1", "4p 4"] },
+            { isFuriten: false, position: "top", tiles: ["4p 4", "7p 4"] },
         ]);
-        expect(displayAt(inFuriten, tenpaiDraw, { perspective: hidden }).waits).toEqual([
-            { isFuriten: false, position: "bottom", tiles: ["4p", "7p"] },
+        expect(waitRows(displayAt(inFuriten, tenpaiDraw, { perspective: hidden }))).toEqual([
+            { isFuriten: false, position: "bottom", tiles: ["4p 4", "7p 4"] },
         ]);
         expect(displayAt(inFuriten, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
@@ -350,10 +364,10 @@ describe("replayDisplay ronpai", () => {
         expect(ronpaiFaces(displayAt(replay, dealInDraw))).toEqual(marked);
         expect(ronpaiOf(displayAt(inFuriten, dealInDraw))).toEqual([marked, ["1p", "4p", "7p"]]);
         const own = displayAt(holdsOwnWait, dealInDraw);
-        expect(own.waits[0]).toEqual({
+        expect(waitRows(own)[0]).toEqual({
             isFuriten: false,
             position: "right",
-            tiles: ["1p", "4p"],
+            tiles: ["1p 0", "4p 3"],
         });
         expect(ronpaiFaces(own)).toEqual(marked);
         expect(ronpaiOf(displayAt(replay, dealInDraw, { perspective: hidden }))).toEqual([

@@ -274,10 +274,10 @@ instead.
   breaks tenpai) and the tile an answer already played. Decision: a held-back tile is greyed, never darkened or hidden,
   at its normal size and place. A riichi-declaring tile and a played one are lifted, not outlined; on a phone, whose
   decisions stand just over the own row, a declaring tile keeps its place and the greyed tiles mark the rest.
-- **Match tint.** Decision: pointing at a tile of the own hand (a hover, or a finger's tap that lifts it) tints every face-up
-  tile of its kind blue in the rivers, the melds and any hand shown face up, a red five matching an ordinary one. The
-  own hand, the viewer's, and the dora never tint. A live game tints only while the game gives its players hints; a
-  replay follows its Show hints switch.
+- **Match tint.** Decision: pointing at a tile of the own hand (a hover, or a finger's tap that lifts it) or hovering
+  a plate wait tile tints every face-up tile of its kind blue in the rivers, the melds and any hand shown face up, a
+  red five matching an ordinary one. The own hand, the viewer's, and the dora never tint. A live game tints only while
+  the game gives its players hints; a replay follows its Show hints switch.
 - **Deal-in tint.** A replay, behind its own switch, independent of Show hints, tints red every face-up tile that
   another face-up tenpai hand waits on, the bottom hand's included. In a hand the red wins; a river or meld tile takes
   the blue while it matches the pointed one. Live play never shows it.
@@ -309,9 +309,13 @@ its name, the seating and the game end tell it. A live game's own badge takes no
 control; a replay's views the table from that seat.
 
 - **Plate waits and furiten.** In a replay with Show hints on, each tenpai seat whose hand is face up has its waits as
-  small flat tiles by its plate, those of the hand without its drawn tile, and the word Furiten past them where it
-  applies. A live game that gives hints shows the player's own waits the same way, without the label: the furiten mark
-  says it. The rows take no input, reserve no room and may cover the edge of a river or a hand.
+  small flat tiles by its plate, those of the hand without its drawn tile, each with the copies left under it, and the
+  word Furiten past them where it applies. A replay counts the copies from what its watcher sees (every face-up hand),
+  a live game from what the player sees. The latest discard from a hidden hand counts once it settles, with the wall
+  count: at the next draw shown, a call or the end of the round, never while it is still open to ron. Hovering a wait
+  tile tints the tiles of its kind as Match tint above says. A live game that gives hints shows the player's own waits
+  the same way, without the label: the furiten mark says it. The rows take no input but a hovering pointer, reserve no
+  room and may cover the edge of a river or a hand.
 - **Pointed tile's waits.** In a live game that gives hints, pointing at a discardable tile that leaves the hand tenpai
   shows the waits it leaves and the copies left of each (counted from what the player sees before the discard; a wait
   with none left still shows), in a panel at one place per viewport over the own hand. It takes no input, reserves no

@@ -15,10 +15,10 @@ import {
     flightImage,
     locateTiles,
 } from "./board-motion-snapshot";
+import { CountHold } from "./count-hold";
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
 import { TileRevealPlayer } from "./tile-reveal-player";
-import { WallCountHold, wallFigure } from "./wall-count-hold";
 
 interface Flight {
     readonly fromPose: TilePose;
@@ -145,7 +145,7 @@ export class BoardMotionPlayer {
     private readonly board: HTMLElement;
     private layer: HTMLElement | null = null;
     private readonly hold = new TileHoldPlayer();
-    private readonly wallCount = new WallCountHold();
+    private readonly counts = new CountHold();
     private readonly reflow = new TileReflowPlayer();
     private readonly reveal = new TileRevealPlayer();
     private readonly sprites = new Set<RunningSprite>();
@@ -161,7 +161,7 @@ export class BoardMotionPlayer {
         plan: readonly TileMotion[],
         before: readonly TileSnapshot[],
         after: readonly TileSnapshot[],
-        wallShown: HTMLElement | null = null,
+        countsShown: ReadonlyMap<string, HTMLElement> | null = null,
     ): void {
         const box = this.board.getBoundingClientRect();
         if (box.width === 0 || box.height === 0) {
@@ -170,13 +170,13 @@ export class BoardMotionPlayer {
         }
         const scene = { ...this.sceneOf(plan, before, after), box };
         this.hold.cancel();
-        this.wallCount.cancel();
+        this.counts.cancel();
         this.reconcile(scene.after, plan);
         this.reflow.reconcile(scene.after, plan);
         this.reveal.reconcile(scene.after, plan);
         const drawShowsIn = this.playPlan(plan, scene);
-        if (wallShown !== null) {
-            this.wallCount.play(wallFigure(this.board), wallShown, drawShowsIn);
+        if (countsShown !== null) {
+            this.counts.play(this.board, countsShown, drawShowsIn);
         }
     }
 
@@ -417,7 +417,7 @@ export class BoardMotionPlayer {
 
     cancel(): void {
         this.hold.cancel();
-        this.wallCount.cancel();
+        this.counts.cancel();
         this.discardLandingAt = null;
         this.reveal.cancel();
         this.reflow.cancel();

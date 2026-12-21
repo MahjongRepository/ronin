@@ -279,12 +279,20 @@ function faceUpSeats(table: TableState, perspective: BoardPerspective): FaceUpSe
         .map((player) => ({ player, waits: settledWaits(player) }));
 }
 
-function plateWaits(seats: readonly FaceUpSeat[], bottomSeat: number): BoardWaits[] {
+function plateWaits(
+    table: TableState,
+    seats: readonly FaceUpSeat[],
+    bottomSeat: number,
+): BoardWaits[] {
+    const seen = seenTiles(
+        table,
+        seats.map(({ player }) => player.seat),
+    );
     return seats
         .map(({ player, waits }) => ({
             isFuriten: isFuriten(waits, player),
             position: SEAT_POSITIONS[seatDistance(bottomSeat, player.seat)],
-            tiles: waits.map(kindFace),
+            tiles: waits.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
         }))
         .filter(({ tiles }) => tiles.length > 0);
 }
@@ -354,7 +362,7 @@ function ukeire(
     { melds, tiles }: Pick<PlayerState, "melds" | "tiles">,
 ): TileCounts["tiles"] {
     const melded = melds.flatMap((meld) => meld.tileIds);
-    const seen = seenTiles(table, seat);
+    const seen = seenTiles(table, [seat]);
     return acceptedKinds(countKinds(tiles), countKinds(melded)).map((kind) => ({
         face: kindFace(kind),
         left: copiesLeft(kind, seen),
@@ -441,7 +449,7 @@ function stopBoard(
         tileCounts: showHints
             ? ukeirePanel(table, perspective.bottomSeat, armedTile ?? hoveredTile)
             : null,
-        waits: showHints ? plateWaits(seats, perspective.bottomSeat) : [],
+        waits: showHints ? plateWaits(table, seats, perspective.bottomSeat) : [],
     };
 }
 

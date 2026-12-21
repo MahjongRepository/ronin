@@ -38,6 +38,10 @@ function sentDiscardOf(state: LiveClient, face: string): PlayDisplay {
     return playDisplay(sent.state, stepPlayUi(sent.state, NO_PLAY_UI, input));
 }
 
+function waitCounts({ waits }: PlayDisplay): string[] {
+    return waits.flatMap((row) => row.tiles.map(({ face, left }) => `${face} ${left}`));
+}
+
 describe("playDisplay - own waits", () => {
     it("shows a tenpai hand's waits by its plate on any seat's turn while the round plays, in a game that gives hints", () => {
         const ownTurn = checkpointState("own_turn_seat_1", "tsumo draw");
@@ -47,18 +51,23 @@ describe("playDisplay - own waits", () => {
             checkpointState("own_turn_seat_1", "ron prompt"),
             withheld,
             checkpointState("own_turn_seat_1", "round end"),
-        ].map((state) => playDisplay(state, NO_PLAY_UI).waits);
-        const row = { isFuriten: false, position: "bottom", tiles: ["6s", "9s"] };
+        ].map((state) => playDisplay(state, NO_PLAY_UI));
 
-        expect(shown).toEqual([[row], [row], [], []]);
+        expect(shown.map(({ waits }) => waits.map(({ position }) => position))).toEqual([
+            ["bottom"],
+            ["bottom"],
+            [],
+            [],
+        ]);
+        expect(shown.map(waitCounts)).toEqual([["6s 3", "9s 3"], ["6s 4", "9s 4"], [], []]);
     });
 
     it("shows the waits of the hand a sent discard leaves before the server answers", () => {
         const turn = checkpointState("full_turn_seat_1", "win offer");
         const sent = sentDiscardOf(turn, "9p");
 
-        expect(playDisplay(turn, NO_PLAY_UI).waits.flatMap((row) => row.tiles)).toEqual(["9s"]);
-        expect(sent.waits.flatMap((row) => row.tiles)).toEqual(["3p", "6p", "9p"]);
+        expect(waitCounts(playDisplay(turn, NO_PLAY_UI))).toEqual(["9s 2"]);
+        expect(waitCounts(sent)).toEqual(["3p 4", "6p 3", "9p 3"]);
     });
 });
 

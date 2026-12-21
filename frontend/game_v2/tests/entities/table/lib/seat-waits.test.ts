@@ -16,7 +16,7 @@ function waitsAfterDiscard(hand: string, pointed: string): { kind: number; left:
         ...createInitialPlayerState({ isAiPlayer: false, name: "Alice", score: 25_000, seat: 0 }),
         tiles,
     };
-    const seen = seenTiles({ ...createInitialTableState(), players: [player] }, 0);
+    const seen = seenTiles({ ...createInitialTableState(), players: [player] }, [0]);
     const held = tiles.filter((tileId) => tileId !== pointedTile);
     return settledWaits({ ...player, tiles: held }).map((kind) => ({
         kind,
@@ -40,5 +40,30 @@ describe("copies left of a pointed tile's waits", () => {
             { kind: fourPin, left: 4 },
             { kind: sevenPin, left: 0 },
         ]);
+    });
+});
+
+describe("copies left while a discard is unsettled", () => {
+    test("counts another hand's latest discard once a draw, call or round end settles it, the seat's own at once", () => {
+        const [discarded] = handTiles("5p");
+        const [fivePin] = handKinds("5p");
+        const players = [0, 1].map((seat) => ({
+            ...createInitialPlayerState({ isAiPlayer: false, name: "Alice", score: 25_000, seat }),
+            discards:
+                seat === 1 ? [{ isRiichi: false, isTsumogiri: false, tileId: discarded }] : [],
+        }));
+        const open = {
+            ...createInitialTableState(),
+            lastDiscardSeat: 1,
+            players,
+        };
+
+        expect(
+            [
+                seenTiles(open, [0]),
+                seenTiles(open, [1]),
+                seenTiles({ ...open, lastDiscardSeat: null }, [0]),
+            ].map((seen) => copiesLeft(fivePin, seen)),
+        ).toEqual([4, 3, 3]);
     });
 });

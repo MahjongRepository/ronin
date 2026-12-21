@@ -2,18 +2,34 @@ import { type PlayerState, type TableState } from "@/entities/table/model/types"
 import { countKinds, waits } from "@/entities/tile";
 import { tileTypeCopies } from "@/shared/protocol";
 
+/**
+ * The tiles open to whoever sees the hands of `handSeats`: the dora indicators, every meld and river, those hands. The
+ * latest discard of a hand not among them counts once it settles: at the next draw, a call or the round's end.
+ */
 export function seenTiles(
-    { doraIndicators, players }: Pick<TableState, "doraIndicators" | "players">,
-    seat: number,
+    {
+        doraIndicators,
+        lastDiscardSeat,
+        players,
+    }: Pick<TableState, "doraIndicators" | "lastDiscardSeat" | "players">,
+    handSeats: readonly number[],
 ): ReadonlySet<number> {
-    return new Set([
+    const unsettled =
+        lastDiscardSeat === null || handSeats.includes(lastDiscardSeat)
+            ? undefined
+            : players.find((player) => player.seat === lastDiscardSeat)?.discards.at(-1)?.tileId;
+    const seen = new Set([
         ...doraIndicators,
         ...players.flatMap((player) => [
-            ...(player.seat === seat ? player.tiles : []),
+            ...(handSeats.includes(player.seat) ? player.tiles : []),
             ...player.melds.flatMap((meld) => meld.tileIds),
             ...player.discards.map((discard) => discard.tileId),
         ]),
     ]);
+    if (unsettled !== undefined) {
+        seen.delete(unsettled);
+    }
+    return seen;
 }
 
 export function copiesLeft(kind: number, seen: ReadonlySet<number>): number {

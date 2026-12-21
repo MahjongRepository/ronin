@@ -43,6 +43,30 @@ $suit-sizes: (
 
 @include tint-matches(":is(.hand-tile--armed, .hand-tile--lifted)");
 
+@mixin tint-wait-matches {
+    @each $suit, $size in $suit-sizes {
+        @for $rank from 1 through $size {
+            $kind: '[data-tile-kind="#{$rank}#{$suit}"]';
+            $hovered: ".board-waits__tiles > .board-waits__tile#{$kind}:hover";
+
+            .game-board--hints
+                .board-waits:has(> #{$hovered})
+                ~ .board-surface
+                :is(.discards, .meld, .board-strips .hand-tile:not(.hand-tile--ronpai))
+                #{$kind},
+            .game-board--hints
+                .board-table:has(> .board-waits > #{$hovered})
+                + .board-local
+                .meld
+                #{$kind} {
+                --tile-tint: var(--ronin-tile-match);
+                --tile-tint-blend: multiply;
+            }
+        }
+    }
+}
+
 @media (hover: hover) {
     @include tint-matches(".hand-tile:hover");
+    @include tint-wait-matches;
 }

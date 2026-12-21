@@ -1,4 +1,5 @@
 @use "@/styles/game-board/grid" as *;
+@use "@/styles/type";
 
 $plate-waits-scale: 0.6;
 $plate-waits-tile-min: 13px;
@@ -7,6 +8,10 @@ $plate-waits-gap: 1px;
 $plate-waits-furiten-gap: 4px;
 $plate-waits-furiten-text-min: 10px;
 $plate-waits-furiten-text-scale: 0.75;
+$plate-waits-left-text-min: 9px;
+$plate-waits-left-text-scale: 0.46;
+$plate-waits-left-text-max: 15px;
+$plate-waits-left-width: 1.3em;
 
 .board-waits {
     --board-tile-w: max(#{$plate-waits-tile-min}, calc(var(--rw) * #{$plate-waits-scale}));
@@ -33,6 +38,37 @@ $plate-waits-furiten-text-scale: 0.75;
     flex-wrap: wrap;
     gap: $plate-waits-gap;
     max-width: calc((var(--board-tile-w) + #{$plate-waits-gap}) * #{$plate-waits-a-row});
+}
+
+.board-waits__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $plate-waits-gap;
+
+    @media (hover: hover) {
+        > .tile {
+            pointer-events: auto;
+        }
+    }
+}
+
+.board-waits__left {
+    min-width: $plate-waits-left-width;
+    padding-block: 0.1em;
+    font-size: clamp(
+        #{$plate-waits-left-text-min},
+        calc(var(--board-tile-w) * #{$plate-waits-left-text-scale}),
+        #{$plate-waits-left-text-max}
+    );
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+    color: var(--ronin-text-secondary);
+    background: var(--ronin-badge);
+    border-radius: var(--ronin-corner-label);
+
+    @include type.figures;
 }
 
 .board-waits--right,

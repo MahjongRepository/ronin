@@ -509,7 +509,7 @@ function waitsAfterDiscard(
     if (kinds.length === 0) {
         return null;
     }
-    const seen = seenTiles(table, viewer.seat);
+    const seen = seenTiles(table, [viewer.seat]);
     return {
         isFuriten: isViewerFuriten(kinds, left, { isFuriten: furiten, isRiichi: viewer.isRiichi }),
         tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
@@ -522,9 +522,17 @@ function viewerWaits({ viewerSeat }: LiveClient, table: TableState): BoardWaits[
         return [];
     }
     const kinds = settledWaits(viewer);
-    return kinds.length === 0
-        ? []
-        : [{ isFuriten: false, position: "bottom", tiles: kinds.map(kindFace) }];
+    if (kinds.length === 0) {
+        return [];
+    }
+    const seen = seenTiles(table, [viewer.seat]);
+    return [
+        {
+            isFuriten: false,
+            position: "bottom",
+            tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
+        },
+    ];
 }
 
 /**

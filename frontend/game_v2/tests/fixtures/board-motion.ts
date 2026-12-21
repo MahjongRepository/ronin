@@ -7,6 +7,7 @@ import {
     type BoardMotionCue,
     type BoardMotionPreview,
     type BoardPerspective,
+    type BoardWaits,
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import {
@@ -90,12 +91,13 @@ export interface ShowOptions {
     readonly view?: BoardPerspective;
     readonly animationsOn?: boolean;
     readonly preview?: BoardMotionPreview;
+    readonly waits?: readonly BoardWaits[];
 }
 
 export function draw(
     state: TableState,
     cue: BoardMotionCue,
-    { animationsOn = true, preview, view = perspective }: ShowOptions = {},
+    { animationsOn = true, preview, view = perspective, waits }: ShowOptions = {},
 ): void {
     render(
         GameBoard({
@@ -104,6 +106,7 @@ export function draw(
             motion: cue,
             motionPreview: preview,
             state: tableStateToDisplayState(state, view),
+            waits,
         }),
         host,
     );

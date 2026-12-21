@@ -12,14 +12,14 @@ import {
 
 import { BoardMotionPlayer } from "./board-motion-player";
 import { type TileSnapshot, snapshotPlaces, snapshotTiles } from "./board-motion-snapshot";
-import { copyWallFigure } from "./wall-count-hold";
+import { copyHeldCounts } from "./count-hold";
 
 interface PendingMotion {
     readonly before: readonly TileSnapshot[];
     readonly enabled: boolean;
     readonly mode: BoardMotionCue["mode"] | undefined;
     readonly plates: readonly BoardNameplate[];
-    readonly wallShown: HTMLElement | null;
+    readonly countsShown: ReadonlyMap<string, HTMLElement> | null;
 }
 
 interface BoardMotion {
@@ -189,24 +189,24 @@ class AnimateBoard extends AsyncDirective {
         this.stickPlates = null;
         this.queued = {
             before: this.motionSources(board, continuesRound, priorFrame),
+            countsShown:
+                continuesRound && this.animationsOn ? this.countsShown(board, priorFrame) : null,
             enabled,
             mode: entering ? "step" : cue?.mode,
             plates: continuesRound
                 ? (priorFrame?.plates ?? unlaidPlates ?? previous.nameplates)
                 : (state?.nameplates ?? []),
-            wallShown:
-                continuesRound && this.animationsOn ? this.wallShown(board, priorFrame) : null,
         };
     }
 
-    private wallShown(
+    private countsShown(
         board: HTMLElement | null,
         priorFrame: PendingMotion | null,
-    ): HTMLElement | null {
+    ): ReadonlyMap<string, HTMLElement> | null {
         if (priorFrame !== null) {
-            return priorFrame.wallShown;
+            return priorFrame.countsShown;
         }
-        return board === null ? null : copyWallFigure(board);
+        return board === null ? null : copyHeldCounts(board);
     }
 
     private priorFrame(cue: BoardMotionCue | undefined): PendingMotion | null {
@@ -227,7 +227,7 @@ class AnimateBoard extends AsyncDirective {
         return this.animationsOn ? snapshotTiles(board) : snapshotPlaces(board);
     }
 
-    private animate({ before, enabled, mode, plates, wallShown }: PendingMotion): void {
+    private animate({ before, countsShown, enabled, mode, plates }: PendingMotion): void {
         const { board, state } = this;
         if (!enabled || state === null || !this.canAnimate(board)) {
             return;
@@ -237,7 +237,7 @@ class AnimateBoard extends AsyncDirective {
             this.player?.play(planHandHoles(before, after), before, after);
             return;
         }
-        this.player?.play(planTileMotion(before, after, mode), before, after, wallShown);
+        this.player?.play(planTileMotion(before, after, mode), before, after, countsShown);
         this.player?.laySticks(laidSticks(plates, state.nameplates));
     }
 

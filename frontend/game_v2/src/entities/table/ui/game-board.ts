@@ -400,7 +400,7 @@ function CenterInfo(
                 <div class="board-center__counts">
                     <span class="board-center__count board-center__count--wall" title=${t("game.board.wall_title")}
                         >${WallTileIcon()}<span class="board-center__label">${t("game.board.wall")}</span>
-                        <span class="board-center__figure ${center.wallRunningOut ? "board-center__figure--running-out" : ""}">${center.tilesRemaining}</span></span
+                        <span class="board-center__figure ${center.wallRunningOut ? "board-center__figure--running-out" : ""}" data-count-hold="wall">${center.tilesRemaining}</span></span
                     >
                     <span class="board-center__sticks">
                         <span class="board-center__count" title=${t("game.board.honba")}
@@ -495,7 +495,10 @@ function Stickers(stickers: BoardStickers): TemplateResult {
 
 function WaitsRow({ isFuriten, position, tiles }: BoardWaits): TemplateResult {
     return html`<div class="board-waits board-waits--${position}">
-        <div class="board-waits__tiles">${tiles.map((face) => FlatTile(face))}</div>
+        <div class="board-waits__tiles">${tiles.map(
+            ({ face, left }) =>
+                html`<div class="board-waits__tile" data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
+        )}</div>
         ${isFuriten ? FuritenLabel() : nothing}
     </div>`;
 }
