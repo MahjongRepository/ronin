@@ -258,7 +258,7 @@ describe("mountGameView board", () => {
         await restartMotionCount(animate);
         press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
         const launched = await flightShows(host, animate);
-        connections[0].receiveAtServerPace([answer]);
+        connections[0].handlers.onMessage(answer);
         const adopted = await flightShows(host, animate);
 
         expect(launched).toMatchObject({ animations: 1, inRiver: 1 });
