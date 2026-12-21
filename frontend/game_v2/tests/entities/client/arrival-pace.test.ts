@@ -8,6 +8,7 @@ import {
     wireRonPrompt,
     wireRoundEnd,
     wireSeatDiscard,
+    wireSessionError,
 } from "#tests/fixtures/wire";
 import {
     ARRIVAL_PACE_CLEARED,
@@ -16,7 +17,7 @@ import {
     arriveAtPace,
     wakeArrivalPace,
 } from "@/entities/client";
-import { type ArrivalClass, arrivalClassOf } from "@/shared/protocol";
+import { type ArrivalClass, SESSION_ERROR_CODE, arrivalClassOf } from "@/shared/protocol";
 
 const DISCARD = arrivalClassOf(wireSeatDiscard(1, 40, {}));
 const RON_PROMPT = arrivalClassOf(wireRonPrompt(1, 40, 2));
@@ -25,6 +26,7 @@ const OWN_DRAW = arrivalClassOf(WIRE_DRAW);
 const MELD = arrivalClassOf(wireMeld(16_530));
 const STICKER = arrivalClassOf(WIRE_STICKER);
 const ROUND_END = arrivalClassOf(wireRoundEnd(3));
+const SESSION_ERROR = arrivalClassOf(wireSessionError(SESSION_ERROR_CODE.RATE_LIMITED));
 
 interface Pacer {
     readonly arrive: (
@@ -139,6 +141,12 @@ describe("arrival pacer", () => {
         ];
         expect(releasesOf(tail)).toEqual([["n2b"], ["d2b"], ["n3b"], ["d3b"], ["draw"]]);
         expect(tail.at(-1)?.wakeAt).toBeNull();
+
+        pace.arrive("rate limited", SESSION_ERROR, 30);
+        pace.arrive("d0c", DISCARD, 30);
+        const drawAfterError = pace.arrive("draw after error", OWN_DRAW, 30);
+        expect(drawAfterError.release).toEqual(["draw after error"]);
+        expect(drawAfterError.wakeAt).toBeNull();
 
         expect(pace.arrive("own discard", DISCARD, 1000, true).release).toEqual(["own discard"]);
         const paced = pace.arrive("pon", MELD, 1010);
