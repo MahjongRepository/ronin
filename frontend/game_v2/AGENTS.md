@@ -14,7 +14,8 @@ gives way.
   `(state, event) → { state, effects }` transitions. They never run IO, read a clock or start a timer: they return
   `ClientEffect`s, and only the live driver (`views/game.ts`) executes them. Pending deadlines live in the state; the
   driver keeps one timer armed to `nextDeadline`, which comes back as a tick, and a tick before a deadline does
-  nothing. Every event carries logical time; the state's `now` never runs back.
+  nothing. Every event carries logical time; the state's `now` never runs back. The driver stamps a socket event
+  when the arrival pacer releases it, not when it was received (`src/views/AGENTS.md`, The live game).
 * **One immutable client state**, a discriminated union where a field's absence never stands in for a variant: a
   replay's state has no session, viewer or sync, so nothing live can be asked of it. Read what the seat owes through
   `decisionOf`, `roundConfirmOf`, `desyncOf`.

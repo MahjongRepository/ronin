@@ -113,7 +113,7 @@ describe("mountGameView", () => {
                 if (clock.now() === 0) {
                     throw new Error("refused URL");
                 }
-                const connection = new FakeConnection(url, handlers);
+                const connection = new FakeConnection(url, handlers, clock);
                 connections.push(connection);
                 return connection;
             },

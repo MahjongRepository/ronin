@@ -21,6 +21,7 @@ import {
 } from "#tests/fixtures/seat-transcripts";
 import {
     type ClientMessage,
+    EVENT_TYPE,
     NUM_TILES,
     WIRE_KEY,
     buildChiAction,
@@ -38,32 +39,26 @@ const ROUND_END_WAIT_ID = 3;
 function openDoubleRonEnd(socket: FakeConnection): void {
     const { transcript } = loadSeatScenario("double_ron_seat_1");
     socket.handlers.onOpen();
-    for (const payload of receivedThrough(transcript, "round end")) {
-        socket.handlers.onMessage(payload);
-    }
+    socket.receiveAtServerPace(receivedThrough(transcript, "round end"));
 }
 
 /** Join, then receive the call prompt scenario's messages through its turn after the chi (kuikae blocks 3m). */
 function openKuikaeTurn(socket: FakeConnection): void {
     const { transcript } = loadSeatScenario("call_prompt_seat_1");
     socket.handlers.onOpen();
-    for (const payload of receivedThrough(transcript, "turn")) {
-        socket.handlers.onMessage(payload);
-    }
+    socket.receiveAtServerPace(receivedThrough(transcript, "turn"));
 }
 
 function openPlainRiichiDraw(connection: FakeConnection): ClientMessage {
     const { transcript } = loadSeatScenario("own_turn_seat_1");
     connection.handlers.onOpen();
-    for (const payload of receivedThrough(transcript, "furiten")) {
-        connection.handlers.onMessage(payload);
-    }
+    connection.receiveAtServerPace(receivedThrough(transcript, "furiten"));
 
     const { [WIRE_KEY.AVAILABLE_ACTIONS]: _offers, ...plain } = receivedPayload(
         transcript,
         "tsumo draw",
     );
-    connection.handlers.onMessage(plain);
+    connection.receiveAtServerPace([plain]);
     return buildDiscardAction(
         Number(plain[WIRE_KEY.PACKED_MOVE]) % NUM_TILES,
         Number(plain[WIRE_KEY.WAIT_ID]),
@@ -73,13 +68,11 @@ function openPlainRiichiDraw(connection: FakeConnection): ClientMessage {
 function openAutoDiscardDraw(connection: FakeConnection, host: HTMLElement): ClientMessage {
     const { transcript } = loadSeatScenario("anchor_seat_1");
     connection.handlers.onOpen();
-    for (const payload of receivedThrough(transcript, "own turn").slice(0, -1)) {
-        connection.handlers.onMessage(payload);
-    }
+    connection.receiveAtServerPace(receivedThrough(transcript, "own turn").slice(0, -1));
 
     press(host, '.play-switch[title="Auto discard"]');
     const draw = receivedPayload(transcript, "own turn");
-    connection.handlers.onMessage(draw);
+    connection.receiveAtServerPace([draw]);
     return buildDiscardAction(
         Number(draw[WIRE_KEY.PACKED_MOVE]) % NUM_TILES,
         Number(draw[WIRE_KEY.WAIT_ID]),
@@ -151,7 +144,69 @@ async function flightShows(
     };
 }
 
+interface PacedBoard {
+    readonly inRivers: number;
+    readonly playable: boolean;
+}
+
+function pacedBoard(host: HTMLElement, tileIds: readonly number[]): PacedBoard {
+    return {
+        inRivers: tileIds.filter(
+            (tileId) =>
+                host.querySelector(
+                    `.game__play [data-area$="-discards"] [data-tile-id="${tileId}"]`,
+                ) !== null,
+        ).length,
+        playable: host.querySelector(".board-local .hand-tile--selectable") !== null,
+    };
+}
+
+/**
+ * Discard on the full turn, then receive at one instant, as a stall delivers them, every message the server sent after
+ * it through the player's next draw; returns the tiles the opponents discarded in it.
+ */
+function receiveBacklogAfterOwnDiscard(connection: FakeConnection, host: HTMLElement): number[] {
+    const backlog = openFullTurn(connection);
+    press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
+    for (const payload of backlog) {
+        connection.handlers.onMessage(payload);
+    }
+    return backlog
+        .slice(1)
+        .filter((payload) => payload[WIRE_KEY.EVENT_TYPE] === EVENT_TYPE.DISCARD)
+        .map((payload) => Number(payload[WIRE_KEY.PACKED_MOVE]) % NUM_TILES);
+}
+
 describe("mountGameView board", () => {
+    it("plays a backlog delivered at once one move per beat on the timer alone, the player's drawn tile playable only after the last", () => {
+        const { clock, connections, host } = mountWithFakes();
+        const opponentTiles = receiveBacklogAfterOwnDiscard(connections[0], host);
+        const receivedAt = clock.elapsedNow();
+
+        const seen = [0, 200, 400, 600, 799, 800].map((after) => {
+            clock.advanceTo(receivedAt + after);
+            return pacedBoard(host, opponentTiles);
+        });
+
+        expect(seen).toEqual([
+            { inRivers: 0, playable: false },
+            { inRivers: 1, playable: false },
+            { inRivers: 2, playable: false },
+            { inRivers: 3, playable: false },
+            { inRivers: 3, playable: false },
+            { inRivers: 3, playable: true },
+        ]);
+    });
+
+    it("shows a backlog too old to play by the time its wake comes in one go, the player's turn with it", () => {
+        const { clock, connections, host } = mountWithFakes();
+        const opponentTiles = receiveBacklogAfterOwnDiscard(connections[0], host);
+
+        clock.advanceTo(clock.elapsedNow() + 800);
+
+        expect(pacedBoard(host, opponentTiles)).toEqual({ inRivers: 3, playable: true });
+    });
+
     it.each([
         { animations: true, shows: { inRiver: 1, selected: 0 } },
         { animations: false, shows: { inRiver: 0, selected: 1 } },
@@ -161,13 +216,14 @@ describe("mountGameView board", () => {
             const { connections, clock, host } = mountWithFakes(animationsSetting(animations));
             const [connection] = connections;
             const discard = openAutoDiscardDraw(connection, host);
+            const drawnAt = clock.elapsedNow();
             expect(connection.sent).toEqual([JOIN]);
             expect(host.querySelectorAll(".board-local .hand-tile--selectable")).toHaveLength(14);
 
-            clock.advanceTo(999);
+            clock.advanceTo(drawnAt + 999);
             expect(connection.sent).toEqual([JOIN]);
 
-            clock.advanceTo(1000);
+            clock.advanceTo(drawnAt + 1000);
             expect(connection.sent).toEqual([JOIN, discard]);
             expect(sentTileShows(host, discard)).toEqual(shows);
         },
@@ -182,13 +238,14 @@ describe("mountGameView board", () => {
             const { connections, clock, host } = mountWithFakes(animationsSetting(animations));
             const [connection] = connections;
             const discard = openPlainRiichiDraw(connection);
+            const drawnAt = clock.elapsedNow();
             expect(connection.sent).toEqual([JOIN]);
             expect(host.querySelectorAll(".board-local .hand-tile--selectable")).toHaveLength(1);
 
-            clock.advanceTo(999);
+            clock.advanceTo(drawnAt + 999);
             expect(connection.sent).toEqual([JOIN]);
 
-            clock.advanceTo(1000);
+            clock.advanceTo(drawnAt + 1000);
             expect(connection.sent).toEqual([JOIN, discard]);
             expect(sentTileShows(host, discard)).toEqual(shows);
         },
@@ -201,7 +258,7 @@ describe("mountGameView board", () => {
         await restartMotionCount(animate);
         press(host, `.board-local [data-tile-id="${FULL_TURN_TILE}"]`);
         const launched = await flightShows(host, animate);
-        connections[0].handlers.onMessage(answer);
+        connections[0].receiveAtServerPace([answer]);
         const adopted = await flightShows(host, animate);
 
         expect(launched).toMatchObject({ animations: 1, inRiver: 1 });

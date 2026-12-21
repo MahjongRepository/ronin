@@ -12,11 +12,14 @@ import {
     type SoundSetting,
 } from "@/entities/client";
 import { type TileSprite, type TileSpriteStatus } from "@/entities/tile";
-import { type ClientMessage, buildJoinGameMessage } from "@/shared/protocol";
+import { type ClientMessage, arrivalClassOf, buildJoinGameMessage } from "@/shared/protocol";
 import { type GameConnection, type SocketHandlers } from "@/shared/websocket";
 import { type BrowserBars, type GameViewDeps, mountGameView } from "@/views/game";
 
 export const CONTINUE_URL = `/games/${GAME_ID}/continue`;
+
+/** The server's least gap between a discard and the next move in normal play, which the arrival pacer passes through. */
+const SERVER_PACE_MS = 150;
 
 export class FakeConnection implements GameConnection {
     readonly sent: ClientMessage[] = [];
@@ -26,7 +29,21 @@ export class FakeConnection implements GameConnection {
     constructor(
         readonly url: string,
         readonly handlers: SocketHandlers,
+        private readonly clock: ManualClock,
     ) {}
+
+    /**
+     * Receive `payloads` as the server sends them in normal play: each tile move `SERVER_PACE_MS` after the message
+     * before it, any other message with the one before.
+     */
+    receiveAtServerPace(payloads: readonly Readonly<Record<string, unknown>>[]): void {
+        for (const payload of payloads) {
+            if (arrivalClassOf(payload).kind === "move") {
+                this.clock.advanceTo(this.clock.elapsedNow() + SERVER_PACE_MS);
+            }
+            this.handlers.onMessage(payload);
+        }
+    }
 
     send(message: ClientMessage): void {
         this.sent.push(message);
@@ -110,10 +127,13 @@ interface FakeSound {
 }
 
 /** A socket factory that keeps every connection it opens. */
-function fakeConnector(): { connections: FakeConnection[]; connect: GameViewDeps["connect"] } {
+function fakeConnector(clock: ManualClock): {
+    connections: FakeConnection[];
+    connect: GameViewDeps["connect"];
+} {
     const connections: FakeConnection[] = [];
     function connect(url: string, handlers: SocketHandlers): FakeConnection {
-        const connection = new FakeConnection(url, handlers);
+        const connection = new FakeConnection(url, handlers, clock);
         connections.push(connection);
         return connection;
     }
@@ -135,7 +155,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     const tileSprite = new FakeTileSprite();
     const browserBars = new FakeBrowserBars(overrides.canEnterFullscreen ?? false);
     const draws = { throwing: 0 };
-    const { connect, connections } = fakeConnector();
+    const { connect, connections } = fakeConnector(clock);
     const sink = {
         clearHandoff: vi.fn(overrides.clearHandoff),
         leaveToLobby: vi.fn(),
@@ -237,9 +257,7 @@ export function waitingNotices(host: HTMLElement): (string | null)[] {
 export function openCallPrompt(socket: FakeConnection): void {
     const { transcript } = loadSeatScenario("call_prompt_seat_1");
     socket.handlers.onOpen();
-    for (const payload of receivedThrough(transcript, "prompt")) {
-        socket.handlers.onMessage(payload);
-    }
+    socket.receiveAtServerPace(receivedThrough(transcript, "prompt"));
 }
 
 export function press(host: HTMLElement, selector: string): void {
@@ -310,8 +328,6 @@ export function openFullTurn(
         return events.filter((event) => event.kind === "received").map((event) => event.payload);
     }
     connection.handlers.onOpen();
-    for (const payload of receivedPayloads(transcript.events.slice(0, sentAt))) {
-        connection.handlers.onMessage(payload);
-    }
-    return receivedPayloads(transcript.events.slice(sentAt)).slice(0, 2);
+    connection.receiveAtServerPace(receivedPayloads(transcript.events.slice(0, sentAt)));
+    return receivedPayloads(transcript.events.slice(sentAt));
 }

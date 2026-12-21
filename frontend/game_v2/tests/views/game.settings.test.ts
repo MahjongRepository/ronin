@@ -34,9 +34,7 @@ const FULL_TURN_FREE_TILE = 8;
 function receiveThroughTurn(socket: FakeConnection): void {
     const { transcript } = loadSeatScenario("call_prompt_seat_1");
     const toPrompt = receivedThrough(transcript, "prompt").length;
-    for (const payload of receivedThrough(transcript, "turn").slice(toPrompt)) {
-        socket.handlers.onMessage(payload);
-    }
+    socket.receiveAtServerPace(receivedThrough(transcript, "turn").slice(toPrompt));
 }
 
 function inputSettingInBrowser(): GameViewDeps["inputSetting"] {
@@ -252,12 +250,13 @@ describe("mountGameView sounds", () => {
     it("plays the discard that offers the player a chi with one clack as its tile lands, its decision chime with it", () => {
         const { clock, connections, sound } = mountWithFakes();
         openCallPrompt(connections[0]);
+        const promptedAt = clock.elapsedNow();
         expect(sound.played).toEqual([]);
 
-        clock.advanceTo(DISCARD_LANDING_MS - 1);
+        clock.advanceTo(promptedAt + DISCARD_LANDING_MS - 1);
         expect(sound.played).toEqual([]);
 
-        clock.advanceTo(DISCARD_LANDING_MS);
+        clock.advanceTo(promptedAt + DISCARD_LANDING_MS);
         expect(sound.played).toEqual(["discard", "decision"]);
     });
 
@@ -268,7 +267,7 @@ describe("mountGameView sounds", () => {
         press(host, ".game-menu__toggle");
         press(host, '[data-setting="sound"] [role="switch"]');
         receiveThroughTurn(connections[0]);
-        clock.advanceTo(DISCARD_LANDING_MS);
+        clock.advanceTo(clock.elapsedNow() + DISCARD_LANDING_MS);
 
         expect(sound.played).toEqual([]);
     });
@@ -303,16 +302,17 @@ describe("mountGameView sounds", () => {
         ({ heard, tileId }) => {
             const { clock, connections, host, sound } = mountWithFakes();
             const [answer, draw] = openFullTurn(connections[0]);
-            clock.advanceTo(1000);
+            const openedAt = clock.elapsedNow();
+            clock.advanceTo(openedAt + 1000);
             const heardBefore = sound.played.length;
             press(host, `.board-local [data-tile-id="${tileId}"]`);
-            clock.advanceTo(1100);
+            clock.advanceTo(openedAt + 1100);
             expect(sound.played.slice(heardBefore)).toEqual([]);
 
             connections[0].handlers.onMessage(answer);
             connections[0].handlers.onMessage(draw);
             for (const [at, cues] of heard) {
-                clock.advanceTo(at);
+                clock.advanceTo(openedAt + at);
                 expect(sound.played.slice(heardBefore), `at ${at} ms`).toEqual(cues);
             }
         },

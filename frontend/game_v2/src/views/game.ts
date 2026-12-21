@@ -2,6 +2,8 @@ import { type TemplateResult, nothing, render } from "lit-html";
 import { createRef } from "lit-html/directives/ref.js";
 
 import {
+    ARRIVAL_PACE_CLEARED,
+    type ArrivalPace,
     type AutoWinSetting,
     CLIENT_STEPPED,
     type ClientEffect,
@@ -17,8 +19,10 @@ import {
     SETTINGS_FOCUS_KEY,
     type StickerSetting,
     applyKeepAutoWin,
+    arriveAtPace,
     awaitsTable,
     dealtGameStart,
+    decisionOf,
     failGameClient,
     intentCommand,
     nextCountdownChange,
@@ -29,6 +33,7 @@ import {
     startGameClient,
     stepPlayUi,
     stepPreviewedClient,
+    wakeArrivalPace,
 } from "@/entities/client";
 import { BOARD_SELECTOR, DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
 import { type TileSprite } from "@/entities/tile";
@@ -43,7 +48,7 @@ import {
     createDeadlineTimer,
     focusByKey,
 } from "@/shared/lib";
-import { CLOSE_CODE, LOG_TYPE_UNKNOWN } from "@/shared/protocol";
+import { type ArrivalClass, CLOSE_CODE, LOG_TYPE_UNKNOWN, arrivalClassOf } from "@/shared/protocol";
 import { type GameSessionData } from "@/shared/session";
 import { type ConnectSocket, type GameConnection, type SocketHandlers } from "@/shared/websocket";
 import {
@@ -115,6 +120,19 @@ const FAILED_PREVIEW: PlayUiInput = {
     sent: null,
 };
 
+const TRANSPORT_BOUNDARY: ArrivalClass = { kind: "boundary", newHand: false };
+const TRANSPORT_OPENED: ArrivalClass = { kind: "other" };
+
+interface SocketEvent {
+    readonly event: LiveEvent;
+    readonly generation: number;
+}
+
+interface DrainedEvent {
+    readonly event: LiveEvent;
+    readonly generation: number | null;
+}
+
 type SocketEffect = Extract<ClientEffect, { type: "open_socket" | "close_socket" | "send" }>;
 type SinkEffect = Extract<
     ClientEffect,
@@ -147,9 +165,9 @@ function nextWake(state: LiveClient): number | null {
 }
 
 /**
- * The live driver of the game client's dispatcher for one mount: it stamps every socket, timer and button event
- * with the clock's time, steps the dispatcher, plays the sounds each step makes, executes the effects it returns in
- * order and renders the state. Events raised while effects run are queued behind the current one. After each step it
+ * The live driver of the game client's dispatcher for one mount: it stamps every timer and button event with the
+ * clock's time and every socket event with the time the arrival pacer releases it, steps the dispatcher, plays the
+ * sounds each step makes, executes the effects it returns in order and renders the state. Events raised while effects run are queued behind the current one. After each step it
  * arms one timer to the state's next deadline or countdown change, which comes back as a tick; a timer that was
  * replaced, a socket that was closed, or anything after `dispose` is dropped, so nothing restarts a disposed session. A step, an effect or a
  * render (a redraw of the view's own included) that throws ends the client as failed, shown on the page, instead of
@@ -160,7 +178,7 @@ class GameViewController {
     private readonly host: HTMLElement;
     private readonly deps: GameViewDeps;
     private readonly panel = createRef<HTMLElement>();
-    private readonly queue: LiveEvent[] = [];
+    private readonly queue: DrainedEvent[] = [];
     private readonly log: LogEntry[] | null;
     private state: LiveClient;
     private ui: PlayUi;
@@ -187,12 +205,14 @@ class GameViewController {
     private tableSeen = false;
     /** Until when the dealt board stays under a loader that showed only a moment ago, or null. */
     private boardHeldUntil: number | null = null;
+    private arrivals: ArrivalPace<SocketEvent> = ARRIVAL_PACE_CLEARED;
+    private arrivalsWakeAt: number | null = null;
 
     constructor(host: HTMLElement, gameId: string, deps: GameViewDeps) {
         this.host = host;
         this.deps = deps;
         this.log = deps.debug ? [] : null;
-        this.timer = createDeadlineTimer(deps.clock, (at) => this.dispatch({ at, kind: "tick" }));
+        this.timer = createDeadlineTimer(deps.clock, (at) => this.wake(at));
         this.clacks = new LandingClacks(deps.clock, deps.sound);
         this.loaderShownAt = deps.clock.now() - deps.pageLoaderShownMs;
         this.ui = {
@@ -402,13 +422,63 @@ class GameViewController {
         if (this.disposed) {
             return;
         }
+        this.enqueue(event, null);
+        this.settleUnlessDraining();
+    }
+
+    private enqueue(event: LiveEvent, generation: number | null): void {
         if (this.log !== null) {
             this.appendLog(logEntryFor(event));
         }
-        this.queue.push(event);
+        this.queue.push({ event, generation });
+    }
+
+    private settleUnlessDraining(): void {
         if (!this.draining) {
             this.settle([]);
         }
+    }
+
+    /** Queue the socket events the arrival pacer released, stamped with the time of their release. */
+    private enqueueReleased(released: readonly SocketEvent[], at: number): void {
+        for (const { event, generation } of released) {
+            this.enqueue({ ...event, at }, generation);
+        }
+    }
+
+    /**
+     * A socket event enters the arrival pacer, never the dispatcher directly: what it releases is stepped in one settle,
+     * and an event it holds arms the timer to its wake, since no settle follows.
+     */
+    private arrive(event: LiveEvent, generation: number, arrival: ArrivalClass): void {
+        this.guard(() => {
+            const paced = arriveAtPace(
+                this.arrivals,
+                { arrival, event: { event, generation }, receivedAt: event.at },
+                decisionOf(this.state) !== null,
+            );
+            this.arrivals = paced.state;
+            this.arrivalsWakeAt = paced.wakeAt;
+            if (paced.release.length === 0) {
+                this.armDeadline();
+                return;
+            }
+            this.enqueueReleased(paced.release, event.at);
+            this.settleUnlessDraining();
+        });
+    }
+
+    /** The timer came: first what the arrival pacer releases by now, then the dispatcher's tick, in one settle. */
+    private wake(at: number): void {
+        if (this.disposed) {
+            return;
+        }
+        const paced = wakeArrivalPace(this.arrivals, at);
+        this.arrivals = paced.state;
+        this.arrivalsWakeAt = paced.wakeAt;
+        this.enqueueReleased(paced.release, at);
+        this.enqueue({ at, kind: "tick" }, null);
+        this.settleUnlessDraining();
     }
 
     /** Run `effects`, then step every queued event; then arm the next deadline and render. */
@@ -458,25 +528,27 @@ class GameViewController {
     }
 
     private drainQueue(): void {
-        for (let next = this.queue.shift(); next !== undefined; next = this.queue.shift()) {
-            const before = this.state;
-            const sentAt = this.ui.discardPreview?.at ?? null;
-            const { effects, preview, state } = stepPreviewedClient(before, next);
-            const motion = this.ui.animationsOn;
-            this.state = state;
-            this.ui = stepPlayUi(state, this.ui, { ...preview, kind: "discard_preview", motion });
-            this.ui = stepPlayUi(
-                state,
-                this.ui,
-                next.kind === "intent" ? intentCommand(next.intent) : CLIENT_STEPPED,
-            );
-            this.playSounds(
-                before,
-                state,
-                discardLandingOf(motion, this.ui.previewOutcome, sentAt),
-            );
-            this.runEffects(effects);
+        for (let queued = this.queue.shift(); queued !== undefined; queued = this.queue.shift()) {
+            if (queued.generation === null || queued.generation === this.socketGeneration) {
+                this.step(queued.event);
+            }
         }
+    }
+
+    private step(next: LiveEvent): void {
+        const before = this.state;
+        const sentAt = this.ui.discardPreview?.at ?? null;
+        const { effects, preview, state } = stepPreviewedClient(before, next);
+        const motion = this.ui.animationsOn;
+        this.state = state;
+        this.ui = stepPlayUi(state, this.ui, { ...preview, kind: "discard_preview", motion });
+        this.ui = stepPlayUi(
+            state,
+            this.ui,
+            next.kind === "intent" ? intentCommand(next.intent) : CLIENT_STEPPED,
+        );
+        this.playSounds(before, state, discardLandingOf(motion, this.ui.previewOutcome, sentAt));
+        this.runEffects(effects);
     }
 
     /** Play the sounds a step made, while the player keeps the sound on. */
@@ -697,33 +769,47 @@ class GameViewController {
         this.socketGeneration += 1;
         this.socket?.disconnect();
         this.socket = null;
+        this.arrivals = ARRIVAL_PACE_CLEARED;
+        this.arrivalsWakeAt = null;
     }
 
-    /** Socket callbacks that reach the dispatcher only while their socket is the current one. */
+    /** Socket callbacks that reach the arrival pacer only while their socket is the current one. */
     private handlersFor(generation: number): SocketHandlers {
         const { clock } = this.deps;
-        const fromCurrent = (event: LiveEvent): void => {
+        const fromCurrent = (event: LiveEvent, arrival: ArrivalClass): void => {
             if (generation === this.socketGeneration && this.socket !== null) {
-                this.dispatch(event);
+                this.arrive(event, generation, arrival);
             }
         };
         return {
             onClose: (code, reason) => {
-                fromCurrent({ at: clock.now(), code, kind: "transport_closed", reason });
+                fromCurrent(
+                    { at: clock.now(), code, kind: "transport_closed", reason },
+                    TRANSPORT_BOUNDARY,
+                );
                 if (generation === this.socketGeneration) {
                     this.socket = null;
                 }
             },
-            onError: (detail) => fromCurrent({ at: clock.now(), detail, kind: "transport_error" }),
-            onMessage: (raw) => fromCurrent({ at: clock.now(), kind: "server_message", raw }),
-            onOpen: () => fromCurrent({ at: clock.now(), kind: "transport_opened" }),
+            onError: (detail) =>
+                fromCurrent(
+                    { at: clock.now(), detail, kind: "transport_error" },
+                    TRANSPORT_BOUNDARY,
+                ),
+            onMessage: (raw) =>
+                fromCurrent({ at: clock.now(), kind: "server_message", raw }, arrivalClassOf(raw)),
+            onOpen: () =>
+                fromCurrent({ at: clock.now(), kind: "transport_opened" }, TRANSPORT_OPENED),
             onRoundTrip: (roundTripMs) => {
                 if (generation === this.socketGeneration) {
                     this.guard(() => this.showRoundTrip(roundTripMs));
                 }
             },
             onUndecodableFrame: (detail) =>
-                fromCurrent({ at: clock.now(), detail, kind: "frame_undecodable" }),
+                fromCurrent(
+                    { at: clock.now(), detail, kind: "frame_undecodable" },
+                    TRANSPORT_BOUNDARY,
+                ),
         };
     }
 
@@ -732,11 +818,15 @@ class GameViewController {
         this.draw();
     }
 
-    /** Keep one timer armed to the state's next wake; a replaced timer's late callback is dropped. */
+    /**
+     * Keep one timer armed to the earliest of the state's next wake, the loader's hold and the arrival pacer's wake; a
+     * replaced timer's late callback is dropped.
+     */
     private armDeadline(): void {
-        const wake = nextWake(this.state);
-        const held = this.boardHeldUntil;
-        this.timer.arm(held === null || (wake !== null && wake < held) ? wake : held);
+        const wakes = [nextWake(this.state), this.boardHeldUntil, this.arrivalsWakeAt].filter(
+            (at) => at !== null,
+        );
+        this.timer.arm(wakes.length === 0 ? null : Math.min(...wakes));
     }
 }
 

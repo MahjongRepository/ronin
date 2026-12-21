@@ -14,7 +14,9 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - After the viewer's pon or chi, the play decision opens on the server's `turn`, never on the meld. A reconnect
   snapshot opens no play decision: the server re-sends its opening message. It may restore an owed round confirm.
 - Deadlines are display only: the client estimates the server's timer in logical time (re-sent waits backdated by
-  their elapsed time) and never answers, confirms or arms a timer on expiry. An expired decision still takes one
+  their elapsed time) and never answers, confirms or arms a timer on expiry. Deadlines and held automatic answers
+  count from the opening's release by the arrival pacer, not its receipt, so after a stall they run late by its
+  queue time. An expired decision still takes one
   answer; the server decides by wait id whether it counts. Turns and calls use the same base-plus-bank
   countdown, reading the bank from each opening message rather than carrying a client-side reserve.
 - A refusal reopens a submitted decision only when it names the decision's wait id (`refusalOf`).
@@ -34,6 +36,13 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   so one re-sent after a reconnect or reopened by a refusal stays the player's and no duplicate causes a second
   automatic answer. Turning a switch on answers the decision open at that moment. `switchAnswer` is the policy;
   `withSwitches` (`model/dispatch.ts`) decides which deal or snapshot turns the switches off.
+
+## Arrival pacing
+
+- `model/arrival-pace.ts` is pure, like the dispatcher: immutable state, an arrival and a wake each return what to
+  release now in order and the next wake, and no clock or timer. The live driver owns it and feeds it socket events
+  with their receipt time; it keeps receipt time for its own rules, and the driver stamps what it releases with the
+  release time, so `now` never runs back. Its rules are `views/AGENTS.md`'s (The live game).
 
 ## Desync
 

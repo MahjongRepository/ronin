@@ -54,7 +54,9 @@ Its look is `docs/game-client-look.md` (Tile motion).
 - Motion is presentation only. The player's Animations switch alone turns it off (`data-motion` on the board, the
   `reduced-motion` mixin); the system's reduced motion only sets the switch until the player flips it
   (`motionSettingStore`), so nothing on the board reads the media query. It never delays the table, decisions or server
-  input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one.
+  input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one. Holding
+  server input back after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it
+  delays the event itself, so the picture never lags the state.
 - The mapper preserves physical tile ids across hands, rivers and both tiles of an added-kan stack; concealed hands
   keep anonymous slots, never invented ids, and an id reused in a new round never animates from its place in the
   previous round. Motion keys a face-down hand tile by its slot even when a replay or a watched game knows its id, so

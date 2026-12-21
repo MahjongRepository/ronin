@@ -90,15 +90,11 @@ describe("mountGameView keyboard focus", () => {
         const toOpening = receivedThrough(transcript, "game started").length + 1;
         const toDraw = receivedThrough(transcript, "first draw");
         connections[0].handlers.onOpen();
-        for (const payload of toDraw.slice(0, toOpening)) {
-            connections[0].handlers.onMessage(payload);
-        }
+        connections[0].receiveAtServerPace(toDraw.slice(0, toOpening));
         await Promise.resolve();
         expect(document.activeElement?.closest(".seating")).not.toBeNull();
 
-        for (const payload of toDraw.slice(toOpening)) {
-            connections[0].handlers.onMessage(payload);
-        }
+        connections[0].receiveAtServerPace(toDraw.slice(toOpening));
         expect(document.activeElement?.classList.contains("game-board")).toBe(true);
         expect(arrowReachesTile()).toBe(true);
 
@@ -125,11 +121,11 @@ function mountAtFirstDrawAsSeatedCharacter(
             : player,
     );
     mounted.connections[0].handlers.onOpen();
-    for (const payload of receivedThrough(transcript, "first draw")) {
-        mounted.connections[0].handlers.onMessage(
+    mounted.connections[0].receiveAtServerPace(
+        receivedThrough(transcript, "first draw").map((payload) =>
             payload === started ? { ...started, [WIRE_KEY.PLAYERS]: players } : payload,
-        );
-    }
+        ),
+    );
     return mounted;
 }
 

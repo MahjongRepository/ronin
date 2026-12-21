@@ -28,6 +28,19 @@ page's, the replay's wait to be saved).
   time.
 - Live and replay both schedule the yakuman announcement after the winning voice through `LandingClacks`; muting,
   leaving or stepping past the win cancels it.
+- **Arrival pacing.** Every socket event (messages, transport open, close and error, undecodable frames) enters the
+  client slice's arrival pacer before the dispatcher; intents, ticks and the handoff's recovery go straight in, and
+  the round trip only redraws. In normal play the pacer passes each event through at once, so it adds no delay.
+  It starts holding only on a compressed edge, a draw, draw notice or meld received sooner after a discard than the
+  server's discard hold allows; then a discard, a meld or the viewer's own draw takes one beat (a tile flight) and
+  everything else at the head follows at once, so an opponent's draw shows with its discard. It jumps, releasing the
+  whole queue in order, past a few queued beats or an old head, on a boundary (a snapshot, a deal, a round or game
+  end, a session error, a transport close or an undecodable frame) and on a move that shows the viewer's wait was
+  already resolved; after a jump on the bound or the age, the rest of the same burst passes through. The held state
+  is never stepped: the dispatcher's state is always the one shown. The driver steps all of one release in one
+  settle, so one render, stamped at release; it arms the timer when an arrival parks, since no settle follows, and a
+  wake releases before the tick. A replaced socket resets the pacer and drops what it released but was not yet
+  stepped.
 
 ## The replay page (`replay.ts`, `replay-screens.ts`, `replay-input.ts`)
 
