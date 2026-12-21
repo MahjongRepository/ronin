@@ -172,8 +172,8 @@ function movesOpponentHandSlot(animation: Animation): boolean {
     return target?.matches("[data-area='right-hand'] [data-tile-id]") === true;
 }
 
-async function showOpponentTedashi(): Promise<TableState> {
-    const view = { view: bottomOnly };
+async function showOpponentTedashi(animationsOn = true): Promise<TableState> {
+    const view = { animationsOn, view: bottomOnly };
     const dealt = anonymousOpponent(table(true));
     await show(dealt, { mode: "reset", sequence: 0 }, view);
     await show(opponentDrew(dealt), { mode: "step", sequence: 1 }, view);
@@ -213,6 +213,23 @@ describe("opponent tedashi hole", () => {
             ),
         ).toEqual([]);
         expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it("keeps the hole for the same beat with animations off and shuts it at once, never sliding", async () => {
+        await showOpponentTedashi(false);
+        const closes = animations.filter(movesOpponentHandSlot);
+        expect(closes.length).toBeGreaterThan(1);
+        for (const close of closes) {
+            const frames = getAnimationFrames(close);
+            expect(frames.at(-2)?.translate).toBe(frames[0]?.translate);
+            expect(frames.at(-2)?.offset).toBe(1);
+        }
+        vi.advanceTimersByTime(
+            BOARD_MOTION.landing + BOARD_MOTION.holeHold - BOARD_MOTION.leadIn - 1,
+        );
+        expect(vi.getTimerCount()).toBe(1);
+        vi.advanceTimersByTime(1);
+        expect(vi.getTimerCount()).toBe(0);
     });
 });
 

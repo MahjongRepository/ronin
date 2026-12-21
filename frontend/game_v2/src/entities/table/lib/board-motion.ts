@@ -309,8 +309,11 @@ function planReturn(source: MotionTile, target: MotionTile): TileMotion | null {
         : null;
 }
 
-function planConcealedShift(target: MotionTile, context: MoveContext): TileMotion | null {
-    const mover = context.shifts.get(target.key);
+function planConcealedShift(
+    target: MotionTile,
+    shifts: ReadonlyMap<string, MotionTile>,
+): TileMotion | null {
+    const mover = shifts.get(target.key);
     return mover === undefined
         ? null
         : {
@@ -440,10 +443,22 @@ export function planTileMotion(
         used: new Set(),
     };
     return after.flatMap((target) => {
-        const motion = planConcealedShift(target, context) ?? planMove(target, context);
+        const motion = planConcealedShift(target, context.shifts) ?? planMove(target, context);
         if (motion?.kind === "flight" && motion.source !== null) {
             context.used.add(motion.source);
         }
         return motion === null ? [] : [motion];
+    });
+}
+
+/** The motions left with animations off: a face-down tedashi's hole, held as long as when animated, then shut at once. */
+export function planHandHoles(
+    before: readonly MotionTile[],
+    after: readonly MotionTile[],
+): readonly TileMotion[] {
+    const shifts = concealedShifts(before, after);
+    return after.flatMap((target) => {
+        const motion = planConcealedShift(target, shifts);
+        return motion === null ? [] : [{ ...motion, duration: 0 }];
     });
 }

@@ -19,7 +19,6 @@ import {
     table,
     targetOf,
     tearDownBoardMotion,
-    tileBoxReads,
 } from "#tests/fixtures/board-motion";
 import { LYING_Y_SHARE } from "@/entities/table/lib/board-constants";
 import { BOARD_MOTION, planTileMotion } from "@/entities/table/lib/board-motion";
@@ -273,19 +272,17 @@ describe("riichi stick", () => {
 });
 
 describe("animations switch", () => {
-    it("cancels a running flight when the animations turn off and reads no tile and starts none while they stay off", async () => {
+    it("cancels a running flight when the animations turn off and starts none while they stay off", async () => {
         await show(drawn(table(true)), { mode: "reset", sequence: 0 });
         await show(discardDraw(table(true)), { mode: "step", sequence: 1 });
 
         const off = { animationsOn: false };
         await show(discardDraw(table(true)), { mode: "step", sequence: 1 }, off);
-        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockClear();
         await show(drawn(table(true)), { mode: "step", sequence: 2 }, off);
 
         expect(animations.map((animation) => animation.playState)).toEqual(["idle"]);
         expect(hiddenTiles()).toBe(0);
         expect(host.querySelector(".game-board")?.getAttribute("data-motion")).toBe("off");
-        expect(tileBoxReads()).toBe(0);
     });
 });
 

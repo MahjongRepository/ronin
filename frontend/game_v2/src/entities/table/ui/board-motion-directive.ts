@@ -2,7 +2,7 @@ import { nothing } from "lit-html";
 import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
-import { laidSticks, planTileMotion } from "@/entities/table/lib/board-motion";
+import { laidSticks, planHandHoles, planTileMotion } from "@/entities/table/lib/board-motion";
 import {
     type BoardDisplayState,
     type BoardMotionCue,
@@ -179,7 +179,7 @@ class AnimateBoard extends AsyncDirective {
             previous !== null &&
             this.advances(prior, entering) &&
             previous.motionContext === state.motionContext &&
-            this.motionAllowed(board);
+            this.canAnimate(board);
         const continuesRound = enabled && previous.motionRound === state.motionRound;
         if (!continuesRound || cue?.mode === "replay") {
             this.cancel();
@@ -194,7 +194,8 @@ class AnimateBoard extends AsyncDirective {
             plates: continuesRound
                 ? (priorFrame?.plates ?? unlaidPlates ?? previous.nameplates)
                 : (state?.nameplates ?? []),
-            wallShown: continuesRound ? this.wallShown(board, priorFrame) : null,
+            wallShown:
+                continuesRound && this.animationsOn ? this.wallShown(board, priorFrame) : null,
         };
     }
 
@@ -220,28 +221,35 @@ class AnimateBoard extends AsyncDirective {
         if (!continuesRound || board === null) {
             return [];
         }
-        return priorFrame?.before ?? snapshotTiles(board);
+        if (priorFrame !== null) {
+            return priorFrame.before;
+        }
+        return this.animationsOn ? snapshotTiles(board) : snapshotPlaces(board);
     }
 
     private animate({ before, enabled, mode, plates, wallShown }: PendingMotion): void {
         const { board, state } = this;
-        if (!enabled || state === null || !this.motionAllowed(board)) {
+        if (!enabled || state === null || !this.canAnimate(board)) {
             return;
         }
         const after = snapshotPlaces(board);
+        if (!this.animationsOn) {
+            this.player?.play(planHandHoles(before, after), before, after);
+            return;
+        }
         this.player?.play(planTileMotion(before, after, mode), before, after, wallShown);
         this.player?.laySticks(laidSticks(plates, state.nameplates));
     }
 
     private layNewSticks(plates: readonly BoardNameplate[]): void {
         const { board, state } = this;
-        if (state !== null && this.motionAllowed(board)) {
+        if (state !== null && this.animationsOn && this.canAnimate(board)) {
             this.player?.laySticks(laidSticks(plates, state.nameplates));
         }
     }
 
-    private motionAllowed(board: HTMLElement | null): board is HTMLElement {
-        return board !== null && this.animationsOn && typeof board.animate === "function";
+    private canAnimate(board: HTMLElement | null): board is HTMLElement {
+        return board !== null && typeof board.animate === "function";
     }
 
     private observe(): void {
