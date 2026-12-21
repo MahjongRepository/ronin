@@ -18,28 +18,14 @@ describe("playDisplay decisions", () => {
         expect(sent.effects).toEqual([{ message: buildChiAction(8, [12, 16], 2), type: "send" }]);
     });
 
-    it("numbers the main calls and the visible tile choices, leaving Pass and Back to Escape", () => {
+    it("keeps the decision's room across a call's choice of tiles, and steps back from it on Escape, never passing", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const display = playDisplay(state, NO_PLAY_UI);
-        const group = display.actions.find((action) => action.digit === 3);
+        const group = display.actions.find((action) => action.kind === "chi");
         assert(group?.command.kind === "pick_meld");
         const picker = playDisplay(state, stepPlayUi(state, NO_PLAY_UI, group.command));
         expect([display.decisionCapacity, picker.decisionCapacity]).toEqual([4, 4]);
-        expect(picker.actions.map((action) => [action.tiles, action.digit])).toEqual([
-            [["1m", "2m"], 1],
-            [["2m", "4m"], 2],
-            [[], null],
-        ]);
-        expect(display.actions.map((action) => [action.kind, action.digit])).toEqual([
-            ["kan", 1],
-            ["pon", 2],
-            ["chi", 3],
-            ["pass", null],
-        ]);
-        expect(display.shortcuts.escape?.command).toEqual({
-            intent: { type: "pass" },
-            kind: "intent",
-        });
+        expect(display.shortcuts.escape).toBeNull();
         expect(picker.shortcuts.escape?.command).toEqual({ kind: "step_back" });
     });
 

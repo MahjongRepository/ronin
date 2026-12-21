@@ -2,13 +2,20 @@ import { nothing } from "lit-html";
 import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
-import { type PlayDisplay } from "@/entities/client/model/play-display";
+import {
+    BACK_CODE,
+    type LetterKey,
+    SEND_CODE,
+    SWITCH_CODES,
+    isLayoutCode,
+} from "@/entities/client/model/letter-keys";
+import { type KeyPickDisplay, type PlayDisplay } from "@/entities/client/model/play-display";
 import { type PlayShortcut, leavesBoardKeys } from "@/entities/client/model/play-shortcuts";
 import { type PlayCommand } from "@/entities/client/model/play-ui";
 import { DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
 import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
-import { focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
+import { assertNever, focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
 
 import { GAME_MENU_SELECTOR } from "./game-menu";
 import { HandDrag } from "./hand-drag";
@@ -17,18 +24,10 @@ import { OpeningNotice } from "./opening-notice";
 type CommandHandler = (command: PlayCommand) => void;
 
 /**
- * How long after an Escape or a right-click with a shortcut the next of its kind is dropped, so a double press cannot
- * close a panel and then discard, or answer a decision and then the one its answer opened. Windows' default
- * double-click time.
+ * How long after a right-click with a shortcut the next is dropped, so a double click cannot close a panel and then
+ * discard, or answer a decision and then the one its answer opened. Windows' default double-click time.
  */
 export const SHORTCUT_SETTLE_MS = 500;
-
-/**
- * How long after a digit key acted the same digit is dropped once the controls it presses changed (a call's choice of
- * tiles opening under it, the next decision), so a double tap cannot open a choice and take its first option unseen.
- * Another digit acts at once.
- */
-export const DIGIT_SETTLE_MS = 500;
 
 interface PointerPress {
     readonly revision: number;
@@ -40,12 +39,6 @@ interface PointerPress {
 interface KeyPress {
     readonly key: string;
     readonly revision: number;
-}
-
-interface DigitPress {
-    readonly digit: number;
-    readonly at: number;
-    readonly scope: string;
 }
 
 /** A double-click's first click: when it pressed, and what a double-click would have done then. */
@@ -75,16 +68,6 @@ const OFF_TABLE_SELECTOR = [
 
 function onTable(target: EventTarget | null): boolean {
     return target instanceof Element && target.closest(OFF_TABLE_SELECTOR) === null;
-}
-
-/** A digit key as the decision controls take it: the number row by position, the numpad only while it types digits. */
-function actionDigit(event: KeyboardEvent): number | null {
-    const row = /^Digit(?<digit>[1-9])$/u.exec(event.code)?.groups?.digit;
-    if (row !== undefined) {
-        return Number(row);
-    }
-    const pad = /^Numpad(?<digit>[1-9])$/u.exec(event.code)?.groups?.digit;
-    return pad !== undefined && event.key === pad ? Number(pad) : null;
 }
 
 function isModified(event: MouseEvent): boolean {
@@ -119,12 +102,55 @@ function tileIdOf(tile: HTMLElement | null): number | null {
     return tile === null ? null : Number(tile.dataset.tileId);
 }
 
-/** The way a key steps through the hand: an arrow, or A and D by position (ф and в on a Russian layout). */
+/** The way an arrow steps through the hand. */
 function tileStep(event: KeyboardEvent): "ArrowLeft" | "ArrowRight" | null {
-    if (event.key === "ArrowLeft" || event.code === "KeyA") {
-        return "ArrowLeft";
+    return event.key === "ArrowLeft" || event.key === "ArrowRight" ? event.key : null;
+}
+
+/**
+ * Whether the board may take a key by its place: never one held with Ctrl, Alt or Meta, typed into a field, or inside
+ * an input method's composition. A key an input method reports as `Process` outside a composition still counts, so the
+ * keys play the same with a Russian or a Japanese keyboard on as with an English one.
+ */
+function isLetterLayoutKey(event: KeyboardEvent): boolean {
+    return (
+        !event.isComposing &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey &&
+        !isField(event.target)
+    );
+}
+
+/** Whether a key picks again what it picked: the tile it lifted, or the control it marked. */
+function picksAgain(letter: LetterKey, display: PlayDisplay): boolean {
+    const pick = display.keyPick;
+    if (pick === null) {
+        return false;
     }
-    return event.key === "ArrowRight" || event.code === "KeyD" ? "ArrowRight" : null;
+    if (letter.kind === "tile") {
+        return pick.tile && display.armedTile === letter.tileId;
+    }
+    return (
+        letter.kind === "pick" &&
+        !pick.tile &&
+        JSON.stringify(pick.command) === JSON.stringify(letter.command)
+    );
+}
+
+function switchOfCode(code: string): string | null {
+    return Object.entries(SWITCH_CODES).find(([, switchCode]) => switchCode === code)?.[0] ?? null;
+}
+
+/** Whether Space there is the board's send: on the board, a hand tile or a decision control, not another control. */
+function sendsOnSpace(board: HTMLElement, target: EventTarget | null): boolean {
+    if (!(target instanceof Element) || target === board || !board.contains(target)) {
+        return true;
+    }
+    return (
+        isPlayControl(target) ||
+        target.closest("button, a, summary, input, select, textarea, [role=dialog]") === null
+    );
 }
 
 /**
@@ -191,8 +217,7 @@ class PlayInput extends AsyncDirective {
     private hoveredTile: HTMLElement | null = null;
     private hoveredTileId: number | null = null;
     private lastRightClickAt = Number.NEGATIVE_INFINITY;
-    private lastEscapeAt = Number.NEGATIVE_INFINITY;
-    private lastDigit: DigitPress | null = null;
+    private sentOnSpace = false;
     private readonly handDrag = new HandDrag({
         onArrange: (tileIds) => this.onCommand?.({ kind: "arrange_hand", tileIds }),
         onLift: () => {
@@ -244,7 +269,7 @@ class PlayInput extends AsyncDirective {
         this.board?.addEventListener("keyup", this.onKeyup, options);
         this.listenPointer(options);
         this.board?.addEventListener("focusout", this.onFocusout, options);
-        this.board?.ownerDocument.defaultView?.addEventListener("blur", this.cancelPresses, {
+        this.board?.ownerDocument.defaultView?.addEventListener("blur", this.onBlur, {
             signal: this.listeners.signal,
         });
         if (this.board !== null) {
@@ -322,11 +347,17 @@ class PlayInput extends AsyncDirective {
 
     private readonly onFocusout = (event: FocusEvent): void => {
         if (event.relatedTarget instanceof Node && !this.board?.contains(event.relatedTarget)) {
-            this.cancelPresses();
+            this.onBlur();
         }
     };
 
+    private readonly onBlur = (): void => {
+        this.dropKeyPick();
+        this.cancelPresses();
+    };
+
     private readonly cancelPresses = (): void => {
+        this.sentOnSpace = false;
         this.handDrag.cancel();
         this.blockClick ||= this.pointer !== null || this.activation !== null;
         this.pointer = null;
@@ -346,8 +377,8 @@ class PlayInput extends AsyncDirective {
     }
 
     /**
-     * Whether a key is none of the board's: before it is set up, already handled, or another's (`isOthersKey`), and
-     * held with Shift too, which would turn a digit into its symbol.
+     * Whether a key is none of the board's: before it is set up, already handled, another's (`isOthersKey`), or held
+     * with Shift, which only the switches' keys take.
      */
     private ignoresKey(event: KeyboardEvent): boolean {
         return (
@@ -364,6 +395,9 @@ class PlayInput extends AsyncDirective {
      * it back. Otherwise a key of the board's goes to what it does.
      */
     private readonly onKeydown = (event: KeyboardEvent): void => {
+        if (event.code === SEND_CODE && !event.repeat) {
+            this.sentOnSpace = false;
+        }
         if (this.handDrag.dragging) {
             consume(event);
             this.activation = null;
@@ -372,12 +406,174 @@ class PlayInput extends AsyncDirective {
             }
             return;
         }
+        if (this.routedLetterKey(event)) {
+            return;
+        }
         if (!this.ignoresKey(event)) {
             this.routeKey(event);
         }
     };
 
-    /** A key of the board's to what it does: Escape, Enter or Space, a digit, else the arrows' navigation. */
+    /**
+     * A letter key to what it does, by its place on the keyboard: Shift with a switch's key turns it, K
+     * steps back as Escape does, Space sends the pick, and a tile's or a control's key picks it or opens its choice.
+     * Another of the layout's keys, mapped to nothing now, puts the pick down, so the next Space sends nothing stale.
+     */
+    private routedLetterKey(event: KeyboardEvent): boolean {
+        const { board, display } = this;
+        if (
+            board === null ||
+            display === null ||
+            event.defaultPrevented ||
+            !isLetterLayoutKey(event)
+        ) {
+            return false;
+        }
+        const { code } = event;
+        if (event.shiftKey) {
+            return this.toggledSwitch(event);
+        }
+        if (code === BACK_CODE) {
+            this.escape(event);
+            return true;
+        }
+        if (code === SEND_CODE) {
+            return this.sentPick(event, board, display);
+        }
+        return this.pressedLayoutKey(event, display);
+    }
+
+    /**
+     * A tile's or a control's key picks it or opens its choice, and pressed again on its pick sends it as Space would;
+     * one mapped to nothing now puts the pick down.
+     */
+    private pressedLayoutKey(event: KeyboardEvent, display: PlayDisplay): boolean {
+        if (!isLayoutCode(event.code) || !leavesBoardKeys(display.overlay)) {
+            return false;
+        }
+        consume(event);
+        if (event.repeat) {
+            return true;
+        }
+        const letter = display.letterKeys.get(event.code);
+        if (letter === undefined) {
+            this.dropKeyPick();
+        } else if (display.keyPick !== null && picksAgain(letter, display)) {
+            this.sendPick(display.keyPick, event);
+        } else {
+            this.pressLetter(letter);
+        }
+        return true;
+    }
+
+    /**
+     * A tile's or a control's key, which takes the board's focus from any control first, so neither Space nor Enter
+     * presses a control other than the pick.
+     */
+    private pressLetter(letter: LetterKey): void {
+        const { board } = this;
+        if (board !== null && board.ownerDocument.activeElement !== board) {
+            board.focus({ preventScroll: true });
+        }
+        switch (letter.kind) {
+            case "tile": {
+                this.onCommand?.({ kind: "key_pick_tile", tileId: letter.tileId });
+                return;
+            }
+            case "pick": {
+                this.onCommand?.({ command: letter.command, kind: "key_pick_action" });
+                return;
+            }
+            case "open": {
+                this.onCommand?.(letter.command);
+                return;
+            }
+            default: {
+                assertNever(letter);
+            }
+        }
+    }
+
+    /** Shift with a switch's key turns that switch, once per press, while the board shows it. */
+    private toggledSwitch(event: KeyboardEvent): boolean {
+        const id = switchOfCode(event.code);
+        const control = this.display?.switches.find((each) => each.id === id);
+        if (
+            id === null ||
+            control === undefined ||
+            !leavesBoardKeys(this.display?.overlay ?? null)
+        ) {
+            return false;
+        }
+        consume(event);
+        if (!event.repeat) {
+            this.onCommand?.(control.command);
+        }
+        return true;
+    }
+
+    /**
+     * Space sends what a key picked, once per press and never on its release, unless it came too soon after the
+     * decision opened to be meant for it (a tile: before the turn's draw showed); with nothing picked it presses the
+     * opening screen's OK, else picks what a Space picks (`spacePick`) once the decision could be seen, so the next
+     * Space sends it, whatever holds the focus on the board. On another control it is that control's.
+     */
+    private sentPick(event: KeyboardEvent, board: HTMLElement, display: PlayDisplay): boolean {
+        if (!sendsOnSpace(board, event.target)) {
+            return false;
+        }
+        consume(event);
+        this.sentOnSpace = true;
+        if (event.repeat) {
+            return true;
+        }
+        const pick = leavesBoardKeys(display.overlay) ? display.keyPick : null;
+        if (pick !== null) {
+            this.sendPick(pick, event);
+            return true;
+        }
+        const { confirm } = display.shortcuts;
+        if (confirm !== null) {
+            this.run(confirm);
+            return true;
+        }
+        const space = leavesBoardKeys(display.overlay) ? display.spacePick : null;
+        if (
+            space !== null &&
+            this.noticedPick({ tile: space.kind === "tile" }, this.keyTime(event))
+        ) {
+            this.pressLetter(space);
+        }
+        return true;
+    }
+
+    /** Send the pick, unless the key came too soon after its decision opened to be meant for it. */
+    private sendPick(pick: KeyPickDisplay, event: KeyboardEvent): void {
+        if (this.noticedPick(pick, this.keyTime(event))) {
+            this.onCommand?.(pick.command);
+        }
+    }
+
+    private noticedPick(pick: Pick<KeyPickDisplay, "tile">, pressedAt: number): boolean {
+        const notice = this.openingNotice;
+        if (notice === null) {
+            return true;
+        }
+        return pick.tile ? notice.turnNoticed(pressedAt) : notice.offerNoticed(pressedAt);
+    }
+
+    /** When a key went down on the page's clock, however late a busy page handles it. */
+    private keyTime(event: KeyboardEvent): number {
+        const handled = this.clock?.now() ?? Number.NEGATIVE_INFINITY;
+        return handled - Math.max(0, performance.now() - event.timeStamp);
+    }
+
+    /** Put the key's pick down, so a Space after the page or the board lost the focus sends nothing. */
+    private dropKeyPick(): void {
+        this.onCommand?.({ kind: "drop_key_pick" });
+    }
+
+    /** A key of the board's to what it does: Escape, Enter or Space, else the arrows' navigation. */
     private routeKey(event: KeyboardEvent): void {
         if (event.key === "Escape") {
             this.escape(event);
@@ -387,45 +583,7 @@ class PlayInput extends AsyncDirective {
             this.activate(event);
             return;
         }
-        if (!this.pressedDigit(event)) {
-            this.navigate(event);
-        }
-    }
-
-    /** Whether the key was a digit, pressing its decision control if one has it. */
-    private pressedDigit(event: KeyboardEvent): boolean {
-        const digit = actionDigit(event);
-        if (digit === null) {
-            return false;
-        }
-        this.pressDigit(event, digit);
-        return true;
-    }
-
-    /** A digit key presses its decision control once per press, never the control a quick second tap would remap to. */
-    private pressDigit(event: KeyboardEvent, digit: number): void {
-        const { clock, display } = this;
-        const shortcut = display?.shortcuts.digits.get(digit);
-        if (shortcut === undefined || display === null || clock === null) {
-            return;
-        }
-        consume(event);
-        const press: DigitPress = { at: clock.now(), digit, scope: display.shortcuts.scope };
-        if (event.repeat || this.remapsDigit(press)) {
-            return;
-        }
-        this.lastDigit = press;
-        this.run(shortcut);
-    }
-
-    /** Whether the same digit acted moments ago on controls that have since changed under it. */
-    private remapsDigit(press: DigitPress): boolean {
-        const last = this.lastDigit;
-        return (
-            last?.digit === press.digit &&
-            last.scope !== press.scope &&
-            press.at - last.at < DIGIT_SETTLE_MS
-        );
+        this.navigate(event);
     }
 
     private navigate(event: KeyboardEvent): void {
@@ -439,17 +597,11 @@ class PlayInput extends AsyncDirective {
         }
     }
 
-    /** Escape runs its shortcut once per press, never again within `SHORTCUT_SETTLE_MS` of the last one that had one. */
+    /** Escape runs its shortcut once per press; it only closes or steps back, never answers, so every press counts. */
     private escape(event: KeyboardEvent): void {
         const shortcut = this.display?.shortcuts.escape;
         consume(event);
-        if (event.repeat || shortcut === null || shortcut === undefined || this.clock === null) {
-            return;
-        }
-        const now = this.clock.now();
-        const settled = now - this.lastEscapeAt >= SHORTCUT_SETTLE_MS;
-        this.lastEscapeAt = now;
-        if (settled) {
+        if (!event.repeat && shortcut !== null && shortcut !== undefined) {
             this.run(shortcut);
         }
     }
@@ -487,6 +639,12 @@ class PlayInput extends AsyncDirective {
 
     private readonly onKeyup = (event: KeyboardEvent): void => {
         if (this.handDrag.dragging) {
+            this.sentOnSpace = false;
+            consume(event);
+            return;
+        }
+        if (event.code === SEND_CODE && this.sentOnSpace) {
+            this.sentOnSpace = false;
             consume(event);
             return;
         }

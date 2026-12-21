@@ -21,6 +21,26 @@ export type NoticeKind =
     | "reconnected"
     | "refused";
 
+/**
+ * A tile lifted for its second press: by a finger's tap or a mouse's first click, or by its key in the letter layout,
+ * which only Space plays, with the decision open when the key picked it (null with none), since a tile carried into a
+ * newer decision never plays on a Space too early to have seen it.
+ */
+export type ArmedTile =
+    | { readonly by: "pointer"; readonly deal: string; readonly tileId: number }
+    | {
+          readonly by: "key";
+          readonly deal: string;
+          readonly tileId: number;
+          readonly waitId: number | null;
+      };
+
+/** A decision's control the letter layout picked for Space to send, for the wait it was picked on. */
+export interface KeyAction {
+    readonly waitId: number;
+    readonly command: PlayCommand;
+}
+
 export interface MeldPick {
     readonly meld: "chi" | "pon" | "kan";
     readonly waitId: number;
@@ -41,6 +61,9 @@ export type PlayCommand =
     | { readonly kind: "step_back" }
     | { readonly kind: "show_result_page"; readonly page: number }
     | { readonly kind: "arm_tile"; readonly tileId: number | null }
+    | { readonly kind: "key_pick_tile"; readonly tileId: number }
+    | { readonly kind: "key_pick_action"; readonly command: PlayCommand }
+    | { readonly kind: "drop_key_pick" }
     | { readonly kind: "hover_tile"; readonly tileId: number | null }
     | { readonly kind: "arrange_hand"; readonly tileIds: readonly number[] }
     | { readonly kind: "toggle_auto_sort" }
@@ -104,8 +127,10 @@ export interface PlayAction {
 export interface PlayUi {
     readonly meldPick: MeldPick | null;
     readonly riichiPickWaitId: number | null;
-    /** The tile of this deal a finger's tap lifted, on the player's turn or before it, for a second tap to play. */
-    readonly armedTile: { readonly deal: string; readonly tileId: number } | null;
+    /** The tile of this deal a tap or a key lifted, on the player's turn or before it, for a second press to play. */
+    readonly armedTile: ArmedTile | null;
+    /** The decision's control the letter layout picked for Space to send; never beside a tile its key picked. */
+    readonly keyAction: KeyAction | null;
     readonly hoveredTileId: number | null;
     readonly resultPage: { readonly round: string; readonly page: number } | null;
     readonly switchNames: boolean;
@@ -150,6 +175,7 @@ export const NO_PLAY_UI: PlayUi = {
     handOrder: null,
     hoveredTileId: null,
     input: DEFAULT_INPUT_SETTING,
+    keyAction: null,
     meldPick: null,
     noticeSheet: null,
     plateMenu: null,

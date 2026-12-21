@@ -5,7 +5,7 @@ export type DiscardClicks = (typeof DISCARD_CLICKS)[number];
 
 /**
  * The keyboard and mouse settings this browser keeps: how many clicks discard a tile, a double-click's and a
- * right-click's shortcuts, and the decision controls' keycaps.
+ * right-click's shortcuts, and the keycaps on the decision controls and the hand.
  */
 export interface InputSetting {
     readonly discardClicks: DiscardClicks;

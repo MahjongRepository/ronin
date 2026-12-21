@@ -5,16 +5,57 @@ import { armedTileId, pickedMeld, pickingRiichi } from "./decision-controls";
 import { stepDiscardPreview } from "./discard-preview";
 import { arrangedHandOrder, dealOf, settledHandOrder, toggledAutoSort } from "./hand-order";
 import { decisionOf } from "./pending";
-import { type PlayCommand, type PlayUi, type PlayUiInput } from "./play-ui";
+import {
+    type ArmedTile,
+    type KeyAction,
+    type PlayCommand,
+    type PlayUi,
+    type PlayUiInput,
+} from "./play-ui";
 import { resultRound } from "./result-controls";
 import { stepSettingsMenu } from "./settings-menu";
 import { takesSticker } from "./stickers";
 import { type LiveClient, type LocalIntent } from "./types";
 
 /**
+ * Whether a tile its key picked drops: under an open call, whose keys pick its controls, or into a newer decision that
+ * offers a tsumo, which a Space pressed out of habit must never throw away.
+ */
+function dropsKeyTile(state: LiveClient, armed: ArmedTile): boolean {
+    const decision = decisionOf(state);
+    if (armed.by !== "key" || decision === null || decision.status.kind === "submitted") {
+        return false;
+    }
+    if (decision.kind === "call") {
+        return true;
+    }
+    return (
+        decision.waitId !== armed.waitId && decision.offers.some((offer) => offer.kind === "tsumo")
+    );
+}
+
+function settledArmedTile(state: LiveClient, ui: PlayUi): ArmedTile | null {
+    const armed = ui.armedTile;
+    return armed === null || armedTileId(state, ui) === null || dropsKeyTile(state, armed)
+        ? null
+        : armed;
+}
+
+/** A control the letter layout picked, while its decision stays open to an answer. */
+function settledKeyAction(state: LiveClient, action: KeyAction | null): KeyAction | null {
+    const decision = decisionOf(state);
+    return action !== null &&
+        decision?.waitId === action.waitId &&
+        decision.status.kind !== "submitted"
+        ? action
+        : null;
+}
+
+/**
  * The view's `ui` once the client state moved on: a sheet with no notice left closes, so it never reopens, the
  * sticker picker closes once the seat may send none, a plate's sticker control once stickers are off, an armed tile
- * drops once it is played, held back or its round ends (`armedTileId`), and the hand's order follows the row (`settledHandOrder`).
+ * drops once it is played, held back or its round ends (`armedTileId`), or as its key's pick (`dropsKeyTile`), a
+ * control a key picked drops with its decision, and the hand's order follows the row (`settledHandOrder`).
  */
 function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
     const meldPick = pickedMeld(state, ui);
@@ -23,15 +64,26 @@ function settledPlayUi(state: LiveClient, ui: PlayUi): PlayUi {
         ui.noticeSheet !== null && boardNotices(state, ui).length === 0 ? null : ui.noticeSheet;
     const stickersOpen = ui.stickersOpen && takesSticker(state);
     const plateMenu = ui.stickersOn ? ui.plateMenu : null;
-    const armedTile = armedTileId(state, ui) === null ? null : ui.armedTile;
+    const armedTile = settledArmedTile(state, ui);
+    const keyAction = settledKeyAction(state, ui.keyAction);
     return meldPick === ui.meldPick &&
         noticeSheet === ui.noticeSheet &&
         stickersOpen === ui.stickersOpen &&
         plateMenu === ui.plateMenu &&
         armedTile === ui.armedTile &&
+        keyAction === ui.keyAction &&
         handOrder === ui.handOrder
         ? ui
-        : { ...ui, armedTile, handOrder, meldPick, noticeSheet, plateMenu, stickersOpen };
+        : {
+              ...ui,
+              armedTile,
+              handOrder,
+              keyAction,
+              meldPick,
+              noticeSheet,
+              plateMenu,
+              stickersOpen,
+          };
 }
 
 /** Whether the open decision was answered, so its steps stay as they were while the server answers. */
@@ -46,7 +98,7 @@ function toggledRiichiPick(state: LiveClient, ui: PlayUi): PlayUi {
     }
     const waitId = decisionOf(state)?.waitId ?? null;
     const riichiPickWaitId = pickingRiichi(state, ui) ? null : waitId;
-    return { ...ui, riichiPickWaitId };
+    return { ...withoutKeyPick(ui), riichiPickWaitId };
 }
 
 /** The view's `ui` after one of the open decision's steps: an armed tile, the riichi toggle, a step back. */
@@ -194,12 +246,53 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
     }
 }
 
-/** One step back: the riichi pick off. */
+/** One step back: the riichi pick off, and any control or tile a key picked put down. */
 function steppedBack(state: LiveClient, ui: PlayUi): PlayUi {
     if (answeredDecision(state)) {
         return ui;
     }
-    return { ...ui, meldPick: null, riichiPickWaitId: null };
+    return { ...withoutKeyPick(ui), meldPick: null, riichiPickWaitId: null };
+}
+
+/** The letter layout's pick put down: the control, or the tile, its key picked; a tap's lift stays. */
+function withoutKeyPick(ui: PlayUi): PlayUi {
+    const armedTile = ui.armedTile?.by === "key" ? null : ui.armedTile;
+    return armedTile === ui.armedTile && ui.keyAction === null
+        ? ui
+        : { ...ui, armedTile, keyAction: null };
+}
+
+/**
+ * A key's pick in place of any other: a tile of the hand, lifted with the decision open now, or a control of the open
+ * decision; picking the tile already picked keeps it, so a repeated key never plays it.
+ */
+function keyPickedUi(
+    state: LiveClient,
+    ui: PlayUi,
+    command: Extract<PlayCommand, { kind: "key_pick_tile" | "key_pick_action" }>,
+): PlayUi {
+    const decision = decisionOf(state);
+    const openWaitId =
+        decision === null || decision.status.kind === "submitted" ? null : decision.waitId;
+    if (command.kind === "key_pick_action") {
+        return openWaitId === null
+            ? ui
+            : {
+                  ...ui,
+                  armedTile: null,
+                  keyAction: { command: command.command, waitId: openWaitId },
+              };
+    }
+    const { armedTile } = ui;
+    if (armedTile?.by === "key" && armedTile.tileId === command.tileId) {
+        return { ...ui, keyAction: null };
+    }
+    const deal = dealOf(state.table);
+    return {
+        ...ui,
+        armedTile: { by: "key", deal, tileId: command.tileId, waitId: openWaitId },
+        keyAction: null,
+    };
 }
 
 /**
@@ -213,13 +306,17 @@ function uiAfterIntent(ui: PlayUi, intent: LocalIntent): PlayUi {
     if (intent.type === "toggle_sticker_mute") {
         return ui;
     }
-    return { ...ui, armedTile: null };
+    return { ...ui, armedTile: null, keyAction: null };
 }
 
 /** A tile armed for a second finger tap in place of any other; none, or the armed one again, puts it down. */
 function armedTileUi(state: LiveClient, ui: PlayUi, tileId: number | null): PlayUi {
     const arms = tileId !== null && tileId !== armedTileId(state, ui);
-    return { ...ui, armedTile: arms ? { deal: dealOf(state.table), tileId } : null };
+    return {
+        ...ui,
+        armedTile: arms ? { by: "pointer", deal: dealOf(state.table), tileId } : null,
+        keyAction: null,
+    };
 }
 
 /**
@@ -263,6 +360,7 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
             return {
                 ...ui,
                 armedTile: null,
+                keyAction: null,
                 meldPick: { meld: command.meld, waitId: command.waitId },
                 riichiPickWaitId: null,
             };
@@ -272,6 +370,13 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "toggle_riichi_pick":
         case "step_back": {
             return steppedDecision(state, ui, command);
+        }
+        case "key_pick_tile":
+        case "key_pick_action": {
+            return keyPickedUi(state, ui, command);
+        }
+        case "drop_key_pick": {
+            return withoutKeyPick(ui);
         }
         case "show_result_page": {
             const round = resultRound(state.table);

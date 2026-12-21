@@ -62,6 +62,7 @@ import {
 import { projectedTable } from "./discard-preview";
 import { type HandOrder, arrangedHand, currentHandOrder } from "./hand-order";
 import { takesIntent } from "./intents";
+import { type LetterKey, keyCapLabel, keyCaps, letterKeys, spacePick } from "./letter-keys";
 import { decisionOf, startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
@@ -127,6 +128,13 @@ export interface StickerPickerDisplay {
     readonly stickers: readonly StickerFace[];
 }
 
+/** What Space sends in the letter layout: the tile or the control a key picked, as it plays now. */
+export interface KeyPickDisplay {
+    readonly command: PlayCommand;
+    /** A tile, which Space plays only once the turn's draw shows; else a control. */
+    readonly tile: boolean;
+}
+
 /** The panel over the live board, and whether it blocks the board: everything under it then takes no input. */
 export interface PlayOverlay {
     readonly panel: PlayPanel;
@@ -162,6 +170,12 @@ export interface PlayDisplay {
     /** Where the viewer's decision stands; null with none. */
     readonly decisionStanding: DecisionStanding | null;
     readonly shortcuts: PlayShortcuts;
+    /** The board's keys by their physical codes (`letterKeys`). */
+    readonly letterKeys: ReadonlyMap<string, LetterKey>;
+    /** What Space sends; null with nothing picked. */
+    readonly keyPick: KeyPickDisplay | null;
+    /** What Space picks with nothing picked (`spacePick`); null with none. */
+    readonly spacePick: LetterKey | null;
     readonly countdown: DecisionCountdown | null;
     /** The countdown of whatever the seat owes, a decision or a round confirm; null while it owes nothing. */
     readonly owedCountdown: DecisionCountdown | null;
@@ -551,6 +565,85 @@ function shownBoard(
     return { board: viewerBoard(state, table, { order, plays }), waits: viewerWaits(state, table) };
 }
 
+function sameCommand(first: PlayCommand, second: PlayCommand): boolean {
+    return JSON.stringify(first) === JSON.stringify(second);
+}
+
+/** What Space sends: the control a key picked while the decision still shows it, else a key's tile while it plays. */
+function keyPickOf(
+    ui: PlayUi,
+    actions: readonly DecisionAction[],
+    tileIntents: ReadonlyMap<number, LocalIntent>,
+): KeyPickDisplay | null {
+    const { armedTile, keyAction } = ui;
+    if (keyAction !== null) {
+        const shown = actions.some((action) => sameCommand(action.command, keyAction.command));
+        return shown ? { command: keyAction.command, tile: false } : null;
+    }
+    const intent = armedTile?.by === "key" ? tileIntents.get(armedTile.tileId) : undefined;
+    return intent === undefined ? null : { command: intentCommand(intent), tile: true };
+}
+
+function withTileCaps(
+    player: BoardPlayerDisplay,
+    caps: ReadonlyMap<number, string>,
+): BoardPlayerDisplay {
+    function capped(tile: HandTile): HandTile {
+        const code = tile.state === undefined ? undefined : caps.get(tile.tileId);
+        return code === undefined || tile.state === undefined
+            ? tile
+            : { ...tile, keyCap: keyCapLabel(code) };
+    }
+    return {
+        ...player,
+        drawnTile: player.drawnTile === undefined ? undefined : capped(player.drawnTile),
+        hand: player.hand.map(capped),
+    };
+}
+
+/**
+ * The keys over the board: what each does, what Space sends, each control's key and whether a key picked it, and,
+ * with key hints on, each tile's key under it.
+ */
+function letterLayout(
+    ui: PlayUi,
+    board: BoardDisplayState | null,
+    actions: readonly DecisionAction[],
+    tileIntents: ReadonlyMap<number, LocalIntent>,
+): Pick<PlayDisplay, "actions" | "board" | "keyPick" | "letterKeys" | "spacePick"> {
+    const bottom = board?.players[0];
+    const keys = letterKeys(
+        bottom === undefined ? null : { drawn: bottom.drawnTile, tiles: bottom.hand },
+        actions,
+    );
+    const caps = keyCaps(keys);
+    const keyPick = keyPickOf(ui, actions, tileIntents);
+    const picked = keyPick?.tile === false ? keyPick.command : null;
+    const keyedActions = actions.map((action) => ({
+        ...action,
+        keyCode: caps.commands.get(JSON.stringify(action.command)) ?? null,
+        picked: picked !== null && sameCommand(action.command, picked),
+    }));
+    const space = spacePick(keys, actions);
+    if (board === null || bottom === undefined || !ui.input.keyHints) {
+        return { actions: keyedActions, board, keyPick, letterKeys: keys, spacePick: space };
+    }
+    const [, right, top, left] = board.players;
+    const players: BoardDisplayState["players"] = [
+        withTileCaps(bottom, caps.tiles),
+        right,
+        top,
+        left,
+    ];
+    return {
+        actions: keyedActions,
+        board: { ...board, players },
+        keyPick,
+        letterKeys: keys,
+        spacePick: space,
+    };
+}
+
 /** The open decision's controls and the shortcuts that reach them and the page's own controls. */
 function decisionKeys(
     state: LiveClient,
@@ -562,7 +655,7 @@ function decisionKeys(
     return {
         actions,
         decisionCapacity,
-        shortcuts: playShortcuts(state, ui, { actions, overlay, step }),
+        shortcuts: playShortcuts(state, ui, { overlay, step }),
     };
 }
 
@@ -624,12 +717,13 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const { failure, leave, notices, resultPage } = source;
     const overlay = playOverlay(state, ui, source);
     const { actions, decisionCapacity, shortcuts } = decisionKeys(state, ui, overlay);
+    const tileIntents = intentsOf(plays);
+    const shown = shownBoard(state, plays, ui);
     return {
-        actions,
+        ...letterLayout(ui, shown.board, actions, tileIntents),
         animationsOn: ui.animationsOn,
         armedTile,
         awaitingTable: awaitsTable(state),
-        ...shownBoard(state, plays, ui),
         callouts: liveCallouts(state),
         countdown: decisionCountdown(state),
         decisionCapacity,
@@ -662,7 +756,8 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         switches: switchControls(state, ui),
         tileAction: picking ? "riichi_discard" : "discard",
         tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
-        tileIntents: intentsOf(plays),
+        tileIntents,
+        waits: shown.waits,
         ...connectionDisplay(describePlayerClientStatus(state), ui.roundTripMs, ui.serverStalled),
     };
 }

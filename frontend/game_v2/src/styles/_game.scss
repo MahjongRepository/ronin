@@ -533,3 +533,10 @@ section {
         opacity: 0.5;
     }
 }
+
+/* The help is the keyboard's and the mouse's, which a touch screen plays without. */
+.settings .game-menu__controls {
+    @media (hover: none) and (pointer: coarse) {
+        display: none;
+    }
+}

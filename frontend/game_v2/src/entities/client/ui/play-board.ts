@@ -1,3 +1,4 @@
+import { type InputSetting } from "@ronin/shared/input-setting";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
@@ -9,6 +10,7 @@ import {
     moveName,
 } from "@/entities/client/model/countdown-text";
 import { type DecisionAction } from "@/entities/client/model/decision-controls";
+import { keyCapLabel } from "@/entities/client/model/letter-keys";
 import {
     type OpeningControls,
     type PlayDisplay,
@@ -117,36 +119,27 @@ function offerLabel(action: DecisionAction): string {
 function ActionButton(
     action: DecisionAction,
     onCommand: PlayBoardProps["onCommand"],
-    keyHints: boolean,
+    input: InputSetting,
 ): TemplateResult {
-    const escapes = action.rank === "pass";
+    const picked = action.picked ? " decision-controls__action--picked" : "";
     return html`<button
         type="button"
-        class="decision-controls__action ${kindClass(action)}"
+        class="decision-controls__action ${kindClass(action)}${picked}"
         aria-label=${offerLabel(action)}
-        aria-keyshortcuts=${actionKeys(action, escapes)}
+        aria-keyshortcuts=${action.keyCode === null ? nothing : keyCapLabel(action.keyCode)}
         aria-pressed=${action.pressed === null ? nothing : String(action.pressed)}
         data-focus-key=${focusKeys(commandFocusKey(action.command), DECISION_ACTION_FOCUS_KEY) ?? nothing}
         @click=${() => onCommand(action.command)}
     >
-        ${action.kind === "riichi" ? RiichiStickIcon() : nothing}${ActionFace(action)}${keyHints ? KeyCap(action, escapes) : nothing}
+        ${action.kind === "riichi" ? RiichiStickIcon() : nothing}${ActionFace(action)}${input.keyHints ? KeyCap(action) : nothing}
     </button>`;
 }
 
-/** A control's key as its cap shows it: Escape for a pass, else its digit; none for a control with neither. */
-function KeyCap(action: DecisionAction, escapes: boolean): TemplateResult | typeof nothing {
-    const keyName = escapes ? t("game.help.escape_key") : action.digit;
-    return keyName === null
+/** A control's key as its cap shows it; none for a control with none. */
+function KeyCap(action: DecisionAction): TemplateResult | typeof nothing {
+    return action.keyCode === null
         ? nothing
-        : html`<span class="decision-controls__key" aria-hidden="true">${keyName}</span>`;
-}
-
-/** The keys a control answers to, for assistive technology: Escape for a pass, else its digit, if any. */
-function actionKeys(action: DecisionAction, escapes: boolean): string | typeof nothing {
-    if (escapes) {
-        return "Escape";
-    }
-    return action.digit === null ? nothing : String(action.digit);
+        : html`<span class="decision-controls__key" aria-hidden="true">${keyCapLabel(action.keyCode)}</span>`;
 }
 
 /** A control's identity across renders, so a focused one keeps its element when a step opens or closes around it. */
@@ -187,9 +180,9 @@ export function DecisionControls(
         class="decision-controls decision-controls--${decisionStanding}"
         data-upper=${upper.length}
     >
-        <div class="decision-controls__upper">${repeat(upper, actionKey, (action) => ActionButton(action, onCommand, display.input.keyHints))}</div>
+        <div class="decision-controls__upper">${repeat(upper, actionKey, (action) => ActionButton(action, onCommand, display.input))}</div>
         <div class="decision-controls__band">
-            ${band === null ? nothing : ActionButton(band, onCommand, display.input.keyHints)}${DecisionTimer(display)}
+            ${band === null ? nothing : ActionButton(band, onCommand, display.input)}${DecisionTimer(display)}
         </div>
         <span class="decision-controls__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>
     </div>`;

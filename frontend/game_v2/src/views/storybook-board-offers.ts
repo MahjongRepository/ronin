@@ -37,9 +37,10 @@ interface StoryOffer {
 function storyControl({ command, kind, label, pressed, rank }: StoryOffer): DecisionAction {
     return {
         command,
-        digit: null,
+        keyCode: null,
         kind,
         label,
+        picked: false,
         pressed: pressed ?? null,
         rank,
         tiles: [],

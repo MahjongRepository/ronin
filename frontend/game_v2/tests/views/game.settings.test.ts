@@ -4,13 +4,11 @@ import {
     FULL_TURN_TILE,
     type FakeConnection,
     JOIN,
-    PROMPT_WAIT_ID,
     mountInDocumentAtCallPrompt,
     mountWithFakes,
     openCallPrompt,
     openFullTurn,
     press,
-    pressKey,
 } from "#tests/fixtures/game-view";
 import { fakeLanguageSwitch, resetPageLanguage } from "#tests/fixtures/language";
 import { loadSeatScenario, receivedThrough } from "#tests/fixtures/seat-transcripts";
@@ -22,10 +20,8 @@ import {
     readAutoWinSetting,
     readInputSetting,
 } from "@/entities/client";
-import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
 import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
-import { buildPassAction } from "@/shared/protocol";
 import { type GameViewDeps } from "@/views/game";
 
 const FULL_TURN_FREE_TILE = 8;
@@ -111,7 +107,7 @@ function promptWithImageDraft(
 }
 
 describe("mountGameView settings", () => {
-    it("keeps right-click disabled across mounts without disabling Escape to pass", () => {
+    it("keeps right-click disabled across mounts", () => {
         const inputSetting = inputSettingInBrowser();
         const first = mountInputMenu(inputSetting);
         press(first.host, '[data-setting="rightClick"] [role="switch"]');
@@ -128,11 +124,6 @@ describe("mountGameView settings", () => {
                 .querySelector('[data-setting="rightClick"] [role="switch"]')
                 ?.getAttribute("aria-checked"),
         ).toBe("false");
-
-        pressKey(next.host, '[data-setting="rightClick"] [role="switch"]', "Escape");
-        next.clock.advanceTo(next.clock.elapsedNow() + SHORTCUT_SETTLE_MS);
-        pressKey(next.host, ".board-local .hand-tile", "Escape");
-        expect(next.connections[0].sent).toEqual([JOIN, buildPassAction(PROMPT_WAIT_ID)]);
     });
 
     it("defaults keeping Auto win off over a bad stored value and starts the next game with Auto win kept on", () => {
@@ -233,9 +224,14 @@ describe("mountGameView settings", () => {
         const field = promptWithImageDraft(connections[0], host, "https://example.com/dra");
         const sentBefore = connections[0].sent.length;
 
-        for (const key of ["1", " ", "ArrowLeft", "ArrowRight"]) {
+        for (const [key, code] of [
+            ["j", "KeyJ"],
+            [" ", "Space"],
+            ["ArrowLeft", "ArrowLeft"],
+            ["ArrowRight", "ArrowRight"],
+        ]) {
             const notPrevented = field.dispatchEvent(
-                new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
+                new KeyboardEvent("keydown", { bubbles: true, cancelable: true, code, key }),
             );
             expect(notPrevented, key).toBe(true);
         }

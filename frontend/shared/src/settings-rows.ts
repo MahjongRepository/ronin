@@ -34,10 +34,18 @@ interface ValueRowProps {
 
 type GroupRow = TemplateResult | typeof nothing;
 
-export function SettingsGroup(rows: readonly GroupRow[]): GroupRow {
-    return rows.every((row) => row === nothing)
-        ? nothing
-        : html`<div class="settings__group">${rows}</div>`;
+/** A card of rows, under its title when it has one; none while every row is left out. */
+export function SettingsGroup(rows: readonly GroupRow[], title?: string): GroupRow {
+    if (rows.every((row) => row === nothing)) {
+        return nothing;
+    }
+    const group = html`<div class="settings__group">${rows}</div>`;
+    return title === undefined
+        ? group
+        : html`<section class="settings__section" aria-label=${title}>
+              <h3 class="settings__heading" aria-hidden="true">${title}</h3>
+              ${group}
+          </section>`;
 }
 
 function Hint(hint: SettingHint | undefined): GroupRow {

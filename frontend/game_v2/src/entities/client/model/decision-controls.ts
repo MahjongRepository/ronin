@@ -36,12 +36,11 @@ export type ActionKind = Offer["kind"] | "pass" | "back";
 export interface DecisionAction extends PlayAction {
     readonly rank: ActionRank;
     readonly kind: ActionKind;
-    /** The digit key that presses it (`numberedActions`); null for one Escape answers or none reaches. */
-    readonly digit: number | null;
+    /** The key that picks or opens it (`letterKeys`); null for one with none. */
+    readonly keyCode: string | null;
+    /** Its key picked it for Space to send. */
+    readonly picked: boolean;
 }
-
-/** The highest digit key a control takes; a tenth control has none. */
-const MAX_ACTION_DIGIT = 9;
 
 /** Where an answerable decision stands: open or past its deadline. */
 export type DecisionStanding = "open" | "expired";
@@ -252,7 +251,7 @@ type ControlFields = Pick<DecisionAction, "label" | "command" | "rank" | "kind">
     Partial<Pick<DecisionAction, "pressed" | "tiles">>;
 
 function control(fields: ControlFields): DecisionAction {
-    return { digit: null, pressed: null, tiles: [], ...fields };
+    return { keyCode: null, picked: false, pressed: null, tiles: [], ...fields };
 }
 
 function offerAction(offer: Offer, tiles: readonly TileFace[] = []): DecisionAction {
@@ -312,15 +311,6 @@ function offerActions(
     return [...wins, ...riichi, ...meldActions(offers, waitId), ...pass];
 }
 
-/** The controls with their digit keys, 1 up, in the order the mapper lists them: every control but the pass. */
-function numberedActions(actions: readonly DecisionAction[]): DecisionAction[] {
-    const numbered = actions.filter((action) => action.rank !== "pass");
-    return actions.map((action) => {
-        const digit = numbered.indexOf(action) + 1;
-        return digit === 0 || digit > MAX_ACTION_DIGIT ? action : { ...action, digit };
-    });
-}
-
 function meldChoices(offers: readonly Offer[], pick: MeldPick): DecisionAction[] {
     const choices = offers.filter((offer) => offer.kind === pick.meld).toSorted(byHandTilesRank);
     const back = control({
@@ -351,7 +341,7 @@ export function decisionActions(
             : [],
     );
     return {
-        actions: numberedActions(pick === null ? main : meldChoices(offers, pick)),
+        actions: pick === null ? main : meldChoices(offers, pick),
         decisionCapacity: Math.max(main.length, ...variantCounts),
     };
 }

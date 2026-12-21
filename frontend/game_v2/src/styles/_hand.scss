@@ -116,6 +116,31 @@ button.hand-tile {
     @include lift(max(25%, 15px));
 }
 
+/* A tile's letter key, a cap over its top left corner like the decision controls' caps, shown only where a mouse
+   (and so, likely, a keyboard) plays. */
+.hand-tile__key {
+    position: absolute;
+    top: -0.45em;
+    left: -0.2em;
+    z-index: 1;
+    min-width: 1.4em;
+    padding: 0.12em 0.2em;
+    font-size: max(9px, calc(var(--board-tile-w, 40px) * 0.22));
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+    color: var(--ronin-text-secondary);
+    background: var(--ronin-badge);
+    border: 1px solid var(--ronin-border-subtle);
+    border-radius: var(--ronin-corner-label);
+    pointer-events: none;
+    display: none;
+
+    @media (hover: hover) and (pointer: fine) {
+        display: block;
+    }
+}
+
 .hand-tile--disabled .tile {
     filter: grayscale(1) brightness(0.82);
 }

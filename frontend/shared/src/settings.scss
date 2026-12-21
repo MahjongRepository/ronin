@@ -139,6 +139,22 @@ $volume-thumb: 1rem;
     }
 }
 
+.settings__section {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.settings__heading {
+    margin: 0;
+    padding-inline: var(--settings-inset);
+    font-size: 0.8rem;
+    font-weight: 650;
+    color: var(--settings-muted);
+}
+
 .settings__group {
     display: flex;
     flex: none;
@@ -655,4 +671,93 @@ $volume-thumb: 1rem;
     stroke: var(--picture-face);
     stroke-linejoin: round;
     paint-order: stroke;
+}
+
+/* The keyboard and mouse controls, in the game's help over the board and under the lobby settings' Help row. */
+.controls-help__keys {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 0.75rem;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.controls-help__row {
+    display: contents;
+
+    dt,
+    dd {
+        display: flex;
+        align-items: center;
+        margin: 0;
+    }
+
+    dd {
+        color: var(--settings-text);
+    }
+}
+
+.controls-help__key {
+    padding: 0.1rem 0.45rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    color: var(--settings-text);
+    background: var(--settings-hover);
+    border: 1px solid var(--settings-rim);
+    border-radius: var(--ronin-corner-label);
+}
+
+.controls-help__note {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--settings-muted);
+}
+
+.controls-help__section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
+}
+
+.controls-help__section--keys {
+    @media (hover: none) and (pointer: coarse) {
+        display: none;
+    }
+}
+
+.controls-help__heading {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 650;
+    color: var(--settings-muted);
+}
+
+.settings .settings__help-panel {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding-block: 0.75rem;
+}
+
+.settings .settings__help {
+    @media (hover: none) and (pointer: coarse) {
+        display: none;
+    }
+}
+
+.settings__chevron {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    color: var(--settings-muted);
+    transition: transform 0.15s ease;
+
+    [aria-expanded="true"] > & {
+        transform: rotate(180deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
 }

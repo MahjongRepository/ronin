@@ -355,10 +355,13 @@ seat's river.
 
 ### Input
 
-- A tile of the own hand is a native button. One click, Enter or Space on a selectable tile sends it; one that is not
-  selectable takes the press and does nothing. A decision control sends on one press, except where tiles must be chosen.
-  A player may set the mouse to discard in two clicks, which then lift and send a tile as a finger's two taps do; the
-  keys keep sending on one press.
+- A tile of the own hand is a native button. One click or Enter on a selectable tile sends it; one that is not
+  selectable takes the press and does nothing. A decision control sends on one click or Enter, except where tiles must
+  be chosen. A player may set the mouse to discard in two clicks, which then lift and send a tile as a finger's two taps
+  do. On the board, Space ignores the focus on a hand tile or a decision control: a letter key picks a tile or control,
+  and Space, or that key again, sends the pick; with nothing picked, Space presses the opening screen's OK while it
+  shows, else picks the drawn tile or Pass unless a win is offered. A switch, menu or dialog control keeps its own
+  Space (`frontend/game_v2/src/entities/client/AGENTS.md`, Calls and the live board).
 - With its setting on (off by default), a mouse's double-click on the table, outside the own hand, the controls, plates
   and panels, does what right-click does on the board: back, pass, or discard the drawn tile. A finger's double tap
   does nothing, since it lands by accident on a phone.
@@ -567,7 +570,7 @@ motion; its word is the cog's title. While the server stops answering, the notic
   setting, never a press on the row's name or picture.
 - The menu holds nothing on the board back: a tap or right-click outside it closes it and still does what it would with
   the menu closed, the keys keep working while it is open, and Escape closes it. It never takes the focus: a press on
-  it leaves the focus on the board, so arrows, digits and a replay's keys act on the board as with the menu closed; Tab
+  it leaves the focus on the board, so arrows, letter keys and a replay's keys act on the board as with the menu closed; Tab
   still reaches its controls, and Escape from one of them closes it back to the cog. Its tabs are a group of pressed
   buttons, not a tab list that would take the arrows. The sticker popup behaves the same way, and the two close each
   other.

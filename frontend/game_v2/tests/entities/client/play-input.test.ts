@@ -27,6 +27,7 @@ import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "
 import { keyedControls } from "@/shared/lib";
 import {
     type ClientMessage,
+    buildChiAction,
     buildConfirmRoundAction,
     buildDiscardAction,
     buildPassAction,
@@ -266,11 +267,13 @@ function resumedOver(name: string, resent: string): LiveClient {
 }
 
 describe("live board input", () => {
-    it("passes the call under a fresh page's resume screen on Escape, leaving the screen up", () => {
+    it("passes the call under a fresh page's resume screen on J then Space, leaving the screen up", () => {
         const state = resumedOver("reconnect_seat_1", "prompt re-sent");
         assert(state.opening.kind === "showing" && state.opening.cause === "resume");
         const { board, effects, host } = mountInput(state);
-        key(board, { key: "Escape" });
+        passTime(2 * NOTICE_MS);
+        letter(board, "KeyJ");
+        letter(board, "Space");
 
         expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
         expect(host.querySelector(".seating")).not.toBeNull();
@@ -288,16 +291,6 @@ describe("live board input", () => {
         expect(element(host, ".seating__confirm")).toHaveProperty("disabled", true);
     });
 
-    it("passes a call once on Escape, ignoring a held key and a double press", () => {
-        const state = checkpointState("call_prompt_seat_1", "prompt");
-        const { board, effects } = mountInput(state);
-        keys(board, [{ key: "Escape", repeat: true }]);
-        expect(messages(effects)).toEqual([]);
-
-        keys(board, [{ key: "Escape" }, { key: "Escape" }]);
-        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
-    });
-
     it("cancels riichi selection on right-click before allowing a drawn-tile discard", () => {
         const state = checkpointState("own_turn_seat_1", "rinshan");
         const { board, commands, effects, host } = mountInput(state);
@@ -310,19 +303,17 @@ describe("live board input", () => {
         expect(messages(effects)).toEqual([buildDiscardAction(120, waitId(state))]);
     });
 
-    it("discards the draw despite a tsumo offer by Escape as by right-click, once per double press", () => {
+    it("discards the draw despite a tsumo offer by right-click, once per double press, never by Escape", () => {
         const state = checkpointState("own_turn_seat_1", "tsumo draw");
         const drawn = playDisplay(state, NO_PLAY_UI).board?.players[0].drawnTile?.tileId;
         assert(drawn !== undefined);
-        const byKey = mountInput(state);
-        keys(byKey.board, [{ key: "Escape" }, { key: "Escape" }]);
-        const byMouse = mountInput(state);
-        rightClick(byMouse.board);
-        rightClick(byMouse.board);
-        expect([messages(byKey.effects), messages(byMouse.effects)]).toEqual([
-            [buildDiscardAction(drawn, waitId(state))],
-            [buildDiscardAction(drawn, waitId(state))],
-        ]);
+        const { board, effects } = mountInput(state);
+        keys(board, [{ key: "Escape" }]);
+        expect(messages(effects)).toEqual([]);
+
+        rightClick(board);
+        rightClick(board);
+        expect(messages(effects)).toEqual([buildDiscardAction(drawn, waitId(state))]);
     });
 
     it.each([
@@ -617,34 +608,180 @@ describe("live board click outside open settings", () => {
 });
 
 describe("live board keys", () => {
-    it("moves focus across the whole hand while no tile plays, wrapping, by arrow or by D and A on a Russian layout, without sending anything", () => {
+    it("moves focus across the whole hand while no tile plays, wrapping, by arrow, without sending anything", () => {
         const { board, effects } = mountInput(checkpointState("call_prompt_seat_1", "prompt"));
         const all = keyedControls(board, HAND_TILE_FOCUS_KEY);
         board.focus();
-        key(board, { code: "KeyD", key: "в" });
+        key(board, { key: "ArrowRight" });
         const first = document.activeElement;
-        key(all[0], { code: "KeyA", key: "ф" });
+        key(all[0], { key: "ArrowLeft" });
         expect(keyedControls(board, PLAYABLE_TILE_FOCUS_KEY)).toHaveLength(0);
         expect(first).toBe(all[0]);
         expect(document.activeElement).toBe(all.at(-1));
         expect(messages(effects)).toEqual([]);
     });
+});
 
-    it("presses a control by its digit, dropping a quick second tap of any digit", () => {
-        const state = checkpointState("kan_choice_seat_1", "kan offer");
-        const [first] = playDisplay(state, NO_PLAY_UI).actions;
-        const { board, commands } = mountInput(state);
-        key(board, { code: "Digit1", key: "1" });
-        key(board, { code: "Digit1", key: "1" });
-        expect(commands).toEqual([first.command]);
+function letter(target: HTMLElement, code: string, init: KeyboardEventInit = {}): void {
+    const press = { code, key: code === "Space" ? " " : "Process", ...init };
+    key(target, press);
+    key(target, press, "keyup");
+}
+
+function letterOf(state: LiveClient, tileId: number): string {
+    const found = [...playDisplay(state, NO_PLAY_UI).letterKeys].find(
+        ([, pick]) => pick.kind === "tile" && pick.tileId === tileId,
+    );
+    assert(found !== undefined);
+    return found[0];
+}
+
+function pickedActions(host: HTMLElement): string[] {
+    return [...host.querySelectorAll(".decision-controls__action--picked")].map(
+        (button) => button.getAttribute("aria-label") ?? "",
+    );
+}
+
+describe("live board letter keys", () => {
+    it("picks a tile by its place whatever the keyboard's language, discards it on Space, once, never on a held key or a click that began before its key picked it, and turns a switch only with Shift", () => {
+        const state = checkpointState("own_turn_seat_1", "rinshan");
+        const [, tileId] = discardableTiles(state);
+        const { board, commands, effects, host } = mountInput(state, NO_PLAY_UI);
+        passTime(2 * NOTICE_MS);
+        key(board, { code: letterOf(state, tileId), key: "ц" });
+        letter(board, letterOf(state, tileId), { repeat: true });
+        letter(board, "KeyZ");
+        expect(armedTiles(host)).toEqual([tileId]);
+        expect(messages(effects)).toEqual([]);
+
+        const [held] = discardableTiles(state);
+        pointer(tileButton(host, held), "pointerdown", { button: 0 });
+        letter(board, letterOf(state, held));
+        pointer(tileButton(host, held), "pointerup", { button: 0 });
+        tileButton(host, held).dispatchEvent(
+            new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
+        );
+        expect(messages(effects)).toEqual([]);
+        letter(board, letterOf(state, tileId));
+
+        letter(board, "Space");
+        letter(board, "Space", { repeat: true });
+        letter(board, "KeyZ", { shiftKey: true });
+        expect(messages(effects)).toEqual([buildDiscardAction(tileId, waitId(state))]);
+        expect(commands.at(-1)).toEqual({ kind: "toggle_auto_sort" });
     });
 
-    it("leaves a held digit's repeats, a numpad navigating with NumLock off and a modified digit alone", () => {
-        const { board, commands } = mountInput(checkpointState("call_prompt_seat_1", "prompt"));
-        key(board, { code: "Digit1", key: "1", repeat: true });
-        key(board, { code: "Numpad1", key: "End" });
-        key(board, { code: "Digit1", key: "!", shiftKey: true });
-        expect(commands).toEqual([]);
+    it("carries a tile picked off the turn into a plain turn, playing it on a Space only once the turn could be seen, never into a turn offering tsumo", () => {
+        const dealt = checkpointState("call_prompt_seat_1", "dealt");
+        const turn = checkpointState("call_prompt_seat_1", "turn re-sent");
+        const [tileId] = discardableTiles(turn);
+        const plain = mountInput(dealt, NO_PLAY_UI);
+        letter(plain.board, letterOf(dealt, tileId));
+        plain.show(turn);
+        passTime(NOTICE_MS - 1);
+        letter(plain.board, "Space");
+        expect(messages(plain.effects)).toEqual([]);
+        expect(armedTiles(plain.host)).toEqual([tileId]);
+        passTime(NOTICE_MS);
+        letter(plain.board, "Space");
+        expect(messages(plain.effects)).toEqual([buildDiscardAction(tileId, waitId(turn))]);
+
+        const before = checkpointState("first_turn_win_seat_1", "tenhou deal");
+        const tsumo = checkpointState("first_turn_win_seat_1", "tenhou draw");
+        const [kept] = discardableTiles(tsumo);
+        const offered = mountInput(before, NO_PLAY_UI);
+        letter(offered.board, letterOf(before, kept));
+        expect(liftedTiles(offered.host)).toEqual([kept]);
+        offered.show(tsumo);
+        passTime(2 * NOTICE_MS);
+        letter(offered.board, "Space");
+        expect(messages(offered.effects)).toEqual([]);
+        expect(armedTiles(offered.host)).toEqual([]);
+    });
+
+    it("drops a carried tile as a call opens, sends nothing on Space, K or Escape there, takes back every quick J with K, and passes only on J then Space, even from a focused switch", () => {
+        const dealt = checkpointState("call_prompt_seat_1", "dealt");
+        const prompt = checkpointState("call_prompt_seat_1", "prompt");
+        const [tileId] = discardableTiles(checkpointState("call_prompt_seat_1", "turn re-sent"));
+        const { board, effects, host, show } = mountInput(dealt, NO_PLAY_UI);
+        letter(board, letterOf(dealt, tileId));
+        expect(liftedTiles(host)).toEqual([tileId]);
+        show(prompt);
+        expect(liftedTiles(host)).toEqual([]);
+        passTime(2 * NOTICE_MS);
+        letter(board, "Space");
+        letter(board, "KeyK");
+        passTime(SHORTCUT_SETTLE_MS);
+        key(board, { key: "Escape" });
+        letter(board, "KeyJ");
+        letter(board, "KeyK");
+        letter(board, "KeyJ");
+        letter(board, "KeyK");
+        letter(board, "Space");
+        letter(board, "KeyK");
+        expect(messages(effects)).toEqual([]);
+
+        const autoWin = element(host, ".play-switch--auto-win");
+        autoWin.focus();
+        letter(autoWin, "KeyJ");
+        expect(pickedActions(host)).toHaveLength(1);
+        letter(
+            document.activeElement instanceof HTMLElement ? document.activeElement : board,
+            "Space",
+        );
+        expect(autoWin.getAttribute("aria-checked")).toBe("false");
+        expect(messages(effects)).toEqual([buildPassAction(waitId(prompt))]);
+    });
+
+    it("discards the draw or passes a call on Space twice, does nothing on it while a win is offered, and discards a tile on its key twice even then", () => {
+        const turn = checkpointState("own_turn_seat_1", "rinshan");
+        const drawn = playDisplay(turn, NO_PLAY_UI).board?.players[0].drawnTile?.tileId;
+        assert(drawn !== undefined);
+        const call = checkpointState("call_prompt_seat_1", "prompt");
+        const win = checkpointState("first_turn_win_seat_1", "tenhou draw");
+        const [tileId] = discardableTiles(win);
+        const presses = [
+            [turn, "Space"],
+            [call, "Space"],
+            [win, "Space"],
+            [win, letterOf(win, tileId)],
+        ] as const;
+        const sent = presses.map(([state, code]) => {
+            const { board, effects } = mountInput(state, NO_PLAY_UI);
+            passTime(2 * NOTICE_MS);
+            letter(board, code);
+            letter(board, code);
+            return messages(effects);
+        });
+        expect(sent).toEqual([
+            [buildDiscardAction(drawn, waitId(turn))],
+            [buildPassAction(waitId(call))],
+            [],
+            [buildDiscardAction(tileId, waitId(win))],
+        ]);
+    });
+
+    it("opens a call's choice on its letter, picks an option by the tile row for Space, taking the focus off the first, and drops the pick on a key mapped to nothing", () => {
+        const state = checkpointState("call_prompt_seat_1", "prompt");
+        const { board, effects, host } = mountInput(state, NO_PLAY_UI);
+        passTime(2 * NOTICE_MS);
+        letter(board, "KeyD");
+        letter(board, "KeyW");
+        letter(board, "KeyG");
+        letter(board, "Space");
+        expect(pickedActions(host)).toEqual([]);
+        expect(messages(effects)).toEqual([]);
+
+        element(host, ".decision-controls__action").focus();
+        letter(
+            document.activeElement instanceof HTMLElement ? document.activeElement : board,
+            "KeyW",
+        );
+        expect(document.activeElement).toBe(board);
+        key(board, { key: "Enter" });
+        expect(messages(effects)).toEqual([]);
+        letter(board, "Space");
+        expect(messages(effects)).toEqual([buildChiAction(8, [4, 12], waitId(state))]);
     });
 });
 
@@ -714,15 +851,24 @@ describe("live board gesture guards", () => {
     });
 
     it("leaves modified shortcuts, field typing, and prevented events alone", () => {
-        const { board, effects } = mountInput(checkpointState("call_prompt_seat_1", "prompt"));
+        const state = checkpointState("call_prompt_seat_1", "prompt");
+        const { board, effects } = mountInput(state);
+        passTime(2 * NOTICE_MS);
         const field = document.createElement("input");
         board.append(field);
+        letter(board, "KeyJ");
         key(field, { key: "Escape" });
         key(board, { ctrlKey: true, key: "Escape" });
+        letter(field, "KeyK");
+        letter(board, "KeyK", { ctrlKey: true });
         pointer(board, "pointerdown", { shiftKey: true });
         pointer(board, "pointerup", { shiftKey: true });
         sendPreventedEscape(board);
+        letter(field, "Space");
         expect(messages(effects)).toEqual([]);
+
+        letter(board, "Space");
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
     });
 
     it("keeps the browser context menu shut but does nothing on a right-click when switched off", () => {

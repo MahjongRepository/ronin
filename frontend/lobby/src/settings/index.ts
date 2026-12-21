@@ -8,6 +8,7 @@ import {
     applyBoardAppearanceChange,
     restoreBoardSettings,
 } from "@ronin/shared/board-colours";
+import { HelpRows } from "@ronin/shared/controls-help";
 import {
     DEFAULT_INPUT_SETTING,
     INPUT_SETTING_KEY,
@@ -138,6 +139,14 @@ export function mountSettingsView(
                         motionStore.save({ animations: !motion.animations }),
                     ),
                 },
+                controlsHelp: HelpRows({
+                    input,
+                    onToggle: () => {
+                        helpOpen = !helpOpen;
+                        render();
+                    },
+                    open: helpOpen,
+                }),
                 input: {
                     onChange: (setting) => {
                         inputStore.save(setting);
@@ -178,6 +187,7 @@ export function mountSettingsView(
     restoreWindScript();
     restoreBoardSettings();
     let tab = initialTab(url);
+    let helpOpen = false;
     const sections = startAccountSections(render, deps.showApiToken ?? false);
     render();
     return {

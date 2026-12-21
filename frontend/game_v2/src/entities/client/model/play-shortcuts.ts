@@ -1,6 +1,5 @@
 import { stickerPlateFocusKey } from "@/entities/table";
 
-import { type DecisionAction } from "./decision-controls";
 import { takesIntent } from "./intents";
 import { decisionOf, roundConfirmOf } from "./pending";
 import { type PlayOverlay, type PlayPanel } from "./play-display";
@@ -26,8 +25,6 @@ export interface PlayShortcuts {
      * shows over the board; its first click closes any popup, which holds nothing back.
      */
     readonly doubleClick: PlayShortcut | null;
-    /** The digit keys' decision controls, while nothing shows over the board; the settings menu never holds them back. */
-    readonly digits: ReadonlyMap<number, PlayShortcut>;
 }
 
 function shortcut(command: PlayCommand, focusKey: string | null = null): PlayShortcut {
@@ -101,22 +98,7 @@ export function leavesBoardKeys(overlay: PlayOverlay | null): boolean {
     return overlay === null || overlay.panel.kind === "seating";
 }
 
-/** The decision controls' digit keys; none under any panel (the opening screen's included). */
-function digitShortcuts(
-    overlay: PlayOverlay | null,
-    actions: readonly DecisionAction[],
-): ReadonlyMap<number, PlayShortcut> {
-    if (overlay !== null) {
-        return new Map();
-    }
-    return new Map(
-        actions.flatMap((action) =>
-            action.digit === null ? [] : [[action.digit, shortcut(action.command)] as const],
-        ),
-    );
-}
-
-/** What Escape or right-click does on the board itself: a step back, else the call's pass, else the drawn tile's discard. */
+/** What right-click or a double-click does on the board itself: a step back, else the call's pass, else the drawn tile's discard. */
 function boardShortcut(
     state: LiveClient,
     overlay: PlayOverlay | null,
@@ -129,15 +111,33 @@ function boardShortcut(
     return back ?? passShortcut(state) ?? discardShortcut(state);
 }
 
+const DROP_KEY_PICK = shortcut({ kind: "drop_key_pick" });
+
+/**
+ * What Escape does on the board: one step back, never an answer: the key's pick put down, else the call's choice of
+ * tiles or riichi's discard left.
+ */
+function backShortcut(
+    ui: PlayUi,
+    overlay: PlayOverlay | null,
+    step: EscapeStep | null,
+): PlayShortcut | null {
+    if (!leavesBoardKeys(overlay)) {
+        return null;
+    }
+    if (ui.keyAction !== null || ui.armedTile?.by === "key") {
+        return DROP_KEY_PICK;
+    }
+    return step === null ? null : shortcut(step.command, step.focusKey);
+}
+
 export function playShortcuts(
     state: LiveClient,
     ui: PlayUi,
     {
-        actions,
         overlay,
         step,
     }: {
-        readonly actions: readonly DecisionAction[];
         readonly overlay: PlayOverlay | null;
         readonly step: EscapeStep | null;
     },
@@ -148,16 +148,14 @@ export function playShortcuts(
         stickersCloseShortcut(ui, overlay) ??
         plateMenuCloseShortcut(ui, overlay);
     const boardAction = boardShortcut(state, overlay, step);
-    const escape = panelClose ?? popupClose ?? boardAction;
+    const escape = panelClose ?? popupClose ?? backShortcut(ui, overlay, step);
     const rightClick = panelClose ?? boardAction ?? popupClose;
     const doubleClick = ui.input.doubleClick && overlay === null ? boardAction : null;
     const confirm = openingShortcut(state, overlay);
-    const digits = digitShortcuts(overlay, actions);
     const decision = decisionOf(state);
     const roundConfirm = roundConfirmOf(state);
     return {
         confirm,
-        digits,
         doubleClick,
         escape,
         rightClick,
@@ -172,7 +170,8 @@ export function playShortcuts(
             rightClick,
             doubleClick,
             ui.input,
-            [...digits],
+            ui.armedTile?.by === "key" ? ui.armedTile.tileId : null,
+            ui.keyAction,
         ]),
     };
 }

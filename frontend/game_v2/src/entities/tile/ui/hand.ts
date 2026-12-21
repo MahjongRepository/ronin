@@ -42,6 +42,7 @@ type HandTile =
           readonly state?: undefined;
           readonly ronpai?: boolean;
           readonly armed?: boolean;
+          readonly keyCap?: undefined;
       }
     | {
           readonly face: TileFace;
@@ -50,6 +51,8 @@ type HandTile =
           readonly state: PlayableState;
           readonly ronpai?: undefined;
           readonly armed?: undefined;
+          /** The key that picks it, as its cap shows it under the tile; none without key hints. */
+          readonly keyCap?: string;
       }
     | {
           readonly face?: undefined;
@@ -58,6 +61,7 @@ type HandTile =
           readonly state?: undefined;
           readonly ronpai?: undefined;
           readonly armed?: undefined;
+          readonly keyCap?: undefined;
       };
 
 interface HandProps {
@@ -159,9 +163,14 @@ function HandSlot(tile: HandTile, place: SlotPlace, props: HandProps): TemplateR
         aria-label=${tileLabel(tile.face, props.tileAction)}
         aria-disabled=${acts ? nothing : "true"}
         aria-pressed=${state === "selected" || state === "armed" ? "true" : nothing}
+        aria-keyshortcuts=${tile.keyCap ?? nothing}
         data-focus-key=${acts ? `${HAND_TILE_FOCUS_KEY} ${PLAYABLE_TILE_FOCUS_KEY}` : HAND_TILE_FOCUS_KEY}
         @click=${press}
-    >${TileFaceView(tile, place, props)}</button>`;
+    >${TileFaceView(tile, place, props)}${
+        tile.keyCap === undefined
+            ? nothing
+            : html`<span class="hand-tile__key" aria-hidden="true">${tile.keyCap}</span>`
+    }</button>`;
 }
 
 /**

@@ -140,7 +140,8 @@
         --action-bevel: inset 0 1px var(--ronin-key-light), inset 0 -1px var(--ronin-key-shade);
     }
 
-    &:focus-visible {
+    &:focus-visible,
+    &.decision-controls__action--picked {
         outline: 3px solid var(--ronin-text);
         outline-offset: 3px;
     }
@@ -206,7 +207,6 @@
     }
 }
 
-/* A control's digit key, a small cap over its corner where a mouse (and so, likely, a keyboard) plays. */
 .decision-controls__key {
     display: none;
 
@@ -273,6 +273,8 @@
     align-items: center;
     pointer-events: auto;
     color: var(--ronin-text);
+    -webkit-user-select: none;
+    user-select: none;
 
     @include desktop-board {
         align-items: flex-start;

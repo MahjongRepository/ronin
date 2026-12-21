@@ -72,14 +72,25 @@ function inputFlag(
     return { on: setting[name], onToggle: () => onChange({ ...setting, [name]: !setting[name] }) };
 }
 
-function InputRows(input: InputRowsProps): TemplateResult {
-    return html`${DiscardClicksRow(input)}${SwitchRow(
-        { name: t("settings.double_click"), setting: "doubleClick" },
-        inputFlag(input, "doubleClick"),
-    )}${SwitchRow(
-        { name: t("settings.right_click"), setting: "rightClick" },
-        inputFlag(input, "rightClick"),
-    )}${SwitchRow({ name: t("settings.key_hints"), setting: "keyHints" }, inputFlag(input, "keyHints"))}`;
+function MouseRows(input: InputRowsProps): readonly TemplateResult[] {
+    return [
+        DiscardClicksRow(input),
+        SwitchRow(
+            { name: t("settings.double_click"), setting: "doubleClick" },
+            inputFlag(input, "doubleClick"),
+        ),
+        SwitchRow(
+            { name: t("settings.right_click"), setting: "rightClick" },
+            inputFlag(input, "rightClick"),
+        ),
+    ];
+}
+
+function KeyHintsRow(input: InputRowsProps): TemplateResult {
+    return SwitchRow(
+        { name: t("settings.key_hints"), setting: "keyHints" },
+        inputFlag(input, "keyHints"),
+    );
 }
 
 function LanguageRow(onLanguage: (locale: Locale) => void): TemplateResult {
@@ -115,7 +126,8 @@ export function GameSettings(props: GameSettingsProps): TemplateResult {
         SwitchRow({ name: t("settings.stickers"), setting: "stickers" }, stickers),
     ])}${SettingsGroup([
         SwitchRow({ name: t("settings.keep_auto_win"), setting: "keepAutoWin" }, keepAutoWin),
-        InputRows(input),
-        controlsHelp ?? nothing,
-    ])}${SettingsGroup([LanguageRow(onLanguage)])}`;
+    ])}${SettingsGroup(MouseRows(input), t("settings.group.mouse"))}${SettingsGroup(
+        [KeyHintsRow(input), controlsHelp ?? nothing],
+        t("settings.group.keyboard"),
+    )}${SettingsGroup([LanguageRow(onLanguage)])}`;
 }

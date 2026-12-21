@@ -1,5 +1,3 @@
-@use "@/styles/type";
-
 /* The question leaving mid-game asks and the panel of an end that blocks the board: a title, a line of why, and
    its buttons, the safe one first and primary. The controls' help shares their title. */
 
@@ -80,44 +78,6 @@
     }
 }
 
-.controls-help__keys {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.4rem 0.75rem;
-    margin: 0;
-    font-size: 0.9rem;
-}
-
-.controls-help__row {
-    display: contents;
-
-    dt,
-    dd {
-        display: flex;
-        align-items: center;
-        margin: 0;
-    }
-
-    dd {
-        color: var(--ronin-text);
-    }
-}
-
-.controls-help__key {
-    padding: 0.1rem 0.45rem;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    color: var(--ronin-action-quiet-ink);
-    background: var(--ronin-action-quiet);
-    border: var(--pico-border-width) solid var(--ronin-action-quiet-rim);
-    border-radius: var(--ronin-corner-label);
-}
-
-.controls-help__note {
-    font-size: 0.85rem;
-    color: var(--ronin-text-secondary);
-}
-
 .controls-help__head {
     display: flex;
     justify-content: space-between;
@@ -132,74 +92,4 @@
     min-height: 2.75rem;
     margin: 0;
     padding: 0.25rem 1rem;
-}
-
-.controls-help__section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    margin: 0;
-}
-
-.controls-help__section--keys {
-    @media (hover: none) and (pointer: coarse) {
-        display: none;
-    }
-}
-
-.controls-help__heading {
-    margin: 0;
-    font-size: 0.8rem;
-    font-weight: 650;
-    color: var(--ronin-text-secondary);
-}
-
-.counts-legend {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.5rem 0.75rem;
-    margin: 0;
-    font-size: 0.85rem;
-}
-
-.counts-legend__row {
-    display: contents;
-
-    dt,
-    dd {
-        display: flex;
-        align-items: center;
-        margin: 0;
-    }
-
-    dd {
-        color: var(--ronin-text);
-    }
-}
-
-.counts-legend__sample {
-    gap: 0.2em;
-    justify-content: center;
-    min-width: 3.4em;
-    padding: 0.2em 0.5em;
-    font-size: 1.3rem;
-    font-weight: 600;
-    line-height: 1;
-    color: var(--ronin-text);
-    border: 1px solid var(--ronin-badge-rim);
-    border-radius: var(--ronin-corner-label);
-
-    .board-stick-icon {
-        width: auto;
-        height: 1em;
-    }
-
-    .board-wall-icon {
-        width: auto;
-        height: 0.8em;
-    }
-}
-
-.counts-legend__figure {
-    @include type.figures;
 }
