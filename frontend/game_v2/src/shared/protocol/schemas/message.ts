@@ -110,6 +110,73 @@ export function isSnapshotFrame(raw: Readonly<Record<string, unknown>>): boolean
     return raw[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.GAME_RECONNECTED;
 }
 
+export type TileMove = "draw" | "draw_notice" | "discard" | "meld";
+
+export type ArrivalClass =
+    | { readonly kind: "move"; readonly move: TileMove; readonly opensWait: boolean }
+    | { readonly kind: "wait_opening" }
+    | { readonly kind: "boundary"; readonly newHand: boolean }
+    | { readonly kind: "other" };
+
+const OTHER_ARRIVAL: ArrivalClass = { kind: "other" };
+const BOUNDARY_ARRIVAL: ArrivalClass = { kind: "boundary", newHand: false };
+
+function sessionArrivalClass(sessionType: string): ArrivalClass {
+    switch (sessionType) {
+        case SESSION_MESSAGE_TYPE.GAME_RECONNECTED:
+        case SESSION_MESSAGE_TYPE.ERROR: {
+            return BOUNDARY_ARRIVAL;
+        }
+        default: {
+            return OTHER_ARRIVAL;
+        }
+    }
+}
+
+function eventArrivalClass(eventType: number): ArrivalClass {
+    switch (eventType) {
+        case EVENT_TYPE.DRAW: {
+            return { kind: "move", move: "draw", opensWait: true };
+        }
+        case EVENT_TYPE.DRAW_NOTICE: {
+            return { kind: "move", move: "draw_notice", opensWait: false };
+        }
+        case EVENT_TYPE.DISCARD: {
+            return { kind: "move", move: "discard", opensWait: false };
+        }
+        case EVENT_TYPE.MELD: {
+            return { kind: "move", move: "meld", opensWait: false };
+        }
+        case EVENT_TYPE.CALL_PROMPT:
+        case EVENT_TYPE.TURN: {
+            return { kind: "wait_opening" };
+        }
+        case EVENT_TYPE.ROUND_STARTED: {
+            return { kind: "boundary", newHand: true };
+        }
+        case EVENT_TYPE.GAME_STARTED:
+        case EVENT_TYPE.ROUND_END:
+        case EVENT_TYPE.GAME_END: {
+            return BOUNDARY_ARRIVAL;
+        }
+        default: {
+            return OTHER_ARRIVAL;
+        }
+    }
+}
+
+export function arrivalClassOf(raw: Readonly<Record<string, unknown>>): ArrivalClass {
+    const sessionType = raw[WIRE_KEY.SESSION_TYPE];
+    if (typeof sessionType === "string") {
+        return sessionArrivalClass(sessionType);
+    }
+    const eventType = raw[WIRE_KEY.EVENT_TYPE];
+    if (typeof eventType === "number") {
+        return eventArrivalClass(eventType);
+    }
+    return BOUNDARY_ARRIVAL;
+}
+
 function tryParse(raw: Record<string, unknown>): ParsedServerMessage {
     const eventType = raw[WIRE_KEY.EVENT_TYPE];
     if (typeof raw[WIRE_KEY.SESSION_TYPE] === "string") {

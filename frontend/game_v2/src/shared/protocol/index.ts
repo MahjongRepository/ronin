@@ -46,8 +46,8 @@ export { seatDistance, tileType, tileTypeCopies } from "./tiles";
 export { WIRE_KEY, LIVE_WIRE_KEYS, REPLAY_WIRE_KEYS } from "./wire-keys";
 export { decodeWireMessage, encodeWireMessage } from "./wire-codec";
 
-export { isSnapshotFrame, parseServerMessage } from "./schemas/message";
-export type { ParsedServerMessage } from "./schemas/message";
+export { arrivalClassOf, isSnapshotFrame, parseServerMessage } from "./schemas/message";
+export type { ArrivalClass, ParsedServerMessage, TileMove } from "./schemas/message";
 
 export { parseRoundEnd } from "./schemas/round-results";
 export { parseReplayLine } from "./schemas/replay";

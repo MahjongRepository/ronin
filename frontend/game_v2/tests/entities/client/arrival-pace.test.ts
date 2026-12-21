@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+
+import {
+    WIRE_DRAW,
+    WIRE_STICKER,
+    wireDrawNotice,
+    wireMeld,
+    wireRoundEnd,
+    wireSeatDiscard,
+} from "#tests/fixtures/wire";
+import {
+    ARRIVAL_PACE_CLEARED,
+    type ArrivalPace,
+    type PaceStep,
+    arriveAtPace,
+    wakeArrivalPace,
+} from "@/entities/client";
+import { type ArrivalClass, arrivalClassOf } from "@/shared/protocol";
+
+const DISCARD = arrivalClassOf(wireSeatDiscard(1, 40, {}));
+const NOTICE = arrivalClassOf(wireDrawNotice(2));
+const OWN_DRAW = arrivalClassOf(WIRE_DRAW);
+const MELD = arrivalClassOf(wireMeld(16_530));
+const STICKER = arrivalClassOf(WIRE_STICKER);
+const ROUND_END = arrivalClassOf(wireRoundEnd(3));
+
+interface Pacer {
+    readonly arrive: (
+        label: string,
+        arrival: ArrivalClass,
+        at: number,
+        decisionPending?: boolean,
+    ) => PaceStep<string>;
+    readonly wake: (at: number) => PaceStep<string>;
+}
+
+function pacer(): Pacer {
+    let state: ArrivalPace<string> = ARRIVAL_PACE_CLEARED;
+    return {
+        arrive(label, arrival, at, decisionPending = false) {
+            const step = arriveAtPace(
+                state,
+                { arrival, event: label, receivedAt: at },
+                decisionPending,
+            );
+            state = step.state;
+            return step;
+        },
+        wake(at) {
+            const step = wakeArrivalPace(state, at);
+            state = step.state;
+            return step;
+        },
+    };
+}
+
+function releasesOf(steps: readonly PaceStep<string>[]): (readonly string[])[] {
+    return steps.map((step) => step.release);
+}
+
+describe("arrival pacer", () => {
+    it("releases moves at the server's normal spacing on arrival, with no wake", () => {
+        const pace = pacer();
+        const steps = [
+            pace.arrive("d0", DISCARD, 0),
+            pace.arrive("sticker", STICKER, 10),
+            pace.arrive("n1", NOTICE, 150),
+            pace.arrive("d1", DISCARD, 300),
+            pace.arrive("pon", MELD, 450),
+            pace.arrive("d3", DISCARD, 600),
+            pace.arrive("draw", OWN_DRAW, 750),
+        ];
+        expect(releasesOf(steps)).toEqual([
+            ["d0"],
+            ["sticker"],
+            ["n1"],
+            ["d1"],
+            ["pon"],
+            ["d3"],
+            ["draw"],
+        ]);
+        expect(steps.map((step) => step.wakeAt)).toEqual(steps.map(() => null));
+    });
+
+    it("plays a compressed go-around one beat move per 200 ms, in order", () => {
+        const pace = pacer();
+        const arrivals = [
+            pace.arrive("d0", DISCARD, 0),
+            pace.arrive("n1", NOTICE, 10),
+            pace.arrive("d1", DISCARD, 10),
+            pace.arrive("sticker", STICKER, 10),
+            pace.arrive("n2", NOTICE, 10),
+            pace.arrive("d2", DISCARD, 10),
+            pace.arrive("n3", NOTICE, 10),
+            pace.arrive("d3", DISCARD, 10),
+            pace.arrive("draw", OWN_DRAW, 10),
+        ];
+        expect(releasesOf(arrivals)).toEqual([["d0"], ["n1"], [], [], [], [], [], [], []]);
+        expect(arrivals.at(-1)?.wakeAt).toBe(200);
+
+        const wakes = [pace.wake(200), pace.wake(400), pace.wake(600), pace.wake(800)];
+        expect(releasesOf(wakes)).toEqual([
+            ["d1", "sticker", "n2"],
+            ["d2", "n3"],
+            ["d3"],
+            ["draw"],
+        ]);
+        expect(wakes.map((step) => step.wakeAt)).toEqual([400, 600, 800, null]);
+    });
+
+    it("jumps past four queued beat moves and lets the rest of the burst through", () => {
+        const pace = pacer();
+        pace.arrive("d0", DISCARD, 0);
+        const parked = [
+            pace.arrive("n1", NOTICE, 10),
+            pace.arrive("d1", DISCARD, 10),
+            pace.arrive("n2", NOTICE, 10),
+            pace.arrive("d2", DISCARD, 10),
+            pace.arrive("pon", MELD, 10),
+            pace.arrive("d3", DISCARD, 10),
+            pace.arrive("n1b", NOTICE, 10),
+        ];
+        expect(parked.at(-1)?.release).toEqual([]);
+
+        const jump = pace.arrive("d1b", DISCARD, 10);
+        expect(jump.release).toEqual(["d1", "n2", "d2", "pon", "d3", "n1b", "d1b"]);
+        expect(jump.wakeAt).toBeNull();
+
+        const tail = [
+            pace.arrive("n2b", NOTICE, 20),
+            pace.arrive("d2b", DISCARD, 20),
+            pace.arrive("n3b", NOTICE, 20),
+            pace.arrive("d3b", DISCARD, 20),
+            pace.arrive("draw", OWN_DRAW, 20),
+        ];
+        expect(releasesOf(tail)).toEqual([["n2b"], ["d2b"], ["n3b"], ["d3b"], ["draw"]]);
+        expect(tail.at(-1)?.wakeAt).toBeNull();
+    });
+
+    it("releases the whole queue by its 800 ms age budget when the first wake runs late", () => {
+        const pace = pacer();
+        pace.arrive("d0", DISCARD, 0);
+        for (const [label, arrival] of [
+            ["n1", NOTICE],
+            ["d1", DISCARD],
+            ["n2", NOTICE],
+            ["d2", DISCARD],
+            ["n3", NOTICE],
+            ["d3", DISCARD],
+            ["draw", OWN_DRAW],
+        ] as const) {
+            pace.arrive(label, arrival, 0);
+        }
+
+        const late = pace.wake(750);
+        expect(late.release).toEqual(["d1", "n2"]);
+        expect(late.wakeAt).toBe(800);
+        expect(pace.wake(800).release).toEqual(["d2", "n3", "d3", "draw"]);
+    });
+
+    it("flushes the queued moves ahead of a boundary, in order", () => {
+        const pace = pacer();
+        pace.arrive("d0", DISCARD, 0);
+        expect(pace.arrive("pon", MELD, 10).release).toEqual([]);
+        expect(pace.arrive("d2", DISCARD, 10).release).toEqual([]);
+
+        const end = pace.arrive("ron", ROUND_END, 20);
+        expect(end.release).toEqual(["pon", "d2", "ron"]);
+        expect(end.wakeAt).toBeNull();
+    });
+
+    it("releases a move at once while the viewer's decision is pending", () => {
+        const pace = pacer();
+        pace.arrive("d0", DISCARD, 0);
+        const resolved = pace.arrive("pon", MELD, 10, true);
+        expect(resolved.release).toEqual(["pon"]);
+        expect(resolved.wakeAt).toBeNull();
+    });
+
+    it("releases the queue through a move that follows a queued wait opening", () => {
+        const pace = pacer();
+        pace.arrive("d0", DISCARD, 0);
+        expect(pace.arrive("draw", OWN_DRAW, 10).release).toEqual([]);
+        const resolved = pace.arrive("own kan", MELD, 20);
+        expect(resolved.release).toEqual(["draw", "own kan"]);
+        expect(resolved.wakeAt).toBeNull();
+    });
+});

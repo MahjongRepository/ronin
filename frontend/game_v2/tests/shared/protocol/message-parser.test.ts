@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { WIRE_GAME_RECONNECTED, wireMeld } from "#tests/fixtures/wire";
 import { WIRE_KEY } from "@/shared/protocol";
 import { EVENT_TYPE } from "@/shared/protocol/constants";
-import { parseServerMessage } from "@/shared/protocol/schemas/message";
+import { arrivalClassOf, parseServerMessage } from "@/shared/protocol/schemas/message";
 
 const LIVE_GAME_STARTED = {
     [WIRE_KEY.DEALER_DICE]: [
@@ -120,5 +121,17 @@ describe("parseServerMessage", () => {
             expect(err?.message).toContain(`no ${key},`);
             expect(parsed).toBeNull();
         });
+    });
+});
+
+describe("arrivalClassOf", () => {
+    it("classifies a meld as a tile move and a reconnect snapshot as a boundary", () => {
+        const seatTwoPon = 16_530;
+        expect(arrivalClassOf(wireMeld(seatTwoPon))).toEqual({
+            kind: "move",
+            move: "meld",
+            opensWait: false,
+        });
+        expect(arrivalClassOf(WIRE_GAME_RECONNECTED)).toEqual({ kind: "boundary", newHand: false });
     });
 });

@@ -356,6 +356,20 @@ export function wireSeatDiscard(
     };
 }
 
+export function wireDrawNotice(seat: number): WirePayload {
+    return {
+        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW_NOTICE,
+        [WIRE_KEY.SEAT]: seat,
+    };
+}
+
+export function wireMeld(packedMeld: number): WirePayload {
+    return {
+        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.MELD,
+        [WIRE_KEY.PACKED_MELD]: packedMeld,
+    };
+}
+
 /** The engine's refusal of a call on a rule judgment, a refusal that is not stale, of the action on `waitId`. */
 export function wireRuleRefusal(waitId: number): WirePayload {
     return wireGameError("invalid_pon", waitId);

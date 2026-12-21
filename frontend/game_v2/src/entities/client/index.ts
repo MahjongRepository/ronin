@@ -38,6 +38,8 @@ export { startReplayClient } from "./model/replay-dispatch";
 export { AUTO_WIN_RON_HOLD_MS, AUTO_WIN_TSUMO_HOLD_MS, takesIntent } from "./model/intents";
 export { serverSilenceLimitMs } from "./model/silence";
 export { decisionOf, roundConfirmOf } from "./model/pending";
+export type { ArrivalPace, PaceStep, QueuedArrival } from "./model/arrival-pace";
+export { ARRIVAL_PACE_CLEARED, arriveAtPace, wakeArrivalPace } from "./model/arrival-pace";
 export { MAX_RESYNC_REQUESTS, RESYNC_ANSWER_MS, desyncOf, failGameClient } from "./model/desync";
 export { PLAY_SWITCHES, SWITCHES_OFF } from "./model/play-switches";
 export type { DecisionCountdown, DecisionClock } from "./model/countdown";
