@@ -110,8 +110,9 @@ below).
   `_tile.scss`'s. A lying tile painted over the edge of the tile above it takes a `-joined` body (square top corners,
   no shine at its far end; `tile-body.ts`), so the seam reads as the covered tile's bevel with no notch or bright
   band. A side strip's covered back takes the body that draws no end and holds the end-drawing one hidden,
-  shown while the reflow player marks that slot `hand-tile--parted`; mark only the parted slot, since marking the
-  whole hand would draw every covered end for the slide. The own row's slot that travels past its
+  shown in its place while the reflow player marks that slot `hand-tile--parted` (both at once would leave the covered
+  one's contact line across the end); mark only the parted slot, since marking the whole hand would draw every covered
+  end for the slide. The own row's slot that travels past its
   neighbours (a drawn tile sorting in) is marked `hand-tile--crossing` and painted over them for the slide; unmarked it
   passes behind every later slot and vanishes.
 - **One cast shadow per group.** Tiles lying together cast one drop shadow from an unturned ancestor: the rivers'

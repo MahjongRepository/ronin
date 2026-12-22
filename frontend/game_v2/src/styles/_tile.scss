@@ -75,6 +75,10 @@ $max-strip-melds: 4;
 
     .hand-tile--parted & {
         display: inline;
+
+        + use {
+            display: none;
+        }
     }
 }
 

@@ -56,6 +56,7 @@ async function drawnGapOf(page: Page, side: Side): Promise<DrawnGap | null> {
 interface SeparatedTile {
     readonly edge: GapSample;
     readonly gap: GapSample;
+    readonly shownBodies: readonly string[];
 }
 
 async function separateRightTile(page: Page): Promise<SeparatedTile> {
@@ -85,6 +86,9 @@ async function separateRightTile(page: Page): Promise<SeparatedTile> {
         );
         animation.pause();
         animation.currentTime = 0;
+        const shownBodies = [...body.querySelectorAll(":scope > use")]
+            .filter((use) => getComputedStyle(use).display !== "none")
+            .map((use) => use.getAttribute("href") ?? "");
         const rect = tile.getBoundingClientRect();
         const column = {
             width: Math.floor(rect.width * 0.6),
@@ -101,6 +105,7 @@ async function separateRightTile(page: Page): Promise<SeparatedTile> {
                 height: Math.max(1, Math.floor(width * 0.08)),
                 y: Math.ceil(rect.bottom + edgeDepth + width * 0.01),
             },
+            shownBodies,
         };
     });
 }
@@ -182,6 +187,12 @@ export async function checkSeparatedHandDepth({ page, report }: PageRun): Promis
         }
     }
     const separated = await separateRightTile(page);
+    const isConcealed = (await page.locator(".board-strip--right .tile-back").count()) > 0;
+    const wantedBodies = isConcealed ? "#body-back-standing-right" : "";
+    report.expect(
+        separated.shownBodies.join(" ") === wantedBodies,
+        `the separated right tile paints "${separated.shownBodies.join(" ")}", not its end-drawing back alone`,
+    );
     const edge = await paintOf(page, "right", separated.edge);
     report.expect(
         edge.brightRows === edge.rows,
