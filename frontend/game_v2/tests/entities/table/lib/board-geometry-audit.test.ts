@@ -319,6 +319,15 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         expect(covered).toStrictEqual([]);
     });
 
+    it("keeps a watched game's options, which stand in live play's band, whole tap targets", () => {
+        const small = auditedBoards()
+            .filter(([size]) => !size.endsWith("(replay)"))
+            .filter(([, { lengths }]) => !((lengths["replay-b"] ?? 0) >= 40))
+            .map(([size, { lengths }]) => `${lengths["replay-b"]}px at ${size}`);
+
+        expect(small).toStrictEqual([]);
+    });
+
     it("keeps a desktop replay's row of controls off both plates beside it", () => {
         const rows = auditedBoards().filter(
             ([size, { family, replay }]) =>

@@ -30,7 +30,12 @@ import {
     type ShellRoom,
     type SwitchesForm,
 } from "./board-geometry-frame";
-import { REPLAY_GROUP_GAPS, replayColumn, replayRow } from "./board-geometry-replay";
+import {
+    REPLAY_GROUP_GAPS,
+    replayColumn,
+    replayRow,
+    wantedReplaySide,
+} from "./board-geometry-replay";
 import {
     STRIP_ROOM_GAP,
     leftRiverReach,
@@ -247,7 +252,7 @@ function desktopLaneControls(
             ["actions-left", actions.left],
             ["actions-right", width - actions.right],
             ["notice-text", Math.max(TOAST_TEXT_MIN, NOTICE_TEXT_SHARE * tier.text)],
-            ["replay-b", replay.side],
+            ["replay-b", replaying ? replay.side : wantedReplaySide(at)],
             ["replay-gap", tier.replayGap],
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],
@@ -378,7 +383,7 @@ function desktopBars(
             ["actions-left", actions.left],
             ["actions-right", width - actions.right],
             ["notice-text", Math.max(TOAST_TEXT_MIN, NOTICE_TEXT_SHARE * tier.text)],
-            ["replay-b", replay.side],
+            ["replay-b", replaying ? replay.side : wantedReplaySide(at)],
             ["replay-gap", tier.replayGap],
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],

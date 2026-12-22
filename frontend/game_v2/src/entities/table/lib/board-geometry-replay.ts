@@ -91,7 +91,10 @@ interface ReplayBlock {
     readonly width: number;
 }
 
-/** A desktop replay's control at its wanted side: a share of a river tile, never under the control floor (px). */
+/**
+ * A desktop replay's control at its wanted side: a share of a river tile, never under the control floor (px). A watched
+ * game's two options, which stand in live play's band, are always this size.
+ */
 function wantedReplaySide(at: (name: string) => number): number {
     return Math.max(REPLAY_CONTROL_FLOOR, Math.round(REPLAY_BY_RIVER * at("rw")));
 }
@@ -236,4 +239,5 @@ export {
     replayColumn,
     replayRow,
     replayRowSide,
+    wantedReplaySide,
 };
