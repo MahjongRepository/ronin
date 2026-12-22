@@ -14,6 +14,12 @@ const PARTED_SLOT = "hand-tile--parted";
 
 const CROSSING_SLOT = "hand-tile--crossing";
 
+const CLOSING_SLOT = "hand-tile--closing";
+
+const COVERED_BODY = ".tile-back .tile__apart + use";
+
+const SEAM_APPROACH = 60;
+
 const SHIFT_TOLERANCE = 0.5;
 
 const TUCK_IN = 0.9;
@@ -29,6 +35,7 @@ interface SlotShift {
 interface TileReflow {
     readonly animation: Animation;
     readonly effect: KeyframeEffect;
+    readonly length: number;
     readonly shift: SlotShift;
     hand: HTMLElement | null;
     target: TileSite;
@@ -150,6 +157,54 @@ function findPartedSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
     return new Set([...hands].flatMap(([hand, pose]) => partedSlots(hand, pose, shifts)));
 }
 
+interface Seam {
+    readonly animation: Animation | null;
+    readonly slide: TileReflow;
+}
+
+/** The parted slots of the closed hands already sliding shut, each with a slide of its hand, whose clock they share. */
+function findClosingSlots(
+    sliding: Iterable<TileReflow>,
+    parted: ReadonlySet<HTMLElement>,
+): Map<HTMLElement, TileReflow> {
+    const slides = new Map<Element | null, TileReflow>();
+    for (const slide of sliding) {
+        if (slide.target.concealed && slide.shift.duration > 0) {
+            slides.set(slide.hand, slide);
+        }
+    }
+    return new Map(
+        [...parted].flatMap((slot) => {
+            const slide = slides.get(slot.parentElement);
+            return slide === undefined ? [] : [[slot, slide] as const];
+        }),
+    );
+}
+
+/**
+ * Draw a covered back's contact line in over the end of its hand's slide, so the line is whole as the neighbour lands
+ * rather than appearing with the landing. It runs on the slide's own start time: a clock of its own would start with the
+ * next frame and be cut short by the landing.
+ */
+function drawSeamIn(slot: HTMLElement, { animation, length }: TileReflow): Animation | null {
+    const body = slot.querySelector(COVERED_BODY);
+    if (body === null) {
+        return null;
+    }
+    const seam = body.animate(
+        [
+            { offset: 0, opacity: 0 },
+            { offset: Math.max(0, 1 - SEAM_APPROACH / length), opacity: 0 },
+            { offset: 1, opacity: 1 },
+        ],
+        { duration: length, fill: "both" },
+    );
+    if (animation.startTime !== null) {
+        seam.startTime = animation.startTime;
+    }
+    return seam;
+}
+
 /**
  * Whether a face-up tile starts among the later slots of its row, as a drawn tile sorting in does: they paint over it
  * unless it is raised for the slide.
@@ -260,6 +315,10 @@ export class TileReflowPlayer {
 
     private readonly crossing = new Set<HTMLElement>();
 
+    private readonly closing = new Set<HTMLElement>();
+
+    private readonly seams = new Map<HTMLElement, Seam>();
+
     private readonly holeHands = new Map<SeatPosition, ReadonlySet<string>>();
 
     private readonly releases = new Set<ReleaseGroup>();
@@ -363,6 +422,7 @@ export class TileReflowPlayer {
                 animation,
                 effect,
                 hand: handOf(target),
+                length: motionLength(motion),
                 shift: {
                     across: offset[0],
                     delay: motion.delay,
@@ -414,6 +474,7 @@ export class TileReflowPlayer {
                 }
             }
         }
+        this.markSlots();
     }
 
     private release(group: ReleaseGroup): void {
@@ -425,6 +486,7 @@ export class TileReflowPlayer {
             }
         }
         group.members.clear();
+        this.markSlots();
     }
 
     private keepHoleHand(target: TileSnapshot, after: ReadonlyMap<string, TileSnapshot>): void {
@@ -467,5 +529,26 @@ export class TileReflowPlayer {
     private markSlots(): void {
         remark(this.parted, findPartedSlots(this.running.values()), PARTED_SLOT);
         remark(this.crossing, findCrossingSlots(this.running.values()), CROSSING_SLOT);
+        this.markClosing();
+    }
+
+    private markClosing(): void {
+        const waiting = [...this.releases];
+        const sliding = [...this.running.values()].filter(
+            (active) => !waiting.some(({ members }) => members.has(active)),
+        );
+        const closing = findClosingSlots(sliding, this.parted);
+        remark(this.closing, new Set(closing.keys()), CLOSING_SLOT);
+        for (const [slot, { animation, slide }] of this.seams) {
+            if (!closing.has(slot) || this.running.get(slide.target.key) !== slide) {
+                animation?.cancel();
+                this.seams.delete(slot);
+            }
+        }
+        for (const [slot, slide] of closing) {
+            if (!this.seams.has(slot)) {
+                this.seams.set(slot, { animation: drawSeamIn(slot, slide), slide });
+            }
+        }
     }
 }

@@ -87,10 +87,7 @@ async function separateRightTile(page: Page): Promise<SeparatedTile> {
         animation.pause();
         animation.currentTime = 0;
         const shownBodies = [...body.querySelectorAll(":scope > use")]
-            .filter((use) => {
-                const { display, opacity } = getComputedStyle(use);
-                return display !== "none" && opacity !== "0";
-            })
+            .filter((use) => getComputedStyle(use).display !== "none")
             .map((use) => use.getAttribute("href") ?? "");
         const rect = tile.getBoundingClientRect();
         const column = {

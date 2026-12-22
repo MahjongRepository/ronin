@@ -112,12 +112,13 @@ below).
   band. A side strip's covered back takes the body that draws no end. Such a joined or covered tile also holds the
   body it takes standing apart (`tile__apart`), hidden, shown in its place while the reflow player marks its slot
   `hand-tile--parted` and in a flight's copy; both at once would leave the covered one's contact line across the end.
-  Mark only the parted slot, since marking the whole hand would draw every covered end for the slide. A back's contact
-  line fades in once its slot closes; a face never fades, since Chrome blurs its ink under an opacity. A face-up hand's
-  slot that starts among the later slots (a drawn tile sorting in) is marked `hand-tile--crossing` and painted over
-  them for the slide; unmarked it passes behind every later slot and vanishes. The left hand's tiles overlap, so there
-  the slide's own `z-index` raises the slot and lets it under the next tile just before it lands; the right hand's
-  paint order already keeps it on top.
+  Mark only the parted slot, since marking the whole hand would draw every covered end for the slide. The covered
+  back's contact line fades in over the last frames of the slide (`hand-tile--closing`), on the slide's own start
+  time, and is whole as the tile lands: shown all along it crosses the open end, first shown on landing it reads as a
+  snap, and changing after it as a blink. A face-up hand's slot that starts among the later slots (a drawn tile
+  sorting in) is marked `hand-tile--crossing` and painted over them for the slide; unmarked it passes behind every
+  later slot and vanishes. The left hand's tiles overlap, so there the slide's own `z-index` raises the slot and lets
+  it under the next tile just before it lands; the right hand's paint order already keeps it on top.
 - **One cast shadow per group.** Tiles lying together cast one drop shadow from an unturned ancestor: the rivers'
   from `.board-rivers`, the opponents' from `.board-strips`, never from a turned frame (Firefox on macOS draws a
   filter inside one unturned and clipped to its box) nor from a piece the view seam transforms (Chrome rasterizes a

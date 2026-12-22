@@ -12,6 +12,7 @@ import {
     getBox,
     host,
     opponentDrew,
+    seams,
     setUpBoardMotion,
     show,
     table,
@@ -197,6 +198,10 @@ function movesOpponentHandSlot(animation: Animation): boolean {
     return target?.matches("[data-area='right-hand'] [data-tile-id]") === true;
 }
 
+function opponentSlots(mark: "closing" | "parted"): readonly HTMLElement[] {
+    return [...host.querySelectorAll<HTMLElement>(`[data-area='right-hand'] .hand-tile--${mark}`)];
+}
+
 async function showOpponentTedashi(animationsOn = true): Promise<TableState> {
     const view = { animationsOn, view: bottomOnly };
     const dealt = anonymousOpponent(table(true));
@@ -240,6 +245,31 @@ describe("opponent tedashi hole", () => {
         expect(vi.getTimerCount()).toBe(1);
     });
 
+    it("draws the contact line in on the closing slide's own clock, whole as the tiles land", async () => {
+        await showOpponentTedashi();
+        const parted = opponentSlots("parted");
+        expect(parted.length).toBeGreaterThan(0);
+        vi.advanceTimersByTime(
+            BOARD_MOTION.landing + BOARD_MOTION.holeHold - BOARD_MOTION.leadIn - 1,
+        );
+        expect(opponentSlots("closing")).toEqual([]);
+        vi.advanceTimersByTime(1);
+        expect(opponentSlots("closing")).toEqual(parted);
+        const closes = animations.filter(movesOpponentHandSlot);
+        expect(seams).toHaveLength(parted.length);
+        for (const seam of seams) {
+            expect(seam.startTime).toBe(closes[0]?.startTime);
+            expect(seam.effect?.getTiming().duration).toBe(closes[0]?.effect?.getTiming().duration);
+            expect(getAnimationFrames(seam).at(-1)).toMatchObject({ offset: 1, opacity: "1" });
+        }
+        for (const close of closes) {
+            close.finish();
+        }
+        await Promise.resolve();
+        expect(opponentSlots("closing")).toEqual([]);
+        expect(seams.map(({ playState }) => playState)).toEqual(seams.map(() => "idle"));
+    });
+
     it("keeps the hole for the same beat with animations off and shuts it at once, never sliding", async () => {
         await showOpponentTedashi(false);
         const closes = animations.filter(movesOpponentHandSlot);
@@ -255,6 +285,7 @@ describe("opponent tedashi hole", () => {
         expect(vi.getTimerCount()).toBe(1);
         vi.advanceTimersByTime(1);
         expect(vi.getTimerCount()).toBe(0);
+        expect(host.querySelector(".hand-tile--closing")).toBeNull();
     });
 });
 

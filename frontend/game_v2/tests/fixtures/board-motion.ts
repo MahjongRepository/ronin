@@ -24,6 +24,7 @@ import { Hand, type HandTile } from "@/entities/tile";
 export let host = document.createElement("div");
 // eslint-disable-next-line import/no-mutable-exports -- Each test records into a fresh list that its file reads through the live binding.
 export let animations: Animation[] = [];
+export const seams: Animation[] = [];
 const { animate: nativeAnimate } = HTMLElement.prototype;
 export const perspective: BoardPerspective = { bottomSeat: 0, reveal: "all" };
 
@@ -212,11 +213,28 @@ export function recordAnimations(pauses: (element: HTMLElement) => boolean): voi
     });
 }
 
+function recordSeams(): void {
+    vi.spyOn(SVGElement.prototype, "animate").mockImplementation(function animateSeam(
+        this: SVGElement,
+        frames,
+        options,
+    ) {
+        const seam = nativeAnimate.call(this as unknown as HTMLElement, frames, options);
+        void seam.finished.catch((error: unknown) => {
+            expect(error).toMatchObject({ name: "AbortError" });
+        });
+        seams.push(seam);
+        return seam;
+    });
+}
+
 export function setUpBoardMotion(): void {
     host = document.createElement("div");
     document.body.append(host);
     animations = [];
+    seams.length = 0;
     recordAnimations(() => true);
+    recordSeams();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
         function measureTile(this: HTMLElement) {
             return getBox(this);
