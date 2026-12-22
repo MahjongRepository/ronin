@@ -73,6 +73,83 @@ func TestNuki_WhenAnOpponentsOnlyYakuWouldBeChankan_ShouldOfferNoRonAndLeaveItFu
 	assertEqual(t, "furiten", testkit.FuritenChanges(events), []play.FuritenChanged{{Seat: waiting, Furiten: true}})
 }
 
+func chantaWaitingOnNorthAndHaku(t *testing.T) []tile.TileID {
+	t.Helper()
+	return copies(t, 0, "123789p123s4455z")
+}
+
+func canRon(g game.Game, s tile.Seat) bool {
+	return slices.Contains(g.LegalActions(s), play.RonAction())
+}
+
+func passAnyCall(t *testing.T, g game.Game, s tile.Seat) game.Game {
+	t.Helper()
+	if slices.Contains(g.LegalActions(s), play.PassAction()) {
+		g, _ = script(t, g, act(s, play.PassAction()))
+	}
+
+	return g
+}
+
+func TestNuki_WhenARonOnItIsPassed_ShouldLeaveTheSeatFuritenUntilItsDiscardOrForGoodInRiichi(t *testing.T) {
+	declarer, waiting := seat(t, 0), seat(t, 1)
+	honours, haku := copies(t, 0, "333667z"), copies(t, 2, "55z")
+	for _, tc := range []struct {
+		name            string
+		waitingDiscard  play.Action
+		replacement     tile.TileID
+		ronAfterDiscard bool
+	}{
+		{name: "not in riichi", waitingDiscard: play.DiscardAction(honours[1]), replacement: haku[0], ronAfterDiscard: true},
+		{name: "in riichi", waitingDiscard: play.RiichiAction(honours[1]), replacement: tileOf(t, 1, "7z"), ronAfterDiscard: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := testkit.StartWall{
+				Hands: [tile.MaxSeats][]tile.TileID{
+					sanmaJunkWithNorth(t, 2), chantaWaitingOnNorthAndHaku(t), sanmaJunk(t, 1),
+				},
+				Draws:   append(slices.Clone(honours), haku[1]),
+				Rinshan: []tile.TileID{tc.replacement},
+				Dora:    untouchedDora(t),
+			}
+			g, _ := discardDrawn(t, sanmaBegun(t, w, noStart()), 1)
+			g, _ = script(t, g, act(waiting, tc.waitingDiscard))
+			g, _ = discardDrawn(t, g, 1)
+			g, _ = script(t, g, act(declarer, play.NukiAction(north(t, 2))))
+			assertEqual(t, "ron on the North", canRon(g, waiting), true)
+
+			g, passed := script(t, g, act(waiting, play.PassAction()))
+			assertEqual(t, "furiten", testkit.FuritenChanges(passed), []play.FuritenChanged{{Seat: waiting, Furiten: true}})
+			g, _ = discardDrawn(t, g, 1)
+			assertEqual(t, "ron before its discard", canRon(g, waiting), false)
+
+			g, _ = discardDrawn(t, passAnyCall(t, g, waiting), 3)
+			assertEqual(t, "ron after its discard", canRon(g, waiting), tc.ronAfterDiscard)
+		})
+	}
+}
+
+func TestNuki_WhenInRiichiTheDrawnWinningNorthIsSetAside_ShouldNotMakeTheSeatFuriten(t *testing.T) {
+	waiting, declarer := seat(t, 0), seat(t, 1)
+	w := testkit.StartWall{
+		Hands: [tile.MaxSeats][]tile.TileID{
+			chantaWaitingOnNorthAndHaku(t), sanmaJunkWithNorth(t, 3), sanmaJunk(t, 1),
+		},
+		Draws: append(copies(t, 0, "333z"), north(t, 2)),
+		Dora:  untouchedDora(t),
+	}
+	g, _ := script(t, sanmaBegun(t, w, noStart()), act(waiting, play.RiichiAction(w.Draws[0])))
+	g, _ = discardDrawn(t, g, 2)
+	assertEqual(t, "tsumo on the North", slices.Contains(g.LegalActions(waiting), play.TsumoAction()), true)
+
+	g, aside := script(t, g, act(waiting, play.NukiAction(north(t, 2))))
+	g, discarded := discardDrawn(t, g, 1)
+	assertEqual(t, "furiten", testkit.FuritenChanges(append(aside, discarded...)), nil)
+
+	g, _ = script(t, g, act(declarer, play.NukiAction(north(t, 3))))
+	assertEqual(t, "ron on the next North", canRon(g, waiting), true)
+}
+
 func TestNuki_WhenTheReplacementCompletesTheHand_ShouldScoreRinshanWithoutIppatsuOrAFirstTurnYakuman(t *testing.T) {
 	winner := seat(t, 0)
 	wall := func(drawn ...tile.TileID) testkit.StartWall {
