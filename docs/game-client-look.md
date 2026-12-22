@@ -515,6 +515,8 @@ usable beside it.
 
 Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions:
 
+- The own drawn tile, sorting in past other tiles, slides lifted out of the row, so it reads as passing over them and
+  not as one of them. One that stays last slides level.
 - A draw appears in its slot without travelling, after the preceding discard has landed; the bottom seat's face-up draw
   settles into it from just above. The wall count drops as the draw appears, never with the discard before it, and
   stays put while a call on that discard is pending. A discard travels from hand to river. Calls assemble their meld
@@ -523,7 +525,9 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
   and hand have settled. There is no drawn wall; starting hands and indicators appear at once at each deal, and the
   dealer's opening draw after a short hold, so the dealt tiles are seen alone first and the wall still counts that tile. Live play and a watched game show draws
   alike; a replay shows every draw at once, the dealer's opening draw included, since the reader steps onto it.
-- A travelling tile is one solid copy in its destination's look from take-off: nothing resizes or turns in flight. A
+- A travelling tile is one solid copy in its destination's look from take-off, and nothing turns in flight. It leaves at
+  the size it had where it stood and takes its destination's size early in the flight, so a tile leaving the large own
+  hand never seems swapped for a small one. A
   flight whose first frame comes late starts again from its source (`lateStart`), so it is never first seen halfway
   across.
 - An opponent's face-down tedashi leaves a hole in the middle of the hand that closes a beat later; a tsumogiri leaves

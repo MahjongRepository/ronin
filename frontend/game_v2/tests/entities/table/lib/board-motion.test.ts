@@ -5,6 +5,7 @@ import {
     type MotionTile,
     type TileMotion,
     drawTickWait,
+    flightCourse,
     gatherLength,
     holdLeft,
     landingWait,
@@ -12,6 +13,7 @@ import {
     motionLength,
     planTileMotion,
     releaseWait,
+    resizeLeft,
 } from "@/entities/table/lib/board-motion";
 
 function tile(key: string, overrides: Partial<MotionTile> = {}): MotionTile {
@@ -53,6 +55,30 @@ function rightBack(index: number, key = `slot-${index}`): MotionTile {
         rect: { height: 40, left: 10 + 30 * index, top: 10, width: 30 },
         seat: "right",
     });
+}
+
+function ownSlot(key: string, index: number, isDrawn = false): MotionTile {
+    return tile(key, {
+        drawn: isDrawn,
+        index,
+        rect: { height: 40, left: 30 * index + (isDrawn ? 15 : 0), top: 100, width: 30 },
+    });
+}
+
+function ownDiscard(key: string): MotionTile {
+    return tile(key, {
+        rect: { height: 20, left: 40, top: 10, width: 15 },
+        region: "discards",
+    });
+}
+
+function crossingKeys(
+    before: readonly MotionTile[],
+    after: readonly MotionTile[],
+): readonly string[] {
+    return planTileMotion(before, after)
+        .filter(({ crossesRow }) => crossesRow === true)
+        .map(({ target }) => target);
 }
 
 describe("planTileMotion", () => {
@@ -189,6 +215,27 @@ describe("planTileMotion", () => {
         const plan = planTileMotion([...hand, drawnTile], [...hand, drawnTile, added]);
         expect(plan.find(({ target }) => target === "drawn")).toEqual(heldDraw("drawn"));
         expect(plan.find(({ target }) => target === "slot-3")?.source).toBe("drawn");
+    });
+
+    it("carries the viewer's drawn tile across the row only when it sorts in before another tile", () => {
+        const before = [ownSlot("a", 0), ownSlot("b", 1), ownSlot("c", 2), ownSlot("new", 3, true)];
+
+        expect(
+            crossingKeys(before, [
+                ownSlot("a", 0),
+                ownSlot("new", 1),
+                ownSlot("c", 2),
+                ownDiscard("b"),
+            ]),
+        ).toEqual(["new"]);
+        expect(
+            crossingKeys(before, [
+                ownSlot("a", 0),
+                ownSlot("b", 1),
+                ownSlot("new", 2),
+                ownDiscard("c"),
+            ]),
+        ).toEqual([]);
     });
 
     it("opens a hole in the middle of an opponent's concealed hand for a tedashi and closes it after the landing, but not for a tsumogiri", () => {
@@ -344,6 +391,22 @@ describe("motionCourse", () => {
             expect(motionLength(motion)).toBe(120 + BOARD_MOTION.leadIn);
             expect(releaseWait(motion)).toBe(0);
             expect(releaseWait({ ...motion, delay: 400 })).toBe(400 - BOARD_MOTION.leadIn);
+        },
+    );
+});
+
+describe("flightCourse", () => {
+    it.each(["discards", "melds"] as const)(
+        "ends the resize of a flight to the %s partway, its speed unchanged there",
+        (region) => {
+            const course = flightCourse({ duration: 200, kind: "flight" }, region);
+            const settled = course.findIndex(({ travelled }) => resizeLeft(travelled) === 0);
+            const [before, at, after] = course.slice(settled - 1, settled + 2);
+            const speed = (at!.travelled - before!.travelled) / (at!.offset - before!.offset);
+            expect(at!.travelled).toBe(BOARD_MOTION.resizeWithin);
+            expect((after!.travelled - at!.travelled) / (after!.offset - at!.offset)).toBeCloseTo(
+                speed,
+            );
         },
     );
 });

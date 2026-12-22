@@ -117,8 +117,9 @@ below).
   filtered 3D-transformed piece at 1x, blurring it on a 2x screen). A tile alone casts its own; a hand that takes input
   casts one per button, pulled in so it never reaches past the tile's left side. The shadows' shares of a tile's width
   are `_tile.scss`'s (`$lying-cast-*`, `$standing-cast-*`); the shadow stays short, so it never reads as more edge.
-- **Motion moves `translate` alone.** Flying tiles are shadowless solid copies of their destination, its body, size
-  and turn set once on the image (`--motion-*`), upright on the screen; only their `translate` animates. Native
+- **Motion moves `translate`, and a flight also `scale`.** Flying tiles are shadowless solid copies of their
+  destination, its body, size and turn set once on the image (`--motion-*`), upright on the screen; only their
+  `translate` and their `scale`, about the tile's centre, animate. Native
   reflow stays inside its original group; a hand slot's reflow animates `translate`, never `transform`, because the
   own hand's lifts use `transform`, and no `z-index` or `filter`; reveal backs stay inside the native hand slots,
   absolutely placed over the hidden faces.

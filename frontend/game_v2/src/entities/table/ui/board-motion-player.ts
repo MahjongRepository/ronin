@@ -2,9 +2,10 @@ import {
     BOARD_MOTION,
     type MotionRect,
     type TileMotion,
+    flightCourse,
     gatherLength,
     holdLeft,
-    motionCourse,
+    resizeLeft,
     stickCourse,
     stickRest,
 } from "@/entities/table/lib/board-motion";
@@ -54,12 +55,14 @@ function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): F
 }
 
 function flightFrames(flight: Flight, region: TileSnapshot["region"]): Keyframe[] {
-    const { from, to } = flight;
+    const { from, fromPose, to, toPose } = flight;
+    const resized = toPose.width > 0 ? fromPose.width / toPose.width - 1 : 0;
     const deltaX = from.left + from.width / 2 - to.left - to.width / 2;
     const deltaY = from.top + from.height / 2 - to.top - to.height / 2;
-    return motionCourse(flight.motion, region).map(({ easing, offset, travelled }) => ({
+    return flightCourse(flight.motion, region).map(({ easing, offset, travelled }) => ({
         easing,
         offset,
+        scale: 1 + resized * resizeLeft(travelled),
         translate: `${deltaX * (1 - travelled)}px ${deltaY * (1 - travelled)}px`,
     }));
 }

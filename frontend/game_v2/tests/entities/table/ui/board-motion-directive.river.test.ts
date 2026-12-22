@@ -10,6 +10,7 @@ import {
     drawn,
     finishAll,
     getAnimationFrames,
+    getBox,
     hiddenTiles,
     host,
     opponentDrew,
@@ -236,6 +237,30 @@ function translationOf(transform: unknown): readonly number[] {
     const match = /translate\((?<x>[^,]+)px, (?<y>[^)]+)px\)/u.exec(String(transform));
     return [Number(match?.groups?.x), Number(match?.groups?.y)];
 }
+
+describe("discard flight size", () => {
+    it("leaves the hand at the hand tile's size and is the river tile's before it lands", async () => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+            function measureLargeHand(this: HTMLElement) {
+                const box = getBox(this);
+                return this.closest("[data-area='bottom-hand']") === null
+                    ? box
+                    : new DOMRect(box.x, box.y, box.width * 2, box.height * 2);
+            },
+        );
+        const dealt = table(true);
+        await show(drawn(dealt), { mode: "reset", sequence: 0 });
+        await show(discardDraw(dealt), { mode: "step", sequence: 1 });
+        const flight = animations.find((animation) =>
+            targetOf(animation)?.matches(".board-motion__tile"),
+        );
+        const scales = getAnimationFrames(flight!).map((frame) => Number(frame.scale));
+
+        expect(scales[0]).toBe(2);
+        expect(scales.at(-1)).toBe(1);
+        expect(scales).toEqual(scales.toSorted((one, other) => other - one));
+    });
+});
 
 describe("settling river depth", () => {
     it("slides the latest discard home from its gap at once when its mark ends after the return's beat", async () => {

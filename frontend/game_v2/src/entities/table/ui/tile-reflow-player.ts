@@ -1,4 +1,5 @@
 import {
+    BOARD_MOTION,
     type CourseStep,
     type MotionRect,
     type TileMotion,
@@ -196,6 +197,18 @@ function courseFrames(course: readonly CourseStep[], [start, end]: Keyframe[]): 
     }));
 }
 
+function crossingFrames(
+    course: readonly CourseStep[],
+    [across, down]: readonly [number, number],
+    lift: number,
+): Keyframe[] {
+    return course.map(({ easing, lifted = 0, offset, travelled }) => ({
+        easing,
+        offset,
+        translate: `${across * (1 - travelled)}px ${down * (1 - travelled) - lift * lifted}px`,
+    }));
+}
+
 function animateSlot(
     slot: HTMLElement,
     frames: Keyframe[],
@@ -322,10 +335,11 @@ export class TileReflowPlayer {
             this.keepHoleHand(target, after);
         }
         const offset = slotOffset(motion, from, target);
-        const frames = courseFrames(
-            motionCourse(motion, target.region),
-            reflowFrames(offset, from, target),
-        );
+        const course = motionCourse(motion, target.region);
+        const frames =
+            motion.crossesRow === true
+                ? crossingFrames(course, offset, target.rect.height * BOARD_MOTION.crossingLift)
+                : courseFrames(course, reflowFrames(offset, from, target));
         const { animation, effect } = animateSlot(slot, frames, motion);
         this.track(
             motion,

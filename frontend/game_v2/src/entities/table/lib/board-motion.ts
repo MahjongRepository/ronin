@@ -9,6 +9,7 @@ const FLIGHT = 200;
 
 export const BOARD_MOTION = {
     callClose: 180,
+    crossingLift: 0.35,
     dealHold: 300,
     drawCue: 140,
     drawCueDrop: 0.12,
@@ -25,6 +26,7 @@ export const BOARD_MOTION = {
     meldShift: 200,
     meldSpeed: 0.055,
     minTravel: 130,
+    resizeWithin: 0.6,
     returnHold: 330,
     revealTile: 35,
     settleEasing: "cubic-bezier(0.37, 0, 0.63, 1)",
@@ -65,32 +67,54 @@ export interface TileMotion {
     readonly kind: "close" | "flight" | "hold" | "reflow" | "return" | "reveal";
     readonly duration: number;
     readonly delay: number;
+    readonly crossesRow?: boolean;
 }
 
 export interface CourseStep {
     readonly offset: number;
     readonly travelled: number;
+    readonly lifted?: number;
     readonly easing: string;
 }
 
 const LAUNCH = { accelerate: 0.35, brake: 0.15 } as const;
+const CROSSING = { accelerate: 0.25, brake: 0.25 } as const;
 const QUADRATIC_IN = "cubic-bezier(0.333, 0, 0.667, 0.333)";
 const QUADRATIC_OUT = "cubic-bezier(0.333, 0.667, 0.667, 1)";
 
-function launchCourse(): readonly CourseStep[] {
-    const cruise = 1 - LAUNCH.accelerate - LAUNCH.brake;
-    const speed = 1 / (LAUNCH.accelerate / 2 + cruise + LAUNCH.brake / 2);
-    const accelerated = (speed * LAUNCH.accelerate) / 2;
+function cruisingCourse({
+    accelerate,
+    brake,
+}: {
+    readonly accelerate: number;
+    readonly brake: number;
+}): readonly CourseStep[] {
+    const cruise = 1 - accelerate - brake;
+    const speed = 1 / (accelerate / 2 + cruise + brake / 2);
+    const accelerated = (speed * accelerate) / 2;
     return [
         { easing: QUADRATIC_IN, offset: 0, travelled: 0 },
-        { easing: "linear", offset: LAUNCH.accelerate, travelled: accelerated },
-        {
-            easing: QUADRATIC_OUT,
-            offset: 1 - LAUNCH.brake,
-            travelled: accelerated + speed * cruise,
-        },
+        { easing: "linear", offset: accelerate, travelled: accelerated },
+        { easing: QUADRATIC_OUT, offset: 1 - brake, travelled: accelerated + speed * cruise },
         { easing: "linear", offset: 1, travelled: 1 },
     ];
+}
+
+function crossingCourse(duration: number, rest: number): readonly CourseStep[] {
+    const length = duration + rest;
+    return [
+        { easing: "linear", lifted: 0, offset: 0, travelled: 0 },
+        ...cruisingCourse(CROSSING).map(({ easing, offset, travelled }) => ({
+            easing,
+            lifted: travelled > 0 && travelled < 1 ? 1 : 0,
+            offset: (rest + offset * duration) / length,
+            travelled,
+        })),
+    ];
+}
+
+export function resizeLeft(travelled: number): number {
+    return Math.max(0, 1 - travelled / BOARD_MOTION.resizeWithin);
 }
 
 function restingCourse(
@@ -112,7 +136,7 @@ function straightCourse(easing: string): readonly CourseStep[] {
     ];
 }
 
-type MotionShape = Pick<TileMotion, "duration" | "kind">;
+type MotionShape = Pick<TileMotion, "crossesRow" | "duration" | "kind">;
 
 export function motionRest({ kind }: Pick<TileMotion, "kind">): number {
     return kind === "return" || kind === "close" ? BOARD_MOTION.leadIn : 0;
@@ -127,13 +151,36 @@ export function motionCourse(
     region: MotionTile["region"],
 ): readonly CourseStep[] {
     const rest = motionRest(motion);
+    if (motion.crossesRow === true) {
+        return crossingCourse(motion.duration, rest);
+    }
     if (rest > 0) {
         return restingCourse(motion.duration, rest);
     }
     if (motion.kind === "flight") {
-        return region === "discards" ? launchCourse() : straightCourse("linear");
+        return region === "discards" ? cruisingCourse(LAUNCH) : straightCourse("linear");
     }
     return straightCourse(BOARD_MOTION.slotEasing);
+}
+
+export function flightCourse(
+    motion: MotionShape,
+    region: MotionTile["region"],
+): readonly CourseStep[] {
+    const course = motionCourse(motion, region);
+    const travelled = BOARD_MOTION.resizeWithin;
+    const next = course.findIndex((step) => step.travelled > travelled);
+    const [from, to] = [course[next - 1], course[next]];
+    if (from?.easing !== "linear" || to === undefined) {
+        return course;
+    }
+    const share = (travelled - from.travelled) / (to.travelled - from.travelled);
+    const offset = from.offset + share * (to.offset - from.offset);
+    return [
+        ...course.slice(0, next),
+        { easing: "linear", offset, travelled },
+        ...course.slice(next),
+    ];
 }
 
 export function releaseWait(motion: Pick<TileMotion, "delay" | "kind">): number {
@@ -301,6 +348,7 @@ interface MoveContext {
     readonly calls: ConcealedCalls;
     readonly callClose: number;
     readonly discarding: boolean;
+    readonly lastOwnSlot: number;
     readonly mode: BoardMotionCue["mode"];
     readonly opensRound: boolean;
     readonly shifts: ReadonlyMap<string, MotionTile>;
@@ -441,9 +489,24 @@ function planMove(target: MotionTile, context: MoveContext): TileMotion | null {
     }
     return {
         ...moveTiming(source, target, context),
+        ...(crossesOwnRow(source, target, context) ? { crossesRow: true } : {}),
         source: source.key,
         target: target.key,
     };
+}
+
+function crossesOwnRow(
+    source: MotionTile,
+    target: MotionTile,
+    { lastOwnSlot }: MoveContext,
+): boolean {
+    return (
+        source.drawn &&
+        !target.drawn &&
+        target.seat === "bottom" &&
+        target.region === "hand" &&
+        target.index < lastOwnSlot
+    );
 }
 
 function moveTiming(
@@ -552,6 +615,13 @@ export function planTileMotion(
         calls: concealedCalls(before, after),
         discarding: after.some(
             (tile) => tile.region === "discards" && findSource(tile, before)?.region !== "discards",
+        ),
+        lastOwnSlot: Math.max(
+            ...after
+                .filter(
+                    ({ drawn, region, seat }) => seat === "bottom" && region === "hand" && !drawn,
+                )
+                .map(({ index }) => index),
         ),
         mode,
         opensRound: opensRound(after),
