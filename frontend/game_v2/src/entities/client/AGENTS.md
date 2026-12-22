@@ -33,9 +33,10 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   hand keeps its normal appearance: only kuikae and picking the declaration discard grey out restricted tiles.
 - **Play switches** answer only a wait the client has not seen (`highestOpenedWaitId`, never taken from a snapshot),
   so one re-sent after a reconnect or reopened by a refusal stays the player's and no duplicate causes a second
-  automatic answer. Auto win is the one exception: it answers, at once and unheld, the opening sent right after a
+  automatic answer. Auto win is one exception: it answers, at once and unheld, the opening sent right after a
   reconnect's snapshot naming its wait (`snapshotWaitId`, kept only across a session error), seen before or not,
-  since the drop may have lost its answer and the wait's clock ran on; a win the server already took is never re-sent. Turning a switch on answers the decision open at that moment. `switchAnswer` is the policy;
+  since the drop may have lost its answer and the wait's clock ran on; a win the server already took is never re-sent. A riichi hand's plain discard
+  is the other: on such a wait it is held again from the re-sent draw, since that turn shows no timer and has one legal answer. Turning a switch on answers the decision open at that moment. `switchAnswer` is the policy;
   `withSwitches` (`model/dispatch.ts`) decides which deal or snapshot turns the switches off.
 
 ## Arrival pacing

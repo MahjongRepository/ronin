@@ -3,6 +3,7 @@ import { DISCARD_LANDING_MS, DRAW_HOLD_MS, type PlayerState } from "@/entities/t
 import { assertNever } from "@/shared/lib";
 import { type ClientMessage } from "@/shared/protocol";
 
+import { isRiichiDiscard } from "./countdown";
 import { answerDecision } from "./decision";
 import { confirmOpeningStep } from "./opening";
 import { decisionOf, replaceDecision } from "./pending";
@@ -142,16 +143,23 @@ export interface AutomaticWaits {
 }
 
 /**
- * Which wait a switch's answer may answer `decision` on: Auto win's on the wait a reconnect's snapshot just named,
- * sent right after it, seen before or not; else one above the highest the game opened before; else null.
+ * Which wait an automatic answer may answer `decision` on. On the wait a reconnect's snapshot just named, seen before
+ * or not: Auto win's is sent right after it, and a riichi hand's plain discard is held as on an unseen wait. Else one
+ * above the highest the game opened before; else null.
  */
 function answeredWait(
+    state: LiveClient,
     decision: Decision,
     answer: SwitchAnswer | null,
     waits: AutomaticWaits,
 ): "after_snapshot" | "unseen" | null {
-    if (answer?.bySwitch === "auto_win" && decision.waitId === waits.snapshotWaitId) {
-        return "after_snapshot";
+    if (decision.waitId === waits.snapshotWaitId) {
+        if (answer?.bySwitch === "auto_win") {
+            return "after_snapshot";
+        }
+        if (isRiichiDiscard(state, decision)) {
+            return "unseen";
+        }
     }
     return unseenWait(decision.waitId, waits.highestBefore) ? "unseen" : null;
 }
@@ -161,7 +169,7 @@ function answeredWait(
  * exactly where the player's press would be. One on an unseen wait is held first when `heldAnswer` holds it; Auto
  * win's on the wait a snapshot named goes at once, since the snapshot restored the board with nothing to land and
  * the wait's clock may have run since before the drop. Nothing for a decision already open, re-sent after a reconnect (but Auto
- * win's) or reopened by a refusal, which stay the player's.
+ * win's and riichi's discard) or reopened by a refusal, which stay the player's.
  */
 export function automaticStep(state: LiveClient, waits: AutomaticWaits): ClientStep<LiveClient> {
     const decision = decisionOf(state);
@@ -169,7 +177,7 @@ export function automaticStep(state: LiveClient, waits: AutomaticWaits): ClientS
         return { effects: [], state };
     }
     const answer = switchAnswer(decision, state.switches);
-    const wait = answeredWait(decision, answer, waits);
+    const wait = answeredWait(state, decision, answer, waits);
     if (wait === null) {
         return { effects: [], state };
     }

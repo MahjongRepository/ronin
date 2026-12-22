@@ -62,7 +62,7 @@ function decisionClock(decision: Decision, deadline: number, now: number): Decis
 }
 
 /** Whether the decision is a riichi hand's plain discard: its turn offers nothing, so only the drawn tile can go. */
-function isRiichiDiscard(state: LiveClient, decision: Decision): boolean {
+export function isRiichiDiscard(state: LiveClient, decision: Decision): boolean {
     const viewer = state.table.players.find((player) => player.seat === state.viewerSeat);
     return decision.kind === "turn" && decision.offers.length === 0 && viewer?.isRiichi === true;
 }

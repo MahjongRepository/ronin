@@ -114,6 +114,41 @@ function earlyWaitBranch(): { readonly early: SeatScenario; readonly waitId: num
     return { early, waitId };
 }
 
+describe("stepGameClient - riichi's discard", () => {
+    it("is held again and sent for a draw re-sent after a reconnect that cut its first hold", () => {
+        const { scenario, transcript } = loadSeatScenario("riichi_reconnect_seat_1");
+        const { [WIRE_KEY.AVAILABLE_ACTIONS]: _offers, ...firstDraw } = receivedPayload(
+            transcript,
+            "first draw",
+        );
+        const draw = {
+            ...firstDraw,
+            [WIRE_KEY.PACKED_MOVE]: NUM_TILES + 135,
+            [WIRE_KEY.WAIT_ID]: receivedPayload(transcript, "reconnected")[WIRE_KEY.WAIT_ID],
+        };
+        const rejoined = scenario.steps.slice(
+            scenarioStateIndex(scenario, "dropped") - 1,
+            scenarioStateIndex(scenario, "reconnected"),
+        );
+        const { at } = stepAt(scenario, "reconnected");
+        const branch = branchAfter(scenario, "riichi accepted", [
+            received(5000, draw, "drawn"),
+            ...rejoined,
+            received(at, draw, "drawn again"),
+            { event: { at: at + 999, kind: "tick" }, label: "waiting" },
+            {
+                effects: [drawnDiscard(draw)],
+                event: { at: at + 1000, kind: "tick" },
+                label: "sent",
+            },
+        ]);
+        const run = runClean(branch);
+
+        expect(stateAt(branch, run, "waiting").automaticAnswer?.due).toBe(at + 1000);
+        expect(decisionOf(stateAt(branch, run, "sent"))?.status.kind).toBe("submitted");
+    });
+});
+
 describe("stepGameClient - play switches", () => {
     it("never answers a wait re-sent after a reconnect, seen with the switch on or off, and No calls stays on through it", () => {
         const { scenario, transcript } = loadSeatScenario("reconnect_seat_1");
