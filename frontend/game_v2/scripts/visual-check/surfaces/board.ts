@@ -50,7 +50,7 @@ import {
 } from "./board-layout.ts";
 import { checkSeparatedHandDepth } from "./hand-depth.ts";
 
-const SANMA_VIEWPORTS: readonly string[] = [SAFARI_PHONE, CHROME_PHONE, MID_DESKTOP];
+const SANMA_VIEWPORTS: readonly string[] = [FLOOR, SAFARI_PHONE, CHROME_PHONE, MID_DESKTOP];
 
 function sanmaCase(
     name: string,

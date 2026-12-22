@@ -63,9 +63,10 @@ furniture.
 Owner decisions. None is fixed by adding a gap, moving a control or displacing layout.
 
 - The call and pass buttons and the timer may cover the own river and the plates on every board, and on a phone also
-  the right seat's strip, its melds included. They never cover another seat's river tile. Covering the own river hides
-  nothing a prompt needs: a call's source is never in the player's own river and the server never offers ron in
-  furiten.
+  the right seat's strip, its melds included. In sanma they may also cover the right seat's first set-aside North, and
+  on a phone the own ones, which only a row of four buttons on a small phone reaches. They never cover another seat's
+  river tile. Covering the own river hides nothing a prompt needs: a call's source is never in the player's own river
+  and the server never offers ron in furiten.
 - A sticker card stands above the tiles for its few seconds, under the controls and popups.
 - Notices float: they reserve no track, bar, slot or tile, and stand on a panel where one reaches them.
 - The waits by a plate, their Furiten label and the pointed tile's panel stand above the tiles and below the task

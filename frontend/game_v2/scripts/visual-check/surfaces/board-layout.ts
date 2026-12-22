@@ -4,6 +4,7 @@ import {
     DECISIONS_COVER_GROUPS,
     DECISIONS_COVER_SEAT,
     isFurnitureOverlap,
+    northsUnderDecisions,
     ownRiverUnderDecisions,
 } from "../board-measure.ts";
 import {
@@ -60,9 +61,12 @@ function boxGap(first: Box, second: Box): number {
 }
 
 const OWN_DISCARDS_UNDER_DECISIONS = "bottom-discards-under-decisions";
-/** The spec's accepted overlap: a decision control over the own river's tiles. */
+const NORTHS_UNDER_DECISIONS = "norths-under-decisions";
 const ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
-    [["actions", OWN_DISCARDS_UNDER_DECISIONS]].map((pair) => pair.toSorted().join(" x ")),
+    [
+        ["actions", OWN_DISCARDS_UNDER_DECISIONS],
+        ["actions", NORTHS_UNDER_DECISIONS],
+    ].map((pair) => pair.toSorted().join(" x ")),
 );
 
 /** What a phone's decisions may also stand over: the right seat's strip, its backs and its melds. */
@@ -89,12 +93,19 @@ function isStripRiverPair(pair: string): boolean {
  */
 function findAreaOverlaps(board: BoardMeasure): string[] {
     const ownUnderDecisions = ownRiverUnderDecisions(board);
+    const northsCovered = northsUnderDecisions(board);
     const grouped = board.grouped.map((entry) => {
         if (
             entry.group === "bottom-discards" &&
             ownUnderDecisions.some((tile) => sameBox(tile, entry.box))
         ) {
             return { ...entry, group: OWN_DISCARDS_UNDER_DECISIONS };
+        }
+        if (
+            entry.group.endsWith("-norths") &&
+            northsCovered.some((tile) => sameBox(tile, entry.box))
+        ) {
+            return { ...entry, group: NORTHS_UNDER_DECISIONS };
         }
         return entry;
     });

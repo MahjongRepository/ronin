@@ -1,6 +1,13 @@
 import { type Page } from "playwright";
 
-import { type BoardMeasure, ownRiverUnderDecisions, rightStripTiles } from "../board-measure.ts";
+import {
+    type BoardMeasure,
+    DECISIONS_COVER_SEAT,
+    northsOf,
+    northsUnderDecisions,
+    ownRiverUnderDecisions,
+    rightStripTiles,
+} from "../board-measure.ts";
 import {
     type Box,
     EPSILON,
@@ -107,9 +114,14 @@ function checkActions(board: BoardMeasure, screen: Box, report: PageReport): voi
         overTimer.length === 0,
         `decision button(s) over the timer: ${overTimer.map(describeBox).join(", ")}`,
     );
-    const mayCover = [...ownRiverUnderDecisions(board), ...rightStripTiles(board)];
+    const mayStandBy = [
+        ...ownRiverUnderDecisions(board),
+        ...rightStripTiles(board),
+        ...northsUnderDecisions(board),
+        ...northsOf(board, DECISIONS_COVER_SEAT),
+    ];
     const tiles = [...board.otherTiles, ...board.localTiles].filter(
-        (tile) => !mayCover.some((covered) => sameBox(covered, tile)),
+        (tile) => !mayStandBy.some((allowed) => sameBox(allowed, tile)),
     );
     const crowded = [...(decisionBand?.buttons ?? []), ...(timer === null ? [] : [timer])].filter(
         (control) => tiles.some((tile) => intersects(grown(control, MIN_CONTROL_TILE_GAP), tile)),

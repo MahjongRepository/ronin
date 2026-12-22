@@ -583,6 +583,17 @@ export function ownRiverUnderDecisions(board: BoardMeasure): readonly Box[] {
     return board.riverTiles.filter((tile) => tile.group === "bottom").map((tile) => tile.box);
 }
 
+export function northsOf(board: BoardMeasure, seat: string): readonly Box[] {
+    return board.grouped.filter(({ group }) => group === `${seat}-norths`).map(({ box }) => box);
+}
+
+export function northsUnderDecisions(board: BoardMeasure): readonly Box[] {
+    return [
+        ...northsOf(board, DECISIONS_COVER_SEAT).slice(0, 1),
+        ...(board.family === "phone" ? northsOf(board, "bottom") : []),
+    ];
+}
+
 /** The board's line in the page's summary: its box and content, the own tile, the decision's buttons, the least text. */
 export function describeBoard(board: BoardMeasure): string {
     const fonts = Math.min(...board.fonts.map((font) => font.px));
