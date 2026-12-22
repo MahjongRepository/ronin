@@ -180,6 +180,24 @@ $round-list-clear: 8px;
     -webkit-touch-callout: none;
 }
 
+.replay-controls__toggle {
+    --rb: var(--geo-replay-toggle);
+
+    grid-area: switches;
+    place-self: end start;
+    z-index: layer(band-end);
+}
+
+.game-board:not(:where([data-board-replay="row"])) .replay-controls__toggle {
+    display: none;
+}
+
+.replay-controls--hidden {
+    @include row-replay-board {
+        display: none;
+    }
+}
+
 @each $move, $order in (prevRound: 1, nextRound: 2, prevTurn: 3, nextTurn: 4, prev: 5, next: 6) {
     .replay-controls__move--#{$move} {
         @include pairs-replay-board {
@@ -239,6 +257,11 @@ $round-list-clear: 8px;
             display: block;
         }
     }
+}
+
+.replay-controls__option.replay-controls__toggle::after {
+    inset: auto auto calc(100% + 6px) 0;
+    translate: none;
 }
 
 /* The reader's tsumogiri switch marks the discards of the tile just drawn: shaded, a corner mark at rest. */

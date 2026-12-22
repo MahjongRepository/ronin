@@ -75,7 +75,12 @@ async function sharedGeometry(page: Page, board: BoardMeasure): Promise<SharedGe
     function inViewport(shown: Box): Box {
         return { ...shown, left: shown.left - layout.left, top: shown.top - layout.top };
     }
-    const controls = expectedControls({ compact: false, desktop: true, observing: false }).length;
+    const controls = expectedControls({
+        compact: false,
+        desktop: true,
+        inRow: false,
+        observing: false,
+    }).length;
     const rowWidth = controls * MIN_ACTION_SIZE + (controls - 2) * layout.gap + layout.groupGap;
     return {
         barlessBandTooNarrow:

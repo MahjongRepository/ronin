@@ -23,6 +23,7 @@ export interface ReplayHandlers extends ReplayBoardHandlers {
     readonly tap: (event: MouseEvent) => void;
     readonly keydown: (event: KeyboardEvent) => void;
     readonly keyup: (event: KeyboardEvent) => void;
+    readonly focusout: (event: FocusEvent) => void;
     readonly retry: () => void;
     readonly wheel: { handleEvent: (event: WheelEvent) => void; passive: false };
 }
@@ -252,6 +253,7 @@ export function replayTemplate(
             @click=${handlers.tap}
             @keydown=${handlers.keydown}
             @keyup=${handlers.keyup}
+            @focusout=${handlers.focusout}
             @pointerleave=${handlers.unhover}
             @pointermove=${handlers.hover}
             @pointerover=${handlers.hover}

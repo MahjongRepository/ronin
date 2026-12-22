@@ -47,8 +47,8 @@ function isStep(command: keyof ReplayMoves): command is StepDirection {
 }
 
 function savingPrefs(screen: LoadedReplayScreen): LoadedStep {
-    const { hideHands, showHints, showRonpai, showTsumogiri } = screen;
-    const prefs = { hideHands, showHints, showRonpai, showTsumogiri };
+    const { hideHands, showControls, showHints, showRonpai, showTsumogiri } = screen;
+    const prefs = { hideHands, showControls, showHints, showRonpai, showTsumogiri };
     return { effects: [{ kind: "save_prefs", prefs }], screen };
 }
 
@@ -69,6 +69,19 @@ function switchView(screen: LoadedReplayScreen, turns: number): LoadedStep {
 
 function toggleHands(screen: LoadedReplayScreen): LoadedStep {
     return savingPrefs({ ...screen, hideHands: !screen.hideHands });
+}
+
+/**
+ * The moves and options shown, or hidden with the round list and the tools' menu they open. A step button held as it
+ * hides gives up its pointer, so the hold and the click its press would end in go here.
+ */
+function toggleControls(screen: LoadedReplayScreen): LoadedStep {
+    return savingPrefs({
+        ...withoutPressedStep(unheld(screen)),
+        roundListOpen: false,
+        showControls: !screen.showControls,
+        toolsOpen: false,
+    });
 }
 
 function runToggle(screen: LoadedReplayScreen, toggle: ReplayToggle, at: number): LoadedStep {
@@ -386,6 +399,9 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         }
         case "toggle_hands": {
             return toggleHands(screen);
+        }
+        case "toggle_controls": {
+            return toggleControls(screen);
         }
         case "page_hide": {
             return quiet(screen.observe === null ? paused(unheld(screen)) : unheld(screen));

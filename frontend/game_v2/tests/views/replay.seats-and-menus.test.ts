@@ -17,7 +17,7 @@ import {
 } from "#tests/fixtures/replay-view";
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import { AUTO_WIN_SETTING_KEY, INPUT_SETTING_KEY, STICKER_SETTING_KEY } from "@/entities/client";
-import { DEFAULT_REPLAY_PREFS } from "@/entities/replay";
+import { DEFAULT_REPLAY_PREFS, HOLD_DELAY_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
 import { REPLAY_VERSION, WIRE_KEY } from "@/shared/protocol";
 import { REPLAY_URL_WRITE_INTERVAL_MS } from "@/views/replay";
@@ -222,6 +222,48 @@ describe("mountReplayView - round list", () => {
         expect(host.querySelector(".round-list")).toBeNull();
         expect(position(host)).toMatch(/^East 2, 2 honba Step 1 of/);
         expect(document.activeElement).toBe(button(host, ".replay-controls__option--rounds"));
+    });
+});
+
+describe("mountReplayView - hidden controls", () => {
+    it("hides the moves with the menu open over them, ending a held step, while the keys still step, and brings them back", async () => {
+        const { clock, host, savedPrefs } = await mountLoadedReplay("riichi", "?round=0&step=2");
+        button(host, ".replay-controls__option--tools").click();
+        button(host, ".replay-controls__move--next").dispatchEvent(
+            new PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true }),
+        );
+        const held = position(host);
+
+        button(host, ".replay-controls__toggle").click();
+        clock.advanceTo(clock.elapsedNow() + 10 * HOLD_DELAY_MS);
+        expect(position(host)).toBe(held);
+        expect(host.querySelector(".replay-controls--hidden")).not.toBeNull();
+        expect(host.querySelector(".replay-tools")).toBeNull();
+        expect(savedPrefs.at(-1)?.showControls).toBe(false);
+
+        pressKey(rootOf(host), "ArrowRight");
+        expect(position(host)).not.toBe(held);
+
+        button(host, ".replay-controls__toggle").click();
+        expect(host.querySelector(".replay-controls--hidden")).toBeNull();
+        expect(host.querySelector(".replay-tools")).toBeNull();
+    });
+
+    it("ends a held step and keeps the keys on the page when a resize hides the button in use", async () => {
+        const { clock, host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+        const next = button(host, ".replay-controls__move--next");
+        next.focus();
+        next.dispatchEvent(
+            new PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true }),
+        );
+        const held = position(host);
+
+        Object.assign(next, { checkVisibility: () => false, hasPointerCapture: () => false });
+        next.blur();
+        clock.advanceTo(clock.elapsedNow() + 10 * HOLD_DELAY_MS);
+
+        expect(position(host)).toBe(held);
+        expect(document.activeElement).toBe(rootOf(host));
     });
 });
 

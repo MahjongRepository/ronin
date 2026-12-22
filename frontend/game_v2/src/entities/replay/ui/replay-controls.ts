@@ -97,6 +97,9 @@ export function shownKey({ shown }: ReplayKeyNames): string {
 }
 
 const OPTION_ICONS = {
+    controls: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+    controlsHidden:
+        "M10.7 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18",
     pause: "M9 5v14M15 5v14",
     play: "M8 5l11 7-11 7z",
     rounds: "M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1",
@@ -261,15 +264,40 @@ export function ReplayControls(props: ReplayControlsProps): TemplateResult {
     `;
 }
 
+/**
+ * A pointer's press takes no focus: the page keeps the keys, so Space plays rather than pressing the button again, and
+ * no scroll to it moves a clamped status off its label.
+ */
+function keepFocus(event: MouseEvent): void {
+    event.preventDefault();
+}
+
+/**
+ * Shows or hides the replay's controls, from a place of its own that stays as they go; offered only where their row
+ * stands over the table (the stylesheet's choice).
+ */
+export function ControlsToggle({
+    onToggle,
+    shown,
+}: {
+    readonly onToggle: () => void;
+    readonly shown: boolean;
+}): TemplateResult {
+    const label = t(shown ? "replay.controls.hide" : "replay.controls.show");
+    return html`<button
+        type="button"
+        class="secondary replay-controls__option replay-controls__toggle"
+        data-tip=${label}
+        aria-label=${label}
+        @mousedown=${keepFocus}
+        @click=${onToggle}
+    >${Icon(shown ? OPTION_ICONS.controls : OPTION_ICONS.controlsHidden)}</button>`;
+}
+
 /** The round list's toggle a status offers beside why the replay is not the whole game; none where no list opens. */
 export interface ReplayStatusDetails {
     readonly open: boolean;
     readonly onToggle: () => void;
-}
-
-/** A pointer's press on the note's button takes no focus, whose scroll would move a clamped status off its label. */
-function keepNoteInPlace(event: MouseEvent): void {
-    event.preventDefault();
 }
 
 /**
@@ -311,7 +339,7 @@ function IncompleteNote(
                           aria-expanded=${details.open ? "true" : "false"}
                           aria-controls=${REPLAY_ROUND_LIST_ID}
                           data-round-list-toggle
-                          @mousedown=${keepNoteInPlace}
+                          @mousedown=${keepFocus}
                           @click=${details.onToggle}
                       ></button>`
         }

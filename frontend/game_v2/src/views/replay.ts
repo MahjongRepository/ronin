@@ -179,7 +179,7 @@ class ReplayViewController {
     private readonly clacks: LandingClacks;
     private readonly stopCallGathers: () => void;
     /** The step button a hold follows, whose pointer events the view listens to while the screen holds it. */
-    private held: HTMLElement | null = null;
+    private held: { readonly button: HTMLElement; readonly pointerId: number } | null = null;
     private touched = false;
 
     private readonly handlers: ReplayHandlers = {
@@ -188,6 +188,7 @@ class ReplayViewController {
         closeSettings: () => this.dispatch({ kind: "close_settings" }),
         closeTools: () => this.dispatch({ kind: "close_tools" }),
         copyHand: () => this.dispatch({ kind: "copy_hand" }),
+        focusout: (event) => this.onFocusout(event),
         hover: (event) => this.onHover(event),
         keydown: (event) => this.onKeydown(event),
         keyup: (event) => this.onKeyup(event),
@@ -211,6 +212,7 @@ class ReplayViewController {
         stepPress: (direction, event) => this.onStepPress(direction, event),
         tap: (event) => this.onTap(event),
         toggleAnimations: () => this.dispatch({ kind: "toggle_animations" }),
+        toggleControls: () => this.dispatch({ kind: "toggle_controls" }),
         toggleHands: () => this.dispatch({ kind: "toggle_hands" }),
         toggleHints: () => this.dispatch({ kind: "toggle_hints" }),
         toggleKeepAutoWin: () => this.dispatch({ kind: "toggle_keep_auto_win" }),
@@ -313,7 +315,7 @@ class ReplayViewController {
     }
 
     private readonly onHoldEvent = (event: Event): void => {
-        const input = this.held === null ? null : holdInput(event, this.held);
+        const input = this.held === null ? null : holdInput(event, this.held.button);
         if (input !== null) {
             this.dispatch(input);
         }
@@ -599,17 +601,45 @@ class ReplayViewController {
         if (event.isTrusted) {
             button.setPointerCapture(event.pointerId);
         }
-        this.held = button;
+        this.held = { button, pointerId: event.pointerId };
         for (const type of HOLD_EVENTS) {
             button.addEventListener(type, this.onHoldEvent);
         }
     }
 
+    /** Stop following the held button; one hidden meanwhile gives up the pointer, whose release would still click it. */
     private releaseHold(): void {
-        for (const type of HOLD_EVENTS) {
-            this.held?.removeEventListener(type, this.onHoldEvent);
+        if (this.held === null) {
+            return;
         }
+        const { button, pointerId } = this.held;
         this.held = null;
+        for (const type of HOLD_EVENTS) {
+            button.removeEventListener(type, this.onHoldEvent);
+        }
+        if (!isShown(button) && button.hasPointerCapture(pointerId)) {
+            button.releasePointerCapture(pointerId);
+        }
+    }
+
+    /**
+     * A resize may hide the control in use, as the controls' row returns hidden to a widened board: the focus it loses
+     * goes back to the page's root, so the keys go on, and a step held on it ends.
+     */
+    private onFocusout(event: FocusEvent): void {
+        const { relatedTarget, target } = event;
+        if (
+            relatedTarget !== null ||
+            !(target instanceof HTMLElement) ||
+            !target.isConnected ||
+            isShown(target)
+        ) {
+            return;
+        }
+        this.focus("root");
+        if (this.held !== null && !isShown(this.held.button)) {
+            this.dispatch({ cancelled: true, kind: "hold_end" });
+        }
     }
 
     private startLoad(): void {

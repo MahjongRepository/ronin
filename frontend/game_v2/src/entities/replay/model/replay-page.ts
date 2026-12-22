@@ -87,6 +87,7 @@ function loadedScreen(
         seating: shown.seating,
         settingsOpen: false,
         settingsTab: "game",
+        showControls: opening.prefs.showControls,
         showHints: opening.prefs.showHints,
         showRonpai: opening.prefs.showRonpai,
         showTsumogiri: opening.prefs.showTsumogiri,

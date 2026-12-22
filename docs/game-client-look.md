@@ -592,6 +592,12 @@ move and the centre the round. A replay has no decisions and no play switches.
   the band holds them; a window whose band does not stands them at the right bar's foot. On a phone they stand in the
   right rail. The row may cover the bottom river's last row, which the reader steps past. A panel never covers the
   moves, so a replay always moves on; on a phone a panel hides the options but the round list and the tools.
+- **Hiding the controls.** Where their row stands over the table, an eye button hides it and brings it back, and stays
+  put itself, struck through while the row is hidden. It is the cog's twin: the same size and look, mirrored to the left
+  side, its foot level with the own hand's; where the side strips leave no room there it stands at the hand's start,
+  level with the row and at its buttons' size. The keys, the wheel and autoplay go on without the row. The choice is
+  kept in the browser. Controls beside the table, a phone's among them, cover nothing, so they have no such button and
+  always show, as an observed game's two options do.
 - **Moves.** Play is in the accent. Autoplay has one pace.
 - **Tools menu.** Opens beside the controls, as the round list does: copy the viewpoint's hand, open it in the hand
   analysis page, download the game's log for AI review (a saved game read whole only), and the switches hide hands, mark

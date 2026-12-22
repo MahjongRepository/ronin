@@ -109,7 +109,7 @@ interface GameBoardProps {
     readonly furiten?: boolean;
     /** Whether pointing at a tile of the bottom hand tints the table's other tiles of its kind, and the dora shine. */
     readonly hints?: boolean;
-    /** The play switches, in their slot on the foreground band's side away from the decisions. */
+    /** The play switches, or a replay's button that hides its controls, in their slot on the foreground band's side away from the decisions. */
     readonly switches?: TemplateResult;
     /**
      * A replay's controls, over the foreground band in the decisions' place, and in the switches' where the band shares

@@ -160,19 +160,33 @@ function barlessStack(
 }
 
 /**
+ * A replay's button that hides its controls, where nothing narrows the left side: the cog's size and its mirror across
+ * the board, its foot level with the own standing tiles' drawn foot, as the live sticker button's is.
+ */
+function replayToggle(room: ShellRoom, cogLeft: number): BoardRect {
+    const cog = room.at("menu-size");
+    const right = room.frame.box.width - cogLeft;
+    const top = ownRowStickersTop(room);
+    return { bottom: top + cog, left: right - cog, right, top };
+}
+
+/**
  * A barless desktop's controls, standing over the table: the cog at the right lane's
  * top, its right edge the strip's; in the stack (`barlessStack`, the left lane's foot or the pocket) the play switches (`barlessSwitches`) at its
  * foot and the furiten mark over them, a replay's status in the field above, the side lines ending above the lane's
  * stack (`laneFootTop`) or at the own row; a replay's controls in the band's row (the layout keeps a board barless only
- * where a replay's band holds one), else in the right lane's foot under its line; and the felt edge to edge.
+ * where a replay's band holds one), else in the right lane's foot under its line, and the button that hides them the
+ * cog's mirror (`replayToggle`) or, in the pocket, level with that row; and the felt edge to edge.
  */
 function desktopLaneControls(
     room: ShellRoom,
     decisions: ReturnType<typeof desktopActions>,
     {
+        arrangement,
         linesEnd,
         stack,
     }: {
+        readonly arrangement: Exclude<DesktopArrangement, "bars">;
         readonly linesEnd: number;
         readonly stack: BarlessStack;
     },
@@ -203,6 +217,15 @@ function desktopLaneControls(
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
     const cogLeft = colRight - at("menu-size");
+    const toggle =
+        arrangement === "pocket"
+            ? {
+                  bottom: switches.bottom,
+                  left: switches.left,
+                  right: switches.left + replay.side,
+                  top: switches.bottom - replay.side,
+              }
+            : replayToggle(room, cogLeft);
     const corner = {
         bottom: height,
         left: cogLeft,
@@ -215,7 +238,7 @@ function desktopLaneControls(
             corner,
             field,
             furiten,
-            switches,
+            switches: replaying ? toggle : switches,
         },
         cogLeft,
         felt: { left: -PAGE_GUTTER, right: width + PAGE_GUTTER },
@@ -228,6 +251,7 @@ function desktopLaneControls(
             ["replay-gap", tier.replayGap],
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],
+            ["replay-toggle", toggle.right - toggle.left],
             ...replayPanel,
             ...stickersLengths(room, {
                 left: cogLeft,
@@ -259,7 +283,8 @@ function barCogLeft({ at, frame }: ShellRoom, feltRight: number): number {
  * cog at its top (`barCogLeft`), and where it stands (its left); over the own row live
  * play's decisions' cluster (`desktopActions`) or a replay's controls along that band's foot (`replayRow`), a replay's
  * panel standing above them, where the band holds them at the control floor, else at the right bar's foot
- * (`replayColumn`); and the felt, which meets both bars' inner edges, so every bar's control stands on the surround.
+ * (`replayColumn`), and the button that hides them the cog's mirror (`replayToggle`);
+ * and the felt, which meets both bars' inner edges, so every bar's control stands on the surround.
  */
 function desktopBars(
     room: ShellRoom,
@@ -325,6 +350,7 @@ function desktopBars(
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
     const cogLeft = barCogLeft(room, rightBar.left);
+    const toggle = replayToggle(room, cogLeft);
     return {
         areas: {
             actions,
@@ -336,12 +362,14 @@ function desktopBars(
             },
             field,
             furiten,
-            switches: {
-                ...leftBar,
-                left: switchesLeft,
-                right: switchesLeft + switchesW,
-                top: leftBar.bottom - switchesH,
-            },
+            switches: replaying
+                ? toggle
+                : {
+                      ...leftBar,
+                      left: switchesLeft,
+                      right: switchesLeft + switchesW,
+                      top: leftBar.bottom - switchesH,
+                  },
         },
         cogLeft,
         felt: { left: leftBar.right, right: rightBar.left },
@@ -354,6 +382,7 @@ function desktopBars(
             ["replay-gap", tier.replayGap],
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["replay-w", replay.width],
+            ["replay-toggle", toggle.right - toggle.left],
             ...replayPanel,
             ...stickersLengths(room, { left: cogLeft, top: ownRowStickersTop(room) }),
         ],
@@ -419,6 +448,7 @@ function desktopShell(room: ShellRoom, arrangement: DesktopArrangement): BoardSh
         arrangement === "bars"
             ? desktopBars(room, decisions, { ...placed, linesEnd: lines.end })
             : desktopLaneControls(room, decisions, {
+                  arrangement,
                   linesEnd: lines.end,
                   stack: barlessStack(room, arrangement, placed),
               });

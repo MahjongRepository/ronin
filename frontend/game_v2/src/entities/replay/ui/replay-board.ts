@@ -22,7 +22,7 @@ import {
 import { type Locale, type WindScript, t } from "@/shared/i18n";
 import { type SetBoardAppearance, type ShortcutKeys } from "@/shared/lib";
 
-import { ReplayControls, ReplayStatus } from "./replay-controls";
+import { ControlsToggle, ReplayControls, ReplayStatus } from "./replay-controls";
 import { ReplayTools } from "./replay-tools";
 import { RoundList } from "./round-list";
 
@@ -67,6 +67,7 @@ export interface ReplayBoardHandlers {
     readonly stepClick: (direction: StepDirection) => void;
     readonly togglePlay: () => void;
     readonly toggleHands: () => void;
+    readonly toggleControls: () => void;
     readonly toggleSettings: () => void;
     readonly closeSettings: () => void;
     readonly selectSettingsTab: (tab: SettingsTab) => void;
@@ -153,21 +154,23 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
                   rows: display.rounds,
               })
             : nothing;
-    return html`<div class="replay-controls">${ReplayControls({
-        moves: display.moves,
-        observing,
-        onMove: handlers.move,
-        onNextView: handlers.nextView,
-        onStepClick: handlers.stepClick,
-        onStepPress: handlers.stepPress,
-        onTogglePlay: handlers.togglePlay,
-        onToggleRoundList: handlers.toggleRoundList,
-        onToggleTools: handlers.toggleTools,
-        playback: { playing: autoplay.playing },
-        roundListOpen,
-        toolsOpen: screen.toolsOpen,
-        turnsOf: display.board?.nameplates[0].name ?? null,
-    })}${roundList}${toolsTemplate(props)}</div>`;
+    return html`<div class="replay-controls ${observing || screen.showControls ? "" : "replay-controls--hidden"}">${ReplayControls(
+        {
+            moves: display.moves,
+            observing,
+            onMove: handlers.move,
+            onNextView: handlers.nextView,
+            onStepClick: handlers.stepClick,
+            onStepPress: handlers.stepPress,
+            onTogglePlay: handlers.togglePlay,
+            onToggleRoundList: handlers.toggleRoundList,
+            onToggleTools: handlers.toggleTools,
+            playback: { playing: autoplay.playing },
+            roundListOpen,
+            toolsOpen: screen.toolsOpen,
+            turnsOf: display.board?.nameplates[0].name ?? null,
+        },
+    )}${roundList}${toolsTemplate(props)}</div>`;
 }
 
 function liveDetail(delayMs: number): string {
@@ -186,7 +189,8 @@ function endActions(lobby: string, history: string): readonly PanelAction[] {
 
 /**
  * The replay's board: the table at the display's stop, its panel (the seating's Start, a result, the game's end), the
- * replay's controls and status in the band, and the settings menu in the corner. A nameplate press views that seat,
+ * replay's controls and status in the band, the controls' toggle in the play switches' slot, and the settings menu in
+ * the corner. A nameplate press views that seat,
  * as a press of its name on the seating does.
  */
 export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
@@ -260,6 +264,9 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         },
         state: display.board,
         stickers: display.stickers,
+        switches: observing
+            ? undefined
+            : ControlsToggle({ onToggle: handlers.toggleControls, shown: screen.showControls }),
         tileCounts: display.tileCounts,
         waits: display.waits,
     });

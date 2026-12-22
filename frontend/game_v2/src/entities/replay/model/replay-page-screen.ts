@@ -104,6 +104,8 @@ export interface LoadedReplayScreen {
     readonly autoplay: ReplayAutoplay;
     /** Whether the other seats' hands hide, as a seat would see the table. */
     readonly hideHands: boolean;
+    /** Whether the moves and options show where their row stands over the table; beside it they always do. */
+    readonly showControls: boolean;
     readonly showHints: boolean;
     readonly showRonpai: boolean;
     /** Whether the rivers mark the discards of the tile just drawn. */
@@ -344,6 +346,7 @@ export type OptionInput =
     | { readonly kind: "view_position"; readonly position: SeatPosition }
     | { readonly kind: "view_seat"; readonly seat: number }
     | { readonly kind: "toggle_hands" }
+    | { readonly kind: "toggle_controls" }
     | { readonly kind: "page_hide" }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }

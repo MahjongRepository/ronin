@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { WRITE_ADDRESS, loaded, opened, script, step, where } from "#tests/fixtures/replay-page";
 import {
+    DEFAULT_REPLAY_PREFS,
     HOLD_DELAY_MS,
     HOLD_REPEAT_MS,
     type ReplayPageEffect,
@@ -53,7 +54,7 @@ describe("stepReplayPage - autoplay", () => {
         expect(effects).toEqual([
             {
                 kind: "save_prefs",
-                prefs: { hideHands: true, showHints: true, showRonpai: true, showTsumogiri: true },
+                prefs: { ...DEFAULT_REPLAY_PREFS, hideHands: true },
             },
             WRITE_ADDRESS,
         ]);

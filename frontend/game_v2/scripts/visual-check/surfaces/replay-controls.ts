@@ -36,6 +36,7 @@ const END_MOVES = [".replay-controls__move--prevRound", ".replay-controls__move-
 const VIEW_OPTION = ".replay-controls__option--view";
 const ROUNDS_TOGGLE = ".replay-controls__option--rounds";
 const TOOLS_OPTION = ".replay-controls__option--tools";
+const CONTROLS_TOGGLE = ".replay-controls__toggle";
 const OPTIONS = [ROUNDS_TOGGLE, TOOLS_OPTION];
 
 type StatusPart = "end" | "incomplete";
@@ -82,6 +83,8 @@ interface ReplayMeasure {
     readonly parts: Readonly<Partial<Record<StatusPart, StatusText>>>;
     /** The replay stands at its last stop of an incomplete recording. */
     readonly atEnd: boolean;
+    /** The controls stand in a row over the table, where a toggle hides them. */
+    readonly inRow: boolean;
     /** A game watched while it is played, whose page offers its options but no moves. */
     readonly observing: boolean;
 }
@@ -175,6 +178,7 @@ export function measureReplay(page: Page): Promise<ReplayMeasure> {
             return {
                 atEnd: document.querySelector(".replay-status__incomplete--end") !== null,
                 band,
+                inRow: document.querySelector(".game-board[data-board-replay='row']") !== null,
                 listControls: [
                     ...(roundList?.querySelectorAll(
                         ".round-list__close, .round-list__foot .round-list__row",
@@ -204,7 +208,7 @@ export function measureReplay(page: Page): Promise<ReplayMeasure> {
             };
         },
         {
-            bandSelectors: [...CORE_MOVES, ...END_MOVES, VIEW_OPTION, ...OPTIONS],
+            bandSelectors: [...CORE_MOVES, ...END_MOVES, VIEW_OPTION, ...OPTIONS, CONTROLS_TOGGLE],
             parts: STATUS_PARTS,
         },
     );
@@ -219,16 +223,22 @@ interface ReplayState {
      * list's toggle hide, and the status is compact (the end's mark).
      */
     readonly compact: boolean;
+    readonly inRow: boolean;
     readonly observing: boolean;
 }
 
-export function replayState(board: BoardMeasure, { observing }: ReplayMeasure): ReplayState {
+export function replayState(board: BoardMeasure, { inRow, observing }: ReplayMeasure): ReplayState {
     const desktop = board.family !== "phone";
-    return { compact: !desktop && board.overlay !== null, desktop, observing };
+    return { compact: !desktop && board.overlay !== null, desktop, inRow, observing };
 }
 
 /** The bar's or a phone's band's controls the board must show, by selector, in its state. */
-export function expectedControls({ compact, desktop, observing }: ReplayState): readonly string[] {
+export function expectedControls({
+    compact,
+    desktop,
+    inRow,
+    observing,
+}: ReplayState): readonly string[] {
     if (observing) {
         return [VIEW_OPTION, TOOLS_OPTION];
     }
@@ -236,6 +246,7 @@ export function expectedControls({ compact, desktop, observing }: ReplayState): 
         ...CORE_MOVES,
         ...(desktop ? [...END_MOVES, VIEW_OPTION] : []),
         ...(compact ? [ROUNDS_TOGGLE] : OPTIONS),
+        ...(inRow ? [CONTROLS_TOGGLE] : []),
     ];
 }
 
@@ -260,6 +271,11 @@ export function checkReplayControls(
             !replay.band.some((control) => control.selector === selector && control.shown),
     );
     report.expect(missing.length === 0, `replay control(s) not shown: ${missing.join(", ")}`);
+    const stray = replay.band.filter(
+        ({ selector, shown }) =>
+            selector === CONTROLS_TOGGLE && shown && !expected.includes(selector),
+    );
+    report.expect(stray.length === 0, "the controls' toggle shows where their row hides nothing");
     const band = replay.band.filter((control) => control.shown).map((control) => control.box);
     const controls = [...band, ...replay.listControls];
     const outside = controls.filter(
