@@ -490,8 +490,8 @@ honours this contract can replace it.
   history page's copy-link button copies the link without `seat`, so a shared link imposes no viewpoint.
   The game end reaches the players before the server has saved the replay, so the replay may answer
   404 for a moment after it.
-* **Hand analysis:** `GET /api/hand-analysis?q=<mpsz>`, public and rate-limited by Traefik per IP, asks
-  the game server's internal `/analysis/hand` (the engine's hand efficiency analysis) with the internal API
+* **Hand analysis:** `GET /api/hand-analysis?q=<mpsz>[&mode=sanma]`, public and rate-limited by Traefik per IP, asks
+  the game server's internal `/analysis/hand` (the engine's hand efficiency analysis, over the mode's tiles only) with the internal API
   secret: its JSON is cached, its 400 error codes pass through, and a failed call is a 502.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the

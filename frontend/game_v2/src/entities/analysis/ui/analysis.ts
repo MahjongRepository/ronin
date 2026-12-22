@@ -47,6 +47,7 @@ const ERROR_MESSAGES: Readonly<Record<AnalysisError, MessageKey>> = {
     too_many_copies: "analysis.error.too_many_copies",
     too_many_tiles: "analysis.error.too_many_tiles",
     unavailable: "analysis.error.unavailable",
+    unused_kind: "analysis.error.unused_kind",
 };
 
 const OPTION_LABELS: Readonly<Record<AnalysisOption, MessageKey>> = {

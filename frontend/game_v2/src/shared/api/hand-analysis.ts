@@ -1,5 +1,7 @@
 import { z } from "zod/mini";
 
+import { type GameMode, setQueryGameMode } from "@/shared/game-mode";
+
 type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 type HonorRank = "1" | "2" | "3" | "4" | "5" | "6" | "7";
 export type AnalysisFace = `${Digit}${"m" | "p" | "s"}` | `${HonorRank}z`;
@@ -58,8 +60,13 @@ export type HandAnalysisFetch =
     | { readonly ok: true; readonly analysis: HandAnalysis }
     | { readonly ok: false; readonly status: number; readonly error: string | null };
 
+export interface HandToAnalyse {
+    readonly notation: string;
+    readonly mode: GameMode;
+}
+
 export type LoadHandAnalysis = (
-    notation: string,
+    hand: HandToAnalyse,
     signal: AbortSignal,
 ) => Promise<HandAnalysisFetch>;
 
@@ -70,10 +77,12 @@ async function errorCodeOf(response: Response): Promise<string | null> {
 }
 
 export async function fetchHandAnalysis(
-    notation: string,
+    { mode, notation }: HandToAnalyse,
     signal: AbortSignal,
 ): Promise<HandAnalysisFetch> {
-    const response = await fetch(`${HAND_ANALYSIS_URL}?q=${encodeURIComponent(notation)}`, {
+    const params = new URLSearchParams([["q", notation]]);
+    setQueryGameMode(params, mode);
+    const response = await fetch(`${HAND_ANALYSIS_URL}?${params.toString()}`, {
         headers: { Accept: "application/json" },
         signal,
     });

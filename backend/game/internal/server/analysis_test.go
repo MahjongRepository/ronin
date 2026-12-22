@@ -57,6 +57,19 @@ func TestAnalyzeHand_WhenTheHandIsValid_ShouldAnswerTheAnalysisOfItsShape(t *tes
 	}
 }
 
+func TestAnalyzeHand_WhenAskedForSanma_ShouldRefuseItsMissingTilesAndAnUnknownMode(t *testing.T) {
+	h := newHarness(t)
+	for _, tc := range []struct{ query, want string }{
+		{query: "q=5m&mode=sanma", want: "unused_kind"},
+		{query: "q=1m&mode=tonpusen", want: "invalid_mode"},
+	} {
+		got := h.internal(http.MethodGet, "/analysis/hand?"+tc.query)
+		if got.status != http.StatusBadRequest || got.body["error"] != tc.want {
+			t.Errorf("GET analysis %s = %d %v, want 400 %s", tc.query, got.status, got.body, tc.want)
+		}
+	}
+}
+
 func TestAnalyzeHand_WhenCallerLacksTheInternalSecret_ShouldAnswer401(t *testing.T) {
 	h := newHarness(t)
 

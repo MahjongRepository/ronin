@@ -5,6 +5,7 @@ import { GAME_LENGTHS, type GameLength, type GameMode } from "./types";
 export const GAME_MODES: readonly GameMode[] = [FOUR_PLAYER, SANMA];
 
 const SANMA_WIRE_VALUE = 1;
+const MODE_PARAM = "mode";
 
 export function gameModeOf(wireValue: number | undefined): GameMode {
     if (wireValue === undefined) {
@@ -14,6 +15,16 @@ export function gameModeOf(wireValue: number | undefined): GameMode {
         return SANMA;
     }
     throw new RangeError(`Unknown game mode: ${wireValue}`);
+}
+
+export function gameModeOfQuery(params: URLSearchParams): GameMode {
+    return GAME_MODES.find(({ id }) => id === params.get(MODE_PARAM)) ?? FOUR_PLAYER;
+}
+
+export function setQueryGameMode(params: URLSearchParams, { id }: GameMode): void {
+    if (id !== FOUR_PLAYER.id) {
+        params.set(MODE_PARAM, id);
+    }
 }
 
 export function gameModeOfStoredType(storedGameType: string): GameMode {

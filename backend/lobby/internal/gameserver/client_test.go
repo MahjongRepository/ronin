@@ -106,6 +106,19 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	}
 }
 
+func TestHandAnalysis_WhenTheHandIsASanmaOne_ShouldAskTheGameServerInThatMode(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, r.URL.Query().Get("mode"))
+	}))
+	t.Cleanup(srv.Close)
+
+	client := gameserver.New(srv.URL, "secret", slog.New(slog.DiscardHandler))
+	asked, err := client.HandAnalysis(t.Context(), "19m", gameserver.Sanma)
+	if err != nil || string(asked) != "sanma" {
+		t.Errorf("HandAnalysis asked for mode %q, %v, want sanma", asked, err)
+	}
+}
+
 func decodeJSON(t *testing.T, raw []byte) any {
 	t.Helper()
 	var value any

@@ -1,3 +1,5 @@
+import { type GameMode, setQueryGameMode } from "@/shared/game-mode";
+
 const DEFAULT_LOBBY_URL = "/";
 
 /** Lobby server URL — from Vite env in dev, falls back to "/" in production (same origin). */
@@ -38,16 +40,23 @@ export function aiReviewDownloadUrl(gameId: string): string {
     return lobbyPageUrl(`/api/replays/${encodeURIComponent(gameId)}/tenhou.json`);
 }
 
-export function handAnalysisPath(notation: string, d: string | null): string {
+export interface AnalysedHand {
+    readonly notation: string;
+    readonly discard: string | null;
+    readonly mode: GameMode;
+}
+
+export function handAnalysisPath({ discard, mode, notation }: AnalysedHand): string {
     const params = new URLSearchParams([["q", notation]]);
-    if (d !== null) {
-        params.set("d", d);
+    if (discard !== null) {
+        params.set("d", discard);
     }
+    setQueryGameMode(params, mode);
     return `/play/analysis?${params.toString()}`;
 }
 
-export function handAnalysisPageUrl(notation: string, d: string | null): string {
-    return lobbyPageUrl(handAnalysisPath(notation, d));
+export function handAnalysisPageUrl(hand: AnalysedHand): string {
+    return lobbyPageUrl(handAnalysisPath(hand));
 }
 
 const DEBUG_OFF_VALUES: ReadonlySet<string> = new Set(["0", "false", "no", "off"]);

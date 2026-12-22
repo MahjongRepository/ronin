@@ -52,7 +52,7 @@ type Config struct {
 	Logger         *slog.Logger
 	Socket         SocketConfig
 	Now            func() time.Time
-	AnalyzeHand    func([]tile.Tile) (play.HandAnalysis, error)
+	AnalyzeHand    func([]tile.Tile, tile.Table) (play.HandAnalysis, error)
 }
 
 var ErrConfig = errors.New("invalid server config")

@@ -346,8 +346,13 @@ func (c *Client) TenhouReplay(ctx context.Context, gameID, export string) ([]byt
 
 // HandAnalysis answers the game server's JSON analysis of the hand q in mpsz notation as is; a hand
 // it refuses is a *RefusedError with its code.
-func (c *Client) HandAnalysis(ctx context.Context, q string) ([]byte, error) {
-	return c.refusableGet(ctx, handAnalysisTimeout, "/analysis/hand", url.Values{"q": {q}})
+func (c *Client) HandAnalysis(ctx context.Context, q string, mode Mode) ([]byte, error) {
+	query := url.Values{"q": {q}}
+	if mode != FourPlayer {
+		query.Set("mode", string(mode))
+	}
+
+	return c.refusableGet(ctx, handAnalysisTimeout, "/analysis/hand", query)
 }
 
 // TileImage answers the game server's SVG of the tiles written notation, upright tiles height pixels

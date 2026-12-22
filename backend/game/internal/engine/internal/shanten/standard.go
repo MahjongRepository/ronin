@@ -10,7 +10,10 @@ const (
 type unpackedNumbers [10]uint32
 
 func standardReplacementNumber(counts [tile.KindCount]uint8, sets int) int {
-	numbers := suitNumbers(counts[0:9])
+	return replacementNumberFrom(suitNumbers(counts[0:9]), counts, sets)
+}
+
+func replacementNumberFrom(numbers unpackedNumbers, counts [tile.KindCount]uint8, sets int) int {
 	updateDP(&numbers, suitNumbers(counts[9:18]))
 	updateDP(&numbers, suitNumbers(counts[18:27]))
 	updateDPFinal(&numbers, honorNumbers(counts[27:34]))

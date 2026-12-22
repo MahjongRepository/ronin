@@ -271,8 +271,8 @@ func Shanten(counts tile.Counts) (int, error) {
 	return shanten.Lowest(counts)
 }
 
-func AnalyzeHand(tiles []tile.Tile) (play.HandAnalysis, error) {
-	return efficiency.Analyze(tiles)
+func AnalyzeHand(tiles []tile.Tile, table tile.Table) (play.HandAnalysis, error) {
+	return efficiency.Analyze(tiles, table)
 }
 
 func Waits(closed, melded tile.Counts) tile.Kinds {

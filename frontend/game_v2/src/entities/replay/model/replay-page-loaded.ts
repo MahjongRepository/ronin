@@ -197,6 +197,14 @@ function shownHandNotation(screen: LoadedReplayScreen): string | null {
     return shown === null ? null : handNotation(shown.player, shown.table.hasAkadora);
 }
 
+function shownHandAnalysisUrl(screen: LoadedReplayScreen, notation: string): string {
+    return handAnalysisPageUrl({
+        discard: shownHandDiscard(screen),
+        mode: screen.replay.startTable.mode,
+        notation,
+    });
+}
+
 function shownPlayer({
     replay,
     seating,
@@ -240,7 +248,7 @@ function sendHand(screen: LoadedReplayScreen, kind: "copy_hand" | "analyze_hand"
     const sent: ReplayPageEffect =
         kind === "copy_hand"
             ? { kind: "copy_text", text: notation }
-            : { kind: "open_url", url: handAnalysisPageUrl(notation, shownHandDiscard(screen)) };
+            : { kind: "open_url", url: shownHandAnalysisUrl(screen, notation) };
     return screen.toolsOpen
         ? { effects: [sent, focusOn("tools_toggle")], screen: { ...screen, toolsOpen: false } }
         : { effects: [sent], screen };

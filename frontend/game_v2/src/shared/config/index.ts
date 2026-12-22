@@ -9,3 +9,4 @@ export {
     isDebugRequested,
     replayPageUrl,
 } from "./env";
+export type { AnalysedHand } from "./env";

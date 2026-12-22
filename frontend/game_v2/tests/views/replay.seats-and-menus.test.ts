@@ -16,6 +16,7 @@ import {
     wheel,
 } from "#tests/fixtures/replay-view";
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { sanmaReplayBytes } from "#tests/fixtures/sanma";
 import { AUTO_WIN_SETTING_KEY, INPUT_SETTING_KEY, STICKER_SETTING_KEY } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, HOLD_DELAY_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
@@ -284,6 +285,15 @@ describe("mountReplayView - tools", () => {
             "/play/analysis?q=1308m268p168s234z",
             "/play/analysis?q=1308m268p168s234z2m&d=8m",
         ]);
+    });
+
+    it("opens a sanma hand in the analysis of sanma's tiles", async () => {
+        const { answer, host, opened } = mountReplay("?round=0&step=2");
+        await answer({ content: sanmaReplayBytes("exhaustive_draw"), ok: true });
+
+        pressKey(rootOf(host), "a", { code: "KeyA" });
+
+        expect(opened).toEqual([expect.stringMatching(/^\/play\/analysis\?.*&mode=sanma$/u)]);
     });
 
     it("gives way to the round list, and the round list to it", async () => {

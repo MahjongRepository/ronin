@@ -6,6 +6,7 @@ import {
     type HandAnalysis,
     type HandAnalysisFetch,
 } from "@/shared/api";
+import { type GameMode, SANMA } from "@/shared/game-mode";
 import { t } from "@/shared/i18n";
 import { mountHandAnalysis } from "@/views/hand-analysis";
 
@@ -28,6 +29,7 @@ const KOKUSHI_FACES: readonly AnalysisFace[] = [
 ];
 
 interface PendingLoad {
+    readonly mode: GameMode;
     readonly notation: string;
     readonly signal: AbortSignal;
     readonly resolve: (fetched: HandAnalysisFetch) => void;
@@ -59,8 +61,10 @@ function mountPage(search: string, random: () => number = Math.random): MountedP
     const pushed: string[] = [];
     const replaced: string[] = [];
     const dispose = mountHandAnalysis(host, new URL(`https://ronin.test/play/analysis${search}`), {
-        loadAnalysis: (notation, signal) =>
-            new Promise((resolve, reject) => loads.push({ notation, reject, resolve, signal })),
+        loadAnalysis: ({ mode, notation }, signal) =>
+            new Promise((resolve, reject) =>
+                loads.push({ mode, notation, reject, resolve, signal }),
+            ),
         pushUrl: (path) => pushed.push(path),
         random,
         replaceUrl: (path) => replaced.push(path),
@@ -303,6 +307,25 @@ describe("mountHandAnalysis - loading and address", () => {
 });
 
 describe("mountHandAnalysis - options and clicks", () => {
+    it("keeps a sanma hand's mode in every request and address, and draws none of the tiles sanma lacks", async () => {
+        const page = mountPage("?q=11z&mode=sanma", () => 0.05);
+        await answer(page, 0, { analysis: PAIR_ANALYSIS, ok: true });
+
+        press(page, ".analysis-hand button", "east wind");
+        await answer(page, 1, { analysis: PAIR_ANALYSIS, ok: true });
+        page.host.querySelector<HTMLButtonElement>(".analysis-form__random")?.click();
+        await answer(page, 2, { analysis: PAIR_ANALYSIS, ok: true });
+
+        expect(page.loads.map(({ mode }) => mode)).toEqual([SANMA, SANMA, SANMA]);
+        const [, drawn, random] = page.loads.map(({ notation }) => notation);
+        expect(drawn).toBe("1z9m");
+        expect(random).not.toMatch(/[02-8]\d*m/u);
+        expect(page.pushed).toEqual([
+            `/play/analysis?q=${drawn}&mode=sanma`,
+            `/play/analysis?q=${random}&mode=sanma`,
+        ]);
+    });
+
     it("swaps the rows for the regular mode's on Only regular without loading again, opening the worse group the marked discard falls to", async () => {
         const page = mountPage(`?q=${KOKUSHI_DRAWN_FIVE}&d=5m`);
         await answer(page, 0, { analysis: KOKUSHI_WITH_REGULAR_ROWS, ok: true });

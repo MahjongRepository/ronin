@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fetchHandAnalysis } from "@/shared/api";
+import { FOUR_PLAYER, SANMA } from "@/shared/game-mode";
 
 const ONE_HONOR_ACCEPTANCE = {
     improving: [{ left: 3, tile: "1z" }],
@@ -38,10 +39,13 @@ describe("fetchHandAnalysis", () => {
         answer(200, { all: ONE_HONOR_ACCEPTANCE, hand: ["1z"], regular: ONE_HONOR_ACCEPTANCE });
         const draws = { ...ONE_HONOR_ACCEPTANCE, kind: "draws" };
 
-        await expect(fetchHandAnalysis("1z", new AbortController().signal)).resolves.toEqual({
+        await expect(
+            fetchHandAnalysis({ mode: SANMA, notation: "1z" }, new AbortController().signal),
+        ).resolves.toEqual({
             analysis: { all: draws, hand: ["1z"], regular: draws },
             ok: true,
         });
+        expect(fetch).toHaveBeenCalledWith("/api/hand-analysis?q=1z&mode=sanma", expect.anything());
 
         answer(200, {
             all: COMPLETE_PAIR_DISCARDS,
@@ -50,7 +54,9 @@ describe("fetchHandAnalysis", () => {
         });
         const discards = { ...COMPLETE_PAIR_DISCARDS, kind: "discards" };
 
-        await expect(fetchHandAnalysis("11z", new AbortController().signal)).resolves.toEqual({
+        await expect(
+            fetchHandAnalysis({ mode: FOUR_PLAYER, notation: "11z" }, new AbortController().signal),
+        ).resolves.toEqual({
             analysis: { all: discards, hand: ["1z", "1z"], regular: discards },
             ok: true,
         });

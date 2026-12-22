@@ -1,8 +1,17 @@
 import { type TileFace, compareFaces, facesNotation, tile136toString } from "@/entities/tile";
+import { type GameMode } from "@/shared/game-mode";
+import { tileType } from "@/shared/protocol";
 
 export type RandomSource = () => number;
 
-const WALL_TILES = 136;
+type WallMode = Pick<GameMode, "tileKinds">;
+
+export interface WallDraw {
+    readonly mode: WallMode;
+    readonly random: RandomSource;
+}
+
+const TILE_IDS = 136;
 const RANDOM_HAND_TILES = 14;
 
 export function sortedFaces(faces: readonly TileFace[]): TileFace[] {
@@ -14,8 +23,14 @@ function withoutFace(hand: readonly TileFace[], face: TileFace): TileFace[] {
     return hand.filter((_held, position) => position !== index);
 }
 
-function wallBeyond(hand: readonly TileFace[]): TileFace[] {
-    const wall = Array.from({ length: WALL_TILES }, (_unused, id) => tile136toString(id, true));
+function wallIds({ tileKinds }: WallMode): number[] {
+    return Array.from({ length: TILE_IDS }, (_unused, id) => id).filter((id) =>
+        tileKinds.includes(tileType(id)),
+    );
+}
+
+function wallBeyond(hand: readonly TileFace[], mode: WallMode): TileFace[] {
+    const wall = wallIds(mode).map((id) => tile136toString(id, true));
     return hand.reduce<TileFace[]>(
         (left, face) => (left.includes(face) ? withoutFace(left, face) : left),
         wall,
@@ -25,9 +40,9 @@ function wallBeyond(hand: readonly TileFace[]): TileFace[] {
 export function discardNotation(
     hand: readonly TileFace[],
     face: TileFace,
-    random: RandomSource,
+    { mode, random }: WallDraw,
 ): string {
-    const wall = wallBeyond(hand);
+    const wall = wallBeyond(hand, mode);
     const drawn = wall[Math.floor(random() * wall.length)];
     return facesNotation(sortedFaces(withoutFace(hand, face)), drawn);
 }
@@ -49,8 +64,8 @@ export function alignedKinds(improving: readonly (readonly TileFace[])[]): TileF
     return sortedFaces([...new Set(improving.flat())]);
 }
 
-export function randomHandNotation(random: RandomSource): string {
-    const ids = Array.from({ length: WALL_TILES }, (_unused, id) => id);
+export function randomHandNotation({ mode, random }: WallDraw): string {
+    const ids = wallIds(mode);
     for (let index = ids.length - 1; index > 0; index -= 1) {
         const swap = Math.floor(random() * (index + 1));
         const picked = ids[swap];

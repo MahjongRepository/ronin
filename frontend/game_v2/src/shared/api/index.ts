@@ -14,6 +14,7 @@ export type {
     DiscardEfficiency,
     HandAnalysis,
     HandAnalysisFetch,
+    HandToAnalyse,
     HandEfficiency,
     ImprovingTile,
     LoadHandAnalysis,

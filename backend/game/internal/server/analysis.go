@@ -56,7 +56,13 @@ func (s *Server) analyzeHand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	analysis, err := s.cfg.AnalyzeHand(hand)
+	table, ok := analysisTableOf(r.URL.Query().Get("mode"))
+	if !ok {
+		s.writeError(w, http.StatusBadRequest, "invalid_mode")
+		return
+	}
+
+	analysis, err := s.cfg.AnalyzeHand(hand, table)
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, analysisErrorCode(err))
 		return
@@ -75,7 +81,22 @@ func (s *Server) analyzeHand(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func analysisTableOf(mode string) (tile.Table, bool) {
+	switch mode {
+	case "":
+		return tile.FourPlayer, true
+	case modeSanma:
+		return tile.ThreePlayer, true
+	default:
+		return tile.FourPlayer, false
+	}
+}
+
 func analysisErrorCode(err error) string {
+	if _, ok := errors.AsType[tile.UnusedKindError](err); ok {
+		return "unused_kind"
+	}
+
 	if _, ok := errors.AsType[tile.TooManyCopiesError](err); ok {
 		return "too_many_copies"
 	}

@@ -1,6 +1,7 @@
 package efficiency_test
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"testing"
@@ -129,9 +130,39 @@ func TestAnalyze_WhenTheHandIsComplete_ShouldGiveEveryDiscardTenpai(t *testing.T
 	}
 }
 
+func TestAnalyze_WhenTheTableIsSanma_ShouldDrawNo2mTo8mAndRefuseAHandHoldingOne(t *testing.T) {
+	tests := []struct {
+		hand      string
+		shanten   int
+		improving string
+		tiles     int
+	}{
+		{"19m123456p123s55z", 1, "19m5z", 8},
+		{"1111m9999m11112z", 3, "123456789p123456789s234567z", 95},
+	}
+	for _, tc := range tests {
+		t.Run(tc.hand, func(t *testing.T) {
+			got, err := efficiency.Analyze(mustTiles(t, tc.hand), tile.ThreePlayer)
+			if err != nil {
+				t.Fatalf("Analyze error = %v", err)
+			}
+
+			draws := got.All.Draws
+			if got.All.Shanten != tc.shanten || draws.Improving != kinds(t, tc.improving) || draws.Tiles != tc.tiles {
+				t.Errorf("All = shanten %d, %v, %d tiles; want %+v", got.All.Shanten, slices.Collect(draws.Improving.All()), draws.Tiles, tc)
+			}
+		})
+	}
+
+	_, err := efficiency.Analyze(mustTiles(t, "5m"), tile.ThreePlayer)
+	if want := (tile.UnusedKindError{Kind: mustTile(t, "5m").Kind()}); !errors.Is(err, want) {
+		t.Errorf("Analyze(5m) error = %v, want %v", err, want)
+	}
+}
+
 func mustAnalyze(t *testing.T, mpsz string) play.HandAnalysis {
 	t.Helper()
-	got, err := efficiency.Analyze(mustTiles(t, mpsz))
+	got, err := efficiency.Analyze(mustTiles(t, mpsz), tile.FourPlayer)
 	if err != nil {
 		t.Fatalf("Analyze(%q) error = %v", mpsz, err)
 	}

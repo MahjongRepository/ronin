@@ -13,19 +13,27 @@ const tilesPerSet = 3
 
 type shantenFunc func(tile.Counts) (int, error)
 
-func Analyze(hand []tile.Tile) (play.HandAnalysis, error) {
+func Analyze(hand []tile.Tile, table tile.Table) (play.HandAnalysis, error) {
+	kinds := table.Kinds()
+	for _, held := range hand {
+		if !kinds.Contains(held.Kind()) {
+			return play.HandAnalysis{}, tile.UnusedKindError{Kind: held.Kind()}
+		}
+	}
+
 	counts, err := tile.CountsFromTiles(hand)
 	if err != nil {
 		return play.HandAnalysis{}, err
 	}
 
-	left := leftOf(counts)
-	all, err := efficiencyOf(hand, counts, left, shanten.Lowest)
+	left := leftOf(counts, kinds)
+	lowest, regularOnly := shantenFuncsOf(table)
+	all, err := efficiencyOf(hand, counts, left, lowest)
 	if err != nil {
 		return play.HandAnalysis{}, err
 	}
 
-	regular, err := efficiencyOf(hand, counts, left, shanten.Regular)
+	regular, err := efficiencyOf(hand, counts, left, regularOnly)
 	if err != nil {
 		return play.HandAnalysis{}, err
 	}
@@ -35,10 +43,22 @@ func Analyze(hand []tile.Tile) (play.HandAnalysis, error) {
 	return play.HandAnalysis{Left: left, All: all, Regular: regular}, nil
 }
 
-func leftOf(counts tile.Counts) [tile.KindCount]uint8 {
+func shantenFuncsOf(table tile.Table) (lowest, regular shantenFunc) {
+	switch table {
+	case tile.FourPlayer:
+		return shanten.Lowest, shanten.Regular
+	case tile.ThreePlayer:
+		return shanten.SanmaLowest, shanten.SanmaRegular
+	default:
+		panic("efficiency: unknown table")
+	}
+}
+
+func leftOf(counts tile.Counts, kinds tile.Kinds) [tile.KindCount]uint8 {
 	var left [tile.KindCount]uint8
-	for kind, count := range counts.Array() {
-		left[kind] = tile.CopiesPerKind - count
+	held := counts.Array()
+	for kind := range kinds.All() {
+		left[kind] = tile.CopiesPerKind - held[kind]
 	}
 
 	return left

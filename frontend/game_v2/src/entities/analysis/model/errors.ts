@@ -3,6 +3,7 @@ const ANALYSIS_REFUSALS = [
     "too_many_copies",
     "too_many_tiles",
     "invalid_tile_count",
+    "unused_kind",
 ] as const;
 
 export type AnalysisError = (typeof ANALYSIS_REFUSALS)[number] | "unavailable";

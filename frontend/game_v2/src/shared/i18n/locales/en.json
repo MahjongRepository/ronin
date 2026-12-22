@@ -5,11 +5,12 @@
         "one": "{count} discard",
         "other": "{count} discards"
     },
-    "analysis.error.invalid_notation": "This hand cannot be read. Write the tiles as 19m19p19s1234567z5m.",
+    "analysis.error.invalid_notation": "This hand cannot be read. Write the tiles as 19m19p19s1234567z5p.",
     "analysis.error.invalid_tile_count": "A hand holds 1, 2, 4, 5, 7, 8, 10, 11, 13 or 14 tiles.",
     "analysis.error.too_many_copies": "A tile appears more than four times.",
     "analysis.error.too_many_tiles": "A hand holds at most 14 tiles.",
     "analysis.error.unavailable": "Analysis is unavailable. Try again later.",
+    "analysis.error.unused_kind": "Sanma has no tiles from 2m to 8m.",
     "analysis.input.hint": "Man as m, pin as p, sou as s, winds and dragons as z (1–7: East to Chun), a red five as 0, the drawn tile last.",
     "analysis.input.label": "Hand",
     "analysis.kinds": "kinds",

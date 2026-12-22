@@ -12,12 +12,22 @@ const (
 )
 
 func Lowest(c tile.Counts) (int, error) {
+	return lowestOver(c, standardReplacementNumber)
+}
+
+func Regular(c tile.Counts) (int, error) {
+	return regularOver(c, standardReplacementNumber)
+}
+
+type replacementNumberFunc func(counts [tile.KindCount]uint8, sets int) int
+
+func lowestOver(c tile.Counts, replacementNumber replacementNumberFunc) (int, error) {
 	sets, err := setsOf(c)
 	if err != nil {
 		return 0, err
 	}
 
-	lowest := standardReplacementNumber(c.Array(), sets) - 1
+	lowest := replacementNumber(c.Array(), sets) - 1
 	if sets >= fullHandSets {
 		lowest = min(lowest, Chiitoitsu(c), Kokushi(c))
 	}
@@ -25,13 +35,13 @@ func Lowest(c tile.Counts) (int, error) {
 	return lowest, nil
 }
 
-func Regular(c tile.Counts) (int, error) {
+func regularOver(c tile.Counts, replacementNumber replacementNumberFunc) (int, error) {
 	sets, err := setsOf(c)
 	if err != nil {
 		return 0, err
 	}
 
-	return standardReplacementNumber(c.Array(), sets) - 1, nil
+	return replacementNumber(c.Array(), sets) - 1, nil
 }
 
 func setsOf(c tile.Counts) (int, error) {

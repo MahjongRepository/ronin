@@ -19,10 +19,12 @@ import {
     type AnalysisFace,
     type HandAnalysis,
     type HandAnalysisFetch,
+    type HandToAnalyse,
     type LoadHandAnalysis,
     isAbortError,
 } from "@/shared/api";
 import { handAnalysisPath } from "@/shared/config";
+import { type GameMode, gameModeOfQuery } from "@/shared/game-mode";
 import {
     LANGUAGE_NAMES,
     LOCALES,
@@ -51,6 +53,7 @@ type Outcome =
     | { readonly kind: "failed"; readonly error: AnalysisError };
 
 interface PageState {
+    readonly mode: GameMode;
     readonly notation: string;
     readonly urlNotation: string;
     readonly yourDiscard: string | null;
@@ -85,11 +88,11 @@ function outcomeOf(fetched: HandAnalysisFetch): Outcome {
 
 async function loadOutcome(
     load: LoadHandAnalysis,
-    notation: string,
+    hand: HandToAnalyse,
     signal: AbortSignal,
 ): Promise<Outcome> {
     try {
-        return outcomeOf(await load(notation, signal));
+        return outcomeOf(await load(hand, signal));
     } catch (error: unknown) {
         if (!isAbortError(error)) {
             console.warn("The hand analysis failed to load:", error);
@@ -166,6 +169,14 @@ function LanguageLinks(onLanguage: (locale: Locale) => void): TemplateResult {
     </nav>`;
 }
 
+function pageTitle({ nameKey }: GameMode): string {
+    return nameKey === null ? t("analysis.title") : `${t("analysis.title")} (${t(nameKey)})`;
+}
+
+function pagePath({ mode, urlNotation, yourDiscard }: PageState): string {
+    return handAnalysisPath({ discard: yourDiscard, mode, notation: urlNotation });
+}
+
 function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateResult {
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -178,7 +189,7 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
     }
     return html`<main class="analysis-page">
         <header class="analysis-page__header">
-            <h1 class="analysis-page__title">${t("analysis.title")}</h1>
+            <h1 class="analysis-page__title">${pageTitle(state.mode)}</h1>
             ${LanguageLinks(handlers.onLanguage)}
         </header>
         <form class="analysis-form" @submit=${submit}>
@@ -190,7 +201,7 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
                     autocomplete="off"
                     autocapitalize="off"
                     spellcheck="false"
-                    placeholder="19m19p19s1234567z5m"
+                    placeholder="19m19p19s1234567z5p"
                     .value=${live(state.notation)}
                     @input=${input}
                 />
@@ -208,6 +219,7 @@ function HandAnalysisPage(state: PageState, handlers: PageHandlers): TemplateRes
 function initialState(url: URL): PageState {
     const urlNotation = cleanNotation(url.searchParams.get("q") ?? "");
     return {
+        mode: gameModeOfQuery(url.searchParams),
         notation: urlNotation,
         options: DEFAULT_OPTIONS,
         outcome: { kind: "none" },
@@ -220,6 +232,7 @@ function initialState(url: URL): PageState {
 export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysisDeps): () => void {
     let state = initialState(url);
     let request: AbortController | null = null;
+    const wall = { mode: state.mode, random: deps.random };
 
     function update(next: Partial<PageState>): void {
         state = { ...state, ...next };
@@ -227,8 +240,8 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
     }
 
     function commit(next: PageState, urlChange: UrlChange): void {
-        const path = handAnalysisPath(next.urlNotation, next.yourDiscard);
-        if (path !== handAnalysisPath(state.urlNotation, state.yourDiscard)) {
+        const path = pagePath(next);
+        if (path !== pagePath(state)) {
             changeUrl(path, urlChange);
         }
         update(next);
@@ -246,7 +259,11 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         request?.abort();
         const current = new AbortController();
         request = current;
-        const outcome = await loadOutcome(deps.loadAnalysis, calculation.notation, current.signal);
+        const outcome = await loadOutcome(
+            deps.loadAnalysis,
+            { mode: state.mode, notation: calculation.notation },
+            current.signal,
+        );
         if (request !== current) {
             return;
         }
@@ -256,7 +273,7 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
     const handlers: PageHandlers = {
         onDiscard: (hand, face) => {
             void calculate({
-                notation: discardNotation(hand, face, deps.random),
+                notation: discardNotation(hand, face, wall),
                 urlChange: "push",
             });
         },
@@ -272,7 +289,7 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
         },
         onOption: (option, on) => update(optionChanges(state, option, on)),
         onRandom: () => {
-            void calculate({ notation: randomHandNotation(deps.random), urlChange: "push" });
+            void calculate({ notation: randomHandNotation(wall), urlChange: "push" });
         },
         onSubmit: () => {
             void calculate({ notation: cleanNotation(state.notation), urlChange: "push" });
@@ -283,7 +300,7 @@ export function mountHandAnalysis(host: HTMLElement, url: URL, deps: HandAnalysi
     update({});
     void calculate(
         state.urlNotation === ""
-            ? { notation: randomHandNotation(deps.random), urlChange: "replace" }
+            ? { notation: randomHandNotation(wall), urlChange: "replace" }
             : { notation: state.urlNotation, urlChange: "keep" },
     );
     return () => {

@@ -57,6 +57,14 @@ func (e TooManyCopiesError) Error() string {
 	return "kind " + strconv.Itoa(int(e.Kind)) + " has more than 4 tiles"
 }
 
+type UnusedKindError struct {
+	Kind Kind
+}
+
+func (e UnusedKindError) Error() string {
+	return "kind " + strconv.Itoa(int(e.Kind)) + " is not played with at this table"
+}
+
 // WithoutOne returns c with one tile of kind taken out, and false when c holds none of kind or kind
 // is past the last kind.
 func (c Counts) WithoutOne(kind Kind) (Counts, bool) {

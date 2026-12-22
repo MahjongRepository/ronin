@@ -98,7 +98,8 @@ func (g *Games) answerRefusable(w http.ResponseWriter, r *http.Request, err erro
 }
 
 func (g *Games) handAnalysis(w http.ResponseWriter, r *http.Request) {
-	analysis, err := g.gameServer.HandAnalysis(r.Context(), r.URL.Query().Get("q"))
+	query := r.URL.Query()
+	analysis, err := g.gameServer.HandAnalysis(r.Context(), query.Get("q"), gameserver.Mode(query.Get("mode")))
 	if g.answerRefusable(w, r, err, "hand analysis failed") {
 		writeBytes(w, "application/json", handAnalysisCacheControl, analysis)
 	}
