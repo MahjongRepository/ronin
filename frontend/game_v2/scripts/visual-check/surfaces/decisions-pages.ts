@@ -32,10 +32,14 @@ async function switchChecked(page: Page, name: string): Promise<boolean> {
     return (await page.getByRole("switch", { name }).getAttribute("aria-checked")) === "true";
 }
 
+/** Past the 200ms in which the board drops a mouse's press on a control that just came up (`NOTICE_MS`). */
+const NEW_CONTROL_GUARD_MS = 300;
+
 async function checkKanChoiceSizes(page: Page): Promise<void> {
     const kan = page.locator(`${ACTION}--kan`);
     await kan.waitFor();
     const button = await kan.boundingBox();
+    await page.waitForTimeout(NEW_CONTROL_GUARD_MS);
     await kan.click();
     await page.locator(`${ACTION}--back`).waitFor();
     const choices = await kan.evaluateAll((buttons) =>
