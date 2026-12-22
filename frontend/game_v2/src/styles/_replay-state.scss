@@ -529,7 +529,7 @@ $round-list-clear: 8px;
     }
 }
 
-.game-board--replay:has(> .board-overlay):where(#{$phone-board}) {
+.game-board--replay:has(> .board-overlay:not(.board-overlay--waiting)):where(#{$phone-board}) {
     .replay-controls__options
         > :not(.replay-controls__option--rounds, .replay-controls__option--tools) {
         display: none;

@@ -14,9 +14,9 @@ export interface AutoplayState {
 const STOP_MS = 800;
 
 /** How long observe autoplay holds each page of a round's result before it moves on by itself. */
-export const OBSERVE_RESULT_HOLD_MS = 4000;
+export const OBSERVE_RESULT_HOLD_MS = 5000;
 
-const OBSERVE_READ_AFTER_STAGES_MS = 1000;
+const OBSERVE_READ_AFTER_STAGES_MS = 2000;
 
 export interface ObservedResultHold {
     readonly readUntil: number;

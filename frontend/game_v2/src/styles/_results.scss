@@ -1350,10 +1350,11 @@ $result-large-panel-width: 47rem;
             calc(var(--stage-origin) + var(--stage, 0ms)) backwards;
     }
 
-    .round-end-result__limit,
-    .round-end-result__points {
-        transform-origin: 100% 60%;
-        animation: result-points-stamp 280ms var(--stage-ease)
+    .round-end-result__value {
+        width: fit-content;
+        margin-inline-start: auto;
+        transform-origin: 50% 60%;
+        animation: result-value-stamp 280ms var(--stage-ease)
             calc(var(--stage-origin) + var(--stage, 0ms)) backwards;
     }
 
@@ -1371,10 +1372,9 @@ $result-large-panel-width: 47rem;
     @include queries.reduced-motion {
         .round-end-result__yaku > li,
         .round-end-result__han-fu,
-        .round-end-result__limit,
         .round-end-result__note,
         .round-end-result__sticks,
-        .round-end-result__points,
+        .round-end-result__value,
         .round-end-result__rank {
             animation: none;
         }
@@ -1388,10 +1388,10 @@ $result-large-panel-width: 47rem;
     }
 }
 
-@keyframes result-points-stamp {
+@keyframes result-value-stamp {
     from {
         opacity: 0;
-        scale: 1.6;
+        scale: 1.25;
     }
 }
 

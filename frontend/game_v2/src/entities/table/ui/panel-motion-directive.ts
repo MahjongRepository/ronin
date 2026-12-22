@@ -11,6 +11,7 @@ import {
 import { type FadingPanel, type PanelFade } from "@/entities/table/lib/table-panel";
 
 const HELD_OVERLAY_CLASS = "board-overlay--held";
+const WAITING_OVERLAY_CLASS = "board-overlay--waiting";
 const PEEKING_OVERLAY_CLASS = "board-overlay--peeking";
 
 /**
@@ -20,14 +21,26 @@ const PEEKING_OVERLAY_CLASS = "board-overlay--peeking";
  */
 function holdUntilShown(overlay: HTMLElement, holdMs: number): void {
     overlay.style.setProperty("--overlay-hold-ms", `${holdMs}ms`);
-    overlay.classList.add(HELD_OVERLAY_CLASS);
-    function release(event: AnimationEvent): void {
-        if (event.target === overlay && event.animationName === "overlay-held") {
-            overlay.classList.remove(HELD_OVERLAY_CLASS);
-            overlay.removeEventListener("animationend", release);
+    overlay.classList.add(HELD_OVERLAY_CLASS, WAITING_OVERLAY_CLASS);
+    const listeners = new AbortController();
+    function follow(event: AnimationEvent): void {
+        if (event.target !== overlay || event.animationName !== "overlay-held") {
+            return;
+        }
+        if (event.type === "animationstart") {
+            overlay.classList.remove(WAITING_OVERLAY_CLASS);
+            return;
+        }
+        const hiddenWhileWaiting =
+            event.type === "animationcancel" && overlay.classList.contains(WAITING_OVERLAY_CLASS);
+        if (!hiddenWhileWaiting) {
+            overlay.classList.remove(HELD_OVERLAY_CLASS, WAITING_OVERLAY_CLASS);
+            listeners.abort();
         }
     }
-    overlay.addEventListener("animationend", release);
+    for (const type of ["animationstart", "animationend", "animationcancel"] as const) {
+        overlay.addEventListener(type, follow, { signal: listeners.signal });
+    }
 }
 
 class HoldPanel extends Directive {

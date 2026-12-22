@@ -149,11 +149,33 @@ describe("GameBoard callouts", () => {
         expect(open.querySelector(".board-overlay--held")).toBeNull();
     });
 
-    it("lets a panel's hold go once it has run, so a board hidden and shown again never holds it twice", () => {
+    it("counts a held panel as waiting only until it starts to show, and lets its hold go once it has run, so a board hidden and shown again never holds it twice", () => {
         const held = document.createElement("div");
         showHeldPanel(held, 1500);
         const panel = held.querySelector(".board-overlay--held");
+        expect(held.querySelector(".board-overlay--waiting")).toBe(panel);
+        panel?.dispatchEvent(
+            new AnimationEvent("animationstart", { animationName: "overlay-held" }),
+        );
+        expect(held.querySelector(".board-overlay--waiting")).toBeNull();
+        expect(held.querySelector(".board-overlay--held")).toBe(panel);
         panel?.dispatchEvent(new AnimationEvent("animationend", { animationName: "overlay-held" }));
+
+        expect(panel).not.toBeNull();
+        expect(held.querySelector(".board-overlay--held")).toBeNull();
+    });
+
+    it("keeps a panel hidden mid-wait held, and never holds one again that was hidden while it faded in", () => {
+        const held = document.createElement("div");
+        showHeldPanel(held, 1500);
+        const panel = held.querySelector(".board-overlay--held");
+        function animate(type: string): void {
+            panel?.dispatchEvent(new AnimationEvent(type, { animationName: "overlay-held" }));
+        }
+        animate("animationcancel");
+        expect(held.querySelector(".board-overlay--held.board-overlay--waiting")).toBe(panel);
+        animate("animationstart");
+        animate("animationcancel");
 
         expect(panel).not.toBeNull();
         expect(held.querySelector(".board-overlay--held")).toBeNull();

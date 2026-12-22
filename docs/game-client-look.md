@@ -500,7 +500,7 @@ usable beside it.
   countdown runs on.
 - **Pause stops.** A saved replay's autoplay and a held step pause on every result page and at the last stop, so a
   result is read before the next deal (`isPauseStop`). An observed game leaves a result for the next deal, but never
-  before each winner's page has stood for its stages and about a second more, a turned page as long though it shows
+  before each winner's page has stood for its stages and about two seconds more, a turned page as long though it shows
   settled. It then catches up with the table: a whole round played meanwhile may be skipped, its result included.
 - **Leaving.** As the next deal comes in live play or a watched game, the result fades out briefly over the new deal,
   with its final figures, taking no input and delaying nothing. A reconnect, a replay's step and the Animations switch
@@ -603,7 +603,8 @@ move and the centre the round. A replay has no decisions and no play switches.
 - **Controls.** Off a phone the moves and options stand in one row over the own hand, along the decisions' band, where
   the band holds them; a window whose band does not stands them at the right bar's foot. On a phone they stand in the
   right rail. The row may cover the bottom river's last row, which the reader steps past. A panel never covers the
-  moves, so a replay always moves on; on a phone a panel hides the options but the round list and the tools.
+  moves, so a replay always moves on; on a phone a panel hides the options but the round list and the tools,
+  from the moment it shows and not while it waits to.
 - **Hiding the controls.** Where their row stands over the table, an eye button hides it and brings it back, and stays
   put itself, struck through while the row is hidden. It is the cog's twin: the same size and look, mirrored to the left
   side, its foot level with the own hand's; where the side strips leave no room there it stands at the hand's start,
