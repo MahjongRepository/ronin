@@ -72,7 +72,7 @@ function ownRackFoot({ board, gap }: Surroundings): number {
     const mark = board.areas["furiten"];
     const underMark =
         mark !== undefined && mark.left < own.right && own.left < mark.right && mark.top < own.top;
-    return (underMark ? mark.top : own.top) - gap;
+    return underMark ? mark.top - gap : own.top;
 }
 
 function firstDecisionRowTop({ at, board }: Surroundings): number {
@@ -92,12 +92,12 @@ function roomForOwn(around: Surroundings): number {
 function topRack(around: Surroundings, tile: number): Rack {
     const { at, board, gap } = around;
     const plate = pillBox(board, "top");
-    const row = uprightRack(plate.right - NORTHS * tile, plate.bottom + gap, tile);
+    const row = uprightRack(plate.right - NORTHS * tile, plate.bottom, tile);
     const riverEnd = at("reach-right") - at("rh");
     const onRiver = row.left < riverEnd && row.bottom + EDGE * tile > rightRiverHead(around) - gap;
     return onRiver
         ? {
-              area: uprightRack(plate.right - PAIR * tile, plate.bottom + gap, tile, PAIR),
+              area: uprightRack(plate.right - PAIR * tile, plate.bottom, tile, PAIR),
               inLine: PAIR,
           }
         : { area: row, inLine: NORTHS };
@@ -106,25 +106,26 @@ function topRack(around: Surroundings, tile: number): Rack {
 function rightRack(around: Surroundings, tile: number): Rack {
     const { at, board, gap } = around;
     const plate = pillBox(board, "right");
-    const foot = Math.min(plate.bottom, firstDecisionRowTop(around) - gap) - EDGE * tile;
-    function besidePlate(inLine: number): BoardRect {
+    const buttonsTop = firstDecisionRowTop(around) - gap;
+    function besidePlate(inLine: number, foot: number): BoardRect {
         const { bottom, right } = sidewaysRack(0, 0, tile, inLine);
         return sidewaysRack(plate.left - gap - right, foot - bottom, tile, inLine);
     }
     function clearOfRiver({ left, top }: BoardRect): boolean {
         return left >= at("reach-right") || top >= rightRiverFoot(around) + gap;
     }
-    const column = besidePlate(NORTHS);
+    const plateFoot = plate.bottom - EDGE * tile;
+    const column = besidePlate(NORTHS, Math.min(plateFoot, buttonsTop + LYING_Y_SHARE * tile));
     if (clearOfRiver(column)) {
         return { area: column, inLine: NORTHS };
     }
-    const square = besidePlate(PAIR);
+    const under = sidewaysRack(plate.right - TILE_ASPECT * tile, plate.bottom + gap, tile);
+    if (under.bottom + EDGE * tile <= buttonsTop) {
+        return { area: under, inLine: NORTHS };
+    }
+    const square = besidePlate(PAIR, Math.min(plateFoot, buttonsTop - EDGE * tile));
     if (clearOfRiver(square)) {
         return { area: square, inLine: PAIR };
-    }
-    const under = sidewaysRack(plate.right - TILE_ASPECT * tile, plate.bottom + gap, tile);
-    if (under.bottom + EDGE * tile <= firstDecisionRowTop(around) - gap) {
-        return { area: under, inLine: NORTHS };
     }
     return {
         area: sidewaysRack(square.left, rightRiverFoot(around) + gap, tile, PAIR),

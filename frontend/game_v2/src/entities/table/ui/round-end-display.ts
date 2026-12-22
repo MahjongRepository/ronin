@@ -96,8 +96,8 @@ function Norths(norths: readonly TileFace[]): TemplateResult | typeof nothing {
     if (norths.length === 0) {
         return nothing;
     }
-    return html`<span class="round-end-result__melds round-end-result__norths"
-        >${norths.map((face) => Meld([{ face, kind: "upright" }]))}</span
+    return html`<span class="round-end-result__melds"
+        >${Meld(norths.map((face) => ({ face, kind: "upright" })))}</span
     >`;
 }
 

@@ -170,10 +170,10 @@ East and West feed each other from across.
   right end, the left seat's beside its plate, down from the plate's top. Owned by the plate they touch, they never
   stand by another seat's plate. A rack is a fixed place per viewport holding all four, so no North laid ever moves.
 - A rack gives way only where its row has no room. The own one rises over a squarish window's furiten mark. The right
-  one stands over the decisions' first row, so the buttons of a ron on that seat's North never hide it: where a column
-  of four would reach the right river there, it is two by two beside the plate, and under the plate where even that
-  meets the river (a tall window); only cramped phone windows, about 300px high or less, let the buttons cover its foot.
-  The top one is two by two where a small phone's right river reaches its row.
+  one ends at its plate's foot unless the buttons of a ron on that seat's North would hide more than that first North,
+  and then rises just enough. Where that column would meet the right river, it stands under the plate (a tall window),
+  else two by two beside the plate, over the buttons (a short phone); only cramped phone windows, about 300px high or
+  less, let the buttons cover more. The top one is two by two where a small phone's right river reaches its row.
 - One tile size serves the four racks: three quarters of the river tile, smaller only where the own rack has no room for
   it over a squarish window's furiten mark, never under the face floor, so in a cramped phone window it may touch the
   left river's farthest reserve. The smaller tile and their place by a plate tell them from a river and a meld. Outside
@@ -508,7 +508,7 @@ usable beside it.
 ### Results
 
 - **Round result.** Decision: the winning hand on top, the winning tile set apart and the melds further apart so they
-  never read as the closed hand, a sanma winner's set-aside Norths last, each apart; the indicators in the panel's
+  never read as the closed hand, a sanma winner's set-aside Norths last, side by side; the indicators in the panel's
   corner, the ura row under them for a riichi winner. Under the hand one scoring column read down, ending in the points,
   large, with a note where a seat's payment is not the hand's (pao, a head bump). Beside it the seats where they sit at
   the table. There is no headline: the winner's card is tagged Ron or Tsumo and the dealer-in's Dealt in. Cards and

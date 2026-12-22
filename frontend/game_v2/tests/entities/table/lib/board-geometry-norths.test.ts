@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { NO_INSETS, SEATED_SLOTS, overlaps, windowInput } from "#tests/fixtures/board-geometry";
 import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
-import { PAGE_GUTTER, TILE_ASPECT } from "@/entities/table/lib/board-constants";
+import { LYING_Y_SHARE, PAGE_GUTTER, TILE_ASPECT } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 import { norths } from "@/entities/table/lib/board-geometry-norths";
@@ -37,11 +37,7 @@ function ronRow({ areas, lengths }: BoardGeometry): BoardRect {
     return { ...band, top: band.bottom - lengths["call-h"]! };
 }
 
-function otherPlaces(
-    board: BoardGeometry,
-    ron: BoardRect,
-    seat: SeatPosition,
-): readonly [string, BoardRect][] {
+function otherPlaces(board: BoardGeometry, seat: SeatPosition): readonly [string, BoardRect][] {
     const others: Readonly<Record<string, BoardRect>> = {
         ...board.areas,
         ...riverReserves(board),
@@ -49,11 +45,15 @@ function otherPlaces(
         ...Object.fromEntries(
             SEAT_POSITIONS.map((plate) => [`plate-${plate}`, pillBox(board, plate)]),
         ),
-        ...(seat === "bottom" ? {} : { "ron-row": ron }),
     };
     return Object.entries(others).filter(
         ([name]) => name !== `norths-${seat}` && !FLOATING_OVER_THE_TABLE.has(name),
     );
+}
+
+function pastFirstNorth({ areas, lengths }: BoardGeometry): BoardRect {
+    const rack = areas["norths-right"]!;
+    return { ...rack, bottom: rack.bottom - LYING_Y_SHARE * lengths["norths-tile"]! };
 }
 
 function centre({ bottom, left, right, top }: BoardRect): readonly [number, number] {
@@ -102,17 +102,23 @@ describe("norths", () => {
         [1920, 1200, PAGE_GUTTER],
         [2560, 1440, PAGE_GUTTER],
     ])(
-        "keeps a %ix%i window's four racks by their own plates, clear of full rivers, a ron's buttons and the waits",
+        "keeps a %ix%i window's four racks by their own plates, clear of full rivers and the waits, a ron's buttons over the right one's first North at most",
         (width, height, gutter) => {
             const board = boardWithRacks(width, height, gutter);
             const offered = boardWithRacks(width, height, gutter, RON_AND_PASS);
 
             const met = SEAT_POSITIONS.flatMap((seat) => {
                 const rack = drawnRack(board, seat);
-                return otherPlaces(board, ronRow(offered), seat)
+                return otherPlaces(board, seat)
                     .filter(([, place]) => overlaps(rack, place))
                     .map(([name]) => `norths-${seat} x ${name}`);
             });
+            const ron = ronRow(offered);
+            const underButtons = [
+                overlaps(drawnRack(board, "left"), ron),
+                overlaps(drawnRack(board, "top"), ron),
+                overlaps(pastFirstNorth(board), ron),
+            ];
             const waitsOnRacks = SEAT_POSITIONS.flatMap((waits) =>
                 SEAT_POSITIONS.filter((seat) =>
                     overlaps(oneWait(board, waits), drawnRack(board, seat)),
@@ -123,6 +129,7 @@ describe("norths", () => {
             );
 
             expect(met).toEqual([]);
+            expect(underButtons).toEqual([false, false, false]);
             expect(waitsOnRacks).toEqual([]);
             expect(owners).toEqual(SEAT_POSITIONS);
             expect(SEAT_POSITIONS.map((seat) => offered.areas[`norths-${seat}`])).toEqual(
