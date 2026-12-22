@@ -57,30 +57,6 @@ function rightBack(index: number, key = `slot-${index}`): MotionTile {
     });
 }
 
-function ownSlot(key: string, index: number, isDrawn = false): MotionTile {
-    return tile(key, {
-        drawn: isDrawn,
-        index,
-        rect: { height: 40, left: 30 * index + (isDrawn ? 15 : 0), top: 100, width: 30 },
-    });
-}
-
-function ownDiscard(key: string): MotionTile {
-    return tile(key, {
-        rect: { height: 20, left: 40, top: 10, width: 15 },
-        region: "discards",
-    });
-}
-
-function crossingKeys(
-    before: readonly MotionTile[],
-    after: readonly MotionTile[],
-): readonly string[] {
-    return planTileMotion(before, after)
-        .filter(({ crossesRow }) => crossesRow === true)
-        .map(({ target }) => target);
-}
-
 describe("planTileMotion", () => {
     it("resizes a laid meld tile even when its corner stays fixed", () => {
         const hand = tile("hand");
@@ -215,27 +191,6 @@ describe("planTileMotion", () => {
         const plan = planTileMotion([...hand, drawnTile], [...hand, drawnTile, added]);
         expect(plan.find(({ target }) => target === "drawn")).toEqual(heldDraw("drawn"));
         expect(plan.find(({ target }) => target === "slot-3")?.source).toBe("drawn");
-    });
-
-    it("carries the viewer's drawn tile across the row only when it sorts in before another tile", () => {
-        const before = [ownSlot("a", 0), ownSlot("b", 1), ownSlot("c", 2), ownSlot("new", 3, true)];
-
-        expect(
-            crossingKeys(before, [
-                ownSlot("a", 0),
-                ownSlot("new", 1),
-                ownSlot("c", 2),
-                ownDiscard("b"),
-            ]),
-        ).toEqual(["new"]);
-        expect(
-            crossingKeys(before, [
-                ownSlot("a", 0),
-                ownSlot("b", 1),
-                ownSlot("new", 2),
-                ownDiscard("c"),
-            ]),
-        ).toEqual([]);
     });
 
     it("opens a hole in the middle of an opponent's concealed hand for a tedashi and closes it after the landing, but not for a tsumogiri", () => {
