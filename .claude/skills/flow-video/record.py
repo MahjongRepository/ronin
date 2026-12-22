@@ -18,7 +18,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,6 +32,7 @@ STACK_PREFIXES = ("LOBBY_", "GAME_", "AUTH_")
 UNSET_VARIABLES = ("LOG_FORMAT", "APP_VERSION", "GIT_COMMIT")
 STARTUP_DEADLINE_S = 90
 STOP_DEADLINE_S = 15
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 PICK_DEADLINE_S = 30
 NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SIZE_PATTERN = re.compile(r"^(\d+)x(\d+)$")
@@ -153,7 +154,7 @@ def build(root: Path, run_dir: Path, *, skip_frontend: bool) -> Path:
     return binaries
 
 
-def stack_environment(root: Path, data: Path) -> dict[str, str]:
+def stack_environment(root: Path, data: Path, internal_secret: str) -> dict[str, str]:
     env = {
         name: value
         for name, value in os.environ.items()
@@ -163,7 +164,7 @@ def stack_environment(root: Path, data: Path) -> dict[str, str]:
     return {
         **env,
         "LOG_LEVEL": "INFO",
-        "AUTH_INTERNAL_API_SECRET": secrets.token_urlsafe(32),
+        "AUTH_INTERNAL_API_SECRET": internal_secret,
         "AUTH_COOKIE_SECURE": "false",
         "AUTH_DATABASE_PATH": str(data / "storage.db"),
         "LOBBY_ALLOWED_HOSTS": "localhost,127.0.0.1",
@@ -183,8 +184,48 @@ def stack_environment(root: Path, data: Path) -> dict[str, str]:
     }
 
 
-def start_child(name: str, command: list[str], *, cwd: Path, env: dict[str, str], log: Path) -> Child:
-    with log.open("wb") as out:
+@contextlib.contextmanager
+def signals_deferred() -> Iterator[None]:
+    received: list[int] = []
+    handlers = {number: signal.getsignal(number) for number in STOP_SIGNALS}
+    for number, handler in handlers.items():
+        if handler != signal.SIG_IGN:
+            signal.signal(number, lambda got, _: received.append(got))
+    try:
+        yield
+    finally:
+        for number, handler in handlers.items():
+            signal.signal(number, handler)
+
+    if received:
+        signal.raise_signal(received[0])
+
+
+@contextlib.contextmanager
+def signals_ignored() -> Iterator[None]:
+    handlers = {number: signal.signal(number, signal.SIG_IGN) for number in STOP_SIGNALS}
+    try:
+        yield
+    finally:
+        for number, handler in handlers.items():
+            signal.signal(number, handler)
+
+
+@contextlib.contextmanager
+def owned_children() -> Iterator[list[Child]]:
+    children: list[Child] = []
+    try:
+        yield children
+    finally:
+        with signals_ignored():
+            for child in reversed(children):
+                stop_child(child)
+
+
+def start_child(
+    owned: list[Child], name: str, command: list[str], *, cwd: Path, env: dict[str, str], log: Path
+) -> Child:
+    with log.open("wb") as out, signals_deferred():
         process = subprocess.Popen(
             command,
             cwd=cwd,
@@ -194,7 +235,9 @@ def start_child(name: str, command: list[str], *, cwd: Path, env: dict[str, str]
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-    return Child(name=name, process=process, log=log)
+        child = Child(name=name, process=process, log=log)
+        owned.append(child)
+    return child
 
 
 def fetch(url: str) -> tuple[int, str]:
@@ -263,45 +306,50 @@ def wait_ports_released() -> None:
 
 
 @contextlib.contextmanager
-def running_stack(root: Path, binaries: Path, data: Path) -> Iterator[list[Child]]:
+def ports_released_after() -> Iterator[None]:
+    try:
+        yield
+    finally:
+        with signals_ignored():
+            wait_ports_released()
+
+
+@contextlib.contextmanager
+def running_stack(
+    root: Path, binaries: Path, data: Path, *, internal_secret: str | None = None
+) -> Iterator[list[Child]]:
     require_free_ports()
     for directory in ("replays", "metrics", "logs/lobby", "logs/game"):
         (data / directory).mkdir(parents=True)
 
-    env = stack_environment(root, data)
-    children: list[Child] = []
-    try:
+    if internal_secret is None:
+        internal_secret = secrets.token_urlsafe(32)
+
+    env = stack_environment(root, data, internal_secret)
+    with ports_released_after(), owned_children() as children:
         lobby = start_child(
+            children,
             "lobby",
             [str(binaries / "lobby"), "-addr", f"127.0.0.1:{LOBBY_PORT}"],
             cwd=root,
             env=env,
             log=data / "lobby.out",
         )
-        children.append(lobby)
         wait_healthy(lobby, f"{BASE_URL}/health", [])
 
         game = start_child(
+            children,
             "game server",
             [str(binaries / "gameserver"), "-addr", f"127.0.0.1:{GAME_PORT}"],
             cwd=root,
             env=env,
             log=data / "game.out",
         )
-        children.append(game)
         wait_healthy(game, f"{GAME_URL}/health", [lobby])
 
         verify_production_pages()
         print(f"stack ready: {BASE_URL} (data and logs in {data})", flush=True)
         yield children
-    finally:
-        previous_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
-        try:
-            for child in reversed(children):
-                stop_child(child)
-            wait_ports_released()
-        finally:
-            signal.signal(signal.SIGINT, previous_handler)
 
 
 def check_alive(children: list[Child]) -> None:
@@ -481,13 +529,11 @@ def parse_name(value: str) -> str:
     return value
 
 
-def prepare_out_dir(out_dir: Path) -> Path:
-    out_dir = out_dir.resolve()
+def prepare_out_dir(out_dir: Path) -> None:
     if out_dir.exists() and (not out_dir.is_dir() or any(out_dir.iterdir())):
         raise StackError(f"{out_dir} must not exist or must be an empty directory")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    return out_dir
 
 
 def make_run_dir(root: Path) -> Path:
@@ -531,14 +577,20 @@ def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -
 
 def serve(args: argparse.Namespace, root: Path, run_dir: Path) -> bool:
     binaries = build(root, run_dir, skip_frontend=args.skip_build)
-    with running_stack(root, binaries, run_dir / "serve") as children:
-        print(f"serving {BASE_URL} until Ctrl+C", flush=True)
-        try:
-            while True:
-                check_alive(children)
-                time.sleep(1)
-        except KeyboardInterrupt:
-            print("stopping", flush=True)
+    internal_secret = secrets.token_urlsafe(32)
+    secret_file = run_dir / "internal-secret"
+    try:
+        secret_file.write_text(internal_secret)
+        with running_stack(root, binaries, run_dir / "serve", internal_secret=internal_secret) as children:
+            print(f"serving {BASE_URL} until Ctrl+C (internal API secret in {secret_file})", flush=True)
+            try:
+                while True:
+                    check_alive(children)
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                print("stopping", flush=True)
+    finally:
+        secret_file.unlink(missing_ok=True)
 
     return True
 
@@ -560,14 +612,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> int:
-    args = parse_args()
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+def run_command(command: Callable[[Path, Path], bool], *, out_dir: Path | None) -> int:
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, lambda got, _: sys.exit(128 + got))
 
     try:
         root = find_checkout()
         require_free_ports()
-        out_dir = prepare_out_dir(args.out_dir) if args.command == "record" else None
+        if out_dir is not None:
+            prepare_out_dir(out_dir)
     except StackError as err:
         print(err, file=sys.stderr)
         return 2
@@ -575,7 +629,7 @@ def main() -> int:
     run_dir = make_run_dir(root)
     ok = False
     try:
-        ok = record(args, root, run_dir, out_dir) if out_dir is not None else serve(args, root, run_dir)
+        ok = command(root, run_dir)
     except StackError as err:
         print(err, file=sys.stderr)
     except KeyboardInterrupt:
@@ -587,6 +641,15 @@ def main() -> int:
             print(f"run data and logs kept in {run_dir}", file=sys.stderr)
 
     return 0 if ok else 1
+
+
+def main() -> int:
+    args = parse_args()
+    if args.command == "serve":
+        return run_command(lambda root, run_dir: serve(args, root, run_dir), out_dir=None)
+
+    out_dir = args.out_dir.resolve()
+    return run_command(lambda root, run_dir: record(args, root, run_dir, out_dir), out_dir=out_dir)
 
 
 if __name__ == "__main__":

@@ -1,17 +1,18 @@
 ---
 name: flow-video
-description: Record a screen video of a ronin user flow (by default a new guest from opening the site to the game board) under a throttled network such as Slow 4G, on a temporary production-build stack, then cut it into frames to find flashes, layout jumps and slow steps, or to compare before/after. Use for "record a video", "screen recording", "how does it load on a slow network", "find flashes/jumps", or a before/after video of a UI change.
+description: Record a screen video of a ronin user flow (by default a new guest from opening the site to the game board) under a throttled network such as Slow 4G, on a temporary production-build stack, then cut it into frames to find flashes, layout jumps and slow steps, or to compare before/after; or film a live game of four bots from the watch page at 60 fps, with a timeline of its events, to judge motion on the board. Use for "record a video", "record a bot game", "how do calls, draws or riichi move", "screen recording", "how does it load on a slow network", "find flashes/jumps", or a before/after video of a UI change.
 ---
 
 # Recording a flow video
 
-Two scripts beside this file. Both work from the git checkout of the current directory, so a copy of this directory
+Three scripts beside this file. All work from the git checkout of the current directory, so a copy of this directory
 works in any checkout or worktree.
 
 | Script | Does |
 |---|---|
 | `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby (`:8720`) and game server (`:8722`), opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
-| `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser` |
+| `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser`; it prints where the internal API secret is, for the game server's own routes such as `POST /games` |
+| `record_bot_game.py OUT_DIR [--want call kan riichi win] [--max-rounds 12] [--name bot-game] [--size 1440x900] [--skip-build]` | the same stack unthrottled, one game of four bots at human pace, watched live: films the first round holding everything in `--want` (default `call riichi win`; a bare `--want` takes any), from just before its deal until the page has left its result, plus 5 s (so never the game's first, dealt before the page opens), into `OUT_DIR/<name>.mp4`, and writes `<name>-events.md`: the commit, the measured frame rate and every event at its second of the video |
 | `frames.sh VIDEO OUT_DIR [THRESHOLD]` | one PNG per visual change (ffmpeg scene detection), `index.txt` (frame → seconds) and a `sheet.png` contact sheet |
 
 ```bash
@@ -25,7 +26,8 @@ S=$(mktemp -d)
 
 **Prerequisites**: Linux, `uv`, Go and Node through `mise`, `make install-frontend`, ffmpeg with libx264, and the
 browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0 playwright install chromium`
-(`record.py` runs through `uv` itself, PEP 723).
+(the Python scripts run through `uv` themselves, PEP 723). `record_bot_game.py` also needs Xvfb and the bot built in
+`$BOT_ROOT` (default `~/work/mahjong-bot`). The bots also write logs under that repo's `var/logs`, which nothing here removes.
 
 ## The stack
 
@@ -69,6 +71,20 @@ browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0
 - **Failure paths**: block a resource with `page.route("**/lobby-assets/**/*.js", lambda r: r.abort())`; hold a loading
   state by pointing a socket at a dead path from `context.add_init_script`.
 
+## Filming a bot game
+
+`record.py` films at 25 fps, too coarse to judge how a tile moves; use `record_bot_game.py` for motion on the board.
+
+- **Check the first lines of `<name>-events.md` before judging anything**: the commit (a worktree may be behind `main`)
+  and the frame rate, which falls when the machine is busy.
+- **An event's second is when the server's message arrived**; the page plays it at its own pace after that, so a
+  drawn tile shows well after its `draw` row. Look for the motion from the row onwards.
+- **A silence between two rows is not a stall of the page**: a bot thinks for up to several seconds, and the server
+  itself holds some discards for up to 2.1 s (`backend/game/internal/session/hold.go`).
+- **Chromium renders in software here**: a repeated frame or a stop of up to about 0.1 s may be the machine, not the
+  page. Order, positions, overlaps and durations are safe to judge; smoothness needs a real GPU.
+- All four hands lie open and there is no sound: that is the watch page and the capture, not a bug.
+
 ## Before/after
 
 1. `git worktree add <base-dir> <base-commit>`; copy this skill directory into `<base-dir>/.claude/skills/` (the base
@@ -86,8 +102,8 @@ both versions, note the base commit, and run one stack at a time (the ports are 
   blank or already the first paint. Align video and script on a visible event (the login card appearing) before
   comparing, and align two videos the same way.
 - **The scene detector misses small changes** (a badge, a nav link, a 7 px shift). Around a suspicious moment, dump every
-  frame: `mkdir "$S/raw" && ffmpeg -ss 9.5 -to 13 -i run.mp4 "$S/raw/f%06d.png"` (25 fps, 40 ms apart). Raise
-  sensitivity with a lower `THRESHOLD` (default `0.003`).
+  frame: `mkdir "$S/raw" && ffmpeg -ss 9.5 -to 13 -i run.mp4 "$S/raw/f%06d.png"` (25 fps, 40 ms apart; a bot
+  game 60 fps). Raise sensitivity with a lower `THRESHOLD` (default `0.003`).
 - **Measure, don't eyeball, a jump**: the scene PNGs are scaled to 960 px wide, so measure on full-resolution frames
   pulled from the mp4. Crop the region with pillow (`uv run --no-project --with pillow python -I …`) and compare the
   bounding box of a colour, or the edge brightness, across the swap.
