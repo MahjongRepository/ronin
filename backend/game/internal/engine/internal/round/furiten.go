@@ -28,18 +28,28 @@ func (r *Round) waits(seat tile.Seat) tile.Kinds {
 	return held.waitsUntilHandMoves.Value
 }
 
-func (r *Round) isMidTurnBehindARonPrompt(seat tile.Seat) bool {
-	return r.prompt.OK && r.prompt.Value.source != play.SourceDiscard && r.prompt.Value.from == seat
-}
-
 func (r *Round) shownFuriten(seat tile.Seat) bool {
-	furiten := r.furiten[seat.Index()]
-	if r.hands[seat.Index()].count%3 == drawnHandRemainder {
-		return furiten.Shown || furiten.BlocksRon()
+	i := seat.Index()
+	furiten, river := r.furiten[i], r.rivers[i]
+	if furiten.BlocksRon() {
+		return true
 	}
 
-	river := r.rivers[seat.Index()]
-	return furiten.BlocksRon() || (len(river) > 0 && offer.IsDiscardFuriten(r.waits(seat), river))
+	if r.hands[i].count%3 != drawnHandRemainder {
+		return len(river) > 0 && offer.IsDiscardFuriten(r.waits(seat), river)
+	}
+
+	if !r.rinshan {
+		return furiten.Shown
+	}
+
+	return len(river) > 0 && offer.IsDiscardFuriten(r.waitsBeforeDraw(seat), river)
+}
+
+func (r *Round) waitsBeforeDraw(seat tile.Seat) tile.Kinds {
+	held := countsOf(r.hand(seat))
+	settled, _ := held.WithoutOne(r.drawn.Value.Kind())
+	return hand.Waits(settled, countsOf(r.meldedTiles(seat)))
 }
 
 func (r *Round) endsOnceItsPromptPasses() bool {
@@ -80,10 +90,6 @@ func (r *Round) ReportFuriten() []play.Emitted {
 
 	var events []play.Emitted
 	for seat := range r.table().Seats() {
-		if r.isMidTurnBehindARonPrompt(seat) {
-			continue
-		}
-
 		furiten := r.shownFuriten(seat)
 		if r.furiten[seat.Index()].Shown != furiten {
 			r.furiten[seat.Index()].Shown = furiten

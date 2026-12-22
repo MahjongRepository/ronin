@@ -427,13 +427,24 @@ func TestKokushiChankan_WhenTheClosedKanIsRobbed_ShouldAnnounceTheKanThenEndTheR
 	assertOwnership(t, g)
 }
 
-func TestChankanPrompt_WhenTheDeclarerWaitsOnItsOwnDiscard_ShouldAnnounceOnlyTheKan(t *testing.T) {
+func TestAddedKan_WhenItLeavesTheDeclarerWaitingOnItsOwnDiscard_ShouldTellItSoWhetherOrNotTheKanCanBeRobbed(t *testing.T) {
 	later := slices.Concat(kanAfterOneGoAround(t)[:3], copies(t, 1, "7z"))
-	w := threePinWall(t, chankanBystander(t, 2), otherPenchanOnThreePin(t), later)
-	w.Hands[2] = slices.Concat(copies(t, 1, "333p"), copies(t, 1, "123456789s"), []tile.TileID{seatTwoDiscardAfterPon(t)})
-	g, _ := discardDrawn(t, threePinPonnedBySeatTwo(t, w, play.DiscardAction), 3)
+	for _, tc := range []struct {
+		name      string
+		seatThree []tile.TileID
+		robbable  bool
+	}{
+		{name: "robbable", seatThree: otherPenchanOnThreePin(t), robbable: true},
+		{name: "not robbable", seatThree: chankanBystander(t, 3)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := threePinWall(t, chankanBystander(t, 2), tc.seatThree, later)
+			w.Hands[2] = slices.Concat(copies(t, 1, "333p"), copies(t, 1, "123456789s"), []tile.TileID{seatTwoDiscardAfterPon(t)})
+			g, _ := discardDrawn(t, threePinPonnedBySeatTwo(t, w, play.DiscardAction), 3)
 
-	g, declared := addedThreePinKan(t, g)
-	assertEqual(t, "kinds", testkit.EventKinds(declared), []string{"called"})
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 3)))
+			g, declared := addedThreePinKan(t, g)
+			assertEqual(t, "robbable", slices.Contains(awaitedSeats(g), seat(t, 3)), tc.robbable)
+			assertEqual(t, "furiten", testkit.FuritenChanges(declared), []play.FuritenChanged{{Seat: seat(t, 2), Furiten: true}})
+		})
+	}
 }
