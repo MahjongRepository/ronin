@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
+import { FOUR_PLAYER, type GameMode, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
 import { describeRoomError } from "@/room/errors";
@@ -17,9 +18,9 @@ import { type LastTable, lastTableStore } from "@/room/last-table";
 import { canAct, createRoomState, hasEnded, isConnectionLost } from "@/room/state";
 import { MAX_RECONNECT_ATTEMPTS, RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 
-function buildRoom() {
+function buildRoom(mode: GameMode = FOUR_PLAYER) {
     vi.stubGlobal("WebSocket", FakeWebSocket);
-    const state = createRoomState(true);
+    const state = createRoomState(true, null, null, mode);
     const timers = createRoomTimers();
     const session = buildSession({
         hasEnded: () => hasEnded(state),
@@ -232,8 +233,9 @@ describe("the last table", () => {
         players: object[],
         finalTable: object,
         answerBeforeStart: Record<string, unknown> | null = null,
+        mode: GameMode = FOUR_PLAYER,
     ): void {
-        const { handlers, session, state, timers } = buildRoom();
+        const { handlers, session, state, timers } = buildRoom(mode);
         state.connectionStatus = "connected";
         vi.spyOn(session, "send").mockReturnValue(true);
         const room = { can_start: true, players };
@@ -287,6 +289,15 @@ describe("the last table", () => {
             table: hintsOff,
             tsumogiri: 1,
         });
+
+        startTable([host, hardBot, tsumogiriBot], hintsOff, null, SANMA);
+
+        expect(lastTableStore.load()).toEqual({
+            bots: { hard: 1 },
+            mode: "sanma",
+            table: hintsOff,
+            tsumogiri: 1,
+        });
     });
 
     test("is kept when a table with a guest or one a home page tile starts is started, or a start is refused", () => {
@@ -301,6 +312,7 @@ describe("the last table", () => {
         expect(lastTableStore.load()).toEqual(previous);
 
         startTable([host, hardBot, hardBot, hardBot], hintsOn);
+        startTable([host, hardBot, hardBot], hintsOn, null, SANMA);
         expect(lastTableStore.load()).toEqual(previous);
 
         startTable([host, hardBot, hardBot, tsumogiriBot], hintsOff, {

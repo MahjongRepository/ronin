@@ -79,6 +79,7 @@ const PAGE_ERROR = {
 } as const;
 
 interface RoomState {
+    readonly mode: GameMode | null;
     players: PlayerInfo[];
     chatMessages: ChatEntry[];
     chatUnread: boolean;
@@ -113,6 +114,7 @@ function createRoomState(
     wide: boolean,
     preview: RoomPreview | null = null,
     table: TableSettings | null = null,
+    mode: GameMode | null = null,
 ): RoomState {
     return {
         botsAvailable: { hard: 0, medium: 0 },
@@ -126,6 +128,7 @@ function createRoomState(
         isOwner: false,
         joinRetries: 0,
         kickCandidate: null,
+        mode,
         pageError: null,
         players: [],
         preview,
@@ -147,8 +150,8 @@ function createRoomState(
 }
 
 function resetSeat(state: RoomState): void {
-    const { tab, table, wide } = state;
-    Object.assign(state, createRoomState(wide), { tab, table });
+    const { mode, tab, table, wide } = state;
+    Object.assign(state, createRoomState(wide, null, table, mode), { tab });
 }
 
 function hasEnded(state: RoomState): boolean {

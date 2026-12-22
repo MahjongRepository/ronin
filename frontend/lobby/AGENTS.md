@@ -165,19 +165,23 @@ user sees lobby, loader, board.
 * A bot choice is disabled while its mode and level have fewer idle bots than the mode's other seats, a count the lobby
   feed's games message carries per mode, under the descriptor's `botCountsKey`.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
-  `game_starting` confirms its own start of a table with three bots (so never a sanma one), with the bots and the settings the room holds at that
-  moment. A table a bot choice already starts, three bots of one level
-  with the standard settings, leaves the slot as it was. "Play again" sends it whole; the card says nothing of idle
+  `game_starting` confirms its own start of a table whose other seats are all bots, in either mode, with the mode, the
+  bots and the settings the room holds at that moment. A table a bot choice already starts, bots of one level with
+  the standard settings, leaves the slot as it was. A stored table without a mode is a four-player one. "Play again" sends it whole; the card says nothing of idle
   bots, and the server refuses the start while the mix lacks any. Its cross empties the slot, so the card follows the
   slot across tabs and returns: it never clears a table it does not show.
 
 ## Conventions
 
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,
-  stored type, the value a room request sends); a view never asks which mode it is. Only a mode with a
-  `badgeKey` is marked (`mode-badge.ts`), so four-player tables and games carry no badge. Every page that splits its
-  content by mode draws the one segmented control of `mode-switch.ts`: stats show one mode at a time, the games
-  history adds All first. A player's name links to their stats in the mode of the row or card it sits on.
+  stored type, the value a room request sends); a view never asks which mode it is. Player
+  count and game length are separate facts and never stand in for each other: a table or game shows its length (南,
+  Hanchan) the same way in both modes and carries no mode badge, since its seats already show the count. Where no
+  seats are in sight (the home sections, the last table, an invite's text) the count is written as in the switch.
+* Every page that splits its content by mode draws the one segmented control of `mode-switch.ts`: stats show one mode
+  at a time, the games history adds All first. A press adds a history entry, so Back undoes it, and the page's tabs
+  keep the mode. The games history never combines the tournament filter with a mode without tournaments: the newer
+  choice drops the older. A player's name links to their stats in the mode of the row or card it sits on.
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
   or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the
   `SocketSession` and the page's timers beside it), `ui.ts` (templates), `index.ts` (wiring). A page without a

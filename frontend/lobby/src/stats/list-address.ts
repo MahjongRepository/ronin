@@ -1,11 +1,24 @@
-import { PLAYERS_LIST_PATH } from "@/stats/state";
+import { type GameMode } from "@/game-modes";
+import {
+    type PlayersListParams,
+    defaultPlayersList,
+    playersListAddress,
+    playersListInMode,
+} from "@/stats/state";
 
-let lastPlayersList = PLAYERS_LIST_PATH;
+let lastPlayersList = defaultPlayersList();
 
-export function rememberPlayersList(address: string): void {
-    lastPlayersList = address;
+export function rememberPlayersList({
+    mode,
+    playersPage,
+    playersSort,
+    showBots,
+}: PlayersListParams): void {
+    lastPlayersList = { mode, playersPage, playersSort, showBots };
 }
 
-export function playersListHref(): string {
-    return lastPlayersList;
+export function playersListHref(mode: GameMode | null): string {
+    return playersListAddress(
+        mode === null ? lastPlayersList : playersListInMode(lastPlayersList, mode),
+    );
 }

@@ -11,8 +11,8 @@ import {
     nextPlayersSort,
     parsePlayers,
     playersListAddress,
+    playersListInMode,
     playersListPage,
-    playersSortInMode,
 } from "@/stats/state";
 import { type PlayersListActions, renderPlayersList } from "@/stats/ui";
 
@@ -41,7 +41,7 @@ function settleLoadedPage(state: PlayersListState): void {
 function showAddress(state: PlayersListState): void {
     const address = playersListAddress(state);
     window.history.replaceState(window.history.state, "", address);
-    rememberPlayersList(address);
+    rememberPlayersList(state);
 }
 
 function listActions(state: PlayersListState, render: () => void): PlayersListActions {
@@ -52,10 +52,12 @@ function listActions(state: PlayersListState, render: () => void): PlayersListAc
     }
     return {
         selectMode: (mode: GameMode) => {
+            if (mode === state.mode) {
+                return;
+            }
+            window.history.pushState(null, "");
             changeList(() => {
-                state.mode = mode;
-                state.playersSort = playersSortInMode(state.playersSort, mode);
-                state.playersPage = 0;
+                Object.assign(state, playersListInMode(state, mode));
             });
         },
         sortPlayers: (column: PlayerColumn) => {

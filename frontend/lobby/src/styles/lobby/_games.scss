@@ -9,19 +9,6 @@
     margin-bottom: 1.25rem;
 }
 
-.games-tabs .games-tab {
-    padding-block: 0.625rem;
-    font-size: 0.95rem;
-
-    &:hover {
-        color: var(--ronin-text-secondary);
-    }
-
-    &[aria-current="page"] {
-        color: var(--ronin-text);
-    }
-}
-
 .games-tools {
     display: flex;
     flex-wrap: wrap;
@@ -45,8 +32,9 @@
     padding: 0;
     border: none;
     background: transparent;
-    color: inherit;
+    color: var(--ronin-text-muted);
     font: inherit;
+    font-size: 0.85rem;
 
     &:hover {
         color: var(--ronin-text-secondary);

@@ -6,6 +6,8 @@ import { playerStatsRenderer } from "@/stats/player";
 import {
     type PlayerStatsCard,
     createPlayerStatsState,
+    gameModeParam,
+    openingMode,
     parsePlayerStatsCard,
     playerStatsPath,
 } from "@/stats/state";
@@ -27,7 +29,7 @@ function ownCard(viewer: string, result: ApiResult): PlayerStatsCard | null {
 }
 
 /** The viewer's own stats, loaded together with the session and shown at their canonical address without a remount. */
-export function mountStatsView(host: HTMLElement): MountedView {
+export function mountStatsView(host: HTMLElement, url: URL): MountedView {
     const landing: StatsLandingState = { guest: false, loadFailed: false };
     let renderOwn: (() => void) | null = null;
     let disposed = false;
@@ -50,8 +52,13 @@ export function mountStatsView(host: HTMLElement): MountedView {
         const card = ownCard(user.username, result);
         landing.loadFailed = card === null;
         if (card !== null) {
-            window.history.replaceState(window.history.state, "", playerStatsPath(card.username));
-            const state = { ...createPlayerStatsState(), card, viewer: card.username };
+            const chosen = gameModeParam(url.searchParams);
+            const address =
+                chosen === null
+                    ? playerStatsPath(card.username)
+                    : playerStatsPath(card.username, chosen, openingMode(card));
+            window.history.replaceState(window.history.state, "", address);
+            const state = { ...createPlayerStatsState(chosen), card, viewer: card.username };
             renderOwn = playerStatsRenderer(host, state, card.username);
         }
         render();

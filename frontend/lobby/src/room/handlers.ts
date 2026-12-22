@@ -188,7 +188,7 @@ function sendStartGame(state: RoomState, render: RenderRoom, session: SocketSess
 }
 
 function rememberTable(state: RoomState): void {
-    if (!state.startPending || state.table === null) {
+    if (!state.startPending || state.table === null || state.mode === null) {
         return;
     }
     const bots = Object.fromEntries(
@@ -196,7 +196,12 @@ function rememberTable(state: RoomState): void {
             ([, count]) => count !== 0,
         ),
     );
-    const last = { bots, table: state.table, tsumogiri: countPicks(state, TSUMOGIRI) };
+    const last = {
+        bots,
+        mode: state.mode.roomMode,
+        table: state.table,
+        tsumogiri: countPicks(state, TSUMOGIRI),
+    };
     if (fillOtherSeats(last) && !isStartedByBotTile(last)) {
         lastTableStore.save(last);
     }

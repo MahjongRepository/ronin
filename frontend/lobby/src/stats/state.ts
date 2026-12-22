@@ -204,7 +204,7 @@ function playersPageParam(params: URLSearchParams): number {
     return Number.isInteger(page) && page > 1 ? page - 1 : 0;
 }
 
-type PlayersListParams = Pick<
+export type PlayersListParams = Pick<
     PlayersListState,
     "mode" | "playersPage" | "playersSort" | "showBots"
 >;
@@ -232,6 +232,19 @@ export function createPlayersListState(url: URL): PlayersListState {
         ...playersListParams(url.searchParams),
         username: null,
     };
+}
+
+export function playersListInMode<List extends PlayersListParams>(
+    list: List,
+    mode: GameMode,
+): List {
+    return mode === list.mode
+        ? list
+        : { ...list, mode, playersPage: 0, playersSort: playersSortInMode(list.playersSort, mode) };
+}
+
+export function defaultPlayersList(): PlayersListParams {
+    return playersListParams(new URLSearchParams());
 }
 
 export const PLAYERS_LIST_PATH = "/stats/players";
@@ -279,6 +292,10 @@ export function playerStatsPath(
         `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
         modeParams(mode, bareAddressMode),
     );
+}
+
+export function ownStatsHref(mode: GameMode | null): string {
+    return addressWithQuery("/stats", modeParams(mode ?? FOUR_PLAYER));
 }
 
 const GUEST_NAME = /^Nanashi-\d+$/u;

@@ -4,7 +4,7 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
-import { BOT_LEVELS, type BotLevel, FOUR_PLAYER, GAME_MODES, type GameMode } from "@/game-modes";
+import { BOT_LEVELS, type BotLevel, GAME_MODES, type GameMode } from "@/game-modes";
 import { hintControl } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
 import {
@@ -18,9 +18,8 @@ import {
     seatedTable,
     shownRooms,
 } from "@/lobby/state";
-import { modeBadgeTemplate } from "@/mode-badge";
 import { handOverJoinedMode } from "@/room/joined-mode";
-import { type LastTable } from "@/room/last-table";
+import { type LastTable, lastTableMode } from "@/room/last-table";
 import { type SeatPick, TSUMOGIRI } from "@/room/state";
 import { tableLabelParts, tableSummaryParts } from "@/room/table-settings";
 import { liveWarningText } from "@/room/table-settings-ui";
@@ -197,15 +196,16 @@ function lastTableTemplate(
     view: ActionsView,
     actions: LobbyActions,
 ): TemplateResult {
+    const mode = lastTableMode(last);
     const warning = liveWarningText(last.table);
     return html`<section class="last-table" aria-labelledby="last-table-title">
-        <h2 id="last-table-title" class="last-table-title">${t("lobby.last_table.title")} · ${t(FOUR_PLAYER.playersKey)}</h2>
+        <h2 id="last-table-title" class="last-table-title">${t("lobby.last_table.title")} · ${t(mode.playersKey)}</h2>
         <p id="last-table-about" class="last-table-about">
             <span class="last-table-mix"
                 >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
             >
             ${roomLabelTemplate([
-                ...tableSummaryParts(last.table, FOUR_PLAYER),
+                ...tableSummaryParts(last.table, mode),
                 ...(warning === null
                     ? []
                     : [html`<span class="room-live-warning">${warning}</span>`]),
@@ -329,7 +329,7 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
     return html`<li class="lobby-room-row${isMine ? " lobby-room-row--mine" : ""}">
         <span class="lobby-room-lead">
             <span class="lobby-room-title">
-                <span class="lobby-table-name">${room.name}</span>${modeBadgeTemplate(room.mode)}
+                <span class="lobby-table-name">${room.name}</span>
             </span>
             ${roomLabelTemplate(tableLabelParts(room.table))}
         </span>

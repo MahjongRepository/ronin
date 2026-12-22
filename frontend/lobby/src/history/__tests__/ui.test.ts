@@ -121,7 +121,7 @@ describe("mountHistoryView", () => {
             ]),
         ).toEqual([
             ["Hanchan", true],
-            ["Sanma", false],
+            ["Hanchan", false],
         ]);
     });
 
@@ -133,7 +133,7 @@ describe("mountHistoryView", () => {
         const navigate = vi.fn();
 
         const host = mountHistory(
-            "https://ronin.test/games?type=sanma_hanchan&tournament=1&player=bob&exact=1",
+            "https://ronin.test/games?type=hanchan&tournament=1&player=bob&exact=1",
             navigate,
         );
         const { anyMode, input, tournamentSwitch } = filterControls(host);
@@ -143,9 +143,31 @@ describe("mountHistoryView", () => {
         tournamentSwitch.click();
 
         expect(navigate.mock.calls).toEqual([
-            ["/games?type=sanma_hanchan&tournament=1&player=Alice"],
+            ["/games?type=hanchan&tournament=1&player=Alice"],
             ["/games?tournament=1&player=bob&exact=1"],
-            ["/games?type=sanma_hanchan&player=bob&exact=1"],
+            ["/games?type=hanchan&player=bob&exact=1"],
+        ]);
+    });
+
+    it("never asks for tournament games of a mode without tournaments, the newest choice winning", () => {
+        const fetchMock = vi.fn((_path: string) => new Promise<Response>(() => {}));
+        vi.stubGlobal("fetch", fetchMock);
+        const navigate = vi.fn();
+
+        const inTournaments = mountHistory("https://ronin.test/games?tournament=1", navigate);
+        [...inTournaments.querySelectorAll<HTMLButtonElement>(".mode-switch button")]
+            .at(-1)
+            ?.click();
+        const inSanma = mountHistory(
+            "https://ronin.test/games?type=sanma_hanchan&tournament=1",
+            navigate,
+        );
+        filterControls(inSanma).tournamentSwitch.click();
+
+        expect(fetchMock.mock.lastCall?.[0]).toBe("/api/lobby/history?type=sanma_hanchan");
+        expect(navigate.mock.calls).toEqual([
+            ["/games?type=sanma_hanchan"],
+            ["/games?tournament=1"],
         ]);
     });
 

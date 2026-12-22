@@ -1,7 +1,6 @@
 import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
-import { FOUR_PLAYER } from "@/game-modes";
 import { formatList, t } from "@/i18n";
 import { withFocus } from "@/room/focus";
 import {
@@ -53,7 +52,6 @@ function mountDrawn(
             actions,
             chatMaxLength: 1000,
             container,
-            mode: FOUR_PLAYER,
             mountKey,
             roomName: ROOM_NAME,
             roomUrl: ROOM_URL,

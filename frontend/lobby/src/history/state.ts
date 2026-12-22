@@ -1,5 +1,5 @@
 import { isRecord } from "@/api";
-import { GAME_MODES, type GameMode } from "@/game-modes";
+import { GAME_MODES, type GameMode, gameModeOfType } from "@/game-modes";
 import { type CopyOutcome } from "@/games-history";
 
 /** The history API sends a standing's uma/oka-adjusted final score in whole tenths of a point: 523 for +52.3. */
@@ -84,15 +84,40 @@ function isHistoryGameType(value: string | null): value is HistoryGameType {
     return GAME_MODES.some((mode) => mode.gameType === value);
 }
 
+function hasTournaments(gameType: HistoryGameType | null): boolean {
+    return gameModeOfType(gameType)?.hasTournaments ?? true;
+}
+
+export function withGameType(
+    filters: HistoryFilters,
+    gameType: HistoryGameType | null,
+): HistoryFilters {
+    return {
+        ...filters,
+        gameType,
+        tournamentOnly: filters.tournamentOnly && hasTournaments(gameType),
+    };
+}
+
+export function withTournamentsToggled(filters: HistoryFilters): HistoryFilters {
+    return {
+        ...filters,
+        gameType:
+            filters.tournamentOnly || hasTournaments(filters.gameType) ? filters.gameType : null,
+        tournamentOnly: !filters.tournamentOnly,
+    };
+}
+
 /** The filters a history address asks for; a value it cannot read filters nothing, and the scope is the viewer's own games unless it says all. */
 export function historyFilters(url: URL): HistoryFilters {
-    const gameType = url.searchParams.get("type");
+    const type = url.searchParams.get("type");
+    const gameType = isHistoryGameType(type) ? type : null;
     return {
-        gameType: isHistoryGameType(gameType) ? gameType : null,
+        gameType,
         player: url.searchParams.get("player")?.trim() ?? "",
         playerExact: url.searchParams.get("exact") === "1",
         scope: url.searchParams.get("scope") === "all" ? "all" : "mine",
-        tournamentOnly: url.searchParams.get("tournament") === "1",
+        tournamentOnly: url.searchParams.get("tournament") === "1" && hasTournaments(gameType),
     };
 }
 

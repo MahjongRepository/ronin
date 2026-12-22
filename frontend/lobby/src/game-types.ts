@@ -2,8 +2,8 @@ import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 
 const GAME_TYPE_NAMES: ReadonlyMap<string, MessageKey> = new Map([
-    [FOUR_PLAYER.gameType, FOUR_PLAYER.labelKey],
-    [SANMA.gameType, SANMA.labelKey],
+    [FOUR_PLAYER.gameType, FOUR_PLAYER.lengthKey],
+    [SANMA.gameType, SANMA.lengthKey],
     ["tonpusen", "game_type.tonpusen"],
 ]);
 

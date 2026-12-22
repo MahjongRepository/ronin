@@ -4,7 +4,6 @@ import { keyed } from "lit-html/directives/keyed.js";
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { BOT_LEVELS, type BotLevel, FOUR_PLAYER, type GameMode } from "@/game-modes";
 import { type MessageKey, formatList, t } from "@/i18n";
-import { modeBadgeTemplate } from "@/mode-badge";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { describeRoomError } from "@/room/errors";
 import { type RoomActions } from "@/room/focus";
@@ -78,15 +77,14 @@ interface RoomPage {
     actions: RoomActions;
     chatMaxLength: number;
     container: HTMLElement;
-    mode: GameMode | null;
     mountKey: symbol;
     roomName: string | null;
     roomUrl: string | null;
     state: RoomState;
 }
 
-function pageMode({ mode }: RoomPage): GameMode {
-    return mode ?? FOUR_PLAYER;
+function pageMode({ state }: RoomPage): GameMode {
+    return state.mode ?? FOUR_PLAYER;
 }
 
 interface RecoveryLink {
@@ -633,12 +631,17 @@ function shareIconTemplate(outcome: ShareOutcome | null): TemplateResult {
 }
 
 function shareButtonTemplate(page: RoomPage): TemplateResult {
-    const { actions, mode, roomName, roomUrl, state } = page;
+    const { actions, roomName, roomUrl, state } = page;
+    const { mode } = state;
     const outcome = state.shareOutcome === null ? null : t(SHARE_OUTCOME_LABEL[state.shareOutcome]);
     const text =
         mode === null || roomUrl === null || roomName === null
             ? null
-            : t("room.share.text", { name: roomName, rules: t(mode.labelKey), url: roomUrl });
+            : t("room.share.text", {
+                  name: roomName,
+                  rules: `${t(mode.playersKey)} · ${t(mode.lengthKey)}`,
+                  url: roomUrl,
+              });
     return html`
         <button class="outline secondary lobby-small-btn room-share-btn"
                 aria-label=${t("room.share.invite")}
@@ -654,7 +657,7 @@ function shareButtonTemplate(page: RoomPage): TemplateResult {
 }
 
 function headerTemplate(page: RoomPage): TemplateResult {
-    const { actions, mode, roomName, state } = page;
+    const { actions, roomName, state } = page;
     return html`
         <header class="room-header">
             <div class="room-title">
@@ -663,7 +666,6 @@ function headerTemplate(page: RoomPage): TemplateResult {
                         ? html`<h2 class="room-name-unknown">\u00a0</h2>`
                         : html`<h2>${roomName}</h2>`
                 }
-                ${modeBadgeTemplate(mode)}
                 ${state.pageError ? nothing : shareButtonTemplate(page)}
             </div>
             ${

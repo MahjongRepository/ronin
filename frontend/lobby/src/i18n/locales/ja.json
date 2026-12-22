@@ -91,7 +91,6 @@
     "game_mode.label": "対局人数",
     "game_mode.three_players": "三人麻雀",
     "game_type.hanchan": "半荘戦",
-    "game_type.sanma_hanchan": "三麻",
     "game_type.tonpusen": "東風戦",
     "hint.label": "説明",
     "history.clear_filters": "絞り込みを解除",
@@ -116,10 +115,10 @@
         "other": "{count}局"
     },
     "history.shown_of_total": {
-        "other": "{count}局中{shown}局"
+        "other": "{count}対局中{shown}対局"
     },
     "history.total_count": {
-        "other": "{count}局"
+        "other": "{count}対局"
     },
     "history.tournament": "大会",
     "history.tournament_title": "大会: {name}",
@@ -422,7 +421,8 @@
     "stats.players.column.username": "プレイヤー",
     "stats.players.column.win_rate": "和了率",
     "stats.players.empty": "表示できるプレイヤーはまだいません。",
-    "stats.players.footnote": "終了した半荘戦のみの集計です。",
+    "stats.players.footnote": "終了した四人麻雀（半荘戦）のみの集計です。",
+    "stats.players.footnote_sanma": "終了した三人麻雀（半荘戦）のみの集計です。",
     "stats.players.next": "次へ",
     "stats.players.pages": "プレイヤーのページ",
     "stats.players.previous": "前へ",

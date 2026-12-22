@@ -1,7 +1,7 @@
 import { localStore } from "@ronin/shared/local-store";
 
 import { isCount, isRecord } from "@/api";
-import { BOT_LEVELS, FOUR_PLAYER } from "@/game-modes";
+import { BOT_LEVELS, FOUR_PLAYER, type GameMode, gameModeOfRoom } from "@/game-modes";
 import { type BotPicks } from "@/room/state";
 import {
     STANDARD_TABLE,
@@ -11,10 +11,17 @@ import {
 } from "@/room/table-settings";
 
 interface LastTable extends BotPicks {
+    readonly mode?: GameMode["roomMode"];
     readonly table: TableSettings;
 }
 
-const OTHER_SEATS = FOUR_PLAYER.seatCount - 1;
+function lastTableMode({ mode }: Pick<LastTable, "mode">): GameMode {
+    return gameModeOfRoom(mode) ?? FOUR_PLAYER;
+}
+
+function otherSeats(last: Pick<LastTable, "mode">): number {
+    return lastTableMode(last).seatCount - 1;
+}
 
 function readBots(data: unknown): BotPicks["bots"] | null {
     if (!isRecord(data)) {
@@ -31,14 +38,15 @@ function readBots(data: unknown): BotPicks["bots"] | null {
     return bots;
 }
 
-function fillOtherSeats({ bots, tsumogiri }: BotPicks): boolean {
-    return Object.values(bots).reduce((sum, count) => sum + count, tsumogiri) === OTHER_SEATS;
+function fillOtherSeats(last: LastTable): boolean {
+    const picked = Object.values(last.bots).reduce((sum, count) => sum + count, last.tsumogiri);
+    return picked === otherSeats(last);
 }
 
-function isStartedByBotTile({ bots, table }: LastTable): boolean {
+function isStartedByBotTile(last: LastTable): boolean {
     return (
-        isSameTable(table, STANDARD_TABLE) &&
-        BOT_LEVELS.some((level) => bots[level] === OTHER_SEATS)
+        isSameTable(last.table, STANDARD_TABLE) &&
+        BOT_LEVELS.some((level) => last.bots[level] === otherSeats(last))
     );
 }
 
@@ -48,14 +56,15 @@ function readLastTable(data: unknown): LastTable | null {
     }
     const table = readTableSettings(data.table);
     const bots = readBots(data.bots);
-    if (table === null || bots === null) {
+    const mode = gameModeOfRoom(data.mode);
+    if (table === null || bots === null || mode === null) {
         return null;
     }
-    const last = { bots, table, tsumogiri: data.tsumogiri };
+    const last = { bots, mode: mode.roomMode, table, tsumogiri: data.tsumogiri };
     return fillOtherSeats(last) ? last : null;
 }
 
 const lastTableStore = localStore<LastTable | null>("ronin.v2.last-table", readLastTable, null);
 
-export { fillOtherSeats, isStartedByBotTile, lastTableStore };
+export { fillOtherSeats, isStartedByBotTile, lastTableMode, lastTableStore };
 export type { LastTable };

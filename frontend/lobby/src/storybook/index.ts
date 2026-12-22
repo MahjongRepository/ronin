@@ -1,7 +1,9 @@
 import { type MountedView } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 
+import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
+import { modeFilterTemplate, modeSwitchTemplate } from "@/mode-switch";
 
 const STORYBOOK_TITLE = "Lobby storybook";
 
@@ -126,7 +128,7 @@ function storybookTemplate(): TemplateResult {
                 </div>
             </div>
             <div class="last-table">
-                <h3 class="last-table-title">Last table</h3>
+                <h3 class="last-table-title">Last table · 4 players</h3>
                 <p class="last-table-about">
                     <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
                     <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">Hanchan</span><span class="lobby-label-part">600+0s</span><span class="lobby-label-part">Hints off</span><span class="lobby-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span></span>
@@ -135,6 +137,18 @@ function storybookTemplate(): TemplateResult {
                 <button type="button" class="last-table-remove" aria-label="Remove last table">
                     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11"/></svg>
                 </button>
+            </div>
+        </section>
+
+        <section class="lobby-section storybook-section">
+            <div class="lobby-section-header">
+                <h2>Player count</h2>
+                <small class="lobby-table-count">.mode-switch, .games-switch</small>
+            </div>
+            <div class="stats-tools">${modeSwitchTemplate(FOUR_PLAYER, () => {})}</div>
+            <div class="games-tools">
+                ${modeFilterTemplate(SANMA, () => {})}
+                <button type="button" class="games-switch" role="switch" aria-checked="true"><span class="games-switch-track" aria-hidden="true"></span>Tournaments only</button>
             </div>
         </section>
 
@@ -178,7 +192,7 @@ function storybookTemplate(): TemplateResult {
                 </li>
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
-                        <span class="lobby-room-title"><span class="lobby-table-name">Amber Crane</span><span class="mode-badge">Sanma</span></span>
+                        <span class="lobby-room-title"><span class="lobby-table-name">Amber Crane</span></span>
                         <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>

@@ -6,7 +6,6 @@ import { gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey, gameTypeWind } from "@/game-types";
 import { hintControl } from "@/hint";
 import { formatTime, t } from "@/i18n";
-import { modeBadgeTemplate } from "@/mode-badge";
 import { seatNamesTemplate } from "@/seat-names";
 
 export interface CurrentGame {
@@ -65,11 +64,6 @@ function windTemplate(gameType: string | null): TemplateResult | typeof nothing 
     return html`<abbr class="current-game-wind" title=${t(nameKey)}>${wind}</abbr>`;
 }
 
-function gameTypeMarkTemplate(gameType: string | null): TemplateResult | typeof nothing {
-    const badge = modeBadgeTemplate(gameModeOfType(gameType));
-    return badge === nothing ? windTemplate(gameType) : badge;
-}
-
 const ELAPSED_REDRAW_MS = 20_000;
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -96,7 +90,7 @@ export function redrawElapsedTimes(redraw: () => void): () => void {
 function gameRow(game: CurrentGame, now: Date): TemplateResult {
     return html`<li class="current-game">
         <span class="current-game-meta">
-            ${gameTypeMarkTemplate(game.gameType)}
+            ${windTemplate(game.gameType)}
             <time datetime=${game.startedAt.toISOString()} title=${formatTime(game.startedAt)}
                 >${formatElapsed(game.startedAt, now)}</time
             >

@@ -26,13 +26,13 @@
         display: inline-flex;
         align-items: center;
 
-        &:hover {
-            color: var(--pico-color);
+        &:not([aria-current="page"]):hover {
+            color: var(--ronin-text-secondary);
         }
     }
 
     :is([aria-selected="true"], [aria-current="page"]) {
         border-bottom-color: var(--pico-primary);
-        color: var(--pico-color);
+        color: var(--ronin-text);
     }
 }

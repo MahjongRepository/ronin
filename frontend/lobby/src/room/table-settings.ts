@@ -64,7 +64,7 @@ function hintsLabel(hints: boolean): string {
 
 function tableSummaryParts(table: TableSettings, mode: GameMode): string[] {
     return [
-        t(mode.labelKey),
+        t(mode.lengthKey),
         timerLabel(table.timer),
         table.hints ? t("table_settings.summary.hints_on") : t("table_settings.summary.hints_off"),
     ];

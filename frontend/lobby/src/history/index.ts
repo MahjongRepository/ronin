@@ -12,6 +12,8 @@ import {
     historyQuery,
     historyUrl,
     parseHistory,
+    withGameType,
+    withTournamentsToggled,
 } from "@/history/state";
 import { type HistoryActions, renderHistory } from "@/history/ui";
 
@@ -47,12 +49,10 @@ function historyFilterActions(
             navigate(historyUrl({ ...state.filters, player: player.trim(), playerExact: false }));
         },
         selectMode: (mode) => {
-            navigate(historyUrl({ ...state.filters, gameType: mode?.gameType ?? null }));
+            navigate(historyUrl(withGameType(state.filters, mode?.gameType ?? null)));
         },
         toggleTournament: () => {
-            navigate(
-                historyUrl({ ...state.filters, tournamentOnly: !state.filters.tournamentOnly }),
-            );
+            navigate(historyUrl(withTournamentsToggled(state.filters)));
         },
     };
 }

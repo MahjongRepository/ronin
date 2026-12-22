@@ -151,13 +151,20 @@ describe("the bot shortcut", () => {
         expect(JSON.parse(String(request?.body))).toEqual(body);
     });
 
-    it("starts the last table again with its settings and bots", () => {
+    it.each([
+        { heading: "4 players", last: LAST_TABLE },
+        { heading: "3 players", last: { ...LAST_TABLE, bots: { medium: 1 }, mode: "sanma" } },
+    ])("starts the last table again with its $heading, settings and bots", ({ heading, last }) => {
+        localStorage.setItem("ronin.v2.last-table", JSON.stringify(last));
+        window.dispatchEvent(new Event("storage"));
+        expect(host.querySelector(".last-table-title")?.textContent).toContain(heading);
+
         host.querySelector<HTMLButtonElement>(".last-table-btn")?.click();
 
         expect(host.querySelector("#page-loader")).not.toBeNull();
         expect(fetch).toHaveBeenLastCalledWith("/api/lobby/bot-games", expect.anything());
         const request = vi.mocked(fetch).mock.lastCall?.[1];
-        expect(JSON.parse(String(request?.body))).toEqual(LAST_TABLE);
+        expect(JSON.parse(String(request?.body))).toEqual(last);
     });
 
     it("follows the last table another tab remembers, so the cross never drops one it does not show", () => {

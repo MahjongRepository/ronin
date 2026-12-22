@@ -439,18 +439,6 @@
     color: var(--pico-color);
 }
 
-.mode-badge {
-    flex: none;
-    padding: 0.1rem 0.45rem;
-    border: 1px solid var(--ronin-control-border);
-    border-radius: var(--ronin-corner-label);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--ronin-text-secondary);
-    white-space: nowrap;
-}
-
 .seat-names {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

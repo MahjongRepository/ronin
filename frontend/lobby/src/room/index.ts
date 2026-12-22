@@ -61,7 +61,7 @@ function showRoomFrame(
     { mountKey, navigate }: OpenRoomDeps,
     { mode, pageError }: RoomFrame,
 ): MountedView {
-    const state = createRoomState(isWide());
+    const state = createRoomState(isWide(), null, null, mode);
     const timers = createRoomTimers();
     state.pageError = pageError;
     function draw(): void {
@@ -73,7 +73,6 @@ function showRoomFrame(
             ),
             chatMaxLength: 0,
             container: host,
-            mode,
             mountKey,
             roomName: pageError === null ? null : t("room.fallback_name"),
             roomUrl: null,
@@ -104,7 +103,7 @@ function followRoomWidth(state: RoomState, draw: () => void): () => void {
 }
 
 function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): MountedView {
-    const state = createRoomState(isWide(), deps.preview, config.table);
+    const state = createRoomState(isWide(), deps.preview, config.table, config.mode);
     const timers = createRoomTimers();
     const session: SocketSession = new SocketSession(config.wsUrl, {
         hasEnded: () => hasEnded(state),
@@ -126,7 +125,6 @@ function openRoom(host: HTMLElement, config: RoomConfig, deps: OpenRoomDeps): Mo
         ),
         chatMaxLength: config.chatMaxLength,
         container: host,
-        mode: config.mode,
         mountKey: deps.mountKey,
         roomName: config.roomName,
         roomUrl: deps.roomUrl,

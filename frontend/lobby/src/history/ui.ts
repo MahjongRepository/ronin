@@ -20,7 +20,6 @@ import {
 } from "@/history/state";
 import { type MessageKey, formatDateTime, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
-import { modeBadgeTemplate } from "@/mode-badge";
 import { modeFilterTemplate } from "@/mode-switch";
 import { statsPathOfPlayer } from "@/stats/state";
 
@@ -87,11 +86,8 @@ function gameTypeLabel(game: HistoryGame, number: number): TemplateResult | type
     if (nameKey === null) {
         return nothing;
     }
-    const badge = modeBadgeTemplate(gameModeOfType(game.gameType));
     return html`<span class="games-wind" aria-hidden="true">${game.wind ?? ""}</span>
-        <span class="games-type" id="games-type-${number}"
-            >${badge === nothing ? t(nameKey) : badge}</span
-        >`;
+        <span class="games-type" id="games-type-${number}">${t(nameKey)}</span>`;
 }
 
 function metaTemplate(game: HistoryGame, copyOutcome: CopyOutcome | null): TemplateResult {
@@ -239,11 +235,10 @@ function emptyHistoryHint(): TemplateResult {
 
 function scopeTabs(filters: HistoryFilters): TemplateResult {
     const scopes: readonly HistoryScope[] = ["mine", "all"];
-    return html`<nav class="lobby-tabs games-tabs" aria-label=${t("history.filter.scope_label")}>
+    return html`<nav class="lobby-tabs" aria-label=${t("history.filter.scope_label")}>
         ${scopes.map(
             (scope) =>
                 html`<a
-                    class="games-tab"
                     href=${historyUrl({ ...filters, scope })}
                     aria-current=${filters.scope === scope ? "page" : nothing}
                     >${t(SCOPE_LABELS[scope])}</a

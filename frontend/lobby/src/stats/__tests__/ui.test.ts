@@ -146,6 +146,10 @@ function clickColumn(host: Element, label: MessageKey): void {
         ?.click();
 }
 
+function sectionLinks(host: Element): (string | null)[] {
+    return [...host.querySelectorAll(".stats-tabs a")].map((link) => link.getAttribute("href"));
+}
+
 function currentSection(host: Element): string | undefined {
     return host.querySelector('.stats-tabs [aria-current="page"]')?.textContent?.trim();
 }
@@ -271,6 +275,20 @@ describe("mountPlayerStatsView", () => {
         expect(gamesLink(host)).toBe("/games?scope=all&type=hanchan&player=amy&exact=1");
     });
 
+    it("gives each mode switch its own history entry, but none for the mode already shown", async () => {
+        const card = { categories: [HANCHAN, SANMA], is_bot: false, username: "amy" };
+        const page = await mountedPlayerPage("amy", Response.json(card));
+        const list = await mountedList("/stats/players");
+        const entries = window.history.length;
+
+        clickMode(page, "4 players");
+        clickMode(list, "4 players");
+        expect(window.history.length).toBe(entries);
+        clickMode(page, "3 players");
+        clickMode(list, "3 players");
+        expect(window.history.length).toBe(entries + 2);
+    });
+
     it("keeps an asked-for sanma card for a player without sanma games and links to no games", async () => {
         window.history.replaceState(null, "", "?type=sanma_hanchan");
         const host = await mountedPlayerPage(
@@ -308,7 +326,7 @@ describe("mountStatsView", () => {
         });
         const host = newHost();
 
-        mountStatsView(host);
+        mountStatsView(host, new URL("/stats", "http://localhost"));
         expect(fetchMock.mock.calls.map(([apiPath]) => apiPath)).toEqual([
             "/api/lobby/session",
             "/api/lobby/stats",
@@ -332,11 +350,36 @@ describe("mountStatsView", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const host = newHost();
 
-        mountStatsView(host);
+        mountStatsView(host, new URL("/stats", "http://localhost"));
         await settled();
 
         expect(window.location.pathname).toBe("/");
         expect(host.querySelector(".stats-player-header")).toBeNull();
+    });
+});
+
+describe("the stats tabs", () => {
+    it("carry the shown mode both ways, the list keeping its bots but starting from its first page", async () => {
+        const list = await mountedList("/stats/players?page=2&bots=1", {
+            players: crowdOfPlayers(51),
+        });
+        const card = { categories: [HANCHAN, SANMA], is_bot: false, username: "dev" };
+        const page = await mountedPlayerPage("dev", Response.json(card));
+
+        clickMode(page, "3 players");
+        expect(sectionLinks(page)[1]).toBe("/stats/players?type=sanma_hanchan&bots=1");
+        clickMode(list, "3 players");
+        expect(sectionLinks(list)[0]).toBe("/stats?type=sanma_hanchan");
+
+        stubApi({
+            "/api/lobby/session": Response.json(DEV_SESSION),
+            "/api/lobby/stats": Response.json(card),
+        });
+        const own = newHost();
+        mountStatsView(own, new URL("/stats?type=sanma_hanchan", "http://localhost"));
+        await settled();
+        expect(placeRates(own)).toHaveLength(3);
+        expect(window.location.search).toBe("?type=sanma_hanchan");
     });
 });
 
@@ -408,7 +451,7 @@ describe("mountPlayersListView", () => {
         const host = await mountedList("/stats/players?sort=avgPlace&order=asc&bots=1");
 
         expect(playerNames(host)).toEqual(["amy", "ai-hard", "dev", "bob"]);
-        host.querySelector<HTMLButtonElement>(".stats-bots-switch")?.click();
+        host.querySelector<HTMLButtonElement>(".games-switch")?.click();
         expect(window.location.search).toBe("?sort=avgPlace&order=asc");
         const page = await mountedPlayerPage(
             "amy",
