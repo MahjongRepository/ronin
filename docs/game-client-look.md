@@ -222,6 +222,8 @@ One flat dark panel. Each seat's wind and score stand on the side facing it, tur
 emphasis; the dealer's wind is on a red chip. In the middle the round name, large, over the wall count, the honba and
 the riichi sticks on the table, the draws left leading that line; a wall running out turns its count red and underlines
 it, so the state is not told by colour alone. The centre carries no labels; the Help panel explains the counters.
+Through a round's result the scores and the riichi sticks stay as they were before its payments, matching the sticks
+drawn on the table, in live play, a watched game and a replay: they change with the next deal or the final standings.
 
 - **Turn cue.** A green bar along the whole edge of the panel on the side of the seat in turn, a shape the riichi stick
   never takes.
@@ -488,7 +490,8 @@ usable beside it.
   a result opens it at once.
 - **Staged or settled.** A result reached as it happens (live play, an observed game, a replay's step of one stop
   forward) with motion on stages its first showing: the scoring rows, the han and fu, the limit and points, the seats'
-  changes counting into their totals, then the placements (`result-stages.ts`). Only the first showing stages. A page or
+  changes counting into their totals by whole hundreds, so no impossible score passes by, then the placements
+  (`result-stages.ts`). Only the first showing stages. A page or
   the viewpoint turned, motion switched off, a result shown again, a reconnect, a replay's jump, link or step back, and
   reduced motion show it settled, and a screen reader always hears the settled figures. Reduced motion
   keeps a held result's opening delay. The buttons work throughout and
@@ -496,7 +499,12 @@ usable beside it.
 - **Peek.** A press on the dim beside a result hides the panel to show the board under it until the press ends; the
   countdown runs on.
 - **Pause stops.** A saved replay's autoplay and a held step pause on every result page and at the last stop, so a
-  result is read before the next deal (`isPauseStop`); an observed game leaves a result as the next deal arrives.
+  result is read before the next deal (`isPauseStop`). An observed game leaves a result for the next deal, but never
+  before each winner's page has stood for its stages and about a second more, a turned page as long though it shows
+  settled. It then catches up with the table: a whole round played meanwhile may be skipped, its result included.
+- **Leaving.** As the next deal comes in live play or a watched game, the result fades out briefly over the new deal,
+  with its final figures, taking no input and delaying nothing. A reconnect, a replay's step and the Animations switch
+  off drop it at once, a fade under way included.
 - **Game end.** The seating panel again: seats in the server's placement order, table points and adjusted results told
   apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay where one was kept, and
   Confirm, the primary one, on to the table's follow room, the tournament or the lobby. It does not name how the game
@@ -513,7 +521,7 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
   from the tiles' original places while the caller's hand slides shut over the gap they leave; a face-down hand gives
   adjacent tiles from its middle, which keep their order and land together. A kan's replacement tile shows once its meld
   and hand have settled. There is no drawn wall; starting hands and indicators appear at once at each deal, and the
-  dealer's opening draw after a short hold, so the dealt tiles are seen alone first. Live play and a watched game show draws
+  dealer's opening draw after a short hold, so the dealt tiles are seen alone first and the wall still counts that tile. Live play and a watched game show draws
   alike; a replay shows every draw at once, the dealer's opening draw included, since the reader steps onto it.
 - A travelling tile is one solid copy in its destination's look from take-off: nothing resizes or turns in flight. A
   flight whose first frame comes late starts again from its source (`lateStart`), so it is never first seen halfway

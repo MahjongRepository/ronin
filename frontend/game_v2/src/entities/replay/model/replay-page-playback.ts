@@ -3,13 +3,17 @@ import { type ReplayMoves, replayMoves } from "@/entities/replay/lib/replay-disp
 import {
     autoplayDelayMs,
     autoplayStep,
+    hasUnreadResult,
     isPauseStop,
-    observeHeldUntil,
     observeMoveAt,
-    observeNextCursor,
+    observedResultHold,
 } from "@/entities/replay/model/replay-autoplay";
 import { type CallMove, shownReplayCall } from "@/entities/replay/model/replay-calls";
-import { type ReplayCursor, lastCursor } from "@/entities/replay/model/replay-cursor";
+import {
+    type ReplayCursor,
+    newestStopCursor,
+    nextCursor,
+} from "@/entities/replay/model/replay-cursor";
 import { reopenedStream, stickersAt } from "@/entities/replay/model/replay-page-observe-stream";
 import {
     type LoadedReplayScreen,
@@ -138,35 +142,41 @@ export function armed(screen: LoadedReplayScreen, at: number): LoadedReplayScree
     const { autoplay, observe, replay, view } = screen;
     const playing = { ...screen, seating: false };
     if (observe !== null) {
-        const heldUntil = observeHeldUntil(replay.navigation, view.cursor, {
-            at,
-            opened: false,
-        });
-        return followed({ ...playing, autoplay: { ...autoplay, heldUntil } }, at);
+        return followedFrom(playing, at);
     }
     const dueAt = at + autoplayDelayMs(replay, view.cursor);
     return { ...playing, autoplay: { ...autoplay, dueAt, playing: true } };
+}
+
+export function followedFrom(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
+    const { autoplay, replay, view } = screen;
+    const resultHold = observedResultHold(replay.navigation, view.cursor, at);
+    return followed({ ...screen, autoplay: { ...autoplay, resultHold } }, at);
 }
 
 /** How many stops an observed game may be behind its newest before the page goes straight there. */
 export const OBSERVE_CATCH_UP_STOPS = 4;
 
 /**
- * An observed game's autoplay at `at`: on to the next stop at once, past a result page once its hold is over or the
- * next deal is there, and straight to the newest stop from too far behind it; at the newest it waits for the stream,
- * or stops once the stream can bring no more.
+ * An observed game's autoplay at `at`: on to the next stop at once, past a result page once its hold is over or, with
+ * the next deal there, once it was read, and straight to the newest stop from too far behind it with no result left to
+ * read; at the newest it waits for the stream, or stops once the stream can bring no more.
  */
 export function followed(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
     const { autoplay, replay, view } = screen;
-    const newest = lastCursor(replay.navigation);
-    if (newest !== null && newest.stop - view.cursor.stop > OBSERVE_CATCH_UP_STOPS) {
-        return followed(withCursor(screen, { announce: false, at, to: newest }), at);
+    const shown = { at, hold: autoplay.resultHold };
+    const newest = newestStopCursor(replay.navigation);
+    if (
+        newest !== null &&
+        newest.stop - view.cursor.stop > OBSERVE_CATCH_UP_STOPS &&
+        !hasUnreadResult(replay.navigation, view.cursor, shown)
+    ) {
+        return followedFrom(withCursor(screen, { announce: false, at, to: newest }), at);
     }
-    const next = observeNextCursor(replay.navigation, view.cursor);
-    if (next === null) {
+    if (nextCursor(replay.navigation, view.cursor) === null) {
         return awaitsStream(screen) ? waitingForStream(screen) : paused(screen);
     }
-    const dueAt = observeMoveAt(replay.navigation, { at, heldUntil: autoplay.heldUntil, next });
+    const dueAt = observeMoveAt(replay.navigation, view.cursor, shown);
     return { ...screen, autoplay: { ...autoplay, dueAt, playing: true } };
 }
 
@@ -370,7 +380,7 @@ function autoplayTick(screen: LoadedReplayScreen, at: number): LoadedStep {
 
 /** Autoplay's move on in an observed game: it crosses the results. */
 function observeTick(screen: LoadedReplayScreen, at: number): LoadedStep {
-    const next = observeNextCursor(screen.replay.navigation, screen.view.cursor);
+    const next = nextCursor(screen.replay.navigation, screen.view.cursor);
     if (next === null) {
         return quiet(followed(screen, at));
     }

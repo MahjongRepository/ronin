@@ -21,8 +21,7 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   countdown, reading the bank from each opening message rather than carrying a client-side reserve.
 - A refusal reopens a submitted decision only when it names the decision's wait id (`refusalOf`).
 - A round confirm closes only on the next deal or the game's end. Its deadline is the timeout the round end names, never a count of
-  result pages. A double ron confirms only from its last page. The compass keeps the hand's pre-payment scores
-  through the result: scores change only on the next deal or in the final standings.
+  result pages. A double ron confirms only from its last page.
 - The start confirm is the same `RoundConfirm`, told apart by the table showing no round result (`startConfirmOf`).
   Only the opening screen's OK sends it; the result's confirm never does.
 - **Automatic answers** (riichi's discard, Auto discard, Auto win) to a wait the client first sees are held, never

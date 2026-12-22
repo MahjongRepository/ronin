@@ -12,7 +12,10 @@ import {
 } from "@/entities/replay/lib/replay-display";
 import { type LoadedReplay, type ReplayUnshowable } from "@/entities/replay/model/read-replay";
 import { type ReplayView } from "@/entities/replay/model/replay-address";
-import { type AutoplayState } from "@/entities/replay/model/replay-autoplay";
+import {
+    type AutoplayState,
+    type ObservedResultHold,
+} from "@/entities/replay/model/replay-autoplay";
 import { type ShownReplayCall } from "@/entities/replay/model/replay-calls";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import { type ReplayPrefs } from "@/entities/replay/model/replay-prefs";
@@ -33,12 +36,12 @@ export type ReplayFailure =
     | { readonly kind: "show_failed" };
 
 /**
- * Autoplay as the page runs it: its state, while it plays the logical time it moves on at, and the time an observed
- * game's result page holds until, null for any other stop and in a saved game's replay.
+ * Autoplay as the page runs it: its state, while it plays the logical time it moves on at, and how long an observed
+ * game's result page holds, null for any other stop and in a saved game's replay.
  */
 export interface ReplayAutoplay extends AutoplayState {
     readonly dueAt: number | null;
-    readonly heldUntil: number | null;
+    readonly resultHold: ObservedResultHold | null;
 }
 
 /** A step button its pointer holds down: the way it steps, and when it repeats, null while the pointer is off it. */

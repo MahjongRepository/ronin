@@ -145,6 +145,7 @@ export interface RoundEndResult {
     readonly scoreChanges: Readonly<Record<string, number>>;
     /** The wire's `scores`: after riichi deposits, before this round's payments. */
     readonly scoresBeforePayment: Readonly<Record<string, number>>;
+    readonly riichiSticksBeforePayment: number;
     /** The round's dealer and its revealed dora indicators, as the round end names them. */
     readonly dealerSeat: number;
     readonly doraIndicators: readonly number[];

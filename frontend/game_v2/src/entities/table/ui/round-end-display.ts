@@ -213,15 +213,11 @@ function Value(limit: string | null, points: number | null, at: number): Templat
     </div>`;
 }
 
-function winStages(page: WinPageDisplay): ResultStages {
-    return resultStages(page.yaku.length);
-}
-
 /** One column read down: the yaku, then the dora, scrolling where long; the yaku resting on the total and value. */
 function Scoring(page: WinPageDisplay): TemplateResult {
     const yaku = page.yaku.filter((line) => !line.isDora);
     const dora = page.yaku.filter((line) => line.isDora);
-    const stages = winStages(page);
+    const { stages } = page;
     return html`<div class="round-end-result__scoring">
         <div class="round-end-result__yaku-scroll">
             <ul class="round-end-result__yaku">${yaku.map((line, row) => YakuLine(line, stages.rows[row] ?? 0))}</ul>
@@ -264,7 +260,7 @@ function Seat(
     };
     return html`<div
         class="round-end-result__seat round-end-result__seat--${seat.position} round-end-result__seat--${seat.role}${marked}${moved}"
-        style="--ranks-at: ${stages.ranks}ms"
+        style="--ranks-at: ${stages.ranks}ms; --ranks-ms: ${stages.ranksMs}ms"
     >
         ${mark === null ? nothing : html`<span class="round-end-result__seat-mark">${mark.label}</span>`}
         <div class="round-end-result__seat-name">
@@ -435,7 +431,7 @@ function WinSummary(page: WinPageDisplay): TemplateResult {
 function WinResult(props: RoundEndDisplayProps, body: WinBodyDisplay): TemplateResult {
     const { page } = props.display;
     const shown = body.pages[page];
-    const stages = shown === undefined ? resultStages(0) : winStages(shown);
+    const stages = shown?.stages ?? resultStages(0);
     return html`<div class="round-end-result round-end-result--win" ${peekWhilePressed()} ${stageResult(stageGate(props))}>
         ${shown === undefined ? nothing : WinSummary(shown)}
         ${Stack("hand", body.pages.map(WinHand), page)}
@@ -446,7 +442,7 @@ function WinResult(props: RoundEndDisplayProps, body: WinBodyDisplay): TemplateR
             stages,
             Stack(
                 "sticks",
-                body.pages.map((shownPage) => Sticks(shownPage.sticks, winStages(shownPage).value)),
+                body.pages.map((shownPage) => Sticks(shownPage.sticks, shownPage.stages.value)),
                 page,
             ),
         )}
@@ -455,7 +451,7 @@ function WinResult(props: RoundEndDisplayProps, body: WinBodyDisplay): TemplateR
 
 function NagashiResult(props: RoundEndDisplayProps, body: NagashiPageDisplay): TemplateResult {
     const several = body.makers.length > 1;
-    const stages = resultStages(1);
+    const { stages } = body;
     return html`<div class="round-end-result round-end-result--nagashi" ${peekWhilePressed()} ${stageResult(stageGate(props))}>
         <div class="round-end-result__scoring">
             <div class="round-end-result__yaku-scroll">
@@ -500,7 +496,7 @@ function DrawResult(props: RoundEndDisplayProps, page: DrawPageDisplay): Templat
                       )}
                   </ul>`
         }
-        ${Settlement(props, resultStages(0))}
+        ${Settlement(props, page.stages)}
     </div>`;
 }
 

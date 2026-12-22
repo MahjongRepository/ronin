@@ -3,6 +3,7 @@ import { yakuName } from "@ronin/shared/yaku-names";
 import { drawName, isAbortiveDraw } from "@/entities/table/lib/draw-name";
 import { isFuriten, isViewerFuriten } from "@/entities/table/lib/furiten";
 import { handLimitName, isYakumanHand, yakumanName } from "@/entities/table/lib/hand-limit";
+import { type ResultStages, resultStages } from "@/entities/table/lib/result-stages";
 import { formatRoundName } from "@/entities/table/lib/round-name";
 import { settledWaits } from "@/entities/table/lib/seat-waits";
 import { windLetter, windName } from "@/entities/table/lib/wind-name";
@@ -141,6 +142,7 @@ export interface WinPageDisplay {
     readonly uraIndicators: readonly TileFace[];
     readonly sticks: ResultSticks;
     readonly notes: readonly string[];
+    readonly stages: ResultStages;
 }
 
 /** A win's result: every winner's page, so the panel holds the largest of them whichever shows. */
@@ -160,6 +162,7 @@ export interface DrawPageDisplay {
         readonly waits: readonly TileFace[];
         readonly isFuriten: boolean;
     }[];
+    readonly stages: ResultStages;
 }
 
 /**
@@ -172,6 +175,7 @@ export interface NagashiPageDisplay {
     readonly limit: string;
     readonly makers: readonly string[];
     readonly points: number | null;
+    readonly stages: ResultStages;
 }
 
 /** A round's result with the table it ended on that the panel reads: the names, the round and the first dealer. */
@@ -329,6 +333,13 @@ function yakuLines(winner: WinnerResult): ResultYakuLine[] {
     return [...yaku, ...dora];
 }
 
+export function resultPageStages(page: RoundEndPage): ResultStages {
+    if (page.kind === "win") {
+        return resultStages(yakuLines(page.winner).length);
+    }
+    return resultStages(page.draw.nagashiSeats.length > 0 ? 1 : 0);
+}
+
 function hanFuLabel(winner: WinnerResult): string | null {
     const { fu, han } = winner.handResult;
     if (isYakumanHand(winner.handResult)) {
@@ -455,6 +466,7 @@ function winPage(result: RoundEndResult, winner: WinnerResult, viewing: Viewing)
         limit: handLimitName(winner.handResult),
         notes: winNotes(result, winner, names),
         points: winner.handResult.points,
+        stages: resultPageStages({ kind: "win", winner }),
         sticks: winnerSticks(winner, viewing.honbaSticks),
         title: winTitle(result),
         uraIndicators: winner.uraDoraIndicators.map((tile) => tile136toString(tile, hasAkadora)),
@@ -500,6 +512,7 @@ function drawPage(draw: DrawResult, viewing: Viewing): DrawPageDisplay {
     return {
         hands: draw.shownHands.map((hand) => shownHand(hand, viewing)),
         kind: "draw",
+        stages: resultPageStages({ draw, kind: "draw" }),
         subtitle: drawSubtitle(draw, viewing.names),
         title: drawName(draw.kind),
     };
@@ -520,6 +533,7 @@ function nagashiPage(
             single === undefined || others.length > 0
                 ? null
                 : seatEntry(result.scoreChanges, single),
+        stages: resultPageStages({ draw, kind: "draw" }),
         title: drawName(draw.kind),
     };
 }

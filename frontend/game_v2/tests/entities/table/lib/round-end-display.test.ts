@@ -444,7 +444,7 @@ describe("roundEndDisplay - a draw", () => {
         const table = lastRoundEndTable("nagashi");
         const display = displayAt(table);
 
-        expect(display.body).toEqual({
+        expect(display.body).toMatchObject({
             kind: "nagashi",
             limit: "Mangan",
             makers: ["Alice"],

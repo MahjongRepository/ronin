@@ -148,6 +148,31 @@ function opens(effects: readonly ReplayPageEffect[]): readonly ReplayPageEffect[
     return effects.filter((effect) => effect.kind === "open_observe");
 }
 
+function readUntilOf(screen: ReplayScreen): number {
+    const { resultHold } = loaded(screen).autoplay;
+    assert(resultHold !== null);
+    return resultHold.readUntil;
+}
+
+function doubleRonThenNextRound(): readonly Uint8Array[] {
+    const deal = recordIndex("full_game", EVENT_TYPE.ROUND_STARTED);
+    const roundEnd = recordIndex("double_ron", EVENT_TYPE.ROUND_END);
+    return [
+        ...observeRecords("double_ron").slice(0, roundEnd + 1),
+        ...observeRecords("full_game").slice(deal, deal + 20),
+    ];
+}
+
+function readsBothWinners(screen: ReplayScreen, stop: number): ReplayScreen {
+    let shown = screen;
+    for (const page of [0, 1]) {
+        const read = readUntilOf(shown);
+        expect(cursorOf(settleAt(shown, read - 1).screen)).toEqual({ page, stop });
+        shown = settleAt(shown, read).screen;
+    }
+    return shown;
+}
+
 function cursorOf(screen: ReplayScreen): LoadedReplayScreen["view"]["cursor"] {
     return loaded(screen).view.cursor;
 }
@@ -206,17 +231,49 @@ describe("stepReplayPage - observe", () => {
         expect(loaded(back.screen).autoplay).toMatchObject({ dueAt: null, playing: true });
     });
 
-    it("shows a round's result until the next deal arrives and leaves it at once then, before its hold is over", () => {
+    it("shows a round's result until it was read and the next deal arrived, leaving at once for a deal that came later", () => {
         const { records, roundEnd, shown } = beforeResult("full_game");
         const deal = recordIndex("full_game", EVENT_TYPE.ROUND_STARTED, roundEnd);
         const result = settleAt(step(shown, answer(records, [roundEnd, deal]), 1000).screen, 1000);
         const { resultStop } = loaded(result.screen).replay.navigation.rounds[0];
+        const read = readUntilOf(result.screen);
 
         expect(cursorOf(result.screen)).toEqual({ page: 0, stop: resultStop });
         const waited = settleAt(result.screen, 1000 + OBSERVE_SILENCE_MS - 1).screen;
         expect(cursorOf(waited).stop).toBe(resultStop);
-        const dealt = step(result.screen, answer(records, [deal, deal + 1]), 1500).screen;
-        expect(where(settleAt(dealt, 1500).screen)).toEqual({ page: 0, round: 1, step: 0 });
+        const early = step(result.screen, answer(records, [deal, deal + 1]), 1500).screen;
+        expect(cursorOf(settleAt(early, read - 1).screen).stop).toBe(resultStop);
+        expect(where(settleAt(early, read).screen)).toEqual({ page: 0, round: 1, step: 0 });
+        const late = step(result.screen, answer(records, [deal, deal + 1]), read + 1).screen;
+        expect(where(settleAt(late, read + 1).screen)).toEqual({ page: 0, round: 1, step: 0 });
+    });
+
+    it("lets every winner of a double ron be read though the next round is far ahead, then goes straight to the newest stop", () => {
+        const { roundEnd, shown } = beforeResult("double_ron");
+        const stream = doubleRonThenNextRound();
+        const result = settleAt(
+            step(shown, answer(stream, [roundEnd, roundEnd + 1]), 1000).screen,
+            1000,
+        ).screen;
+        const ahead = step(result, answer(stream, [roundEnd + 1, stream.length]), 1500).screen;
+        const read = readsBothWinners(ahead, cursorOf(result).stop);
+
+        expect(cursorOf(read)).toEqual(lastCursor(read));
+    });
+
+    it("shows a viewer who joins at a double ron, or falls far behind and catches up on it, both winners", () => {
+        const { roundEnd } = beforeResult("double_ron");
+        const stream = doubleRonThenNextRound();
+        const draw = recordIndex("double_ron", EVENT_TYPE.DRAW);
+        const behind = step(started(), answer(stream, [0, draw + 1])).screen;
+        const joined = step(started(), answer(stream, [0, roundEnd + 1]), 1000).screen;
+        const jumped = step(behind, answer(stream, [draw + 1, roundEnd + 1]), 1000).screen;
+        for (const atResult of [joined, jumped]) {
+            const dealt = step(atResult, answer(stream, [roundEnd + 1, roundEnd + 2]), 1500).screen;
+            const read = readsBothWinners(dealt, cursorOf(atResult).stop);
+
+            expect(where(read)).toEqual({ page: 0, round: 1, step: 0 });
+        }
     });
 
     it("turns a double ron's pages on their hold while no deal has come", () => {

@@ -511,7 +511,6 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         inert,
         input: playInput(display, onCommand, clock),
         localHand: { onTile, tileAction: display.tileAction },
-        matchResult: display.matchResult,
         menu: GameMenu({
             alert: display.cogAlert,
             animationsOn: display.animationsOn,
@@ -555,6 +554,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         notices: display.notices.map((notice) => boardNotice(notice, onCommand)),
         overlay: overlay === null ? undefined : OverlayPanel(overlay.panel, props),
         overlayHoldMs: overlay?.panel.kind === "result" ? panelHoldMs(overlay.panel) : null,
+        panelFade: display.panelFade,
         state: display.board,
         stickerMutes: {
             onToggle: (seat) => onCommand(intentCommand({ seat, type: "toggle_sticker_mute" })),

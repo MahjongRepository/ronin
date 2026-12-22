@@ -27,6 +27,18 @@ export function copyHeldCounts(board: ParentNode): ReadonlyMap<string, HTMLEleme
     return copies;
 }
 
+export function wallCountShowing(
+    board: ParentNode,
+    tilesRemaining: number,
+): ReadonlyMap<string, HTMLElement> {
+    const wall = copyHeldCounts(board).get("wall");
+    if (wall === undefined) {
+        return new Map();
+    }
+    wall.textContent = String(tilesRemaining);
+    return new Map([["wall", wall]]);
+}
+
 interface HeldCount {
     readonly animation: Animation;
     readonly copy: HTMLElement;

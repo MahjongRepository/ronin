@@ -248,7 +248,6 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         callouts: display.callouts,
         debug: false,
         hints: screen.showHints,
-        matchResult: display.matchResult,
         menu: GameMenu({
             animationsOn: screen.animationsOn,
             backdrop: true,
@@ -275,6 +274,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         overlay: overlay === null ? undefined : TablePanelDisplay(overlay, controls),
         overlayHoldMs: panelHoldMs(overlay),
         overlayKey: overlay?.kind === "seating" ? "seating" : "table",
+        panelFade: display.panelFade,
         replay: {
             controls: controlsTemplate(props),
             liveDetail:

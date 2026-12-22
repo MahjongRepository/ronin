@@ -26,7 +26,7 @@ export interface CountedFigures {
     readonly gate: StageGate;
 }
 
-const HUNDREDTHS = 100;
+const POINTS_STEP = 100;
 
 function easeOut(progress: number): number {
     return 1 - (1 - progress) ** 2;
@@ -36,19 +36,16 @@ function deltaText(share: number | null): string {
     return share === null || share === 0 ? "" : formatDelta(share);
 }
 
-/**
- * The share of a change counted at `progress`, eased and taken in whole hundredths: whole points for a change in
- * hundreds, so the points the seats trade add up at every step.
- */
 function countedShare(delta: number, progress: number): number {
-    const hundredths = Math.round(easeOut(progress) * HUNDREDTHS);
-    return Math.round((delta * hundredths) / HUNDREDTHS);
+    return progress >= 1
+        ? delta
+        : Math.trunc((delta * easeOut(progress)) / POINTS_STEP) * POINTS_STEP;
 }
 
 /**
  * Writes a seat card's change or total into its element, final from its first render. A staged result's first
  * showing (`firstShowingAt`) then counts it: the change from nothing and the total from the score before it, from
- * `countAt` past the showing, every figure at the same hundredth of its change. A page or viewpoint turned, figures
+ * `countAt` past the showing, in whole hundreds. A page or viewpoint turned, figures
  * changed or motion switched off (the board's switch or the system's) write the final value for good.
  */
 class CountSeatFigure extends AsyncDirective {

@@ -55,7 +55,9 @@ Its look is `docs/game-client-look.md` (Tile motion).
   `reduced-motion` mixin); the system's reduced motion only sets the switch until the player flips it
   (`motionSettingStore`), so nothing on the board reads the media query. It never delays the table, decisions or server
   input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one, and the
-  wall count beside it and the waits' copies left, which drop as the held tile shows (`CountHold`), never at the discard before it. Holding
+  wall count beside it and the waits' copies left, which drop as the held tile shows (`CountHold`), never at the discard before it. A deal
+  drawn with its opening draw has no earlier count on the board, so the wall's is counted back by that one tile
+  (`wallCountShowing`). Holding
   server input back after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it
   delays the event itself, so the picture never lags the state.
 - The mapper preserves physical tile ids across hands, rivers and both tiles of an added-kan stack; concealed hands
@@ -91,7 +93,12 @@ A round result shows as its `ResultPresentation` says, the one rule for live pla
 showing stages, and "first showing" is a DOM fact, not state: the overlay's hold animation still running
 (`firstShowingAt`, `ui/result-stage.ts`), since a reopened result keeps the state that staged it. A page or
 viewpoint turned, motion switched off or the stages ending settles the root and the counts for good, so every seat
-card keeps one element per figure (an empty change hides itself).
+card keeps one element per figure (an empty change hides itself). A page's stages are its display's
+(`resultPageStages`), whose `end` also times how long a watched game keeps the page.
+
+While a result shows, the centre keeps the scores and stick count from before its payments, in live play, a replay and
+an observed game alike (`tableUnpaidUnderResult`): they change only on the next deal or as the final standings show.
+Only the display is held back; the table's own values are settled at the round end.
 
 ## Geometry
 

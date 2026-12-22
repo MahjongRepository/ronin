@@ -11,6 +11,7 @@ import {
     type BoardStickerMute,
     type BoardStickers,
     type BoardWaits,
+    type PanelFade,
     SEAT_POSITIONS,
     type StickerFace,
     type TablePanel,
@@ -22,12 +23,13 @@ import {
     copiesLeft,
     handAfterDiscard,
     isViewerFuriten,
-    seatEntry,
+    panelFade,
     seenTiles,
     settledWaits,
     tablePanel,
     tableSeatingPanel,
     tableStateToDisplayState,
+    tableUnpaidUnderResult,
 } from "@/entities/table";
 import { type HandTile, type TileAction, kindFace } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
@@ -146,7 +148,7 @@ export interface PlayOverlay {
  * (with the intent tapping each selectable one sends), the decision's buttons, its countdown and the seat's furiten.
  */
 export interface PlayDisplay {
-    readonly matchResult: boolean;
+    readonly panelFade: PanelFade;
     readonly motion: BoardMotionCue;
     readonly motionPreview: BoardMotionPreview;
     readonly board: BoardDisplayState | null;
@@ -250,18 +252,6 @@ function playHand(
     };
 }
 
-function tableForCompass(table: TableState): TableState {
-    const result = table.roundEndResult;
-    if (result === null) {
-        return table;
-    }
-    const players = table.players.map((player) => ({
-        ...player,
-        score: seatEntry(result.scoresBeforePayment, player.seat),
-    }));
-    return { ...table, players };
-}
-
 /**
  * The kan an open chankan offer names, by its seat's board position and its index in that seat's melds: the meld holding
  * a tile of the named kind, since the named tile may be a closed kan's face-down end. Null with no chankan open.
@@ -297,10 +287,10 @@ function viewerBoard(
     if (viewerSeat === null) {
         return null;
     }
-    const board = tableStateToDisplayState(tableForCompass(table), {
-        bottomSeat: viewerSeat,
-        reveal: "bottom",
-    });
+    const board = tableStateToDisplayState(
+        tableUnpaidUnderResult(table, { overGameEnd: state.showsLastResult }),
+        { bottomSeat: viewerSeat, reveal: "bottom" },
+    );
     if (board === null) {
         return null;
     }
@@ -734,7 +724,6 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         input: ui.input,
         keepAutoWin: state.keepAutoWin,
         leave,
-        matchResult: overlay?.panel.kind === "game_end",
         motion: state.boardMotion,
         motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
         notices,
@@ -742,6 +731,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         opening: openingControls(state),
         overlay,
         owedCountdown: pendingCountdown(state),
+        panelFade: panelFade(overlay?.panel.kind, state.boardMotion.mode),
         replayKept: keepsReplay(table),
         result: resultControls(state, resultPage),
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,

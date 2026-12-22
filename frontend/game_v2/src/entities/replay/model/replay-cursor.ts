@@ -39,6 +39,11 @@ export function lastCursor(nav: NavigationIndex): ReplayCursor | null {
     return stop < 0 ? null : { page: lastPage(nav, stop), stop };
 }
 
+export function newestStopCursor(nav: NavigationIndex): ReplayCursor | null {
+    const stop = nav.stops.length - 1;
+    return stop < 0 ? null : { page: 0, stop };
+}
+
 /** One move on: the result's next page, else the next stop's first; null at the end. */
 export function nextCursor(nav: NavigationIndex, cursor: ReplayCursor): ReplayCursor | null {
     if (cursor.page < lastPage(nav, cursor.stop)) {

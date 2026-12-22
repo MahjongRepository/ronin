@@ -8,8 +8,10 @@ import {
     type TablePanel,
     TablePanelDisplay,
     type TableState,
+    panelFade,
     tablePanel,
 } from "@/entities/table";
+import { resultStages } from "@/entities/table/lib/result-stages";
 
 function lastRoundEndTable(name: string): TableState {
     const table = loadEngineReplay(name).tables.findLast(
@@ -137,11 +139,11 @@ const COUNT_SAMPLE_MS = 40;
 
 /**
  * The double ron's first page sampled every `COUNT_SAMPLE_MS` for `forMs`, redrawn each time as a live page redraws:
- * the dealer-in's and the winner's share of their changes, and the score before each change.
+ * the dealer-in's and the winner's running changes, and the score before each change.
  */
 interface CountSample {
-    readonly dealtInShare: number;
-    readonly winnerShare: number;
+    readonly dealtInDelta: number;
+    readonly winnerDelta: number;
     readonly dealtInBefore: number;
     readonly winnerBefore: number;
 }
@@ -159,9 +161,9 @@ async function countSamples(
             shownFigures(el).map(countedFigures);
         samples.push({
             dealtInBefore: dealtIn.after - dealtIn.delta,
-            dealtInShare: dealtIn.delta / -12_000,
+            dealtInDelta: dealtIn.delta,
             winnerBefore: winner.after - winner.delta,
-            winnerShare: winner.delta / 14_000,
+            winnerDelta: winner.delta,
         });
     }
     return samples;
@@ -169,7 +171,7 @@ async function countSamples(
 
 async function midCountSamples(el: HTMLElement, forMs: number): Promise<CountSample[]> {
     const samples = await countSamples(el, lastRoundEndTable("double_ron"), forMs);
-    return samples.filter(({ dealtInShare }) => dealtInShare > 0 && dealtInShare < 1);
+    return samples.filter(({ dealtInDelta }) => dealtInDelta < 0 && dealtInDelta > -12_000);
 }
 
 async function heldResultsShown(table: TableState, count: number): Promise<HTMLElement[]> {
@@ -201,11 +203,74 @@ describe("RoundEndDisplay - the staged first showing", () => {
 
         expect(counting.length).toBeGreaterThan(3);
         for (const sample of counting) {
-            expect(sample.winnerShare).toBe(sample.dealtInShare);
+            expect(sample.winnerDelta % 100).toBe(0);
+            expect(Math.abs(sample.dealtInDelta) % 100).toBe(0);
             expect(sample.dealtInBefore).toBe(25_000);
             expect(sample.winnerBefore).toBe(24_000);
         }
         expect(shownFigures(el)).toEqual(SETTLED_FIRST_PAGE);
+    });
+
+    test("a count to a score off the hundreds steps in hundreds and still ends on it", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "requestAnimationFrame", "performance"] });
+        const table = lastRoundEndTable("exhaustive_tenpai");
+        assert(table.roundEndResult !== null);
+        const scoreChanges = { "0": -999, "1": 333, "2": 333, "3": 333 };
+        const el = showHeldResult(
+            document.createElement("div"),
+            { ...table, roundEndResult: { ...table.roundEndResult, scoreChanges } },
+            { page: 0 },
+        );
+        const running = new Set<number>();
+        for (let left = HELD_PANEL_DELAY_MS + 3000; left > 0; left -= COUNT_SAMPLE_MS) {
+            await vi.advanceTimersByTimeAsync(COUNT_SAMPLE_MS);
+            const [payer = ""] = shownFigures(el);
+            running.add(Math.abs(countedFigures(payer).delta));
+        }
+
+        expect([...running].slice(0, -1).filter((delta) => delta % 100 !== 0)).toEqual([]);
+        expect(running.size).toBeGreaterThan(3);
+        expect([...running].at(-1)).toBe(999);
+    });
+
+    test("a result left mid-count for the next deal fades with its final figures", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "requestAnimationFrame", "performance"] });
+        const host = document.createElement("div");
+        document.body.append(host);
+        const panel = heldResultPanel(lastRoundEndTable("double_ron"), 0);
+        render(
+            GameBoard({
+                debug: false,
+                overlay: TablePanelDisplay(panel),
+                panelFade: panelFade("result", "step"),
+                state: null,
+            }),
+            host,
+        );
+        const overlay = host.querySelector(".board-overlay");
+        assert(overlay !== null);
+        const hold = { animationName: "overlay-held", playState: "running", startTime: null };
+        vi.spyOn(overlay, "getAnimations").mockReturnValue([hold as unknown as Animation]);
+        await vi.advanceTimersByTimeAsync(0);
+        const { count, countMs } = resultStages(1);
+        await vi.advanceTimersByTimeAsync(count + countMs / 2);
+        const midCount = shownFigures(host);
+        render(
+            GameBoard({ debug: false, panelFade: panelFade(undefined, "step"), state: null }),
+            host,
+        );
+        await Promise.resolve();
+        const leaving = host.querySelector<HTMLElement>(".board-overlay--leaving");
+        assert(leaving !== null);
+        const faded = { figures: shownFigures(leaving), staged: staged(leaving) };
+        for (const fade of leaving.getAnimations()) {
+            fade.finish();
+        }
+        render(html``, host);
+        host.remove();
+
+        expect(midCount).not.toEqual(SETTLED_FIRST_PAGE);
+        expect(faded).toEqual({ figures: SETTLED_FIRST_PAGE, staged: false });
     });
 
     test("a page or viewpoint turned or motion switched off settles the staging for good, figures and stages alike", async () => {

@@ -7,6 +7,7 @@ import {
     discardDraw,
     draw,
     drawn,
+    finishAll,
     getAnimationFrames,
     getBox,
     host,
@@ -107,6 +108,16 @@ describe("opponent draw hold", () => {
         expect(animations).toHaveLength(1);
         expect(targetOf(hold)).toBe(heldTile());
         expect(hold?.effect?.getTiming().duration).toBe(BOARD_MOTION.dealHold);
+    });
+
+    it("counts the wall before the dealer's first draw until it shows, on a deal that brings the draw with it", async () => {
+        const played = { ...drawn(table(true)), tilesRemaining: 23 };
+        const dealt = { ...drawn(table(true)), roundNumber: 1, tilesRemaining: 69 };
+        await show(played, { mode: "observe", sequence: 0 });
+        await show(dealt, { mode: "observe", sequence: 1 });
+        expect(shownCounts()).toEqual(["70"]);
+        finishAll();
+        expect(shownCounts()).toEqual(["69"]);
     });
 
     it("holds an opponent's draw after a discard through a redraw, ends the hold at the next cue and slides a moved indicator", async () => {

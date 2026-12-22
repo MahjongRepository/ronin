@@ -1365,7 +1365,7 @@ $result-large-panel-width: 47rem;
 
     .round-end-result__seat--moved .round-end-result__rank {
         animation-name: result-rank-moved;
-        animation-duration: 600ms;
+        animation-duration: var(--ranks-ms);
     }
 
     @include queries.reduced-motion {

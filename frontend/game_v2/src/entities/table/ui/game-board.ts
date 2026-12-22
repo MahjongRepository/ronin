@@ -9,6 +9,7 @@ import { SIDEWAYS_UNITS, STACKED_DEPTH, UPRIGHT_DEPTH } from "@/entities/table/l
 import { CALLOUT_MS, CALLOUT_SPOTS } from "@/entities/table/lib/callouts";
 import { STICKER_MS } from "@/entities/table/lib/stickers";
 import { type MeldShape, type StripContent } from "@/entities/table/lib/strip-layout";
+import { type PanelFade } from "@/entities/table/lib/table-panel";
 import {
     type BoardCallout,
     type BoardCallouts,
@@ -48,7 +49,7 @@ import { WallTileIcon } from "./center-count-icons";
 import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
 import { Nameplates, type SeatView } from "./nameplate";
-import { fadeMatchResult, holdPanel } from "./panel-motion-directive";
+import { fadeLeavingPanel, holdPanel } from "./panel-motion-directive";
 import { RiichiStickIcon } from "./riichi-stick-icon";
 import { alignShine } from "./shine-sync";
 import { StickerMenus, type StickerMutesProps } from "./sticker-mutes";
@@ -62,7 +63,7 @@ interface LocalHandInput {
 
 interface GameBoardProps {
     readonly compassDora?: boolean;
-    readonly matchResult?: boolean;
+    readonly panelFade?: PanelFade;
     readonly motion?: BoardMotionCue;
     readonly motionPreview?: BoardMotionPreview;
     /** Whether the player leaves the board's animations on; the system's choice when omitted. */
@@ -570,7 +571,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 },
             )}
             ${animateBoard(state, { cue: props.motion, preview: props.motionPreview }, animationsOn)}
-            ${fadeMatchResult(props.matchResult === true, animationsOn)}
+            ${fadeLeavingPanel(props.panelFade ?? null, animationsOn)}
         >
             <div class="board-layout" ?inert=${props.inert ?? false}>
                 ${Zones()}

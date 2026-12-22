@@ -3,6 +3,7 @@ export const RESULT_STAGE_MS = {
     count: 700,
     countAfterValue: 300,
     hanFuAfterRows: 150,
+    ranks: 600,
     ranksAfterCount: 150,
     rowStep: 150,
     rowsSpan: 600,
@@ -21,6 +22,8 @@ export interface ResultStages {
     readonly count: number;
     readonly countMs: number;
     readonly ranks: number;
+    readonly ranksMs: number;
+    readonly end: number;
 }
 
 export function resultStages(rowCount: number): ResultStages {
@@ -32,11 +35,14 @@ export function resultStages(rowCount: number): ResultStages {
     const hanFu = rowCount === 0 ? 0 : (rows.at(-1) ?? 0) + RESULT_STAGE_MS.hanFuAfterRows;
     const value = hanFu + RESULT_STAGE_MS.valueAfterHanFu;
     const count = value + RESULT_STAGE_MS.countAfterValue;
+    const ranks = count + RESULT_STAGE_MS.count + RESULT_STAGE_MS.ranksAfterCount;
     return {
         count,
         countMs: RESULT_STAGE_MS.count,
+        end: ranks + RESULT_STAGE_MS.ranks,
         hanFu,
-        ranks: count + RESULT_STAGE_MS.count + RESULT_STAGE_MS.ranksAfterCount,
+        ranks,
+        ranksMs: RESULT_STAGE_MS.ranks,
         rows,
         value,
     };

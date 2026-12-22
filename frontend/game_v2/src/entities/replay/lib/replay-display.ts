@@ -24,6 +24,7 @@ import {
     type BoardStickers,
     type BoardWaits,
     type Call,
+    type PanelFade,
     type PlayerState,
     type ReplayLineError,
     SEAT_POSITIONS,
@@ -39,12 +40,14 @@ import {
     isFaceUp,
     isFuriten,
     isWinCall,
+    panelFade,
     replaySeatingPanel,
     roundResultSummary,
     seenTiles,
     settledWaits,
     tablePanel,
     tableStateToDisplayState,
+    tableUnpaidUnderResult,
 } from "@/entities/table";
 import { type HandTile, type TileFace, acceptedKinds, countKinds, kindFace } from "@/entities/tile";
 import { t } from "@/shared/i18n";
@@ -95,7 +98,7 @@ export interface ReplayRoundRow {
 
 /** What a replay page shows at a cursor: the board and the panel over it, where it stands and where it can go. */
 export interface ReplayDisplay {
-    readonly matchResult: boolean;
+    readonly panelFade: PanelFade;
     readonly motion: BoardMotionCue;
     /** The stop's board, or the table as the game started under its seating. */
     readonly board: BoardDisplayState | null;
@@ -413,12 +416,11 @@ function stopBoard(
         shownCall,
         steppedOnto,
     }: ReplayPlace,
-): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "matchResult" | "tileCounts" | "waits"> {
+): Pick<ReplayDisplay, "board" | "callouts" | "overlay" | "tileCounts" | "waits"> {
     if (seating) {
         return {
             board: tableStateToDisplayState(source.startTable, perspective),
             callouts: null,
-            matchResult: false,
             overlay: replaySeatingPanel(source.startTable, perspective.bottomSeat),
             tileCounts: null,
             waits: [],
@@ -427,9 +429,10 @@ function stopBoard(
     const { stateIndex } = source.navigation.stops[cursor.stop];
     const table = source.tables[stateIndex];
     const callouts = shownCallouts(source, shownCall, perspective);
+    const overGameEnd = false;
     const overlay = tablePanel(table, {
         bottomSeat: perspective.bottomSeat,
-        overGameEnd: false,
+        overGameEnd,
         page: cursor.page,
         resultPresentation: resultPresentationAt(source, cursor, {
             observing: observe !== null,
@@ -439,12 +442,14 @@ function stopBoard(
         viewerSeat: null,
     });
     const seats = showHints || showRonpai ? faceUpSeats(table, perspective) : [];
-    const board = tableStateToDisplayState(table, perspective);
+    const board = tableStateToDisplayState(
+        tableUnpaidUnderResult(table, { overGameEnd }),
+        perspective,
+    );
     const marked = board !== null && showRonpai ? markRonpai(board, seats) : board;
     return {
         board: marked !== null && armedTile !== null ? liftTile(marked, armedTile) : marked,
         callouts: calloutsOver(overlay, callouts),
-        matchResult: overlay?.kind === "game_end",
         overlay,
         tileCounts: showHints
             ? ukeirePanel(table, perspective.bottomSeat, armedTile ?? hoveredTile)
@@ -462,16 +467,19 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
     const position = roundPosition(nav, cursor);
     const stream = streamState(place.observe);
     const incomplete = incompleteness(source, stream);
+    const shown = stopBoard(source, place);
+    const mode = place.observe === null ? "replay" : "observe";
     return {
-        ...stopBoard(source, place),
+        ...shown,
         endNotice: endNotice(source, cursor, stream),
         incomplete,
         motion: {
-            mode: place.observe === null ? "replay" : "observe",
+            mode,
             sequence: place.seating ? -1 : cursor.stop,
         },
         moves: replayMoves(nav, cursor, place.perspective.bottomSeat),
         offersAiReview: place.observe === null && incomplete === null,
+        panelFade: panelFade(shown.overlay?.kind, mode),
         roundName: formatRoundName(round.wind, round.roundInWind, round.honba),
         rounds: roundRows(nav, stop.round),
         step: { count: round.stopCount, index: position.step + 1 },

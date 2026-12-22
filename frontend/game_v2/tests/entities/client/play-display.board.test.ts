@@ -154,6 +154,33 @@ describe("playDisplay nameplates", () => {
         ]);
     });
 
+    it("keeps the winner's collected stick on the centre through its result", () => {
+        const sticks = ["round end", "confirmed"].map(
+            (checkpoint) =>
+                playDisplay(checkpointState("own_turn_seat_1", checkpoint), NO_PLAY_UI).board
+                    ?.center.riichiSticks,
+        );
+        expect(sticks).toEqual([1, 1]);
+    });
+
+    it("pays the last result into the compass only once the final standings show", () => {
+        const gameEnd = checkpointState("final_round_seat_1", "game end");
+        const standings = stepGameClient(gameEnd, {
+            at: gameEnd.now,
+            intent: { type: "confirm_result" },
+            kind: "intent",
+        }).state;
+        const roundEnd = checkpointState("final_round_seat_1", "round end");
+        const settled = gameEnd.table.players.map(({ score }) => String(score)).toSorted();
+        const [atRoundEnd, underResult, underStandings] = [roundEnd, gameEnd, standings].map(
+            (state) => compassScores(playDisplay(state, NO_PLAY_UI))?.toSorted(),
+        );
+
+        expect(underResult).toEqual(atRoundEnd);
+        expect(underResult).not.toEqual(settled);
+        expect(underStandings).toEqual(settled);
+    });
+
     it("marks another player's seat while an AI holds it for them, never the AI players the game seated", () => {
         const dealt = playDisplay(checkpointState("seat_left_seat_1", "first draw"), NO_PLAY_UI);
         expect(plates(dealt)).toEqual([

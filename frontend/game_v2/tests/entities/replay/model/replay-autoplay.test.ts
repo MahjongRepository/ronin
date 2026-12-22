@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { loadEngineReplay } from "#tests/fixtures/replays";
-import { OBSERVE_RESULT_HOLD_MS, autoplayStep, buildNavigationIndex } from "@/entities/replay";
-import { observeHeldUntil } from "@/entities/replay/model/replay-autoplay";
-import { HELD_PANEL_DELAY_MS } from "@/entities/table";
+import { autoplayStep, buildNavigationIndex } from "@/entities/replay";
+import { observedResultHold } from "@/entities/replay/model/replay-autoplay";
 
 function loaded(name: string) {
     const replay = loadEngineReplay(name);
@@ -26,21 +25,14 @@ describe("autoplayStep", () => {
     });
 });
 
-describe("observeHeldUntil", () => {
-    it("holds a result's first page past its panel's delay, a later page only the hold unless the board opened on it, and no other stop", () => {
+describe("observedResultHold", () => {
+    it("gives each winner of a double ron the time its page stages and a read, the second one without the panel's delay", () => {
         const { navigation } = loaded("double_ron");
-        const at = 1000;
-        const revealed = at + HELD_PANEL_DELAY_MS + OBSERVE_RESULT_HOLD_MS;
+        const holds = [0, 1].map((page) => observedResultHold(navigation, { page, stop: 10 }, 0));
 
-        expect(observeHeldUntil(navigation, { page: 0, stop: 10 }, { at, opened: false })).toBe(
-            revealed,
-        );
-        expect(observeHeldUntil(navigation, { page: 1, stop: 10 }, { at, opened: false })).toBe(
-            at + OBSERVE_RESULT_HOLD_MS,
-        );
-        expect(observeHeldUntil(navigation, { page: 1, stop: 10 }, { at, opened: true })).toBe(
-            revealed,
-        );
-        expect(observeHeldUntil(navigation, { page: 0, stop: 9 }, { at, opened: true })).toBeNull();
+        expect(holds).toEqual([
+            { readUntil: 5150, turnsAt: 5500 },
+            { readUntil: 3350, turnsAt: 4000 },
+        ]);
     });
 });

@@ -191,15 +191,20 @@ export function extractRoundEndResult(
     event: RoundEndEvent,
     context: RoundEndContext,
 ): RoundEndResult {
+    const winners = resultWinners(event, context);
     return {
         ...ronDetail(event, context),
         dealerSeat: event.dealerSeat,
         doraIndicators: event.doraIndicators,
         draw: resultDraw(event),
         resultType: event.resultType,
+        riichiSticksBeforePayment: winners.reduce(
+            (sticks, winner) => sticks + winner.riichiSticksCollected,
+            event.riichiSticks,
+        ),
         scoreChanges: event.scoreChanges,
         scoresBeforePayment: event.scores,
-        winners: resultWinners(event, context),
+        winners,
     };
 }
 

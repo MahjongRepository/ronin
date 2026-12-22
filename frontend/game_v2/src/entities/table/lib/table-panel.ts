@@ -5,6 +5,8 @@ import {
     tableSeatingDisplay,
 } from "@/entities/table/lib/game-start-display";
 import { type RoundEndDisplayState, roundEndDisplay } from "@/entities/table/lib/round-end-display";
+import { type BoardMotionCue } from "@/entities/table/model/board-types";
+import { seatEntry } from "@/entities/table/model/helpers";
 import { type TableState } from "@/entities/table/model/types";
 import { assertNever } from "@/shared/lib";
 import { ABORTIVE_DRAW_TYPE } from "@/shared/protocol";
@@ -30,6 +32,29 @@ export type TablePanel =
           readonly presentation: ResultPresentation;
       }
     | { readonly kind: "game_end"; readonly display: GameEndDisplayState };
+
+export type FadingPanel = "round_result" | "standings";
+
+export interface PanelFade {
+    readonly panel: FadingPanel | null;
+    readonly resultGaveWayToPlay: boolean;
+    readonly snaps: boolean;
+}
+
+function fadingPanel(shownKind: string | undefined): FadingPanel | null {
+    if (shownKind === "result") {
+        return "round_result";
+    }
+    return shownKind === "game_end" ? "standings" : null;
+}
+
+export function panelFade(shownKind: string | undefined, mode: BoardMotionCue["mode"]): PanelFade {
+    return {
+        panel: fadingPanel(shownKind),
+        resultGaveWayToPlay: shownKind === undefined && (mode === "step" || mode === "observe"),
+        snaps: mode === "reset",
+    };
+}
 
 /** How long a result shown as `presentation` stays hidden before it fades in, on its first showing; null shows it final. */
 export function resultHoldMs(presentation: ResultPresentation): number | null {
@@ -80,10 +105,33 @@ function endedByOwnRiichi(table: TableState, seat: number): boolean {
     );
 }
 
+function showsRoundResult(
+    table: TableState,
+    { overGameEnd }: Pick<TablePanelView, "overGameEnd">,
+): boolean {
+    return table.phase === "round_ended" || (table.phase === "game_ended" && overGameEnd);
+}
+
+export function tableUnpaidUnderResult(
+    table: TableState,
+    view: Pick<TablePanelView, "overGameEnd">,
+): TableState {
+    const { roundEndResult } = table;
+    if (roundEndResult === null || !showsRoundResult(table, view)) {
+        return table;
+    }
+    return {
+        ...table,
+        players: table.players.map((player) => ({
+            ...player,
+            score: seatEntry(roundEndResult.scoresBeforePayment, player.seat),
+        })),
+        riichiSticks: roundEndResult.riichiSticksBeforePayment,
+    };
+}
+
 function resultPanel(table: TableState, view: TablePanelView): TablePanel | null {
-    const shown =
-        table.phase === "round_ended" || (table.phase === "game_ended" && view.overGameEnd);
-    if (!shown || table.roundEndResult === null) {
+    if (!showsRoundResult(table, view) || table.roundEndResult === null) {
         return null;
     }
     return {

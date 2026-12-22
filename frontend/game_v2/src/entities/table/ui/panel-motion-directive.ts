@@ -8,7 +8,10 @@ import {
     directive,
 } from "lit-html/directive.js";
 
+import { type FadingPanel, type PanelFade } from "@/entities/table/lib/table-panel";
+
 const HELD_OVERLAY_CLASS = "board-overlay--held";
+const PEEKING_OVERLAY_CLASS = "board-overlay--peeking";
 
 /**
  * Holds the overlay `holdMs` before it fades in, until its hold animation has run, then lets the class go, so a board
@@ -45,8 +48,8 @@ class HoldPanel extends Directive {
 
 export const holdPanel = directive(HoldPanel);
 
-class FadeMatchResult extends AsyncDirective {
-    private shown = false;
+class FadeLeavingPanel extends AsyncDirective {
+    private shown: FadingPanel | null = null;
     private animation: Animation | null = null;
     private leaving: HTMLElement | null = null;
     private generation = 0;
@@ -54,47 +57,69 @@ class FadeMatchResult extends AsyncDirective {
     constructor(info: PartInfo) {
         super(info);
         if (info.type !== PartType.ELEMENT) {
-            throw new Error("fadeMatchResult belongs on an element");
+            throw new Error("fadeLeavingPanel belongs on an element");
         }
     }
 
-    render(_shown: boolean, _animationsOn: boolean): typeof nothing {
+    render(_fade: PanelFade | null, _animationsOn: boolean): typeof nothing {
         return nothing;
     }
 
-    override update(part: ElementPart, [shown, animationsOn]: [boolean, boolean]): typeof nothing {
-        if (shown !== this.shown) {
+    override update(
+        part: ElementPart,
+        [fade, animationsOn]: [PanelFade | null, boolean],
+    ): typeof nothing {
+        const { shown } = this;
+        const panel = fade?.panel ?? null;
+        const snaps = !animationsOn || fade?.snaps === true;
+        if (snaps || panel !== shown) {
             this.cancel();
-            if (this.shown && animationsOn && part.element instanceof HTMLElement) {
-                this.leave(part.element);
-            }
-            this.shown = shown;
         }
+        if (!snaps && panel !== shown && part.element instanceof HTMLElement) {
+            if (shown === "standings") {
+                this.leaveAsShown(part.element);
+            } else if (shown === "round_result" && fade?.resultGaveWayToPlay === true) {
+                this.leaveOnceSettled(part.element);
+            }
+        }
+        this.shown = panel;
         return nothing;
     }
 
-    private leave(board: HTMLElement): void {
+    private leaveAsShown(board: HTMLElement): void {
         const clone = board.querySelector(".board-overlay")?.cloneNode(true);
-        if (!(clone instanceof HTMLElement)) {
+        this.afterRender(() => this.play(board, clone));
+    }
+
+    private leaveOnceSettled(board: HTMLElement): void {
+        const overlay = board.querySelector(".board-overlay");
+        if (overlay?.matches(`.${HELD_OVERLAY_CLASS}, .${PEEKING_OVERLAY_CLASS}`) === true) {
             return;
         }
+        this.afterRender(() => this.play(board, overlay?.cloneNode(true)));
+    }
+
+    private afterRender(leave: () => void): void {
         const { generation } = this;
-        clone.classList.remove(
-            HELD_OVERLAY_CLASS,
-            "board-overlay--peekable",
-            "board-overlay--peeking",
-        );
-        clone.classList.add("board-overlay--leaving");
-        clone.setAttribute("aria-hidden", "true");
-        clone.inert = true;
         queueMicrotask(() => {
             if (this.isConnected && this.generation === generation) {
-                this.play(board, clone);
+                leave();
             }
         });
     }
 
-    private play(board: HTMLElement, clone: HTMLElement): void {
+    private play(board: HTMLElement, clone: Node | undefined): void {
+        if (!(clone instanceof HTMLElement)) {
+            return;
+        }
+        clone.classList.remove(
+            HELD_OVERLAY_CLASS,
+            "board-overlay--peekable",
+            PEEKING_OVERLAY_CLASS,
+        );
+        clone.classList.add("board-overlay--leaving");
+        clone.setAttribute("aria-hidden", "true");
+        clone.inert = true;
         this.leaving = clone;
         board.append(clone);
         this.animation = clone.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -117,4 +142,4 @@ class FadeMatchResult extends AsyncDirective {
     }
 }
 
-export const fadeMatchResult = directive(FadeMatchResult);
+export const fadeLeavingPanel = directive(FadeLeavingPanel);

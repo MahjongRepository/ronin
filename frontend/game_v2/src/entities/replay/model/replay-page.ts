@@ -1,8 +1,7 @@
 import { type LoadedReplay, readReplay } from "@/entities/replay/model/read-replay";
 import { parseReplayAddress, resolveReplayAddress } from "@/entities/replay/model/replay-address";
-import { observeHeldUntil } from "@/entities/replay/model/replay-autoplay";
 import { shownReplayCall } from "@/entities/replay/model/replay-calls";
-import { lastCursor } from "@/entities/replay/model/replay-cursor";
+import { newestStopCursor } from "@/entities/replay/model/replay-cursor";
 import { stepLoaded } from "@/entities/replay/model/replay-page-loaded";
 import {
     STREAM_START,
@@ -17,7 +16,12 @@ import {
     stickersChangeAt,
     streamReplay,
 } from "@/entities/replay/model/replay-page-observe-stream";
-import { NO_POINTED_TILE, armed, followed } from "@/entities/replay/model/replay-page-playback";
+import {
+    NO_POINTED_TILE,
+    armed,
+    followed,
+    followedFrom,
+} from "@/entities/replay/model/replay-page-playback";
 import {
     type LoadedInput,
     type LoadedReplayScreen,
@@ -73,7 +77,7 @@ function loadedScreen(
     return {
         ...NO_POINTED_TILE,
         animationsOn: opening.animationsOn,
-        autoplay: { dueAt: null, heldUntil: null, playing: false },
+        autoplay: { dueAt: null, playing: false, resultHold: null },
         handCopy: null,
         hideHands: opening.prefs.hideHands,
         hold: null,
@@ -163,15 +167,14 @@ function observedScreen(
 ): ReplayPageStep {
     const cursor = sawCountdown
         ? replay.opening
-        : (lastCursor(replay.navigation) ?? replay.opening);
+        : (newestStopCursor(replay.navigation) ?? replay.opening);
     const screen = loadedScreen(replay, opening, {
         at,
         observe: stream,
         seating: false,
         view: { bottomSeat: replay.firstDealerSeat, cursor },
     });
-    const heldUntil = observeHeldUntil(replay.navigation, cursor, { at, opened: true });
-    return quiet(followed({ ...screen, autoplay: { ...screen.autoplay, heldUntil } }, at));
+    return quiet(followedFrom(screen, at));
 }
 
 /** A loss before the game can be played: it shows the game gone, or opens the stream again later. */

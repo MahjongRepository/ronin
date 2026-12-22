@@ -64,9 +64,13 @@ Observing) and read on as records arrive, keeping the view, the reader's setting
 - A badge under the centre's wall count says it is live while the stream is; once the server no longer holds the game
   it keeps the board and its status links the saved replay.
 - It plays as live play does: the `observe` motion cue and results always held.
-- The game server paces it: each move plays the moment it arrives, with no buffer (`followed`). A result shows until
-  the next deal arrives, its pages turning on their hold meanwhile. More than `OBSERVE_CATCH_UP_STOPS` behind (a lost
-  connection, a hidden tab), it goes straight to the newest stop. Nothing the viewer does pauses it.
+- The game server paces it: each move plays the moment it arrives, with no buffer (`followed`), but for a result:
+  each of its pages stands for its stages and a moment to be read (`observedResultHold`) even with the next deal
+  there, and turns on a longer hold while none is. A viewer who joins at a result, or catches up on one, starts at
+  its first page. More than `OBSERVE_CATCH_UP_STOPS` behind (a lost connection, a
+  hidden tab, a next round that ran on under a result), it goes straight to the newest stop once no page of the result
+  shown is left to read, so the lag of one result never adds to the next's. A whole round that ran under a result is
+  skipped that way, its own result included, by design. Nothing the viewer does pauses it.
 - A lost stream, or one silent past `OBSERVE_SILENCE_MS`, is opened again from its cursor. That limit must stay above
   the server's heartbeat.
 - Its seats' stickers live on the `ObserveStream` and run on the page's clock apart from the cursor and autoplay, so

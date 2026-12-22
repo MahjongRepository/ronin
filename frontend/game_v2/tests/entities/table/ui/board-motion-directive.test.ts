@@ -23,7 +23,8 @@ import {
 } from "#tests/fixtures/board-motion";
 import { LYING_Y_SHARE } from "@/entities/table/lib/board-constants";
 import { BOARD_MOTION, planTileMotion } from "@/entities/table/lib/board-motion";
-import { HELD_PANEL_DELAY_MS } from "@/entities/table/lib/table-panel";
+import { HELD_PANEL_DELAY_MS, panelFade } from "@/entities/table/lib/table-panel";
+import { type BoardMotionCue } from "@/entities/table/model/board-types";
 import { type TableState } from "@/entities/table/model/types";
 import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
 import { snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
@@ -77,13 +78,13 @@ function startRiichiFlight(): BoardMotionPlayer {
     return player;
 }
 
-async function showPanel(matchResult: boolean, held: boolean): Promise<void> {
+async function showPanel(kind: "result" | "game_end", held: boolean): Promise<void> {
     render(
         GameBoard({
             debug: false,
-            matchResult,
-            overlay: html`<p>${matchResult ? "Standings" : "Win result"}</p>`,
+            overlay: html`<p>${kind === "game_end" ? "Standings" : "Win result"}</p>`,
             overlayHoldMs: held ? HELD_PANEL_DELAY_MS : null,
+            panelFade: panelFade(kind, "step"),
             state: null,
         }),
         host,
@@ -91,12 +92,32 @@ async function showPanel(matchResult: boolean, held: boolean): Promise<void> {
     await Promise.resolve();
 }
 
+async function showNoPanel(
+    mode: BoardMotionCue["mode"],
+    { animationsOn = true }: { readonly animationsOn?: boolean } = {},
+): Promise<void> {
+    render(
+        GameBoard({
+            animationsOn,
+            debug: false,
+            panelFade: panelFade(undefined, mode),
+            state: null,
+        }),
+        host,
+    );
+    await Promise.resolve();
+}
+
+function leavingPanel(): HTMLElement | null {
+    return host.querySelector<HTMLElement>(".board-overlay--leaving");
+}
+
 describe("match result motion", () => {
     it("fades standings after a winning result without restarting the copied panel's opening delay", async () => {
-        await showPanel(false, true);
-        await showPanel(true, false);
-        await showPanel(false, false);
-        const leaving = host.querySelector(".board-overlay--leaving");
+        await showPanel("result", true);
+        await showPanel("game_end", false);
+        await showPanel("result", false);
+        const leaving = leavingPanel();
         expect(leaving).not.toBeNull();
         expect(leaving?.textContent?.trim()).toBe("Standings");
         expect(leaving?.classList.contains("board-overlay--held")).toBe(false);
@@ -104,7 +125,47 @@ describe("match result motion", () => {
         expect(staying?.classList.contains("board-overlay--held")).toBe(true);
         expect(animations).toHaveLength(1);
         finishAll();
-        expect(host.querySelector(".board-overlay--leaving")).toBeNull();
+        expect(leavingPanel()).toBeNull();
+    });
+
+    it("fades a round's result over the next deal in a played or watched game, taking no input", async () => {
+        for (const mode of ["step", "observe"] as const) {
+            await showPanel("result", false);
+            await showNoPanel(mode);
+            expect(leavingPanel()?.textContent?.trim()).toBe("Win result");
+            expect(leavingPanel()?.inert).toBe(true);
+            finishAll();
+            expect(leavingPanel()).toBeNull();
+        }
+    });
+
+    it("drops a round's result at once on a reconnect, a replay's step, with animations off or before it ever showed", async () => {
+        const leaves = [
+            { held: false, mode: "reset" },
+            { held: false, mode: "replay" },
+            { animationsOn: false, held: false, mode: "step" },
+            { held: true, mode: "step" },
+        ] as const;
+        for (const { held, mode, ...options } of leaves) {
+            await showPanel("result", held);
+            await showNoPanel(mode, options);
+            expect(leavingPanel()).toBeNull();
+        }
+    });
+
+    it("cuts a fade under way short on a reconnect or as the animations are switched off, not on the next move", async () => {
+        const cuts = [
+            { animationsOn: true, mode: "reset" },
+            { animationsOn: false, mode: "step" },
+        ] as const;
+        for (const { animationsOn, mode } of cuts) {
+            await showPanel("result", false);
+            await showNoPanel("step");
+            await showNoPanel("step");
+            expect(leavingPanel()).not.toBeNull();
+            await showNoPanel(mode, { animationsOn });
+            expect(leavingPanel()).toBeNull();
+        }
     });
 });
 
@@ -134,8 +195,7 @@ describe("board motion", () => {
                 mode: "step",
                 sequence: 2,
             });
-            const hold = animations.at(-1);
-            expect(animations).toHaveLength(1);
+            const [hold] = animations;
             expect(targetOf(hold)).toBe(
                 host.querySelector("[data-area='bottom-hand'] .hand-drawn-gap > .tile"),
             );

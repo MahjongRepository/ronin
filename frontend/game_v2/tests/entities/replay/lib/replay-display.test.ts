@@ -144,6 +144,17 @@ function withViewingSettings(
     );
 }
 
+function centreFigures({ board }: ReplayDisplay): {
+    readonly riichiSticks: number;
+    readonly scores: readonly string[];
+} {
+    assert(board);
+    return {
+        riichiSticks: board.center.riichiSticks,
+        scores: board.nameplates.map(({ score }) => score),
+    };
+}
+
 function lastStop(replay: LoadedReplay): number {
     return replay.navigation.stops.length - 1;
 }
@@ -197,6 +208,32 @@ describe("replayDisplay", () => {
         expect(jumped.overlay).toMatchObject({ kind: "result", presentation: "settled" });
         expect(jumped.callouts).toBeNull();
     });
+
+    test.each(["double_ron", "eager_game", "leftover_riichi", "nagashi", "riichi"])(
+        "keeps the centre of %s unpaid on every page of a result, stepped or jumped onto, and settles it at the next stop",
+        (name) => {
+            const replay = replayOf(engineReplayBytes(name));
+            const { rounds, stops } = replay.navigation;
+            for (const { resultStop } of rounds) {
+                assert(resultStop !== null);
+                const unpaid = centreFigures(displayAt(replay, { page: 0, stop: resultStop - 1 }));
+                const shown = [
+                    jumpedTo(replay, resultStop, false),
+                    ...Array.from({ length: stops[resultStop].pages }, (_unused, page) =>
+                        displayAt(replay, { page, stop: resultStop }),
+                    ),
+                ];
+                expect(shown.map(centreFigures)).toEqual(shown.map(() => unpaid));
+                if (resultStop + 1 < stops.length) {
+                    const { players, riichiSticks } =
+                        replay.tables[stops[resultStop + 1].stateIndex];
+                    expect(
+                        centreFigures(displayAt(replay, { page: 0, stop: resultStop + 1 })),
+                    ).toEqual({ riichiSticks, scores: players.map(({ score }) => String(score)) });
+                }
+            }
+        },
+    );
 
     test("stages a draw stepped onto at once, with no wait for a call", () => {
         const replay = replayOf(engineReplayBytes("exhaustive_tenpai"));

@@ -60,13 +60,15 @@ export { TablePanelDisplay } from "./ui/table-panel";
 export type { TablePanelControls } from "./ui/table-panel";
 export {
     HELD_PANEL_DELAY_MS,
+    panelFade,
     panelHoldMs,
     replaySeatingPanel,
     resultHoldMs,
     tablePanel,
     tableSeatingPanel,
+    tableUnpaidUnderResult,
 } from "./lib/table-panel";
-export type { ResultPresentation, TablePanel, TablePanelView } from "./lib/table-panel";
+export type { PanelFade, ResultPresentation, TablePanel, TablePanelView } from "./lib/table-panel";
 export { SEAT_POSITIONS } from "./model/board-types";
 export type {
     BoardCallout,
@@ -106,7 +108,12 @@ export { followCallGathers } from "./ui/call-gather";
 export { heldTileWait } from "./ui/tile-hold-player";
 export { RoundEndDisplay } from "./ui/round-end-display";
 export type { RoundEndDisplayProps } from "./ui/round-end-display";
-export { roundEndDisplay, roundEndPageAt, roundEndPageNames } from "./lib/round-end-display";
+export {
+    resultPageStages,
+    roundEndDisplay,
+    roundEndPageAt,
+    roundEndPageNames,
+} from "./lib/round-end-display";
 export type {
     DrawPageDisplay,
     NagashiPageDisplay,
