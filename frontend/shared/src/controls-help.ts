@@ -21,6 +21,7 @@ const KEY_ROWS: readonly KeyRow[] = [
     { action: "help.calls_action", key: "help.calls_key" },
     { action: "help.riichi_action", key: "help.riichi_key" },
     { action: "help.win_action", key: "help.win_key" },
+    { action: "help.nuki_action", key: "help.nuki_key" },
     { action: "help.abort_action", key: "help.abort_key" },
     { action: "help.send_action", key: "help.send_key" },
     { action: "help.space_twice_action", key: "help.space_twice_key" },

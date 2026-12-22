@@ -35,6 +35,7 @@ const ACTION_CODES: Readonly<Record<ActionKind, string | null>> = {
     chi: "KeyD",
     kan: "KeyA",
     kyuushu: "KeyB",
+    nuki: "KeyK",
     pass: DRAW_OR_PASS_CODE,
     pon: "KeyS",
     riichi: "KeyF",

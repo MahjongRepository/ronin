@@ -75,6 +75,7 @@ var apps = []app{
 			"help.back_key",
 			"help.calls_key",
 			"help.draw_key",
+			"help.nuki_key",
 			"help.riichi_key",
 			"help.send_key",
 			"help.space_twice_key",

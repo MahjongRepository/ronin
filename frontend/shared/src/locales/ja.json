@@ -15,6 +15,8 @@
     "help.draw_key": "J",
     "help.hints_note": "各キーを見るには、設定で「牌とボタンにキーを表示」をオンにしてください。",
     "help.keys_heading": "キーボードとマウス",
+    "help.nuki_action": "北抜きを選ぶ",
+    "help.nuki_key": "K",
     "help.right_click_action": "閉じる、戻る、スキップ、またはツモった牌を切る",
     "help.right_click_key": "右クリック",
     "help.riichi_action": "リーチして、切る牌を選ぶ",
