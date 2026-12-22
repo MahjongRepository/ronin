@@ -97,7 +97,7 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   play the same whatever language the keyboard types, an input method's `Process` key outside a composition
   included. A key only picks: a tile (`ArmedTile` by key) or a control (`PlayUi.keyAction`), taking the board's focus from
   any control, so neither the Space nor an Enter that follows presses another control; Space, or the pick's own key again, sends the
-  pick, once per press, never on its release, and Escape or K only closes or steps back, never answers. With nothing picked, Space
+  pick, once per press, never on its release, and Escape or L only closes or steps back, never answers. With nothing picked, Space
   picks the drawn tile or the pass (`spacePick`), so tsumogiri and a pass are Space twice, never while a win is offered. A choice (a call's tiles, riichi's discard)
   opens at once, since stepping back undoes it. A pick never outlives what it was for: a control's drops with its
   wait, a tile's with an open call or a newer decision offering tsumo (`dropsKeyTile`), and either on a key mapped to

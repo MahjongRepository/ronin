@@ -6,7 +6,7 @@
     "help.arrows_action": "Move between playable tiles",
     "help.arrows_key": "← →",
     "help.back_action": "Put the pick down, or go back",
-    "help.back_key": "K / Esc",
+    "help.back_key": "L / Esc",
     "help.calls_action": "Pick Chii, Pon or Kan",
     "help.calls_key": "D S A",
     "help.double_click_action": "Go back, pass, or discard the drawn tile",

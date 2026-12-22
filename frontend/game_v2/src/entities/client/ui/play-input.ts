@@ -415,7 +415,7 @@ class PlayInput extends AsyncDirective {
     };
 
     /**
-     * A letter key to what it does, by its place on the keyboard: Shift with a switch's key turns it, K
+     * A letter key to what it does, by its place on the keyboard: Shift with a switch's key turns it, L
      * steps back as Escape does, Space sends the pick, and a tile's or a control's key picks it or opens its choice.
      * Another of the layout's keys, mapped to nothing now, puts the pick down, so the next Space sends nothing stale.
      */

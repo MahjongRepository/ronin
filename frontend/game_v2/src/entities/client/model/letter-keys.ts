@@ -27,7 +27,7 @@ export const TILE_SLOT_CODES = [
 
 /** The drawn tile's key on a turn, and the pass's on a call. */
 export const DRAW_OR_PASS_CODE = "KeyJ";
-export const BACK_CODE = "KeyK";
+export const BACK_CODE = "KeyL";
 export const SEND_CODE = "Space";
 
 const ACTION_CODES: Readonly<Record<ActionKind, string | null>> = {

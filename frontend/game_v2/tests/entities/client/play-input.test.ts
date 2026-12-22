@@ -699,7 +699,7 @@ describe("live board letter keys", () => {
         expect(armedTiles(offered.host)).toEqual([]);
     });
 
-    it("drops a carried tile as a call opens, sends nothing on Space, K or Escape there, takes back every quick J with K, and passes only on J then Space, even from a focused switch", () => {
+    it("drops a carried tile as a call opens, sends nothing on Space, L or Escape there, takes back every quick J with L, and passes only on J then Space, even from a focused switch", () => {
         const dealt = checkpointState("call_prompt_seat_1", "dealt");
         const prompt = checkpointState("call_prompt_seat_1", "prompt");
         const [tileId] = discardableTiles(checkpointState("call_prompt_seat_1", "turn re-sent"));
@@ -710,15 +710,15 @@ describe("live board letter keys", () => {
         expect(liftedTiles(host)).toEqual([]);
         passTime(2 * NOTICE_MS);
         letter(board, "Space");
-        letter(board, "KeyK");
+        letter(board, "KeyL");
         passTime(SHORTCUT_SETTLE_MS);
         key(board, { key: "Escape" });
         letter(board, "KeyJ");
-        letter(board, "KeyK");
+        letter(board, "KeyL");
         letter(board, "KeyJ");
-        letter(board, "KeyK");
+        letter(board, "KeyL");
         letter(board, "Space");
-        letter(board, "KeyK");
+        letter(board, "KeyL");
         expect(messages(effects)).toEqual([]);
 
         const autoWin = element(host, ".play-switch--auto-win");
@@ -859,8 +859,8 @@ describe("live board gesture guards", () => {
         letter(board, "KeyJ");
         key(field, { key: "Escape" });
         key(board, { ctrlKey: true, key: "Escape" });
-        letter(field, "KeyK");
-        letter(board, "KeyK", { ctrlKey: true });
+        letter(field, "KeyL");
+        letter(board, "KeyL", { ctrlKey: true });
         pointer(board, "pointerdown", { shiftKey: true });
         pointer(board, "pointerup", { shiftKey: true });
         sendPreventedEscape(board);
