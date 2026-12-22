@@ -19,6 +19,8 @@ Moving through a recorded game, saved or observed live.
 - A step on to the next stop plays that move's sounds; a jump, a step back or a result's page plays none
   (`moveEffects`). On the same step-on test, `pendingSoundsAfter` says whether sounds still to sound land, stay or
   drop as the page moves. The sound setting is the live game's (`save_sound`), never one of the reader's settings.
+- A click on the table is `table_click`, a step on. Which clicks are is `views/replay-input.ts`'s (`isTableClick`): the
+  press started on the table and stayed put, so no drag and no step button's press ends in one.
 - Which moves announce the calls they show (`ShownReplayCall.announce`) follows `docs/game-client-look.md`, Notices:
   none while the reader jumps, holds a step or turns the wheel. It is not `moveEffects`' step-on test, which a held
   Next and the wheel pass, so the two never share a condition.

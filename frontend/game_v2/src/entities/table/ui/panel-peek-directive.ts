@@ -2,7 +2,8 @@ import { nothing } from "lit-html";
 import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
-const OVERLAY_SELECTOR = ".board-overlay";
+import { BOARD_OVERLAY_SELECTOR } from "./board-parts";
+
 const PEEKABLE_CLASS = "board-overlay--peekable";
 const PEEKING_CLASS = "board-overlay--peeking";
 
@@ -37,7 +38,7 @@ class PeekWhilePressed extends AsyncDirective {
 
     private bind(): void {
         const overlay = this.isConnected
-            ? (this.panel?.closest<HTMLElement>(OVERLAY_SELECTOR) ?? null)
+            ? (this.panel?.closest<HTMLElement>(BOARD_OVERLAY_SELECTOR) ?? null)
             : null;
         if (overlay === this.overlay) {
             return;

@@ -1,5 +1,7 @@
-import { SETTINGS_PANEL_SELECTOR } from "@/entities/client";
+import { GAME_MENU_SELECTOR, SETTINGS_PANEL_SELECTOR } from "@/entities/client";
 import {
+    type PressPoint,
+    REPLAY_CONTROLS_SELECTOR,
     REPLAY_COPY_KEY,
     ROUND_LIST_SELECTOR,
     ROUND_LIST_TOGGLE_SELECTOR,
@@ -12,8 +14,11 @@ import {
 } from "@/entities/replay";
 import {
     BOARD_NOTICES_SELECTOR,
+    BOARD_OVERLAY_SELECTOR,
     BOARD_PANEL_SELECTOR,
+    BOARD_SELECTOR,
     BOTTOM_HAND_TILE_SELECTOR,
+    SEAT_PARTS_SELECTOR,
 } from "@/entities/table";
 import { isField, isInputMethodKey, isOthersKey, wheelPixels } from "@/shared/lib";
 
@@ -35,6 +40,9 @@ const ROUND_LIST_KEEPER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${ROUND_LIST_TOGGLE_
 const TOOLS_KEEPER_SELECTOR = `${TOOLS_SELECTOR}, ${TOOLS_TOGGLE_SELECTOR}`;
 /** Where the wheel is not the page's over the board: the round list, the tools' menu and the notices' place. */
 const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${BOARD_NOTICES_SELECTOR}, ${SETTINGS_PANEL_SELECTOR}`;
+
+/** What takes a click on the board itself: a control, a seat's part, a panel or menu, the notices' place. */
+const OFF_TABLE_SELECTOR = `${ACTIVATED_SELECTOR}, ${SEAT_PARTS_SELECTOR}, ${BOARD_OVERLAY_SELECTOR}, ${WHEEL_OWNER_SELECTOR}, ${GAME_MENU_SELECTOR}`;
 
 /** A primary button's bit in a pointer event's `buttons`. */
 const PRIMARY_BUTTON = 1;
@@ -171,6 +179,78 @@ export function boardWheel(
     return taken
         ? { deltaPx: wheelPixels(event), direction: event.deltaY > 0 ? "next" : "prev" }
         : null;
+}
+
+/** Whether a mouse event stands on the board's felt, not on a bar or a rail beside it. */
+function isOverFelt(board: HTMLElement, { clientX, clientY }: MouseEvent): boolean {
+    const box = board.getBoundingClientRect();
+    function geometry(name: string): number {
+        return Number.parseFloat(board.style.getPropertyValue(`--geo-${name}`));
+    }
+    const across = clientX - box.left;
+    const down = clientY - box.top - (geometry("table-top") || 0);
+    return (
+        across >= geometry("felt-left") &&
+        across <= geometry("felt-right") &&
+        down >= 0 &&
+        down <= (geometry("table-h") || box.height)
+    );
+}
+
+/**
+ * Whether a mouse event landed on the table itself, its discards, melds and opponents' hands included: on the felt, on
+ * nothing that takes a press of its own (`OFF_TABLE_SELECTOR`) and in no gap between the controls standing over it. A
+ * barless board's felt runs on over the page's gutter around it.
+ */
+function isOnTable(event: MouseEvent): boolean {
+    const over = elementOf(event.target);
+    const board =
+        over?.closest<HTMLElement>(BOARD_SELECTOR) ??
+        over?.querySelector<HTMLElement>(BOARD_SELECTOR) ??
+        null;
+    if (
+        over === null ||
+        board === null ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        over.closest(OFF_TABLE_SELECTOR) !== null
+    ) {
+        return false;
+    }
+    const controls = board.querySelector(REPLAY_CONTROLS_SELECTOR);
+    return isOverFelt(board, event) && (controls === null || !isOver(controls, event));
+}
+
+/** A primary pointer's press of its main button on the page, and whether it landed on the table itself. */
+export interface PagePress {
+    readonly onTable: boolean;
+    readonly point: PressPoint;
+}
+
+export function pagePress(event: PointerEvent): PagePress | null {
+    return event.button === 0 && event.isPrimary
+        ? {
+              onTable: isOnTable(event),
+              point: { clientX: event.clientX, clientY: event.clientY },
+          }
+        : null;
+}
+
+/** How far a press may wander and still be a click on the table, not a drag (px). */
+const CLICK_SLOP = 10;
+
+/**
+ * Whether a click ends `press` where it started on the table. A browser gives a drag's click to what its two ends share,
+ * so one from a control onto the felt, or across the felt, would pass for a click on the table.
+ */
+export function isTableClick(event: MouseEvent, { onTable, point }: PagePress): boolean {
+    return (
+        onTable &&
+        Math.hypot(event.clientX - point.clientX, event.clientY - point.clientY) <= CLICK_SLOP &&
+        isOnTable(event)
+    );
 }
 
 export function bottomHandTileId(event: Event): number | null {

@@ -19,8 +19,9 @@ export interface ReplayHandlers extends ReplayBoardHandlers {
     readonly root: Ref<HTMLElement>;
     readonly hover: (event: PointerEvent) => void;
     readonly unhover: () => void;
+    readonly pointerdown: (event: PointerEvent) => void;
     readonly pointerup: (event: PointerEvent) => void;
-    readonly tap: (event: MouseEvent) => void;
+    readonly click: (event: MouseEvent) => void;
     readonly keydown: (event: KeyboardEvent) => void;
     readonly keyup: (event: KeyboardEvent) => void;
     readonly focusout: (event: FocusEvent) => void;
@@ -250,10 +251,11 @@ export function replayTemplate(
             data-motion=${loading && !chrome.loaderAnimates ? "off" : nothing}
             tabindex="0"
             ${ref(handlers.root)}
-            @click=${handlers.tap}
+            @click=${handlers.click}
             @keydown=${handlers.keydown}
             @keyup=${handlers.keyup}
             @focusout=${handlers.focusout}
+            @pointerdown=${handlers.pointerdown}
             @pointerleave=${handlers.unhover}
             @pointermove=${handlers.hover}
             @pointerover=${handlers.hover}

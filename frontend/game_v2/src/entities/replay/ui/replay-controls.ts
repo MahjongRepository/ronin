@@ -31,6 +31,9 @@ export const TOOLS_TOGGLE_FOCUS_KEY = "replay-tools-toggle";
 /** What the tools' toggle renders, so a click on it is told from one outside the menu that closes it. */
 export const TOOLS_TOGGLE_SELECTOR = "[data-replay-tools-toggle]";
 
+/** What the controls' box renders, whose gaps between the buttons are not the table under it. */
+export const REPLAY_CONTROLS_SELECTOR = "[data-replay-controls]";
+
 /** How the replay plays: autoplay. */
 export interface ReplayPlayback {
     readonly playing: boolean;
@@ -268,7 +271,7 @@ export function ReplayControls(props: ReplayControlsProps): TemplateResult {
  * A pointer's press takes no focus: the page keeps the keys, so Space plays rather than pressing the button again, and
  * no scroll to it moves a clamped status off its label.
  */
-function keepFocus(event: MouseEvent): void {
+export function keepFocus(event: MouseEvent): void {
     event.preventDefault();
 }
 

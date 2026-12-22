@@ -12,6 +12,7 @@ import {
 import {
     GameBoard,
     GameStartDisplay,
+    PANEL_CONTROL_FOCUS_KEY,
     type PanelAction,
     type SeatPosition,
     type TablePanelControls,
@@ -22,7 +23,7 @@ import {
 import { type Locale, type WindScript, t } from "@/shared/i18n";
 import { type SetBoardAppearance, type ShortcutKeys } from "@/shared/lib";
 
-import { ControlsToggle, ReplayControls, ReplayStatus } from "./replay-controls";
+import { ControlsToggle, ReplayControls, ReplayStatus, keepFocus } from "./replay-controls";
 import { ReplayTools } from "./replay-tools";
 import { RoundList } from "./round-list";
 
@@ -45,6 +46,8 @@ export interface ReplayLinks {
 export interface ReplayBoardHandlers {
     readonly move: (cursor: ReplayCursor) => void;
     readonly showResultPage: (page: number) => void;
+    /** A result's OK, which steps on from its last page. */
+    readonly passResult: () => void;
     /** Views the board from the seat at a board position, a nameplate's. */
     readonly viewPosition: (position: SeatPosition) => void;
     /** Views the board from a table's seat, the seating's. */
@@ -154,7 +157,7 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
                   rows: display.rounds,
               })
             : nothing;
-    return html`<div class="replay-controls ${observing || screen.showControls ? "" : "replay-controls--hidden"}">${ReplayControls(
+    return html`<div class="replay-controls ${observing || screen.showControls ? "" : "replay-controls--hidden"}" data-replay-controls>${ReplayControls(
         {
             moves: display.moves,
             observing,
@@ -188,6 +191,32 @@ function endActions(lobby: string, history: string): readonly PanelAction[] {
 }
 
 /**
+ * A result's OK on its last page, the live game's in the same corner, where the replay goes on from it; a page before
+ * the last keeps its panel's Next there. It takes no focus as it shows or by a pointer, so
+ * Space goes on playing the replay.
+ */
+function resultOk({
+    display: { moves, overlay },
+    handlers,
+    screen,
+}: ReplayBoardProps): TemplateResult | undefined {
+    const onLastPage =
+        overlay?.kind === "result" && overlay.display.page >= overlay.display.pageCount - 1;
+    if (screen.observe !== null || !onLastPage || moves.next === null) {
+        return undefined;
+    }
+    return html`<span class="round-end-result__controls"
+        ><button
+            type="button"
+            class="round-end-result__confirm"
+            data-focus-key=${PANEL_CONTROL_FOCUS_KEY}
+            @mousedown=${keepFocus}
+            @click=${handlers.passResult}
+        ><span class="round-end-result__confirm-label">${t("common.ok")}</span></button></span
+    >`;
+}
+
+/**
  * The replay's board: the table at the display's stop, its panel (the seating's Start, a result, the game's end), the
  * replay's controls and status in the band, the controls' toggle in the play switches' slot, and the settings menu in
  * the corner. A nameplate press views that seat,
@@ -203,6 +232,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         endActions: endActions(lobby, links.history),
         onPage: observing ? undefined : handlers.showResultPage,
         onPickSeat: handlers.viewSeat,
+        resultControls: resultOk(props),
         seatingActions: [
             {
                 focusKey: SEATING_START_FOCUS_KEY,

@@ -599,6 +599,14 @@ move and the centre the round. A replay has no decisions and no play switches.
   kept in the browser. Controls beside the table, a phone's among them, cover nothing, so they have no such button and
   always show, as an observed game's two options do.
 - **Moves.** Play is in the accent. Autoplay has one pace.
+- **Click the table.** A click or a finger's tap on the felt, or on a discard, a meld or another hand lying on it, steps
+  on as Next does, autoplay stopped. The own hand, the plates and the centre keep their own presses, and the bars and
+  rails beside the felt do nothing. Beside an open menu, the round list or a lifted tile it only closes that. It stops
+  at a result: the dim beside the panel is the peek's, and a repeat of the tap in the same spot presses none of the
+  panel's buttons until the panel has shown for a moment, so quick taps never skip a result.
+- **Result's OK.** A result's last page has the live game's OK in the same corner, without its countdown, which steps on
+  to the next deal or the game's end. It takes no focus, so Space still plays the replay. A double-click on it, or on
+  the next winner's button, counts once.
 - **Tools menu.** Opens beside the controls, as the round list does: copy the viewpoint's hand, open it in the hand
   analysis page, download the game's log for AI review (a saved game read whole only), and the switches hide hands, mark
   tsumogiri, show hints and show deal-in tiles.

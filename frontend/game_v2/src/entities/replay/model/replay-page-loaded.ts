@@ -7,6 +7,7 @@ import {
     atPauseStop,
     moveTo,
     movesOf,
+    onResultInput,
     paused,
     stepInput,
     togglePlay,
@@ -266,9 +267,9 @@ function stepMove(screen: LoadedReplayScreen, event: Timed<MoveInput>): LoadedSt
         case "key": {
             return onKey(screen, event);
         }
+        case "result_ok":
         case "result_page": {
-            const to = { ...screen.view.cursor, page: event.page };
-            return moveTo(screen, { announce: false, at: event.at, to });
+            return onResultInput(screen, event);
         }
         case "select_round": {
             return selectRound(screen, event.cursor, event.at);
@@ -439,6 +440,7 @@ export function stepLoaded(screen: LoadedReplayScreen, event: Timed<LoadedInput>
 function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>): LoadedStep {
     switch (event.kind) {
         case "step_click":
+        case "table_click":
         case "step_press":
         case "hold_pointer":
         case "hold_end":
@@ -448,6 +450,7 @@ function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>):
         }
         case "move":
         case "key":
+        case "result_ok":
         case "result_page":
         case "select_round": {
             return stepMove(screen, event);

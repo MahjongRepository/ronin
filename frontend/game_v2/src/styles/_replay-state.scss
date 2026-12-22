@@ -60,8 +60,12 @@ $round-list-clear: 8px;
     }
 }
 
-.replay-board-mode:focus {
-    outline: none;
+.replay-board-mode {
+    touch-action: manipulation;
+
+    &:focus {
+        outline: none;
+    }
 }
 
 .game-board--replay .board-table {

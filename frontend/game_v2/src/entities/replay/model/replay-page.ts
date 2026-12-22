@@ -82,6 +82,7 @@ function loadedScreen(
         kind: "loaded",
         observe: shown.observe,
         pressedStep: null,
+        repeatGuard: null,
         replay,
         roundListOpen: opening.roundListOpen,
         seating: shown.seating,
@@ -270,6 +271,7 @@ function withoutAddress(step: LoadedStep): LoadedStep {
 
 const OBSERVE_IGNORED_INPUTS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "move",
+    "result_ok",
     "result_page",
     "select_round",
     "step_click",

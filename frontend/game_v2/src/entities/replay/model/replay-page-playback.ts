@@ -15,9 +15,11 @@ import {
     type LoadedReplayScreen,
     type LoadedStep,
     type PressInput,
+    type PressPoint,
     type ReplayHold,
     type ReplayPageEffect,
     type ReplayScreen,
+    type ResultInput,
     type StepDirection,
     type StepInput,
     type Timed,
@@ -82,6 +84,7 @@ function withCursor(screen: LoadedReplayScreen, move: CursorMove): LoadedReplayS
     return {
         ...screen,
         ...NO_POINTED_TILE,
+        repeatGuard: null,
         shownCall: shownReplayCall(replay, shownCall, { ...move, from: view.cursor }),
         steppedStop: steppedStopAfter(screen, move),
         view: { ...view, cursor: move.to },
@@ -216,6 +219,70 @@ function onStepClick(screen: LoadedReplayScreen, direction: StepDirection, at: n
     return target === null ? quiet(cleared) : moveTo(cleared, { announce: true, at, to: target });
 }
 
+/** How near the last click a repeat of it lands (px). */
+const REPEAT_REACH = 40;
+
+/** Whether a press at `point` repeats the click a result was reached, turned or left by (`repeatGuard`). */
+function isRepeat(
+    { repeatGuard }: LoadedReplayScreen,
+    { at, point }: { readonly at: number; readonly point: PressPoint | null },
+): boolean {
+    return (
+        repeatGuard !== null &&
+        point !== null &&
+        at < repeatGuard.until &&
+        Math.hypot(
+            point.clientX - repeatGuard.point.clientX,
+            point.clientY - repeatGuard.point.clientY,
+        ) <= REPEAT_REACH
+    );
+}
+
+/**
+ * A click or a finger's tap on the table steps on as Next does, unless something the reader opened or lifted takes it:
+ * a click beside a menu or the round list only closes it, one beside a lifted tile only puts the tile down. It never
+ * steps on from a result, whose panel lets clicks through to the table until it opens; the one that reaches a result
+ * guards the panel's buttons against its repeats until the panel has shown for a moment, so quick clicks never skip it.
+ */
+function onTableClick(
+    shown: LoadedReplayScreen,
+    { at, point }: { readonly at: number; readonly point: PressPoint },
+): LoadedStep {
+    const screen = withoutPressedStep(shown);
+    if (screen.armedTile !== null) {
+        return quiet({ ...screen, armedTile: null });
+    }
+    const opened = screen.roundListOpen || screen.toolsOpen || screen.settingsOpen;
+    const held = opened || atPauseStop(screen) || isRepeat(screen, { at, point });
+    const target = held || !canStep(screen, "next") ? null : stepTarget(screen, "next");
+    if (target === null) {
+        return quiet(screen);
+    }
+    const moved = moveTo(screen, { announce: true, at, to: target });
+    const until = at + resultWaitMs(moved.screen) + RESULT_SHOWN_HOLD_MS;
+    return atPauseStop(moved.screen)
+        ? { ...moved, screen: { ...moved.screen, repeatGuard: { point, until } } }
+        : moved;
+}
+
+/**
+ * A result's page button or its OK, which steps on from its last page. Each brings another button, or the table, under
+ * the pointer, so a double-click's second one is dropped.
+ */
+export function onResultInput(screen: LoadedReplayScreen, event: Timed<ResultInput>): LoadedStep {
+    const { at, point } = event;
+    const target =
+        event.kind === "result_page"
+            ? { ...screen.view.cursor, page: event.page }
+            : stepTarget(screen, "next");
+    if (target === null || isRepeat(screen, event)) {
+        return quiet(screen);
+    }
+    const moved = moveTo(screen, { announce: event.kind === "result_ok", at, to: target });
+    const repeatGuard = point === null ? null : { point, until: at + RESULT_SHOWN_HOLD_MS };
+    return { ...moved, screen: { ...moved.screen, repeatGuard } };
+}
+
 /** A primary pointer's press of a step button: one step at once, then the hold repeating it after a delay. */
 function onStepPress(
     screen: LoadedReplayScreen,
@@ -254,8 +321,8 @@ function onHoldEnd(screen: LoadedReplayScreen, cancelled: boolean): LoadedStep {
     return quiet({ ...screen, hold: null, pressedStep: cancelled ? null : screen.pressedStep });
 }
 
-/** How long a turning wheel holds a result's page once it shows before it steps on. */
-export const WHEEL_RESULT_HOLD_MS = 500;
+/** How long a result's page holds a turning wheel, or quick clicks on the table, once it shows. */
+export const RESULT_SHOWN_HOLD_MS = 500;
 
 /** How long the result's page shown waits before its panel opens: the board's wait for its result, on its first page. */
 function resultWaitMs(screen: LoadedReplayScreen): number {
@@ -269,7 +336,7 @@ function resultWaitMs(screen: LoadedReplayScreen): number {
 
 /**
  * A wheel turned toward a step that goes somewhere: a gesture steps once it has run far enough, then on a beat, and
- * holds each result page for `WHEEL_RESULT_HOLD_MS` once it shows, counting no distance, before it steps on as the wheel turns. It
+ * holds each result page for `RESULT_SHOWN_HOLD_MS` once it shows, counting no distance, before it steps on as the wheel turns. It
  * never leaves the seating: a wheel is no click the browser lets a sound play after.
  */
 function onWheel(screen: LoadedReplayScreen, deltaPx: number, at: number): LoadedStep {
@@ -283,7 +350,7 @@ function onWheel(screen: LoadedReplayScreen, deltaPx: number, at: number): Loade
     }
     const moved = moveTo(screen, { announce: false, at, to: target });
     const wheel = atPauseStop(moved.screen)
-        ? holdWheel(gesture, at + resultWaitMs(moved.screen) + WHEEL_RESULT_HOLD_MS)
+        ? holdWheel(gesture, at + resultWaitMs(moved.screen) + RESULT_SHOWN_HOLD_MS)
         : gesture;
     return { effects: moved.effects, screen: { ...moved.screen, wheel } };
 }
@@ -367,6 +434,9 @@ export function stepInput(screen: LoadedReplayScreen, event: Timed<StepInput>): 
     switch (event.kind) {
         case "step_click": {
             return onStepClick(screen, event.direction, event.at);
+        }
+        case "table_click": {
+            return onTableClick(screen, event);
         }
         case "step_press": {
             return onStepPress(screen, event);

@@ -198,7 +198,7 @@ describe("stepReplayPage - moving", () => {
 
         const shown = [
             stepped,
-            step(stepped, { kind: "result_page", page: 1 }).screen,
+            step(stepped, { kind: "result_page", page: 1, point: null }).screen,
             step(playing, { kind: "tick" }, replayPageDeadline(playing) ?? 0).screen,
             step(after, { direction: "prev", kind: "step_click" }).screen,
             step(start, { cursor: { page: 0, stop: result }, kind: "move" }).screen,

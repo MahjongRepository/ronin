@@ -43,6 +43,7 @@ export { replayDisplay, replayMoves } from "./lib/replay-display";
 export { REPLAY_COPY_KEY, replayKeyCommand } from "./model/replay-keys";
 export type {
     LoadedReplayScreen,
+    PressPoint,
     ObserveCountdown,
     ObserveOpening,
     ObserveStream,
@@ -64,7 +65,7 @@ export type { PendingSounds } from "./model/replay-page-playback";
 export {
     HOLD_DELAY_MS,
     OBSERVE_CATCH_UP_STOPS,
-    WHEEL_RESULT_HOLD_MS,
+    RESULT_SHOWN_HOLD_MS,
     HOLD_REPEAT_MS,
     canStep,
     pendingSoundsAfter,
@@ -75,6 +76,7 @@ export {
     ROUND_LIST_TOGGLE_SELECTOR,
     TOOLS_TOGGLE_FOCUS_KEY,
     TOOLS_TOGGLE_SELECTOR,
+    REPLAY_CONTROLS_SELECTOR,
     ReplayControls,
     ReplayStatus,
     STEP_BUTTON_ATTRIBUTE,

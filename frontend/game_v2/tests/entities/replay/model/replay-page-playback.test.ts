@@ -5,9 +5,9 @@ import {
     DEFAULT_REPLAY_PREFS,
     HOLD_DELAY_MS,
     HOLD_REPEAT_MS,
+    RESULT_SHOWN_HOLD_MS,
     type ReplayPageEffect,
     type ReplayScreen,
-    WHEEL_RESULT_HOLD_MS,
     pendingSoundsAfter,
     replayPageDeadline,
 } from "@/entities/replay";
@@ -188,7 +188,7 @@ describe("stepReplayPage - hold and wheel", () => {
     });
 
     it("holds a win's result under a turning wheel until it has shown for a beat, then turns its page", () => {
-        const shown = HELD_PANEL_DELAY_MS + WHEEL_RESULT_HOLD_MS;
+        const shown = HELD_PANEL_DELAY_MS + RESULT_SHOWN_HOLD_MS;
         const times = Array.from({ length: shown / 100 + 2 }, (_unused, index) => index * 100);
         const { screens } = script(
             opened("double_ron", "?round=0&step=9"),

@@ -13,6 +13,7 @@ import {
 import {
     CURRENT_ROUND_FOCUS_KEY,
     type ObserveOpening,
+    type PressPoint,
     ROUND_LIST_REASON_FOCUS_KEY,
     ROUND_LIST_TOGGLE_FOCUS_KEY,
     type ReplayFocusTarget,
@@ -61,6 +62,7 @@ import { type OpenObserve } from "@/shared/websocket";
 import { LandingClacks, discardLandingOf } from "@/views/landing-clacks";
 import {
     HOLD_EVENTS,
+    type PagePress,
     boardWheel,
     bottomHandTileId,
     holdInput,
@@ -68,7 +70,9 @@ import {
     isEscapeKey,
     isOutsideRoundList,
     isOutsideTools,
+    isTableClick,
     keyCommand,
+    pagePress,
     pressedStepButton,
     stepKeyDirection,
 } from "@/views/replay-input";
@@ -181,9 +185,12 @@ class ReplayViewController {
     /** The step button a hold follows, whose pointer events the view listens to while the screen holds it. */
     private held: { readonly button: HTMLElement; readonly pointerId: number } | null = null;
     private touched = false;
+    /** The pointer's press until its click has run; null for a click the keyboard makes. */
+    private pagePress: PagePress | null = null;
 
     private readonly handlers: ReplayHandlers = {
         analyzeHand: () => this.dispatch({ kind: "analyze_hand" }),
+        click: (event) => this.onClick(event),
         closeRoundList: () => this.dispatch({ kind: "close_round_list" }),
         closeSettings: () => this.dispatch({ kind: "close_settings" }),
         closeTools: () => this.dispatch({ kind: "close_tools" }),
@@ -194,7 +201,11 @@ class ReplayViewController {
         keyup: (event) => this.onKeyup(event),
         move: (cursor) => this.dispatch({ cursor, kind: "move" }),
         nextView: () => this.dispatch({ command: "view", kind: "key", repeat: false }),
+        passResult: () => this.dispatch({ kind: "result_ok", point: this.pressPoint() }),
         playVolumeSample: () => this.clacks.playVolumeSample(),
+        pointerdown: (event) => {
+            this.pagePress = pagePress(event);
+        },
         pointerup: (event) => {
             this.touched = event.pointerType === "touch";
         },
@@ -206,11 +217,11 @@ class ReplayViewController {
         setInput: (input) => this.dispatch({ input, kind: "set_input" }),
         setLanguage: (locale) => this.changeLanguage(locale),
         setWinds: (script) => this.changeWinds(script),
-        showResultPage: (page) => this.dispatch({ kind: "result_page", page }),
+        showResultPage: (page) =>
+            this.dispatch({ kind: "result_page", page, point: this.pressPoint() }),
         start: () => this.dispatch({ kind: "start" }),
         stepClick: (direction) => this.dispatch({ direction, kind: "step_click" }),
         stepPress: (direction, event) => this.onStepPress(direction, event),
-        tap: (event) => this.onTap(event),
         toggleAnimations: () => this.dispatch({ kind: "toggle_animations" }),
         toggleControls: () => this.dispatch({ kind: "toggle_controls" }),
         toggleHands: () => this.dispatch({ kind: "toggle_hands" }),
@@ -308,8 +319,16 @@ class ReplayViewController {
         }
     }
 
-    private onTap(event: MouseEvent): void {
-        if (this.touched) {
+    private pressPoint(): PressPoint | null {
+        return this.pagePress?.point ?? null;
+    }
+
+    private onClick(event: MouseEvent): void {
+        const press = this.pagePress;
+        this.pagePress = null;
+        if (press !== null && isTableClick(event, press)) {
+            this.dispatch({ kind: "table_click", point: press.point });
+        } else if (this.touched) {
             this.dispatch({ kind: "tap_tile", tileId: bottomHandTileId(event) });
         }
     }
@@ -538,6 +557,7 @@ class ReplayViewController {
      * since the menu never holds it.
      */
     private onKeydown(event: KeyboardEvent): void {
+        this.pagePress = null;
         if (isCopyKey(event)) {
             this.onCopyKey(event);
             return;

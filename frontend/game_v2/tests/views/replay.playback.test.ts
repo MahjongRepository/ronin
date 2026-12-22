@@ -13,6 +13,7 @@ import {
     pointer,
     position,
     pressKey,
+    rootOf,
     runTimers,
     textOf,
     wheel,
@@ -36,6 +37,87 @@ afterEach(() => {
         mounted.dispose();
     }
     document.body.innerHTML = "";
+});
+
+/** Press the board at `from` and click it at `to`, by their selectors and `clientX`, its felt from 100 to 700 across. */
+function dragBoard(
+    host: HTMLElement,
+    from: readonly [string, number],
+    to: readonly [string, number],
+): void {
+    const board = element(host, ".game-board");
+    board.style.setProperty("--geo-felt-left", "100px");
+    board.style.setProperty("--geo-felt-right", "700px");
+    const press = { bubbles: true, button: 0, clientX: from[1], isPrimary: true };
+    element(host, from[0]).dispatchEvent(new PointerEvent("pointerdown", press));
+    element(host, to[0]).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: to[1] }));
+}
+
+function clickBoard(host: HTMLElement, selector: string, clientX = 400): void {
+    dragBoard(host, [selector, clientX], [selector, clientX]);
+}
+
+describe("mountReplayView - clicks on the table", () => {
+    it("steps on from the felt and the tiles on it, never from a rail, the own hand, the centre or a plate", async () => {
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+
+        for (const selector of [
+            ".board-local .hand .tile",
+            ".board-center",
+            ".nameplate--bottom",
+        ]) {
+            clickBoard(host, selector);
+        }
+        clickBoard(host, ".board-table", 50);
+        expect(position(host)).toBe("East 1 Step 3 of 28");
+
+        clickBoard(host, ".board-table");
+        clickBoard(host, ".board-river .tile");
+        expect(position(host)).toBe("East 1 Step 5 of 28");
+    });
+
+    it("takes no drag for a click, neither across the felt nor off a control onto it", async () => {
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+
+        dragBoard(host, [".board-table", 200], [".board-table", 400]);
+        dragBoard(host, [".replay-controls__play", 400], [".board-table", 400]);
+
+        expect(position(host)).toBe("East 1 Step 3 of 28");
+    });
+
+    it("only closes what is open beside the click", async () => {
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+
+        for (const option of ["rounds", "tools"]) {
+            button(host, `.replay-controls__option--${option}`).click();
+            clickBoard(host, ".board-table");
+            expect(host.querySelector(".round-list, .replay-tools"), option).toBeNull();
+        }
+
+        expect(position(host)).toBe("East 1 Step 3 of 28");
+    });
+
+    it("stops at a result, whose buttons drop only a repeat of the same click, never a press elsewhere or by keyboard", async () => {
+        const { clock, host } = await mountLoadedReplay("double_ron_on_honba", "?round=2&step=125");
+        clickBoard(host, ".board-table");
+        const result = position(host);
+        clickBoard(host, ".board-table");
+        clickBoard(host, ".round-end-result__next");
+        expect(host.querySelector(".round-end-result__confirm")).toBeNull();
+
+        clickBoard(host, ".round-end-result__next", 600);
+        clickBoard(host, ".round-end-result__confirm", 600);
+        expect(host.querySelector(".round-end-result__confirm")).not.toBeNull();
+        expect(position(host)).toBe(result);
+
+        button(host, ".round-end-result__confirm").click();
+        expect(position(host)).toMatch(/Step 1 of/);
+        expect(document.activeElement).toBe(rootOf(host));
+
+        clock.advanceTo(clock.elapsedNow() + 10_000);
+        clickBoard(host, ".board-table", 600);
+        expect(position(host)).toMatch(/Step 2 of/);
+    });
 });
 
 describe("mountReplayView - autoplay", () => {

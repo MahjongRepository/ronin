@@ -47,6 +47,18 @@ export interface ReplayHold {
     readonly repeatAt: number | null;
 }
 
+/** Where a pointer pressed, in the window's px. */
+export interface PressPoint {
+    readonly clientX: number;
+    readonly clientY: number;
+}
+
+/** A click whose repeats near `point` are dropped until `until`. */
+export interface RepeatGuard {
+    readonly point: PressPoint;
+    readonly until: number;
+}
+
 /** Whether a copy of the hand went through, which the page says until `until`. */
 export interface ReplayHandCopy {
     readonly outcome: "copied" | "failed";
@@ -131,6 +143,8 @@ export interface LoadedReplayScreen {
     readonly seating: boolean;
     /** The step button whose press stepped already, so the click that press ends in is dropped, once. */
     readonly pressedStep: StepDirection | null;
+    /** The click a result was reached, turned or left by, whose repeats must not press what it brought there. */
+    readonly repeatGuard: RepeatGuard | null;
     readonly wheel: WheelGesture | null;
     /** The calls the board shows, which fade on their own time as the reader moves on. */
     readonly shownCall: ShownReplayCall | null;
@@ -187,8 +201,11 @@ export function loadedReplayDisplay(screen: LoadedReplayScreen): ReplayDisplay {
     return replayDisplay(screen.replay, loadedReplayPlace(screen));
 }
 
-/** What a loaded screen keeps but never draws: the hold, the click a press drops and the wheel's gesture. */
-const UNDRAWN = { hold: null, pressedStep: null, wheel: null } as const;
+/**
+ * What a loaded screen keeps but never draws: the hold, the click a press drops, the click whose repeats
+ * are dropped and the wheel's gesture.
+ */
+const UNDRAWN = { hold: null, pressedStep: null, repeatGuard: null, wheel: null } as const;
 
 /** What autoplay keeps but never draws: its next move's time. */
 const UNDRAWN_AUTOPLAY = { dueAt: null } as const;
@@ -301,20 +318,26 @@ export interface PressInput {
     readonly primary: boolean;
 }
 
-/** A step button's click and press, a hold's pointer, the wheel and the deadline's tick. */
+/** A step button's click and press, a click on the table, a hold's pointer, the wheel and the deadline's tick. */
 export type StepInput =
     | { readonly kind: "step_click"; readonly direction: StepDirection }
+    | { readonly kind: "table_click"; readonly point: PressPoint }
     | PressInput
     | { readonly kind: "hold_pointer"; readonly over: boolean }
     | { readonly kind: "hold_end"; readonly cancelled: boolean }
     | { readonly kind: "wheel"; readonly deltaPx: number }
     | { readonly kind: "tick" };
 
-/** A move to a cursor: the controls', a key's, a result's page and a round chosen from the list. */
+/** A result's page button or its OK, with where a pointer pressed it; null for the keyboard's. */
+export type ResultInput =
+    | { readonly kind: "result_page"; readonly page: number; readonly point: PressPoint | null }
+    | { readonly kind: "result_ok"; readonly point: PressPoint | null };
+
+/** A move to a cursor: the controls', a key's, a result's page, its OK and a round chosen from the list. */
 export type MoveInput =
     | { readonly kind: "move"; readonly cursor: ReplayCursor }
     | KeyInput
-    | { readonly kind: "result_page"; readonly page: number }
+    | ResultInput
     | { readonly kind: "select_round"; readonly cursor: ReplayCursor };
 
 /** The round list opened, closed (its own close or Escape) or dismissed (a click outside it). */

@@ -42,9 +42,11 @@ export { GameBoard } from "./ui/game-board";
 export { BoardNotices, NoticeSheet } from "./ui/board-notices";
 export {
     BOARD_NOTICES_SELECTOR,
+    BOARD_OVERLAY_SELECTOR,
     BOARD_PANEL_SELECTOR,
     BOARD_SELECTOR,
     BOTTOM_HAND_TILE_SELECTOR,
+    SEAT_PARTS_SELECTOR,
 } from "./ui/board-parts";
 export { DECISION_ACTION_FOCUS_KEY, PANEL_CONTROL_FOCUS_KEY } from "./ui/focus";
 export { RiichiStickIcon } from "./ui/riichi-stick-icon";
