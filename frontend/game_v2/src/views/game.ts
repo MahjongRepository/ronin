@@ -36,7 +36,7 @@ import {
     takesArrivalBeat,
     wakeArrivalPace,
 } from "@/entities/client";
-import { BOARD_SELECTOR, DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
+import { BOARD_SELECTOR, DECISION_ACTION_FOCUS_KEY, followCallGathers } from "@/entities/table";
 import { type TileSprite } from "@/entities/tile";
 import { type HandoffRecovery, type RecoverHandoff, isAbortError } from "@/shared/api";
 import { type Clock } from "@/shared/clock";
@@ -194,6 +194,7 @@ class GameViewController {
     private readonly recovery = new AbortController();
     private readonly timer: DeadlineTimer;
     private readonly clacks: LandingClacks;
+    private readonly stopCallGathers: () => void;
     private socket: GameConnection | null = null;
     private socketGeneration = 0;
     private disposed = false;
@@ -216,6 +217,9 @@ class GameViewController {
         this.log = deps.debug ? [] : null;
         this.timer = createDeadlineTimer(deps.clock, (at) => this.wake(at));
         this.clacks = new LandingClacks(deps.clock, deps.sound);
+        this.stopCallGathers = followCallGathers(host, (gather) =>
+            this.clacks.followGather(gather),
+        );
         this.loaderShownAt = deps.clock.now() - deps.pageLoaderShownMs;
         this.ui = {
             ...NO_PLAY_UI,
@@ -265,6 +269,7 @@ class GameViewController {
 
     dispose(): void {
         this.disposed = true;
+        this.stopCallGathers();
         this.stopTileSprite();
         this.stopBrowserBars();
         this.recovery.abort();

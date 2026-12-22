@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ManualClock, steadyClockOn } from "#tests/fixtures/clock";
 import { type SoundCue } from "@/entities/client";
-import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
+import { DISCARD_LANDING_MS, DRAW_HOLD_MS, KAN_SETTLE_MS } from "@/entities/table";
 import { type DiscardLanding, LandingClacks, TILE_SOUND_MERGE_MS } from "@/views/landing-clacks";
 
 function setupPlayback() {
@@ -45,6 +45,69 @@ describe("LandingClacks", () => {
         clock.advanceTo(TILE_SOUND_MERGE_MS);
         clacks.playVolumeSample();
         expect(played).toEqual(["discard", "discard"]);
+    });
+
+    it("ticks a kan's replacement draw as the board shows it, once the kan has settled", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["yuki.kan"], { kind: "flight" });
+        clock.advanceTo(150);
+        clacks.play(["draw"], { kind: "flight" });
+        clock.advanceTo(KAN_SETTLE_MS - 1);
+        expect(played).toEqual(["yuki.kan"]);
+        clock.advanceTo(KAN_SETTLE_MS);
+        expect(played).toEqual(["yuki.kan", "draw"]);
+    });
+
+    it.each([
+        { drawAt: 150, settlesIn: 130, tickAt: 150 },
+        { drawAt: 150, settlesIn: 290, tickAt: 290 },
+        { drawAt: 0, settlesIn: 290, tickAt: 290 },
+    ])(
+        "ticks at $tickAt for a draw at $drawAt when the board says the kan settles in $settlesIn",
+        ({ drawAt, settlesIn, tickAt }) => {
+            const { clacks, clock, played } = setupPlayback();
+            clacks.play(["yuki.kan"], { kind: "flight" });
+            if (drawAt > 0) {
+                clacks.followGather({ settlesIn });
+                clock.advanceTo(drawAt);
+            }
+            clacks.play(["draw", "decision"], { kind: "flight" });
+            if (drawAt === 0) {
+                clacks.followGather({ settlesIn });
+            }
+            if (tickAt > drawAt) {
+                clock.advanceTo(tickAt - 1);
+                expect(played).toEqual(["yuki.kan"]);
+            }
+            clock.advanceTo(tickAt);
+            expect(played).toEqual(["yuki.kan", "draw", "decision"]);
+        },
+    );
+
+    it("drops a kan's replacement tick when its tile is discarded before the board shows it", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["yuki.kan"], { kind: "flight" });
+        clock.advanceTo(150);
+        clacks.play(["draw"], { kind: "flight" });
+        clock.advanceTo(180);
+        clacks.play(["discard"], { kind: "flight" });
+        clock.advanceTo(180 + DISCARD_LANDING_MS + DRAW_HOLD_MS);
+        expect(played).toEqual(["yuki.kan", "discard"]);
+    });
+
+    it("keeps a waiting draw's tick on its own time through a pon, whose tiles draw nothing", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["discard"], { kind: "flight" });
+        clock.advanceTo(150);
+        clacks.play(["draw"], { kind: "flight" });
+        clock.advanceTo(480);
+        clacks.play(["yuki.pon"], { kind: "flight" });
+        clacks.followGather({ settlesIn: 290 });
+        clock.advanceTo(TICK);
+        expect(played).toEqual(["discard", "yuki.pon", "draw"]);
     });
 
     it("drops a pending yakuman when the replay steps past the win", () => {

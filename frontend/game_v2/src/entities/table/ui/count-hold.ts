@@ -31,6 +31,7 @@ interface HeldCount {
     readonly animation: Animation;
     readonly copy: HTMLElement;
     readonly figure: HTMLElement;
+    readonly ms: number;
 }
 
 /** Shows each figure as it was (`shown`) until a held draw shows (`ms`), wherever the board's own figure changed. */
@@ -46,6 +47,14 @@ export class CountHold {
             const was = shown.get(key);
             if (was !== undefined && figure.textContent !== was.textContent) {
                 this.hold(figure, was, ms);
+            }
+        }
+    }
+
+    extend(left: number): void {
+        for (const { animation, ms } of this.held) {
+            if (ms - Number(animation.currentTime ?? 0) < left) {
+                animation.currentTime = ms - left;
             }
         }
     }
@@ -71,7 +80,7 @@ export class CountHold {
         const animation = copy.animate([{ visibility: "visible" }, { visibility: "visible" }], {
             duration: ms,
         });
-        this.held.push({ animation, copy, figure });
+        this.held.push({ animation, copy, figure, ms });
         animation.onfinish = () => this.cancel();
     }
 }

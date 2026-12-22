@@ -35,6 +35,7 @@ import {
     showsHand,
     stepReplayPage,
 } from "@/entities/replay";
+import { followCallGathers } from "@/entities/table";
 import {
     type LoadReplay,
     type ReplayFetch,
@@ -176,6 +177,7 @@ class ReplayViewController {
     private broken = false;
     private readonly timer: DeadlineTimer;
     private readonly clacks: LandingClacks;
+    private readonly stopCallGathers: () => void;
     /** The step button a hold follows, whose pointer events the view listens to while the screen holds it. */
     private held: HTMLElement | null = null;
     private touched = false;
@@ -240,6 +242,9 @@ class ReplayViewController {
             this.guard(() => this.apply(stepReplayPage(this.screen, { at, kind: "tick" }))),
         );
         this.clacks = new LandingClacks(deps.clock, deps.sound);
+        this.stopCallGathers = followCallGathers(host, (gather) =>
+            this.clacks.followGather(gather),
+        );
         this.addressWriter = createThrottledWriter(
             deps.clock,
             REPLAY_URL_WRITE_INTERVAL_MS,
@@ -259,6 +264,7 @@ class ReplayViewController {
 
     dispose(): void {
         this.disposed = true;
+        this.stopCallGathers();
         this.timer.disarm();
         this.clacks.cancel();
         this.releaseHold();

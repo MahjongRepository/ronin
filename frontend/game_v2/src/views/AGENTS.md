@@ -26,6 +26,8 @@ page's, the replay's wait to be saved).
   the driver's clock predicts. When a busy page makes the board start a flight again from its source
   (`restartLateFlight`, `entities/table/ui/board-motion-player.ts`), the picture lands later and the clack keeps its
   time.
+- A call's tiles settle after no fixed time, so the board announces when (`followCallGathers`), and the draw tick after a
+  kan sounds as the board shows the replacement.
 - A decision chime sounds with the tile its decision is about: a turn's with its own draw's tick (at once with
   motion off, where the board holds no draw), a call's with the discard clack still landing, else at once.
 - Live and replay both schedule the yakuman announcement after the winning voice through `LandingClacks`; muting,

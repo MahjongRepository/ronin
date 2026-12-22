@@ -84,6 +84,15 @@ export class TileHoldPlayer {
         animation.onfinish = () => this.stop(key);
     }
 
+    extend(ms: number): void {
+        for (const { animation } of this.running.values()) {
+            const hidden = hiddenMs.get(animation) ?? 0;
+            if (hidden - Number(animation.currentTime ?? 0) < ms) {
+                animation.currentTime = hidden - ms;
+            }
+        }
+    }
+
     private stop(key: string): void {
         const active = this.running.get(key);
         if (active === undefined) {

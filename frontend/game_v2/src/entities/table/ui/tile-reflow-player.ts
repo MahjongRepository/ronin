@@ -62,11 +62,7 @@ function localOffset(from: MotionRect, target: TileSnapshot): readonly [number, 
 }
 
 function isOwnHandSlide(motion: TileMotion, target: TileSnapshot): boolean {
-    return (
-        target.seat === "bottom" &&
-        target.region === "hand" &&
-        (motion.kind === "close" || motion.kind === "reflow")
-    );
+    return target.seat === "bottom" && target.region === "hand" && motion.kind === "close";
 }
 
 /** A slot's start offset; the own row only slides along, so a lift its destination was measured in is no offset. */
@@ -245,6 +241,17 @@ export class TileReflowPlayer {
         return [...this.running.values()].some(({ effect }) => effect.target === null);
     }
 
+    slidingHands(): ReadonlySet<SeatPosition> {
+        return new Set(
+            [...this.running.values()]
+                .filter(
+                    ({ shift, target }) =>
+                        shift.delay === 0 && target.region === "hand" && !target.concealed,
+                )
+                .map(({ target }) => target.seat),
+        );
+    }
+
     prepareRender(): void {
         const attached = [...this.running.values()].filter(({ effect }) => effect.target !== null);
         for (const active of attached) {
@@ -311,7 +318,9 @@ export class TileReflowPlayer {
         if (target === undefined || slot === null) {
             return;
         }
-        this.keepHoleHand(target, after);
+        if (motion.delay > 0) {
+            this.keepHoleHand(target, after);
+        }
         const offset = slotOffset(motion, from, target);
         const frames = courseFrames(
             motionCourse(motion, target.region),
@@ -362,6 +371,19 @@ export class TileReflowPlayer {
         releases.set(wait, group);
         this.releases.add(group);
         return group;
+    }
+
+    releaseHand(seat: SeatPosition): void {
+        const releasedAt = document.timeline.currentTime;
+        for (const active of this.running.values()) {
+            const { animation, shift, target } = active;
+            if (shift.delay > 0 && target.seat === seat && target.region === "hand") {
+                this.leaveRelease(active);
+                if (animation.playState === "paused") {
+                    startAt(animation, releasedAt);
+                }
+            }
+        }
     }
 
     private release(group: ReleaseGroup): void {

@@ -94,10 +94,13 @@ export { STICKER_MS, boardStickers, characterStickerFaces } from "./lib/stickers
 export {
     DISCARD_LANDING_MS,
     DRAW_HOLD_MS,
+    KAN_SETTLE_MS,
     discardLanding,
     drawTickWait,
     landingWait,
 } from "./lib/board-motion";
+export type { CallGather } from "./ui/call-gather";
+export { followCallGathers } from "./ui/call-gather";
 export { heldTileWait } from "./ui/tile-hold-player";
 export { RoundEndDisplay } from "./ui/round-end-display";
 export type { RoundEndDisplayProps } from "./ui/round-end-display";

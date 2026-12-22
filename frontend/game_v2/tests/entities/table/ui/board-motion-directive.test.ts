@@ -8,6 +8,7 @@ import {
     draw,
     drawn,
     finishAll,
+    getAnimationFrames,
     getBox,
     hiddenTiles,
     host,
@@ -250,6 +251,20 @@ describe("riichi stick", () => {
         }
     });
 
+    it("keeps a stick accepted with its declaration discard out of sight until that tile has landed", async () => {
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+        const dealt = table(true);
+        await show(drawn(dealt), { mode: "replay", sequence: 0 });
+        const accepted = riichiAccepted(discardDraw(dealt, true), [0]);
+        await show(accepted, { mode: "replay", sequence: 1 });
+        const drop = animations.find(
+            (animation) => targetOf(animation)?.matches(".board-center__riichi") === true,
+        );
+        const appears = getAnimationFrames(drop!).findLast(({ opacity }) => Number(opacity) === 0);
+        const length = Number(drop?.effect?.getTiming().duration);
+        expect((appears?.offset ?? 0) * length).toBeCloseTo(BOARD_MOTION.landing);
+    });
+
     it.each([false, true])(
         "drops a watched seat's stick once when its acceptance joins the stop already shown, the next draw following in the same task: %s",
         async (drawFollows) => {
@@ -306,6 +321,49 @@ describe("late flight start", () => {
             }
             expect(flight!.startTime === 9000).toBe(restarted);
             player.cancel();
+            vi.unstubAllGlobals();
+        },
+    );
+
+    it.each([0, 80, 150])(
+        "shows a stick accepted %i ms into a flight whose first frame comes late only as the restarted tile lands, and leaves one already dropping alone",
+        async (acceptedAfter) => {
+            const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+            const dealt = drawn(table(true));
+            await show(dealt, { mode: "step", sequence: 0 });
+            await show(riichiAccepted(dealt, [2]), { mode: "step", sequence: 1 });
+            const [dropping] = animations;
+            const frames: FrameRequestCallback[] = [];
+            vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+                frames.push(frame),
+            );
+            const declared = riichiAccepted(discardDraw(table(true), true), [2]);
+            await show(declared, { mode: "step", sequence: 2 });
+            const flight = animations.find(
+                (animation) => targetOf(animation)?.matches(".board-motion__tile") === true,
+            );
+            now.mockReturnValue(1000 + acceptedAfter);
+            await show(riichiAccepted(declared, [0, 2]), { mode: "step", sequence: 3 });
+            const laid = animations.findLast(
+                (animation) => targetOf(animation)?.matches(".board-center__riichi") === true,
+            );
+            const elapsed = acceptedAfter + BOARD_MOTION.lateStart + 1;
+            flight!.currentTime = elapsed;
+            laid!.currentTime = elapsed - acceptedAfter;
+            dropping!.currentTime = elapsed + 1;
+            const untouched = dropping!.startTime;
+            expect(dropping!.playState).toBe("paused");
+            vi.spyOn(document.timeline, "currentTime", "get").mockReturnValue(9000);
+            for (const frame of frames) {
+                frame(0);
+            }
+            const hidden = getAnimationFrames(laid!).findLast(
+                ({ opacity }) => Number(opacity) === 0,
+            );
+            const rest = (hidden?.offset ?? 0) * Number(laid!.effect?.getTiming().duration);
+            expect(flight!.startTime).toBe(9000);
+            expect(Number(laid!.startTime) + rest).toBeCloseTo(9000 + BOARD_MOTION.landing);
+            expect(dropping!.startTime).toBe(untouched);
             vi.unstubAllGlobals();
         },
     );

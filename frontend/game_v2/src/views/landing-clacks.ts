@@ -1,7 +1,13 @@
 import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
 
 import { type GameSound, type PreviewOutcome, type SoundCue } from "@/entities/client";
-import { discardLanding, drawTickWait, landingWait } from "@/entities/table";
+import {
+    type CallGather,
+    KAN_SETTLE_MS,
+    discardLanding,
+    drawTickWait,
+    landingWait,
+} from "@/entities/table";
 import { type CancelTimer, type Clock } from "@/shared/clock";
 
 /** Tile sounds due closer together than this sound as one: a burst of moves handled at once clacks once, not stacked. */
@@ -71,6 +77,7 @@ export class LandingClacks {
     private readonly sound: GameSound;
     private pending: readonly PendingCues[] = [];
     private clackAt: number | null = null;
+    private callSettledAt: number | null = null;
     private readonly heardAt = new Map<SoundCue, number>();
 
     constructor(clock: Clock, sound: GameSound) {
@@ -83,6 +90,10 @@ export class LandingClacks {
      * step's own draw opens chimes with that tick while the board holds the tile; any other waits for a landing clack.
      */
     play(cues: readonly SoundCue[], landing: DiscardLanding): void {
+        if (landing.kind !== "motionless" && cues.some((cue) => cue.endsWith(".kan"))) {
+            this.callSettledAt = this.clock.now() + KAN_SETTLE_MS;
+            this.takeTick();
+        }
         const draws = cues.includes("draw");
         const chimesWithDraw = landing.kind !== "motionless" && draws && cues.includes("decision");
         const tickCues: SoundCues = chimesWithDraw ? ["draw", "decision"] : ["draw"];
@@ -101,6 +112,24 @@ export class LandingClacks {
                 this.sound.play(cue);
             }
         }
+    }
+
+    followGather({ settlesIn }: CallGather): void {
+        if (this.callSettledAt === null) {
+            return;
+        }
+        this.callSettledAt = this.clock.now() + settlesIn;
+        const tick = this.takeTick();
+        if (tick !== undefined) {
+            this.drawAfterClack([tick.lead, ...[...tick.cues].filter((cue) => cue !== tick.lead)]);
+        }
+    }
+
+    private takeTick(): PendingCues | undefined {
+        const tick = this.pending.findLast((pending) => pending.lead === "draw");
+        tick?.cancel();
+        this.pending = this.pending.filter((pending) => pending !== tick);
+        return tick;
     }
 
     playVolumeSample(): void {
@@ -134,16 +163,23 @@ export class LandingClacks {
         }
         this.pending = [];
         this.clackAt = null;
+        this.callSettledAt = null;
     }
 
     private clack(landing: DiscardLanding): void {
         const now = this.clock.now();
         this.clackAt = clackAnchor(landing, now);
+        if (this.callSettledAt !== null) {
+            this.takeTick();
+            this.callSettledAt = null;
+        }
         this.playAfter(landingWait(this.clackAt ?? now, now), ["discard"]);
     }
 
     private drawAfterClack(cues: SoundCues): void {
-        this.playAfter(drawTickWait(this.clackAt, this.clock.now()), cues);
+        const now = this.clock.now();
+        const settles = landingWait(this.callSettledAt ?? now, now);
+        this.playAfter(Math.max(drawTickWait(this.clackAt, now), settles), cues);
     }
 
     /** Sound the cues together after the wait, led by the first: one due near a pending one of the same lead joins it. */

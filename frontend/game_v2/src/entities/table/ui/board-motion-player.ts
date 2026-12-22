@@ -1,11 +1,12 @@
 import {
     BOARD_MOTION,
     type MotionRect,
-    STICK_LAY_MS,
     type TileMotion,
+    gatherLength,
     holdLeft,
     motionCourse,
     stickCourse,
+    stickRest,
 } from "@/entities/table/lib/board-motion";
 import { type SeatPosition } from "@/entities/table/model/board-types";
 
@@ -15,6 +16,7 @@ import {
     flightImage,
     locateTiles,
 } from "./board-motion-snapshot";
+import { announceCallGather } from "./call-gather";
 import { CountHold } from "./count-hold";
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
@@ -33,6 +35,7 @@ interface Scene extends ReflowScene {
     readonly before: ReadonlyMap<string, TileSnapshot>;
     readonly box: MotionRect;
     readonly images: ReadonlyMap<string, HTMLElement>;
+    readonly sliding: ReadonlySet<SeatPosition>;
 }
 
 function createFlight(motion: TileMotion, scene: Scene, target: TileSnapshot): Flight | null {
@@ -82,9 +85,9 @@ function placeImage({ board, to }: Flight, image: HTMLElement): void {
     image.style.setProperty("--motion-down", `${to.height}px`);
 }
 
-function stickFrames(stick: HTMLElement): Keyframe[] {
+function stickFrames(stick: HTMLElement, rest: number): Keyframe[] {
     const rise = stick.offsetHeight * BOARD_MOTION.stickDropHeights;
-    return stickCourse().map(({ easing, offset, travelled }) => ({
+    return stickCourse(rest).map(({ easing, offset, travelled }) => ({
         easing,
         offset,
         opacity: travelled,
@@ -102,6 +105,15 @@ function hasSamePose(from: TilePose, to: TilePose): boolean {
     );
 }
 
+function handsClosingNow(plan: readonly TileMotion[], { after }: Scene): ReadonlySet<SeatPosition> {
+    return new Set(
+        plan.flatMap(({ delay, kind, target }) => {
+            const seat = after.get(target)?.seat;
+            return kind === "close" && delay === 0 && seat !== undefined ? [seat] : [];
+        }),
+    );
+}
+
 interface RunningTile {
     readonly rect: MotionRect;
     readonly animation: Animation;
@@ -110,6 +122,7 @@ interface RunningTile {
 
 interface RunningSprite {
     readonly key: string;
+    readonly region: TileSnapshot["region"];
     readonly animation: Animation;
     readonly image: HTMLElement;
 }
@@ -150,8 +163,10 @@ export class BoardMotionPlayer {
     private readonly reveal = new TileRevealPlayer();
     private readonly sprites = new Set<RunningSprite>();
     private readonly running = new Map<string, RunningTile>();
-    private readonly sticks = new Set<Animation>();
+    private readonly sticks = new Map<Animation, { readonly rest: number }>();
     private discardLandingAt: number | null = null;
+    private gatheredAt: number | null = null;
+    private gatherMs = 0;
 
     constructor(board: HTMLElement) {
         this.board = board;
@@ -174,10 +189,24 @@ export class BoardMotionPlayer {
         this.reconcile(scene.after, plan);
         this.reflow.reconcile(scene.after, plan);
         this.reveal.reconcile(scene.after, plan);
+        this.followGather(plan, after);
         const drawShowsIn = this.playPlan(plan, scene);
         if (countsShown !== null) {
             this.counts.play(this.board, countsShown, drawShowsIn);
         }
+    }
+
+    private followGather(plan: readonly TileMotion[], after: readonly TileSnapshot[]): void {
+        const length = gatherLength(plan, after);
+        if (length > 0) {
+            this.gatherMs = length;
+            this.settleGather(performance.now() + length);
+        }
+    }
+
+    private settleGather(at: number): void {
+        this.gatheredAt = at;
+        announceCallGather(this.board, { settlesIn: at - performance.now() });
     }
 
     laySticks(positions: readonly SeatPosition[]): void {
@@ -192,12 +221,13 @@ export class BoardMotionPlayer {
     }
 
     private layStick(stick: HTMLElement): void {
-        const animation = stick.animate(stickFrames(stick), {
-            duration: STICK_LAY_MS,
+        const rest = stickRest(this.remainingHold(0));
+        const animation = stick.animate(stickFrames(stick, rest), {
+            duration: BOARD_MOTION.stickDrop + rest,
             easing: "linear",
             fill: "both",
         });
-        this.sticks.add(animation);
+        this.sticks.set(animation, { rest });
         animation.onfinish = () => {
             this.sticks.delete(animation);
             animation.cancel();
@@ -215,15 +245,21 @@ export class BoardMotionPlayer {
             before: this.currentSources(before),
             images: flightImages(plan, targets),
             releases: new Map(),
+            sliding: this.reflow.slidingHands(),
         };
     }
 
     /** Play the plan; returns how long until its held draws show, 0 when none is hidden. */
     private playPlan(plan: readonly TileMotion[], scene: Scene): number {
         const returnDelay = this.remainingHold(BOARD_MOTION.returnHold);
+        for (const seat of handsClosingNow(plan, scene)) {
+            this.reflow.releaseHand(seat);
+        }
         for (const motion of plan.filter(({ kind }) => kind !== "hold")) {
             this.playTile(
-                motion.kind === "return" ? { ...motion, delay: returnDelay } : motion,
+                motion.kind === "return"
+                    ? { ...motion, delay: returnDelay }
+                    : this.finishSlide(motion, scene),
                 scene,
             );
         }
@@ -233,6 +269,13 @@ export class BoardMotionPlayer {
                 .filter(({ kind }) => kind === "hold")
                 .map((motion) => this.playHold(motion, scene)),
         );
+    }
+
+    private finishSlide(motion: TileMotion, { after, sliding }: Scene): TileMotion {
+        const seat = after.get(motion.target)?.seat;
+        return motion.kind === "close" && seat !== undefined && sliding.has(seat)
+            ? { ...motion, delay: 0 }
+            : motion;
     }
 
     private remainingHold(afterLanding: number): number {
@@ -318,7 +361,11 @@ export class BoardMotionPlayer {
         if (target === undefined) {
             return 0;
         }
-        const ms = Math.max(motion.delay, this.remainingHold(BOARD_MOTION.drawHold));
+        const ms = Math.max(
+            motion.delay,
+            this.remainingHold(BOARD_MOTION.drawHold),
+            holdLeft(this.gatheredAt, 0, performance.now()),
+        );
         if (ms > 0 || motion.duration > 0) {
             this.hold.play(motion.target, target.element, { cue: motion.duration, ms });
         }
@@ -352,8 +399,14 @@ export class BoardMotionPlayer {
         const { motion } = flight;
         hideDestination(target.element);
         placeImage(flight, image);
+        image.style.zIndex = target.element.parentElement?.style.zIndex ?? "";
         this.running.set(motion.target, {
-            animation: this.playSprite(motion, image, flightFrames(flight, target.region)),
+            animation: this.playSprite(
+                motion,
+                image,
+                flightFrames(flight, target.region),
+                target.region,
+            ),
             rect: target.rect,
             target: target.element,
         });
@@ -362,7 +415,12 @@ export class BoardMotionPlayer {
         }
     }
 
-    private playSprite(motion: TileMotion, image: HTMLElement, frames: Keyframe[]): Animation {
+    private playSprite(
+        motion: TileMotion,
+        image: HTMLElement,
+        frames: Keyframe[],
+        region: TileSnapshot["region"],
+    ): Animation {
         this.createLayer().append(image);
         const animation = image.animate(frames, {
             delay: motion.delay,
@@ -370,7 +428,7 @@ export class BoardMotionPlayer {
             easing: "linear",
             fill: "both",
         });
-        const sprite = { animation, image, key: motion.target };
+        const sprite = { animation, image, key: motion.target, region };
         this.sprites.add(sprite);
         animation.onfinish = () => this.finish(sprite);
         requestAnimationFrame(() => this.restartLateFlight(sprite));
@@ -383,8 +441,23 @@ export class BoardMotionPlayer {
             return;
         }
         sprite.animation.startTime = document.timeline.currentTime;
-        if (this.discardLandingAt !== null) {
+        if (sprite.region === "discards" && this.discardLandingAt !== null) {
             this.discardLandingAt += elapsed;
+            this.restartSticksLaidWithin(elapsed);
+        }
+        if (sprite.region === "melds") {
+            this.settleGather(performance.now() + this.gatherMs);
+            this.hold.extend(this.gatherMs);
+            this.counts.extend(this.gatherMs);
+        }
+    }
+
+    private restartSticksLaidWithin(elapsed: number): void {
+        const landingAt = Number(document.timeline.currentTime ?? 0) + BOARD_MOTION.landing;
+        for (const [stick, { rest }] of this.sticks) {
+            if (Number(stick.currentTime ?? 0) <= elapsed) {
+                stick.startTime = landingAt - rest;
+            }
         }
     }
 
@@ -419,6 +492,10 @@ export class BoardMotionPlayer {
         this.hold.cancel();
         this.counts.cancel();
         this.discardLandingAt = null;
+        if (this.gatheredAt !== null) {
+            this.gatheredAt = null;
+            announceCallGather(this.board, { settlesIn: 0 });
+        }
         this.reveal.cancel();
         this.reflow.cancel();
         this.cancelFlights();
@@ -426,7 +503,7 @@ export class BoardMotionPlayer {
     }
 
     private cancelSticks(): void {
-        for (const animation of this.sticks) {
+        for (const animation of this.sticks.keys()) {
             animation.onfinish = null;
             animation.cancel();
         }

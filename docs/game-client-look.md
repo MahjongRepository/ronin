@@ -422,7 +422,8 @@ switches never stand at the board's top.
 - **Callouts.** Decision: a call, a riichi, a kan, a kyuushu kyuuhai declaration and a win show as one large upright
   word on a flat dark chip over the caller's own river, for about a second (`CALLOUT_MS`). A riichi announces on its
   declaration discard, a kan on its meld before another seat can rob it, a win on the round result; a double or triple
-  ron shows every confirmed winner together. Reduced motion keeps only the fade.
+  ron shows every confirmed winner together. A chi's and a riichi's word fade in more slowly, so
+  the flying tile stays visible longer. Reduced motion keeps only the fade.
 - **Stickers.** A seated player sends one from a smiley button at the board's bottom right, in the cog's column, with no
   room reserved and nothing displaced. Sends are rate limited (`STICKER_COOLDOWN_MS`), shown as a ring filling round the
   disabled button. A sent sticker shows to every seat for a few seconds (`STICKER_MS`) as one square card beside its
@@ -508,9 +509,11 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
 
 - A draw appears in its slot without travelling, after the preceding discard has landed; the bottom seat's face-up draw
   settles into it from just above. The wall count drops as the draw appears, never with the discard before it, and
-  stays put while a call on that discard is pending. A discard travels from hand to river. Calls assemble their meld from the tiles'
-  original places. There is no drawn wall; starting hands and indicators appear at once at each deal, and the dealer's
-  opening draw after a short hold, so the dealt tiles are seen alone first. Live play and a watched game show draws
+  stays put while a call on that discard is pending. A discard travels from hand to river. Calls assemble their meld
+  from the tiles' original places while the caller's hand slides shut over the gap they leave; a face-down hand gives
+  adjacent tiles from its middle, which keep their order and land together. A kan's replacement tile shows once its meld
+  and hand have settled. There is no drawn wall; starting hands and indicators appear at once at each deal, and the
+  dealer's opening draw after a short hold, so the dealt tiles are seen alone first. Live play and a watched game show draws
   alike; a replay shows every draw at once, the dealer's opening draw included, since the reader steps onto it.
 - A travelling tile is one solid copy in its destination's look from take-off: nothing resizes or turns in flight. A
   flight whose first frame comes late starts again from its source (`lateStart`), so it is never first seen halfway
@@ -519,7 +522,8 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
   none. Live play, a watched game and a replay show it alike. The hole is visual only and delays nothing.
 - A riichi stick the server has just accepted drops into its place, never crossing the seat's score, so the acceptance
   reads apart from the declaration. A replay and a watched game show the acceptance on its discard's stop, and the
-  stick drops whether it came with the discard or after it. Revealed hands replace their backs tile by tile, without a flip.
+  stick drops whether it came with the discard or after it, once the discard has landed. Revealed hands replace their
+  backs tile by tile, without a flip.
 - The Animations switch off disables travel and staged reveals. A face-down tedashi still leaves its hole for the
   same beat, since it tells the read; the hand then shuts at once, without the slide. Until the player flips the switch, it follows the
   system's reduced motion; their choice then wins over the system. A fresh page, a reconnect, a replay jump or a

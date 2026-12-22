@@ -68,7 +68,8 @@ Its look is `docs/game-client-look.md` (Tile motion).
 - Motion is planned only when the cue's sequence moves on. A board that changes under the same cue (a watched game's
   stop gaining a later record) lays the sticks of newly accepted riichi and moves no tile.
 - Native effects detach before lit changes the DOM and rebind by physical tile key with their timing preserved; a
-  concealed hand's pending close ends at once when that seat's hand changes.
+  concealed tedashi's pending close ends at once when that seat's hand changes, while a call's close, which has no wait,
+  runs on through the replacement draw, and a discard during it moves a whole face-up hand at once.
 - A delayed slot motion is never a WAAPI `delay`: it waits paused at its start and a cancellable timer releases it,
   one timer per distinct wait of a played plan, so a hand's slots start together. The release sets its start time to
   the timeline's current time and never uses `play()`: WebKit keeps the creation start on `play()` while another

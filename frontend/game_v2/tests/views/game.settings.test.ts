@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vitest";
+import { assert, describe, expect, it, onTestFinished } from "vitest";
 
 import {
     FULL_TURN_TILE,
@@ -21,6 +21,7 @@ import {
     readInputSetting,
 } from "@/entities/client";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
+import { announceCallGather } from "@/entities/table/ui/call-gather";
 import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
 import { type GameViewDeps } from "@/views/game";
 
@@ -256,6 +257,27 @@ describe("mountGameView sounds", () => {
 
         clock.advanceTo(promptedAt + DISCARD_LANDING_MS);
         expect(sound.played).toEqual(["discard", "decision"]);
+    });
+
+    it("ticks a kan's replacement draw when the board says the kan has settled", () => {
+        const { clock, connections, host, sound } = mountWithFakes();
+        const { transcript } = loadSeatScenario("riichi_kan_seat_1");
+        const received = receivedThrough(transcript, "tsumo draw");
+        connections[0].handlers.onOpen();
+        connections[0].receiveAtServerPace(received.slice(0, -2));
+        const calledAt = clock.elapsedNow();
+        const board = host.querySelector<HTMLElement>(".game-board");
+        assert(board);
+        announceCallGather(board, { settlesIn: 700 });
+        clock.advanceTo(calledAt + 150);
+        const heardBefore = sound.played.length;
+        for (const payload of received.slice(-2)) {
+            connections[0].handlers.onMessage(payload);
+        }
+        clock.advanceTo(calledAt + 699);
+        expect(sound.played.slice(heardBefore)).toEqual([]);
+        clock.advanceTo(calledAt + 700);
+        expect(sound.played.slice(heardBefore)).toEqual(["draw", "decision"]);
     });
 
     it("plays no sound once the player turns it off, not even a clack whose tile is still landing", () => {

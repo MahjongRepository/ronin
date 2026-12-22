@@ -147,7 +147,8 @@ describe("side hand depth", () => {
         "moves the %s hand in its rotated frame on translate alone, leaving the lift's transform free",
         (seat) => {
             const { player } = movingHand(seat);
-            const [start, end] = getAnimationFrames(animations[0]);
+            const frames = getAnimationFrames(animations[0]);
+            const [start, end] = [frames[0]!, frames.at(-1)!];
             expect(animations).toHaveLength(2);
             expect(hiddenTiles()).toBe(0);
             expect(host.querySelector(".board-motion")).toBeNull();

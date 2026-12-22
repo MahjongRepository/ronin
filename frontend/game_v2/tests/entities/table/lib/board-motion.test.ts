@@ -5,6 +5,7 @@ import {
     type MotionTile,
     type TileMotion,
     drawTickWait,
+    gatherLength,
     holdLeft,
     landingWait,
     motionCourse,
@@ -41,6 +42,17 @@ function openingHold(target: string): TileMotion {
 
 function cued(hold: TileMotion): TileMotion {
     return { ...hold, duration: BOARD_MOTION.drawCue };
+}
+
+function rightBack(index: number, key = `slot-${index}`): MotionTile {
+    return tile(key, {
+        concealed: true,
+        drawn: key === "drawn",
+        id: "",
+        index,
+        rect: { height: 40, left: 10 + 30 * index, top: 10, width: 30 },
+        seat: "right",
+    });
 }
 
 describe("planTileMotion", () => {
@@ -117,14 +129,66 @@ describe("planTileMotion", () => {
         ).toEqual([
             {
                 delay: 0,
-                duration: BOARD_MOTION.handReflow,
-                kind: "reflow",
+                duration: BOARD_MOTION.callClose,
+                kind: "close",
                 source: "hand-3",
                 target: "hand-3",
             },
             { kind: "flight", source: "hand-1", target: "meld-1" },
             { kind: "flight", source: "river-2", target: "meld-2" },
         ]);
+    });
+
+    it("keeps an opponent's called tiles in order from adjacent middle slots, landing together, while the hand slides shut over their gap", () => {
+        const hand = Array.from({ length: 13 }, (_slot, index) =>
+            tile(`slot-${index}`, {
+                concealed: true,
+                id: "",
+                index,
+                rect: { height: 40, left: 600 - 30 * index, top: 10, width: 30 },
+                seat: "top",
+            }),
+        );
+        const river = tile("river-9", { id: "9", region: "discards", seat: "right" });
+        const melds = [1, 2, 9].map((id, index) =>
+            tile(`meld-${id}`, {
+                id: String(id),
+                rect: { height: 32, left: 100 - 24 * index, top: 10, width: 24 },
+                region: "melds",
+                seat: "top",
+            }),
+        );
+        const after = [...hand.slice(0, 11), ...melds];
+        const plan = planTileMotion([...hand, river], after);
+        const flights = plan.filter(({ kind }) => kind === "flight");
+        expect(flights.map(({ source, target }) => [source, target])).toEqual([
+            ["slot-5", "meld-1"],
+            ["slot-6", "meld-2"],
+            ["river-9", "meld-9"],
+        ]);
+        expect(flights[0]?.duration).toBe(flights[1]?.duration);
+        const slides = plan.filter(({ kind }) => kind === "close");
+        expect(slides.map(({ delay, source, target }) => [delay, source, target])).toEqual(
+            [5, 6, 7, 8, 9, 10].map((slot) => [0, `slot-${slot + 2}`, `slot-${slot}`]),
+        );
+        const moved = after.map((slot) =>
+            slot.region === "hand" ? { ...slot, rect: { ...slot.rect, top: 14 } } : slot,
+        );
+        expect(
+            planTileMotion([...hand, river], moved).filter(({ kind }) => kind === "close"),
+        ).toHaveLength(11);
+        expect(gatherLength(plan, after)).toBeGreaterThanOrEqual(
+            BOARD_MOTION.callClose + BOARD_MOTION.leadIn,
+        );
+    });
+
+    it("holds a replacement drawn in the same frame as an opponent's kan, whose old drawn tile joins the hand", () => {
+        const hand = [0, 1, 2, 3].map((index) => rightBack(index));
+        const drawnTile = rightBack(5, "drawn");
+        const added = tile("added", { id: "7", region: "melds", seat: "right" });
+        const plan = planTileMotion([...hand, drawnTile], [...hand, drawnTile, added]);
+        expect(plan.find(({ target }) => target === "drawn")).toEqual(heldDraw("drawn"));
+        expect(plan.find(({ target }) => target === "slot-3")?.source).toBe("drawn");
     });
 
     it("opens a hole in the middle of an opponent's concealed hand for a tedashi and closes it after the landing, but not for a tsumogiri", () => {
@@ -282,12 +346,6 @@ describe("motionCourse", () => {
             expect(releaseWait({ ...motion, delay: 400 })).toBe(400 - BOARD_MOTION.leadIn);
         },
     );
-
-    it("gives a rearranged hand no rest and its whole delay", () => {
-        const motion = { delay: 300, duration: BOARD_MOTION.handReflow, kind: "reflow" } as const;
-        expect(motionLength(motion)).toBe(BOARD_MOTION.handReflow);
-        expect(releaseWait(motion)).toBe(300);
-    });
 });
 
 describe("holdLeft", () => {

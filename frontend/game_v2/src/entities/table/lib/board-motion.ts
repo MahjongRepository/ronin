@@ -8,6 +8,7 @@ import {
 const FLIGHT = 200;
 
 export const BOARD_MOTION = {
+    callClose: 180,
     dealHold: 300,
     drawCue: 140,
     drawCueDrop: 0.12,
@@ -15,15 +16,15 @@ export const BOARD_MOTION = {
     flight: FLIGHT,
     gapReturn: 120,
     handClose: 240,
-    handReflow: 300,
     holeHold: 330,
     landing: FLIGHT,
     lateStart: 40,
     leadIn: 50,
+    longSlide: 4,
     maxTravel: 300,
     meldShift: 200,
     meldSpeed: 0.055,
-    minTravel: 80,
+    minTravel: 130,
     returnHold: 330,
     revealTile: 35,
     settleEasing: "cubic-bezier(0.37, 0, 0.63, 1)",
@@ -35,6 +36,7 @@ export const BOARD_MOTION = {
 
 export const DISCARD_LANDING_MS = BOARD_MOTION.landing;
 export const DRAW_HOLD_MS = BOARD_MOTION.drawHold;
+export const KAN_SETTLE_MS = BOARD_MOTION.leadIn + BOARD_MOTION.callClose;
 
 export interface MotionRect {
     readonly left: number;
@@ -138,10 +140,12 @@ export function releaseWait(motion: Pick<TileMotion, "delay" | "kind">): number 
     return Math.max(0, motion.delay - motionRest(motion));
 }
 
-export const STICK_LAY_MS = BOARD_MOTION.stickDrop + BOARD_MOTION.leadIn;
+export function stickRest(landsIn: number): number {
+    return Math.max(BOARD_MOTION.leadIn, landsIn);
+}
 
-export function stickCourse(): readonly CourseStep[] {
-    return restingCourse(BOARD_MOTION.stickDrop, BOARD_MOTION.leadIn, BOARD_MOTION.stickEasing);
+export function stickCourse(rest: number): readonly CourseStep[] {
+    return restingCourse(BOARD_MOTION.stickDrop, rest, BOARD_MOTION.stickEasing);
 }
 
 type RiichiMarks = readonly Pick<BoardNameplate, "isRiichi">[];
@@ -199,10 +203,8 @@ function findSource(target: MotionTile, before: readonly MotionTile[]): MotionTi
     );
 }
 
-function concealedHand(target: MotionTile, before: readonly MotionTile[]): readonly MotionTile[] {
-    return before.filter(
-        (tile) => tile.seat === target.seat && tile.region === "hand" && tile.concealed,
-    );
+function concealedHand(seat: SeatPosition, before: readonly MotionTile[]): readonly MotionTile[] {
+    return before.filter((tile) => tile.seat === seat && tile.region === "hand" && tile.concealed);
 }
 
 function middleSlot(kept: readonly MotionTile[]): number {
@@ -213,7 +215,7 @@ function concealedSource(
     target: MotionTile,
     before: readonly MotionTile[],
 ): MotionTile | undefined {
-    const hand = concealedHand(target, before);
+    const hand = concealedHand(target.seat, before);
     if (target.tsumogiri) {
         return hand.find((tile) => tile.drawn);
     }
@@ -231,7 +233,7 @@ function concealedShifts(
             tile.region === "discards" && !tile.tsumogiri && findSource(tile, before) === undefined,
     );
     for (const discard of handDiscards) {
-        const hand = concealedHand(discard, before);
+        const hand = concealedHand(discard.seat, before);
         const kept = hand.filter((tile) => !tile.drawn);
         const movers = [...kept.slice(middleSlot(kept) + 1), ...hand.filter((tile) => tile.drawn)];
         for (const [index, slot] of kept.slice(middleSlot(kept)).entries()) {
@@ -242,6 +244,47 @@ function concealedShifts(
         }
     }
     return shifts;
+}
+
+interface ConcealedCalls {
+    readonly shifts: ReadonlyMap<string, MotionTile>;
+    readonly sources: ReadonlyMap<string, MotionTile>;
+}
+
+function concealedCalls(
+    before: readonly MotionTile[],
+    after: readonly MotionTile[],
+): ConcealedCalls {
+    const shifts = new Map<string, MotionTile>();
+    const sources = new Map<string, MotionTile>();
+    const unsourced = after.filter(
+        (tile) => tile.region === "melds" && findSource(tile, before) === undefined,
+    );
+    for (const seat of new Set(unsourced.map((tile) => tile.seat))) {
+        const called = unsourced.filter((tile) => tile.seat === seat);
+        const hand = concealedHand(seat, before);
+        const kept = hand.filter((tile) => !tile.drawn);
+        const start = Math.max(0, Math.floor((kept.length - called.length) / 2));
+        const taken = kept.slice(start, start + called.length);
+        for (const [index, tile] of called.entries()) {
+            const source = taken[index];
+            if (source !== undefined) {
+                sources.set(tile.key, source);
+            }
+        }
+        const movers = [
+            ...kept.slice(0, start),
+            ...kept.slice(start + called.length),
+            ...hand.filter((tile) => tile.drawn),
+        ];
+        for (const [index, mover] of movers.entries()) {
+            const slot = kept[index];
+            if (slot !== undefined) {
+                shifts.set(slot.key, mover);
+            }
+        }
+    }
+    return { shifts, sources };
 }
 
 function hasChangedRect(first: MotionRect, second: MotionRect): boolean {
@@ -255,23 +298,24 @@ function hasChangedRect(first: MotionRect, second: MotionRect): boolean {
 
 interface MoveContext {
     readonly before: readonly MotionTile[];
+    readonly calls: ConcealedCalls;
+    readonly callClose: number;
     readonly discarding: boolean;
     readonly mode: BoardMotionCue["mode"];
     readonly opensRound: boolean;
     readonly shifts: ReadonlyMap<string, MotionTile>;
-    readonly used: Set<string>;
 }
 
-function findMoveSource(target: MotionTile, { before, used }: MoveContext): MotionTile | undefined {
-    const source = findSource(target, before);
+function findMoveSource(
+    target: MotionTile,
+    { before, calls }: MoveContext,
+): MotionTile | undefined {
+    const source = findSource(target, before) ?? calls.sources.get(target.key);
     if (source !== undefined) {
         return source;
     }
-    if (target.region === "discards" || target.region === "melds") {
-        return concealedSource(
-            target,
-            before.filter((tile) => !used.has(tile.key)),
-        );
+    if (target.region === "discards") {
+        return concealedSource(target, before);
     }
     if (target.region === "hand" && !target.concealed) {
         return before.find(
@@ -307,6 +351,19 @@ function planReturn(source: MotionTile, target: MotionTile): TileMotion | null {
               target: target.key,
           }
         : null;
+}
+
+function planCallShift(target: MotionTile, { callClose, calls }: MoveContext): TileMotion | null {
+    const mover = calls.shifts.get(target.key);
+    return mover === undefined || !hasChangedRect(mover.rect, target.rect)
+        ? null
+        : {
+              delay: 0,
+              duration: callClose,
+              kind: "close",
+              source: mover.key,
+              target: target.key,
+          };
 }
 
 function planConcealedShift(
@@ -371,6 +428,9 @@ function planMove(target: MotionTile, context: MoveContext): TileMotion | null {
     if (source === undefined) {
         return planUnsourcedDraw(target, context);
     }
+    if (target.drawn && [...context.calls.shifts.values()].includes(source)) {
+        return planUnsourcedDraw(target, context);
+    }
     const flight = !samePlace(source, target);
     const inPlace = flight ? null : (planReveal(source, target) ?? planReturn(source, target));
     if (inPlace !== null) {
@@ -380,7 +440,7 @@ function planMove(target: MotionTile, context: MoveContext): TileMotion | null {
         return null;
     }
     return {
-        ...moveTiming(source, target, context.discarding),
+        ...moveTiming(source, target, context),
         source: source.key,
         target: target.key,
     };
@@ -389,15 +449,17 @@ function planMove(target: MotionTile, context: MoveContext): TileMotion | null {
 function moveTiming(
     source: MotionTile,
     target: MotionTile,
-    discarding: boolean,
+    { callClose, discarding }: MoveContext,
 ): Pick<TileMotion, "delay" | "duration" | "kind"> {
     const flight = !samePlace(source, target);
-    if (!flight && target.region === "hand" && discarding) {
-        return {
-            delay: BOARD_MOTION.landing + BOARD_MOTION.returnHold,
-            duration: BOARD_MOTION.handClose,
-            kind: "close",
-        };
+    if (!flight && target.region === "hand") {
+        return discarding
+            ? {
+                  delay: BOARD_MOTION.landing + BOARD_MOTION.returnHold,
+                  duration: BOARD_MOTION.handClose,
+                  kind: "close",
+              }
+            : { delay: 0, duration: callClose, kind: "close" };
     }
     return { delay: 0, duration: moveDuration(source, target), kind: flight ? "flight" : "reflow" };
 }
@@ -409,7 +471,59 @@ function moveDuration(source: MotionTile, target: MotionTile): number {
     if (!samePlace(source, target) || target.region === "discards") {
         return BOARD_MOTION.flight;
     }
-    return target.region === "hand" ? BOARD_MOTION.handReflow : BOARD_MOTION.meldShift;
+    return BOARD_MOTION.meldShift;
+}
+
+function callCloseDuration(before: readonly MotionTile[], after: readonly MotionTile[]): number {
+    const crosses = after.some((tile) => {
+        const source = tile.region === "hand" ? findSource(tile, before) : undefined;
+        return (
+            source !== undefined &&
+            Math.hypot(tile.rect.left - source.rect.left, tile.rect.top - source.rect.top) >
+                BOARD_MOTION.longSlide * Math.min(tile.rect.width, tile.rect.height)
+        );
+    });
+    return crosses ? BOARD_MOTION.handClose : BOARD_MOTION.callClose;
+}
+
+function landTogether(
+    plan: readonly TileMotion[],
+    before: readonly MotionTile[],
+    after: readonly MotionTile[],
+): readonly TileMotion[] {
+    const hands = new Set(before.filter(({ region }) => region === "hand").map(({ key }) => key));
+    const callers = new Map(
+        after.filter(({ region }) => region === "melds").map(({ key, seat }) => [key, seat]),
+    );
+    const longest = new Map<SeatPosition, number>();
+    const fromHand = plan.filter(
+        ({ kind, source }) => kind === "flight" && source !== null && hands.has(source),
+    );
+    for (const { duration, target } of fromHand) {
+        const caller = callers.get(target);
+        if (caller !== undefined) {
+            longest.set(caller, Math.max(duration, longest.get(caller) ?? 0));
+        }
+    }
+    return plan.map((motion) => {
+        const caller = fromHand.includes(motion) ? callers.get(motion.target) : undefined;
+        const duration = caller === undefined ? undefined : longest.get(caller);
+        return duration === undefined ? motion : { ...motion, duration };
+    });
+}
+
+export function gatherLength(plan: readonly TileMotion[], after: readonly MotionTile[]): number {
+    const regions = new Map(after.map(({ key, region }) => [key, region]));
+    const gathers = plan.some(
+        ({ kind, target }) => kind === "flight" && regions.get(target) === "melds",
+    );
+    return gathers
+        ? Math.max(
+              ...plan
+                  .filter(({ delay, kind }) => delay === 0 && kind !== "hold")
+                  .map((motion) => motionLength(motion)),
+          )
+        : 0;
 }
 
 function planDeal(
@@ -434,21 +548,23 @@ export function planTileMotion(
     }
     const context: MoveContext = {
         before,
+        callClose: callCloseDuration(before, after),
+        calls: concealedCalls(before, after),
         discarding: after.some(
             (tile) => tile.region === "discards" && findSource(tile, before)?.region !== "discards",
         ),
         mode,
         opensRound: opensRound(after),
         shifts: concealedShifts(before, after),
-        used: new Set(),
     };
-    return after.flatMap((target) => {
-        const motion = planConcealedShift(target, context.shifts) ?? planMove(target, context);
-        if (motion?.kind === "flight" && motion.source !== null) {
-            context.used.add(motion.source);
-        }
+    const plan = after.flatMap((target) => {
+        const motion =
+            planConcealedShift(target, context.shifts) ??
+            planCallShift(target, context) ??
+            planMove(target, context);
         return motion === null ? [] : [motion];
     });
+    return landTogether(plan, before, after);
 }
 
 /** The motions left with animations off: a face-down tedashi's hole, held as long as when animated, then shut at once. */
