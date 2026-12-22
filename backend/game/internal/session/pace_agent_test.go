@@ -262,7 +262,7 @@ func TestAgent_WhenAPonOutranksAnAIChiWhileAnAIRonIsOpen_ShouldAskTheRonCallerAt
 
 func secondSeatTsumoWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	return fixedWall(t, [tile.SeatCount][]tile.TileID{
+	return fixedWall(t, [tile.MaxSeats][]tile.TileID{
 		junkHand(t, 2),
 		copies(t, 0, "123456789m123p5s"),
 		junkHand(t, 3),

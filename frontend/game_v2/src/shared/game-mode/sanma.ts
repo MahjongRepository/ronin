@@ -8,7 +8,6 @@ export const SANMA: GameMode = {
     doraKindByIndicatorKind: FOUR_PLAYER.doraKindByIndicatorKind.map((doraKind, indicatorKind) =>
         indicatorKind === ONE_MAN_KIND ? NINE_MAN_KIND : doraKind,
     ),
-    honbaPoints: 200,
     id: "sanma",
     isExportableForReview: false,
     nameKey: "game.type.sanma",

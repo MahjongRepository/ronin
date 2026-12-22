@@ -12,7 +12,6 @@ export interface GameMode {
     readonly setsNorthsAside: boolean;
     readonly tileKinds: readonly number[];
     readonly doraKindByIndicatorKind: readonly number[];
-    readonly honbaPoints: number;
     readonly storedGameTypes: Readonly<Partial<Record<GameLength, string>>>;
     readonly isExportableForReview: boolean;
 }

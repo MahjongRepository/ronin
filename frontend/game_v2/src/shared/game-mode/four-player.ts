@@ -22,7 +22,6 @@ function nextDoraKind(indicatorKind: number): number {
 
 export const FOUR_PLAYER: GameMode = {
     doraKindByIndicatorKind: TILE_KINDS.map(nextDoraKind),
-    honbaPoints: 300,
     id: "four_player",
     isExportableForReview: true,
     nameKey: null,
