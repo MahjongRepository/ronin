@@ -95,15 +95,21 @@ function placeholderFace(face: TileFace): string {
     return `${rank === "0" ? "5" : rank}${suit}`;
 }
 
+function BodyUses({ across, apartId, edge, id, top }: TileBody) {
+    const width = inBodyUnits(across);
+    const height = inBodyUnits(top + edge);
+    const apart =
+        apartId === null
+            ? nothing
+            : svg`<use class="tile__apart" href="#${apartId}" width="${width}" height="${height}"/>`;
+    return svg`${apart}<use href="#${id}" width="${width}" height="${height}"/>`;
+}
+
 function TileBack(layout: TileLayout = {}) {
     const body = bodyOf("back", layout);
     const width = inBodyUnits(body.across);
     const height = inBodyUnits(body.top + body.edge);
-    const uncovered =
-        body.uncoveredId === null
-            ? nothing
-            : svg`<use class="tile__uncovered" href="#${body.uncoveredId}" width="${width}" height="${height}"/>`;
-    return html`<span class="tile tile-back" style=${bodyStyle(body, layout)} aria-label=${t("tile.hidden")}>${svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${uncovered}<use href="#${body.id}" width="${width}" height="${height}"/></svg>`}</span>`;
+    return html`<span class="tile tile-back" style=${bodyStyle(body, layout)} aria-label=${t("tile.hidden")}>${svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${BodyUses(body)}</svg>`}</span>`;
 }
 
 /**
@@ -137,8 +143,10 @@ function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
         surface: { height: body.top, left: 0, top: 0, width: body.across },
         turn: body.artTurn,
     });
+    const apartOutline =
+        body.apartId === null ? nothing : `--apart-outline: url(#${body.apartId}-outline)`;
     const lyingShine = { height: inBodyUnits(body.top), top: "0", width };
-    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g clip-path="url(#${body.id}-outline)"><use href="#${body.id}" width="${width}" height="${height}"/><svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg>${Shine(lyingShine)}<rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
+    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g class=${body.apartId === null ? nothing : "tile__clip"} clip-path="url(#${body.id}-outline)" style=${apartOutline}>${BodyUses(body)}<svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg>${Shine(lyingShine)}<rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
 }
 
 const BODY_VIEW_HEIGHT = BODY_VIEW_WIDTH * STANDING_BODY.height;

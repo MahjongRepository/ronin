@@ -229,13 +229,13 @@ interface TileSlot {
 
 interface TileBody {
     readonly across: number;
+    readonly apartId: LyingBodyId | StandingBackBodyId | null;
     readonly artTurn: SeatTurn;
     readonly edge: number;
     readonly face: LyingFaceBox | null;
     readonly id: LyingBodyId | StandingBackBodyId;
     readonly slot: TileSlot;
     readonly top: number;
-    readonly uncoveredId: StandingBackBodyId | null;
 }
 
 const STANDING_SLOT: TileSlot = { across: 1, down: 1 };
@@ -285,20 +285,21 @@ function tileBody({ end, joined, lay, material, sideways, turn }: TileBodyReques
         const id = STANDING_BACK_BY_TURN[turn][end];
         const { shown } = STANDING_BACK_BY_TURN[turn];
         const { across, edge, top } = STANDING_BACK_BODIES[id];
-        const uncoveredId = id === shown ? null : shown;
-        return { across, artTurn, edge, face: null, id, slot: STANDING_SLOT, top, uncoveredId };
+        const apartId = id === shown ? null : shown;
+        return { across, apartId, artTurn, edge, face: null, id, slot: STANDING_SLOT, top };
     }
-    const id = lyingBodyId(material, artTurn % 180 === 90, joined);
+    const turned = artTurn % 180 === 90;
+    const id = lyingBodyId(material, turned, joined);
     const shape = LYING_BODIES[id];
     return {
         across: shape.across,
+        apartId: joined ? lyingBodyId(material, turned, false) : null,
         artTurn,
         edge: shape.edge,
         face: material === "face" ? lyingFaceBox(shape) : null,
         id,
         slot: lyingSlot(turn),
         top: shape.top,
-        uncoveredId: null,
     };
 }
 

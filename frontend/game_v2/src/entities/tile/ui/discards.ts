@@ -39,25 +39,34 @@ function rowsPaintOrder(turn: SeatTurn, { rowsAfter, tilesAfter }: RowsPlace) {
 /**
  * Whether a discard lies against the edge of a tile above it on screen, painted over it: a later row's tile under a
  * tile of the row before on the bottom river, the rows nearer the centre on the top one, and along a side river's row
- * every tile but the one its paint order leaves uncovered.
+ * every tile but the one its paint order leaves uncovered. The latest discard lies apart from every other.
  */
 function joinedInRows(
     turn: SeatTurn,
-    rows: readonly (readonly unknown[])[],
+    rows: readonly (readonly DiscardTile[])[],
     { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
 ): boolean {
+    const above = tileAbove(turn, rows, { index, rowIndex });
+    return above !== undefined && above.last !== true && rows[rowIndex]?.[index]?.last !== true;
+}
+
+function tileAbove(
+    turn: SeatTurn,
+    rows: readonly (readonly DiscardTile[])[],
+    { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
+): DiscardTile | undefined {
     switch (turn) {
         case 0: {
-            return index < (rows[rowIndex - 1]?.length ?? 0);
+            return rows[rowIndex - 1]?.[index];
         }
         case 180: {
-            return index < (rows[rowIndex + 1]?.length ?? 0);
+            return rows[rowIndex + 1]?.[index];
         }
         case 270: {
-            return index < (rows[rowIndex]?.length ?? 0) - 1;
+            return rows[rowIndex]?.[index + 1];
         }
         case 90: {
-            return index > 0;
+            return rows[rowIndex]?.[index - 1];
         }
         default: {
             return assertNever(turn);

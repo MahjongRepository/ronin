@@ -108,7 +108,7 @@ describe("Discards paint order", () => {
 
     function joined(el: HTMLElement): boolean[][] {
         return [...el.querySelectorAll(".discard-row")].map((row) =>
-            [...row.querySelectorAll('.tile__body use[href^="#body-"]')].map(
+            [...row.querySelectorAll('.tile__body use[href^="#body-"]:not(.tile__apart)')].map(
                 (use) => use.getAttribute("href")?.endsWith("-joined") === true,
             ),
         );
@@ -156,6 +156,20 @@ describe("Discards paint order", () => {
         ]);
     });
 
+    test("keeps the round top of the latest discard, which lies apart, and of the tile it would lie over", () => {
+        const tiles = makeTiles(8).map((tile, index) => ({ ...tile, last: index === 7 }));
+        const rivers = ([0, 180, 270, 90] as const).map((turn) =>
+            joined(renderTo(Discards(tiles, "wrap", turn))),
+        );
+
+        expect(rivers.map((rows) => [rows[0]?.[1], ...(rows[1] ?? [])])).toEqual([
+            [false, true, false],
+            [false, false, false],
+            [true, false, false],
+            [true, false, false],
+        ]);
+    });
+
     test("draws a side river's riichi discard upright on the screen and its others across", () => {
         const el = renderTo(
             Discards(
@@ -166,8 +180,8 @@ describe("Discards paint order", () => {
         );
 
         expect(
-            [...el.querySelectorAll('.tile__body use[href^="#body-"]')].map((use) =>
-                use.getAttribute("href"),
+            [...el.querySelectorAll('.tile__body use[href^="#body-"]:not(.tile__apart)')].map(
+                (use) => use.getAttribute("href"),
             ),
         ).toEqual(["#body-lying-sideways", "#body-lying-joined"]);
     });

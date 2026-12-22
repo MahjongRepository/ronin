@@ -44,10 +44,9 @@ describe("Hand", () => {
         function slots(turn: 90 | 270): (string | undefined)[][] {
             const el = renderTo(Hand({ drawnTile, tiles, turn }));
             return [...el.querySelectorAll<HTMLElement>(".hand > .hand-tile")].map((slot) => [
-                slot
-                    .querySelector(".tile__body > use:not(.tile__uncovered)")
-                    ?.getAttribute("href") ?? undefined,
-                slot.querySelector("use.tile__uncovered")?.getAttribute("href") ?? undefined,
+                slot.querySelector(".tile__body > use:not(.tile__apart)")?.getAttribute("href") ??
+                    undefined,
+                slot.querySelector("use.tile__apart")?.getAttribute("href") ?? undefined,
                 slot.style.zIndex,
             ]);
         }
@@ -76,7 +75,7 @@ describe("Hand", () => {
         const joined = ([90, 270] as const).map((turn) =>
             [
                 ...renderTo(Hand({ drawnTile, tiles, turn })).querySelectorAll(
-                    '.tile__body use[href^="#body-"]',
+                    '.tile__body use[href^="#body-"]:not(.tile__apart)',
                 ),
             ].map((use) => use.getAttribute("href")?.endsWith("-joined") === true),
         );

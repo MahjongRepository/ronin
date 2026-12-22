@@ -19,11 +19,15 @@ import {
 } from "#tests/fixtures/board-motion";
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
 import { planTileMotion } from "@/entities/table/lib/board-motion";
-import { type BoardMotionCue, type BoardPerspective } from "@/entities/table/model/board-types";
+import {
+    type BoardMotionCue,
+    type BoardPerspective,
+    SEAT_TURNS,
+} from "@/entities/table/model/board-types";
 import { type TableState } from "@/entities/table/model/types";
 import { animateBoard } from "@/entities/table/ui/board-motion-directive";
 import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
-import { snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
+import { type TileSnapshot, snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
 import { Hand, type HandTile } from "@/entities/tile";
 
 beforeEach(setUpBoardMotion);
@@ -204,6 +208,60 @@ describe("own hand sort", () => {
     });
 });
 
+describe("open hand sort", () => {
+    it.each([
+        ["bottom", "mark", 1, 0],
+        ["top", "mark", -1, 0],
+        ["left", "slide", 0, 1],
+        ["right", "own order", 0, -1],
+    ] as const)(
+        "keeps the %s hand's drawn tile over the row it sorts through, by its %s, and nothing else raised",
+        (seat, raisedBy, rightward, downward) => {
+            const tiles = [4, 8, 12].map((tileId): HandTile => ({
+                face: "2m",
+                show: "face",
+                tileId,
+            }));
+            const drawnTile: HandTile = { face: "1m", show: "face", tileId: 0 };
+            const turn = SEAT_TURNS[seat];
+            function renderSeat(hand: Parameters<typeof Hand>[0]): readonly TileSnapshot[] {
+                render(
+                    html`<div data-area=${`${seat}-hand`}>${Hand({ ...hand, turn })}</div>`,
+                    host,
+                );
+                return snapshotTiles(host).map((tile, index) => {
+                    const { height, width } = tile.rect;
+                    const rect = {
+                        height,
+                        left: index * width * rightward,
+                        top: index * height * downward,
+                        width,
+                    };
+                    return { ...tile, painted: rect, rect };
+                });
+            }
+            const before = renderSeat({ drawnTile, tiles });
+            const after = renderSeat({ tiles: [drawnTile, ...tiles.slice(0, 2)] });
+            const player = new BoardMotionPlayer(host);
+            player.play(planTileMotion(before, after), before, after);
+
+            const marked = [...host.querySelectorAll<HTMLElement>(".hand-tile--crossing")];
+            const raisedSlides = animations.flatMap((animation) => {
+                const levels = getAnimationFrames(animation).flatMap(({ zIndex }) =>
+                    zIndex === undefined ? [] : [zIndex],
+                );
+                return levels.length === 0 ? [] : [levels];
+            });
+            expect(marked.map((slot) => slot.dataset.tileId)).toEqual(
+                raisedBy === "mark" ? ["0"] : [],
+            );
+            expect(raisedSlides).toEqual(raisedBy === "slide" ? [["1", "1", "0"]] : []);
+            player.cancel();
+            expect(host.querySelector(".hand-tile--crossing")).toBeNull();
+        },
+    );
+});
+
 describe("replay motion", () => {
     const tiles = [
         { face: "1m", show: "face", tileId: 0 },
@@ -236,8 +294,8 @@ describe("replay motion", () => {
     it("unmarks its parted slots on cancel though a moving slot's tile was replaced", async () => {
         await showMovingHand(tiles, 0, "replay");
         await showMovingHand(tiles.toReversed(), 1, "replay");
-        const slot = host.querySelector(".hand-tile");
-        host.querySelector(".hand-tile > .tile")?.replaceWith(document.createElement("span"));
+        const slot = host.querySelector(".hand-tile:last-child");
+        slot?.querySelector(".tile")?.replaceWith(document.createElement("span"));
         expect(slot?.classList.contains("hand-tile--parted")).toBe(true);
         render(nothing, host);
         expect(slot?.classList.contains("hand-tile--parted")).toBe(false);

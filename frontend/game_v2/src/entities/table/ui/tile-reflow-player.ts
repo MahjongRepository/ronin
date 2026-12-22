@@ -16,6 +16,8 @@ const CROSSING_SLOT = "hand-tile--crossing";
 
 const SHIFT_TOLERANCE = 0.5;
 
+const TUCK_IN = 0.9;
+
 /** How a reflowing slot moves: its start offset in its frame (px) and its timing. */
 interface SlotShift {
     readonly delay: number;
@@ -112,51 +114,76 @@ function sameShift(first: SlotShift | undefined, second: SlotShift | undefined):
     );
 }
 
+interface HandPose {
+    readonly concealed: boolean;
+    readonly turn: number;
+}
+
 /**
- * The slots of a sliding hand whose covering neighbour (the next one down the screen) moves apart from them, so the
- * felt between them would show the end their covered body leaves out.
+ * The slots of a sliding hand that move apart from the neighbour their resting body is drawn against, so the felt
+ * between them would show it: a back's covering neighbour, the next one down the screen, hides the end that body leaves
+ * out, and a face-up tile's neighbour above lies against its square top.
  */
 function partedSlots(
     hand: HTMLElement,
-    turn: number,
+    { concealed, turn }: HandPose,
     shifts: ReadonlyMap<Element, SlotShift>,
 ): HTMLElement[] {
+    const towardNeighbour = (turn === SEAT_TURNS.right) === concealed ? -1 : 1;
     const slots = [...hand.children].filter((slot) => slot instanceof HTMLElement);
     return slots.filter((slot, index) => {
-        const cover = slots[turn === SEAT_TURNS.right ? index - 1 : index + 1];
-        return cover !== undefined && !sameShift(shifts.get(slot), shifts.get(cover));
+        const neighbour = slots[index + towardNeighbour];
+        return neighbour !== undefined && !sameShift(shifts.get(slot), shifts.get(neighbour));
     });
 }
 
 function findPartedSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
     const shifts = new Map<Element, SlotShift>();
-    const hands = new Map<HTMLElement, number>();
+    const hands = new Map<HTMLElement, HandPose>();
     for (const { hand, shift, target } of running) {
         const slot = target.element.parentElement;
         if (hand !== null && slot !== null) {
             shifts.set(slot, shift);
-            hands.set(hand, SEAT_TURNS[target.seat]);
+            hands.set(hand, { concealed: target.concealed, turn: SEAT_TURNS[target.seat] });
         }
     }
-    return new Set([...hands].flatMap(([hand, turn]) => partedSlots(hand, turn, shifts)));
+    return new Set([...hands].flatMap(([hand, pose]) => partedSlots(hand, pose, shifts)));
 }
 
 /**
- * The viewer's hand slot that travels farther than every other moving one, so it passes its neighbours: a drawn tile
- * sorting into the row, which the later slots would otherwise paint over.
+ * Whether a face-up tile starts among the later slots of its row, as a drawn tile sorting in does: they paint over it
+ * unless it is raised for the slide.
  */
+function startsPastLaterSlots({ region, concealed }: TileSite, across: number): boolean {
+    return region === "hand" && !concealed && across > SHIFT_TOLERANCE;
+}
+
+const RAISED_BY_MARK: ReadonlySet<SeatPosition> = new Set(["bottom", "top"]);
+
 function findCrossingSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
-    const [first, second] = [...running]
-        .filter(({ target }) => target.seat === "bottom" && target.region === "hand")
-        .map(({ shift, target }) => ({
-            slot: target.element.parentElement,
-            travel: Math.abs(shift.across),
-        }))
-        .toSorted((one, other) => other.travel - one.travel);
-    if (first === undefined || first.travel - (second?.travel ?? 0) < SHIFT_TOLERANCE) {
-        return new Set();
+    return new Set(
+        [...running].flatMap(({ shift, target }) => {
+            const slot = target.element.parentElement;
+            const raised =
+                RAISED_BY_MARK.has(target.seat) && startsPastLaterSlots(target, shift.across);
+            return raised && slot !== null ? [slot] : [];
+        }),
+    );
+}
+
+/**
+ * The left hand's tiles overlap, so a raised one would keep its edge over the next tile until the slide ends and lose it
+ * in one frame: it goes under that tile while still moving. The right hand's own paint order needs no raise.
+ */
+function tuckInFrames(target: TileSite, across: number): Keyframe[] {
+    if (target.seat !== "left" || !startsPastLaterSlots(target, across)) {
+        return [];
     }
-    return new Set(first.slot === null ? [] : [first.slot]);
+    return [
+        { offset: 0, zIndex: "1" },
+        { easing: "step-start", offset: TUCK_IN, zIndex: "1" },
+        { offset: 1, zIndex: "0" },
+    ];
 }
 
 function remark(marked: Set<HTMLElement>, wanted: ReadonlySet<HTMLElement>, mark: string): void {
@@ -322,10 +349,13 @@ export class TileReflowPlayer {
             this.keepHoleHand(target, after);
         }
         const offset = slotOffset(motion, from, target);
-        const frames = courseFrames(
-            motionCourse(motion, target.region),
-            reflowFrames(offset, from, target),
-        );
+        const frames = [
+            ...courseFrames(
+                motionCourse(motion, target.region),
+                reflowFrames(offset, from, target),
+            ),
+            ...tuckInFrames(target, offset[0]),
+        ].toSorted((one, other) => Number(one.offset) - Number(other.offset));
         const { animation, effect } = animateSlot(slot, frames, motion);
         this.track(
             motion,

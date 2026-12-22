@@ -109,12 +109,15 @@ below).
   up the screen the components set the slots' `z-index` from the seat's turn; the right strip's order is
   `_tile.scss`'s. A lying tile painted over the edge of the tile above it takes a `-joined` body (square top corners,
   no shine at its far end; `tile-body.ts`), so the seam reads as the covered tile's bevel with no notch or bright
-  band. A side strip's covered back takes the body that draws no end and holds the end-drawing one hidden,
-  shown in its place while the reflow player marks that slot `hand-tile--parted` (both at once would leave the covered
-  one's contact line across the end); mark only the parted slot, since marking the whole hand would draw every covered
-  end for the slide. The own row's slot that travels past its
-  neighbours (a drawn tile sorting in) is marked `hand-tile--crossing` and painted over them for the slide; unmarked it
-  passes behind every later slot and vanishes.
+  band. A side strip's covered back takes the body that draws no end. Such a joined or covered tile also holds the
+  body it takes standing apart (`tile__apart`), hidden, shown in its place while the reflow player marks its slot
+  `hand-tile--parted` and in a flight's copy; both at once would leave the covered one's contact line across the end.
+  Mark only the parted slot, since marking the whole hand would draw every covered end for the slide. A back's contact
+  line fades in once its slot closes; a face never fades, since Chrome blurs its ink under an opacity. A face-up hand's
+  slot that starts among the later slots (a drawn tile sorting in) is marked `hand-tile--crossing` and painted over
+  them for the slide; unmarked it passes behind every later slot and vanishes. The left hand's tiles overlap, so there
+  the slide's own `z-index` raises the slot and lets it under the next tile just before it lands; the right hand's
+  paint order already keeps it on top.
 - **One cast shadow per group.** Tiles lying together cast one drop shadow from an unturned ancestor: the rivers'
   from `.board-rivers`, the opponents' from `.board-strips`, never from a turned frame (Firefox on macOS draws a
   filter inside one unturned and clipped to its box) nor from a piece the view seam transforms (Chrome rasterizes a

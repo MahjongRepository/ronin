@@ -22,7 +22,7 @@ describe("lyingFaceBox", () => {
 });
 
 describe("tileBody", () => {
-    test("picks a lying body by the tile's pose on the screen, its art turned with the seat, square-topped when joined", () => {
+    test("picks a lying body by the tile's pose on the screen, its art turned with the seat, square-topped when joined, round again apart", () => {
         const bodies = ([0, 90, 180, 270] as const).flatMap((turn) =>
             [false, true].map((sideways) => {
                 const body = tileBody({
@@ -48,8 +48,8 @@ describe("tileBody", () => {
             "270 sideways: body-lying 0",
         ]);
         expect(
-            (["face", "back"] as const).map(
-                (material) =>
+            (["face", "back"] as const)
+                .map((material) =>
                     tileBody({
                         end: "shown",
                         joined: true,
@@ -57,9 +57,13 @@ describe("tileBody", () => {
                         material,
                         sideways: false,
                         turn: 90,
-                    }).id,
-            ),
-        ).toEqual(["body-lying-sideways-joined", "body-back-lying-sideways-joined"]);
+                    }),
+                )
+                .map(({ apartId, id }) => [id, apartId]),
+        ).toEqual([
+            ["body-lying-sideways-joined", "body-lying-sideways"],
+            ["body-back-lying-sideways-joined", "body-back-lying-sideways"],
+        ]);
     });
 });
 

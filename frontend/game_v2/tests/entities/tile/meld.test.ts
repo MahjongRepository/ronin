@@ -251,7 +251,7 @@ describe("Meld - added kan", () => {
             stack.map(
                 (part) =>
                     part
-                        .querySelector('.tile__body use[href^="#body-"]')
+                        .querySelector('.tile__body use[href^="#body-"]:not(.tile__apart)')
                         ?.getAttribute("href")
                         ?.endsWith("-joined") === true,
             ),
