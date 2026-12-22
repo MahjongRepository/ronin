@@ -243,7 +243,10 @@ function isDefaultSort(sort: PlayersSort): boolean {
     );
 }
 
-function modeParams(mode: GameMode, bareAddressMode: GameMode = FOUR_PLAYER): URLSearchParams {
+function modeParams(
+    mode: GameMode,
+    bareAddressMode: GameMode | null = FOUR_PLAYER,
+): URLSearchParams {
     return new URLSearchParams(mode === bareAddressMode ? {} : { [MODE_PARAM]: mode.gameType });
 }
 
@@ -270,7 +273,7 @@ export function playersListAddress(list: PlayersListParams): string {
 export function playerStatsPath(
     username: string,
     mode: GameMode = FOUR_PLAYER,
-    bareAddressMode: GameMode = FOUR_PLAYER,
+    bareAddressMode: GameMode | null = FOUR_PLAYER,
 ): string {
     return addressWithQuery(
         `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
@@ -280,8 +283,12 @@ export function playerStatsPath(
 
 const GUEST_NAME = /^Nanashi-\d+$/u;
 
-export function statsPathOfPlayer(name: string): string | null {
-    return GUEST_NAME.test(name) ? null : playerStatsPath(name);
+/** A known mode is always spelled out, since a card without one opens on the player's first mode with games. */
+export function statsPathOfPlayer(name: string, mode: GameMode | null): string | null {
+    if (GUEST_NAME.test(name)) {
+        return null;
+    }
+    return mode === null ? playerStatsPath(name) : playerStatsPath(name, mode, null);
 }
 
 export function nextPlayersSort(current: PlayersSort, column: PlayerColumn): PlayersSort {

@@ -1,5 +1,5 @@
 import { isRecord } from "@/api";
-import { FOUR_PLAYER, SANMA } from "@/game-modes";
+import { GAME_MODES, type GameMode } from "@/game-modes";
 import { type CopyOutcome } from "@/games-history";
 
 /** The history API sends a standing's uma/oka-adjusted final score in whole tenths of a point: 523 for +52.3. */
@@ -42,9 +42,7 @@ export interface HistoryPage {
 
 export type HistoryScope = "mine" | "all";
 
-export const HISTORY_GAME_TYPES = [FOUR_PLAYER.gameType, SANMA.gameType, "tonpusen"] as const;
-
-export type HistoryGameType = (typeof HISTORY_GAME_TYPES)[number];
+export type HistoryGameType = GameMode["gameType"];
 
 export interface HistoryFilters {
     readonly gameType: HistoryGameType | null;
@@ -82,8 +80,8 @@ export function createHistoryState(filters: HistoryFilters): HistoryState {
     };
 }
 
-export function isHistoryGameType(value: string | null): value is HistoryGameType {
-    return HISTORY_GAME_TYPES.some((gameType) => gameType === value);
+function isHistoryGameType(value: string | null): value is HistoryGameType {
+    return GAME_MODES.some((mode) => mode.gameType === value);
 }
 
 /** The filters a history address asks for; a value it cannot read filters nothing, and the scope is the viewer's own games unless it says all. */

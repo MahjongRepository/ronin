@@ -106,7 +106,7 @@ function gameRow(game: CurrentGame, now: Date): TemplateResult {
                     : nothing
             }
         </span>
-        ${seatNamesTemplate(game.players)}
+        ${seatNamesTemplate(game.players, gameModeOfType(game.gameType))}
         <a
             href="/play/observe/${encodeURIComponent(game.gameId)}"
             class="lobby-link-btn lobby-join-btn lobby-join-btn--ghost"

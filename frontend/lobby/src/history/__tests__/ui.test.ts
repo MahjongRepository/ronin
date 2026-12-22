@@ -50,16 +50,16 @@ function answerHistory(...bodies: unknown[]): ReturnType<typeof vi.fn> {
 
 function filterControls(host: HTMLElement): {
     input: HTMLInputElement;
-    select: HTMLSelectElement;
+    anyMode: HTMLButtonElement;
     tournamentSwitch: HTMLButtonElement;
 } {
     const input = host.querySelector<HTMLInputElement>(".games-search input");
-    const select = host.querySelector<HTMLSelectElement>(".games-select select");
+    const anyMode = host.querySelector<HTMLButtonElement>(".mode-switch button");
     const tournamentSwitch = host.querySelector<HTMLButtonElement>(".games-switch");
-    if (input === null || select === null || tournamentSwitch === null) {
+    if (input === null || anyMode === null || tournamentSwitch === null) {
         throw new Error("history filters not drawn");
     }
-    return { input, select, tournamentSwitch };
+    return { anyMode, input, tournamentSwitch };
 }
 
 function settled(): Promise<void> {
@@ -116,7 +116,7 @@ describe("mountHistoryView", () => {
 
         expect(
             [...host.querySelectorAll(".games-card")].map((card) => [
-                card.querySelector(".games-type")?.textContent,
+                card.querySelector(".games-type")?.textContent.replace(/\s+/gu, " ").trim(),
                 card.querySelector(".games-copy-btn") !== null,
             ]),
         ).toEqual([
@@ -133,20 +133,19 @@ describe("mountHistoryView", () => {
         const navigate = vi.fn();
 
         const host = mountHistory(
-            "https://ronin.test/games?type=tonpusen&tournament=1&player=bob&exact=1",
+            "https://ronin.test/games?type=sanma_hanchan&tournament=1&player=bob&exact=1",
             navigate,
         );
-        const { input, select, tournamentSwitch } = filterControls(host);
+        const { anyMode, input, tournamentSwitch } = filterControls(host);
         input.value = "  Alice ";
         input.form?.requestSubmit();
-        select.value = "";
-        select.dispatchEvent(new Event("change"));
+        anyMode.click();
         tournamentSwitch.click();
 
         expect(navigate.mock.calls).toEqual([
-            ["/games?type=tonpusen&tournament=1&player=Alice"],
+            ["/games?type=sanma_hanchan&tournament=1&player=Alice"],
             ["/games?tournament=1&player=bob&exact=1"],
-            ["/games?type=tonpusen&player=bob&exact=1"],
+            ["/games?type=sanma_hanchan&player=bob&exact=1"],
         ]);
     });
 

@@ -1,17 +1,15 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
-import { live } from "lit-html/directives/live.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { pageFailedView } from "@/app/page-failed";
 import { formatDuration } from "@/format-duration";
+import { type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
 import { type CopyOutcome } from "@/games-history";
 import {
     type CopyStatus,
-    HISTORY_GAME_TYPES,
     type HistoryFilters,
     type HistoryGame,
-    type HistoryGameType,
     type HistoryPage,
     type HistoryPlayer,
     type HistoryScope,
@@ -22,6 +20,8 @@ import {
 } from "@/history/state";
 import { type MessageKey, formatDateTime, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { modeBadgeTemplate } from "@/mode-badge";
+import { modeFilterTemplate } from "@/mode-switch";
 import { statsPathOfPlayer } from "@/stats/state";
 
 const COPY_STATUS_TEXT: Readonly<Record<CopyOutcome, MessageKey>> = {
@@ -47,17 +47,21 @@ function standingClass(player: HistoryPlayer): string {
     }`;
 }
 
-function playerNameTemplate(name: string): TemplateResult {
-    const statsPath = statsPathOfPlayer(name);
+function playerNameTemplate(name: string, mode: GameMode | null): TemplateResult {
+    const statsPath = statsPathOfPlayer(name, mode);
     return statsPath === null
         ? html`<span class="games-name">${name}</span>`
         : html`<span class="games-name"><a href=${statsPath}>${name}</a></span>`;
 }
 
-function standingTemplate(player: HistoryPlayer, rank: number): TemplateResult {
+function standingTemplate(
+    player: HistoryPlayer,
+    rank: number,
+    mode: GameMode | null,
+): TemplateResult {
     return html`<div class=${standingClass(player)}>
         <span class="games-rank">${rank}</span>
-        ${playerNameTemplate(player.name)}
+        ${playerNameTemplate(player.name, mode)}
         ${player.isViewer ? html`<span class="games-you">${t("history.you")}</span>` : nothing}
         ${
             player.score === null
@@ -83,8 +87,11 @@ function gameTypeLabel(game: HistoryGame, number: number): TemplateResult | type
     if (nameKey === null) {
         return nothing;
     }
+    const badge = modeBadgeTemplate(gameModeOfType(game.gameType));
     return html`<span class="games-wind" aria-hidden="true">${game.wind ?? ""}</span>
-        <span class="games-type" id="games-type-${number}">${t(nameKey)}</span>`;
+        <span class="games-type" id="games-type-${number}"
+            >${badge === nothing ? t(nameKey) : badge}</span
+        >`;
 }
 
 function metaTemplate(game: HistoryGame, copyOutcome: CopyOutcome | null): TemplateResult {
@@ -163,7 +170,7 @@ export interface HistoryActions {
     readonly copyLog: (aiReviewUrl: string, gameId: string) => void;
     readonly loadMore: () => void;
     readonly searchPlayer: (player: string) => void;
-    readonly selectGameType: (gameType: string) => void;
+    readonly selectMode: (mode: GameMode | null) => void;
     readonly toggleTournament: () => void;
 }
 
@@ -214,7 +221,9 @@ function gameCard(
                     <span>${t("history.legend.result")}</span>
                 </div>
             </div>
-            ${game.players.map((player, rank) => standingTemplate(player, rank + 1))}
+            ${game.players.map((player, rank) =>
+                standingTemplate(player, rank + 1, gameModeOfType(game.gameType)),
+            )}
         </div>
 
         <footer class="games-card-footer">
@@ -241,30 +250,6 @@ function scopeTabs(filters: HistoryFilters): TemplateResult {
                 >`,
         )}
     </nav>`;
-}
-
-function typeOption(filters: HistoryFilters, gameType: HistoryGameType | null): TemplateResult {
-    const nameKey = gameType === null ? null : gameTypeNameKey(gameType);
-    return html`<option value=${gameType ?? ""} ?selected=${filters.gameType === gameType}>
-        ${nameKey === null ? t("history.filter.any_type") : t(nameKey)}
-    </option>`;
-}
-
-function typeSelect(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
-    function change(event: Event): void {
-        if (event.currentTarget instanceof HTMLSelectElement) {
-            actions.selectGameType(event.currentTarget.value);
-        }
-    }
-    return html`<span class="games-select" data-active=${filters.gameType !== null}>
-        <select
-            aria-label=${t("history.filter.type_label")}
-            .value=${live(filters.gameType ?? "")}
-            @change=${change}
-        >
-            ${typeOption(filters, null)} ${HISTORY_GAME_TYPES.map((gameType) => typeOption(filters, gameType))}
-        </select>
-    </span>`;
 }
 
 function tournamentSwitch(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
@@ -309,8 +294,8 @@ function filtersTemplate(filters: HistoryFilters, actions: HistoryActions): Temp
     return html`<div class="games-toolbar">
         ${scopeTabs(filters)}
         <div class="games-tools">
-            ${typeSelect(filters, actions)} ${tournamentSwitch(filters, actions)}
-            ${playerSearch(filters, actions)}
+            ${modeFilterTemplate(gameModeOfType(filters.gameType), actions.selectMode)}
+            ${tournamentSwitch(filters, actions)} ${playerSearch(filters, actions)}
         </div>
     </div>`;
 }

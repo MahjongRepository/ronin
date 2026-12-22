@@ -333,7 +333,10 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
             </span>
             ${roomLabelTemplate(tableLabelParts(room.table))}
         </span>
-        ${seatNamesTemplate(room.players.map((player) => (player.isBot ? null : player.name)))}
+        ${seatNamesTemplate(
+            room.players.map((player) => (player.isBot ? null : player.name)),
+            room.mode,
+        )}
         ${joinTemplate(room, isMine, playing)}
     </li>`;
 }

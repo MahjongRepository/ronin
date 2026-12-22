@@ -1,0 +1,54 @@
+@use "@/styles/breakpoints";
+
+.mode-switch {
+    display: inline-flex;
+    gap: 0.25rem;
+    width: auto;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+
+    button {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 0.5rem;
+        width: auto;
+        margin: 0;
+        padding: 0.375rem 0.875rem;
+        border: 0;
+        border-radius: var(--ronin-corner-label);
+        background: none;
+        color: var(--pico-muted-color);
+        font-family: var(--ronin-font-display);
+        font-size: 1.05rem;
+        font-weight: 700;
+        white-space: nowrap;
+
+        @media (width <= breakpoints.$phone), (pointer: coarse) {
+            min-height: var(--ronin-touch-target);
+        }
+    }
+
+    button[aria-pressed="true"] {
+        background: var(--ronin-surface-overlay);
+        color: var(--pico-color);
+    }
+
+    button:hover {
+        color: var(--pico-color);
+    }
+
+    @media (width <= breakpoints.$phone) {
+        display: flex;
+        flex: 1 0 100%;
+
+        button {
+            flex: 1 1 auto;
+            justify-content: center;
+            padding-inline: 0.5rem;
+        }
+    }
+}

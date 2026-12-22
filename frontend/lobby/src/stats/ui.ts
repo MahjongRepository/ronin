@@ -3,11 +3,12 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
 import { pageFailedView } from "@/app/page-failed";
-import { GAME_MODES, type GameMode } from "@/game-modes";
+import { type GameMode } from "@/game-modes";
 import { hintedText } from "@/hint";
 import { type HistoryGameType, historyUrl } from "@/history/state";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { modeSwitchTemplate } from "@/mode-switch";
 import { playersListHref } from "@/stats/list-address";
 import {
     type PlayerColumn,
@@ -362,27 +363,9 @@ function groupSection(title: MessageKey, content: TemplateResult): TemplateResul
     </section>`;
 }
 
-function modeButton(mode: GameMode, { select, shown }: ModeChoice): TemplateResult {
-    return html`<button
-        type="button"
-        aria-pressed=${mode === shown ? "true" : "false"}
-        @click=${() => {
-            select(mode);
-        }}
-    >
-        ${t(mode.playersKey)}
-    </button>`;
-}
-
-function modeSwitch(choice: ModeChoice): TemplateResult {
-    return html`<div class="stats-modes" role="group" aria-label=${t("stats.mode.label")}>
-        ${GAME_MODES.map((mode) => modeButton(mode, choice))}
-    </div>`;
-}
-
 function cardTools(username: string, games: number, choice: ModeChoice): TemplateResult {
     return html`<div class="stats-tools">
-        ${modeSwitch(choice)}
+        ${modeSwitchTemplate(choice.shown, choice.select)}
         <small class="lobby-table-count">${t("stats.games_count", { count: games })}</small>
         ${
             games === 0
@@ -549,7 +532,7 @@ function botsSwitch(state: PlayersListState, toggleBots: () => void): TemplateRe
 function playersTools(state: PlayersListState, actions: PlayersListActions): TemplateResult {
     const choice = { select: actions.selectMode, shown: state.mode };
     return html`<div class="stats-tools">
-        ${modeSwitch(choice)} ${botsSwitch(state, actions.toggleBots)}
+        ${modeSwitchTemplate(choice.shown, choice.select)} ${botsSwitch(state, actions.toggleBots)}
     </div>`;
 }
 

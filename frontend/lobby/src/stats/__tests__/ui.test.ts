@@ -125,7 +125,7 @@ function playerNames(host: Element): string[] {
 }
 
 function clickMode(host: Element, label: string): void {
-    [...host.querySelectorAll<HTMLButtonElement>(".stats-modes button")]
+    [...host.querySelectorAll<HTMLButtonElement>(".mode-switch button")]
         .find((button) => button.textContent.trim() === label)
         ?.click();
 }
