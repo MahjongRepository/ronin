@@ -1,6 +1,5 @@
 import { assertNever } from "@/shared/lib";
 import {
-    CALL_TYPE,
     type CallPromptEvent,
     type DiscardEvent,
     type DoraRevealedEvent,
@@ -8,7 +7,6 @@ import {
     type DrawNoticeEvent,
     type GameEndEvent,
     type GameStartedEvent,
-    KAN_TYPE,
     type RiichiDeclaredEvent,
     type RoundStartedEvent,
     type SeatControlLine,
@@ -209,11 +207,7 @@ function applyRiichiDeclared(state: TableState, event: RiichiDeclaredEvent): Tab
 }
 
 function applyCallPrompt(state: TableState, event: CallPromptEvent): TableState {
-    const offersClosedKan =
-        event.callType === CALL_TYPE.CHANKAN && event.kanType === KAN_TYPE.CLOSED;
-    return offersClosedKan || state.tileOpenToRon === event.tileId
-        ? state
-        : { ...state, tileOpenToRon: event.tileId };
+    return state.tileOpenToRon === event.tileId ? state : { ...state, tileOpenToRon: event.tileId };
 }
 
 function applyDoraRevealed(state: TableState, event: DoraRevealedEvent): TableState {

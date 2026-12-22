@@ -1,3 +1,4 @@
+import { countKinds, isKokushiTenpai } from "@/entities/tile";
 import { type GameMode } from "@/shared/game-mode";
 import { ROUND_RESULT_TYPE, tileType } from "@/shared/protocol";
 
@@ -17,13 +18,24 @@ export function updatePlayer(
     return players.map((p) => (p.seat === seat ? { ...p, ...update } : p));
 }
 
+function isInClosedKan({ melds }: PlayerState, tileId: number): boolean {
+    return melds.some(
+        ({ meldType, tileIds }) => meldType === "closed_kan" && tileIds.includes(tileId),
+    );
+}
+
 export function passTileOpenToRon(state: TableState): TableState {
     const { currentPlayerSeat, tileOpenToRon } = state;
     if (tileOpenToRon === null) {
         return state;
     }
+    const isOnlyOpenToKokushi = isInClosedKan(
+        requirePlayer(state, currentPlayerSeat),
+        tileOpenToRon,
+    );
     const players = state.players.map((player) =>
-        player.seat === currentPlayerSeat
+        player.seat === currentPlayerSeat ||
+        (isOnlyOpenToKokushi && !isKokushiTenpai(countKinds(player.tiles)))
             ? player
             : { ...player, passedKinds: [...player.passedKinds, tileType(tileOpenToRon)] },
     );

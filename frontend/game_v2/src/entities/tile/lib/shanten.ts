@@ -104,6 +104,13 @@ function kokushiShanten(closed: readonly number[]): number {
     return 13 - orphans.length - (hasPair ? 1 : 0);
 }
 
+function isKokushiTenpai(closed: readonly number[]): boolean {
+    return (
+        closed.reduce((size, count) => size + count, 0) === FULL_HAND_SIZE &&
+        kokushiShanten(closed) === 0
+    );
+}
+
 function shanten(
     closed: readonly number[],
     melded: readonly number[],
@@ -149,4 +156,4 @@ function waits(closed: readonly number[], melded: readonly number[]): number[] {
         : [];
 }
 
-export { acceptedKinds, countKinds, shanten, waits };
+export { acceptedKinds, countKinds, isKokushiTenpai, shanten, waits };

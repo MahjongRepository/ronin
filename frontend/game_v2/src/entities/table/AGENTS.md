@@ -17,6 +17,8 @@ The game table model and board UI. `entities/client` steps it; views read the ta
 - A North set aside (nuki) is `PlayerState.norths`, never a meld and never a kan. It leaves the hand closed and stays with its
   declarer when a ron robs it. It is open to ron as a discard is, until the replacement draw passes it, a kan dora
   turned in between included.
+- A closed kan is open to ron too, but only for a kokushi, so its tile passes only a seat whose shown hand is a kokushi
+  tenpai. A live table knows no other seat's hand, so it records no such pass for them.
 - After a reconnect the tile open to ron comes back only with the viewer's re-sent prompt: the snapshot does not name it,
   so a seat the server asks nothing records no pass of that tile.
 - **Out of order is a desync** (`PHASES_TAKING`). A handler that meets an impossible state throws `DesyncError`,

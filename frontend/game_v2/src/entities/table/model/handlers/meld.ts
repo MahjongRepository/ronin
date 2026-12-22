@@ -155,6 +155,25 @@ function claimsDiscard(meldType: MeldEvent["meldType"]): boolean {
     return meldType === "chi" || meldType === "pon" || meldType === "open_kan";
 }
 
+function tileOpenToRobbery(event: MeldEvent): number | null {
+    switch (event.meldType) {
+        case "added_kan": {
+            return event.addedTileId;
+        }
+        case "closed_kan": {
+            return event.tileIds[0];
+        }
+        case "chi":
+        case "pon":
+        case "open_kan": {
+            return null;
+        }
+        default: {
+            return assertNever(event);
+        }
+    }
+}
+
 function keepMissedWin(state: TableState, event: MeldEvent): TableState {
     if (event.meldType === "chi" || event.meldType === "pon") {
         return state;
@@ -177,6 +196,6 @@ export function applyMeld(state: TableState, event: MeldEvent): TableState {
         ...nextState,
         currentPlayerSeat: event.callerSeat,
         lastDiscardSeat: claimsDiscard(event.meldType) ? null : state.lastDiscardSeat,
-        tileOpenToRon: event.meldType === "added_kan" ? event.addedTileId : null,
+        tileOpenToRon: tileOpenToRobbery(event),
     };
 }

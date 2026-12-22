@@ -24,12 +24,13 @@ const WAITER_HAND = handTiles("123m456p23789s11z");
 const [WAIT, ...OTHER_WAITS] = handTiles("4444s");
 const [ADDED_WAIT, ...PONNED_WITH] = OTHER_WAITS.toReversed();
 const SAFE = handTiles("2223334445z");
+const KANNED = handTiles("1111m");
 
 function dealOf(hand: readonly number[]): TableEvent[] {
     return [
         makeGameStartedEvent(),
         makeRoundStartedEvent({
-            players: [hand, PONNED_WITH, [], []].map((tiles, seat) => ({
+            players: [hand, PONNED_WITH, KANNED, []].map((tiles, seat) => ({
                 score: 25_000,
                 seat,
                 tiles: [...tiles],
@@ -139,6 +140,27 @@ describe("furiten", () => {
                 ],
             ),
         ).toEqual([false, false]);
+    });
+
+    test("starts with a closed kan's tile only for a kokushi, once the kan stands, and lasts in riichi", () => {
+        const passing = handTiles("777p");
+        const kan = makeClosedKanEvent({ callerSeat: 2, tileIds: KANNED });
+        const riichi = [...turn(WAITER, passing[0]), makeRiichiDeclaredEvent({ seat: WAITER })];
+        const replacement = makeDrawEvent({ seat: 2, tileId: passing[1] });
+        const moves = [riichi, [kan], [replacement], turn(WAITER, passing[2])];
+
+        expect(handFuritenAfterEach(handTiles("9m19p19s12345677z"), ...moves)).toEqual([
+            false,
+            false,
+            true,
+            true,
+        ]);
+        expect(handFuritenAfterEach(handTiles("23m456p23478999s"), ...moves)).toEqual([
+            false,
+            false,
+            false,
+            false,
+        ]);
     });
 
     test("starts with an added kan's tile only once the kan stands", () => {

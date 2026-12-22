@@ -280,7 +280,7 @@ replacement tile from the dead wall, and the turn goes on.
 - When: on the player's own turn after a draw, while at least one live tile is left. Any North in the hand will do, the dealer's first turn, an open hand and the replacement tile of a kan or of another nuki included. Not right after the player's own pon, which draws no tile.
 - In riichi only the North just drawn may be set aside.
 - It is never forced. A North can also be kept, discarded, ponned or used in a kan; a set of Norths has no yaku.
-- It is neither a call that opens the hand nor a kan: the hand stays closed, the kan count does not change and nuki turns no dora indicator of its own. The North is not a discard, so nagashi mangan and the player's own furiten do not see it, and the player's same-turn furiten lasts until the discard.
+- It is neither a call that opens the hand nor a kan: the hand stays closed, the kan count does not change and nuki turns no dora indicator of its own. The North is not a discard, so nagashi mangan and the player's own furiten do not see it, and the player's same-turn furiten lasts until the discard. A player who sets aside a North that would have completed the hand is not furiten for it, in riichi too: the win was theirs to take by tsumo, not one passed on another player's tile.
 
 What happens, in order:
 

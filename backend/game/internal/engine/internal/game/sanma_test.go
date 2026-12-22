@@ -273,17 +273,18 @@ func TestSanmaGameEnd_WhenWestThreePassesWithNobodyAtTheTarget_ShouldEndTheGame(
 	assertGameEnds(t, g, play.EndExtensionLimit)
 }
 
-func TestSanmaGame_WhenSouthThreeEndsWithTwoSeatsTied_ShouldRankThreeSeatsWithOkaUmaAndTheStick(t *testing.T) {
+func sanmaAfterNotenSouthThree(t *testing.T, scores [tile.MaxSeats]int, riichiSticks int) (g game.Game, firstDealer tile.Seat) {
+	t.Helper()
 	var seed rng.Seed
 	for i := range seed {
 		seed[i] = 0xcd
 	}
 
-	firstDealer, _, _ := rng.FirstDealer(seed, tile.ThreePlayer)
+	firstDealer, _, _ = rng.FirstDealer(seed, tile.ThreePlayer)
 	assertEqual(t, "first dealer", firstDealer, seat(t, 1))
 	start := play.StartPosition{
-		Scores:       [tile.MaxSeats]int{29500, 29500, 45000},
-		RiichiSticks: 1,
+		Scores:       scores,
+		RiichiSticks: riichiSticks,
 		Dealer:       seat(t, 0),
 		Wind:         tile.South,
 		RoundNumber:  5,
@@ -296,6 +297,18 @@ func TestSanmaGame_WhenSouthThreeEndsWithTwoSeatsTied_ShouldRankThreeSeatsWithOk
 	g, _, _ = g.Begin()
 	g, events := finishRoundByDefaults(t, g)
 	assertEqual(t, "tenpai", exhaustiveDraw(t, events).Tenpai, nil)
+	return g, firstDealer
+}
+
+func TestSanmaGame_WhenSouthThreePassesWithNobodyAtTheTarget_ShouldPlayWestOneFromTheFirstDealer(t *testing.T) {
+	g, firstDealer := sanmaAfterNotenSouthThree(t, [tile.MaxSeats]int{34500, 30600, 39900}, 0)
+
+	header := dealNextRound(t, g).Header()
+	assertEqual(t, "position", [3]any{header.Wind, header.RoundInWind, header.Dealer}, [3]any{tile.West, 1, firstDealer})
+}
+
+func TestSanmaGame_WhenSouthThreeEndsWithTwoSeatsTied_ShouldRankThreeSeatsWithOkaUmaAndTheStick(t *testing.T) {
+	g, firstDealer := sanmaAfterNotenSouthThree(t, [tile.MaxSeats]int{29500, 29500, 45000}, 1)
 
 	standings := g.Standings().Value
 	assertEqual(t, "standings", standings, play.Standings{
