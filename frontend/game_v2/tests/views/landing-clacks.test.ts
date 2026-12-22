@@ -47,6 +47,51 @@ describe("LandingClacks", () => {
         expect(played).toEqual(["discard", "discard"]);
     });
 
+    it("clacks a North as its own flight ends and ticks its replacement draw, the decision with it, once the hand has settled too", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["discard", "yuki.kita"], { kind: "flight" });
+        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clock.advanceTo(100);
+        clacks.play(["draw", "decision"], { kind: "flight" });
+        clock.advanceTo(129);
+        expect(played).toEqual(["yuki.kita"]);
+        clock.advanceTo(229);
+        expect(played).toEqual(["yuki.kita", "discard"]);
+        clock.advanceTo(230);
+        expect(played).toEqual(["yuki.kita", "discard", "draw", "decision"]);
+    });
+
+    it("moves a North's clack and its replacement's tick when the board starts the flight over", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["discard", "yuki.kita"], { kind: "flight" });
+        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clacks.play(["draw"], { kind: "flight" });
+        clock.advanceTo(85);
+        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clock.advanceTo(214);
+        expect(played).toEqual(["yuki.kita"]);
+        clock.advanceTo(314);
+        expect(played).toEqual(["yuki.kita", "discard"]);
+        clock.advanceTo(315);
+        expect(played).toEqual(["yuki.kita", "discard", "draw"]);
+    });
+
+    it("keeps the hold of a discard that landed just before a kita for the replacement's tick", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["discard"], { kind: "flight" });
+        clock.advanceTo(LANDING);
+        clacks.play(["discard", "yuki.kita"], { kind: "flight" });
+        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clacks.play(["draw"], { kind: "flight" });
+        clock.advanceTo(TICK - 1);
+        expect(played).toEqual(["discard", "yuki.kita", "discard"]);
+        clock.advanceTo(TICK);
+        expect(played).toEqual(["discard", "yuki.kita", "discard", "draw"]);
+    });
+
     it("ticks a kan's replacement draw as the board shows it, once the kan has settled", () => {
         const { clacks, clock, played } = setupPlayback();
 

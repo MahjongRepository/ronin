@@ -5,6 +5,7 @@ import {
     flightCourse,
     gatherLength,
     holdLeft,
+    isSetAside,
     resizeLeft,
     stickCourse,
     stickRest,
@@ -17,7 +18,7 @@ import {
     flightImage,
     locateTiles,
 } from "./board-motion-snapshot";
-import { announceCallGather } from "./call-gather";
+import { type CallGather, announceCallGather } from "./call-gather";
 import { CountHold } from "./count-hold";
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
@@ -117,10 +118,6 @@ function handsClosingNow(plan: readonly TileMotion[], { after }: Scene): Readonl
     );
 }
 
-function laidAlone(region: TileSnapshot["region"]): boolean {
-    return region === "discards" || region === "norths";
-}
-
 interface RunningTile {
     readonly rect: MotionRect;
     readonly animation: Animation;
@@ -171,9 +168,9 @@ export class BoardMotionPlayer {
     private readonly sprites = new Set<RunningSprite>();
     private readonly running = new Map<string, RunningTile>();
     private readonly sticks = new Map<Animation, { readonly rest: number }>();
-    private laidTileLandingAt: number | null = null;
+    private discardLandingAt: number | null = null;
     private gatheredAt: number | null = null;
-    private gatherMs = 0;
+    private gather: CallGather | null = null;
 
     constructor(board: HTMLElement) {
         this.board = board;
@@ -204,16 +201,23 @@ export class BoardMotionPlayer {
     }
 
     private followGather(plan: readonly TileMotion[], after: readonly TileSnapshot[]): void {
-        const length = gatherLength(plan, after);
-        if (length > 0) {
-            this.gatherMs = length;
-            this.settleGather(performance.now() + length);
+        const settlesIn = gatherLength(plan, after);
+        if (settlesIn === 0) {
+            return;
         }
+        const norths = new Set(
+            after.filter(({ region }) => region === "norths").map(({ key }) => key),
+        );
+        const north = plan.find(({ kind, target }) => kind === "flight" && norths.has(target));
+        this.settleGather(
+            north === undefined ? { settlesIn } : { landsIn: north.duration, settlesIn },
+        );
     }
 
-    private settleGather(at: number): void {
-        this.gatheredAt = at;
-        announceCallGather(this.board, { settlesIn: at - performance.now() });
+    private settleGather(gather: CallGather): void {
+        this.gather = gather;
+        this.gatheredAt = performance.now() + gather.settlesIn;
+        announceCallGather(this.board, gather);
     }
 
     laySticks(positions: readonly SeatPosition[]): void {
@@ -286,7 +290,7 @@ export class BoardMotionPlayer {
     }
 
     private remainingHold(afterLanding: number): number {
-        return holdLeft(this.laidTileLandingAt, afterLanding, performance.now());
+        return holdLeft(this.discardLandingAt, afterLanding, performance.now());
     }
 
     private currentSources(before: readonly TileSnapshot[]): ReadonlyMap<string, TileSnapshot> {
@@ -417,8 +421,8 @@ export class BoardMotionPlayer {
             rect: target.rect,
             target: target.element,
         });
-        if (laidAlone(target.region)) {
-            this.laidTileLandingAt = performance.now() + motion.delay + BOARD_MOTION.landing;
+        if (target.region === "discards") {
+            this.discardLandingAt = performance.now() + motion.delay + BOARD_MOTION.landing;
         }
     }
 
@@ -448,14 +452,14 @@ export class BoardMotionPlayer {
             return;
         }
         sprite.animation.startTime = document.timeline.currentTime;
-        if (laidAlone(sprite.region) && this.laidTileLandingAt !== null) {
-            this.laidTileLandingAt += elapsed;
+        if (sprite.region === "discards" && this.discardLandingAt !== null) {
+            this.discardLandingAt += elapsed;
             this.restartSticksLaidWithin(elapsed);
         }
-        if (sprite.region === "melds") {
-            this.settleGather(performance.now() + this.gatherMs);
-            this.hold.extend(this.gatherMs);
-            this.counts.extend(this.gatherMs);
+        if (isSetAside(sprite.region) && this.gather !== null) {
+            this.settleGather(this.gather);
+            this.hold.extend(this.gather.settlesIn);
+            this.counts.extend(this.gather.settlesIn);
         }
     }
 
@@ -498,7 +502,8 @@ export class BoardMotionPlayer {
     cancel(): void {
         this.hold.cancel();
         this.counts.cancel();
-        this.laidTileLandingAt = null;
+        this.discardLandingAt = null;
+        this.gather = null;
         if (this.gatheredAt !== null) {
             this.gatheredAt = null;
             announceCallGather(this.board, { settlesIn: 0 });

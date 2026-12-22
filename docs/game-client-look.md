@@ -554,8 +554,9 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
   settles into it from just above. The wall count drops as the draw appears, never with the discard before it, and
   stays put while a call on that discard is pending. A discard travels from hand to river. Calls assemble their meld
   from the tiles' original places while the caller's hand slides shut over the gap they leave; a face-down hand gives
-  adjacent tiles from its middle, which keep their order and land together. A kan's replacement tile shows once its meld
-  and hand have settled. There is no drawn wall; starting hands and indicators appear at once at each deal, and the
+  adjacent tiles from its middle, which keep their order and land together. A set-aside North flies to its rack in a
+  time its distance sets, its hand sliding shut as for a call. The replacement tile of a kan or a kita shows once the
+  laid tiles and the hand have settled. There is no drawn wall; starting hands and indicators appear at once at each deal, and the
   dealer's opening draw after a short hold, so the dealt tiles are seen alone first and the wall still counts that tile. Live play and a watched game show draws
   alike; a replay shows every draw at once, the dealer's opening draw included, since the reader steps onto it.
 - A travelling tile is one solid copy in its destination's look from take-off, and nothing turns in flight. It leaves at

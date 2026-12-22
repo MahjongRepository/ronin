@@ -20,7 +20,7 @@ import {
 } from "#tests/fixtures/board-motion";
 import { BOARD_MOTION } from "@/entities/table/lib/board-motion";
 import { type TableState } from "@/entities/table/model/types";
-import { followCallGathers } from "@/entities/table/ui/call-gather";
+import { type CallGather, followCallGathers } from "@/entities/table/ui/call-gather";
 import { FOUR_PLAYER } from "@/shared/game-mode";
 
 beforeEach(setUpBoardMotion);
@@ -283,7 +283,7 @@ function cueOf(animation: Animation | undefined): Record<string, unknown> {
     };
 }
 
-function northSetAside(state: TableState): TableState {
+function northSetAside(state: TableState, north = 120): TableState {
     return {
         ...state,
         players: state.players.map((player) =>
@@ -291,8 +291,8 @@ function northSetAside(state: TableState): TableState {
                 ? {
                       ...player,
                       drawnTileId: null,
-                      norths: [120],
-                      tiles: player.tiles.filter((tileId) => tileId !== 120),
+                      norths: [north],
+                      tiles: player.tiles.filter((tileId) => tileId !== north),
                   }
                 : player,
         ),
@@ -353,53 +353,80 @@ describe("replacement draw hold", () => {
         expect(moving.filter((animation) => animation.playState === "idle")).toEqual([]);
     });
 
-    it("waits out the whole gather again when the kan's first frame comes late", async () => {
-        const frames: FrameRequestCallback[] = [];
-        vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
-        const now = vi.spyOn(performance, "now").mockReturnValue(1000);
-        const view = { view: bottomOnly };
-        const called = closedKan(table(true));
-        await show(table(true), { mode: "reset", sequence: 0 }, view);
-        await show(called, { mode: "step", sequence: 1 }, view);
-        const gather = Math.max(
-            ...animations.map((animation) => Number(animation.effect?.getTiming().duration)),
-        );
-        for (const animation of animations) {
-            animation.currentTime = 85;
-        }
-        now.mockReturnValue(1085);
-        for (const frame of frames) {
-            frame(0);
-        }
-        now.mockReturnValue(1150);
-        await show(drawn(called), { mode: "step", sequence: 2 }, view);
-        expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
-            1085 + gather - 1150 + BOARD_MOTION.drawCue,
-        );
-    });
+    const kitaTurn = { ...table(true), mode: { ...FOUR_PLAYER, setsNorthsAside: true } };
 
-    it("keeps a replacement and the wall count already held hidden for the whole gather when its first frame comes late", async () => {
-        const frames: FrameRequestCallback[] = [];
-        vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
-        const now = vi.spyOn(performance, "now").mockReturnValue(1000);
-        const view = { view: bottomOnly };
-        const dealt = { ...table(true), tilesRemaining: 11 };
-        const called = closedKan(dealt);
-        await show(dealt, { mode: "reset", sequence: 0 }, view);
-        draw(called, { mode: "step", sequence: 1 }, view);
-        await show({ ...drawn(called), tilesRemaining: 10 }, { mode: "step", sequence: 2 }, view);
-        const [tileHold, countHold] = animations.slice(-2);
-        const gather = Number(countHold?.effect?.getTiming().duration);
-        for (const animation of animations) {
-            animation.currentTime = 85;
-        }
-        now.mockReturnValue(1085);
-        for (const frame of frames) {
-            frame(0);
-        }
-        expect([tileHold?.currentTime, countHold?.currentTime]).toEqual([0, 0]);
-        expect(gather).toBeGreaterThan(85);
-    });
+    it.each([
+        { called: closedKan(table(true)), move: "kan", turn: table(true) },
+        { called: northSetAside(kitaTurn, 5), move: "kita", turn: kitaTurn },
+    ])(
+        "waits out the whole gather again when the $move's first frame comes late",
+        async ({ called, move, turn }) => {
+            const gathers: CallGather[] = [];
+            const stopGathers = followCallGathers(host, (announced) => gathers.push(announced));
+            const frames: FrameRequestCallback[] = [];
+            vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+                frames.push(frame),
+            );
+            const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+            const view = { view: bottomOnly };
+            await show(turn, { mode: "reset", sequence: 0 }, view);
+            await show(called, { mode: "step", sequence: 1 }, view);
+            const gather = Math.max(
+                ...animations.map((animation) => Number(animation.effect?.getTiming().duration)),
+            );
+            for (const animation of animations) {
+                animation.currentTime = 85;
+            }
+            now.mockReturnValue(1085);
+            for (const frame of frames) {
+                frame(0);
+            }
+            now.mockReturnValue(1150);
+            await show(drawn(called), { mode: "step", sequence: 2 }, view);
+            expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
+                1085 + gather - 1150 + BOARD_MOTION.drawCue,
+            );
+            expect(gathers.at(-1)).toEqual(gathers[0]);
+            expect(gathers.length).toBeGreaterThan(1);
+            expect(gathers[0]?.landsIn !== undefined).toBe(move === "kita");
+            stopGathers();
+        },
+    );
+
+    it.each([
+        { called: closedKan(table(true)), move: "kan", turn: table(true) },
+        { called: northSetAside(kitaTurn, 5), move: "kita", turn: kitaTurn },
+    ])(
+        "keeps a replacement and the wall count already held hidden for the whole gather when the $move's first frame comes late",
+        async ({ called: laid, turn }) => {
+            const frames: FrameRequestCallback[] = [];
+            vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) =>
+                frames.push(frame),
+            );
+            const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+            const view = { view: bottomOnly };
+            const dealt = { ...turn, tilesRemaining: 11 };
+            const called = { ...laid, tilesRemaining: 11 };
+            await show(dealt, { mode: "reset", sequence: 0 }, view);
+            draw(called, { mode: "step", sequence: 1 }, view);
+            await show(
+                { ...drawn(called), tilesRemaining: 10 },
+                { mode: "step", sequence: 2 },
+                view,
+            );
+            const [tileHold, countHold] = animations.slice(-2);
+            const gather = Number(countHold?.effect?.getTiming().duration);
+            for (const animation of animations) {
+                animation.currentTime = 85;
+            }
+            now.mockReturnValue(1085);
+            for (const frame of frames) {
+                frame(0);
+            }
+            expect([tileHold?.currentTime, countHold?.currentTime]).toEqual([0, 0]);
+            expect(gather).toBeGreaterThan(85);
+        },
+    );
 
     it("announces a call as settled when the animations turn off during its slide", async () => {
         const settles: number[] = [];
@@ -450,33 +477,43 @@ describe("replacement draw hold", () => {
 });
 
 describe("discard during a call's slide", () => {
+    const kan = closedKan(table(true), [4, 5, 6, 7]);
+    const kita = northSetAside(
+        { ...table(true), mode: { ...FOUR_PLAYER, setsNorthsAside: true } },
+        5,
+    );
+
     it.each([
-        { discard: 9, side: "inside the slide" },
-        { discard: 1, side: "left of the call's gap" },
-    ])("moves the whole hand at once when the discard comes from $side", async ({ discard }) => {
-        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-        const view = { view: bottomOnly };
-        const called = closedKan(table(true), [4, 5, 6, 7]);
-        await show(table(true), { mode: "reset", sequence: 0 }, view);
-        await show(called, { mode: "step", sequence: 1 }, view);
-        const discarded = {
-            ...called,
-            lastDiscardSeat: 0,
-            players: called.players.map((player) =>
-                player.seat === 0
-                    ? {
-                          ...player,
-                          discards: [{ isRiichi: false, isTsumogiri: false, tileId: discard }],
-                          tiles: player.tiles.filter((tileId) => tileId !== discard),
-                      }
-                    : player,
-            ),
-        };
-        const slides = animations.length;
-        await show(discarded, { mode: "step", sequence: 2 }, view);
-        expect(animations.length).toBeGreaterThan(slides);
-        expect(vi.getTimerCount()).toBe(0);
-    });
+        { called: kan, discard: 9, move: "kan", side: "inside the slide" },
+        { called: kan, discard: 1, move: "kan", side: "left of the call's gap" },
+        { called: kita, discard: 9, move: "kita", side: "inside the slide" },
+        { called: kita, discard: 1, move: "kita", side: "left of the call's gap" },
+    ])(
+        "moves the whole hand at once when the discard after a $move comes from $side",
+        async ({ called, discard }) => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            const view = { view: bottomOnly };
+            await show({ ...table(true), mode: called.mode }, { mode: "reset", sequence: 0 }, view);
+            await show(called, { mode: "step", sequence: 1 }, view);
+            const discarded = {
+                ...called,
+                lastDiscardSeat: 0,
+                players: called.players.map((player) =>
+                    player.seat === 0
+                        ? {
+                              ...player,
+                              discards: [{ isRiichi: false, isTsumogiri: false, tileId: discard }],
+                              tiles: player.tiles.filter((tileId) => tileId !== discard),
+                          }
+                        : player,
+                ),
+            };
+            const slides = animations.length;
+            await show(discarded, { mode: "step", sequence: 2 }, view);
+            expect(animations.length).toBeGreaterThan(slides);
+            expect(vi.getTimerCount()).toBe(0);
+        },
+    );
 });
 
 describe("call during a discard's wait", () => {
@@ -532,14 +569,27 @@ describe("own draw hold", () => {
         });
     });
 
-    it("hides a replacement draw until the North set aside lands and the draw hold passes", async () => {
+    it("hides a replacement draw only until the North set aside and the hand have settled, unless a discard just before still holds draws", async () => {
         vi.spyOn(performance, "now").mockReturnValue(1000);
         const view = { view: bottomOnly };
         const mode = { ...FOUR_PLAYER, setsNorthsAside: true };
         const turn = { ...drawn(table(true)), mode };
         await show(turn, { mode: "reset", sequence: 0 }, view);
         await show(northSetAside(turn), { mode: "step", sequence: 1 }, view);
+        const settled = Math.max(
+            ...animations.map((animation) => Number(animation.effect?.getTiming().duration)),
+        );
         await show(replacementDrawn(northSetAside(turn)), { mode: "step", sequence: 2 }, view);
+        expect(settled).toBeLessThanOrEqual(BOARD_MOTION.maxTravel);
+        expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
+            settled + BOARD_MOTION.drawCue,
+        );
+
+        const discarded = leftSeatDiscarded(turn);
+        await show(turn, { mode: "reset", sequence: 3 }, view);
+        await show(discarded, { mode: "step", sequence: 4 }, view);
+        await show(northSetAside(discarded), { mode: "step", sequence: 5 }, view);
+        await show(replacementDrawn(northSetAside(discarded)), { mode: "step", sequence: 6 }, view);
         expect(animations.at(-1)?.effect?.getTiming().duration).toBe(
             BOARD_MOTION.landing + BOARD_MOTION.drawHold + BOARD_MOTION.drawCue,
         );

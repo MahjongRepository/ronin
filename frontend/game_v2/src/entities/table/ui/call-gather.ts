@@ -2,6 +2,7 @@ const CALL_GATHER = "call-gather";
 
 export interface CallGather {
     readonly settlesIn: number;
+    readonly landsIn?: number;
 }
 
 class CallGatherEvent extends Event {

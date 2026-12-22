@@ -39,6 +39,7 @@ export const BOARD_MOTION = {
 export const DISCARD_LANDING_MS = BOARD_MOTION.landing;
 export const DRAW_HOLD_MS = BOARD_MOTION.drawHold;
 export const KAN_SETTLE_MS = BOARD_MOTION.leadIn + BOARD_MOTION.callClose;
+export const NORTH_SETTLE_MOST_MS = BOARD_MOTION.maxTravel;
 
 export interface MotionRect {
     readonly left: number;
@@ -295,6 +296,10 @@ function concealedShifts(
     return shifts;
 }
 
+export function isSetAside(region: MotionTile["region"] | undefined): boolean {
+    return region === "melds" || region === "norths";
+}
+
 interface ConcealedCalls {
     readonly shifts: ReadonlyMap<string, MotionTile>;
     readonly sources: ReadonlyMap<string, MotionTile>;
@@ -307,7 +312,7 @@ function concealedCalls(
     const shifts = new Map<string, MotionTile>();
     const sources = new Map<string, MotionTile>();
     const unsourced = after.filter(
-        (tile) => tile.region === "melds" && findSource(tile, before) === undefined,
+        (tile) => isSetAside(tile.region) && findSource(tile, before) === undefined,
     );
     for (const seat of new Set(unsourced.map((tile) => tile.seat))) {
         const called = unsourced.filter((tile) => tile.seat === seat);
@@ -357,7 +362,7 @@ interface MoveContext {
 }
 
 function isLaidDown({ region }: MotionTile): boolean {
-    return region === "discards" || region === "melds" || region === "norths";
+    return region === "discards" || isSetAside(region);
 }
 
 function findMoveSource(
@@ -368,7 +373,7 @@ function findMoveSource(
     if (source !== undefined) {
         return source;
     }
-    if (target.region === "discards" || target.region === "norths") {
+    if (target.region === "discards") {
         return concealedSource(target, before);
     }
     if (target.region === "hand" && !target.concealed) {
@@ -534,7 +539,7 @@ function moveTiming(
 }
 
 function moveDuration(source: MotionTile, target: MotionTile): number {
-    if (!samePlace(source, target) && target.region === "melds") {
+    if (!samePlace(source, target) && isSetAside(target.region)) {
         return travelDuration(source.rect, target.rect, BOARD_MOTION.meldSpeed);
     }
     if (!samePlace(source, target) || target.region === "discards") {
@@ -584,7 +589,7 @@ function landTogether(
 export function gatherLength(plan: readonly TileMotion[], after: readonly MotionTile[]): number {
     const regions = new Map(after.map(({ key, region }) => [key, region]));
     const gathers = plan.some(
-        ({ kind, target }) => kind === "flight" && regions.get(target) === "melds",
+        ({ kind, target }) => kind === "flight" && isSetAside(regions.get(target)),
     );
     return gathers
         ? Math.max(

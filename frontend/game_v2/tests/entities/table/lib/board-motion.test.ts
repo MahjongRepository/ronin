@@ -350,20 +350,61 @@ describe("planTileMotion", () => {
         expect(planTileMotion([], [own, dealerDrawn, opponent], "replay")).toEqual([]);
     });
 
-    it("flies an opponent's North out of its concealed hand to its rack", () => {
-        const slots = ["left", "middle", "end"].map((key, index) =>
-            tile(key, { concealed: true, id: "", index, seat: "top" }),
+    it("flies an opponent's North out of the middle of its hand, which slides shut at once, and holds a replacement drawn in the same frame", () => {
+        const slots = [0, 1, 2, 3].map((index) =>
+            tile(`slot-${index}`, {
+                concealed: true,
+                id: "",
+                index,
+                rect: { height: 40, left: 200 - 30 * index, top: 10, width: 30 },
+                seat: "top",
+            }),
         );
+        const drawn = tile("slot-drawn", { concealed: true, drawn: true, id: "", seat: "top" });
         const north = tile("top-norths-120", {
             id: "120",
-            rect: { height: 20, left: 200, top: 10, width: 15 },
+            rect: { height: 20, left: 400, top: 60, width: 15 },
             region: "norths",
             seat: "top",
         });
+        const slides = [
+            { delay: 0, kind: "close", source: "slot-2", target: "slot-1" },
+            { delay: 0, kind: "close", source: "slot-3", target: "slot-2" },
+            { delay: 0, kind: "close", source: "slot-drawn", target: "slot-3" },
+        ];
+        const flight = { kind: "flight", source: "slot-1", target: north.key };
 
-        const result = planTileMotion(slots, [...slots.slice(0, 2), north]);
+        const before = [...slots, drawn];
+        expect(planTileMotion(before, [...slots, north])).toMatchObject([...slides, flight]);
+        expect(planTileMotion(before, [...slots, drawn, north])).toMatchObject([
+            ...slides,
+            heldDraw("slot-drawn"),
+            flight,
+        ]);
+    });
 
-        expect(result).toMatchObject([{ kind: "flight", source: "middle", target: north.key }]);
+    it("times the viewer's North by its distance up to the longest travel, and sorts a far drawn tile in over the longer slide", () => {
+        const rect = { height: 40, left: 0, top: 700, width: 30 };
+        const north = tile("own-120", { id: "120", rect: { ...rect, left: 360 } });
+        const drawn = tile("own-9", { drawn: true, id: "9", rect: { ...rect, left: 400 } });
+        const sorted = tile("own-9", { id: "9", rect });
+        function laid(left: number): MotionTile {
+            return tile("rack-120", {
+                id: "120",
+                rect: { height: 20, left, top: 700, width: 15 },
+                region: "norths",
+            });
+        }
+
+        const far = planTileMotion([north, drawn], [sorted, laid(1160)]);
+        expect(far).toMatchObject([
+            { delay: 0, duration: BOARD_MOTION.handClose, kind: "close" },
+            { duration: BOARD_MOTION.maxTravel, kind: "flight" },
+        ]);
+        expect(gatherLength(far, [sorted, laid(1160)])).toBe(BOARD_MOTION.maxTravel);
+        expect(planTileMotion([north], [laid(375)])).toMatchObject([
+            { duration: BOARD_MOTION.minTravel, kind: "flight" },
+        ]);
     });
 
     it("draws the replacement of a first-turn North as any draw, never with the deal's hold", () => {

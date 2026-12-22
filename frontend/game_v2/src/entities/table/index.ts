@@ -100,6 +100,7 @@ export {
     DISCARD_LANDING_MS,
     DRAW_HOLD_MS,
     KAN_SETTLE_MS,
+    NORTH_SETTLE_MOST_MS,
     discardLanding,
     drawTickWait,
     landingWait,
