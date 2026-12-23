@@ -372,7 +372,7 @@
     "settings.api_token.status_none": "You have no API token yet.",
     "settings.api_token.token_label": "Your API token",
     "settings.tab.api": "API token",
-    "settings.tab.dorm": "Dorm",
+    "settings.tab.dorm": "Character",
     "stats.avg_deal_in_points": "Avg deal-in value",
     "stats.avg_han": "Avg han",
     "stats.avg_place": "Avg place",

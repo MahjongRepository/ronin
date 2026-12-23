@@ -359,7 +359,7 @@
     "settings.api_token.status_none": "APIトークンはまだありません。",
     "settings.api_token.token_label": "あなたのAPIトークン",
     "settings.tab.api": "APIトークン",
-    "settings.tab.dorm": "寮",
+    "settings.tab.dorm": "キャラクター",
     "stats.avg_deal_in_points": "平均放銃点",
     "stats.avg_han": "平均翻数",
     "stats.avg_place": "平均順位",

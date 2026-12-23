@@ -398,7 +398,7 @@
     "settings.api_token.status_none": "У вас пока нет API-токена.",
     "settings.api_token.token_label": "Ваш API-токен",
     "settings.tab.api": "API-токен",
-    "settings.tab.dorm": "Общежитие",
+    "settings.tab.dorm": "Персонаж",
     "stats.avg_deal_in_points": "Средняя цена наброса",
     "stats.avg_han": "Средний хан",
     "stats.avg_place": "Среднее место",
