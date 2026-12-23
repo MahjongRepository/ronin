@@ -7,6 +7,7 @@ $tile-counts-phone-tile-scale: 0.6;
 $tile-counts-text-min: 12px;
 $tile-counts-text-scale: 0.4;
 $tile-counts-over-controls: 0.24;
+$tile-counts-digit-height: 0.72;
 $tile-counts-corner: 0.5em;
 $tile-counts-phone-spray: 0.7em;
 $tile-counts-corner-inset-share: 2 - math.sqrt(2);
@@ -56,14 +57,18 @@ $tile-counts-corner-inset-share: 2 - math.sqrt(2);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.4em 0.68em;
+    gap: 0.59em 0.68em;
 }
 
 .board-tile-counts__tile {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.25em;
+    gap: 0.44em;
+}
+
+.board-tile-counts__left {
+    line-height: $tile-counts-digit-height;
 }
 
 @mixin chamfered($inset) {
