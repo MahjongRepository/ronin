@@ -22,14 +22,15 @@ const (
 )
 
 const (
-	legalTerms   = "terms"
-	legalPrivacy = "privacy"
+	termsDocument   = "legal/terms"
+	privacyDocument = "legal/privacy"
+	manualDocument  = "man"
 )
 
-var legalDocuments = [...]string{legalTerms, legalPrivacy}
+var documents = [...]string{termsDocument, privacyDocument, manualDocument}
 
-func legalPage(document, locale string) string {
-	return "legal/" + document + "." + locale + ".html"
+func documentPage(document, locale string) string {
+	return document + "." + locale + ".html"
 }
 
 func parsePages() (map[string]*template.Template, error) {
@@ -54,9 +55,9 @@ func parsePages() (map[string]*template.Template, error) {
 		return nil, err
 	}
 
-	for _, document := range legalDocuments {
+	for _, document := range documents {
 		for _, locale := range locales {
-			name := legalPage(document, locale)
+			name := documentPage(document, locale)
 			pages[name], err = extend(base, name)
 			if err != nil {
 				return nil, err
@@ -199,14 +200,18 @@ func writePlainText(w http.ResponseWriter, status int) {
 }
 
 func (s *Site) terms(w http.ResponseWriter, r *http.Request) {
-	s.legal(w, r, legalTerms)
+	s.document(w, r, termsDocument)
 }
 
 func (s *Site) privacy(w http.ResponseWriter, r *http.Request) {
-	s.legal(w, r, legalPrivacy)
+	s.document(w, r, privacyDocument)
 }
 
-func (s *Site) legal(w http.ResponseWriter, r *http.Request, document string) {
+func (s *Site) manual(w http.ResponseWriter, r *http.Request) {
+	s.document(w, r, manualDocument)
+}
+
+func (s *Site) document(w http.ResponseWriter, r *http.Request, document string) {
 	locale, _ := requestLocale(r)
-	s.render(w, r, http.StatusOK, legalPage(document, locale), pageData{})
+	s.render(w, r, http.StatusOK, documentPage(document, locale), pageData{})
 }

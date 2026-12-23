@@ -160,7 +160,7 @@ such a leaf.
 * Every lobby page route answers the SPA shell (`shell.html`) under its own policy, and the lobby app
   (`frontend/lobby/`) draws the page from `/api/lobby/*`. The shell carries the session (the session
   API's answer, never a credential) in a meta tag, so the app draws its first frame without asking.
-  Only the terms, privacy and error pages render server content, through `base.html`, which holds the
+  Only the terms, privacy, rules (`/man`) and error pages render server content, through `base.html`, which holds the
   chrome's mounts and no navigation of its own. The chrome's POST `/logout` is the one HTML form; a new
   one checks CSRF the same way.
 * The game client's pages stay on the lobby's origin, which the `sessionStorage` handoff needs

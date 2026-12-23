@@ -1,0 +1,30 @@
+@use "@/styles/breakpoints";
+
+.lobby-rules {
+    table {
+        width: 100%;
+        margin-bottom: 1rem;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+    }
+
+    :is(th, td) {
+        padding: 0.5rem 1rem 0.5rem 0;
+        border-bottom: 1px solid var(--ronin-border);
+        text-align: start;
+
+        @media (width <= breakpoints.$phone) {
+            padding-inline-end: 0.75rem;
+        }
+    }
+
+    th {
+        white-space: nowrap;
+    }
+
+    thead th {
+        color: var(--ronin-text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 400;
+    }
+}

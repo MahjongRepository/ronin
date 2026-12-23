@@ -104,7 +104,8 @@ The `Makefile` lists the targets; the non-obvious ones:
     tool is.
   * anything destructive outside the disposable local stack.
 * After a structural change, update the nearest `AGENTS.md` it invalidates; after a rule change,
-  update `docs/game-rules.md`. Keep `AGENTS.md` to architecture, invariants and rules the code
+  update `docs/game-rules.md` and the players' rules page at `/man`
+  (`backend/lobby/internal/web/templates/man.*.html`). Keep `AGENTS.md` to architecture, invariants and rules the code
   cannot show: no route or message tables, enum value lists, env var lists or exhaustive file
   inventories, because the code is their reference.
 * Commit subjects use `feat:` / `bug:` / `chore:` prefixes (`bin/release-notes.sh` groups by them); a

@@ -1,0 +1,85 @@
+{{define "title"}}{{.TitleWithPage "Rules"}}{{end}}
+
+{{define "content"}}
+<article class="lobby-legal lobby-rules">
+    <h1>Rules</h1>
+    <p>Ronin follows the standard Riichi Mahjong rules. For a full description, see the <a href="https://riichi.wiki/Rules_overview" target="_blank" rel="noopener">rules overview on riichi.wiki</a>.</p>
+    <p>All games are hanchan, and the rules below are the default. A custom game may change some of them, such as the timer.</p>
+
+    <h2>Points</h2>
+    <table>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">4 players</th>
+                <th scope="col">3 players</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Start</th>
+                <td>25,000</td>
+                <td>35,000</td>
+            </tr>
+            <tr>
+                <th scope="row">Target</th>
+                <td>30,000</td>
+                <td>40,000</td>
+            </tr>
+            <tr>
+                <th scope="row">Uma</th>
+                <td>+20&nbsp;+10 &minus;10&nbsp;&minus;20</td>
+                <td>+20 0 &minus;20</td>
+            </tr>
+            <tr>
+                <th scope="row">Oka</th>
+                <td>+20</td>
+                <td>+15</td>
+            </tr>
+        </tbody>
+    </table>
+    <p>For your final score, subtract the target from your points, divide by 1,000 and add uma, plus oka if you finish first. First place with 42,300 points in a four-player game comes to 12.3 + 20 + 20 = +52.3.</p>
+
+    <h2>Timer</h2>
+    <p>10 seconds per turn or call, plus a reserve of 20 seconds each hand. If you can win when your time runs out or while you are disconnected, Ronin declares the win for you.</p>
+
+    <h2>Calls and scoring</h2>
+    <ul>
+        <li><strong>Red fives:</strong> on, 1 in each suit.</li>
+        <li><strong>Open tanyao:</strong> allowed.</li>
+        <li><strong>Kuikae:</strong> not allowed. After a pon or chii you cannot discard the same tile. After a chii the other end is off limits too: call 4 with 2&#8209;3, and you cannot discard 1.</li>
+        <li><strong>Double ron:</strong> two players can win on the same discard, and the discarder pays for both hands. The honba and riichi sticks go to the winner closest to the discarder in turn order.</li>
+        <li><strong>Kan dora:</strong> a closed kan flips the indicator at once. An open or added kan flips it on your next discard, kan or kita.</li>
+        <li><strong>Closed kan in riichi:</strong> only with the tile you just drew, and only if your waits stay the same.</li>
+        <li><strong>Nagashi Mangan:</strong> counts if all your discards are terminals and honors and none of them was called. It pays like a mangan tsumo, but without honba or riichi sticks.</li>
+        <li><strong>Yakuman:</strong> a hand worth 13 han or more is a kazoe yakuman. Different yakuman add up, but none is worth double on its own, whatever the wait.</li>
+        <li><strong>Pao:</strong> applies to Daisangen and Daisuushii. If the other sets are already visible, whoever feeds the last dragon or wind set pays the whole hand on a tsumo, and half of it plus the honba if someone else deals in.</li>
+        <li><strong>Not used:</strong> Renhou and kiriage mangan (4 han 30 fu is not rounded up).</li>
+    </ul>
+
+    <h2>Abortive draws</h2>
+    <p>The hand ends without a winner and is replayed with one more honba. Riichi sticks stay on the table.</p>
+    <ul>
+        <li><strong>Kyuushu Kyuuhai:</strong> you have nine or more different terminals and honors on your first turn, before any call or kita. Ending the hand is your choice.</li>
+        <li><strong>Four winds:</strong> all four players discard the same wind on the first turn, with no calls.</li>
+        <li><strong>Four riichi:</strong> all four players declare riichi, and nobody calls ron on the last riichi discard.</li>
+        <li><strong>Four kans:</strong> two or more players make four kans between them, and nobody wins on the fourth kan's replacement tile or the discard after it. If one player makes all four, play continues.</li>
+        <li><strong>Triple ron:</strong> three players call ron on the same tile, and none of them wins.</li>
+    </ul>
+
+    <h2>End of the game</h2>
+    <ul>
+        <li><strong>Busting:</strong> a score below 0 ends the game at once. At exactly 0, play continues.</li>
+        <li><strong>West round:</strong> if everyone finishes South below the target, play continues into West. The game then ends when the deal passes with anyone at or above the target, or at the end of West at the latest.</li>
+        <li><strong>Dealer in first place:</strong> from the last hand of South on, a dealer who wins, or is tenpai at an exhaustive draw, ends the game if that leaves them first and at or above the target.</li>
+        <li><strong>Ties:</strong> broken by starting seat, East first.</li>
+        <li><strong>Leftover riichi sticks:</strong> go to first place.</li>
+    </ul>
+
+    <h2>Three players</h2>
+    <ul>
+        <li><strong>Kita:</strong> a North you set aside is worth 1 dora, and you draw another tile. Other players can ron that North.</li>
+        <li><strong>Abortive draws:</strong> only Kyuushu Kyuuhai and four kans.</li>
+    </ul>
+</article>
+{{end}}

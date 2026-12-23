@@ -124,18 +124,6 @@ describe("startChrome", () => {
         expect(document.activeElement).toBe(toggle);
     });
 
-    it("keeps the page's address on a click on a footer link without a page yet, since a new one remounts the room", () => {
-        chromeOnPage().chrome.render();
-        const placeholders = [...document.querySelectorAll('footer a[href="#"]')];
-
-        const followed = placeholders.filter((link) =>
-            link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })),
-        );
-
-        expect(placeholders).not.toHaveLength(0);
-        expect(followed).toEqual([]);
-    });
-
     it("switches language by cookie and page lang, re-rendering the view without a remount, once", () => {
         const { counts, router } = countingRouter();
         chromeOnPage(() => router.rerender()).chrome.render();

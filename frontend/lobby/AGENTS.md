@@ -1,7 +1,7 @@
 # Lobby app (TypeScript / lit-html)
 
 The lobby's pages as one single-page app, started by `src/index.ts` on the server's shell and reduced
-to the chrome on the server-rendered pages (terms, privacy, error pages). `app/routes.ts` is the route
+to the chrome on the server-rendered pages (terms, privacy, rules at `/man`, error pages). `app/routes.ts` is the route
 list and the allowlist of links and URLs navigated in place; any other destination is a document
 navigation.
 
@@ -71,9 +71,6 @@ The room, the tournament and the lobby's feed each name the message types their 
 The nav bar fits one row at every width in every language; a new nav item folds like the existing ones
 (`app/chrome-ui.ts`, `styles/lobby/_nav.scss`). Russian is the longest and tightest just above each fold: 577px for a
 visitor, 769px signed in.
-
-A footer link without a page yet (`placeholderLink`) cancels its click: a bare `#` fires `popstate`, which remounts the
-view, and in a room that gives up the seat.
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join

@@ -450,18 +450,10 @@ function devLinksTemplate(meta: PageMeta): TemplateResult | typeof nothing {
     </nav>`;
 }
 
-function stayOnPage(event: MouseEvent): void {
-    event.preventDefault();
-}
-
-function placeholderLink(label: string): TemplateResult {
-    return html`<a href="#" aria-disabled="true" tabindex="-1" @click=${stayOnPage} @auxclick=${stayOnPage}>${label}</a>`;
-}
-
 export function footerTemplate(meta: PageMeta, path: string): TemplateResult {
     return html`<div class="footer-content">
         <div class="footer-links">
-            ${placeholderLink(t("footer.rules"))}
+            <a href="/man" aria-current=${currentPage(path, "/man")}>${t("footer.rules")}</a>
             <a href=${FEEDBACK_URLS[pageLocale()]} target="_blank" rel="noopener">${t("footer.feedback")}</a>
             <a href="/terms" aria-current=${currentPage(path, "/terms")}>${t("footer.terms")}</a>
             <a href="/privacy" aria-current=${currentPage(path, "/privacy")}>${t("footer.privacy")}</a>

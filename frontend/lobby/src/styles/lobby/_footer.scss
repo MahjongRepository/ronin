@@ -42,13 +42,6 @@
 .footer-links {
     grid-area: links;
 
-    a[aria-disabled="true"] {
-        color: inherit;
-        text-decoration: none;
-        cursor: not-allowed;
-        opacity: 0.8;
-    }
-
     @media (width <= breakpoints.$phone), (pointer: coarse) {
         gap: 0 1.25rem;
 
