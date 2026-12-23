@@ -5,6 +5,7 @@ import {
     WIRE_STICKER,
     wireDrawNotice,
     wireMeld,
+    wireNuki,
     wireRonPrompt,
     wireRoundEnd,
     wireSeatDiscard,
@@ -24,6 +25,7 @@ const RON_PROMPT = arrivalClassOf(wireRonPrompt(0, 1, 40, 2));
 const NOTICE = arrivalClassOf(wireDrawNotice(2));
 const OWN_DRAW = arrivalClassOf(WIRE_DRAW);
 const MELD = arrivalClassOf(wireMeld(16_530));
+const NUKI = arrivalClassOf(wireNuki(2, 120));
 const STICKER = arrivalClassOf(WIRE_STICKER);
 const ROUND_END = arrivalClassOf(wireRoundEnd(3));
 const SESSION_ERROR = arrivalClassOf(wireSessionError(SESSION_ERROR_CODE.RATE_LIMITED));
@@ -88,31 +90,37 @@ describe("arrival pacer", () => {
         expect(steps.map((step) => step.wakeAt)).toEqual(steps.map(() => null));
     });
 
-    it("plays a compressed go-around one beat move per 300 ms in order, a kan's replacement draw with the kan", () => {
-        const pace = pacer();
-        const arrivals = [
-            pace.arrive("d0", DISCARD, 0),
-            pace.arrive("n1", NOTICE, 10),
-            pace.arrive("d1", DISCARD, 10),
-            pace.arrive("sticker", STICKER, 10),
-            pace.arrive("n2", NOTICE, 10),
-            pace.arrive("kan", MELD, 10),
-            pace.arrive("rinshan", NOTICE, 10),
-            pace.arrive("d2", DISCARD, 10),
-            pace.arrive("draw", OWN_DRAW, 10),
-        ];
-        expect(releasesOf(arrivals)).toEqual([["d0"], ["n1"], [], [], [], [], [], [], []]);
-        expect(arrivals.at(-1)?.wakeAt).toBe(300);
+    it.each([
+        ["kan", MELD],
+        ["nuki", NUKI],
+    ])(
+        "plays a compressed go-around one beat move per 300 ms in order, a %s's replacement draw with it",
+        (name, setAside) => {
+            const pace = pacer();
+            const arrivals = [
+                pace.arrive("d0", DISCARD, 0),
+                pace.arrive("n1", NOTICE, 10),
+                pace.arrive("d1", DISCARD, 10),
+                pace.arrive("sticker", STICKER, 10),
+                pace.arrive("n2", NOTICE, 10),
+                pace.arrive(name, setAside, 10),
+                pace.arrive("rinshan", NOTICE, 10),
+                pace.arrive("d2", DISCARD, 10),
+                pace.arrive("draw", OWN_DRAW, 10),
+            ];
+            expect(releasesOf(arrivals)).toEqual([["d0"], ["n1"], [], [], [], [], [], [], []]);
+            expect(arrivals.at(-1)?.wakeAt).toBe(300);
 
-        const wakes = [pace.wake(300), pace.wake(600), pace.wake(900), pace.wake(1200)];
-        expect(releasesOf(wakes)).toEqual([
-            ["d1", "sticker", "n2"],
-            ["kan", "rinshan"],
-            ["d2"],
-            ["draw"],
-        ]);
-        expect(wakes.map((step) => step.wakeAt)).toEqual([600, 900, 1200, null]);
-    });
+            const wakes = [pace.wake(300), pace.wake(600), pace.wake(900), pace.wake(1200)];
+            expect(releasesOf(wakes)).toEqual([
+                ["d1", "sticker", "n2"],
+                [name, "rinshan"],
+                ["d2"],
+                ["draw"],
+            ]);
+            expect(wakes.map((step) => step.wakeAt)).toEqual([600, 900, 1200, null]);
+        },
+    );
 
     it("jumps past four queued beat moves and lets the rest of the burst through", () => {
         const pace = pacer();

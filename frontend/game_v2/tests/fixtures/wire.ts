@@ -387,6 +387,14 @@ export function wireMeld(packedMeld: number): WirePayload {
     };
 }
 
+export function wireNuki(seat: number, tileId: number): WirePayload {
+    return {
+        [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.NUKI,
+        [WIRE_KEY.SEAT]: seat,
+        [WIRE_KEY.TILE_ID]: tileId,
+    };
+}
+
 /** The engine's refusal of a call on a rule judgment, a refusal that is not stale, of the action on `waitId`. */
 export function wireRuleRefusal(waitId: number): WirePayload {
     return wireGameError("invalid_pon", waitId);

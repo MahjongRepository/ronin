@@ -72,6 +72,7 @@ interface GameBoardProps {
     readonly debug: boolean;
     readonly overlay?: TemplateResult;
     readonly state: BoardDisplayState | null;
+    readonly seatCountWithoutState?: number;
     /** The decision's controls (its countdown, offers and pass), by the bottom seat's hand. */
     readonly actions?: TemplateResult;
     readonly decisionCapacity?: number;
@@ -183,8 +184,13 @@ function River(seat: SeatPosition, player: BoardPlayerDisplay | null): TemplateR
 
 const STRIP_SEATS: readonly SeatPosition[] = ["right", "top", "left"];
 
-function takenPositions(state: BoardDisplayState | null): readonly SeatPosition[] {
-    return state === null ? SEAT_POSITIONS : state.players.map(({ position }) => position);
+function takenPositions(
+    state: BoardDisplayState | null,
+    seatCount?: number,
+): readonly SeatPosition[] {
+    return state === null
+        ? SEAT_POSITIONS.slice(0, seatCount)
+        : state.players.map(({ position }) => position);
 }
 
 /** How long a laid meld is, in its tiles' widths: a sideways or stacked tile lies as long as a tile is tall. */
@@ -557,7 +563,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
         .filter(Boolean)
         .join(" ");
     const bandEnd = props.actions ?? props.replay?.controls;
-    const positions = takenPositions(state);
+    const positions = takenPositions(state, props.seatCountWithoutState);
     const bottom = seatPlayer(state, "bottom");
     const plates = state ? Nameplates(state.nameplates, onView, props.stickerMutes) : null;
 

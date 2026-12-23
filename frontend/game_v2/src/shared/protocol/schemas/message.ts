@@ -115,7 +115,7 @@ export function isSnapshotFrame(raw: Readonly<Record<string, unknown>>): boolean
     return raw[WIRE_KEY.SESSION_TYPE] === SESSION_MESSAGE_TYPE.GAME_RECONNECTED;
 }
 
-export type TileMove = "draw" | "draw_notice" | "discard" | "meld";
+export type TileMove = "draw" | "draw_notice" | "discard" | "meld" | "nuki";
 
 export type ArrivalClass =
     | { readonly kind: "move"; readonly move: TileMove; readonly opensWait: boolean }
@@ -151,6 +151,9 @@ function eventArrivalClass(eventType: number): ArrivalClass {
         }
         case EVENT_TYPE.MELD: {
             return { kind: "move", move: "meld", opensWait: false };
+        }
+        case EVENT_TYPE.NUKI: {
+            return { kind: "move", move: "nuki", opensWait: false };
         }
         case EVENT_TYPE.CALL_PROMPT:
         case EVENT_TYPE.TURN: {

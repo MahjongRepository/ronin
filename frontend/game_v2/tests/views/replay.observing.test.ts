@@ -14,7 +14,7 @@ import {
 import { engineReplayBytes } from "#tests/fixtures/replays";
 import { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
-import { FOUR_PLAYER } from "@/shared/game-mode";
+import { FOUR_PLAYER, SANMA } from "@/shared/game-mode";
 import {
     EVENT_TYPE,
     GAME_TYPE,
@@ -54,7 +54,7 @@ function fakeObserve(): FakeObserve {
 function observeAnswer(
     records: Uint8Array,
     next: number,
-    options: Partial<Pick<ObserveAnswer, "availableInMs" | "delayMs" | "ended">> = {},
+    options: Partial<ObserveAnswer> = {},
 ): ObserveAnswer {
     return {
         availableInMs: 0,
@@ -137,6 +137,25 @@ describe("mountReplayView - observing", () => {
 
         stream.push(observeAnswer(engineReplayBytes("full_game"), 7));
         expect(loaderKept(watched.host)).toBe(false);
+    });
+
+    it("counts down to a sanma game over a table with no empty fourth side", () => {
+        const observe = fakeObserve();
+        const { host } = mountReplay("", { openObserve: observe.openObserve });
+        observe.push(
+            observeAnswer(new Uint8Array(), 0, {
+                availableInMs: 60_000,
+                mode: SANMA,
+                players: ["Akagi", "Washizu", "Ten"],
+            }),
+        );
+
+        expect(
+            [...host.querySelectorAll(".board-river")].map((river) =>
+                river.getAttribute("data-area"),
+            ),
+        ).toEqual(["bottom-discards", "right-discards", "top-discards"]);
+        expect(host.querySelectorAll(".board-zones__field")).toHaveLength(2);
     });
 
     it("lets a discard's clack land on time when the next draw follows before its tile lands", () => {

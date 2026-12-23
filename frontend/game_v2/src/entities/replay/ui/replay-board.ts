@@ -328,6 +328,7 @@ export function ObserveWaitingBoard(countdown: ObserveCountdown): TemplateResult
             [],
             { controls: ObserveCountdownControls(countdown) },
         ),
+        seatCountWithoutState: countdown.mode.seatCount,
         state: null,
     });
 }

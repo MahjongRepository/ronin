@@ -37,8 +37,8 @@ page's, the replay's wait to be saved).
   client slice's arrival pacer before the dispatcher; intents, ticks and the handoff's recovery go straight in, and
   the round trip only redraws. In normal play the pacer passes each event through at once, so it adds no delay. It
   starts holding only on a compressed edge, a draw, draw notice or meld received sooner after a discard than the
-  server's discard hold allows; then a discard, a meld or the viewer's own draw takes one beat (a tile flight and a
-  short rest) and everything else at the head follows at once, so an opponent's draw notice takes no beat of its own.
+  server's discard hold allows; then a discard, a meld, a North set aside or the viewer's own draw takes one beat (a
+  tile flight and a short rest) and everything else at the head follows at once, so an opponent's draw notice takes no beat of its own.
   It jumps, releasing the whole queue in order at once, past a few queued beats or an old head, on a move that shows
   the viewer's wait was already resolved, and on a boundary (a message that replaces or ends the hand in play, or the
   transport failing), which comes after every move queued ahead of it. After a jump on the bound or the age, the rest
