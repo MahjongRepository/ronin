@@ -62,6 +62,7 @@ type MenuName = keyof Menus;
 
 const MENU_PARTS: Readonly<Record<MenuName, { readonly root: string; readonly toggle: string }>> = {
     account: { root: ".lobby-account-menu", toggle: ".lobby-account-toggle" },
+    language: { root: ".lobby-language-menu", toggle: ".lobby-language-toggle" },
     tools: { root: ".lobby-tools-menu", toggle: ".lobby-tools-toggle" },
 };
 
@@ -148,11 +149,12 @@ export function startChrome(
         render(
             navTemplate(skipToContent, session, url, {
                 account: accountMenu(),
+                language: { ...menuOf("language"), choose: switchLanguage },
                 tools: menuOf("tools"),
             }),
             mounts.nav,
         );
-        render(footerTemplate(meta, url.pathname, switchLanguage), mounts.footer);
+        render(footerTemplate(meta, url.pathname), mounts.footer);
         if (mounts.notice) {
             mounts.notice.hidden = supportsBoardCss();
             render(noticeTemplate(), mounts.notice);

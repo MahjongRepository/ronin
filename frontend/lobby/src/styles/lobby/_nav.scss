@@ -161,15 +161,21 @@
 
 @media (width <= breakpoints.$phone), (pointer: coarse) {
     .lobby-nav .lobby-nav-link,
-    .lobby-nav .lobby-account-toggle {
+    .lobby-nav .lobby-account-toggle,
+    .lobby-nav .lobby-language-toggle {
         display: inline-flex;
         align-items: center;
         min-height: var(--ronin-touch-target);
     }
 
-    .lobby-nav .lobby-account-toggle {
+    .lobby-nav .lobby-account-toggle,
+    .lobby-nav .lobby-language-toggle {
         min-width: var(--ronin-touch-target);
         justify-content: center;
+    }
+
+    .lobby-language-menu {
+        min-width: calc(var(--ronin-touch-target) + 2 * var(--pico-nav-element-spacing-horizontal));
     }
 
     .lobby-nav .lobby-menu-item {
@@ -207,11 +213,13 @@
     height: 1.1rem;
 }
 
-@media (width <= breakpoints.$phone) {
+@media (width <= breakpoints.$tablet) {
     .lobby-nav-register {
         display: none;
     }
+}
 
+@media (width <= breakpoints.$phone) {
     .lobby-nav-visitor {
         .lobby-tools-label,
         .lobby-tools-toggle .lobby-menu-chevron {
@@ -234,7 +242,13 @@
     min-width: calc(var(--ronin-touch-target) + 2 * var(--pico-nav-element-spacing-horizontal));
 }
 
-.lobby-nav .lobby-account-toggle {
+.lobby-language-menu {
+    position: relative;
+    flex: none;
+}
+
+.lobby-nav .lobby-account-toggle,
+.lobby-nav .lobby-language-toggle {
     display: flex;
     align-items: center;
     gap: 0.35rem;
@@ -262,6 +276,27 @@
     &:active {
         background: var(--ronin-surface-overlay);
     }
+}
+
+.lobby-language-name {
+    white-space: nowrap;
+}
+
+@media (width < breakpoints.$laptop) {
+    .lobby-language-name,
+    .lobby-language-toggle .lobby-menu-chevron {
+        display: none;
+    }
+}
+
+.lobby-language-icon {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.lobby-language-check {
+    margin-left: auto;
 }
 
 .lobby-account-icon {
@@ -309,6 +344,11 @@
 
 .lobby-account-panel {
     right: var(--pico-nav-element-spacing-horizontal);
+}
+
+.lobby-language-panel {
+    right: var(--pico-nav-element-spacing-horizontal);
+    min-width: 9rem;
 }
 
 .lobby-tools-panel {
@@ -372,8 +412,19 @@
     border-top: 1px solid var(--ronin-border);
 }
 
-.lobby-account-folded {
+.lobby-account-folded,
+.lobby-account-folded-tools {
     display: none;
+}
+
+@media (width < breakpoints.$laptop) {
+    .lobby-tools-folding {
+        display: none;
+    }
+
+    .lobby-account-folded-tools {
+        display: block;
+    }
 }
 
 @media (width <= breakpoints.$tablet) {

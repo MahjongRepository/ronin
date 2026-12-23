@@ -17,8 +17,13 @@ export interface AccountMenu extends Menu {
     readonly prepareLogout: (event: SubmitEvent) => void;
 }
 
+export interface LanguageMenu extends Menu {
+    readonly choose: (locale: Locale) => void;
+}
+
 export interface Menus {
     readonly account: AccountMenu;
+    readonly language: LanguageMenu;
     readonly tools: Menu;
 }
 
@@ -26,6 +31,14 @@ const HAND_ANALYSIS_PATH = "/play/analysis";
 const TOURNAMENTS_PATH = "/tournaments";
 export const SETTINGS_PATH = "/settings";
 const STATS_PATH = "/stats";
+
+const DISCORD_URL = "https://discord.gg/8daz26RxzW";
+const TELEGRAM_URL = "https://t.me/ronin_mahjong";
+const FEEDBACK_URLS: Readonly<Record<Locale, string>> = {
+    en: DISCORD_URL,
+    ja: DISCORD_URL,
+    ru: TELEGRAM_URL,
+};
 
 export function withoutTrailingSlash(path: string): string {
     return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -80,6 +93,8 @@ function foldedPanelItems(path: string): TemplateResult {
             aria-current=${currentSection(path, TOURNAMENTS_PATH)}
             ><span>${t("nav.tournaments")}</span></a
         >
+    </div>
+    <div class="lobby-account-folded-tools">
         <a href=${HAND_ANALYSIS_PATH} class="lobby-menu-item"><span>${t("nav.hand_analysis")}</span></a>
         <hr class="lobby-menu-divider" />
     </div>`;
@@ -148,6 +163,38 @@ function wrenchIcon(): TemplateResult {
     </svg>`;
 }
 
+function globeIcon(): TemplateResult {
+    return html`<svg
+        class="lobby-language-icon"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.25"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <circle cx="8" cy="8" r="6" />
+        <ellipse cx="8" cy="8" rx="2.6" ry="6" />
+        <path d="M2.4 6h11.2M2.4 10h11.2" />
+    </svg>`;
+}
+
+function checkIcon(): TemplateResult {
+    return html`<svg
+        class="lobby-menu-item-icon lobby-language-check"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M3 8.5l3.25 3.25L13 5" />
+    </svg>`;
+}
+
 function santaHat(): TemplateResult {
     return html`<svg class="lobby-santa-hat" viewBox="0 0 40 34" aria-hidden="true">
         <path class="lobby-santa-hat-cap" d="M4 25C5 14 12 5 22 4c7-1 13 4 14 11l-5 8Z" />
@@ -174,6 +221,7 @@ function logoutIcon(): TemplateResult {
 }
 
 const ACCOUNT_PANEL_ID = "lobby-account-panel";
+const LANGUAGE_PANEL_ID = "lobby-language-panel";
 const TOOLS_PANEL_ID = "lobby-tools-panel";
 
 function closeOnEscape(menu: Menu): (event: KeyboardEvent) => void {
@@ -209,7 +257,7 @@ function closeOnItemChoice(menu: Menu): (event: MouseEvent) => void {
 
 function toolsItems(menu: Menu, folding: boolean): TemplateResult {
     return html`<li
-        class=${folding ? "lobby-nav-folding lobby-tools-menu" : "lobby-tools-menu"}
+        class=${folding ? "lobby-tools-folding lobby-tools-menu" : "lobby-tools-menu"}
         @keydown=${closeOnEscape(menu)}
         @focusout=${closeOnFocusLeaving(menu)}
     >
@@ -283,6 +331,49 @@ function accountItems(user: SessionUser, path: string, menu: AccountMenu): Templ
     </li>`;
 }
 
+function languageChoice(locale: Locale, menu: LanguageMenu): TemplateResult {
+    const current = locale === pageLocale();
+    return html`<button
+        type="button"
+        class="lobby-menu-item"
+        lang=${locale}
+        aria-current=${current ? "true" : nothing}
+        @click=${() => {
+            menu.closeAndFocusToggle();
+            menu.choose(locale);
+        }}
+    >
+        <span>${LANGUAGE_NAMES[locale]}</span>${current ? checkIcon() : nothing}
+    </button>`;
+}
+
+function languageItem(menu: LanguageMenu): TemplateResult {
+    const language = LANGUAGE_NAMES[pageLocale()];
+    return html`<li
+        class="lobby-language-menu"
+        @keydown=${closeOnEscape(menu)}
+        @focusout=${closeOnFocusLeaving(menu)}
+    >
+        <button
+            type="button"
+            class="lobby-language-toggle"
+            aria-expanded=${menu.open ? "true" : "false"}
+            aria-controls=${LANGUAGE_PANEL_ID}
+            aria-label=${t("nav.language_menu", { language })}
+            @click=${menu.toggle}
+        >
+            ${globeIcon()}<span class="lobby-language-name">${language}</span>${chevronIcon()}
+        </button>
+        <div
+            id=${LANGUAGE_PANEL_ID}
+            class="lobby-menu-panel lobby-language-panel"
+            ?hidden=${!menu.open}
+        >
+            ${LOCALES.map((locale) => languageChoice(locale, menu))}
+        </div>
+    </li>`;
+}
+
 const SIGN_IN_PATHS: ReadonlySet<string> = new Set(["/login", "/register"]);
 
 function signInItems(url: URL): TemplateResult | typeof nothing {
@@ -337,6 +428,7 @@ export function navTemplate(
             ${session === undefined ? nothing : toolsItems(menus.tools, user !== null)}
         </ul>
         <ul class=${user ? "lobby-account" : nothing}>
+            ${languageItem(menus.language)}
             ${rightItems(session, url, menus.account)}
         </ul>`;
 }
@@ -358,32 +450,26 @@ function devLinksTemplate(meta: PageMeta): TemplateResult | typeof nothing {
     </nav>`;
 }
 
-function languageButtons(onLanguage: (locale: Locale) => void): TemplateResult[] {
-    const current = pageLocale();
-    return LOCALES.map(
-        (locale) =>
-            html`<button
-                type="button"
-                lang=${locale}
-                aria-current=${locale === current ? "true" : nothing}
-                @click=${() => onLanguage(locale)}
-            >${LANGUAGE_NAMES[locale]}</button>`,
-    );
+function stayOnPage(event: MouseEvent): void {
+    event.preventDefault();
 }
 
-export function footerTemplate(
-    meta: PageMeta,
-    path: string,
-    onLanguage: (locale: Locale) => void,
-): TemplateResult {
+function placeholderLink(label: string): TemplateResult {
+    return html`<a href="#" aria-disabled="true" tabindex="-1" @click=${stayOnPage} @auxclick=${stayOnPage}>${label}</a>`;
+}
+
+export function footerTemplate(meta: PageMeta, path: string): TemplateResult {
     return html`<div class="footer-content">
+        <div class="footer-links">
+            ${placeholderLink(t("footer.rules"))}
+            <a href=${FEEDBACK_URLS[pageLocale()]} target="_blank" rel="noopener">${t("footer.feedback")}</a>
+            <a href="/terms" aria-current=${currentPage(path, "/terms")}>${t("footer.terms")}</a>
+            <a href="/privacy" aria-current=${currentPage(path, "/privacy")}>${t("footer.privacy")}</a>
+        </div>
         <small class="footer-meta">
             <span>&copy; ${meta.currentYear} Ronin</span>
             <span>${versionTemplate(meta)}</span>
-            <a href="/terms" aria-current=${currentPage(path, "/terms")}>${t("footer.terms")}</a>
-            <a href="/privacy" aria-current=${currentPage(path, "/privacy")}>${t("footer.privacy")}</a>
         </small>
-        <form class="footer-lang" aria-label=${t("footer.language_label")}>${languageButtons(onLanguage)}</form>
         ${devLinksTemplate(meta)}
     </div>`;
 }

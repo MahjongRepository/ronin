@@ -68,8 +68,12 @@ The room, the tournament and the lobby's feed each name the message types their 
 `message-handlers.ts` requires a handler for each and logs a type it does not know. The unions are kept in step with
 `backend/lobby` by hand: a new message goes into the page's union first.
 
-The nav bar fits one row on a phone in every language; a new nav item folds like the existing ones
-(`app/chrome-ui.ts`, `styles/lobby/_nav.scss`).
+The nav bar fits one row at every width in every language; a new nav item folds like the existing ones
+(`app/chrome-ui.ts`, `styles/lobby/_nav.scss`). Russian is the longest and tightest just above each fold: 577px for a
+visitor, 769px signed in.
+
+A footer link without a page yet (`placeholderLink`) cancels its click: a bare `#` fires `popstate`, which remounts the
+view, and in a room that gives up the seat.
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join

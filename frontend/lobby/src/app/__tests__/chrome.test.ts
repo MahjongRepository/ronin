@@ -58,7 +58,7 @@ function postedTokenAfterRotation(nav: HTMLElement, rotatedToken: string): strin
 }
 
 function clickLanguage(locale: string): void {
-    document.querySelector<HTMLButtonElement>(`footer button[lang="${locale}"]`)?.click();
+    document.querySelector<HTMLButtonElement>(`nav button[lang="${locale}"]`)?.click();
 }
 
 afterEach(() => {
@@ -110,6 +110,32 @@ describe("startChrome", () => {
         expect(document.activeElement).toBe(nav.querySelector(".lobby-brand"));
     });
 
+    it("closes the language menu and returns focus to it when the current language is chosen", () => {
+        const { chrome, nav } = chromeOnPage();
+        chrome.render();
+        const toggle = nav.querySelector<HTMLButtonElement>(".lobby-language-toggle");
+        toggle?.click();
+        nav.querySelector<HTMLButtonElement>('button[lang="en"]')?.focus();
+        expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+
+        clickLanguage("en");
+
+        expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(toggle);
+    });
+
+    it("keeps the page's address on a click on a footer link without a page yet, since a new one remounts the room", () => {
+        chromeOnPage().chrome.render();
+        const placeholders = [...document.querySelectorAll('footer a[href="#"]')];
+
+        const followed = placeholders.filter((link) =>
+            link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })),
+        );
+
+        expect(placeholders).not.toHaveLength(0);
+        expect(followed).toEqual([]);
+    });
+
     it("switches language by cookie and page lang, re-rendering the view without a remount, once", () => {
         const { counts, router } = countingRouter();
         chromeOnPage(() => router.rerender()).chrome.render();
@@ -123,7 +149,7 @@ describe("startChrome", () => {
         expect(counts).toEqual({ mounts: 1, rerenders: 1 });
         expect(document.documentElement.dataset.winds).toBe("kanji");
         expect(
-            document.querySelector('footer button[aria-current="true"]')?.getAttribute("lang"),
+            document.querySelector('nav button[aria-current="true"]')?.getAttribute("lang"),
         ).toBe("ja");
         expect(document.querySelector("nav")?.getAttribute("aria-label")).toBe("メイン");
     });

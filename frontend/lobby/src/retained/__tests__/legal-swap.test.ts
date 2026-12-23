@@ -49,7 +49,7 @@ describe("legal swap", () => {
         vi.stubGlobal("fetch", fetchPage);
 
         startRetainedPage();
-        document.querySelector<HTMLButtonElement>('footer button[lang="ja"]')?.click();
+        document.querySelector<HTMLButtonElement>('nav button[lang="ja"]')?.click();
 
         await vi.waitFor(() => {
             expect(document.querySelector("main h1")?.textContent).toBe("利用規約");
