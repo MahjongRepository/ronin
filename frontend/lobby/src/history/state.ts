@@ -20,7 +20,7 @@ export interface HistoryTournament {
 }
 
 export interface HistoryGame {
-    readonly aiReviewUrl: string | null;
+    readonly aiReviewUrl: string;
     readonly durationSeconds: number | null;
     readonly gameId: string;
     readonly gameType: string;
@@ -251,7 +251,7 @@ function parseGame(value: unknown): HistoryGame | null {
         !isNumberOrNull(numRoundsPlayed) ||
         !isNumberOrNull(durationSeconds) ||
         typeof viewerReplayUrl !== "string" ||
-        !isStringOrNull(aiReviewUrl) ||
+        typeof aiReviewUrl !== "string" ||
         players.includes(null)
     ) {
         return null;

@@ -11,16 +11,15 @@ import (
 )
 
 const (
-	winResultName       = "和了"
-	nagashiManganName   = "流し満貫"
-	allTenpaiName       = "全員聴牌"
-	allNotenName        = "全員不聴"
-	exhaustiveDrawName  = "流局"
-	yakumanSuffix       = "(役満)"
-	pointsSuffix        = "点"
-	dealerTsumoSuffix   = "点∀"
-	nonDealerShareCount = 4
-	dealerShareCount    = 3
+	winResultName      = "和了"
+	nagashiManganName  = "流し満貫"
+	allTenpaiName      = "全員聴牌"
+	allNotenName       = "全員不聴"
+	northDoraName      = "抜きドラ"
+	exhaustiveDrawName = "流局"
+	yakumanSuffix      = "(役満)"
+	pointsSuffix       = "点"
+	dealerTsumoSuffix  = "点∀"
 )
 
 type payment int
@@ -92,7 +91,7 @@ func (c *jsonConverter) winEntries(win wire.Map, from int) []any {
 		han:    c.r.int(hand, wire.KeyHan),
 		points: c.r.int(hand, wire.KeyPoints),
 	}
-	points, ok := pointString(value, paid)
+	points, ok := pointString(value, paid, c.table)
 	if !ok {
 		c.r.fail(fmt.Errorf("no Tenhou limit for hand limit %q", value.limit))
 	}
@@ -114,6 +113,11 @@ func (c *jsonConverter) yakuStrings(hand wire.Map) []any {
 	var yaku []any
 	for _, entry := range c.r.objects(hand, wire.KeyYaku) {
 		id := c.r.int(entry, wire.KeyYakuID)
+		if id == wire.YakuIDNorthDora {
+			yaku = append(yaku, hanString(northDoraName, c.r.int(entry, wire.KeyHan)))
+			continue
+		}
+
 		tenhouID, yakuman, ok := tenhouYakuID(id)
 		name, named := YakuName(tenhouID)
 		if !ok || !named {
@@ -124,14 +128,18 @@ func (c *jsonConverter) yakuStrings(hand wire.Map) []any {
 		if yakuman {
 			yaku = append(yaku, name+yakumanSuffix)
 		} else {
-			yaku = append(yaku, name+"("+strconv.Itoa(c.r.int(entry, wire.KeyHan))+"飜)")
+			yaku = append(yaku, hanString(name, c.r.int(entry, wire.KeyHan)))
 		}
 	}
 
 	return yaku
 }
 
-func pointString(hand handValue, paid payment) (string, bool) {
+func hanString(name string, han int) string {
+	return name + "(" + strconv.Itoa(han) + "飜)"
+}
+
+func pointString(hand handValue, paid payment, table tile.Table) (string, bool) {
 	prefix, ok := limitPrefix(hand)
 	if !ok {
 		return "", false
@@ -141,10 +149,11 @@ func pointString(hand handValue, paid payment) (string, bool) {
 	case paidByRon:
 		return prefix + strconv.Itoa(hand.points*wire.ScoreDivisor) + pointsSuffix, true
 	case paidByDealerTsumo:
-		return prefix + strconv.Itoa(hand.points/dealerShareCount*wire.ScoreDivisor) + dealerTsumoSuffix, true
+		return prefix + strconv.Itoa(hand.points/table.OpponentCount()*wire.ScoreDivisor) + dealerTsumoSuffix, true
 	case paidByNonDealerTsumo:
-		nonDealerShare := (hand.points + nonDealerShareCount - 1) / nonDealerShareCount
-		dealerShare := hand.points - 2*nonDealerShare
+		seats := table.SeatCount()
+		nonDealerShare := (hand.points + seats - 1) / seats
+		dealerShare := hand.points - (table.OpponentCount()-1)*nonDealerShare
 		return prefix + strconv.Itoa(nonDealerShare*wire.ScoreDivisor) + "-" +
 			strconv.Itoa(dealerShare*wire.ScoreDivisor) + pointsSuffix, true
 	}
@@ -192,7 +201,7 @@ func (c *jsonConverter) exhaustiveDrawName(event wire.Map) string {
 	}
 
 	switch len(c.r.ints(event, wire.KeyTenpaiSeats)) {
-	case tile.MaxSeats:
+	case c.table.SeatCount():
 		return allTenpaiName
 	case 0:
 		return allNotenName

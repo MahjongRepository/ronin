@@ -100,7 +100,7 @@ func TestTenhouReplay_WhenTheReplayIsAFailedGame_ShouldAnswer422NotATruncatedLog
 	}
 }
 
-func TestTenhouReplay_WhenThreePlayersPlayedTheGame_ShouldAnswer422FromBothExports(t *testing.T) {
+func TestTenhouReplay_WhenThreePlayersPlayedTheGame_ShouldAnswerItsJSONLogAnd422ForTheXML(t *testing.T) {
 	h := newHarness(t)
 	content, err := os.ReadFile(sanmaReplayPath)
 	if err != nil {
@@ -109,10 +109,10 @@ func TestTenhouReplay_WhenThreePlayersPlayedTheGame_ShouldAnswer422FromBothExpor
 
 	h.storeReplay(sanmaGameID, content)
 
-	for _, export := range []string{"tenhou", "tenhou6"} {
+	for export, want := range map[string]int{"tenhou": http.StatusUnprocessableEntity, "tenhou6": http.StatusOK} {
 		got := h.internal(http.MethodGet, "/replays/"+sanmaGameID+"/"+export)
-		if got.status != http.StatusUnprocessableEntity {
-			t.Errorf("GET %s = %d %v, want 422", export, got.status, got.body)
+		if got.status != want {
+			t.Errorf("GET %s = %d %v, want %d", export, got.status, got.body, want)
 		}
 	}
 }

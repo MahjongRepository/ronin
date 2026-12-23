@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,9 +16,11 @@ import (
 
 const (
 	tenhou6Version        = 2.3
-	tenhou6RatingClass    = "PF4"
-	tenhou6RuleWithAka    = "般南喰赤"
+	ratingFourPlayer      = "PF4"
+	ratingThreePlayer     = "PF3"
 	tenhou6RuleWithoutAka = "般南喰"
+	redFivesSuffix        = "赤"
+	threePlayerPrefix     = "三"
 	neutralDan            = "新人"
 	neutralRate           = 1500
 	neutralSex            = "M"
@@ -25,6 +28,7 @@ const (
 	tsumogiriCode       = 60
 	openKanDiscardCode  = 0
 	riichiPrefix        = "r"
+	nukiPrefix          = "f"
 	redFiveCodeBase     = 50
 	suitCodeStep        = 10
 	redFiveOrderStep    = 100
@@ -110,7 +114,7 @@ func (c *jsonConverter) convert(event wire.Map) {
 	case wire.EventMeld:
 		c.called(event)
 	case wire.EventNuki:
-		c.r.fail(ErrThreePlayer)
+		c.setNorthAside(event)
 	case wire.EventDoraRevealed:
 		c.round.dora = append(c.round.dora, c.code(c.r.tileID(event, wire.KeyTileID)))
 	case wire.EventRoundEnd:
@@ -125,14 +129,13 @@ func (c *jsonConverter) convert(event wire.Map) {
 func (c *jsonConverter) gameStarted(event wire.Map) {
 	c.firstDealer = c.r.seat(event, wire.KeyDealer)
 	c.started = true
+	c.table = c.tableOf(event)
 	if c.r.int(event, wire.KeyGameType) != int(wire.GameHanchan) {
 		c.r.fail(errors.New("only a hanchan has a Tenhou game type"))
 	}
 
-	rule := tenhou6Rule{Disp: tenhou6RuleWithoutAka}
 	c.aka = tile.AkaDoraDisabled
 	if c.r.boolean(event, wire.KeyHasAkadora) {
-		rule = tenhou6Rule{Disp: tenhou6RuleWithAka, Aka53: 1, Aka52: 1, Aka51: 1}
 		c.aka = tile.AkaDoraEnabled
 	}
 
@@ -140,15 +143,47 @@ func (c *jsonConverter) gameStarted(event wire.Map) {
 		Ver:     tenhou6Version,
 		Ref:     c.r.str(event, wire.KeyGameID),
 		Log:     [][]any{},
-		RatingC: tenhou6RatingClass,
-		Rule:    rule,
-		Dan:     [tile.MaxSeats]string{neutralDan, neutralDan, neutralDan, neutralDan},
-		Rate:    [tile.MaxSeats]int{neutralRate, neutralRate, neutralRate, neutralRate},
-		Sx:      [tile.MaxSeats]string{neutralSex, neutralSex, neutralSex, neutralSex},
+		RatingC: ratingClass(c.table),
+		Rule:    ruleOf(c.table, c.aka),
 	}
 	for s, player := range c.bySeat(c.r.objects(event, wire.KeyPlayers)) {
 		c.log.PlayerName[s] = c.r.str(player, wire.KeyName)
+		c.log.Dan[s], c.log.Rate[s], c.log.Sx[s] = neutralDan, neutralRate, neutralSex
 	}
+}
+
+func (c *jsonConverter) tableOf(event wire.Map) tile.Table {
+	if _, moded := event.Get(wire.KeyGameMode); !moded {
+		return tile.FourPlayer
+	}
+
+	if mode := c.r.int(event, wire.KeyGameMode); mode != int(wire.GameModeSanma) {
+		c.r.fail(fmt.Errorf("game mode %d has no Tenhou table", mode))
+	}
+
+	return tile.ThreePlayer
+}
+
+func ratingClass(table tile.Table) string {
+	if table == tile.ThreePlayer {
+		return ratingThreePlayer
+	}
+
+	return ratingFourPlayer
+}
+
+func ruleOf(table tile.Table, aka tile.AkaDora) tenhou6Rule {
+	rule := tenhou6Rule{Disp: tenhou6RuleWithoutAka}
+	if aka == tile.AkaDoraEnabled {
+		rule = tenhou6Rule{Disp: tenhou6RuleWithoutAka + redFivesSuffix, Aka53: 1, Aka52: 1, Aka51: 1}
+	}
+
+	if table == tile.ThreePlayer {
+		rule.Disp = threePlayerPrefix + rule.Disp
+		rule.Aka51 = 0
+	}
+
+	return rule
 }
 
 func (c *jsonConverter) roundStarted(event wire.Map) {
@@ -162,11 +197,13 @@ func (c *jsonConverter) roundStarted(event wire.Map) {
 		dora: c.codes(c.r.ints(event, wire.KeyDoraIndicators)),
 		ura:  []int{},
 	}
+	for s := range tile.MaxSeats {
+		c.round.haipai[s], c.round.draws[s], c.round.discards[s] = []int{}, []any{}, []any{}
+	}
+
 	for s, player := range c.bySeat(c.r.objects(event, wire.KeyPlayers)) {
 		c.round.startScores[s] = c.r.int(player, wire.KeyScore) * wire.ScoreDivisor
 		c.round.haipai[s] = slices.SortedFunc(slices.Values(c.codes(c.r.ints(player, wire.KeyTiles))), compareCodes)
-		c.round.draws[s] = []any{}
-		c.round.discards[s] = []any{}
 	}
 }
 
@@ -209,7 +246,7 @@ func (c *jsonConverter) called(event wire.Map) {
 		return
 	}
 
-	call, err := callString(meld, c.aka)
+	call, err := callString(c.reseated(meld), c.aka)
 	if err != nil {
 		c.r.fail(err)
 		return
@@ -225,6 +262,26 @@ func (c *jsonConverter) called(event wire.Map) {
 	case play.MeldAddedKan, play.MeldClosedKan:
 		c.round.discards[s] = append(c.round.discards[s], call)
 	}
+}
+
+func (c *jsonConverter) reseated(m wire.Meld) wire.Meld {
+	m.Caller, _ = tile.NewSeat(c.seat(m.Caller))
+	if m.From.OK {
+		m.From.Value, _ = tile.NewSeat(c.seat(m.From.Value))
+	}
+
+	return m
+}
+
+func (c *jsonConverter) setNorthAside(event wire.Map) {
+	s := c.readSeat(event, wire.KeySeat)
+	north, ok := tile.NewTileID(c.r.int(event, wire.KeyTileID))
+	if !ok || north.Kind() != tile.KindNorth || c.table != tile.ThreePlayer {
+		c.r.fail(errNoNuki)
+		return
+	}
+
+	c.round.discards[s] = append(c.round.discards[s], nukiPrefix+strconv.Itoa(tileCode(north, c.aka)))
 }
 
 func (c *jsonConverter) closeKyoku(result []any) {

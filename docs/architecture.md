@@ -232,7 +232,8 @@ flowchart LR
 
 Setting a North aside has files of its own, named `nuki` or `norths`, in the engine and in the client.
 
-Tournaments and the home page's bot games play four players only. Sanma games have no Tenhou export and no AI review.
+Tournaments and the home page's bot games play four players only. Sanma games have the
+tenhou.net/6 JSON log, so an AI review too, but no tenhou.net XML log.
 
 A new option is a new `rules.Ruleset` field, with a descriptor field where a page shows it; a new mode is a new ruleset
 and a new entry at each place above. Code never asks whether a game is sanma: it asks the ruleset, the table, the lobby's
@@ -482,8 +483,8 @@ honours this contract can replace it.
   `GET /api/replays/{game_id}/tenhou.json` as a tenhou.net/6 JSON log, the input AI review tools read.
   The lobby cannot import the engine's converters, so it asks the game server, which converts the stored
   replay and answers only the internal API secret; both routes map its answer alike: 404 when no replay
-  is stored, 422 for a game with no Tenhou log (a failed one, which has no game end, or a three-player one), 502 when the conversion or
-  the call failed. The replay page's address is `/play/history/{game_id}?seat=&round=&step=`, zero-based,
+  is stored, 422 for a game with no such log (a failed one, which has no game end, or the XML of a
+  three-player one), 502 when the conversion or the call failed. The replay page's address is `/play/history/{game_id}?seat=&round=&step=`, zero-based,
   with the recorded first dealer's seat at the bottom by default; its fallbacks and how the page keeps the
   address are in `frontend/game_v2/src/entities/replay/AGENTS.md` (Address). The lobby redirects a link
   without `seat` to the reader's own seat when a logged-in player of that game opens it, and the lobby

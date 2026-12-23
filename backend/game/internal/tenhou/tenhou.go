@@ -25,10 +25,14 @@ const (
 
 var (
 	ErrNoGameEnd   = errors.New("replay has no game end")
-	ErrThreePlayer = errors.New("a three-player game has no Tenhou export")
+	ErrThreePlayer = errors.New("a three-player game has no mjlog export")
 )
 
-var errBeforeGameStart = errors.New("a record comes before the game start")
+var (
+	errBeforeGameStart = errors.New("a record comes before the game start")
+	errNoSuchSeat      = errors.New("a seat is not at the table")
+	errNoNuki          = errors.New("only a North at a three-player table is set aside")
+)
 
 // RecordError reports the replay record a log cannot be written from, counted from 1 with the
 // version record, as wire.ReplayError counts them.
@@ -51,6 +55,10 @@ func Convert(content []byte) (string, error) {
 		return "", err
 	}
 
+	if startsUnderAMode(events) {
+		return "", ErrThreePlayer
+	}
+
 	return convertEvents(events)
 }
 
@@ -61,10 +69,6 @@ func finishedGameEvents(content []byte) ([]wire.Map, error) {
 	}
 
 	events := records[1:]
-	if startsUnderAMode(events) {
-		return nil, ErrThreePlayer
-	}
-
 	if !slices.ContainsFunc(events, isGameEnd) {
 		return nil, ErrNoGameEnd
 	}
@@ -73,10 +77,6 @@ func finishedGameEvents(content []byte) ([]wire.Map, error) {
 }
 
 func startsUnderAMode(events []wire.Map) bool {
-	if len(events) == 0 {
-		return false
-	}
-
 	_, moded := events[0].Get(wire.KeyGameMode)
 	return moded
 }
@@ -110,6 +110,7 @@ func walkEvents(events []wire.Map, r *reader, convert func(wire.Map)) error {
 
 type seatedReader struct {
 	r           reader
+	table       tile.Table
 	firstDealer tile.Seat
 }
 
@@ -126,7 +127,12 @@ type converter struct {
 }
 
 func (c *seatedReader) seat(s tile.Seat) int {
-	return tile.FourPlayer.Distance(s, c.firstDealer)
+	if max(s.Index(), c.firstDealer.Index()) >= c.table.SeatCount() {
+		c.r.fail(errNoSuchSeat)
+		return 0
+	}
+
+	return c.table.Distance(s, c.firstDealer)
 }
 
 func (c *seatedReader) readSeat(m wire.Map, k wire.Key) int {
@@ -202,7 +208,7 @@ func (c *converter) gameStarted(event wire.Map) {
 	c.add(`<TAIKYOKU oya="` + strconv.Itoa(c.seat(c.firstDealer)) + `"/>`)
 }
 
-func (c *seatedReader) bySeat(entries []wire.Map) [tile.MaxSeats]wire.Map {
+func (c *seatedReader) bySeat(entries []wire.Map) []wire.Map {
 	var seated [tile.MaxSeats]wire.Map
 	for _, entry := range entries {
 		s := c.readSeat(entry, wire.KeySeat)
@@ -213,11 +219,11 @@ func (c *seatedReader) bySeat(entries []wire.Map) [tile.MaxSeats]wire.Map {
 		seated[s] = entry
 	}
 
-	if len(entries) != tile.MaxSeats {
+	if len(entries) != c.table.SeatCount() {
 		c.r.fail(errors.New("not every seat is listed"))
 	}
 
-	return seated
+	return seated[:c.table.SeatCount()]
 }
 
 func (c *converter) roundStarted(event wire.Map) {

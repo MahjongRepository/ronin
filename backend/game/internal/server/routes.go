@@ -257,7 +257,7 @@ func (s *Server) serveTenhouExport(w http.ResponseWriter, r *http.Request, conte
 	}
 
 	if errors.Is(err, tenhou.ErrThreePlayer) {
-		s.writeError(w, http.StatusUnprocessableEntity, "A three-player game has no Tenhou export")
+		s.writeError(w, http.StatusUnprocessableEntity, "A three-player game has no Tenhou XML export")
 		return
 	}
 

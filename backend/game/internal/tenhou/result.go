@@ -16,9 +16,9 @@ const nagashiManganType = "nm"
 
 func (c *seatedReader) seatScores(m wire.Map, k wire.Key) [tile.MaxSeats]int {
 	var moved [tile.MaxSeats]int
-	for i, score := range c.r.scoreMap(m, k) {
-		s, _ := tile.NewSeat(i)
-		moved[c.seat(s)] = score
+	scores := c.r.scoreMap(m, k, c.table.SeatCount())
+	for s := range c.table.Seats() {
+		moved[c.seat(s)] = scores[s.Index()]
 	}
 
 	return moved

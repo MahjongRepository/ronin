@@ -143,15 +143,10 @@ function actionsTemplate(
     number: number,
     actions: HistoryActions,
 ): TemplateResult {
-    const { aiReviewUrl } = game;
     return html`<div class="games-card-actions">
-        ${
-            aiReviewUrl === null
-                ? nothing
-                : aiReviewButton(() => {
-                      actions.copyLog(aiReviewUrl, game.gameId);
-                  })
-        }
+        ${aiReviewButton(() => {
+            actions.copyLog(game.aiReviewUrl, game.gameId);
+        })}
         <a
             class="games-card-link"
             href=${game.viewerReplayUrl}

@@ -223,9 +223,10 @@ func TestConvertJSON_WhenARecordedDealerTsumoIsADoubleYakuman_ShouldWriteTheHand
 
 func TestPointString_WhenGivenEachPayment_ShouldWriteTenhouPaymentWithItsLimitOrFuAndHan(t *testing.T) {
 	tests := []struct {
-		hand handValue
-		paid payment
-		want string
+		hand  handValue
+		paid  payment
+		table tile.Table
+		want  string
 	}{
 		{hand: handValue{limit: "none", fu: 30, han: 2, points: 20}, paid: paidByRon, want: "30符2飜2000点"},
 		{hand: handValue{limit: "none", fu: 30, han: 4, points: 77}, paid: paidByRon, want: "30符4飜7700点"},
@@ -235,15 +236,18 @@ func TestPointString_WhenGivenEachPayment_ShouldWriteTenhouPaymentWithItsLimitOr
 		{hand: handValue{limit: "none", fu: 30, han: 1, points: 11}, paid: paidByNonDealerTsumo, want: "30符1飜300-500点"},
 		{hand: handValue{limit: "mangan", points: 80}, paid: paidByNonDealerTsumo, want: "満貫2000-4000点"},
 		{hand: handValue{limit: "kazoe_yakuman", points: 320}, paid: paidByNonDealerTsumo, want: "役満8000-16000点"},
+		{hand: handValue{limit: "none", fu: 40, han: 3, points: 39}, paid: paidByNonDealerTsumo, table: tile.ThreePlayer, want: "40符3飜1300-2600点"},
+		{hand: handValue{limit: "none", fu: 30, han: 1, points: 8}, paid: paidByNonDealerTsumo, table: tile.ThreePlayer, want: "30符1飜300-500点"},
+		{hand: handValue{limit: "mangan", points: 80}, paid: paidByDealerTsumo, table: tile.ThreePlayer, want: "満貫4000点∀"},
 	}
 
 	for _, tc := range tests {
-		if got, ok := pointString(tc.hand, tc.paid); !ok || got != tc.want {
+		if got, ok := pointString(tc.hand, tc.paid, tc.table); !ok || got != tc.want {
 			t.Errorf("pointString(%+v, %d) = %q, %t; want %q", tc.hand, tc.paid, got, ok, tc.want)
 		}
 	}
 
-	if _, ok := pointString(handValue{limit: "double_mangan", points: 80}, paidByRon); ok {
+	if _, ok := pointString(handValue{limit: "double_mangan", points: 80}, paidByRon, tile.FourPlayer); ok {
 		t.Error("pointString wrote a hand limit Tenhou has no name for")
 	}
 }

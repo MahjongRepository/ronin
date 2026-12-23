@@ -80,6 +80,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 			{Name: "Tsumogiri 1", Score: new(18000), FinalScore: new(-420)},
 		},
 		ReplayURL: "/play/history/game-sanma", ViewerReplayURL: "/play/history/game-sanma?seat=0",
+		AIReviewURL: "/api/replays/game-sanma/tenhou.json",
 	}
 	if diff := cmp.Diff(wantEntry, sanmaEntry); diff != "" {
 		t.Errorf("sanma history entry (-want +got):\n%s", diff)

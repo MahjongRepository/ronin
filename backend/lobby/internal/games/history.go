@@ -19,14 +19,13 @@ import (
 const historyPageSize = 24
 
 type gameTypeInfo struct {
-	name            string
-	wind            string
-	refusesAIReview bool
+	name string
+	wind string
 }
 
 var knownGameTypes = [...]gameTypeInfo{
 	{name: "hanchan", wind: "南"},
-	{name: "sanma_hanchan", wind: "南", refusesAIReview: true},
+	{name: "sanma_hanchan", wind: "南"},
 	{name: "tonpusen", wind: "東"},
 }
 
@@ -253,7 +252,7 @@ type historyEntry struct {
 	Players         []historyPlayer    `json:"players"`
 	ReplayURL       string             `json:"replay_url"`
 	ViewerReplayURL string             `json:"viewer_replay_url"`
-	AIReviewURL     *string            `json:"ai_review_url"`
+	AIReviewURL     string             `json:"ai_review_url"`
 	Tournament      *historyTournament `json:"tournament"`
 }
 
@@ -339,6 +338,7 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		GameType:     game.GameType,
 		Players:      make([]historyPlayer, 0, len(game.Standings)),
 		ReplayURL:    replayPageURL(game.GameID, nil),
+		AIReviewURL:  "/api/replays/" + game.GameID + "/tenhou.json",
 	}
 	if game.EndedAt != nil {
 		endedAt, endErr := parseStoredTime(*game.EndedAt)
@@ -349,13 +349,8 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		view.DurationSeconds = new(endedAt.Sub(startedAt).Seconds())
 	}
 
-	gameType, known := knownGameType(game.GameType)
-	if known {
+	if gameType, known := knownGameType(game.GameType); known {
 		view.Wind = &gameType.wind
-	}
-
-	if !gameType.refusesAIReview {
-		view.AIReviewURL = new("/api/replays/" + game.GameID + "/tenhou.json")
 	}
 
 	if entry.tournamentID.Valid && entry.tournamentName.Valid {

@@ -21,7 +21,7 @@ const VIEWER_GAME = {
 
 const SANMA_GAME = {
     ...VIEWER_GAME,
-    ai_review_url: null,
+    ai_review_url: "/api/replays/g3/tenhou.json",
     game_id: "g3",
     game_type: "sanma_hanchan",
 };
@@ -130,7 +130,7 @@ describe("mountHistoryView", () => {
         );
     });
 
-    it("shows a four-player and a sanma game together, only the four-player one with the AI review", async () => {
+    it("shows a four-player and a sanma game together, both with the AI review", async () => {
         answerHistory({
             games: [VIEWER_GAME, SANMA_GAME],
             next_before: null,
@@ -148,7 +148,7 @@ describe("mountHistoryView", () => {
             ]),
         ).toEqual([
             ["Hanchan", true],
-            ["Hanchan", false],
+            ["Hanchan", true],
         ]);
     });
 
