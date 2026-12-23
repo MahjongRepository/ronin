@@ -313,7 +313,7 @@ formats the lobby reads.
 * A `rules.Ruleset` field exists only for a setting the engine reads. Ronin, Tenhou and RRC each have
   a file in `internal/engine/internal/rules` with a four-player and a three-player constructor (`Ronin4P`, `Ronin3P`), and each
   of the two is a `play.Ruleset` of its own. Every constructor lists all its settings, which lint
-  holds (`exhaustruct_v5`), and derives none from another ruleset. Ronin is a copy of Tenhou until the two diverge. A new ruleset
+  holds (`exhaustruct_v5`), and derives none from another ruleset. A new ruleset
   gets both constructors, their cases in `rules.lookup`, their tables in `play.Ruleset.Table` and for each its
   own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
   `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players.

@@ -244,7 +244,7 @@ export const DRAW_RESULT_SOURCES = [
         },
     },
     {
-        fixture: "triple_ron",
+        fixture: "triple_ron_abort",
         key: "triple_ron",
         label: "Triple ron",
         names: ["Diana", "Alice", "Charlie", "Bob"],

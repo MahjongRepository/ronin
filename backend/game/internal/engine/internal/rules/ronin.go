@@ -28,7 +28,7 @@ func Ronin4P() Ruleset {
 		KanDoraImmediateForOpenKan:   false,
 
 		OpenTanyao:    true,
-		DoubleYakuman: false,
+		DoubleYakuman: true,
 		KazoeYakuman:  true,
 		KiriageMangan: false,
 		Renhou:        RenhouOff,
@@ -49,7 +49,7 @@ func Ronin4P() Ruleset {
 		AbortFourWinds:      true,
 		AbortFourRiichi:     true,
 		AbortFourKans:       true,
-		AbortTripleRon:      true,
+		AbortTripleRon:      false,
 	}
 }
 
@@ -78,7 +78,7 @@ func Ronin3P() Ruleset {
 		KanDoraImmediateForOpenKan:   false,
 
 		OpenTanyao:    true,
-		DoubleYakuman: false,
+		DoubleYakuman: true,
 		KazoeYakuman:  true,
 		KiriageMangan: false,
 		Renhou:        RenhouOff,

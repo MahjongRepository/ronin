@@ -212,17 +212,23 @@ describe("parseRoundEnd", () => {
             [WIRE_KEY.WINNING_TILE]: 48,
         };
 
+        const thirdWin = {
+            ...secondWin,
+            [WIRE_KEY.SCORE_CHANGES]: { "0": 0, "1": 0, "2": 20, "3": -20 },
+            [WIRE_KEY.WINNER_SEAT]: 2,
+        };
+
         function parseRon(wire: Record<string, unknown>): RonRoundEnd {
             const result = parseRoundEnd(wire);
             assert(result.resultType === ROUND_RESULT_TYPE.RON);
             return result;
         }
 
-        it("parses two winners of one discard, each with its own hand and payments", () => {
+        it("parses three winners of one discard, each with its own hand and payments", () => {
             const result = parseRon({
                 ...ronWire,
-                [WIRE_KEY.SCORE_CHANGES]: { "0": 40, "1": 30, "2": 0, "3": -70 },
-                [WIRE_KEY.WINNERS]: [firstWin, secondWin],
+                [WIRE_KEY.SCORE_CHANGES]: { "0": 40, "1": 30, "2": 20, "3": -90 },
+                [WIRE_KEY.WINNERS]: [firstWin, secondWin, thirdWin],
             });
 
             expect(
@@ -234,20 +240,18 @@ describe("parseRoundEnd", () => {
             ).toEqual([
                 [0, 3, { "0": 4000, "1": 0, "2": 0, "3": -4000 }],
                 [1, 2, { "0": 0, "1": 3000, "2": 0, "3": -3000 }],
+                [2, 2, { "0": 0, "1": 0, "2": 2000, "3": -2000 }],
             ]);
-            expect(result.scoreChanges).toEqual({ "0": 4000, "1": 3000, "2": 0, "3": -7000 });
+            expect(result.scoreChanges).toEqual({ "0": 4000, "1": 3000, "2": 2000, "3": -9000 });
         });
 
         it.each([
             ["no win", []],
-            [
-                "three wins, which abort the round instead",
-                [firstWin, secondWin, { ...secondWin, [WIRE_KEY.WINNER_SEAT]: 2 }],
-            ],
+            ["the discarder", [firstWin, { ...secondWin, [WIRE_KEY.WINNER_SEAT]: 3 }]],
             ["one winner twice", [firstWin, firstWin]],
         ])("refuses a ron of %s", (_name, winners) => {
             expect(() => parseRoundEnd({ ...ronWire, [WIRE_KEY.WINNERS]: winners })).toThrow(
-                "one or two distinct winners",
+                "distinct winners other than the discarder",
             );
         });
     });

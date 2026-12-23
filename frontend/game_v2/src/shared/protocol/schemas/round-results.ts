@@ -216,9 +216,6 @@ const tsumoSchema = z.pipe(
     })),
 );
 
-/** A ron holds one win, or two where two seats ron the one discard; a third makes the round an abortive draw. */
-const MAX_RON_WINS = 2;
-
 /**
  * A ron: who dealt the won tile (`WIRE_KEY.LOSER_SEAT`), a discard or the tile of a kan it robbed, and each win on it
  * (`WIRE_KEY.WINNERS`) in the server's order, the head bump's winner first.
@@ -240,9 +237,11 @@ const ronSchema = z.pipe(
             z.refine(
                 (raw) =>
                     raw[WIRE_KEY.WINNERS].length >= 1 &&
-                    raw[WIRE_KEY.WINNERS].length <= MAX_RON_WINS &&
-                    namesDistinctSeats(raw[WIRE_KEY.WINNERS].map((winner) => winner.winnerSeat)),
-                { message: "the ron does not name one or two distinct winners" },
+                    namesDistinctSeats([
+                        raw[WIRE_KEY.LOSER_SEAT],
+                        ...raw[WIRE_KEY.WINNERS].map((winner) => winner.winnerSeat),
+                    ]),
+                { message: "the ron does not name distinct winners other than the discarder" },
             ),
         ),
     z.transform((raw) => ({

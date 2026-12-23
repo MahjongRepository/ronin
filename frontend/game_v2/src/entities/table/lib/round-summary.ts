@@ -28,6 +28,13 @@ const DOUBLE_RON_KEYS: Readonly<Record<LoserRole, MessageKey>> = {
     nuki_robbed: "replay.outcome.double_ron_nuki",
 };
 
+const TRIPLE_RON_KEYS: Readonly<Record<LoserRole, MessageKey>> = {
+    dealt_in: "replay.outcome.triple_ron",
+    kan_robbed: "replay.outcome.triple_ron_robbed",
+    none: "replay.outcome.triple_ron_no_loser",
+    nuki_robbed: "replay.outcome.triple_ron_nuki",
+};
+
 function nameOf(players: readonly PlayerState[]): NameOf {
     return (seat) =>
         players.find((player) => player.seat === seat)?.name ??
@@ -100,11 +107,12 @@ function loserParams(result: RoundEndResult, name: NameOf): Readonly<Record<stri
     return result.loserSeat === null ? {} : { loser: name(result.loserSeat) };
 }
 
-function doubleRonSummary(result: RoundEndResult, name: NameOf): string {
+function multipleRonSummary(result: RoundEndResult, name: NameOf): string {
     const wins = result.winners.map((winner) =>
         t("replay.outcome.win", { name: name(winner.seat), points: winnerPoints(winner, name) }),
     );
-    return t(DOUBLE_RON_KEYS[loserRole(result)], {
+    const keys = result.winners.length > 2 ? TRIPLE_RON_KEYS : DOUBLE_RON_KEYS;
+    return t(keys[loserRole(result)], {
         ...loserParams(result, name),
         wins: wins.join(t("replay.outcome.win_separator")),
     });
@@ -112,7 +120,7 @@ function doubleRonSummary(result: RoundEndResult, name: NameOf): string {
 
 function winSummary(result: RoundEndResult, name: NameOf): string {
     if (result.winners.length > 1) {
-        return doubleRonSummary(result, name);
+        return multipleRonSummary(result, name);
     }
     const [first] = result.winners;
     if (first === undefined) {

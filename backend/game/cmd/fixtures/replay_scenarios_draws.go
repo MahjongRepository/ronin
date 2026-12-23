@@ -9,7 +9,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
-func tripleRon() (recording, error) {
+func playTripleRon(id string, ruleset play.Ruleset, roundEnd wire.Map) (recording, error) {
 	var s staging
 	discard := s.id(2, "3p")
 	wall := stagedWall{
@@ -22,11 +22,21 @@ func tripleRon() (recording, error) {
 		draws: []stagedDraw{s.draw(0, discard)},
 	}
 
-	want := endsAt(aborted(wire.AbortTripleRon, field(wire.KeyRonCallers, ints(1, 2, 3))))
-	return playStaged(&s, staged("triple-ron", wall), want, func(g *stagedGame) {
+	r := staged(id, wall)
+	r.ruleset = ruleset
+	return playStaged(&s, r, endsAt(roundEnd), func(g *stagedGame) {
 		g.discard(0, discard)
 		g.ron(1, 2, 3)
 	})
+}
+
+func tripleRonFixture() (recording, error) {
+	return playTripleRon("triple-ron", play.RulesetRonin4P, ronResult(0, win(1), win(2), win(3)))
+}
+
+func tripleRonAbort() (recording, error) {
+	return playTripleRon("triple-ron-abort", play.RulesetTenhou4P,
+		aborted(wire.AbortTripleRon, field(wire.KeyRonCallers, ints(1, 2, 3))))
 }
 
 func riichiToExhaustiveDraw(s *staging, r stagedReplay, want outcome, after func(g *stagedGame)) (recording, error) {

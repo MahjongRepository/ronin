@@ -105,7 +105,7 @@ When the caller declares another quad on the replacement tile instead of discard
 - Best reading: A hand that reads several ways scores the reading that pays the most; a tie goes to a real yakuman over a counted one, then to the double forms, then to the reading on the given winning tile, then to the higher han, fu and unrounded fu.
 - Final points: each player's difference from the target score, in thousands, plus uma, kept to a tenth of a point (for 42,300, 28,100, 18,600 and 11,000: +52.3, +8.1, −21.4, −39.0). First place adds the oka. Whether they are rounded is a ruleset setting (Final points rounding, below).
 - Tie-breaking: When players have equal final scores, the player closer counter-clockwise to the starting dealer ranks higher. The starting dealer is chosen by dice from the game seed, so it is not always seat 0. A ruleset may split ties instead (Tied places, below).
-- Double ron riichi sticks and honba bonus: split as the ruleset's Multiple ron sticks setting says (below). For chankan the kan caller takes the discarder's role.
+- Double and triple ron riichi sticks and honba bonus: split as the ruleset's Multiple ron sticks setting says (below). For chankan the kan caller takes the discarder's role.
 
 ### Liability (Pao)
 
@@ -116,13 +116,13 @@ When the caller declares another quad on the replacement tile instead of discard
 - Tsumo: Liable player pays the whole hand and the whole honba bonus; the other two pay nothing. Example: dealer Big Three Dragons + All Honors (96,000): liable player pays 96,000.
 - Ron off a player other than the liable one: Liable player pays half the hand and the whole honba bonus; the discarder pays the other half. A ruleset may have the discarder pay the honba bonus instead (Pao honba, below). Example: the same dealer hand by ron: liable player pays 48,000, discarder 48,000.
 - Ron off the liable player: They pay the full hand value and honba bonus, as an ordinary ron
-- Riichi sticks go to the winner as usual. In a double ron each winner is settled separately: liability applies only to the winner it is for, and the liable player pays that winner's honba bonus, if the winner is the one who receives it (unless they are the discarder).
+- Riichi sticks go to the winner as usual. In a double or triple ron each winner is settled separately: liability applies only to the winner it is for, and the liable player pays that winner's honba bonus, if the winner is the one who receives it (unless they are the discarder).
 
 ### Dealer Rotation
 
 - Dealer repeats (renchan): On dealer win, dealer tenpai at exhaustive draw, or abortive draw
 - Dealer rotates: On a win with no dealer among the winners, or when dealer is noten at exhaustive draw
-- Honba counter: Increments by 1 on dealer repeat, exhaustive draw, and abortive draw. Resets to 0 only when the dealer is not among the winners. If dealer wins (even as one of multiple winners in double ron), honba increments (renchan).
+- Honba counter: Increments by 1 on dealer repeat, exhaustive draw, and abortive draw. Resets to 0 only when the dealer is not among the winners. If dealer wins (even as one of multiple winners in a double or triple ron), honba increments (renchan).
 
 ### West Round (Sudden Death)
 
@@ -180,8 +180,8 @@ the end of this section. The settings a ruleset can change are the fields of
   - Suji restriction: For the discard immediately after chii, also forbid the tile that would complete a sequence with the two tiles contributed from hand: calling 1m with 23m forbids discarding 4m; calling 4m with 23m forbids 1m. Calling the middle tile (2m with 13m) adds no suji restriction.
   - Red and ordinary fives share a tile type for kuikae.
   - A chii is legal only if at least one legal discard remains after the meld is formed; a chii shape that would leave only kuikae-forbidden tiles is not offered and is rejected. A pon can never leave such a hand.
-- Multiple Ron (Double Ron): Allowed (2 players win simultaneously; a third ron is a triple ron, an abortive draw unless the ruleset turns that off, and then all three win). When Atamahane (head bump) is enabled, only the player closest counter-clockwise to the discarder wins, and only they receive riichi sticks.
-- Multiple ron sticks: every riichi stick on the table, including one the farther winner deposited this hand, and the honba bonus (+300 per counter) go only to the winner closest counter-clockwise to the discarder; the other winner receives the hand value alone. When disabled, every winner receives the honba bonus, each winner who declared riichi this hand takes their own stick back, and the closest winner takes the other sticks.
+- Multiple Ron (Double and Triple Ron): Allowed. Two or three players win on the same tile, and the discarder pays each of them. A ruleset may make the third ron an abortive draw instead (Triple Ron, below). When Atamahane (head bump) is enabled, only the player closest counter-clockwise to the discarder wins, and only they receive riichi sticks.
+- Multiple ron sticks: every riichi stick on the table, including one a farther winner deposited this hand, and the honba bonus (+300 per counter) go only to the winner closest counter-clockwise to the discarder; the other winners receive the hand value alone. When disabled, every winner receives the honba bonus, each winner who declared riichi this hand takes their own stick back, and the closest winner takes the other sticks.
 - Pao honba: the liable player pays the honba bonus on a ron off another player. When set to the discarder, the discarder pays it. For chankan the kan caller takes the discarder's role in both rules.
 
 ### Dora
@@ -200,14 +200,14 @@ the end of this section. The settings a ruleset can change are the fields of
 - Four Winds: All four players discard the same wind on first turn. Any call before the fourth discard, a closed kan included, prevents it. A riichi declared on the fourth wind discard is not established: the hand ends before the bet is taken, so no stick is deposited.
 - Four Riichi: Enabled. After fourth riichi succeeds (if no one wins on the discard). A ron on the declaration discard stands, and the fourth riichi stick is not deposited. When disabled, play continues with the fourth stick deposited.
 - Four Kans: Four kans declared by two or more players. The fourth kan completes as usual: its declarer draws the replacement tile and may win by rinshan kaihou, or discards. If that discard is ronned, the ron stands; otherwise the hand ends in an abortive draw once the discard passes (it cannot be called for a meld, and any deferred kan dora is revealed first). A fourth kan that is robbed (an added kan by chankan, or a closed kan by kokushi musou) stays declared but reveals no kan dora, and the ron stands. If the replacement discard also declares the fourth riichi, the abort is reported as Four Riichi; a riichi declared on it that is not the fourth deposits its stick before the abortive draw, so the stick stays on the table. One player holding all four kans plays on, and no fifth kan can be declared.
-- Triple Ron: Three opponents declare Ron on the same discard or rob the same kan (an added kan, or a closed kan robbed by kokushi musou); no score changes. A riichi declared on that discard is void, and no stick is deposited. Being able to ron is not enough: each eligible player is offered the call, and if one of them passes, the other two win by double ron (or head bump when double ron is disabled).
+- Triple Ron: Disabled; all three players win (Multiple Ron, above). When enabled, the hand is drawn if three opponents declare Ron on the same discard or rob the same kan (an added kan, or a closed kan robbed by kokushi musou); no score changes. A riichi declared on that discard is void, and no stick is deposited. Being able to ron is not enough: each eligible player is offered the call, and if one of them passes, the other two win by double ron (or head bump when double ron is disabled).
 
 ### Yakuman Options
 
-- Double Yakuman hands: Disabled. Kokushi Musou on a 13-sided wait, Suuankou Tanki (pair wait), Junsei Chuuren Poutou (9-sided wait) and Daisuushii (Big Four Winds) each score a single yakuman.
-- Multiple yakuman stacking: Allowed (e.g., Daisuushii + Tsuuiisou = double yakuman)
+- Double Yakuman hands: Enabled. Kokushi Musou on a 13-sided wait, Suuankou Tanki (pair wait), Junsei Chuuren Poutou (9-sided wait) and Daisuushii (Big Four Winds) each score a double yakuman. When disabled, each scores a single one.
+- Multiple yakuman stacking: Allowed (e.g., Daisuushii + Tsuuiisou = triple yakuman)
 - Kazoe Yakuman (13+ han): Enabled, a single yakuman only. When disabled, 13+ han without a yakuman yaku is sanbaiman. Dora (including red, kan, and ura dora) count toward the 13-han threshold.
-- Maximum yakuman: capped at sextuple (6x), but with double yakuman disabled at most 4x is reachable (e.g., Tsuuiisou + Daisuushii + Suuankou + Tenhou).
+- Maximum yakuman: sextuple (6x), the most a hand can reach (e.g., Tsuuiisou + Daisuushii + Suuankou Tanki + Tenhou). With double yakuman disabled the most is 4x, for the same hand.
 
 ### Scoring Options
 
@@ -219,8 +219,8 @@ the end of this section. The settings a ruleset can change are the fields of
 
 ### Tenhou
 
-The rules of tenhou.net's hanchan with red fives. Ronin's rules are a copy of them for now, so no setting differs, with four
-players or three.
+The rules of tenhou.net's hanchan with red fives. They differ from Ronin's in two settings: double
+yakuman is off, with four players or three, and with four players a triple ron is an abortive draw.
 
 ### RRC
 
@@ -239,11 +239,11 @@ variation. They differ from Ronin's values above in these settings, and in no ot
 | Multiple ron sticks | Every stick and the honba bonus to the closest winner | Each winner receives the honba bonus and their own riichi stick, the closest the other sticks |
 | Pao honba on a ron off another player | The liable player pays | The discarder pays |
 | Tied places | Ranked by seat | Split |
+| Double yakuman | On | Off |
 | Renhou | Off | Mangan |
 | Nagashi mangan | On | Off |
-| Abortive draws (kyuushu kyuuhai, four winds, four riichi, four kans, triple ron) | On | Off |
+| Abortive draws (kyuushu kyuuhai, four winds, four riichi, four kans) | On | Off |
 
-- With triple ron off, every ron on a discard wins, three included.
 - Tied places: RRC only says the leftover sticks are split equally, and its own scoring software rounds each share down to a whole point (1,000 among three: 333 each, 1 point lost); ronin keeps scores in hundreds and gives the remainder to the tied player closest to the starting dealer instead (400, 300, 300)
 
 ### Sanma
@@ -251,7 +251,8 @@ variation. They differ from Ronin's values above in these settings, and in no ot
 Three-player mahjong as the large online platforms play it, with Tenhou's value where they differ. The
 lobby offers it as a table of its own (`docs/architecture.md`, Game modes).
 
-Ronin's sanma starts from its four-player values above and changes these settings, and no other. Tenhou's is the same:
+Ronin's sanma starts from its four-player values above and changes these settings, and no other. Tenhou's sanma
+makes the same changes to Tenhou's, and has no triple ron draw:
 
 | Setting | Ronin, four players | Ronin, sanma |
 |---|---|---|
@@ -263,7 +264,7 @@ Ronin's sanma starts from its four-player values above and changes these setting
 | Minimum wall tiles for a riichi | 4 | 3 |
 | Chii | Allowed | Off |
 | Setting a North aside (nuki) | Off | Allowed |
-| Four winds, four riichi, triple ron | On | Off |
+| Four winds, four riichi | On | Off |
 
 The RRC regulations have no sanma. The engine's RRC sanma is the RRC's four-player rules with the honba, the minimum
 wall for a riichi, chii and nuki of the table above. The start of 35,000, the uma of +15/0/−15 and the noten penalty of 3,000

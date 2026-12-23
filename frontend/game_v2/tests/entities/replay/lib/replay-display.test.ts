@@ -311,16 +311,19 @@ describe("replayDisplay callouts", () => {
         expect(displayAt(replay, { page: 0, stop: kan + 1 }).callouts).toBeNull();
     });
 
-    test("calls a triple ron's three rons by their seats, though the round ends drawn", () => {
-        const replay = replayOf(engineReplayBytes("triple_ron"));
-        const result = stopWhere(replay, "round_end");
+    test.each(["triple_ron", "triple_ron_abort"])(
+        "calls the three rons of %s by their seats",
+        (name) => {
+            const replay = replayOf(engineReplayBytes(name));
+            const result = stopWhere(replay, "round_end");
 
-        expect(displayAt(replay, { page: 0, stop: result }).callouts?.items).toEqual([
-            { kind: "ron", label: "Ron", position: "right" },
-            { kind: "ron", label: "Ron", position: "top" },
-            { kind: "ron", label: "Ron", position: "left" },
-        ]);
-    });
+            expect(displayAt(replay, { page: 0, stop: result }).callouts?.items).toEqual([
+                { kind: "ron", label: "Ron", position: "right" },
+                { kind: "ron", label: "Ron", position: "top" },
+                { kind: "ron", label: "Ron", position: "left" },
+            ]);
+        },
+    );
 
     test("keeps a double ron's two calls as its pages turn, and calls a robbed kan on its own stop first", () => {
         const doubleRon = replayOf(engineReplayBytes("double_ron"));

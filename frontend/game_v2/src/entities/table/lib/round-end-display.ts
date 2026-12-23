@@ -122,7 +122,7 @@ export interface ResultSticks {
 }
 
 export interface WinPageDisplay {
-    /** Tsumo, Ron or Double ron, with whom it was won from, for a screen reader: the seats' changes show it. */
+    /** Tsumo, Ron, Double ron or Triple ron, with whom it was won from, for a screen reader: the seats' changes show it. */
     readonly title: string;
     readonly winnerName: string;
     readonly winnerSeat: number;
@@ -369,6 +369,9 @@ function winTitle(result: RoundEndResult): string {
             return t("game.call.tsumo");
         }
         default: {
+            if (result.winners.length > 2) {
+                return t("game.result.triple_ron");
+            }
             return result.winners.length > 1 ? t("game.result.double_ron") : t("game.call.ron");
         }
     }

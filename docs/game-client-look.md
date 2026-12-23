@@ -514,8 +514,8 @@ usable beside it.
   large, with a note where a seat's payment is not the hand's (pao, a head bump). Beside it the seats where they sit at
   the table. There is no headline: the winner's card is tagged Ron or Tsumo and the dealer-in's Dealt in. Cards and
   columns keep one size whatever the hand, so nothing moves as pages turn or figures count.
-- **Several winners.** A double ron shows one page per winner, the totals cumulative. A triple ron is an abortive result
-  with no payouts unless the preset lets all three win, and then it shows three pages (`docs/game-rules.md`).
+- **Several winners.** A double or triple ron shows one page per winner, the totals cumulative. A ruleset may make a
+  triple ron an abortive result with no payouts instead (`docs/game-rules.md`).
 - **Draws.** An exhaustive draw shows who was tenpai with their hands and waits, noten seats unrevealed, and the
   payments; all-tenpai or all-noten is said, not left blank. An abortive draw says why. A nagashi mangan, recorded as
   an exhaustive draw, shows as a win's value.

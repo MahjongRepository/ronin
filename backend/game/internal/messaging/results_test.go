@@ -9,25 +9,15 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
-func endedRound(honba int, dora ...int) play.SeatRecord {
+func endedRound(honba int) play.SeatRecord {
 	return play.SeatRecord{
 		Header:           play.RoundHeader{Dealer: tile.FourPlayer.Kamicha(tile.Seat{}), Honba: honba},
-		DoraIndicators:   idsOf(dora),
 		RiichiStickValue: 1000,
 	}
 }
 
-func idsOf(ns []int) []tile.TileID {
-	got := make([]tile.TileID, 0, len(ns))
-	for _, n := range ns {
-		got = append(got, tile.AllTileIDs()[n])
-	}
-
-	return got
-}
-
-func roundEnd(result play.RoundResult, riichiSticks int, scoreList ...int) play.RoundEnded {
-	return play.RoundEnded{Result: result, Scores: [tile.MaxSeats]int(scoreList), RiichiSticks: riichiSticks}
+func roundEnd(result play.RoundResult, scoreList ...int) play.RoundEnded {
+	return play.RoundEnded{Result: result, Scores: [tile.MaxSeats]int(scoreList)}
 }
 
 func handResult(t *testing.T, win wire.Map) wire.Map {
@@ -58,7 +48,7 @@ func TestRoundEndPayload_WhenARonHasTwoWins_ShouldGiveTheCloserWinnerTheHonbaAnd
 	}
 	ron := play.Ron{Discarder: seat(t, 1), Wins: []play.WinResult{closer, farther}}
 
-	m := payload(t, roundEnd(ron, 0, 25000, 17500, 28300, 30200), endedRound(1))
+	m := payload(t, roundEnd(ron, 25000, 17500, 28300, 30200), endedRound(1))
 
 	if got, want := keys(m), []wire.Key{
 		wire.KeyEventType, wire.KeyResultType, wire.KeyRiichiSticks, wire.KeyDealer, wire.KeyDoraIndicators,
@@ -105,7 +95,7 @@ func TestRoundEndPayload_WhenARonOfAnotherSeatHasPao_ShouldNameAHalfShare(t *tes
 		Pao: play.Some(seat(t, 2)), ScoreChanges: [tile.MaxSeats]int{64000, -32000, -32000, 0},
 	}
 
-	m := payload(t, roundEnd(play.Ron{Discarder: seat(t, 1), Wins: []play.WinResult{win}}, 0, 89000, -7000, -7000, 25000), endedRound(0))
+	m := payload(t, roundEnd(play.Ron{Discarder: seat(t, 1), Wins: []play.WinResult{win}}, 89000, -7000, -7000, 25000), endedRound(0))
 
 	only := field(t, m, wire.KeyWinners).(wire.Array)[0].(wire.Map)
 	assertMap(t, "pao", wire.Map{{Key: wire.KeyPaoLiability, Value: field(t, only, wire.KeyPaoLiability)}}, wire.Map{
@@ -123,6 +113,33 @@ func TestRoundEndPayload_WhenARonOfAnotherSeatHasPao_ShouldNameAHalfShare(t *tes
 		{Key: wire.KeyHandLimit, Value: wire.Str("yakuman")},
 		{Key: wire.KeyYakumanCount, Value: wire.Int(2)},
 	})
+}
+
+func TestRoundEndPayload_WhenAHandHoldsADoubleForm_ShouldCountItTwiceOnlyIfTheHandWasPaidSo(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		count int
+		want  wire.Array
+	}{
+		{"double yakuman on", 3, wire.Array{yakuEntry(107, 13, 1), yakuEntry(111, 26, 2)}},
+		{"double yakuman off", 2, wire.Array{yakuEntry(107, 13, 1), yakuEntry(111, 13, 1)}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			paid := 32000 * c.count
+			win := play.WinResult{
+				Winner: seat(t, 0), Loser: play.Some(seat(t, 1)), WinTile: id(t, 3), Value: play.Yakuman{Count: c.count},
+				Limit: play.Some(play.LimitYakuman), Yaku: []play.YakuID{play.YakuTsuuiisou, play.YakuDaisuushii},
+				ScoreChanges: [tile.MaxSeats]int{paid, -paid, 0, 0},
+			}
+			ron := play.Ron{Discarder: seat(t, 1), Wins: []play.WinResult{win}}
+
+			m := payload(t, roundEnd(ron, 25000+paid, 25000-paid, 25000, 25000), endedRound(0))
+
+			only := field(t, m, wire.KeyWinners).(wire.Array)[0].(wire.Map)
+			assertMap(t, "yaku", wire.Map{{Key: wire.KeyYaku, Value: field(t, handResult(t, only), wire.KeyYaku)}},
+				wire.Map{{Key: wire.KeyYaku, Value: c.want}})
+		})
+	}
 }
 
 func TestRoundEndPayload_WhenARoundIsAborted_ShouldShowTheHandsThatCausedItSortedNotInDrawOrder(t *testing.T) {
@@ -165,7 +182,7 @@ func TestRoundEndPayload_WhenARoundIsAborted_ShouldShowTheHandsThatCausedItSorte
 	} {
 		reason := string(field(t, c.want, wire.KeyAbortiveReason).(wire.Str))
 		t.Run(reason, func(t *testing.T) {
-			m := payload(t, roundEnd(play.Abortive{Kind: c.kind}, 0, 25000, 25000, 25000, 25000), endedRound(0))
+			m := payload(t, roundEnd(play.Abortive{Kind: c.kind}, 25000, 25000, 25000, 25000), endedRound(0))
 			assertMap(t, reason, m[5:], c.want)
 		})
 	}

@@ -120,7 +120,9 @@ func TestConvert_WhenARoundAborts_ShouldRevealTheHandsTenhouShows(t *testing.T) 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			wall, actions := tc.game(t)
-			content := playedReplay(t, stagedSetup(t, wall, play.Option[play.StartPosition]{}), actions)
+			setup := stagedSetup(t, wall, play.Option[play.StartPosition]{})
+			setup.Ruleset = play.RulesetTenhou4P
+			content := playedReplay(t, setup, actions)
 			xml := converted(t, content)
 
 			if got := tags(xml, ryuukyokuTags); len(got) != 1 || !strings.HasPrefix(got[0], tc.draw+` owari="`) {

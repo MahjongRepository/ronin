@@ -47,7 +47,7 @@ func TestRun_WhenTheFixturesWereJustWritten_ShouldFindNoDrift(t *testing.T) {
 	}
 
 	code := run(t.Context(), append([]string{"-check"}, dirs...), &stdout, &stderr)
-	want := "26 seat transcript(s) up to date\n8 sanma seat transcript(s) up to date\n25 replay fixture(s) up to date\n" +
+	want := "26 seat transcript(s) up to date\n8 sanma seat transcript(s) up to date\n26 replay fixture(s) up to date\n" +
 		"5 sanma replay fixture(s) up to date\n"
 	if code != 0 || stdout.String() != want {
 		t.Errorf("check run exit = %d, stdout %q, stderr:\n%s", code, stdout.String(), stderr.String())

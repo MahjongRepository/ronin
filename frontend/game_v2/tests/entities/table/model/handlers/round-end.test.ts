@@ -122,7 +122,11 @@ describe("extractRoundEndResult", () => {
 
     test.each([
         ["kyuushu", { declarerSeat: 1, kind: "nine_terminals", ronSeats: [] }, [1]],
-        ["triple_ron", { declarerSeat: null, kind: "triple_ron", ronSeats: [1, 2, 3] }, [1, 2, 3]],
+        [
+            "triple_ron_abort",
+            { declarerSeat: null, kind: "triple_ron", ronSeats: [1, 2, 3] },
+            [1, 2, 3],
+        ],
         ["four_riichi", { declarerSeat: null, kind: "four_riichi", ronSeats: [] }, [0, 1, 2, 3]],
         ["four_winds_riichi", { declarerSeat: null, kind: "four_winds", ronSeats: [] }, []],
         ["four_kans", { declarerSeat: null, kind: "four_kans", ronSeats: [] }, []],

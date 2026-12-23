@@ -31,6 +31,7 @@ const REPLAY_STORIES = [
     "autoplay",
     "viewpoint_hidden",
     "double_ron",
+    "triple_ron",
     "four_kans",
     "result_hidden",
     "game_end",
@@ -178,6 +179,10 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
     },
     seating: { load: servesFixture(paoReplay), search: "" },
     start: { load: servesFixture(paoReplay), search: "?round=0&step=0" },
+    triple_ron: {
+        load: servesFixture(() => import("@/fixtures/replays/triple_ron.msgpack?inline")),
+        search: "?round=0&step=2",
+    },
     unreachable: { load: () => Promise.reject(new TypeError("Failed to fetch")), search: "" },
     unsupported: { load: serves(versionRecord("0.1")), search: "" },
     viewpoint_hidden: {

@@ -235,12 +235,11 @@ type stagedGame struct {
 	*scriptedGame
 }
 
-func openStagedGame(id string, staged stagedWall, seats seating, start play.Option[play.StartPosition],
-	dealers fillerDealers,
-) *stagedGame {
-	seed := stagedSeed()
-	setup, setupErr := stagedSetup(seed, []stagedWall{staged}, start, dealers)
-	roster, playerSeats := session.SeatPlayers(id, seats.players, seed, session.SeatingShuffled, play.RulesetRonin4P)
+func openStagedGame(r stagedReplay, dealers fillerDealers) *stagedGame {
+	seed, seats := stagedSeed(), r.seating
+	setup, setupErr := stagedSetup(seed, []stagedWall{r.wall}, r.start, dealers)
+	setup.Ruleset = r.ruleset
+	roster, playerSeats := session.SeatPlayers(r.id, seats.players, seed, session.SeatingShuffled, r.ruleset)
 	var absent []tile.Seat
 	for _, seat := range playerSeats {
 		if slices.Contains(seats.absent, seat.Index()) {
@@ -254,10 +253,10 @@ func openStagedGame(id string, staged stagedWall, seats seating, start play.Opti
 	}
 
 	if err := errors.Join(setupErr, absentErr); err != nil {
-		return unopenedGame(id, err)
+		return unopenedGame(r.id, err)
 	}
 
-	return &stagedGame{newScriptedGame(id, seed, roster, setup, absent, staged.draws)}
+	return &stagedGame{newScriptedGame(r.id, seed, roster, setup, absent, r.wall.draws)}
 }
 
 func openStagedSanmaGame(id string, rounds []stagedWall, start play.Option[play.StartPosition]) *stagedGame {

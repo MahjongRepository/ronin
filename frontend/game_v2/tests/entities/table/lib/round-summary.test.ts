@@ -20,6 +20,9 @@ describe("roundResultSummary", () => {
             "Tsumo by Charlie: 2,700",
         ]);
         expect(summaries("pao")).toEqual(["Tsumo by Alice: 32,000, pao Diana"]);
+        expect(summaries("triple_ron")).toEqual([
+            "Triple ron from Diana: Alice 5,200; Charlie 8,000; Bob 1,300",
+        ]);
         expect(summaries("full_game")[0]).toBe("Exhaustive draw: all noten");
         expect(summaries("kyuushu")).toEqual(["Kyuushu Kyuuhai: Alice"]);
     });

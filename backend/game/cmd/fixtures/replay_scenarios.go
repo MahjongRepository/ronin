@@ -20,7 +20,8 @@ func replayFixtures() []replayFixture {
 		{"chankan_added.msgpack", chankanAdded},
 		{"chankan_ai_replacement.msgpack", chankanAIReplacement},
 		{"chankan_closed_kokushi.msgpack", chankanClosedKokushi},
-		{"triple_ron.msgpack", tripleRon},
+		{"triple_ron.msgpack", tripleRonFixture},
+		{"triple_ron_abort.msgpack", tripleRonAbort},
 		{"pao.msgpack", paoFixture},
 		{"kazoe.msgpack", kazoeFixture},
 		{"exhaustive_tenpai.msgpack", exhaustiveTenpai},
@@ -40,6 +41,7 @@ func replayFixtures() []replayFixture {
 
 type stagedReplay struct {
 	id      string
+	ruleset play.Ruleset
 	wall    stagedWall
 	seating seating
 	start   play.Option[play.StartPosition]
@@ -56,7 +58,7 @@ func playStaged(s *staging, r stagedReplay, want outcome, script func(g *stagedG
 
 	dealers := fillerDealers{}
 	for range maxDealerPasses {
-		g := openStagedGame(r.id, r.wall, r.seating, r.start, dealers)
+		g := openStagedGame(r, dealers)
 		script(g)
 		played, err := g.replay(want)
 		if s.err != nil {

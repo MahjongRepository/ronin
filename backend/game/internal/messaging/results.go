@@ -219,13 +219,20 @@ func yakuList(win play.WinResult) wire.Array {
 	doraIDs := [...]int{wire.YakuIDDora, wire.YakuIDAkaDora, wire.YakuIDUraDora, wire.YakuIDNorthDora}
 	counts := [len(doraIDs)]int{win.Dora.Dora, win.Dora.AkaDora, win.Dora.UraDora, win.Dora.NorthDora}
 	list := make(wire.Array, 0, len(win.Yaku)+len(doraIDs))
+	doubles := paysDoubleYakuman(win)
 	for _, id := range win.Yaku {
-		list = append(list, yakuEntry(int(id), yakuHan(id, hand), yakuClassOf(id)))
+		count := yakumanCountOf(id, doubles)
+		han := yakumanHan * count
+		if count == 0 {
+			han = yakuHan(id, hand)
+		}
+
+		list = append(list, yakuEntry(int(id), han, count))
 	}
 
 	for i, id := range doraIDs {
 		if counts[i] > 0 {
-			list = append(list, yakuEntry(id, counts[i], plainYaku))
+			list = append(list, yakuEntry(id, counts[i], 0))
 		}
 	}
 
@@ -239,26 +246,24 @@ const (
 	openHand   handOpenness = true
 )
 
-type yakuClass bool
+func paysDoubleYakuman(win play.WinResult) bool {
+	value, ok := win.Value.(play.Yakuman)
+	countWithoutDoubles := len(win.Yaku)
+	return ok && value.Count > countWithoutDoubles
+}
 
-const (
-	plainYaku   yakuClass = false
-	yakumanYaku yakuClass = true
-)
-
-func yakuClassOf(id play.YakuID) yakuClass {
-	if id.IsYakuman() {
-		return yakumanYaku
+func yakumanCountOf(id play.YakuID, doubles bool) int {
+	switch {
+	case !id.IsYakuman():
+		return 0
+	case doubles && id.IsDoubleYakuman():
+		return 2
+	default:
+		return 1
 	}
-
-	return plainYaku
 }
 
 func yakuHan(id play.YakuID, hand handOpenness) int {
-	if id.IsYakuman() {
-		return yakumanHan
-	}
-
 	if han, ok := id.HanOpen(); hand == openHand && ok {
 		return han
 	}
@@ -266,16 +271,11 @@ func yakuHan(id play.YakuID, hand handOpenness) int {
 	return id.HanClosed()
 }
 
-func yakuEntry(id, han int, class yakuClass) wire.Map {
-	count := 0
-	if class == yakumanYaku {
-		count = 1
-	}
-
+func yakuEntry(id, han, yakumanCount int) wire.Map {
 	return wire.Map{
 		{Key: wire.KeyYakuID, Value: wire.Int(id)},
 		{Key: wire.KeyHan, Value: wire.Int(han)},
-		{Key: wire.KeyYakuYakumanCount, Value: wire.Int(count)},
+		{Key: wire.KeyYakuYakumanCount, Value: wire.Int(yakumanCount)},
 	}
 }
 
