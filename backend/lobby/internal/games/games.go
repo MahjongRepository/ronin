@@ -44,6 +44,7 @@ func (g *Games) Register(router *account.Router) {
 	router.ProtectedJSON("GET /api/lobby/history", g.history)
 	router.ProtectedJSON("GET /api/lobby/stats", g.ownStats)
 	router.ProtectedJSON("GET /api/lobby/stats/players", g.playersTable)
+	router.ProtectedJSON("GET /api/lobby/stats/yakuman", g.yakuman)
 	router.ProtectedJSON("GET /api/lobby/stats/players/{username}", g.playerStats)
 
 	router.Public("GET /api/replays/{game_id}", http.HandlerFunc(g.replay))

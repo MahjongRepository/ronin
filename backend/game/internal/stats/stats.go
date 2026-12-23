@@ -42,6 +42,7 @@ type folder struct {
 	started     bool
 	ended       bool
 	round       round
+	roundIndex  int
 	dealer      int
 	dealerRun   int
 	startScores [tile.MaxSeats]int
@@ -50,7 +51,7 @@ type folder struct {
 }
 
 func Fold(records []wire.Map) (Game, error) {
-	f := folder{dealer: noDealer}
+	f := folder{roundIndex: -1, dealer: noDealer}
 	for i, record := range records {
 		f.fold(record)
 		if f.err != nil {
@@ -116,6 +117,7 @@ func (f *folder) roundStarted(record wire.Map) {
 	dealer := f.seat(record, wire.KeyDealer)
 	players := f.bySeat(f.objects(record, wire.KeyPlayers), wire.KeyPlayers)
 	f.round = round{}
+	f.roundIndex++
 	for s := range f.game.Seats {
 		f.game.Seats[s].Rounds++
 	}
@@ -335,10 +337,12 @@ func (f *folder) won(s int, win wire.Map) int {
 	}
 
 	seat.WinLimits[limit]++
-	if limit != play.LimitYakuman.String() && limit != wire.HandLimitKazoeYakuman {
+	isYakuman := limit == play.LimitYakuman.String() || limit == wire.HandLimitKazoeYakuman
+	if !isYakuman {
 		seat.WinHan += f.int(hand, wire.KeyHan)
 	}
 
+	var yakumanYaku []int
 	for _, yaku := range f.objects(hand, wire.KeyYaku) {
 		id := f.int(yaku, wire.KeyYakuID)
 		if id == wire.YakuIDUraDora {
@@ -354,6 +358,15 @@ func (f *folder) won(s int, win wire.Map) int {
 		}
 
 		seat.Yaku[id]++
+		if play.YakuID(id).IsYakuman() {
+			yakumanYaku = append(yakumanYaku, id)
+		}
+	}
+
+	if isYakuman {
+		seat.Yakuman = append(seat.Yakuman, playerstats.YakumanWin{
+			GameID: f.game.GameID, Seat: s, Round: f.roundIndex, Yaku: yakumanYaku,
+		})
 	}
 
 	return points

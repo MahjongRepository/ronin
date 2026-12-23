@@ -58,8 +58,8 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 
 func (a *Accounts) Register(router *Router) {
 	for _, page := range [...]string{
-		"/{$}", "/games", "/stats", "/stats/players", "/stats/players/{username}", "/rooms/{room_id}", "/settings",
-		"/tournaments", "/tournaments/{tournament_id}",
+		"/{$}", "/games", "/stats", "/stats/players", "/stats/players/{username}", "/stats/yakuman",
+		"/rooms/{room_id}", "/settings", "/tournaments", "/tournaments/{tournament_id}",
 	} {
 		router.ProtectedHTML("GET "+page, a.shell)
 	}

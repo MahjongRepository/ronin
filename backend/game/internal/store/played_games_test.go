@@ -240,7 +240,11 @@ func recordSanmaGame(t *testing.T, db *store.DB) {
 			{Seat: 1, Place: 3, Score: 18000, FinalScore: -420},
 		},
 		SeatStats: []playerstats.Stats{
-			{Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{123: 2}},
+			{
+				Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{100: 1, 123: 2},
+				WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1},
+				Yakuman:   []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
+			},
 			{Places: [4]int{0, 0, 1, 0}, Rounds: 7},
 			{Places: [4]int{0, 1, 0, 0}, Rounds: 7},
 		},
@@ -399,6 +403,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 			CalledDealIns: 2, ScoreDelta: -12300, WinLimits: map[string]int{"none": 2, "mangan": 1}, WinHan: 9,
 			DealerRounds: 5, DealerWins: 4, RiichiChasing: 3, RiichiChased: 5, RiichiTurns: 7, WinsUradora: 6,
 			RiichiMultiWait: 1, RiichiFuriten: 7,
+			Yakuman: []playerstats.YakumanWin{{GameID: "game-mixed", Seat: 1, Round: 4, Yaku: []int{102, 107}}},
 		},
 		{Places: [4]int{0, 1, 0, 0}},
 		{Places: [4]int{0, 0, 1, 0}},
@@ -414,6 +419,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 			TenpaiAtDraw: 3, DealInPoints: 3900, RiichiDealIns: 1, CalledDealIns: 2, ScoreDelta: 4500,
 			WinLimits: map[string]int{"mangan": 2, "haneman": 1}, WinHan: 12, DealerRounds: 6, DealerWins: 2,
 			RiichiChasing: 5, RiichiChased: 4, RiichiTurns: 6, WinsUradora: 4, RiichiMultiWait: 2, RiichiFuriten: 5,
+			Yakuman: []playerstats.YakumanWin{{GameID: "game-mixed-next", Seat: 1, Round: 0}},
 		},
 		{},
 		{},
@@ -454,7 +460,8 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 			`"deal_in_points":11900,"riichi_deal_ins":2,"called_deal_ins":4,"score_delta":-7800,` +
 			`"win_limits":{"haneman":1,"mangan":3,"none":2},"win_han":21,"dealer_rounds":11,"dealer_wins":6,` +
 			`"riichi_chasing":8,"riichi_chased":9,"riichi_turns":13,"wins_uradora":10,"riichi_multi_wait":3,` +
-			`"riichi_furiten":12}`,
+			`"riichi_furiten":12,"yakuman":[{"game_id":"game-mixed","seat":1,"round":4,"yaku":[102,107]},` +
+			`{"game_id":"game-mixed-next","seat":1,"round":0}]}`,
 	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)

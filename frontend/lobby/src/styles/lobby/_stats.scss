@@ -384,6 +384,66 @@
     }
 }
 
+.stats-yakuman {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
+        align-items: baseline;
+        gap: 0.125rem 2rem;
+        margin: 0;
+        padding: 0.625rem 1rem;
+        border-bottom: 1px solid var(--ronin-border-subtle);
+        list-style: none;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        @media (width <= breakpoints.$phone) {
+            grid-template-columns: minmax(0, 1fr) auto;
+            column-gap: 1rem;
+        }
+    }
+}
+
+.stats-yakuman-name {
+    color: var(--ronin-text);
+    font-weight: 600;
+
+    @media (width <= breakpoints.$phone) {
+        grid-column: 1 / -1;
+    }
+}
+
+.stats-yakuman-player {
+    overflow-wrap: anywhere;
+}
+
+.stats-yakuman-time {
+    color: var(--pico-muted-color);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    @media (width <= breakpoints.$phone) {
+        grid-row: 3;
+    }
+}
+
+.stats-yakuman-replay {
+    white-space: nowrap;
+}
+
 .stats-pager {
     display: flex;
     align-items: center;

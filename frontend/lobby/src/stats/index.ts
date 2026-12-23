@@ -15,6 +15,7 @@ import { type StatsLandingState, renderStatsLanding } from "@/stats/ui";
 
 export { mountPlayerStatsView } from "@/stats/player";
 export { mountPlayersListView } from "@/stats/players-list";
+export { mountYakumanView } from "@/stats/yakuman";
 
 const OWN_STATS_API = "/api/lobby/stats";
 

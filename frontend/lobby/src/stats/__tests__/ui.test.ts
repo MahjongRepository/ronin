@@ -2,7 +2,12 @@ import { yakuName } from "@ronin/shared/yaku-names";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type MessageKey, t } from "@/i18n";
-import { mountPlayerStatsView, mountPlayersListView, mountStatsView } from "@/stats";
+import {
+    mountPlayerStatsView,
+    mountPlayersListView,
+    mountStatsView,
+    mountYakumanView,
+} from "@/stats";
 import { createPlayerStatsState, parseStats } from "@/stats/state";
 import { renderPlayerStats } from "@/stats/ui";
 
@@ -457,8 +462,7 @@ describe("mountPlayersListView", () => {
             "amy",
             Response.json({ categories: [], is_bot: false, username: "amy" }),
         );
-        const allPlayers = [...page.querySelectorAll(".stats-tabs a")].at(-1);
-        expect(allPlayers?.getAttribute("href")).toBe("/stats/players?sort=avgPlace&order=asc");
+        expect(sectionLinks(page)[1]).toBe("/stats/players?sort=avgPlace&order=asc");
     });
 });
 
@@ -468,9 +472,7 @@ describe("mountPlayersListView paging and leaving", () => {
 
         expect(playerNames(host)).toEqual(["p50"]);
         expect(window.location.search).toBe("?page=2");
-        expect([...host.querySelectorAll(".stats-tabs a")].at(-1)?.getAttribute("href")).toBe(
-            "/stats/players?page=2",
-        );
+        expect(sectionLinks(host)[1]).toBe("/stats/players?page=2");
     });
 
     it("asks for the players together with the session and draws nothing once left", async () => {
@@ -485,5 +487,58 @@ describe("mountPlayersListView paging and leaving", () => {
         await settled();
 
         expect(host.querySelector(".stats-players")).toBeNull();
+    });
+});
+
+function yakumanNames(host: Element): string[] {
+    return [...host.querySelectorAll(".stats-yakuman-name")].map((name) => name.textContent);
+}
+
+function yakumanReplays(host: Element): (string | null)[] {
+    return [...host.querySelectorAll(".stats-yakuman-replay")].map((link) =>
+        link.getAttribute("href"),
+    );
+}
+
+describe("mountYakumanView", () => {
+    it("lists the chosen mode's wins with their replays, a counted yakuman named so and bots only when asked for", async () => {
+        const win = {
+            game_type: "hanchan",
+            is_bot: false,
+            started_at: "2026-12-20T10:00:00Z",
+            username: "dev",
+            yaku: [102, 107],
+        };
+        stubApi({
+            "/api/lobby/stats/yakuman": Response.json({
+                wins: [
+                    { ...win, replay_url: "/play/history/a?seat=1&round=4" },
+                    {
+                        ...win,
+                        is_bot: true,
+                        replay_url: "/play/history/b?seat=0&round=2",
+                        yaku: [],
+                    },
+                    {
+                        ...win,
+                        game_type: "sanma_hanchan",
+                        replay_url: "/play/history/c?seat=2&round=0",
+                        yaku: [100],
+                    },
+                ],
+            }),
+        });
+        window.history.replaceState(null, "", "/stats/yakuman");
+        const host = newHost();
+        mountYakumanView(host, new URL(window.location.href));
+        await settled();
+
+        expect(yakumanNames(host)).toEqual([`${yakuName(102)} and ${yakuName(107)}`]);
+        expect(yakumanReplays(host)).toEqual(["/play/history/a?seat=1&round=4"]);
+        host.querySelector<HTMLButtonElement>(".games-switch")?.click();
+        expect(yakumanNames(host)[1]).toBe(t("stats.yakuman.kazoe"));
+        clickMode(host, "3 players");
+        expect(yakumanReplays(host)).toEqual(["/play/history/c?seat=2&round=0"]);
+        expect(window.location.search).toBe("?type=sanma_hanchan&bots=1");
     });
 });

@@ -30,12 +30,11 @@ import {
     shownMode,
     statsFigures,
     topTwoLeavesSeveralPlaces,
+    yakumanListHref,
 } from "@/stats/state";
 
-export interface PlayersListActions {
-    readonly selectMode: (mode: GameMode) => void;
+export interface PlayersListActions extends ListFilterActions {
     readonly sortPlayers: (column: PlayerColumn) => void;
-    readonly toggleBots: () => void;
     readonly turnPlayersPage: (page: number) => void;
 }
 
@@ -44,7 +43,7 @@ export interface StatsLandingState {
     loadFailed: boolean;
 }
 
-type StatsSection = "all" | "mine";
+type StatsSection = "all" | "mine" | "yakuman";
 
 interface ModeChoice {
     readonly select: (mode: GameMode) => void;
@@ -99,6 +98,7 @@ const SECTION_LINKS: readonly {
 }[] = [
     { href: ownStatsHref, label: "stats.tab.mine", section: "mine" },
     { href: playersListHref, label: "stats.tab.all", section: "all" },
+    { href: yakumanListHref, label: "stats.tab.yakuman", section: "yakuman" },
 ];
 
 const FIGURE_HINTS: Partial<Record<MessageKey, MessageKey>> = {
@@ -420,7 +420,7 @@ function emptyTemplate(title: MessageKey): TemplateResult {
     </div>`;
 }
 
-function sectionsNav(current: StatsSection | null, mode: GameMode | null): TemplateResult {
+export function sectionsNav(current: StatsSection | null, mode: GameMode | null): TemplateResult {
     return html`<nav class="lobby-tabs stats-tabs" aria-label=${t("nav.stats")}>
         ${SECTION_LINKS.map(
             ({ href, label, section }) =>
@@ -525,22 +525,29 @@ function pagerTemplate(
     </nav>`;
 }
 
-function botsSwitch(state: PlayersListState, toggleBots: () => void): TemplateResult {
+function botsSwitch(showBots: boolean, toggleBots: () => void): TemplateResult {
     return html`<button
         type="button"
         class="games-switch"
         role="switch"
-        aria-checked=${state.showBots ? "true" : "false"}
+        aria-checked=${showBots ? "true" : "false"}
         @click=${toggleBots}
     >
         <span class="games-switch-track" aria-hidden="true"></span>${t("stats.players.show_bots")}
     </button>`;
 }
 
-function playersTools(state: PlayersListState, actions: PlayersListActions): TemplateResult {
-    const choice = { select: actions.selectMode, shown: state.mode };
+export interface ListFilterActions {
+    readonly selectMode: (mode: GameMode) => void;
+    readonly toggleBots: () => void;
+}
+
+export function listTools(
+    { mode, showBots }: { readonly mode: GameMode; readonly showBots: boolean },
+    actions: ListFilterActions,
+): TemplateResult {
     return html`<div class="stats-tools">
-        ${modeSwitchTemplate(choice.shown, choice.select)} ${botsSwitch(state, actions.toggleBots)}
+        ${modeSwitchTemplate(mode, actions.selectMode)} ${botsSwitch(showBots, actions.toggleBots)}
     </div>`;
 }
 
@@ -548,13 +555,13 @@ function playersTemplate(state: PlayersListState, actions: PlayersListActions): 
     const { players } = state;
     if (players === null) {
         return html`<section class="lobby-section stats-category">
-            ${playersTools(state, actions)}
+            ${listTools(state, actions)}
             ${listLoadingTemplate("rows", PLAYERS_LOADING_ROWS)}
         </section>`;
     }
     const page = playersListPage(state, players);
     return html`<section class="lobby-section stats-category">
-        ${playersTools(state, actions)}
+        ${listTools(state, actions)}
         ${
             page.total === 0
                 ? html`<p class="lobby-muted">${t("stats.players.empty")}</p>`
@@ -565,7 +572,7 @@ function playersTemplate(state: PlayersListState, actions: PlayersListActions): 
     </section>`;
 }
 
-function renderStatsPage(host: HTMLElement, title: string, content: TemplateResult): void {
+export function renderStatsPage(host: HTMLElement, title: string, content: TemplateResult): void {
     document.title = t("page.title.with_page", { page: title });
     render(html`<div class="stats-page">${content}</div>`, host);
 }

@@ -208,7 +208,7 @@ function parsePlayer(value: unknown): HistoryPlayer | null {
     };
 }
 
-function parseStartedAt(value: unknown): Date | null {
+export function parseStartedAt(value: unknown): Date | null {
     if (typeof value !== "string") {
         return null;
     }

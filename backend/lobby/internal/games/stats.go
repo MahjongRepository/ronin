@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
@@ -163,4 +164,68 @@ func (g *Games) playersTable(w http.ResponseWriter, r *http.Request, _ *account.
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, playersTableAnswer{Players: rows})
+}
+
+type yakumanEntry struct {
+	Username  string `json:"username"`
+	IsBot     bool   `json:"is_bot"`
+	GameType  string `json:"game_type"`
+	StartedAt string `json:"started_at"`
+	Yaku      []int  `json:"yaku"`
+	ReplayURL string `json:"replay_url"`
+}
+
+type yakumanAnswer struct {
+	Wins []yakumanEntry `json:"wins"`
+}
+
+const selectYakumanSQL = "SELECT p.username, p.account_type = 'bot', s.game_type, g.started_at, win.value " +
+	"FROM player_stats s JOIN players p ON p.id = s.user_id " +
+	"JOIN json_each(s.data, '$.yakuman') win JOIN played_games g ON g.id = win.value ->> 'game_id' " +
+	"ORDER BY g.started_at DESC, g.id, win.value ->> 'round' DESC, p.username"
+
+func yakumanEntries(ctx context.Context, conn *sql.DB) (entries []yakumanEntry, err error) {
+	rows, err := conn.QueryContext(ctx, selectYakumanSQL)
+	if err != nil {
+		return nil, fmt.Errorf("read the yakuman wins: %w", err)
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+
+	entries = []yakumanEntry{}
+	for rows.Next() {
+		var entry yakumanEntry
+		var startedAt, data string
+		err = rows.Scan(&entry.Username, &entry.IsBot, &entry.GameType, &startedAt, &data)
+		if err != nil {
+			return nil, fmt.Errorf("read the yakuman wins: %w", err)
+		}
+
+		win := playerstats.YakumanWin{Yaku: []int{}}
+		err = json.Unmarshal([]byte(data), &win)
+		if err != nil {
+			return nil, fmt.Errorf("decode a yakuman win of %s: %w", entry.Username, err)
+		}
+
+		started, timeErr := parseStoredTime(startedAt)
+		if timeErr != nil {
+			return nil, fmt.Errorf("game %s start: %w", win.GameID, timeErr)
+		}
+
+		entry.StartedAt = started.UTC().Format(time.RFC3339Nano)
+		entry.Yaku = win.Yaku
+		entry.ReplayURL = replayRoundURL(win.GameID, win.Seat, win.Round)
+		entries = append(entries, entry)
+	}
+
+	return entries, rows.Err()
+}
+
+func (g *Games) yakuman(w http.ResponseWriter, r *http.Request, _ *account.Principal) {
+	entries, err := yakumanEntries(r.Context(), g.db)
+	if err != nil {
+		g.site.Fail(w, r, err)
+		return
+	}
+
+	web.NoStoreJSON(w, http.StatusOK, yakumanAnswer{Wins: entries})
 }

@@ -215,13 +215,17 @@ export function gameModeParam(params: URLSearchParams): GameMode | null {
     return gameModeOfType(params.get(MODE_PARAM));
 }
 
+export function showBotsParam(params: URLSearchParams): boolean {
+    return params.get("bots") === "1";
+}
+
 function playersListParams(params: URLSearchParams): PlayersListParams {
     const mode = gameModeParam(params) ?? FOUR_PLAYER;
     return {
         mode,
         playersPage: playersPageParam(params),
         playersSort: playersSortInMode(playersSortParam(params), mode),
-        showBots: params.get("bots") === "1",
+        showBots: showBotsParam(params),
     };
 }
 
@@ -292,6 +296,23 @@ export function playerStatsPath(
         `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
         modeParams(mode, bareAddressMode),
     );
+}
+
+export interface YakumanListParams {
+    readonly mode: GameMode;
+    readonly showBots: boolean;
+}
+
+export function yakumanListAddress({ mode, showBots }: YakumanListParams): string {
+    const params = modeParams(mode);
+    if (showBots) {
+        params.set("bots", "1");
+    }
+    return addressWithQuery("/stats/yakuman", params);
+}
+
+export function yakumanListHref(mode: GameMode | null): string {
+    return yakumanListAddress({ mode: mode ?? FOUR_PLAYER, showBots: false });
 }
 
 export function ownStatsHref(mode: GameMode | null): string {

@@ -95,13 +95,34 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		Places: [4]int{0, 1, 0, 0}, Rounds: 9, FinalScoreTenths: 81, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1},
 	}
 	sanmaStats := playerstats.Stats{
-		Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{123: 2},
+		Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{100: 1, 123: 2},
+		WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1},
+		Yakuman:   []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
 	}
 	wantCard := &statsCard{Username: "alice", Categories: []statsCategory{
 		{GameType: "hanchan", Stats: stats}, {GameType: "sanma_hanchan", Stats: sanmaStats},
 	}}
 	if diff := cmp.Diff(wantCard, card); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
+	}
+
+	yakuman, err := yakumanEntries(t.Context(), conn)
+	if err != nil {
+		t.Fatalf("yakumanEntries: %v", err)
+	}
+
+	wantYakuman := []yakumanEntry{
+		{
+			Username: "alice", GameType: "sanma_hanchan", StartedAt: "2026-11-19T10:00:00.123456Z", Yaku: []int{},
+			ReplayURL: "/play/history/game-sanma?seat=0&round=6",
+		},
+		{
+			Username: "alice", GameType: "sanma_hanchan", StartedAt: "2026-11-19T10:00:00.123456Z", Yaku: []int{100},
+			ReplayURL: "/play/history/game-sanma?seat=0&round=5",
+		},
+	}
+	if diff := cmp.Diff(wantYakuman, yakuman); diff != "" {
+		t.Errorf("yakuman wins (-want +got):\n%s", diff)
 	}
 
 	counters := playersTableCounters{

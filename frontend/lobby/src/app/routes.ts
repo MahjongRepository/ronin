@@ -13,7 +13,12 @@ import { mountHistoryView } from "@/history";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
-import { mountPlayerStatsView, mountPlayersListView, mountStatsView } from "@/stats";
+import {
+    mountPlayerStatsView,
+    mountPlayersListView,
+    mountStatsView,
+    mountYakumanView,
+} from "@/stats";
 import { mountTournamentView } from "@/tournament";
 import { mountTournamentsView } from "@/tournaments";
 
@@ -121,6 +126,11 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                     mountPlayerStatsView(host, params.username ?? "", url),
                 ),
             pattern: /^\/stats\/players\/(?<username>[^/]+)\/?$/,
+        },
+        {
+            mount: (host, _params, url) =>
+                mountSignedInOnly(url, deps, () => mountYakumanView(host, url)),
+            pattern: /^\/stats\/yakuman\/?$/,
         },
         lazyRoute(
             /^\/admin\/monitoring\/?$/,

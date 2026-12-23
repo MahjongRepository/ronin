@@ -1,5 +1,16 @@
 package playerstats
 
+import "slices"
+
+// YakumanWin is one yakuman win: the game, the winner's seat, the game's deal it was won in (counted
+// from 0, repeats included) and its yakuman yaku ids. A win without any is a counted (kazoe) yakuman.
+type YakumanWin struct {
+	GameID string `json:"game_id"`
+	Seat   int    `json:"seat"`
+	Round  int    `json:"round"`
+	Yaku   []int  `json:"yaku,omitzero"`
+}
+
 type Stats struct {
 	Places           [4]int         `json:"places,omitzero"`
 	FinalScoreTenths int            `json:"final_score_tenths,omitzero"`
@@ -33,6 +44,7 @@ type Stats struct {
 	WinsUradora      int            `json:"wins_uradora,omitzero"`
 	RiichiMultiWait  int            `json:"riichi_multi_wait,omitzero"`
 	RiichiFuriten    int            `json:"riichi_furiten,omitzero"`
+	Yakuman          []YakumanWin   `json:"yakuman,omitzero"`
 }
 
 func (s Stats) Merge(o Stats) Stats {
@@ -66,6 +78,7 @@ func (s Stats) Merge(o Stats) Stats {
 		WinsUradora:      s.WinsUradora + o.WinsUradora,
 		RiichiMultiWait:  s.RiichiMultiWait + o.RiichiMultiWait,
 		RiichiFuriten:    s.RiichiFuriten + o.RiichiFuriten,
+		Yakuman:          slices.Concat(s.Yakuman, o.Yakuman),
 	}
 	for i := range merged.Places {
 		merged.Places[i] = s.Places[i] + o.Places[i]

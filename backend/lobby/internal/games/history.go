@@ -308,6 +308,10 @@ func replayPageURL(gameID string, seat *int) string {
 	return replayURL + "?seat=" + strconv.Itoa(*seat)
 }
 
+func replayRoundURL(gameID string, seat, round int) string {
+	return replayPageURL(gameID, &seat) + "&round=" + strconv.Itoa(round)
+}
+
 const offsetFreeISOLayout = "2006-01-02T15:04:05.999999999"
 
 func parseStoredTime(value string) (time.Time, error) {

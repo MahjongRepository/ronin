@@ -316,6 +316,10 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 			Yaku: map[int]int{0: 1, 3: 1, 8: 1, 12: 1, 13: 1, 38: 1, 39: 1, 112: 1}, ExhaustiveDraws: 1, ScoreDelta: 96000,
 			WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1}, DealerRounds: 4, DealerWins: 2, RiichiTurns: 1,
 			RiichiMultiWait: 1,
+			Yakuman: []playerstats.YakumanWin{
+				{GameID: game.GameID, Seat: 0, Round: 2},
+				{GameID: game.GameID, Seat: 0, Round: 3, Yaku: []int{112}},
+			},
 		},
 		{
 			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: -270, Negative: 1, Tobi: 1, Rounds: 4, WinsRiichi: 1,
