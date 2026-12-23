@@ -121,6 +121,10 @@ func historyFilterOf(query url.Values, userID string) historyFilter {
 	return filter
 }
 
+func (f historyFilter) wholeScope() historyFilter {
+	return historyFilter{userID: f.userID}
+}
+
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func (f historyFilter) where() (string, []any) {
@@ -162,18 +166,38 @@ type historyGame struct {
 }
 
 type historyPage struct {
-	games   []historyGame
-	total   int
-	hasMore bool
+	games      []historyGame
+	total      int
+	scopeTotal int
+	hasMore    bool
+}
+
+func countCompletedGames(ctx context.Context, conn *sql.DB, filter historyFilter) (int, error) {
+	where, args := filter.where()
+	var count int
+	err := conn.QueryRowContext(ctx, "SELECT count(*) FROM played_games WHERE "+where, args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count history games: %w", err)
+	}
+
+	return count, nil
 }
 
 func completedGames(ctx context.Context, conn *sql.DB, filter historyFilter, beforeGameID string) (page historyPage, err error) {
-	where, args := filter.where()
-	err = conn.QueryRowContext(ctx, "SELECT count(*) FROM played_games WHERE "+where, args...).Scan(&page.total)
+	page.total, err = countCompletedGames(ctx, conn, filter)
 	if err != nil {
-		return historyPage{}, fmt.Errorf("count history games: %w", err)
+		return historyPage{}, err
 	}
 
+	page.scopeTotal = page.total
+	if filter != filter.wholeScope() {
+		page.scopeTotal, err = countCompletedGames(ctx, conn, filter.wholeScope())
+		if err != nil {
+			return historyPage{}, err
+		}
+	}
+
+	where, args := filter.where()
 	if beforeGameID != "" {
 		where += " AND (played_games.started_at, played_games.id) < " +
 			"(SELECT started_at, id FROM played_games WHERE id = ?)"
@@ -215,6 +239,7 @@ func completedGames(ctx context.Context, conn *sql.DB, filter historyFilter, bef
 type historyAnswer struct {
 	Games      []historyEntry `json:"games"`
 	Total      int            `json:"total"`
+	ScopeTotal int            `json:"scope_total"`
 	NextBefore *string        `json:"next_before"`
 }
 
@@ -253,7 +278,11 @@ func (g *Games) history(w http.ResponseWriter, r *http.Request, p *account.Princ
 		return
 	}
 
-	answer := historyAnswer{Games: make([]historyEntry, 0, len(page.games)), Total: page.total}
+	answer := historyAnswer{
+		Games:      make([]historyEntry, 0, len(page.games)),
+		Total:      page.total,
+		ScopeTotal: page.scopeTotal,
+	}
 	for _, entry := range page.games {
 		view, viewErr := historyEntryOf(entry, p.UserID)
 		if viewErr != nil {

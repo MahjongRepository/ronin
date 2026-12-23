@@ -32,8 +32,8 @@ function historyApiPath(filters: HistoryFilters, before: string | null): string 
     return search === "" ? "/api/lobby/history" : `/api/lobby/history?${search}`;
 }
 
-function loadedPage(result: ApiResult): HistoryPage | null {
-    const page = result.ok ? parseHistory(result.data) : null;
+function loadedPage(result: ApiResult, filters: HistoryFilters): HistoryPage | null {
+    const page = result.ok ? parseHistory(result.data, filters) : null;
     if (page === null) {
         console.error("history not loaded", result.ok ? "invalid answer" : result.error);
     }
@@ -79,10 +79,10 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         if (disposed || request !== firstPageRequest) {
             return;
         }
-        state.page = loadedPage(result);
+        state.page = loadedPage(result, state.filters);
         state.loadFailed = state.page === null;
         state.updating = false;
-        state.fadingEmptyFilters = null;
+        state.fadingEmpty = null;
         render();
     }
 
@@ -91,7 +91,9 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         if (!state.loadFailed && historyUrl(filters) === historyUrl(state.filters)) {
             return;
         }
-        state.fadingEmptyFilters = state.page?.games.length === 0 ? state.filters : null;
+        if (state.page !== null) {
+            state.fadingEmpty = state.page.games.length === 0 ? state.page : null;
+        }
         state.filters = filters;
         state.updating = (state.page?.games.length ?? 0) > 0;
         if (!state.updating) {
@@ -119,7 +121,7 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         const request = firstPageRequest;
         const result = await apiGet(historyApiPath(state.filters, current.nextBefore));
         if (!disposed && request === firstPageRequest) {
-            showMorePage(current, loadedPage(result));
+            showMorePage(current, loadedPage(result, state.filters));
         }
     }
 

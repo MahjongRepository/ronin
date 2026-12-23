@@ -502,7 +502,8 @@
     }
 }
 
-.games-history[aria-busy="true"] :is(.lobby-table-count .late-loading-label, .games-results) {
+.games-history[aria-busy="true"]
+    :is(.lobby-table-count .late-loading-label, .games-results[inert]) {
     opacity: 0.5;
     transition: opacity 0.2s ease-out 0.2s;
 }

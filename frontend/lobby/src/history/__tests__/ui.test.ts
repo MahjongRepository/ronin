@@ -82,19 +82,24 @@ afterEach(() => {
 describe("mountHistoryView", () => {
     it("asks for the address's filters, appends the older page the button asks for and counts the last page by the games shown", async () => {
         const fetchMock = answerHistory(
-            { games: [VIEWER_GAME], next_before: "g1", total: 2 },
-            { games: [{ ...VIEWER_GAME, game_id: "g0" }], next_before: null, total: 3 },
+            { games: [VIEWER_GAME], next_before: "g1", scope_total: 2, total: 2 },
+            {
+                games: [{ ...VIEWER_GAME, game_id: "g0" }],
+                next_before: null,
+                scope_total: 3,
+                total: 3,
+            },
         );
 
-        const host = mountHistory("https://ronin.test/games?scope=all&tournament=1");
+        const host = mountHistory("https://ronin.test/games?scope=all");
         await settled();
         expect(host.querySelector(".lobby-table-count")?.textContent).toBe("1 of 2 games");
         host.querySelector<HTMLButtonElement>(".games-more button")?.click();
         await settled();
 
         expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
-            "/api/lobby/history?scope=all&tournament=1",
-            "/api/lobby/history?scope=all&tournament=1&before=g1",
+            "/api/lobby/history?scope=all",
+            "/api/lobby/history?scope=all&before=g1",
         ]);
         expect(
             [...host.querySelectorAll(".games-card")].map((card) =>
@@ -108,8 +113,30 @@ describe("mountHistoryView", () => {
         expect(host.querySelector(".games-more")).toBeNull();
     });
 
+    it("counts every match of the filters its games were asked with out of the whole scope, also when all match and while others load", async () => {
+        answerHistory({ games: [VIEWER_GAME], next_before: "g1", scope_total: 2, total: 2 });
+        const { host, view } = mountHistoryWithView("https://ronin.test/games?type=hanchan");
+        await settled();
+        expect(host.querySelector(".lobby-table-count")?.textContent).toBe("2 of 2 games");
+
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(() => new Promise(() => {})),
+        );
+        view.update?.(new URL("https://ronin.test/games"));
+
+        expect(host.querySelector(".lobby-table-count .late-loading-label")?.textContent).toBe(
+            "2 of 2 games",
+        );
+    });
+
     it("shows a four-player and a sanma game together, only the four-player one with the AI review", async () => {
-        answerHistory({ games: [VIEWER_GAME, SANMA_GAME], next_before: null, total: 2 });
+        answerHistory({
+            games: [VIEWER_GAME, SANMA_GAME],
+            next_before: null,
+            scope_total: 2,
+            total: 2,
+        });
 
         const host = mountHistory("https://ronin.test/games");
         await settled();
@@ -185,7 +212,7 @@ describe("mountHistoryView", () => {
             ),
         );
         const { host, view } = mountHistoryWithView("https://ronin.test/games");
-        answers[0]?.({ games: [VIEWER_GAME], next_before: null, total: 1 });
+        answers[0]?.({ games: [VIEWER_GAME], next_before: null, scope_total: 1, total: 1 });
         await settled();
 
         view.update?.(new URL("https://ronin.test/games?scope=all"));
@@ -193,11 +220,12 @@ describe("mountHistoryView", () => {
         expect(host.querySelector(".games-history")?.getAttribute("aria-busy")).toBe("true");
         expect(host.querySelector(".games-results")?.hasAttribute("inert")).toBe(true);
         expect(host.querySelectorAll(".games-card")).toHaveLength(1);
-        answers[2]?.({ games: [], next_before: null, total: 0 });
+        answers[2]?.({ games: [], next_before: null, scope_total: 2, total: 0 });
         await settled();
         answers[1]?.({
             games: [VIEWER_GAME, { ...VIEWER_GAME, game_id: "g2" }],
             next_before: null,
+            scope_total: 2,
             total: 2,
         });
         await settled();
@@ -205,11 +233,20 @@ describe("mountHistoryView", () => {
         expect(host.querySelector(".games-history")?.getAttribute("aria-busy")).toBe("false");
         expect(host.querySelectorAll(".games-card")).toHaveLength(0);
         expect(host.querySelector(".lobby-empty")).not.toBeNull();
+        expect(host.querySelector(".lobby-table-count")?.textContent).toBe("0 of 2 games");
         view.update?.(new URL("https://ronin.test/games?scope=all"));
         const outgoing = host.querySelector(".lobby-empty");
         expect(outgoing?.closest("[inert]")).not.toBeNull();
         expect(outgoing?.textContent).toContain("No games match these filters");
         expect(host.querySelector(".list-loading")).not.toBeNull();
+        expect(host.querySelector(".lobby-table-count .late-loading-label")?.textContent).toBe(
+            "0 of 2 games",
+        );
+        view.update?.(new URL("https://ronin.test/games?scope=all&type=hanchan"));
+        expect(host.querySelector(".games-history")?.getAttribute("aria-busy")).toBe("true");
+        expect(host.querySelector(".lobby-table-count .late-loading-label")?.textContent).toBe(
+            "0 of 2 games",
+        );
     });
 
     it("loads the same filters again after their load failed", async () => {
@@ -217,7 +254,12 @@ describe("mountHistoryView", () => {
             .fn()
             .mockResolvedValueOnce(Response.json({ error: "internal" }, { status: 500 }))
             .mockResolvedValueOnce(
-                Response.json({ games: [VIEWER_GAME], next_before: null, total: 1 }),
+                Response.json({
+                    games: [VIEWER_GAME],
+                    next_before: null,
+                    scope_total: 1,
+                    total: 1,
+                }),
             );
         vi.stubGlobal("fetch", fetchMock);
         vi.spyOn(console, "error").mockImplementation(() => {});
@@ -249,8 +291,8 @@ describe("mountHistoryView", () => {
             },
         });
         const pages = [
-            { games: [VIEWER_GAME, second], next_before: null, total: 2 },
-            { games: [second, VIEWER_GAME], next_before: null, total: 2 },
+            { games: [VIEWER_GAME, second], next_before: null, scope_total: 2, total: 2 },
+            { games: [second, VIEWER_GAME], next_before: null, scope_total: 2, total: 2 },
         ];
         vi.stubGlobal(
             "fetch",

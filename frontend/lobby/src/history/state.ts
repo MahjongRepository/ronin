@@ -33,9 +33,11 @@ export interface HistoryGame {
 }
 
 export interface HistoryPage {
+    readonly filters: HistoryFilters;
     readonly games: readonly HistoryGame[];
     /** The id the next page starts after; null on the last page. */
     readonly nextBefore: string | null;
+    readonly scopeTotal: number;
     /** Every game the filters match, on all pages. */
     readonly total: number;
 }
@@ -61,7 +63,7 @@ export type MoreGamesStatus = "idle" | "loading" | "failed";
 
 export interface HistoryState {
     copyStatus: CopyStatus | null;
-    fadingEmptyFilters: HistoryFilters | null;
+    fadingEmpty: HistoryPage | null;
     filters: HistoryFilters;
     loadFailed: boolean;
     moreGames: MoreGamesStatus;
@@ -73,7 +75,7 @@ export interface HistoryState {
 export function createHistoryState(filters: HistoryFilters): HistoryState {
     return {
         copyStatus: null,
-        fadingEmptyFilters: null,
+        fadingEmpty: null,
         filters,
         loadFailed: false,
         moreGames: "idle",
@@ -161,8 +163,10 @@ export function hasNarrowingFilters(filters: HistoryFilters): boolean {
 /** The page after `page`: its games appended, the total and the cursor `next`'s. */
 export function appendHistoryPage(page: HistoryPage, next: HistoryPage): HistoryPage {
     return {
+        filters: page.filters,
         games: [...page.games, ...next.games],
         nextBefore: next.nextBefore,
+        scopeTotal: next.scopeTotal,
         total: next.total,
     };
 }
@@ -266,14 +270,25 @@ function parseGame(value: unknown): HistoryGame | null {
     };
 }
 
-export function parseHistory(data: unknown): HistoryPage | null {
+export function parseHistory(data: unknown, filters: HistoryFilters): HistoryPage | null {
     if (!isRecord(data) || !Array.isArray(data.games)) {
         return null;
     }
-    const { next_before: nextBefore, total } = data;
+    const { next_before: nextBefore, scope_total: scopeTotal, total } = data;
     const games = data.games.map(parseGame);
-    if (games.includes(null) || !isStringOrNull(nextBefore) || typeof total !== "number") {
+    if (
+        games.includes(null) ||
+        !isStringOrNull(nextBefore) ||
+        typeof scopeTotal !== "number" ||
+        typeof total !== "number"
+    ) {
         return null;
     }
-    return { games: games.filter((game) => game !== null), nextBefore, total };
+    return {
+        filters,
+        games: games.filter((game) => game !== null),
+        nextBefore,
+        scopeTotal,
+        total,
+    };
 }

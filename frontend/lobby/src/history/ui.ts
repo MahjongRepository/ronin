@@ -367,13 +367,13 @@ function gamesTemplate(
         ${moreGamesTemplate(state, page, actions)}`;
 }
 
-function firstPageLoadingTemplate(fadingEmptyFilters: HistoryFilters | null): TemplateResult {
+function firstPageLoadingTemplate(fadingEmpty: HistoryPage | null): TemplateResult {
     return html`<div class="games-first-page">
         ${
-            fadingEmptyFilters === null
+            fadingEmpty === null
                 ? nothing
                 : html`<div class="games-fading-empty" inert>
-                      ${emptyTemplate(fadingEmptyFilters)}
+                      ${emptyTemplate(fadingEmpty.filters)}
                   </div>`
         }
         ${listLoadingTemplate("cards", 4)}
@@ -381,9 +381,26 @@ function firstPageLoadingTemplate(fadingEmptyFilters: HistoryFilters | null): Te
 }
 
 function countText(page: HistoryPage): string {
+    if (hasNarrowingFilters(page.filters) && page.scopeTotal > 0) {
+        return t("history.shown_of_total", { count: page.scopeTotal, shown: page.total });
+    }
     return page.nextBefore === null
         ? t("history.total_count", { count: page.games.length })
         : t("history.shown_of_total", { count: page.total, shown: page.games.length });
+}
+
+function isReplacingAnswer(state: HistoryState): boolean {
+    return state.updating || state.fadingEmpty !== null;
+}
+
+function countTemplate(state: HistoryState): TemplateResult | typeof nothing {
+    const page = state.page ?? state.fadingEmpty;
+    if (page === null) {
+        return nothing;
+    }
+    return html`<small class="lobby-table-count"
+        >${lateLoadingLabel(countText(page), isReplacingAnswer(state))}</small
+    >`;
 }
 
 function historyTemplate(state: HistoryState, actions: HistoryActions): TemplateResult {
@@ -391,20 +408,14 @@ function historyTemplate(state: HistoryState, actions: HistoryActions): Template
         return pageFailedView();
     }
     const { page } = state;
-    return html`<section class="lobby-section games-history" aria-busy=${state.updating ? "true" : "false"}>
+    return html`<section class="lobby-section games-history" aria-busy=${isReplacingAnswer(state) ? "true" : "false"}>
         <div class="lobby-section-header">
             <h2>${t("history.recent_games")}</h2>
-            ${
-                page && page.total > 0
-                    ? html`<small class="lobby-table-count"
-                          >${lateLoadingLabel(countText(page), state.updating)}</small
-                      >`
-                    : nothing
-            }
+            ${countTemplate(state)}
         </div>
         ${filtersTemplate(state.filters, actions)}
         <div class="games-results" ?inert=${state.updating}>
-            ${page ? gamesTemplate(state, page, actions) : firstPageLoadingTemplate(state.fadingEmptyFilters)}
+            ${page ? gamesTemplate(state, page, actions) : firstPageLoadingTemplate(state.fadingEmpty)}
         </div>
     </section>`;
 }

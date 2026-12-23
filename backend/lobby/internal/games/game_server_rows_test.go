@@ -57,6 +57,15 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatalf("sanma history = %+v, %v; want the one sanma game", sanmaPage, err)
 	}
 
+	if sanmaPage.total != 1 || sanmaPage.scopeTotal != 2 {
+		t.Errorf("alice's sanma games = %d of %d, want 1 of 2", sanmaPage.total, sanmaPage.scopeTotal)
+	}
+
+	strangerPage, err := completedGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, "stranger"), "")
+	if err != nil || strangerPage.total != 0 || strangerPage.scopeTotal != 0 {
+		t.Errorf("a stranger's sanma games = %d of %d, %v; want 0 of 0", strangerPage.total, strangerPage.scopeTotal, err)
+	}
+
 	sanmaEntry, err := historyEntryOf(sanmaPage.games[0], aliceID)
 	if err != nil {
 		t.Fatalf("historyEntryOf: %v", err)
