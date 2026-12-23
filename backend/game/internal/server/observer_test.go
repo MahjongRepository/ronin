@@ -31,6 +31,10 @@ func withLiveObserving() option {
 	return withObserving(session.SystemClock(), time.Nanosecond)
 }
 
+func withStartNeverConfirmed() option {
+	return func(_ *server.Config, s *session.Config) { s.Timing.GameStartConfirm = time.Hour }
+}
+
 func fieldOf[V wire.Value](t *testing.T, fields wire.StrMap, key string) V {
 	t.Helper()
 	raw, _ := fields.Get(key)
@@ -72,6 +76,16 @@ func readObserved(t *testing.T, ws *websocket.Conn) observed {
 	}
 }
 
+func readObservedNews(t *testing.T, ws *websocket.Conn) observed {
+	t.Helper()
+	for {
+		seen := readObserved(t, ws)
+		if len(seen.records) > 0 || len(seen.stickers) > 0 || seen.ended {
+			return seen
+		}
+	}
+}
+
 func versionRecords(records []wire.Map) int {
 	count := 0
 	for _, record := range records {
@@ -96,21 +110,21 @@ func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedAndSeedFree(
 		t.Fatalf("ParseSeed error = %v", err)
 	}
 
-	h := newHarness(t, withSeed(seed), withLiveObserving())
+	h := newHarness(t, withSeed(seed), withLiveObserving(), withStartNeverConfirmed())
 	h.create("alice", "bob")
 	alice, bob := h.joinAlice(), h.dial(testGameID)
 	send(t, bob, joinMessage(ticketFor(testGameID, "bob")))
 	readUntil(t, alice, isGameStarted)
 
 	ws := h.dial(testGameID + "/observe")
-	first := readObserved(t, ws)
+	first := readObservedNews(t, ws)
 	if len(first.records) < 2 || versionRecords(first.records) != 1 || versionRecords(first.records[:1]) != 1 ||
 		!isGameStarted(first.records[1]) || first.next != len(first.records)-1 {
 		t.Fatalf("first message = %v, next %d, want the version record and then the start", first.records, first.next)
 	}
 
 	_ = bob.Close(websocket.StatusNormalClosure, "")
-	left := readObserved(t, ws)
+	left := readObservedNews(t, ws)
 	if len(left.records) != 1 || versionRecords(left.records) != 0 || left.next != first.next+1 {
 		t.Errorf("message after bob left = %v, next %d, want his leave alone", left.records, left.next)
 	}
@@ -122,7 +136,7 @@ func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedAndSeedFree(
 		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientSticker)},
 		{Key: wire.KeySticker, Value: wire.Int(2)},
 	})
-	stuck := readObserved(t, ws)
+	stuck := readObservedNews(t, ws)
 	if len(stuck.records) != 0 || len(stuck.stickers) != 1 || stuck.next != left.next+1 {
 		t.Fatalf("message with the sticker = %d records, stickers %v, next %d, want it alone", len(stuck.records), stuck.stickers, stuck.next)
 	}
@@ -138,7 +152,7 @@ func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedAndSeedFree(
 		t.Errorf("sticker age_ms = %d, want none below 0", age)
 	}
 
-	back := readObserved(t, h.dial(testGameID+"/observe?from=1"))
+	back := readObservedNews(t, h.dial(testGameID+"/observe?from=1"))
 	if versionRecords(back.records) != 0 || back.next != stuck.next || len(back.records) != left.next-1 {
 		t.Errorf("a spectator back at 1 got %v, next %d, want the records after it unversioned", back.records, back.next)
 	}
