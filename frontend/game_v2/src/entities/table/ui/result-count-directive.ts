@@ -2,6 +2,7 @@ import { nothing } from "lit-html";
 import { AsyncDirective } from "lit-html/async-directive.js";
 import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
 
+import { COUNT_TICKS, countTickAt } from "@/entities/table/lib/result-stages";
 import { formatDelta, formatPoints } from "@/entities/table/lib/round-end-display";
 
 import {
@@ -15,31 +16,26 @@ import {
 
 /**
  * One of a seat card's figures (its change or the total it leads to), the change and total it is drawn from, when a
- * staged panel counts them (ms from the panel showing) and what decides whether it does.
+ * staged panel starts counting them (ms from the panel showing) and what decides whether it does.
  */
 export interface CountedFigures {
     readonly figure: "delta" | "after";
     readonly delta: number;
     readonly after: number;
     readonly countAt: number;
-    readonly countMs: number;
     readonly gate: StageGate;
 }
 
 const POINTS_STEP = 100;
 
-function easeOut(progress: number): number {
-    return 1 - (1 - progress) ** 2;
-}
-
 function deltaText(share: number | null): string {
     return share === null || share === 0 ? "" : formatDelta(share);
 }
 
-function countedShare(delta: number, progress: number): number {
-    return progress >= 1
+function countedShare(delta: number, tick: number): number {
+    return tick >= COUNT_TICKS
         ? delta
-        : Math.trunc((delta * easeOut(progress)) / POINTS_STEP) * POINTS_STEP;
+        : Math.trunc((delta * tick) / (COUNT_TICKS * POINTS_STEP)) * POINTS_STEP;
 }
 
 /**
@@ -124,13 +120,13 @@ class CountSeatFigure extends AsyncDirective {
             this.settle();
             return;
         }
-        const progress = Math.min(1, Math.max(0, (now - startsAt) / shown.countMs));
-        this.write(countedShare(shown.delta, progress));
-        this.nextFrame(progress, startsAt);
+        const tick = countTickAt(now - startsAt);
+        this.write(countedShare(shown.delta, tick));
+        this.nextFrame(tick, startsAt);
     }
 
-    private nextFrame(progress: number, startsAt: number): void {
-        if (progress < 1) {
+    private nextFrame(tick: number, startsAt: number): void {
+        if (tick < COUNT_TICKS) {
             this.frame = requestAnimationFrame((next) => this.tick(next, startsAt));
             return;
         }

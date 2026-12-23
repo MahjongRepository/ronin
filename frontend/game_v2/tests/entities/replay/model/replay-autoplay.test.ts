@@ -31,8 +31,8 @@ describe("observedResultHold", () => {
         const holds = [0, 1].map((page) => observedResultHold(navigation, { page, stop: 10 }, 0));
 
         expect(holds).toEqual([
-            { readUntil: 6150, turnsAt: 6500 },
-            { readUntil: 4350, turnsAt: 5000 },
+            { readUntil: 6200, turnsAt: 6500 },
+            { readUntil: 4400, turnsAt: 5000 },
         ]);
     });
 });

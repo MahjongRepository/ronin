@@ -530,7 +530,8 @@ usable beside it.
 - **Staged or settled.** A result reached as it happens (live play, an observed game, a replay's step of one stop
   forward) with motion on stages its first showing: the scoring rows, the han and fu, the limit and points, the seats'
   changes counting into their totals by whole hundreds, so no impossible score passes by, then the placements
-  (`result-stages.ts`). Only the first showing stages. A page or
+  (`result-stages.ts`). The count runs on one beat for every seat, near-equal amounts at evenly lengthening gaps, so it
+  slows without a last jump and all seats land together. Only the first showing stages. A page or
   the viewpoint turned, motion switched off, a result shown again, a reconnect, a replay's jump, link or step back, and
   reduced motion show it settled, and a screen reader always hears the settled figures. Reduced motion
   keeps a held result's opening delay. The buttons work throughout and

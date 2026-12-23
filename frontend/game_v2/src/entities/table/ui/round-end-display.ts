@@ -263,7 +263,6 @@ function Seat(
     const counting = {
         after: seat.after,
         countAt: stages.count,
-        countMs: stages.countMs,
         delta: seat.delta,
         gate,
     };
