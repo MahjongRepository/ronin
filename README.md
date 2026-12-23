@@ -1,16 +1,14 @@
 # Ronin
 
-It is an open Riichi Mahjong game server and client that you can run on your infrastructure.
-
-Ronin is in an early stage of development, the first version of the server is ready and tested well, while client is in early prototyping stage.
+Ronin is an open Riichi Mahjong game server and client.
 
 ## Backend
 
-The game server (a WebSocket app) and the lobby are written in Go.
+The game server is written in Go.
 
 ## Frontend
 
-The client is planned to be a TypeScript app (not React).
+The client is a TypeScript application (a regular web app, no canvas).
 
 # Third-party libraries credits
 
