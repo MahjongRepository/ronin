@@ -125,11 +125,11 @@ func hintsOf(fields map[string]json.RawMessage) (play.Option[bool], bool) {
 func rulesetOf(fields map[string]json.RawMessage) (play.Ruleset, bool) {
 	raw, present := fields["mode"]
 	if !present {
-		return play.RulesetTenhou, true
+		return play.RulesetRonin4P, true
 	}
 
 	mode, ok := stringOf(raw, 0, 0)
-	return play.RulesetSanma, ok && mode == modeSanma
+	return play.RulesetRonin3P, ok && mode == modeSanma
 }
 
 func boolOf(raw json.RawMessage) (value, ok bool) {

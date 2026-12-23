@@ -281,7 +281,7 @@ func playTracedGame(t *testing.T, traced tracedGame) []replay.Step {
 
 func playSanmaGame(t *testing.T, seed engine.Seed) []replay.Step {
 	t.Helper()
-	g, events, err := engine.NewGame(engine.Setup{Ruleset: play.RulesetSanma, Walls: play.Seeded{Seed: seed}})
+	g, events, err := engine.NewGame(engine.Setup{Ruleset: play.RulesetRonin3P, Walls: play.Seeded{Seed: seed}})
 	if err != nil {
 		t.Fatalf("NewGame error = %v", err)
 	}

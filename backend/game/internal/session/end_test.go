@@ -331,7 +331,7 @@ func TestShutdown_WhenAGameIsStillPending_ShouldEndItUnrecordedAndRefuseNewGames
 			t.Error("WithdrawGame after Shutdown kept the vanished game")
 		}
 
-		err = h.m.CreatePendingGame("game-0002", specs("Carol"), session.SeatingShuffled, play.RulesetTenhou, session.GameSettings{})
+		err = h.m.CreatePendingGame("game-0002", specs("Carol"), session.SeatingShuffled, play.RulesetRonin4P, session.GameSettings{})
 		if !errors.Is(err, session.ErrShuttingDown) {
 			t.Errorf("CreatePendingGame after Shutdown error = %v, want ErrShuttingDown", err)
 		}

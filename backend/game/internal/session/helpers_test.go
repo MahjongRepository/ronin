@@ -239,7 +239,7 @@ func specs(names ...string) []session.PlayerSpec {
 
 func (h *harness) create(names ...string) {
 	h.t.Helper()
-	h.createUnder(play.RulesetTenhou, names...)
+	h.createUnder(play.RulesetRonin4P, names...)
 }
 
 func (h *harness) createUnder(ruleset play.Ruleset, names ...string) {
@@ -276,7 +276,7 @@ func (h *harness) join(name string) *fakeConn {
 
 func (h *harness) start(names ...string) []*fakeConn {
 	h.t.Helper()
-	return h.startUnder(play.RulesetTenhou, names...)
+	return h.startUnder(play.RulesetRonin4P, names...)
 }
 
 func (h *harness) startUnder(ruleset play.Ruleset, names ...string) []*fakeConn {
@@ -526,7 +526,7 @@ func discard(waitID int, t tile.TileID) messaging.GameActionMessage {
 
 func seedSeating(t *testing.T, seats ...int) engine.Seed {
 	t.Helper()
-	return seedSeatingUnder(t, play.RulesetTenhou, seats...)
+	return seedSeatingUnder(t, play.RulesetRonin4P, seats...)
 }
 
 func seedSeatingUnder(t *testing.T, ruleset play.Ruleset, seats ...int) engine.Seed {

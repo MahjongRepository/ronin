@@ -57,9 +57,9 @@ func (h *harness) requireSanmaRow(t *testing.T, wantEnd string) {
 
 func TestSanmaGame_WhenASeatNeverJoins_ShouldPlayItWithTheAIToARecordedEndOfThreeSeats(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t, withSeed(seedSeatingUnder(t, play.RulesetSanma, 0, 1, 2)))
+		h := newHarness(t, withSeed(seedSeatingUnder(t, play.RulesetRonin3P, 0, 1, 2)))
 		h.createHumanPlayers(t, "user-Alice")
-		h.createUnder(play.RulesetSanma, "Alice", "Bob")
+		h.createUnder(play.RulesetRonin3P, "Alice", "Bob")
 		alice := h.join("Alice")
 		sleep(session.DefaultTiming().PendingGame)
 
@@ -113,9 +113,9 @@ func TestDiscardHold_WhenASeatSetsANorthAside_ShouldHoldTheNextDrawAlikeWhetherO
 				wall := sanmaWall(t, [tile.MaxSeats][]tile.TileID{
 					copies(t, 1, "19m13579p2468s24z"), copies(t, 0, tc.waitingBob), copies(t, 2, "19m13579p2468s23z"),
 				}, copies(t, 3, "3z"))
-				h := newHarness(t, withSeed(seedSeatingUnder(t, play.RulesetSanma, 0, 1, 2)), withSanmaWall(wall),
+				h := newHarness(t, withSeed(seedSeatingUnder(t, play.RulesetRonin3P, 0, 1, 2)), withSanmaWall(wall),
 					withTiming(noWaits), withDiscardHold(floor))
-				conns := h.startUnder(play.RulesetSanma, "Alice", "Bob", "Carol")
+				conns := h.startUnder(play.RulesetRonin3P, "Alice", "Bob", "Carol")
 				alice, bob, carol := conns[0], conns[1], conns[2]
 				north := copies(t, 1, "4z")[0]
 				dealt := len(carol.messages())

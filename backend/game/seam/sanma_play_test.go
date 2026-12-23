@@ -63,13 +63,21 @@ func (c *sanmaDrawCounter) record(emitted play.Emitted) error {
 }
 
 func TestSanmaGames_WhenPlayedByAFixedPolicy_ShouldKeepEveryInvariantAndExhaustAHandInFiftyFiveDraws(t *testing.T) {
-	counters := make([]sanmaDrawCounter, sanmaSelfPlayGames)
+	rulesets := []struct {
+		name    string
+		ruleset play.Ruleset
+	}{
+		{name: "ronin", ruleset: play.RulesetRonin3P},
+		{name: "rrc", ruleset: play.RulesetRRC3P},
+	}
+	counters := make([]sanmaDrawCounter, len(rulesets)*sanmaSelfPlayGames)
 	t.Run("games", func(t *testing.T) {
-		for number := range uint64(sanmaSelfPlayGames) {
-			t.Run(strconv.FormatUint(number, 10), func(t *testing.T) {
+		for i := range counters {
+			played, number := rulesets[i/sanmaSelfPlayGames], uint64(i%sanmaSelfPlayGames)
+			t.Run(played.name+"/"+strconv.FormatUint(number, 10), func(t *testing.T) {
 				t.Parallel()
 				seed := selfPlaySeed(number)
-				g, initial := newGame(t, engine.Setup{Ruleset: play.RulesetSanma, Walls: play.Seeded{Seed: seed}})
+				g, initial := newGame(t, engine.Setup{Ruleset: played.ruleset, Walls: play.Seeded{Seed: seed}})
 				var seated agents
 				for s := range tile.ThreePlayer.Seats() {
 					seated = append(seated, &shantenCaller{
@@ -78,7 +86,7 @@ func TestSanmaGames_WhenPlayedByAFixedPolicy_ShouldKeepEveryInvariantAndExhaustA
 					})
 				}
 
-				standings, err := playGameChecked(&g, initial, seated, &counters[number], selfPlayMaxSteps)
+				standings, err := playGameChecked(&g, initial, seated, &counters[i], selfPlayMaxSteps)
 				if err != nil {
 					t.Fatalf("seed %v: %v", seed, err)
 				}

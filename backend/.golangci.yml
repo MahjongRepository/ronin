@@ -13,6 +13,7 @@ linters:
     - depguard
     - errorlint
     - exhaustive
+    - exhaustruct_v5
     - forbidigo
     - gochecknoglobals
     - gochecknoinits
@@ -287,6 +288,10 @@ linters:
               desc: pyjson is a leaf that writes JSON as Python's json.dumps does, so it imports nothing of the module
     exhaustive:
       default-signifies-exhaustive: false
+    exhaustruct_v5:
+      explicit-mode: true
+      enforce-patterns:
+        - ^github\.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules\.Ruleset$
     forbidigo:
       analyze-types: true
       forbid:

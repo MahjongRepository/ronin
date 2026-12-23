@@ -42,7 +42,7 @@ func DealerCallFromSeatThree(
 	laterDraws []tile.TileID, dora play.Option[tile.TileID],
 ) (game.Game, error) {
 	var b builder
-	seats := slices.Collect(play.RulesetTenhou.Table().Seats())
+	seats := slices.Collect(play.RulesetRonin4P.Table().Seats())
 	w := StartWall{
 		Hands: [tile.MaxSeats][]tile.TileID{
 			dealer,

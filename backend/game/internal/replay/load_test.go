@@ -34,7 +34,7 @@ func TestLoad_WhenTheGameStartIsNotOfThisServersRules_ShouldRefuseItsRecord(t *t
 	players, _ := start.Get(wire.KeyPlayers)
 	twiceSeated := append(wire.Array{}, players.(wire.Array)...)
 	twiceSeated[1] = with(twiceSeated[1].(wire.Map), wire.KeySeat, wire.Int(0))
-	sanma := messaging.ReplayGameStartedPayload(play.GameStarted{Ruleset: play.RulesetSanma}, testRoster, engine.Seed{7})
+	sanma := messaging.ReplayGameStartedPayload(play.GameStarted{Ruleset: play.RulesetRonin3P}, testRoster, engine.Seed{7})
 	sanmaPlayers, _ := sanma.Get(wire.KeyPlayers)
 	withoutMode := slices.DeleteFunc(slices.Clone(sanma), func(f wire.Field) bool { return f.Key == wire.KeyGameMode })
 
@@ -85,11 +85,11 @@ func TestLoad_WhenASanmaRecordNamesTheFourthSeat_ShouldRefuseThatRecord(t *testi
 		ruleset play.Ruleset
 		event   play.Event
 	}{
-		{"a discard", play.RulesetSanma, play.Discarded{Seat: outside}},
-		{"a nuki of its own", play.RulesetSanma, play.NukiDeclared{Seat: outside, Tile: id(t, 120)}},
-		{"a pon of its discard", play.RulesetSanma, play.Called{Seat: seat(t, 0), Meld: pon}},
-		{"a shown pon of its discard", play.RulesetSanma, play.RoundEnded{Result: play.Tsumo{Win: winWithPon}}},
-		{"a score of its own", play.RulesetTenhou, play.RoundEnded{Result: play.Tsumo{Win: win}}},
+		{"a discard", play.RulesetRonin3P, play.Discarded{Seat: outside}},
+		{"a nuki of its own", play.RulesetRonin3P, play.NukiDeclared{Seat: outside, Tile: id(t, 120)}},
+		{"a pon of its discard", play.RulesetRonin3P, play.Called{Seat: seat(t, 0), Meld: pon}},
+		{"a shown pon of its discard", play.RulesetRonin3P, play.RoundEnded{Result: play.Tsumo{Win: winWithPon}}},
+		{"a score of its own", play.RulesetRonin4P, play.RoundEnded{Result: play.Tsumo{Win: win}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -100,7 +100,7 @@ func TestLoad_WhenASanmaRecordNamesTheFourthSeat_ShouldRefuseThatRecord(t *testi
 				t.Fatalf("EventPayload error = %v", err)
 			}
 
-			start := messaging.ReplayGameStartedPayload(play.GameStarted{Ruleset: play.RulesetSanma}, testRoster, engine.Seed{7})
+			start := messaging.ReplayGameStartedPayload(play.GameStarted{Ruleset: play.RulesetRonin3P}, testRoster, engine.Seed{7})
 			content, err := messaging.EncodeReplayRecords([]wire.Map{start, record})
 			if err != nil {
 				t.Fatalf("EncodeReplayRecords error = %v", err)

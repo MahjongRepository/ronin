@@ -13,7 +13,7 @@ import (
 
 func sanmaBegun(t *testing.T, w testkit.StartWall, start play.Option[play.StartPosition]) game.Game {
 	t.Helper()
-	return begunUnder(t, play.RulesetSanma, w, start)
+	return begunUnder(t, play.RulesetTenhou3P, w, start)
 }
 
 func sanmaJunk(t *testing.T, first int) []tile.TileID {
@@ -289,7 +289,7 @@ func sanmaAfterNotenSouthThree(t *testing.T, scores [tile.MaxSeats]int, riichiSt
 		Wind:         tile.South,
 		RoundNumber:  5,
 	}
-	g, _, err := game.New(play.RulesetSanma, play.Seeded{Seed: seed}, play.Some(start))
+	g, _, err := game.New(play.RulesetTenhou3P, play.Seeded{Seed: seed}, play.Some(start))
 	if err != nil {
 		t.Fatalf("New error = %v", err)
 	}

@@ -201,7 +201,9 @@ func tableOf(win Win) (engine.Table, error) {
 		return engine.Table{}, fmt.Errorf("dealer %d, round wind %d: %w", win.Dealer, win.RoundWind, errInput)
 	}
 
-	return engine.Table{Dealer: dealer, RoundWind: roundWind, Honba: win.Honba, RiichiSticks: win.RiichiSticks}, nil
+	return engine.Table{
+		Ruleset: play.RulesetTenhou4P, Dealer: dealer, RoundWind: roundWind, Honba: win.Honba, RiichiSticks: win.RiichiSticks,
+	}, nil
 }
 
 func compareWin(win Win, settled engine.SettledWin) []Mismatch {
@@ -223,7 +225,7 @@ func compareWin(win Win, settled engine.SettledWin) []Mismatch {
 		add(CheckLimit, "limit = %d, want %d", got, win.Limit)
 	}
 
-	if got := value.Payment.Sum(play.RulesetTenhou.Table().OpponentCount()); got != win.Points {
+	if got := value.Payment.Sum(play.RulesetTenhou4P.Table().OpponentCount()); got != win.Points {
 		add(CheckPoints, "points = %d, want %d", got, win.Points)
 	}
 

@@ -139,7 +139,7 @@ func TestConvert_WhenARiichiPlayerIsTheSecondRonWinnerUnderRRC_ShouldGiveEachWin
 	setup := stagedSetup(t, wall, play.Some(play.StartPosition{
 		Scores: [tile.MaxSeats]int{30000, 30000, 30000, 29000}, Honba: 1, RiichiSticks: 1,
 	}))
-	setup.Ruleset = play.RulesetRRC
+	setup.Ruleset = play.RulesetRRC4P
 
 	content := playedReplay(t, setup, actions)
 	got := tags(converted(t, content), agariBa)

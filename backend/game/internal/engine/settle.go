@@ -9,7 +9,7 @@ import (
 )
 
 // Table is the round a win is settled in: the ruleset it plays under, its zero value the default
-// play.RulesetTenhou; its dealer, its round wind, and the honba and riichi sticks on the table.
+// play.RulesetRonin4P; its dealer, its round wind, and the honba and riichi sticks on the table.
 type Table struct {
 	Ruleset      play.Ruleset
 	Dealer       tile.Seat

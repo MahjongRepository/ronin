@@ -33,7 +33,7 @@ func eastStart(scores [tile.MaxSeats]int, honba, riichiSticks int) play.Option[p
 
 func kyuushuDealer(t *testing.T, start play.Option[play.StartPosition]) game.Game {
 	t.Helper()
-	return kyuushuDealerUnder(t, play.RulesetTenhou, start)
+	return kyuushuDealerUnder(t, play.RulesetTenhou4P, start)
 }
 
 func kyuushuDealerUnder(t *testing.T, ruleset play.Ruleset, start play.Option[play.StartPosition]) game.Game {
@@ -51,7 +51,7 @@ func TestKyuushu_WhenTheDealerHoldsNineTerminalTypesOnItsFirstDraw_ShouldBeOffer
 }
 
 func TestKyuushu_WhenTheRulesetHasNoKyuushuAbort_ShouldNotBeOffered(t *testing.T) {
-	legal := kyuushuDealerUnder(t, play.RulesetRRC, noStart()).LegalActions(seat(t, 0))
+	legal := kyuushuDealerUnder(t, play.RulesetRRC4P, noStart()).LegalActions(seat(t, 0))
 	if containsAction(legal, play.KyuushuAction()) {
 		t.Errorf("legal actions = %v, want no kyuushu", legal)
 	}
@@ -210,7 +210,7 @@ func tripleRonScores() [tile.MaxSeats]int {
 
 func tripleRonPrompt(t *testing.T, discardAs func(tile.TileID) play.Action) game.Game {
 	t.Helper()
-	return tripleRonPromptUnder(t, play.RulesetTenhou, eastStart(tripleRonScores(), 0, 1), discardAs)
+	return tripleRonPromptUnder(t, play.RulesetTenhou4P, eastStart(tripleRonScores(), 0, 1), discardAs)
 }
 
 func tripleRonPromptUnder(
@@ -294,7 +294,7 @@ func TestTripleRon_WhenOneOfThreeRonCallersPasses_ShouldResolveADoubleRon(t *tes
 
 func TestTripleRon_WhenTheRulesetPaysEveryRon_ShouldGiveEachWinnerTheHonbaAndTheNearestTheSticks(t *testing.T) {
 	start := eastStart([tile.MaxSeats]int{30000, 30000, 30000, 29000}, 1, 1)
-	_, events := script(t, tripleRonPromptUnder(t, play.RulesetRRC, start, play.DiscardAction),
+	_, events := script(t, tripleRonPromptUnder(t, play.RulesetRRC4P, start, play.DiscardAction),
 		act(seat(t, 1), play.RonAction()), act(seat(t, 2), play.RonAction()), act(seat(t, 3), play.RonAction()))
 
 	ron, ok := roundResult(t, events).(play.Ron)
@@ -329,7 +329,7 @@ func winners(ron play.Ron) []tile.Seat {
 
 func declareFourthRiichi(t *testing.T, riichiDiscard tile.TileID) (game.Game, []play.Emitted) {
 	t.Helper()
-	return declareFourthRiichiUnder(t, play.RulesetTenhou, riichiDiscard)
+	return declareFourthRiichiUnder(t, play.RulesetTenhou4P, riichiDiscard)
 }
 
 func declareFourthRiichiUnder(t *testing.T, ruleset play.Ruleset, riichiDiscard tile.TileID) (game.Game, []play.Emitted) {
@@ -357,7 +357,7 @@ func declareFourthRiichiUnder(t *testing.T, ruleset play.Ruleset, riichiDiscard 
 }
 
 func TestFourRiichi_WhenTheRulesetHasNoFourRiichiAbort_ShouldPlayOnWithTheFourthStickDeposited(t *testing.T) {
-	g, events := declareFourthRiichiUnder(t, play.RulesetRRC, tileOf(t, 1, "8s"))
+	g, events := declareFourthRiichiUnder(t, play.RulesetRRC4P, tileOf(t, 1, "8s"))
 
 	assertEqual(t, "kinds", testkit.EventKinds(events), []string{"discarded", "riichi_deposited", "drew", "drew", "drew", "drew"})
 	assertEqual(t, "phase", g.Phase(), play.PhasePlaying)

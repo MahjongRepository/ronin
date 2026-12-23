@@ -29,9 +29,8 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-// Setup is everything a game is built from: the ruleset it plays under, its zero value the default
-// play.RulesetTenhou; where its walls come from; and the position it starts at, absent for East 1
-// with every seat at the starting score.
+// Setup is everything a game is built from. Its zero Ruleset is the default play.RulesetRonin4P, and
+// an absent Start is East 1 with every seat at the starting score.
 type Setup struct {
 	Ruleset play.Ruleset
 	Walls   play.WallSource
@@ -245,7 +244,7 @@ func SeatPermutation(seed Seed, ruleset play.Ruleset) []tile.Seat {
 // DealRound returns the round seed deals as roundNumber with dealer dealing: its wall broken at the
 // dice and dealt, as a game deals that round.
 func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
-	table := play.RulesetTenhou.Table()
+	table := play.RulesetRonin4P.Table()
 	w := wall.FromSeed(seed, roundNumber, dealer, table)
 	tiles := w.Tiles()
 	live := w.LiveCount()

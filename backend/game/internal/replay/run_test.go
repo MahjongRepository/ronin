@@ -65,7 +65,7 @@ func TestRun_WhenReplayingASanmaGameWithARobbedNuki_ShouldRecordTheSameReplayUnd
 	}
 
 	loaded := loadRecords(t, records)
-	if loaded.Ruleset != play.RulesetSanma {
+	if loaded.Ruleset != play.RulesetRonin3P {
 		t.Fatalf("Load read ruleset %d, want sanma", loaded.Ruleset)
 	}
 

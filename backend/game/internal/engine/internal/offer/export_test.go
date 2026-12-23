@@ -16,13 +16,13 @@ func CheckedMeldOffers(
 	hand []tile.TileID, inRiichi bool, seat, from tile.Seat, discard tile.TileID,
 	kans [tile.MaxSeats]int, liveTiles int,
 ) ([]play.Action, error) {
-	return checkedMeldOffers(hand, inRiichi, seat, from, discard, kans, liveTiles, play.RulesetTenhou)
+	return checkedMeldOffers(hand, inRiichi, seat, from, discard, kans, liveTiles, play.RulesetTenhou4P)
 }
 
 func CheckedRiichiDiscards(
 	hand []tile.TileID, melds []play.MeldView, inRiichi bool, score, liveTiles int,
 ) ([]tile.TileID, error) {
-	return checkedRiichiDiscards(hand, melds, inRiichi, score, liveTiles, play.RulesetTenhou)
+	return checkedRiichiDiscards(hand, melds, inRiichi, score, liveTiles, play.RulesetTenhou4P)
 }
 
 func MayAddKan(kans [tile.MaxSeats]int, liveTiles int) bool {

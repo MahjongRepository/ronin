@@ -6,20 +6,23 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-// Ruleset names the rules a game plays under. Its zero value is RulesetTenhou, the default.
+// Ruleset names the rules a game plays under. Its zero value is RulesetRonin4P, the default.
 type Ruleset uint8
 
 const (
-	RulesetTenhou Ruleset = iota
-	RulesetRRC
-	RulesetSanma
+	RulesetRonin4P Ruleset = iota
+	RulesetRonin3P
+	RulesetTenhou4P
+	RulesetTenhou3P
+	RulesetRRC4P
+	RulesetRRC3P
 )
 
 func (r Ruleset) Table() tile.Table {
 	switch r {
-	case RulesetTenhou, RulesetRRC:
+	case RulesetRonin4P, RulesetTenhou4P, RulesetRRC4P:
 		return tile.FourPlayer
-	case RulesetSanma:
+	case RulesetRonin3P, RulesetTenhou3P, RulesetRRC3P:
 		return tile.ThreePlayer
 	default:
 		panic(EngineFaultError{Err: UnknownRulesetError{Ruleset: r}})

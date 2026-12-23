@@ -93,7 +93,7 @@ func endsBy(cause play.GameEndCause) ending {
 
 func causeAfter(t *testing.T, ended position, result play.RoundResult, scores [tile.MaxSeats]int) ending {
 	t.Helper()
-	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou(), tile.FourPlayer)
+	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou4P(), tile.FourPlayer)
 	return ending{cause: cause, ends: ends}
 }
 
@@ -205,12 +205,12 @@ func TestGameEndCause_WhenSouthEndsWithNoSeatAtTheThreshold_ShouldPlayWestOnlyWh
 	result := draw(t, nil)
 	scores := [tile.MaxSeats]int{29900, 29900, 29900, 29900}
 
-	westCause, westEnds := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou(), tile.FourPlayer)
+	westCause, westEnds := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou4P(), tile.FourPlayer)
 	if got := (ending{cause: westCause, ends: westEnds}); got != playsOn() {
 		t.Errorf("end with a West round = %+v, want play on", got)
 	}
 
-	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.RRC(), tile.FourPlayer)
+	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.RRC4P(), tile.FourPlayer)
 	if got := (ending{cause: cause, ends: ends}); got != endsBy(play.EndLength) {
 		t.Errorf("end without a West round = %+v, want by length", got)
 	}
@@ -397,34 +397,34 @@ func rankedPlaces() [tile.MaxSeats]int {
 
 func TestFinalPoints_WhenScoresAreEqual_ShouldGiveEachPlaceItsUma(t *testing.T) {
 	want := [tile.MaxSeats]int{350, 50, -150, -250}
-	if got := finalPoints([tile.MaxSeats]int{25000, 25000, 25000, 25000}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
+	if got := finalPoints([tile.MaxSeats]int{25000, 25000, 25000, 25000}, rankedPlaces(), rules.Tenhou4P(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenScoresTie_ShouldGiveTheOkaToFirstPlaceOnly(t *testing.T) {
 	want := [tile.MaxSeats]int{400, 100, -200, -300}
-	if got := finalPoints([tile.MaxSeats]int{30000, 30000, 20000, 20000}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
+	if got := finalPoints([tile.MaxSeats]int{30000, 30000, 20000, 20000}, rankedPlaces(), rules.Tenhou4P(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenARawScoreIsNegative_ShouldStillSumToZero(t *testing.T) {
 	want := [tile.MaxSeats]int{650, 50, -150, -550}
-	if got := finalPoints([tile.MaxSeats]int{55000, 25000, 25000, -5000}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
+	if got := finalPoints([tile.MaxSeats]int{55000, 25000, 25000, -5000}, rankedPlaces(), rules.Tenhou4P(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenScoresHaveHundreds_ShouldKeepThemUnrounded(t *testing.T) {
 	want := [tile.MaxSeats]int{406, 105, -205, -306}
-	if got := finalPoints([tile.MaxSeats]int{30600, 30500, 19500, 19400}, rankedPlaces(), rules.Tenhou(), tile.FourPlayer); got != want {
+	if got := finalPoints([tile.MaxSeats]int{30600, 30500, 19500, 19400}, rankedPlaces(), rules.Tenhou4P(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalPoints_WhenTheRulesetRoundsThem_ShouldRoundHalvesAwayFromZeroAndLeaveFirstPlaceTheRest(t *testing.T) {
-	rounding := rules.Tenhou()
+	rounding := rules.Tenhou4P()
 	rounding.RoundFinalPoints = true
 
 	want := [tile.MaxSeats]int{410, 110, -210, -310}
@@ -435,13 +435,13 @@ func TestFinalPoints_WhenTheRulesetRoundsThem_ShouldRoundHalvesAwayFromZeroAndLe
 
 func TestFinalPoints_WhenATieSplitsABonusThatDoesNotDivide_ShouldGiveTheRemainderToTheFirstOfThem(t *testing.T) {
 	want := [tile.MaxSeats]int{500, -166, -167, -167}
-	if got := finalPoints([tile.MaxSeats]int{40000, 20000, 20000, 20000}, [tile.MaxSeats]int{0, 1, 1, 1}, rules.Tenhou(), tile.FourPlayer); got != want {
+	if got := finalPoints([tile.MaxSeats]int{40000, 20000, 20000, 20000}, [tile.MaxSeats]int{0, 1, 1, 1}, rules.Tenhou4P(), tile.FourPlayer); got != want {
 		t.Errorf("finalPoints = %v, want %v", got, want)
 	}
 }
 
 func TestFinalStandings_WhenTheRulesetSplitsTies_ShouldShareThePlaceItsUmaAndTheLeftoverSticks(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{35000, 25000, 24000, 35000}, 1, seat(t, 0), play.EndLength, rules.RRC(), tile.FourPlayer)
+	standings := finalStandings([tile.MaxSeats]int{35000, 25000, 24000, 35000}, 1, seat(t, 0), play.EndLength, rules.RRC4P(), tile.FourPlayer)
 
 	want := play.Standings{
 		Cause:      play.EndLength,
@@ -455,7 +455,7 @@ func TestFinalStandings_WhenTheRulesetSplitsTies_ShouldShareThePlaceItsUmaAndThe
 }
 
 func TestFinalStandings_WhenThreeTiedLeadersSplitOneStick_ShouldGiveTheSpareHundredToTheSeatNearestTheFirstDealer(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{29000, 30000, 30000, 30000}, 1, seat(t, 2), play.EndLength, rules.RRC(), tile.FourPlayer)
+	standings := finalStandings([tile.MaxSeats]int{29000, 30000, 30000, 30000}, 1, seat(t, 2), play.EndLength, rules.RRC4P(), tile.FourPlayer)
 
 	want := play.Standings{
 		Cause:      play.EndLength,
@@ -474,7 +474,7 @@ func TestFinalStandings_WhenThreeTiedLeadersSplitOneStick_ShouldGiveTheSpareHund
 }
 
 func TestFinalStandings_WhenSeatsAreOutOfOrder_ShouldPlaceThemByScore(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{28100, 11000, 42300, 18600}, 0, seat(t, 0), play.EndLength, rules.Tenhou(), tile.FourPlayer)
+	standings := finalStandings([tile.MaxSeats]int{28100, 11000, 42300, 18600}, 0, seat(t, 0), play.EndLength, rules.Tenhou4P(), tile.FourPlayer)
 	if want := [tile.MaxSeats]int{2, 4, 1, 3}; standings.Placements != want {
 		t.Errorf("placements = %v, want %v", standings.Placements, want)
 	}
@@ -485,7 +485,7 @@ func TestFinalStandings_WhenSeatsAreOutOfOrder_ShouldPlaceThemByScore(t *testing
 }
 
 func TestFinalStandings_WhenRiichiSticksAreLeft_ShouldGiveThemToTheTopPlayer(t *testing.T) {
-	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, rules.Tenhou(), tile.FourPlayer)
+	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, rules.Tenhou4P(), tile.FourPlayer)
 	if want := [tile.MaxSeats]int{32000, 25000, 22000, 23000}; standings.Scores != want {
 		t.Errorf("scores = %v, want %v", standings.Scores, want)
 	}
@@ -496,7 +496,7 @@ func TestFinalStandings_WhenRiichiSticksAreLeft_ShouldGiveThemToTheTopPlayer(t *
 }
 
 func TestFinalStandings_WhenTheRulesetLosesLeftoverRiichiSticks_ShouldGiveThemToNobody(t *testing.T) {
-	losing := rules.Tenhou()
+	losing := rules.Tenhou4P()
 	losing.LeftoverRiichiSticksToFirst = false
 
 	standings := finalStandings([tile.MaxSeats]int{30000, 25000, 22000, 23000}, 2, seat(t, 0), play.EndTobi, losing, tile.FourPlayer)
@@ -511,11 +511,11 @@ func TestFinalStandings_WhenTheRulesetLosesLeftoverRiichiSticks_ShouldGiveThemTo
 
 func TestFinalStandings_WhenScoresAreEqual_ShouldRankBySeatFromTheFirstDealer(t *testing.T) {
 	equal := [tile.MaxSeats]int{25000, 25000, 25000, 25000}
-	if got, want := finalStandings(equal, 0, seat(t, 0), play.EndLength, rules.Tenhou(), tile.FourPlayer).Placements, [tile.MaxSeats]int{1, 2, 3, 4}; got != want {
+	if got, want := finalStandings(equal, 0, seat(t, 0), play.EndLength, rules.Tenhou4P(), tile.FourPlayer).Placements, [tile.MaxSeats]int{1, 2, 3, 4}; got != want {
 		t.Errorf("placements from seat 0 = %v, want %v", got, want)
 	}
 
-	if got, want := finalStandings(equal, 0, seat(t, 2), play.EndLength, rules.Tenhou(), tile.FourPlayer).Placements, [tile.MaxSeats]int{3, 4, 1, 2}; got != want {
+	if got, want := finalStandings(equal, 0, seat(t, 2), play.EndLength, rules.Tenhou4P(), tile.FourPlayer).Placements, [tile.MaxSeats]int{3, 4, 1, 2}; got != want {
 		t.Errorf("placements from seat 2 = %v, want %v", got, want)
 	}
 }

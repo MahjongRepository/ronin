@@ -306,12 +306,15 @@ formats the lobby reads.
 
 ## Rulesets
 
-* A game picks its ruleset at setup (`engine.Setup.Ruleset`, a `play.Ruleset`; the zero value is Tenhou,
-  the default). Engine state holds that id, never the settings, and reads them with `rules.Of` where a
+* A game picks its ruleset at setup (`engine.Setup.Ruleset`, a `play.Ruleset`; the zero value is
+  `RulesetRonin4P`, the default). Engine state holds that id, never the settings, and reads them with `rules.Of` where a
   rule needs one. A mechanic no ruleset varies is a constant in the package that uses it, never in
   `internal/engine/internal/rules`.
-* A `rules.Ruleset` field exists only for a setting the engine reads. A new ruleset gets its constructor
-  file in `internal/engine/internal/rules`, its case in `rules.lookup`, its table in `play.Ruleset.Table` and its
+* A `rules.Ruleset` field exists only for a setting the engine reads. Ronin, Tenhou and RRC each have
+  a file in `internal/engine/internal/rules` with a four-player and a three-player constructor (`Ronin4P`, `Ronin3P`), and each
+  of the two is a `play.Ruleset` of its own. Every constructor lists all its settings, which lint
+  holds (`exhaustruct_v5`), and derives none from another ruleset. Ronin is a copy of Tenhou until the two diverge. A new ruleset
+  gets both constructors, their cases in `rules.lookup`, their tables in `play.Ruleset.Table` and for each its
   own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
   `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players.
 * `play.Ruleset.Table` is the only statement of how many seats a ruleset plays. Engine code takes seats and
@@ -339,9 +342,9 @@ formats the lobby reads.
 * A North set aside (`rules.Ruleset.Nuki`, `internal/engine/internal/round/nuki.go`) is its own action, event and call source,
   neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
   that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
-* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetTenhou`, `"sanma"` is `RulesetSanma`, and
+* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetRonin4P`, `"sanma"` is `RulesetRonin3P`, and
   `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends
-  `mode` for a sanma room only, and no body selects `RulesetRRC`.
+  `mode` for a sanma room only, and no body selects a Tenhou or an RRC ruleset.
 
 ## Engine purity
 

@@ -16,7 +16,7 @@ import (
 func TestTsumoScoreChanges_ShouldChargeEachSeatItsShareAndHonba(t *testing.T) {
 	payment := play.TsumoPayment{Dealer: 2000, NonDealer: 1000}
 
-	got := offer.TsumoScoreChanges(seat(t, 1), seat(t, 0), payment, 1, 0, play.Option[tile.Seat]{}, play.RulesetTenhou)
+	got := offer.TsumoScoreChanges(seat(t, 1), seat(t, 0), payment, 1, 0, play.Option[tile.Seat]{}, play.RulesetTenhou4P)
 
 	if want := [4]int{-2100, 4300, -1100, -1100}; got != want {
 		t.Errorf("TsumoScoreChanges = %v, want %v", got, want)
@@ -26,7 +26,7 @@ func TestTsumoScoreChanges_ShouldChargeEachSeatItsShareAndHonba(t *testing.T) {
 func TestTsumoScoreChanges_ShouldGiveTheRiichiSticksToTheWinner(t *testing.T) {
 	payment := play.DealerTsumoPayment{NonDealer: 6000}
 
-	got := offer.TsumoScoreChanges(seat(t, 0), seat(t, 0), payment, 1, 2, play.Option[tile.Seat]{}, play.RulesetTenhou)
+	got := offer.TsumoScoreChanges(seat(t, 0), seat(t, 0), payment, 1, 2, play.Option[tile.Seat]{}, play.RulesetTenhou4P)
 
 	if want := [4]int{20300, -6100, -6100, -6100}; got != want {
 		t.Errorf("TsumoScoreChanges = %v, want %v", got, want)
@@ -36,7 +36,7 @@ func TestTsumoScoreChanges_ShouldGiveTheRiichiSticksToTheWinner(t *testing.T) {
 func TestTsumoScoreChanges_WhenALiableSeat_ShouldChargeItEveryShareAndTheWholeHonba(t *testing.T) {
 	payment := play.TsumoPayment{Dealer: 16000, NonDealer: 8000}
 
-	got := offer.TsumoScoreChanges(seat(t, 1), seat(t, 0), payment, 1, 1, play.Some(seat(t, 2)), play.RulesetTenhou)
+	got := offer.TsumoScoreChanges(seat(t, 1), seat(t, 0), payment, 1, 1, play.Some(seat(t, 2)), play.RulesetTenhou4P)
 	if want := [4]int{0, 33300, -32300, 0}; got != want {
 		t.Errorf("TsumoScoreChanges = %v, want %v", got, want)
 	}
@@ -66,7 +66,7 @@ func TestTsumoScoreChanges_WhenThePaymentDoesNotFitTheWinner_ShouldPanicWithAnEn
 	for _, c := range tests {
 		t.Run(c.name, func(t *testing.T) {
 			fault := faultOf(t, func() {
-				offer.TsumoScoreChanges(c.winner, seat(t, 0), c.payment, 1, 0, play.Option[tile.Seat]{}, play.RulesetTenhou)
+				offer.TsumoScoreChanges(c.winner, seat(t, 0), c.payment, 1, 0, play.Option[tile.Seat]{}, play.RulesetTenhou4P)
 			})
 
 			if want := (offer.MisfitPaymentError{Payment: c.payment}); !errors.Is(fault, want) {
@@ -83,8 +83,8 @@ func TestTsumoScoreChanges_WhenThePaymentDoesNotFitTheWinner_ShouldPanicWithAnEn
 func TestRonScoreChanges_ShouldChargeTheDiscarderAndGiveTheTableOnlyWhenTaken(t *testing.T) {
 	payment := play.RonPayment{Discarder: 8000}
 
-	taken := offer.RonScoreChanges(seat(t, 2), seat(t, 1), payment, 2, 2, play.Option[tile.Seat]{}, play.RulesetTenhou)
-	left := offer.RonScoreChanges(seat(t, 2), seat(t, 1), payment, 0, 0, play.Option[tile.Seat]{}, play.RulesetTenhou)
+	taken := offer.RonScoreChanges(seat(t, 2), seat(t, 1), payment, 2, 2, play.Option[tile.Seat]{}, play.RulesetTenhou4P)
+	left := offer.RonScoreChanges(seat(t, 2), seat(t, 1), payment, 0, 0, play.Option[tile.Seat]{}, play.RulesetTenhou4P)
 
 	if want := [4]int{0, -8600, 10600, 0}; taken != want {
 		t.Errorf("RonScoreChanges taking the table = %v, want %v", taken, want)
@@ -98,8 +98,8 @@ func TestRonScoreChanges_ShouldChargeTheDiscarderAndGiveTheTableOnlyWhenTaken(t 
 func TestRonScoreChanges_WhenALiableSeat_ShouldSplitTheHandWithItAndChargeItTheHonba(t *testing.T) {
 	payment := play.RonPayment{Discarder: 32000}
 
-	liableBeside := offer.RonScoreChanges(seat(t, 1), seat(t, 2), payment, 1, 0, play.Some(seat(t, 3)), play.RulesetTenhou)
-	liableDiscarder := offer.RonScoreChanges(seat(t, 1), seat(t, 3), payment, 1, 0, play.Some(seat(t, 3)), play.RulesetTenhou)
+	liableBeside := offer.RonScoreChanges(seat(t, 1), seat(t, 2), payment, 1, 0, play.Some(seat(t, 3)), play.RulesetTenhou4P)
+	liableDiscarder := offer.RonScoreChanges(seat(t, 1), seat(t, 3), payment, 1, 0, play.Some(seat(t, 3)), play.RulesetTenhou4P)
 
 	if want := [4]int{0, 32300, -16000, -16300}; liableBeside != want {
 		t.Errorf("RonScoreChanges with another liable seat = %v, want %v", liableBeside, want)
@@ -109,7 +109,7 @@ func TestRonScoreChanges_WhenALiableSeat_ShouldSplitTheHandWithItAndChargeItTheH
 		t.Errorf("RonScoreChanges with the discarder liable = %v, want %v", liableDiscarder, want)
 	}
 
-	discarderPaysHonba := offer.RonScoreChanges(seat(t, 1), seat(t, 2), payment, 1, 0, play.Some(seat(t, 3)), play.RulesetRRC)
+	discarderPaysHonba := offer.RonScoreChanges(seat(t, 1), seat(t, 2), payment, 1, 0, play.Some(seat(t, 3)), play.RulesetRRC4P)
 	if want := [4]int{0, 32300, -16300, -16000}; discarderPaysHonba != want {
 		t.Errorf("RonScoreChanges with the discarder paying the honba = %v, want %v", discarderPaysHonba, want)
 	}
@@ -122,10 +122,10 @@ func TestRonStickShares_ShouldGiveTheNearestWinnerEveryStickOrEachWinnerTheHonba
 		ruleset play.Ruleset
 		want    []offer.StickShare
 	}{
-		{name: "nearest takes all", ruleset: play.RulesetTenhou, want: []offer.StickShare{{Honba: 2, RiichiSticks: 5}, {}, {}}},
+		{name: "nearest takes all", ruleset: play.RulesetTenhou4P, want: []offer.StickShare{{Honba: 2, RiichiSticks: 5}, {}, {}}},
 		{
 			name:    "each winner",
-			ruleset: play.RulesetRRC,
+			ruleset: play.RulesetRRC4P,
 			want:    []offer.StickShare{{Honba: 2, RiichiSticks: 4}, {Honba: 2}, {Honba: 2, RiichiSticks: 1}},
 		},
 	}
@@ -162,7 +162,7 @@ func TestHandValue_WhenAMeldDoesNotFitItsKind_ShouldReportTheMisfitMeld(t *testi
 		{Kind: play.MeldChi, Tiles: copies(t, 0, "135s")},
 	}
 
-	_, err := offer.HandValue(concealed, copyOf(t, 1, "5s"), offer.Scoring{Ruleset: play.RulesetTenhou, Situation: ronSituation(), Melds: melds})
+	_, err := offer.HandValue(concealed, copyOf(t, 1, "5s"), offer.Scoring{Ruleset: play.RulesetTenhou4P, Situation: ronSituation(), Melds: melds})
 
 	if want := (meld.MisfitMeldError{Index: 1}); !errors.Is(err, want) {
 		t.Errorf("HandValue error = %v, want %v", err, want)
@@ -176,7 +176,7 @@ func closedHandWaitingOnNineMan(t *testing.T) []tile.TileID {
 
 func TestOfferedValue_WhenANorthSetAsideGaveTheReplacement_ShouldScoreRinshanWithoutAKan(t *testing.T) {
 	situation := offer.BaseSituation(score.WinRinshan, tile.South, tile.East, play.Option[play.Riichi]{})
-	scoring := offer.Scoring{Ruleset: play.RulesetSanma, Situation: situation, NorthsSetAside: 1}
+	scoring := offer.Scoring{Ruleset: play.RulesetTenhou3P, Situation: situation, NorthsSetAside: 1}
 
 	got, ok := offer.OfferedValue(closedHandWaitingOnNineMan(t), copyOf(t, 2, "9m"), scoring)
 
@@ -187,7 +187,7 @@ func TestOfferedValue_WhenANorthSetAsideGaveTheReplacement_ShouldScoreRinshanWit
 }
 
 func TestOfferedValue_WhenTheHandHasOnlyNorthsSetAside_ShouldOfferNoWin(t *testing.T) {
-	scoring := offer.Scoring{Ruleset: play.RulesetSanma, Situation: ronSituation(), NorthsSetAside: 2}
+	scoring := offer.Scoring{Ruleset: play.RulesetTenhou3P, Situation: ronSituation(), NorthsSetAside: 2}
 
 	if got, ok := offer.OfferedValue(closedHandWaitingOnNineMan(t), copyOf(t, 2, "9m"), scoring); ok {
 		t.Errorf("OfferedValue = %+v, want no win without a yaku", got)
@@ -196,7 +196,7 @@ func TestOfferedValue_WhenTheHandHasOnlyNorthsSetAside_ShouldOfferNoWin(t *testi
 
 func TestSettledValue_WhenTheHandHasNoYaku_ShouldPanicWithAnEngineFault(t *testing.T) {
 	concealed, melds := openNoYakuHand(t)
-	scoring := offer.Scoring{Ruleset: play.RulesetTenhou, Situation: ronSituation(), Melds: melds}
+	scoring := offer.Scoring{Ruleset: play.RulesetTenhou4P, Situation: ronSituation(), Melds: melds}
 
 	fault := faultOf(t, func() { offer.SettledValue(concealed, copyOf(t, 1, "1z"), scoring) })
 

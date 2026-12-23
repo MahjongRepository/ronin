@@ -125,14 +125,14 @@ func firstDiscardRonUnder(t *testing.T, ruleset play.Ruleset) game.Game {
 }
 
 func TestRenhou_WhenTheRulesetScoresItAsMangan_ShouldLetAYakulessHandRonTheFirstDiscardForMangan(t *testing.T) {
-	win := winOf(t, firstDiscardRonUnder(t, play.RulesetRRC), seat(t, 1), play.RonAction())
+	win := winOf(t, firstDiscardRonUnder(t, play.RulesetRRC4P), seat(t, 1), play.RonAction())
 
 	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuRenhou})
 	assertEqual(t, "winner's gain", win.ScoreChanges[1], 8000)
 }
 
 func TestRenhou_WhenTheRulesetHasNone_ShouldOfferNoRonToAYakulessHandOnTheFirstDiscard(t *testing.T) {
-	g := firstDiscardRonUnder(t, play.RulesetTenhou)
+	g := firstDiscardRonUnder(t, play.RulesetTenhou4P)
 	if containsAction(g.LegalActions(seat(t, 1)), play.RonAction()) {
 		t.Errorf("legal actions = %v, want no ron", g.LegalActions(seat(t, 1)))
 	}
@@ -182,7 +182,7 @@ func TestRenhou_WhenACallOrKanCameBeforeTheRon_ShouldOfferNoRonToAYakulessHand(t
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			g, _ := script(t, begunUnder(t, play.RulesetRRC, tc.wall, noStart()), tc.actions(tc.wall)...)
+			g, _ := script(t, begunUnder(t, play.RulesetRRC4P, tc.wall, noStart()), tc.actions(tc.wall)...)
 			if containsAction(g.LegalActions(seat(t, 1)), play.RonAction()) {
 				t.Errorf("legal actions = %v, want no ron", g.LegalActions(seat(t, 1)))
 			}

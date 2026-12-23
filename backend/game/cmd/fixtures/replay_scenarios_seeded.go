@@ -42,7 +42,7 @@ func eagerSeeded(id, seedPair string, want outcome) (recording, error) {
 		return recording{}, fmt.Errorf("%s: parse seed %s: %w", id, seedHex, err)
 	}
 
-	roster, _ := session.SeatPlayers(id, atTheTable().players, seed, session.SeatingShuffled, play.RulesetTenhou)
+	roster, _ := session.SeatPlayers(id, atTheTable().players, seed, session.SeatingShuffled, play.RulesetRonin4P)
 	return playPolicyGame(id, seed, roster, eagerPolicy, want)
 }
 

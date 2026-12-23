@@ -3,7 +3,7 @@
 Standard Japanese Riichi Mahjong for four players, and for three (sanma), as the Go game server (`backend/game`) plays it. This document records Ronin's choices among rule variants and its decided edge cases; a rule every Riichi reference gives the same way is left out. Its rules are of three kinds:
 
 - Fixed rules: the same in every game. The engine holds them as constants or logic, and no ruleset can change them. Some are still written as "Enabled" or "Allowed" under Ruleset Settings, to record the variant chosen.
-- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Tenhou, the default, RRC or Sanma). Only an entry with a field there is a setting. The values shown are Tenhou's, and the RRC and Sanma sections list where those differ. The text describes a four-player table; the Sanma section says what a three-player table changes.
+- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Ronin, the default, Tenhou or RRC, each with a four-player and a three-player form). Only an entry with a field there is a setting. The values shown are Ronin's four-player ones, and the Tenhou, RRC and Sanma sections list where those differ. The text describes a four-player table; the Sanma section says what a three-player table changes.
 - Session timing: the decision clocks under Time Controls. They belong to the game session (`backend/game/internal/session`), not to the engine or a ruleset.
 
 ---
@@ -43,7 +43,7 @@ How a hand plays. These rules are fixed unless an entry names a ruleset setting;
 - Riichi discard claimed for a meld: Riichi stands. Ippatsu is lost.
 - Riichi at exactly 1,000 points: Allowed (player goes to 0 points; game continues unless another player wins and triggers tobi).
 - Shakkin riichi (a ruleset setting): Disabled; a riichi needs at least the riichi stick's value in points. When enabled, riichi is allowed at any score, which may then go negative.
-- Minimum wall tiles for declaration: 4 (a ruleset setting, 3 in Sanma)
+- Minimum wall tiles for declaration: 4 (a ruleset setting, 3 in sanma)
 - After riichi is established, every discard must be the tile just drawn. The player may instead declare a legal win or a permitted concealed kan. The declaration discard itself may be any tile that keeps the hand tenpai.
 - Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan changes neither the waits nor the structure of the hand and loses no yaku, in every ruleset. Applies to concealed kan only: shouminkan is blocked during riichi.
   - Waits: a kan that narrows the waits, breaks tenpai, or quads a tile that is itself a wait is refused. The waits before and after the kan are compared under our karaten rule (Keishiki tenpai, below): a tile whose 4 copies are all in the player's own hand and melds is not a wait.
@@ -79,7 +79,7 @@ How a hand plays. These rules are fixed unless an entry names a ruleset setting;
 | Claimed (Daiminkan)   | At the replacement discard, before Ron, or when a further quad stands       | Dora not revealed | Dora applies         |
 | Extended (Shouminkan) | At the replacement discard, before Ron, or when a further quad stands       | Dora not revealed | Dora applies         |
 
-Both timings are ruleset settings (Kan dora timing, below); the table shows Tenhou's. A quad whose Dora is immediate reveals it as the quad stands, before the replacement draw, like a concealed quad above.
+Both timings are ruleset settings (Kan dora timing, below); the table shows Ronin's. A quad whose Dora is immediate reveals it as the quad stands, before the replacement draw, like a concealed quad above.
 
 Deferred Dora is revealed by the replacement discard itself, so a Ron on that discard counts it, with its Ura Dora for a Riichi winner.
 
@@ -99,8 +99,8 @@ When the caller declares another quad on the replacement tile instead of discard
 
 ### Scoring Fundamentals
 
-- Honba: +300 points per counter (a ruleset setting, +200 in Sanma). A ron takes it from the discarder; a tsumo takes +100 per counter from each losing player.
-- Noten penalty (exhaustive draw only): 3,000 points total (a ruleset setting, 2,000 in Sanma) redistributed (split evenly among noten payers, distributed evenly to tenpai players). No noten payments on abortive draws.
+- Honba: +300 points per counter (a ruleset setting, +200 in sanma). A ron takes it from the discarder; a tsumo takes +100 per counter from each losing player.
+- Noten penalty (exhaustive draw only): 3,000 points total (a ruleset setting, 2,000 in Ronin sanma) redistributed (split evenly among noten payers, distributed evenly to tenpai players). No noten payments on abortive draws.
 - Keishiki tenpai (形式聴牌): Counts as tenpai for noten payments, except pure karaten (all 4 copies in own hand/melds). Tiles in the player's own melds count toward the 4 copies, whether concealed or called. Waiting for a tile where all 4 copies are visible in others' discards/melds still counts as tenpai.
 - Best reading: A hand that reads several ways scores the reading that pays the most; a tie goes to a real yakuman over a counted one, then to the double forms, then to the reading on the given winning tile, then to the higher han, fu and unrounded fu.
 - Final points: each player's difference from the target score, in thousands, plus uma, kept to a tenth of a point (for 42,300, 28,100, 18,600 and 11,000: +52.3, +8.1, −21.4, −39.0). First place adds the oka. Whether they are rounded is a ruleset setting (Final points rounding, below).
@@ -143,14 +143,15 @@ Applies when the game type and winning score threshold settings allow the game t
 
 ## Ruleset Settings
 
-A game is set up with a ruleset: Tenhou, the default, whose values are shown,
-or RRC or Sanma, whose differences are listed at the end of this section. The settings a ruleset can change are the fields of
+A game is set up with a ruleset: Ronin, the default and the one every live game plays, Tenhou or RRC. Each has a
+four-player and a three-player (sanma) form. The values shown are Ronin's for four players; the differences are listed at
+the end of this section. The settings a ruleset can change are the fields of
 `rules.Ruleset`; an entry below with no field there is a fixed rule, the same in every ruleset.
 
 ### Game Structure
 
 - Game type: Hanchan (East + South rounds) only
-- Number of players: 4 (3 in Sanma)
+- Number of players: 4 (3 in sanma)
 - Starting score: 25,000
 - Target score: 30,000
 - Winning score threshold: 30,000 (distinct from target score; controls game-end check after primary wind completes)
@@ -216,12 +217,17 @@ or RRC or Sanma, whose differences are listed at the end of this section. The se
 - Open pinfu: 2 fu (fu added for open pinfu hands)
 - Kiriage Mangan (rounded mangan): Disabled. 4-han/30-fu and 3-han/60-fu hands score their exact values (7,700/11,600), not mangan (8,000/12,000).
 
+### Tenhou
+
+The rules of tenhou.net's hanchan with red fives. Ronin's rules are a copy of them for now, so no setting differs, with four
+players or three.
+
 ### RRC
 
 The Russian riichi community's rules (Регламент RRC, version 2.0 of 4 July 2026) with no tournament
-variation. They differ from Tenhou's values above in these settings, and in no other:
+variation. They differ from Ronin's values above in these settings, and in no other:
 
-| Setting | Tenhou | RRC |
+| Setting | Ronin | RRC |
 |---|---|---|
 | Starting score (target 30,000 in both) | 25,000, so an oka of 20,000 | 30,000, so no oka |
 | Uma | +20/+10/−10/−20 | +30/+10/−10/−30 |
@@ -245,9 +251,9 @@ variation. They differ from Tenhou's values above in these settings, and in no o
 Three-player mahjong as the large online platforms play it, with Tenhou's value where they differ. The
 lobby offers it as a table of its own (`docs/architecture.md`, Game modes).
 
-It starts from Tenhou's values above and changes these settings, and no other:
+Ronin's sanma starts from its four-player values above and changes these settings, and no other. Tenhou's is the same:
 
-| Setting | Tenhou | Sanma |
+| Setting | Ronin, four players | Ronin, sanma |
 |---|---|---|
 | Starting score | 25,000 | 35,000 |
 | Target score and winning score threshold | 30,000 | 40,000, so an oka of 15,000 |
@@ -259,7 +265,14 @@ It starts from Tenhou's values above and changes these settings, and no other:
 | Setting a North aside (nuki) | Off | Allowed |
 | Four winds, four riichi, triple ron | On | Off |
 
-A three-player table also changes what follows from the number of seats and the tiles:
+The RRC regulations have no sanma. The engine's RRC sanma is the RRC's four-player rules with the honba, the minimum
+wall for a riichi, chii and nuki of the table above. The start of 35,000, the uma of +15/0/−15 and the noten penalty of 3,000
+in total are those of the sanma preset of the Pantheon tournament system. Pantheon sets no target; the engine's is 35,000, its
+own choice, so that there is no oka. No live game plays RRC sanma.
+
+A three-player table also changes what follows from the number of seats and the tiles. The text gives Ronin's and Tenhou's
+values. RRC sanma differs where the RRC section above does: no abortive draws (four kans after a nuki included), no nagashi
+mangan, no West round and tied places split. Its noten penalty moves 1,500 where the text says 1,000.
 
 - Seats: East, South and West, in that turn order. The missing North's chair stays empty for the whole game, so the players who started as East and West sit across from each other.
 - Tiles: 2m to 8m are not used, which leaves 27 kinds and 108 tiles with two red fives, 5p and 5s. A 1m dora indicator points to 9m; every other indicator points as in a four-player game, a West indicator to North.

@@ -73,8 +73,8 @@ assignments, pinned together by `backend/game/internal/wire/testdata/replay-form
 ## Rules profile and viewing fields
 
 `GAME_SETTINGS` contains an integer profile `id` and an empty `overrides` map. Each engine ruleset has
-its own profile ID, and the Go server records the game's: `{"id": 2, "overrides": {}}` for Tenhou,
-`{"id": 3, "overrides": {}}` for RRC and `{"id": 4, "overrides": {}}` for sanma. Profile 1 marks a replay
+its own profile ID, and the Go server records the game's: `{"id": 5, "overrides": {}}` for a
+live four-player game and `{"id": 6, "overrides": {}}` for a live sanma game. Profile 1 marks a replay
 rewritten from `0.4-dev`: it keeps the rules it was played under, which no current ruleset reproduces, so it
 stays readable but the replay loader and `backend/game/cmd/verify` refuse it. The Go reader accepts a
 ruleset's ID and profile 1 only, and no overrides; the browser keeps the envelope opaque and has no registry.
@@ -87,6 +87,15 @@ export takes its game type from `GAME_TYPE` and `HAS_AKADORA`.
 `GAME_MODE` in the game start names the mode: `1` is sanma. Its absence means a four-player game, which never
 writes it. It is apart from `GAME_TYPE`, which names the game's length. The replay loader refuses an unknown
 mode and one that is not the mode of the recorded rules profile.
+
+| Profile | Ruleset |
+|---|---|
+| 2 | Tenhou, four players: also the live four-player games recorded before the Ronin rulesets, except those of profile 1 |
+| 3 | RRC, four players |
+| 4 | Tenhou, three players: also the live sanma games recorded before the Ronin rulesets |
+| 5 | Ronin, four players |
+| 6 | Ronin, three players |
+| 7 | RRC, three players |
 
 ## Migration
 

@@ -133,8 +133,8 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	if err != nil {
 		t.Fatalf("ParseSeed error = %v", err)
 	}
-	if dealer, _, _ := engine.FirstDealer(seed, play.RulesetTenhou); dealer.Index() != 3 || engine.SeatPermutation(seed, play.RulesetTenhou)[0].Index() == 3 {
-		t.Fatalf("seed deals from seat %d and shuffles alice to %v, want a dealer the shuffle would not seat her at", dealer.Index(), engine.SeatPermutation(seed, play.RulesetTenhou)[0])
+	if dealer, _, _ := engine.FirstDealer(seed, play.RulesetRonin4P); dealer.Index() != 3 || engine.SeatPermutation(seed, play.RulesetRonin4P)[0].Index() == 3 {
+		t.Fatalf("seed deals from seat %d and shuffles alice to %v, want a dealer the shuffle would not seat her at", dealer.Index(), engine.SeatPermutation(seed, play.RulesetRonin4P)[0])
 	}
 
 	h := newHarness(t, withSeed(seed))

@@ -110,7 +110,7 @@ func fixed(walls ...[tile.TileIDCount]tile.TileID) play.WallSource {
 
 func newGame(t *testing.T, source play.WallSource, start play.Option[play.StartPosition]) (game.Game, []play.Emitted) {
 	t.Helper()
-	g, dealt, err := game.New(play.RulesetTenhou, source, start)
+	g, dealt, err := game.New(play.RulesetTenhou4P, source, start)
 	if err != nil {
 		t.Fatalf("New error = %v", err)
 	}
@@ -136,7 +136,7 @@ func dealNextRound(t *testing.T, g game.Game) game.Game {
 
 func begun(t *testing.T, w testkit.StartWall, start play.Option[play.StartPosition]) game.Game {
 	t.Helper()
-	return begunUnder(t, play.RulesetTenhou, w, start)
+	return begunUnder(t, play.RulesetTenhou4P, w, start)
 }
 
 func begunUnder(t *testing.T, ruleset play.Ruleset, w testkit.StartWall, start play.Option[play.StartPosition]) game.Game {
@@ -318,7 +318,7 @@ func goAroundGame(
 }
 
 func sticksPaidScores(riichiSticks int) [tile.MaxSeats]int {
-	tenhou := rules.Tenhou()
+	tenhou := rules.Tenhou4P()
 	start := tenhou.StartingScore
 	scores := [tile.MaxSeats]int{start, start, start, start}
 	for i := range riichiSticks {

@@ -90,7 +90,7 @@ func TestFuriten_WhenARonIsDeclinedOrMissed_ShouldSetTheFlagsOfTheSeatsRiichi(t 
 func TestDiscardRon_WhenTheTileDoesNotComplete_ShouldBeNotComplete(t *testing.T) {
 	candidate := offer.RonCandidate{Hand: tanyaoHand(t)}
 
-	if got := offer.DiscardRon(candidate, copyOf(t, 1, "1m"), ronSituation(), play.RulesetTenhou); got != offer.RonNotComplete {
+	if got := offer.DiscardRon(candidate, copyOf(t, 1, "1m"), ronSituation(), play.RulesetTenhou4P); got != offer.RonNotComplete {
 		t.Errorf("DiscardRon = %v, want %v", got, offer.RonNotComplete)
 	}
 }
@@ -99,7 +99,7 @@ func TestDiscardRon_WhenTheCompleteOpenHandHasNoYaku_ShouldBeMissed(t *testing.T
 	concealed, melds := openNoYakuHand(t)
 	candidate := offer.RonCandidate{Hand: concealed, Melds: melds}
 
-	if got := offer.DiscardRon(candidate, copyOf(t, 1, "1z"), ronSituation(), play.RulesetTenhou); got != offer.RonMissed {
+	if got := offer.DiscardRon(candidate, copyOf(t, 1, "1z"), ronSituation(), play.RulesetTenhou4P); got != offer.RonMissed {
 		t.Errorf("DiscardRon = %v, want %v", got, offer.RonMissed)
 	}
 }
@@ -107,7 +107,7 @@ func TestDiscardRon_WhenTheCompleteOpenHandHasNoYaku_ShouldBeMissed(t *testing.T
 func TestDiscardRon_WhenTheCompleteHandHasAYaku_ShouldBeOffered(t *testing.T) {
 	candidate := offer.RonCandidate{Hand: tanyaoHand(t)}
 
-	if got := offer.DiscardRon(candidate, copyOf(t, 1, "8s"), ronSituation(), play.RulesetTenhou); got != offer.RonOffered {
+	if got := offer.DiscardRon(candidate, copyOf(t, 1, "8s"), ronSituation(), play.RulesetTenhou4P); got != offer.RonOffered {
 		t.Errorf("DiscardRon = %v, want %v", got, offer.RonOffered)
 	}
 }
@@ -122,7 +122,7 @@ func TestDiscardRon_WhenFuritenOrAWaitIsInTheRiver_ShouldBeMissed(t *testing.T) 
 	}
 	for _, c := range tests {
 		t.Run(c.name, func(t *testing.T) {
-			if got := offer.DiscardRon(c.candidate, copyOf(t, 1, "8s"), ronSituation(), play.RulesetTenhou); got != offer.RonMissed {
+			if got := offer.DiscardRon(c.candidate, copyOf(t, 1, "8s"), ronSituation(), play.RulesetTenhou4P); got != offer.RonMissed {
 				t.Errorf("DiscardRon = %v, want %v", got, offer.RonMissed)
 			}
 		})

@@ -160,10 +160,10 @@ func (g *game) recordStart() error {
 }
 
 func gameTypeOf(ruleset play.Ruleset) string {
-	switch ruleset {
-	case play.RulesetSanma:
+	switch ruleset.Table() {
+	case tile.ThreePlayer:
 		return store.GameTypeSanmaHanchan
-	case play.RulesetTenhou, play.RulesetRRC:
+	case tile.FourPlayer:
 	}
 
 	return store.GameTypeHanchan

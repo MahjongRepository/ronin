@@ -423,7 +423,7 @@ func present[T any](label string, value play.Option[T], text func(T) string) str
 }
 
 func rulesetName(ruleset play.Ruleset) string {
-	return [...]string{play.RulesetTenhou: "tenhou", play.RulesetRRC: "rrc"}[ruleset]
+	return [...]string{play.RulesetTenhou4P: "tenhou", play.RulesetRRC4P: "rrc"}[ruleset]
 }
 
 func windName(wind tile.Wind) string {
@@ -490,7 +490,7 @@ func playPinnedGame(t *testing.T, ruleset play.Ruleset, number uint64) (text, en
 
 func assertRanksEverySeatByPlace(t *testing.T, standings play.Standings, number uint64) {
 	t.Helper()
-	firstDealer, _, _ := engine.FirstDealer(selfPlaySeed(number), play.RulesetTenhou)
+	firstDealer, _, _ := engine.FirstDealer(selfPlaySeed(number), play.RulesetTenhou4P)
 	ranked := standings.Ranked(firstDealer, tile.FourPlayer)
 	place := func(s tile.Seat) int { return standings.Placements[s.Index()] }
 	if !slices.IsSortedFunc(ranked, func(a, b tile.Seat) int { return cmp.Compare(place(a), place(b)) }) {
@@ -509,7 +509,7 @@ func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDiges
 	}
 
 	var games []pinnedGame
-	for _, ruleset := range []play.Ruleset{play.RulesetTenhou, play.RulesetRRC} {
+	for _, ruleset := range []play.Ruleset{play.RulesetTenhou4P, play.RulesetRRC4P} {
 		for number := range uint64(consecutivePinnedGames) {
 			games = append(games, pinnedGame{ruleset: ruleset, number: number})
 		}
@@ -521,9 +521,9 @@ func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDiges
 
 	games = append(
 		games,
-		pinnedGame{ruleset: play.RulesetTenhou, number: gameWithExtensionLimit},
-		pinnedGame{ruleset: play.RulesetRRC, number: gameWithTiedLeadersAndLeftoverSticks},
-		pinnedGame{ruleset: play.RulesetTenhou, number: gameWithTripleRon},
+		pinnedGame{ruleset: play.RulesetTenhou4P, number: gameWithExtensionLimit},
+		pinnedGame{ruleset: play.RulesetRRC4P, number: gameWithTiedLeadersAndLeftoverSticks},
+		pinnedGame{ruleset: play.RulesetTenhou4P, number: gameWithTripleRon},
 	)
 
 	var committed []string
@@ -575,12 +575,12 @@ func TestFourPlayerGames_WhenPlayedByAFixedPolicy_ShouldMatchTheirCommittedDiges
 		ruleset play.Ruleset
 		ending  string
 	}{
-		{ruleset: play.RulesetTenhou, ending: leadingDealerStopped},
-		{ruleset: play.RulesetTenhou, ending: leftoverSticks},
-		{ruleset: play.RulesetTenhou, ending: tiedScores},
-		{ruleset: play.RulesetRRC, ending: leftoverSticks},
-		{ruleset: play.RulesetRRC, ending: tiedScores},
-		{ruleset: play.RulesetRRC, ending: tiedLeadersAndLeftoverSticks},
+		{ruleset: play.RulesetTenhou4P, ending: leadingDealerStopped},
+		{ruleset: play.RulesetTenhou4P, ending: leftoverSticks},
+		{ruleset: play.RulesetTenhou4P, ending: tiedScores},
+		{ruleset: play.RulesetRRC4P, ending: leftoverSticks},
+		{ruleset: play.RulesetRRC4P, ending: tiedScores},
+		{ruleset: play.RulesetRRC4P, ending: tiedLeadersAndLeftoverSticks},
 	} {
 		held := false
 		for i, game := range games {

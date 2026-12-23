@@ -140,7 +140,7 @@ func TestObserve_WhenTheGameIsLive_ShouldShowEachMoveTheMomentThePlayersSeeIt(t 
 		seed := seedSeating(t, 0, 1)
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits), withDiscardHold(hold))
 		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), session.SeatingShuffled,
-			play.RulesetTenhou, session.GameSettings{ObserveDelay: play.Some(time.Duration(0))})
+			play.RulesetRonin4P, session.GameSettings{ObserveDelay: play.Some(time.Duration(0))})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}

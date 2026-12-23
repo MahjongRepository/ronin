@@ -55,7 +55,7 @@ func orderedRound(t *testing.T, dealer tile.Seat) Round {
 		t.Fatalf("FromTiles error = %v", err)
 	}
 
-	return Deal(w, dealer, tile.East, play.RulesetTenhou)
+	return Deal(w, dealer, tile.East, play.RulesetTenhou4P)
 }
 
 func TestIsFourWinds_WhenAPlayerHasAnOpenPon_ShouldNotAbort(t *testing.T) {

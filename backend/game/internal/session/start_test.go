@@ -28,11 +28,11 @@ func TestSeatPlayers_WhenSeatingFixed_ShouldSeatThePlayersInWindOrderFromTheFirs
 	if err != nil {
 		t.Fatalf("ParseSeed error = %v", err)
 	}
-	if dealer, _, _ := engine.FirstDealer(seed, play.RulesetTenhou); dealer.Index() != 3 {
+	if dealer, _, _ := engine.FirstDealer(seed, play.RulesetRonin4P); dealer.Index() != 3 {
 		t.Fatalf("seed's first dealer = %d, want 3", dealer.Index())
 	}
 
-	roster, seats := session.SeatPlayers("game-fixed", []string{"Alice", "Bob", "Charlie", "Dave"}, seed, session.SeatingFixed, play.RulesetTenhou)
+	roster, seats := session.SeatPlayers("game-fixed", []string{"Alice", "Bob", "Charlie", "Dave"}, seed, session.SeatingFixed, play.RulesetRonin4P)
 
 	seat := slices.Collect(tile.FourPlayer.Seats())
 	if want := []tile.Seat{seat[3], seat[0], seat[1], seat[2]}; !slices.Equal(seats, want) {

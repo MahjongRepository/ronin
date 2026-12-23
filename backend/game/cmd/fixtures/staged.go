@@ -186,7 +186,7 @@ func stagedSanmaSetup(rounds []stagedWall, start play.Option[play.StartPosition]
 		walls = append(walls, tiles)
 	}
 
-	return engine.Setup{Ruleset: play.RulesetSanma, Walls: play.SanmaFixed{Walls: walls}, Start: start}, nil
+	return engine.Setup{Ruleset: play.RulesetRonin3P, Walls: play.SanmaFixed{Walls: walls}, Start: start}, nil
 }
 
 func requireFirstDealer(first stagedWall, start play.Option[play.StartPosition]) error {

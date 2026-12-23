@@ -112,13 +112,13 @@ type placement struct {
 
 func (w StartWall) Tiles(dealer tile.Seat) ([tile.TileIDCount]tile.TileID, error) {
 	var tiles [tile.TileIDCount]tile.TileID
-	err := w.layOut(tiles[:], dealer, play.RulesetTenhou.Table())
+	err := w.layOut(tiles[:], dealer, play.RulesetRonin4P.Table())
 	return tiles, err
 }
 
 func (w StartWall) SanmaTiles(dealer tile.Seat) ([tile.SanmaTileIDCount]tile.TileID, error) {
 	var tiles [tile.SanmaTileIDCount]tile.TileID
-	err := w.layOut(tiles[:], dealer, play.RulesetSanma.Table())
+	err := w.layOut(tiles[:], dealer, play.RulesetRonin3P.Table())
 	return tiles, err
 }
 
@@ -250,7 +250,7 @@ func FixedSetup(ruleset play.Ruleset, w StartWall, start play.Option[play.StartP
 // BegunGame returns the game dealt from w alone under the default ruleset, its dealer's first
 // draw made.
 func BegunGame(w StartWall, start play.Option[play.StartPosition]) (game.Game, error) {
-	return BegunGameUnder(play.RulesetTenhou, w, start)
+	return BegunGameUnder(play.RulesetRonin4P, w, start)
 }
 
 // BegunGameUnder returns the game dealt from w alone under ruleset, its dealer's first draw made.

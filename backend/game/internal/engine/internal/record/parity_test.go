@@ -387,7 +387,7 @@ func TestSeatRecord_WhenFedItsSeatsEvents_ShouldEqualEverySeatViewAfterEveryBatc
 		for gameNumber := range uint64(parityGames) {
 			t.Run(strconv.FormatUint(gameNumber, 10), func(t *testing.T) {
 				t.Parallel()
-				f := newFollower(t, play.RulesetTenhou, gameNumber)
+				f := newFollower(t, play.RulesetTenhou4P, gameNumber)
 				f.play(t)
 				played[gameNumber] = f
 			})
@@ -395,12 +395,12 @@ func TestSeatRecord_WhenFedItsSeatsEvents_ShouldEqualEverySeatViewAfterEveryBatc
 
 		t.Run("RRC", func(t *testing.T) {
 			t.Parallel()
-			newFollower(t, play.RulesetRRC, parityGames).play(t)
+			newFollower(t, play.RulesetRRC4P, parityGames).play(t)
 		})
 
 		t.Run("sanma", func(t *testing.T) {
 			t.Parallel()
-			f := newFollower(t, play.RulesetSanma, parityGames)
+			f := newFollower(t, play.RulesetTenhou3P, parityGames)
 			f.play(t)
 			for _, required := range []fact{factPon, factNuki, factRiichi, factRinshanDraw, factExhaustiveDraw, factRon, factTsumo} {
 				if f.facts[required] == 0 {

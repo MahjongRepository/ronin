@@ -70,7 +70,7 @@ func readFullGameScript(tb testing.TB) fullGameScript {
 		tb.Fatalf("the full game replay seats an AI player: %v", loaded.AI)
 	}
 
-	permutation := engine.SeatPermutation(loaded.Seed, play.RulesetTenhou)
+	permutation := engine.SeatPermutation(loaded.Seed, play.RulesetRonin4P)
 	names := make([]string, tile.MaxSeats)
 	players := map[tile.Seat]int{}
 	for i, seat := range permutation {
@@ -443,7 +443,7 @@ func (t *fullGameTable) play(script fullGameScript, gameID string) ([]*benchConn
 		conns = append(conns, &benchConn{id: fmt.Sprintf("%s-%d", gameID, i), gameID: gameID})
 	}
 
-	err := t.manager.CreatePendingGame(gameID, specs, session.SeatingShuffled, play.RulesetTenhou, session.GameSettings{})
+	err := t.manager.CreatePendingGame(gameID, specs, session.SeatingShuffled, play.RulesetRonin4P, session.GameSettings{})
 	if err != nil {
 		return nil, err
 	}

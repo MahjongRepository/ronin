@@ -22,11 +22,11 @@ func TestSeedFunctions_WhenGivenTheSeedOfAGame_ShouldDescribeItsStartAndSeating(
 	seed := seedOf(t, "ab")
 	_, events := newGame(t, engine.Setup{Walls: play.Seeded{Seed: seed}})
 
-	dealer, first, second := engine.FirstDealer(seed, play.RulesetTenhou)
+	dealer, first, second := engine.FirstDealer(seed, play.RulesetRonin4P)
 	_, dice := engine.RoundWall(seed, 0)
-	permutation := engine.SeatPermutation(seed, play.RulesetTenhou)
+	permutation := engine.SeatPermutation(seed, play.RulesetRonin4P)
 	assertEqual[play.Event](t, "game started", events[0].Event, play.GameStarted{
-		FirstDealer: dealer, Dice: [2]tile.Dice{first, second}, Ruleset: play.RulesetTenhou, AkaDora: tile.AkaDoraEnabled,
+		FirstDealer: dealer, Dice: [2]tile.Dice{first, second}, Ruleset: play.RulesetRonin4P, AkaDora: tile.AkaDoraEnabled,
 		RiichiStickValue: 1000,
 	})
 	started, ok := events[1].Event.(play.RoundStarted)
@@ -43,7 +43,7 @@ func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T)
 	seed := seedOf(t, "ab")
 	g, dealt := newGame(t, engine.Setup{Walls: play.Seeded{Seed: seed}})
 	_, drew := begun(t, g)
-	dealer, _, _ := engine.FirstDealer(seed, play.RulesetTenhou)
+	dealer, _, _ := engine.FirstDealer(seed, play.RulesetRonin4P)
 
 	deal := engine.DealRound(seed, 0, dealer)
 
@@ -160,7 +160,7 @@ func twinCases(t *testing.T) []twinCase {
 	t.Helper()
 	cases := []twinCase{
 		{setup: fixedSetup(t, threePinWall(t)), seated: tsumogiriAgents()},
-		{setup: engine.Setup{Ruleset: play.RulesetSanma, Walls: play.Seeded{Seed: seedOf(t, "5a")}}, seated: selfPlayAgents(0)},
+		{setup: engine.Setup{Ruleset: play.RulesetRonin3P, Walls: play.Seeded{Seed: seedOf(t, "5a")}}, seated: selfPlayAgents(0)},
 	}
 	for game := range uint64(twinGames) {
 		cases = append(cases, twinCase{setup: seededSetup(t, fmt.Sprintf("%02x", game+0x10)), seated: selfPlayAgents(game + 1)})

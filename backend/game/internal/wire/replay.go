@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
 const ReplayVersion = "0.6-dev"
@@ -18,11 +19,14 @@ const replayBytesPerRecord = 12
 
 const MigratedRulesProfileID = 1
 
-const TenhouRulesProfileID = 2
-
-const RRCRulesProfileID = 3
-
-const SanmaRulesProfileID = 4
+const (
+	Tenhou4PRulesProfileID = 2
+	RRC4PRulesProfileID    = 3
+	Tenhou3PRulesProfileID = 4
+	Ronin4PRulesProfileID  = 5
+	Ronin3PRulesProfileID  = 6
+	RRC3PRulesProfileID    = 7
+)
 
 const noRulesProfile = 0
 
@@ -30,12 +34,18 @@ const noRulesProfile = 0
 // accepts, for a ruleset with no profile.
 func RulesProfileOf(ruleset play.Ruleset) Int {
 	switch ruleset {
-	case play.RulesetTenhou:
-		return TenhouRulesProfileID
-	case play.RulesetRRC:
-		return RRCRulesProfileID
-	case play.RulesetSanma:
-		return SanmaRulesProfileID
+	case play.RulesetRonin4P:
+		return Ronin4PRulesProfileID
+	case play.RulesetRonin3P:
+		return Ronin3PRulesProfileID
+	case play.RulesetTenhou4P:
+		return Tenhou4PRulesProfileID
+	case play.RulesetTenhou3P:
+		return Tenhou3PRulesProfileID
+	case play.RulesetRRC4P:
+		return RRC4PRulesProfileID
+	case play.RulesetRRC3P:
+		return RRC3PRulesProfileID
 	}
 
 	return noRulesProfile
@@ -45,22 +55,28 @@ func RulesProfileOf(ruleset play.Ruleset) Int {
 // the migrated profile, which no ruleset reproduces, and for any unknown one.
 func RulesetOfProfile(id Value) (play.Ruleset, bool) {
 	switch id {
-	case Int(TenhouRulesProfileID):
-		return play.RulesetTenhou, true
-	case Int(RRCRulesProfileID):
-		return play.RulesetRRC, true
-	case Int(SanmaRulesProfileID):
-		return play.RulesetSanma, true
+	case Int(Ronin4PRulesProfileID):
+		return play.RulesetRonin4P, true
+	case Int(Ronin3PRulesProfileID):
+		return play.RulesetRonin3P, true
+	case Int(Tenhou4PRulesProfileID):
+		return play.RulesetTenhou4P, true
+	case Int(Tenhou3PRulesProfileID):
+		return play.RulesetTenhou3P, true
+	case Int(RRC4PRulesProfileID):
+		return play.RulesetRRC4P, true
+	case Int(RRC3PRulesProfileID):
+		return play.RulesetRRC3P, true
 	}
 
 	return 0, false
 }
 
 func GameModeOf(ruleset play.Ruleset) play.Option[GameMode] {
-	switch ruleset {
-	case play.RulesetSanma:
+	switch ruleset.Table() {
+	case tile.ThreePlayer:
 		return play.Some(GameModeSanma)
-	case play.RulesetTenhou, play.RulesetRRC:
+	case tile.FourPlayer:
 	}
 
 	return play.Option[GameMode]{}

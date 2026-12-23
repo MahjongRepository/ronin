@@ -429,7 +429,7 @@ func handValueWithTwoNorthsSetAside(t *testing.T, wholeHand, winTile string, sit
 		NorthsSetAside: 2,
 	}
 	dora := score.Dora{Indicators: tiles(t, "3z"), UraIndicators: tiles(t, "3z")}
-	value, err := score.EstimateHandValue(h, situation, dora, score.HandRules(rules.Sanma(), tile.ThreePlayer))
+	value, err := score.EstimateHandValue(h, situation, dora, score.HandRules(rules.Tenhou3P(), tile.ThreePlayer))
 	if err != nil {
 		t.Fatalf("EstimateHandValue(%s on %s, two Norths set aside) error = %v", wholeHand, winTile, err)
 	}

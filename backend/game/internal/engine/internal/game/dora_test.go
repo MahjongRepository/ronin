@@ -175,7 +175,7 @@ func TestKanDora_WhenTheRulesetTurnsOpenKanDoraAtOnce_ShouldRevealItAtTheKan(t *
 		slices.Concat(copies(t, 0, "111m"), copies(t, 1, "123456789p2s")), filler(t, 1), filler(t, 2), filler(t, 3),
 	}
 	w.Draws = firstGoAroundToSeatThree(t, tileOf(t, 3, "1m"))
-	g, _ := discardDrawn(t, begunUnder(t, play.RulesetRRC, w, noStart()), tile.MaxSeats)
+	g, _ := discardDrawn(t, begunUnder(t, play.RulesetRRC4P, w, noStart()), tile.MaxSeats)
 
 	g, kan := script(t, g, act(seat(t, 0), play.KanAction(play.KanOpen, tileOf(t, 3, "1m"))))
 	assertEqual(t, "kan kinds", testkit.EventKinds(kan), []string{"called", "dora_revealed", "drew", "drew", "drew", "drew"})

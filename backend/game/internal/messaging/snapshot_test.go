@@ -42,7 +42,7 @@ func TestReconnectionPayload_WhenTheGameIsSanma_ShouldNameItsModeAndOnlyTheSeats
 		Tenpai:       []play.ShownHand{{Seat: seat(t, 1)}},
 		ScoreChanges: [tile.MaxSeats]int{-1000, 2000, -1000},
 	}
-	record := play.SeatRecord{Ruleset: play.RulesetSanma, Result: draw, History: []play.FinishedRound{{Result: draw}}}
+	record := play.SeatRecord{Ruleset: play.RulesetRonin3P, Result: draw, History: []play.FinishedRound{{Result: draw}}}
 	record.Players[1].Norths = ids(t, 121, 120)
 
 	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})

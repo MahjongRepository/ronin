@@ -225,7 +225,7 @@ flowchart LR
 | Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the stored type, the names. Three places list the modes or their stored types by hand: the create tiles (`CREATE_TILES`, `lobby/ui.ts`), the history filter (`HISTORY_GAME_TYPES`, `history/state.ts`) and the name and wind of each stored type (`game-types.ts`) |
 | Lobby server | `gameserver.Mode` (`backend/lobby/internal/gameserver/mode.go`): the seat count and whether a bot account may join its rooms as a member. A room holds it from its creation, and its follow room keeps it; an idle standby bot holds the one it plays |
 | Game creation | `backend/game/internal/server/create.go`: the body's `mode` becomes a `play.Ruleset` |
-| Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Sanma` the settings (`backend/game/AGENTS.md`, Rulesets) |
+| Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Ronin4P` and `rules.Ronin3P` the settings (`backend/game/AGENTS.md`, Rulesets) |
 | Wire and replays | `GameModeOf`, and `RulesProfileOf` for the rules a replay is verified under (`backend/game/internal/wire/replay.go`) |
 | Stored type | `gameTypeOf` in `backend/game/internal/session/start.go`, the seats of a stored game in `backend/game/internal/store/game_types.go`; the lobby lists the types it knows in `backend/lobby/internal/games/history.go` |
 | Game client | the `GameMode` descriptor (`frontend/game_v2/src/shared/game-mode/`), read from `GAME_MODE` or, before an observed game's first record, from the stored type. `seating.ts` there maps seats to the four sides of the board, where the missing North's chair stays vacant |
