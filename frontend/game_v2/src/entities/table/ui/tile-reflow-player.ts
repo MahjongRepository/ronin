@@ -36,6 +36,7 @@ interface TileReflow {
     readonly animation: Animation;
     readonly effect: KeyframeEffect;
     readonly length: number;
+    readonly passesNext: boolean;
     readonly shift: SlotShift;
     hand: HTMLElement | null;
     target: TileSite;
@@ -52,6 +53,7 @@ export type SlotReleases = Map<number, ReleaseGroup>;
 
 export interface ReflowScene {
     readonly after: ReadonlyMap<string, TileSnapshot>;
+    readonly before: ReadonlyMap<string, TileSnapshot>;
     readonly releases: SlotReleases;
 }
 
@@ -206,22 +208,33 @@ function drawSeamIn(slot: HTMLElement, { animation, length }: TileReflow): Anima
 }
 
 /**
- * Whether a face-up tile starts among the later slots of its row, as a drawn tile sorting in does: they paint over it
- * unless it is raised for the slide.
+ * Whether a face-up tile starts over the slot after it, as a drawn tile sorting in does: the later slots paint over it
+ * unless it is raised for the slide. A tile closing a gap keeps its place in the row, and raised it would paint its
+ * edge or its shadow over a resting neighbour.
  */
-function startsPastLaterSlots({ region, concealed }: TileSite, across: number): boolean {
-    return region === "hand" && !concealed && across > SHIFT_TOLERANCE;
+function startsOverNextSlot(
+    target: TileSnapshot,
+    across: number,
+    { after, before }: ReflowScene,
+): boolean {
+    const nextSlot = target.element.parentElement?.nextElementSibling ?? null;
+    if (target.region !== "hand" || target.concealed || nextSlot === null) {
+        return false;
+    }
+    const next = [...after.values()].find(({ element }) => element.parentElement === nextSlot);
+    const nextFrom = next === undefined ? undefined : before.get(next.key);
+    const nextAcross =
+        next === undefined || nextFrom === undefined ? 0 : localOffset(nextFrom.rect, next)[0];
+    return across > SHIFT_TOLERANCE && across - nextAcross > SHIFT_TOLERANCE;
 }
 
 const RAISED_BY_MARK: ReadonlySet<SeatPosition> = new Set(["bottom", "top"]);
 
-function findCrossingSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
+function findCrossingSlots(sliding: Iterable<TileReflow>): Set<HTMLElement> {
     return new Set(
-        [...running].flatMap(({ shift, target }) => {
+        [...sliding].flatMap(({ passesNext, target }) => {
             const slot = target.element.parentElement;
-            const raised =
-                RAISED_BY_MARK.has(target.seat) && startsPastLaterSlots(target, shift.across);
-            return raised && slot !== null ? [slot] : [];
+            return passesNext && RAISED_BY_MARK.has(target.seat) && slot !== null ? [slot] : [];
         }),
     );
 }
@@ -230,8 +243,8 @@ function findCrossingSlots(running: Iterable<TileReflow>): Set<HTMLElement> {
  * The left hand's tiles overlap, so a raised one would keep its edge over the next tile until the slide ends and lose it
  * in one frame: it goes under that tile while still moving. The right hand's own paint order needs no raise.
  */
-function tuckInFrames(target: TileSite, across: number): Keyframe[] {
-    if (target.seat !== "left" || !startsPastLaterSlots(target, across)) {
+function tuckInFrames({ seat }: TileSite, passesNext: boolean): Keyframe[] {
+    if (seat !== "left" || !passesNext) {
         return [];
     }
     return [
@@ -398,7 +411,8 @@ export class TileReflowPlayer {
         active.effect.target = next.element.parentElement;
     }
 
-    play(motion: TileMotion, from: MotionRect, { after, releases }: ReflowScene): void {
+    play(motion: TileMotion, from: MotionRect, scene: ReflowScene): void {
+        const { after, releases } = scene;
         const target = after.get(motion.target);
         const slot = target?.element.parentElement ?? null;
         if (target === undefined || slot === null) {
@@ -408,12 +422,13 @@ export class TileReflowPlayer {
             this.keepHoleHand(target, after);
         }
         const offset = slotOffset(motion, from, target);
+        const passesNext = startsOverNextSlot(target, offset[0], scene);
         const frames = [
             ...courseFrames(
                 motionCourse(motion, target.region),
                 reflowFrames(offset, from, target),
             ),
-            ...tuckInFrames(target, offset[0]),
+            ...tuckInFrames(target, passesNext),
         ].toSorted((one, other) => Number(one.offset) - Number(other.offset));
         const { animation, effect } = animateSlot(slot, frames, motion);
         this.track(
@@ -423,6 +438,7 @@ export class TileReflowPlayer {
                 effect,
                 hand: handOf(target),
                 length: motionLength(motion),
+                passesNext,
                 shift: {
                     across: offset[0],
                     delay: motion.delay,
@@ -528,15 +544,15 @@ export class TileReflowPlayer {
 
     private markSlots(): void {
         remark(this.parted, findPartedSlots(this.running.values()), PARTED_SLOT);
-        remark(this.crossing, findCrossingSlots(this.running.values()), CROSSING_SLOT);
-        this.markClosing();
-    }
-
-    private markClosing(): void {
         const waiting = [...this.releases];
         const sliding = [...this.running.values()].filter(
             (active) => !waiting.some(({ members }) => members.has(active)),
         );
+        remark(this.crossing, findCrossingSlots(sliding), CROSSING_SLOT);
+        this.markClosing(sliding);
+    }
+
+    private markClosing(sliding: readonly TileReflow[]): void {
         const closing = findClosingSlots(sliding, this.parted);
         remark(this.closing, new Set(closing.keys()), CLOSING_SLOT);
         for (const [slot, { animation, slide }] of this.seams) {

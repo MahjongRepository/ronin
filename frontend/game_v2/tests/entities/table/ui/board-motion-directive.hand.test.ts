@@ -215,14 +215,14 @@ describe("open hand sort", () => {
         ["left", "slide", 0, 1],
         ["right", "own order", 0, -1],
     ] as const)(
-        "keeps the %s hand's drawn tile over the row it sorts through, by its %s, and nothing else raised",
+        "keeps the %s hand's drawn tile over the row it sorts through, by its %s, and never raises a tile closing the discard's gap over its resting neighbour",
         (seat, raisedBy, rightward, downward) => {
-            const tiles = [4, 8, 12].map((tileId): HandTile => ({
+            const tiles = [0, 4, 12].map((tileId): HandTile => ({
                 face: "2m",
                 show: "face",
                 tileId,
             }));
-            const drawnTile: HandTile = { face: "1m", show: "face", tileId: 0 };
+            const drawnTile: HandTile = { face: "1m", show: "face", tileId: 8 };
             const turn = SEAT_TURNS[seat];
             function renderSeat(hand: Parameters<typeof Hand>[0]): readonly TileSnapshot[] {
                 render(
@@ -241,7 +241,7 @@ describe("open hand sort", () => {
                 });
             }
             const before = renderSeat({ drawnTile, tiles });
-            const after = renderSeat({ tiles: [drawnTile, ...tiles.slice(0, 2)] });
+            const after = renderSeat({ tiles: [tiles[1]!, drawnTile, tiles[2]!] });
             const player = new BoardMotionPlayer(host);
             player.play(planTileMotion(before, after), before, after);
 
@@ -253,7 +253,7 @@ describe("open hand sort", () => {
                 return levels.length === 0 ? [] : [levels];
             });
             expect(marked.map((slot) => slot.dataset.tileId)).toEqual(
-                raisedBy === "mark" ? ["0"] : [],
+                raisedBy === "mark" ? ["8"] : [],
             );
             expect(raisedSlides).toEqual(raisedBy === "slide" ? [["1", "1", "0"]] : []);
             player.cancel();

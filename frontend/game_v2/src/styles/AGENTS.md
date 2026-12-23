@@ -115,10 +115,13 @@ below).
   Mark only the parted slot, since marking the whole hand would draw every covered end for the slide. The covered
   back's contact line fades in over the last frames of the slide (`hand-tile--closing`), on the slide's own start
   time, and is whole as the tile lands: shown all along it crosses the open end, first shown on landing it reads as a
-  snap, and changing after it as a blink. A face-up hand's slot that starts among the later slots (a drawn tile
-  sorting in) is marked `hand-tile--crossing` and painted over them for the slide; unmarked it passes behind every
-  later slot and vanishes. The left hand's tiles overlap, so there the slide's own `z-index` raises the slot and lets
-  it under the next tile just before it lands; the right hand's paint order already keeps it on top.
+  snap, and changing after it as a blink. A face-up hand's slot that starts over the slot after it (a drawn tile
+  sorting in) is marked `hand-tile--crossing` while it slides and painted over the later slots; unmarked it passes
+  behind them and vanishes. A slot only closing a gap is never raised: it would paint its edge or its shadow over the
+  resting tile after it. The raised own tile's shadow is cut at its right side above the foot, so it falls on the felt
+  alone, never on the row, and nothing blinks as the tile lands. The left hand's tiles overlap, so there the slide's own
+  `z-index` raises the slot and lets it under the next tile just before it lands; the right hand's paint order already
+  keeps it on top.
 - **One cast shadow per group.** Tiles lying together cast one drop shadow from an unturned ancestor: the rivers'
   from `.board-rivers`, the opponents' from `.board-strips`, never from a turned frame (Firefox on macOS draws a
   filter inside one unturned and clipped to its box) nor from a piece the view seam transforms (Chrome rasterizes a

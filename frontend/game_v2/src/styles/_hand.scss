@@ -2,10 +2,17 @@
 @use "@/styles/game-board/grid" as *;
 @use "@/styles/tile";
 
+$slot-gap: 1px;
+$crossing-shadow-gap: calc(100% + #{$slot-gap});
+
+@function shadow-short-of($right) {
+    @return polygon(-50% -50%, $right -50%, $right 100%, 150% 100%, 150% 150%, -50% 150%);
+}
+
 .hand {
     display: inline-flex;
     align-items: flex-end;
-    gap: 1px;
+    gap: $slot-gap;
 }
 
 .hand-tile {
@@ -16,6 +23,17 @@
 
 .hand-tile--crossing {
     z-index: 1;
+
+    > .tile--standing > svg {
+        clip-path: shadow-short-of($crossing-shadow-gap);
+        animation: crossing-shadow-recede 90ms linear;
+    }
+}
+
+@keyframes crossing-shadow-recede {
+    from {
+        clip-path: shadow-short-of(150%);
+    }
 }
 
 .hand-drawn-gap {
