@@ -145,7 +145,6 @@
     "lobby.action.create": "Создать",
     "lobby.action.custom_table": "Свой стол",
     "lobby.action.custom_table_hint": "Настройте под себя",
-    "lobby.action.dan_hint": "Дан: ранг игрока на Tenhou. Для столов сильных игроков там нужен 4 дан, для самых сильных 7 дан.",
     "lobby.action.hard_bots": "Сильные боты",
     "lobby.action.hard_bots_hint": "Сильные боты, 7+ дан: Miai Mahjong от nanomena, модель H для игры вчетвером, сбалансированный стиль B.",
     "lobby.action.hard_bots_rank": "7+ дан",

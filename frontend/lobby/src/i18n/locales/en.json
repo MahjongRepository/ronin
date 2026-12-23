@@ -135,7 +135,6 @@
     "lobby.action.create": "Create",
     "lobby.action.custom_table": "Custom table",
     "lobby.action.custom_table_hint": "Set it up your way",
-    "lobby.action.dan_hint": "Dan is a player's rank on Tenhou: its expert tables need 4-dan, its top tables 7-dan.",
     "lobby.action.hard_bots": "Hard bots",
     "lobby.action.hard_bots_hint": "Hard bots, 7+ dan: Miai Mahjong by nanomena, the four-player H model playing as bot B (balanced).",
     "lobby.action.hard_bots_rank": "7+ dan",

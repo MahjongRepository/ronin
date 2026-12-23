@@ -130,7 +130,6 @@
     "lobby.action.create": "作成",
     "lobby.action.custom_table": "カスタム卓",
     "lobby.action.custom_table_hint": "自由に設定して対局",
-    "lobby.action.dan_hint": "段位は天鳳のものです。特上卓には四段以上、鳳凰卓には七段以上が必要です。",
     "lobby.action.hard_bots": "上級ボット",
     "lobby.action.hard_bots_hint": "上級ボット（七段以上）：nanomena氏のMiai Mahjong。四人麻雀のHモデルを使い、バランス型のボットBとして打ちます。",
     "lobby.action.hard_bots_rank": "七段以上",

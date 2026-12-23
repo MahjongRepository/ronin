@@ -115,11 +115,7 @@ const HARD_BOTS_HINT: Readonly<Record<GameMode["gameType"], MessageKey>> = {
 };
 
 function botRanksHint(mode: GameMode): string {
-    return [
-        t("lobby.action.medium_bots_hint"),
-        t(HARD_BOTS_HINT[mode.gameType]),
-        t("lobby.action.dan_hint"),
-    ].join("\n");
+    return [t("lobby.action.medium_bots_hint"), t(HARD_BOTS_HINT[mode.gameType])].join("\n");
 }
 
 function botsHintParts(level: BotLevel, free: number | null): string[] {
