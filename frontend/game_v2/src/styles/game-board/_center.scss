@@ -27,11 +27,12 @@
         )
     );
     --score-row-ems: 5.5;
-    --row-h: calc(var(--score-size) * 1.25 - var(--squeeze) * 0.0825);
-    --edge-gap: calc(max(4px, var(--shorter-side) * 0.035) - var(--squeeze) * 0.05);
+    --row-h: max(10.6px, var(--score-size) * 0.9);
+    --edge-gap: calc(var(--turn-bar-h) + max(0.6px, (var(--c) - 60px) * 0.0155));
     --stick-h: calc(max(4px, var(--shorter-side) * 0.035) - var(--squeeze) * 0.05);
     --stick-gap: calc(max(2px, var(--shorter-side) * 0.012) - var(--squeeze) * 0.05);
-    --row-depth: calc(var(--edge-gap) + var(--row-h) + 2 * var(--stick-gap) + var(--stick-h));
+    --rail: calc(var(--row-h) + 2 * var(--edge-gap));
+    --row-depth: calc(var(--rail) + var(--stick-gap) + var(--stick-h));
     --turn-bar-h: max(3px, calc(var(--c) * 0.028));
     --stick-dot: calc(max(3px, var(--c) * 0.018) - var(--squeeze) * 0.05);
     --info-block: calc(var(--shorter-side) * 0.03 - var(--squeeze) * 0.05);
@@ -45,14 +46,37 @@
     top: calc(var(--cy) - var(--h));
     width: var(--w);
     height: var(--c);
-    background: var(--ronin-centre-face);
-    border-radius: var(--ronin-corner-panel);
-    box-shadow:
-        inset 0 0 0 1px var(--ronin-centre-edge),
-        0 2px 4px var(--ronin-surface-shade);
+
+    --ronin-text: var(--ronin-centre-ink);
+    --ronin-text-secondary: var(--ronin-centre-ink-dim);
+    --well: linear-gradient(var(--ronin-centre-well), var(--ronin-centre-well)) center /
+        calc(100% - 2 * var(--rail)) calc(100% - 2 * var(--rail)) no-repeat;
+    --seam-stops:
+        transparent calc(50% - 0.8px), var(--ronin-centre-seam) calc(50% - 0.8px) calc(50% + 0.8px),
+        transparent calc(50% + 0.8px);
+    --seam-fit: var(--rail) var(--rail) no-repeat;
+
+    background: var(--well), var(--ronin-centre-face);
+    border-radius: var(--ronin-corner-label);
+    box-shadow: 0 2px 4px var(--ronin-surface-shade);
     cursor: default;
     -webkit-user-select: none;
     user-select: none;
+
+    @include desktop-board {
+        background:
+            linear-gradient(45deg, var(--seam-stops)) 0 0 / var(--seam-fit),
+            linear-gradient(45deg, var(--seam-stops)) 100% 100% / var(--seam-fit),
+            linear-gradient(-45deg, var(--seam-stops)) 100% 0 / var(--seam-fit),
+            linear-gradient(-45deg, var(--seam-stops)) 0 100% / var(--seam-fit),
+            var(--well),
+            var(--ronin-centre-face);
+    }
+
+    @include phone-board {
+        --stick-gap: 0.8px;
+        --turn-bar-h: 2px;
+    }
 }
 
 /* A seat's frame is the panel turned to face it: a side seat's is as long as the panel is tall. */
@@ -88,16 +112,17 @@
         content: "";
         position: absolute;
         z-index: layer(below);
-        inset: 0;
-        border-bottom: var(--turn-bar-h) solid var(--ronin-table-turn);
-        border-radius: var(--ronin-corner-panel);
+        inset: auto 0 0;
+        height: var(--turn-bar-h);
+        background: var(--ronin-table-turn);
+        border-radius: 0 0 var(--ronin-corner-label) var(--ronin-corner-label);
     }
 }
 
 .board-center__riichi {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--edge-gap) + var(--row-h) + var(--stick-gap));
+    bottom: calc(var(--rail) + var(--stick-gap));
     width: calc(var(--c) * 0.44);
     height: var(--stick-h);
     background: var(--ronin-stick);
@@ -130,14 +155,18 @@
     width: max-content;
     margin-inline: auto;
     display: flex;
-    align-items: baseline;
-    gap: 0.16em;
+    align-items: center;
+    gap: 0.24em;
     height: var(--row-h);
     font-size: var(--score-size);
     font-weight: 650;
     line-height: var(--row-h);
     color: var(--ronin-text);
     white-space: nowrap;
+
+    @include phone-board {
+        bottom: calc(var(--edge-gap) + 0.7px);
+    }
 }
 
 .board-center__score-line--view {
@@ -145,17 +174,27 @@
     cursor: pointer;
 }
 
-/* The wind is a quiet letter before its score; the dealer's, East, a muted red chip. */
 .board-center__wind {
-    font-weight: 500;
-    color: var(--ronin-text-secondary);
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--row-h);
+    height: var(--row-h);
+    font-family: var(--ronin-font);
+    font-size: max(10px, 0.76em);
+    font-weight: 650;
+    line-height: 1;
+    color: var(--ronin-centre-wind);
+
+    &:lang(ja) {
+        font-size: max(10px, 0.8em);
+        font-weight: 700;
+    }
 
     .board-center__seat--dealer & {
-        padding: 0 0.22em;
-        font-weight: 650;
         color: var(--ronin-dealer-ink);
         background: var(--ronin-dealer);
-        border-radius: var(--ronin-corner-label);
+        border-radius: 1px;
     }
 }
 
@@ -169,9 +208,16 @@
     display: none;
 }
 
+:is(.board-center__score, .board-center__diff) {
+    @include phone-board {
+        line-height: 1.2;
+    }
+}
+
 .board-center__hundreds {
-    font-size: max(10px, 0.67em);
+    font-size: max(10px, 0.76em);
     font-weight: 500;
+    line-height: 0;
     color: var(--ronin-text-secondary);
 }
 
@@ -194,11 +240,15 @@
         var(--round-floor),
         min(calc(var(--c) * 0.2), calc((var(--w) - 2 * var(--row-depth) - var(--c) * 0.08) / 3.9))
     );
-    font-weight: 700;
+    font-weight: 650;
     line-height: 1;
-    letter-spacing: -0.015em;
-    color: var(--ronin-tile-face-light);
-    text-shadow: 0 1px 1px var(--ronin-surface-shade);
+    letter-spacing: -0.01em;
+    color: var(--ronin-text);
+
+    &:lang(ja) {
+        font-weight: 700;
+        letter-spacing: 0;
+    }
 }
 
 /* One line shrunk to the room between the side rows, down to a floor whose gaps still hold it on a phone's. */
@@ -271,7 +321,7 @@
 /* The draws left lead the line: the one count that changes every turn. */
 .board-center__count--wall .board-center__figure {
     font-size: 1.15em;
-    font-weight: 800;
+    font-weight: 650;
 }
 
 .board-center__figure--running-out {

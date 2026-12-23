@@ -40,7 +40,7 @@ import {
     type TileAction,
     TileBack,
 } from "@/entities/tile";
-import { formatList, t } from "@/shared/i18n";
+import { WIND_SCRIPT_LANGS, formatList, pageWindScript, t } from "@/shared/i18n";
 
 import { sizeBoard } from "./board-geometry-directive";
 import { animateBoard } from "./board-motion-directive";
@@ -344,7 +344,7 @@ function CenterSeat(
             class="board-center__score-line ${viewable ? "board-center__score-line--view" : ""}"
             title=${viewable ? t("replay.links.view_from", { player: plate.name }) : nothing}
             @click=${viewable ? () => onView(position) : nothing}
-            ><span class="board-center__wind">${plate.wind}</span
+            ><span class="board-center__wind" lang=${WIND_SCRIPT_LANGS[pageWindScript()]}>${plate.wind}</span
             ><span class="board-center__score">${ScoreFigures(plate.score)}</span>${diffs}</span
         >
     </div>`;

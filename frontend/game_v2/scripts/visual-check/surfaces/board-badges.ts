@@ -90,8 +90,7 @@ export function measureTurnCues(page: Page): Promise<TurnCues> {
                 Number.parseFloat(bar.opacity) > 0 &&
                 Number.parseFloat(bar.width) > 0 &&
                 Number.parseFloat(bar.height) > 0 &&
-                Number.parseFloat(bar.borderBottomWidth) > 0 &&
-                opaque(bar.borderBottomColor)
+                opaque(bar.backgroundColor)
             );
         });
         const underlined = [...(board?.querySelectorAll(".nameplate") ?? [])].filter((plate) => {

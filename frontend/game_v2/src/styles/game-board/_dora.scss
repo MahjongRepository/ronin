@@ -82,13 +82,11 @@
                 calc((min(var(--c), var(--w)) - 2 * var(--edge-gap)) / var(--score-row-ems))
             )
         );
-        --row-h: var(--score-size);
-        --turn-bar-h: max(1px, calc(var(--c) * 0.022));
-        --edge-gap: calc(var(--turn-bar-h) + max(1px, var(--c) * 0.009));
+        --turn-bar-h: max(2px, calc(var(--c) * 0.022));
         --round-floor: 10px;
         --info-gap: clamp(0px, (var(--c) - 64px) * 0.015, 3px);
         --inner-w: calc(var(--w) - 2 * var(--row-depth));
-        --info-pad: clamp(0px, (var(--c) - 80px) * 0.05, 6px);
+        --info-pad: clamp(0px, (var(--c) - 64px) * 0.05, 6px);
         --inner-h: calc(var(--c) - 2 * var(--row-depth) - 2 * var(--info-pad));
         --counts-size: max(10px, min(var(--c) * 0.075, var(--inner-w) / 8));
         --compass-dora-clear: clamp(0px, (var(--c) - 64px) * 0.06, 8px);
@@ -107,7 +105,7 @@
         );
         --compass-dora-w: min(
             var(--geo-compass-dora-width) * 1.05,
-            var(--inner-w) * 0.92 / 5,
+            var(--inner-w) * 0.93 / 5,
             (var(--dora-room) - max(var(--round-floor), var(--c) * 0.15)) / 1.62
         );
         --compass-dora-h: calc(var(--compass-dora-w) * 1.62);
@@ -122,12 +120,16 @@
         --round-label-ems: 4.3;
 
         inset: var(--row-depth);
-        padding-block: var(--info-pad);
+        padding-block: calc(var(--info-pad) + var(--info-drop, 0px)) var(--info-pad);
         justify-content: space-between;
         pointer-events: none;
 
         &:lang(ru) {
             --round-label-ems: 5.1;
+        }
+
+        @include phone-board {
+            --info-drop: 1px;
         }
     }
 
@@ -158,6 +160,7 @@
 
     .board-center__round {
         font-size: var(--round-size);
+        translate: 0 var(--info-drop, 0);
     }
 
     .board-center__counts {
@@ -187,7 +190,7 @@
         );
         --compass-dora-w: min(
             var(--geo-compass-dora-width) * 1.05,
-            var(--inner-w) * 0.92 / 5,
+            var(--inner-w) * 0.93 / 5,
             var(--line-room) / 2.02
         );
         --dora-line-gap: calc(var(--compass-dora-clear) + var(--compass-dora-w) * 0.4);
@@ -209,10 +212,6 @@
         > .board-center__live {
             flex-basis: 100%;
             margin-top: calc(var(--counts-size) * 0.5 - var(--dora-line-gap));
-        }
-
-        > .board-center__round {
-            font-weight: 600;
         }
     }
 }
@@ -236,6 +235,7 @@
                 var(--inner-w) / var(--round-label-ems)
             )
         );
+        --info-drop: 0px;
 
         gap: 0;
     }

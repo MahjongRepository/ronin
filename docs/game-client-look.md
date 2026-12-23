@@ -250,19 +250,24 @@ the player picks.
 
 ### Centre
 
-One flat dark panel. Each seat's wind and score stand on the side facing it, turned to that seat, all four at the same
-emphasis; the dealer's wind is on a red chip. In the middle the round name, large, over the wall count, the honba and
-the riichi sticks on the table, the draws left leading that line; a wall running out turns its count red and underlines
-it, so the state is not told by colour alone. The centre carries no labels; the Help panel explains the counters.
-Through a round's result the scores and the riichi sticks stay as they were before its payments, matching the sticks
-drawn on the table, in live play, a watched game and a replay: they change with the next deal or the final standings.
+A charcoal panel after a parlour's automatic table: four score rails round a slightly darker well, in flat colours, the
+rails parted by a thin seam at each corner except on a phone. Each seat's wind and score stand on the rail facing it,
+turned to that seat, all four at the same emphasis and centred between the seam and the outer edge, whether the turn's
+bar shows or not. Every wind has the same square, and the dealer's is filled red. Kanji winds are set in a Japanese
+Gothic face; the round's name keeps the page's language whatever script the winds take. In the well the round name,
+large, over the wall count, the honba and the riichi sticks on the table, the draws left leading that line; a wall
+running out turns its count red and underlines it, so the state is not told by colour alone. The centre carries no
+labels; the Help panel explains the counters. Through a round's result the scores and the riichi sticks stay as they
+were before its payments, matching the sticks drawn on the table, in live play, a watched game and a replay: they change
+with the next deal or the final standings.
 
 - **Turn cue.** A green bar along the whole edge of the panel on the side of the seat in turn, a shape the riichi stick
   never takes.
-- **Riichi stick.** Convention: a seat's accepted stick lies on its side of the centre. Decision: inside the panel,
-  between that side's score and the middle, so the gap between the centre and the rivers stays free. It appears only
-  once the declaration discard has passed without a ron, never when a ron or an abortive draw ends the hand on that
-  discard; during the call window riichi is read from the sideways tile and the callout.
+- **Riichi stick.** Convention: a seat's accepted stick lies on its side of the centre. Decision: inside the well, along
+  its seam, between that side's score and the middle, its room kept while it is absent, so the gap between the centre
+  and the rivers stays free. It appears only once the declaration discard has passed without a ron, never when a ron or
+  an abortive draw ends the hand on that discard; during the call window riichi is read from the sideways tile and the
+  callout.
 - **Score differences.** Hovering a badge shows the other seats' scores as signed differences from it; hovering the
   centre does the same for the bottom seat. Where nothing hovers (a phone), a tap on the centre turns the bottom seat's
   differences on and the next tap off. Decision: the badge itself carries no wind or score.
