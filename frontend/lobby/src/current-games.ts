@@ -109,11 +109,15 @@ function gameRow(game: CurrentGame, now: Date): TemplateResult {
     </li>`;
 }
 
+function newestFirst(games: readonly CurrentGame[]): CurrentGame[] {
+    return games.toSorted((left, right) => right.startedAt.getTime() - left.startedAt.getTime());
+}
+
 export function currentGameRowsTemplate(games: readonly CurrentGame[]): TemplateResult {
     const now = new Date();
     return html`<ul class="current-games-list">
         ${repeat(
-            games,
+            newestFirst(games),
             (game) => game.gameId,
             (game) => gameRow(game, now),
         )}

@@ -103,7 +103,7 @@ describe("buildMessageHandlers", () => {
         ]);
     });
 
-    test("keeps the current games from the join, adds started ones and drops ended ones", () => {
+    test("keeps the current games from the join, shows started ones on top and drops ended ones", () => {
         const state = createTournamentState();
         const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
         handleMessage(handlers, {
@@ -115,8 +115,17 @@ describe("buildMessageHandlers", () => {
         handleMessage(handlers, {
             game_id: "g2",
             players: ["E", "F", "G", "H"],
+            time: 1_700_000_600,
             type: "game_started",
         });
+        const page = mountPage(state);
+        page.render();
+        expect(
+            [...page.container.querySelectorAll('a[href^="/play/observe/"]')].map((link) =>
+                link.getAttribute("href"),
+            ),
+        ).toEqual(["/play/observe/g2", "/play/observe/g1"]);
+
         handleMessage(handlers, {
             end_reason: "abandoned",
             game_id: "g1",
