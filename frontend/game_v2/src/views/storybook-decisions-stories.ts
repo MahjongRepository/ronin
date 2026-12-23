@@ -166,6 +166,9 @@ function checkpoint(transcript: TranscriptName, label: string, title: string): D
  */
 function refusedDiscard(state: LiveClient): readonly LiveEvent[] {
     const [intent] = playDisplay(state, NO_PLAY_UI).tileIntents.values();
+    if (intent === undefined) {
+        throw new Error("The turn offers no tile to discard");
+    }
     const at = state.now + 500;
     const refusal = {
         [WIRE_KEY.GAME_ERROR_CODE]: "invalid_discard",

@@ -35,55 +35,19 @@ function isAnnotation(event: StepEvent): boolean {
     return ANNOTATION_TYPES.has(event.type);
 }
 
-/** The event before index `at` that is not an annotation. */
-function previousMoveOrBookkeeping(events: readonly StepEvent[], at: number): StepEvent | null {
-    for (let index = at - 1; index >= 0; index--) {
-        if (!isAnnotation(events[index])) {
-            return events[index];
-        }
-    }
-    return null;
+/** Whether the event is bookkeeping of the move before it: a new dora, an accepted riichi, a deal's first draw. */
+function isTrailing(event: StepEvent, previousUnannotated: StepEvent | null): boolean {
+    return (
+        TRAILING_TYPES.has(event.type) ||
+        (event.type === "draw" && previousUnannotated?.type === "round_started")
+    );
 }
 
-/** Whether the event at `at` is bookkeeping of the move before it: a new dora, an accepted riichi, a deal's first draw. */
-function isTrailing(events: readonly StepEvent[], at: number): boolean {
-    const event = events[at];
-    if (isAnnotation(event)) {
-        return false;
-    }
-    if (TRAILING_TYPES.has(event.type)) {
-        return true;
-    }
-    return event.type === "draw" && previousMoveOrBookkeeping(events, at)?.type === "round_started";
-}
-
-function isStop(events: readonly StepEvent[], at: number): boolean {
-    return !isAnnotation(events[at]) && !isTrailing(events, at);
-}
-
-/**
- * Where a move's stop ends: past its last bookkeeping entry, annotations between included, so the stop shows the
- * table after its bookkeeping; annotations after its last bookkeeping are left to the next stop.
- */
-function batchEnd(events: readonly StepEvent[], start: number): number {
-    let end = start;
-    for (let index = start; index < events.length; index++) {
-        if (isTrailing(events, index)) {
-            end = index + 1;
-        } else if (!isAnnotation(events[index])) {
-            break;
-        }
-    }
-    return end;
-}
-
-/** The steps with the entries after the last move, which no move follows, joined to the last stop. */
-function withTrailingEntries(steps: ActionStep[], entries: number): ActionStep[] {
+function extendLastStep(steps: ActionStep[], stateIndex: number): void {
     const last = steps.at(-1);
-    if (last === undefined || last.stateIndex === entries) {
-        return steps;
+    if (last !== undefined) {
+        steps[steps.length - 1] = { ...last, stateIndex };
     }
-    return [...steps.slice(0, -1), { ...last, stateIndex: entries }];
 }
 
 /**
@@ -94,14 +58,18 @@ function withTrailingEntries(steps: ActionStep[], entries: number): ActionStep[]
  */
 export function buildActionSteps(events: readonly StepEvent[]): ActionStep[] {
     const steps: ActionStep[] = [];
-    let firstEntry = 0;
-    for (let index = 0; index < events.length; index++) {
-        if (isStop(events, index)) {
-            const stateIndex = batchEnd(events, index + 1);
-            steps.push({ firstEntry, moveEntry: index, stateIndex });
-            firstEntry = stateIndex;
-            index = stateIndex - 1;
+    let previous: StepEvent | null = null;
+    for (const [index, event] of events.entries()) {
+        if (!isAnnotation(event)) {
+            if (isTrailing(event, previous)) {
+                extendLastStep(steps, index + 1);
+            } else {
+                const firstEntry = steps.at(-1)?.stateIndex ?? 0;
+                steps.push({ firstEntry, moveEntry: index, stateIndex: index + 1 });
+            }
+            previous = event;
         }
     }
-    return withTrailingEntries(steps, events.length);
+    extendLastStep(steps, events.length);
+    return steps;
 }

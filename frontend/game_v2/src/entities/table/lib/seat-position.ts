@@ -2,7 +2,14 @@ import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-
 import { type Seating, seatSidesFrom, sidesApart } from "@/shared/game-mode";
 
 export function seatPosition(seating: Seating, bottomSeat: number, seat: number): SeatPosition {
-    return SEAT_POSITIONS[sidesApart(seating, bottomSeat, seat)];
+    const sides = sidesApart(seating, bottomSeat, seat);
+    const position = SEAT_POSITIONS[sides];
+    if (position === undefined) {
+        throw new RangeError(
+            `No side of the board lies ${sides} from the bottom, for seat ${seat}`,
+        );
+    }
+    return position;
 }
 
 export function seatAtPosition(

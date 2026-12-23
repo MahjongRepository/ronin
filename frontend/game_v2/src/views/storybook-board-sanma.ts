@@ -54,13 +54,22 @@ const WALL_WITHOUT_NORTHS = SANMA.tileKinds
 const RIVER_STRIDE = 5;
 const LONGEST_RIVER = 20;
 
+function tileAt(tileIds: readonly number[], index: number): number {
+    const tileId = tileIds[index];
+    if (tileId === undefined) {
+        throw new Error(`No tile ${index} in a list of ${tileIds.length}`);
+    }
+    return tileId;
+}
+
 function river(seat: number, length: number, riichiAt: number | null): PlayerState["discards"] {
     return Array.from({ length }, (_unused, index) => ({
         isRiichi: index === riichiAt,
         isTsumogiri: false,
-        tileId: WALL_WITHOUT_NORTHS[
-            ((seat * LONGEST_RIVER + index) * RIVER_STRIDE) % WALL_WITHOUT_NORTHS.length
-        ],
+        tileId: tileAt(
+            WALL_WITHOUT_NORTHS,
+            ((seat * LONGEST_RIVER + index) * RIVER_STRIDE) % WALL_WITHOUT_NORTHS.length,
+        ),
     }));
 }
 
@@ -70,7 +79,7 @@ const DRAWN_TILE = 132;
 function kan(seat: number, kind: number, fedFrom: number): MeldRecord {
     const tileIds = tileTypeCopies(kind);
     return {
-        calledTileId: tileIds[1],
+        calledTileId: tileAt(tileIds, 1),
         callerSeat: seat,
         fromSeat: (seat + fedFrom) % SANMA.seatCount,
         meldType: "open_kan",
@@ -107,15 +116,15 @@ function fourMelds(seat: number, kinds: MeldKinds = RACK_MELDS): readonly MeldRe
         },
         kan(seat, kinds.open, PREVIOUS_SEAT),
         {
-            addedTileId: added[3],
-            calledTileId: added[1],
+            addedTileId: tileAt(added, 3),
+            calledTileId: tileAt(added, 1),
             callerSeat: seat,
             fromSeat: (seat + NEXT_SEAT) % SANMA.seatCount,
             meldType: "added_kan",
             tileIds: added,
         },
         {
-            calledTileId: pon[1],
+            calledTileId: tileAt(pon, 1),
             callerSeat: seat,
             fromSeat: (seat + PREVIOUS_SEAT) % SANMA.seatCount,
             meldType: "pon",

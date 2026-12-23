@@ -15,6 +15,14 @@ class FakeWebSocket extends EventTarget {
     }
 }
 
+function openedSocket(index = 0): FakeWebSocket {
+    const ws = FakeWebSocket.instances[index];
+    if (ws === undefined) {
+        throw new Error(`socket ${index} was not opened`);
+    }
+    return ws;
+}
+
 describe("LobbySocket", () => {
     beforeEach(() => {
         FakeWebSocket.instances = [];
@@ -30,7 +38,7 @@ describe("LobbySocket", () => {
         const statuses: string[] = [];
         const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status));
         socket.connect("ws://test");
-        const [ws] = FakeWebSocket.instances;
+        const ws = openedSocket();
 
         ws.dispatchEvent(new Event("error"));
         ws.dispatchEvent(new Event("close"));
@@ -43,7 +51,7 @@ describe("LobbySocket", () => {
         expect(socket.send({ type: "chat" })).toBe(false);
 
         socket.connect("ws://test");
-        const [ws] = FakeWebSocket.instances;
+        const ws = openedSocket();
         ws.readyState = FakeWebSocket.OPEN;
         expect(socket.send({ type: "chat" })).toBe(true);
 
@@ -58,9 +66,8 @@ describe("LobbySocket", () => {
         socket.connect("ws://test");
         socket.disconnect();
 
-        const [replaced, left] = FakeWebSocket.instances;
-        expect(replaced.close).toHaveBeenCalledWith(4100);
-        expect(left.close).toHaveBeenCalledWith(1000);
+        expect(openedSocket(0).close).toHaveBeenCalledWith(4100);
+        expect(openedSocket(1).close).toHaveBeenCalledWith(1000);
     });
 
     test.each(["not json", "[]", "1", "null"])("drops the frame %s", (data) => {
@@ -68,7 +75,7 @@ describe("LobbySocket", () => {
         const onMessage = vi.fn();
         const socket = new LobbySocket(onMessage, vi.fn());
         socket.connect("ws://test");
-        const [ws] = FakeWebSocket.instances;
+        const ws = openedSocket();
 
         ws.dispatchEvent(new MessageEvent("message", { data }));
 
@@ -83,7 +90,7 @@ describe("LobbySocket", () => {
             throw failure;
         }, vi.fn());
         socket.connect("ws://test");
-        const [ws] = FakeWebSocket.instances;
+        const ws = openedSocket();
 
         expect(() =>
             ws.dispatchEvent(new MessageEvent("message", { data: '{"type":"chat"}' })),

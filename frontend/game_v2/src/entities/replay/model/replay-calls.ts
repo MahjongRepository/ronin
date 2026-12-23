@@ -1,3 +1,4 @@
+import { callsAt, stopAt } from "@/entities/replay/model/navigation-index";
 import { type LoadedReplay } from "@/entities/replay/model/read-replay";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import { CALLOUT_MS } from "@/entities/table";
@@ -38,15 +39,14 @@ export function shownReplayCall(
     if (from?.stop === to.stop) {
         return shown;
     }
-    const { stops } = source.navigation;
-    const target = stops[to.stop];
-    if ((source.calls[target.stateIndex]?.length ?? 0) > 0) {
+    const target = stopAt(source.navigation, to.stop);
+    if (callsAt(source.calls, target.stateIndex).length > 0) {
         return { announce, at, stop: to.stop, until: at + CALLOUT_MS };
     }
     const carried =
         shown !== null &&
         at < shown.until &&
         to.stop > shown.stop &&
-        stops[shown.stop].round === target.round;
+        stopAt(source.navigation, shown.stop).round === target.round;
     return carried ? shown : null;
 }

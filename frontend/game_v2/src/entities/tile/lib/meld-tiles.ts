@@ -98,7 +98,7 @@ function openMeldTiles(
     return Array.from({ length: tileCount }, (_unused, idx): MeldTile =>
         idx === pos
             ? { face: tile136toString(calledId, hasAkadora), kind: "sideways", tileId: calledId }
-            : toUprightTile(otherTiles[otherIdx++], hasAkadora),
+            : uprightTileAt(otherTiles, otherIdx++, hasAkadora),
     );
 }
 
@@ -138,11 +138,15 @@ function addedKanTiles(
                   top: tile136toString(addedId, hasAkadora),
                   topId: addedId,
               }
-            : toUprightTile(otherTiles[otherIdx++], hasAkadora),
+            : uprightTileAt(otherTiles, otherIdx++, hasAkadora),
     );
 }
 
-function toUprightTile(tileId: number, hasAkadora: boolean): MeldTile {
+function uprightTileAt(tileIds: readonly number[], index: number, hasAkadora: boolean): MeldTile {
+    const tileId = tileIds[index];
+    if (tileId === undefined) {
+        throw new RangeError(`No upright tile ${index} among a meld's ${tileIds.length}`);
+    }
     return { face: tile136toString(tileId, hasAkadora), kind: "upright", tileId };
 }
 

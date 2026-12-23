@@ -16,7 +16,7 @@ import {
 import { type ReplayOrigin } from "@/shared/protocol";
 
 import { type StepEvent } from "./action-steps";
-import { buildNavigationIndex } from "./navigation-index";
+import { buildNavigationIndex, stopAt, tableAt } from "./navigation-index";
 import { type ReplayCursor, firstCursor } from "./replay-cursor";
 
 function stepEventOf(parsed: TimelineEntry["parsed"]): StepEvent {
@@ -94,11 +94,12 @@ function loadedReplay(
     if (opening === null) {
         return null;
     }
-    const startTable = seatedAtStart(tables, tables[navigation.stops[opening.stop].stateIndex]);
+    const firstDeal = tableAt(tables, stopAt(navigation, opening.stop).stateIndex);
+    const startTable = seatedAtStart(tables, firstDeal);
     if (startTable === null) {
         return null;
     }
-    const last = tables[tables.length - 1];
+    const last = tableAt(tables, tables.length - 1);
     return {
         ...source,
         firstDealerSeat: last.firstDealerSeat,

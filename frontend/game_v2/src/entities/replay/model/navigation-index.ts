@@ -1,4 +1,5 @@
-import { type RoundEndResult, type TableState, roundEndPages } from "@/entities/table";
+import { type Call, type RoundEndResult, type TableState, roundEndPages } from "@/entities/table";
+import { entryAt } from "@/shared/lib";
 
 import { type ActionStep, type StepEvent, buildActionSteps } from "./action-steps";
 
@@ -40,6 +41,29 @@ export interface NavigationIndex {
     readonly complete: boolean;
 }
 
+export function tableAt(tables: readonly TableState[], stateIndex: number): TableState {
+    return entryAt(tables, stateIndex, "table");
+}
+
+export function callsAt(calls: readonly (readonly Call[])[], stateIndex: number): readonly Call[] {
+    return entryAt(calls, stateIndex, "calls");
+}
+
+export function moveOf(
+    events: readonly StepEvent[],
+    { moveEntry }: Pick<ActionStep, "moveEntry">,
+): StepEvent {
+    return entryAt(events, moveEntry, "event");
+}
+
+export function stopAt({ stops }: Pick<NavigationIndex, "stops">, stop: number): ReplayStop {
+    return entryAt(stops, stop, "stop");
+}
+
+export function roundAt({ rounds }: Pick<NavigationIndex, "rounds">, round: number): ReplayRound {
+    return entryAt(rounds, round, "round");
+}
+
 function resultPages(table: TableState): number {
     if (table.phase !== "round_ended" || table.roundEndResult === null) {
         return 1;
@@ -66,22 +90,17 @@ function roundOf(
     };
 }
 
-/** The seat the move at `entry` hands the turn to, or null for a move that hands it to nobody. */
-function turnTaker(
-    events: readonly StepEvent[],
-    tables: readonly TableState[],
-    entry: number,
-): number | null {
-    const event = events[entry];
-    switch (event.type) {
+/** The seat the move, at `entry`, hands the turn to, or null for a move that hands it to nobody. */
+function turnTaker(move: StepEvent, tables: readonly TableState[], entry: number): number | null {
+    switch (move.type) {
         case "round_started": {
-            return tables[entry + 1].dealerSeat;
+            return tableAt(tables, entry + 1).dealerSeat;
         }
         case "draw": {
-            return event.seat;
+            return move.seat;
         }
         case "meld": {
-            return event.callerSeat;
+            return move.callerSeat;
         }
         default: {
             return null;
@@ -89,22 +108,28 @@ function turnTaker(
     }
 }
 
+interface StepTurn {
+    readonly step: ActionStep;
+    readonly move: StepEvent;
+    readonly turnSeat: number | null;
+}
+
 /**
- * The seat whose turn each step starts, null for a step that starts none: a seat already acting (a draw after its own
- * kan) starts no turn again until it discards or a new deal begins.
+ * Each step with its move and the seat whose turn it starts, null for a step that starts none: a seat already acting
+ * (a draw after its own kan) starts no turn again until it discards or a new deal begins.
  */
-function turnSeats(
+function stepTurns(
     events: readonly StepEvent[],
     steps: readonly ActionStep[],
     tables: readonly TableState[],
-): (number | null)[] {
+): StepTurn[] {
     let acting: number | null = null;
     return steps.map((step) => {
-        const moveType = events[step.moveEntry]?.type;
-        const taker = turnTaker(events, tables, step.moveEntry);
-        const turnSeat = moveType === "round_started" || taker !== acting ? taker : null;
-        acting = moveType === "discard" ? null : (taker ?? acting);
-        return turnSeat;
+        const move = moveOf(events, step);
+        const taker = turnTaker(move, tables, step.moveEntry);
+        const turnSeat = move.type === "round_started" || taker !== acting ? taker : null;
+        acting = move.type === "discard" ? null : (taker ?? acting);
+        return { move, step, turnSeat };
     });
 }
 
@@ -116,17 +141,16 @@ function collectRounds(
 ): { stops: ReplayStop[]; rounds: ReplayRound[] } {
     const stops: ReplayStop[] = [];
     const deals: number[] = [];
-    const turns = turnSeats(events, steps, tables);
-    for (const [index, step] of steps.entries()) {
-        if (events[step.moveEntry]?.type === "round_started") {
+    for (const { move, step, turnSeat } of stepTurns(events, steps, tables)) {
+        if (move.type === "round_started") {
             deals.push(stops.length);
         }
         if (deals.length > 0) {
             stops.push({
                 ...step,
-                pages: resultPages(tables[step.stateIndex]),
+                pages: resultPages(tableAt(tables, step.stateIndex)),
                 round: deals.length - 1,
-                turnSeat: turns[index],
+                turnSeat,
             });
         }
     }
@@ -134,15 +158,15 @@ function collectRounds(
         const end = deals[index + 1] ?? stops.length;
         const resultAt = stops
             .slice(firstStop, end)
-            .findIndex((stop) => tables[stop.stateIndex].phase === "round_ended");
+            .findIndex((stop) => tableAt(tables, stop.stateIndex).phase === "round_ended");
         return roundOf(
-            tables[stops[firstStop].moveEntry + 1],
+            tableAt(tables, stopAt({ stops }, firstStop).moveEntry + 1),
             {
                 count: end - firstStop,
                 first: firstStop,
                 result: resultAt === -1 ? null : firstStop + resultAt,
             },
-            tables[stops[end - 1].stateIndex],
+            tableAt(tables, stopAt({ stops }, end - 1).stateIndex),
         );
     });
     return { rounds, stops };

@@ -120,11 +120,9 @@ interface SnapshotWhole {
 
 /** Whether the viewer's own tiles are its whole closed hand: as many as its seat's count, each tile once. */
 function holdsOwnHand(raw: SnapshotWhole): boolean {
-    return (
-        raw[WIRE_KEY.MY_TILES].length ===
-            raw[WIRE_KEY.PLAYER_STATES][raw[WIRE_KEY.SEAT]].tileCount &&
-        new Set(raw[WIRE_KEY.MY_TILES]).size === raw[WIRE_KEY.MY_TILES].length
-    );
+    const myTiles = raw[WIRE_KEY.MY_TILES];
+    const viewer = raw[WIRE_KEY.PLAYER_STATES].find(({ seat }) => seat === raw[WIRE_KEY.SEAT]);
+    return myTiles.length === viewer?.tileCount && new Set(myTiles).size === myTiles.length;
 }
 
 /**

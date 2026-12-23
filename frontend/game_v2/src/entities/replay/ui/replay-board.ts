@@ -17,6 +17,7 @@ import {
     type SeatPosition,
     type TablePanelControls,
     TablePanelDisplay,
+    atPosition,
     observeSeatingDisplay,
     panelHoldMs,
 } from "@/entities/table";
@@ -157,6 +158,7 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
                   rows: display.rounds,
               })
             : nothing;
+    const bottomPlate = display.board && atPosition(display.board.nameplates, "bottom");
     return html`<div class="replay-controls ${observing || screen.showControls ? "" : "replay-controls--hidden"}" data-replay-controls>${ReplayControls(
         {
             moves: display.moves,
@@ -171,7 +173,7 @@ function controlsTemplate(props: ReplayBoardProps): TemplateResult {
             playback: { playing: autoplay.playing },
             roundListOpen,
             toolsOpen: screen.toolsOpen,
-            turnsOf: display.board?.nameplates[0].name ?? null,
+            turnsOf: bottomPlate?.name ?? null,
         },
     )}${roundList}${toolsTemplate(props)}</div>`;
 }

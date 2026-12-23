@@ -86,9 +86,11 @@ function servesFixture(
 ): LoadReplay {
     return async () => {
         const loaded = await fixture();
-        const content = Uint8Array.from(atob(loaded.default.split(",")[1]), (character) =>
-            character.charCodeAt(0),
-        );
+        const [, encoded] = loaded.default.split(",");
+        if (encoded === undefined) {
+            throw new Error("The replay fixture is no data URL");
+        }
+        const content = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
         return { content: edit(content), ok: true };
     };
 }

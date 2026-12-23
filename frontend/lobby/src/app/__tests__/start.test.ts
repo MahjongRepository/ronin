@@ -162,7 +162,7 @@ function openSettingsFromMenu(): void {
 function openSettingsRecordingEntries(): { dialogEntry: unknown; pageEntry: unknown } {
     const replace = vi.spyOn(history, "replaceState");
     openSettingsFromMenu();
-    return { dialogEntry: history.state, pageEntry: replace.mock.calls[0][0] };
+    return { dialogEntry: history.state, pageEntry: replace.mock.calls[0]?.[0] };
 }
 
 function closeSettingsByButton(): void {

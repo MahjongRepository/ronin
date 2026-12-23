@@ -83,7 +83,11 @@ function mayRefusePing(message: Record<string, unknown>): boolean {
 
 function median(samples: readonly number[]): number {
     const sorted = samples.toSorted((first, second) => first - second);
-    return sorted[Math.floor((sorted.length - 1) / 2)];
+    const middle = sorted[Math.floor((sorted.length - 1) / 2)];
+    if (middle === undefined) {
+        throw new RangeError("no median of an empty list of samples");
+    }
+    return middle;
 }
 
 function decodeFrame(data: unknown): DecodedFrame {

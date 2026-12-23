@@ -17,6 +17,7 @@ import {
     type TablePanel,
     type TableState,
     type TileCounts,
+    atPosition,
     boardCallouts,
     boardStickers,
     characterStickerFaces,
@@ -603,7 +604,7 @@ function letterLayout(
     actions: readonly DecisionAction[],
     tileIntents: ReadonlyMap<number, LocalIntent>,
 ): Pick<PlayDisplay, "actions" | "board" | "keyPick" | "letterKeys" | "spacePick"> {
-    const bottom = board?.players[0];
+    const bottom = board === null ? undefined : atPosition(board.players, "bottom");
     const keys = letterKeys(
         bottom === undefined ? null : { drawn: bottom.drawnTile, tiles: bottom.hand },
         actions,
@@ -620,7 +621,9 @@ function letterLayout(
     if (board === null || bottom === undefined || !ui.input.keyHints) {
         return { actions: keyedActions, board, keyPick, letterKeys: keys, spacePick: space };
     }
-    const players = [withTileCaps(bottom, caps.tiles), ...board.players.slice(1)];
+    const players = board.players.map((player) =>
+        player === bottom ? withTileCaps(player, caps.tiles) : player,
+    );
     return {
         actions: keyedActions,
         board: { ...board, players },

@@ -1,5 +1,6 @@
 import { type ResultPresentation, isWinCall, resultHoldMs } from "@/entities/table";
 
+import { callsAt, stopAt } from "./navigation-index";
 import { type LoadedReplay } from "./read-replay";
 import { type ReplayCursor } from "./replay-cursor";
 
@@ -23,7 +24,7 @@ export function resultPresentationAt(
     if (!steppedOnto) {
         return "settled";
     }
-    const calls = source.calls[source.navigation.stops[cursor.stop].stateIndex] ?? [];
+    const calls = callsAt(source.calls, stopAt(source.navigation, cursor.stop).stateIndex);
     return calls.some(isWinCall) ? "held" : "staged";
 }
 

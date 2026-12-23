@@ -81,7 +81,7 @@ describe("renderLobby", () => {
         "hands the table's mode to the room page from the way back to the user's table (%s)",
         (link) => {
             const state = lobbyStateOf(ACCOUNT);
-            state.rooms = { myRoomId: "r1", rooms: [{ ...LISTED_ROOMS[0], mode: SANMA }] };
+            state.rooms = { myRoomId: "r1", rooms: [{ ...listedRoom("r1"), mode: SANMA }] };
             const host = document.createElement("main");
             host.addEventListener("click", (event) => event.preventDefault());
             document.body.append(host);

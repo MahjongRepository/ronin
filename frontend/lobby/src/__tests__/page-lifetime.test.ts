@@ -36,6 +36,9 @@ function openBoundSocket(statuses: string[]): FakeWebSocket {
     socket.connect("ws://test");
     bindPage({ release: () => socket.disconnect() });
     const [ws] = FakeWebSocket.instances;
+    if (ws === undefined) {
+        throw new Error("no socket was opened");
+    }
     return ws;
 }
 

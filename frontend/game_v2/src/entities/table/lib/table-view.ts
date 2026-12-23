@@ -159,7 +159,13 @@ function tableView(screen: BoardGeometry): TableView {
 function calloutSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const at = lengthOf(plane);
     const [along, across] = CALLOUT_SPOTS[seat];
-    const [cx, cy, hx, h, gap, rw, rh] = ["cx", "cy", "hx", "h", "g", "rw", "rh"].map(at);
+    const cx = at("cx");
+    const cy = at("cy");
+    const hx = at("hx");
+    const h = at("h");
+    const gap = at("g");
+    const rw = at("rw");
+    const rh = at("rh");
     const downRw = rw * LYING_Y_SHARE;
     const downRh = rh * LYING_Y_SHARE;
     const spots: Readonly<Record<SeatPosition, PlanePoint>> = {

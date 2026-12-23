@@ -7,6 +7,7 @@
             "lit-html/*": ["../lobby/node_modules/lit-html/*"],
             "vitest": ["../lobby/node_modules/vitest"]
         },
+        "noUncheckedIndexedAccess": true,
         "resolveJsonModule": true,
         "types": ["../lobby/node_modules/vite/client"],
         "lib": ["ES2023", "DOM", "DOM.Iterable"]

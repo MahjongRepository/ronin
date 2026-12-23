@@ -1,3 +1,4 @@
+import { DesyncError } from "@/entities/table/model/desync-error";
 import { requireEntryPerSeat } from "@/entities/table/model/helpers";
 import { createInitialPlayerState } from "@/entities/table/model/initial-state";
 import {
@@ -9,6 +10,8 @@ import {
 import { type GameReconnectedEvent } from "@/shared/protocol";
 
 import { extractRoundEndResult, revealHands } from "./round-end";
+
+type SnapshotPlayer = GameReconnectedEvent["players"][number];
 
 type SnapshotSeat = GameReconnectedEvent["playerStates"][number];
 
@@ -31,16 +34,18 @@ function snapshotDiscards(seat: SnapshotSeat, claimed: ReadonlySet<string>): Dis
 }
 
 /**
- * The snapshot's seat `seat`, from its player and its state, which the snapshot lists in seat order: the reconnected
+ * A seat of the snapshot, from its player and the state the snapshot lists for the same seat: the reconnected
  * seat's own hand by its tiles, every other by its closed-hand count, since the snapshot shows other hands face down.
  */
 function snapshotPlayer(
     snapshot: GameReconnectedEvent,
-    seat: number,
+    info: SnapshotPlayer,
     claimed: ReadonlySet<string>,
 ): PlayerState {
-    const info = snapshot.players[seat];
-    const seatState = snapshot.playerStates[seat];
+    const seatState = snapshot.playerStates.find(({ seat }) => seat === info.seat);
+    if (seatState === undefined) {
+        throw new DesyncError(`The snapshot holds no state for seat ${info.seat}`);
+    }
     const isViewer = info.seat === snapshot.seat;
     return {
         ...createInitialPlayerState({ ...info, score: seatState.score }),
@@ -86,7 +91,7 @@ export function applyGameReconnected(
         mode: snapshot.mode,
         options: snapshot.options,
         phase: roundResult === null ? "in_round" : "round_ended",
-        players: snapshot.players.map((info) => snapshotPlayer(snapshot, info.seat, claimed)),
+        players: snapshot.players.map((info) => snapshotPlayer(snapshot, info, claimed)),
         revealedSeats: [],
         riichiStickValue: snapshot.riichiStickValue,
         riichiSticks: snapshot.riichiSticks,

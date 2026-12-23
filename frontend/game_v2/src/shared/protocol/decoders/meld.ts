@@ -55,6 +55,14 @@ function copiesExcluding(tile34: number, missingCopy: number): number[] {
     return tileTypeCopies(tile34).filter((_tileId, copyIdx) => copyIdx !== missingCopy);
 }
 
+function tileAt(tileIds: readonly number[], position: number): number {
+    const tileId = tileIds[position];
+    if (tileId === undefined) {
+        throw new RangeError(`no tile at position ${position} of a meld of ${tileIds.length}`);
+    }
+    return tileId;
+}
+
 function extractChiBase(meldIndex: number) {
     const calledPos = meldIndex % 3;
     const remainder = Math.trunc(meldIndex / 3);
@@ -80,7 +88,7 @@ function decodeChi(meldIndex: number, callerSeat: number): DecodedMeld {
     const tileIds = extractChiTiles(baseIndex, copyIndex);
 
     return {
-        calledTileId: tileIds[calledPos],
+        calledTileId: tileAt(tileIds, calledPos),
         callerSeat,
         fromSeat: (callerSeat + 3) % 4,
         meldType: "chi",
@@ -103,7 +111,7 @@ function decodePon(ponIndex: number, callerSeat: number): DecodedMeld {
     const tileIds = copiesExcluding(tile34, missingCopy);
 
     return {
-        calledTileId: tileIds[calledPos],
+        calledTileId: tileAt(tileIds, calledPos),
         callerSeat,
         fromSeat: (callerSeat + fromOffset + 1) % 4,
         meldType: "pon",
@@ -117,8 +125,8 @@ function decodeAddedKan(ponIndex: number, callerSeat: number): DecodedMeld {
     const tileIds = tileTypeCopies(tile34);
 
     return {
-        addedTileId: tileIds[missingCopy],
-        calledTileId: copiesExcluding(tile34, missingCopy)[calledPos],
+        addedTileId: tileAt(tileIds, missingCopy),
+        calledTileId: tileAt(copiesExcluding(tile34, missingCopy), calledPos),
         callerSeat,
         fromSeat: (callerSeat + fromOffset + 1) % 4,
         meldType: "added_kan",
