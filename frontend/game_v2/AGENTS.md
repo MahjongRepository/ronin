@@ -105,6 +105,8 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
 
 ## Tests
 
+* `tests/tsconfig.json` covers the tests and `tsconfig.json` only `src/`, so application code can take stricter compiler
+  flags than the tests; editors pick the nearest one.
 * Build protocol events with the factories in `tests/fixtures/`, never repeated literals. Session and dispatcher tests
   are sequences of client events with the effects each returns, never through the DOM; view tests inject fakes, never
   mock modules.

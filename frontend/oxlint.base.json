@@ -69,5 +69,16 @@
             }
         ],
         "import/no-default-export": "warn"
-    }
+    },
+    "overrides": [
+        {
+            "files": ["src/**"],
+            "excludeFiles": ["src/**/__tests__/**"],
+            "rules": {
+                "import/no-cycle": "error",
+                "typescript/no-explicit-any": "error",
+                "typescript/no-non-null-assertion": "error"
+            }
+        }
+    ]
 }

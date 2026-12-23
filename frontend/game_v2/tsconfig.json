@@ -1,8 +1,6 @@
 {
+    "extends": "../tsconfig.base.json",
     "compilerOptions": {
-        "target": "ES2022",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
         "paths": {
             "@/*": ["./src/*"],
@@ -10,14 +8,9 @@
             "lit-html": ["./node_modules/lit-html"],
             "lit-html/*": ["./node_modules/lit-html/*"]
         },
-        "strict": true,
-        "noUnusedLocals": true,
-        "noUnusedParameters": true,
-        "noFallthroughCasesInSwitch": true,
-        "isolatedModules": true,
         "resolveJsonModule": true,
         "types": ["vite/client"],
         "lib": ["ES2023", "DOM", "DOM.Iterable"]
     },
-    "include": ["src", "tests"]
+    "include": ["src"]
 }

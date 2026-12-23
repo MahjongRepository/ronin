@@ -31,6 +31,9 @@ Format only with `make format-frontend`, never with `oxfmt` called directly: a r
 back to oxfmt's defaults (2-space indent, reflowed templates) and rewrites dozens of unrelated files, and a later
 correct run does not undo the reflow, so those files have to be restored from git.
 
+Every tsconfig extends `tsconfig.base.json`, which the image's two builder stages copy beside the app. `oxlint.base.json`
+bans import cycles, `any` and `!` in application code only: tests and scripts keep simpler rules.
+
 Every deprecation the installed Sass marks active is fatal in each app's stylesheets, vendored Pico
 included (`fatalDeprecations` in `vite.config.ts`; `lint` runs the same build in memory through
 `scripts/check-build.ts`). A Sass upgrade can therefore fail lint, the build and the dev server on a
