@@ -32,6 +32,18 @@ func countRanks(counts [tile.KindCount]uint8) [suitRanks]int {
 	return ranks
 }
 
+func IsChuurenPoutou(completedWithoutMelds tile.Counts) bool {
+	counts := completedWithoutMelds.Array()
+	var kinds uint64
+	for kind, count := range counts {
+		if count > 0 {
+			kinds |= 1 << kind
+		}
+	}
+
+	return yakuInput{kinds: kinds}.isChinitsu() && hasChuurenPoutouRanks(counts)
+}
+
 func hasChuurenPoutouRanks(counts [tile.KindCount]uint8) bool {
 	ranks := countRanks(counts)
 	if ranks[0] < chuurenEndTiles || ranks[suitRanks-1] < chuurenEndTiles {

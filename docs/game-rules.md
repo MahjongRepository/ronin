@@ -45,8 +45,10 @@ How a hand plays. These rules are fixed unless an entry names a ruleset setting;
 - Shakkin riichi (a ruleset setting): Disabled; a riichi needs at least the riichi stick's value in points. When enabled, riichi is allowed at any score, which may then go negative.
 - Minimum wall tiles for declaration: 4 (a ruleset setting, 3 in Sanma)
 - After riichi is established, every discard must be the tile just drawn. The player may instead declare a legal win or a permitted concealed kan. The declaration discard itself may be any tile that keeps the hand tenpai.
-- Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan leaves the set of waiting tiles unchanged. A kan that narrows the waits, breaks tenpai, or quads a tile that is itself a wait is refused. A kan that changes only how the hand splits into sets, or its yaku, is allowed: 111222333m456p5s waiting on 5s may quad a drawn 1m although the hand loses its ippeikou reading. Applies to concealed kan only: shouminkan is blocked during riichi. The waits before and after the kan are compared under our karaten rule (Keishiki tenpai, below): a tile whose 4 copies are all in the player's own hand and melds is not a wait.
-- Riichi kan readings (a ruleset setting): Disabled; a concealed quad in riichi need only keep the waits. When enabled, every reading of the hand must also keep the quad's triplet: 333444555m11p23s cannot then quad a drawn 3m, since 345m can be read three times.
+- Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan changes neither the waits nor the structure of the hand and loses no yaku, in every ruleset. Applies to concealed kan only: shouminkan is blocked during riichi.
+  - Waits: a kan that narrows the waits, breaks tenpai, or quads a tile that is itself a wait is refused. The waits before and after the kan are compared under our karaten rule (Keishiki tenpai, below): a tile whose 4 copies are all in the player's own hand and melds is not a wait.
+  - Structure: every reading of the hand, on every wait, must hold the kan tile as a triplet. 111222333m456p5s waiting on 5s cannot quad a drawn 1m, since 123m can be read three times.
+  - Yaku: with the structure kept, the only yaku a kan can lose is chuuren poutou, which allows no kan: 1112235678999m waiting on 4m cannot quad a drawn 1m or 9m. A yaku the kan adds (sankantsu, suukantsu, rinshan kaihou) does not block it.
 - Riichi sticks on exhaustive/abortive draw: Remain on the table for the next hand. What happens to them at game end is a ruleset setting (Leftover riichi sticks, below).
 
 ### Furiten
@@ -227,7 +229,6 @@ variation. They differ from Tenhou's values above in these settings, and in no o
 | Agariyame (tenpaiyame included) | On | Off |
 | West round | On | Off: the game ends after South 4 |
 | Shakkin riichi | Off | On: riichi at any score |
-| Riichi kan readings | Off: keep the waits | On: keep every reading of the triplet too |
 | Kan dora for an open kan (immediate for a concealed kan in both) | Deferred | Immediate |
 | Multiple ron sticks | Every stick and the honba bonus to the closest winner | Each winner receives the honba bonus and their own riichi stick, the closest the other sticks |
 | Pao honba on a ron off another player | The liable player pays | The discarder pays |

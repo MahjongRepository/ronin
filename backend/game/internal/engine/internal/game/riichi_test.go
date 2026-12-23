@@ -363,8 +363,14 @@ func TestClosedKan_WhenTheRiichiKanTileIsAWait_ShouldBeNotOfferedAndRefused(t *t
 	assertClosedKanNotOfferedAndRefused(t, copies(t, 0, "1112344m123p456s"), drawnOneMan, drawnOneMan)
 }
 
-func TestClosedKan_WhenTheRiichiKanKeepsTheWaitsButLosesIipeikou_ShouldBeOfferedAndDeclaredAndEndItsIppatsu(t *testing.T) {
-	waitingHand := copies(t, 0, "111222333m456p5s")
+func TestClosedKan_WhenTheRiichiKanKeepsTheWaitsButLosesIipeikou_ShouldBeNotOfferedAndRefused(t *testing.T) {
+	drawnOneMan := tileOf(t, 3, "1m")
+
+	assertClosedKanNotOfferedAndRefused(t, copies(t, 0, "111222333m456p5s"), drawnOneMan, drawnOneMan)
+}
+
+func TestClosedKan_WhenTheRiichiKanKeepsTheHand_ShouldBeOfferedAndDeclaredAndEndItsIppatsu(t *testing.T) {
+	waitingHand := copies(t, 0, "111678m456789p5s")
 	drawnOneMan := tileOf(t, 3, "1m")
 	w := riichiDealerWall(t, waitingHand, drawnOneMan)
 	w.Rinshan = copies(t, 1, "5s")
@@ -380,5 +386,5 @@ func TestClosedKan_WhenTheRiichiKanKeepsTheWaitsButLosesIipeikou_ShouldBeOffered
 	}
 
 	win := winOf(t, g, seat(t, 0), play.TsumoAction())
-	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuTsumo, play.YakuRinshan, play.YakuDaburuRiichi, play.YakuSanankou})
+	assertEqual(t, "yaku", win.Yaku, []play.YakuID{play.YakuTsumo, play.YakuRinshan, play.YakuDaburuRiichi})
 }

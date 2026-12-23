@@ -23,12 +23,11 @@ type Ruleset struct {
 	SplitTiedPlaces             bool
 	RoundFinalPoints            bool
 
-	RiichiMinWall          int // live wall tiles a riichi declaration needs left
-	RiichiStickValue       int
-	ShakkinRiichi          bool
-	RiichiKanKeepsReadings bool
-	HonbaValue             int // repeat counter, added to every win
-	NotenPaymentTotal      int
+	RiichiMinWall     int // live wall tiles a riichi declaration needs left
+	RiichiStickValue  int
+	ShakkinRiichi     bool
+	HonbaValue        int // repeat counter, added to every win
+	NotenPaymentTotal int
 
 	AkaDora                      tile.AkaDora // red fives, each an extra dora
 	KanDoraImmediateForClosedKan bool         // turned at the kan, not at the next discard

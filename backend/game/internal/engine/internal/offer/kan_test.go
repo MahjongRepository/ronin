@@ -12,7 +12,7 @@ import (
 func TestKanOffers_WhenTwoQuadsAreHeld_ShouldNameTheFirstCopyOfEachInHandOrder(t *testing.T) {
 	hand := concat(copies(t, 0, "2222m1111m"), copies(t, 0, "12345p"))
 
-	got := offer.KanOffers(hand, nil, hand[0], false, [4]int{}, 10, play.RulesetTenhou)
+	got := offer.KanOffers(hand, nil, hand[0], false, [4]int{}, 10)
 
 	want := []play.Action{play.KanAction(play.KanClosed, hand[0]), play.KanAction(play.KanClosed, hand[4])}
 	if !slices.Equal(got, want) {
@@ -62,8 +62,8 @@ func TestKanOffers_WhenAClosedKanAndAPonsFourthCopyAreHeld_ShouldListTheClosedKa
 func TestKanOffers_WhenInRiichi_ShouldKeepOnlyTheDrawnClosedKan(t *testing.T) {
 	hand := copies(t, 0, "1111m78m234p567s99s")
 
-	drewTheFourth := offer.KanOffers(hand, nil, hand[3], true, [4]int{}, 10, play.RulesetTenhou)
-	drewAnother := offer.KanOffers(hand, nil, hand[4], true, [4]int{}, 10, play.RulesetTenhou)
+	drewTheFourth := offer.KanOffers(hand, nil, hand[3], true, [4]int{}, 10)
+	drewAnother := offer.KanOffers(hand, nil, hand[4], true, [4]int{}, 10)
 
 	if want := []play.Action{play.KanAction(play.KanClosed, hand[0])}; !slices.Equal(drewTheFourth, want) {
 		t.Errorf("KanOffers on the drawn fourth copy = %v, want %v", drewTheFourth, want)
@@ -74,23 +74,29 @@ func TestKanOffers_WhenInRiichi_ShouldKeepOnlyTheDrawnClosedKan(t *testing.T) {
 	}
 }
 
-func TestKanOffers_WhenInRiichiAndTheTripletAlsoReadsAsSequences_ShouldOfferItOnlyWhereReadingsMayChange(t *testing.T) {
-	triplets := copies(t, 0, "3333m444555m11p23s")
-	plain := copies(t, 0, "1111m78m234p567s99s")
+func TestKanOffers_WhenInRiichiAndTheKanKeepsTheWaits_ShouldOfferItOnlyWhenStructureAndYakuStay(t *testing.T) {
 	tests := []struct {
 		name    string
-		hand    []tile.TileID
-		ruleset play.Ruleset
-		want    []play.Action
+		hand    string
+		melds   []play.MeldView
+		offered bool
 	}{
-		{name: "waits only", hand: triplets, ruleset: play.RulesetTenhou, want: []play.Action{play.KanAction(play.KanClosed, triplets[0])}},
-		{name: "readings kept", hand: triplets, ruleset: play.RulesetRRC, want: nil},
-		{name: "a lone triplet", hand: plain, ruleset: play.RulesetRRC, want: []play.Action{play.KanAction(play.KanClosed, plain[0])}},
+		{name: "the triplet also reads as sequences", hand: "3333m444555m11p23s"},
+		{name: "the kan loses chuuren poutou", hand: "1111m2235678999m"},
+		{name: "the kan loses chuuren poutou on one of four waits", hand: "9999m1112234567m"},
+		{name: "a chinitsu hand without chuuren poutou", hand: "1111m2256777999m", offered: true},
+		{name: "a third kan", hand: "1111m78m99s", melds: []play.MeldView{closedKan(t, "2222p"), closedKan(t, "5555s")}, offered: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := offer.KanOffers(tc.hand, nil, tc.hand[3], true, [4]int{}, 10, tc.ruleset); !slices.Equal(got, tc.want) {
-				t.Errorf("KanOffers = %v, want %v", got, tc.want)
+			hand := copies(t, 0, tc.hand)
+			var want []play.Action
+			if tc.offered {
+				want = []play.Action{play.KanAction(play.KanClosed, hand[0])}
+			}
+
+			if got := offer.KanOffers(hand, tc.melds, hand[3], true, [4]int{len(tc.melds)}, 10); !slices.Equal(got, want) {
+				t.Errorf("KanOffers = %v, want %v", got, want)
 			}
 		})
 	}
@@ -99,7 +105,7 @@ func TestKanOffers_WhenInRiichiAndTheTripletAlsoReadsAsSequences_ShouldOfferItOn
 func TestKanOffers_WhenInRiichiAndTheKanChangesTheWaits_ShouldOfferNone(t *testing.T) {
 	hand := copies(t, 0, "1111m2m456p789s123s")
 
-	if got := offer.KanOffers(hand, nil, hand[3], true, [4]int{}, 10, play.RulesetTenhou); len(got) != 0 {
+	if got := offer.KanOffers(hand, nil, hand[3], true, [4]int{}, 10); len(got) != 0 {
 		t.Errorf("KanOffers = %v, want none", got)
 	}
 }
@@ -108,7 +114,7 @@ func TestKanOffers_WhenInRiichi_ShouldOfferNoAddedKan(t *testing.T) {
 	hand := concat(copies(t, 3, "5p"), copies(t, 0, "23s"))
 	melds := []play.MeldView{calledMeld(t, play.MeldPon, 0, "555p", seat(t, 1))}
 
-	if got := offer.KanOffers(hand, melds, hand[0], true, [4]int{1, 0, 0, 0}, 10, play.RulesetTenhou); len(got) != 0 {
+	if got := offer.KanOffers(hand, melds, hand[0], true, [4]int{1, 0, 0, 0}, 10); len(got) != 0 {
 		t.Errorf("KanOffers = %v, want none", got)
 	}
 }
@@ -116,15 +122,15 @@ func TestKanOffers_WhenInRiichi_ShouldOfferNoAddedKan(t *testing.T) {
 func TestKanOffers_WhenNoKanIsLeftToSpareOrNoLiveTile_ShouldOfferNone(t *testing.T) {
 	hand := copies(t, 0, "1111m78m234p567s99s")
 
-	if got := offer.KanOffers(hand, nil, hand[0], false, [4]int{2, 2, 0, 0}, 10, play.RulesetTenhou); len(got) != 0 {
+	if got := offer.KanOffers(hand, nil, hand[0], false, [4]int{2, 2, 0, 0}, 10); len(got) != 0 {
 		t.Errorf("KanOffers at four kans = %v, want none", got)
 	}
 
-	if got := offer.KanOffers(hand, nil, hand[0], false, [4]int{}, 0, play.RulesetTenhou); len(got) != 0 {
+	if got := offer.KanOffers(hand, nil, hand[0], false, [4]int{}, 0); len(got) != 0 {
 		t.Errorf("KanOffers on an empty wall = %v, want none", got)
 	}
 
-	lastLiveTile := offer.KanOffers(hand, nil, hand[0], false, [4]int{}, 1, play.RulesetTenhou)
+	lastLiveTile := offer.KanOffers(hand, nil, hand[0], false, [4]int{}, 1)
 	if want := []play.Action{play.KanAction(play.KanClosed, hand[0])}; !slices.Equal(lastLiveTile, want) {
 		t.Errorf("KanOffers on the last live tile = %v, want %v", lastLiveTile, want)
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/hand"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/meld"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/score"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
@@ -70,18 +71,18 @@ func IsFourKans(kans [tile.MaxSeats]int, ruleset play.Ruleset) bool {
 
 func checkedKanOffers(
 	hand []tile.TileID, melds []play.MeldView, drawn tile.TileID, inRiichi bool,
-	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
+	kans [tile.MaxSeats]int, liveTiles int,
 ) ([]play.Action, error) {
 	if err := meld.CheckHandInput(hand, melds); err != nil {
 		return nil, err
 	}
 
-	return KanOffers(hand, melds, drawn, inRiichi, kans, liveTiles, ruleset), nil
+	return KanOffers(hand, melds, drawn, inRiichi, kans, liveTiles), nil
 }
 
 func KanOffers(
 	hand []tile.TileID, melds []play.MeldView, drawn tile.TileID, inRiichi bool,
-	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
+	kans [tile.MaxSeats]int, liveTiles int,
 ) []play.Action {
 	if !mayAddKan(kans, liveTiles) {
 		return nil
@@ -89,7 +90,7 @@ func KanOffers(
 
 	var offers []play.Action
 	riichiDrawn := play.Option[tile.TileID]{Value: drawn, OK: inRiichi}
-	for _, id := range closedKanTiles(hand, melds, riichiDrawn, ruleset) {
+	for _, id := range closedKanTiles(hand, melds, riichiDrawn) {
 		offers = append(offers, play.KanAction(play.KanClosed, id))
 	}
 
@@ -104,9 +105,7 @@ func KanOffers(
 	return offers
 }
 
-func closedKanTiles(
-	hand []tile.TileID, melds []play.MeldView, riichiDrawn play.Option[tile.TileID], ruleset play.Ruleset,
-) []tile.TileID {
+func closedKanTiles(hand []tile.TileID, melds []play.MeldView, riichiDrawn play.Option[tile.TileID]) []tile.TileID {
 	var held [tile.KindCount]int
 	for _, id := range hand {
 		held[id.Kind()]++
@@ -122,7 +121,7 @@ func closedKanTiles(
 
 		seen = seen.With(kind)
 
-		allowed := !riichiDrawn.OK || (riichiDrawn.Value.Kind() == kind && riichiKanKeepsHand(hand, melds, kind, ruleset))
+		allowed := !riichiDrawn.OK || (riichiDrawn.Value.Kind() == kind && riichiKanKeepsHand(hand, melds, kind))
 		if allowed {
 			tiles = append(tiles, id)
 		}
@@ -131,7 +130,7 @@ func closedKanTiles(
 	return tiles
 }
 
-func riichiKanKeepsHand(held []tile.TileID, melds []play.MeldView, kind tile.Kind, ruleset play.Ruleset) bool {
+func riichiKanKeepsHand(held []tile.TileID, melds []play.MeldView, kind tile.Kind) bool {
 	melded := meldedTiles(melds)
 	before, _ := countsOfDistinctIDs(held).WithoutOne(kind)
 	after := slices.DeleteFunc(slices.Clone(held), func(id tile.TileID) bool { return id.Kind() == kind })
@@ -143,10 +142,10 @@ func riichiKanKeepsHand(held []tile.TileID, melds []play.MeldView, kind tile.Kin
 		return false
 	}
 
-	return !rules.Of(ruleset).RiichiKanKeepsReadings || everyReadingHoldsTriplet(before, waitsBefore, kind)
+	return everyWinKeepsTripletAndYaku(before, waitsBefore, kind, len(melds) > 0)
 }
 
-func everyReadingHoldsTriplet(before tile.Counts, waits tile.Kinds, kind tile.Kind) bool {
+func everyWinKeepsTripletAndYaku(before tile.Counts, waits tile.Kinds, kind tile.Kind, hasMelds bool) bool {
 	triplet := hand.Set{Shape: hand.Triplet, Kind: kind}
 	for wait := range waits.All() {
 		counts := before.Array()
@@ -154,6 +153,10 @@ func everyReadingHoldsTriplet(before tile.Counts, waits tile.Kinds, kind tile.Ki
 		completed, err := tile.CountsFromArray(counts)
 		if err != nil {
 			panic(play.EngineFaultError{Err: err})
+		}
+
+		if !hasMelds && score.IsChuurenPoutou(completed) {
+			return false
 		}
 
 		readings, err := hand.Divide(completed)
