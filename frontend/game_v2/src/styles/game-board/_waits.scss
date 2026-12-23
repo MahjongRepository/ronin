@@ -85,3 +85,11 @@ $plate-waits-left-width: 1.3em;
         top: var(--geo-waits-#{$seat}-y);
     }
 }
+
+@each $seat in (bottom, top) {
+    @for $laid from 1 through 4 {
+        .board-waits--#{$seat}.board-waits--norths-#{$laid} {
+            left: var(--geo-waits-#{$seat}-norths-#{$laid}-x);
+        }
+    }
+}

@@ -267,14 +267,24 @@ function waitsMiddle(plane: BoardGeometry, seat: SeatPosition): number {
 function waitsSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     const pill = pillBox(plane, seat);
     const growsRight = seat === "bottom" || seat === "left";
-    const rack = plane.areas[`norths-${seat}`];
-    const pastRack = rack !== undefined && (seat === "bottom" || seat === "top");
-    const right = pastRack ? Math.max(pill.right, rack.right) : pill.right;
-    const left = pastRack ? Math.min(pill.left, rack.left) : pill.left;
     return {
-        left: growsRight ? right + WAITS_PLATE_GAP : left - WAITS_PLATE_GAP,
+        left: growsRight ? pill.right + WAITS_PLATE_GAP : pill.left - WAITS_PLATE_GAP,
         top: waitsMiddle(plane, seat),
     };
+}
+
+const NORTH_COUNTS = [1, 2, 3, 4];
+
+function waitsPastNorths(plane: BoardGeometry, seat: "bottom" | "top", laid: number): number {
+    const { left } = waitsSpot(plane, seat);
+    const rack = plane.areas[`norths-${seat}`];
+    if (rack === undefined) {
+        return left;
+    }
+    const taken = Math.min(laid * lengthOf(plane)("norths-tile"), rack.right - rack.left);
+    return seat === "bottom"
+        ? Math.max(left, rack.left + taken + WAITS_PLATE_GAP)
+        : Math.min(left, rack.right - taken - WAITS_PLATE_GAP);
 }
 
 interface PlacedSquare {
@@ -440,6 +450,13 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-waits-${seat}`, waitsSpot(view.plane, seat)),
         ),
+        ...NORTH_COUNTS.flatMap((laid): [string, string][] => [
+            [
+                `--geo-waits-bottom-norths-${laid}-x`,
+                px(waitsPastNorths(view.plane, "bottom", laid)),
+            ],
+            [`--geo-waits-top-norths-${laid}-x`, px(waitsPastNorths(view.plane, "top", laid))],
+        ]),
     ];
 }
 

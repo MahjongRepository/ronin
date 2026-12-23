@@ -514,8 +514,12 @@ function Stickers(stickers: BoardStickers): TemplateResult {
     )}</div>`;
 }
 
-function WaitsRow({ isFuriten, position, tiles }: BoardWaits): TemplateResult {
-    return html`<div class="board-waits board-waits--${position}">
+function WaitsRow(
+    { isFuriten, position, tiles }: BoardWaits,
+    state: BoardDisplayState | null,
+): TemplateResult {
+    const laid = seatPlayer(state, position)?.norths?.length ?? 0;
+    return html`<div class="board-waits board-waits--${position}${laid > 0 ? ` board-waits--norths-${laid}` : ""}">
         <div class="board-waits__tiles">${tiles.map(
             ({ face, left }) =>
                 html`<div class="board-waits__tile" data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
@@ -599,7 +603,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 ${Zones(positions)}
                 <div class="board-table">
                     ${plates ? html`${plates.right ?? nothing}${plates.top ?? nothing}${plates.left ?? nothing}${plates.bottom}` : ""}
-                    ${props.waits?.map((row) => WaitsRow(row))}
+                    ${props.waits?.map((row) => WaitsRow(row, state))}
                     ${props.stickers?.length ? Stickers(props.stickers) : ""}
                     <div class="board-surface">
                         <div class="board-rivers">

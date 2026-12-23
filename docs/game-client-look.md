@@ -180,7 +180,9 @@ East and West feed each other from across.
   left river's farthest reserve. The smaller tile and their place by a plate tell them from a river and a meld. Outside
   that exception they keep clear of every river's twenty discards. Setting one aside resizes no hand, meld or river.
   They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
-  while a ron on one is offered (Never marked). The waits by a plate keep clear of every rack.
+  while a ron on one is offered (Never marked). The waits by a plate keep clear of every North laid: the own and the
+  top seat's stand a plate's gap from their plate and move on only when a North laid would reach them, the fourth on a
+  large screen, the third already by a narrow plate.
 
 ### Proportions
 

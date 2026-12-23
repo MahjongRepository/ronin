@@ -4,6 +4,7 @@ import { NO_INSETS, SEATED_SLOTS, overlaps, windowInput } from "#tests/fixtures/
 import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
 import { LYING_Y_SHARE, PAGE_GUTTER, TILE_ASPECT } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
+import { PLATE_GAP } from "@/entities/table/lib/board-geometry-controls";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
 import { norths } from "@/entities/table/lib/board-geometry-norths";
 import { boardViewValues, pillBox, tableView } from "@/entities/table/lib/table-view";
@@ -12,6 +13,7 @@ import { LYING_BODY } from "@/entities/tile";
 
 const FLOATING_OVER_THE_TABLE: ReadonlySet<string> = new Set(["actions", "field", "toasts"]);
 const RON_AND_PASS = 2;
+const FULL_RACK = 4;
 
 function boardWithRacks(
     width: number,
@@ -69,9 +71,21 @@ function nearestPlate(board: BoardGeometry, rack: BoardRect): SeatPosition {
     return SEAT_POSITIONS.reduce((near, seat) => (away(seat) < away(near) ? seat : near));
 }
 
-function oneWait(board: BoardGeometry, seat: SeatPosition): BoardRect {
+function laidNorths(board: BoardGeometry, seat: "bottom" | "top", laid: number): BoardRect {
+    const rack = drawnRack(board, seat);
+    const taken = Math.min(laid * board.lengths["norths-tile"]!, rack.right - rack.left);
+    return seat === "bottom"
+        ? { ...rack, right: rack.left + taken }
+        : { ...rack, left: rack.right - taken };
+}
+
+function oneWait(board: BoardGeometry, seat: SeatPosition, laid: number): BoardRect {
     const values = new Map(boardViewValues(tableView(board)));
-    const [left, top, tile] = [`-${seat}-x`, `-${seat}-y`, "-tile"].map((name) =>
+    const across =
+        laid > 0 && (seat === "bottom" || seat === "top")
+            ? `-${seat}-norths-${laid}-x`
+            : `-${seat}-x`;
+    const [left, top, tile] = [across, `-${seat}-y`, "-tile"].map((name) =>
         Number.parseFloat(values.get(`--geo-waits${name}`)!),
     );
     const grows = seat === "right" || seat === "top" ? -tile! : tile!;
@@ -95,6 +109,7 @@ describe("norths", () => {
         [932, 430, 0],
         [768, 954, PAGE_GUTTER],
         [1024, 768, PAGE_GUTTER],
+        [1100, 1040, PAGE_GUTTER],
         [1280, 720, PAGE_GUTTER],
         [1366, 657, PAGE_GUTTER],
         [1440, 900, PAGE_GUTTER],
@@ -121,9 +136,17 @@ describe("norths", () => {
             ];
             const waitsOnRacks = SEAT_POSITIONS.flatMap((waits) =>
                 SEAT_POSITIONS.filter((seat) =>
-                    overlaps(oneWait(board, waits), drawnRack(board, seat)),
+                    overlaps(oneWait(board, waits, FULL_RACK), drawnRack(board, seat)),
                 ).map((seat) => `${waits} waits x norths-${seat}`),
             );
+            const ownPill = pillBox(board, "bottom");
+            const topPill = pillBox(board, "top");
+            const gaps = [0, 1, 2, 3, FULL_RACK].flatMap((laid) => [
+                oneWait(board, "bottom", laid).left -
+                    Math.max(ownPill.right, laidNorths(board, "bottom", laid).right),
+                Math.min(topPill.left, laidNorths(board, "top", laid).left) -
+                    oneWait(board, "top", laid).right,
+            ]);
             const owners = SEAT_POSITIONS.map((seat) =>
                 nearestPlate(board, drawnRack(board, seat)),
             );
@@ -131,6 +154,7 @@ describe("norths", () => {
             expect(met).toEqual([]);
             expect(underButtons).toEqual([false, false, false]);
             expect(waitsOnRacks).toEqual([]);
+            expect(gaps.map(Math.round)).toEqual(gaps.map(() => PLATE_GAP));
             expect(owners).toEqual(SEAT_POSITIONS);
             expect(SEAT_POSITIONS.map((seat) => offered.areas[`norths-${seat}`])).toEqual(
                 SEAT_POSITIONS.map((seat) => board.areas[`norths-${seat}`]),
