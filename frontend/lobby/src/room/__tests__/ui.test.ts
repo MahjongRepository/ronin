@@ -2,13 +2,13 @@ import { type MockInstance, afterEach, describe, expect, onTestFinished, test, v
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
 import { formatList, t } from "@/i18n";
+import { handleMessage } from "@/message-handlers";
 import { withFocus } from "@/room/focus";
 import {
     buildActionCallbacks,
     buildMessageHandlers,
     buildStatusHandler,
     createRoomTimers,
-    handleMessage,
 } from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { STANDARD_TABLE, savedTableStore } from "@/room/table-settings";

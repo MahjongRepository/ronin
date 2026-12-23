@@ -1,6 +1,7 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { redrawElapsedTimes } from "@/current-games";
+import { handleMessage } from "@/message-handlers";
 import { SocketSession } from "@/socket-session";
 import {
     type Navigate,
@@ -10,7 +11,6 @@ import {
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
-    handleMessage,
     rejoinOnPageShow,
     renameTournament,
     sendChat,

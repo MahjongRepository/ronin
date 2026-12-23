@@ -4,8 +4,9 @@ import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-he
 import { t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
+import { handleMessage } from "@/message-handlers";
 import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
-import { buildMessageHandlers, buildStatusHandler, handleMessage } from "@/tournament/handlers";
+import { buildMessageHandlers, buildStatusHandler } from "@/tournament/handlers";
 import {
     TOURNAMENT_NOT_FOUND,
     type TournamentState,

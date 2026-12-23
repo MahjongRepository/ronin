@@ -3,6 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 import { makeInertOutside } from "@/inert-outside";
+import { handleMessage } from "@/message-handlers";
 import { takeCreatedRoom } from "@/room/created-room";
 import { withFocus } from "@/room/focus";
 import {
@@ -15,7 +16,6 @@ import {
     cancelTableSaved,
     createRoomTimers,
     fetchRoomConfig,
-    handleMessage,
     rejoinOnPageShow,
 } from "@/room/handlers";
 import { takeJoinedMode } from "@/room/joined-mode";

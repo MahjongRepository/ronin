@@ -4,6 +4,7 @@ import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-he
 import { FOUR_PLAYER, type GameMode, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
+import { handleMessage } from "@/message-handlers";
 import { describeRoomError } from "@/room/errors";
 import {
     JOIN_RETRY_DELAY_MS,
@@ -12,7 +13,6 @@ import {
     buildMessageHandlers,
     buildStatusHandler,
     createRoomTimers,
-    handleMessage,
 } from "@/room/handlers";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { canAct, createRoomState, hasEnded, isConnectionLost } from "@/room/state";

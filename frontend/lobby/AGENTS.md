@@ -62,6 +62,10 @@ user). A `replaced_by_new_connection` error is final
 for the page: a newer connection of the same user took its place, so the page ends and does not
 reconnect, or two tabs would take the place from each other forever.
 
+The room, the tournament and the lobby's feed each name the message types their socket sends in one union, and
+`message-handlers.ts` requires a handler for each and logs a type it does not know. The unions are kept in step with
+`backend/lobby` by hand: a new message goes into the page's union first.
+
 The nav bar fits one row on a phone in every language; a new nav item folds like the existing ones
 (`app/chrome-ui.ts`, `styles/lobby/_nav.scss`).
 

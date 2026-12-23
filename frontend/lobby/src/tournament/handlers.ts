@@ -5,6 +5,7 @@ import { type ChatEntry, type ChatLine } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
+import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
@@ -39,7 +40,15 @@ interface OwnerContext {
     readonly tournamentId: string;
 }
 
-type MessageHandlerMap = Record<string, (msg: Record<string, unknown>) => void>;
+type TournamentMessageType =
+    | "chat"
+    | "error"
+    | "game_ended"
+    | "game_started"
+    | "game_starting"
+    | "history"
+    | "joined"
+    | "presence";
 
 function readHistoryChat(entry: unknown): ChatEntry | null {
     if (!isRecord(entry) || typeof entry.time !== "number") {
@@ -97,7 +106,7 @@ function buildMessageHandlers(
     render: RenderTournament,
     session: SocketSession,
     reload: () => void,
-): MessageHandlerMap {
+): MessageHandlers<TournamentMessageType> {
     function appendChat(line: ChatLine, sentAt = new Date()): void {
         state.chatMessages.push({ ...line, sentAt });
     }
@@ -214,13 +223,6 @@ function buildMessageHandlers(
         joined: onJoined,
         presence: onPresence,
     };
-}
-
-function handleMessage(handlers: MessageHandlerMap, message: Record<string, unknown>): void {
-    const handler = handlers[String(message.type)];
-    if (handler) {
-        handler(message);
-    }
 }
 
 function sendChat(state: TournamentState, session: SocketSession, text: string): boolean {
@@ -342,7 +344,6 @@ export {
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
-    handleMessage,
     rejoinOnPageShow,
     renameTournament,
     sendChat,

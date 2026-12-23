@@ -6,10 +6,11 @@ import {
     parseMaintenanceMode,
     readModeBotCounts,
 } from "@/lobby/state";
+import { type MessageHandlers, handleMessage } from "@/message-handlers";
 import { SocketSession } from "@/socket-session";
 
-const GAMES_MESSAGE = "games";
-const ROOMS_MESSAGE = "rooms";
+type FeedMessageType = "games" | "rooms";
+
 const FIRST_GAMES_DEADLINE_MS = 15_000;
 
 export interface LobbyFeedListeners {
@@ -28,25 +29,25 @@ export interface LobbyFeedWatch {
     readonly stop: () => void;
 }
 
-function readFeedMessage(message: Record<string, unknown>, listeners: LobbyFeedListeners): void {
-    if (message.type === GAMES_MESSAGE) {
-        listeners.showGames(
-            readCurrentGames(message),
-            readModeBotCounts(message),
-            typeof message.playing === "boolean" ? message.playing : null,
-            parseMaintenanceMode(message),
-        );
-        return;
-    }
-    if (message.type !== ROOMS_MESSAGE) {
-        return;
-    }
-    const rooms = parseLobbyRooms(message);
-    if (rooms === null) {
-        console.error("lobby rooms message invalid", message);
-        return;
-    }
-    listeners.showRooms(rooms);
+function feedHandlers(listeners: LobbyFeedListeners): MessageHandlers<FeedMessageType> {
+    return {
+        games: (message) => {
+            listeners.showGames(
+                readCurrentGames(message),
+                readModeBotCounts(message),
+                typeof message.playing === "boolean" ? message.playing : null,
+                parseMaintenanceMode(message),
+            );
+        },
+        rooms: (message) => {
+            const rooms = parseLobbyRooms(message);
+            if (rooms === null) {
+                console.error("lobby rooms message invalid", message);
+                return;
+            }
+            listeners.showRooms(rooms);
+        },
+    };
 }
 
 export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): LobbyFeedWatch {
@@ -68,17 +69,17 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
             listeners.showUnavailable("games");
         }, FIRST_GAMES_DEADLINE_MS);
     }
-    const feedListeners: LobbyFeedListeners = {
+    const handlers = feedHandlers({
         ...listeners,
         showGames: (games, botsAvailable, playing, maintenance) => {
             gamesShown = true;
             clearFirstGamesDeadline();
             listeners.showGames(games, botsAvailable, playing, maintenance);
         },
-    };
+    });
     const session: SocketSession = new SocketSession(url, {
         hasEnded: () => false,
-        onMessage: (message) => readFeedMessage(message, feedListeners),
+        onMessage: (message) => handleMessage(handlers, message),
         onStatus: (status) => {
             if (status === "connected") {
                 session.resetAttempts();

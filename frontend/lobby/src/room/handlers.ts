@@ -6,6 +6,7 @@ import { BOT_LEVELS } from "@/game-modes";
 import { t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
+import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
 import {
     KICKED_FROM_ROOM,
@@ -89,7 +90,19 @@ interface ActionContext {
     readonly timers: RoomTimers;
 }
 
-type MessageHandlerMap = Record<string, (msg: Record<string, unknown>) => void>;
+type RoomMessageType =
+    | "bots_available"
+    | "bots_changed"
+    | "chat"
+    | "error"
+    | "game_starting"
+    | "owner_changed"
+    | "player_joined"
+    | "player_kicked"
+    | "player_left"
+    | "player_ready_changed"
+    | "room_joined"
+    | "settings_changed";
 
 const JOIN_RETRY_DELAY_MS = 2000;
 const MAX_JOIN_RETRIES = 30;
@@ -212,7 +225,7 @@ function buildMessageHandlers(
     render: RenderRoom,
     session: SocketSession,
     timers: RoomTimers,
-): MessageHandlerMap {
+): MessageHandlers<RoomMessageType> {
     function appendChat(line: ChatLine): void {
         state.chatMessages.push({ ...line, sentAt: new Date() });
         render();
@@ -393,12 +406,6 @@ function buildMessageHandlers(
         room_joined: onRoomJoined,
         settings_changed: onTableChanged,
     };
-}
-
-function handleMessage(handlers: MessageHandlerMap, message: Record<string, unknown>): void {
-    if (typeof message.type === "string") {
-        handlers[message.type]?.(message);
-    }
 }
 
 function rejoinOnPageShow(state: RoomState, rejoin: () => void): void {
@@ -598,7 +605,6 @@ export {
     cancelTableSaved,
     createRoomTimers,
     fetchRoomConfig,
-    handleMessage,
     rejoinOnPageShow,
 };
-export type { ActionCallbacks, MessageHandlerMap, Navigate, RenderRoom, RoomTimers };
+export type { ActionCallbacks, Navigate, RenderRoom, RoomTimers };
