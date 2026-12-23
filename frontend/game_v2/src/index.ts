@@ -154,7 +154,7 @@ function gameSound(): GameSound {
         now: browserClock.now,
     });
     return {
-        play: player.play,
+        play: (cue) => void player.play(cue),
         setting: localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING),
     };
 }

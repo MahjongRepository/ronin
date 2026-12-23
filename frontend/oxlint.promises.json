@@ -1,0 +1,15 @@
+{
+    "$schema": "./lobby/node_modules/oxlint/configuration_schema.json",
+    "options": {
+        "typeAware": true
+    },
+    "categories": {
+        "correctness": "off"
+    },
+    "plugins": ["typescript"],
+    "rules": {
+        "typescript/no-floating-promises": "error",
+        "typescript/no-misused-promises": "error"
+    },
+    "ignorePatterns": ["**/__tests__/**"]
+}

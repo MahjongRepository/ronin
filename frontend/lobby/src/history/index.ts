@@ -59,13 +59,17 @@ function historyFilterActions(
 
 export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewDeps): MountedView {
     const state = createHistoryState(historyFilters(url));
-    const filterActions = historyFilterActions(state, deps.navigate);
+    const actions: HistoryActions = {
+        ...historyFilterActions(state, deps.navigate),
+        copyLog: (aiReviewUrl, gameId) => void copyLog(aiReviewUrl, gameId),
+        loadMore: () => void loadMore(),
+    };
     let disposed = false;
     let firstPageRequest = 0;
     let copyStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
     function render(): void {
-        renderHistory(host, state, { copyLog, loadMore, ...filterActions });
+        renderHistory(host, state, actions);
     }
 
     async function loadFirstPage(): Promise<void> {
