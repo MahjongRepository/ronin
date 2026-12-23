@@ -82,6 +82,7 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         state.page = loadedPage(result);
         state.loadFailed = state.page === null;
         state.updating = false;
+        state.fadingEmptyFilters = null;
         render();
     }
 
@@ -90,6 +91,7 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         if (!state.loadFailed && historyUrl(filters) === historyUrl(state.filters)) {
             return;
         }
+        state.fadingEmptyFilters = state.page?.games.length === 0 ? state.filters : null;
         state.filters = filters;
         state.updating = (state.page?.games.length ?? 0) > 0;
         if (!state.updating) {

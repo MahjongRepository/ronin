@@ -61,6 +61,7 @@ export type MoreGamesStatus = "idle" | "loading" | "failed";
 
 export interface HistoryState {
     copyStatus: CopyStatus | null;
+    fadingEmptyFilters: HistoryFilters | null;
     filters: HistoryFilters;
     loadFailed: boolean;
     moreGames: MoreGamesStatus;
@@ -72,6 +73,7 @@ export interface HistoryState {
 export function createHistoryState(filters: HistoryFilters): HistoryState {
     return {
         copyStatus: null,
+        fadingEmptyFilters: null,
         filters,
         loadFailed: false,
         moreGames: "idle",

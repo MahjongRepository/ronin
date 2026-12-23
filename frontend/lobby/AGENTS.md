@@ -15,7 +15,9 @@ navigation.
   re-entrant, so the outer mount would overwrite the new view.
 * Loading never flashes: a view draws its static frame at once, a list still loading shows
   `list-loading.ts`'s placeholder, sized like its loaded rows or cards and fading in only after a short
-  delay, and loaded rows and cards draw without an entrance animation. The tournament page fades in the
+  delay, and loaded rows and cards draw without an entrance animation. The games history keeps its old cards, dimmed, while new
+  filters load; only a wait past a second swaps the count, or the older-games button's label, for *Loading…* in the
+  same box, so nothing moves. An empty answer fades out under the placeholder, never staying as the new filters' result. The tournament page fades in the
   same way until its socket joins, so a fast load shows only the final page and never the fallback
   name or a lone *Connecting…*. The lobby's current games, empty
   more often than not, instead wait in their empty box with its lines hidden under a late muted loading line,

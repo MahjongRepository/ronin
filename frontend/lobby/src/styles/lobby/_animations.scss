@@ -18,6 +18,13 @@
     }
 }
 
+@keyframes disappear {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
 @keyframes slide-down {
     from {
         opacity: 0;

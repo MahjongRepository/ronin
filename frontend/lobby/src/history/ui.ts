@@ -312,6 +312,16 @@ function emptyTemplate(filters: HistoryFilters): TemplateResult {
     </div>`;
 }
 
+function lateLoadingLabel(label: string, isLoading: boolean): TemplateResult {
+    return html`<span class="late-loading${isLoading ? " late-loading--on" : ""}"
+        ><span class="late-loading-label">${label}</span>${
+            isLoading
+                ? html`<span class="late-loading-text">${t("common.loading")}</span>`
+                : nothing
+        }</span
+    >`;
+}
+
 function moreGamesTemplate(
     state: HistoryState,
     page: HistoryPage,
@@ -329,7 +339,7 @@ function moreGamesTemplate(
             ?disabled=${isLoading}
             @click=${actions.loadMore}
         >
-            ${t("history.more_games")}
+            ${lateLoadingLabel(t("history.more_games"), isLoading)}
         </button>
         ${
             state.moreGames === "failed"
@@ -357,6 +367,19 @@ function gamesTemplate(
         ${moreGamesTemplate(state, page, actions)}`;
 }
 
+function firstPageLoadingTemplate(fadingEmptyFilters: HistoryFilters | null): TemplateResult {
+    return html`<div class="games-first-page">
+        ${
+            fadingEmptyFilters === null
+                ? nothing
+                : html`<div class="games-fading-empty" inert>
+                      ${emptyTemplate(fadingEmptyFilters)}
+                  </div>`
+        }
+        ${listLoadingTemplate("cards", 4)}
+    </div>`;
+}
+
 function countText(page: HistoryPage): string {
     return page.nextBefore === null
         ? t("history.total_count", { count: page.games.length })
@@ -373,13 +396,15 @@ function historyTemplate(state: HistoryState, actions: HistoryActions): Template
             <h2>${t("history.recent_games")}</h2>
             ${
                 page && page.total > 0
-                    ? html`<small class="lobby-table-count">${countText(page)}</small>`
+                    ? html`<small class="lobby-table-count"
+                          >${lateLoadingLabel(countText(page), state.updating)}</small
+                      >`
                     : nothing
             }
         </div>
         ${filtersTemplate(state.filters, actions)}
         <div class="games-results" ?inert=${state.updating}>
-            ${page ? gamesTemplate(state, page, actions) : listLoadingTemplate("cards", 4)}
+            ${page ? gamesTemplate(state, page, actions) : firstPageLoadingTemplate(state.fadingEmptyFilters)}
         </div>
     </section>`;
 }

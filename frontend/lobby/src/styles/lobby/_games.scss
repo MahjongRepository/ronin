@@ -502,7 +502,33 @@
     }
 }
 
-.games-history[aria-busy="true"] :is(.lobby-table-count, .games-results) {
+.games-history[aria-busy="true"] :is(.lobby-table-count .late-loading-label, .games-results) {
     opacity: 0.5;
     transition: opacity 0.2s ease-out 0.2s;
+}
+
+.late-loading,
+.games-first-page {
+    display: grid;
+
+    > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+}
+
+.late-loading {
+    align-items: center;
+}
+
+.late-loading--on .late-loading-label {
+    animation: disappear 0.1s ease-out 0.9s forwards;
+}
+
+.late-loading-text {
+    animation: appear-late 0.2s ease-out 1s both;
+}
+
+.games-fading-empty {
+    animation: disappear 0.2s ease-out forwards;
 }

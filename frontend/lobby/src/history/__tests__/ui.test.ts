@@ -206,7 +206,9 @@ describe("mountHistoryView", () => {
         expect(host.querySelectorAll(".games-card")).toHaveLength(0);
         expect(host.querySelector(".lobby-empty")).not.toBeNull();
         view.update?.(new URL("https://ronin.test/games?scope=all"));
-        expect(host.querySelector(".lobby-empty")).toBeNull();
+        const outgoing = host.querySelector(".lobby-empty");
+        expect(outgoing?.closest("[inert]")).not.toBeNull();
+        expect(outgoing?.textContent).toContain("No games match these filters");
         expect(host.querySelector(".list-loading")).not.toBeNull();
     });
 
