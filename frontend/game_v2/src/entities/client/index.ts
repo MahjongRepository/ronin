@@ -66,7 +66,7 @@ export type {
 export type { ResultControls } from "./model/result-controls";
 export type { NoticeSheetDisplay, PlayNotice } from "./model/board-notices";
 export type { LeaveControls } from "./model/session-end";
-export { failureDisplay } from "./model/session-end";
+export { PAGE_FAILURE, failureDisplay } from "./model/session-end";
 export type { PlayDisplay, StickerPickerDisplay, SwitchControl } from "./model/play-display";
 export {
     awaitsTable,
@@ -95,6 +95,7 @@ export { StickerPicker } from "./ui/sticker-picker";
 export { connectionDisplay } from "./model/round-trip";
 export type { RotatePanelView } from "./ui/rotate-panel";
 export { PageRotatePanel, RotatePanel } from "./ui/rotate-panel";
+export { FailurePanel } from "./ui/session-panels";
 export { WaitingScreen } from "./ui/waiting-screen";
 export { describeClientStatus } from "./model/client-status";
 export type { ClientTimeline, TimelineEntry } from "./model/timeline";

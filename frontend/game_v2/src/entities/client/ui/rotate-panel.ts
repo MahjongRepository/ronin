@@ -94,23 +94,13 @@ export function RotatePanel(
     </div>`;
 }
 
-/**
- * The notice any other game page (a replay, the board's settings, a broken page) shows instead of itself in a portrait
- * viewport: rotate, or follow its way out where it has one.
- */
-export function PageRotatePanel(leave?: Readonly<{ href: string; label: string }>): TemplateResult {
+export function PageRotatePanel(leave: Readonly<{ href: string; label: string }>): TemplateResult {
     return html`<div class="page-rotate">
         <div class="rotate-panel">
             ${rotateIcon()}
             <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
             <p class="rotate-panel__hint">${t("game.rotate.page_hint")}</p>
-            ${
-                leave === undefined
-                    ? nothing
-                    : html`<a class="rotate-panel__leave" href=${leave.href} role="button">
-                      ${leave.label}
-                  </a>`
-            }
+            <a class="rotate-panel__leave" href=${leave.href} role="button">${leave.label}</a>
         </div>
     </div>`;
 }

@@ -104,6 +104,12 @@ function exhaustedFailure(gameStarted: boolean): FailureDisplay {
     };
 }
 
+export const PAGE_FAILURE: FailureDisplay = {
+    detail: "game.page.broken",
+    reload: true,
+    title: "game.status.failed",
+};
+
 /** What an end that stays on the page tells the player; null for one that leaves it or shows the game's end. */
 function endFailure(reason: EndReason): FailureDisplay | null {
     switch (reason.kind) {
@@ -124,11 +130,7 @@ function endFailure(reason: EndReason): FailureDisplay | null {
             };
         }
         case "failed": {
-            return {
-                detail: "game.page.broken",
-                reload: true,
-                title: "game.status.failed",
-            };
+            return PAGE_FAILURE;
         }
         case "game_ended":
         case "no_handoff":

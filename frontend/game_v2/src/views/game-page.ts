@@ -2,9 +2,10 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { type Ref, ref } from "lit-html/directives/ref.js";
 
 import {
+    FailurePanel,
     type LiveClient,
     type LiveEvent,
-    PageRotatePanel,
+    PAGE_FAILURE,
     PlayBoard,
     type PlayCommand,
     type PlayDisplay,
@@ -16,7 +17,7 @@ import {
 } from "@/entities/client";
 import { type HandoffRecovery } from "@/shared/api";
 import { type Clock } from "@/shared/clock";
-import { type Locale, type WindScript, t } from "@/shared/i18n";
+import { type Locale, type WindScript } from "@/shared/i18n";
 import { type SetBoardAppearance, assertNever } from "@/shared/lib";
 import { EVENT_TYPE, LOG_TYPE_SYSTEM, LOG_TYPE_UNKNOWN, WIRE_KEY } from "@/shared/protocol";
 
@@ -204,13 +205,6 @@ export function gameTemplate(props: GameViewProps): TemplateResult {
     `;
 }
 
-/** The page once even its failed state could not be drawn: why, and a reload, with nothing of the board. */
-export function brokenTemplate(onReload: () => void): TemplateResult {
-    return html`
-        ${PageRotatePanel()}
-        <div class="game game--broken" role="alert">
-            <p>${t("game.page.broken")}</p>
-            <button type="button" @click=${onReload}>${t("common.reload")}</button>
-        </div>
-    `;
+export function brokenTemplate(onCommand: (command: PlayCommand) => void): TemplateResult {
+    return html`<div class="game game--broken">${FailurePanel(PAGE_FAILURE, onCommand)}</div>`;
 }

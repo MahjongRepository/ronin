@@ -9,6 +9,7 @@ import {
     riverTile,
     seeFirstDeal,
 } from "#tests/fixtures/game-view";
+import { GAME_ID } from "#tests/fixtures/scenario";
 import { WIRE_GAME_RECONNECTED, wireRoundEnd } from "#tests/fixtures/wire";
 import { WIRE_KEY } from "@/shared/protocol";
 
@@ -104,21 +105,21 @@ describe("mountGameView failure boundary", () => {
         ).toHaveLength(1);
     });
 
-    it("shows a bare notice with a reload, and nothing of the board, when even the failed state cannot be drawn", () => {
+    it("shows the failure with a reload and the way to the lobby, and nothing of the board, when even the failed state cannot be drawn", () => {
         const consoleError = silenceConsoleErrors();
         const { connections, host, sink, throwOnDraws } = mountWithFakes();
         seeFirstDeal(connections[0]);
         throwOnDraws(Number.POSITIVE_INFINITY);
 
         connections[0].handlers.onMessage(wireRoundEnd(null));
-        host.querySelector<HTMLElement>(".game--broken button")?.click();
+        host.querySelector<HTMLElement>(".game--broken .failure-panel__reload")?.click();
+        host.querySelector<HTMLElement>(".game--broken .failure-panel__leave")?.click();
 
-        expect(host.querySelector(".game--broken")?.textContent?.trim()).toMatch(
-            /^The game page ran into an error\.\s*Reload$/,
-        );
         expect(host.querySelector(".game-board")).toBeNull();
         expect(connections[0].disconnected).toBe(true);
         expect(sink.reload).toHaveBeenCalledOnce();
+        expect(sink.clearHandoff).toHaveBeenCalledWith(GAME_ID);
+        expect(sink.leaveToLobby).toHaveBeenCalledOnce();
         expect(consoleError.mock.calls.map(([text]) => text)).toEqual([
             "The game page failed:",
             "The failed game page could not be drawn:",

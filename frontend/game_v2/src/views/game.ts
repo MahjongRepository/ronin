@@ -198,7 +198,7 @@ class GameViewController {
     private socket: GameConnection | null = null;
     private socketGeneration = 0;
     private disposed = false;
-    /** The failed state could not be drawn either, so the page shows the bare notice and draws nothing more. */
+    /** The failed state could not be drawn either, so the page draws nothing more. */
     private broken = false;
     private draining = false;
     private logAppended = 0;
@@ -580,8 +580,7 @@ class GameViewController {
 
     /**
      * End the client as failed after a throw in a step, an effect or a render: the error on the console, whatever the
-     * log, the queue and the socket dropped, and the failed state shown, or, where drawing that throws too, a bare
-     * notice with a reload that draws nothing of the board.
+     * log, the queue and the socket dropped, and the failed state shown.
      */
     private fail(error: unknown): void {
         console.error("The game page failed:", error);
@@ -602,13 +601,23 @@ class GameViewController {
         }
     }
 
-    /** Give up drawing the board for good: the bare notice with a reload, and no timer left armed. */
+    /** Give up drawing the board for good. */
     private showBroken(drawError: unknown): void {
         console.error("The failed game page could not be drawn:", drawError);
         this.broken = true;
         this.timer.disarm();
-        render(brokenTemplate(this.deps.sink.reload), this.host);
+        render(brokenTemplate(this.commandWhenBroken), this.host);
     }
+
+    private readonly commandWhenBroken = (command: PlayCommand): void => {
+        const { sink } = this.deps;
+        if (command.kind === "reload") {
+            sink.reload();
+            return;
+        }
+        sink.clearHandoff(this.state.session.gameId);
+        sink.leaveToLobby();
+    };
 
     private appendLog(entry: LogEntry | null): void {
         const { log } = this;

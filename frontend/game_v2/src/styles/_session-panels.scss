@@ -15,6 +15,18 @@
     }
 }
 
+#app:has(> .game--broken) {
+    padding: 0;
+}
+
+.game--broken {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: max(1.5rem, var(--ronin-safe-top)) max(1.5rem, var(--ronin-safe-right))
+        max(1.5rem, var(--ronin-safe-bottom)) max(1.5rem, var(--ronin-safe-left));
+}
+
 .leave-confirm__title,
 .failure-panel__title,
 .controls-help__title {
