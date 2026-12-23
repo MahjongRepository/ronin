@@ -43,6 +43,12 @@ function openDoubleRonEnd(socket: FakeConnection): void {
     socket.receiveAtServerPace(receivedThrough(transcript, "round end"));
 }
 
+function endPanelHold(host: HTMLElement): void {
+    host.querySelector(".game__play .board-overlay")?.dispatchEvent(
+        new AnimationEvent("animationend", { animationName: "overlay-held" }),
+    );
+}
+
 /** Join, then receive the call prompt scenario's messages through its turn after the chi (kuikae blocks 3m). */
 function openKuikaeTurn(socket: FakeConnection): void {
     const { transcript } = loadSeatScenario("call_prompt_seat_1");
@@ -331,10 +337,11 @@ describe("mountGameView board", () => {
         ).toHaveLength(0);
     });
 
-    it("pages a double ron by the next winner's name, its button focused for Enter or Space, sends one confirm on OK, then waits for the others, counting down", async () => {
+    it("pages a double ron by the next winner's name, its button focused once the held panel shows, sends one confirm on OK, then waits for the others, counting down", async () => {
         const { connections, host } = mountInDocument();
         openDoubleRonEnd(connections[0]);
         await Promise.resolve();
+        endPanelHold(host);
 
         const labels = [0, 1].map(() => {
             const label = host.querySelector(

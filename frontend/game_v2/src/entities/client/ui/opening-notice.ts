@@ -5,6 +5,22 @@ import { type Clock } from "@/shared/clock";
 /** How long after a turn or an offer shows a finger's press was still aimed at the board before it. */
 export const NOTICE_MS = 200;
 
+export const PANEL_NOTICE_MS = 500;
+
+export class PanelNotice {
+    private shownAt = Number.POSITIVE_INFINITY;
+
+    constructor(holdMs: number, clock: Clock) {
+        requestAnimationFrame(() => {
+            this.shownAt = clock.now() + holdMs;
+        });
+    }
+
+    noticed(pressedAt: number): boolean {
+        return pressedAt - this.shownAt >= PANEL_NOTICE_MS;
+    }
+}
+
 /**
  * When the player could first see the decision now open: an offer's controls from the frame that paints them, a turn
  * once its draw shows too, which the board holds back behind the last discard while the turn is already open. A press

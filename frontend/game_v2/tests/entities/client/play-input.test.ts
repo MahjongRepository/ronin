@@ -21,8 +21,9 @@ import {
     stepGameClient,
     stepPlayUi,
 } from "@/entities/client";
-import { NOTICE_MS } from "@/entities/client/ui/opening-notice";
+import { NOTICE_MS, PANEL_NOTICE_MS } from "@/entities/client/ui/opening-notice";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
+import { HELD_PANEL_DELAY_MS } from "@/entities/table";
 import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { keyedControls } from "@/shared/lib";
 import {
@@ -607,21 +608,6 @@ describe("live board click outside open settings", () => {
     });
 });
 
-describe("live board keys", () => {
-    it("moves focus across the whole hand while no tile plays, wrapping, by arrow, without sending anything", () => {
-        const { board, effects } = mountInput(checkpointState("call_prompt_seat_1", "prompt"));
-        const all = keyedControls(board, HAND_TILE_FOCUS_KEY);
-        board.focus();
-        key(board, { key: "ArrowRight" });
-        const first = document.activeElement;
-        key(all[0], { key: "ArrowLeft" });
-        expect(keyedControls(board, PLAYABLE_TILE_FOCUS_KEY)).toHaveLength(0);
-        expect(first).toBe(all[0]);
-        expect(document.activeElement).toBe(all.at(-1));
-        expect(messages(effects)).toEqual([]);
-    });
-});
-
 function letter(target: HTMLElement, code: string, init: KeyboardEventInit = {}): void {
     const press = { code, key: code === "Space" ? " " : "Process", ...init };
     key(target, press);
@@ -761,7 +747,7 @@ describe("live board letter keys", () => {
         ]);
     });
 
-    it("opens a call's choice on its letter, picks an option by the tile row for Space, taking the focus off the first, and drops the pick on a key mapped to nothing", () => {
+    it("opens a call's choice on its letter, picks an option by the tile row for Space or Enter, taking the focus off the first, and drops the pick on a key mapped to nothing", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const { board, effects, host } = mountInput(state, NO_PLAY_UI);
         passTime(2 * NOTICE_MS);
@@ -779,9 +765,178 @@ describe("live board letter keys", () => {
         );
         expect(document.activeElement).toBe(board);
         key(board, { key: "Enter" });
-        expect(messages(effects)).toEqual([]);
-        letter(board, "Space");
         expect(messages(effects)).toEqual([buildChiAction(8, [4, 12], waitId(state))]);
+    });
+});
+
+function handTileIds(host: HTMLElement, focusKey: string): number[] {
+    return keyedControls(element(host, ".game-board"), focusKey).map((tile) =>
+        Number(tile.dataset.tileId),
+    );
+}
+
+describe("live board arrows", () => {
+    it.each(["Space", "Enter"])(
+        "moves the pick a letter made to its neighbour, and %s sends the moved pick",
+        (send) => {
+            const state = checkpointState("own_turn_seat_1", "rinshan");
+            const { board, effects, host } = mountInput(state);
+            passTime(2 * NOTICE_MS);
+            const tiles = handTileIds(host, PLAYABLE_TILE_FOCUS_KEY);
+            letter(board, letterOf(state, tiles[2]));
+            key(board, { key: "ArrowRight" });
+            key(board, { key: "ArrowRight" });
+            key(board, { key: "ArrowLeft" });
+            expect(armedTiles(host)).toEqual([tiles[3]]);
+            expect(messages(effects)).toEqual([]);
+
+            key(board, { code: send, key: send === "Space" ? " " : send });
+            key(board, { code: send, key: send === "Space" ? " " : send, repeat: true });
+            expect(messages(effects)).toEqual([buildDiscardAction(tiles[3], waitId(state))]);
+        },
+    );
+
+    it.each(["Space", "Enter"])(
+        "drops the pick as Tab focuses a tile or a call's button, leaving %s to press what is focused",
+        (code) => {
+            const turn = checkpointState("own_turn_seat_1", "rinshan");
+            const call = checkpointState("call_prompt_seat_1", "prompt");
+            const picks = [
+                {
+                    focused: `[data-focus-key~="${PLAYABLE_TILE_FOCUS_KEY}"]`,
+                    pick: "KeyT",
+                    state: turn,
+                },
+                {
+                    focused: ".decision-controls__action:not(.decision-controls__action--pass)",
+                    pick: "KeyJ",
+                    state: call,
+                },
+            ];
+            for (const { focused, pick, state } of picks) {
+                const { board, effects, host } = mountInput(state);
+                passTime(2 * NOTICE_MS);
+                letter(board, pick);
+                expect([...armedTiles(host), ...pickedActions(host)]).toHaveLength(1);
+
+                const control = element(host, focused);
+                control.focus();
+                const press = key(control, { code, key: code === "Space" ? " " : code });
+                expect(press.defaultPrevented).toBe(false);
+                expect([...armedTiles(host), ...pickedActions(host)]).toEqual([]);
+                expect(messages(effects)).toEqual([]);
+            }
+        },
+    );
+
+    it("skips kuikae-blocked tiles and wraps round the hand's edges", () => {
+        const { board, effects, host } = mountInput(checkpointState("call_prompt_seat_1", "turn"));
+        const playable = handTileIds(host, PLAYABLE_TILE_FOCUS_KEY);
+        expect(handTileIds(host, HAND_TILE_FOCUS_KEY).length).toBeGreaterThan(playable.length);
+        const picked = ["ArrowRight", "ArrowLeft", "ArrowRight"].map((arrow) => {
+            key(board, { key: arrow });
+            return armedTiles(host);
+        });
+        expect(picked).toEqual([[playable[0]], [playable.at(-1)], [playable[0]]]);
+        expect(messages(effects)).toEqual([]);
+    });
+
+    it("picks among the whole hand off the turn, no tile under a call, and among the options of a call's choice", () => {
+        const waiting = checkpointState("call_prompt_seat_1", "dealt");
+        const { board, effects, host, show } = mountInput(waiting);
+        key(board, { key: "ArrowRight" });
+        expect(liftedTiles(host)).toEqual([handTileIds(host, HAND_TILE_FOCUS_KEY)[0]]);
+
+        const prompt = checkpointState("call_prompt_seat_1", "prompt");
+        show(prompt);
+        passTime(2 * NOTICE_MS);
+        key(board, { key: "ArrowRight" });
+        expect([...liftedTiles(host), ...pickedActions(host)]).toEqual([]);
+
+        letter(board, "KeyD");
+        key(board, { key: "ArrowRight" });
+        key(board, { key: "ArrowRight" });
+        key(board, { key: "Enter" });
+        expect(messages(effects)).toEqual([buildChiAction(8, [4, 12], waitId(prompt))]);
+    });
+});
+
+describe("live board game end keys", () => {
+    it.each(["Space", "Enter"])(
+        "goes on from the final standings on %s from the board, never on a press meant for the result before them",
+        (code) => {
+            const state = checkpointState("final_round_seat_1", "game end");
+            const { board, host } = mountInput(state);
+            const press = { code, key: code === "Space" ? " " : code };
+            passTime(HELD_PANEL_DELAY_MS + 2 * PANEL_NOTICE_MS);
+            key(board, press);
+            const onward = vi.fn((event: Event) => event.preventDefault());
+            element(host, '.seating--end a[href="/games/g/continue"]').addEventListener(
+                "click",
+                onward,
+            );
+            key(board, press);
+            expect(onward).not.toHaveBeenCalled();
+
+            passTime(2 * PANEL_NOTICE_MS);
+            keys(board, [press, { ...press, repeat: true }]);
+            expect(onward).toHaveBeenCalledOnce();
+        },
+    );
+});
+
+describe("live board result keys", () => {
+    it.each(["Space", "Enter"])(
+        "turns a double ron's page and confirms it on %s from the board, never before the result could be seen",
+        (code) => {
+            const state = checkpointState("double_ron_seat_1", "round end");
+            const owed = roundConfirmOf(state);
+            assert(owed?.kind === "owed");
+            const { board, commands, effects } = mountInput(state);
+            const press = { code, key: code === "Space" ? " " : code };
+            passTime(HELD_PANEL_DELAY_MS + PANEL_NOTICE_MS / 2);
+            key(board, press);
+            expect(commands).toEqual([]);
+
+            passTime(PANEL_NOTICE_MS);
+            keys(board, [press, { ...press, repeat: true }]);
+            expect(messages(effects)).toEqual([]);
+            key(board, press);
+            expect(messages(effects)).toEqual([buildConfirmRoundAction(owed.waitId)]);
+        },
+    );
+
+    it("starts a result's wait only once the notices' sheet over it closes", () => {
+        const state = checkpointState("own_turn_seat_1", "round end");
+        const owed = roundConfirmOf(state);
+        assert(owed?.kind === "owed");
+        const { board, effects } = mountInput(state, {
+            ...NO_PLAY_UI,
+            noticeSheet: "tile_sprite",
+            tileSprite: "failed",
+        });
+        passTime(HELD_PANEL_DELAY_MS + 2 * PANEL_NOTICE_MS);
+        key(board, { key: "Escape" });
+        key(board, { key: "Enter" });
+        expect(messages(effects)).toEqual([]);
+
+        passTime(2 * PANEL_NOTICE_MS);
+        key(board, { key: "Enter" });
+        expect(messages(effects)).toEqual([buildConfirmRoundAction(owed.waitId)]);
+    });
+
+    it("confirms a result once from its focused OK and from a hand tile left focused", () => {
+        const state = checkpointState("own_turn_seat_1", "round end");
+        const owed = roundConfirmOf(state);
+        assert(owed?.kind === "owed");
+        const sent = [".round-end-result__confirm", ".hand-tile"].map((selector) => {
+            const { effects, host } = mountInput(state);
+            passTime(HELD_PANEL_DELAY_MS + 2 * PANEL_NOTICE_MS);
+            key(element(host, selector), { code: "Enter", key: "Enter" });
+            return messages(effects);
+        });
+        const confirmed = [buildConfirmRoundAction(owed.waitId)];
+        expect(sent).toEqual([confirmed, confirmed]);
     });
 });
 
@@ -833,22 +988,6 @@ describe("live board gesture guards", () => {
             expect(messages(effects)).toEqual([]);
         },
     );
-
-    it("moves focus past kuikae-blocked tiles, wraps round the hand’s edges, without playing a tile", () => {
-        const state = checkpointState("call_prompt_seat_1", "turn");
-        const { board, effects } = mountInput(state);
-        const all = keyedControls(board, HAND_TILE_FOCUS_KEY);
-        const playable = keyedControls(board, PLAYABLE_TILE_FOCUS_KEY);
-        key(all[0], { key: "ArrowRight" });
-        expect(all.length).toBeGreaterThan(playable.length);
-        expect(document.activeElement).toBe(playable[0]);
-        key(playable[0], { key: "ArrowLeft" });
-        const wrappedLeft = document.activeElement;
-        key(playable.at(-1) ?? board, { key: "ArrowRight" });
-        expect(wrappedLeft).toBe(playable.at(-1));
-        expect(document.activeElement).toBe(playable[0]);
-        expect(messages(effects)).toEqual([]);
-    });
 
     it("leaves modified shortcuts, field typing, and prevented events alone", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");

@@ -27,6 +27,9 @@ import {
     WORST_CASES,
 } from "../viewports.ts";
 
+const RESULT_CONFIRM = ".round-end-result__confirm:not(.round-end-result__ghost)";
+const RESULT_KEY_WAIT_MS = 600;
+
 /** A round result over the board storybook's board, one of its result stories, at a page of it. */
 function resultCase(result: string, query: string, extra: readonly string[]): BoardCase {
     return boardCase(
@@ -263,6 +266,14 @@ export const PAGES: readonly PageCase[] = [
     },
     decisionCase("round_end", [".round-end-result__confirm", SHOWN_RESULT_COUNTDOWN]),
     {
+        at: [MID_DESKTOP],
+        check: checkResultKeys,
+        kind: "own",
+        name: "decisions-result-keys",
+        path: "/play/storybook/decisions?state=round_end",
+        required: { visible: [RESULT_CONFIRM] },
+    },
+    {
         ...decisionCase("double_ron_first", [".round-end-result__confirm", SHOWN_RESULT_COUNTDOWN]),
         at: [FLOOR, MID_DESKTOP, ...SMALL_WINDOWS],
     },
@@ -318,6 +329,35 @@ export const PAGES: readonly PageCase[] = [
         },
     }),
 ];
+
+async function checkResultKeys(
+    { page, report }: PageRun,
+    checkShownBoard: () => Promise<string>,
+): Promise<string> {
+    const summary = await checkShownBoard();
+    for (const key of ["Enter", "Space"]) {
+        await page.reload();
+        const focused = await page
+            .waitForSelector(`${RESULT_CONFIRM}:focus`, {
+                state: "visible",
+                timeout: SELECTOR_TIMEOUT_MS,
+            })
+            .then(() => true)
+            .catch(() => false);
+        report.expect(focused, "the result's OK never took the focus once its held panel showed");
+        await page.waitForTimeout(RESULT_KEY_WAIT_MS);
+        await page.keyboard.press(key);
+        const sent = await page
+            .waitForSelector(".decisions-storybook__sent", {
+                state: "attached",
+                timeout: SELECTOR_TIMEOUT_MS,
+            })
+            .then(() => true)
+            .catch(() => false);
+        report.expect(sent, `${key} on a shown round result did not confirm it`);
+    }
+    return summary;
+}
 
 async function checkRotatePanel(
     page: Page,

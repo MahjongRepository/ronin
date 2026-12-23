@@ -86,9 +86,12 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   a decision that opened too recently for that click to be meant for it (`OpeningNotice`); a mouse's press that recent
   on a decision control or the drawn tile is dropped too.
 - Every key, right-click and double-click goes through `playShortcuts` and the same intent gate as the visible controls. One
-  gesture does one thing: it closes the topmost UI, backs out of a selection, or answers one decision, and a double
-  press or a held key never acts twice (`SHORTCUT_SETTLE_MS`). A result needs its explicit control, which takes
-  the focus as it first shows. The settings menu is the exception and holds nothing back
+  gesture does one thing: it closes the topmost UI, backs out of a selection, or answers one decision; a held key
+  never acts twice, nor a double right-click (`SHORTCUT_SETTLE_MS`), while each new press of a key counts: two turn a
+  double ron's page and confirm it. A result needs its explicit control, which takes
+  the focus once its held panel shows (a hidden control takes none, `focusOncePanelShows`), or Space or Enter from the
+  board, both dropped until the result itself, not a sheet over it, could be read (`PanelNotice`); a pointer's shortcut never confirms it. The final
+  standings' OK goes by the same keys and the same wait. The settings menu is the exception and holds nothing back
   (`docs/game-client-look.md`, Settings). `playInput` owns the board's DOM listeners and cancels a press across an input scope change or
   disposal. The input settings (`InputSetting`) live in
   browser storage through the live driver's dependencies, apart from the replay's controls; turned off, a right-click does nothing, yet never opens the browser's menu where it would
@@ -96,12 +99,14 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - The keys (`model/letter-keys.ts`) go by physical place (`KeyboardEvent.code`), so they
   play the same whatever language the keyboard types, an input method's `Process` key outside a composition
   included. A key only picks: a tile (`ArmedTile` by key) or a control (`PlayUi.keyAction`), taking the board's focus from
-  any control, so neither the Space nor an Enter that follows presses another control; Space, or the pick's own key again, sends the
+  any control, so neither the Space nor an Enter that follows presses another control; Space, Enter, or the pick's own key again, sends the
   pick, once per press, never on its release, and Escape or L only closes or steps back, never answers. With nothing picked, Space
-  picks the drawn tile or the pass (`spacePick`), so tsumogiri and a pass are Space twice, never while a win is offered. A choice (a call's tiles, riichi's discard)
-  opens at once, since stepping back undoes it. A pick never outlives what it was for: a control's drops with its
+  picks the drawn tile or the pass (`spacePick`) and Enter nothing, so tsumogiri and a pass are Space twice, never while a win is offered. A choice (a call's tiles, riichi's discard)
+  opens at once, since stepping back undoes it. The arrows move that same pick along the row (`neighbourPick`), never
+  the DOM focus, so the lifted tile is always the one sent. The focus moving to a tile or a decision's control (Tab, a
+  screen reader) drops the pick, and Space and Enter then press what is focused. A pick never outlives what it was for: a control's drops with its
   wait, a tile's with an open call or a newer decision offering tsumo (`dropsKeyTile`), and either on a key mapped to
-  nothing or the page losing the focus. A tile carried into a turn plays only on a Space the turn could have been
+  nothing or the page losing the focus. A tile carried into a turn plays only on a Space or Enter the turn could have been
   seen for (`OpeningNotice`).
 - Each meld kind has one call button; several offers open a tile picker scoped to the wait
   (`docs/game-client-look.md`, Decisions).
@@ -116,6 +121,9 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   timed from the frame that shows it and the press's own timestamp, per decision and never per input scope. `PlayUi` moves only through
   `stepPlayUi`, which every driver calls after each step (a command, an intent once stepped, the client stepping on
   its own, the tile sprite) and never from a draw, so a render is a function of (state, ui) alone.
+- A mouse never leaves the focus on a board control: `playInput` keeps the board focused through the press, since a
+  focused switch or plate would take the next Space from the hand. What a control opens (a call's choice, a plate's
+  sticker control) takes the focus only when that control held it, so only a keyboard's Tab user is moved.
 - Focus moves by `data-focus-key`. A control renders its own key and its groups' keys (`focusKeys`); focus is found
   by key under the board's root (`focusByKey`), never by reading classes or ARIA back from the DOM.
 - The panel over the board is `PlayDisplay.overlay`, chosen by the mapper in one precedence (`PlayPanel`) with whether

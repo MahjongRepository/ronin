@@ -21,16 +21,21 @@ class FocusOnFirstRender extends Directive {
         }
     }
 
-    render(): typeof nothing {
+    render(_openerKey?: string): typeof nothing {
         return nothing;
     }
 
-    override update(part: ElementPart): typeof nothing {
+    override update(part: ElementPart, [openerKey]: [openerKey?: string]): typeof nothing {
         if (!this.focused) {
             this.focused = true;
             const { element } = part;
             queueMicrotask(() => {
-                if (element instanceof HTMLElement) {
+                const openedByKey =
+                    openerKey === undefined ||
+                    element.ownerDocument.activeElement?.matches(
+                        `[data-focus-key~="${openerKey}"]`,
+                    ) === true;
+                if (openedByKey && element instanceof HTMLElement) {
                     element.focus();
                 }
             });

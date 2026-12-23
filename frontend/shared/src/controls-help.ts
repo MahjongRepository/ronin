@@ -17,6 +17,7 @@ const TILE_ROWS: Readonly<Record<InputSetting["discardClicks"], KeyRow>> = {
 
 const KEY_ROWS: readonly KeyRow[] = [
     { action: "help.tiles_action", key: "help.tiles_key" },
+    { action: "help.arrows_action", key: "help.arrows_key" },
     { action: "help.draw_action", key: "help.draw_key" },
     { action: "help.calls_action", key: "help.calls_key" },
     { action: "help.riichi_action", key: "help.riichi_key" },
@@ -24,11 +25,10 @@ const KEY_ROWS: readonly KeyRow[] = [
     { action: "help.nuki_action", key: "help.nuki_key" },
     { action: "help.abort_action", key: "help.abort_key" },
     { action: "help.send_action", key: "help.send_key" },
+    { action: "help.confirm_action", key: "help.confirm_key" },
     { action: "help.space_twice_action", key: "help.space_twice_key" },
     { action: "help.back_action", key: "help.back_key" },
     { action: "help.switches_action", key: "help.switches_key" },
-    { action: "help.arrows_action", key: "help.arrows_key" },
-    { action: "help.activate_action", key: "help.activate_key" },
 ];
 
 const DOUBLE_CLICK_ROW: KeyRow = {

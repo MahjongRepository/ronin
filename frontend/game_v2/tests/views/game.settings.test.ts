@@ -154,7 +154,7 @@ describe("mountGameView settings", () => {
         expect(autoWinSwitchOn(next.host)).toBe(true);
     });
 
-    it("leaves the keys on the board while the menu is open: a press in it takes no focus, an arrow moves along the hand, and Escape closes it there", () => {
+    it("leaves the keys on the board while the menu is open: a press in it takes no focus, a letter key picks a control, and Escape closes it there", () => {
         const { host } = mountInDocumentAtCallPrompt();
         const board = host.querySelector<HTMLElement>(".game__play .game-board");
         expect(pointerPress(host, ".game-menu__toggle")).toBe(true);
@@ -179,13 +179,14 @@ describe("mountGameView settings", () => {
         expect(document.activeElement).toBe(board);
         expect(pressedTab(host)).toBe("board");
 
-        keyOnFocus("ArrowRight");
-        const tile = document.activeElement;
-        expect(tile?.closest(".game__play .board-local .hand-tile")).toBe(tile);
+        document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", { bubbles: true, code: "KeyJ", key: "j" }),
+        );
+        expect(host.querySelector(".game__play .decision-controls__action--picked")).not.toBeNull();
 
         keyOnFocus("Escape");
         expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
-        expect(document.activeElement).toBe(tile);
+        expect(document.activeElement).toBe(board);
 
         press(host, ".game-menu__toggle");
         host.querySelector<HTMLElement>(".game__play .settings-header__close")?.focus();

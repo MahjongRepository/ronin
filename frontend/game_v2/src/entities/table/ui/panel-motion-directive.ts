@@ -10,9 +10,10 @@ import {
 
 import { type FadingPanel, type PanelFade } from "@/entities/table/lib/table-panel";
 
-const HELD_OVERLAY_CLASS = "board-overlay--held";
+export const HELD_OVERLAY_CLASS = "board-overlay--held";
 const WAITING_OVERLAY_CLASS = "board-overlay--waiting";
 const PEEKING_OVERLAY_CLASS = "board-overlay--peeking";
+export const PANEL_SHOWN_EVENT = "panel-shown";
 
 /**
  * Holds the overlay `holdMs` before it fades in, until its hold animation has run, then lets the class go, so a board
@@ -36,6 +37,7 @@ function holdUntilShown(overlay: HTMLElement, holdMs: number): void {
         if (!hiddenWhileWaiting) {
             overlay.classList.remove(HELD_OVERLAY_CLASS, WAITING_OVERLAY_CLASS);
             listeners.abort();
+            overlay.dispatchEvent(new Event(PANEL_SHOWN_EVENT));
         }
     }
     for (const type of ["animationstart", "animationend", "animationcancel"] as const) {

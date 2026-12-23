@@ -1,11 +1,23 @@
 import { nothing } from "lit-html";
 import { AsyncDirective } from "lit-html/async-directive.js";
-import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/directive.js";
+import {
+    Directive,
+    type ElementPart,
+    type PartInfo,
+    PartType,
+    directive,
+} from "lit-html/directive.js";
 
+import { HAND_TILE_FOCUS_KEY } from "@/entities/tile";
 import { keyedControls } from "@/shared/lib";
+
+import { HELD_OVERLAY_CLASS, PANEL_SHOWN_EVENT } from "./panel-motion-directive";
 
 /** The focus key every button of the panel over the board holds, its own key beside it, in the panel's order. */
 export const PANEL_CONTROL_FOCUS_KEY = "panel-control";
+
+export const RESULT_CONFIRM_FOCUS_KEY = "result-confirm";
+export const GAME_END_CONFIRM_FOCUS_KEY = "game-end-confirm";
 
 /** The focus key every decision control holds while the decision is still open to an answer. */
 export const DECISION_ACTION_FOCUS_KEY = "decision-action";
@@ -97,3 +109,55 @@ class FocusBackOnClose extends AsyncDirective {
 }
 
 export const focusBackOnClose = directive(FocusBackOnClose);
+
+function yieldsFocusToPanel(focused: Element | null, board: Element | null): boolean {
+    return (
+        focused === null ||
+        focused === focused.ownerDocument.body ||
+        focused === board ||
+        focused.matches(`[data-focus-key~="${HAND_TILE_FOCUS_KEY}"]`)
+    );
+}
+
+function focusShownControl(control: HTMLElement): void {
+    if (
+        control.isConnected &&
+        yieldsFocusToPanel(control.ownerDocument.activeElement, control.closest(".game-board"))
+    ) {
+        control.focus();
+    }
+}
+
+class FocusOncePanelShows extends Directive {
+    private decided = false;
+
+    constructor(partInfo: PartInfo) {
+        super(partInfo);
+        if (partInfo.type !== PartType.ELEMENT) {
+            throw new Error("focusOncePanelShows belongs on an element");
+        }
+    }
+
+    render(): typeof nothing {
+        return nothing;
+    }
+
+    override update({ element }: ElementPart): typeof nothing {
+        if (!this.decided && element instanceof HTMLElement) {
+            queueMicrotask(() => {
+                const held = element.closest(`.${HELD_OVERLAY_CLASS}`);
+                if (held === null) {
+                    focusShownControl(element);
+                    return;
+                }
+                held.addEventListener(PANEL_SHOWN_EVENT, () => focusShownControl(element), {
+                    once: true,
+                });
+            });
+        }
+        this.decided = true;
+        return nothing;
+    }
+}
+
+export const focusOncePanelShows = directive(FocusOncePanelShows);

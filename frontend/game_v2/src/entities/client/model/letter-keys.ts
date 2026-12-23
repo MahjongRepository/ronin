@@ -136,6 +136,32 @@ export function letterKeys(
     return new Map<string, LetterKey>([...tiles, ...controls]);
 }
 
+interface RowPick {
+    readonly isPicked: (key: LetterKey) => boolean;
+    readonly plays: (key: LetterKey) => boolean;
+}
+
+export type RowStep = "left" | "right";
+
+export function neighbourPick(
+    keys: ReadonlyMap<string, LetterKey>,
+    { isPicked, plays }: RowPick,
+    step: RowStep,
+): LetterKey | null {
+    const slots = TILE_SLOT_CODES.flatMap((code) => keys.get(code) ?? []);
+    const draw = keys.get(DRAW_OR_PASS_CODE);
+    const row = draw?.kind === "tile" ? [...slots, draw] : slots;
+    const picked = row.findIndex(isPicked);
+    const places = row.map((key, place) => ({ key, place }));
+    const playable = places.filter(({ key }) => plays(key));
+    const stops = playable.length > 0 ? playable : places;
+    const next =
+        step === "right"
+            ? (stops.find(({ place }) => place > picked) ?? stops.at(0))
+            : (stops.findLast(({ place }) => place < picked) ?? stops.at(-1));
+    return next?.key ?? null;
+}
+
 /** The key each tile and control shows on its cap. */
 export function keyCaps(keys: ReadonlyMap<string, LetterKey>): {
     readonly tiles: ReadonlyMap<number, string>;

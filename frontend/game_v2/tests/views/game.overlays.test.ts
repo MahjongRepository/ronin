@@ -75,12 +75,11 @@ describe("mountGameView leaving", () => {
     });
 });
 
-/** Press ArrowRight on the focused element, and say whether it moved the focus to a playable tile. */
-function arrowReachesTile(): boolean {
+function arrowPicksTile(host: HTMLElement): boolean {
     document.activeElement?.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" }),
     );
-    return document.activeElement?.classList.contains("hand-tile--selectable") === true;
+    return host.querySelector(".game__play .hand-tile--armed") !== null;
 }
 
 describe("mountGameView keyboard focus", () => {
@@ -96,10 +95,10 @@ describe("mountGameView keyboard focus", () => {
 
         connections[0].receiveAtServerPace(toDraw.slice(toOpening));
         expect(document.activeElement?.classList.contains("game-board")).toBe(true);
-        expect(arrowReachesTile()).toBe(true);
+        expect(arrowPicksTile(host)).toBe(true);
 
         host.querySelector<HTMLElement>(".game__play .game-menu__toggle")?.focus();
-        expect(arrowReachesTile()).toBe(true);
+        expect(arrowPicksTile(host)).toBe(true);
     });
 });
 
@@ -160,6 +159,43 @@ function tileArmed(host: HTMLElement): boolean {
     return host.querySelector(".game__play .hand-tile--armed") !== null;
 }
 
+function mousePress(target: HTMLElement | null): void {
+    if (target?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))) {
+        target.focus();
+    }
+    target?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+}
+
+describe("mountGameView focus after a mouse", () => {
+    it.each([
+        ".play-switch--auto-win",
+        ".sticker-picker__toggle",
+        "button.nameplate",
+        '.decision-controls__action[aria-label="Chii"]',
+    ])("keeps the board's keys on the board after a mouse presses %s", async (selector) => {
+        const { host } = mountInDocumentAtCallPrompt();
+        const control = host.querySelector<HTMLElement>(`.game__play ${selector}`);
+        expect(control).not.toBeNull();
+        mousePress(control);
+        await Promise.resolve();
+        expect(document.activeElement).toBe(host.querySelector(".game__play .game-board"));
+    });
+
+    it("moves the focus into what a focused control opens: a call's first choice, a plate's sticker control", async () => {
+        const { host } = mountInDocumentAtCallPrompt();
+        const openers = ['.decision-controls__action[aria-label="Chii"]', "button.nameplate"];
+        const reached: (string | undefined)[] = [];
+        for (const opener of openers) {
+            const control = host.querySelector<HTMLElement>(`.game__play ${opener}`);
+            control?.focus();
+            control?.click();
+            await Promise.resolve();
+            reached.push(document.activeElement?.className.split(" ")[0]);
+        }
+        expect(reached).toEqual(["decision-controls__action", "plate-menu__mute"]);
+    });
+});
+
 describe("mountGameView stickers", () => {
     it("closes the smiley's picker on a tap outside that still lifts the tile and on Escape answering nothing, offers the seat's own set, then sends a sticker keeping the lift and waits out the cooldown", () => {
         const { clock, connections, host } = mountAtFirstDrawAsSeatedCharacter();
@@ -177,6 +213,7 @@ describe("mountGameView stickers", () => {
             (button) => button.textContent,
         );
         expect(offered).toEqual(characterStickers(SEATED_CHARACTER));
+        host.querySelector<HTMLElement>(".game__play .sticker-picker__sticker")?.focus();
         pressKey(host, ".sticker-picker__sticker", "Escape");
         expect(stickerPickerShown(host)).toBe(false);
         expect(document.activeElement).toBe(stickerToggle(host));

@@ -250,6 +250,7 @@ $result-large-panel-width: 47rem;
     gap: s(0.4);
 
     .seating__action {
+        position: relative;
         min-height: 2.5rem;
         margin: 0;
         padding: s(0.2) s(1);
@@ -991,6 +992,7 @@ $result-large-panel-width: 47rem;
 }
 
 .round-end-result__confirm {
+    position: relative;
     justify-self: stretch;
     display: flex;
     flex-direction: column;
@@ -1002,6 +1004,25 @@ $result-large-panel-width: 47rem;
     &:focus {
         outline: 3px solid var(--ronin-accent);
         outline-offset: 2px;
+    }
+}
+
+.panel-key {
+    display: none;
+
+    @media (hover: hover) and (pointer: fine) {
+        position: absolute;
+        top: -0.55rem;
+        left: -0.45rem;
+        display: block;
+        padding: 0.12rem 0.25rem;
+        font-size: 0.65rem;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ronin-text-secondary);
+        background: var(--ronin-badge);
+        border: 1px solid var(--ronin-border-subtle);
+        border-radius: var(--ronin-corner-label);
     }
 }
 

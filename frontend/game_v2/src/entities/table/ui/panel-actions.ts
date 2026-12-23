@@ -2,7 +2,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 
 import { focusKeys } from "@/shared/lib";
 
-import { PANEL_CONTROL_FOCUS_KEY } from "./focus";
+import { PANEL_CONTROL_FOCUS_KEY, focusOncePanelShows } from "./focus";
 
 /**
  * A way on from a panel: a link to another page, or a control of the view's own; a view that moves the focus to it
@@ -13,6 +13,8 @@ export type PanelAction =
           readonly kind: "link";
           readonly label: string;
           readonly href: string;
+          readonly takesFocus?: boolean;
+          readonly keyCap?: string;
           readonly primary?: boolean;
           readonly focusKey?: string;
       }
@@ -24,10 +26,14 @@ export type PanelAction =
           readonly focusKey?: string;
       };
 
+export function PanelKeyCap(label: string): TemplateResult {
+    return html`<span class="panel-key" aria-hidden="true">${label}</span>`;
+}
+
 function PanelActionView(action: PanelAction): TemplateResult {
     const classes = `seating__action${action.primary === true ? "" : " secondary"}`;
     if (action.kind === "link") {
-        return html`<a class=${classes} role="button" href=${action.href} data-focus-key=${action.focusKey ?? nothing}>${action.label}</a>`;
+        return html`<a class=${classes} role="button" href=${action.href} data-focus-key=${action.focusKey ?? nothing} ${action.takesFocus === true ? focusOncePanelShows() : nothing}>${action.label}${action.keyCap === undefined ? nothing : PanelKeyCap(action.keyCap)}</a>`;
     }
     const focusKey = focusKeys(action.focusKey, PANEL_CONTROL_FOCUS_KEY) ?? nothing;
     return html`<button type="button" class=${classes} data-focus-key=${focusKey} @click=${action.onClick}>${action.label}</button>`;

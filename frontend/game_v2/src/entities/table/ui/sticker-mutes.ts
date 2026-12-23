@@ -46,8 +46,7 @@ function StickerMutedMark(): TemplateResult {
 
 /**
  * The open plate's sticker control, upright by the plate's far end on the field side, growing into the table: one
- * button that hides the seat's stickers, or shows them again, saying which in words and by its icon. It takes the
- * focus as it opens, once, so a keyboard reaches it next; Escape gives it back to the plate.
+ * button that hides the seat's stickers, or shows them again, saying which in words and by its icon.
  */
 function PlateStickerMenu(
     { muted, position, seat }: BoardStickerMute,
@@ -62,7 +61,7 @@ function PlateStickerMenu(
             type="button"
             class="plate-menu__mute"
             aria-label=${label}
-            ${focusOnFirstRender()}
+            ${focusOnFirstRender(stickerPlateFocusKey(seat))}
             @click=${() => onToggle(seat)}
         >
             ${StickerIcon("plate-menu__icon", !muted)}<span

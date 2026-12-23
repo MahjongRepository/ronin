@@ -70,10 +70,10 @@ var apps = []app{
 		dynamicPrefixes: []string{"yaku."},
 		identicalKeys: []string{
 			"help.abort_key",
-			"help.activate_key",
 			"help.arrows_key",
 			"help.back_key",
 			"help.calls_key",
+			"help.confirm_key",
 			"help.draw_key",
 			"help.nuki_key",
 			"help.riichi_key",

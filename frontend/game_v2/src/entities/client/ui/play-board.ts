@@ -10,7 +10,7 @@ import {
     moveName,
 } from "@/entities/client/model/countdown-text";
 import { type DecisionAction } from "@/entities/client/model/decision-controls";
-import { keyCapLabel } from "@/entities/client/model/letter-keys";
+import { SEND_CODE, keyCapLabel } from "@/entities/client/model/letter-keys";
 import {
     type OpeningControls,
     type PlayDisplay,
@@ -22,12 +22,16 @@ import { type ResultControls } from "@/entities/client/model/result-controls";
 import {
     type BoardNotice,
     DECISION_ACTION_FOCUS_KEY,
+    GAME_END_CONFIRM_FOCUS_KEY,
     GameBoard,
     NoticeSheet,
     PANEL_CONTROL_FOCUS_KEY,
     type PanelAction,
+    PanelKeyCap,
+    RESULT_CONFIRM_FOCUS_KEY,
     RiichiStickIcon,
     TablePanelDisplay,
+    focusOncePanelShows,
     panelHoldMs,
 } from "@/entities/table";
 import { Tile, spokenTileName } from "@/entities/tile";
@@ -286,6 +290,10 @@ function ResultTime(countdown: DecisionCountdown | null): TemplateResult | typeo
     return nothing;
 }
 
+function SendKeyCap(shown: boolean): TemplateResult | typeof nothing {
+    return shown ? PanelKeyCap(keyCapLabel(SEND_CODE)) : nothing;
+}
+
 /**
  * The round result's controls in its bottom-right corner: its primary button (the next winner's name, then OK), focused as it
  * first shows so Enter or Space presses it, with the time left to the round advance under its label, or, once the seat
@@ -296,6 +304,7 @@ function ResultTime(countdown: DecisionCountdown | null): TemplateResult | typeo
 function ResultControlsView(
     result: ResultControls | null,
     onCommand: PlayBoardProps["onCommand"],
+    keyHints: boolean,
 ): TemplateResult | undefined {
     if (result === null) {
         return undefined;
@@ -317,9 +326,10 @@ function ResultControlsView(
             : html`<button
                   type="button"
                   class="round-end-result__confirm"
-                  data-focus-key=${PANEL_CONTROL_FOCUS_KEY}
+                  data-focus-key=${focusKeys(PANEL_CONTROL_FOCUS_KEY, RESULT_CONFIRM_FOCUS_KEY) ?? nothing}
+                  aria-keyshortcuts="Enter Space"
                   aria-label=${pagesOn ? t("game.result.show_winner", { name: action.label }) : action.label}
-                  ${focusOnFirstRender()}
+                  ${focusOncePanelShows()}
                   @click=${() => onCommand(action.command)}
               >
                   <span class="round-end-result__confirm-label"
@@ -331,6 +341,7 @@ function ResultControlsView(
                       }</span
                   >
                   ${ResultTime(countdown)}
+                  ${SendKeyCap(keyHints)}
               </button>`;
     return html`<span class="round-end-result__controls">
         ${confirm}
@@ -354,6 +365,7 @@ function ResultControlsView(
 function OpeningControlsView(
     opening: OpeningControls | null,
     onCommand: PlayBoardProps["onCommand"],
+    keyHints: boolean,
 ): TemplateResult | undefined {
     if (opening === null || (opening.action === null && !opening.waiting)) {
         return undefined;
@@ -376,6 +388,7 @@ function OpeningControlsView(
     >
       <span class="seating__confirm-label" data-reserve=${t("game.seating.confirm_waiting")}><span>${label}</span></span>
       ${secondsLeft === null ? nothing : html`<span class="seating__countdown">${t("game.countdown.seconds_left", { count: secondsLeft })}</span>`}
+      ${SendKeyCap(keyHints && action !== null)}
     </button>
   </div>`;
 }
@@ -387,11 +400,13 @@ function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[
         actions.push({ href: links.replay, kind: "link", label: t("game.end.replay") });
     }
     actions.push({
-        focusKey: PANEL_CONTROL_FOCUS_KEY,
+        focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
         href: links.confirm,
+        keyCap: display.input.keyHints ? keyCapLabel(SEND_CODE) : undefined,
         kind: "link",
         label: t("common.ok"),
         primary: true,
+        takesFocus: true,
     });
     return actions;
 }
@@ -455,8 +470,16 @@ function OverlayPanel(panel: PlayPanel, props: PlayBoardProps): TemplateResult {
                 animationsOn: display.animationsOn,
                 endActions: gameEndActions(display, links),
                 onPage: (page) => onCommand({ kind: "show_result_page", page }),
-                resultControls: ResultControlsView(display.result, onCommand),
-                seatingControls: OpeningControlsView(display.opening, onCommand),
+                resultControls: ResultControlsView(
+                    display.result,
+                    onCommand,
+                    display.input.keyHints,
+                ),
+                seatingControls: OpeningControlsView(
+                    display.opening,
+                    onCommand,
+                    display.input.keyHints,
+                ),
             });
         }
         default: {

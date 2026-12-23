@@ -5,21 +5,28 @@ import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/d
 import {
     BACK_CODE,
     type LetterKey,
+    type RowStep,
     SEND_CODE,
     SWITCH_CODES,
     isLayoutCode,
+    neighbourPick,
 } from "@/entities/client/model/letter-keys";
 import { type KeyPickDisplay, type PlayDisplay } from "@/entities/client/model/play-display";
 import { type PlayShortcut, leavesBoardKeys } from "@/entities/client/model/play-shortcuts";
 import { type PlayCommand } from "@/entities/client/model/play-ui";
-import { DECISION_ACTION_FOCUS_KEY } from "@/entities/table";
+import {
+    DECISION_ACTION_FOCUS_KEY,
+    GAME_END_CONFIRM_FOCUS_KEY,
+    RESULT_CONFIRM_FOCUS_KEY,
+    panelHoldMs,
+} from "@/entities/table";
 import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
 import { assertNever, focusByKey, isField, isOthersKey, keyedControls } from "@/shared/lib";
 
 import { GAME_MENU_SELECTOR } from "./game-menu";
 import { HandDrag } from "./hand-drag";
-import { OpeningNotice } from "./opening-notice";
+import { OpeningNotice, PanelNotice } from "./opening-notice";
 
 type CommandHandler = (command: PlayCommand) => void;
 
@@ -92,6 +99,19 @@ function isPlayControl(target: EventTarget | null): boolean {
     );
 }
 
+function onPanelConfirm(target: EventTarget | null): boolean {
+    return (
+        target instanceof Element &&
+        target.closest(
+            `[data-focus-key~="${RESULT_CONFIRM_FOCUS_KEY}"], [data-focus-key~="${GAME_END_CONFIRM_FOCUS_KEY}"]`,
+        ) !== null
+    );
+}
+
+function onControl(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest("button, a, summary") !== null;
+}
+
 function tileAt(target: EventTarget | null, focusKey: string): HTMLElement | null {
     return target instanceof Element
         ? target.closest<HTMLElement>(`[data-focus-key~="${focusKey}"]`)
@@ -102,9 +122,18 @@ function tileIdOf(tile: HTMLElement | null): number | null {
     return tile === null ? null : Number(tile.dataset.tileId);
 }
 
-/** The way an arrow steps through the hand. */
-function tileStep(event: KeyboardEvent): "ArrowLeft" | "ArrowRight" | null {
-    return event.key === "ArrowLeft" || event.key === "ArrowRight" ? event.key : null;
+function arrowStep(event: KeyboardEvent): RowStep | null {
+    switch (event.key) {
+        case "ArrowLeft": {
+            return "left";
+        }
+        case "ArrowRight": {
+            return "right";
+        }
+        default: {
+            return null;
+        }
+    }
 }
 
 /**
@@ -142,36 +171,36 @@ function switchOfCode(code: string): string | null {
     return Object.entries(SWITCH_CODES).find(([, switchCode]) => switchCode === code)?.[0] ?? null;
 }
 
-/** Whether Space there is the board's send: on the board, a hand tile or a decision control, not another control. */
-function sendsOnSpace(board: HTMLElement, target: EventTarget | null): boolean {
+function sendsOnSpace(
+    board: HTMLElement,
+    target: EventTarget | null,
+    { overlay }: PlayDisplay,
+): boolean {
     if (!(target instanceof Element) || target === board || !board.contains(target)) {
         return true;
     }
     return (
-        isPlayControl(target) ||
+        (isPlayControl(target) && !leavesBoardKeys(overlay)) ||
+        onPanelConfirm(target) ||
         target.closest("button, a, summary, input, select, textarea, [role=dialog]") === null
     );
 }
 
-/**
- * Move the focus to the next tile an arrow names, wrapping round the hand's edges: among the playable tiles, or every
- * tile of the hand while none plays (another's turn), so the focus waits on a tile for the turn to come.
- */
-function moveTileFocus(board: HTMLElement, target: EventTarget | null, key: string): boolean {
-    const tiles = keyedControls(board, HAND_TILE_FOCUS_KEY);
-    if (!(target instanceof HTMLElement) || !board.contains(target)) {
-        return false;
-    }
-    const playable = keyedControls(board, PLAYABLE_TILE_FOCUS_KEY);
-    const stops = playable.length > 0 ? playable : tiles;
-    const index = tiles.indexOf(target);
-    const next =
-        key === "ArrowRight"
-            ? (stops.find((tile) => tiles.indexOf(tile) > index) ?? stops.at(0))
-            : (stops.findLast((tile) => index === -1 || tiles.indexOf(tile) < index) ??
-              stops.at(-1));
-    next?.focus();
-    return stops.length > 0;
+function neighbourOfPick(
+    display: PlayDisplay,
+    target: EventTarget | null,
+    step: RowStep,
+): LetterKey | null {
+    const from = display.armedTile ?? tileIdOf(tileAt(target, HAND_TILE_FOCUS_KEY));
+    return neighbourPick(
+        display.letterKeys,
+        {
+            isPicked: (key) =>
+                key.kind === "tile" ? key.tileId === from : picksAgain(key, display),
+            plays: (key) => key.kind !== "tile" || display.tileIntents.has(key.tileId),
+        },
+        step,
+    );
 }
 
 /**
@@ -184,9 +213,11 @@ function restoresFocus(shortcut: PlayShortcut, focused: Element | null): boolean
         case "close_settings": {
             return inGameMenu(focused);
         }
-        case "close_stickers":
+        case "close_stickers": {
+            return inStickerPicker(focused);
+        }
         case "close_plate_menu": {
-            return true;
+            return (focused?.closest(".plate-menu") ?? null) !== null;
         }
         default: {
             return isPlayControl(focused);
@@ -197,6 +228,20 @@ function restoresFocus(shortcut: PlayShortcut, focused: Element | null): boolean
 /** Whether a click landed on the sticker button or its picker, which leave an armed tile and the picker as they are. */
 function inStickerPicker(target: EventTarget | null): boolean {
     return target instanceof Element && target.closest(".board-sticker-picker") !== null;
+}
+
+type NoticedPanel = "result" | "game_end";
+
+function noticedPanel(display: PlayDisplay | null): NoticedPanel | null {
+    const kind = display?.overlay?.panel.kind;
+    return kind === "result" || kind === "game_end" ? kind : null;
+}
+
+function panelHold({ overlay }: PlayDisplay, before: PlayDisplay | null): number {
+    const opensOverBareBoard = (before?.overlay ?? null) === null;
+    return opensOverBareBoard && overlay?.panel.kind === "result"
+        ? (panelHoldMs(overlay.panel) ?? 0)
+        : 0;
 }
 
 class PlayInput extends AsyncDirective {
@@ -214,6 +259,7 @@ class PlayInput extends AsyncDirective {
     private pressedAt = Number.NEGATIVE_INFINITY;
     private firstClick: FirstClick | null = null;
     private openingNotice: OpeningNotice | null = null;
+    private panelNotice: PanelNotice | null = null;
     private hoveredTile: HTMLElement | null = null;
     private hoveredTileId: number | null = null;
     private lastRightClickAt = Number.NEGATIVE_INFINITY;
@@ -250,6 +296,11 @@ class PlayInput extends AsyncDirective {
             this.openingNotice =
                 display.openWaitId === null ? null : new OpeningNotice(part.element, clock);
         }
+        const panel = noticedPanel(display);
+        if (panel !== noticedPanel(this.display)) {
+            this.panelNotice =
+                panel === null ? null : new PanelNotice(panelHold(display, this.display), clock);
+        }
         this.display = display;
         this.onCommand = onCommand;
         this.clock = clock;
@@ -268,6 +319,7 @@ class PlayInput extends AsyncDirective {
         this.board?.addEventListener("keydown", this.onKeydown, options);
         this.board?.addEventListener("keyup", this.onKeyup, options);
         this.listenPointer(options);
+        this.board?.addEventListener("focusin", this.onFocusin, options);
         this.board?.addEventListener("focusout", this.onFocusout, options);
         this.board?.ownerDocument.defaultView?.addEventListener("blur", this.onBlur, {
             signal: this.listeners.signal,
@@ -279,6 +331,7 @@ class PlayInput extends AsyncDirective {
 
     private listenPointer(options: AddEventListenerOptions): void {
         this.board?.addEventListener("pointerdown", this.onPointerdown, options);
+        this.board?.addEventListener("mousedown", this.onMousedown, options);
         this.board?.addEventListener("pointerup", this.onPointerup, options);
         this.board?.addEventListener("pointercancel", this.cancelPointer, options);
         this.board?.addEventListener("pointerleave", this.cancelPointer, options);
@@ -342,6 +395,12 @@ class PlayInput extends AsyncDirective {
         if (tileId !== this.hoveredTileId) {
             this.hoveredTileId = tileId;
             this.onCommand?.({ kind: "hover_tile", tileId });
+        }
+    };
+
+    private readonly onFocusin = (event: FocusEvent): void => {
+        if (isPlayControl(event.target) && (this.display?.keyPick ?? null) !== null) {
+            this.dropKeyPick();
         }
     };
 
@@ -516,10 +575,10 @@ class PlayInput extends AsyncDirective {
      * Space sends what a key picked, once per press and never on its release, unless it came too soon after the
      * decision opened to be meant for it (a tile: before the turn's draw showed); with nothing picked it presses the
      * opening screen's OK, else picks what a Space picks (`spacePick`) once the decision could be seen, so the next
-     * Space sends it, whatever holds the focus on the board. On another control it is that control's.
+     * Space sends it.
      */
     private sentPick(event: KeyboardEvent, board: HTMLElement, display: PlayDisplay): boolean {
-        if (!sendsOnSpace(board, event.target)) {
+        if (!sendsOnSpace(board, event.target, display)) {
             return false;
         }
         consume(event);
@@ -532,9 +591,12 @@ class PlayInput extends AsyncDirective {
             this.sendPick(pick, event);
             return true;
         }
+        if (this.pressedGameEnd(board, display, event)) {
+            return true;
+        }
         const { confirm } = display.shortcuts;
         if (confirm !== null) {
-            this.run(confirm);
+            this.confirm(confirm, event);
             return true;
         }
         const space = leavesBoardKeys(display.overlay) ? display.spacePick : null;
@@ -543,6 +605,32 @@ class PlayInput extends AsyncDirective {
             this.noticedPick({ tile: space.kind === "tile" }, this.keyTime(event))
         ) {
             this.pressLetter(space);
+        }
+        return true;
+    }
+
+    private confirm(shortcut: PlayShortcut, event: KeyboardEvent): void {
+        if (this.noticedPanelBy(event)) {
+            this.run(shortcut);
+        }
+    }
+
+    private noticedPanelBy(event: KeyboardEvent): boolean {
+        return this.panelNotice?.noticed(this.keyTime(event)) !== false;
+    }
+
+    private pressedGameEnd(
+        board: HTMLElement,
+        display: PlayDisplay,
+        event: KeyboardEvent,
+    ): boolean {
+        if (display.overlay?.panel.kind !== "game_end") {
+            return false;
+        }
+        consume(event);
+        if (!event.repeat && this.noticedPanelBy(event)) {
+            this.blockClick = false;
+            keyedControls(board, GAME_END_CONFIRM_FOCUS_KEY).at(0)?.click();
         }
         return true;
     }
@@ -573,7 +661,6 @@ class PlayInput extends AsyncDirective {
         this.onCommand?.({ kind: "drop_key_pick" });
     }
 
-    /** A key of the board's to what it does: Escape, Enter or Space, else the arrows' navigation. */
     private routeKey(event: KeyboardEvent): void {
         if (event.key === "Escape") {
             this.escape(event);
@@ -587,13 +674,15 @@ class PlayInput extends AsyncDirective {
     }
 
     private navigate(event: KeyboardEvent): void {
-        const { board, display } = this;
-        if (board === null || display === null || !leavesBoardKeys(display.overlay)) {
+        const { display } = this;
+        const step = arrowStep(event);
+        if (display === null || step === null || !leavesBoardKeys(display.overlay)) {
             return;
         }
-        const step = tileStep(event);
-        if (step !== null && moveTileFocus(board, event.target, step)) {
+        const next = neighbourOfPick(display, event.target, step);
+        if (next !== null) {
             consume(event);
+            this.pressLetter(next);
         }
     }
 
@@ -606,19 +695,55 @@ class PlayInput extends AsyncDirective {
         }
     }
 
-    /** Enter or Space: a focused control's own press, else the display's confirm shortcut, once per press. */
     private activate(event: KeyboardEvent): void {
+        if (this.sentPickOnEnter(event)) {
+            return;
+        }
         const shortcut = this.display?.shortcuts.confirm;
-        const onControl =
-            event.target instanceof Element && event.target.closest("button, a, summary") !== null;
-        if (onControl || shortcut === null || shortcut === undefined) {
+        if (onControl(event.target) && !this.leavesConfirm(event.target)) {
+            this.armKey(event);
+            return;
+        }
+        if (
+            this.board !== null &&
+            this.display !== null &&
+            this.pressedGameEnd(this.board, this.display, event)
+        ) {
+            return;
+        }
+        if (shortcut === null || shortcut === undefined) {
             this.armKey(event);
             return;
         }
         consume(event);
         if (!event.repeat) {
-            this.run(shortcut);
+            this.confirm(shortcut, event);
         }
+    }
+
+    private leavesConfirm(target: EventTarget | null): boolean {
+        return (
+            onPanelConfirm(target) ||
+            (isPlayControl(target) && !leavesBoardKeys(this.display?.overlay ?? null))
+        );
+    }
+
+    private sentPickOnEnter(event: KeyboardEvent): boolean {
+        const { display } = this;
+        const pick = display?.keyPick ?? null;
+        if (
+            event.key !== "Enter" ||
+            pick === null ||
+            onControl(event.target) ||
+            !leavesBoardKeys(display?.overlay ?? null)
+        ) {
+            return false;
+        }
+        consume(event);
+        if (!event.repeat) {
+            this.sendPick(pick, event);
+        }
+        return true;
     }
 
     private armKey(event: KeyboardEvent): void {
@@ -744,9 +869,27 @@ class PlayInput extends AsyncDirective {
         if (board === null || !(target instanceof Element)) {
             return false;
         }
-        const onControl = target.closest("button, a, summary, input, textarea, select") !== null;
-        return !onControl || !board.contains(board.ownerDocument.activeElement);
+        const overControl = target.closest("button, a, summary, input, textarea, select") !== null;
+        return !overControl || !board.contains(board.ownerDocument.activeElement);
     }
+
+    private readonly onMousedown = (event: MouseEvent): void => {
+        const { board, display } = this;
+        if (
+            board === null ||
+            display === null ||
+            display.overlay?.blocksBoard === true ||
+            !onControl(event.target) ||
+            isField(event.target) ||
+            (event.target instanceof Element && inGameMenu(event.target))
+        ) {
+            return;
+        }
+        event.preventDefault();
+        if (board.ownerDocument.activeElement !== board) {
+            board.focus({ preventScroll: true });
+        }
+    };
 
     private readonly onPointerup = (event: PointerEvent): void => {
         if (!event.isPrimary) {

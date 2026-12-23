@@ -340,20 +340,25 @@ class GameViewController {
             this.panelOpener = this.focusedControl();
         }
         const previousPick = this.ui.meldPick;
+        const fromControl = this.focusedControl() instanceof HTMLButtonElement;
         this.ui = stepPlayUi(this.state, this.ui, command);
         if (!this.ui.soundOn) {
             this.clacks.cancel();
         }
         this.saveSetting(command);
         this.draw();
-        this.focusAfterCommand(command, previousPick);
+        this.focusAfterCommand(command, previousPick, fromControl);
     }
 
-    private focusAfterCommand(command: PlayCommand, previousPick: PlayUi["meldPick"]): void {
-        if (command.kind === "pick_meld" && this.ui.meldPick !== null) {
+    private focusAfterCommand(
+        command: PlayCommand,
+        previousPick: PlayUi["meldPick"],
+        fromControl: boolean,
+    ): void {
+        if (fromControl && command.kind === "pick_meld" && this.ui.meldPick !== null) {
             focusByKey(this.host, DECISION_ACTION_FOCUS_KEY, { preventScroll: true });
         }
-        if (command.kind === "step_back" && previousPick !== null) {
+        if (fromControl && command.kind === "step_back" && previousPick !== null) {
             focusByKey(this.host, previousPick.meld, { preventScroll: true });
         }
         if (command.kind === "cancel_leave" || command.kind === "close_controls") {

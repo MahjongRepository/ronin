@@ -4,6 +4,7 @@ import { takesIntent } from "./intents";
 import { decisionOf, roundConfirmOf } from "./pending";
 import { type PlayOverlay, type PlayPanel } from "./play-display";
 import { type EscapeStep, type PlayCommand, type PlayUi, intentCommand } from "./play-ui";
+import { resultControls, shownResultPage } from "./result-controls";
 import { SETTINGS_FOCUS_KEY } from "./settings-menu";
 import { STICKERS_FOCUS_KEY } from "./stickers";
 import { type LiveClient, type LocalIntent, type PlayIntent } from "./types";
@@ -16,7 +17,6 @@ export interface PlayShortcut {
 export interface PlayShortcuts {
     readonly scope: string;
     readonly escape: PlayShortcut | null;
-    /** What Enter or Space does outside a focused control: the opening screen's OK while it shows. */
     readonly confirm: PlayShortcut | null;
     /** What a right-click does while its setting is on. */
     readonly rightClick: PlayShortcut | null;
@@ -73,6 +73,18 @@ function openingShortcut(state: LiveClient, overlay: PlayOverlay | null): PlaySh
         return null;
     }
     return takesIntent(state, CONFIRM_OPENING) ? shortcut(intentCommand(CONFIRM_OPENING)) : null;
+}
+
+function resultShortcut(
+    state: LiveClient,
+    ui: PlayUi,
+    overlay: PlayOverlay | null,
+): PlayShortcut | null {
+    if (overlay?.panel.kind !== "result" || overlay.blocksBoard) {
+        return null;
+    }
+    const action = resultControls(state, shownResultPage(state.table, ui))?.action ?? null;
+    return action === null ? null : shortcut(action.command);
 }
 
 function passShortcut(state: LiveClient): PlayShortcut | null {
@@ -151,7 +163,7 @@ export function playShortcuts(
     const escape = panelClose ?? popupClose ?? backShortcut(ui, overlay, step);
     const rightClick = panelClose ?? boardAction ?? popupClose;
     const doubleClick = ui.input.doubleClick && overlay === null ? boardAction : null;
-    const confirm = openingShortcut(state, overlay);
+    const confirm = openingShortcut(state, overlay) ?? resultShortcut(state, ui, overlay);
     const decision = decisionOf(state);
     const roundConfirm = roundConfirmOf(state);
     return {
