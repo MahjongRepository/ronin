@@ -67,7 +67,7 @@
     }
 
     @media (width <= breakpoints.$tablet) {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
 
         > :not(:first-child) {
             border-top: 1px solid var(--ronin-border);
@@ -90,6 +90,9 @@
     }
 
     @media (width <= breakpoints.$tablet) {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
         min-height: 3.75rem;
         padding-block: 0.5rem;
     }
@@ -119,6 +122,10 @@
 
     @media (width < breakpoints.$laptop) {
         padding-inline: 0.875rem;
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        width: 100%;
     }
 }
 
