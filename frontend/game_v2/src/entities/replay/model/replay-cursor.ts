@@ -1,4 +1,4 @@
-import { type NavigationIndex, type ReplayRound } from "./navigation-index";
+import { type NavigationIndex, type ReplayRound, roundAt, stopAt } from "./navigation-index";
 
 /** Where a replay stands: a stop, and the page of the result it shows (a double ron's winner). */
 export interface ReplayCursor {
@@ -13,7 +13,7 @@ export interface RoundPosition {
 }
 
 function lastPage(nav: NavigationIndex, stop: number): number {
-    return nav.stops[stop].pages - 1;
+    return stopAt(nav, stop).pages - 1;
 }
 
 /** The cursor at a round's deal, or null for a round the replay does not hold. */
@@ -64,18 +64,18 @@ export function prevCursor(nav: NavigationIndex, cursor: ReplayCursor): ReplayCu
 
 /** The round a cursor stands in. */
 export function cursorRound(nav: NavigationIndex, cursor: ReplayCursor): ReplayRound {
-    return nav.rounds[nav.stops[cursor.stop].round];
+    return roundAt(nav, stopAt(nav, cursor.stop).round);
 }
 
 /** The next round's deal; null in the last round. */
 export function nextRoundCursor(nav: NavigationIndex, cursor: ReplayCursor): ReplayCursor | null {
-    return roundStartCursor(nav, nav.stops[cursor.stop].round + 1);
+    return roundStartCursor(nav, stopAt(nav, cursor.stop).round + 1);
 }
 
 /** Back to this round's deal, or from its deal to the previous round's; null at the first deal. */
 export function prevRoundCursor(nav: NavigationIndex, cursor: ReplayCursor): ReplayCursor | null {
-    const { round } = nav.stops[cursor.stop];
-    const atDeal = cursor.stop === nav.rounds[round].firstStop && cursor.page === 0;
+    const { round } = stopAt(nav, cursor.stop);
+    const atDeal = cursor.stop === roundAt(nav, round).firstStop && cursor.page === 0;
     return roundStartCursor(nav, atDeal ? round - 1 : round);
 }
 
@@ -88,10 +88,10 @@ export function nextTurnCursor(
     cursor: ReplayCursor,
     seat: number,
 ): ReplayCursor | null {
-    const { round } = nav.stops[cursor.stop];
-    const { firstStop, resultStop, stopCount } = nav.rounds[round];
+    const { round } = stopAt(nav, cursor.stop);
+    const { firstStop, resultStop, stopCount } = roundAt(nav, round);
     for (let stop = cursor.stop + 1; stop < firstStop + stopCount; stop++) {
-        if (nav.stops[stop].turnSeat === seat) {
+        if (stopAt(nav, stop).turnSeat === seat) {
             return { page: 0, stop };
         }
     }
@@ -109,9 +109,9 @@ export function prevTurnCursor(
     cursor: ReplayCursor,
     seat: number,
 ): ReplayCursor | null {
-    const { firstStop } = nav.rounds[nav.stops[cursor.stop].round];
+    const { firstStop } = cursorRound(nav, cursor);
     for (let stop = cursor.stop - 1; stop > firstStop; stop--) {
-        if (nav.stops[stop].turnSeat === seat) {
+        if (stopAt(nav, stop).turnSeat === seat) {
             return { page: 0, stop };
         }
     }
@@ -123,8 +123,8 @@ export function prevTurnCursor(
 
 /** A cursor's place in its round, as the address names it: the round, and its stop counted from 0 at the deal. */
 export function roundPosition(nav: NavigationIndex, cursor: ReplayCursor): RoundPosition {
-    const { round } = nav.stops[cursor.stop];
-    return { round, step: cursor.stop - nav.rounds[round].firstStop };
+    const { round } = stopAt(nav, cursor.stop);
+    return { round, step: cursor.stop - roundAt(nav, round).firstStop };
 }
 
 /** The cursor at a round's step, at its first page; null for a position the replay does not hold. */

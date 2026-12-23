@@ -1,7 +1,7 @@
 import { resultPageStages, roundEndPageAt } from "@/entities/table";
 
 import { type StepEvent } from "./action-steps";
-import { type NavigationIndex } from "./navigation-index";
+import { type NavigationIndex, moveOf, stopAt } from "./navigation-index";
 import { type ReplayCursor, cursorRound, nextCursor, nextRoundCursor } from "./replay-cursor";
 import { OBSERVED_RESULT_PRESENTATION, resultPanelWaitMs } from "./replay-result";
 
@@ -30,8 +30,7 @@ const STOP_SHARE: Partial<Readonly<Record<StepEvent["type"], number>>> = {
 };
 
 function isResultStop(nav: NavigationIndex, cursor: ReplayCursor): boolean {
-    const { round } = nav.stops[cursor.stop];
-    return nav.rounds[round].resultStop === cursor.stop;
+    return cursorRound(nav, cursor).resultStop === cursor.stop;
 }
 
 /**
@@ -47,8 +46,8 @@ export function autoplayDelayMs(
     replay: { readonly events: readonly StepEvent[]; readonly navigation: NavigationIndex },
     cursor: ReplayCursor,
 ): number {
-    const move = replay.events[replay.navigation.stops[cursor.stop].moveEntry]?.type;
-    const share = move === undefined ? 1 : (STOP_SHARE[move] ?? 1);
+    const move = moveOf(replay.events, stopAt(replay.navigation, cursor.stop)).type;
+    const share = STOP_SHARE[move] ?? 1;
     return STOP_MS * share;
 }
 
@@ -84,7 +83,9 @@ export function hasUnreadResult(
     cursor: ReplayCursor,
     { at, hold }: ShownResult,
 ): boolean {
-    return hold !== null && (at < hold.readUntil || cursor.page < nav.stops[cursor.stop].pages - 1);
+    return (
+        hold !== null && (at < hold.readUntil || cursor.page < stopAt(nav, cursor.stop).pages - 1)
+    );
 }
 
 /**

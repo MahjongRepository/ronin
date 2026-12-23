@@ -63,17 +63,19 @@ describe("lazyRoute", () => {
         const throwing = Promise.resolve(() => {
             throw new Error("mount broke");
         });
-        const hosts = [document.createElement("div"), document.createElement("div")];
+        const failedHost = document.createElement("div");
+        const throwingHost = document.createElement("div");
         const url = new URL(location.href);
 
-        lazyRoute(PATTERN, () => failed, failedView).mount(hosts[0], {}, url);
-        lazyRoute(PATTERN, () => throwing, failedView).mount(hosts[1], {}, url);
+        lazyRoute(PATTERN, () => failed, failedView).mount(failedHost, {}, url);
+        lazyRoute(PATTERN, () => throwing, failedView).mount(throwingHost, {}, url);
         await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(2));
 
-        expect(hosts.map((host) => host.querySelector(".route-error")?.textContent)).toEqual([
-            "Failed.",
-            "Failed.",
-        ]);
+        expect(
+            [failedHost, throwingHost].map(
+                (host) => host.querySelector(".route-error")?.textContent,
+            ),
+        ).toEqual(["Failed.", "Failed."]);
     });
 });
 

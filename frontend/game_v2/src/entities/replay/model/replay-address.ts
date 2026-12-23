@@ -24,11 +24,11 @@ export interface ReplayView {
 const WHOLE_NUMBER = /^\d{1,9}$/;
 
 function wholeNumberParam(params: URLSearchParams, name: string): number | null {
-    const values = params.getAll(name);
-    if (values.length !== 1 || !WHOLE_NUMBER.test(values[0])) {
+    const [value, ...repeats] = params.getAll(name);
+    if (value === undefined || repeats.length > 0 || !WHOLE_NUMBER.test(value)) {
         return null;
     }
-    return Number(values[0]);
+    return Number(value);
 }
 
 export function parseReplayAddress(search: string): ReplayAddress {

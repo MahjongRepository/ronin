@@ -1,4 +1,9 @@
-import { type NavigationIndex } from "@/entities/replay/model/navigation-index";
+import {
+    type NavigationIndex,
+    callsAt,
+    stopAt,
+    tableAt,
+} from "@/entities/replay/model/navigation-index";
 import { type ShownReplayCall } from "@/entities/replay/model/replay-calls";
 import {
     type ReplayCursor,
@@ -240,8 +245,8 @@ function shownCallouts(
     if (shown === null) {
         return null;
     }
-    const { stateIndex } = source.navigation.stops[shown.stop];
-    const calls: readonly Call[] = source.calls[stateIndex] ?? [];
+    const { stateIndex } = stopAt(source.navigation, shown.stop);
+    const calls = callsAt(source.calls, stateIndex);
     if (calls.length === 0) {
         return null;
     }
@@ -344,13 +349,17 @@ function markRonpai(board: BoardDisplayState, seats: readonly FaceUpSeat[]): Boa
 }
 
 function liftTile(board: BoardDisplayState, tileId: number): BoardDisplayState {
-    const [bottom, ...opponents] = board.players;
-    const lifted = markHand(bottom, (tile) =>
-        tile.show !== "concealed" && tile.state === undefined && tile.tileId === tileId
+    function lift(tile: HandTile): HandTile {
+        return tile.show !== "concealed" && tile.state === undefined && tile.tileId === tileId
             ? { ...tile, armed: true }
-            : tile,
-    );
-    return { ...board, players: [lifted, ...opponents] };
+            : tile;
+    }
+    return {
+        ...board,
+        players: board.players.map((player) =>
+            player.position === "bottom" ? markHand(player, lift) : player,
+        ),
+    };
 }
 
 function ukeire(
@@ -420,8 +429,8 @@ function stopBoard(
             waits: [],
         };
     }
-    const { stateIndex } = source.navigation.stops[cursor.stop];
-    const table = source.tables[stateIndex];
+    const { stateIndex } = stopAt(source.navigation, cursor.stop);
+    const table = tableAt(source.tables, stateIndex);
     const callouts = shownCallouts(source, shownCall, perspective);
     const overGameEnd = false;
     const overlay = tablePanel(table, {
@@ -456,7 +465,6 @@ function stopBoard(
 export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayDisplay {
     const { cursor } = place;
     const nav = source.navigation;
-    const stop = nav.stops[cursor.stop];
     const round = cursorRound(nav, cursor);
     const position = roundPosition(nav, cursor);
     const stream = streamState(place.observe);
@@ -478,7 +486,7 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
             source.startTable.mode.isExportableForReview,
         panelFade: panelFade(shown.overlay?.kind, mode),
         roundName: formatRoundName(round.wind, round.roundInWind, round.honba),
-        rounds: roundRows(nav, stop.round),
+        rounds: roundRows(nav, position.round),
         step: { count: round.stopCount, index: position.step + 1 },
         stickers: boardStickers(place.stickers, place.perspective.bottomSeat, source.startTable),
         stream,

@@ -1,6 +1,7 @@
 import { type InputSetting, type SettingsMenuCommand, stepSettingsMenu } from "@/entities/client";
 import { type ReplayMoves } from "@/entities/replay/lib/replay-display";
 import { handNotation } from "@/entities/replay/model/hand-notation";
+import { moveOf, stopAt, tableAt } from "@/entities/replay/model/navigation-index";
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import {
     NO_POINTED_TILE,
@@ -213,7 +214,8 @@ function shownPlayer({
     if (seating) {
         return null;
     }
-    const table = replay.tables[replay.navigation.stops[view.cursor.stop].stateIndex];
+    const { stateIndex } = stopAt(replay.navigation, view.cursor.stop);
+    const table = tableAt(replay.tables, stateIndex);
     const player = table.players.find(({ seat }) => seat === view.bottomSeat);
     return player === undefined || player.tiles.length === 0 ? null : { player, table };
 }
@@ -225,7 +227,7 @@ function shownHandDiscard(screen: LoadedReplayScreen): TileFace | null {
     if (shown === null || shown.player.tiles.length % 3 !== 2 || next === undefined) {
         return null;
     }
-    const event = events[next.moveEntry];
+    const event = moveOf(events, next);
     return event.type === "discard" && event.seat === screen.view.bottomSeat
         ? tile136toString(event.tileId, shown.table.hasAkadora)
         : null;

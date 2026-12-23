@@ -101,9 +101,10 @@ function columnZones({ board, box, px }: BoardReader): Zone[] {
 
 /** Each river's reserve: a top or bottom river's third row run on to eight tiles, a side river's fourth row. */
 function riverZones({ box, px, rectOf }: BoardReader): Zone[] {
-    const [bottom, right, top, left] = SEATS.map((seat) =>
-        rectOf(`[data-area="${seat}-discards"]`),
-    );
+    const bottom = rectOf('[data-area="bottom-discards"]');
+    const right = rectOf('[data-area="right-discards"]');
+    const top = rectOf('[data-area="top-discards"]');
+    const left = rectOf('[data-area="left-discards"]');
     const drop = px("--geo-latest-drop-gap");
     const sideways = (TILE_ASPECT - 1) * px("--geo-rw") + drop;
     return [

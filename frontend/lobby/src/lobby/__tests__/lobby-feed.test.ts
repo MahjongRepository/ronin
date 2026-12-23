@@ -86,6 +86,14 @@ function startWatching(): Watching {
     return { bots, maintenance, playing, retry, rooms, shown, stop, unavailable };
 }
 
+function firstSocket(): FakeWebSocket {
+    const ws = FakeWebSocket.instances[0];
+    if (ws === undefined) {
+        throw new Error("no socket was opened");
+    }
+    return ws;
+}
+
 function loseConnection(ws: FakeWebSocket): FakeWebSocket {
     ws.dispatchEvent(new Event("close"));
     vi.advanceTimersByTime(60_000);
@@ -101,7 +109,7 @@ describe("watchLobbyFeed", () => {
 
     it("shows every list the socket pushes, reconnects after a lost connection and stops once unwatched", () => {
         const { shown, stop } = startWatching();
-        const [first] = FakeWebSocket.instances;
+        const first = firstSocket();
         first.dispatchEvent(new Event("open"));
         first.receive(gamesMessage("g1"));
         first.receive(gamesMessage("g1", "g2"));
@@ -119,7 +127,7 @@ describe("watchLobbyFeed", () => {
 
     it("reads the idle bots per mode and level, whether the user plays and whether maintenance is on beside the games, a malformed count as none, a malformed playing as unknown and a malformed flag as off", () => {
         const { bots, maintenance, playing, stop } = startWatching();
-        const [ws] = FakeWebSocket.instances;
+        const ws = firstSocket();
         ws.dispatchEvent(new Event("open"));
 
         ws.receive({
@@ -150,7 +158,7 @@ describe("watchLobbyFeed", () => {
 
     it("replaces the rooms with each rooms message between games messages, an empty list included, and drops a malformed one", () => {
         const { rooms, shown, stop } = startWatching();
-        const [ws] = FakeWebSocket.instances;
+        const ws = firstSocket();
         vi.spyOn(console, "error").mockImplementation(() => undefined);
 
         ws.receive(roomsMessage("r1", "r1", "r2"));
@@ -170,7 +178,7 @@ describe("watchLobbyFeed", () => {
 
     it("reports the games unavailable while its reconnects fail, then every list once it gives up, and a retry after a stopped navigation shows the games and keeps its socket", () => {
         const { retry, shown, stop, unavailable } = startWatching();
-        let ws = FakeWebSocket.instances[0];
+        let ws = firstSocket();
         for (let failures = 0; failures < 30; failures += 1) {
             ws = loseConnection(ws);
         }
@@ -191,7 +199,7 @@ describe("watchLobbyFeed", () => {
 
     it("reports the feed unavailable when an open socket sends no games in time, and shows a late games message", () => {
         const { rooms, shown, stop, unavailable } = startWatching();
-        const [ws] = FakeWebSocket.instances;
+        const ws = firstSocket();
         ws.dispatchEvent(new Event("open"));
         ws.receive(roomsMessage(null, "r1"));
 

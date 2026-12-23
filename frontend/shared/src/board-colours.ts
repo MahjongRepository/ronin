@@ -36,7 +36,7 @@ export interface BoardColourPreset {
 }
 
 export const BOARD_COLOUR_PRESETS: Readonly<
-    Record<BoardColourSetting, readonly BoardColourPreset[]>
+    Record<BoardColourSetting, readonly [BoardColourPreset, ...BoardColourPreset[]]>
 > = {
     backColour: [
         { name: "default", value: "#dcb547" },

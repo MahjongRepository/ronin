@@ -30,10 +30,11 @@ export function selectTabByKey(event: KeyboardEvent): void {
     const tabs = [...currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
     const current = tabs.indexOf(activeElement);
     const next = current === -1 ? null : nextTabIndex(key, current, tabs.length);
-    if (next === null) {
+    const tab = next === null ? undefined : tabs[next];
+    if (tab === undefined) {
         return;
     }
     event.preventDefault();
-    tabs[next].focus();
-    tabs[next].click();
+    tab.focus();
+    tab.click();
 }

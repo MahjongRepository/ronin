@@ -23,7 +23,15 @@ import { tileLabel } from "@/entities/tile/lib/tile-labels";
 import { type TileFace, plainFace, spokenTileName } from "@/entities/tile/lib/tile-utils";
 import { type WindScript, t } from "@/shared/i18n";
 
-const HONOR_FACES = ["東", "南", "西", "北", "白", "發", "中"] as const;
+const HONOR_GLYPHS: Readonly<Partial<Record<TileFace, string>>> = {
+    "1z": "東",
+    "2z": "南",
+    "3z": "西",
+    "4z": "北",
+    "5z": "白",
+    "6z": "發",
+    "7z": "中",
+} satisfies Record<Extract<TileFace, `${number}z`>, string>;
 const RED_DRAGON: TileFace = "7z";
 
 const TILE_SPRITE_CONTAINER_ID = "tile-sprite";
@@ -88,11 +96,7 @@ function isRedFive(face: TileFace): boolean {
 }
 
 function placeholderFace(face: TileFace): string {
-    const [rank, suit] = face;
-    if (suit === "z") {
-        return HONOR_FACES[Number(rank) - 1];
-    }
-    return `${rank === "0" ? "5" : rank}${suit}`;
+    return HONOR_GLYPHS[face] ?? plainFace(face);
 }
 
 function BodyUses({ across, apartId, edge, id, top }: TileBody) {

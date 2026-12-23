@@ -27,9 +27,12 @@ function restoreSeed(value: unknown): string {
     return Array.from(value, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function validateKey(key: number | string, stringKeys: boolean): number | string {
+function validateKey(key: number | string | undefined, stringKeys: boolean): number | string {
     if (
-        stringKeys ? typeof key === "string" : typeof key === "number" && REPLAY_WIRE_KEYS.has(key)
+        key !== undefined &&
+        (stringKeys
+            ? typeof key === "string"
+            : typeof key === "number" && REPLAY_WIRE_KEYS.has(key))
     ) {
         return key;
     }

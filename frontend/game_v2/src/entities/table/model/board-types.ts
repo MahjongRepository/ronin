@@ -8,9 +8,9 @@ import {
     type TileFace,
 } from "@/entities/tile";
 
-type SeatPosition = "bottom" | "right" | "top" | "left";
+const SEAT_POSITIONS = ["bottom", "right", "top", "left"] as const;
 
-const SEAT_POSITIONS: SeatPosition[] = ["bottom", "right", "top", "left"];
+type SeatPosition = (typeof SEAT_POSITIONS)[number];
 
 const SEAT_TURNS: Readonly<Record<SeatPosition, SeatTurn>> = {
     bottom: 0,

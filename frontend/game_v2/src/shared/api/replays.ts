@@ -113,11 +113,18 @@ function isNotFound(fetched: ReplayFetch): boolean {
     return !fetched.ok && fetched.status === HTTP_NOT_FOUND;
 }
 
-async function loadAfterEach(request: ReplayLoad, delays: readonly number[]): Promise<ReplayFetch> {
+async function reloadWhileNotFound(
+    request: ReplayLoad,
+    fetched: ReplayFetch,
+    delays: readonly number[],
+): Promise<ReplayFetch> {
     const [delayMs, ...later] = delays;
+    if (delayMs === undefined || !isNotFound(fetched)) {
+        return fetched;
+    }
     await wait(delayMs, request.retry);
-    const fetched = await request.load(request.gameId, request.retry.signal);
-    return isNotFound(fetched) && later.length > 0 ? loadAfterEach(request, later) : fetched;
+    const reloaded = await request.load(request.gameId, request.retry.signal);
+    return reloadWhileNotFound(request, reloaded, later);
 }
 
 /**
@@ -135,5 +142,5 @@ export async function loadReplayUntilFound(
         return fetched;
     }
     retry.onWaiting();
-    return loadAfterEach({ gameId, load, retry }, REPLAY_NOT_FOUND_RETRY_MS);
+    return reloadWhileNotFound({ gameId, load, retry }, fetched, REPLAY_NOT_FOUND_RETRY_MS);
 }

@@ -1,6 +1,11 @@
 import { type z } from "zod/mini";
 
-import { EVENT_TYPE, SESSION_MESSAGE_TYPE } from "@/shared/protocol/constants";
+import {
+    EVENT_TYPE,
+    type EventType,
+    SESSION_MESSAGE_TYPE,
+    type SessionMessageType,
+} from "@/shared/protocol/constants";
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
 import { type CallPromptEvent, parseCallPrompt } from "./call-prompt";
@@ -22,7 +27,7 @@ import {
 } from "./events";
 import { type GameReconnectedEvent, gameReconnectedSchema } from "./reconnect";
 import { type RoundEndEvent, parseRoundEnd } from "./round-results";
-import { type SessionMessage, parseSessionMessage } from "./session";
+import { type SessionMessage, isSessionMessageType, parseSessionMessage } from "./session";
 
 // --- Union types ---
 
@@ -52,60 +57,36 @@ export type ParseResult = [Error, null] | [null, ParsedServerMessage];
 
 // --- Internal game event dispatcher ---
 
+const EVENT_TYPES: ReadonlySet<number> = new Set(Object.values(EVENT_TYPE));
+
+function isEventType(value: number): value is EventType {
+    return EVENT_TYPES.has(value);
+}
+
+const EVENT_PARSERS: Readonly<Record<EventType, (raw: Record<string, unknown>) => GameEvent>> = {
+    [EVENT_TYPE.CALL_PROMPT]: parseCallPrompt,
+    [EVENT_TYPE.DISCARD]: (raw) => discardSchema.parse(raw),
+    [EVENT_TYPE.DORA_REVEALED]: (raw) => doraRevealedSchema.parse(raw),
+    [EVENT_TYPE.DRAW]: (raw) => drawSchema.parse(raw),
+    [EVENT_TYPE.DRAW_NOTICE]: (raw) => drawNoticeSchema.parse(raw),
+    [EVENT_TYPE.ERROR]: (raw) => errorEventSchema.parse(raw),
+    [EVENT_TYPE.FURITEN]: (raw) => furitenSchema.parse(raw),
+    [EVENT_TYPE.GAME_END]: (raw) => gameEndSchema.parse(raw),
+    [EVENT_TYPE.GAME_STARTED]: (raw) => gameStartedSchema.parse(raw),
+    [EVENT_TYPE.MELD]: (raw) => meldSchema.parse(raw),
+    [EVENT_TYPE.NUKI]: (raw) => nukiSchema.parse(raw),
+    [EVENT_TYPE.PAO_ASSIGNED]: (raw) => paoAssignedSchema.parse(raw),
+    [EVENT_TYPE.RIICHI_DECLARED]: (raw) => riichiDeclaredSchema.parse(raw),
+    [EVENT_TYPE.ROUND_END]: parseRoundEnd,
+    [EVENT_TYPE.ROUND_STARTED]: (raw) => roundStartedSchema.parse(raw),
+    [EVENT_TYPE.TURN]: (raw) => turnSchema.parse(raw),
+};
+
 function parseGameEvent(raw: Record<string, unknown>, t: number): GameEvent {
-    switch (t) {
-        case EVENT_TYPE.MELD: {
-            return meldSchema.parse(raw);
-        }
-        case EVENT_TYPE.DRAW: {
-            return drawSchema.parse(raw);
-        }
-        case EVENT_TYPE.DISCARD: {
-            return discardSchema.parse(raw);
-        }
-        case EVENT_TYPE.CALL_PROMPT: {
-            return parseCallPrompt(raw);
-        }
-        case EVENT_TYPE.ROUND_END: {
-            return parseRoundEnd(raw);
-        }
-        case EVENT_TYPE.RIICHI_DECLARED: {
-            return riichiDeclaredSchema.parse(raw);
-        }
-        case EVENT_TYPE.DORA_REVEALED: {
-            return doraRevealedSchema.parse(raw);
-        }
-        case EVENT_TYPE.ERROR: {
-            return errorEventSchema.parse(raw);
-        }
-        case EVENT_TYPE.GAME_STARTED: {
-            return gameStartedSchema.parse(raw);
-        }
-        case EVENT_TYPE.ROUND_STARTED: {
-            return roundStartedSchema.parse(raw);
-        }
-        case EVENT_TYPE.GAME_END: {
-            return gameEndSchema.parse(raw);
-        }
-        case EVENT_TYPE.FURITEN: {
-            return furitenSchema.parse(raw);
-        }
-        case EVENT_TYPE.TURN: {
-            return turnSchema.parse(raw);
-        }
-        case EVENT_TYPE.DRAW_NOTICE: {
-            return drawNoticeSchema.parse(raw);
-        }
-        case EVENT_TYPE.NUKI: {
-            return nukiSchema.parse(raw);
-        }
-        case EVENT_TYPE.PAO_ASSIGNED: {
-            return paoAssignedSchema.parse(raw);
-        }
-        default: {
-            throw new Error(`Unknown game event type: EVENT_TYPE=${String(t)}`);
-        }
+    if (!isEventType(t)) {
+        throw new Error(`Unknown game event type: EVENT_TYPE=${String(t)}`);
     }
+    return EVENT_PARSERS[t](raw);
 }
 
 // --- Try-parse wrapper ---
@@ -126,61 +107,43 @@ export type ArrivalClass =
 const OTHER_ARRIVAL: ArrivalClass = { kind: "other" };
 const BOUNDARY_ARRIVAL: ArrivalClass = { kind: "boundary", newHand: false };
 
-function sessionArrivalClass(sessionType: string): ArrivalClass {
-    switch (sessionType) {
-        case SESSION_MESSAGE_TYPE.GAME_RECONNECTED:
-        case SESSION_MESSAGE_TYPE.ERROR: {
-            return BOUNDARY_ARRIVAL;
-        }
-        default: {
-            return OTHER_ARRIVAL;
-        }
-    }
-}
+const EVENT_ARRIVALS: Readonly<Record<EventType, ArrivalClass>> = {
+    [EVENT_TYPE.CALL_PROMPT]: { kind: "wait_opening" },
+    [EVENT_TYPE.DISCARD]: { kind: "move", move: "discard", opensWait: false },
+    [EVENT_TYPE.DORA_REVEALED]: OTHER_ARRIVAL,
+    [EVENT_TYPE.DRAW]: { kind: "move", move: "draw", opensWait: true },
+    [EVENT_TYPE.DRAW_NOTICE]: { kind: "move", move: "draw_notice", opensWait: false },
+    [EVENT_TYPE.ERROR]: OTHER_ARRIVAL,
+    [EVENT_TYPE.FURITEN]: OTHER_ARRIVAL,
+    [EVENT_TYPE.GAME_END]: BOUNDARY_ARRIVAL,
+    [EVENT_TYPE.GAME_STARTED]: BOUNDARY_ARRIVAL,
+    [EVENT_TYPE.MELD]: { kind: "move", move: "meld", opensWait: false },
+    [EVENT_TYPE.NUKI]: { kind: "move", move: "nuki", opensWait: false },
+    [EVENT_TYPE.PAO_ASSIGNED]: OTHER_ARRIVAL,
+    [EVENT_TYPE.RIICHI_DECLARED]: OTHER_ARRIVAL,
+    [EVENT_TYPE.ROUND_END]: BOUNDARY_ARRIVAL,
+    [EVENT_TYPE.ROUND_STARTED]: { kind: "boundary", newHand: true },
+    [EVENT_TYPE.TURN]: { kind: "wait_opening" },
+};
 
-function eventArrivalClass(eventType: number): ArrivalClass {
-    switch (eventType) {
-        case EVENT_TYPE.DRAW: {
-            return { kind: "move", move: "draw", opensWait: true };
-        }
-        case EVENT_TYPE.DRAW_NOTICE: {
-            return { kind: "move", move: "draw_notice", opensWait: false };
-        }
-        case EVENT_TYPE.DISCARD: {
-            return { kind: "move", move: "discard", opensWait: false };
-        }
-        case EVENT_TYPE.MELD: {
-            return { kind: "move", move: "meld", opensWait: false };
-        }
-        case EVENT_TYPE.NUKI: {
-            return { kind: "move", move: "nuki", opensWait: false };
-        }
-        case EVENT_TYPE.CALL_PROMPT:
-        case EVENT_TYPE.TURN: {
-            return { kind: "wait_opening" };
-        }
-        case EVENT_TYPE.ROUND_STARTED: {
-            return { kind: "boundary", newHand: true };
-        }
-        case EVENT_TYPE.GAME_STARTED:
-        case EVENT_TYPE.ROUND_END:
-        case EVENT_TYPE.GAME_END: {
-            return BOUNDARY_ARRIVAL;
-        }
-        default: {
-            return OTHER_ARRIVAL;
-        }
-    }
-}
+const SESSION_ARRIVALS: Readonly<Record<SessionMessageType, ArrivalClass>> = {
+    [SESSION_MESSAGE_TYPE.CALL_CLOSED]: OTHER_ARRIVAL,
+    [SESSION_MESSAGE_TYPE.ERROR]: BOUNDARY_ARRIVAL,
+    [SESSION_MESSAGE_TYPE.GAME_JOINED]: OTHER_ARRIVAL,
+    [SESSION_MESSAGE_TYPE.GAME_RECONNECTED]: BOUNDARY_ARRIVAL,
+    [SESSION_MESSAGE_TYPE.PONG]: OTHER_ARRIVAL,
+    [SESSION_MESSAGE_TYPE.SEAT_CONTROL]: OTHER_ARRIVAL,
+    [SESSION_MESSAGE_TYPE.STICKER]: OTHER_ARRIVAL,
+};
 
 export function arrivalClassOf(raw: Readonly<Record<string, unknown>>): ArrivalClass {
     const sessionType = raw[WIRE_KEY.SESSION_TYPE];
     if (typeof sessionType === "string") {
-        return sessionArrivalClass(sessionType);
+        return isSessionMessageType(sessionType) ? SESSION_ARRIVALS[sessionType] : OTHER_ARRIVAL;
     }
     const eventType = raw[WIRE_KEY.EVENT_TYPE];
     if (typeof eventType === "number") {
-        return eventArrivalClass(eventType);
+        return isEventType(eventType) ? EVENT_ARRIVALS[eventType] : OTHER_ARRIVAL;
     }
     return BOUNDARY_ARRIVAL;
 }

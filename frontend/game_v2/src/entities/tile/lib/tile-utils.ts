@@ -76,11 +76,15 @@ function assertValidTileId(tileId: number): void {
  */
 function tile136toString(tileId: number, hasAkadora = true): TileFace {
     assertValidTileId(tileId);
-    return (hasAkadora ? RED_FIVE_FACES.get(tileId) : undefined) ?? TYPE_FACES[tileType(tileId)];
+    return (hasAkadora ? RED_FIVE_FACES.get(tileId) : undefined) ?? kindFace(tileType(tileId));
 }
 
 function kindFace(kind: number): TileFace {
-    return TYPE_FACES[kind];
+    const face = TYPE_FACES[kind];
+    if (face === undefined) {
+        throw new RangeError(`Invalid tile type: ${kind}`);
+    }
+    return face;
 }
 
 const SUIT_ORDER = "mpsz";
@@ -88,7 +92,8 @@ const RANKS_PER_SUIT = 10;
 const RED_FIVE_RANK = 4.5;
 
 function faceOrder(face: TileFace): number {
-    const [rank, suit] = face;
+    const rank = face.charAt(0);
+    const suit = face.charAt(1);
     return (
         SUIT_ORDER.indexOf(suit) * RANKS_PER_SUIT + (rank === "0" ? RED_FIVE_RANK : Number(rank))
     );
@@ -125,10 +130,16 @@ function plainFace(face: TileFace): TileFace {
     }
 }
 
+function doraKind(indicator: TileFace, mode: GameMode): number {
+    const kind = mode.doraKindByIndicatorKind[TYPE_FACES.indexOf(plainFace(indicator))];
+    if (kind === undefined) {
+        throw new RangeError(`The indicator ${indicator} names no dora in ${mode.id}`);
+    }
+    return kind;
+}
+
 function doraFaces(indicators: readonly TileFace[], mode: GameMode): readonly TileFace[] {
-    const kinds = indicators.map(
-        (indicator) => mode.doraKindByIndicatorKind[TYPE_FACES.indexOf(plainFace(indicator))],
-    );
+    const kinds = indicators.map((indicator) => doraKind(indicator, mode));
     return [...new Set(kinds)].map(kindFace);
 }
 

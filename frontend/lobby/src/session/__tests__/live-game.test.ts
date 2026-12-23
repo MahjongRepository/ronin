@@ -104,7 +104,7 @@ describe("returnToGame", () => {
             const clicked = returnToGame(live, context);
             await vi.waitFor(() => expect(answers).toHaveLength(1));
             showPlaying(live, false);
-            answers[0](Response.json(body, { status }));
+            answers[0]?.(Response.json(body, { status }));
             await clicked;
 
             expect(replace).not.toHaveBeenCalled();

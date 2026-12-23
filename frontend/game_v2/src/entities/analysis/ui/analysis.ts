@@ -221,25 +221,36 @@ function EfficiencyRow(
     </li>`;
 }
 
-function EfficiencyRows(rows: readonly DiscardEfficiency[], view: RowsView): TemplateResult {
+function EfficiencyRows(
+    rows: readonly DiscardEfficiency[],
+    figures: AcceptanceFigures,
+    view: RowsView,
+): TemplateResult {
     const aligned = view.aligns
         ? alignedKinds(rows.map((row) => row.improving.map(({ tile }) => tile)))
         : null;
-    return html`${FiguresHeader(rows[0])}
+    return html`${FiguresHeader(figures)}
         <ol class="analysis-group__rows">
             ${rows.map((row) => EfficiencyRow(row, aligned, view))}
         </ol>`;
 }
 
-function ShantenGroup(rows: readonly DiscardEfficiency[], view: RowsView): TemplateResult {
+function ShantenGroup(
+    rows: readonly DiscardEfficiency[],
+    view: RowsView,
+): TemplateResult | typeof nothing {
+    const [first] = rows;
+    if (first === undefined) {
+        return nothing;
+    }
     return html`<section class="analysis-group">
         <div class="analysis-group__heading">
-            <h2 class="analysis-group__title">${shantenLabel(rows[0].shanten)}</h2>
+            <h2 class="analysis-group__title">${shantenLabel(first.shanten)}</h2>
             <span class="analysis-group__count">
                 ${t("analysis.discard_count", { count: rows.length })}
             </span>
         </div>
-        ${EfficiencyRows(rows, view)}
+        ${EfficiencyRows(rows, first, view)}
     </section>`;
 }
 
@@ -248,7 +259,8 @@ function WorseGroup(
     view: RowsView,
     { onWorseShown, worseShown }: AnalysisResultProps,
 ): TemplateResult | typeof nothing {
-    if (rows.length === 0) {
+    const [first] = rows;
+    if (first === undefined) {
         return nothing;
     }
     function toggle(event: Event): void {
@@ -262,12 +274,12 @@ function WorseGroup(
         @toggle=${toggle}
     >
         <summary class="analysis-group__toggle">
-            <span class="analysis-group__title">${shantenLabel(rows[0].shanten)}</span>
+            <span class="analysis-group__title">${shantenLabel(first.shanten)}</span>
             <span class="analysis-group__count">
                 ${t("analysis.discard_count", { count: rows.length })}
             </span>
         </summary>
-        ${worseShown ? EfficiencyRows(rows, view) : nothing}
+        ${worseShown ? EfficiencyRows(rows, first, view) : nothing}
     </details>`;
 }
 

@@ -220,6 +220,13 @@ function doraFitting({ room, wanted }: Readonly<Record<"room" | "wanted", number
     return Math.min(wanted, Math.floor(room / (DORA_SLOTS + 2 * COUNTERS_PAD_BY_DORA)));
 }
 
+function countersEndingAt(
+    edge: number,
+    wanted: number,
+): { readonly counters: Counters; readonly edge: number } {
+    return { counters: countersAt(doraFitting({ room: edge - BAR_GAP, wanted })), edge };
+}
+
 /** The counters' lengths the stylesheet draws them with, their box's top left corner at `left` and `top` (px). */
 function countersLengths(
     counters: Counters,
@@ -277,23 +284,24 @@ function desktopCounters({
     }
     const barEdge = fieldRight(colLeft);
     const overLane = laneEdge(colLeft, rw);
-    const edgesByPlace: Readonly<Record<Exclude<CountersPlace, "corner">, readonly number[]>> = {
+    const edgesByPlace: Readonly<
+        Record<Exclude<CountersPlace, "corner">, readonly [number, ...number[]]>
+    > = {
         bar: [barEdge],
         lane: [overLane],
         shrunk: [barEdge, overLane],
     };
-    const places = edgesByPlace[place].map((edge) => ({
-        counters: countersAt(doraFitting({ room: edge - BAR_GAP, wanted })),
-        edge,
-    }));
+    const edges = edgesByPlace[place];
     const { counters, edge } =
-        places.find(
-            (candidate) =>
-                candidate.counters.dora >= least &&
-                (place !== "shrunk" ||
-                    candidate.edge <= barEdge ||
-                    candidate.counters.height + PLATE_GAP <= linesStart),
-        ) ?? places[0];
+        edges
+            .map((end) => countersEndingAt(end, wanted))
+            .find(
+                (candidate) =>
+                    candidate.counters.dora >= least &&
+                    (place !== "shrunk" ||
+                        candidate.edge <= barEdge ||
+                        candidate.counters.height + PLATE_GAP <= linesStart),
+            ) ?? countersEndingAt(edges[0], wanted);
     const left = Math.max(BAR_GAP, edge - counters.width);
     return {
         counters: countersLengths(counters, { left, top: 0 }),

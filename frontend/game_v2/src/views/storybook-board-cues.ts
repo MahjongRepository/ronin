@@ -94,7 +94,7 @@ function storyCalls(
     state: BoardDisplayState,
 ): readonly { readonly kind: CalloutKind; readonly seat: number }[] {
     if (call === "every") {
-        return state.players.map((_player, seat) => ({ kind: EVERY_CALL[seat], seat }));
+        return EVERY_CALL.slice(0, state.players.length).map((kind, seat) => ({ kind, seat }));
     }
     const seats = state.players.map((_player, seat) => seat);
     if (call === "triple_ron") {

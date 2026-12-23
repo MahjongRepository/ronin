@@ -93,7 +93,11 @@ export function runSeatScenario(scenario: SeatScenario): ScenarioRun {
         step: "start",
     });
     const stepMismatches = timeline.entries.flatMap((entry, index) => {
-        const { effects = [], label = null } = scenario.steps[index];
+        const step = scenario.steps[index];
+        if (step === undefined) {
+            throw new Error(`Scenario ${scenario.name} has no step ${index}`);
+        }
+        const { effects = [], label = null } = step;
         return effectsMismatch({ actual: entry.effects, expected: effects, label, step: index });
     });
     const last = timeline.entries.at(-1)?.state ?? start.state;
@@ -124,5 +128,9 @@ export function scenarioCheckpoint(scenario: SeatScenario, label: string): LiveC
             `${scenario.name} parts from its scenario: ${JSON.stringify(run.mismatches[0])}`,
         );
     }
-    return timelineStates(run.timeline)[scenarioStateIndex(scenario, label)];
+    const state = timelineStates(run.timeline)[scenarioStateIndex(scenario, label)];
+    if (state === undefined) {
+        throw new Error(`${scenario.name} has no state after its step labelled ${label}`);
+    }
+    return state;
 }

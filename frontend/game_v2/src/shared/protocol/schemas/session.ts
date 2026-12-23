@@ -1,7 +1,8 @@
 import { CHARACTER_IDS } from "@ronin/shared/characters";
 import { z } from "zod/mini";
 
-import { SESSION_MESSAGE_TYPE } from "@/shared/protocol/constants";
+import { assertNever } from "@/shared/lib";
+import { SESSION_MESSAGE_TYPE, type SessionMessageType } from "@/shared/protocol/constants";
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
 import { seatControlReasonSchema, seatSchema, secondsSchema, waitIdSchema } from "./common";
@@ -109,8 +110,20 @@ export interface UnknownSessionMessage {
     readonly sessionType: string;
 }
 
+const SESSION_MESSAGE_TYPES: ReadonlySet<string> = new Set(Object.values(SESSION_MESSAGE_TYPE));
+
+export function isSessionMessageType(value: string): value is SessionMessageType {
+    return SESSION_MESSAGE_TYPES.has(value);
+}
+
 export function parseSessionMessage(raw: Record<string, unknown>): SessionMessage {
     const { [WIRE_KEY.SESSION_TYPE]: type } = raw;
+    if (typeof type !== "string") {
+        throw new Error(`Unknown session message type: SESSION_TYPE=${String(type)}`);
+    }
+    if (!isSessionMessageType(type)) {
+        return { sessionType: type, type: "unknown_session" };
+    }
     switch (type) {
         case SESSION_MESSAGE_TYPE.ERROR: {
             return sessionErrorSchema.parse(raw);
@@ -127,11 +140,12 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
         case SESSION_MESSAGE_TYPE.STICKER: {
             return stickerSchema.parse(raw);
         }
-        default: {
-            if (typeof type !== "string") {
-                throw new Error(`Unknown session message type: SESSION_TYPE=${String(type)}`);
-            }
+        case SESSION_MESSAGE_TYPE.PONG:
+        case SESSION_MESSAGE_TYPE.GAME_RECONNECTED: {
             return { sessionType: type, type: "unknown_session" };
+        }
+        default: {
+            return assertNever(type);
         }
     }
 }

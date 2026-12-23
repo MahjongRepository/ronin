@@ -141,7 +141,10 @@ const transcriptEventSchema = z.discriminatedUnion("kind", [
 type TranscriptEvent = z.output<typeof transcriptEventSchema>;
 
 function inTimeOrder(events: readonly { readonly at: number }[]): boolean {
-    return events.every((event, index) => index === 0 || event.at >= events[index - 1].at);
+    return events.every((event, index) => {
+        const previous = events[index - 1];
+        return previous === undefined || event.at >= previous.at;
+    });
 }
 
 const transcriptEventsSchema = z
@@ -378,6 +381,14 @@ interface Cursor {
     readonly index: number;
 }
 
+function currentEvent({ events, index }: Cursor): TranscriptEvent {
+    const event = events[index];
+    if (event === undefined) {
+        throw new Error(`A transcript of ${events.length} events has no event ${index}`);
+    }
+    return event;
+}
+
 interface DriveContext {
     readonly gameId: string;
     readonly handoff: GameSessionData;
@@ -396,9 +407,9 @@ interface Taken {
  * after the first is the client's own reopen, so a tick at its recorded time must ask to open it; the open then
  * sends the JOIN_GAME or RECONNECT the transcript records right after it.
  */
-function openedSteps({ events, index }: Cursor, { handoff, reopen }: DriveContext): Taken {
-    const { at, label } = events[index];
-    const next = events.at(index + 1);
+function openedSteps(cursor: Cursor, { handoff, reopen }: DriveContext): Taken {
+    const { at, label } = currentEvent(cursor);
+    const next = cursor.events[cursor.index + 1];
     const identity =
         next?.kind === "sent" && next.at === at && isIdentity(next.message) ? next : null;
     const opening: ScenarioStep = {
@@ -439,7 +450,7 @@ function advance(state: LiveClient, steps: readonly ScenarioStep[]): LiveClient 
 
 /** The steps the transcript event at the cursor is taken in. */
 function eventSteps(cursor: Cursor, context: DriveContext): Taken {
-    const event = cursor.events[cursor.index];
+    const event = currentEvent(cursor);
     switch (event.kind) {
         case "opened": {
             return openedSteps(cursor, context);
@@ -469,7 +480,7 @@ interface Driven extends Taken {
 
 /** Drive the client to the transcript event at `index` and through it: the ticks due before it, then its steps. */
 function driveEvent(state: LiveClient, cursor: Cursor, context: DriveContext): Driven {
-    const ticks = ticksBefore(state, cursor.events[cursor.index].at);
+    const ticks = ticksBefore(state, currentEvent(cursor).at);
     const taken = eventSteps(cursor, context);
     return {
         covered: taken.covered,

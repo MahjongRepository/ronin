@@ -154,7 +154,7 @@ function gameSound(): GameSound {
         now: browserClock.now,
     });
     return {
-        play: player.play,
+        play: (cue) => void player.play(cue),
         setting: localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING),
     };
 }
@@ -356,6 +356,13 @@ function pageFailedView(): TemplateResult {
     return html`<p class="route-error">${t("common.page_failed")}</p>`;
 }
 
+function gameIdOf({ gameId }: Readonly<Record<string, string>>): string {
+    if (gameId === undefined) {
+        throw new Error("The route's pattern names no gameId");
+    }
+    return gameId;
+}
+
 /** A game's replay page, saved or observed, loaded with the replay's own chunk the first time one is opened. */
 function replayRoute(pattern: RegExp, origin: ReplayOrigin): Route {
     return lazyRoute(
@@ -363,7 +370,7 @@ function replayRoute(pattern: RegExp, origin: ReplayOrigin): Route {
         async () => {
             const { mountReplay } = await import("@/replay-entry");
             return (host, params) =>
-                mountReplay(host, params.gameId, {
+                mountReplay(host, gameIdOf(params), {
                     keepPageRested: keepPageRestedPastItsTop,
                     origin,
                     sound: gameSound(),
@@ -455,8 +462,10 @@ if (app && !supportsBoardCss()) {
             replayRoute(/^\/play\/observe\/(?<gameId>[^/]+)$/, "observe"),
             handAnalysisRoute(),
             {
-                mount: (host, params) =>
-                    mountGameView(host, params.gameId, liveGameDeps(params.gameId, tileSprite)),
+                mount: (host, params) => {
+                    const gameId = gameIdOf(params);
+                    return mountGameView(host, gameId, liveGameDeps(gameId, tileSprite));
+                },
                 pattern: /^\/play\/(?<gameId>[^/]+)$/,
             },
         ],

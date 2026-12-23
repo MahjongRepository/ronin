@@ -3,7 +3,6 @@ import {
     type BoardDisplayState,
     type BoardPlayerDisplay,
     type PlayerState,
-    SEAT_POSITIONS,
     createInitialPlayerState,
     createInitialTableState,
     tableStateToDisplayState,
@@ -255,10 +254,18 @@ function laid(melds: readonly MeldInput[]): MeldTile[][] {
 
 type SeatlessPlayer = Omit<BoardPlayerDisplay, "position">;
 
-function fourSeats(
-    players: readonly [SeatlessPlayer, SeatlessPlayer, SeatlessPlayer, SeatlessPlayer],
-): readonly BoardPlayerDisplay[] {
-    return players.map((player, seat) => ({ ...player, position: SEAT_POSITIONS[seat] }));
+function fourSeats([bottom, right, top, left]: readonly [
+    SeatlessPlayer,
+    SeatlessPlayer,
+    SeatlessPlayer,
+    SeatlessPlayer,
+]): readonly BoardPlayerDisplay[] {
+    return [
+        { ...bottom, position: "bottom" },
+        { ...right, position: "right" },
+        { ...top, position: "top" },
+        { ...left, position: "left" },
+    ];
 }
 
 const bottomPlayer: SeatlessPlayer = {
@@ -316,7 +323,7 @@ const riichiLatestRiver: DiscardTile[] = [
 ];
 
 /** Four melds for `seat`, the widest kinds: a closed, an open and an added kan, then a pon. */
-function fourMelds(seat: number): MeldInput[] {
+function fourMelds(seat: number): [MeldInput, MeldInput, MeldInput, MeldInput] {
     return [
         {
             calledTileId: null,

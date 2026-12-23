@@ -1,5 +1,6 @@
 import { moveSoundCues } from "@/entities/client";
 import { type ReplayMoves, replayMoves } from "@/entities/replay/lib/replay-display";
+import { callsAt, stopAt, tableAt } from "@/entities/replay/model/navigation-index";
 import {
     autoplayDelayMs,
     autoplayStep,
@@ -105,8 +106,13 @@ function moveEffects(screen: LoadedReplayScreen, to: ReplayCursor): readonly Rep
         return [WRITE_ADDRESS];
     }
     const { calls, navigation, tables } = screen.replay;
-    const [before, after] = [from, to].map((cursor) => navigation.stops[cursor.stop].stateIndex);
-    const cues = moveSoundCues(tables[before], tables[after], calls[after]);
+    const before = stopAt(navigation, from.stop).stateIndex;
+    const after = stopAt(navigation, to.stop).stateIndex;
+    const cues = moveSoundCues(
+        tableAt(tables, before),
+        tableAt(tables, after),
+        callsAt(calls, after),
+    );
     return cues.length === 0 ? [WRITE_ADDRESS] : [WRITE_ADDRESS, { cues, kind: "play_sounds" }];
 }
 

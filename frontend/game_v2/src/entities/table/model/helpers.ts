@@ -123,5 +123,8 @@ export function takeFromHand(hand: ClosedHand, tileIds: readonly number[]): Clos
 
 /** A seat's pon of a tile type, which an added kan of the type raises, or undefined. */
 export function ponOfType(melds: readonly MeldRecord[], type: number): MeldRecord | undefined {
-    return melds.find((meld) => meld.meldType === "pon" && tileType(meld.tileIds[0]) === type);
+    return melds.find(
+        ({ meldType, tileIds }) =>
+            meldType === "pon" && tileIds.some((tileId) => tileType(tileId) === type),
+    );
 }

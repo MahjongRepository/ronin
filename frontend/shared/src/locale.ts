@@ -33,8 +33,8 @@ function cookieValue(cookies: string, name: string): string | undefined {
 
 function browserLocale(browserLanguages: readonly string[]): Locale | undefined {
     for (const language of browserLanguages) {
-        const primary = language.split("-")[0].toLowerCase();
-        if (isLocale(primary)) {
+        const primary = language.split("-")[0]?.toLowerCase();
+        if (primary !== undefined && isLocale(primary)) {
             return primary;
         }
     }

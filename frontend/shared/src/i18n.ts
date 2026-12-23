@@ -37,6 +37,10 @@ function hasKey(record: object, key: string): boolean {
     return Object.getOwnPropertyDescriptor(record, key) !== undefined;
 }
 
+function ownValue<Value>(record: Readonly<Record<string, Value>>, key: string): Value | undefined {
+    return hasKey(record, key) ? record[key] : undefined;
+}
+
 function reportI18nError(key: string, reason: string): void {
     if (reportedKeys.has(key)) {
         return;
@@ -48,7 +52,9 @@ function reportI18nError(key: string, reason: string): void {
 function placeholders(message: Message): Set<string> {
     const texts = typeof message === "string" ? [message] : Object.values(message);
     return new Set(
-        texts.flatMap((text) => [...(text ?? "").matchAll(PLACEHOLDER)].map((m) => m[1])),
+        texts.flatMap((text) =>
+            (text ?? "").split(PLACEHOLDER).filter((_piece, index) => index % 2 === 1),
+        ),
     );
 }
 
@@ -88,10 +94,10 @@ function splitMessage(text: string, params: PartParams): Part[] {
         if (index % 2 === 0) {
             return piece;
         }
-        if (!hasKey(params, piece)) {
+        const value = ownValue(params, piece);
+        if (value === undefined) {
             return `{${piece}}`;
         }
-        const value = params[piece];
         return typeof value === "number" ? formatNumber(value) : value;
     });
 }
@@ -116,17 +122,17 @@ function renderMessage(
     key: string,
     params: PartParams,
 ): Part[] {
-    const source = catalogs[DEFAULT_LOCALE];
-    if (!hasKey(source, key)) {
+    const source = ownValue(catalogs[DEFAULT_LOCALE], key);
+    if (source === undefined) {
         throw new I18nError(key, "missing key");
     }
-    checkParams(key, source[key], params);
+    checkParams(key, source, params);
     const locale = pageLocale();
-    const catalog = catalogs[locale];
-    if (!hasKey(catalog, key)) {
+    const message = ownValue(catalogs[locale], key);
+    if (message === undefined) {
         throw new I18nError(key, `missing ${locale} translation`);
     }
-    return splitMessage(pickText(key, catalog[key], params), params);
+    return splitMessage(pickText(key, message, params), params);
 }
 
 function createTranslator<Source extends Catalog>(
@@ -147,7 +153,7 @@ function createTranslator<Source extends Catalog>(
                 throw error;
             }
             reportI18nError(key, error.reason);
-            return renderFallback(isMessageKey(key) ? source[key] : undefined, key, params);
+            return renderFallback(ownValue(source, key), key, params);
         }
     }
 

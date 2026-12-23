@@ -111,12 +111,20 @@ function isUnknownKey(key: number | string): boolean {
     return typeof key === "number" && !LIVE_WIRE_KEYS.has(key) && !REPLAY_WIRE_KEYS.has(key);
 }
 
+function mapKeyAt(keys: DecodeContext["keys"], placeholder: string): number | string {
+    const key = keys[Number(placeholder)];
+    if (key === undefined) {
+        throw new Error(`No protocol map key was read at ${placeholder} of ${keys.length}`);
+    }
+    return key;
+}
+
 function knownEntries(
     value: Record<string, unknown>,
     { keys, scoreMap }: DecodeContext,
 ): readonly (readonly [number | string, unknown])[] {
     return Object.entries(value)
-        .map(([placeholder, entry]) => [keys[Number(placeholder)], entry] as const)
+        .map(([placeholder, entry]) => [mapKeyAt(keys, placeholder), entry] as const)
         .filter(([key]) => scoreMap || !isUnknownKey(key));
 }
 

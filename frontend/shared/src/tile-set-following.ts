@@ -8,11 +8,11 @@ import { type TileSet } from "./tile-sets";
 type ValueOfTileSet = (chosen: TileSet) => string;
 
 class TileSetFollowing extends AsyncDirective {
-    private valueOf: ValueOfTileSet | null = null;
+    private shownValue: ValueOfTileSet | null = null;
     private stopFollowing: (() => void) | null = null;
 
     render(valueOf: ValueOfTileSet): string {
-        this.valueOf = valueOf;
+        this.shownValue = valueOf;
         this.follow();
         return valueOf(pageTileSet());
     }
@@ -28,7 +28,7 @@ class TileSetFollowing extends AsyncDirective {
     }
 
     private show(chosen: TileSet): void {
-        this.setValue(this.valueOf?.(chosen) ?? nothing);
+        this.setValue(this.shownValue?.(chosen) ?? nothing);
     }
 
     private follow(): void {

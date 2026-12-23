@@ -161,7 +161,11 @@ function tileOpenToRobbery(event: MeldEvent): number | null {
             return event.addedTileId;
         }
         case "closed_kan": {
-            return event.tileIds[0];
+            const [tileId] = event.tileIds;
+            if (tileId === undefined) {
+                throw new DesyncError(`Seat ${event.callerSeat}'s closed kan names no tile`);
+            }
+            return tileId;
         }
         case "chi":
         case "pon":

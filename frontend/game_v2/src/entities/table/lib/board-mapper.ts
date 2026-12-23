@@ -41,7 +41,8 @@ function buildHandTiles(
     show: "face" | "back",
     hasAkadora: boolean,
 ): { baseTiles: HandTile[]; drawnTile: HandTile | undefined } {
-    const drawnIndex = player.drawnTileId === null ? -1 : player.tiles.indexOf(player.drawnTileId);
+    const { drawnTileId } = player;
+    const drawnIndex = drawnTileId === null ? -1 : player.tiles.indexOf(drawnTileId);
     const known = player.tiles
         .filter((_tileId, index) => index !== drawnIndex)
         .toSorted((first, second) => first - second)
@@ -52,7 +53,9 @@ function buildHandTiles(
         () => CONCEALED_TILE,
     );
     const knownDrawn =
-        drawnIndex === -1 ? undefined : toHandTile(player.tiles[drawnIndex], show, hasAkadora);
+        drawnTileId === null || drawnIndex === -1
+            ? undefined
+            : toHandTile(drawnTileId, show, hasAkadora);
     return {
         baseTiles: [...known, ...concealed],
         drawnTile: concealedDrawn ? CONCEALED_TILE : knownDrawn,

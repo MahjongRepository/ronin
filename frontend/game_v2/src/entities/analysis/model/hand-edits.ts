@@ -1,5 +1,6 @@
 import { type TileFace, compareFaces, facesNotation, tile136toString } from "@/entities/tile";
 import { type GameMode } from "@/shared/game-mode";
+import { entryAt } from "@/shared/lib";
 import { tileType } from "@/shared/protocol";
 
 export type RandomSource = () => number;
@@ -43,7 +44,7 @@ export function discardNotation(
     { mode, random }: WallDraw,
 ): string {
     const wall = wallBeyond(hand, mode);
-    const drawn = wall[Math.floor(random() * wall.length)];
+    const drawn = entryAt(wall, Math.floor(random() * wall.length), "wall tile");
     return facesNotation(sortedFaces(withoutFace(hand, face)), drawn);
 }
 
@@ -68,10 +69,13 @@ export function randomHandNotation({ mode, random }: WallDraw): string {
     const ids = wallIds(mode);
     for (let index = ids.length - 1; index > 0; index -= 1) {
         const swap = Math.floor(random() * (index + 1));
-        const picked = ids[swap];
-        ids[swap] = ids[index];
+        const picked = entryAt(ids, swap, "tile");
+        ids[swap] = entryAt(ids, index, "tile");
         ids[index] = picked;
     }
     const faces = ids.slice(0, RANDOM_HAND_TILES).map((id) => tile136toString(id, true));
-    return facesNotation(sortedFaces(faces.slice(0, -1)), faces[RANDOM_HAND_TILES - 1]);
+    return facesNotation(
+        sortedFaces(faces.slice(0, -1)),
+        entryAt(faces, RANDOM_HAND_TILES - 1, "tile"),
+    );
 }

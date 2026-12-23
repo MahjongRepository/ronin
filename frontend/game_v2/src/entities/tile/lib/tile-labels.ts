@@ -13,8 +13,8 @@ const HONOR_LABELS: Readonly<Record<WindScript, readonly string[]>> = {
 
 /** A face's corner label: a suit tile's rank, an honor's letters in `script`. */
 export function tileLabel(face: TileFace, script: WindScript): string | null {
-    const [rank, suit] = face;
-    if (suit !== "z") {
+    const rank = face.charAt(0);
+    if (!face.endsWith("z")) {
         return rank === "0" ? "5" : rank;
     }
     return HONOR_LABELS[script][Number(rank) - 1] ?? null;

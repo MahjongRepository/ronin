@@ -115,6 +115,9 @@ function winSummary(result: RoundEndResult, name: NameOf): string {
         return doubleRonSummary(result, name);
     }
     const [first] = result.winners;
+    if (first === undefined) {
+        throw new Error("A round result has neither a winner nor a draw");
+    }
     const params = { points: winnerPoints(first, name), winner: name(first.seat) };
     if (result.resultType === ROUND_RESULT_TYPE.TSUMO) {
         return t("replay.outcome.tsumo", params);

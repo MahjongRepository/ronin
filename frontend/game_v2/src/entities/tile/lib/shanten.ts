@@ -30,10 +30,19 @@ const GROUPS = [0, 1, 2].flatMap((runs) =>
 
 const GROUPS_WITHOUT_RUNS = GROUPS.filter(({ runs }) => runs === 0);
 
+function numberAt(numbers: readonly number[], index: number): number {
+    const value = numbers[index];
+    if (value === undefined) {
+        throw new RangeError(`No number ${index} among ${numbers.length}`);
+    }
+    return value;
+}
+
 function countKinds(tileIds: readonly number[]): number[] {
     const counts = Array.from({ length: KINDS }, () => 0);
     for (const tileId of tileIds) {
-        counts[tileType(tileId)] += 1;
+        const kind = tileType(tileId);
+        counts[kind] = numberAt(counts, kind) + 1;
     }
     return counts;
 }
@@ -57,7 +66,8 @@ interface HeldKind {
 function addKind(costs: readonly number[], { closed, kind, obtainable }: HeldKind): number[] {
     const next = PROGRESSES.map(() => Infinity);
     for (const [index, { pair, runs, runsBefore, sets }] of PROGRESSES.entries()) {
-        for (const group of costs[index] === Infinity ? [] : groupsAt(kind)) {
+        const cost = numberAt(costs, index);
+        for (const group of cost === Infinity ? [] : groupsAt(kind)) {
             const target = 3 * group.triplet + 2 * group.pair + group.runs + runs + runsBefore;
             const nextSets = sets + group.triplet + group.runs;
             const nextPair = pair + group.pair;
@@ -68,7 +78,7 @@ function addKind(costs: readonly number[], { closed, kind, obtainable }: HeldKin
                     runsBefore: runs,
                     sets: nextSets,
                 });
-                next[slot] = Math.min(next[slot], costs[index] + Math.max(0, target - closed));
+                next[slot] = Math.min(numberAt(next, slot), cost + Math.max(0, target - closed));
             }
         }
     }
@@ -80,12 +90,15 @@ function setsAndPairCost(
     melded: readonly number[],
     { mode, sets }: { readonly mode: ModeTiles; readonly sets: number },
 ): number {
+    if (sets > MAX_SETS) {
+        return Infinity;
+    }
     let costs = PROGRESSES.map((_progress, index) => (index === 0 ? 0 : Infinity));
     for (const [kind, count] of closed.entries()) {
-        const obtainable = mode.tileKinds.includes(kind) ? COPIES - melded[kind] : count;
+        const obtainable = mode.tileKinds.includes(kind) ? COPIES - numberAt(melded, kind) : count;
         costs = addKind(costs, { closed: count, kind, obtainable });
     }
-    return costs[progressIndex({ pair: 1, runs: 0, runsBefore: 0, sets })];
+    return numberAt(costs, progressIndex({ pair: 1, runs: 0, runsBefore: 0, sets }));
 }
 
 function chiitoitsuShanten(closed: readonly number[]): number {
@@ -111,15 +124,20 @@ function isKokushiTenpai(closed: readonly number[]): boolean {
     );
 }
 
+function handSize(closed: readonly number[]): number {
+    let size = 0;
+    for (const count of closed) {
+        size += count;
+    }
+    return size;
+}
+
 function shanten(
     closed: readonly number[],
     melded: readonly number[],
     mode: ModeTiles = FOUR_PLAYER,
 ): number {
-    let size = 0;
-    for (const count of closed) {
-        size += count;
-    }
+    const size = handSize(closed);
     const regular = setsAndPairCost(closed, melded, { mode, sets: Math.floor(size / 3) }) - 1;
     return size < FULL_HAND_SIZE
         ? regular
@@ -131,9 +149,12 @@ function loweringKinds(
     melded: readonly number[],
     { current, mode }: { readonly current: number; readonly mode: ModeTiles },
 ): number[] {
+    if (handSize(closed) > FULL_HAND_SIZE) {
+        return [];
+    }
     return mode.tileKinds.filter(
         (kind) =>
-            closed[kind] + melded[kind] < COPIES &&
+            numberAt(closed, kind) + numberAt(melded, kind) < COPIES &&
             shanten(
                 closed.map((count, index) => (index === kind ? count + 1 : count)),
                 melded,
