@@ -620,13 +620,7 @@ function letterLayout(
     if (board === null || bottom === undefined || !ui.input.keyHints) {
         return { actions: keyedActions, board, keyPick, letterKeys: keys, spacePick: space };
     }
-    const [, right, top, left] = board.players;
-    const players: BoardDisplayState["players"] = [
-        withTileCaps(bottom, caps.tiles),
-        right,
-        top,
-        left,
-    ];
+    const players = [withTileCaps(bottom, caps.tiles), ...board.players.slice(1)];
     return {
         actions: keyedActions,
         board: { ...board, players },

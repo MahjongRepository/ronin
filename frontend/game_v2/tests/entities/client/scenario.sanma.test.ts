@@ -88,6 +88,18 @@ describe("sanma seat transcripts", () => {
         expect(norths(second.table)).toEqual([[120, 121], [], []]);
     });
 
+    it("keeps the table at three players with key hints on, the hand's tiles showing their keys", () => {
+        const [offered] = checkpoints("nuki_turn_seat_0", ["nuki offer"]);
+        const { board } = playDisplay(offered, {
+            ...NO_PLAY_UI,
+            input: { ...NO_PLAY_UI.input, keyHints: true },
+        });
+        expect(board?.players.map(({ position }) => position)).toEqual(
+            playDisplay(offered, NO_PLAY_UI).board?.players.map(({ position }) => position),
+        );
+        expect(board?.players[0].hand[0].keyCap).toBe("Q");
+    });
+
     it("sends the nuki of an offered North from its one button", () => {
         const [offered] = checkpoints("nuki_turn_seat_0", ["nuki offer"]);
         const buttons = playDisplay(offered, NO_PLAY_UI).actions.filter(
