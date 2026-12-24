@@ -79,6 +79,19 @@
         <li><strong>Leftover riichi sticks:</strong> go to first place.</li>
     </ul>
 
+    <h2 id="wall-check">Checking the wall</h2>
+    <p>At the deal, the server fixes the whole wall for the round and shows its hash, a string of 64 letters and digits. The hash does not reveal the tiles, but if the wall changed, the hash would no longer match. After the game you can check this yourself.</p>
+    <ul>
+        <li><strong>Save the hash:</strong> during the round, open Wall hash in the settings menu or press the dora indicators, then copy the hash. Every round has its own.</li>
+        <li><strong>Compare it:</strong> after the game, open the replay and go to the same round. Open the wall from the Tools menu or by pressing the dora indicators. The hash there must be the one you saved.</li>
+        <li><strong>Calculate it yourself:</strong> copy the wall code with the salt from the replay and paste it into any SHA-256 tool. Add nothing before, between or after them, not even a line break. You must get the same hash.</li>
+        <li><strong>Salt:</strong> a random-looking string that follows the wall code. Without it, someone could test guessed walls against the hash during the round.</li>
+        <li><strong>Wall code:</strong> every tile of the wall in order, two characters each. 1m to 9m are man, 1p to 9p are pin and 1s to 9s are sou. 1z to 7z are East, South, West, North, Haku, Hatsu and Chun. Red fives are 0m, 0p and 0s.</li>
+        <li><strong>Order of the tiles:</strong> first the live wall in the order it is drawn, starting with the deal. Then the 4 replacement tiles. Last, the 5 stacks of dora indicators, each with its top tile first and its bottom tile second.</li>
+        <li><strong>Games without a replay:</strong> solo games (you against Tsumogiri bots only) and abandoned games (everyone left before the end) save no replay, so they cannot be checked.</li>
+        <li><strong>Older replays:</strong> games played before this feature was added show the wall but no hash.</li>
+    </ul>
+
     <h2>Three players</h2>
     <ul>
         <li><strong>Tiles:</strong> 2 to 8 man are not used.</li>
