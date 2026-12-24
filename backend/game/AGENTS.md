@@ -87,6 +87,8 @@ a contract.
   honba bonus, collected sticks, per-yaku han and pao share; a game end's leftover sticks), never
   from engine state. A deal, a round end and a game end take their table context from a seat's
   record once the call's events are applied.
+* `play.RoundStarted.SecretWall` is for the server only, although the event is addressed to a seat: messaging reads
+  it for the wall hash and the replay, and no seat payload, `SeatView`, `SeatRecord` or agent may get it.
 * A decision's opening is built from the `play.Decision` alone and the reconnect snapshot from a
   seat's `play.SeatRecord` beside what the session names (the roster, the stand-ins, `ReplayLog`'s wall hash), so a
   live wait and its re-send match and the wire never follows the engine's internals. Engine refusals map to the wire's own game error codes; a refusal no client

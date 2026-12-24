@@ -105,7 +105,13 @@ func TestDealNextRound_ShouldDealTheNextFixedWallFromTheNewDealerAndAwaitItsFirs
 
 	dealerDraw := tileOf(t, 0, "9p")
 	second := testkit.StartWall{Hands: hands, Draws: []tile.TileID{dealerDraw}}
-	g, _ := newGame(t, fixed(wallTiles(t, notenWall(t), seat(t, 0)), wallTiles(t, second, seat(t, 1))), noStart())
+	secondTiles := wallTiles(t, second, seat(t, 1))
+	undealt, err := wall.FromTiles(secondTiles)
+	if err != nil {
+		t.Fatalf("FromTiles error = %v", err)
+	}
+
+	g, _ := newGame(t, fixed(wallTiles(t, notenWall(t), seat(t, 0)), secondTiles), noStart())
 	g, _ = finishRoundByDefaults(t, g)
 	assertEqual(t, "awaiting", g.Awaiting(), play.Awaiting(play.AwaitingRoundOver{}))
 
@@ -119,6 +125,7 @@ func TestDealNextRound_ShouldDealTheNextFixedWallFromTheNewDealerAndAwaitItsFirs
 	for i, s := range slices.Collect(tile.FourPlayer.Seats()) {
 		started, _ := events[i].Event.(play.RoundStarted)
 		assertEqual(t, "dealt", [3]any{started.Seat, started.Header, started.Hand}, [3]any{s, header, hands[i]})
+		assertEqual(t, "secret wall", started.SecretWall, undealt.Tiles())
 	}
 	assertEqual(t, "phase", g.Phase(), play.PhasePlaying)
 	assertEqual(t, "header", g.Header(), header)
