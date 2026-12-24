@@ -630,7 +630,8 @@ $round-list-clear: 8px;
     }
 }
 
-.round-list {
+.round-list,
+.replay-wall {
     position: absolute;
     right: calc(100% + var(--rgap));
     bottom: 0;
@@ -653,13 +654,14 @@ $round-list-clear: 8px;
 
     @include row-replay-board {
         right: 0;
-        bottom: calc(100% + var(--rgap));
+        bottom: calc(var(--rb) + var(--rgap));
         width: min(24rem, var(--actions-left) + var(--geo-replay-w));
-        max-height: calc(var(--actions-bottom) - 100% - var(--rgap) - #{$round-list-clear});
+        max-height: calc(var(--actions-bottom) - var(--rb) - var(--rgap) - #{$round-list-clear});
     }
 }
 
-.round-list__head {
+.round-list__head,
+.replay-wall__head {
     display: flex;
     margin: 0;
     align-items: center;
@@ -669,12 +671,14 @@ $round-list-clear: 8px;
     border-bottom: 1px solid var(--ronin-border);
 }
 
-.round-list__title {
+.round-list__title,
+.replay-wall__title {
     margin: 0;
     font-size: 0.95rem;
 }
 
-.round-list__close {
+.round-list__close,
+.replay-wall__close {
     width: 40px;
     height: 40px;
     margin: 0;
@@ -686,7 +690,8 @@ $round-list-clear: 8px;
     border-color: transparent;
 }
 
-.round-list__body {
+.round-list__body,
+.replay-wall__body {
     flex: 0 1 auto;
     min-height: 0;
     overflow-y: auto;
@@ -770,6 +775,52 @@ $round-list-clear: 8px;
 .round-list__summary {
     font-size: 0.75rem;
     color: var(--ronin-text-secondary);
+}
+
+.replay-wall__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+
+    p {
+        margin: 0;
+    }
+}
+
+.replay-wall__label {
+    font-size: 0.8rem;
+    color: var(--ronin-text-secondary);
+}
+
+.replay-wall__value {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.replay-wall__no-hash {
+    font-size: 0.9rem;
+}
+
+.replay-wall__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    > :is(button, a) {
+        display: grid;
+        flex: 1 1 auto;
+        place-items: center;
+        width: auto;
+        min-height: 2.75rem;
+        margin: 0;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.9rem;
+        touch-action: manipulation;
+    }
 }
 
 .board-center__live {

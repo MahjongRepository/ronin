@@ -63,8 +63,13 @@ export interface RepeatGuard {
     readonly until: number;
 }
 
-/** Whether a copy of the hand went through, which the page says until `until`. */
-export interface ReplayHandCopy {
+export type CopySubject = "hand" | "wall";
+
+export type WallOpener = "tools" | "dora";
+
+/** Whether a copy went through, which the page says until `until`. */
+export interface ReplayTextCopy {
+    readonly subject: CopySubject;
     readonly outcome: "copied" | "failed";
     readonly until: number;
 }
@@ -129,6 +134,7 @@ export interface LoadedReplayScreen {
     readonly showTsumogiri: boolean;
     /** Whether the tools' menu by the options is open. */
     readonly toolsOpen: boolean;
+    readonly wallOpen: WallOpener | null;
     /** Whether a step on plays its move's sounds, a setting the live game shares. */
     readonly soundOn: boolean;
     /** Whether the board animates, a setting the live game shares. */
@@ -158,7 +164,7 @@ export interface LoadedReplayScreen {
      * pages turn: a result arrived at so stages as a live game's does, one jumped to or stepped back onto shows settled.
      */
     readonly steppedStop: number | null;
-    readonly handCopy: ReplayHandCopy | null;
+    readonly textCopy: ReplayTextCopy | null;
     readonly hoveredTile: number | null;
     readonly armedTile: number | null;
 }
@@ -361,6 +367,12 @@ export type ToolsInput =
     | { readonly kind: "toggle_ronpai" }
     | { readonly kind: "toggle_tsumogiri" };
 
+export type WallInput =
+    | { readonly kind: "toggle_wall"; readonly opener: WallOpener }
+    | { readonly kind: "close_wall" }
+    | { readonly kind: "dismiss_wall" }
+    | { readonly kind: "copy_wall" };
+
 /**
  * The seating's start, the options, a seat chosen to view from (its plate by board position, its row of the seating by
  * the table's seat), the page hiding, and the settings menu opened or closed and its sound switch.
@@ -369,7 +381,11 @@ export type OptionInput =
     | { readonly kind: "start" }
     | { readonly kind: "copy_hand" }
     | { readonly kind: "analyze_hand" }
-    | { readonly kind: "hand_copy"; readonly outcome: ReplayHandCopy["outcome"] }
+    | {
+          readonly kind: "text_copy";
+          readonly subject: CopySubject;
+          readonly outcome: ReplayTextCopy["outcome"];
+      }
     | { readonly kind: "toggle_play" }
     | { readonly kind: "view_position"; readonly position: SeatPosition }
     | { readonly kind: "view_seat"; readonly seat: number }
@@ -395,6 +411,7 @@ export type LoadedInput =
     | MoveInput
     | RoundListInput
     | ToolsInput
+    | WallInput
     | OptionInput
     | PointInput;
 
@@ -408,7 +425,7 @@ export type ReplayPageEvent = { readonly at: number } & ReplayPageInput;
 
 /**
  * Where the page puts the focus after drawing: its root, the round list's current row, the list's toggle, the tools'
- * first item or their toggle, or the seating's start.
+ * first item or their toggle, the wall panel's close, the dora, or the seating's start.
  */
 export type ReplayFocusTarget =
     | "root"
@@ -417,13 +434,15 @@ export type ReplayFocusTarget =
     | "round_list_toggle"
     | "tools"
     | "tools_toggle"
+    | "wall_close"
+    | "dora"
     | "start";
 
 /** The IO a transition asks of the view, which runs it after drawing the new screen. */
 export type ReplayPageEffect =
     | { readonly kind: "write_address" }
     | { readonly kind: "play_sounds"; readonly cues: readonly SoundCue[] }
-    | { readonly kind: "copy_text"; readonly text: string }
+    | { readonly kind: "copy_text"; readonly subject: CopySubject; readonly text: string }
     | { readonly kind: "open_url"; readonly url: string }
     | { readonly kind: "save_sound"; readonly soundOn: boolean }
     | { readonly kind: "save_animations"; readonly animationsOn: boolean }

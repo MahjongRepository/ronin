@@ -46,6 +46,7 @@ import { WIND_SCRIPT_LANGS, formatList, pageWindScript, t } from "@/shared/i18n"
 import { sizeBoard } from "./board-geometry-directive";
 import { animateBoard } from "./board-motion-directive";
 import { type BoardNotice, BoardNotices, NoticeAnnouncements } from "./board-notices";
+import { DORA_FOCUS_KEY } from "./board-parts";
 import { WallTileIcon } from "./center-count-icons";
 import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
@@ -66,6 +67,7 @@ interface LocalHandInput {
 interface DoraPress {
     readonly opens: string;
     readonly onPress: () => void;
+    readonly controls?: { readonly id: string; readonly expanded: boolean };
 }
 
 interface GameBoardProps {
@@ -314,7 +316,11 @@ function DoraDisplay(
                     : html`<button
                           type="button"
                           class="board-dora__tiles"
-                          aria-haspopup="dialog"
+                          data-wall-opener
+                          data-focus-key=${DORA_FOCUS_KEY}
+                          aria-haspopup=${press.controls ? nothing : "dialog"}
+                          aria-controls=${press.controls?.id ?? nothing}
+                          aria-expanded=${press.controls ? String(press.controls.expanded) : nothing}
                           aria-label=${t("game.board.dora_opens", { opens: press.opens, tiles: formatList(indicators.map(spokenTileName)) })}
                           @click=${press.onPress}
                       >

@@ -10,6 +10,7 @@ import {
     type StepDirection,
     TOOLS_SELECTOR,
     TOOLS_TOGGLE_SELECTOR,
+    WALL_PANEL_SELECTOR,
     replayKeyCommand,
 } from "@/entities/replay";
 import {
@@ -19,6 +20,8 @@ import {
     BOARD_SELECTOR,
     BOTTOM_HAND_TILE_SELECTOR,
     SEAT_PARTS_SELECTOR,
+    SEAT_VIEW_SELECTOR,
+    WALL_OPENER_SELECTOR,
 } from "@/entities/table";
 import { isField, isInputMethodKey, isOthersKey, wheelPixels } from "@/shared/lib";
 
@@ -38,8 +41,9 @@ const ACTIVATED_SELECTOR = "button, a[href], summary, [role='button']";
 const ROUND_LIST_KEEPER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${ROUND_LIST_TOGGLE_SELECTOR}`;
 /** Where a click leaves the tools' menu open: the menu itself and its toggle. */
 const TOOLS_KEEPER_SELECTOR = `${TOOLS_SELECTOR}, ${TOOLS_TOGGLE_SELECTOR}`;
-/** Where the wheel is not the page's over the board: the round list, the tools' menu and the notices' place. */
-const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${BOARD_NOTICES_SELECTOR}, ${SETTINGS_PANEL_SELECTOR}`;
+const WALL_KEEPER_SELECTOR = `${WALL_PANEL_SELECTOR}, ${WALL_OPENER_SELECTOR}, ${REPLAY_CONTROLS_SELECTOR}, ${SEAT_VIEW_SELECTOR}`;
+/** Where the wheel is not the page's over the board: the round list, the tools' menu, the wall's panel and the notices' place. */
+const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${WALL_PANEL_SELECTOR}, ${BOARD_NOTICES_SELECTOR}, ${SETTINGS_PANEL_SELECTOR}`;
 
 /** What takes a click on the board itself: a control, a seat's part, a panel or menu, the notices' place. */
 const OFF_TABLE_SELECTOR = `${ACTIVATED_SELECTOR}, ${SEAT_PARTS_SELECTOR}, ${BOARD_OVERLAY_SELECTOR}, ${WHEEL_OWNER_SELECTOR}, ${GAME_MENU_SELECTOR}`;
@@ -161,8 +165,8 @@ export function keyCommand(event: KeyboardEvent): ReplayKeyCommand | null {
 }
 
 /**
- * A wheel turned up or down over the board, outside the round list, the tools' menu, the notices' place (the
- * position) and a round's result scrolling in its panel, and not a pinch: its distance in pixels, the
+ * A wheel turned up or down over the board, outside the round list, the tools' menu, the wall's panel, the notices'
+ * place (the position) and a round's result scrolling in its panel, and not a pinch: its distance in pixels, the
  * step it asks for, or null where the wheel is not the page's.
  */
 export function boardWheel(
@@ -311,4 +315,11 @@ export function isOutsideRoundList(event: MouseEvent, host: HTMLElement): boolea
 /** Whether a click landed outside `host`'s tools' menu and its toggle, which closes the menu. */
 export function isOutsideTools(event: MouseEvent, host: HTMLElement): boolean {
     return isOutside(event, host, TOOLS_KEEPER_SELECTOR);
+}
+
+export function isOutsideWall(event: MouseEvent): boolean {
+    const pathBeforeRedraw = event.composedPath();
+    return !pathBeforeRedraw.some(
+        (node) => node instanceof Element && node.matches(WALL_KEEPER_SELECTOR),
+    );
 }

@@ -5,6 +5,7 @@ import { resetPageLanguage } from "#tests/fixtures/language";
 import { encodeReplayRecords, joinBytes } from "#tests/fixtures/replay-records";
 import {
     type MountedReplay,
+    button,
     loaderKept,
     mountReplay,
     mounts,
@@ -127,6 +128,17 @@ describe("mountReplayView - observing", () => {
 
         expect(stream.streams.map(({ from }) => from)).toEqual([0, 7]);
         expect(textOf(watched.host, ".board-center__live")).toBeUndefined();
+    });
+
+    it("offers no wall, neither from the dora nor in the tools", () => {
+        const stream = fakeObserve();
+        const { host } = mountReplay("", { openObserve: stream.openObserve });
+        stream.push(observeAnswer(engineReplayBytes("full_game"), 7));
+
+        button(host, ".replay-controls__option--tools").click();
+
+        expect(host.querySelector(".replay-tools")).not.toBeNull();
+        expect(host.querySelector(".replay-tools__wall, button.board-dora__tiles")).toBeNull();
     });
 
     it("keeps the page loader up, its line told to assistive tech, until the stream brings the game", () => {

@@ -6,7 +6,7 @@ Moving through a recorded game, saved or observed live.
   address and autoplay all move through the cursor functions over `buildNavigationIndex`. What makes a stop is
   `buildActionSteps`'; a turn move is the bottom seat's, so changing the viewpoint changes where it goes.
 - The replay page's screen moves only through `stepReplayPage`: stamped input in, screen and requested IO out. It
-  reads no DOM or clock and arms no timer; autoplay, a held button's repeat, the copied hand's notice, the observe
+  reads no DOM or clock and arms no timer; autoplay, a held button's repeat, a copy's notice, the observe
   stream's opening again, its countdown's redraw and its next sticker's end are deadlines in the screen
   (`replayPageDeadline`) that come back as ticks.
 - `ReplayBoard` assembles the replay's `GameBoard` from `replayDisplay` and the loaded screen, as `PlayBoard` does
@@ -32,7 +32,8 @@ Moving through a recorded game, saved or observed live.
   backward steps, jumps and round changes show their destination at once (`docs/game-client-look.md`, Tile motion).
 - A replay that stops short of the game's end, or was cut at a damaged record, says so on every stop.
 - The tools' menu is `docs/game-client-look.md`, Replay. Beyond it:
-  - It and the round list never stand open together.
+  - It, the wall's panel and the round list never stand open together. The panel stands outside the controls' box,
+    since the dora opens it while the reader hides the controls, and stays open while the reader steps or changes seat.
   - Under the seating neither the round list nor the hand's copy and analysis acts; the download is still offered.
   - The copy key leaves selected text to the browser.
 

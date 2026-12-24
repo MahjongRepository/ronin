@@ -12,6 +12,7 @@ import {
     position,
     pressKey,
     rootOf,
+    settle,
     textOf,
     wheel,
 } from "#tests/fixtures/replay-view";
@@ -307,6 +308,45 @@ describe("mountReplayView - tools", () => {
         button(host, ".replay-controls__option--tools").click();
         expect(host.querySelector(".round-list")).toBeNull();
         expect(host.querySelector(".replay-tools")).not.toBeNull();
+    });
+
+    it("opens the wall in the menu's place, which stays open through a step and a change of seat, and closes on Escape back to the menu's button", async () => {
+        const { copied, host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+        const viewed = textOf(host, ".nameplate--bottom .nameplate__name");
+
+        button(host, ".replay-controls__option--tools").click();
+        button(host, ".replay-tools__wall").click();
+        expect(host.querySelector(".replay-tools")).toBeNull();
+        expect(document.activeElement).toBe(button(host, ".replay-wall__close"));
+
+        button(host, ".replay-controls__move--next").click();
+        element(host, ".nameplate--right").click();
+        expect(position(host)).toMatch(/Step 4 of/);
+        expect(textOf(host, ".nameplate--bottom .nameplate__name")).not.toBe(viewed);
+
+        button(host, ".replay-wall__copy").click();
+        await settle();
+        expect(copied).toEqual([expect.stringMatching(/^(?:[0-9][mpsz]){136}[0-9a-f]{32}$/u)]);
+        expect(textOf(host, ".replay-status__copy--copied")).toBe("Wall copied");
+
+        pressKey(button(host, ".replay-wall__close"), "Escape");
+        expect(host.querySelector(".replay-wall")).toBeNull();
+        expect(document.activeElement).toBe(button(host, ".replay-controls__option--tools"));
+    });
+
+    it("opens the wall from the dora too, which takes the focus back, and gives way to the round list", async () => {
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+        const dora = button(host, "button.board-dora__tiles");
+
+        dora.click();
+        button(host, ".replay-wall__close").click();
+        expect(host.querySelector(".replay-wall")).toBeNull();
+        expect(document.activeElement).toBe(dora);
+
+        dora.click();
+        button(host, ".replay-controls__option--rounds").click();
+        expect(host.querySelector(".replay-wall")).toBeNull();
+        expect(host.querySelector(".round-list")).not.toBeNull();
     });
 
     it("offers a finished archive's AI-review download from the seating on", async () => {

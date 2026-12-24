@@ -21,6 +21,7 @@ export interface ReplayToolsProps {
     readonly showTsumogiri: boolean;
     /** The game's log to download for AI review; null where the menu offers none. */
     readonly aiReviewUrl: string | null;
+    readonly onOpenWall: (() => void) | null;
     readonly onCopyHand: () => void;
     readonly onAnalyzeHand: () => void;
     readonly onToggleHands: () => void;
@@ -102,10 +103,23 @@ function AiReviewLink(url: string | null, first: boolean): TemplateResult | type
           </a>`;
 }
 
+function WallItem(onOpen: (() => void) | null): TemplateResult | typeof nothing {
+    return onOpen === null
+        ? nothing
+        : html`<button
+              type="button"
+              class="secondary replay-tools__item replay-tools__wall"
+              data-wall-opener
+              @click=${onOpen}
+          >
+              <span>${t("replay.wall.title")}</span>
+          </button>`;
+}
+
 /**
  * The replay's tools by the options, a menu that stays open while its switches turn: the bottom seat's closed hand
  * copied (Ctrl+C or Cmd+C on a keyboard) or opened in the hand analysis page (A), the game's log downloaded for AI
- * review, the other hands hidden (H), the rivers' tsumogiri marked and the hand's hints shown.
+ * review, the round's wall opened, the other hands hidden (H), the rivers' tsumogiri marked and the hand's hints shown.
  */
 export function ReplayTools(props: ReplayToolsProps): TemplateResult {
     const copyKeys = REPLAY_COPY_KEY.names[props.shortcuts];
@@ -137,6 +151,7 @@ export function ReplayTools(props: ReplayToolsProps): TemplateResult {
             <span>${t("replay.tools.analyze_hand")}</span>${KeyHint(REPLAY_KEYS.analyze)}
         </button>
         ${AiReviewLink(props.aiReviewUrl, aiReviewFirst)}
+        ${WallItem(props.onOpenWall)}
         ${ToolSwitch({
             focusKey: props.showsHand || aiReviewFirst ? null : TOOLS_FIRST_FOCUS_KEY,
             keys: REPLAY_KEYS.hands,

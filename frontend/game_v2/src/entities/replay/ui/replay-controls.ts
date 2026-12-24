@@ -8,7 +8,8 @@ import {
 import { type ReplayCursor } from "@/entities/replay/model/replay-cursor";
 import { REPLAY_KEYS, type ReplayKeyNames } from "@/entities/replay/model/replay-keys";
 import {
-    type ReplayHandCopy,
+    type CopySubject,
+    type ReplayTextCopy,
     type StepDirection,
 } from "@/entities/replay/model/replay-page-screen";
 import { type MessageKey, t } from "@/shared/i18n";
@@ -24,6 +25,8 @@ export const ROUND_LIST_TOGGLE_SELECTOR = "[data-round-list-toggle]";
 
 /** The tools' menu's element id, which its toggle controls. */
 export const REPLAY_TOOLS_ID = "replay-tools";
+
+export const REPLAY_WALL_ID = "replay-wall";
 
 /** The focus key the tools' toggle renders, so the page focuses it back as the menu closes. */
 export const TOOLS_TOGGLE_FOCUS_KEY = "replay-tools-toggle";
@@ -67,7 +70,7 @@ export interface ReplayStatusProps {
         ReplayDisplay,
         "endNotice" | "incomplete" | "roundName" | "step" | "stream"
     >;
-    readonly handCopy: ReplayHandCopy["outcome"] | null;
+    readonly textCopy: ReplayTextCopy | null;
     /** This game's saved replay, which the status links once an observed game is gone from the server. */
     readonly replayUrl: string;
     readonly details: ReplayStatusDetails | null;
@@ -352,18 +355,20 @@ function IncompleteNote(
 /**
  * What the replay shows in the notices' place: the round and step for assistive technology alone (the centre shows the
  * round), a replay that is not the whole game saying so (and where it ends at its last stop, or that it is live), the
- * saved replay's link once an observed game is gone, and whether a copy of the hand went through.
+ * saved replay's link once an observed game is gone, and whether a copy went through.
  */
-const HAND_COPY_NOTICES: Readonly<Record<ReplayHandCopy["outcome"], MessageKey>> = {
-    copied: "replay.status.hand_copied",
-    failed: "replay.status.hand_copy_failed",
+const COPY_NOTICES: Readonly<
+    Record<CopySubject, Readonly<Record<ReplayTextCopy["outcome"], MessageKey>>>
+> = {
+    hand: { copied: "replay.status.hand_copied", failed: "replay.status.hand_copy_failed" },
+    wall: { copied: "replay.status.wall_copied", failed: "replay.status.wall_copy_failed" },
 };
 
 export function ReplayStatus({
     details,
     display,
-    handCopy,
     replayUrl,
+    textCopy,
 }: ReplayStatusProps): TemplateResult {
     const { step } = display;
     return html`<div class="replay-status">
@@ -380,10 +385,10 @@ export function ReplayStatus({
                 : nothing
         }
         ${
-            handCopy === null
+            textCopy === null
                 ? nothing
-                : html`<p class="replay-status__copy replay-status__copy--${handCopy}" role="status">
-                      ${t(HAND_COPY_NOTICES[handCopy])}
+                : html`<p class="replay-status__copy replay-status__copy--${textCopy.outcome}" role="status">
+                      ${t(COPY_NOTICES[textCopy.subject][textCopy.outcome])}
                   </p>`
         }
     </div>`;

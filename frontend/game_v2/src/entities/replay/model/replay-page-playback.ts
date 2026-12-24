@@ -268,7 +268,8 @@ function onTableClick(
     if (screen.armedTile !== null) {
         return quiet({ ...screen, armedTile: null });
     }
-    const opened = screen.roundListOpen || screen.toolsOpen || screen.settingsOpen;
+    const opened =
+        screen.roundListOpen || screen.toolsOpen || screen.wallOpen !== null || screen.settingsOpen;
     const held = opened || atPauseStop(screen) || isRepeat(screen, { at, point });
     const target = held || !canStep(screen, "next") ? null : stepTarget(screen, "next");
     if (target === null) {
@@ -410,10 +411,10 @@ function holdTick(screen: LoadedReplayScreen, hold: ReplayHold, at: number): Loa
     };
 }
 
-/** The screen with the hand copy's notice gone once its time has come. */
-function withoutPastHandCopy(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
-    return screen.handCopy !== null && screen.handCopy.until <= at
-        ? { ...screen, handCopy: null }
+/** The screen with a copy's notice gone once its time has come. */
+function withoutPastTextCopy(screen: LoadedReplayScreen, at: number): LoadedReplayScreen {
+    return screen.textCopy !== null && screen.textCopy.until <= at
+        ? { ...screen, textCopy: null }
         : screen;
 }
 
@@ -422,7 +423,7 @@ function withoutPastHandCopy(screen: LoadedReplayScreen, at: number): LoadedRepl
  * autoplay or repeats a held button, once each one's time has come; one before all of them does nothing.
  */
 function onTick(shown: LoadedReplayScreen, at: number): LoadedStep {
-    const notified = withoutPastHandCopy(shown, at);
+    const notified = withoutPastTextCopy(shown, at);
     if (notified.observe === null) {
         return onPlaybackTick(notified, at);
     }

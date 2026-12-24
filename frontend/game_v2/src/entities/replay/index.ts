@@ -42,6 +42,7 @@ export type {
 export { replayDisplay, replayMoves } from "./lib/replay-display";
 export { REPLAY_COPY_KEY, replayKeyCommand } from "./model/replay-keys";
 export type {
+    CopySubject,
     LoadedReplayScreen,
     PressPoint,
     ObserveCountdown,
@@ -59,7 +60,7 @@ export type {
     StepDirection,
 } from "./model/replay-page-screen";
 export { loadedReplayDisplay, screensDrawAlike } from "./model/replay-page-screen";
-export { HAND_COPY_NOTICE_MS, showsHand } from "./model/replay-page-loaded";
+export { COPY_NOTICE_MS, showsHand } from "./model/replay-page-loaded";
 export { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "./model/replay-page-observe-stream";
 export type { PendingSounds } from "./model/replay-page-playback";
 export {
@@ -90,5 +91,7 @@ export {
 } from "./ui/round-list";
 export { ObserveWaitingBoard, ReplayBoard, SEATING_START_FOCUS_KEY } from "./ui/replay-board";
 export { TOOLS_FIRST_FOCUS_KEY, TOOLS_SELECTOR } from "./ui/replay-tools";
+export { WALL_CLOSE_FOCUS_KEY, WALL_PANEL_SELECTOR } from "./ui/wall-panel";
+export { wallCode } from "./model/wall-code";
 export type { ReplayBoardHandlers, ReplayBoardProps, ReplayLinks } from "./ui/replay-board";
 export type { RoundListEnd, RoundListProps } from "./ui/round-list";

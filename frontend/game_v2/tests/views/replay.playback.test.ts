@@ -93,6 +93,9 @@ describe("mountReplayView - clicks on the table", () => {
             clickBoard(host, ".board-table");
             expect(host.querySelector(".round-list, .replay-tools"), option).toBeNull();
         }
+        button(host, "button.board-dora__tiles").click();
+        clickBoard(host, ".board-table");
+        expect(host.querySelector(".replay-wall")).toBeNull();
 
         expect(position(host)).toBe("East 1 Step 3 of 28");
     });

@@ -20,6 +20,7 @@ import {
     roundStartCursor,
 } from "@/entities/replay/model/replay-cursor";
 import { resultPresentationAt } from "@/entities/replay/model/replay-result";
+import { wallCode } from "@/entities/replay/model/wall-code";
 import {
     type BoardCallouts,
     type BoardDisplayState,
@@ -127,6 +128,13 @@ export interface ReplayDisplay {
     readonly stream: ReplayStreamState | null;
     /** Whether the tools offer the game's log for AI review: a saved game's replay read whole. */
     readonly offersAiReview: boolean;
+    readonly wall: RevealedWall | null;
+}
+
+export interface RevealedWall {
+    readonly code: string;
+    readonly hash: string | null;
+    readonly salt: string | null;
 }
 
 /** How an observed game's stream stands while it still matters to the page: live, or gone before its end. */
@@ -461,6 +469,20 @@ function stopBoard(
     };
 }
 
+function revealedWall(
+    source: ReplaySource,
+    { cursor, observe, seating }: ReplayPlace,
+): RevealedWall | null {
+    if (observe !== null || seating) {
+        return null;
+    }
+    const { stateIndex } = stopAt(source.navigation, cursor.stop);
+    const { hasAkadora, wall, wallHash, wallSalt } = tableAt(source.tables, stateIndex);
+    return wall === null
+        ? null
+        : { code: wallCode(wall, hasAkadora), hash: wallHash, salt: wallSalt };
+}
+
 /** What the page shows at its place: the board and its panel, the round and step and the moves. */
 export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayDisplay {
     const { cursor } = place;
@@ -490,5 +512,6 @@ export function replayDisplay(source: ReplaySource, place: ReplayPlace): ReplayD
         step: { count: round.stopCount, index: position.step + 1 },
         stickers: boardStickers(place.stickers, place.perspective.bottomSeat, source.startTable),
         stream,
+        wall: revealedWall(source, place),
     };
 }

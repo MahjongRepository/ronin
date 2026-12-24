@@ -12,6 +12,7 @@ import {
 } from "@/entities/client";
 import {
     CURRENT_ROUND_FOCUS_KEY,
+    type CopySubject,
     type ObserveOpening,
     type PressPoint,
     ROUND_LIST_REASON_FOCUS_KEY,
@@ -28,6 +29,8 @@ import {
     type StepDirection,
     TOOLS_FIRST_FOCUS_KEY,
     TOOLS_TOGGLE_FOCUS_KEY,
+    TOOLS_TOGGLE_SELECTOR,
+    WALL_CLOSE_FOCUS_KEY,
     canStep,
     pendingSoundsAfter,
     replayAddressSearch,
@@ -36,7 +39,7 @@ import {
     showsHand,
     stepReplayPage,
 } from "@/entities/replay";
-import { followCallGathers } from "@/entities/table";
+import { DORA_FOCUS_KEY, followCallGathers } from "@/entities/table";
 import {
     type LoadReplay,
     type ReplayFetch,
@@ -70,6 +73,7 @@ import {
     isEscapeKey,
     isOutsideRoundList,
     isOutsideTools,
+    isOutsideWall,
     isTableClick,
     keyCommand,
     pagePress,
@@ -136,11 +140,13 @@ export const REPLAY_URL_WRITE_INTERVAL_MS = 500;
 /** The focus key of each target but the root; the current round scrolls into view, the others stay where they are. */
 const FOCUS_KEYS: Readonly<Record<Exclude<ReplayFocusTarget, "root">, string>> = {
     current_round: CURRENT_ROUND_FOCUS_KEY,
+    dora: DORA_FOCUS_KEY,
     round_list_reason: ROUND_LIST_REASON_FOCUS_KEY,
     round_list_toggle: ROUND_LIST_TOGGLE_FOCUS_KEY,
     start: SEATING_START_FOCUS_KEY,
     tools: TOOLS_FIRST_FOCUS_KEY,
     tools_toggle: TOOLS_TOGGLE_FOCUS_KEY,
+    wall_close: WALL_CLOSE_FOCUS_KEY,
 };
 
 function logReadFailure(screen: ReplayScreen): void {
@@ -194,7 +200,9 @@ class ReplayViewController {
         closeRoundList: () => this.dispatch({ kind: "close_round_list" }),
         closeSettings: () => this.dispatch({ kind: "close_settings" }),
         closeTools: () => this.dispatch({ kind: "close_tools" }),
+        closeWall: () => this.dispatch({ kind: "close_wall" }),
         copyHand: () => this.dispatch({ kind: "copy_hand" }),
+        copyWall: () => this.dispatch({ kind: "copy_wall" }),
         focusout: (event) => this.onFocusout(event),
         hover: (event) => this.onHover(event),
         keydown: (event) => this.onKeydown(event),
@@ -236,6 +244,7 @@ class ReplayViewController {
         toggleStickers: () => this.dispatch({ kind: "toggle_stickers_on" }),
         toggleTools: () => this.dispatch({ kind: "toggle_tools" }),
         toggleTsumogiri: () => this.dispatch({ kind: "toggle_tsumogiri" }),
+        toggleWall: (opener) => this.dispatch({ kind: "toggle_wall", opener }),
         unhover: () => this.dispatch({ kind: "hover_tile", tileId: null }),
         viewPosition: (position) => this.dispatch({ kind: "view_position", position }),
         viewSeat: (seat) => this.dispatch({ kind: "view_seat", seat }),
@@ -310,6 +319,9 @@ class ReplayViewController {
         }
         if (isOutsideTools(event, this.host)) {
             this.dispatch({ kind: "dismiss_tools" });
+        }
+        if (isOutsideWall(event)) {
+            this.dispatch({ kind: "dismiss_wall" });
         }
     };
 
@@ -454,7 +466,7 @@ class ReplayViewController {
                 return;
             }
             case "copy_text": {
-                void this.copyText(effect.text);
+                void this.copyText(effect);
                 return;
             }
             case "open_url": {
@@ -472,15 +484,21 @@ class ReplayViewController {
     }
 
     /** Put the text on the clipboard, then say whether it went through; a refusal's cause goes to the console. */
-    private async copyText(text: string): Promise<void> {
+    private async copyText({
+        subject,
+        text,
+    }: {
+        readonly subject: CopySubject;
+        readonly text: string;
+    }): Promise<void> {
         try {
             await this.deps.copyText(text);
         } catch (error: unknown) {
-            console.error("The hand could not be copied:", error);
-            this.dispatch({ kind: "hand_copy", outcome: "failed" });
+            console.error(`The ${subject} could not be copied:`, error);
+            this.dispatch({ kind: "text_copy", outcome: "failed", subject });
             return;
         }
-        this.dispatch({ kind: "hand_copy", outcome: "copied" });
+        this.dispatch({ kind: "text_copy", outcome: "copied", subject });
     }
 
     private saveSetting(
@@ -548,7 +566,12 @@ class ReplayViewController {
             this.handlers.root.value?.focus({ preventScroll: true });
             return;
         }
-        focusByKey(this.host, FOCUS_KEYS[target], { preventScroll: target !== "current_round" });
+        const toolsToggle = this.host.querySelector<HTMLElement>(TOOLS_TOGGLE_SELECTOR);
+        const toolsHidden =
+            target === "tools_toggle" && toolsToggle !== null && !isShown(toolsToggle);
+        focusByKey(this.host, FOCUS_KEYS[toolsHidden ? "dora" : target], {
+            preventScroll: target !== "current_round",
+        });
     }
 
     /**

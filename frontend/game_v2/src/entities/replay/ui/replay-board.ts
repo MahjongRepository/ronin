@@ -8,6 +8,7 @@ import {
     type LoadedReplayScreen,
     type ObserveCountdown,
     type StepDirection,
+    type WallOpener,
 } from "@/entities/replay/model/replay-page-screen";
 import {
     GameBoard,
@@ -24,9 +25,16 @@ import {
 import { type Locale, type WindScript, t } from "@/shared/i18n";
 import { type SetBoardAppearance, type ShortcutKeys } from "@/shared/lib";
 
-import { ControlsToggle, ReplayControls, ReplayStatus, keepFocus } from "./replay-controls";
+import {
+    ControlsToggle,
+    REPLAY_WALL_ID,
+    ReplayControls,
+    ReplayStatus,
+    keepFocus,
+} from "./replay-controls";
 import { ReplayTools } from "./replay-tools";
 import { RoundList } from "./round-list";
+import { WallPanel } from "./wall-panel";
 
 /** The focus key the seating's Start renders, so the page focuses it as the seating opens. */
 export const SEATING_START_FOCUS_KEY = "seating-start";
@@ -61,6 +69,9 @@ export interface ReplayBoardHandlers {
     readonly selectRound: (start: ReplayCursor) => void;
     readonly toggleTools: () => void;
     readonly closeTools: () => void;
+    readonly toggleWall: (opener: WallOpener) => void;
+    readonly closeWall: () => void;
+    readonly copyWall: () => void;
     readonly copyHand: () => void;
     readonly analyzeHand: () => void;
     readonly toggleTsumogiri: () => void;
@@ -111,6 +122,7 @@ function toolsTemplate({
               onAnalyzeHand: handlers.analyzeHand,
               onClose: handlers.closeTools,
               onCopyHand: handlers.copyHand,
+              onOpenWall: display.wall === null ? null : () => handlers.toggleWall("tools"),
               onToggleHands: handlers.toggleHands,
               onToggleHints: handlers.toggleHints,
               onToggleRonpai: handlers.toggleRonpai,
@@ -122,6 +134,16 @@ function toolsTemplate({
               showsHand: showsHand(screen),
           })
         : nothing;
+}
+
+function wallTemplate({
+    display: { wall },
+    handlers,
+    screen,
+}: ReplayBoardProps): TemplateResult | typeof nothing {
+    return screen.wallOpen === null || wall === null
+        ? nothing
+        : WallPanel({ onClose: handlers.closeWall, onCopy: handlers.copyWall, wall });
 }
 
 /** What the round list's last row goes to: the game's end, a live game's newest stop, or where the recording ends. */
@@ -249,6 +271,14 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         animationsOn: screen.animationsOn,
         callouts: display.callouts,
         debug: false,
+        doraPress:
+            display.wall === null
+                ? undefined
+                : {
+                      controls: { expanded: screen.wallOpen !== null, id: REPLAY_WALL_ID },
+                      onPress: () => handlers.toggleWall("dora"),
+                      opens: t("replay.wall.title"),
+                  },
         hints: screen.showHints,
         menu: GameMenu({
             animationsOn: screen.animationsOn,
@@ -278,7 +308,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         overlayKey: overlay?.kind === "seating" ? "seating" : "table",
         panelFade: display.panelFade,
         replay: {
-            controls: controlsTemplate(props),
+            controls: html`${controlsTemplate(props)}${wallTemplate(props)}`,
             liveDetail:
                 screen.observe !== null && display.stream === "live"
                     ? liveDetail(screen.observe.delayMs)
@@ -290,8 +320,8 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
                     ? null
                     : { onToggle: handlers.toggleRoundListReason, open: screen.roundListOpen },
                 display,
-                handCopy: screen.handCopy?.outcome ?? null,
                 replayUrl: links.replay,
+                textCopy: screen.textCopy,
             }),
         },
         state: display.board,

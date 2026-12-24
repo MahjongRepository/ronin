@@ -47,7 +47,7 @@ import { type ReplayFetch } from "@/shared/api";
 const HTTP_NOT_FOUND = 404;
 
 /**
- * The earliest logical time the page must be ticked at: autoplay's next move, a held button's next repeat, the hand
+ * The earliest logical time the page must be ticked at: autoplay's next move, a held button's next repeat, a
  * copy's notice ending, the observe stream's opening again, its stickers' next end or the countdown's next second.
  * The view keeps one timer armed to it, as the live driver does to the client's deadlines.
  */
@@ -61,7 +61,7 @@ export function replayPageDeadline(screen: ReplayScreen): number | null {
     return earliest([
         screen.autoplay.dueAt,
         screen.hold?.repeatAt ?? null,
-        screen.handCopy?.until ?? null,
+        screen.textCopy?.until ?? null,
         screen.observe?.reopenAt ?? null,
         screen.observe === null ? null : stickersChangeAt(screen.observe),
     ]);
@@ -78,7 +78,6 @@ function loadedScreen(
         ...NO_POINTED_TILE,
         animationsOn: opening.animationsOn,
         autoplay: { dueAt: null, playing: false, resultHold: null },
-        handCopy: null,
         hideHands: opening.prefs.hideHands,
         hold: null,
         input: opening.input,
@@ -105,8 +104,10 @@ function loadedScreen(
         soundOn: opening.soundOn,
         steppedStop: null,
         stickersOn: opening.stickersOn,
+        textCopy: null,
         toolsOpen: false,
         view,
+        wallOpen: null,
         wheel: null,
     };
 }

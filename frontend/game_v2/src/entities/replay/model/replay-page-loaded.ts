@@ -31,8 +31,10 @@ import {
     type Timed,
     type ToolsInput,
     WRITE_ADDRESS,
+    type WallInput,
     focusOn,
     isToggle,
+    loadedReplayDisplay,
     quiet,
 } from "@/entities/replay/model/replay-page-screen";
 import { type PlayerState, type TableState, seatAtPosition } from "@/entities/table";
@@ -40,8 +42,8 @@ import { type TileFace, tile136toString } from "@/entities/tile";
 import { handAnalysisPageUrl } from "@/shared/config";
 import { assertNever } from "@/shared/lib";
 
-/** How long the page says a copy of the hand went through, or did not. */
-export const HAND_COPY_NOTICE_MS = 2000;
+/** How long the page says a copy went through, or did not. */
+export const COPY_NOTICE_MS = 2000;
 
 function isStep(command: keyof ReplayMoves): command is StepDirection {
     return command === "next" || command === "prev";
@@ -68,8 +70,8 @@ function toggleHands(screen: LoadedReplayScreen): LoadedStep {
 }
 
 /**
- * The moves and options shown, or hidden with the round list and the tools' menu they open. A step button held as it
- * hides gives up its pointer, so the hold and the click its press would end in go here.
+ * The moves and options shown, or hidden with the round list, the tools' menu and the wall's panel. A step button held
+ * as it hides gives up its pointer, so the hold and the click its press would end in go here.
  */
 function toggleControls(screen: LoadedReplayScreen): LoadedStep {
     return savingPrefs({
@@ -77,6 +79,7 @@ function toggleControls(screen: LoadedReplayScreen): LoadedStep {
         roundListOpen: false,
         showControls: !screen.showControls,
         toolsOpen: false,
+        wallOpen: null,
     });
 }
 
@@ -124,8 +127,8 @@ function closeRoundList(screen: LoadedReplayScreen): LoadedStep {
 }
 
 /**
- * The round list opened, the tools' menu closed, with the focus on the current round's row (on why the replay is not
- * the whole game where the status's note opened it), or closed with it back on the toggle.
+ * The round list opened, the tools' menu and the wall's panel closed, with the focus on the current round's row (on why
+ * the replay is not the whole game where the status's note opened it), or closed with it back on the toggle.
  */
 function toggleRoundList(
     screen: LoadedReplayScreen,
@@ -136,7 +139,7 @@ function toggleRoundList(
     }
     return {
         effects: [focusOn(focus)],
-        screen: { ...screen, roundListOpen: true, toolsOpen: false },
+        screen: { ...screen, roundListOpen: true, toolsOpen: false, wallOpen: null },
     };
 }
 
@@ -145,15 +148,67 @@ function closeTools(screen: LoadedReplayScreen): LoadedStep {
     return { effects: [focusOn("tools_toggle")], screen: closed };
 }
 
-/** The tools' menu opened, the round list closed, with the focus on its first item, or closed with it back on the toggle. */
+/**
+ * The tools' menu opened, the round list and the wall's panel closed, with the focus on its first item, or closed with
+ * it back on the toggle.
+ */
 function toggleTools(screen: LoadedReplayScreen): LoadedStep {
     if (screen.toolsOpen) {
         return closeTools(screen);
     }
     return {
         effects: [focusOn("tools")],
-        screen: { ...screen, roundListOpen: false, toolsOpen: true },
+        screen: { ...screen, roundListOpen: false, toolsOpen: true, wallOpen: null },
     };
+}
+
+function closeWall(screen: LoadedReplayScreen): LoadedStep {
+    return {
+        effects: [focusOn(screen.wallOpen === "dora" ? "dora" : "tools_toggle")],
+        screen: { ...screen, wallOpen: null },
+    };
+}
+
+function copyWall(screen: LoadedReplayScreen): LoadedStep {
+    const { wall } = loadedReplayDisplay(screen);
+    return wall === null
+        ? quiet(screen)
+        : {
+              effects: [
+                  { kind: "copy_text", subject: "wall", text: `${wall.code}${wall.salt ?? ""}` },
+              ],
+              screen,
+          };
+}
+
+function stepWall(screen: LoadedReplayScreen, event: WallInput): LoadedStep {
+    switch (event.kind) {
+        case "toggle_wall": {
+            return screen.wallOpen === null
+                ? {
+                      effects: [focusOn("wall_close")],
+                      screen: {
+                          ...screen,
+                          roundListOpen: false,
+                          toolsOpen: false,
+                          wallOpen: event.opener,
+                      },
+                  }
+                : closeWall(screen);
+        }
+        case "close_wall": {
+            return closeWall(screen);
+        }
+        case "dismiss_wall": {
+            return quiet(screen.wallOpen === null ? screen : { ...screen, wallOpen: null });
+        }
+        case "copy_wall": {
+            return copyWall(screen);
+        }
+        default: {
+            return assertNever(event);
+        }
+    }
 }
 
 function stepTools(screen: LoadedReplayScreen, event: ToolsInput): LoadedStep {
@@ -249,7 +304,7 @@ function sendHand(screen: LoadedReplayScreen, kind: "copy_hand" | "analyze_hand"
     }
     const sent: ReplayPageEffect =
         kind === "copy_hand"
-            ? { kind: "copy_text", text: notation }
+            ? { kind: "copy_text", subject: "hand", text: notation }
             : { kind: "open_url", url: shownHandAnalysisUrl(screen, notation) };
     return screen.toolsOpen
         ? { effects: [sent, focusOn("tools_toggle")], screen: { ...screen, toolsOpen: false } }
@@ -359,10 +414,11 @@ const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
     "set_input",
     "toggle_keep_auto_win",
     "tick",
-    "hand_copy",
+    "text_copy",
     "page_hide",
     "dismiss_round_list",
     "dismiss_tools",
+    "dismiss_wall",
     "hover_tile",
     "tap_tile",
 ]);
@@ -387,10 +443,14 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         case "analyze_hand": {
             return sendHand(screen, event.kind);
         }
-        case "hand_copy": {
+        case "text_copy": {
             return quiet({
                 ...screen,
-                handCopy: { outcome: event.outcome, until: event.at + HAND_COPY_NOTICE_MS },
+                textCopy: {
+                    outcome: event.outcome,
+                    subject: event.subject,
+                    until: event.at + COPY_NOTICE_MS,
+                },
             });
         }
         case "toggle_play": {
@@ -476,6 +536,12 @@ function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>):
         case "toggle_ronpai":
         case "toggle_tsumogiri": {
             return stepTools(screen, event);
+        }
+        case "toggle_wall":
+        case "close_wall":
+        case "dismiss_wall":
+        case "copy_wall": {
+            return stepWall(screen, event);
         }
         case "hover_tile":
         case "tap_tile": {

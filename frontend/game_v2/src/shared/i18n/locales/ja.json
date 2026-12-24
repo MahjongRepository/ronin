@@ -384,6 +384,8 @@
     "replay.status.ends_here": "ここで終了",
     "replay.status.hand_copied": "手牌をコピーしました",
     "replay.status.hand_copy_failed": "手牌をコピーできませんでした",
+    "replay.status.wall_copied": "牌山をコピーしました",
+    "replay.status.wall_copy_failed": "牌山をコピーできませんでした",
     "replay.step": "{step} / {steps} 手目",
     "replay.tip": "{label}（{key}）",
     "replay.tools.ai_review": "AI検討用の牌譜をダウンロード（JSON）",
@@ -400,6 +402,12 @@
     "replay.ukeire.tiles": {
         "other": "{count}枚"
     },
+    "replay.wall.code": "牌山コード",
+    "replay.wall.copy_code": "牌山コードをコピー",
+    "replay.wall.copy_code_and_salt": "牌山コードとソルトをコピー",
+    "replay.wall.no_hash": "この対局ではハッシュは表示されていません。",
+    "replay.wall.salt": "ソルト",
+    "replay.wall.title": "牌山",
     "round.east_1": "東一局",
     "round.east_2": "東二局",
     "round.east_3": "東三局",
