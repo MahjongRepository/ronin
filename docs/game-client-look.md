@@ -130,7 +130,8 @@ The diagram shows the rings, the corners and the bars, not exact placements.
 
 - **A walled table without its wall.** The side strips stand at the table's edges, the top strip along its top between
   them, the own row along its bottom between the side lanes. The table is as wide as a full own hand and both lanes,
-  centred. Walls are not drawn; the wall count in the centre stands for them and turns red when few tiles are left.
+  centred. Walls are not drawn on the board; the wall count in the centre stands for them and turns red when few tiles
+  are left. Only a replay's wall panel draws the wall, where the reader opens it (Replay).
 - **Core**: the centre and the four rivers in their pinwheel, compact and centred, sized by the height.
 - **Perimeter**: each opponent's strip on its side. A side hand stays close to its river so it reads as the river's
   owner, with no wide empty felt between them.
@@ -272,10 +273,14 @@ with the next deal or the final standings.
   callout.
 - **Score differences.** Hovering a badge shows the other seats' scores as signed differences from it; hovering the
   centre does the same for the bottom seat. Where nothing hovers (a phone), a tap on the centre turns the bottom seat's
-  differences on and the next tap off. Decision: the badge itself carries no wind or score.
+  differences on and the next tap off, except a tap on a dora that takes presses. Decision: the badge itself carries no
+  wind or score.
 - **Dora indicators.** Five slots: a face once the event that reveals it has arrived, backs otherwise. By default the
   row stands inside the centre above the round; the Board tab can move it to a card at the table's top-left corner. The
-  five stay in one row at every size, and the card never reads as one of the top seat's melds.
+  five stay in one row at every size, and the card never reads as one of the top seat's melds. In either place the row
+  is a button where there is a wall to show, at the same drawn size: in a live game with a hash it opens the wall hash
+  dialog (Settings), in a saved replay the wall panel (Replay). It takes no press in a watched game, nor in a live one
+  while "Double-click the table to pass or discard" is on, whose first click it would swallow.
 
 ### Rivers
 
@@ -616,9 +621,12 @@ motion; its word is the cog's title. While the server stops answering, the notic
 - Two lines stay above the scrolling rows on either tab: the title, the connection status and the close button, then
   the tabs and the way out. The way out never sits beside the close button, so the two do not read as a pair; its text
   and the cross end on the rows' right edge. Only a status too long for its line is cut short.
-- Two tabs: Game (where it opens) holds sound, animations and stickers, then the controls and their help, and last the
-  language; Board holds the tile indices, the winds and the dora's place, then the tiles, then the table, then the
-  reset. Every change applies at once.
+- Two tabs: Game (where it opens) holds sound, animations and stickers, then the controls and their help, then in a live
+  game with a hash the Wall hash row, and last the language; Board holds the tile indices, the winds and the dora's
+  place, then the tiles, then the table, then the reset. Every change applies at once.
+- The Wall hash row opens a dialog with the hash of the round's wall, a button to copy it and a link to how to check
+  it. It blocks the board as Help does while the game goes on behind it, so Close comes first and has the focus. If the
+  next deal comes while it is open, it shows the new round's hash.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared
   (`frontend/shared/src/settings.scss`, `settings-frame.ts`, `game-settings.ts`, `board-settings.ts`), so the menu wears
   the lobby's green, not the board's gold. Only the frame is the game's own: a panel under the cog that leaves the board
@@ -662,8 +670,17 @@ move and the centre the round. A replay has no decisions and no play switches.
   to the next deal or the game's end. It takes no focus, so Space still plays the replay. A double-click on it, or on
   the next winner's button, counts once.
 - **Tools menu.** Opens beside the controls, as the round list does: copy the viewpoint's hand, open it in the hand
-  analysis page, download the game's log for AI review (a saved game read whole only), and the switches hide hands, mark
-  tsumogiri, show hints and show deal-in tiles.
+  analysis page, download the game's log for AI review (a saved game read whole only), open the wall panel, and the
+  switches hide hands, mark tsumogiri, show hints and show deal-in tiles.
+- **Wall panel.** Opens from the tools menu or a press on the dora, in the round list's place, also with the controls
+  hidden. From the top: the wall hash, the whole wall as flat tiles in wall order (the deal, the draws and the dead
+  wall, in rows of 12 in groups of 4), the wall code, the salt, one button that copies what was hashed, and a link to
+  how to check it. A round of a game that showed no hash says so and has neither hash nor salt. Tiles already taken at
+  the step shown are greyed, and those the viewpoint's seat took are tinted too; a tile a replacement draw moved into
+  the dead wall is greyed without a tint. A tile's title names the seat that took it or says it is retired, so nothing
+  rests on colour alone. The panel stays open while the reader steps or changes the viewpoint, and the tiles follow. It
+  floats over the board and scrolls inside itself. An observed game has none, nor does a round whose replay holds no
+  wall.
 - **Viewpoint.** It changes three ways: the view control (off a phone), pressing another seat's badge or its score in
   the centre, and pressing a seat's name on the seating.
 - **Tsumogiri.** While its switch is on a replay greys a discard of the tile just drawn and marks its corner (Never

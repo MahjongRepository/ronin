@@ -1,6 +1,8 @@
 @use "@/styles/game-board/queries" as *;
 
 $tsumogiri-shade: 0.78;
+$gone-tile-shade: 0.72;
+$wall-group-gap: 0.4rem;
 $round-list-clear: 8px;
 
 @each $name in rb, rgap, status-left, status-right {
@@ -799,6 +801,34 @@ $round-list-clear: 8px;
     overflow-wrap: anywhere;
     -webkit-user-select: text;
     user-select: text;
+}
+
+.replay-wall__tiles {
+    --board-tile-w: 1.55rem;
+
+    display: grid;
+    grid-template-columns:
+        repeat(3, var(--board-tile-w)) calc(var(--board-tile-w) + #{$wall-group-gap})
+        repeat(3, var(--board-tile-w)) calc(var(--board-tile-w) + #{$wall-group-gap})
+        repeat(4, var(--board-tile-w));
+    gap: 0.15rem;
+    margin-top: 0.2rem;
+}
+
+.replay-wall__tile {
+    display: flex;
+}
+
+.replay-wall__tile--viewed > .tile {
+    background: var(--ronin-tile-match);
+}
+
+.replay-wall__tile--gone > .tile {
+    filter: brightness($gone-tile-shade);
+
+    > svg {
+        filter: grayscale(1);
+    }
 }
 
 .replay-wall__no-hash {

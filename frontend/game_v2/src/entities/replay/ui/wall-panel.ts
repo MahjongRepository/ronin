@@ -1,8 +1,14 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { type RevealedWall } from "@/entities/replay/lib/replay-display";
+import {
+    type RevealedWall,
+    type RevealedWallSection,
+    type RevealedWallTile,
+} from "@/entities/replay/lib/replay-display";
+import { type WallSection } from "@/entities/replay/model/wall-progress";
+import { FlatTile } from "@/entities/tile";
 import { wallCheckUrl } from "@/shared/config";
-import { t } from "@/shared/i18n";
+import { type MessageKey, t } from "@/shared/i18n";
 
 import { REPLAY_WALL_ID } from "./replay-controls";
 
@@ -34,6 +40,30 @@ function WallValue(label: string, value: string | null): TemplateResult | typeof
           </div>`;
 }
 
+const SECTION_NAMES: Readonly<Record<WallSection, MessageKey>> = {
+    dead_wall: "replay.wall.dead_wall",
+    deal: "replay.wall.deal",
+    draws: "replay.wall.draws",
+};
+
+const SHADE_CLASSES: Readonly<Record<RevealedWallTile["shade"], string>> = {
+    gone: "replay-wall__tile--gone",
+    gone_to_viewed_seat: "replay-wall__tile--gone replay-wall__tile--viewed",
+    none: "",
+};
+
+function WallTiles({ section, tiles }: RevealedWallSection): TemplateResult {
+    return html`<div>
+        <p class="replay-wall__label">${t(SECTION_NAMES[section])}</p>
+        <div class="replay-wall__tiles">
+            ${tiles.map(
+                ({ face, shade, title }) =>
+                    html`<span class="replay-wall__tile ${SHADE_CLASSES[shade]}" role="img" title=${title}>${FlatTile(face)}</span>`,
+            )}
+        </div>
+    </div>`;
+}
+
 export function WallPanel({ onClose, onCopy, wall }: WallPanelProps): TemplateResult {
     return html`<section
         class="replay-wall"
@@ -57,6 +87,7 @@ export function WallPanel({ onClose, onCopy, wall }: WallPanelProps): TemplateRe
         <div class="replay-wall__body">
             ${wall.hash === null ? html`<p class="replay-wall__no-hash">${t("replay.wall.no_hash")}</p>` : nothing}
             ${WallValue(t("game.wall_hash.title"), wall.hash)}
+            ${wall.sections.map(WallTiles)}
             ${WallValue(t("replay.wall.code"), wall.code)}
             ${WallValue(t("replay.wall.salt"), wall.salt)}
             <div class="replay-wall__actions">

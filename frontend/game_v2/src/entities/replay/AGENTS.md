@@ -34,6 +34,9 @@ Moving through a recorded game, saved or observed live.
 - The tools' menu is `docs/game-client-look.md`, Replay. Beyond it:
   - It, the wall's panel and the round list never stand open together. The panel stands outside the controls' box,
     since the dora opens it while the reader hides the controls, and stays open while the reader steps or changes seat.
+  - The panel's tiles are derived, never recorded: `wallProgress` replays the round's draws up to the shown stop over
+    its wall. It tracks tiles by id, never by face, and tells a replacement draw by its tile (a rinshan or a retired
+    one), since the draw event does not say so.
   - Under the seating neither the round list nor the hand's copy and analysis acts; the download is still offered.
   - The copy key leaves selected text to the browser.
 
