@@ -1075,6 +1075,7 @@ describe("live board double-click", () => {
         expect(messages(effects)).toEqual([]);
 
         doubleClick(element(host, ".board-dora__tile"));
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
         doubleClick(board);
         expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
         expect(host.querySelector(".wall-hash")).toBeNull();
