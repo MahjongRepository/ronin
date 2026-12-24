@@ -116,10 +116,10 @@ describe("renderLobby", () => {
                 tile.disabled,
             ]),
         ).toEqual([
-            ["2 free", true],
-            ["3 free", false],
-            ["2 free", false],
-            ["1 free", true],
+            ["2 available", true],
+            ["3 available", false],
+            ["2 available", false],
+            ["1 available", true],
         ]);
         expect(playWithBots.mock.calls).toEqual([
             [FOUR_PLAYER, "hard"],

@@ -130,7 +130,7 @@
     "history.tournament_title": "Tournament: {name}",
     "history.view_replay": "View replay",
     "history.you": "You",
-    "lobby.action.bots_free": "{free} free",
+    "lobby.action.bots_free": "{free} available",
     "lobby.action.bots_intro": "Pick bots and the game starts right away.",
     "lobby.action.create": "Create",
     "lobby.action.custom_table": "Custom table",
@@ -147,7 +147,7 @@
     "lobby.action.return_to_game": "Return to game",
     "lobby.action.return_to_game_hint": "Continue playing in this tab",
     "lobby.back_to_table": "Back to your table",
-    "lobby.error.bots_unavailable": "The bots for this game aren't all free right now. Try again in a moment.",
+    "lobby.error.bots_unavailable": "The bots for this game aren't all available right now. Try again in a moment.",
     "lobby.error.create_failed": "Couldn't open a table. Try again.",
     "lobby.error.start_failed": "Couldn't start the game. Try again.",
     "lobby.last_table.mix_hard": {
@@ -282,7 +282,7 @@
     "room.chat_title": "Chat",
     "room.chat_unread": "New messages",
     "room.connection_lost": "The connection to the table was lost. Reload the page to rejoin.",
-    "room.error.bots_unavailable": "The bots you picked aren't free right now. Change the bot seats or try again.",
+    "room.error.bots_unavailable": "The bots you picked aren't available right now. Change the bot seats or try again.",
     "room.error.game_server_error": "The game server couldn't create the game. Try starting again.",
     "room.error.game_server_full": "The game server is full. Try again in a few minutes.",
     "room.error.game_server_unavailable": "The game server couldn't be reached. Try starting again.",
@@ -326,11 +326,11 @@
     "room.players_title": "Players",
     "room.ready": "Ready",
     "room.seat.bot_mark": "AI",
-    "room.seat.free_count": "{free} free",
+    "room.seat.free_count": "{free} left",
     "room.seat.hard_bot": "Hard bot",
     "room.seat.host": "Host",
     "room.seat.medium_bot": "Medium bot",
-    "room.seat.none_free": "none free",
+    "room.seat.none_free": "none left",
     "room.seat.not_ready": "Not ready",
     "room.seat.open": "Open seat",
     "room.seat.pick_hard": "Hard",
@@ -347,12 +347,12 @@
     "room.share.text": "Ronin table {name} ({rules}): {url}",
     "room.start": "Start game",
     "room.start_blocker.hard_short": {
-        "one": "{count} hard bot picked, {free} free. Change a pick",
-        "other": "{count} hard bots picked, {free} free. Change a pick"
+        "one": "{count} hard bot picked, {free} available. Change a pick",
+        "other": "{count} hard bots picked, {free} available. Change a pick"
     },
     "room.start_blocker.medium_short": {
-        "one": "{count} medium bot picked, {free} free. Change a pick",
-        "other": "{count} medium bots picked, {free} free. Change a pick"
+        "one": "{count} medium bot picked, {free} available. Change a pick",
+        "other": "{count} medium bots picked, {free} available. Change a pick"
     },
     "room.start_blocker.seats_open": {
         "one": "{count} seat open. Add a bot or wait for a player",
