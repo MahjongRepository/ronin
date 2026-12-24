@@ -55,6 +55,7 @@ export {
     DECISION_ACTION_FOCUS_KEY,
     GAME_END_CONFIRM_FOCUS_KEY,
     PANEL_CONTROL_FOCUS_KEY,
+    PANEL_CONTROL_SELECTOR,
     RESULT_CONFIRM_FOCUS_KEY,
     focusOncePanelShows,
 } from "./ui/focus";

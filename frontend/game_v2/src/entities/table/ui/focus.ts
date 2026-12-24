@@ -15,6 +15,7 @@ import { HELD_OVERLAY_CLASS, PANEL_SHOWN_EVENT } from "./panel-motion-directive"
 
 /** The focus key every button of the panel over the board holds, its own key beside it, in the panel's order. */
 export const PANEL_CONTROL_FOCUS_KEY = "panel-control";
+export const PANEL_CONTROL_SELECTOR = `[data-focus-key~="${PANEL_CONTROL_FOCUS_KEY}"]`;
 
 export const RESULT_CONFIRM_FOCUS_KEY = "result-confirm";
 export const GAME_END_CONFIRM_FOCUS_KEY = "game-end-confirm";

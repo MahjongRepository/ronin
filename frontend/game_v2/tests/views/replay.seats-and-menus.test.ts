@@ -5,10 +5,12 @@ import { encodeReplayRecords } from "#tests/fixtures/replay-records";
 import {
     LINKS,
     button,
+    click,
     element,
     mountLoadedReplay,
     mountReplay,
     mounts,
+    pointer,
     position,
     pressKey,
     rootOf,
@@ -310,8 +312,8 @@ describe("mountReplayView - tools", () => {
         expect(host.querySelector(".replay-tools")).not.toBeNull();
     });
 
-    it("opens the wall in the menu's place, which stays open through a step and a change of seat, and closes on Escape back to the menu's button", async () => {
-        const { copied, host } = await mountLoadedReplay("riichi", "?round=0&step=2");
+    it("opens the wall in the menu's place, which stays open through a step, a change of seat, a text selected out of it and a result's buttons, and closes on Escape from anywhere back to the menu's button", async () => {
+        const { copied, host } = await mountLoadedReplay("double_ron_on_honba", "?round=2&step=2");
         const viewed = textOf(host, ".nameplate--bottom .nameplate__name");
 
         button(host, ".replay-controls__option--tools").click();
@@ -329,6 +331,24 @@ describe("mountReplayView - tools", () => {
         expect(copied).toEqual([expect.stringMatching(/^(?:[0-9][mpsz]){136}[0-9a-f]{32}$/u)]);
         expect(textOf(host, ".replay-status__copy--copied")).toBe("Wall copied");
 
+        element(host, ".replay-wall__value").dispatchEvent(pointer("pointerdown"));
+        click(element(host, ".game-board"), 1);
+        expect(host.querySelector(".replay-wall")).not.toBeNull();
+
+        pressKey(rootOf(host), "PageDown");
+        pressKey(rootOf(host), "ArrowLeft");
+        button(host, ".round-end-result__prev").click();
+        button(host, ".round-end-result__next").click();
+        button(host, ".round-end-result__confirm").click();
+        expect(position(host)).toMatch(/Step 1 of/);
+        expect(host.querySelector(".replay-wall")).not.toBeNull();
+
+        pressKey(rootOf(host), "Escape");
+        expect(host.querySelector(".replay-wall")).toBeNull();
+        expect(document.activeElement).toBe(button(host, ".replay-controls__option--tools"));
+
+        button(host, ".replay-controls__option--tools").click();
+        button(host, ".replay-tools__wall").click();
         pressKey(button(host, ".replay-wall__close"), "Escape");
         expect(host.querySelector(".replay-wall")).toBeNull();
         expect(document.activeElement).toBe(button(host, ".replay-controls__option--tools"));

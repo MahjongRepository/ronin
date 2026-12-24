@@ -31,6 +31,7 @@ import {
     TOOLS_TOGGLE_FOCUS_KEY,
     TOOLS_TOGGLE_SELECTOR,
     WALL_CLOSE_FOCUS_KEY,
+    WALL_PANEL_SELECTOR,
     canStep,
     pendingSoundsAfter,
     replayAddressSearch,
@@ -320,7 +321,9 @@ class ReplayViewController {
         if (isOutsideTools(event, this.host)) {
             this.dispatch({ kind: "dismiss_tools" });
         }
-        if (isOutsideWall(event)) {
+        const press = this.pagePress;
+        this.pagePress = null;
+        if (isOutsideWall(event, press)) {
             this.dispatch({ kind: "dismiss_wall" });
         }
     };
@@ -337,7 +340,6 @@ class ReplayViewController {
 
     private onClick(event: MouseEvent): void {
         const press = this.pagePress;
-        this.pagePress = null;
         if (press !== null && isTableClick(event, press)) {
             this.dispatch({ kind: "table_click", point: press.point });
         } else if (this.touched) {
@@ -576,8 +578,8 @@ class ReplayViewController {
 
     /**
      * A key the page takes, prevented while a replay shows: Enter and Space on a step button are prevented, so the
-     * button's own click never repeats the step the key took. Escape closes the settings menu wherever the focus is,
-     * since the menu never holds it.
+     * button's own click never repeats the step the key took. Escape closes the settings menu, or else the wall's
+     * panel, wherever the focus is.
      */
     private onKeydown(event: KeyboardEvent): void {
         this.pagePress = null;
@@ -586,7 +588,7 @@ class ReplayViewController {
             return;
         }
         if (isEscapeKey(event)) {
-            this.closeSettings(event);
+            this.closeOnEscape(event);
         }
         const command = keyCommand(event);
         if (command !== null && this.screen.kind === "loaded") {
@@ -595,10 +597,13 @@ class ReplayViewController {
         this.dispatch({ command, kind: "key", repeat: event.repeat });
     }
 
-    private closeSettings(event: KeyboardEvent): void {
+    private closeOnEscape(event: KeyboardEvent): void {
         if (this.screen.kind === "loaded" && this.screen.settingsOpen) {
             event.preventDefault();
             this.dispatch({ kind: "close_settings" });
+        } else if (this.host.querySelector(WALL_PANEL_SELECTOR) !== null) {
+            event.preventDefault();
+            this.dispatch({ kind: "close_wall" });
         }
     }
 

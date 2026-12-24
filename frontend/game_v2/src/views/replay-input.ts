@@ -19,6 +19,7 @@ import {
     BOARD_PANEL_SELECTOR,
     BOARD_SELECTOR,
     BOTTOM_HAND_TILE_SELECTOR,
+    PANEL_CONTROL_SELECTOR,
     SEAT_PARTS_SELECTOR,
     SEAT_VIEW_SELECTOR,
     WALL_OPENER_SELECTOR,
@@ -41,7 +42,7 @@ const ACTIVATED_SELECTOR = "button, a[href], summary, [role='button']";
 const ROUND_LIST_KEEPER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${ROUND_LIST_TOGGLE_SELECTOR}`;
 /** Where a click leaves the tools' menu open: the menu itself and its toggle. */
 const TOOLS_KEEPER_SELECTOR = `${TOOLS_SELECTOR}, ${TOOLS_TOGGLE_SELECTOR}`;
-const WALL_KEEPER_SELECTOR = `${WALL_PANEL_SELECTOR}, ${WALL_OPENER_SELECTOR}, ${REPLAY_CONTROLS_SELECTOR}, ${SEAT_VIEW_SELECTOR}`;
+const WALL_KEEPER_SELECTOR = `${WALL_PANEL_SELECTOR}, ${WALL_OPENER_SELECTOR}, ${REPLAY_CONTROLS_SELECTOR}, ${SEAT_VIEW_SELECTOR}, ${PANEL_CONTROL_SELECTOR}`;
 /** Where the wheel is not the page's over the board: the round list, the tools' menu, the wall's panel and the notices' place. */
 const WHEEL_OWNER_SELECTOR = `${ROUND_LIST_SELECTOR}, ${TOOLS_SELECTOR}, ${WALL_PANEL_SELECTOR}, ${BOARD_NOTICES_SELECTOR}, ${SETTINGS_PANEL_SELECTOR}`;
 
@@ -230,12 +231,14 @@ function isOnTable(event: MouseEvent): boolean {
 /** A primary pointer's press of its main button on the page, and whether it landed on the table itself. */
 export interface PagePress {
     readonly onTable: boolean;
+    readonly inWallPanel: boolean;
     readonly point: PressPoint;
 }
 
 export function pagePress(event: PointerEvent): PagePress | null {
     return event.button === 0 && event.isPrimary
         ? {
+              inWallPanel: (elementOf(event.target)?.closest(WALL_PANEL_SELECTOR) ?? null) !== null,
               onTable: isOnTable(event),
               point: { clientX: event.clientX, clientY: event.clientY },
           }
@@ -317,9 +320,12 @@ export function isOutsideTools(event: MouseEvent, host: HTMLElement): boolean {
     return isOutside(event, host, TOOLS_KEEPER_SELECTOR);
 }
 
-export function isOutsideWall(event: MouseEvent): boolean {
+export function isOutsideWall(event: MouseEvent, press: PagePress | null): boolean {
     const pathBeforeRedraw = event.composedPath();
-    return !pathBeforeRedraw.some(
-        (node) => node instanceof Element && node.matches(WALL_KEEPER_SELECTOR),
+    return (
+        press?.inWallPanel !== true &&
+        !pathBeforeRedraw.some(
+            (node) => node instanceof Element && node.matches(WALL_KEEPER_SELECTOR),
+        )
     );
 }
