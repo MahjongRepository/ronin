@@ -74,7 +74,7 @@ func TestKanOffers_WhenInRiichi_ShouldKeepOnlyTheDrawnClosedKan(t *testing.T) {
 	}
 }
 
-func TestKanOffers_WhenInRiichiAndTheKanKeepsTheWaits_ShouldOfferItOnlyWhenStructureAndYakuStay(t *testing.T) {
+func TestKanOffers_WhenInRiichiAndTheKanKeepsTheWaits_ShouldOfferItOnlyWhenTheStructureStays(t *testing.T) {
 	tests := []struct {
 		name    string
 		hand    string
@@ -82,9 +82,7 @@ func TestKanOffers_WhenInRiichiAndTheKanKeepsTheWaits_ShouldOfferItOnlyWhenStruc
 		offered bool
 	}{
 		{name: "the triplet also reads as sequences", hand: "3333m444555m11p23s"},
-		{name: "the kan loses chuuren poutou", hand: "1111m2235678999m"},
-		{name: "the kan loses chuuren poutou on one of four waits", hand: "9999m1112234567m"},
-		{name: "a chinitsu hand without chuuren poutou", hand: "1111m2256777999m", offered: true},
+		{name: "the kan only loses chuuren poutou", hand: "1111m2235678999m", offered: true},
 		{name: "a third kan", hand: "1111m78m99s", melds: []play.MeldView{closedKan(t, "2222p"), closedKan(t, "5555s")}, offered: true},
 	}
 	for _, tc := range tests {

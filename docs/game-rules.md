@@ -45,10 +45,10 @@ How a hand plays. These rules are fixed unless an entry names a ruleset setting;
 - Shakkin riichi (a ruleset setting): Disabled; a riichi needs at least the riichi stick's value in points. When enabled, riichi is allowed at any score, which may then go negative.
 - Minimum wall tiles for declaration: 4 (a ruleset setting, 3 in sanma)
 - After riichi is established, every discard must be the tile just drawn. The player may instead declare a legal win or a permitted concealed kan. The declaration discard itself may be any tile that keeps the hand tenpai.
-- Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan changes neither the waits nor the structure of the hand and loses no yaku, in every ruleset. Applies to concealed kan only: shouminkan is blocked during riichi.
+- Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan changes neither the waits nor the structure of the hand, in every ruleset. Applies to concealed kan only: shouminkan is blocked during riichi.
   - Waits: a kan that narrows the waits, breaks tenpai, or quads a tile that is itself a wait is refused. The waits before and after the kan are compared under our karaten rule (Keishiki tenpai, below): a tile whose 4 copies are all in the player's own hand and melds is not a wait.
   - Structure: every reading of the hand, on every wait, must hold the kan tile as a triplet. 111222333m456p5s waiting on 5s cannot quad a drawn 1m, since 123m can be read three times.
-  - Yaku: with the structure kept, the only yaku a kan can lose is chuuren poutou, which allows no kan: 1112235678999m waiting on 4m cannot quad a drawn 1m or 9m. A yaku the kan adds (sankantsu, suukantsu, rinshan kaihou) does not block it.
+  - Yaku: a change in yaku does not block the kan. 1112235678999m waiting on 4m may quad a drawn 1m or 9m, which gives up chuuren poutou.
 - Riichi sticks on exhaustive/abortive draw: Remain on the table for the next hand. What happens to them at game end is a ruleset setting (Leftover riichi sticks, below).
 
 ### Furiten

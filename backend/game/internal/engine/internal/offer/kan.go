@@ -6,7 +6,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/hand"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/meld"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
-	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/score"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
@@ -142,10 +141,10 @@ func riichiKanKeepsHand(held []tile.TileID, melds []play.MeldView, kind tile.Kin
 		return false
 	}
 
-	return everyWinKeepsTripletAndYaku(before, waitsBefore, kind, len(melds) > 0)
+	return everyReadingHoldsTriplet(before, waitsBefore, kind)
 }
 
-func everyWinKeepsTripletAndYaku(before tile.Counts, waits tile.Kinds, kind tile.Kind, hasMelds bool) bool {
+func everyReadingHoldsTriplet(before tile.Counts, waits tile.Kinds, kind tile.Kind) bool {
 	triplet := hand.Set{Shape: hand.Triplet, Kind: kind}
 	for wait := range waits.All() {
 		counts := before.Array()
@@ -153,10 +152,6 @@ func everyWinKeepsTripletAndYaku(before tile.Counts, waits tile.Kinds, kind tile
 		completed, err := tile.CountsFromArray(counts)
 		if err != nil {
 			panic(play.EngineFaultError{Err: err})
-		}
-
-		if !hasMelds && score.IsChuurenPoutou(completed) {
-			return false
 		}
 
 		readings, err := hand.Divide(completed)
