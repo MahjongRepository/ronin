@@ -41,6 +41,13 @@ export interface KeyAction {
     readonly command: PlayCommand;
 }
 
+export type WallHashCopyOutcome = "copied" | "failed";
+
+export interface WallHashCopy {
+    readonly hash: string;
+    readonly outcome: WallHashCopyOutcome;
+}
+
 export interface MeldPick {
     readonly meld: "chi" | "pon" | "kan";
     readonly waitId: number;
@@ -74,6 +81,9 @@ export type PlayCommand =
     | { readonly kind: "close_notice" }
     | { readonly kind: "show_controls" }
     | { readonly kind: "close_controls" }
+    | { readonly kind: "show_wall_hash" }
+    | { readonly kind: "close_wall_hash" }
+    | { readonly kind: "copy_wall_hash"; readonly hash: string }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
     | { readonly kind: "select_settings_tab"; readonly tab: SettingsTab }
@@ -100,6 +110,7 @@ export type PlayUiInput =
     | ({ readonly kind: "discard_preview" } & PreviewInput)
     | { readonly kind: "tile_sprite"; readonly status: TileSpriteStatus }
     | { readonly kind: "browser_bars"; readonly shown: boolean }
+    | ({ readonly kind: "wall_hash_copy" } & WallHashCopy)
     | { readonly kind: "round_trip"; readonly roundTripMs: number | null }
     | { readonly kind: "server_stall"; readonly stalled: boolean };
 
@@ -139,6 +150,8 @@ export interface PlayUi {
     readonly noticeSheet: NoticeKind | null;
     /** The player opened the controls' help over the board from the settings menu. */
     readonly controlsHelp: boolean;
+    readonly wallHashOpen: boolean;
+    readonly wallHashCopy: WallHashCopy | null;
     readonly settingsOpen: boolean;
     readonly settingsTab: SettingsTab;
     /** The sticker picker is open; it and the settings menu close each other. */
@@ -191,6 +204,8 @@ export const NO_PLAY_UI: PlayUi = {
     stickersOpen: false,
     switchNames: false,
     tileSprite: "loading",
+    wallHashCopy: null,
+    wallHashOpen: false,
 };
 
 export function intentCommand(intent: LocalIntent): PlayCommand {

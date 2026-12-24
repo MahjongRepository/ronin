@@ -39,6 +39,7 @@ import {
     Tile,
     type TileAction,
     TileBack,
+    spokenTileName,
 } from "@/entities/tile";
 import { WIND_SCRIPT_LANGS, formatList, pageWindScript, t } from "@/shared/i18n";
 
@@ -62,7 +63,13 @@ interface LocalHandInput {
     readonly tileAction: TileAction;
 }
 
+interface DoraPress {
+    readonly opens: string;
+    readonly onPress: () => void;
+}
+
 interface GameBoardProps {
+    readonly doraPress?: DoraPress;
     readonly compassDora?: boolean;
     readonly panelFade?: PanelFade;
     readonly motion?: BoardMotionCue;
@@ -288,15 +295,32 @@ const DORA_SLOTS = 5;
  * The pooled counters: the dora indicators turned so far, a back in each slot still to turn, and the table's honba and
  * riichi sticks as icon and number, which the centre does not repeat.
  */
-function DoraDisplay(center: BoardCenterInfo, inCompass: boolean): TemplateResult {
+function DoraDisplay(
+    center: BoardCenterInfo,
+    inCompass: boolean,
+    press: DoraPress | null,
+): TemplateResult {
     const indicators = center.doraIndicators;
     const backs = Math.max(0, DORA_SLOTS - indicators.length);
+    const tiles = html`${indicators.map((face) => html`<span class="board-dora__tile">${Tile(face, "face")}</span>`)}
+                ${Array.from({ length: backs }, () => html`<span class="board-dora__tile">${TileBack()}</span>`)}`;
     return html`
         <div class="board-dora ${inCompass ? "board-dora--compass" : ""}">
-            <div class="board-dora__tiles" role="group" aria-label=${t("game.board.dora_indicators")}>
-                ${indicators.map((face) => html`<span class="board-dora__tile">${Tile(face, "face")}</span>`)}
-                ${Array.from({ length: backs }, () => html`<span class="board-dora__tile">${TileBack()}</span>`)}
-            </div>
+            ${
+                press === null
+                    ? html`<div class="board-dora__tiles" role="group" aria-label=${t("game.board.dora_indicators")}>
+                          ${tiles}
+                      </div>`
+                    : html`<button
+                          type="button"
+                          class="board-dora__tiles"
+                          aria-haspopup="dialog"
+                          aria-label=${t("game.board.dora_opens", { opens: press.opens, tiles: formatList(indicators.map(spokenTileName)) })}
+                          @click=${press.onPress}
+                      >
+                          ${tiles}
+                      </button>`
+            }
         </div>
     `;
 }
@@ -387,7 +411,9 @@ function toggleScoreDiffs(event: Event): void {
     }
     if (
         event.target instanceof Element &&
-        event.target.closest(".board-center__score-line--view, .board-center__live") !== null
+        event.target.closest(
+            ".board-center__score-line--view, .board-center__live, button.board-dora__tiles",
+        ) !== null
     ) {
         return;
     }
@@ -406,7 +432,15 @@ function countsChars({
 function CenterInfo(
     { center, nameplates: plates }: BoardDisplayState,
     onView: SeatView | null,
-    { compassDora, liveDetail }: Readonly<{ compassDora: boolean; liveDetail: string | null }>,
+    {
+        compassDora,
+        doraPress,
+        liveDetail,
+    }: Readonly<{
+        compassDora: boolean;
+        doraPress: DoraPress | null;
+        liveDetail: string | null;
+    }>,
 ): TemplateResult {
     const positions = plates.map(({ position }) => position);
     return html`
@@ -416,7 +450,7 @@ function CenterInfo(
                 class="board-center__info"
                 style="--counts-chars: ${countsChars(center)}"
             >
-                ${compassDora ? DoraDisplay(center, true) : nothing}
+                ${compassDora ? DoraDisplay(center, true, doraPress) : nothing}
                 <div class="board-center__round">${center.roundDisplay}</div>
                 <div class="board-center__counts">
                     <span class="board-center__count board-center__count--wall" title=${t("game.board.wall_title")}
@@ -573,6 +607,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
 
     const animationsOn = props.animationsOn ?? systemMotionSetting().animations;
     const compassDora = props.compassDora ?? pageCompassDora();
+    const doraPress = props.doraPress ?? null;
     return html`
         <div
             class="${boardClass}"
@@ -609,11 +644,11 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         <div class="board-rivers">
                             ${positions.map((seat) => River(seat, seatPlayer(state, seat)))}
                         </div>
-                        ${state ? CenterInfo(state, onView, { compassDora, liveDetail: props.replay?.liveDetail ?? null }) : EmptyCenterArea()}
+                        ${state ? CenterInfo(state, onView, { compassDora, doraPress, liveDetail: props.replay?.liveDetail ?? null }) : EmptyCenterArea()}
                         <div class="board-strips">
                             ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, seatPlayer(state, seat)))}${positions.map((seat) => NorthsRack(seat, state))}
                         </div>
-                        ${state && !compassDora ? DoraDisplay(state.center, false) : ""}
+                        ${state && !compassDora ? DoraDisplay(state.center, false, doraPress) : ""}
                     </div>
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
                     ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}

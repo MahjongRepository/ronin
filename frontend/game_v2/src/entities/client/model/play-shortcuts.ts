@@ -35,6 +35,7 @@ const PANEL_CLOSE: Partial<Readonly<Record<PlayPanel["kind"], PlayCommand>>> = {
     controls: { kind: "close_controls" },
     leave: { kind: "cancel_leave" },
     notice_sheet: { kind: "close_notice" },
+    wall_hash: { kind: "close_wall_hash" },
 };
 
 function panelCloseShortcut(overlay: PlayOverlay | null): PlayShortcut | null {

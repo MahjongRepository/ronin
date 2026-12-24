@@ -54,9 +54,11 @@ interface FirstClick {
     readonly command: string;
 }
 
+const BUTTON_BUT_DORA_SELECTOR = "button:not(.board-dora__tiles)";
+
 /** What a double-click on it leaves alone: a control, a hand tile, a seat's plate, a popup or a panel. */
 const OFF_TABLE_SELECTOR = [
-    "button",
+    BUTTON_BUT_DORA_SELECTOR,
     "a",
     "summary",
     "input",
@@ -811,11 +813,13 @@ class PlayInput extends AsyncDirective {
             command === "close_plate_menu" ||
             command === "cancel_leave" ||
             command === "close_notice" ||
-            command === "close_controls";
+            command === "close_controls" ||
+            command === "close_wall_hash";
         return (
             closing ||
-            target.closest("button, nav, .play-switches, summary, .board-sticker-picker") ===
-                null ||
+            target.closest(
+                `${BUTTON_BUT_DORA_SELECTOR}, nav, .play-switches, summary, .board-sticker-picker`,
+            ) === null ||
             isPlayControl(target)
         );
     }

@@ -55,7 +55,14 @@ export {
     pendingCountdown,
     roundConfirmCountdown,
 } from "./model/countdown";
-export type { NoticeKind, PlayAction, PlayCommand, PlayUi, PlayUiInput } from "./model/play-ui";
+export type {
+    NoticeKind,
+    PlayAction,
+    PlayCommand,
+    PlayUi,
+    PlayUiInput,
+    WallHashCopyOutcome,
+} from "./model/play-ui";
 export { CLIENT_STEPPED, NO_PLAY_UI, intentCommand } from "./model/play-ui";
 export type {
     ActionKind,

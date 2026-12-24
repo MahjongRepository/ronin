@@ -46,6 +46,7 @@ import { playInput } from "./play-input";
 import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
 import { StickerPicker } from "./sticker-picker";
+import { WallHash } from "./wall-hash";
 
 /** Where the game's end leads the player: this game's replay and its confirm's way on. */
 export interface GameEndLinks {
@@ -418,6 +419,7 @@ const TOGGLE_SOUND: PlayCommand = { kind: "toggle_sound" };
 const TOGGLE_ANIMATIONS: PlayCommand = { kind: "toggle_animations" };
 const TOGGLE_STICKERS_ON: PlayCommand = { kind: "toggle_stickers_on" };
 const SHOW_CONTROLS: PlayCommand = { kind: "show_controls" };
+const SHOW_WALL_HASH: PlayCommand = { kind: "show_wall_hash" };
 const TOGGLE_STICKERS: PlayCommand = { kind: "toggle_stickers" };
 
 /** What goes on beneath a notice's sheet: play, and the decision or round confirm the player owes with its seconds. */
@@ -453,6 +455,9 @@ function OverlayPanel(panel: PlayPanel, props: PlayBoardProps): TemplateResult {
         }
         case "controls": {
             return ControlsHelp(panel.input, onCommand);
+        }
+        case "wall_hash": {
+            return WallHash(panel, onCommand);
         }
         case "notice_sheet": {
             const { countdown, notices, opener } = panel.sheet;
@@ -523,12 +528,17 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onCommand({ intent, kind: "intent" });
         }
     }
+    const onShowWallHash = display.offersWallHash ? () => onCommand(SHOW_WALL_HASH) : undefined;
     return GameBoard({
         actions: DecisionControls(display, onCommand),
         animationsOn: display.animationsOn,
         callouts: display.callouts,
         debug: false,
         decisionCapacity: display.decisionCapacity,
+        doraPress:
+            onShowWallHash === undefined
+                ? undefined
+                : { onPress: onShowWallHash, opens: t("game.wall_hash.title") },
         furiten: display.furiten,
         hints: display.hints,
         inert,
@@ -557,6 +567,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onLanguage,
             onSelectTab: (tab) => onCommand({ kind: "select_settings_tab", tab }),
             onShowControls: () => onCommand(SHOW_CONTROLS),
+            onShowWallHash,
             onToggleAnimations: () => onCommand(TOGGLE_ANIMATIONS),
             onToggleOpen: () => onCommand(TOGGLE_SETTINGS),
             onToggleSound: () => onCommand(TOGGLE_SOUND),

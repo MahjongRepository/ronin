@@ -105,6 +105,7 @@ class FakeBrowserBars implements BrowserBars {
 export interface FakeOverrides {
     readonly canEnterFullscreen?: boolean;
     readonly connect?: GameViewDeps["connect"];
+    readonly copyText?: GameViewDeps["copyText"];
     readonly debug?: boolean;
     readonly clearHandoff?: () => void;
     readonly handoff?: GameViewDeps["handoff"];
@@ -173,6 +174,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
         browserBars,
         clock: steadyClockOn(clock),
         connect: overrides.connect ?? connect,
+        copyText: overrides.copyText ?? (() => Promise.resolve()),
         debug: overrides.debug ?? false,
         handoff: overrides.handoff === undefined ? HANDOFF : overrides.handoff,
         inputSetting: overrides.inputSetting ?? {

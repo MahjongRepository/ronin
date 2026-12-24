@@ -132,6 +132,8 @@ type PageControlCommand = Extract<
             | "close_notice"
             | "show_controls"
             | "close_controls"
+            | "show_wall_hash"
+            | "close_wall_hash"
             | "toggle_settings"
             | "close_settings"
             | "select_settings_tab"
@@ -219,6 +221,17 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
                 plateMenu: null,
                 settingsOpen: false,
                 stickersOpen: false,
+            };
+        }
+        case "show_wall_hash":
+        case "close_wall_hash": {
+            return {
+                ...ui,
+                plateMenu: null,
+                settingsOpen: false,
+                stickersOpen: false,
+                wallHashCopy: null,
+                wallHashOpen: command.kind === "show_wall_hash",
             };
         }
         default: {
@@ -335,6 +348,7 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "intent":
         case "enter_fullscreen":
         case "play_volume_sample":
+        case "copy_wall_hash":
         case "reload": {
             return command.kind === "intent" ? uiAfterIntent(ui, command.intent) : ui;
         }
@@ -344,6 +358,8 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "close_notice":
         case "show_controls":
         case "close_controls":
+        case "show_wall_hash":
+        case "close_wall_hash":
         case "toggle_settings":
         case "close_settings":
         case "select_settings_tab":
@@ -421,6 +437,10 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
         }
         case "browser_bars": {
             return settledPlayUi(state, { ...ui, browserBars: input.shown });
+        }
+        case "wall_hash_copy": {
+            const { hash, outcome } = input;
+            return ui.wallHashOpen ? { ...ui, wallHashCopy: { hash, outcome } } : ui;
         }
         case "round_trip": {
             return settledPlayUi(state, { ...ui, roundTripMs: input.roundTripMs });

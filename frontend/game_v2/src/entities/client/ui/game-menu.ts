@@ -36,6 +36,7 @@ interface GameMenuProps {
     readonly keepAutoWin: SwitchRowProps;
     readonly stickers: SwitchRowProps;
     readonly onShowControls?: () => void;
+    readonly onShowWallHash?: () => void;
     /** The way back to the lobby: a live game's leave, asking first when `asks`, or a replay's link. */
     readonly leave?:
         | { readonly kind: "leave"; readonly asks: boolean; readonly onLeave: () => void }
@@ -121,7 +122,7 @@ function ConnectionStatus(
 }
 
 function GameTab(props: GameMenuProps): TemplateResult {
-    const { input, keepAutoWin, onLanguage, onShowControls, stickers } = props;
+    const { input, keepAutoWin, onLanguage, onShowControls, onShowWallHash, stickers } = props;
     return GameSettings({
         animations: { on: props.animationsOn, onToggle: props.onToggleAnimations },
         controlsHelp: onShowControls === undefined ? undefined : ControlsRow(onShowControls),
@@ -134,6 +135,7 @@ function GameTab(props: GameMenuProps): TemplateResult {
             onVolumeSample: props.onVolumeSample,
         },
         stickers,
+        wallHash: onShowWallHash === undefined ? undefined : WallHashRow(onShowWallHash),
     });
 }
 
@@ -218,6 +220,16 @@ function ControlsRow(onShowControls: () => void): TemplateResult {
         aria-haspopup="dialog"
         @click=${onShowControls}
     ><span class="settings__name">${t("game.help.title")}</span
+        ><span class="settings__value" aria-hidden="true">›</span></button>`;
+}
+
+function WallHashRow(onShowWallHash: () => void): TemplateResult {
+    return html`<button
+        type="button"
+        class="secondary settings__row game-menu__wall-hash"
+        aria-haspopup="dialog"
+        @click=${onShowWallHash}
+    ><span class="settings__name">${t("game.wall_hash.title")}</span
         ><span class="settings__value" aria-hidden="true">›</span></button>`;
 }
 

@@ -8,5 +8,6 @@ export {
     handAnalysisPath,
     isDebugRequested,
     replayPageUrl,
+    wallCheckUrl,
 } from "./env";
 export type { AnalysedHand } from "./env";

@@ -301,6 +301,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
         browserBars: browserBars(),
         clock: browserClock,
         connect: (url, handlers) => new GameSocket(url, handlers),
+        copyText: (text) => navigator.clipboard.writeText(text),
         debug: isDebugRequested(window.location.search),
         handoff: getGameSession(gameId),
         inputSetting: localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING),

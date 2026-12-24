@@ -23,6 +23,38 @@
     flex-wrap: nowrap;
 }
 
+button.board-dora__tiles {
+    --dora-hit-above: var(--dora-pad);
+
+    &,
+    &:is(:hover, :active, :focus) {
+        --pico-background-color: transparent;
+        --pico-border-color: transparent;
+        --pico-box-shadow: none;
+    }
+
+    position: relative;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ronin-corner-label);
+    pointer-events: auto;
+    touch-action: manipulation;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--dora-hit-above)) min(0px, (100% - 40px) / 2)
+            min(-1 * var(--dora-hit-above), 100% + var(--dora-hit-above) - 40px);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--ronin-text);
+        outline-offset: 2px;
+    }
+}
+
 .board-dora__tile {
     flex: none;
     line-height: 0;
@@ -149,6 +181,10 @@
         background: none;
         box-shadow: none;
 
+        > button.board-dora__tiles {
+            --dora-hit-above: var(--info-pad);
+        }
+
         @media (resolution >= 2dppx) {
             --device-pixel: 0.5px;
         }
@@ -206,6 +242,7 @@
 
             .board-dora__tiles {
                 justify-content: center;
+                margin-inline: auto;
             }
         }
 

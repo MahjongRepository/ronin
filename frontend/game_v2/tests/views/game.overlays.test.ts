@@ -1,8 +1,9 @@
 import { type CharacterId, characterStickers } from "@ronin/shared/characters";
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
     type FakeOverrides,
+    PROMPT_WAIT_ID,
     mountInDocument,
     mountInDocumentAtCallPrompt,
     mountWithFakes,
@@ -18,7 +19,7 @@ import {
 } from "#tests/fixtures/seat-transcripts";
 import { wirePayloadList } from "#tests/fixtures/wire";
 import { STICKER_COOLDOWN_MS } from "@/entities/client";
-import { WIRE_KEY, buildStickerMessage } from "@/shared/protocol";
+import { WIRE_KEY, buildPassAction, buildStickerMessage } from "@/shared/protocol";
 
 /** Whether the board and the page's controls in its corner are inert under the leave question. */
 function inertAreas(host: HTMLElement): boolean[] {
@@ -228,5 +229,60 @@ describe("mountGameView stickers", () => {
 
         clock.advanceTo(clock.elapsedNow() + STICKER_COOLDOWN_MS);
         expect(stickerToggle(host)?.disabled).toBe(false);
+    });
+});
+
+function withoutHover(): void {
+    const touch = matchMedia("(hover: none)");
+    vi.spyOn(touch, "matches", "get").mockReturnValue(true);
+    vi.spyOn(window, "matchMedia").mockReturnValue(touch);
+    onTestFinished(() => {
+        vi.restoreAllMocks();
+    });
+}
+
+function doraInTheCentre(): void {
+    document.documentElement.toggleAttribute("data-compass-dora", true);
+    onTestFinished(() => document.documentElement.removeAttribute("data-compass-dora"));
+}
+
+describe("mountGameView wall hash", () => {
+    it("opens the table's hash from the dora in the centre, leaving the score differences off, and gives the focus back on Escape", async () => {
+        withoutHover();
+        doraInTheCentre();
+        const { host } = mountInDocumentAtCallPrompt();
+        const { transcript } = loadSeatScenario("call_prompt_seat_1");
+        const hash = receivedPayload(transcript, "dealt")[WIRE_KEY.WALL_HASH];
+        assert(typeof hash === "string");
+        const dora = host.querySelector<HTMLElement>(".game__play button.board-dora__tiles");
+        dora?.focus();
+        dora?.click();
+        await Promise.resolve();
+
+        expect(host.querySelector(".game__play .wall-hash")?.textContent).toContain(hash);
+        expect(document.activeElement?.closest(".wall-hash")).not.toBeNull();
+        expect(host.querySelector(".board-center")?.hasAttribute("data-diffs")).toBe(false);
+
+        pressKey(host, ".wall-hash__close", "Escape");
+        expect(host.querySelector(".game__play .wall-hash")).toBeNull();
+        expect(document.activeElement).toBe(dora);
+    });
+
+    it("leaves a right-click on the dora to the board's shortcut", () => {
+        const { connections, host } = mountInDocumentAtCallPrompt();
+        const before = connections[0].sent.length;
+        const dora = host.querySelector(".game__play button.board-dora__tiles");
+        const rightButton = {
+            bubbles: true,
+            button: 2,
+            cancelable: true,
+            isPrimary: true,
+            pointerId: 1,
+            pointerType: "mouse",
+        };
+        dora?.dispatchEvent(new PointerEvent("pointerdown", rightButton));
+        dora?.dispatchEvent(new PointerEvent("pointerup", rightButton));
+
+        expect(connections[0].sent.slice(before)).toEqual([buildPassAction(PROMPT_WAIT_ID)]);
     });
 });

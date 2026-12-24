@@ -36,6 +36,10 @@ export function replayPageUrl(gameId: string, seat: number | null): string {
     );
 }
 
+export function wallCheckUrl(): string {
+    return lobbyPageUrl("/man#wall-check");
+}
+
 export function aiReviewDownloadUrl(gameId: string): string {
     return lobbyPageUrl(`/api/replays/${encodeURIComponent(gameId)}/tenhou.json`);
 }

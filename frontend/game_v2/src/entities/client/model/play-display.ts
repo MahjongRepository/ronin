@@ -71,7 +71,13 @@ import { northOfferedForRon } from "./nuki";
 import { decisionOf, startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
-import { type PlayAction, type PlayCommand, type PlayUi, intentCommand } from "./play-ui";
+import {
+    type PlayAction,
+    type PlayCommand,
+    type PlayUi,
+    type WallHashCopyOutcome,
+    intentCommand,
+} from "./play-ui";
 import { type ResultControls, resultControls, shownResultPage } from "./result-controls";
 import { type CogAlert, type RoundTripDisplay, connectionDisplay } from "./round-trip";
 import {
@@ -108,6 +114,11 @@ export type PlayPanel =
     | { readonly kind: "failure"; readonly failure: FailureDisplay }
     | { readonly kind: "leave" }
     | { readonly kind: "controls"; readonly input: InputSetting }
+    | {
+          readonly kind: "wall_hash";
+          readonly hash: string;
+          readonly copy: WallHashCopyOutcome | null;
+      }
     | { readonly kind: "notice_sheet"; readonly sheet: NoticeSheetDisplay }
     | TablePanel;
 
@@ -224,6 +235,7 @@ export interface PlayDisplay {
     readonly keepAutoWin: boolean;
     /** The keyboard and mouse settings, as the settings menu shows them. */
     readonly input: InputSetting;
+    readonly offersWallHash: boolean;
 }
 
 const SWITCH_LABELS: Readonly<
@@ -481,6 +493,11 @@ function openedPanel(
     if (ui.controlsHelp) {
         return { input: ui.input, kind: "controls" };
     }
+    const hash = state.table.wallHash;
+    if (ui.wallHashOpen && hash !== null) {
+        const copy = ui.wallHashCopy?.hash === hash ? ui.wallHashCopy.outcome : null;
+        return { copy, hash, kind: "wall_hash" };
+    }
     const sheet = noticeSheet(state, ui, notices);
     return sheet === null ? null : { kind: "notice_sheet", sheet };
 }
@@ -725,6 +742,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         motion: state.boardMotion,
         motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
         notices,
+        offersWallHash: table.wallHash !== null,
         openWaitId: openWaitIdOf(state),
         opening: openingControls(state),
         overlay,

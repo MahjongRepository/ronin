@@ -18,6 +18,7 @@ import {
     type PlayUiInput,
     SETTINGS_FOCUS_KEY,
     type StickerSetting,
+    type WallHashCopyOutcome,
     applyKeepAutoWin,
     arriveAtPace,
     awaitsTable,
@@ -88,6 +89,7 @@ export interface GameViewDeps {
     /** Whether the browser's bars take screen a swipe would give the table, which the board's notice says. */
     readonly browserBars: BrowserBars;
     readonly links: GameLinks;
+    readonly copyText: (text: string) => Promise<void>;
     readonly sound: GameSound;
     readonly inputSetting: LocalStore<InputSetting>;
     readonly motionSetting: LocalStore<MotionSetting>;
@@ -300,8 +302,26 @@ class GameViewController {
             this.clacks.playVolumeSample();
             return;
         }
+        if (command.kind === "copy_wall_hash") {
+            void this.copyWallHash(command.hash);
+            return;
+        }
         this.guard(() => this.changeUi(command));
     };
+
+    private async copyWallHash(hash: string): Promise<void> {
+        let outcome: WallHashCopyOutcome = "copied";
+        try {
+            await this.deps.copyText(hash);
+        } catch (error: unknown) {
+            console.error("The wall hash could not be copied:", error);
+            outcome = "failed";
+        }
+        this.guard(() => {
+            this.ui = stepPlayUi(this.state, this.ui, { hash, kind: "wall_hash_copy", outcome });
+            this.draw();
+        });
+    }
 
     private readonly changeLanguage = (locale: Locale): void => {
         this.deps.setLanguage(locale);
@@ -333,10 +353,21 @@ class GameViewController {
     private changeUi(
         command: Exclude<
             PlayCommand,
-            { kind: "intent" | "reload" | "enter_fullscreen" | "play_volume_sample" }
+            {
+                kind:
+                    | "intent"
+                    | "reload"
+                    | "enter_fullscreen"
+                    | "play_volume_sample"
+                    | "copy_wall_hash";
+            }
         >,
     ): void {
-        if (command.kind === "ask_leave" || command.kind === "show_controls") {
+        if (
+            command.kind === "ask_leave" ||
+            command.kind === "show_controls" ||
+            command.kind === "show_wall_hash"
+        ) {
             this.panelOpener = this.focusedControl();
         }
         const previousPick = this.ui.meldPick;
@@ -361,7 +392,11 @@ class GameViewController {
         if (fromControl && command.kind === "step_back" && previousPick !== null) {
             focusByKey(this.host, previousPick.meld, { preventScroll: true });
         }
-        if (command.kind === "cancel_leave" || command.kind === "close_controls") {
+        if (
+            command.kind === "cancel_leave" ||
+            command.kind === "close_controls" ||
+            command.kind === "close_wall_hash"
+        ) {
             this.refocusPanelOpener();
         }
     }
