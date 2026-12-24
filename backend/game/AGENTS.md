@@ -71,12 +71,12 @@ a contract.
   the lobby's `Character` and `frontend/shared/src/characters.ts` are tested against it.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
-* `internal/wire/testdata/` holds the goldens a Go test owns, the old replays that are the one home
-  of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`, `legacy-0.6/` of `0.6-dev`) and the expected
-  output of rewriting them (`rewritten/`), which `internal/migrate` produces byte for byte.
-  `go test ./game/internal/wire -update` rewrites the goldens and `go test ./game/internal/migrate -update` the
-  rewritten replays. An update accepts whatever the code writes, so its diff is the only check that
-  the bytes changed as intended.
+* `internal/wire/testdata/` holds the goldens a Go test owns, the old replays that are the one home of
+  the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`, `legacy-0.6/` of `0.6-dev`)
+  and the expected output of rewriting them (`rewritten/`), which `internal/migrate` produces byte for
+  byte. `go test ./game/internal/wire -update` rewrites the goldens and
+  `go test ./game/internal/migrate -update` the rewritten replays. An update accepts whatever the code
+  writes, so its diff is the only check that the bytes changed as intended.
 
 ## Messaging
 
@@ -87,12 +87,13 @@ a contract.
   honba bonus, collected sticks, per-yaku han and pao share; a game end's leftover sticks), never
   from engine state. A deal, a round end and a game end take their table context from a seat's
   record once the call's events are applied.
-* `play.RoundStarted.SecretWall` is for the server only, although the event is addressed to a seat: messaging reads
-  it for the wall hash and the replay, and no seat payload, `SeatView`, `SeatRecord` or agent may get it.
-* A decision's opening is built from the `play.Decision` alone and the reconnect snapshot from a
-  seat's `play.SeatRecord` beside what the session names (the roster, the stand-ins, `ReplayLog`'s wall hash), so a
-  live wait and its re-send match and the wire never follows the engine's internals. Engine refusals map to the wire's own game error codes; a refusal no client
-  builds has none.
+* `play.RoundStarted.SecretWall` is for the server only, although the event is addressed to a seat:
+  messaging reads it for the wall hash and the replay, and no seat payload, `SeatView`, `SeatRecord` or
+  agent may get it.
+* A decision's opening is built from the `play.Decision` alone and the reconnect snapshot from a seat's
+  `play.SeatRecord` beside what the session names (the roster, the stand-ins, `ReplayLog`'s wall hash),
+  so a live wait and its re-send match and the wire never follows the engine's internals. Engine
+  refusals map to the wire's own game error codes; a refusal no client builds has none.
 * The wire tells an integer from a float. A time whose wire type follows its value (the bank, a
   pause's timeout) is a `messaging.Seconds`, whole or fractional; a time the wire always carries as
   a float (timer settings, the pending game timeout, elapsed times) is a `float64`.
@@ -156,8 +157,8 @@ and the fixture tools.
   robbing ron's winning tile shows, so the loader names that copy for a robbed closed kan and the
   lowest one for any other.
 * A replay loads only under a ruleset's rules profile (`wire.RulesetOfProfile`): a replay rewritten from
-  `0.4-dev` was scored under older rules and does not reproduce. The rerun deals from the seed, never from a recorded `WALL`, so a game staged on fixed
-  walls runs again only from its own setup.
+  `0.4-dev` was scored under older rules and does not reproduce. The rerun deals from the seed, never
+  from a recorded `WALL`, so a game staged on fixed walls runs again only from its own setup.
 * `cmd/verify` checks a game's stored replay, not its row: it records a rerun under the requested game id
   and compares it with the stored records (`cmd/verify/verify.go`), so a wrong draw, discard or meld fails as much as a wrong score, and so does a replay copied under
   another id. `bin/run-bots-games.sh` runs it on the games whose row `lobby-admin verify-games` found

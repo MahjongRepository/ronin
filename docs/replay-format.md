@@ -117,9 +117,10 @@ mode and one that is not the mode of the recorded rules profile.
 version, and converts the `played_games` final scores in the database from whole points to tenths.
 A replay it cannot carry over whole is left as it was and reported, and the run then exits non-zero.
 
-* A replay of any of these versions gets each deal's `WALL`, dealt again from its seed, mode, round number and
-  dealer, with the `WALL_SALT` and `WALL_HASH` the server would have recorded. A deal whose recorded hands or first dora indicator differ from the seed's, as in a
-  game staged on fixed walls, gets none of the three. The run reports how many rounds it left without one, a dry run too.
+* A replay of any of these versions gets each deal's `WALL`, dealt again from its seed, mode, round
+  number and dealer, with the `WALL_SALT` and `WALL_HASH` the server would have recorded. A deal whose
+  recorded hands or first dora indicator differ from the seed's, as in a game staged on fixed walls,
+  gets none of the three. The run reports how many rounds it left without one, a dry run too.
 * A `0.5-dev` replay has `SEAT_CONTROL_REASON` and `PAYS_HONBA` moved to their own keys, under the
   profile it names.
 * A `0.4-dev` replay takes profile 1 and keeps the game as it was scored: the whole-point `FINAL_SCORE`

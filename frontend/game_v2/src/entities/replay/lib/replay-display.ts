@@ -525,10 +525,20 @@ interface WallView {
 function revealedTile(
     { state, tileId }: WallTile,
     { bottomSeat, comingDraws, table }: WallView,
+    drawnAs: "draw" | "replacement",
 ): RevealedWallTile {
+    const asReplacement = drawnAs === "replacement";
     const face = tile136toString(tileId, table.hasAkadora);
     const tile = spokenTileName(face);
-    const coming = comingDraws.find((draw) => draw.tileId === tileId);
+    const plain: RevealedWallTile = { face, next: false, shade: "none", title: tile };
+    const retired: RevealedWallTile = {
+        ...plain,
+        shade: "gone",
+        title: t("replay.wall.tile_retired", { tile }),
+    };
+    const coming = comingDraws.find(
+        (draw) => draw.tileId === tileId && draw.asReplacement === asReplacement,
+    );
     if (coming !== undefined) {
         const next = coming === comingDraws[0];
         const name = seatName(table, coming.seat);
@@ -541,21 +551,19 @@ function revealedTile(
     }
     switch (state.kind) {
         case "untouched": {
-            return { face, next: false, shade: "none", title: tile };
+            return plain;
         }
         case "retired": {
-            return {
-                face,
-                next: false,
-                shade: "gone",
-                title: t("replay.wall.tile_retired", { tile }),
-            };
+            return asReplacement ? plain : retired;
         }
         case "taken": {
+            if (state.asReplacement && !asReplacement) {
+                return retired;
+            }
+            const byThisRow = state.asReplacement === asReplacement;
             return {
-                face,
-                next: false,
-                shade: state.seat === bottomSeat ? "gone_to_viewed_seat" : "gone",
+                ...plain,
+                shade: byThisRow && state.seat === bottomSeat ? "gone_to_viewed_seat" : "gone",
                 title: t("replay.wall.tile_taken", { name: seatName(table, state.seat), tile }),
             };
         }
@@ -565,11 +573,6 @@ function revealedTile(
     }
 }
 
-const INDICATOR_SECTIONS: ReadonlySet<ShownWallSection> = new Set([
-    "dora_indicators",
-    "ura_dora_indicators",
-]);
-
 function unrevealedIndicator(tile: RevealedWallTile): RevealedWallTile {
     return {
         ...tile,
@@ -578,13 +581,14 @@ function unrevealedIndicator(tile: RevealedWallTile): RevealedWallTile {
     };
 }
 
-function laterReplacement(tile: WallTile, view: WallView): RevealedWallTile {
-    const shown = revealedTile(tile, view);
-    const isStillInLiveWall = tile.state.kind === "untouched";
-    const isWaitingInDeadWall = tile.state.kind === "retired" && shown.shade === "gone";
-    return isStillInLiveWall || isWaitingInDeadWall
-        ? { ...shown, next: false, shade: "none", title: spokenTileName(shown.face) }
-        : shown;
+function revealedStacks(table: TableState): Readonly<Partial<Record<ShownWallSection, number>>> {
+    const uraShown = (table.roundEndResult?.winners ?? []).map(
+        ({ uraDoraIndicators }) => uraDoraIndicators.length,
+    );
+    return {
+        dora_indicators: table.doraIndicators.length,
+        ura_dora_indicators: Math.max(0, ...uraShown),
+    };
 }
 
 function wallSections(
@@ -594,13 +598,12 @@ function wallSections(
     wall: readonly number[],
 ): RevealedWallSection[] {
     const { stateIndex } = stopAt(navigation, cursor.stop);
-    const { dealerSeat, firstStop } = cursorRound(navigation, cursor);
+    const { firstStop } = cursorRound(navigation, cursor);
     const deal = stopAt(navigation, firstStop).moveEntry;
     const nextDeal = events.findIndex(
         ({ type }, entry) => entry > deal && type === "round_started",
     );
     const wholeRound: WallRound = {
-        dealerSeat,
         eventsFromDeal: events.slice(deal, nextDeal === -1 ? undefined : nextDeal),
         seatCount: table.players.length,
         wall,
@@ -613,22 +616,19 @@ function wallSections(
     const laterReplacements = replacementsFromLiveWall(wholeRound).flatMap((tileId) =>
         progress
             .filter((tile) => tile.tileId === tileId)
-            .map((tile) => laterReplacement(tile, view)),
+            .map((tile) => revealedTile(tile, view, "replacement")),
     );
+    const revealed = revealedStacks(table);
     return SHOWN_WALL_SECTIONS.map((section) => {
         const tiles = progress
             .filter((tile) => tile.section === section)
-            .map((tile) => revealedTile(tile, view));
-        if (section === "replacement_tiles") {
-            return { section, tiles: [...tiles, ...laterReplacements] };
-        }
+            .map((tile) => revealedTile(tile, view, section === "draws" ? "draw" : "replacement"))
+            .map((tile, stack) =>
+                stack < (revealed[section] ?? Infinity) ? tile : unrevealedIndicator(tile),
+            );
         return {
             section,
-            tiles: INDICATOR_SECTIONS.has(section)
-                ? tiles.map((tile, stack) =>
-                      stack < table.doraIndicators.length ? tile : unrevealedIndicator(tile),
-                  )
-                : tiles,
+            tiles: section === "replacement_tiles" ? [...tiles, ...laterReplacements] : tiles,
         };
     });
 }

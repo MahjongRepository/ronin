@@ -675,7 +675,7 @@ move and the centre the round. A replay has no decisions and no play switches.
 - **Wall panel.** Opens from the tools menu or a press on the dora, in the round list's place, also with the controls
   hidden. From the top, as flat tiles: the draws in wall order, in rows of 12 in groups of 4, then the dead wall in
   its parts: the replacement tiles in draw order and, beside them, the dora indicators over the ura dora indicators of
-  the same stacks, faint until revealed. A three-player game shows eight replacement tiles: the last four are the live
+  the same stacks, faint until revealed: an ura dora indicator only by a riichi win's result. A three-player game shows eight replacement tiles: the last four are the live
   wall's last tiles, last first, which stand among the draws too. The dealt tiles are left out. The tiles the
   viewpoint's seat is still to draw are green. They go on past the round's end, with no mark between, with those it
   would have drawn in turn had nobody won, called or declared again. The tile drawn next is framed. Last, folded: the

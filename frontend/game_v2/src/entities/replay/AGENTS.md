@@ -36,7 +36,8 @@ Moving through a recorded game, saved or observed live.
     since the dora opens it while the reader hides the controls, and stays open while the reader steps or changes seat.
   - The panel's tiles are derived, never recorded: `wallProgress` replays the round's draws up to the shown stop over
     its wall. It tracks tiles by id, never by face, and tells a replacement draw by its tile (a rinshan or a retired
-    one), since the draw event does not say so.
+    one), since the draw event does not say so. In sanma a live tile stands in two rows, so a draw
+    marks only the row it came from: an ordinary draw among the draws, a replacement draw among the replacements.
   - The coming draws read the whole round, not the shown step. After a `round_end` they go on with the possible
     ones: the untouched live tiles in turn, from the seat after the last to draw or discard. A recording cut before
     the round's end has none.

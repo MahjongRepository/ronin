@@ -13,7 +13,11 @@ import {
 
 function statesAt(round: WallRound, positions: readonly number[]): WallTileState[] {
     const tiles = wallProgress(round);
-    return positions.map((position) => tiles[position].state);
+    return positions.map((position) => {
+        const tile = tiles.find(({ tileId }) => tileId === round.wall[position]);
+        assert(tile !== undefined);
+        return tile.state;
+    });
 }
 
 function firstKanRound(): { readonly round: WallRound; readonly kanDraw: number } {
@@ -29,7 +33,6 @@ function firstKanRound(): { readonly round: WallRound; readonly kanDraw: number 
     return {
         kanDraw,
         round: {
-            dealerSeat: deal.dealerSeat,
             eventsFromDeal,
             seatCount: deal.players.length,
             wall: deal.wall,
@@ -48,7 +51,6 @@ describe("drawsWithPossibleOnesAfterTheEnd", () => {
         const drawn = eventsFromDeal.filter(({ type }) => type === "draw").length;
 
         const draws = drawsWithPossibleOnesAfterTheEnd({
-            dealerSeat: deal.dealerSeat,
             eventsFromDeal,
             seatCount: 4,
             wall: deal.wall,
@@ -62,28 +64,6 @@ describe("drawsWithPossibleOnesAfterTheEnd", () => {
 });
 
 describe("wallProgress", () => {
-    it("deals each seat its recorded starting hand, from a dealer who is not seat 0", () => {
-        const deal = loadEngineReplay("full_game").events.find(
-            (event) => event.type === "round_started" && event.dealerSeat !== 0,
-        );
-        assert(deal?.type === "round_started" && deal.wall !== null);
-
-        const tiles = wallProgress({
-            dealerSeat: deal.dealerSeat,
-            eventsFromDeal: [deal],
-            seatCount: deal.players.length,
-            wall: deal.wall,
-        });
-
-        const dealt = deal.players.map(({ seat }) =>
-            tiles
-                .filter(({ state }) => state.kind === "taken" && state.seat === seat)
-                .map(({ tileId }) => tileId)
-                .toSorted((first, second) => first - second),
-        );
-        expect(dealt).toEqual(deal.players.map(({ tiles: hand }) => hand));
-    });
-
     it("gives the rinshan tile to the seat that drew it and retires the last live tile, neither before that draw", () => {
         const { kanDraw, round } = firstKanRound();
         const draw = round.eventsFromDeal[kanDraw];
@@ -96,7 +76,7 @@ describe("wallProgress", () => {
 
         expect(statesAt(before, watched)).toEqual([{ kind: "untouched" }, { kind: "untouched" }]);
         expect(statesAt(after, watched)).toEqual([
-            { kind: "taken", seat: draw.seat },
+            { asReplacement: true, kind: "taken", seat: draw.seat },
             { kind: "retired" },
         ]);
     });
@@ -109,12 +89,12 @@ describe("wallProgress", () => {
         );
 
         const states = statesAt(
-            { dealerSeat: 0, eventsFromDeal: replacementDraws, seatCount: 3, wall },
+            { eventsFromDeal: replacementDraws, seatCount: 3, wall },
             [93, 92, 91, 90, 89, 88],
         );
 
         expect(states).toEqual([
-            { kind: "taken", seat: 2 },
+            { asReplacement: true, kind: "taken", seat: 2 },
             { kind: "retired" },
             { kind: "retired" },
             { kind: "retired" },

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { resetPageLanguage } from "#tests/fixtures/language";
@@ -328,8 +330,11 @@ describe("mountReplayView - tools", () => {
 
         button(host, ".replay-wall__copy").click();
         await settle();
-        expect(copied).toEqual([expect.stringMatching(/^(?:[0-9][mpsz]){136}[0-9a-f]{32}$/u)]);
-        expect(textOf(host, ".replay-status__copy--copied")).toBe("Wall copied");
+        expect(copied).toHaveLength(1);
+        expect(textOf(host, ".replay-wall__value")).toBe(
+            createHash("sha256").update(copied[0]).digest("hex"),
+        );
+        expect(host.querySelector(".replay-status__copy--copied")).not.toBeNull();
 
         element(host, ".replay-wall__value").dispatchEvent(pointer("pointerdown"));
         click(element(host, ".game-board"), 1);

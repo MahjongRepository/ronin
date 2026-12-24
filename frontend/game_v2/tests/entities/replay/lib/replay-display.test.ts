@@ -3,6 +3,7 @@ import { assert, describe, expect, test } from "vitest";
 import { handTiles } from "#tests/fixtures/hands";
 import { encodeReplayRecords } from "#tests/fixtures/replay-records";
 import { engineReplayBytes } from "#tests/fixtures/replays";
+import { sanmaReplayBytes } from "#tests/fixtures/sanma";
 import {
     type LoadedReplay,
     type ReplayCursor,
@@ -32,11 +33,13 @@ function displayAt(
         perspective = ALL,
         showHints = true,
         showRonpai = true,
+        wallOpen = false,
     }: {
         readonly hoveredTile?: number | null;
         readonly perspective?: BoardPerspective;
         readonly showHints?: boolean;
         readonly showRonpai?: boolean;
+        readonly wallOpen?: boolean;
     } = {},
 ): ReplayDisplay {
     return replayDisplay(replay, {
@@ -56,7 +59,7 @@ function displayAt(
         }),
         steppedOnto: true,
         stickers: [],
-        wallOpen: false,
+        wallOpen,
     });
 }
 
@@ -574,5 +577,46 @@ describe("replayDisplay - explicit viewing settings", () => {
         });
         expect(faces).toContain("5p");
         expect(faces.filter((face) => face.startsWith("0"))).toEqual([]);
+    });
+});
+
+function wallShades(replay: LoadedReplay, stop: number, section: string, bottomSeat = 0): string[] {
+    const { wall } = displayAt(
+        replay,
+        { page: 0, stop },
+        { perspective: { bottomSeat, reveal: "all" }, wallOpen: true },
+    );
+    const shown = wall?.sections.find((candidate) => candidate.section === section);
+    assert(shown !== undefined);
+    return shown.tiles.map(({ shade }) => shade);
+}
+
+describe("replayDisplay wall", () => {
+    test("keeps every ura dora indicator unrevealed until a riichi win's result turns its own", () => {
+        const replay = replayOf(engineReplayBytes("ron_riichi_discard"));
+        const [{ firstStop, resultStop }] = replay.navigation.rounds;
+        assert(resultStop !== null);
+
+        const atDeal = wallShades(replay, firstStop, "ura_dora_indicators");
+        const atResult = wallShades(replay, resultStop, "ura_dora_indicators");
+
+        expect(atDeal).toEqual(atDeal.map(() => "unrevealed"));
+        expect(atResult).toEqual(["none", ...atDeal.slice(1)]);
+    });
+
+    test("tints sanma's last live tile for the seat that drew it in turn among the draws only", () => {
+        const replay = replayOf(sanmaReplayBytes("exhaustive_draw"));
+        const [{ resultStop }] = replay.navigation.rounds;
+        assert(resultStop !== null);
+        const nextDeal = replay.events.findLastIndex(({ type }) => type === "round_started");
+        const lastDraw = replay.events.slice(0, nextDeal).findLast(({ type }) => type === "draw");
+        assert(lastDraw?.type === "draw");
+
+        const draws = wallShades(replay, resultStop, "draws", lastDraw.seat);
+        const replacements = wallShades(replay, resultStop, "replacement_tiles", lastDraw.seat);
+
+        expect(draws.at(-1)).toBe("gone_to_viewed_seat");
+        expect(replacements).toHaveLength(8);
+        expect(replacements).not.toContain("gone_to_viewed_seat");
     });
 });

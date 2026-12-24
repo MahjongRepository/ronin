@@ -222,12 +222,12 @@ function startConfirmOf(raw: {
     return seconds === undefined || waitId === undefined ? null : { seconds, waitId };
 }
 
-interface RevealedWall {
+interface StoredWallSecrets {
     readonly wall: readonly number[] | null;
     readonly wallSalt: string | null;
 }
 
-const UNREVEALED_WALL: RevealedWall = { wall: null, wallSalt: null };
+const NO_WALL_SECRETS: StoredWallSecrets = { wall: null, wallSalt: null };
 
 export const roundStartedSchema = z.pipe(
     z
@@ -264,7 +264,7 @@ export const roundStartedSchema = z.pipe(
             ),
         ),
     z.transform((raw) => ({
-        ...UNREVEALED_WALL,
+        ...NO_WALL_SECRETS,
         currentPlayerSeat: raw[WIRE_KEY.CURRENT_PLAYER],
         dealerSeat: raw[WIRE_KEY.DEALER],
         doraIndicators: raw[WIRE_KEY.DORA_INDICATORS],
