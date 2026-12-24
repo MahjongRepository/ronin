@@ -79,19 +79,6 @@
         <li><strong>Leftover riichi sticks:</strong> go to first place.</li>
     </ul>
 
-    <h2 id="wall-check">Checking the wall</h2>
-    <p>At the deal, the server fixes the whole wall for the round and shows its hash, a string of 64 letters and digits. The hash does not reveal the tiles. After the game, you can check whether the wall shown in the replay matches the hash you saved at the deal.</p>
-    <ul>
-        <li><strong>Save the hash:</strong> during the round, open Wall hash in the settings menu or press the dora indicators, then copy the hash. Every round has its own.</li>
-        <li><strong>Compare it:</strong> after the game, open the replay and go to the same round. Open the wall from the Tools menu or by pressing the dora indicators. The hash there must be the one you saved.</li>
-        <li><strong>Calculate it yourself:</strong> copy the wall code with the salt from the replay and paste it into any SHA-256 tool. Add nothing before, between or after them, not even a line break. You must get the same hash. Capital or small letters in the hash make no difference.</li>
-        <li><strong>Salt:</strong> a random-looking string that follows the wall code. Without it, someone could test guessed walls against the hash during the round.</li>
-        <li><strong>Wall code:</strong> every tile of the wall in order, two characters each. 1m to 9m are man, 1p to 9p are pin and 1s to 9s are sou. 1z to 7z are East, South, West, North, Haku, Hatsu and Chun. Red fives are 0m, 0p and 0s.</li>
-        <li><strong>Order of the tiles:</strong> first the live wall in the order it is drawn, starting with the deal. Then the 4 replacement tiles. Last, the 5 stacks of dora indicators, each with its top tile first and its bottom tile second.</li>
-        <li><strong>Games without a replay:</strong> solo games (you against Tsumogiri bots only) and abandoned games (everyone left before the end) save no replay, so they cannot be checked.</li>
-        <li><strong>Older replays:</strong> games played before this feature was added show the wall but no hash.</li>
-    </ul>
-
     <h2>Three players</h2>
     <ul>
         <li><strong>Tiles:</strong> 2 to 8 man are not used.</li>
@@ -99,5 +86,26 @@
         <li><strong>Kita:</strong> a North you set aside is worth 1 dora, plus 1 for each dora indicator that shows West. Other players can ron that North. If nobody does, you draw another tile.</li>
         <li><strong>Abortive draws:</strong> only Kyuushu Kyuuhai and four kans. For four kans, a kita counts like the discard after the fourth kan: the hand ends if nobody wins on it.</li>
     </ul>
+
+    <h2 id="fair-play">Fair play</h2>
+    <h3>How the tiles are shuffled</h3>
+    <p>Every wall is shuffled at random. Names, scores and past games play no part in it.</p>
+    <p>Before each game, the server takes a new random number from its operating system. It has about 230 digits, so nobody can guess it, and it stays secret until the game ends. For every round, a standard function called SHAKE256 turns that number into a new stream of random numbers. They shuffle all the tiles, so every order has the same chance. Two dice rolled from the same stream then choose where the wall is opened, like at a real table.</p>
+    <p>The first dealer and the seats are drawn from the same secret number. At a tournament table with a fixed seating order, only the first dealer is drawn.</p>
+
+    <h3>After the deal</h3>
+    <p>The wall is complete before the first discard, so no tile is chosen during play. A call can change who draws next, but not the order of the tiles.</p>
+    <p>The replay file keeps the secret number, so every wall of the game can be calculated again.</p>
+
+    <h3 id="wall-check">Checking the wall</h3>
+    <p>At the deal, the server shows a hash of the whole wall, a string of 64 letters and digits. It does not reveal the tiles, but it lets you check after the game that the wall in the replay is the one fixed at the deal. It cannot show how the server got its random number.</p>
+    <p>During the round, open Wall hash in the settings menu or press the dora indicators, then copy the hash. Every round has its own.</p>
+    <p>After the game, open the replay and go to the same round. Open the wall from the Tools menu or by pressing the dora indicators, then open Check the wall below the tiles. The hash there must be the one you saved.</p>
+    <p>To calculate the hash yourself, copy the wall code with the salt from the replay and paste it into any SHA-256 tool. Add nothing before, between or after them, not even a line break. You must get the same hash. Capital or small letters in the hash make no difference.</p>
+
+    <h3>Reading the wall code</h3>
+    <p>The wall code lists every tile of the wall in order, two characters each. 1m to 9m are man, 1p to 9p are pin and 1s to 9s are sou. 1z to 7z are East, South, West, North, Haku, Hatsu and Chun. Red fives are 0m, 0p and 0s.</p>
+    <p>The live wall comes first, in the order it is drawn, starting with the deal. Then come the 4 replacement tiles, and last the 5 stacks of dora indicators, each with its top tile first and its bottom tile second. With three players, the 5th to 8th replacement tiles come from the end of the live wall, last tile first.</p>
+    <p>The salt is a random-looking string that follows the wall code. Without it, someone could test guessed walls against the hash during the round.</p>
 </article>
 {{end}}
