@@ -251,6 +251,18 @@ func TestRun_WhenAReplayRecordsNoWalls_ShouldAddEachWallItsSeedDealtAndCountTheR
 	}
 }
 
+func TestRewrite_WhenASeededGameRecordsNoWalls_ShouldProduceWhatTheServerRecordsForIt(t *testing.T) {
+	rewritten, err := migrate.Rewrite(readFile(t, filepath.Join(noWallsDir, "full_game.msgpack")))
+	if err != nil {
+		t.Fatalf("Rewrite: %v", err)
+	}
+
+	recorded := readFile(t, "../../../../frontend/game_v2/src/fixtures/replays/full_game.msgpack")
+	if !bytes.Equal(rewritten.Content, recorded) {
+		t.Error("the rewritten game differs from the server's record of the same game")
+	}
+}
+
 func TestRun_WhenRunAgain_ShouldChangeNothing(t *testing.T) {
 	f := newFixture(t)
 	if firstOK, firstOut := f.run(t, f.cfg); !firstOK {

@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -150,7 +149,7 @@ func runVerify(t *testing.T, replayDir string, ids ...string) (int, string) {
 	return code, stdout.String()
 }
 
-func TestRun_WhenGivenAGameTheSessionPlayedToTheEnd_ShouldReproduceItsReplayWithOrWithoutItsWallProof(t *testing.T) {
+func TestRun_WhenGivenAGameTheSessionPlayedToTheEnd_ShouldReproduceItsReplay(t *testing.T) {
 	replayDir := playSeededGame(t)
 
 	code, out := runVerify(t, replayDir, playedGameID)
@@ -168,25 +167,6 @@ func TestRun_WhenGivenAGameTheSessionPlayedToTheEnd_ShouldReproduceItsReplayWith
 	}
 	if characters != 1 {
 		t.Errorf("the replay's game start holds %d hiroshi seats, want 1", characters)
-	}
-
-	for i, record := range records {
-		records[i] = slices.DeleteFunc(slices.Clone(record), func(f wire.Field) bool {
-			return f.Key == wire.KeyWallSalt || f.Key == wire.KeyWallHash
-		})
-	}
-	migrated, err := wire.EncodeReplay(records)
-	if err != nil {
-		t.Fatalf("EncodeReplay error = %v", err)
-	}
-
-	err = replayfile.New(replayDir).Save(playedGameID, migrated)
-	if err != nil {
-		t.Fatalf("Replays.Save error = %v", err)
-	}
-
-	if migratedCode, migratedOut := runVerify(t, replayDir, playedGameID); migratedCode != 0 {
-		t.Errorf("verify of the game holding walls alone = %d, %q, want 0", migratedCode, migratedOut)
 	}
 }
 

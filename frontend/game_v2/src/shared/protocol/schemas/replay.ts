@@ -97,9 +97,9 @@ const storedWallSchema = z
     .check(
         z.refine(
             ({ [WIRE_KEY.WALL]: wall, [WIRE_KEY.WALL_HASH]: hash, [WIRE_KEY.WALL_SALT]: salt }) =>
-                (salt === undefined) === (hash === undefined) &&
-                (hash === undefined || wall !== undefined),
-            { message: "a stored deal holds no wall, its wall alone, or its wall, salt and hash" },
+                (salt === undefined) === (wall === undefined) &&
+                (hash === undefined) === (wall === undefined),
+            { message: "a stored deal holds its wall, salt and hash, or none of them" },
         ),
     );
 

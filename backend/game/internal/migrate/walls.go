@@ -21,18 +21,26 @@ func (r *rewriter) addWalls() {
 			continue
 		}
 
-		wall, matches := seedWall(game, record)
+		wall, salt, matches := seedWall(game, record)
 		if !matches {
 			r.roundsWithoutWall++
 			continue
 		}
 
-		r.out[i] = append(slices.Clone(record), wire.Field{Key: wire.KeyWall, Value: tileValues(wall)})
+		aka := tile.AkaDoraDisabled
+		if hasAkadora, _ := game.Get(wire.KeyHasAkadora); hasAkadora == wire.Bool(true) {
+			aka = tile.AkaDoraEnabled
+		}
+
+		r.out[i] = append(slices.Clone(record),
+			wire.Field{Key: wire.KeyWall, Value: tileValues(wall)},
+			wire.Field{Key: wire.KeyWallSalt, Value: wire.Str(salt)},
+			wire.Field{Key: wire.KeyWallHash, Value: wire.Str(engine.WallHash(wall, aka, salt))})
 		r.applied[TransformWalls] = true
 	}
 }
 
-func seedWall(game, round wire.Map) ([]tile.TileID, bool) {
+func seedWall(game, round wire.Map) ([]tile.TileID, string, bool) {
 	table := tile.FourPlayer
 	if mode, _ := intOf(game, wire.KeyGameMode); mode == int(wire.GameModeSanma) {
 		table = tile.ThreePlayer
@@ -45,11 +53,12 @@ func seedWall(game, round wire.Map) ([]tile.TileID, bool) {
 	dealer, isSeat := tile.NewSeat(recordedDealer)
 	if len(seed) != engine.SeedBytes || !hasNumber || number < 0 || !hasDealer || !isSeat ||
 		dealer.Index() >= table.SeatCount() {
-		return nil, false
+		return nil, "", false
 	}
 
 	deal := engine.DealRound(engine.Seed(seed), uint32(number), dealer, table)
-	return slices.Concat(deal.Live, deal.DeadWall), isRecordedDeal(deal, round, table)
+	salt := engine.WallSalt(engine.Seed(seed), uint32(number))
+	return slices.Concat(deal.Live, deal.DeadWall), salt, isRecordedDeal(deal, round, table)
 }
 
 func isRecordedDeal(deal play.RoundDeal, round wire.Map, table tile.Table) bool {

@@ -36,7 +36,7 @@ var transformNames = [transformCount]string{
 	TransformPao:         "pao assigned after its call",
 	TransformFinalScores: "final scores in tenths",
 	TransformOwnKeys:     "seat control reason and pao honba under their own keys",
-	TransformWalls:       "walls their seed deals added to their rounds",
+	TransformWalls:       "walls, salts and hashes their seed gives added to their rounds",
 }
 
 func (t Transform) String() string {

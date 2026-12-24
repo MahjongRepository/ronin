@@ -90,19 +90,14 @@ func replayedRecords(seed engine.Seed, roster messaging.Roster, steps []replay.S
 func recordMismatch(recorded []storedRecord, replayed []wire.Map) error {
 	for i := range min(len(recorded), len(replayed)) {
 		stored := recorded[i]
-		again := replayed[i]
-		if holdsWallAlone(stored.record) {
-			again = withoutWallProof(again)
-		}
-
-		same, err := sameRecord(stored.record, again)
+		same, err := sameRecord(stored.record, replayed[i])
 		if err != nil {
 			return fmt.Errorf("record %d: %w", stored.position, err)
 		}
 
 		if !same {
 			return fmt.Errorf("record %d differs:\n    recorded: %v\n    replayed: %v", stored.position, stored.record,
-				again)
+				replayed[i])
 		}
 	}
 
@@ -111,18 +106,6 @@ func recordMismatch(recorded []storedRecord, replayed []wire.Map) error {
 	}
 
 	return nil
-}
-
-func holdsWallAlone(record wire.Map) bool {
-	_, hasWall := record.Get(wire.KeyWall)
-	_, hasHash := record.Get(wire.KeyWallHash)
-	return hasWall && !hasHash
-}
-
-func withoutWallProof(record wire.Map) wire.Map {
-	return slices.DeleteFunc(slices.Clone(record), func(f wire.Field) bool {
-		return f.Key == wire.KeyWallSalt || f.Key == wire.KeyWallHash
-	})
 }
 
 func sameRecord(recorded, replayed wire.Map) (bool, error) {

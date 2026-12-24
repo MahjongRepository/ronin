@@ -146,16 +146,15 @@ describe("readReplayFile - shared format contract", () => {
         const deal = golden.records.find(
             (record) => record[WIRE_KEY.EVENT_TYPE] === EVENT_TYPE.ROUND_STARTED,
         );
-        const wallOnly = {
+        const unsalted = {
             ...deal,
             [WIRE_KEY.WALL]: Array.from({ length: 136 }, (_unused, id) => id),
+            [WIRE_KEY.WALL_HASH]: "0".repeat(64),
         };
 
-        expect(parseReplayLine(wallOnly, "archive")[0]).toBeNull();
-        const [error] = parseReplayLine(
-            { ...wallOnly, [WIRE_KEY.WALL_HASH]: "0".repeat(64) },
-            "archive",
-        );
+        const whole = { ...unsalted, [WIRE_KEY.WALL_SALT]: "0".repeat(32) };
+        expect(parseReplayLine(whole, "archive")[0]).toBeNull();
+        const [error] = parseReplayLine(unsalted, "archive");
         expect(error?.message).toMatch(/wall, salt and hash/);
     });
 

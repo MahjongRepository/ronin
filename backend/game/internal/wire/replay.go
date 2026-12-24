@@ -276,8 +276,8 @@ func validateStoredWall(record Map) error {
 	_, hasWall := record.Get(KeyWall)
 	_, hasSalt := record.Get(KeyWallSalt)
 	_, hasHash := record.Get(KeyWallHash)
-	if hasSalt != hasHash || (hasHash && !hasWall) {
-		return errors.New("a stored deal holds no wall, its wall alone, or its wall, salt and hash")
+	if hasSalt != hasWall || hasHash != hasWall {
+		return errors.New("a stored deal holds its wall, salt and hash, or none of them")
 	}
 
 	return nil

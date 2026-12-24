@@ -78,13 +78,11 @@ A deal (event 9) may hold three keys beside its required ones (`docs/rng.md`, Th
 * `WALL`: the whole wall before the deal as tile ids in wall order, 136 for four players, 108 for sanma. The wall
   code the hash is made from is written from these ids.
 * `WALL_SALT`: the salt, 32 lowercase hexadecimal characters.
-* `WALL_HASH`: the SHA-256 the players saw at the deal, 64 lowercase hexadecimal characters.
+* `WALL_HASH`: the SHA-256 of the wall code and the salt, 64 lowercase hexadecimal characters. The players saw it at
+  the deal, except in a game played before `0.7-dev`: the migration calculated that one afterwards.
 
-A stored deal has one of three shapes, and both readers refuse any other:
-
-* all three keys: every deal the server records;
-* `WALL` alone: a deal migrated from an older version, in whose game no hash was shown;
-* none of them: a migrated deal whose wall is not the one its seed gives.
+A stored deal holds all three keys, or none of them when it is a migrated deal whose wall is not the one its seed
+gives. Both readers refuse any other mix.
 
 ## Rules profile and viewing fields
 
@@ -120,8 +118,8 @@ version, and converts the `played_games` final scores in the database from whole
 A replay it cannot carry over whole is left as it was and reported, and the run then exits non-zero.
 
 * A replay of any of these versions gets each deal's `WALL`, dealt again from its seed, mode, round number and
-  dealer, and no salt or hash. A deal whose recorded hands or first dora indicator differ from the seed's, as in a
-  game staged on fixed walls, gets no wall. The run reports how many rounds it left without one, a dry run too.
+  dealer, with the `WALL_SALT` and `WALL_HASH` the server would have recorded. A deal whose recorded hands or first dora indicator differ from the seed's, as in a
+  game staged on fixed walls, gets none of the three. The run reports how many rounds it left without one, a dry run too.
 * A `0.5-dev` replay has `SEAT_CONTROL_REASON` and `PAYS_HONBA` moved to their own keys, under the
   profile it names.
 * A `0.4-dev` replay takes profile 1 and keeps the game as it was scored: the whole-point `FINAL_SCORE`
