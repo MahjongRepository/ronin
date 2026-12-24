@@ -23,6 +23,7 @@ import {
 import { resultPresentationAt } from "@/entities/replay/model/replay-result";
 import { wallCode } from "@/entities/replay/model/wall-code";
 import {
+    WALL_SECTIONS,
     type WallSection,
     type WallTile,
     wallProgress,
@@ -310,6 +311,7 @@ export interface ReplayPlace {
     readonly stickers: readonly SeatSticker[];
     /** The observe stream an observed game grows from, null for a saved game's replay. */
     readonly observe: { readonly ended: boolean; readonly gone: boolean } | null;
+    readonly wallOpen: boolean;
 }
 
 interface FaceUpSeat {
@@ -497,8 +499,6 @@ function stopBoard(
     };
 }
 
-const WALL_SECTIONS: readonly WallSection[] = ["deal", "draws", "dead_wall"];
-
 function revealedTile(
     { state, tileId }: WallTile,
     { hasAkadora, players }: TableState,
@@ -529,38 +529,44 @@ function revealedTile(
     }
 }
 
-function revealedWall(
-    { events, navigation, tables }: ReplaySource,
-    { cursor, observe, perspective, seating }: ReplayPlace,
-): RevealedWall | null {
-    if (observe !== null || seating) {
-        return null;
-    }
+function wallSections(
+    { events, navigation }: ReplaySource,
+    { cursor, perspective }: ReplayPlace,
+    table: TableState,
+    wall: readonly number[],
+): RevealedWallSection[] {
     const { stateIndex } = stopAt(navigation, cursor.stop);
-    const table = tableAt(tables, stateIndex);
-    const { hasAkadora, players, wall, wallHash, wallSalt } = table;
-    if (wall === null) {
-        return null;
-    }
     const { dealerSeat, firstStop } = cursorRound(navigation, cursor);
     const deal = stopAt(navigation, firstStop).moveEntry;
     const progress = wallProgress({
         dealerSeat,
         eventsFromDeal: events.slice(deal, stateIndex),
-        seatCount: players.length,
+        seatCount: table.players.length,
         wall,
     });
-    return {
-        code: wallCode(wall, hasAkadora),
-        hash: wallHash,
-        salt: wallSalt,
-        sections: WALL_SECTIONS.map((section) => ({
-            section,
-            tiles: progress
-                .filter((tile) => tile.section === section)
-                .map((tile) => revealedTile(tile, table, perspective.bottomSeat)),
-        })),
-    };
+    return WALL_SECTIONS.map((section) => ({
+        section,
+        tiles: progress
+            .filter((tile) => tile.section === section)
+            .map((tile) => revealedTile(tile, table, perspective.bottomSeat)),
+    }));
+}
+
+function revealedWall(source: ReplaySource, place: ReplayPlace): RevealedWall | null {
+    if (place.observe !== null || place.seating) {
+        return null;
+    }
+    const { stateIndex } = stopAt(source.navigation, place.cursor.stop);
+    const table = tableAt(source.tables, stateIndex);
+    const { hasAkadora, wall, wallHash, wallSalt } = table;
+    return wall === null
+        ? null
+        : {
+              code: wallCode(wall, hasAkadora),
+              hash: wallHash,
+              salt: wallSalt,
+              sections: place.wallOpen ? wallSections(source, place, table, wall) : [],
+          };
 }
 
 /** What the page shows at its place: the board and its panel, the round and step and the moves. */

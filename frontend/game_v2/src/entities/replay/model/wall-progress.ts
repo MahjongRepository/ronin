@@ -6,7 +6,9 @@ const DEAL_BATCHES = [4, 4, 4, 1] as const;
 const DEAD_WALL_SIZE = 14;
 const RINSHAN_SIZE = 4;
 
-export type WallSection = "deal" | "draws" | "dead_wall";
+export const WALL_SECTIONS = ["deal", "draws", "dead_wall"] as const;
+
+export type WallSection = (typeof WALL_SECTIONS)[number];
 
 export type WallTileState =
     | { readonly kind: "untouched" }

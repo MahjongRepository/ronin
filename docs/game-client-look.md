@@ -676,9 +676,10 @@ move and the centre the round. A replay has no decisions and no play switches.
   hidden. From the top: the wall hash, the whole wall as flat tiles in wall order (the deal, the draws and the dead
   wall, in rows of 12 in groups of 4), the wall code, the salt, one button that copies what was hashed, and a link to
   how to check it. A round of a game that showed no hash says so and has neither hash nor salt. Tiles already taken at
-  the step shown are greyed, and those the viewpoint's seat took are tinted too; a tile a replacement draw moved into
-  the dead wall is greyed without a tint. A tile's title names the seat that took it or says it is retired, so nothing
-  rests on colour alone. The panel stays open while the reader steps or changes the viewpoint, and the tiles follow. It
+  the step shown are greyed, a red five keeping its red, and those the viewpoint's seat took are tinted too; a tile a
+  replacement draw moved into the dead wall is greyed without a tint. A tile's title, for a pointer and assistive
+  technology, names the seat that took it or says it is retired. The panel stays open while the reader steps, a round
+  result's buttons included, or changes the viewpoint, and the tiles follow; Escape closes it wherever the focus is. It
   floats over the board and scrolls inside itself. An observed game has none, nor does a round whose replay holds no
   wall.
 - **Viewpoint.** It changes three ways: the view control (off a phone), pressing another seat's badge or its score in

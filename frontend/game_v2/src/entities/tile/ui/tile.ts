@@ -364,7 +364,7 @@ function FlatTile(face: TileFace, labels: WindScript | null = pageTileLabels()) 
     const view = faceArtViewBox(suit);
     const card = flatCardBox(suit);
     const room = { right: view.left - card.left, top: view.top - card.top };
-    return html`<span class="tile tile--flat">${svg`<svg viewBox="${viewBoxOf(card)}" aria-label="${spokenTileName(face)}">${FaceArt(face, view, { labels, room })}</svg>`}</span>`;
+    return html`<span class="tile tile--flat" ?data-aka=${isRedFive(face)}>${svg`<svg viewBox="${viewBoxOf(card)}" aria-label="${spokenTileName(face)}">${FaceArt(face, view, { labels, room })}</svg>`}</span>`;
 }
 
 export {

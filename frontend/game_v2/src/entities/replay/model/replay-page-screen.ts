@@ -204,6 +204,7 @@ function loadedReplayPlace(screen: LoadedReplayScreen): ReplayPlace {
         shownCall: screen.shownCall,
         steppedOnto: isSteppedOnto(screen),
         stickers: (screen.stickersOn ? observe?.shownStickers : null) ?? [],
+        wallOpen: screen.wallOpen !== null,
     };
 }
 

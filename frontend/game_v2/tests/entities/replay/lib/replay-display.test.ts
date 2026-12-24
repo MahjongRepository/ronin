@@ -56,6 +56,7 @@ function displayAt(
         }),
         steppedOnto: true,
         stickers: [],
+        wallOpen: false,
     });
 }
 
@@ -100,6 +101,7 @@ function jumpedTo(replay: LoadedReplay, stop: number, seating: boolean): ReplayD
         }),
         steppedOnto: false,
         stickers: [],
+        wallOpen: false,
     });
 }
 
@@ -176,6 +178,7 @@ describe("replayDisplay", () => {
             shownCall: null,
             steppedOnto: false,
             stickers: [],
+            wallOpen: false,
         };
         const archived = replayDisplay(replay, { ...place, observe: null });
         const watched = replayDisplay(replay, { ...place, observe: { ended: false, gone: false } });

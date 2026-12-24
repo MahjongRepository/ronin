@@ -826,7 +826,7 @@ $round-list-clear: 8px;
 .replay-wall__tile--gone > .tile {
     filter: brightness($gone-tile-shade);
 
-    > svg {
+    &:not([data-aka]) > svg {
         filter: grayscale(1);
     }
 }
