@@ -66,6 +66,7 @@ type RoundStarted struct {
 	Hand           []tile.TileID
 	DoraIndicators []tile.TileID
 	LiveTiles      int
+	SecretWall     []tile.TileID
 }
 
 // Drew reports that Seat drew Tile, from the dead wall when Rinshan. Seen by Seat only.

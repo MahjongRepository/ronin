@@ -47,7 +47,13 @@ func evenDice() tile.Dice {
 }
 
 func TestNew_WhenTheWallIsFixed_ShouldDealSeatZeroAndAnnounceEveryHand(t *testing.T) {
-	g, events := newGame(t, fixed(wallTiles(t, testkit.StartWall{}, seat(t, 0))), noStart())
+	tiles := wallTiles(t, testkit.StartWall{}, seat(t, 0))
+	g, events := newGame(t, fixed(tiles), noStart())
+
+	undealt, err := wall.FromTiles(tiles)
+	if err != nil {
+		t.Fatalf("FromTiles error = %v", err)
+	}
 
 	header := play.RoundHeader{Wind: tile.East, RoundInWind: 1, Dealer: seat(t, 0), Dice: evenDice()}
 	want := []play.Emitted{{To: play.ToAll(), Event: play.GameStarted{
@@ -62,6 +68,7 @@ func TestNew_WhenTheWallIsFixed_ShouldDealSeatZeroAndAnnounceEveryHand(t *testin
 			Hand:           g.Hand(s)[:wall.StartingHandSize],
 			DoraIndicators: ids(t, 124),
 			LiveTiles:      70,
+			SecretWall:     undealt.Tiles(),
 		}})
 	}
 	assertEqual(t, "first events", events[:5], want)

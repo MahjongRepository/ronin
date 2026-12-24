@@ -19,8 +19,10 @@ const (
 	wallDomain   = "ronin-wall-shake256-v1:"
 	dealerDomain = "ronin-dealer-shake256-v1:"
 	seatDomain   = "ronin-seat-shake256-v1:"
+	saltDomain   = "ronin-wall-salt-shake256-v1:"
 	dieFaces     = 6
 	wordBytes    = 8
+	saltBytes    = 16
 )
 
 // Seed is a game seed: 96 bytes, written as 192 hex characters.
@@ -88,6 +90,12 @@ func RoundWall(seed Seed, roundNumber uint32) ([tile.TileIDCount]tile.TileID, ti
 	shuffle(tiles[:], words.next)
 
 	return tiles, rollDice(words.next)
+}
+
+func WallSalt(seed Seed, roundNumber uint32) string {
+	var salt [saltBytes]byte
+	_, _ = newRoundStream(saltDomain, seed, roundNumber).shake.Read(salt[:])
+	return fmt.Sprintf("%x", salt)
 }
 
 func FirstDealer(seed Seed, table tile.Table) (dealer tile.Seat, first, second tile.Dice) {

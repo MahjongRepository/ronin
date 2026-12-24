@@ -105,12 +105,13 @@ func New(
 	}
 
 	g.points = round.NewPoints(at.Scores, at.RiichiSticks, settings.RiichiStickValue)
+	secretWall := w.Tiles()
 	g.deal(p, w)
 	events := []play.Emitted{toAll(play.GameStarted{
 		FirstDealer: g.firstDealer, Dice: g.firstDealerDice, Ruleset: ruleset, AkaDora: settings.AkaDora,
 		RiichiStickValue: settings.RiichiStickValue,
 	})}
-	return g, append(events, g.roundStartedEvents()...), nil
+	return g, append(events, g.roundStartedEvents(secretWall)...), nil
 }
 
 func fixedWalls(source play.WallSource, table tile.Table) ([]wall.Wall, error) {
@@ -235,7 +236,7 @@ func (g *Game) deal(p position, w wall.Wall) {
 	g.drawPending = true
 }
 
-func (g *Game) roundStartedEvents() []play.Emitted {
+func (g *Game) roundStartedEvents(secretWall []tile.TileID) []play.Emitted {
 	w := g.round.Wall()
 	events := make([]play.Emitted, 0, tile.MaxSeats)
 	for seat := range g.table().Seats() {
@@ -246,6 +247,7 @@ func (g *Game) roundStartedEvents() []play.Emitted {
 			Hand:           g.round.Hand(seat),
 			DoraIndicators: w.DoraIndicators(),
 			LiveTiles:      w.LiveCount(),
+			SecretWall:     slices.Clone(secretWall),
 		}))
 	}
 
@@ -264,8 +266,9 @@ func (g Game) DealNextRound() (Game, []play.Emitted, play.Option[play.Refusal]) 
 		return next, []play.Emitted{ended}, play.Option[play.Refusal]{}
 	}
 
+	secretWall := w.Tiles()
 	next.deal(g.next.Value, w)
-	return next, next.roundStartedEvents(), play.Option[play.Refusal]{}
+	return next, next.roundStartedEvents(secretWall), play.Option[play.Refusal]{}
 }
 
 // Begin makes the dealer's first draw of the round just dealt and returns its events. Unless the

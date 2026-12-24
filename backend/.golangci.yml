@@ -86,6 +86,7 @@ linters:
           allow:
             - github.com/MahjongRepository/ronin/backend/game/internal/engine
             - cmp$
+            - crypto/sha256$
             - crypto/sha3$
             - embed$
             - errors$

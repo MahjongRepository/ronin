@@ -243,8 +243,7 @@ func SeatPermutation(seed Seed, ruleset play.Ruleset) []tile.Seat {
 
 // DealRound returns the round seed deals as roundNumber with dealer dealing: its wall broken at the
 // dice and dealt, as a game deals that round.
-func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
-	table := play.RulesetRonin4P.Table()
+func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat, table tile.Table) play.RoundDeal {
 	w := wall.FromSeed(seed, roundNumber, dealer, table)
 	tiles := w.Tiles()
 	live := w.LiveCount()
@@ -255,8 +254,8 @@ func DealRound(seed Seed, roundNumber uint32, dealer tile.Seat) play.RoundDeal {
 	}
 
 	hands := w.Deal(dealer, table)
-	for i := range hands {
-		deal.Hands[i] = slices.Clone(hands[i][:])
+	for seat := range table.Seats() {
+		deal.Hands[seat.Index()] = slices.Clone(hands[seat.Index()][:])
 	}
 
 	deal.DealerDraw, _ = w.Draw()

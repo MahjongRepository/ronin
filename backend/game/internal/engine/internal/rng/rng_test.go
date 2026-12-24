@@ -122,6 +122,13 @@ func TestRoundWall_WhenRoundNeedsEveryByte_ShouldMatchThePinnedVector(t *testing
 	}
 }
 
+func TestWallSalt_WhenRoundNeedsEveryByte_ShouldMatchThePinnedVector(t *testing.T) {
+	want := "eacdb4656a2c8cd76b50ccafc6586c43"
+	if got := rng.WallSalt(repeatedSeed(t, "ab"), 0x01020304); got != want {
+		t.Errorf("WallSalt = %q, want %q", got, want)
+	}
+}
+
 func TestFirstDealer_ShouldMatchThePinnedVectors(t *testing.T) {
 	cases := []struct {
 		pair          string

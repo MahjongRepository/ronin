@@ -42,6 +42,9 @@ domain is a fixed text, different for each use, so two uses never get the same w
 | wall and dice of a round | `ronin-wall-shake256-v1:` | the round number, 4 bytes, little-endian |
 | first dealer | `ronin-dealer-shake256-v1:` | none |
 | seating | `ronin-seat-shake256-v1:` | none |
+| salt of a round's wall hash | `ronin-wall-salt-shake256-v1:` | the round number, 4 bytes, little-endian |
+
+The salt is not read as words: it is the first 16 bytes of its stream (see The wall hash).
 
 The round number starts at 0 and goes up by one after every hand, also after a renchan (a hand
 where the dealer stays). So every hand reads a different stream. The seed is secret and random, so nobody can
@@ -84,6 +87,31 @@ b = ((t + 1) * 17 - d) mod 68    the break: d stacks from the right end of that 
 - **Rinshan draw:** each one also takes the last tile of the live wall out of play, so the dead
   wall keeps 14 tiles.
 
+## The wall hash
+
+Each round has a hash that fixes its wall at the deal:
+
+```
+wall hash = SHA-256( wall code || salt )
+```
+
+- **Wall code:** the whole wall before the deal as ASCII text, two characters per tile: `1m` to
+  `9m`, `1p` to `9p`, `1s` to `9s`, `1z` to `7z` (East, South, West, North, White, Green, Red), and
+  `0m`, `0p`, `0s` for the red fives. The order is the live wall in draw order, the four rinshan
+  tiles in draw order, then the five dora stacks, each top then bottom. That is 272 characters for
+  four players and 216 for three.
+- **Salt:** the first 16 bytes of the salt stream, written as 32 lowercase hex characters. Without
+  it, a player could test guessed walls against the hash. It says nothing about the seed.
+- **Hash:** the salt text follows the wall code directly, with no separator and no newline. The
+  result is written as 64 lowercase hex characters.
+
+The wall and the salt are secret until the game ends, like the seed. Anyone who has them can check
+the hash with an ordinary SHA-256 tool. The length of the wall code is fixed for each number of
+players, so the one hash fixes both the wall and the salt. The engine reports the wall it is about
+to deal, and the hash is made from that wall, not from the seed, so it also fits a test game that
+plays fixed walls.
+`backend/game/internal/engine/wall_proof.go` holds the three functions.
+
 ## The first dealer
 
 The dealer stream copies the two-throw rule of a real table. Seat 0 throws two dice, and the sum
@@ -118,8 +146,8 @@ does not store a seating mode.
 ## Three players (sanma)
 
 A three-player game uses the same seed, word stream, uniform numbers and dice. What differs is the
-tile set, the number of seats and the domains, so one seed gives a three-player game and a
-four-player game that share nothing:
+tile set, the number of seats and the domains below, so one seed gives a three-player game and a
+four-player game that share no wall, dealer or seating:
 
 | use | domain | extra |
 |---|---|---|
@@ -154,6 +182,7 @@ four-player game that share nothing:
 
   This has no bias: each seat gets 432 of the 1296 possible results.
 - **Seating:** the seat stream shuffles the three seats with the same Fisher-Yates method.
+- **Salt:** the domain is the same as in a four-player game.
 
 `make measure-wall` measures four-player walls only.
 
@@ -165,7 +194,8 @@ rules profile gives the number of players, and so the tiles and the domains. A r
 on how the seed becomes the walls and the first dealer, so any change to that needs a new version.
 The replay loader rejects other versions, so an old replay can only be loaded by the code that
 recorded it. A change to the seating alone needs no new version, because a replay uses its recorded
-names.
+names. `RNG_VERSION` does not cover the salt of the wall hash either: the salt changes no wall and no
+dealer.
 
 ## How much randomness there is
 
@@ -180,10 +210,10 @@ limit which walls are possible. For a whole game, all rounds come from one seed,
 combination of walls over all rounds is possible. This is true for any generator that uses a seed.
 Nobody can notice it in play, and a longer seed would not change it.
 
-The seed proves that the game matches the seed. It does not prove that the server did not choose
-the seed on purpose. To prove that, the server would have to commit to the seed before the game,
-for example by publishing a hash of the seed or a list of hashes. The session makes no such
-commitment.
+The seed proves that the game matches the seed. The wall hash of a round proves that its wall was
+fixed at the deal: a server that changed a tile later could not show a wall and a salt that give the
+same hash. Neither proves that the server did not choose the seed on purpose. To prove that, the
+players would have to add randomness of their own, and they do not.
 
 ## Measured results
 

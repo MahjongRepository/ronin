@@ -45,7 +45,7 @@ func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T)
 	_, drew := begun(t, g)
 	dealer, _, _ := engine.FirstDealer(seed, play.RulesetRonin4P)
 
-	deal := engine.DealRound(seed, 0, dealer)
+	deal := engine.DealRound(seed, 0, dealer, tile.FourPlayer)
 
 	var hands [tile.MaxSeats][]tile.TileID
 	var draws []play.Drew
@@ -53,6 +53,7 @@ func TestDealRound_WhenGivenTheSeedOfAGame_ShouldDealItsFirstRound(t *testing.T)
 		if started, ok := e.Event.(play.RoundStarted); ok {
 			hands[started.Seat.Index()] = started.Hand
 			assertEqual(t, "dora indicators", started.DoraIndicators, []tile.TileID{deal.DoraIndicator})
+			assertEqual(t, "secret wall", started.SecretWall, slices.Concat(deal.Live, deal.DeadWall))
 		}
 
 		if drew, ok := e.Event.(play.Drew); ok {

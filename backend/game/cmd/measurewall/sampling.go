@@ -79,7 +79,7 @@ func sampleRound(seed engine.Seed, roundNumber int, dealer tile.Seat) roundSampl
 		roundNumber: roundNumber,
 		dealer:      dealer.Index(),
 		dice:        dice,
-		deal:        engine.DealRound(seed, uint32(roundNumber), dealer),
+		deal:        engine.DealRound(seed, uint32(roundNumber), dealer, tile.FourPlayer),
 	}
 	for i, id := range shuffled {
 		sample.permutation[i] = id.Index()
