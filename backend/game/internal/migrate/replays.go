@@ -14,12 +14,13 @@ import (
 )
 
 type replayReport struct {
-	Rewritten  int
-	Transforms [transformCount]int
-	Unfinished int
-	Current    int
-	Ignored    []string
-	Failed     []replayFailure
+	Rewritten         int
+	Transforms        [transformCount]int
+	RoundsWithoutWall int
+	Unfinished        int
+	Current           int
+	Ignored           []string
+	Failed            []replayFailure
 }
 
 type replayFailure struct {
@@ -98,6 +99,7 @@ func (r *replayReport) add(gameID string, outcome replayOutcome) {
 			r.Transforms[t]++
 		}
 
+		r.RoundsWithoutWall += outcome.rewritten.RoundsWithoutWall
 		if !outcome.rewritten.GameEnded {
 			r.Unfinished++
 		}

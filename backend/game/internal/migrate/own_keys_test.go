@@ -38,19 +38,26 @@ func encodeEach(t *testing.T, head []byte, records []wire.Map) []byte {
 }
 
 func TestRewrite_WhenTheReplayIsOfTheVersionBefore_ShouldMatchTheSameGamesRewriteFrom04Dev(t *testing.T) {
-	for _, name := range []string{"ai_replacements", "pao"} {
-		t.Run(name, func(t *testing.T) {
-			rewritten, err := migrate.Rewrite(readFile(t, filepath.Join(sharedKeysDir, name+".msgpack")))
+	tests := []struct {
+		name       string
+		transforms []migrate.Transform
+	}{
+		{name: "ai_replacements", transforms: []migrate.Transform{migrate.TransformOwnKeys, migrate.TransformWalls}},
+		{name: "pao", transforms: []migrate.Transform{migrate.TransformOwnKeys}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rewritten, err := migrate.Rewrite(readFile(t, filepath.Join(sharedKeysDir, tc.name+".msgpack")))
 			if err != nil {
 				t.Fatalf("Rewrite: %v", err)
 			}
 
-			if want := readFile(t, filepath.Join(rewrittenDir, name+".msgpack")); !bytes.Equal(rewritten.Content, want) {
+			if want := readFile(t, filepath.Join(rewrittenDir, tc.name+".msgpack")); !bytes.Equal(rewritten.Content, want) {
 				t.Errorf("Rewrite = %x, want %x", rewritten.Content, want)
 			}
 
-			if want := []migrate.Transform{migrate.TransformOwnKeys}; !slices.Equal(rewritten.Transforms, want) {
-				t.Errorf("transforms = %v, want %v", rewritten.Transforms, want)
+			if !slices.Equal(rewritten.Transforms, tc.transforms) {
+				t.Errorf("transforms = %v, want %v", rewritten.Transforms, tc.transforms)
 			}
 		})
 	}

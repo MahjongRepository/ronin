@@ -110,7 +110,9 @@ export function makeRoundStartedEvent(
         startConfirm: null,
         tilesRemaining: 70,
         type: "round_started",
+        wall: null,
         wallHash: null,
+        wallSalt: null,
         wind: 0,
         ...overrides,
     };

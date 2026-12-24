@@ -82,3 +82,12 @@ func TestDecode_WhenTheBytesBreakTheMessageRules_ShouldRefuseWithADecodeError(t 
 		})
 	}
 }
+
+func TestEncode_WhenALiveMessageHoldsAWallOrItsSalt_ShouldRefuseIt(t *testing.T) {
+	for _, secret := range []Field{{Key: KeyWall, Value: Array{Int(0)}}, {Key: KeyWallSalt, Value: Str("salt")}} {
+		content, err := Encode(Map{{Key: KeyEventType, Value: Int(EventRoundStarted)}, secret})
+		if err == nil {
+			t.Errorf("Encode of a message holding %v = %x, want it refused", secret.Key, content)
+		}
+	}
+}

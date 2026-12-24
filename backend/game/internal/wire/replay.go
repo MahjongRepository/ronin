@@ -9,7 +9,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-const ReplayVersion = "0.6-dev"
+const ReplayVersion = "0.7-dev"
 
 const ReplaySeedBytes = 96
 
@@ -84,7 +84,8 @@ func GameModeOf(ruleset play.Ruleset) play.Option[GameMode] {
 
 var replayKeys = keySet(func(k Key) bool {
 	return k <= KeyYakuYakumanCount || k == KeyShownHands || k == KeyPlace || k == KeyCharacter ||
-		k == KeySeatControlReason || k == KeyPaysHonba || k == KeyGameMode
+		k == KeySeatControlReason || k == KeyPaysHonba || k == KeyGameMode ||
+		k == KeyWallHash || k == KeyWall || k == KeyWallSalt
 })
 
 var replayProfile = profile{
@@ -263,12 +264,30 @@ func validateRecord(record Map, position int) error {
 		return err
 	}
 
-	return validateReplayEvent(record, eventFields)
+	err = validateReplayEvent(record, eventFields)
+	if err != nil {
+		return err
+	}
+
+	return validateStoredWall(record)
+}
+
+func validateStoredWall(record Map) error {
+	_, hasWall := record.Get(KeyWall)
+	_, hasSalt := record.Get(KeyWallSalt)
+	_, hasHash := record.Get(KeyWallHash)
+	if hasSalt != hasHash || (hasHash && !hasWall) {
+		return errors.New("a stored deal holds no wall, its wall alone, or its wall, salt and hash")
+	}
+
+	return nil
 }
 
 func validateObserverRecord(record Map) error {
-	if _, seeded := record.Get(KeySeed); seeded {
-		return errors.New("an observer record holds no seed")
+	for _, f := range record {
+		if IsSecretFromObservers(f.Key) {
+			return fmt.Errorf("an observer record holds no %s", f.Key)
+		}
 	}
 
 	err := replayProfile.validate(record, 0)
@@ -277,6 +296,10 @@ func validateObserverRecord(record Map) error {
 	}
 
 	return validateReplayEvent(record, observerEventFields)
+}
+
+func IsSecretFromObservers(k Key) bool {
+	return k == KeySeed || k == KeyWall || k == KeyWallSalt
 }
 
 func validateVersionRecord(record Map) error {

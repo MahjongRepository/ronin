@@ -72,7 +72,7 @@ a contract.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
 * `internal/wire/testdata/` holds the goldens a Go test owns, the old replays that are the one home
-  of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`) and the expected
+  of the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`, `legacy-0.6/` of `0.6-dev`) and the expected
   output of rewriting them (`rewritten/`), which `internal/migrate` produces byte for byte.
   `go test ./game/internal/wire -update` rewrites the goldens and `go test ./game/internal/migrate -update` the
   rewritten replays. An update accepts whatever the code writes, so its diff is the only check that
@@ -156,7 +156,7 @@ and the fixture tools.
   robbing ron's winning tile shows, so the loader names that copy for a robbed closed kan and the
   lowest one for any other.
 * A replay loads only under a ruleset's rules profile (`wire.RulesetOfProfile`): a replay rewritten from
-  `0.4-dev` was scored under older rules and does not reproduce. A replay holds its seed and no wall, so a game staged on fixed
+  `0.4-dev` was scored under older rules and does not reproduce. The rerun deals from the seed, never from a recorded `WALL`, so a game staged on fixed
   walls runs again only from its own setup.
 * `cmd/verify` checks a game's stored replay, not its row: it records a rerun under the requested game id
   and compares it with the stored records (`cmd/verify/verify.go`), so a wrong draw, discard or meld fails as much as a wrong score, and so does a replay copied under

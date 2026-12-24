@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -215,6 +216,41 @@ func TestRun_WhenAReplayOfTheVersionBeforeIsStored_ShouldStoreItRewrittenToo(t *
 	}
 }
 
+func TestRun_WhenAReplayRecordsNoWalls_ShouldAddEachWallItsSeedDealtAndCountTheRoundsLeftWithout(t *testing.T) {
+	f := newFixture(t)
+	tests := []struct {
+		name  string
+		wall  int
+		dealt int
+	}{
+		{name: "full_game", wall: 136, dealt: 52},
+		{name: "sanma_game", wall: 108, dealt: 39},
+		{name: "riichi"},
+	}
+	for _, tc := range tests {
+		storeFile(t, f.cfg.ReplayDir, "before_"+tc.name, readFile(t, filepath.Join(noWallsDir, tc.name+".msgpack")))
+	}
+
+	ok, out := f.run(t, f.cfg)
+	if !ok || !strings.Contains(out, ": 30 rewritten,") || !strings.Contains(out, "  rounds left without a wall: 24\n") {
+		t.Errorf("Run = %v, report:\n%s", ok, out)
+	}
+
+	for _, tc := range tests {
+		rounds := playedRounds(t, storedContent(t, f.cfg.ReplayDir, "before_"+tc.name))
+		if len(rounds) == 0 {
+			t.Errorf("%s holds no round", tc.name)
+		}
+
+		for i, round := range rounds {
+			if len(round.wall) != tc.wall || (tc.wall > 0 && !slices.Equal(round.wall[tc.dealt:tc.dealt+len(round.draws)], round.draws)) {
+				t.Errorf("%s round %d: wall = %v, want %d tiles with the live draws %v after the deal",
+					tc.name, i, round.wall, tc.wall, round.draws)
+			}
+		}
+	}
+}
+
 func TestRun_WhenRunAgain_ShouldChangeNothing(t *testing.T) {
 	f := newFixture(t)
 	if firstOK, firstOut := f.run(t, f.cfg); !firstOK {
@@ -245,7 +281,7 @@ func TestRun_WhenItIsADryRun_ShouldReportTheRunAndWriteNothing(t *testing.T) {
 	}
 
 	if !ok || !strings.Contains(out, ": 27 rewritten,") || !strings.Contains(out, ": 1 converted to tenths,") ||
-		!strings.HasSuffix(out, "dry run: nothing written\n") {
+		!strings.Contains(out, "  rounds left without a wall: 23\n") || !strings.HasSuffix(out, "dry run: nothing written\n") {
 		t.Errorf("dry Run = %v, report:\n%s", ok, out)
 	}
 }

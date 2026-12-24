@@ -9,6 +9,7 @@ import (
 
 const (
 	sharedKeysVersion       = "0.5-dev"
+	withoutWallsVersion     = "0.6-dev"
 	sharedSeatControlReason = wire.KeyRiichiSticks
 	sharedPaysHonba         = wire.KeyHonbaBonus
 )

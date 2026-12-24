@@ -27,10 +27,15 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 	var dealt []play.RoundStarted
 	flush := func() {
 		if len(dealt) > 0 {
-			r.records = append(r.records, ReplayRoundStartedPayload(dealt))
-			r.liveTiles = dealt[0].LiveTiles
+			wall := dealt[0].SecretWall
 			salt := engine.WallSalt(r.seed, dealt[0].Header.RoundNumber)
-			r.wallHash = play.Some(engine.WallHash(dealt[0].SecretWall, r.aka, salt))
+			hash := engine.WallHash(wall, r.aka, salt)
+			r.records = append(r.records, append(ReplayRoundStartedPayload(dealt),
+				wire.Field{Key: wire.KeyWall, Value: tilesValue(wall)},
+				wire.Field{Key: wire.KeyWallSalt, Value: wire.Str(salt)},
+				wire.Field{Key: wire.KeyWallHash, Value: wire.Str(hash)}))
+			r.liveTiles = dealt[0].LiveTiles
+			r.wallHash = play.Some(hash)
 			dealt = nil
 		}
 	}

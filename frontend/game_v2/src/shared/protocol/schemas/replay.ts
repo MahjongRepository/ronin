@@ -1,9 +1,16 @@
 import { z } from "zod/mini";
 
+import { GAME_MODES } from "@/shared/game-mode";
 import { EVENT_TYPE, REPLAY_LINE_TYPE } from "@/shared/protocol/constants";
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
-import { seatControlReasonSchema, seatSchema, tilesRemainingSchema } from "./common";
+import {
+    seatControlReasonSchema,
+    seatSchema,
+    tileIdSchema,
+    tilesRemainingSchema,
+    wallHashSchema,
+} from "./common";
 import { drawSchema } from "./events";
 import { type ParsedServerMessage, parseRecordedMessage } from "./message";
 
@@ -66,6 +73,36 @@ const VIEWING_SETTINGS_SCHEMAS = {
     observe: z.object({ ...viewingSettingsShape, [WIRE_KEY.SEED]: z.optional(seedSchema) }),
 } as const;
 
+const TILE_COPIES = 4;
+
+function isWholeWall(wall: readonly number[]): boolean {
+    return (
+        new Set(wall).size === wall.length &&
+        GAME_MODES.some(({ tileKinds }) => wall.length === tileKinds.length * TILE_COPIES)
+    );
+}
+
+const wallSchema = z.array(tileIdSchema).check(
+    z.refine(isWholeWall, {
+        message: "a wall does not hold every tile of a game mode once",
+    }),
+);
+
+const storedWallSchema = z
+    .object({
+        [WIRE_KEY.WALL]: z.optional(wallSchema),
+        [WIRE_KEY.WALL_HASH]: z.optional(wallHashSchema),
+        [WIRE_KEY.WALL_SALT]: z.optional(z.string().check(z.regex(/^[0-9a-f]{32}$/))),
+    })
+    .check(
+        z.refine(
+            ({ [WIRE_KEY.WALL]: wall, [WIRE_KEY.WALL_HASH]: hash, [WIRE_KEY.WALL_SALT]: salt }) =>
+                (salt === undefined) === (hash === undefined) &&
+                (hash === undefined || wall !== undefined),
+            { message: "a stored deal holds no wall, its wall alone, or its wall, salt and hash" },
+        ),
+    );
+
 export type AiReplacementLine = z.output<typeof aiReplacementSchema>;
 export type HumanReturnLine = z.output<typeof humanReturnSchema>;
 export type SeatControlLine = AiReplacementLine | HumanReturnLine;
@@ -103,6 +140,22 @@ function recordedMessage(raw: Record<string, unknown>): ReplayLineParseResult {
     return parsed;
 }
 
+function storedDeal(raw: Record<string, unknown>): ReplayLineParseResult {
+    const stored = storedWallSchema.parse(raw);
+    const parsed = recordedMessage(raw);
+    const [error, message] = parsed;
+    return error === null && message.type === "round_started"
+        ? [
+              null,
+              {
+                  ...message,
+                  wall: stored[WIRE_KEY.WALL] ?? null,
+                  wallSalt: stored[WIRE_KEY.WALL_SALT] ?? null,
+              },
+          ]
+        : parsed;
+}
+
 /**
  * Parse one replay event line: a game event, or a replay-only line the live socket never sends. A game start from the
  * archive must carry its seed; one from the observe stream may lack it.
@@ -126,6 +179,9 @@ export function parseReplayLine(
                 return error === null && message.type === "game_started"
                     ? [null, { ...message, hasAkadora: viewing[WIRE_KEY.HAS_AKADORA] }]
                     : parsed;
+            }
+            case EVENT_TYPE.ROUND_STARTED: {
+                return origin === "archive" ? storedDeal(raw) : recordedMessage(raw);
             }
             default: {
                 return recordedMessage(raw);

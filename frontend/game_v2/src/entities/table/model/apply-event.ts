@@ -111,7 +111,9 @@ function applyRoundStarted(state: TableState, event: RoundStartedEvent): TableSt
         roundWind: event.wind,
         tileOpenToRon: null,
         tilesRemaining: event.tilesRemaining,
+        wall: event.wall,
         wallHash: event.wallHash,
+        wallSalt: event.wallSalt,
     };
 }
 

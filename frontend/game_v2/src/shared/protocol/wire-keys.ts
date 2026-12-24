@@ -114,7 +114,9 @@ export const WIRE_KEY = {
     URA_DORA: 63,
     WAIT_ELAPSED: 82,
     WAIT_ID: 109,
+    WALL: 124,
     WALL_HASH: 123,
+    WALL_SALT: 125,
     WIND: 64,
     WINNERS: 65,
     WINNER_SEAT: 66,
@@ -131,6 +133,8 @@ const REPLAY_ONLY_KEYS: ReadonlySet<number> = new Set([
     WIRE_KEY.GAME_SETTINGS,
     WIRE_KEY.RNG_VERSION,
     WIRE_KEY.SEED,
+    WIRE_KEY.WALL,
+    WIRE_KEY.WALL_SALT,
 ]);
 
 export const LIVE_WIRE_KEYS: ReadonlySet<number> = new Set(
@@ -146,6 +150,9 @@ export const REPLAY_WIRE_KEYS: ReadonlySet<number> = new Set(
             id === WIRE_KEY.CHARACTER ||
             id === WIRE_KEY.SEAT_CONTROL_REASON ||
             id === WIRE_KEY.PAYS_HONBA ||
-            id === WIRE_KEY.GAME_MODE,
+            id === WIRE_KEY.GAME_MODE ||
+            id === WIRE_KEY.WALL_HASH ||
+            id === WIRE_KEY.WALL ||
+            id === WIRE_KEY.WALL_SALT,
     ),
 );

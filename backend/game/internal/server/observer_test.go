@@ -97,14 +97,16 @@ func versionRecords(records []wire.Map) int {
 	return count
 }
 
-func seeded(records []wire.Map) bool {
+func holdsAny(records []wire.Map, keys ...wire.Key) bool {
 	return slices.ContainsFunc(records, func(record wire.Map) bool {
-		_, ok := record.Get(wire.KeySeed)
-		return ok
+		return slices.ContainsFunc(keys, func(key wire.Key) bool {
+			_, ok := record.Get(key)
+			return ok
+		})
 	})
 }
 
-func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedAndSeedFree(t *testing.T) {
+func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedWithoutSeedWallOrSalt(t *testing.T) {
 	seed, err := engine.ParseSeed(strings.Repeat("ee", engine.SeedBytes))
 	if err != nil {
 		t.Fatalf("ParseSeed error = %v", err)
@@ -128,8 +130,9 @@ func TestObserver_WhenTheGameIsLive_ShouldPushEachEventOnceVersionedAndSeedFree(
 	if len(left.records) != 1 || versionRecords(left.records) != 0 || left.next != first.next+1 {
 		t.Errorf("message after bob left = %v, next %d, want his leave alone", left.records, left.next)
 	}
-	if seeded(first.records) || seeded(left.records) {
-		t.Errorf("an observed record holds the seed")
+	shown := slices.Concat(first.records, left.records)
+	if holdsAny(shown, wire.KeySeed, wire.KeyWall, wire.KeyWallSalt) || !holdsAny(shown, wire.KeyWallHash) {
+		t.Errorf("observed records = %v, want the deal's wall hash and no seed, wall or salt", shown)
 	}
 
 	send(t, alice, wire.Map{

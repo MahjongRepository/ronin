@@ -188,6 +188,7 @@ linters:
             - "**/backend/game/internal/migrate/**"
             - "!$test"
           allow:
+            - github.com/MahjongRepository/ronin/backend/game/internal/engine$
             - github.com/MahjongRepository/ronin/backend/game/internal/engine/play$
             - github.com/MahjongRepository/ronin/backend/game/internal/engine/tile$
             - github.com/MahjongRepository/ronin/backend/game/internal/wire$
@@ -196,7 +197,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/internal/replayfile$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: migrate is the one-off tool's logic beside the replay tools over the wire, so it reads the old data through the wire, the store and the replay files and checks it with the Tenhou export, never the engine, messaging, the session or the server
+              desc: migrate is the one-off tool's logic beside the replay tools over the wire, so it reads the old data through the wire, the store and the replay files, asks the engine's facade for the wall a seed deals but never runs a game, and checks the result with the Tenhou export, never the engine's internals, messaging, the session or the server
         stats-layer:
           list-mode: lax
           files:

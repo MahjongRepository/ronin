@@ -508,7 +508,7 @@ honours this contract can replace it.
   `GET /api/observe/{game_id}` for `{ws_url}`, `/ws/{game_id}/observe` on the game server, and listens there
   from `?from=N`; it sends nothing. The game server pushes each event as it gets older than the game's own
   observe delay (`observe_delay_seconds` of `POST /games`, 5 minutes when absent; at 0 at once, as the
-  players see it), never the seed, which derives every wall, and at least every 15 seconds an empty message,
+  players see it), never the seed, a wall or its salt, and at least every 15 seconds an empty message,
   so a silent socket is a lost one. A message is one MessagePack map whose fields are the schema's
   (`frontend/game_v2/src/shared/protocol/schemas/observe.ts`), its records in the replay encoding
   (`docs/replay-format.md`). The `next` cursor counts records and stickers alike: a page that lost its

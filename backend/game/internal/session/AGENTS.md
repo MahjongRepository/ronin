@@ -211,8 +211,8 @@ order.
 
 * A playing game keeps an observer timeline: the replay's records in their order, append-only, each
   batch stamped once with the `Clock` when the replay collected it. It shares the replay's own
-  records, which nothing writes to, except the game start, stored as a copy without the seed, so
-  nothing an observer reads can hold the seed, which derives every wall.
+  records, which nothing writes to, except the game start and the deals, stored as copies without the
+  seed, the wall and its salt, so nothing an observer reads can hold any of them. A deal keeps its wall hash.
 * `Manager.Observe` shows one spectator the entries as each gets older than the game's delay, off the game's
   goroutine: an append wakes it, else a timer to the next entry's time. The delay is the one the game's
   creation names (`GameSettings.ObserveDelay`), else `Config.ObserveDelay`; 0 shows the table live, every hand

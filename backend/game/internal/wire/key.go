@@ -130,9 +130,11 @@ const (
 	KeyGameMode            Key = 121
 	KeyNukiTiles           Key = 122
 	KeyWallHash            Key = 123
+	KeyWall                Key = 124
+	KeyWallSalt            Key = 125
 )
 
-const keyCount = int(KeyWallHash) + 1
+const keyCount = int(KeyWallSalt) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -259,6 +261,8 @@ var keyNames = [keyCount]string{
 	KeyGameMode:            "GAME_MODE",
 	KeyNukiTiles:           "NUKI_TILES",
 	KeyWallHash:            "WALL_HASH",
+	KeyWall:                "WALL",
+	KeyWallSalt:            "WALL_SALT",
 }
 
 func (k Key) String() string {

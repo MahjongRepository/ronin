@@ -9,7 +9,7 @@ const MaxMessageBytes = 256 * 1024
 
 var liveKeys = keySet(func(k Key) bool {
 	return k != KeyReplayVersion && k != KeyHasAkadora && k != KeyGameSettings && k != KeyRNGVersion &&
-		k != KeySeed
+		k != KeySeed && k != KeyWall && k != KeyWallSalt
 })
 
 var liveProfile = profile{

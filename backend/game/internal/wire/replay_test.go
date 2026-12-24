@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -78,5 +79,20 @@ func TestReplaySettings_ShouldNameEachRulesetsProfileWithoutOverridesAndLoadItBa
 				t.Errorf("RulesetOfProfile(RulesProfileOf(%d)) = %d, %t, want %d, true", tc.ruleset, loaded, ok, tc.ruleset)
 			}
 		})
+	}
+}
+
+func TestEncodeReplay_WhenADealHoldsItsWallAndHashButNoSalt_ShouldRefuseIt(t *testing.T) {
+	records := goldenRecords(t, readJSONFile(t, replayGoldenPath))
+	deal := slices.IndexFunc(records, func(record Map) bool {
+		event, _ := record.Get(KeyEventType)
+		return event == Int(EventRoundStarted)
+	})
+	records[deal] = append(records[deal], Field{Key: KeyWall, Value: Array{Int(0)}}, Field{Key: KeyWallHash, Value: Str("hash")})
+
+	_, err := EncodeReplay(records)
+
+	if replayErr, ok := errors.AsType[ReplayError](err); !ok || replayErr.Record != deal+1 {
+		t.Errorf("EncodeReplay error = %v, want record %d refused", err, deal+1)
 	}
 }

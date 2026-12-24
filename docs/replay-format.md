@@ -6,7 +6,7 @@ game client reads it (`frontend/game_v2/src/entities/table/model/replay-codec.ts
 
 ## Versioning
 
-The storage version is `wire.ReplayVersion`, `0.6-dev`, mirrored by the client's `REPLAY_VERSION`. Both
+The storage version is `wire.ReplayVersion`, `0.7-dev`, mirrored by the client's `REPLAY_VERSION`. Both
 readers reject any other version. A format change bumps the version and ships with a `backend/game/cmd/migrate` step
 that rewrites the stored replays: that is the normal path, and no reader carries a compatibility branch
 for an older version. Keys, event codes and result codes are never renumbered or reused, and a `-dev`
@@ -27,11 +27,12 @@ record stream. The client's URL carries the version (`?v=<version>`) so a browse
 older version is never read as the current one.
 
 A live game's observer stream (`/ws/{game_id}/observe`; `docs/architecture.md`, Observing, describes its
-transport) carries the same records in the same encoding, except that its game start holds no `SEED`:
-the seed derives every wall, so no observer message holds it. The version map comes only ahead of the
+transport) carries the same records in the same encoding, except that its game start holds no `SEED` and its
+deals no `WALL` or `WALL_SALT`: the seed derives every wall, and a wall names every tile to come. A deal keeps
+its `WALL_HASH`, which the players see too. The version map comes only ahead of the
 records of the first message that holds any on a socket opened from the start (`from=0`); an empty message
 and every message of a socket opened from a later cursor carry none, so the messages' records joined in
-order read as a replay without its seed.
+order read as a replay without its seed, walls and salts.
 
 ## Keys and values
 
@@ -70,6 +71,21 @@ assignments, pinned together by `backend/game/internal/wire/testdata/replay-form
   standings hold three entries, and no seat list, packed move or packed meld names seat 3. The replay loader
   refuses a record that does.
 
+## The wall of a deal
+
+A deal (event 9) may hold three keys beside its required ones (`docs/rng.md`, The wall hash):
+
+* `WALL`: the whole wall before the deal as tile ids in wall order, 136 for four players, 108 for sanma. The wall
+  code the hash is made from is written from these ids.
+* `WALL_SALT`: the salt, 32 lowercase hexadecimal characters.
+* `WALL_HASH`: the SHA-256 the players saw at the deal, 64 lowercase hexadecimal characters.
+
+A stored deal has one of three shapes, and both readers refuse any other:
+
+* all three keys: every deal the server records;
+* `WALL` alone: a deal migrated from an older version, in whose game no hash was shown;
+* none of them: a migrated deal whose wall is not the one its seed gives.
+
 ## Rules profile and viewing fields
 
 `GAME_SETTINGS` contains an integer profile `id` and an empty `overrides` map. Each engine ruleset has
@@ -99,10 +115,13 @@ mode and one that is not the mode of the recorded rules profile.
 
 ## Migration
 
-`backend/game/cmd/migrate` rewrites every stored replay of `0.4-dev` or `0.5-dev` into the current
+`backend/game/cmd/migrate` rewrites every stored replay of `0.4-dev`, `0.5-dev` or `0.6-dev` into the current
 version, and converts the `played_games` final scores in the database from whole points to tenths.
 A replay it cannot carry over whole is left as it was and reported, and the run then exits non-zero.
 
+* A replay of any of these versions gets each deal's `WALL`, dealt again from its seed, mode, round number and
+  dealer, and no salt or hash. A deal whose recorded hands or first dora indicator differ from the seed's, as in a
+  game staged on fixed walls, gets no wall. The run reports how many rounds it left without one, a dry run too.
 * A `0.5-dev` replay has `SEAT_CONTROL_REASON` and `PAYS_HONBA` moved to their own keys, under the
   profile it names.
 * A `0.4-dev` replay takes profile 1 and keeps the game as it was scored: the whole-point `FINAL_SCORE`

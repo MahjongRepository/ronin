@@ -24,6 +24,7 @@ const (
 	TransformPao
 	TransformFinalScores
 	TransformOwnKeys
+	TransformWalls
 	transformCount
 )
 
@@ -35,6 +36,7 @@ var transformNames = [transformCount]string{
 	TransformPao:         "pao assigned after its call",
 	TransformFinalScores: "final scores in tenths",
 	TransformOwnKeys:     "seat control reason and pao honba under their own keys",
+	TransformWalls:       "walls their seed deals added to their rounds",
 }
 
 func (t Transform) String() string {
@@ -90,9 +92,10 @@ func (e RewriteError) Unwrap() error {
 }
 
 type Rewritten struct {
-	Content    []byte
-	Transforms []Transform
-	GameEnded  bool
+	Content           []byte
+	Transforms        []Transform
+	GameEnded         bool
+	RoundsWithoutWall int
 }
 
 func Rewrite(content []byte) (Rewritten, error) {
@@ -119,28 +122,42 @@ func Rewrite(content []byte) (Rewritten, error) {
 		return Rewritten{}, RewriteError{Kind: FailureShape, Err: err}
 	}
 
+	r.addWalls()
+
 	rewritten, err := wire.EncodeReplay(r.out)
 	if err != nil {
 		return Rewritten{}, RewriteError{Kind: FailureEncode, Err: err}
 	}
 
 	if r.gameEnded {
-		_, err = tenhou.Convert(rewritten)
+		err = checkExport(rewritten)
 		if err != nil {
 			return Rewritten{}, RewriteError{Kind: FailureExport, Err: err}
 		}
 	}
 
-	return Rewritten{Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded}, nil
+	return Rewritten{
+		Content: rewritten, Transforms: r.transforms(), GameEnded: r.gameEnded, RoundsWithoutWall: r.roundsWithoutWall,
+	}, nil
+}
+
+func checkExport(rewritten []byte) error {
+	_, err := tenhou.Convert(rewritten)
+	if errors.Is(err, tenhou.ErrThreePlayer) {
+		_, err = tenhou.ConvertJSON(rewritten)
+	}
+
+	return err
 }
 
 type rewriter struct {
-	out       []wire.Map
-	applied   [transformCount]bool
-	melds     [tile.MaxSeats][]wire.Meld
-	pao       [tile.MaxSeats]play.Option[tile.Seat]
-	drawer    play.Option[tile.Seat]
-	gameEnded bool
+	out               []wire.Map
+	applied           [transformCount]bool
+	melds             [tile.MaxSeats][]wire.Meld
+	pao               [tile.MaxSeats]play.Option[tile.Seat]
+	drawer            play.Option[tile.Seat]
+	gameEnded         bool
+	roundsWithoutWall int
 }
 
 func (r *rewriter) transforms() []Transform {
@@ -163,7 +180,7 @@ func (r *rewriter) carrierOf(versionRecord wire.Map) (func(wire.Map) (FailureKin
 	switch version {
 	case wire.Str(legacyVersion):
 		return r.add, true
-	case wire.Str(sharedKeysVersion):
+	case wire.Str(sharedKeysVersion), wire.Str(withoutWallsVersion):
 		return r.keep, true
 	}
 

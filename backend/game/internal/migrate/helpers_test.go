@@ -17,6 +17,7 @@ import (
 const (
 	legacyDir     = "../wire/testdata/legacy"
 	sharedKeysDir = "../wire/testdata/legacy-0.5"
+	noWallsDir    = "../wire/testdata/legacy-0.6"
 	rewrittenDir  = "../wire/testdata/rewritten"
 )
 
@@ -221,4 +222,60 @@ func calledMeld(t *testing.T, kind play.MeldKind, caller, from, called int, tile
 		Called: play.Some(tileIDs(t, called)[0]),
 		From:   play.Some(seatOf(t, from)),
 	}
+}
+
+type playedRound struct {
+	wall  []int
+	draws []int
+}
+
+func playedRounds(t *testing.T, content []byte) []playedRound {
+	t.Helper()
+	records, err := wire.DecodeReplay(content)
+	if err != nil {
+		t.Fatalf("DecodeReplay: %v", err)
+	}
+
+	var rounds []playedRound
+	replacement := false
+	for _, record := range records[2:] {
+		switch event := eventOf(t, record); {
+		case event == wire.EventRoundStarted:
+			rounds = append(rounds, playedRound{wall: wallOf(t, record)})
+			replacement = false
+		case event == wire.EventNuki, event == wire.EventMeld && isKan(meldOf(t, record)):
+			replacement = true
+		case event == wire.EventDraw && replacement:
+			replacement = false
+		case event == wire.EventDraw:
+			_, id, drawErr := wire.UnpackDraw(intField(t, record, wire.KeyPackedMove))
+			if drawErr != nil {
+				t.Fatalf("UnpackDraw(%v): %v", record, drawErr)
+			}
+
+			round := &rounds[len(rounds)-1]
+			round.draws = append(round.draws, id.Index())
+		}
+	}
+
+	return rounds
+}
+
+func wallOf(t *testing.T, deal wire.Map) []int {
+	t.Helper()
+	if _, held := deal.Get(wire.KeyWall); !held {
+		return nil
+	}
+
+	var wall []int
+	for _, id := range arrayField(t, deal, wire.KeyWall) {
+		n, _ := id.(wire.Int)
+		wall = append(wall, int(n))
+	}
+
+	return wall
+}
+
+func isKan(meld wire.Meld) bool {
+	return meld.Kind == play.MeldOpenKan || meld.Kind == play.MeldClosedKan || meld.Kind == play.MeldAddedKan
 }

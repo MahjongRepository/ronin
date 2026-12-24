@@ -208,7 +208,9 @@ export interface TableState {
     readonly doraIndicators: readonly number[];
     readonly currentPlayerSeat: number;
     readonly tilesRemaining: number;
+    readonly wall: readonly number[] | null;
     readonly wallHash: string | null;
+    readonly wallSalt: string | null;
     /**
      * The seat whose discard is the table's latest while it still lies in its river: set by a discard, cleared by a
      * call that claims it (chi, pon, open kan) and by a new deal, kept through a draw and a kan from the hand; a

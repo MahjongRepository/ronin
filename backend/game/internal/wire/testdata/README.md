@@ -23,6 +23,9 @@
 - `legacy-0.5/`: two replays of replay version `0.5-dev`, as the migration of their `legacy/` namesakes left them
   then: seat controls in `ai_replacements.msgpack`, a pao in `pao.msgpack`. Rewritten, each must match its namesake
   in `rewritten/`.
+- `legacy-0.6/`: three replays of replay version `0.6-dev`, whose deals hold no wall: `full_game.msgpack` (four
+  players, dealt from its seed) and `riichi.msgpack` (staged on a fixed wall) as the game client's fixtures were
+  then, and `sanma_game.msgpack`, a whole three-player game dealt from its seed, with Norths set aside.
 - `rewritten/`: what rewriting each legacy replay into the current version must produce, byte for
   byte, written by `internal/migrate`'s tests (`go test ./internal/migrate -update`; review the diff).
   `rewritten/chankan_added.msgpack` came first, and the full migration reproduces it unchanged. Its

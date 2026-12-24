@@ -113,8 +113,15 @@ func TestObserve_WhenTheGameIsDelayed_ShouldShowEachRecordOnceItIsOldEnough(t *t
 		if diff := cmp.Diff(wantStart, eventTypes(started.Records)); diff != "" {
 			t.Fatalf("records once the start is old enough differ (-want +got):\n%s", diff)
 		}
-		if _, seeded := started.Records[0].Get(wire.KeySeed); seeded {
-			t.Errorf("the observed game start holds the seed")
+		for _, record := range started.Records {
+			for _, secret := range []wire.Key{wire.KeySeed, wire.KeyWall, wire.KeyWallSalt} {
+				if _, shown := record.Get(secret); shown {
+					t.Errorf("an observed record holds %v: %v", secret, record)
+				}
+			}
+		}
+		if _, hashed := started.Records[1].Get(wire.KeyWallHash); !hashed {
+			t.Errorf("the observed deal %v holds no wall hash", started.Records[1])
 		}
 
 		sleep(5 * time.Second)

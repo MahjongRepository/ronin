@@ -39,14 +39,19 @@ const OBSERVE_OPENING: ObserveOpening = {
 
 const PLAYERS = ["Akagi", "Washizu", "Ten", "Hiro"];
 
-/** An engine replay as its observe stream sends it: each event record, its game start without the seed. */
+const KEYS_HIDDEN_FROM_OBSERVERS: ReadonlySet<number> = new Set([
+    WIRE_KEY.SEED,
+    WIRE_KEY.WALL,
+    WIRE_KEY.WALL_SALT,
+]);
+
 function observeRecords(name: string): readonly Uint8Array[] {
     const file = readReplayFile(engineReplayBytes(name));
     assert(file.ok);
     return file.lines.map(({ raw }) =>
         encodeReplayRecords([
             Object.fromEntries(
-                Object.entries(raw).filter(([key]) => Number(key) !== WIRE_KEY.SEED),
+                Object.entries(raw).filter(([key]) => !KEYS_HIDDEN_FROM_OBSERVERS.has(Number(key))),
             ),
         ]),
     );

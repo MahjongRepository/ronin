@@ -142,6 +142,23 @@ describe("readReplayFile - shared format contract", () => {
         expect(parseReplayLine(seedless, "observe")).toEqual(parseReplayLine(start.raw, "archive"));
     });
 
+    test("refuses a stored deal that holds its wall and hash but no salt", () => {
+        const deal = golden.records.find(
+            (record) => record[WIRE_KEY.EVENT_TYPE] === EVENT_TYPE.ROUND_STARTED,
+        );
+        const wallOnly = {
+            ...deal,
+            [WIRE_KEY.WALL]: Array.from({ length: 136 }, (_unused, id) => id),
+        };
+
+        expect(parseReplayLine(wallOnly, "archive")[0]).toBeNull();
+        const [error] = parseReplayLine(
+            { ...wallOnly, [WIRE_KEY.WALL_HASH]: "0".repeat(64) },
+            "archive",
+        );
+        expect(error?.message).toMatch(/wall, salt and hash/);
+    });
+
     test.each([new Uint8Array(95), "00".repeat(96)])(
         "refuses malformed seed representation",
         (seed) => {

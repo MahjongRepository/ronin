@@ -74,7 +74,7 @@ func (t *observerTimeline) follow(log *messaging.ReplayLog, upTo int, stamp time
 	}
 
 	for record := range log.RecordsBetween(t.followed, upTo) {
-		t.entries = append(t.entries, stampedRecord{stamp: stamp, record: seedless(record)})
+		t.entries = append(t.entries, stampedRecord{stamp: stamp, record: withoutSecrets(record)})
 	}
 
 	t.followed = upTo
@@ -89,12 +89,13 @@ func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
 	t.announceLocked()
 }
 
-func seedless(record wire.Map) wire.Map {
-	if _, seeded := record.Get(wire.KeySeed); !seeded {
+func withoutSecrets(record wire.Map) wire.Map {
+	isSecret := func(f wire.Field) bool { return wire.IsSecretFromObservers(f.Key) }
+	if !slices.ContainsFunc(record, isSecret) {
 		return record
 	}
 
-	return slices.DeleteFunc(slices.Clone(record), func(f wire.Field) bool { return f.Key == wire.KeySeed })
+	return slices.DeleteFunc(slices.Clone(record), isSecret)
 }
 
 func (t *observerTimeline) seal(endedAt time.Time) {
