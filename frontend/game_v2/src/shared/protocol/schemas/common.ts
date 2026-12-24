@@ -24,6 +24,8 @@ export const seatSchema = z.int().check(z.gte(0), z.lte(MAX_SEATS - 1));
 
 export const waitIdSchema = z.int().check(z.gte(0));
 
+export const wallHashSchema = z.string().check(z.regex(/^[0-9a-f]{64}$/));
+
 export const gameTypeSchema = z.union([
     z.literal(GAME_TYPE.HANCHAN),
     z.literal(GAME_TYPE.TONPUSEN),

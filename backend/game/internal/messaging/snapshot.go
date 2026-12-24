@@ -8,6 +8,7 @@ import (
 
 func ReconnectionPayload(
 	record play.SeatRecord, roster Roster, standIns [tile.MaxSeats]play.Option[wire.SeatControlReason],
+	wallHash play.Option[string],
 ) (wire.Map, error) {
 	table := record.Ruleset.Table()
 	players, err := playerStates(record.Players, table)
@@ -46,6 +47,7 @@ func ReconnectionPayload(
 		wire.Field{Key: wire.KeyFuriten, Value: wire.Bool(record.Furiten)},
 		wire.Field{Key: wire.KeyRoundHistory, Value: roundHistory(record.History, table)},
 	)
+	m = wallHashField(m, wallHash)
 	if record.Result == nil {
 		return m, nil
 	}

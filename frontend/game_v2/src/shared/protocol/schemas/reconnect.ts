@@ -25,6 +25,7 @@ import {
     tilesRemainingSchema,
     timerSettingsSchema,
     waitIdSchema,
+    wallHashSchema,
     wireScoreMapSchema,
     wireSettingAmountSchema,
 } from "./common";
@@ -196,6 +197,7 @@ export const gameReconnectedSchema = z.pipe(
             [WIRE_KEY.SESSION_TYPE]: z.literal(SESSION_MESSAGE_TYPE.GAME_RECONNECTED),
             [WIRE_KEY.WIND]: z.int(),
             [WIRE_KEY.WAIT_ID]: waitIdSchema,
+            [WIRE_KEY.WALL_HASH]: z.optional(wallHashSchema),
         })
         .check(
             z.refine(isComplete, {
@@ -241,6 +243,7 @@ export const gameReconnectedSchema = z.pipe(
         timer: raw[WIRE_KEY.TIMER_SETTINGS],
         type: "game_reconnected" as const,
         waitId: raw[WIRE_KEY.WAIT_ID],
+        wallHash: raw[WIRE_KEY.WALL_HASH] ?? null,
         wind: raw[WIRE_KEY.WIND],
     })),
 );

@@ -18,8 +18,9 @@ type Roster struct {
 }
 
 type Table struct {
-	Roster Roster
-	Record play.SeatRecord
+	Roster   Roster
+	Record   play.SeatRecord
+	WallHash play.Option[string]
 }
 
 func EventPayload(event play.Event, table func() Table) (wire.Map, error) {
@@ -27,7 +28,7 @@ func EventPayload(event play.Event, table func() Table) (wire.Map, error) {
 	case play.GameStarted:
 		return gameStartedPayload(e, table().Roster), nil
 	case play.RoundStarted:
-		return roundStartedPayload(e, table().Record.Ruleset.Table()), nil
+		return roundStartedPayload(e, table()), nil
 	case play.Drew:
 		return eventMap(wire.EventDraw, wire.KeyPackedMove, wire.Int(wire.PackDraw(e.Seat, e.Tile))), nil
 	case play.DrewNotice:
@@ -125,13 +126,18 @@ func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
 	}, e.Ruleset)
 }
 
-func roundStartedPayload(e play.RoundStarted, table tile.Table) wire.Map {
-	players := make(wire.Array, 0, table.SeatCount())
-	for s := range table.Seats() {
+func roundStartedPayload(e play.RoundStarted, table Table) wire.Map {
+	seats := table.Record.Ruleset.Table()
+	players := make(wire.Array, 0, seats.SeatCount())
+	for s := range seats.Seats() {
 		players = append(players, dealtPlayer(s, e.Scores))
 	}
 
-	return dealPayload(e, play.Some(e), players)
+	return wallHashField(dealPayload(e, play.Some(e), players), table.WallHash)
+}
+
+func wallHashField(m wire.Map, wallHash play.Option[string]) wire.Map {
+	return optionField(m, wire.KeyWallHash, wallHash, func(hash string) wire.Value { return wire.Str(hash) })
 }
 
 func dealtPlayer(s tile.Seat, scores [tile.MaxSeats]int) wire.Map {

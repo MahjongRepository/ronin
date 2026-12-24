@@ -13,8 +13,10 @@ import (
 type ReplayLog struct {
 	seed      engine.Seed
 	roster    Roster
+	aka       tile.AkaDora
 	records   []wire.Map
 	liveTiles int
+	wallHash  play.Option[string]
 }
 
 func NewReplayLog(seed engine.Seed, roster Roster) *ReplayLog {
@@ -27,6 +29,8 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 		if len(dealt) > 0 {
 			r.records = append(r.records, ReplayRoundStartedPayload(dealt))
 			r.liveTiles = dealt[0].LiveTiles
+			salt := engine.WallSalt(r.seed, dealt[0].Header.RoundNumber)
+			r.wallHash = play.Some(engine.WallHash(dealt[0].SecretWall, r.aka, salt))
 			dealt = nil
 		}
 	}
@@ -51,6 +55,10 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 
 	flush()
 	return nil
+}
+
+func (r *ReplayLog) CurrentWallHash() play.Option[string] {
+	return r.wallHash
 }
 
 func (r *ReplayLog) AddSeatControl(seat tile.Seat, reason play.Option[wire.SeatControlReason]) {
@@ -82,6 +90,7 @@ func EncodeReplayRecords(records []wire.Map) ([]byte, error) {
 func (r *ReplayLog) record(event play.Event, table func() Table) (wire.Map, bool, error) {
 	switch e := event.(type) {
 	case play.GameStarted:
+		r.aka = e.AkaDora
 		return ReplayGameStartedPayload(e, r.roster, r.seed), true, nil
 	case play.Drew:
 		r.liveTiles = max(0, r.liveTiles-1)

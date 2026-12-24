@@ -42,6 +42,29 @@ func reconnected(t *testing.T, conn *fakeConn) wire.Map {
 	return snapshots[0]
 }
 
+func wallHashOf(t *testing.T, m wire.Map) wire.Value {
+	t.Helper()
+	hash, ok := m.Get(wire.KeyWallHash)
+	if !ok {
+		t.Fatalf("message holds no wall hash: %v", m)
+	}
+
+	return hash
+}
+
+func sleepUntilDealt(t *testing.T, conn *fakeConn, deals int) {
+	t.Helper()
+	for range 60 * 60 {
+		if len(ofEvent(conn.messages(), wire.EventRoundStarted)) >= deals {
+			return
+		}
+
+		sleep(time.Second)
+	}
+
+	t.Fatalf("%s got no deal %d within an hour", conn.id, deals)
+}
+
 func sessionErrorCode(t *testing.T, conn *fakeConn) wire.Value {
 	t.Helper()
 	errs := ofSession(conn.messages(), "session_error")
@@ -206,9 +229,10 @@ func TestReconnect_WhenTheParticipantIsStillConnected_ShouldReplaceItsConnection
 	})
 }
 
-func TestReconnect_WhenTheStartPauseHoldsTheDealersDraw_ShouldShowTheDealtHandAndTheOwedConfirmation(t *testing.T) {
+func TestReconnect_WhenTheStartPauseHoldsTheDealersDraw_ShouldShowTheDealtHandTheOwedConfirmationAndEachRoundsWallHash(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h, alice, bob := twoHumans(t)
+		seed := seedSeating(t, 0, 1)
+		h, alice, bob := twoHumans(t, withWalls(shuffledWall(seed, 0), shuffledWall(seed, 1)))
 		dealt := ofEvent(alice.messages(), wire.EventRoundStarted)[0]
 
 		sleep(4 * time.Second)
@@ -244,6 +268,14 @@ func TestReconnect_WhenTheStartPauseHoldsTheDealersDraw_ShouldShowTheDealtHandAn
 		h.confirm(bob)
 		if got := len(ofEvent(second.messages(), wire.EventDraw)); got != 1 {
 			t.Errorf("the dealer got %d draws after both confirmed, want 1", got)
+		}
+
+		sleepUntilDealt(t, bob, 2)
+		secondDeal := ofEvent(bob.messages(), wire.EventRoundStarted)[1]
+		firstHash, secondHash := wallHashOf(t, dealt), wallHashOf(t, secondDeal)
+		inSecondRound := reconnected(t, h.reconnect("ticket-Alice"))
+		if got := wallHashOf(t, inSecondRound); got != secondHash || got == firstHash {
+			t.Errorf("second round's snapshot wall hash = %v, want its own deal's %v, not the first deal's %v", got, secondHash, firstHash)
 		}
 	})
 }

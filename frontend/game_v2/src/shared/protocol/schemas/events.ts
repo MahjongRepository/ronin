@@ -30,6 +30,7 @@ import {
     tilesRemainingSchema,
     timerSettingsSchema,
     waitIdSchema,
+    wallHashSchema,
     wireScoreSchema,
     wireSettingAmountSchema,
 } from "./common";
@@ -239,6 +240,7 @@ export const roundStartedSchema = z.pipe(
             [WIRE_KEY.TILES_REMAINING]: tilesRemainingSchema,
             [WIRE_KEY.WIND]: z.int(),
             [WIRE_KEY.WAIT_ID]: z.optional(waitIdSchema),
+            [WIRE_KEY.WALL_HASH]: z.optional(wallHashSchema),
         })
         .check(
             z.refine((raw) => coversSeatsOfSomeMode(raw[WIRE_KEY.PLAYERS]), {
@@ -268,6 +270,7 @@ export const roundStartedSchema = z.pipe(
         startConfirm: startConfirmOf(raw),
         tilesRemaining: raw[WIRE_KEY.TILES_REMAINING],
         type: "round_started" as const,
+        wallHash: raw[WIRE_KEY.WALL_HASH] ?? null,
         wind: raw[WIRE_KEY.WIND],
     })),
 );

@@ -18,7 +18,7 @@ func TestReconnectionPayload_WhenARoundEndedBefore_ShouldListItsRiichiAndTenpaiS
 		RiichiSeats: []tile.Seat{seat(t, 1)},
 	}}}
 
-	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
+	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{}, play.Option[string]{})
 	if err != nil {
 		t.Fatalf("ReconnectionPayload error = %v", err)
 	}
@@ -45,7 +45,7 @@ func TestReconnectionPayload_WhenTheGameIsSanma_ShouldNameItsModeAndOnlyTheSeats
 	record := play.SeatRecord{Ruleset: play.RulesetRonin3P, Result: draw, History: []play.FinishedRound{{Result: draw}}}
 	record.Players[1].Norths = ids(t, 121, 120)
 
-	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
+	m, err := messaging.ReconnectionPayload(record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{}, play.Option[string]{})
 	if err != nil {
 		t.Fatalf("ReconnectionPayload error = %v", err)
 	}

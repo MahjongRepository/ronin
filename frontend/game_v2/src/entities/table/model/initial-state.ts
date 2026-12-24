@@ -30,6 +30,7 @@ export function createInitialTableState(): TableState {
         roundWind: 0,
         tileOpenToRon: null,
         tilesRemaining: 0,
+        wallHash: null,
     };
 }
 

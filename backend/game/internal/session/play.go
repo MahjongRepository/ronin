@@ -275,12 +275,22 @@ func (g *game) lazyTable() func() messaging.Table {
 	computed := false
 	return func() messaging.Table {
 		if !computed {
-			table = messaging.Table{Roster: g.roster, Record: g.engine.View(tile.Seat{}).Record}
+			table = messaging.Table{
+				Roster: g.roster, Record: g.engine.View(tile.Seat{}).Record, WallHash: g.currentWallHash(),
+			}
 			computed = true
 		}
 
 		return table
 	}
+}
+
+func (g *game) currentWallHash() play.Option[string] {
+	if g.replay == nil {
+		return play.Option[string]{}
+	}
+
+	return g.replay.CurrentWallHash()
 }
 
 func (g *game) broadcastEvents(events []play.Emitted, openings []messaging.Opening) error {

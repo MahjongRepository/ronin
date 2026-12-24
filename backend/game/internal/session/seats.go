@@ -152,7 +152,7 @@ func (g *game) sendSeatState(p *participant, conn Connection) error {
 	}
 
 	standIns[p.seat.Index()] = play.Option[wire.SeatControlReason]{}
-	snapshot, err := messaging.ReconnectionPayload(view.Record, g.roster, standIns)
+	snapshot, err := messaging.ReconnectionPayload(view.Record, g.roster, standIns, g.currentWallHash())
 	if err != nil {
 		return err
 	}

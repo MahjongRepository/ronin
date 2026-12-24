@@ -114,6 +114,7 @@ export const WIRE_KEY = {
     URA_DORA: 63,
     WAIT_ELAPSED: 82,
     WAIT_ID: 109,
+    WALL_HASH: 123,
     WIND: 64,
     WINNERS: 65,
     WINNER_SEAT: 66,

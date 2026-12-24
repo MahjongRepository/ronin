@@ -112,7 +112,7 @@ func (s *shapedGame) apply(next engine.Game, events []play.Emitted) {
 			continue
 		}
 
-		snapshot, err := messaging.ReconnectionPayload(view.Record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{})
+		snapshot, err := messaging.ReconnectionPayload(view.Record, testRoster(), [tile.MaxSeats]play.Option[wire.SeatControlReason]{}, play.Option[string]{})
 		if err != nil {
 			s.t.Fatalf("ReconnectionPayload error = %v", err)
 		}

@@ -737,7 +737,8 @@
     "SEAT_CONTROL_REASON": 119,
     "PAYS_HONBA": 120,
     "GAME_MODE": 121,
-    "NUKI_TILES": 122
+    "NUKI_TILES": 122,
+    "WALL_HASH": 123
   },
   "characters": {
     "1": {
