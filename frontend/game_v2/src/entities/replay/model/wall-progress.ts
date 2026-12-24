@@ -5,10 +5,19 @@ import { type StepEvent } from "./action-steps";
 const DEAL_BATCHES = [4, 4, 4, 1] as const;
 const DEAD_WALL_SIZE = 14;
 const RINSHAN_SIZE = 4;
+const SANMA_SEATS = 3;
+const SANMA_REPLACEMENTS_FROM_LIVE_WALL = 4;
 
-export const WALL_SECTIONS = ["deal", "draws", "dead_wall"] as const;
+export const SHOWN_WALL_SECTIONS = [
+    "draws",
+    "replacement_tiles",
+    "dora_indicators",
+    "ura_dora_indicators",
+] as const;
 
-export type WallSection = (typeof WALL_SECTIONS)[number];
+export type ShownWallSection = (typeof SHOWN_WALL_SECTIONS)[number];
+
+export type WallSection = ShownWallSection | "deal";
 
 export type WallTileState =
     | { readonly kind: "untouched" }
@@ -60,7 +69,14 @@ export function wallProgress(round: WallRound): WallTile[] {
         if (position < dealt.length) {
             return "deal";
         }
-        return position < liveSize ? "draws" : "dead_wall";
+        if (position < liveSize) {
+            return "draws";
+        }
+        const fromIndicators = position - liveSize - RINSHAN_SIZE;
+        if (fromIndicators < 0) {
+            return "replacement_tiles";
+        }
+        return fromIndicators % 2 === 0 ? "dora_indicators" : "ura_dora_indicators";
     }
 
     function stateOf(tileId: number): WallTileState {
@@ -76,4 +92,36 @@ export function wallProgress(round: WallRound): WallTile[] {
         state: stateOf(tileId),
         tileId,
     }));
+}
+
+export function replacementsFromLiveWall({
+    seatCount,
+    wall,
+}: Pick<WallRound, "seatCount" | "wall">): readonly number[] {
+    const liveSize = wall.length - DEAD_WALL_SIZE;
+    return seatCount === SANMA_SEATS
+        ? wall.slice(liveSize - SANMA_REPLACEMENTS_FROM_LIVE_WALL, liveSize).toReversed()
+        : [];
+}
+
+export interface WallDraw {
+    readonly tileId: number;
+    readonly seat: number;
+}
+
+export function drawsWithPossibleOnesAfterTheEnd(wholeRound: WallRound): WallDraw[] {
+    const { eventsFromDeal, seatCount } = wholeRound;
+    const recorded = eventsFromDeal.flatMap((event) =>
+        event.type === "draw" ? [{ seat: event.seat, tileId: event.tileId }] : [],
+    );
+    const lastTurn = eventsFromDeal.findLast(
+        (event) => event.type === "draw" || event.type === "discard",
+    );
+    if (lastTurn === undefined || !eventsFromDeal.some(({ type }) => type === "round_end")) {
+        return recorded;
+    }
+    const possible = wallProgress(wholeRound)
+        .filter(({ section, state }) => section === "draws" && state.kind === "untouched")
+        .map(({ tileId }, turn) => ({ seat: (lastTurn.seat + 1 + turn) % seatCount, tileId }));
+    return [...recorded, ...possible];
 }

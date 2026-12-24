@@ -37,6 +37,9 @@ Moving through a recorded game, saved or observed live.
   - The panel's tiles are derived, never recorded: `wallProgress` replays the round's draws up to the shown stop over
     its wall. It tracks tiles by id, never by face, and tells a replacement draw by its tile (a rinshan or a retired
     one), since the draw event does not say so.
+  - The coming draws read the whole round, not the shown step. After a `round_end` they go on with the possible
+    ones: the untouched live tiles in turn, from the seat after the last to draw or discard. A recording cut before
+    the round's end has none.
   - Under the seating neither the round list nor the hand's copy and analysis acts; the download is still offered.
   - The copy key leaves selected text to the browser.
 

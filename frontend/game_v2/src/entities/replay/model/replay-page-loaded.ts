@@ -174,9 +174,7 @@ function copyWall(screen: LoadedReplayScreen): LoadedStep {
     return wall === null
         ? quiet(screen)
         : {
-              effects: [
-                  { kind: "copy_text", subject: "wall", text: `${wall.code}${wall.salt ?? ""}` },
-              ],
+              effects: [{ kind: "copy_text", subject: "wall", text: `${wall.code}${wall.salt}` }],
               screen,
           };
 }

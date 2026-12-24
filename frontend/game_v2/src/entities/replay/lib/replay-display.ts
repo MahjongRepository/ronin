@@ -23,9 +23,13 @@ import {
 import { resultPresentationAt } from "@/entities/replay/model/replay-result";
 import { wallCode } from "@/entities/replay/model/wall-code";
 import {
-    WALL_SECTIONS,
-    type WallSection,
+    SHOWN_WALL_SECTIONS,
+    type ShownWallSection,
+    type WallDraw,
+    type WallRound,
     type WallTile,
+    drawsWithPossibleOnesAfterTheEnd,
+    replacementsFromLiveWall,
     wallProgress,
 } from "@/entities/replay/model/wall-progress";
 import {
@@ -150,20 +154,26 @@ export interface ReplayDisplay {
 
 export interface RevealedWall {
     readonly code: string;
-    readonly hash: string | null;
-    readonly salt: string | null;
+    readonly hash: string;
+    readonly salt: string;
     readonly sections: readonly RevealedWallSection[];
 }
 
 export interface RevealedWallSection {
-    readonly section: WallSection;
+    readonly section: ShownWallSection;
     readonly tiles: readonly RevealedWallTile[];
 }
 
 export interface RevealedWallTile {
     readonly face: TileFace;
     readonly title: string;
-    readonly shade: "none" | "gone" | "gone_to_viewed_seat";
+    readonly shade:
+        | "none"
+        | "gone"
+        | "gone_to_viewed_seat"
+        | "coming_to_viewed_seat"
+        | "unrevealed";
+    readonly next: boolean;
 }
 
 /** How an observed game's stream stands while it still matters to the page: live, or gone before its end. */
@@ -499,28 +509,54 @@ function stopBoard(
     };
 }
 
+function seatName({ players }: TableState, seat: number): string {
+    return (
+        players.find((player) => player.seat === seat)?.name ??
+        t("game.seat.fallback_name", { seat })
+    );
+}
+
+interface WallView {
+    readonly bottomSeat: number;
+    readonly comingDraws: readonly WallDraw[];
+    readonly table: TableState;
+}
+
 function revealedTile(
     { state, tileId }: WallTile,
-    { hasAkadora, players }: TableState,
-    bottomSeat: number,
+    { bottomSeat, comingDraws, table }: WallView,
 ): RevealedWallTile {
-    const face = tile136toString(tileId, hasAkadora);
+    const face = tile136toString(tileId, table.hasAkadora);
     const tile = spokenTileName(face);
+    const coming = comingDraws.find((draw) => draw.tileId === tileId);
+    if (coming !== undefined) {
+        const next = coming === comingDraws[0];
+        const name = seatName(table, coming.seat);
+        return {
+            face,
+            next,
+            shade: coming.seat === bottomSeat ? "coming_to_viewed_seat" : "none",
+            title: t(next ? "replay.wall.tile_next" : "replay.wall.tile_later", { name, tile }),
+        };
+    }
     switch (state.kind) {
         case "untouched": {
-            return { face, shade: "none", title: tile };
+            return { face, next: false, shade: "none", title: tile };
         }
         case "retired": {
-            return { face, shade: "gone", title: t("replay.wall.tile_retired", { tile }) };
-        }
-        case "taken": {
-            const name =
-                players.find(({ seat }) => seat === state.seat)?.name ??
-                t("game.seat.fallback_name", { seat: state.seat });
             return {
                 face,
+                next: false,
+                shade: "gone",
+                title: t("replay.wall.tile_retired", { tile }),
+            };
+        }
+        case "taken": {
+            return {
+                face,
+                next: false,
                 shade: state.seat === bottomSeat ? "gone_to_viewed_seat" : "gone",
-                title: t("replay.wall.tile_taken", { name, tile }),
+                title: t("replay.wall.tile_taken", { name: seatName(table, state.seat), tile }),
             };
         }
         default: {
@@ -529,27 +565,72 @@ function revealedTile(
     }
 }
 
+const INDICATOR_SECTIONS: ReadonlySet<ShownWallSection> = new Set([
+    "dora_indicators",
+    "ura_dora_indicators",
+]);
+
+function unrevealedIndicator(tile: RevealedWallTile): RevealedWallTile {
+    return {
+        ...tile,
+        shade: "unrevealed",
+        title: t("replay.wall.tile_unrevealed", { tile: tile.title }),
+    };
+}
+
+function laterReplacement(tile: WallTile, view: WallView): RevealedWallTile {
+    const shown = revealedTile(tile, view);
+    const isStillInLiveWall = tile.state.kind === "untouched";
+    const isWaitingInDeadWall = tile.state.kind === "retired" && shown.shade === "gone";
+    return isStillInLiveWall || isWaitingInDeadWall
+        ? { ...shown, next: false, shade: "none", title: spokenTileName(shown.face) }
+        : shown;
+}
+
 function wallSections(
     { events, navigation }: ReplaySource,
-    { cursor, perspective }: ReplayPlace,
+    { cursor, perspective: { bottomSeat } }: ReplayPlace,
     table: TableState,
     wall: readonly number[],
 ): RevealedWallSection[] {
     const { stateIndex } = stopAt(navigation, cursor.stop);
     const { dealerSeat, firstStop } = cursorRound(navigation, cursor);
     const deal = stopAt(navigation, firstStop).moveEntry;
-    const progress = wallProgress({
+    const nextDeal = events.findIndex(
+        ({ type }, entry) => entry > deal && type === "round_started",
+    );
+    const wholeRound: WallRound = {
         dealerSeat,
-        eventsFromDeal: events.slice(deal, stateIndex),
+        eventsFromDeal: events.slice(deal, nextDeal === -1 ? undefined : nextDeal),
         seatCount: table.players.length,
         wall,
-    });
-    return WALL_SECTIONS.map((section) => ({
-        section,
-        tiles: progress
+    };
+    const eventsSoFar = events.slice(deal, stateIndex);
+    const drawnSoFar = eventsSoFar.filter(({ type }) => type === "draw").length;
+    const comingDraws = drawsWithPossibleOnesAfterTheEnd(wholeRound).slice(drawnSoFar);
+    const progress = wallProgress({ ...wholeRound, eventsFromDeal: eventsSoFar });
+    const view: WallView = { bottomSeat, comingDraws, table };
+    const laterReplacements = replacementsFromLiveWall(wholeRound).flatMap((tileId) =>
+        progress
+            .filter((tile) => tile.tileId === tileId)
+            .map((tile) => laterReplacement(tile, view)),
+    );
+    return SHOWN_WALL_SECTIONS.map((section) => {
+        const tiles = progress
             .filter((tile) => tile.section === section)
-            .map((tile) => revealedTile(tile, table, perspective.bottomSeat)),
-    }));
+            .map((tile) => revealedTile(tile, view));
+        if (section === "replacement_tiles") {
+            return { section, tiles: [...tiles, ...laterReplacements] };
+        }
+        return {
+            section,
+            tiles: INDICATOR_SECTIONS.has(section)
+                ? tiles.map((tile, stack) =>
+                      stack < table.doraIndicators.length ? tile : unrevealedIndicator(tile),
+                  )
+                : tiles,
+        };
+    });
 }
 
 function revealedWall(source: ReplaySource, place: ReplayPlace): RevealedWall | null {
@@ -559,7 +640,7 @@ function revealedWall(source: ReplaySource, place: ReplayPlace): RevealedWall | 
     const { stateIndex } = stopAt(source.navigation, place.cursor.stop);
     const table = tableAt(source.tables, stateIndex);
     const { hasAkadora, wall, wallHash, wallSalt } = table;
-    return wall === null
+    return wall === null || wallHash === null || wallSalt === null
         ? null
         : {
               code: wallCode(wall, hasAkadora),

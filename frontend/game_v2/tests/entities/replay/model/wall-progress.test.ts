@@ -6,6 +6,8 @@ import { type StepEvent } from "@/entities/replay";
 import {
     type WallRound,
     type WallTileState,
+    drawsWithPossibleOnesAfterTheEnd,
+    replacementsFromLiveWall,
     wallProgress,
 } from "@/entities/replay/model/wall-progress";
 
@@ -34,6 +36,30 @@ function firstKanRound(): { readonly round: WallRound; readonly kanDraw: number 
         },
     };
 }
+
+describe("drawsWithPossibleOnesAfterTheEnd", () => {
+    it("goes on after a ron with the seat after the discarder, turn by turn to the last live tile", () => {
+        const { events } = loadEngineReplay("double_ron");
+        const deal = events.find(({ type }) => type === "round_started");
+        assert(deal?.type === "round_started" && deal.wall !== null);
+        const eventsFromDeal = events.slice(events.indexOf(deal));
+        const discarder = eventsFromDeal.findLast(({ type }) => type === "discard");
+        assert(discarder?.type === "discard");
+        const drawn = eventsFromDeal.filter(({ type }) => type === "draw").length;
+
+        const draws = drawsWithPossibleOnesAfterTheEnd({
+            dealerSeat: deal.dealerSeat,
+            eventsFromDeal,
+            seatCount: 4,
+            wall: deal.wall,
+        });
+
+        expect(draws.map(({ tileId }) => tileId)).toEqual(deal.wall.slice(52, 122));
+        expect(draws.slice(drawn, drawn + 5).map(({ seat }) => seat)).toEqual(
+            [1, 2, 3, 4, 5].map((turn) => (discarder.seat + turn) % 4),
+        );
+    });
+});
 
 describe("wallProgress", () => {
     it("deals each seat its recorded starting hand, from a dealer who is not seat 0", () => {
@@ -77,6 +103,7 @@ describe("wallProgress", () => {
 
     it("gives sanma's fifth replacement draw the tile retired first, and retires one more", () => {
         const wall = Array.from({ length: 108 }, (_unused, position) => position);
+        expect(replacementsFromLiveWall({ seatCount: 3, wall })).toEqual([93, 92, 91, 90]);
         const replacementDraws: StepEvent[] = [94, 95, 96, 97, 93].map((tileId) =>
             makeDrawEvent({ seat: 2, tileId }),
         );
