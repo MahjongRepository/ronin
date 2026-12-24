@@ -293,7 +293,7 @@
     "game.wall_hash.copied": "ハッシュをコピーしました",
     "game.wall_hash.copy": "ハッシュをコピー",
     "game.wall_hash.copy_failed": "ハッシュをコピーできませんでした",
-    "game.wall_hash.detail": "牌山は配牌の時点で確定しています。これはそのハッシュです。保存しておくと、対局後に牌譜と照合できます。",
+    "game.wall_hash.detail": "牌山は配牌の時点で確定しています。これはそのハッシュです。牌譜が保存される対局では、対局後に牌譜と照合できます。",
     "game.wall_hash.title": "牌山ハッシュ",
     "list.separator": "、",
     "replay.autoplay": "自動再生",

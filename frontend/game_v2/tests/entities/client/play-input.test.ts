@@ -1061,7 +1061,7 @@ describe("live board gesture guards", () => {
 });
 
 describe("live board double-click", () => {
-    it("passes a call once on a double-click on the table, not between the call buttons, nor one too soon after the call showed", () => {
+    it("passes a call once on a double-click on the table, the dora included, not between the call buttons, nor one too soon after the call showed", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const { board, effects, host } = mountInput(state, DOUBLE_CLICK);
         doubleClick(board);
@@ -1074,9 +1074,10 @@ describe("live board double-click", () => {
         doubleClick(board, "mouse", { clientX: 250, clientY: 130 });
         expect(messages(effects)).toEqual([]);
 
-        doubleClick(board);
+        doubleClick(element(host, ".board-dora__tile"));
         doubleClick(board);
         expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
+        expect(host.querySelector(".wall-hash")).toBeNull();
     });
 
     it("drops a mouse click on a call button that came up under it too soon to be noticed", () => {

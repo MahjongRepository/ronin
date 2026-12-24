@@ -536,7 +536,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         debug: false,
         decisionCapacity: display.decisionCapacity,
         doraPress:
-            onShowWallHash === undefined
+            onShowWallHash === undefined || display.input.doubleClick
                 ? undefined
                 : { onPress: onShowWallHash, opens: t("game.wall_hash.title") },
         furiten: display.furiten,

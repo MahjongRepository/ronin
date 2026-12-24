@@ -32,6 +32,7 @@ export function WallHash(
         role="dialog"
         aria-modal="true"
         aria-label=${t("game.wall_hash.title")}
+        tabindex="-1"
         @keydown=${onKeydown}
     >
         <header class="wall-hash__head">

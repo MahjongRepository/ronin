@@ -306,7 +306,7 @@
     "game.wall_hash.copied": "Hash copied",
     "game.wall_hash.copy": "Copy hash",
     "game.wall_hash.copy_failed": "Could not copy the hash",
-    "game.wall_hash.detail": "The server fixed the wall at the deal, and this is its hash. Save it to compare with the replay after the game.",
+    "game.wall_hash.detail": "The server fixed the wall at the deal, and this is its hash. If the game saves a replay, you can check the hash against it afterwards.",
     "game.wall_hash.title": "Wall hash",
     "list.separator": ", ",
     "replay.autoplay": "Autoplay",
