@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 
 import { inlinePageLoaderStyle } from "./scripts/page-loader-style.ts";
 import { createProductionAssetCheck } from "./scripts/production-assets.ts";
+import { serveTileSpritePreload } from "./scripts/tile-sprite-preload.ts";
 
 const activeSassDeprecations = Object.values(deprecations).filter((d) => d.status === "active");
 
@@ -38,7 +39,7 @@ export default defineConfig({
             },
         },
     },
-    plugins: [inlinePageLoaderStyle(), createProductionAssetCheck()],
+    plugins: [inlinePageLoaderStyle(), serveTileSpritePreload(), createProductionAssetCheck()],
     publicDir: "legal",
     resolve: {
         alias: {

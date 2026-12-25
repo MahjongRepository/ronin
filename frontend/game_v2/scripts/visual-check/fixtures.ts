@@ -68,46 +68,6 @@ export async function transcriptFrames(): Promise<ReadonlyMap<string, readonly U
     );
 }
 
-const HAND_ANALYSIS_PATH = "/api/hand-analysis";
-const KOKUSHI_KINDS = [
-    "1m",
-    "9m",
-    "1p",
-    "9p",
-    "1s",
-    "9s",
-    "1z",
-    "2z",
-    "3z",
-    "4z",
-    "5z",
-    "6z",
-    "7z",
-];
-
-function kokushiRow(discard: string, shanten: number): object {
-    return {
-        discard,
-        improving: KOKUSHI_KINDS.map((tile) => ({ left: 3, tile })),
-        kinds: KOKUSHI_KINDS.length,
-        shanten,
-        tiles: KOKUSHI_KINDS.length * 3,
-    };
-}
-
-function kokushiDiscards(): object {
-    return {
-        discards: [kokushiRow("5m", 0), ...KOKUSHI_KINDS.map((discard) => kokushiRow(discard, 1))],
-        shanten: 0,
-    };
-}
-
-const KOKUSHI_ANSWER_WITH_REGULAR_MIRRORING_ALL = JSON.stringify({
-    all: kokushiDiscards(),
-    hand: [...KOKUSHI_KINDS, "5m"],
-    regular: kokushiDiscards(),
-});
-
 function assetPath(pathname: string): string | null {
     const file = resolve(DIST, `.${pathname.slice(ASSET_PREFIX.length - 1)}`);
     return file.startsWith(DIST + sep) ? file : null;
@@ -117,12 +77,6 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     const { pathname } = new URL(request.url ?? "/", "http://visual-check");
     if (pathname === MANIFEST_PATH) {
         response.writeHead(200, { "Content-Type": "application/manifest+json" }).end("{}");
-        return;
-    }
-    if (pathname === HAND_ANALYSIS_PATH) {
-        response
-            .writeHead(200, { "Content-Type": "application/json" })
-            .end(KOKUSHI_ANSWER_WITH_REGULAR_MIRRORING_ALL);
         return;
     }
     let file: string | null = null;

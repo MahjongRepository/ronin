@@ -6,6 +6,7 @@ import "@/zod-setup";
 
 import "@/styles/game-app.scss";
 import { soundGain } from "@ronin/shared/sound-volume";
+import { fetchTileSprite } from "@ronin/shared/tile-sprite";
 import { type TemplateResult, html, render } from "lit-html";
 
 import hiroshiChiUrl from "@/assets/audio/calls/hiroshi/chi.flac?no-inline";
@@ -29,8 +30,6 @@ import decisionUrl from "@/assets/audio/decision-radar-reply.flac?no-inline";
 import discardUrl from "@/assets/audio/discard-resin.flac?no-inline";
 import drawUrl from "@/assets/audio/draw-airy-tick.flac?no-inline";
 import tileBodies from "@/assets/tiles/sprites/bodies.svg?raw";
-import fluffyStuffSpriteUrl from "@/assets/tiles/sprites/fluffy-stuff.svg?url";
-import roninSpriteUrl from "@/assets/tiles/sprites/ronin.svg?url";
 import {
     AUTO_WIN_SETTING_KEY,
     DEFAULT_AUTO_WIN_SETTING,
@@ -57,7 +56,7 @@ import {
     injectTileSprite,
     loadTileSprites,
 } from "@/entities/tile";
-import { fetchGameHandoff, fetchHandAnalysis } from "@/shared/api";
+import { fetchGameHandoff } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
 import {
     gameContinueUrl,
@@ -75,7 +74,6 @@ import {
 } from "@/shared/i18n";
 import {
     type SoundSource,
-    type TileSet,
     applyBoardAppearanceChange,
     applyTileSet,
     blockDownwardDrags,
@@ -175,21 +173,6 @@ function storeHandoff(gameId: string, handoff: GameSessionData): void {
 
 function openGame(gameId: string, gameClientUrl: string): void {
     window.location.replace(gamePageUrl(gameClientUrl, gameId, window.location.search));
-}
-
-const HAND_ANALYSIS_PATH = /^\/play\/analysis\/{0,}$/;
-
-const TILE_SPRITE_URLS: Readonly<Record<TileSet, string>> = {
-    "fluffy-stuff": fluffyStuffSpriteUrl,
-    ronin: roninSpriteUrl,
-};
-
-async function fetchTileSprite(set: TileSet): Promise<string> {
-    const response = await fetch(TILE_SPRITE_URLS[set]);
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-    }
-    return response.text();
 }
 
 function onOnline(listener: () => void): () => void {
@@ -398,23 +381,6 @@ function replayRoute(pattern: RegExp, origin: ReplayOrigin): Route {
     );
 }
 
-function handAnalysisRoute(): Route {
-    return lazyRoute(
-        HAND_ANALYSIS_PATH,
-        async () => {
-            const { mountHandAnalysis } = await import("@/views/hand-analysis");
-            return (host, _params, url) =>
-                mountHandAnalysis(host, url, {
-                    loadAnalysis: fetchHandAnalysis,
-                    pushUrl: (path) => history.pushState(null, "", path),
-                    random: Math.random,
-                    replaceUrl: (path) => history.replaceState(null, "", path),
-                });
-        },
-        pageFailedView,
-    );
-}
-
 /** A storybook page, loaded with the rest of the storybook the first time one is opened. */
 function storybookRoute(
     pattern: RegExp,
@@ -478,7 +444,6 @@ if (app && !supportsBoardCss()) {
             ...(import.meta.env.DEV ? createStorybookRoutes() : []),
             replayRoute(/^\/play\/history\/(?<gameId>[^/]+)$/, "archive"),
             replayRoute(/^\/play\/observe\/(?<gameId>[^/]+)$/, "observe"),
-            handAnalysisRoute(),
             {
                 mount: (host, params) => {
                     const gameId = gameIdOf(params);

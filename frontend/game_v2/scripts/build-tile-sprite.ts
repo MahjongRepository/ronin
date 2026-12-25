@@ -87,7 +87,7 @@ async function writePreview(name: TileSet): Promise<void> {
 
 async function buildSprite(name: TileSet): Promise<void> {
     const tilesDir = new URL(`../src/assets/tiles/faces/${name}/`, import.meta.url);
-    const output = new URL(`../src/assets/tiles/sprites/${name}.svg`, import.meta.url);
+    const output = new URL(`../../shared/src/tile-sprites/${name}.svg`, import.meta.url);
     const config = (await loadConfig()) ?? {};
     const entries = await readdir(tilesDir);
     const files = entries.filter((f) => f.endsWith(".svg")).toSorted(bySuitThenNumber);

@@ -44,7 +44,7 @@ var apps = []app{
 		catalogDir:      "frontend/game_v2/src/shared/i18n/locales",
 		sourceRoots:     []string{"frontend/game_v2/src"},
 		sourceSuffixes:  []string{".ts"},
-		dynamicPrefixes: []string{"sticker.", "tile.spoken."},
+		dynamicPrefixes: []string{"sticker."},
 		identicalKeys: []string{
 			"common.ok",
 			"game.board.call",
@@ -67,7 +67,7 @@ var apps = []app{
 		catalogDir:      "frontend/shared/src/locales",
 		sourceRoots:     []string{"frontend/shared/src"},
 		sourceSuffixes:  []string{".ts"},
-		dynamicPrefixes: []string{"yaku."},
+		dynamicPrefixes: []string{"tile.spoken.", "yaku."},
 		identicalKeys: []string{
 			"help.abort_key",
 			"help.arrows_key",

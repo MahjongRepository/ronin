@@ -444,7 +444,7 @@ honours this contract can replace it.
   (`LOBBY_GAME_CLIENT_V2_DIR`) and serves that directory under `/game-assets/v2/`, so the app builds with
   that base path; the app routes the path itself. The pages are an explicit list of the lobby's
   `GET /play/…` routes (`backend/lobby/internal/web/site.go`, `backend/lobby/internal/games/games.go`), each with its login policy: `/play/{game_id}` requires a
-  login, and the other `/play/` pages there (replay, observe, hand analysis, storybooks) do
+  login, and the other `/play/` pages there (replay, observe, storybooks) do
   not. Any other path is a 404, so a new client route needs its path added there.
 * **Handoff:** before navigating to `{game_client_url}/{game_id}`, the lobby page writes
   `sessionStorage.setItem("game_session:{game_id}", JSON.stringify({wsUrl, gameTicket, seatVersion, claimId}))`,
@@ -505,7 +505,9 @@ honours this contract can replace it.
   404 for a moment after it.
 * **Hand analysis:** `GET /api/hand-analysis?q=<mpsz>[&mode=sanma]`, public and rate-limited by Traefik per IP, asks
   the game server's internal `/analysis/hand` (the engine's hand efficiency analysis, over the mode's tiles only) with the internal API
-  secret: its JSON is cached, its 400 error codes pass through, and a failed call is a 502.
+  secret: its JSON is cached, its 400 error codes pass through, and a failed call is a 502. The page is the lobby's,
+  `/tools/analysis?q=<mpsz>[&d=<discard>][&mode=sanma]`, open without a login; a replay opens it on the hand shown, with the
+  discard that followed as `d`. `/play/analysis` redirects there with its query.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the
   game server's internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last

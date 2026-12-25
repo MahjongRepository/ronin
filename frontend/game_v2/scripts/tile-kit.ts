@@ -6,7 +6,7 @@ import {
     type FaceBox,
     type FaceSuit,
     flatCardBox,
-} from "../src/entities/tile/lib/tile-body.ts";
+} from "../../shared/src/tile-art.ts";
 
 const TILE_KIT_OUTPUT = resolve(
     import.meta.dirname,
@@ -39,9 +39,9 @@ interface KitSources {
 async function readKitSources(faceSet: string): Promise<KitSources> {
     const [sprite, theme, tileStyles] = await Promise.all(
         [
-            `../src/assets/tiles/sprites/${faceSet}.svg`,
+            `../../shared/src/tile-sprites/${faceSet}.svg`,
             "../src/styles/_theme.scss",
-            "../src/styles/_tile.scss",
+            "../../shared/src/tile-face.scss",
         ].map((path) => readFile(resolve(import.meta.dirname, path), "utf8")),
     );
     return { sprite, theme, tileStyles };

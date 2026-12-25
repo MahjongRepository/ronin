@@ -4,7 +4,7 @@ No app imports from another; a module both need lives in `shared/`, and each app
 copy of what it imports. At runtime they still meet only at the contract in `docs/architecture.md`
 (*Game client contract*), so the game client can be replaced by any app that honours it. Pico copies
 and styles stay per app, except the settings (`shared/src/settings.scss`: the header, tabs and rows with their colours
-and sizes, the same in both apps) and the page loader (`shared/src/page-loader.css`): the game page inlines it at build
+and sizes, the same in both apps), the flat tile (`shared/src/tile-face.scss`) and the page loader (`shared/src/page-loader.css`): the game page inlines it at build
 (`game_v2/scripts/page-loader-style.ts`) and the lobby's room draws the same loader over the page while it hands a
 starting game off, so the two pages meet without a blank or a different frame.
 

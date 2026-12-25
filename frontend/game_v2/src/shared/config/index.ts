@@ -5,7 +5,6 @@ export {
     getLobbyHistoryUrl,
     getLobbyUrl,
     handAnalysisPageUrl,
-    handAnalysisPath,
     isDebugRequested,
     replayPageUrl,
     wallCheckUrl,

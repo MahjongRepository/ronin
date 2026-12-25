@@ -287,8 +287,8 @@ describe("mountReplayView - tools", () => {
         expect(menuAfter).toBeNull();
         expect(prevented).toBe(true);
         expect(opened).toEqual([
-            "/play/analysis?q=1308m268p168s234z",
-            "/play/analysis?q=1308m268p168s234z2m&d=8m",
+            "/tools/analysis?q=1308m268p168s234z",
+            "/tools/analysis?q=1308m268p168s234z2m&d=8m",
         ]);
     });
 
@@ -298,7 +298,7 @@ describe("mountReplayView - tools", () => {
 
         pressKey(rootOf(host), "a", { code: "KeyA" });
 
-        expect(opened).toEqual([expect.stringMatching(/^\/play\/analysis\?.*&mode=sanma$/u)]);
+        expect(opened).toEqual([expect.stringMatching(/^\/tools\/analysis\?.*&mode=sanma$/u)]);
     });
 
     it("gives way to the round list, and the round list to it", async () => {

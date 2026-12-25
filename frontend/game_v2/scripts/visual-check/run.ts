@@ -35,7 +35,6 @@ import {
 import { boardSurface } from "./surfaces/board.ts";
 import { browserBarsSurface } from "./surfaces/browser-bars.ts";
 import { decisionsSurface } from "./surfaces/decisions.ts";
-import { handAnalysisSurface } from "./surfaces/hand-analysis.ts";
 import { noticesSurface } from "./surfaces/notices.ts";
 import { panelsSurface } from "./surfaces/panels.ts";
 import { LIVE_REFERENCE, SAME_AS_LIVE, replaySurface } from "./surfaces/replay.ts";
@@ -64,7 +63,6 @@ const SURFACES: readonly Surface[] = [
     panelsSurface,
     replaySurface,
     noticesSurface,
-    handAnalysisSurface,
 ];
 const PAGES: readonly PageCase[] = SURFACES.flatMap((surface) => surface.pages);
 

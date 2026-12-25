@@ -65,6 +65,7 @@ func (a *Accounts) Register(router *Router) {
 	}
 
 	router.AdminHTML("GET /admin/monitoring", a.shell)
+	router.PublicMaybeSignedIn("GET /tools/analysis", a.shell)
 	router.PublicMaybeSignedIn("GET /login", a.shell)
 	router.PublicMaybeSignedIn("GET /register", a.shell)
 	if a.cfg.DevMode {

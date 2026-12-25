@@ -3,7 +3,6 @@ export {
     GAME_MODES,
     gameLengthOfStoredType,
     gameModeOf,
-    gameModeOfQuery,
     gameModeOfStoredType,
     setQueryGameMode,
 } from "./lookup";

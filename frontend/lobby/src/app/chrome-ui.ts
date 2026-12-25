@@ -3,6 +3,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type PageMeta, readCsrfToken } from "@/app/page-meta";
 import { type Session, type SessionUser } from "@/app/session";
+import { HAND_ANALYSIS_PATH } from "@/hand-analysis/state";
 import { pageLocale, t } from "@/i18n";
 
 export interface Menu {
@@ -27,7 +28,6 @@ export interface Menus {
     readonly tools: Menu;
 }
 
-const HAND_ANALYSIS_PATH = "/play/analysis";
 const TOURNAMENTS_PATH = "/tournaments";
 export const SETTINGS_PATH = "/settings";
 const STATS_PATH = "/stats";
@@ -95,7 +95,12 @@ function foldedPanelItems(path: string): TemplateResult {
         >
     </div>
     <div class="lobby-account-folded-tools">
-        <a href=${HAND_ANALYSIS_PATH} class="lobby-menu-item"><span>${t("nav.hand_analysis")}</span></a>
+        <a
+            href=${HAND_ANALYSIS_PATH}
+            class="lobby-menu-item"
+            aria-current=${currentPage(path, HAND_ANALYSIS_PATH)}
+            ><span>${t("nav.hand_analysis")}</span></a
+        >
         <hr class="lobby-menu-divider" />
     </div>`;
 }
@@ -255,7 +260,7 @@ function closeOnItemChoice(menu: Menu): (event: MouseEvent) => void {
     };
 }
 
-function toolsItems(menu: Menu, folding: boolean): TemplateResult {
+function toolsItems(path: string, menu: Menu, folding: boolean): TemplateResult {
     return html`<li
         class=${folding ? "lobby-tools-folding lobby-tools-menu" : "lobby-tools-menu"}
         @keydown=${closeOnEscape(menu)}
@@ -277,7 +282,10 @@ function toolsItems(menu: Menu, folding: boolean): TemplateResult {
             ?hidden=${!menu.open}
             @click=${closeOnItemChoice(menu)}
         >
-            <a href=${HAND_ANALYSIS_PATH} class="lobby-menu-item"
+            <a
+                href=${HAND_ANALYSIS_PATH}
+                class="lobby-menu-item"
+                aria-current=${currentPage(path, HAND_ANALYSIS_PATH)}
                 ><span>${t("nav.hand_analysis")}</span></a
             >
         </div>
@@ -425,7 +433,7 @@ export function navTemplate(
                 >
             </li>
             ${user ? userLinks(url.pathname) : nothing}
-            ${session === undefined ? nothing : toolsItems(menus.tools, user !== null)}
+            ${session === undefined ? nothing : toolsItems(url.pathname, menus.tools, user !== null)}
         </ul>
         <ul class=${user ? "lobby-account" : nothing}>
             ${languageItem(menus.language)}

@@ -9,6 +9,7 @@ import {
 import { pageFailedView } from "@/app/page-failed";
 import { fetchSession, parseSession } from "@/app/session";
 import { mountLoginView, mountRegisterView } from "@/auth";
+import { mountHandAnalysisView } from "@/hand-analysis";
 import { mountHistoryView } from "@/history";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
@@ -94,6 +95,10 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         {
             mount: (host, _params, url) => mountHistoryView(host, url, { navigate: deps.navigate }),
             pattern: /^\/games\/?$/,
+        },
+        {
+            mount: (host, _params, url) => mountHandAnalysisView(host, url),
+            pattern: /^\/tools\/analysis\/?$/,
         },
         {
             mount: (host, _params, url) => mountLoginView(host, url, deps.sessionSeed()),

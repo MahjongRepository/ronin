@@ -4,6 +4,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -80,7 +81,7 @@ func (s *Site) Register(route func(pattern string, handler http.Handler)) error 
 	route("GET /privacy", http.HandlerFunc(s.privacy))
 	route("GET /man", http.HandlerFunc(s.manual))
 	route("GET /play/observe/{game_id}", http.HandlerFunc(s.PlayPage))
-	route("GET /play/analysis", http.HandlerFunc(s.PlayPage))
+	route("GET /play/analysis", http.HandlerFunc(movedHandAnalysis))
 	route("GET /play/board", http.RedirectHandler("/settings?tab=board", http.StatusSeeOther))
 	route("GET /play/storybook", http.HandlerFunc(s.storybookPlayPage))
 	route("GET /play/storybook/{page}", http.HandlerFunc(s.storybookPlayPage))
@@ -108,6 +109,11 @@ func (s *Site) Register(route func(pattern string, handler http.Handler)) error 
 
 	route("GET "+gameAssetsPath+"/", gameAssets)
 	return nil
+}
+
+func movedHandAnalysis(w http.ResponseWriter, r *http.Request) {
+	moved := url.URL{Path: "/tools/analysis", RawQuery: r.URL.RawQuery}
+	http.Redirect(w, r, moved.String(), http.StatusSeeOther)
 }
 
 func (s *Site) storybookPlayPage(w http.ResponseWriter, r *http.Request) {

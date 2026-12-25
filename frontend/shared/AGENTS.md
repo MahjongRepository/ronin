@@ -10,6 +10,11 @@ the lobby's, run from `frontend/lobby`.
 * The Docker builder stages copy only `src/`, so a module imports nothing outside it.
 * Shared UI translates through `t` from `shared-i18n.ts` and its own catalogs (`src/locales/`), never
   an app's `t` or catalog (`docs/i18n.md`, In code).
+* The flat tile lives here for both apps: its markup (`flat-tile.ts`), its styles (`tile-face.scss`, coloured by each
+  app's own `--ronin-tile-*` tokens), the faces' names and notation (`tile-faces.ts`) and the generated sprites
+  (`tile-sprites/`, `npm run sprite` in the game client). A tile draws only once its page has injected the chosen set's
+  sprite (`tile-sprite.ts`): the game client retries a failed load, the lobby leaves the short names in place.
+  The game client's Node scripts import `tile-art.ts` and `tile-sets.ts` directly, so neither imports another module.
 * `copying-array-methods.ts` gives Chrome 108 and 109 `toSorted` and its siblings (the floor is
   `frontend/game_v2/AGENTS.md`'s; a build target lowers syntax alone). Both apps' entries import it before anything
   else. Any other method newer than the floor needs the same.

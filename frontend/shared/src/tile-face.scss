@@ -1,0 +1,83 @@
+@use "sass:list";
+@use "sass:math";
+
+$corner-share: 0.07;
+$corner-floor: 1.5px;
+
+@function corner-radius($across, $down, $share: $corner-share) {
+    @return list.slash(
+        max($corner-floor, math.percentage(math.div($share, $across))),
+        max($corner-floor, math.percentage(math.div($share, $down)))
+    );
+}
+
+.tile {
+    --tile-w: 60px;
+
+    position: relative;
+    display: inline-block;
+    width: calc(var(--tile-w) * var(--slot-across-share, 1));
+    height: calc(var(--tile-w) * 4 / 3 * var(--slot-down-share, 1));
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tile--flat {
+    border-radius: corner-radius(1, math.div(4, 3));
+    background: var(--ronin-tile-face);
+    box-shadow: inset 0 0 0 1px var(--ronin-tile-face-rim);
+
+    > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.tile__name {
+    font-size: 150px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    fill: var(--ronin-surface);
+
+    &--red {
+        fill: var(--ronin-tile-red);
+    }
+
+    :root[data-tile-sprite="ready"] & {
+        display: none;
+    }
+}
+
+$tile-label-floor: 6.5px;
+$tile-label-share: 0.3333;
+
+.tile {
+    --tile-label-boost: 1;
+
+    @supports (scale: tan(atan2(1px, 1px))) {
+        --tile-label-boost: max(
+            1,
+            tan(atan2(#{$tile-label-floor}, var(--tile-w) * #{$tile-label-share}))
+        );
+    }
+}
+
+.tile__label {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    scale: var(--tile-label-boost);
+    font-size: 125px;
+    font-weight: 800;
+    text-anchor: end;
+    fill: var(--ronin-tile-label);
+    stroke: var(--ronin-tile-face);
+    stroke-width: 20px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+
+    &--on-red-art {
+        fill: var(--ronin-tile-on-red-art-label);
+    }
+}

@@ -169,6 +169,37 @@ function closeSettingsByButton(): void {
     document.querySelector<HTMLElement>('dialog button[aria-label="Close"]')?.click();
 }
 
+function answerAnalysesWithTheAskedPair(): void {
+    vi.stubGlobal(
+        "fetch",
+        vi.fn((path: string) => {
+            if (!path.startsWith("/api/hand-analysis?")) {
+                return new Promise<Response>(() => {});
+            }
+            const face = `${new URLSearchParams(path.split("?")[1]).get("q")?.slice(1) ?? ""}`;
+            const complete = { discards: [], shanten: -1 };
+            return Promise.resolve(
+                Response.json({ all: complete, hand: [face, face], regular: complete }),
+            );
+        }),
+    );
+}
+
+function analysedTiles(host: HTMLElement): (string | null)[] {
+    return [...host.querySelectorAll(".analysis-hand svg[aria-label]")].map((tile) =>
+        tile.getAttribute("aria-label"),
+    );
+}
+
+function submitAnalysedHand(host: HTMLElement, notation: string): void {
+    const input = host.querySelector<HTMLInputElement>(".analysis-form input");
+    if (input !== null) {
+        input.value = notation;
+        input.dispatchEvent(new Event("input"));
+    }
+    host.querySelector(".analysis-form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+}
+
 function popTo(state: unknown, path: string): void {
     history.replaceState(state, "", path);
     dispatchEvent(new PopStateEvent("popstate", { state }));
@@ -285,6 +316,24 @@ describe("startLobbyApp", () => {
 
         expect(showsLoadedRooms(host)).toBe(true);
         expect(back).not.toHaveBeenCalled();
+    });
+
+    it("shows the earlier hand on Back from a hand analysed after settings were opened and closed over it", async () => {
+        const host = shellHost();
+        history.replaceState(null, "", "/tools/analysis?q=11z");
+        seedSession({ limits: LIMITS, user: { character: 1, is_guest: false, username: "dev" } });
+        answerAnalysesWithTheAskedPair();
+        const start = await freshStartLobbyApp();
+        start(host);
+        await vi.waitFor(() => expect(analysedTiles(host)).toEqual(["east wind", "east wind"]));
+
+        const { pageEntry } = openSettingsRecordingEntries();
+        popTo(pageEntry, "/tools/analysis?q=11z");
+        submitAnalysedHand(host, "22z");
+        await vi.waitFor(() => expect(analysedTiles(host)).toEqual(["south wind", "south wind"]));
+        popTo(pageEntry, "/tools/analysis?q=11z");
+
+        await vi.waitFor(() => expect(analysedTiles(host)).toEqual(["east wind", "east wind"]));
     });
 
     it("dismisses settings on a route mount without stepping back, then resolves their old entry", async () => {

@@ -1,3 +1,5 @@
+import { type TileFace } from "@ronin/shared/tile-faces";
+
 import { type MessageKey } from "@/i18n";
 
 export const BOT_LEVELS = ["medium", "hard"] as const;
@@ -12,6 +14,7 @@ interface GameModeShape {
     readonly playersKey: MessageKey;
     readonly roomMode: string | undefined;
     readonly seatCount: number;
+    readonly unusedFaces: readonly TileFace[];
 }
 
 export const FOUR_PLAYER = {
@@ -22,6 +25,7 @@ export const FOUR_PLAYER = {
     playersKey: "game_mode.four_players",
     roomMode: undefined,
     seatCount: 4,
+    unusedFaces: [],
 } as const satisfies GameModeShape;
 
 export const SANMA = {
@@ -32,6 +36,7 @@ export const SANMA = {
     playersKey: "game_mode.three_players",
     roomMode: "sanma",
     seatCount: 3,
+    unusedFaces: ["2m", "3m", "4m", "5m", "6m", "7m", "8m"],
 } as const satisfies GameModeShape;
 
 export const GAME_MODES = [FOUR_PLAYER, SANMA] as const;

@@ -1,4 +1,39 @@
 {
+    "analysis.calculate": "Calculate",
+    "analysis.complete": "Complete hand",
+    "analysis.discard_count": {
+        "one": "{count} discard",
+        "other": "{count} discards"
+    },
+    "analysis.error.invalid_notation": "This hand cannot be read. Write the tiles as 19m19p19s1234567z5p.",
+    "analysis.error.invalid_tile_count": "A hand holds 1, 2, 4, 5, 7, 8, 10, 11, 13 or 14 tiles.",
+    "analysis.error.too_many_copies": "A tile appears more than four times.",
+    "analysis.error.too_many_tiles": "A hand holds at most 14 tiles.",
+    "analysis.error.unavailable": "Analysis is unavailable. Try again later.",
+    "analysis.error.unused_kind": "Sanma has no tiles from 2m to 8m.",
+    "analysis.input.hint": "Man as m, pin as p, sou as s, winds and dragons as z (1–7: East to Chun), a red five as 0, the drawn tile last.",
+    "analysis.input.label": "Hand",
+    "analysis.kinds": "kinds",
+    "analysis.option.alignment": "Align improving tiles",
+    "analysis.option.only_regular": "Ignore Chiitoitsu and Kokushi Musou",
+    "analysis.option.sorted": "Sort the hand",
+    "analysis.random": "Random hand",
+    "analysis.shanten": {
+        "one": "Shanten {count}",
+        "other": "Shanten {count}"
+    },
+    "analysis.tenpai": "Tenpai",
+    "analysis.tiles_left": {
+        "one": "{count} left",
+        "other": "{count} left"
+    },
+    "analysis.title": "Hand analysis",
+    "analysis.title_sanma": "Hand analysis (Sanma)",
+    "analysis.ukeire": "uke ire",
+    "analysis.ukeire2": "uke ire 2",
+    "analysis.ukeire2_hint": "Uke ire 2: after this discard, how many ways you could improve twice in a row, with the best discard in between. At 1-shanten the first improvement already makes tenpai, so it shows how many winning tiles you would wait on, on average.",
+    "analysis.ukeire_hint": "Uke ire: after this discard, how many tiles would bring you one step closer to winning. Each copy counts; only the tiles in this hand count as seen.",
+    "analysis.your_discard": "Your discard",
     "auth.error.account_not_saved": "The account could not be created. Try again.",
     "auth.error.bot_name_pattern": "Bot names must start with 'ai-' and use only lowercase letters, numbers, hyphens and underscores.",
     "auth.error.human_account": "Username '{username}' belongs to a human account.",

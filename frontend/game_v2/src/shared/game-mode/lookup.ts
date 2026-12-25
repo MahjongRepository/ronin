@@ -17,10 +17,6 @@ export function gameModeOf(wireValue: number | undefined): GameMode {
     throw new RangeError(`Unknown game mode: ${wireValue}`);
 }
 
-export function gameModeOfQuery(params: URLSearchParams): GameMode {
-    return GAME_MODES.find(({ id }) => id === params.get(MODE_PARAM)) ?? FOUR_PLAYER;
-}
-
 export function setQueryGameMode(params: URLSearchParams, { id }: GameMode): void {
     if (id !== FOUR_PLAYER.id) {
         params.set(MODE_PARAM, id);

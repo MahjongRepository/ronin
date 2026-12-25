@@ -55,7 +55,7 @@ gives way.
 ## Structure
 
 Layers depend downward only: `views/` → `entities/` → `shared/`. Slices import each other through their `index.ts`,
-downward only: `replay` → `client` → `session`, `table` → `tile`, and `analysis` → `tile`. A `shared/` module's
+downward only: `replay` → `client` → `session`, `table` → `tile`. A `shared/` module's
 `index.ts` is a border too: code outside it imports `@/shared/<module>`, never its files (tests excepted, as for
 slices). `.oxlintrc.json` holds one `no-restricted-imports` override per layer and slice; a new slice needs its own,
 and since an override replaces the rule's options, each repeats the zod and test bans. Generic
@@ -98,7 +98,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   an opacity on the art: Chrome paints some faces blurred at 1x under either. The filter stays only for a browser without
   `color-mix`, where unshaded red fives would fall under 4.5:1.
 * `npm run kit` rewrites the game server's tile image kit (`backend/game/internal/tileimage/kit.svg`) from the
-  tile set's sprite, `flatCardBox` and the theme's colours (each face still draws past its art box there, cut only
+  tile set's sprite, `flatCardBox` (`frontend/shared/src/tile-art.ts`) and the theme's colours (each face still draws past its art box there, cut only
   by its card). Rerun it after
   any of them changes, since
   `tests/tile-kit.test.ts` fails while the committed kit differs.

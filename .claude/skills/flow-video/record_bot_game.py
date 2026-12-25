@@ -306,7 +306,7 @@ def open_fullscreen_page(browser: Browser, size: tuple[int, int]) -> Page:
     window = cdp.send("Browser.getWindowForTarget", {"targetId": target})["windowId"]
     cdp.send("Browser.setWindowBounds", {"windowId": window, "bounds": {"windowState": "fullscreen"}})
 
-    page.goto(f"{BASE_URL}/play/analysis")
+    page.goto(f"{BASE_URL}/tools/analysis")
     page.wait_for_timeout(FULLSCREEN_NOTICE_S * 1000)
     viewport = page.evaluate("[innerWidth, innerHeight, devicePixelRatio]")
     if viewport != [*size, 1]:

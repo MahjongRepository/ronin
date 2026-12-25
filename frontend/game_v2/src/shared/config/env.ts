@@ -50,13 +50,13 @@ export interface AnalysedHand {
     readonly mode: GameMode;
 }
 
-export function handAnalysisPath({ discard, mode, notation }: AnalysedHand): string {
+function handAnalysisPath({ discard, mode, notation }: AnalysedHand): string {
     const params = new URLSearchParams([["q", notation]]);
     if (discard !== null) {
         params.set("d", discard);
     }
     setQueryGameMode(params, mode);
-    return `/play/analysis?${params.toString()}`;
+    return `/tools/analysis?${params.toString()}`;
 }
 
 export function handAnalysisPageUrl(hand: AnalysedHand): string {

@@ -1,4 +1,36 @@
 {
+    "analysis.calculate": "計算する",
+    "analysis.complete": "和了形",
+    "analysis.discard_count": {
+        "other": "打牌{count}通り"
+    },
+    "analysis.error.invalid_notation": "手牌を読み取れません。19m19p19s1234567z5p の形式で入力してください。",
+    "analysis.error.invalid_tile_count": "手牌は1、2、4、5、7、8、10、11、13、14枚のいずれかです。",
+    "analysis.error.too_many_copies": "同じ牌が5枚以上あります。",
+    "analysis.error.too_many_tiles": "手牌は14枚までです。",
+    "analysis.error.unavailable": "現在、牌効率を計算できません。しばらくしてからもう一度お試しください。",
+    "analysis.error.unused_kind": "三麻では2m〜8mの牌を使いません。",
+    "analysis.input.hint": "萬子はm、筒子はp、索子はs、字牌はz（1〜7：東〜中）、赤5は0で書き、ツモ牌は最後に置きます。",
+    "analysis.input.label": "手牌",
+    "analysis.kinds": "種",
+    "analysis.option.alignment": "有効牌を揃える",
+    "analysis.option.only_regular": "七対子・国士無双を除く",
+    "analysis.option.sorted": "理牌する",
+    "analysis.random": "ランダムな手牌",
+    "analysis.shanten": {
+        "other": "{count}シャンテン"
+    },
+    "analysis.tenpai": "テンパイ",
+    "analysis.tiles_left": {
+        "other": "残り{count}枚"
+    },
+    "analysis.title": "牌効率",
+    "analysis.title_sanma": "牌効率 (三麻)",
+    "analysis.ukeire": "受け入れ",
+    "analysis.ukeire2": "受け入れ2",
+    "analysis.ukeire2_hint": "受け入れ2：この打牌のあと、2回続けて手を進める引き方が何通りあるか（間の打牌は最善とします）。1シャンテンでは1回目でテンパイするので、テンパイ時に待てる和了牌の平均枚数を表示します。",
+    "analysis.ukeire_hint": "受け入れ：この打牌のあと、引くと和了に一歩近づく牌が何枚あるか。同じ牌は1枚ずつ数え、見えている牌はこの手牌だけとします。",
+    "analysis.your_discard": "あなたの打牌",
     "auth.error.account_not_saved": "アカウントを作成できませんでした。もう一度お試しください。",
     "auth.error.bot_name_pattern": "ボットの名前は「ai-」で始め、英小文字、数字、ハイフン、アンダースコアのみを使ってください。",
     "auth.error.human_account": "ユーザー名「{username}」は人間のプレイヤーのアカウントです。",

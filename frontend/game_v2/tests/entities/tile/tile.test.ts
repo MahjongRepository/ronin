@@ -1,3 +1,4 @@
+import { t } from "@ronin/shared/shared-i18n";
 import { type TemplateResult, render } from "lit-html";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -13,7 +14,7 @@ import {
     restoreTileLabels,
     spokenTileName,
 } from "@/entities/tile";
-import { WIND_SCRIPT_KEY, t } from "@/shared/i18n";
+import { WIND_SCRIPT_KEY } from "@/shared/i18n";
 
 function renderTo(template: TemplateResult): HTMLElement {
     const el = document.createElement("div");

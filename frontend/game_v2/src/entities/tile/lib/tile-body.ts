@@ -160,17 +160,6 @@ function standingBackSpan(shape: StandingBackShape): StandingBackSpan {
 }
 
 const FACE_ART_ASPECT = 4 / 3;
-const FACE_ART_VIEW = { height: 400, width: 300 } as const;
-
-type FaceSuit = "m" | "p" | "s" | "z";
-
-const FACE_ART_SUIT_SCALE = {
-    m: { inkCentreY: 189.5, scale: 1.04 },
-    p: { inkCentreY: 200, scale: 1 },
-    s: { inkCentreY: 200, scale: 1 },
-    z: { inkCentreY: 200, scale: 1 },
-} as const satisfies Record<FaceSuit, { inkCentreY: number; scale: number }>;
-
 interface FaceBox {
     readonly height: number;
     readonly left: number;
@@ -303,33 +292,9 @@ function tileBody({ end, joined, lay, material, sideways, turn }: TileBodyReques
     };
 }
 
-function faceArtViewBox(suit: FaceSuit): FaceBox {
-    const { inkCentreY, scale } = FACE_ART_SUIT_SCALE[suit];
-    const width = FACE_ART_VIEW.width / scale;
-    const height = FACE_ART_VIEW.height / scale;
-    return { height, left: (FACE_ART_VIEW.width - width) / 2, top: inkCentreY - height / 2, width };
-}
-
-const FLAT_FACE_MARGIN_SHARE = 0.125;
-
-/** A flat tile's card in its suit's art frame: the art box with an even margin on every side. */
-function flatCardBox(suit: FaceSuit): FaceBox {
-    const view = faceArtViewBox(suit);
-    const marginAcross = view.width * FLAT_FACE_MARGIN_SHARE;
-    const marginDown = view.height * FLAT_FACE_MARGIN_SHARE;
-    return {
-        height: view.height + 2 * marginDown,
-        left: view.left - marginAcross,
-        top: view.top - marginDown,
-        width: view.width + 2 * marginAcross,
-    };
-}
-
 export {
     BODY_VIEW_WIDTH,
     FACE_ART_ASPECT,
-    FACE_ART_SUIT_SCALE,
-    FACE_ART_VIEW,
     LYING_BODIES,
     LYING_BODY,
     STANDING_BACK_BODIES,
@@ -340,8 +305,6 @@ export {
     STANDING_OVERHANG,
     TILE_BOX_ASPECT,
     UPRIGHT_BACK_EDGE,
-    faceArtViewBox,
-    flatCardBox,
     lyingFaceBox,
     lyingSlot,
     standingBackSpan,
@@ -351,8 +314,6 @@ export {
 export type {
     BackLayerSide,
     BodyMaterial,
-    FaceBox,
-    FaceSuit,
     LyingBodyId,
     LyingBodyShape,
     LyingFaceBox,
