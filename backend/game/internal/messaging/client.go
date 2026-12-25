@@ -1,6 +1,7 @@
 package messaging
 
 import (
+	"time"
 	"unicode/utf8"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -18,6 +19,7 @@ const (
 	ClientResync     ClientMessageType = 8
 	ClientPing       ClientMessageType = 9
 	ClientSticker    ClientMessageType = 10
+	ClientFreeze     ClientMessageType = 11
 )
 
 // A code is never renumbered or reused.
@@ -40,6 +42,32 @@ const (
 const (
 	maxTicketLength  = 2000
 	maxClaimIDLength = 64
+	maxFreeze        = time.Hour
+	maxFreezeAge     = 24 * time.Hour
+	maxOmitted       = 1_000_000
+)
+
+type FreezeCause string
+
+const (
+	FreezeNetwork FreezeCause = "network"
+	FreezePage    FreezeCause = "page"
+)
+
+// FreezeLink is what still came over the connection while the server did not answer in time.
+type FreezeLink string
+
+const (
+	FreezeLinkDead   FreezeLink = "dead"
+	FreezeLinkOneWay FreezeLink = "one_way"
+	FreezeLinkSlow   FreezeLink = "slow"
+)
+
+type FreezeOutcome string
+
+const (
+	FreezeRecovered   FreezeOutcome = "recovered"
+	FreezeReconnected FreezeOutcome = "reconnected"
 )
 
 //sumtype:decl
@@ -77,11 +105,23 @@ type StickerMessage struct {
 	Sticker int
 }
 
+// FreezeMessage is a freeze the client's player sat through, which ended EndedAgo before it was
+// sent, perhaps on an earlier socket. Link is a network freeze's; Omitted counts those not kept.
+type FreezeMessage struct {
+	Cause    FreezeCause
+	Link     play.Option[FreezeLink]
+	Duration time.Duration
+	Outcome  FreezeOutcome
+	EndedAgo time.Duration
+	Omitted  int
+}
+
 func (GameActionMessage) isClientMessage() {}
 func (ReconnectMessage) isClientMessage()  {}
 func (JoinGameMessage) isClientMessage()   {}
 func (ResyncMessage) isClientMessage()     {}
 func (StickerMessage) isClientMessage()    {}
+func (FreezeMessage) isClientMessage()     {}
 
 type InvalidMessageError struct {
 	Reason string
@@ -108,6 +148,8 @@ func ParseClientMessage(m wire.Map) (ClientMessage, error) {
 		return ResyncMessage{}, nil
 	case typ == int(ClientSticker):
 		return parseSticker(m)
+	case typ == int(ClientFreeze):
+		return parseFreeze(m)
 	}
 
 	return nil, InvalidMessageError{Reason: "unknown message type"}
@@ -117,6 +159,71 @@ func RefusedWaitID(m wire.Map) (int, bool) {
 	typ, isInt := m.Int(wire.KeyEventType)
 	waitID, ok := m.Int(wire.KeyWaitID)
 	return waitID, isInt && typ == int(ClientGameAction) && ok && waitID >= 0
+}
+
+// ParsePingID returns the id a ping asks its pong to carry, absent for an untagged ping.
+func ParsePingID(m wire.Map) (play.Option[int], error) {
+	_, tagged := m.Get(wire.KeyPingID)
+	if !tagged {
+		return play.Option[int]{}, nil
+	}
+
+	id, ok := m.Int(wire.KeyPingID)
+	if !ok || id < 0 {
+		return play.Option[int]{}, InvalidMessageError{Reason: "mistyped ping id"}
+	}
+
+	return play.Some(id), nil
+}
+
+func parseFreeze(m wire.Map) (ClientMessage, error) {
+	cause, _ := m.Str(wire.KeyFreezeCause)
+	outcome, _ := m.Str(wire.KeyFreezeOutcome)
+	millis, isInt := m.Int(wire.KeyFreezeMillis)
+	agoMillis, agoIsInt := m.Int(wire.KeyFreezeEndedAgo)
+	omitted, omittedIsInt := m.Int(wire.KeyFreezesOmitted)
+	message := FreezeMessage{Cause: FreezeCause(cause), Outcome: FreezeOutcome(outcome), Omitted: omitted}
+	switch {
+	case message.Cause != FreezeNetwork && message.Cause != FreezePage:
+		return nil, InvalidMessageError{Reason: "unknown freeze cause"}
+	case message.Outcome != FreezeRecovered && message.Outcome != FreezeReconnected:
+		return nil, InvalidMessageError{Reason: "unknown freeze outcome"}
+	case !isInt || millis < 1 || millis > int(maxFreeze.Milliseconds()):
+		return nil, InvalidMessageError{Reason: "freeze duration out of range"}
+	case !agoIsInt || agoMillis < 0 || agoMillis > int(maxFreezeAge.Milliseconds()):
+		return nil, InvalidMessageError{Reason: "freeze age out of range"}
+	case !omittedIsInt || omitted < 0 || omitted > maxOmitted:
+		return nil, InvalidMessageError{Reason: "omitted freeze count out of range"}
+	}
+
+	link, err := parseFreezeLink(m, message.Cause)
+	if err != nil {
+		return nil, err
+	}
+
+	message.Link = link
+	message.Duration = time.Duration(millis) * time.Millisecond
+	message.EndedAgo = time.Duration(agoMillis) * time.Millisecond
+	return message, nil
+}
+
+func parseFreezeLink(m wire.Map, cause FreezeCause) (play.Option[FreezeLink], error) {
+	_, named := m.Get(wire.KeyFreezeLink)
+	if named != (cause == FreezeNetwork) {
+		return play.Option[FreezeLink]{}, InvalidMessageError{Reason: "a network freeze alone names its link"}
+	}
+
+	if !named {
+		return play.Option[FreezeLink]{}, nil
+	}
+
+	name, _ := m.Str(wire.KeyFreezeLink)
+	switch link := FreezeLink(name); link {
+	case FreezeLinkDead, FreezeLinkOneWay, FreezeLinkSlow:
+		return play.Some(link), nil
+	}
+
+	return play.Option[FreezeLink]{}, InvalidMessageError{Reason: "unknown freeze link"}
 }
 
 func parseSticker(m wire.Map) (ClientMessage, error) {

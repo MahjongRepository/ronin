@@ -43,12 +43,12 @@ func (m *Manager) Resync(conn Connection) {
 
 func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messaging.Claim]) error {
 	if g.lifecycle == lifecyclePending {
-		sendSessionError(g.log, conn, messaging.SessionReconnectRetryLater, "Game has not started yet, retry shortly")
+		sendSessionError(g.m.connLog(conn), conn, messaging.SessionReconnectRetryLater, "Game has not started yet, retry shortly")
 		return nil
 	}
 
 	if !g.active() {
-		sendSessionError(g.log, conn, messaging.SessionReconnectNoSession, noLiveGame)
+		sendSessionError(g.m.connLog(conn), conn, messaging.SessionReconnectNoSession, noLiveGame)
 		return nil
 	}
 
@@ -57,33 +57,27 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 	case !b.registered:
 		return nil
 	case b.refused.OK:
-		sendSessionError(g.log, conn, b.refused.Value.code, b.refused.Value.message)
+		sendSessionError(g.m.connLog(conn), conn, b.refused.Value.code, b.refused.Value.message)
 		return nil
 	case b.fenced:
 		g.closeFenced(b.participant, conn)
 		return nil
 	}
 
-	p, message := b.participant, logConnectionTakenOver
+	p := b.participant
 	if b.replaced != nil {
-		g.closeReplaced(p, b.replaced, conn)
-	} else {
-		err := g.takeSeatBack(p)
-		if err != nil {
-			return err
-		}
-
-		g.m.stats.reconnects.Add(1)
-		message = logPlayerReconnected
+		g.closeReplaced(b, conn)
+		return g.sendSeatState(p, conn)
 	}
 
-	err := g.sendSeatState(p, conn)
+	err := g.takeSeatBack(p)
 	if err != nil {
 		return err
 	}
 
-	p.log.Info(message)
-	return nil
+	g.m.stats.reconnects.Add(1)
+	g.logReturn(b, conn, logPlayerReconnected)
+	return g.sendSeatState(p, conn)
 }
 
 func (g *game) takeSeatBack(p *participant) error {
@@ -130,7 +124,7 @@ func (g *game) resync(conn Connection) error {
 	}
 
 	if g.lifecycle == lifecyclePending {
-		sendSessionError(g.log, conn, messaging.SessionGameNotStarted, "Game has not started yet")
+		sendSessionError(g.m.connLog(conn), conn, messaging.SessionGameNotStarted, "Game has not started yet")
 		return nil
 	}
 
@@ -140,7 +134,7 @@ func (g *game) resync(conn Connection) error {
 	}
 
 	g.m.stats.resyncs.Add(1)
-	p.log.Info("seat resynced")
+	p.connLog(conn).Info("seat resynced")
 	return nil
 }
 
@@ -184,13 +178,15 @@ func (g *game) pausePart(p *participant) play.Option[messaging.Pause] {
 	return play.Some(part)
 }
 
-func (g *game) disconnected(p *participant, conn Connection) error {
+func (g *game) disconnected(p *participant, conn Connection, reason DropReason) error {
 	if p.conn != conn {
 		return nil
 	}
 
 	p.conn = nil
-	p.log.Info("player left game", "player_name", p.spec.Name)
+	now := g.clock.Now()
+	p.leftAt = play.Some(now)
+	p.connLog(conn).Info("player left game", logDropReason, string(reason), logSilence, silenceMillis(conn, now))
 	switch {
 	case g.holdsGameEnd() && g.connectedCount() == 0:
 		return g.showHeld()

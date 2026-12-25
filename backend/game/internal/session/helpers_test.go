@@ -37,8 +37,9 @@ const (
 )
 
 type fakeConn struct {
-	id     string
-	gameID string
+	id      string
+	gameID  string
+	silence time.Duration
 
 	mu     sync.Mutex
 	sent   []wire.Map
@@ -49,6 +50,8 @@ type fakeConn struct {
 
 func (c *fakeConn) ID() string     { return c.id }
 func (c *fakeConn) GameID() string { return c.gameID }
+
+func (c *fakeConn) SilentSince(now time.Time) time.Time { return now.Add(-c.silence) }
 
 func (c *fakeConn) Send(data []byte) {
 	m, err := wire.Decode(data)
@@ -216,6 +219,31 @@ func (h *harness) assertSeatLogged(t *testing.T, message string) {
 		return
 	}
 	t.Errorf("no %q in the logs", message)
+}
+
+func (h *harness) assertConnectionLogged(t *testing.T, message string, conn *fakeConn) {
+	t.Helper()
+	h.assertSeatLogged(t, message)
+	for line := range strings.Lines(h.logs.String()) {
+		if strings.Contains(line, `msg="`+message+`"`) &&
+			strings.Contains(line, "connection_id="+conn.ID()+" ") && strings.Contains(line, " player_name=Alice") {
+			return
+		}
+	}
+	t.Errorf("no %q naming connection %s and its player in the logs", message, conn.ID())
+}
+
+func (h *harness) takeoversLogged(field string) []string {
+	var values []string
+	for line := range strings.Lines(h.logs.String()) {
+		_, after, taken := strings.Cut(line, `msg="connection taken over"`)
+		_, value, named := strings.Cut(after, " "+field+"=")
+		if taken && named {
+			values = append(values, strings.Fields(value)[0])
+		}
+	}
+
+	return values
 }
 
 func logLineWith(logs, field string) string {

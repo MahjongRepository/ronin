@@ -132,9 +132,16 @@ const (
 	KeyWallHash            Key = 123
 	KeyWall                Key = 124
 	KeyWallSalt            Key = 125
+	KeyPingID              Key = 126
+	KeyFreezeCause         Key = 127
+	KeyFreezeMillis        Key = 128
+	KeyFreezeOutcome       Key = 129
+	KeyFreezesOmitted      Key = 130
+	KeyFreezeEndedAgo      Key = 131
+	KeyFreezeLink          Key = 132
 )
 
-const keyCount = int(KeyWallSalt) + 1
+const keyCount = int(KeyFreezeLink) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -263,6 +270,13 @@ var keyNames = [keyCount]string{
 	KeyWallHash:            "WALL_HASH",
 	KeyWall:                "WALL",
 	KeyWallSalt:            "WALL_SALT",
+	KeyPingID:              "PING_ID",
+	KeyFreezeCause:         "FREEZE_CAUSE",
+	KeyFreezeMillis:        "FREEZE_MS",
+	KeyFreezeOutcome:       "FREEZE_OUTCOME",
+	KeyFreezesOmitted:      "FREEZES_OMITTED",
+	KeyFreezeEndedAgo:      "FREEZE_ENDED_AGO_MS",
+	KeyFreezeLink:          "FREEZE_LINK",
 }
 
 func (k Key) String() string {

@@ -3,6 +3,9 @@ export {
     MAX_SEATS,
     EVENT_TYPE,
     CLIENT_MESSAGE_TYPE,
+    FREEZE_CAUSE,
+    FREEZE_LINK,
+    FREEZE_OUTCOME,
     GAME_ACTION,
     SESSION_MESSAGE_TYPE,
     PLAYER_ACTION,
@@ -30,6 +33,9 @@ export {
 
 export type {
     CallType,
+    FreezeCause,
+    FreezeLink,
+    FreezeOutcome,
     HandLimit,
     KanType,
     MeldType,
@@ -64,6 +70,7 @@ export {
     buildJoinGameMessage,
     buildReconnectMessage,
     buildPingMessage,
+    buildFreezeMessage,
     buildResyncMessage,
     buildStickerMessage,
     buildDiscardAction,
@@ -78,7 +85,7 @@ export {
     buildPassAction,
     buildConfirmRoundAction,
 } from "./builders/client-messages";
-export type { ClientMessage } from "./builders/client-messages";
+export type { ClientMessage, Freeze } from "./builders/client-messages";
 
 export type {
     GameStartedEvent,

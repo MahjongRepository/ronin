@@ -21,6 +21,8 @@ const PLAYING: SessionState = {
     gameId: "story",
     gameStarted: true,
     handoff: HANDOFF,
+    heldFrom: 0,
+    hurriedAt: null,
     status: "playing",
 };
 

@@ -91,6 +91,7 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
         noticeSheet,
         pickRiichi,
         resultPage,
+        stalled,
         tileSprite,
         transcript,
     } = DECISION_STORIES[key];
@@ -108,6 +109,7 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
         confirmingLeave: confirmingLeave ?? false,
         noticeSheet: noticeSheet ?? null,
         riichiPickWaitId: pickRiichi ? waitId : null,
+        serverStalled: stalled ?? false,
         tileSprite: tileSprite ?? NO_PLAY_UI.tileSprite,
     };
     const ui = stepPlayUi(state, picked, {

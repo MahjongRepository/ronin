@@ -50,9 +50,10 @@ func (s *Server) serveSocket(w http.ResponseWriter, r *http.Request) {
 	conn.ws.SetReadLimit(wire.MaxMessageBytes)
 	s.serveConnection(r.Context(), conn, func(ctx context.Context) {
 		s.cfg.Session.Connect(conn)
-		closeCode := s.readMessages(context.WithoutCancel(ctx), conn)
-		conn.log.Info(logDisconnected, "close_code", closeCode)
-		s.cfg.Session.Disconnect(conn)
+		readErr := s.readMessages(context.WithoutCancel(ctx), conn)
+		reason := conn.dropReason(readErr)
+		conn.log.Info(logDisconnected, "close_code", websocket.CloseStatus(readErr), "drop_reason", string(reason))
+		s.cfg.Session.Disconnect(conn, reason)
 	})
 }
 
@@ -95,6 +96,7 @@ func (s *Server) serveConnection(ctx context.Context, conn *connection, serve fu
 	defer helpers.Wait()
 	defer conn.stopWriter()
 
+	conn.heard.hear(conn.now())
 	conn.log.Info(logConnected)
 	serve(ctx)
 }
@@ -104,26 +106,28 @@ type reader struct {
 	conn    *connection
 	budget  tokenBucket
 	resyncs tokenBucket
+	freezes tokenBucket
 	strikes int
 }
 
-func (s *Server) readMessages(ctx context.Context, conn *connection) websocket.StatusCode {
+func (s *Server) readMessages(ctx context.Context, conn *connection) error {
 	now := s.cfg.Now()
 	rd := reader{
 		s:       s,
 		conn:    conn,
 		budget:  newTokenBucket(s.cfg.Socket.Rate, s.cfg.Socket.Burst, now),
 		resyncs: newTokenBucket(s.cfg.Socket.ResyncRate, s.cfg.Socket.ResyncBurst, now),
+		freezes: newTokenBucket(s.cfg.Socket.FreezeRate, s.cfg.Socket.FreezeBurst, now),
 	}
 	var readBuffer bytes.Buffer
 	for {
 		typ, data, err := readFrame(ctx, conn.ws, &readBuffer)
 		if err != nil {
-			return websocket.CloseStatus(err)
+			return err
 		}
 
 		if !rd.handleFrame(typ, data) {
-			return noCloseStatus
+			return nil
 		}
 
 		if readBuffer.Cap() > maxIdleReadBufferCapacity {
@@ -153,6 +157,7 @@ func (rd *reader) handleFrame(typ websocket.MessageType, data []byte) (keepReadi
 	}()
 
 	received := rd.s.cfg.Now()
+	rd.conn.heard.hear(received)
 	stats := &rd.s.stats
 	stats.countIn(len(data))
 
@@ -219,7 +224,19 @@ func (rd *reader) answeredBeforeRouting(m wire.Map, at time.Time) bool {
 	typ, _ := m.Get(wire.KeyEventType)
 	switch typ {
 	case wire.Int(messaging.ClientPing):
-		rd.s.send(rd.conn, messaging.Pong())
+		id, err := messaging.ParsePingID(m)
+		if err != nil {
+			return false
+		}
+
+		rd.s.send(rd.conn, messaging.Pong(id))
+		return true
+	case wire.Int(messaging.ClientFreeze):
+		if rd.freezes.take(at) {
+			return false
+		}
+
+		rd.s.stats.rateLimited.Add(1)
 		return true
 	case wire.Int(messaging.ClientResync):
 		if rd.resyncs.take(at) {

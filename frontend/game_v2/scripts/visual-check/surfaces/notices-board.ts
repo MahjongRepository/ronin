@@ -286,11 +286,46 @@ function checkActionTaps(actions: readonly ActionTap[], report: PageReport): voi
     );
 }
 
+/**
+ * The words of the notices a player sees that are broken across lines, a word being what no space or `\u200b` splits.
+ * Japanese runs its words together, so only the connection's own notices, which mark where they may break, are held to it.
+ */
+function measureBrokenWords(page: Page): Promise<readonly string[]> {
+    return page.evaluate(() => {
+        const held =
+            document.documentElement.lang === "ja"
+                ? ':is([data-notice="connection"], [data-notice="reconnected"])'
+                : ".board-notice";
+        const broken: string[] = [];
+        for (const words of document.querySelectorAll(
+            `${held}:not([data-overflow]) .board-notice__words`,
+        )) {
+            const texts = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+            for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+                for (const word of (text.textContent ?? "").matchAll(/[^\s\u200B]+/gu)) {
+                    const range = document.createRange();
+                    range.setStart(text, word.index);
+                    range.setEnd(text, word.index + word[0].length);
+                    const lines = new Set(
+                        Array.from(range.getClientRects(), (rect) => Math.round(rect.top)),
+                    );
+                    if (lines.size > 1) {
+                        broken.push(word[0]);
+                    }
+                }
+            }
+        }
+        return broken;
+    });
+}
+
 export async function checkBoard({ board, page, report, viewport }: BoardRun): Promise<void> {
     if (!viewport.supported) {
         return;
     }
     checkNotices(await measureShownNotices(page), board, report);
+    const broken = await measureBrokenWords(page);
+    report.expect(broken.length === 0, `notice word(s) broken across lines: ${broken.join(", ")}`);
     checkActionTaps(await measureShownActions(page), report);
     const place = await measureClamp(page);
     if (place !== null) {

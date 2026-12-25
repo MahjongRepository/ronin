@@ -9,14 +9,19 @@ import {
     buildReconnectMessage,
 } from "@/shared/protocol";
 import { type GameSessionData } from "@/shared/session";
+import { isSilenceClose } from "@/shared/websocket";
 
 import {
+    CONNECT_NOTICE_MS,
     CONNECT_TIMEOUT_MS,
+    STALE_ATTEMPT_MS,
     answersIdentity,
     isRefusal,
     isResendable,
+    isSettledSeat,
     isTerminalClose,
     lookupRetryDelayMs,
+    mayHurry,
     retryDelayMs,
 } from "./policy";
 import {
@@ -201,24 +206,33 @@ function scheduleSessionRetry(session: IdentifyingSession, at: number): SessionS
 }
 
 /** What any state seeking the seat carries on to the next one. */
-type Seeker = Pick<SeekingSession, "gameId" | "handoff" | "identity" | "attempts">;
+type Seeker = Pick<SeekingSession, "gameId" | "handoff" | "identity" | "attempts" | "hurriedAt">;
 
 /** Open a socket for the session, which counts as a failed connection unless it opens by its connect deadline. */
-function openSocket({ attempts, gameId, handoff, identity }: Seeker, at: number): SessionStep {
+function openSocket(
+    { attempts, gameId, handoff, hurriedAt, identity }: Seeker,
+    at: number,
+): SessionStep {
     const connecting: ConnectingSession = {
         attempts,
         connectDeadline: at + CONNECT_TIMEOUT_MS,
         gameId,
         handoff,
+        hurriedAt,
         identity,
+        overdue: false,
         status: "connecting",
     };
     return { effects: [{ type: "open_socket", url: handoff.wsUrl }], state: connecting };
 }
 
 /** Hold the seat: the retries spent seeking it no longer count. */
-function admit({ gameId, handoff }: IdentifyingSession, gameStarted: boolean): SessionStep {
-    return unchanged({ gameId, gameStarted, handoff, status: "playing" });
+function admit(
+    { gameId, handoff, hurriedAt }: IdentifyingSession,
+    gameStarted: boolean,
+    at: number,
+): SessionStep {
+    return unchanged({ gameId, gameStarted, handoff, heldFrom: at, hurriedAt, status: "playing" });
 }
 
 function onTransportOpened(session: ActiveSession): SessionStep {
@@ -229,6 +243,7 @@ function onTransportOpened(session: ActiveSession): SessionStep {
         attempts: session.attempts,
         gameId: session.gameId,
         handoff: session.handoff,
+        hurriedAt: session.hurriedAt,
         identity: session.identity,
         sessionRetryAt: null,
         status: "identifying",
@@ -253,7 +268,10 @@ function onTransportClosed(
     if (isTerminalClose(code)) {
         return endDropped(session.gameId, { code, kind: "closed", reason });
     }
-    return awaitTransportRetry(seekerAfterDrop(session), at);
+    const seeker = seekerAfterDrop(session);
+    const lostSettledSeat = session.status === "playing" && isSettledSeat(session.heldFrom, at);
+    const waitedOut = isSilenceClose(reason) && seeker.attempts.transport === 0;
+    return awaitTransportRetry(seeker, at, lostSettledSeat || waitedOut);
 }
 
 /**
@@ -265,15 +283,19 @@ function seekerAfterDrop(session: ActiveSession): Seeker {
     if (session.status !== "playing") {
         return session;
     }
-    const { gameId, gameStarted, handoff } = session;
+    const { gameId, gameStarted, handoff, hurriedAt } = session;
     const identity: Identity = gameStarted
         ? { kind: "reconnect", lostSeat: true }
         : { kind: "join" };
-    return { attempts: NO_ATTEMPTS, gameId, handoff, identity };
+    return { attempts: NO_ATTEMPTS, gameId, handoff, hurriedAt, identity };
 }
 
-/** Reopen the socket after a transport retry's wait, or end once its budget is spent. */
-function awaitTransportRetry(seeker: Seeker, at: number): SessionStep {
+/**
+ * Reopen the socket after a transport retry's wait, or end once its budget is spent. `atOnce` skips the wait, for the
+ * first retry after the loss of a seat held for a while (`isSettledSeat`) or after a silence, which was waited out
+ * already.
+ */
+function awaitTransportRetry(seeker: Seeker, at: number, atOnce: boolean): SessionStep {
     const attempt = seeker.attempts.transport + 1;
     const delayMs = retryDelayMs("transport", attempt);
     if (delayMs === null) {
@@ -281,9 +303,10 @@ function awaitTransportRetry(seeker: Seeker, at: number): SessionStep {
     }
     const awaiting: AwaitingRetrySession = {
         attempts: { ...seeker.attempts, transport: attempt },
-        dueAt: at + delayMs,
+        dueAt: atOnce ? at : at + delayMs,
         gameId: seeker.gameId,
         handoff: seeker.handoff,
+        hurriedAt: seeker.hurriedAt,
         identity: seeker.identity,
         status: "awaiting_retry",
     };
@@ -299,6 +322,19 @@ function onConnectTimeout(session: ConnectingSession, at: number): SessionStep {
         reason: CONNECT_TIMEOUT_CLOSE.reason,
     });
     return { effects: [{ type: "close_socket" }, ...step.effects], state: step.state };
+}
+
+/** Give up on a socket that never opened, or, sooner, let the player know that it takes long. */
+function onConnectingTick(session: ConnectingSession, at: number): SessionStep {
+    if (at >= session.connectDeadline) {
+        return onConnectTimeout(session, at);
+    }
+    const tells = !session.overdue && at >= connectNoticeAt(session);
+    return unchanged(tells ? { ...session, overdue: true } : session);
+}
+
+function connectNoticeAt({ connectDeadline }: ConnectingSession): number {
+    return connectDeadline - CONNECT_TIMEOUT_MS + CONNECT_NOTICE_MS;
 }
 
 /** Resend the identity message on the open socket once the session retry is due. */
@@ -317,9 +353,7 @@ function onIdentifyingTick(session: IdentifyingSession, at: number): SessionStep
 function onTick(session: ActiveSession, at: number): SessionStep {
     switch (session.status) {
         case "connecting": {
-            return at >= session.connectDeadline
-                ? onConnectTimeout(session, at)
-                : unchanged(session);
+            return onConnectingTick(session, at);
         }
         case "identifying": {
             return onIdentifyingTick(session, at);
@@ -334,6 +368,29 @@ function onTick(session: ActiveSession, at: number): SessionStep {
             return assertNever(session);
         }
     }
+}
+
+/**
+ * The browser came back online or its page into view: a waiting transport retry reopens the socket now, as does one
+ * that has been opening for a while, on a route that may be gone, both with their backoff started over, so a network
+ * that flaps spends no budget. Soon after such a return another changes nothing: the backoff it started over is still
+ * short. An open socket is asked whether it still answers, since a network switch may have cut it, and kept while it
+ * does.
+ */
+function onResumed(session: ActiveSession, at: number): SessionStep {
+    if (session.status === "identifying" || session.status === "playing") {
+        return { effects: [{ type: "probe_socket" }], state: session };
+    }
+    const opening = session.status === "connecting" && !isStaleAttempt(session, at);
+    if (opening || !mayHurry(session.hurriedAt, at)) {
+        return unchanged(session);
+    }
+    const attempts = { ...session.attempts, transport: Math.min(session.attempts.transport, 1) };
+    return openSocket({ ...session, attempts, hurriedAt: at }, at);
+}
+
+function isStaleAttempt({ connectDeadline }: ConnectingSession, at: number): boolean {
+    return at - (connectDeadline - CONNECT_TIMEOUT_MS) >= STALE_ATTEMPT_MS;
 }
 
 /**
@@ -399,7 +456,7 @@ function onMessage(session: ActiveSession, message: ParsedServerMessage, at: num
     }
     return session.status === "playing"
         ? onPlayingMessage(session, message)
-        : onIdentifyingMessage(session, message);
+        : onIdentifyingMessage(session, message, at);
 }
 
 /** The game's start, or a snapshot of it, tells a joined session waiting for it that the game started. */
@@ -417,16 +474,18 @@ function onPlayingMessage(session: PlayingSession, message: ParsedServerMessage)
 function onIdentifyingMessage(
     session: IdentifyingSession,
     message: ParsedServerMessage,
+    at: number,
 ): SessionStep {
     if (message.type === "game_reconnected") {
-        return admit(session, true);
+        return admit(session, true, at);
     }
     const joined = message.type === "game_joined" && session.identity.kind === "join";
-    return joined ? admit(session, false) : unchanged(session);
+    return joined ? admit(session, false, at) : unchanged(session);
 }
 
 function joinWith(gameId: string, handoff: GameSessionData, at: number): SessionStep {
-    return openSocket({ attempts: NO_ATTEMPTS, gameId, handoff, identity: { kind: "join" } }, at);
+    const identity: Identity = { kind: "join" };
+    return openSocket({ attempts: NO_ATTEMPTS, gameId, handoff, hurriedAt: null, identity }, at);
 }
 
 /**
@@ -505,8 +564,8 @@ function endRecovery(session: RecoveringSession, reason: EndReason): SessionStep
 }
 
 /**
- * A recovering session takes only the lobby's answer, the tick of a lookup's retry, and a leave, which goes to the
- * lobby at once.
+ * A recovering session takes only the lobby's answer, the tick of a lookup's retry, which the browser coming back
+ * online or its page into view brings forward, and a leave, which goes to the lobby at once.
  */
 function stepRecovering(session: RecoveringSession, input: SessionInput): SessionStep {
     switch (input.kind) {
@@ -515,6 +574,11 @@ function stepRecovering(session: RecoveringSession, input: SessionInput): Sessio
         }
         case "tick": {
             return onRecoveringTick(session, input.at);
+        }
+        case "resumed": {
+            return session.retryAt === null
+                ? unchanged(session)
+                : onRecoveringTick(session, session.retryAt);
         }
         case "leave": {
             return endRecovery(session, { kind: "left" });
@@ -556,7 +620,7 @@ export function sessionDeadline(state: SessionState): number | null {
             return state.retryAt;
         }
         case "connecting": {
-            return state.connectDeadline;
+            return state.overdue ? state.connectDeadline : connectNoticeAt(state);
         }
         case "identifying": {
             return state.sessionRetryAt;
@@ -630,6 +694,9 @@ function stepActive(state: ActiveSession, input: SessionInput): SessionStep {
         }
         case "tick": {
             return onTick(state, input.at);
+        }
+        case "resumed": {
+            return onResumed(state, input.at);
         }
         case "leave": {
             return endSession(state, { kind: "left" });

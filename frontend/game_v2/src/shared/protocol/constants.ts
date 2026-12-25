@@ -61,6 +61,7 @@ export type GameType = (typeof GAME_TYPE)[keyof typeof GAME_TYPE];
 // --- Client message types (integer `t` field) ---
 
 export const CLIENT_MESSAGE_TYPE = {
+    FREEZE: 11,
     GAME_ACTION: 3,
     JOIN_GAME: 7,
     PING: 9,
@@ -70,6 +71,34 @@ export const CLIENT_MESSAGE_TYPE = {
 } as const;
 
 export type ClientMessageType = (typeof CLIENT_MESSAGE_TYPE)[keyof typeof CLIENT_MESSAGE_TYPE];
+
+/** What froze the game for the player: the server stopped answering, or the page's own event loop was stuck in view. */
+export const FREEZE_CAUSE = {
+    NETWORK: "network",
+    PAGE: "page",
+} as const;
+
+export type FreezeCause = (typeof FREEZE_CAUSE)[keyof typeof FREEZE_CAUSE];
+
+/**
+ * What still came over the connection during a network freeze: nothing, messages but no answer to a ping (what the page
+ * sends is stuck), or answers that came late.
+ */
+export const FREEZE_LINK = {
+    DEAD: "dead",
+    ONE_WAY: "one_way",
+    SLOW: "slow",
+} as const;
+
+export type FreezeLink = (typeof FREEZE_LINK)[keyof typeof FREEZE_LINK];
+
+/** How a freeze ended: the socket it began on carried on, or only a new one brought the seat back. */
+export const FREEZE_OUTCOME = {
+    RECONNECTED: "reconnected",
+    RECOVERED: "recovered",
+} as const;
+
+export type FreezeOutcome = (typeof FREEZE_OUTCOME)[keyof typeof FREEZE_OUTCOME];
 
 export const GAME_ACTION = {
     CALL_CHI: 5,

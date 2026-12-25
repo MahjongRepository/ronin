@@ -318,7 +318,7 @@ func TestDiscardHold_WhenASeatLeavesAndReturnsWhileTheGamesEndIsHeld_ShouldShowT
 		h, alice, bob, carol := heldGameEnd(t)
 
 		sleep(50 * time.Millisecond)
-		h.m.Disconnect(alice)
+		h.m.Disconnect(alice, session.DropClientClosed)
 		synctest.Wait()
 		sleep(50 * time.Millisecond)
 		back := h.reconnect("ticket-Alice")
@@ -366,7 +366,7 @@ func TestDiscardHold_WhenASeatThatLeftReturnsWhileTheGamesEndIsHeld_ShouldShowIt
 		alice, bob, carol := conns[0], conns[1], conns[2]
 		draw := lastDraw(t, alice)
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
-		h.m.Disconnect(alice)
+		h.m.Disconnect(alice, session.DropClientClosed)
 		synctest.Wait()
 		h.act(bob, answer(intOf(t, callPrompt(t, bob), wire.KeyWaitID), play.RonAction()))
 		h.act(carol, answer(intOf(t, callPrompt(t, carol), wire.KeyWaitID), play.RonAction()))
@@ -389,7 +389,7 @@ func TestDiscardHold_WhenTheLastConnectedSeatLeavesWhileTheGamesEndIsHeld_Should
 		h, alice, bob, carol := heldGameEnd(t)
 
 		for _, conn := range []*fakeConn{alice, bob, carol} {
-			h.m.Disconnect(conn)
+			h.m.Disconnect(conn, session.DropClientClosed)
 			synctest.Wait()
 		}
 

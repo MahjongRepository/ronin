@@ -360,7 +360,8 @@ describe("stepGameClient", () => {
             { message: buildResyncMessage(), type: "send" },
         ]);
 
-        const unopened = clientScenario().state;
+        const asked = clientScenario().state;
+        const unopened = stepGameClient(asked, tick(nextDeadline(asked) ?? 0)).state;
         const connectDeadline = nextDeadline(unopened) ?? 0;
         expect(stepGameClient(unopened, tick(connectDeadline)).effects).toEqual([
             { type: "close_socket" },

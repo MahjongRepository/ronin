@@ -16,17 +16,27 @@ import { GAME_ID, HANDOFF } from "#tests/fixtures/scenario";
 import {
     WIRE_GAME_END,
     WIRE_GAME_JOINED,
+    WIRE_GAME_RECONNECTED,
     WIRE_GAME_STARTED,
     WIRE_ROUND_STARTED,
+    wireMeld,
     wireRoundEnd,
+    wireSeatDiscard,
     wireSessionError,
 } from "#tests/fixtures/wire";
-import { WIRE_KEY, buildReconnectMessage, buildResyncMessage } from "@/shared/protocol";
+import {
+    type FreezeCause,
+    type FreezeLink,
+    type FreezeOutcome,
+    WIRE_KEY,
+    buildFreezeMessage,
+    buildReconnectMessage,
+    buildResyncMessage,
+} from "@/shared/protocol";
+import { type Stall } from "@/shared/websocket";
 
-/** Join, see the game start, then its end. */
+/** The first deal of a game that started, then its end. */
 function endGame(socket: FakeConnection): void {
-    socket.handlers.onOpen();
-    seeGameStart(socket);
     socket.handlers.onMessage(WIRE_ROUND_STARTED);
     socket.handlers.onMessage(wireRoundEnd(null));
     socket.handlers.onMessage(WIRE_GAME_END);
@@ -106,9 +116,16 @@ describe("mountGameView", () => {
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
     });
 
-    it("clears the handoff at the game end, so a return to the page joins with no dead ticket, and confirms on to the continue route", () => {
+    it("clears the handoff and a standing stall at the game end, so a return to the page joins with no dead ticket, and confirms on to the continue route", () => {
         const { connections, host, sink } = mountWithFakes();
-        endGame(connections[0]);
+        const [socket] = connections;
+        socket.handlers.onOpen();
+        seeGameStart(socket);
+        socket.handlers.onStall(stalledSince(0));
+        endGame(socket);
+        expect(boardNotices(host)).toEqual([]);
+        socket.handlers.onClose(1000, "game_ended");
+        expect(boardNotices(host)).toEqual([]);
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
 
         press(host, ".round-end-result__confirm");
@@ -180,16 +197,18 @@ describe("mountGameView", () => {
         expect(socket.disconnected).toBe(false);
     });
 
-    it("ignores a late callback from a socket it already replaced", () => {
-        const { clock, connections } = mountWithFakes();
+    it("ignores a late callback from a socket it already replaced, its 4002 included", () => {
+        const { clock, connections, host } = mountWithFakes();
         const [first] = connections;
         first.handlers.onClose(1006, "");
         clock.advanceTo(1000);
 
         first.handlers.onClose(1006, "");
+        first.handlers.onClose(4002, "replaced_by_new_connection");
 
         const armed = clock.timers.filter((timer) => !timer.cancelled).map((timer) => timer.at);
-        expect(armed).toEqual([11_000]);
+        expect(armed).toEqual([4500]);
+        expect(host.querySelector(".failure-panel__title")).toBeNull();
     });
 });
 
@@ -214,15 +233,248 @@ describe("mountGameView round trip", () => {
         connections[0].handlers.onRoundTrip(520);
         expect(slowBadge(host)).not.toBeNull();
 
-        connections[0].handlers.onStall(true);
+        connections[0].handlers.onStall(stalledSince(0));
         expect(stallNotice(host)).toBe("Connection interrupted");
         expect(roundTrip(host)).toBe("520 ms");
         expect(host.querySelector(".game__play .game-menu__round-trip--slow")).not.toBeNull();
         expect(slowBadge(host)).toBeNull();
 
-        connections[0].handlers.onStall(false);
+        connections[0].handlers.onStall(null);
         expect(stallNotice(host)).toBeUndefined();
         expect(slowBadge(host)).not.toBeNull();
+    });
+});
+
+function stalledSince(since: number): Stall {
+    return { heardFrom: null, lateAnswerFrom: null, since };
+}
+
+function freeze(
+    cause: FreezeCause,
+    durationMs: number,
+    outcome: FreezeOutcome,
+    { endedAgoMs = 0, link = null as FreezeLink | null, omitted = 0 } = {},
+) {
+    const told = cause === "network" ? (link ?? "dead") : null;
+    return buildFreezeMessage({ cause, durationMs, link: told, outcome }, endedAgoMs, omitted);
+}
+
+function boardNotices(host: HTMLElement): (string | undefined)[] {
+    return [...host.querySelectorAll(".game__play .board-notice__body")].map((body) =>
+        body.textContent?.trim(),
+    );
+}
+
+/** Take a pong on `socket` and return what the page sent on it for that. */
+function sentAfterPong(socket: FakeConnection): unknown[] {
+    const before = socket.sent.length;
+    socket.handlers.onRoundTrip(50);
+    return socket.sent.slice(before);
+}
+
+describe("mountGameView connection trouble", () => {
+    it("keeps telling the player from the stall through the reconnect to the seat's return, closing the dead socket only then, and reports the freeze", () => {
+        const { clock, connections, host } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+
+        clock.advanceTo(3000);
+        connections[0].handlers.onStall(stalledSince(0));
+        expect(boardNotices(host)).toEqual(["Connection interrupted"]);
+
+        clock.advanceTo(8000);
+        connections[0].handlers.onClose(1006, "pings_unanswered");
+        expect(boardNotices(host)).toEqual(["Reconnecting…"]);
+        clock.advanceTo(8000);
+        expect(connections).toHaveLength(2);
+        expect(sentAfterPong(connections[1])).toEqual([]);
+
+        connections[1].handlers.onOpen();
+        clock.advanceTo(9200);
+        expect(boardNotices(host)).toEqual(["Reconnecting…"]);
+        expect(connections[0].disconnected).toBe(false);
+        connections[1].handlers.onMessage(WIRE_GAME_RECONNECTED);
+        expect(connections[0].disconnected).toBe(true);
+        expect(boardNotices(host)).toEqual(["Reconnected"]);
+        expect(sentAfterPong(connections[1])).toEqual([freeze("network", 9200, "reconnected")]);
+        expect(sentAfterPong(connections[1])).toEqual([]);
+    });
+
+    it("reports a stall its socket recovered from and a page freeze as the causes they are, one per pong", () => {
+        const { clock, connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+
+        clock.advanceTo(4500);
+        connections[0].handlers.onStall(stalledSince(500));
+        connections[0].handlers.onStall(null);
+        page.onFreeze(1700, 4000);
+
+        expect(sentAfterPong(connections[0])).toEqual([freeze("network", 4000, "recovered")]);
+        expect(sentAfterPong(connections[0])).toEqual([
+            freeze("page", 1700, "recovered", { endedAgoMs: 500 }),
+        ]);
+    });
+
+    it("tells a page that loads into an outage that the game is out of reach once its open socket gets no answer", () => {
+        const { connections, host } = mountWithFakes();
+        connections[0].handlers.onOpen();
+        connections[0].handlers.onStall(stalledSince(0));
+
+        expect(waitingNotices(host)).toEqual(["Can't reach the game. Retrying…"]);
+    });
+
+    it.each([
+        ["dead", { heardFrom: 19_500, lateAnswerFrom: 19_500, since: 10_000 }],
+        ["one_way", { heardFrom: 14_000, lateAnswerFrom: 19_500, since: 10_000 }],
+        ["slow", { heardFrom: 14_000, lateAnswerFrom: 15_000, since: 10_000 }],
+    ] as const)(
+        "reports a stall as %s by what still came over its link, not by the backlog as it ended",
+        (link, stall) => {
+            const { clock, connections } = mountWithFakes();
+            seeFirstDeal(connections[0]);
+            clock.advanceTo(20_000);
+
+            connections[0].handlers.onStall(stall);
+            connections[0].handlers.onStall(null);
+
+            expect(sentAfterPong(connections[0])).toEqual([
+                freeze("network", 10_000, "recovered", { link }),
+            ]);
+        },
+    );
+
+    it("counts no time out of view into a freeze, and none for one the player never saw", () => {
+        const { clock, connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+
+        page.onHidden();
+        connections[0].handlers.onStall(stalledSince(0));
+        clock.advanceTo(60_000);
+        connections[0].handlers.onStall(null);
+        connections[0].handlers.onStall(stalledSince(60_000));
+        clock.advanceTo(600_000);
+        page.onShown();
+        clock.advanceTo(603_500);
+        connections[0].handlers.onStall(null);
+
+        expect(sentAfterPong(connections[0])).toEqual([freeze("network", 3500, "recovered")]);
+        expect(sentAfterPong(connections[0])).toEqual([]);
+    });
+
+    it("counts a stall from the page's return when it began before that, and from its corrected start", () => {
+        const { clock, connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        const { handlers } = connections[0];
+
+        page.onHidden();
+        clock.advanceTo(2900);
+        page.onShown();
+        clock.advanceTo(3000);
+        handlers.onStall(stalledSince(0));
+        clock.advanceTo(3100);
+        handlers.onStall(null);
+        expect(sentAfterPong(connections[0])).toEqual([]);
+
+        handlers.onStall(stalledSince(3200));
+        clock.advanceTo(120_000);
+        handlers.onStall(stalledSince(115_000));
+        handlers.onStall(null);
+        expect(sentAfterPong(connections[0])).toEqual([freeze("network", 5000, "recovered")]);
+    });
+
+    it("keeps the outcome a page freeze ended with when its socket drops before it is told", () => {
+        const { clock, connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        page.onFreeze(1700, 0);
+        connections[0].handlers.onClose(1006, "");
+        clock.advanceTo(1000);
+        connections[1].handlers.onOpen();
+        connections[1].handlers.onMessage(WIRE_GAME_RECONNECTED);
+
+        expect(sentAfterPong(connections[1])).toEqual([
+            freeze("page", 1700, "recovered", { endedAgoMs: 1000 }),
+        ]);
+    });
+
+    it("judges a page freeze by the seat as it ended, and a stall's link by what came since the page's return", () => {
+        const { clock, connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        connections[0].handlers.onStall({ heardFrom: 1000, lateAnswerFrom: 1500, since: 0 });
+        clock.advanceTo(9000);
+        page.onShown();
+        clock.advanceTo(10_000);
+        connections[0].handlers.onClose(1006, "");
+        page.onFreeze(1700, 9900);
+        clock.advanceTo(10_000);
+        connections[1].handlers.onOpen();
+        clock.advanceTo(13_000);
+        connections[1].handlers.onMessage(WIRE_GAME_RECONNECTED);
+
+        expect(sentAfterPong(connections[1])).toEqual([
+            freeze("page", 1700, "recovered", { endedAgoMs: 3100 }),
+        ]);
+        expect(sentAfterPong(connections[1])).toEqual([freeze("network", 4000, "reconnected")]);
+    });
+
+    it("leaves a socket given up open while a move it brought is still shown ahead of its close", () => {
+        const { clock, connections } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        clock.advanceTo(20_000);
+        connections[0].handlers.onMessage(wireSeatDiscard(3, 40, {}));
+        connections[0].handlers.onMessage(wireMeld(0));
+        connections[0].handlers.onClose(1006, "pings_unanswered");
+        expect(connections[0].disconnected).toBe(false);
+
+        clock.advanceTo(20_000);
+        connections[1].handlers.onOpen();
+        connections[1].handlers.onMessage(WIRE_GAME_RECONNECTED);
+        expect(connections[0].disconnected).toBe(true);
+    });
+
+    it("holds on to a socket given up only until it closes by itself, and to none that closed", () => {
+        const { clock, connections } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        connections[0].handlers.onClose(1006, "pings_unanswered");
+        clock.advanceTo(0);
+        connections[1].handlers.onClose(1006, "");
+        clock.advanceTo(2000);
+        connections[0].handlers.onReleased();
+        connections[2].handlers.onOpen();
+        connections[2].handlers.onMessage(WIRE_GAME_RECONNECTED);
+
+        expect(connections.map(({ disconnected }) => disconnected)).toEqual([false, false, false]);
+    });
+
+    it("keeps the latest ten freezes and says how many it dropped", () => {
+        const { connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+
+        for (let ms = 1001; ms <= 1013; ms += 1) {
+            page.onFreeze(ms, 0);
+        }
+
+        expect(sentAfterPong(connections[0])).toEqual([
+            freeze("page", 1004, "recovered", { omitted: 3 }),
+        ]);
+        expect(sentAfterPong(connections[0])).toEqual([freeze("page", 1005, "recovered")]);
+    });
+
+    it("reopens a dropped socket at once and probes a held one when the browser is back online, and does nothing after the end", () => {
+        const { clock, connections, page } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+        page.onOnline();
+        expect(connections[0].probes).toBe(1);
+        expect(connections).toHaveLength(1);
+
+        connections[0].handlers.onClose(1006, "");
+        page.onOnline();
+        expect(connections).toHaveLength(2);
+
+        connections[1].handlers.onClose(4002, "replaced_by_new_connection");
+        page.onOnline();
+        page.onShown();
+        clock.advanceTo(60_000);
+        expect(connections).toHaveLength(2);
+        expect(connections[1].probes).toBe(0);
     });
 });
 
@@ -290,9 +542,13 @@ describe("mountGameView connection", () => {
         expect(connections).toHaveLength(2);
     });
 
-    it("gives up on a socket that never opens after 10 s and opens another on the retry", () => {
+    it("tells of a socket that does not open after 3.5 s, gives up on it after 10 s and opens another on the retry", () => {
         const { clock, connections, host } = mountWithFakes();
 
+        clock.advanceTo(3499);
+        expect(waitingNotices(host)).toEqual([]);
+        clock.advanceTo(3500);
+        expect(waitingNotices(host)).toEqual(["Can't reach the game. Retrying…"]);
         clock.advanceTo(9999);
         expect(connections[0].disconnected).toBe(false);
         clock.advanceTo(10_000);

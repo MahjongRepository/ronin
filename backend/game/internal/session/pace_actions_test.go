@@ -65,13 +65,13 @@ func TestDisconnect_WhenTheLastConnectedParticipantLeaves_ShouldAbandonTheGameAn
 	synctest.Test(t, func(t *testing.T) {
 		h, alice, bob := twoHumans(t)
 
-		h.m.Disconnect(alice)
+		h.m.Disconnect(alice, session.DropClientClosed)
 		synctest.Wait()
 		if got := len(ofSession(bob.messages(), "seat_control")); got != 1 {
 			t.Errorf("bob got %d seat_control, want 1", got)
 		}
 
-		h.m.Disconnect(bob)
+		h.m.Disconnect(bob, session.DropClientClosed)
 		synctest.Wait()
 		if got := h.m.GameCounts(); got != (session.GameCounts{}) {
 			t.Errorf("GameCounts = %+v, want none", got)

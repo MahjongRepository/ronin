@@ -51,6 +51,15 @@
     }
 }
 
+/* A word of the connection's notices is never broken: a wider one takes the place past its width, over the left strip.
+   Only for them: a notice that clamps would change the width its lines are counted at. */
+.board-notices:has([data-notice="connection"], [data-notice="reconnected"]) {
+    &,
+    > .board-notices__list {
+        min-width: min-content;
+    }
+}
+
 /* A system message, it stands over the board past its field's width rather than wrap in a narrow bar. */
 .board-notices > :not(.board-notices__list) {
     @include toast-board {
@@ -105,6 +114,11 @@
 .board-notice__body {
     display: block;
     text-wrap: balance;
+}
+
+/* Japanese breaks between any two characters, so the connection's words break only where their text allows it. */
+.board-notice:is([data-notice="connection"], [data-notice="reconnected"]) .board-notice__words {
+    word-break: keep-all;
 }
 
 .board-notice {

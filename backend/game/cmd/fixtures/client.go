@@ -49,6 +49,11 @@ func (s *clientSocket) GameID() string {
 	return s.client.game.gameID
 }
 
+// SilentSince returns now: a scripted client is never silent.
+func (s *clientSocket) SilentSince(now time.Time) time.Time {
+	return now
+}
+
 // Send hands one message the server sent to the client, decoded, unless the socket is closed.
 func (s *clientSocket) Send(data []byte) {
 	if s.isClosed() {
@@ -355,7 +360,7 @@ func (c *seatClient) drop(at time.Duration, visibility dropVisibility) {
 		c.lose(socket, unseenDropCode, "")
 		c.labelLast(labelDropped)
 		if visibility == seenByServer {
-			c.game.manager.Disconnect(socket)
+			c.game.manager.Disconnect(socket, session.DropClientClosed)
 		}
 
 		return nil

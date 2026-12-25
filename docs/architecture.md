@@ -203,7 +203,9 @@ takes the seat over for good, and an older tab or device whose retry arrives lat
 taking it back. Reading the version (opening a lobby page) changes nothing. A JOIN_GAME or RECONNECT with
 neither field, a bot's, binds only while no claim owns the seat, so a client without claims cannot take a
 claimed seat back. Two tabs sharing one stored claim (a duplicated tab copies session storage) are one claim
-to the server.
+to the server. Of one claim's sockets the last opened to hold the seat outranks the older ones, even once it is gone: an
+identity message that arrives late on an older one, which its client gave up on a dead network, is closed with 4002
+without touching the seat.
 
 ## Game modes
 
@@ -398,7 +400,8 @@ clients rely on:
   Game client contract, Closes.
 * The game start waits for its players to confirm the first deal, up to `session.Timing.GameStartConfirm`,
   and AI turns play one at a time after `session.Timing.AITurnDelay`, so a human can follow them.
-* Liveness is the game server's own WebSocket ping. Its rules, with the rate limits and decode strikes, are
+* Liveness is the game server's own WebSocket ping; the client judges the server by pings of its own (Game client
+  contract, Reconnecting). The server's rules, with the rate limits and decode strikes, are
   in `backend/game/AGENTS.md` (Security requirements); the detailed life of a game, the auth timeout
   included, is in `backend/game/internal/session/AGENTS.md`.
 
@@ -467,6 +470,15 @@ honours this contract can replace it.
   reconnect. After a terminal close or a refusal, the client forgets the handoff and stays on the page,
   saying why, with a way back to the lobby and, where it may help, a reload (which recovers the handoff
   afresh). Only a page that finds the player in no game, and the player's own leave, go to the lobby.
+* **Reconnecting:** the client gives up a connection whose ping goes unanswered for 8 s with nothing else heard, or for
+  16 s whatever else is heard. It opens another at once after losing a seat it had held for 5 s, before the seat's AI
+  plays, and retries at most 5 s apart; it also retries at once when
+  the browser comes back online or the page into view. It leaves the dead socket open until the seat is held on the new one, which makes the server close the old with 4002: closing it first
+  could reach the server as the player leaving, and a game whose last connected player leaves is abandoned.
+* **Freezes:** the client may send FREEZE for a time the game stood still for its player (`FREEZE_CAUSE` `network` or
+  `page`, for a network one `FREEZE_LINK` `dead`, `one_way` or `slow`, `FREEZE_MS`, `FREEZE_OUTCOME` `recovered`
+  or `reconnected`, `FREEZE_ENDED_AGO_MS`, `FREEZES_OMITTED`). The game server only logs it, as `client froze` with the game, seat, player, the connection that told it and when it began, and
+  answers nothing.
 * **Exit:** every way out of a game page (Leave, the failure panel's way back, the router fallback,
   the unsupported-browser notice) goes to the lobby at `/`, never a tournament's page, which would hand a
   live game straight back (Tournaments).

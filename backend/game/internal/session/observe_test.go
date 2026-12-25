@@ -162,7 +162,7 @@ func TestObserve_WhenTheGameIsLive_ShouldShowEachMoveTheMomentThePlayersSeeIt(t 
 		}
 
 		sleep(hold / 2)
-		h.m.Disconnect(bob)
+		h.m.Disconnect(bob, session.DropClientClosed)
 		sleep(hold/2 - time.Millisecond)
 		if early := watching.take(); len(early.Records) != 0 {
 			t.Errorf("records shown while the players wait for the next draw = %v, want none", eventTypes(early.Records))

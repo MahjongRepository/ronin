@@ -87,6 +87,7 @@ import {
     subscribeTileSet,
     supportsBoardCss,
     unlockOnGesture,
+    watchPage,
     webAudioOutput,
 } from "@/shared/lib";
 import { type ReplayOrigin } from "@/shared/protocol";
@@ -194,6 +195,11 @@ async function fetchTileSprite(set: TileSet): Promise<string> {
 function onOnline(listener: () => void): () => void {
     window.addEventListener("online", listener);
     return () => window.removeEventListener("online", listener);
+}
+
+function onVisibilityChange(listener: () => void): () => void {
+    document.addEventListener("visibilitychange", listener);
+    return () => document.removeEventListener("visibilitychange", listener);
 }
 
 /** Load the chosen tile set's sprite and each set picked later over it. */
@@ -329,6 +335,17 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
             DEFAULT_STICKER_SETTING,
         ),
         tileSprite,
+        watchPage: (handlers) =>
+            watchPage(
+                {
+                    clock: browserClock,
+                    elapsedNow: () => performance.now(),
+                    hidden: () => document.visibilityState === "hidden",
+                    onOnline,
+                    onVisibilityChange,
+                },
+                handlers,
+            ),
     };
 }
 

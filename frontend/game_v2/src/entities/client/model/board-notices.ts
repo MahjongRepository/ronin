@@ -1,4 +1,9 @@
-import { type ConnectionTrouble, connectionTrouble, holdsSeat } from "@/entities/session";
+import {
+    type ConnectionTrouble,
+    connectionTrouble,
+    hasSocket,
+    holdsSeat,
+} from "@/entities/session";
 import { type Notice } from "@/entities/table";
 import { type TileSpriteStatus } from "@/entities/tile";
 import { type MessageKey, t } from "@/shared/i18n";
@@ -65,8 +70,19 @@ function connectionNotice(trouble: ConnectionTrouble | null): PlayNotice | null 
 }
 
 /**
- * The seat held, yet no frame for three seconds while a ping is outstanding (`PlayUi.serverStalled`); the next frame
- * clears it. It cannot tell where the delay occurred. A drop or a lost seat takes its place (`connectionNotice`), under
+ * The connection's trouble for `connectionNotice`: the session's own, or, for a page still waiting to be admitted, a
+ * server that stopped answering, which is no less out of reach than one that takes no connection.
+ */
+function troubleOf(state: LiveClient, ui: PlayUi): ConnectionTrouble | null {
+    const { session } = state;
+    const unanswered = ui.serverStalled && hasSocket(session) && !holdsSeat(session);
+    return connectionTrouble(session) ?? (unanswered ? "unreachable" : null);
+}
+
+/**
+ * The seat held, yet the server stopped answering (`PlayUi.serverStalled`): no frame for three seconds while a ping is
+ * outstanding, or that ping unanswered for eight whatever else arrives. Only a ping answered in time clears it, so it
+ * stands steady on a slow link. It cannot tell where the delay occurred. A drop or a lost seat takes its place (`connectionNotice`), under
  * the same kind.
  */
 function stallNotice(state: LiveClient, ui: PlayUi): PlayNotice | null {
@@ -173,7 +189,7 @@ export function boardNotices(state: LiveClient, ui: PlayUi): PlayNotice[] {
         return [];
     }
     return [
-        connectionNotice(connectionTrouble(state.session)) ?? stallNotice(state, ui),
+        connectionNotice(troubleOf(state, ui)) ?? stallNotice(state, ui),
         unreadNotice(desyncOf(state)?.unreadMessages ?? 0),
         tileSpriteNotice(ui.tileSprite),
         browserBarsNotice(ui),

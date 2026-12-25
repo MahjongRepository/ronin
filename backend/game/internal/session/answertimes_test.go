@@ -6,6 +6,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
@@ -17,7 +18,7 @@ func TestAnswerTimes_WhenAGameEnds_ShouldLogTheParticipantsAnswerTimesFromTheirO
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 		sleep(time.Second)
 
-		h.m.Disconnect(alice)
+		h.m.Disconnect(alice, session.DropClientClosed)
 		synctest.Wait()
 
 		var lines []string

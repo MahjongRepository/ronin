@@ -29,7 +29,9 @@ const NARROW_FIELD = [FLOOR, SMALLEST_WINDOW];
  * notices the stack holds (a refused move, faces that did not load) are left out.
  */
 const PAGES: readonly PageCase[] = [
+    decisionCase("connection_interrupted", [".board-notice--warning"]),
     decisionCase("connection_lost", [".board-notice--warning", ".game-menu__alert"]),
+    decisionCase("seat_back", [".board-notice--success"]),
     {
         ...decisionCase("notices_stacked", [
             ".board-notice--warning:not([data-overflow])",

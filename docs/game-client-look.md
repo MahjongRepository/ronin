@@ -493,9 +493,15 @@ not load, a phone browser's bars taking room a swipe would give back. They are w
 interruption looks different from an end.
 
 - While the seat is held, three seconds without an incoming frame while a ping is outstanding shows "Connection
-  interrupted", long before the socket is taken for lost. The next frame clears it, and a drop replaces it in place. It
+  interrupted", a few seconds before the socket is taken for lost. A ping unanswered for eight seconds shows it too while
+  other frames still arrive, since the player's own moves may be stuck. Only a ping answered within three seconds clears
+  it, so it stands steady on a slow link and does not flicker with each frame; a drop replaces it in place. It
   cannot tell where the delay occurred, so it names no cause, and its words carry no ticking seconds.
 
+- The connection's notices never break a word: one wider than its place on a small phone reaches past it, over the left
+  strip and its plate.
+- A page that loads into an outage says the game is out of reach after three and a half seconds without a connection,
+  before its attempt fails.
 - Decision: off a phone they are toasts in the core's bottom-left corner, on felt no tile or control reaches, past the
   play switches' column where it stands there, because a bar is too narrow for readable text. On a phone their place is the left rail's top, under the dora card. Either way
   they float (What may cover what).

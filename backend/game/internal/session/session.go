@@ -68,9 +68,12 @@ const (
 	CloseReplaced      CloseCode = 4002
 )
 
+// Connection is a client's connection as the session uses it. SilentSince returns when its client was
+// last heard, before any backlog that has just arrived over a link come back.
 type Connection interface {
 	ID() string
 	GameID() string
+	SilentSince(now time.Time) time.Time
 	Send(readOnlyData []byte)
 	Close(code CloseCode, reason string)
 }

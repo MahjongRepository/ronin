@@ -47,21 +47,42 @@ const NON_IDENTITY_CODES: ReadonlySet<string> = new Set([SESSION_ERROR_CODE.GAME
 
 interface RetryBudget {
     readonly maxAttempts: number;
-    readonly maxDelayMs: number;
+    /** The wait before each attempt, the last one's for every attempt after it. */
+    readonly delaysMs: readonly number[];
 }
 
+/**
+ * A socket is retried often, since a network that comes back without an `online` event is found only by trying, and long,
+ * four minutes of waits, since a spent budget ends the page.
+ */
 const RETRY_BUDGETS: Readonly<Record<RetryKind, RetryBudget>> = {
-    session: { maxAttempts: 15, maxDelayMs: 15_000 },
-    transport: { maxAttempts: 10, maxDelayMs: 30_000 },
+    session: { delaysMs: [1000, 2000, 4000, 8000, 15_000], maxAttempts: 15 },
+    transport: { delaysMs: [1000, 1000, 2000, 4000, 5000], maxAttempts: 50 },
 };
 
-const FIRST_RETRY_DELAY_MS = 1000;
+/**
+ * How long a seat must have been held for its loss to be retried at once: the seat's AI plays the player's own turn a
+ * moment after a drop, but a server that keeps closing the seat's sockets must not be reconnected to in a loop.
+ */
+export const SETTLED_SEAT_MS = 5000;
+
+/**
+ * The least time between two returns of the browser that each hurry the search, so a flapping network or a page shown
+ * and hidden in turn never reconnects faster than the backoff's first steps.
+ */
+const HURRY_INTERVAL_MS = 5000;
 
 /**
  * How long a socket may take to open before the attempt counts as a failed connection: the silence watchdog only
  * watches an open socket, so one that never opens would otherwise hang the page.
  */
 export const CONNECT_TIMEOUT_MS = 10_000;
+
+/** How long an attempt may have been opening when the browser returns and still be on the network it returned to. */
+export const STALE_ATTEMPT_MS = 2000;
+
+/** How long a socket may take to open before the player is told the game is out of reach; the attempt goes on. */
+export const CONNECT_NOTICE_MS = 3500;
 
 /**
  * The waits before each automatic retry of a lobby lookup that failed (a lobby restarting, a network blip); once
@@ -86,13 +107,23 @@ export function answersIdentity(code: string): boolean {
     return !NON_IDENTITY_CODES.has(code);
 }
 
+export function isSettledSeat(heldFrom: number, at: number): boolean {
+    return at - heldFrom >= SETTLED_SEAT_MS;
+}
+
 /** The delay before a retry's numbered attempt (1-based), or null once its budget is spent. */
 export function retryDelayMs(kind: RetryKind, attempt: number): number | null {
     const budget = RETRY_BUDGETS[kind];
     if (attempt > budget.maxAttempts) {
         return null;
     }
-    return Math.min(FIRST_RETRY_DELAY_MS * 2 ** (attempt - 1), budget.maxDelayMs);
+    const { delaysMs } = budget;
+    return delaysMs[attempt - 1] ?? delaysMs.at(-1) ?? null;
+}
+
+/** Whether the browser's return may hurry the search for the seat, last hurried at `hurriedAt`. */
+export function mayHurry(hurriedAt: number | null, at: number): boolean {
+    return hurriedAt === null || at - hurriedAt >= HURRY_INTERVAL_MS;
 }
 
 /** The delay before the lobby lookup's numbered retry (1-based), or null once its retries are spent. */

@@ -22,7 +22,7 @@ type sessionRefusal struct {
 
 func (g *game) join(conn Connection, ticket string, claim play.Option[messaging.Claim]) error {
 	if g.lifecycle == lifecyclePlaying {
-		sendSessionError(g.log, conn, messaging.SessionJoinGameAlreadyStarted, "Game already started, use RECONNECT")
+		sendSessionError(g.m.connLog(conn), conn, messaging.SessionJoinGameAlreadyStarted, "Game already started, use RECONNECT")
 		return nil
 	}
 
@@ -31,14 +31,17 @@ func (g *game) join(conn Connection, ticket string, claim play.Option[messaging.
 	case !b.registered:
 		return nil
 	case b.refused.OK:
-		sendSessionError(g.log, conn, b.refused.Value.code, b.refused.Value.message)
+		sendSessionError(g.m.connLog(conn), conn, b.refused.Value.code, b.refused.Value.message)
 		return nil
 	case b.fenced:
 		g.closeFenced(b.participant, conn)
 		return nil
 	}
 
-	g.closeReplaced(b.participant, b.replaced, conn)
+	if b.replaced != nil {
+		g.closeReplaced(b, conn)
+	}
+
 	return g.admit(b.participant, conn)
 }
 
@@ -53,18 +56,14 @@ func (g *game) byTicket(ticket string) *participant {
 }
 
 func (g *game) closeFenced(p *participant, conn Connection) {
-	p.log.Info(logStaleClaimRefused, "connection_id", conn.ID())
+	p.connLog(conn).Info(logStaleClaimRefused)
 	conn.Close(CloseReplaced, "replaced_by_new_connection")
 }
 
-func (g *game) closeReplaced(p *participant, replaced, conn Connection) {
-	if replaced == nil {
-		return
-	}
-
-	p.log.Info("replacing a participant's connection",
-		"old_connection_id", replaced.ID(), "new_connection_id", conn.ID())
-	replaced.Close(CloseReplaced, "replaced_by_new_connection")
+func (g *game) closeReplaced(b seatBinding, conn Connection) {
+	g.logReturn(b, conn, logConnectionTakenOver, "old_connection_id", b.replaced.ID(),
+		logDropReason, string(DropReplaced), logSilence, silenceMillis(b.replaced, g.clock.Now()))
+	b.replaced.Close(CloseReplaced, "replaced_by_new_connection")
 	g.m.stats.takeovers.Add(1)
 }
 
@@ -75,8 +74,7 @@ func (g *game) admit(p *participant, conn Connection) error {
 	}
 
 	connected := g.connectedCount()
-	g.log.Info("player joined pending game",
-		"player_name", p.spec.Name, "connected", connected, "expected", len(g.participants))
+	p.connLog(conn).Info("player joined pending game", "connected", connected, "expected", len(g.participants))
 	if connected < len(g.participants) {
 		return nil
 	}

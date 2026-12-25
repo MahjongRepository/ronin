@@ -4,8 +4,12 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { joinBytes } from "#tests/fixtures/replay-records";
 import {
+    FREEZE_CAUSE,
+    FREEZE_LINK,
+    FREEZE_OUTCOME,
     SESSION_MESSAGE_TYPE,
     WIRE_KEY,
+    buildFreezeMessage,
     buildPingMessage,
     buildStickerMessage,
     decodeWireMessage,
@@ -46,7 +50,16 @@ describe("live protocol codec", () => {
             );
             expectTypeOf(decoded).toEqualTypeOf<Record<string, unknown>>();
         }
-        expect(encodeWireMessage(buildPingMessage())).toEqual(fromHex(goldenHex("ping")));
+        expect(encodeWireMessage(buildPingMessage(7))).toEqual(fromHex(goldenHex("tagged_ping")));
+        const freeze = {
+            cause: FREEZE_CAUSE.NETWORK,
+            durationMs: 9200.4,
+            link: FREEZE_LINK.ONE_WAY,
+            outcome: FREEZE_OUTCOME.RECONNECTED,
+        };
+        expect(encodeWireMessage(buildFreezeMessage(freeze, 40, 0))).toEqual(
+            fromHex(goldenHex("freeze")),
+        );
         expect(encodeWireMessage(buildStickerMessage(3))).toEqual(fromHex(goldenHex("sticker")));
         const pong = fromHex(goldenHex("pong"));
         expect(decodeWireMessage(pong)).toEqual({
@@ -85,11 +98,13 @@ describe("live protocol codec", () => {
             130,
             WIRE_KEY.TIMER_SETTINGS,
             130,
-            127,
+            204,
+            254,
             1,
             WIRE_KEY.BANK_SECONDS,
             20,
-            126,
+            204,
+            255,
             129,
             161,
             120,

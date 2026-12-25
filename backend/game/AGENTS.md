@@ -238,7 +238,8 @@ change of a counter's definition, since rows merged under the old one look like 
 * Every WebSocket frame is charged to the connection's rate limit after decoding and before
   processing, so malformed frames count too: an over-budget malformed frame gets no reply or log,
   and consecutive undecodable frames (non-binary included) close the connection. A resync, which
-  costs a whole snapshot, draws on a far tighter budget of its own.
+  costs a whole snapshot, draws on a far tighter budget of its own, and so does a freeze report, which costs a
+  log line: one past its budget is dropped with no answer, since the client would read a refusal as its ping's.
 * The server runs in production mode unless its environment names local mode
   (`GAME_ENVIRONMENT=local`), which only the bot runs (`bin/run-bots-games.sh`) set, and an unknown
   mode refuses to start: local mode raises the message budget so four bots at a table are never
@@ -264,8 +265,8 @@ change of a counter's definition, since rows merged under the old one look like 
 * No panic from handling a message leaves its handler: one that reaches a game fails that game,
   any other closes the socket as an internal error (1011).
 * Liveness is the server's own WebSocket ping (`DefaultSocketConfig`). A client's PING is only
-  a latency probe: it is answered with a pong once it passes the rate limit, before routing,
-  authenticated or not, and touches no session.
+  the client's probe: it is answered with a pong, carrying the ping's id when it names one, once it passes the
+  rate limit, before routing, authenticated or not, and touches no session.
 * Every socket's read limit is the decoder's buffer limit (`wire.MaxMessageBytes`), set before the
   first read, since a socket takes frames before it authenticates; an oversized frame closes the
   connection with 1009.

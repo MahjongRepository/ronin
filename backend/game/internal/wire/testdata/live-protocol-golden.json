@@ -385,6 +385,35 @@
       "hex": "816ca4706f6e67"
     },
     {
+      "name": "tagged_ping",
+      "payload": {
+        "1": 9,
+        "126": 7
+      },
+      "hex": "8201097e07"
+    },
+    {
+      "name": "tagged_pong",
+      "payload": {
+        "108": "pong",
+        "126": 7
+      },
+      "hex": "826ca4706f6e677e07"
+    },
+    {
+      "name": "freeze",
+      "payload": {
+        "1": 11,
+        "127": "network",
+        "128": 9200,
+        "129": "reconnected",
+        "130": 0,
+        "131": 40,
+        "132": "one_way"
+      },
+      "hex": "87010b7fa76e6574776f726bcc80cd23f0cc81ab7265636f6e6e6563746564cc8200cc8328cc84a76f6e655f776179"
+    },
+    {
       "name": "pao_assigned",
       "payload": {
         "1": 14,
@@ -738,7 +767,14 @@
     "PAYS_HONBA": 120,
     "GAME_MODE": 121,
     "NUKI_TILES": 122,
-    "WALL_HASH": 123
+    "WALL_HASH": 123,
+    "PING_ID": 126,
+    "FREEZE_CAUSE": 127,
+    "FREEZE_MS": 128,
+    "FREEZE_OUTCOME": 129,
+    "FREEZES_OMITTED": 130,
+    "FREEZE_ENDED_AGO_MS": 131,
+    "FREEZE_LINK": 132
   },
   "characters": {
     "1": {

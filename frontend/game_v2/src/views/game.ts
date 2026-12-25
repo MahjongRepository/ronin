@@ -37,6 +37,7 @@ import {
     takesArrivalBeat,
     wakeArrivalPace,
 } from "@/entities/client";
+import { hasEnded, holdsSeat } from "@/entities/session";
 import { BOARD_SELECTOR, DECISION_ACTION_FOCUS_KEY, followCallGathers } from "@/entities/table";
 import { type TileSprite } from "@/entities/tile";
 import { type HandoffRecovery, type RecoverHandoff, isAbortError } from "@/shared/api";
@@ -46,13 +47,26 @@ import {
     type DeadlineTimer,
     type LocalStore,
     type SetBoardAppearance,
+    type WatchPage,
     assertNever,
     createDeadlineTimer,
     focusByKey,
 } from "@/shared/lib";
-import { type ArrivalClass, CLOSE_CODE, LOG_TYPE_UNKNOWN, arrivalClassOf } from "@/shared/protocol";
+import {
+    type ArrivalClass,
+    CLOSE_CODE,
+    type ClientMessage,
+    LOG_TYPE_UNKNOWN,
+    arrivalClassOf,
+} from "@/shared/protocol";
 import { type GameSessionData } from "@/shared/session";
-import { type ConnectSocket, type GameConnection, type SocketHandlers } from "@/shared/websocket";
+import {
+    type ConnectSocket,
+    type GameConnection,
+    type SocketHandlers,
+    isSilenceClose,
+} from "@/shared/websocket";
+import { FreezeReports } from "@/views/freeze-reports";
 import {
     type GameLinks,
     LOG_TYPE_ERROR,
@@ -88,6 +102,8 @@ export interface GameViewDeps {
     readonly tileSprite: TileSprite;
     /** Whether the browser's bars take screen a swipe would give the table, which the board's notice says. */
     readonly browserBars: BrowserBars;
+    /** Whether the page is in view, stuck, or back online, for its connection and the freezes it reports. */
+    readonly watchPage: WatchPage;
     readonly links: GameLinks;
     readonly copyText: (text: string) => Promise<void>;
     readonly sound: GameSound;
@@ -137,7 +153,10 @@ interface DrainedEvent {
     readonly generation: number | null;
 }
 
-type SocketEffect = Extract<ClientEffect, { type: "open_socket" | "close_socket" | "send" }>;
+type SocketEffect = Extract<
+    ClientEffect,
+    { type: "open_socket" | "close_socket" | "probe_socket" | "send" }
+>;
 type SinkEffect = Extract<
     ClientEffect,
     {
@@ -188,6 +207,8 @@ class GameViewController {
     private ui: PlayUi;
     private readonly stopTileSprite: () => void;
     private readonly stopBrowserBars: () => void;
+    private readonly stopPageWatch: () => void;
+    private readonly freezes: FreezeReports;
     /**
      * The control that opened a modal panel (the leave question, the controls' help), which takes the focus back as the
      * panel closes, or the cog when the menu row that opened it is gone.
@@ -198,6 +219,11 @@ class GameViewController {
     private readonly clacks: LandingClacks;
     private readonly stopCallGathers: () => void;
     private socket: GameConnection | null = null;
+    /**
+     * The sockets given up while still open, by generation, kept until the seat no longer hangs on when the server hears
+     * of their close, or until they close by themselves.
+     */
+    private readonly lapsedSockets = new Map<number, GameConnection>();
     private socketGeneration = 0;
     private disposed = false;
     /** The failed state could not be drawn either, so the page draws nothing more. */
@@ -235,9 +261,27 @@ class GameViewController {
         };
         this.stopTileSprite = this.followTileSprite();
         this.stopBrowserBars = this.followBrowserBars();
+        this.freezes = new FreezeReports(deps.clock);
         const { effects, state } = startGameClient(gameId, deps.handoff, deps.clock.now());
         this.state = applyKeepAutoWin(state, deps.autoWinSetting.load().keepBetweenRounds);
         this.settle(effects);
+        this.stopPageWatch = this.followPage();
+    }
+
+    /** Hurry the connection as the page or its network returns, and keep the page's freezes; returns its unsubscribe. */
+    private followPage(): () => void {
+        const resume = (): void => {
+            this.dispatch({ at: this.deps.clock.now(), kind: "resumed" });
+        };
+        return this.deps.watchPage({
+            onFreeze: (durationMs, endedAt) => this.freezes.takePageFreeze(durationMs, endedAt),
+            onHidden: () => this.freezes.pageHidden(),
+            onOnline: resume,
+            onShown: () => {
+                this.freezes.pageShown();
+                resume();
+            },
+        });
     }
 
     /** Draw the page again as the tile sprite's load moves on; returns its unsubscribe. */
@@ -274,9 +318,11 @@ class GameViewController {
         this.stopCallGathers();
         this.stopTileSprite();
         this.stopBrowserBars();
+        this.stopPageWatch();
         this.recovery.abort();
         this.cancelPendingWork();
         this.closeSocket();
+        this.disconnectLapsedSockets();
         render(nothing, this.host);
     }
 
@@ -593,6 +639,14 @@ class GameViewController {
         const { effects, preview, state } = stepPreviewedClient(before, next);
         const motion = this.ui.animationsOn;
         this.state = state;
+        const holds = holdsSeat(state.session);
+        const seatMoved = holds !== holdsSeat(before.session);
+        if (seatMoved) {
+            this.freezes.followSeat(holds);
+        }
+        if ((seatMoved && holds) || hasEnded(state.session)) {
+            this.disconnectLapsedSockets();
+        }
         this.ui = stepPlayUi(state, this.ui, { ...preview, kind: "discard_preview", motion });
         this.ui = stepPlayUi(
             state,
@@ -633,6 +687,7 @@ class GameViewController {
             text: `Client failed: ${detail}`,
         });
         this.closeSocket();
+        this.disconnectLapsedSockets();
         try {
             this.ui = stepPlayUi(this.state, this.ui, FAILED_PREVIEW);
             this.show();
@@ -718,6 +773,7 @@ class GameViewController {
         switch (effect.type) {
             case "open_socket":
             case "close_socket":
+            case "probe_socket":
             case "send": {
                 this.runSocketEffect(effect);
                 return;
@@ -754,19 +810,27 @@ class GameViewController {
                 this.closeSocket();
                 return;
             }
+            case "probe_socket": {
+                this.socket?.probe();
+                return;
+            }
             case "send": {
-                this.socket?.send(effect.message);
-                this.appendLog({
-                    at: this.state.now,
-                    kind: LOG_TYPE_SENT,
-                    text: JSON.stringify(effect.message, null, 2),
-                });
+                this.send(effect.message);
                 return;
             }
             default: {
                 assertNever(effect);
             }
         }
+    }
+
+    private send(message: ClientMessage): void {
+        this.socket?.send(message);
+        this.appendLog({
+            at: this.state.now,
+            kind: LOG_TYPE_SENT,
+            text: JSON.stringify(message, null, 2),
+        });
     }
 
     /**
@@ -811,8 +875,6 @@ class GameViewController {
     /** Open a socket; a factory that throws (a refused URL, say) is reported as a failed connection's close. */
     private openSocket(url: string): void {
         this.closeSocket();
-        this.ui = stepPlayUi(this.state, this.ui, { kind: "round_trip", roundTripMs: null });
-        this.ui = stepPlayUi(this.state, this.ui, { kind: "server_stall", stalled: false });
         try {
             this.socket = this.deps.connect(url, this.handlersFor(this.socketGeneration));
         } catch (error: unknown) {
@@ -830,9 +892,27 @@ class GameViewController {
     private closeSocket(): void {
         this.socketGeneration += 1;
         this.socket?.disconnect();
-        this.socket = null;
+        this.forgetSocket();
         this.arrivals = ARRIVAL_PACE_CLEARED;
         this.arrivalsWakeAt = null;
+    }
+
+    /** No socket is left, nor what the page showed of it. */
+    private forgetSocket(): void {
+        this.socket = null;
+        this.ui = stepPlayUi(this.state, this.ui, { kind: "round_trip", roundTripMs: null });
+        this.ui = stepPlayUi(this.state, this.ui, { kind: "server_stall", stalled: false });
+    }
+
+    /**
+     * Close the sockets given up, once the seat is held on another, when the server takes nothing more from them, or the
+     * session ended, when they should let the seat go.
+     */
+    private disconnectLapsedSockets(): void {
+        for (const socket of this.lapsedSockets.values()) {
+            socket.disconnect();
+        }
+        this.lapsedSockets.clear();
     }
 
     /** Socket callbacks that reach the arrival pacer only while their socket is the current one. */
@@ -845,12 +925,16 @@ class GameViewController {
         };
         return {
             onClose: (code, reason) => {
+                const current = generation === this.socketGeneration ? this.socket : null;
+                if (current !== null && isSilenceClose(reason)) {
+                    this.lapsedSockets.set(generation, current);
+                }
                 fromCurrent(
                     { at: clock.now(), code, kind: "transport_closed", reason },
                     TRANSPORT_BOUNDARY,
                 );
                 if (generation === this.socketGeneration) {
-                    this.socket = null;
+                    this.forgetSocket();
                 }
             },
             onError: (detail) =>
@@ -862,14 +946,17 @@ class GameViewController {
                 fromCurrent({ at: clock.now(), kind: "server_message", raw }, arrivalClassOf(raw)),
             onOpen: () =>
                 fromCurrent({ at: clock.now(), kind: "transport_opened" }, TRANSPORT_OPENED),
+            onReleased: () => this.lapsedSockets.delete(generation),
             onRoundTrip: (roundTripMs) => {
                 if (generation === this.socketGeneration) {
                     this.guard(() => this.showRoundTrip(roundTripMs));
+                    this.reportFreeze();
                 }
             },
-            onStall: (stalled) => {
+            onStall: (stall) => {
                 if (generation === this.socketGeneration) {
-                    this.guard(() => this.showStall(stalled));
+                    this.freezes.followStall(stall);
+                    this.guard(() => this.showStall(stall !== null));
                 }
             },
             onUndecodableFrame: (detail) =>
@@ -878,6 +965,13 @@ class GameViewController {
                     TRANSPORT_BOUNDARY,
                 ),
         };
+    }
+
+    private reportFreeze(): void {
+        const message = this.freezes.takeMessage();
+        if (message !== null) {
+            this.send(message);
+        }
     }
 
     private showStall(stalled: boolean): void {

@@ -342,6 +342,10 @@ func (c *benchConn) GameID() string {
 	return c.gameID
 }
 
+func (c *benchConn) SilentSince(now time.Time) time.Time {
+	return now
+}
+
 func (c *benchConn) Send(data []byte) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -52,6 +52,12 @@ type participant struct {
 	closedCalls    []int
 	timer          turnTimer
 	stickerReadyAt time.Time
+	leftAt         play.Option[time.Time]
+	unattended     unattended
+}
+
+func (p *participant) connLog(conn Connection) *slog.Logger {
+	return p.log.With("connection_id", conn.ID(), "player_name", p.spec.Name)
 }
 
 type pause struct {

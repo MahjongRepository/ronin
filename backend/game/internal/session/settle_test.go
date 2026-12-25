@@ -44,7 +44,7 @@ func TestSettle_WhenTheLastParticipantLeaves_ShouldReturnOnceTheFinalizerRecorde
 		t.Fatal("the started solo game wrote no start row")
 	}
 
-	h.m.Disconnect(conn)
+	h.m.Disconnect(conn, session.DropClientClosed)
 	h.m.Settle()
 	if h.hasPlayedGame(t) {
 		t.Error("the solo game's row was still there when Settle returned, want it discarded")

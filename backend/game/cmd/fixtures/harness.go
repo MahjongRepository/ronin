@@ -220,7 +220,7 @@ func (g *seatedGame) settle() {
 			return
 		}
 
-		g.manager.Disconnect(socket)
+		g.manager.Disconnect(socket, session.DropClientClosed)
 	}
 }
 

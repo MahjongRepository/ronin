@@ -60,9 +60,18 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   twice.
 - **Silence and round trip** are `GameSocket`'s (`shared/websocket`). The silence limit is `serverSilenceLimitMs`,
   which copies none of the backend's pacing; the round trip is page IO in `PlayUi`, never client state. The limit grows
-  with the turn timer, so a dead connection is told apart by its unanswered pings instead, whatever the timer.
-  The stall (a ping unanswered with nothing heard for `STALL_NOTICE_MS`) is display only, page IO in `PlayUi` like
-  the round trip: it never closes, resends or reconnects, and a ping the server refused for its rate limit starts none.
+  with the turn timer, so a dead connection is told apart by its unanswered pings instead, whatever the timer and whether
+  or not the seat is held: a ping unanswered with nothing heard is a stall after `STALL_NOTICE_MS`, which only shows the
+  notice (page IO in `PlayUi`, like the round trip), and a lost connection after `GIVE_UP_MS`, which the socket reports as
+  a close and the session reconnects from at once. Any frame starts the count over, but not the ping's own age, since the
+  page's moves may be stuck while the server is still heard: past `GIVE_UP_MS` the ping is a stall whatever arrives, and
+  past `PING_GIVE_UP_MS` a lost connection. A stall ends only on a ping answered within `STALL_NOTICE_MS`, so the notice
+  stands steady on a slow or one-way link, and a slow link that still answers is kept (its last round trip lengthens the
+  give-up). A ping the server refused for its rate limit starts none and ends none. One timer looks at all of it
+  every second at the latest, so a late look means that the page did not run: nothing is judged for `WAKE_GRACE_MS`, a
+  bounded number of times, while the frames that waited are read. A socket given up is not closed until the seat is held on another or the
+  session ends: its close could reach the server before the reconnect, as the player leaving.
+- **Freezes** are reported to the server's log (`views/AGENTS.md`), never kept in client state.
 
 ## The opening screen
 

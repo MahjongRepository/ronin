@@ -16,7 +16,7 @@ func (g *game) gameAction(conn Connection, message messaging.GameActionMessage) 
 	}
 
 	if g.lifecycle == lifecyclePending {
-		sendSessionError(g.log, conn, messaging.SessionGameNotStarted, "Game has not started yet")
+		sendSessionError(g.m.connLog(conn), conn, messaging.SessionGameNotStarted, "Game has not started yet")
 		return nil
 	}
 
@@ -53,6 +53,7 @@ func (g *game) gameAction(conn Connection, message messaging.GameActionMessage) 
 			g.recordAnswer(p.seat, took.Value)
 		}
 
+		p.unattended = unattended{}
 		g.engine = next
 		if action.AnswersCall() {
 			g.hold.until = g.hold.floor
@@ -101,7 +102,7 @@ func (g *game) staleAction(p *participant, action string, waitID int) error {
 func (g *game) kick(p *participant, conn Connection, action play.Action, refusal play.Refusal) error {
 	p.log.Warn(logInvalidAction, "action", actionName(action), "reason", refusal.Code.String())
 	g.m.evict(conn)
-	err := g.disconnected(p, conn)
+	err := g.disconnected(p, conn, DropServerClosed)
 	if err != nil {
 		return err
 	}

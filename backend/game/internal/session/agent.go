@@ -199,5 +199,9 @@ func (g *game) followAIPlayer(seat tile.Seat, action play.Action, events []play.
 		g.log.Debug("AI player action", "ai_seat", seat.Index(), "action", actionName(action))
 	}
 
+	if p := g.atSeat(seat); p != nil {
+		p.unattended.count(action)
+	}
+
 	return g.followEngine(events, play.Some(seat))
 }

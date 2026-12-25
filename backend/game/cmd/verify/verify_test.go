@@ -36,7 +36,10 @@ type humanConn struct {
 
 func (*humanConn) ID() string     { return "conn-1" }
 func (*humanConn) GameID() string { return playedGameID }
-func (*humanConn) Send([]byte)    {}
+
+func (*humanConn) SilentSince(now time.Time) time.Time { return now }
+
+func (*humanConn) Send([]byte) {}
 
 func (c *humanConn) Close(session.CloseCode, string) {
 	c.mu.Lock()

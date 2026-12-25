@@ -425,16 +425,17 @@ function onIntent(state: LiveClient, intent: LocalIntent): ClientStep<LiveClient
     }
 }
 
-/** The session's own input a transport event or the lobby's answer for the handoff is. */
+/** The session's own input a transport event, the browser's return or the lobby's answer for the handoff is. */
 function sessionInput(
     event: Extract<
         ClientEvent,
-        { kind: "transport_opened" | "transport_closed" | "handoff_recovered" }
+        { kind: "transport_opened" | "transport_closed" | "resumed" | "handoff_recovered" }
     >,
 ): SessionInput {
     switch (event.kind) {
-        case "transport_opened": {
-            return { at: event.at, kind: "transport_opened" };
+        case "transport_opened":
+        case "resumed": {
+            return { at: event.at, kind: event.kind };
         }
         case "transport_closed": {
             const { at, code, reason } = event;
@@ -456,6 +457,7 @@ function stepLiveEvent(timed: LiveClient, event: LiveEvent): TracedStep<LiveClie
         }
         case "transport_opened":
         case "transport_closed":
+        case "resumed":
         case "handoff_recovered": {
             return untraced(withSession(timed, sessionInput(event)));
         }

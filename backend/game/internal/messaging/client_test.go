@@ -147,6 +147,17 @@ func TestParseClientMessage_WhenASessionMessageIsMalformedOrUnknown_ShouldRefuse
 		{"join with a mistyped seat claim", claimMessage(messaging.ClientJoinGame, wire.Str("0"), wire.Int(7))},
 		{"sticker with a string id", stickerMessage(wire.Str("3"))},
 		{"sticker with a zero id", stickerMessage(wire.Int(0))},
+		{"freeze of an unknown cause", freezeMessage("tab", wire.Int(3000), "recovered", 0)},
+		{"freeze of an unknown outcome", freezeMessage("page", wire.Int(3000), "ended", 0)},
+		{"freeze of no time", freezeMessage("page", wire.Int(0), "recovered", 0)},
+		{"freeze over an hour", freezeMessage("page", wire.Int(3_600_001), "recovered", 0)},
+		{"freeze of a float time", freezeMessage("page", wire.Float(3000), "recovered", 0)},
+		{"network freeze naming no link", freezeMessage("network", wire.Int(3000), "recovered", 0)},
+		{"network freeze of an unknown link", withField(freezeMessage("network", wire.Int(3000), "recovered", 0), wire.KeyFreezeLink, wire.Str("wet"))},
+		{"page freeze naming a link", withField(freezeMessage("page", wire.Int(3000), "recovered", 0), wire.KeyFreezeLink, wire.Str("dead"))},
+		{"freeze that ended in the future", withFreezeAge(-1)},
+		{"freeze that ended over a day ago", withFreezeAge(86_400_001)},
+		{"freeze omitting a negative count", freezeMessage("page", wire.Int(3000), "recovered", -1)},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got, err := messaging.ParseClientMessage(c.message)
@@ -162,6 +173,27 @@ func stickerMessage(id wire.Value) wire.Map {
 		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientSticker)},
 		{Key: wire.KeySticker, Value: id},
 	}
+}
+
+func freezeMessage(cause string, millis wire.Value, outcome string, omitted int) wire.Map {
+	return wire.Map{
+		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientFreeze)},
+		{Key: wire.KeyFreezeCause, Value: wire.Str(cause)},
+		{Key: wire.KeyFreezeMillis, Value: millis},
+		{Key: wire.KeyFreezeOutcome, Value: wire.Str(outcome)},
+		{Key: wire.KeyFreezesOmitted, Value: wire.Int(omitted)},
+		{Key: wire.KeyFreezeEndedAgo, Value: wire.Int(0)},
+	}
+}
+
+func withField(m wire.Map, key wire.Key, value wire.Value) wire.Map {
+	return append(m, wire.Field{Key: key, Value: value})
+}
+
+func withFreezeAge(millis int) wire.Map {
+	m := freezeMessage("page", wire.Int(3000), "recovered", 0)
+	m[len(m)-1].Value = wire.Int(millis)
+	return m
 }
 
 func claimMessage(typ messaging.ClientMessageType, version, id wire.Value) wire.Map {

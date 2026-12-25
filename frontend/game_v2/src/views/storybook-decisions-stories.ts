@@ -75,6 +75,8 @@ interface DecisionStory {
     readonly followUp?: (state: LiveClient) => readonly LiveEvent[];
     readonly confirmingLeave?: boolean;
     readonly tileSprite?: TileSpriteStatus;
+    /** The server stopped answering. */
+    readonly stalled?: boolean;
     /** The notice opened whole in its sheet. */
     readonly noticeSheet?: NoticeKind;
     /** The page opens fresh on the snapshot `label` names, as after a reload, never having seen the game start. */
@@ -135,6 +137,7 @@ export const STORY_KEYS = [
     "player_left",
     "player_back",
     "seat_back",
+    "connection_interrupted",
     "connection_lost",
     "move_refused",
     "faces_missing",
@@ -311,6 +314,10 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     call_prompt: checkpoint("call_prompt_seat_1", "prompt", "Call prompt"),
     chankan_prompt: checkpoint("chankan_robbed_seat_3", "chankan prompt", "Chankan prompt"),
     chi_offer: checkpoint("chi_prompt_seat_1", "prompt", "Chi offer"),
+    connection_interrupted: {
+        ...checkpoint("call_prompt_seat_1", "turn", "Connection interrupted"),
+        stalled: true,
+    },
     connection_lost: {
         ...checkpoint("call_prompt_seat_1", "turn", "Connection lost"),
         followUp: closedWith(1006),

@@ -137,7 +137,7 @@ export type PlayIntent = Exclude<
  * time. A server message carries the raw wire payload, parsed inside the dispatcher; a replay line carries a
  * replay file's event line, parsed as one. A transport error is the browser's socket error, which its close follows;
  * an undecodable frame is a server frame the socket could not decode into a message (not binary, not MessagePack, not
- * an object), a message the client missed.
+ * an object), a message the client missed. Resumed: the browser came back online or the page into view.
  */
 export type ClientEvent =
     | {
@@ -160,6 +160,7 @@ export type ClientEvent =
     | { readonly kind: "transport_error"; readonly at: number; readonly detail: string }
     | { readonly kind: "frame_undecodable"; readonly at: number; readonly detail: string }
     | { readonly kind: "tick"; readonly at: number }
+    | { readonly kind: "resumed"; readonly at: number }
     | { readonly kind: "intent"; readonly at: number; readonly intent: LocalIntent }
     | {
           readonly kind: "handoff_recovered";

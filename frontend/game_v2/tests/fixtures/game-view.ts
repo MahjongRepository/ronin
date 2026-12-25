@@ -12,6 +12,7 @@ import {
     type SoundSetting,
 } from "@/entities/client";
 import { type TileSprite, type TileSpriteStatus } from "@/entities/tile";
+import { type PageHandlers } from "@/shared/lib";
 import { type ClientMessage, arrivalClassOf, buildJoinGameMessage } from "@/shared/protocol";
 import { type GameConnection, type SocketHandlers } from "@/shared/websocket";
 import { type BrowserBars, type GameViewDeps, mountGameView } from "@/views/game";
@@ -24,6 +25,7 @@ const SERVER_PACE_MS = 150;
 export class FakeConnection implements GameConnection {
     readonly sent: ClientMessage[] = [];
     disconnected = false;
+    probes = 0;
     silenceLimitMs: number | null = null;
 
     constructor(
@@ -51,6 +53,10 @@ export class FakeConnection implements GameConnection {
 
     disconnect(): void {
         this.disconnected = true;
+    }
+
+    probe(): void {
+        this.probes += 1;
     }
 
     setSilenceLimit(limitMs: number): void {
@@ -142,6 +148,7 @@ function fakeConnector(clock: ManualClock): {
 }
 
 export function mountWithFakes(overrides: FakeOverrides = {}): {
+    page: PageHandlers;
     browserBars: FakeBrowserBars;
     clock: ManualClock;
     connections: FakeConnection[];
@@ -156,6 +163,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     const tileSprite = new FakeTileSprite();
     const browserBars = new FakeBrowserBars(overrides.canEnterFullscreen ?? false);
     const draws = { throwing: 0 };
+    const pages: PageHandlers[] = [];
     const { connect, connections } = fakeConnector(clock);
     const sink = {
         clearHandoff: vi.fn(overrides.clearHandoff),
@@ -218,6 +226,10 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
             save: () => true,
         },
         tileSprite,
+        watchPage: (handlers) => {
+            pages.push(handlers);
+            return () => {};
+        },
     });
     /** Make the next `count` draws throw, as a bug the view meets mid-draw would: every draw asks for the replay link. */
     function throwOnDraws(count: number): void {
@@ -229,6 +241,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
         connections,
         dispose,
         host,
+        page: pages[0],
         sink,
         sound,
         throwOnDraws,

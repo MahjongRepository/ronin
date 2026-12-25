@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -82,7 +83,7 @@ func TestReconnect_WhenTheSeatLeftDuringItsTurn_ShouldTakeItBackOnItsOriginalDea
 		leftWaitID := intOf(t, lastDraw(t, alice), wire.KeyWaitID)
 
 		sleep(15 * time.Second)
-		h.m.Disconnect(alice)
+		h.m.Disconnect(alice, session.DropClientClosed)
 		synctest.Wait()
 		sleep(500 * time.Millisecond)
 		back := h.reconnect("ticket-Alice")
@@ -126,8 +127,8 @@ func TestReconnect_WhenTheSeatLeftDuringItsTurn_ShouldTakeItBackOnItsOriginalDea
 		if got := h.m.Stats().Reconnects; got != 1 {
 			t.Errorf("Reconnects = %d, want 1", got)
 		}
-		h.assertSeatLogged(t, "player reconnected")
-		h.assertSeatLogged(t, "player left game")
+		h.assertConnectionLogged(t, "player reconnected", back)
+		h.assertConnectionLogged(t, "player left game", alice)
 	})
 }
 
@@ -136,7 +137,7 @@ func TestReconnect_WhenTheAIPlayedTheTurnTheSeatLeft_ShouldShowTheBankChargedOnl
 		h, alice, bob := twoHumans(t, withTiming(noStartPause))
 
 		sleep(15 * time.Second)
-		h.m.Disconnect(alice)
+		h.m.Disconnect(alice, session.DropClientClosed)
 		synctest.Wait()
 		sleep(time.Second)
 		if got := len(ofEvent(bob.messages(), wire.EventDiscard)); got != 1 {
@@ -155,6 +156,10 @@ func TestReconnect_WhenTheAIPlayedTheTurnTheSeatLeft_ShouldShowTheBankChargedOnl
 		}
 		if got, _ := timer.Get(wire.KeyBankSeconds); got != wire.Float(15) {
 			t.Errorf("bank = %v, want the 15 left after the 5 s of overtime before the seat left", got)
+		}
+		if line := logLineWith(h.logs.String(), "away_ms=1000"); !strings.Contains(line, "player reconnected") ||
+			!strings.Contains(line, "moves_made=1 calls_passed=0") {
+			t.Errorf("return line = %q, want the second away and the move made", line)
 		}
 	})
 }
@@ -185,8 +190,59 @@ func TestReconnect_WhenAnOlderOrNoClaimRetriesAfterANewerOneTookTheSeat_ShouldFe
 			t.Error("a stale or unclaimed retry closed the phone, want the phone kept")
 		}
 		reconnected(t, phoneRetry)
+		if want := []string{"other_client", "other_client", "same_client"}; !slices.Equal(h.takeoversLogged("claimant"), want) {
+			t.Errorf("takeovers logged by %v, want one line each by %v", h.takeoversLogged("claimant"), want)
+		}
 		if playing, _ := h.m.PlayingGame("user-Alice"); playing.SeatVersion != 2 {
 			t.Errorf("seat version = %d, want 2 after two claims took the seat", playing.SeatVersion)
+		}
+	})
+}
+
+func TestReconnect_WhenASocketItsClientGaveUpClaimsLate_ShouldFenceItOffEvenOnceTheNewerSocketLeft(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, _, _ := twoHumans(t, withTiming(noStartPause))
+		h.reconnectAliceClaiming("phone", 0)
+		givenUp, givenUpToo, lobbyEntry := h.connect(), h.connect(), h.connect()
+		current := h.reconnectAliceClaiming("phone", 0)
+		claimOn := func(conn *fakeConn, id string, version int) {
+			h.m.Reconnect(conn, "ticket-Alice", play.Some(messaging.Claim{ID: id, SeatVersion: version}))
+			synctest.Wait()
+		}
+
+		claimOn(givenUp, "phone", 0)
+		if _, closed := current.closeCode(); closed {
+			t.Error("the late claim closed the newer socket, want it kept")
+		}
+
+		h.m.Disconnect(current, session.DropNetworkError)
+		synctest.Wait()
+		claimOn(givenUpToo, "phone", 0)
+		for _, late := range []*fakeConn{givenUp, givenUpToo} {
+			if code, closed := late.closeCode(); !closed || code != session.CloseReplaced {
+				t.Errorf("%s, given up, close = %v, %v, want 4002, the newer socket gone or not", late.id, code, closed)
+			}
+		}
+
+		claimOn(lobbyEntry, "laptop", 1)
+		reconnected(t, lobbyEntry)
+	})
+}
+
+func TestReconnect_WhenTheTurnTimedOutOnADeadSocket_ShouldLogTheMoveMadeSinceThePlayerLastActedOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice, _ := twoHumans(t, withTiming(noStartPause))
+		alice.silence = 12 * time.Second
+		sleep(31 * time.Second)
+
+		h.reconnect("ticket-Alice")
+		h.reconnect("ticket-Alice")
+
+		if got, want := h.takeoversLogged("moves_made"), []string{"1", "0"}; !slices.Equal(got, want) {
+			t.Errorf("moves made as logged on each return = %v, want %v", got, want)
+		}
+		if got, want := h.takeoversLogged("silent_ms"), []string{"12000", "0"}; !slices.Equal(got, want) {
+			t.Errorf("silence of each replaced connection = %v, want %v", got, want)
 		}
 	})
 }
@@ -224,8 +280,7 @@ func TestReconnect_WhenTheParticipantIsStillConnected_ShouldReplaceItsConnection
 		if stats.TurnTimeouts != 1 || stats.Takeovers != 1 || stats.Reconnects != 0 {
 			t.Errorf("stats = %+v, want one turn timeout and one takeover, no reconnect", stats)
 		}
-		h.assertSeatLogged(t, "connection taken over")
-		h.assertSeatLogged(t, "replacing a participant's connection")
+		h.assertConnectionLogged(t, "connection taken over", second)
 	})
 }
 

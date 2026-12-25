@@ -26,7 +26,8 @@ export function connectionTrouble(state: SessionState): ConnectionTrouble | null
             if (hasLostSeat(state)) {
                 return "seat_lost";
             }
-            return state.attempts.transport > 0 ? "unreachable" : null;
+            const overdue = state.status === "connecting" && state.overdue;
+            return overdue || state.attempts.transport > 0 ? "unreachable" : null;
         }
         default: {
             return assertNever(state);

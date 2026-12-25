@@ -38,7 +38,7 @@ func (g *game) sticker(conn Connection, sticker int) error {
 	}
 
 	if !character.IsKnownSticker(shown, sticker) {
-		sendSessionError(p.log, conn, messaging.SessionInvalidMessage, "Unknown sticker")
+		sendSessionError(p.connLog(conn), conn, messaging.SessionInvalidMessage, "Unknown sticker")
 		return nil
 	}
 

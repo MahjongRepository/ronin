@@ -148,7 +148,7 @@
     "game.notice.browser_bars_brief": "上にスワイプで拡大",
     "game.notice.browser_bars_fullscreen": "全画面にすると卓が大きくなります",
     "game.notice.browser_bars_fullscreen_brief": "全画面で拡大",
-    "game.notice.connection_interrupted": "通信が途切れています",
+    "game.notice.connection_interrupted": "通信が\u200b途切れています",
     "game.notice.enter_fullscreen": "全画面",
     "game.notice.finding_game": "対局を探しています…",
     "game.notice.show_all": "すべて表示",

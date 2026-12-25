@@ -104,6 +104,8 @@ func (g *game) timedOut(p *participant, kind timeoutKind, token uint64) error {
 		return err
 	}
 
+	p.unattended.count(action)
+
 	counter.Add(1)
 	expired := p.decisionID
 	err = g.followEngine(events, play.Some(p.seat))

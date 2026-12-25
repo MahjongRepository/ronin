@@ -8,6 +8,8 @@ in that file).
 - `encodeWireMessage` and `decodeWireMessage` own the live boundary, `parseServerMessage` is the one inbound entry,
   `parseReplayLine` the replay file's and `decodeObserveAnswer` the observe stream's. Wire ids stop there: parsed
   models, handlers and UI keep readable field names.
+- A ping carries an id its pong repeats (`PING_ID`), so a late pong never times a later ping; an untagged ping gets an
+  untagged pong.
 - The golden `backend/game/internal/wire/testdata/live-protocol-golden.json` pins the live contract for both
   languages: a Go test owns and rewrites it, and `tests/shared/protocol/wire-codec.test.ts` holds `WIRE_KEY` and the
   codec to it.

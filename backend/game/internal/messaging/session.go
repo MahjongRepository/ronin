@@ -96,8 +96,10 @@ func CallClosed() wire.Map {
 	return wire.Map{{Key: wire.KeySessionType, Value: wire.Str(callClosedType)}}
 }
 
-func Pong() wire.Map {
-	return wire.Map{{Key: wire.KeySessionType, Value: wire.Str(pongType)}}
+// Pong answers a ping, carrying the ping's id when it named one.
+func Pong(pingID play.Option[int]) wire.Map {
+	m := wire.Map{{Key: wire.KeySessionType, Value: wire.Str(pongType)}}
+	return optionField(m, wire.KeyPingID, pingID, func(id int) wire.Value { return wire.Int(id) })
 }
 
 type TimerSettings struct {

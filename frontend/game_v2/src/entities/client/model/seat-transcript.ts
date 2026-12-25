@@ -1,5 +1,6 @@
 import { z } from "zod/mini";
 
+import { SETTLED_SEAT_MS } from "@/entities/session";
 import { assertNever } from "@/shared/lib";
 import {
     CLIENT_MESSAGE_TYPE,
@@ -392,8 +393,39 @@ function currentEvent({ events, index }: Cursor): TranscriptEvent {
 interface DriveContext {
     readonly gameId: string;
     readonly handoff: GameSessionData;
-    /** Whether a socket was opened before, so the next open is the client's own reopen. */
-    readonly reopen: boolean;
+    /** When the last opened socket first won the seat, or null before it did. */
+    readonly heldFrom: number | null;
+    /** Whether the client asks for the socket the transcript opens next only then, as after a drop of a fresh seat. */
+    readonly asksAsItOpens: boolean;
+}
+
+const ADMISSIONS: ReadonlySet<unknown> = new Set([
+    SESSION_MESSAGE_TYPE.GAME_JOINED,
+    SESSION_MESSAGE_TYPE.GAME_RECONNECTED,
+]);
+
+function lostSettledSeat({ heldFrom }: DriveContext, closedAt: number): boolean {
+    return heldFrom !== null && closedAt - heldFrom >= SETTLED_SEAT_MS;
+}
+
+function contextAfter(context: DriveContext, event: TranscriptEvent): DriveContext {
+    if (event.kind === "opened") {
+        return { ...context, heldFrom: null };
+    }
+    if (event.kind === "closed") {
+        return { ...context, asksAsItOpens: !lostSettledSeat(context, event.at) };
+    }
+    const admits =
+        event.kind === "received" && ADMISSIONS.has(event.payload[WIRE_KEY.SESSION_TYPE]);
+    return admits ? { ...context, heldFrom: context.heldFrom ?? event.at } : context;
+}
+
+/** The tick at which the client asks for the socket it reopens. */
+function reopeningStep(at: number, { handoff }: DriveContext): ScenarioStep {
+    return {
+        effects: [{ type: "open_socket", url: handoff.wsUrl }],
+        event: { at, kind: "tick" },
+    };
 }
 
 /** The steps a transcript event is taken in, and how many events they cover. */
@@ -404,22 +436,21 @@ interface Taken {
 
 /**
  * A socket's open as the steps the client takes it in, with how many transcript events they cover: a socket opened
- * after the first is the client's own reopen, so a tick at its recorded time must ask to open it; the open then
+ * after the first is the client's own reopen, so a tick at its recorded time must ask to open it, unless the drop before
+ * it did at once and the open only took its time (`lostSettledSeat`); the open then
  * sends the JOIN_GAME or RECONNECT the transcript records right after it.
  */
-function openedSteps(cursor: Cursor, { handoff, reopen }: DriveContext): Taken {
+function openedSteps(cursor: Cursor, context: DriveContext): Taken {
     const { at, label } = currentEvent(cursor);
     const next = cursor.events[cursor.index + 1];
     const identity =
         next?.kind === "sent" && next.at === at && isIdentity(next.message) ? next : null;
     const opening: ScenarioStep = {
-        effects: identity === null ? [] : [sentEffect(identity.message, handoff)],
+        effects: identity === null ? [] : [sentEffect(identity.message, context.handoff)],
         event: { at, kind: "transport_opened" },
         label: label ?? identity?.label,
     };
-    const reopening: ScenarioStep[] = reopen
-        ? [{ effects: [{ type: "open_socket", url: handoff.wsUrl }], event: { at, kind: "tick" } }]
-        : [];
+    const reopening = context.asksAsItOpens ? [reopeningStep(at, context)] : [];
     return { covered: identity === null ? 1 : 2, steps: [...reopening, opening] };
 }
 
@@ -466,7 +497,12 @@ function eventSteps(cursor: Cursor, context: DriveContext): Taken {
             };
         }
         case "closed": {
-            return { covered: 1, steps: [closedStep(event, context.gameId)] };
+            const reopens = cursor.events.slice(cursor.index).some(({ kind }) => kind === "opened");
+            const reopening =
+                reopens && lostSettledSeat(context, event.at)
+                    ? [reopeningStep(event.at, context)]
+                    : [];
+            return { covered: 1, steps: [closedStep(event, context.gameId), ...reopening] };
         }
         default: {
             return assertNever(event);
@@ -493,11 +529,13 @@ function driveEvent(state: LiveClient, cursor: Cursor, context: DriveContext): D
 function drivenSteps(transcript: SeatTranscript, handoff: GameSessionData): ScenarioStep[] {
     const { events, gameId } = transcript;
     let { state } = startGameClient(gameId, handoff, events[0]?.at ?? 0);
+    let context: DriveContext = { asksAsItOpens: false, gameId, handoff, heldFrom: null };
     const steps: ScenarioStep[] = [];
     for (let index = 0; index < events.length;) {
-        const reopen = events.slice(0, index).some((event) => event.kind === "opened");
-        const driven = driveEvent(state, { events, index }, { gameId, handoff, reopen });
+        const cursor = { events, index };
+        const driven = driveEvent(state, cursor, context);
         ({ state } = driven);
+        context = contextAfter(context, currentEvent(cursor));
         steps.push(...driven.steps);
         index += driven.covered;
     }

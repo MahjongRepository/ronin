@@ -75,6 +75,7 @@ function systemLogText(
                 | "transport_closed"
                 | "transport_error"
                 | "frame_undecodable"
+                | "resumed"
                 | "handoff_recovered";
         }
     >,
@@ -91,6 +92,9 @@ function systemLogText(
         }
         case "frame_undecodable": {
             return `Undecodable frame: ${event.detail}`;
+        }
+        case "resumed": {
+            return "Back online or in view";
         }
         case "handoff_recovered": {
             return describeRecovery(event.recovery);
@@ -113,6 +117,7 @@ export function logEntryFor(event: LiveEvent): LogEntry | null {
         case "transport_closed":
         case "transport_error":
         case "frame_undecodable":
+        case "resumed":
         case "handoff_recovered": {
             return { at, kind: LOG_TYPE_SYSTEM, text: systemLogText(event) };
         }

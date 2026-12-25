@@ -81,11 +81,11 @@ function parsed(raw: WirePayload): ParsedServerMessage {
 }
 
 export const sessionInput = {
-    closed: (at: number, code: number): SessionInput => ({
+    closed: (at: number, code: number, reason = ""): SessionInput => ({
         at,
         code,
         kind: "transport_closed",
-        reason: "",
+        reason,
     }),
     leave: (at: number): SessionInput => ({ at, kind: "leave" }),
     message: (at: number, raw: WirePayload): SessionInput => ({
@@ -99,6 +99,7 @@ export const sessionInput = {
         kind: "handoff_recovered",
         recovery,
     }),
+    resumed: (at: number): SessionInput => ({ at, kind: "resumed" }),
     tick: (at: number): SessionInput => ({ at, kind: "tick" }),
 };
 

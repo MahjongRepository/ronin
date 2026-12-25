@@ -181,11 +181,14 @@ describe("automatic discards", () => {
         const disconnected = branchAfter(scenario, "furiten", [
             received(13_000, plain, "plain"),
             { event: { at: 13_500, code: 1006, kind: "transport_closed", reason: "" } },
-            { event: { at: 14_000, kind: "tick" } },
+            {
+                effects: [{ type: "open_socket", url: scenario.handoff.wsUrl }],
+                event: { at: 14_000, kind: "tick" },
+            },
         ]);
         const state = lastState(runClean(disconnected));
         expect(decisionOf(state)).toBeNull();
         expect(state.automaticAnswer).toBeNull();
-        expect(nextDeadline(state)).toBe(14_500);
+        expect(nextDeadline(state)).toBe(17_500);
     });
 });

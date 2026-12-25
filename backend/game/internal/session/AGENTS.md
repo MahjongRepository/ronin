@@ -77,6 +77,9 @@ order.
 * A seat claim is judged, and its version raised, under the registry's lock with the bind
   (`claim.go`), so two claims never both take a seat. Which claim binds, the 4002 close of a stale
   one and a claimless connection's rule are in `docs/architecture.md`, Seat claims.
+* Of one claim's connections the last opened wins, not the last to speak, and still once it left
+  (`seatClaim.newestConnOrder`): a client that gave a dead socket up may have left a RECONNECT in flight on it, which
+  would cost the newer one a terminal 4002 or seat a socket nobody reads. A new owner starts that count over.
 * A reconnect either takes a seat back from its AI player or replaces the participant's still-bound
   connection, whose wait, timers and bank run on. A take-back sends seat_control to the others, and a
   turn the AI player had not played yet becomes the participant's new decision, keeping the deadline
@@ -230,6 +233,26 @@ order.
 ## Logging
 
 * Each step logs as its own subject: every line of a game carries `game_id`, and a line about a
-  seated participant its `seat`. The messages the log gates match are named constants with fixed
-  text and level.
+  seated participant its `seat`. A line about a participant's connection (join, leave, reconnect, takeover, freeze) also
+  carries `connection_id` and `player_name` (`participant.connLog`), which ties the server's socket lines, a ping
+  unanswered or a disconnect, to the player. The messages the log gates match are named constants with fixed text and
+  level.
+* The player's return is one line, `player reconnected` to a seat with no connection or `connection taken over` with
+  both connection ids: who came (`claimant`: `same_client` on the seat's own claim, `other_client` for any new entry,
+  another tab or device or the lobby's Return, `unclaimed` for a bot), how long the seat had no connection (`away_ms`)
+  and what timeouts and the AI player did for it since the player last acted or returned (`moves_made`,
+  `calls_passed`). `bin/run-bots-games.sh` and `bin/bad-network.sh` match both texts.
+* A dropped participant's line (`player left game`, or the takeover's) names why under `drop_reason` (`DropReason`):
+  the server judges it, since only it sees the socket, and hands it to `Manager.Disconnect`. The same line says how long
+  the dropped connection had been silent (`silent_ms`), the outage as the server saw it: a reload during one ends in a
+  clean close, and `away_ms` then counts only from that. A backlog that arrives as the link comes back does not end the
+  silence for the first seconds. A client pings every 2 s; a bot sends none, so its silence is only as fine as its moves
+  and the server's own 20 s ping.
+* `client froze` is the authority on how long an outage lasted for the player, sleep and time out of view left out;
+  `away_ms` and `silent_ms` are the server's side of it. It is told by a later message, often on a later connection, so
+  its line says when it began: `began_at` (UTC) and `on_earlier_connection` are estimates, counted back from the
+  message's arrival, and up to a ping's 2 s after the link broke. `told_late` marks one told over 5 s after its end. A
+  game that ends during a stall leaves no report, nor does a page reloaded in one.
+* A freeze is logged from its game's goroutine like any line of a participant: the start gives the participant its seat
+  and logger while its connection may already be reporting.
 * Concealed hand tiles are logged at DEBUG only, and game tickets never at INFO or above.

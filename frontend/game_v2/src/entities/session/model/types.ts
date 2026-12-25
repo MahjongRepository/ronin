@@ -25,6 +25,8 @@ export type Identity =
 interface SessionBase {
     readonly gameId: string;
     readonly handoff: GameSessionData;
+    /** When the browser's return last hurried a search for the seat, this one or one before it, or null. */
+    readonly hurriedAt: number | null;
 }
 
 /** What a session seeking its seat adds: how it claims it, and the retries it spent since it last held it. */
@@ -33,10 +35,14 @@ interface SeekingBase extends SessionBase {
     readonly attempts: RetryAttempts;
 }
 
-/** A socket asked for and not open yet; past `connectDeadline` the attempt counts as a failed connection. */
+/**
+ * A socket asked for and not open yet; past `connectDeadline` the attempt counts as a failed connection. `overdue` once
+ * it took long enough that the player is told, which waits for no failure.
+ */
 export interface ConnectingSession extends SeekingBase {
     readonly status: "connecting";
     readonly connectDeadline: number;
+    readonly overdue: boolean;
 }
 
 /**
@@ -56,6 +62,8 @@ export interface IdentifyingSession extends SeekingBase {
 export interface PlayingSession extends SessionBase {
     readonly status: "playing";
     readonly gameStarted: boolean;
+    /** When this socket took the seat. */
+    readonly heldFrom: number;
 }
 
 /** No socket since a drop: its transport retry opens one at `dueAt`. */
@@ -128,6 +136,8 @@ export type SessionInput =
           readonly reason: string;
       }
     | { readonly kind: "tick"; readonly at: number }
+    /** The browser came back online or its page into view, so what a wait was for may be over. */
+    | { readonly kind: "resumed"; readonly at: number }
     | { readonly kind: "leave"; readonly at: number }
     | {
           readonly kind: "handoff_recovered";
@@ -142,6 +152,8 @@ export type SessionInput =
 export type SessionEffect =
     | { readonly type: "open_socket"; readonly url: string }
     | { readonly type: "close_socket" }
+    /** Ask at once whether the open socket still answers. */
+    | { readonly type: "probe_socket" }
     | { readonly type: "send"; readonly message: ClientMessage }
     | { readonly type: "clear_handoff"; readonly gameId: string }
     | { readonly type: "redirect_to_lobby" }

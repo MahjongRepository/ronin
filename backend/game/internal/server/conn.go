@@ -39,6 +39,8 @@ type connection struct {
 	ws           *websocket.Conn
 	stats        *socketStats
 	log          *slog.Logger
+	now          func() time.Time
+	heard        hearing
 	sendDeadline time.Duration
 
 	queue      chan outgoing
@@ -52,6 +54,8 @@ type connection struct {
 	sendDue      atomic.Int64
 	sendTimedOut atomic.Bool
 
+	firstDropReason atomic.Pointer[session.DropReason]
+
 	mu     sync.Mutex
 	closed bool
 }
@@ -64,6 +68,7 @@ func newConnection(ws *websocket.Conn, gameID string, s *Server) *connection {
 		ws:           ws,
 		stats:        &s.stats,
 		log:          s.log.With("game_id", gameID, "connection_id", id),
+		now:          s.cfg.Now,
 		sendDeadline: s.cfg.Socket.SendDeadline,
 		queue:        make(chan outgoing, sendQueueLimit),
 		terminated:   make(chan struct{}),
@@ -87,6 +92,11 @@ func (c *connection) ID() string {
 // GameID returns the game id of the socket's URL.
 func (c *connection) GameID() string {
 	return c.gameID
+}
+
+// SilentSince returns when the peer was last heard: a frame, or its answer to the server's ping.
+func (c *connection) SilentSince(now time.Time) time.Time {
+	return c.heard.silentSince(now)
 }
 
 // Send queues one encoded message; it is dropped once the connection closed or was dropped.
@@ -122,12 +132,44 @@ func (c *connection) enqueue(item outgoing) (accepted bool) {
 	c.closed = item.close
 	select {
 	case c.queue <- item:
+		if item.close {
+			c.noteDrop(closeDropReason(session.CloseCode(item.code)))
+		}
+
 		return true
 	default:
 		c.log.Warn(logQueueFull)
+		c.noteDrop(session.DropSendBlocked)
 		c.terminate()
 		return false
 	}
+}
+
+func closeDropReason(code session.CloseCode) session.DropReason {
+	if code == session.CloseReplaced {
+		return session.DropReplaced
+	}
+
+	return session.DropServerClosed
+}
+
+func (c *connection) noteDrop(reason session.DropReason) {
+	c.firstDropReason.CompareAndSwap(nil, &reason)
+}
+
+// dropReason returns why the connection ended once reading it failed with readErr: what this side did
+// to it first, else what the peer did.
+func (c *connection) dropReason(readErr error) session.DropReason {
+	switch noted := c.firstDropReason.Load(); {
+	case noted != nil:
+		return *noted
+	case errors.Is(readErr, websocket.ErrMessageTooBig):
+		return session.DropServerClosed
+	case websocket.CloseStatus(readErr) != noCloseStatus:
+		return session.DropClientClosed
+	}
+
+	return session.DropNetworkError
 }
 
 func (c *connection) isTerminated() bool {
@@ -209,6 +251,7 @@ func (c *connection) dropIfObservedSendOverdue(observedDue int64, elapsed time.D
 	}
 
 	c.sendTimedOut.Store(true)
+	c.noteDrop(session.DropSendBlocked)
 	c.terminate()
 }
 
@@ -238,11 +281,13 @@ func (c *connection) pingOnce(ctx context.Context, timeout time.Duration) bool {
 
 	err := c.ws.Ping(ctx)
 	if err == nil {
+		c.heard.hear(c.now())
 		return true
 	}
 
 	if errors.Is(err, context.DeadlineExceeded) {
 		c.log.Info(logPingTimeout)
+		c.noteDrop(session.DropPingTimeout)
 	}
 
 	c.terminate()
@@ -252,6 +297,7 @@ func (c *connection) pingOnce(ctx context.Context, timeout time.Duration) bool {
 func (c *connection) recoverAndDrop(message string) {
 	if r := recover(); r != nil {
 		c.log.Error(message, "panic", r, "stack", string(debug.Stack()))
+		c.noteDrop(session.DropServerClosed)
 		c.terminate()
 	}
 }

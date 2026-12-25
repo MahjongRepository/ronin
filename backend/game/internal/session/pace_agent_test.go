@@ -152,7 +152,7 @@ func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCall
 			withAgent(agent))
 		conns := h.start("Alice", "Bob")
 		alice := conns[0]
-		h.m.Disconnect(conns[1])
+		h.m.Disconnect(conns[1], session.DropClientClosed)
 		synctest.Wait()
 		draw := lastDraw(t, alice)
 
@@ -294,7 +294,7 @@ func TestAgent_WhenAnAISeatIsOfferedAWin_ShouldDeclareItOnlyForAParticipantWhoLe
 				conns := h.start(tc.players...)
 				alice := conns[0]
 				if len(conns) > 1 {
-					h.m.Disconnect(conns[1])
+					h.m.Disconnect(conns[1], session.DropClientClosed)
 					synctest.Wait()
 				}
 

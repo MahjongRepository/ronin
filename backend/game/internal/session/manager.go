@@ -32,6 +32,7 @@ type Manager struct {
 
 	mu        sync.Mutex
 	closed    bool
+	connected uint64
 	games     map[string]*listing
 	tickets   map[string]*listing
 	withdrawn map[string]time.Time
@@ -49,6 +50,8 @@ type listing struct {
 
 type connEntry struct {
 	conn      Connection
+	order     uint64
+	openedAt  time.Time
 	bound     *participant
 	authTimer func() bool
 }
@@ -299,7 +302,8 @@ func (m *Manager) Connect(conn Connection) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	entry := &connEntry{conn: conn}
+	m.connected++
+	entry := &connEntry{conn: conn, order: m.connected, openedAt: m.cfg.Clock.Now()}
 	entry.authTimer = m.cfg.Clock.AfterFunc(authTimeout, func() { m.closeUnauthenticated(conn) })
 	m.conns[conn.ID()] = entry
 }
@@ -309,7 +313,7 @@ func (m *Manager) closeUnauthenticated(conn Connection) {
 		return
 	}
 
-	m.log.Info(logAuthTimeout, "connection_id", conn.ID())
+	m.connLog(conn).Info(logAuthTimeout)
 	conn.Close(CloseAuthTimeout, "auth_timeout")
 }
 
@@ -400,6 +404,7 @@ type seatBinding struct {
 	registered  bool
 	participant *participant
 	replaced    Connection
+	claimant    claimant
 	refused     play.Option[sessionRefusal]
 	fenced      bool
 }
@@ -422,12 +427,14 @@ func (m *Manager) bindJoining(g *game, conn Connection, ticket string, claim pla
 }
 
 func (m *Manager) claimLocked(p *participant, entry *connEntry, claim play.Option[messaging.Claim]) seatBinding {
-	if !m.tickets[p.spec.Ticket].claims[p.spec.Ticket].take(claim) {
+	seat := m.tickets[p.spec.Ticket].claims[p.spec.Ticket]
+	by := seat.claimantOf(claim)
+	if !seat.take(claim, entry.order) {
 		m.evictLocked(entry.conn)
 		return seatBinding{registered: true, participant: p, fenced: true}
 	}
 
-	return seatBinding{registered: true, participant: p, replaced: m.bindLocked(p, entry)}
+	return seatBinding{registered: true, participant: p, claimant: by, replaced: m.bindLocked(p, entry)}
 }
 
 func (m *Manager) joiningLocked(g *game, entry *connEntry, ticket string) (*participant, play.Option[sessionRefusal]) {
@@ -578,14 +585,15 @@ func (m *Manager) boundGame(conn Connection) *game {
 	return bound.game
 }
 
-func (m *Manager) Disconnect(conn Connection) {
+// Disconnect takes conn, which ended for reason, off its seat, if it still holds one.
+func (m *Manager) Disconnect(conn Connection, reason DropReason) {
 	p := m.evictBound(conn)
 	if p == nil {
 		return
 	}
 
 	p.game.post(func() {
-		p.game.serve(conn, "disconnect failed", func() error { return p.game.disconnected(p, conn) })
+		p.game.serve(conn, "disconnect failed", func() error { return p.game.disconnected(p, conn, reason) })
 	})
 }
 

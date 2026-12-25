@@ -24,6 +24,8 @@ type SocketConfig struct {
 	Burst           int
 	ResyncRate      float64
 	ResyncBurst     int
+	FreezeRate      float64
+	FreezeBurst     int
 	MaxDecodeErrors int
 	MaxObservers    int64
 }
@@ -37,6 +39,8 @@ func DefaultSocketConfig() SocketConfig {
 		Burst:           80,
 		ResyncRate:      0.2,
 		ResyncBurst:     2,
+		FreezeRate:      0.5,
+		FreezeBurst:     10,
 		MaxDecodeErrors: 5,
 		MaxObservers:    1000,
 	}
@@ -63,6 +67,8 @@ func (c Config) valid() bool {
 	case c.Session == nil || c.Logger == nil || c.AnalyzeHand == nil || c.InternalSecret == "":
 		return false
 	case k.PingInterval <= 0 || k.PingTimeout <= 0 || k.SendDeadline <= 0:
+		return false
+	case k.FreezeRate < 0 || k.FreezeBurst <= 0:
 		return false
 	case k.Rate < 0 || k.ResyncRate < 0 || k.Burst <= 0 || k.ResyncBurst <= 0 || k.MaxDecodeErrors <= 0 || k.MaxObservers <= 0:
 		return false

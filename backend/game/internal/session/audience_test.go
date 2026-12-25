@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -29,6 +30,8 @@ type recordingConn struct {
 
 func (c *recordingConn) ID() string     { return c.id }
 func (c *recordingConn) GameID() string { return "game-audience" }
+
+func (c *recordingConn) SilentSince(now time.Time) time.Time { return now }
 
 func (c *recordingConn) Send(data []byte) {
 	m, err := wire.Decode(data)

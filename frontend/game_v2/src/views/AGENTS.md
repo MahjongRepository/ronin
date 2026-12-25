@@ -34,6 +34,19 @@ page's, the replay's wait to be saved).
   the kan's tile lands (the time the board announces), else at once.
 - Live and replay both schedule the yakuman announcement after the winning voice through `LandingClacks`; muting,
   leaving or stepping past the win cancels it.
+- **Freezes.** `FreezeReports` keeps what froze the game for the player and tells the server's log, one `FREEZE` message
+  per pong while the seat is held, so one that cost the socket is told on the next. Its causes never mix: `network` is
+  the server not answering in time, from a stall or a drop until the seat is live again, with what still came over the
+  link (`dead`, `one_way` when messages came but no answer, `slow` when answers came late; what only the end brought is
+  a dead link's backlog). `one_way` takes a frame that came after the unanswered ping's pong was due, twice the last
+  round trip, so that none already on its way counts. It errs toward `dead`: a one-way link on which the server had
+  nothing more to send shows no frame. The other error is rare, a dead link whose messages come back well before its
+  pong. It starts at the last word before the silence or at the first ping after it, up to `PING_INTERVAL_MS` after the
+  link broke; `page` is this page's event loop stuck in view (`shared/lib`'s `watchPage`). A hidden page and a sleeping
+  device are neither, and time out of view counts in no freeze. A freeze keeps the outcome it ended with and says how
+  long ago that was. The page keeps a bounded number and says how many it dropped; a reload forgets them. Outcome and
+  link tell only of the time the report covers: a page freeze takes the seat's state as it ended, and what came before
+  the page's return says nothing of the link.
 - **Arrival pacing.** Every socket event (messages, transport open, close and error, undecodable frames) enters the
   client slice's arrival pacer before the dispatcher; intents, ticks and the handoff's recovery go straight in, and
   the round trip only redraws. In normal play the pacer passes each event through at once, so it adds no delay. It
