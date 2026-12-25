@@ -278,7 +278,7 @@ describe("mountGameView sounds", () => {
         const calledAt = clock.elapsedNow();
         const board = host.querySelector<HTMLElement>(".game-board");
         assert(board);
-        announceCallGather(board, { settlesIn: 700 });
+        announceCallGather(board, { clacks: false, landsIn: 700, settlesIn: 700 });
         clock.advanceTo(calledAt + 150);
         const heardBefore = sound.played.length;
         for (const payload of received.slice(-2)) {

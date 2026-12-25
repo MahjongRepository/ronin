@@ -51,7 +51,7 @@ describe("LandingClacks", () => {
         const { clacks, clock, played } = setupPlayback();
 
         clacks.play(["discard", "yuki.kita"], { kind: "flight" });
-        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clacks.followGather({ clacks: true, landsIn: 130, settlesIn: 230 });
         clock.advanceTo(100);
         clacks.play(["draw", "decision"], { kind: "flight" });
         clock.advanceTo(129);
@@ -66,10 +66,10 @@ describe("LandingClacks", () => {
         const { clacks, clock, played } = setupPlayback();
 
         clacks.play(["discard", "yuki.kita"], { kind: "flight" });
-        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clacks.followGather({ clacks: true, landsIn: 130, settlesIn: 230 });
         clacks.play(["draw"], { kind: "flight" });
         clock.advanceTo(85);
-        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clacks.followGather({ clacks: true, landsIn: 130, settlesIn: 230 });
         clock.advanceTo(214);
         expect(played).toEqual(["yuki.kita"]);
         clock.advanceTo(314);
@@ -84,7 +84,7 @@ describe("LandingClacks", () => {
         clacks.play(["discard"], { kind: "flight" });
         clock.advanceTo(LANDING);
         clacks.play(["discard", "yuki.kita"], { kind: "flight" });
-        clacks.followGather({ landsIn: 130, settlesIn: 230 });
+        clacks.followGather({ clacks: true, landsIn: 130, settlesIn: 230 });
         clacks.play(["draw"], { kind: "flight" });
         clock.advanceTo(TICK - 1);
         expect(played).toEqual(["discard", "yuki.kita", "discard"]);
@@ -114,12 +114,12 @@ describe("LandingClacks", () => {
             const { clacks, clock, played } = setupPlayback();
             clacks.play(["yuki.kan"], { kind: "flight" });
             if (drawAt > 0) {
-                clacks.followGather({ settlesIn });
+                clacks.followGather({ clacks: false, landsIn: settlesIn, settlesIn });
                 clock.advanceTo(drawAt);
             }
             clacks.play(["draw", "decision"], { kind: "flight" });
             if (drawAt === 0) {
-                clacks.followGather({ settlesIn });
+                clacks.followGather({ clacks: false, landsIn: settlesIn, settlesIn });
             }
             if (tickAt > drawAt) {
                 clock.advanceTo(tickAt - 1);
@@ -129,6 +129,42 @@ describe("LandingClacks", () => {
             expect(played).toEqual(["yuki.kan", "draw", "decision"]);
         },
     );
+
+    it.each([
+        { case: "before", promptAt: 0 },
+        { case: "after", promptAt: 50 },
+    ])(
+        "chimes a chance to rob a kan as its tile lands, for an offer that comes $case the board says when",
+        ({ promptAt }) => {
+            const { clacks, clock, played } = setupPlayback();
+            const gather = { clacks: false, landsIn: 130, settlesIn: 180 };
+
+            clacks.play(["yuki.kan"], { kind: "flight" });
+            if (promptAt > 0) {
+                clacks.followGather(gather);
+                clock.advanceTo(promptAt);
+            }
+            clacks.play(["decision"], { kind: "flight" });
+            if (promptAt === 0) {
+                clacks.followGather(gather);
+            }
+            clock.advanceTo(129);
+            expect(played).toEqual(["yuki.kan"]);
+            clock.advanceTo(130);
+            expect(played).toEqual(["yuki.kan", "decision"]);
+        },
+    );
+
+    it("never chimes a chance to rob a kan answered before its tile lands, though the flight starts over", () => {
+        const { clacks, clock, played } = setupPlayback();
+
+        clacks.play(["yuki.kan"], { kind: "flight" });
+        clacks.play(["decision"], { kind: "flight" });
+        clacks.cancelDecision();
+        clacks.followGather({ clacks: false, landsIn: 130, settlesIn: 180 });
+        clock.advanceTo(1000);
+        expect(played).toEqual(["yuki.kan"]);
+    });
 
     it("drops a kan's replacement tick when its tile is discarded before the board shows it", () => {
         const { clacks, clock, played } = setupPlayback();
@@ -150,7 +186,7 @@ describe("LandingClacks", () => {
         clacks.play(["draw"], { kind: "flight" });
         clock.advanceTo(480);
         clacks.play(["yuki.pon"], { kind: "flight" });
-        clacks.followGather({ settlesIn: 290 });
+        clacks.followGather({ clacks: false, landsIn: 290, settlesIn: 290 });
         clock.advanceTo(TICK);
         expect(played).toEqual(["discard", "yuki.pon", "draw"]);
     });

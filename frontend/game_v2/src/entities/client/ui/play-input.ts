@@ -932,6 +932,13 @@ class PlayInput extends AsyncDirective {
             return;
         }
         consume(event);
+        if (
+            shortcut.command.kind === "intent" &&
+            this.openingNotice?.shown(this.pressedAt) === false
+        ) {
+            this.runClosingSettings(null);
+            return;
+        }
         const now = this.clock.now();
         const settled = now - this.lastRightClickAt >= SHORTCUT_SETTLE_MS;
         this.lastRightClickAt = now;
@@ -942,17 +949,19 @@ class PlayInput extends AsyncDirective {
 
     /**
      * Run a pointer's shortcut as if the settings menu, the sticker picker and a plate's sticker control were closed,
-     * then close whichever is still open.
+     * then close whichever is still open. With no shortcut it only closes them.
      */
-    private runClosingSettings(shortcut: PlayShortcut): void {
+    private runClosingSettings(shortcut: PlayShortcut | null): void {
         const closesSettingsToo =
-            this.display?.settingsOpen === true && shortcut.command.kind !== "close_settings";
+            this.display?.settingsOpen === true && shortcut?.command.kind !== "close_settings";
         const closesStickersToo =
             this.display?.stickerPicker?.open === true &&
-            shortcut.command.kind !== "close_stickers";
+            shortcut?.command.kind !== "close_stickers";
         const closesPlateMenuToo =
-            this.plateMenuOpen() && shortcut.command.kind !== "close_plate_menu";
-        this.run(shortcut);
+            this.plateMenuOpen() && shortcut?.command.kind !== "close_plate_menu";
+        if (shortcut !== null) {
+            this.run(shortcut);
+        }
         if (closesSettingsToo) {
             this.onCommand?.({ kind: "close_settings" });
         }

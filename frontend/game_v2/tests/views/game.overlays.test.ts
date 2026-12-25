@@ -268,8 +268,10 @@ describe("mountGameView wall hash", () => {
         expect(document.activeElement).toBe(dora);
     });
 
-    it("leaves a right-click on the dora to the board's shortcut", () => {
-        const { connections, host } = mountInDocumentAtCallPrompt();
+    it("leaves a right-click on the dora to the board's shortcut", async () => {
+        const { clock, connections, host } = mountInDocumentAtCallPrompt();
+        await new Promise(requestAnimationFrame);
+        clock.advanceTo(clock.elapsedNow() + 100);
         const before = connections[0].sent.length;
         const dora = host.querySelector(".game__play button.board-dora__tiles");
         const rightButton = {

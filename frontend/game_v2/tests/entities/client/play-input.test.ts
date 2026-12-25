@@ -24,6 +24,7 @@ import {
 import { NOTICE_MS, PANEL_NOTICE_MS } from "@/entities/client/ui/opening-notice";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
 import { HELD_PANEL_DELAY_MS } from "@/entities/table";
+import { hideFor } from "@/entities/table/ui/tile-hold-player";
 import { DRAWN_SLOT_CLASS, HAND_TILE_FOCUS_KEY, PLAYABLE_TILE_FOCUS_KEY } from "@/entities/tile";
 import { keyedControls } from "@/shared/lib";
 import {
@@ -315,6 +316,38 @@ describe("live board input", () => {
         rightClick(board);
         rightClick(board);
         expect(messages(effects)).toEqual([buildDiscardAction(drawn, waitId(state))]);
+    });
+
+    it("answers nothing by right-click while the controls are hidden, and guards a mouse's press from the frame that shows them, though their hold was restarted", () => {
+        const frames: FrameRequestCallback[] = [];
+        vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frames.push(frame));
+        function paint(): void {
+            for (const frame of frames.splice(0)) {
+                frame(0);
+            }
+        }
+        const state = checkpointState("chankan_robbed_seat_3", "chankan prompt");
+        const { board, effects, host } = mountInput(state);
+        const controls = element(host, ".decision-controls");
+        const hold = hideFor(controls, 200);
+        hold.pause();
+        controls.getAnimations = () => [hold];
+        hold.currentTime = 85;
+        paint();
+        hold.currentTime = 0;
+        passTime(150);
+        paint();
+        rightClick(board);
+        expect(messages(effects)).toEqual([]);
+
+        hold.currentTime = 200;
+        paint();
+        const pass = element(host, ".decision-controls__action--pass");
+        passTime(NOTICE_MS - 1);
+        pointerClick(pass, "mouse");
+        expect(messages(effects)).toEqual([]);
+        rightClick(board);
+        expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
     });
 
     it.each([
@@ -1163,6 +1196,7 @@ describe("live board right-click settling", () => {
         const call = checkpointState("call_prompt_seat_1", "prompt");
         const turn = checkpointState("own_turn_seat_1", "rinshan");
         const { board, effects, show } = mountInput(call);
+        passTime(NOTICE_MS);
         rightPress(board);
         show(turn);
         rightPressBeforeSettled(board);

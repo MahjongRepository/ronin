@@ -68,7 +68,9 @@ Its look is `docs/game-client-look.md` (Tile motion).
   input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one, and the
   wall count beside it and the waits' copies left, which drop as the held tile shows (`CountHold`), never at the discard before it. A deal
   drawn with its opening draw has no earlier count on the board, so the wall's is counted back by that one tile
-  (`wallCountShowing`). Holding
+  (`wallCountShowing`). A new decision's controls, its timer included, hide until the tile it is about shows, the
+  viewer's held draw or the last tile still in flight (`ControlsHold`), once per wait id; the decision itself is open
+  and its time runs. Holding
   server input back after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it
   delays the event itself, so the picture never lags the state.
 - The mapper preserves physical tile ids across hands, rivers and both tiles of an added-kan stack; concealed hands

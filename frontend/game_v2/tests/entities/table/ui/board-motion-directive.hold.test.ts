@@ -164,6 +164,67 @@ describe("opponent draw hold", () => {
     });
 });
 
+describe("decision controls hold", () => {
+    const turn: ShowOptions = { openWaitId: 1, view: bottomOnly };
+
+    function controlsHolds(): Animation[] {
+        return animations.filter((animation) => targetOf(animation)?.matches(".decision-controls"));
+    }
+
+    function opponentDiscarded(): TableState {
+        return leftSeatDiscarded(table(true));
+    }
+
+    beforeEach(() => {
+        vi.spyOn(performance, "now").mockReturnValue(1000);
+    });
+
+    it("shows a turn's controls with its drawn tile, and never hides them again", async () => {
+        await show(table(true), { mode: "reset", sequence: 0 }, { view: bottomOnly });
+        await show(opponentDiscarded(), { mode: "step", sequence: 1 }, { view: bottomOnly });
+        const drew = drawn(opponentDiscarded());
+        await show(drew, { mode: "step", sequence: 2 }, turn);
+        const [hold] = controlsHolds();
+        expect(hold?.effect?.getTiming().duration).toBe(
+            BOARD_MOTION.landing + BOARD_MOTION.drawHold,
+        );
+        hold?.finish();
+        await show(drew, { mode: "step", sequence: 2 }, turn);
+        expect(controlsHolds()).toHaveLength(1);
+        expect(hold?.playState).toBe("idle");
+    });
+
+    it("shows a call's controls as the discard they claim lands, though the offer comes after its flight began", async () => {
+        await show(table(true), { mode: "reset", sequence: 0 }, { view: bottomOnly });
+        await show(opponentDiscarded(), { mode: "step", sequence: 1 }, { view: bottomOnly });
+        await show(opponentDiscarded(), { mode: "step", sequence: 1 }, turn);
+        expect(controlsHolds().map((hold) => hold.effect?.getTiming().duration)).toEqual([
+            BOARD_MOTION.landing,
+        ]);
+    });
+
+    it("holds an offer again when a refusal reopens it before its tile landed", async () => {
+        const discarded = { mode: "step", sequence: 1 } as const;
+        await show(table(true), { mode: "reset", sequence: 0 }, { view: bottomOnly });
+        await show(opponentDiscarded(), discarded, turn);
+        await show(opponentDiscarded(), discarded, { view: bottomOnly });
+        await show(opponentDiscarded(), discarded, turn);
+        expect(controlsHolds().map(({ playState }) => playState)).toEqual(["idle", "paused"]);
+    });
+
+    it("shows them at once with animations off", async () => {
+        const still = { animationsOn: false, view: bottomOnly };
+        await show(table(true), { mode: "reset", sequence: 0 }, still);
+        await show(opponentDiscarded(), { mode: "step", sequence: 1 }, still);
+        await show(
+            drawn(opponentDiscarded()),
+            { mode: "step", sequence: 2 },
+            { ...turn, ...still },
+        );
+        expect(controlsHolds()).toEqual([]);
+    });
+});
+
 function anonymousOpponent(state: TableState): TableState {
     return {
         ...state,
@@ -419,7 +480,7 @@ describe("replacement draw hold", () => {
             );
             expect(gathers.at(-1)).toEqual(gathers[0]);
             expect(gathers.length).toBeGreaterThan(1);
-            expect(gathers[0]?.landsIn !== undefined).toBe(move === "kita");
+            expect(gathers[0]?.clacks).toBe(move === "kita");
             stopGathers();
         },
     );

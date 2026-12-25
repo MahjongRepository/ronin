@@ -93,15 +93,20 @@ export interface ShowOptions {
     readonly animationsOn?: boolean;
     readonly preview?: BoardMotionPreview;
     readonly waits?: readonly BoardWaits[];
+    readonly openWaitId?: number;
 }
 
 export function draw(
     state: TableState,
     cue: BoardMotionCue,
-    { animationsOn = true, preview, view = perspective, waits }: ShowOptions = {},
+    { animationsOn = true, openWaitId, preview, view = perspective, waits }: ShowOptions = {},
 ): void {
     render(
         GameBoard({
+            actions:
+                openWaitId === undefined
+                    ? undefined
+                    : html`<div class="decision-controls" data-tile-hold=${openWaitId}></div>`,
             animationsOn,
             debug: false,
             motion: cue,

@@ -108,6 +108,7 @@ function fiveOffers(): DecisionView {
         },
         decisionStanding: "open",
         input: DEFAULT_INPUT_SETTING,
+        openWaitId: null,
     };
 }
 
@@ -139,6 +140,7 @@ function riichiOffer(): DecisionView {
         },
         decisionStanding: "open",
         input: DEFAULT_INPUT_SETTING,
+        openWaitId: null,
     };
 }
 
@@ -209,6 +211,7 @@ function bankOffers(): DecisionView {
         },
         decisionStanding: "open",
         input: DEFAULT_INPUT_SETTING,
+        openWaitId: null,
     };
 }
 

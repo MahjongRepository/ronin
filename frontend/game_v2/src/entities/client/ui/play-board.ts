@@ -161,14 +161,14 @@ function bandAction(actions: readonly DecisionAction[]): DecisionAction | null {
 /** What the decision's controls draw: its controls, its countdown and where it stands. */
 export type DecisionView = Pick<
     PlayDisplay,
-    "actions" | "countdown" | "decisionStanding" | "input"
+    "actions" | "countdown" | "decisionStanding" | "input" | "openWaitId"
 >;
 
 /**
  * The decision's controls by the hand, ranked, with the timer's slot after them: a desktop lays them in one row ending
  * at the hand's right end; a phone lays them in one row ending at the hand's thirteenth tile, wrapping what it cannot
  * hold above it, its timer standing apart over the drawn tile.
- * They stay in place while the decision is open or expired, and disappear once answered.
+ * They show with the tile the decision is about (`data-tile-hold`), stay in place while the decision is open or expired, and disappear once answered.
  * Only the countdown's thresholds and its bank are announced.
  */
 export function DecisionControls(
@@ -184,6 +184,7 @@ export function DecisionControls(
     return html`<div
         class="decision-controls decision-controls--${decisionStanding}"
         data-upper=${upper.length}
+        data-tile-hold=${display.openWaitId ?? nothing}
     >
         <div class="decision-controls__upper">${repeat(upper, actionKey, (action) => ActionButton(action, onCommand, display.input))}</div>
         <div class="decision-controls__band">

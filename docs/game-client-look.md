@@ -393,6 +393,9 @@ seat's river.
   offer holds the turn for the player as a kan's does, also in riichi.
 - **Riichi** is a toggle: on, it marks the discards that declare it and greys the rest, and can be undone until the
   discard is sent.
+- **When they show.** The controls and the timer come up with the tile they are about: a turn's as its draw shows, a
+  call's as the discard, North or kan tile it claims lands. With animations off they show at once. The time runs from
+  the server's opening either way. A right-click answers nothing until they show, so no offer is passed unseen.
 - Every control keeps visible space around its label. The controls show exactly the offer the server made and vanish as
   soon as the player or a play switch answers it. An expired decision stays visible and looks different from an open
   one: expiry is the client's estimate. After a reconnect the open decision resumes with its remaining time and no stale

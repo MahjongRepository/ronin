@@ -15,13 +15,24 @@ interface HoldTiming {
 /** How long each hold keeps its tile hidden before its cue shows it. */
 const hiddenMs = new WeakMap<Animation, number>();
 
+/** Hides `target` for `ms`, which `heldTileWait` then reads off it. */
+export function hideFor(target: HTMLElement, ms: number): Animation {
+    const animation = target.animate([{ visibility: "hidden" }, { visibility: "hidden" }], {
+        duration: ms,
+        fill: "both",
+    });
+    hiddenMs.set(animation, ms);
+    return animation;
+}
+
+function hiddenLeft(hold: Animation): number {
+    return Math.max(0, (hiddenMs.get(hold) ?? 0) - Number(hold.currentTime ?? 0));
+}
+
 /** How long until the tile held in `slot` shows; 0 for one already showing. Read off the hold's own timeline, since its finish event comes late. */
 export function heldTileWait(slot: Element): number {
     const holds = slot.getAnimations?.({ subtree: true }) ?? [];
-    return Math.max(
-        0,
-        ...holds.map((hold) => (hiddenMs.get(hold) ?? 0) - Number(hold.currentTime ?? 0)),
-    );
+    return Math.max(0, ...holds.map(hiddenLeft));
 }
 
 const RAISED = `0 ${-100 * BOARD_MOTION.drawCueDrop}%`;
@@ -44,6 +55,14 @@ export class TileHoldPlayer {
 
     get suspended(): boolean {
         return [...this.running.values()].some(({ effect }) => effect.target === null);
+    }
+
+    /** How long until every tile this player holds in `slot` shows. */
+    showsIn(slot: Element): number {
+        const held = [...this.running.values()].filter(({ effect }) =>
+            slot.contains(effect.target),
+        );
+        return Math.max(0, ...held.map(({ animation }) => hiddenLeft(animation)));
     }
 
     prepareRender(): void {
@@ -71,10 +90,7 @@ export class TileHoldPlayer {
                       duration: holdLength(ms, cue),
                       fill: "backwards",
                   })
-                : target.animate([{ visibility: "hidden" }, { visibility: "hidden" }], {
-                      duration: ms,
-                      fill: "both",
-                  });
+                : hideFor(target, ms);
         if (!(animation.effect instanceof KeyframeEffect)) {
             animation.cancel();
             throw new Error("Tile hold requires a keyframe effect");

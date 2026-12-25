@@ -11,6 +11,7 @@ import {
     stickRest,
 } from "@/entities/table/lib/board-motion";
 import { type SeatPosition } from "@/entities/table/model/board-types";
+import { DRAWN_SLOT_CLASS } from "@/entities/tile";
 
 import {
     type TilePose,
@@ -19,6 +20,7 @@ import {
     locateTiles,
 } from "./board-motion-snapshot";
 import { type CallGather, announceCallGather } from "./call-gather";
+import { ControlsHold } from "./controls-hold";
 import { CountHold } from "./count-hold";
 import { TileHoldPlayer } from "./tile-hold-player";
 import { type ReflowScene, TileReflowPlayer } from "./tile-reflow-player";
@@ -163,6 +165,7 @@ export class BoardMotionPlayer {
     private layer: HTMLElement | null = null;
     private readonly hold = new TileHoldPlayer();
     private readonly counts = new CountHold();
+    private readonly controls = new ControlsHold();
     private readonly reflow = new TileReflowPlayer();
     private readonly reveal = new TileRevealPlayer();
     private readonly sprites = new Set<RunningSprite>();
@@ -205,13 +208,15 @@ export class BoardMotionPlayer {
         if (settlesIn === 0) {
             return;
         }
-        const norths = new Set(
-            after.filter(({ region }) => region === "norths").map(({ key }) => key),
+        const regions = new Map(after.map(({ key, region }) => [key, region]));
+        const laid = plan.filter(
+            ({ kind, target }) => kind === "flight" && isSetAside(regions.get(target)),
         );
-        const north = plan.find(({ kind, target }) => kind === "flight" && norths.has(target));
-        this.settleGather(
-            north === undefined ? { settlesIn } : { landsIn: north.duration, settlesIn },
-        );
+        this.settleGather({
+            clacks: laid.some(({ target }) => regions.get(target) === "norths"),
+            landsIn: Math.max(...laid.map(({ duration }) => duration)),
+            settlesIn,
+        });
     }
 
     private settleGather(gather: CallGather): void {
@@ -461,6 +466,18 @@ export class BoardMotionPlayer {
             this.hold.extend(this.gather.settlesIn);
             this.counts.extend(this.gather.settlesIn);
         }
+        this.controls.follow(this.board, this.tileShowsIn());
+    }
+
+    /** How long until the tile a decision is about shows: the viewer's held draw, or the last tile still in flight. */
+    private tileShowsIn(): number {
+        const draw = this.board.querySelector(`[data-area="bottom-hand"] .${DRAWN_SLOT_CLASS}`);
+        const flights = [...this.sprites].map(
+            ({ animation }) =>
+                Number(animation.effect?.getComputedTiming().endTime ?? 0) -
+                Number(animation.currentTime ?? 0),
+        );
+        return Math.max(0, draw === null ? 0 : this.hold.showsIn(draw), ...flights);
     }
 
     private restartSticksLaidWithin(elapsed: number): void {
@@ -485,6 +502,7 @@ export class BoardMotionPlayer {
             this.reveal.reconcile(after, []);
             this.hold.reconcile(after);
         }
+        this.controls.follow(this.board, this.tileShowsIn());
     }
 
     private finish(sprite: RunningSprite): void {
@@ -502,11 +520,12 @@ export class BoardMotionPlayer {
     cancel(): void {
         this.hold.cancel();
         this.counts.cancel();
+        this.controls.reveal();
         this.discardLandingAt = null;
         this.gather = null;
         if (this.gatheredAt !== null) {
             this.gatheredAt = null;
-            announceCallGather(this.board, { settlesIn: 0 });
+            announceCallGather(this.board, { clacks: false, landsIn: 0, settlesIn: 0 });
         }
         this.reveal.cancel();
         this.reflow.cancel();

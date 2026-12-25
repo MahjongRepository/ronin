@@ -30,7 +30,8 @@ page's, the replay's wait to be saved).
   if it starts them over: the draw tick after a kan or a North sounds as the board shows the replacement, and a North's
   clack as its own flight ends.
 - A decision chime sounds with the tile its decision is about: a turn's with its own draw's tick (at once with
-  motion off, where the board holds no draw), a call's with the discard clack still landing, else at once.
+  motion off, where the board holds no draw), a call's with the discard clack still landing, a chance to rob a kan's as
+  the kan's tile lands (the time the board announces), else at once.
 - Live and replay both schedule the yakuman announcement after the winning voice through `LandingClacks`; muting,
   leaving or stepping past the win cancels it.
 - **Arrival pacing.** Every socket event (messages, transport open, close and error, undecodable frames) enters the

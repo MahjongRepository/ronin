@@ -1,8 +1,11 @@
 const CALL_GATHER = "call-gather";
 
+/** How long until a call's laid tiles and its hand settle, and until the last laid tile lands. */
 export interface CallGather {
     readonly settlesIn: number;
-    readonly landsIn?: number;
+    readonly landsIn: number;
+    /** The laid tile clacks as it lands, as a North does. */
+    readonly clacks: boolean;
 }
 
 class CallGatherEvent extends Event {
