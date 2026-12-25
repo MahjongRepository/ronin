@@ -149,32 +149,53 @@ func TestAITurns_WhenAIPlayersFollowAHuman_ShouldPlayOneTurnPerDelay(t *testing.
 }
 
 func TestRoundAdvancePause_WhenADoubleRonEndsTheRound_ShouldWaitOncePerWinner(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h, seats := threeHumans(t, doubleRonWall(t))
-		alice, bob, carol := seats[0], seats[1], seats[2]
-		draw := lastDraw(t, alice)
-		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
-		h.act(bob, answer(intOf(t, callPrompt(t, bob), wire.KeyWaitID), play.RonAction()))
-		h.act(carol, answer(intOf(t, callPrompt(t, carol), wire.KeyWaitID), play.RonAction()))
+	for _, tc := range []struct {
+		name     string
+		settings session.GameSettings
+		want     time.Duration
+	}{
+		{name: "standard table", want: 30 * time.Second},
+		{
+			name:     "table with a turn longer than the round advance",
+			settings: session.GameSettings{BaseTurn: play.Some(time.Minute), InitialBank: play.Some(time.Duration(0))},
+			want:     2 * time.Minute,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(doubleRonWall(t)), withTiming(noWaits))
+				err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob", "Carol"), session.SeatingShuffled,
+					play.RulesetRonin4P, tc.settings)
+				if err != nil {
+					t.Fatalf("CreatePendingGame error = %v", err)
+				}
 
-		ends := ofEvent(alice.messages(), wire.EventRoundEnd)
-		if len(ends) != 1 {
-			t.Fatalf("alice got %d round ends, want 1", len(ends))
-		}
-		if got, _ := ends[0].Get(wire.KeyRoundAdvanceSeconds); got != wire.Int(30) {
-			t.Errorf("round end pause timeout = %v, want whole 30", got)
-		}
+				alice, bob, carol := h.join("Alice"), h.join("Bob"), h.join("Carol")
+				draw := lastDraw(t, alice)
+				h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+				h.act(bob, answer(intOf(t, callPrompt(t, bob), wire.KeyWaitID), play.RonAction()))
+				h.act(carol, answer(intOf(t, callPrompt(t, carol), wire.KeyWaitID), play.RonAction()))
 
-		sleep(30*time.Second - time.Millisecond)
-		if got := h.m.Stats().RoundAdvanceTimeouts; got != 0 {
-			t.Fatalf("the pause timed out before twice the round advance")
-		}
+				ends := ofEvent(alice.messages(), wire.EventRoundEnd)
+				if len(ends) != 1 {
+					t.Fatalf("alice got %d round ends, want 1", len(ends))
+				}
+				if got, _ := ends[0].Get(wire.KeyRoundAdvanceSeconds); got != wire.Int(int64(tc.want.Seconds())) {
+					t.Errorf("round end pause timeout = %v, want %v", got, tc.want)
+				}
 
-		sleep(time.Millisecond)
-		if got := h.m.Stats().RoundAdvanceTimeouts; got != 3 {
-			t.Errorf("RoundAdvanceTimeouts = %d, want each of the three seats", got)
-		}
-	})
+				sleep(tc.want - time.Millisecond)
+				if got := h.m.Stats().RoundAdvanceTimeouts; got != 0 {
+					t.Fatalf("the pause timed out before %v", tc.want)
+				}
+
+				sleep(time.Millisecond)
+				if got := h.m.Stats().RoundAdvanceTimeouts; got != 3 {
+					t.Errorf("RoundAdvanceTimeouts = %d, want each of the three seats", got)
+				}
+			})
+		})
+	}
 }
 
 type leakyClock struct{}

@@ -112,6 +112,7 @@ func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, rules
 	timing := m.cfg.Timing
 	timing.BaseTurn = settingOr(settings.BaseTurn, timing.BaseTurn)
 	timing.InitialBank = settingOr(settings.InitialBank, timing.InitialBank)
+	timing.RoundAdvance = max(timing.RoundAdvance, timing.BaseTurn)
 
 	g := &game{
 		m:            m,

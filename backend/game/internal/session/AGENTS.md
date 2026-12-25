@@ -116,7 +116,8 @@ order.
 * A timeout plays an offered win (`offeredWin`), else the seat's default action, as its own answer.
   Turns and calls draw from one bank after their free base time, and ending a wait charges every
   running decision, a call another seat resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
-  base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included.
+  base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included. Its round
+  advance is never shorter than its base time, so a slow table gets a slow result screen.
 * The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's
   start to its accepted answer; an AI player's moves are not timed.
   The client's play switches answer at once and the server cannot tell them apart, so the median
