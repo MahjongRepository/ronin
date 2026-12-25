@@ -366,7 +366,7 @@ class GameViewController {
         if (
             command.kind === "ask_leave" ||
             command.kind === "show_controls" ||
-            command.kind === "show_wall_hash"
+            command.kind === "show_game_info"
         ) {
             this.panelOpener = this.focusedControl();
         }
@@ -395,7 +395,7 @@ class GameViewController {
         if (
             command.kind === "cancel_leave" ||
             command.kind === "close_controls" ||
-            command.kind === "close_wall_hash"
+            command.kind === "close_game_info"
         ) {
             this.refocusPanelOpener();
         }

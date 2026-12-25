@@ -1,3 +1,5 @@
+@use "@/styles/game-board/queries";
+
 /* The question leaving mid-game asks and the panel of an end that blocks the board: a title, a line of why, and
    its buttons, the safe one first and primary. The controls' help shares their title. */
 
@@ -30,7 +32,7 @@
 .leave-confirm__title,
 .failure-panel__title,
 .controls-help__title,
-.wall-hash__title {
+.game-info__title {
     font-size: 1.15rem;
     font-weight: 700;
     color: var(--ronin-text);
@@ -41,7 +43,7 @@
 }
 
 .leave-confirm__detail,
-.wall-hash__detail,
+.game-info__hash-detail,
 .failure-panel__detail {
     font-size: 0.9rem;
     color: var(--ronin-text-secondary);
@@ -82,7 +84,7 @@
 }
 
 .controls-help,
-.wall-hash {
+.game-info {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -94,15 +96,14 @@
 }
 
 .controls-help__head,
-.wall-hash__head {
+.game-info__head {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
 }
 
-.controls-help__close,
-.wall-hash__close {
+.controls-help__close {
     flex: none;
     width: auto;
     min-width: 5rem;
@@ -111,12 +112,86 @@
     padding: 0.25rem 1rem;
 }
 
-.wall-hash {
-    gap: 0.5rem;
-    max-width: 32rem;
+.game-info__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0 -0.75rem 0 0;
+    padding: 0;
+    color: var(--ronin-text-secondary);
+    background: none;
+    border-color: transparent;
+
+    &:hover {
+        color: var(--ronin-text);
+        background: var(--ronin-action-quiet);
+    }
+
+    svg {
+        width: 1.1rem;
+        height: 1.1rem;
+    }
 }
 
-.wall-hash__value {
+.game-info {
+    max-width: 32rem;
+    outline: none;
+}
+
+.game-info__section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+
+    & + & {
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--ronin-border);
+    }
+}
+
+.game-info__heading {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ronin-text);
+}
+
+.game-info__rules {
+    display: grid;
+    grid-template-columns: repeat(2, auto 1fr);
+    gap: 0.25rem 1rem;
+    margin: 0;
+    font-size: 0.9rem;
+
+    dt {
+        font-weight: 400;
+        color: var(--ronin-text-secondary);
+    }
+
+    dd {
+        margin: 0;
+        color: var(--ronin-text);
+    }
+}
+
+.game-info__hash-head {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+}
+
+.game-info__hash-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.game-info__hash-value {
+    flex: 1;
+    min-width: 0;
     padding: 0.4rem 0.6rem;
     font-size: 0.9rem;
     line-height: 1.4;
@@ -127,25 +202,37 @@
     user-select: text;
 }
 
-.wall-hash__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-
-    > :is(button, a) {
-        display: grid;
-        place-items: center;
-        width: auto;
-        min-height: 2.75rem;
-        margin: 0;
-        padding: 0.25rem 1rem;
-        touch-action: manipulation;
-    }
+.game-info__copy {
+    flex: none;
+    width: auto;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0.25rem 1rem;
+    touch-action: manipulation;
 }
 
-.wall-hash__status {
+.game-info__hash-status {
     flex: 1;
     font-size: 0.9rem;
     line-height: 1.3;
     text-align: right;
+}
+
+@container game-board (height < #{queries.$result-compact-height}) {
+    .game-info,
+    .game-info__section {
+        gap: 0.25rem;
+    }
+
+    .game-info__section + .game-info__section {
+        padding-top: 0.35rem;
+    }
+
+    .game-info__hash-detail {
+        line-height: 1.3;
+    }
+
+    .game-info__hash-value {
+        padding-block: 0.25rem;
+    }
 }

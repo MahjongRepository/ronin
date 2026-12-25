@@ -259,12 +259,12 @@ describe("mountGameView wall hash", () => {
         dora?.click();
         await Promise.resolve();
 
-        expect(host.querySelector(".game__play .wall-hash")?.textContent).toContain(hash);
-        expect(document.activeElement?.closest(".wall-hash")).not.toBeNull();
+        expect(host.querySelector(".game__play .game-info")?.textContent).toContain(hash);
+        expect(document.activeElement?.closest(".game-info")).not.toBeNull();
         expect(host.querySelector(".board-center")?.hasAttribute("data-diffs")).toBe(false);
 
-        pressKey(host, ".wall-hash__close", "Escape");
-        expect(host.querySelector(".game__play .wall-hash")).toBeNull();
+        pressKey(host, ".game-info__close", "Escape");
+        expect(host.querySelector(".game__play .game-info")).toBeNull();
         expect(document.activeElement).toBe(dora);
     });
 

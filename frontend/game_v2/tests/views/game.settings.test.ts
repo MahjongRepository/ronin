@@ -195,13 +195,13 @@ describe("mountGameView settings", () => {
         expect(document.activeElement).toBe(host.querySelector(".game__play .game-menu__toggle"));
     });
 
-    it("opens the wall hash from the menu's row in the menu's place", () => {
+    it("opens the game's info from the menu's row in the menu's place", () => {
         const { host } = mountInDocumentAtCallPrompt();
         press(host, ".game-menu__toggle");
-        press(host, ".game-menu__wall-hash");
+        press(host, ".game-menu__info");
 
         expect(host.querySelector(".game__play .game-menu__panel")).toBeNull();
-        expect(host.querySelector(".game__play .wall-hash")).not.toBeNull();
+        expect(host.querySelector(".game__play .game-info")).not.toBeNull();
     });
 
     it("switches the page to Russian in place while a call waits, its menu open, sending nothing and reloading nothing", () => {

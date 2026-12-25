@@ -8,7 +8,7 @@ import ru from "./locales/ru.json";
 
 type MessageKey = keyof typeof en;
 
-const { isMessageKey, t } = createTranslator({ en, ja, ru });
+const { isMessageKey, t, tParts } = createTranslator({ en, ja, ru });
 
 function applyPageLocale(locale: Locale): void {
     switchLocale(locale);
@@ -29,5 +29,5 @@ export {
     windScriptsOf,
 } from "@ronin/shared/winds";
 export type { WindScript } from "@ronin/shared/winds";
-export { applyPageLocale, isMessageKey, t };
+export { applyPageLocale, isMessageKey, t, tParts };
 export type { MessageKey };

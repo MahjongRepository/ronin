@@ -64,6 +64,11 @@ function seatsInWindOrder(
         }));
 }
 
+/** The game's length alone, whatever its mode: a sanma game is a hanchan too. */
+export function gameLengthName({ gameType }: TableState): string | null {
+    return gameType === null ? null : t(GAME_TYPE_NAMES[gameType]);
+}
+
 export function gameTypeName(table: TableState): string | null {
     return gameName(table.mode, table.gameType);
 }

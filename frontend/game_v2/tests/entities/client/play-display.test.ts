@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { compassScores, viewerTiles } from "#tests/fixtures/play-display";
 import { checkpointState } from "#tests/fixtures/seat-transcripts";
@@ -38,6 +38,14 @@ function pastDeadline(state: LiveClient): LiveClient {
 }
 
 describe("playDisplay", () => {
+    it("shows a hand's whole time bank in the game's rules, not what the player has left of it", () => {
+        const state = checkpointState("call_prompt_seat_1", "prompt");
+        assert(state.timer !== null);
+        const spent = { ...state, timer: { ...state.timer, bankSeconds: 3, maxBankSeconds: 20 } };
+        const { overlay } = playDisplay(spent, { ...NO_PLAY_UI, gameInfoOpen: true });
+        expect(overlay?.panel).toMatchObject({ rules: { timer: { bankSeconds: 20 } } });
+    });
+
     it("shows a call prompt as one control per kind in the server's order, then Pass, still once expired, and no tile plays", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const display = playDisplay(state, NO_PLAY_UI);

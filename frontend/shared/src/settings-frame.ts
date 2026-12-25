@@ -19,7 +19,7 @@ interface SettingsTabsProps<Tab extends string> {
     readonly onSelect: (tab: Tab) => void;
 }
 
-function CloseIcon(): TemplateResult {
+export function CloseIcon(): TemplateResult {
     return html`<svg
         viewBox="0 0 16 16"
         aria-hidden="true"

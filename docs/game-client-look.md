@@ -278,9 +278,10 @@ with the next deal or the final standings.
 - **Dora indicators.** Five slots: a face once the event that reveals it has arrived, backs otherwise. By default the
   row stands inside the centre above the round; the Board tab can move it to a card at the table's top-left corner. The
   five stay in one row at every size, and the card never reads as one of the top seat's melds. In either place the row
-  is a button where there is a wall to show, at the same drawn size: in a live game with a hash it opens the wall hash
-  dialog (Settings), in a saved replay the wall panel (Replay). It takes no press in a watched game, nor in a live one
-  while "Double-click the table to pass or discard" is on, whose first click it would swallow.
+  is a button at the same drawn size: in a live game it opens the game info dialog (Settings), in a saved
+  replay the wall panel (Replay). It takes no press in a watched game. While a double-click on the table would pass or
+  discard, one on the dora does too: its first click opens the dialog at once, its second closes it and passes or
+  discards.
 
 ### Rivers
 
@@ -625,11 +626,14 @@ motion; its word is the cog's title. While the server stops answering, the notic
   the tabs and the way out. The way out never sits beside the close button, so the two do not read as a pair; its text
   and the cross end on the rows' right edge. Only a status too long for its line is cut short.
 - Two tabs: Game (where it opens) holds sound, animations and stickers, then the controls and their help, then in a live
-  game with a hash the Wall hash row, and last the language; Board holds the tile indices, the winds and the dora's
+  game the Game info row, and last the language; Board holds the tile indices, the winds and the dora's
   place, then the tiles, then the table, then the reset. Every change applies at once.
-- The Wall hash row opens a dialog with the hash of the round's wall, a button to copy it and a link to how to check
-  it. It blocks the board as Help does while the game goes on behind it, so Close comes first and has the focus. If the
-  next deal comes while it is open, it shows the new round's hash.
+- The Game info row opens a dialog with the game's rules and, where the server sent one, the hash of the round's wall, a
+  button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (always
+  Standard for now), the length (Hanchan, in a sanma game too), the seconds a turn and a hand's whole time bank give,
+  and whether hints are on. It blocks the board as Help does while the game goes on behind it, so it takes the focus
+  itself, its cross one Tab away with no ring until then; a click or tap on the board beside it closes it too, and does
+  nothing else. If the next deal comes while it is open, it shows the new round's hash.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared
   (`frontend/shared/src/settings.scss`, `settings-frame.ts`, `game-settings.ts`, `board-settings.ts`), so the menu wears
   the lobby's green, not the board's gold. Only the frame is the game's own: a panel under the cog that leaves the board

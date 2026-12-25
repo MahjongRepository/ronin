@@ -22,6 +22,7 @@ import {
     boardStickers,
     characterStickerFaces,
     copiesLeft,
+    gameLengthName,
     handAfterDiscard,
     isViewerFuriten,
     panelFade,
@@ -104,9 +105,21 @@ export interface SwitchControl {
     readonly command: PlayCommand;
 }
 
+/** The rules the game is played under; its timer is each hand's full allowance, never what is left of the reserve. */
+export interface GameRulesDisplay {
+    readonly gameLength: string;
+    readonly timer: { readonly turnSeconds: number; readonly bankSeconds: number } | null;
+    readonly hints: boolean | null;
+}
+
+export interface WallHashDisplay {
+    readonly hash: string;
+    readonly copy: WallHashCopyOutcome | null;
+}
+
 /**
  * What shows over the live board, in the overlay's precedence: an end that blocks the board, else the question leaving
- * mid-game asks, else the controls' help (naming right-click only while its shortcuts are on), else a notice the
+ * mid-game asks, else the controls' help (naming right-click only while its shortcuts are on), else the game's info, else a notice the
  * player opened whole, else the opening screen's seating, else the table's own panel
  * (a result, the game's end from the viewer's seat), either coming back as the sheet closes.
  */
@@ -115,9 +128,9 @@ export type PlayPanel =
     | { readonly kind: "leave" }
     | { readonly kind: "controls"; readonly input: InputSetting }
     | {
-          readonly kind: "wall_hash";
-          readonly hash: string;
-          readonly copy: WallHashCopyOutcome | null;
+          readonly kind: "game_info";
+          readonly rules: GameRulesDisplay;
+          readonly wallHash: WallHashDisplay | null;
       }
     | { readonly kind: "notice_sheet"; readonly sheet: NoticeSheetDisplay }
     | TablePanel;
@@ -235,7 +248,7 @@ export interface PlayDisplay {
     readonly keepAutoWin: boolean;
     /** The keyboard and mouse settings, as the settings menu shows them. */
     readonly input: InputSetting;
-    readonly offersWallHash: boolean;
+    readonly offersGameInfo: boolean;
 }
 
 const SWITCH_LABELS: Readonly<
@@ -481,7 +494,28 @@ function tableOverlay(
     return panel === null ? null : { blocksBoard: false, panel };
 }
 
-/** The panel the player opened over the board, which blocks it: the leave question, the controls' help or a notice's sheet. */
+function gameRulesDisplay({ table, timer }: LiveClient): GameRulesDisplay | null {
+    const gameLength = gameLengthName(table);
+    return gameLength === null
+        ? null
+        : {
+              gameLength,
+              hints: table.options?.hints ?? null,
+              timer:
+                  timer === null
+                      ? null
+                      : { bankSeconds: timer.maxBankSeconds, turnSeconds: timer.baseTurnSeconds },
+          };
+}
+
+function wallHashDisplay({ table }: LiveClient, { wallHashCopy }: PlayUi): WallHashDisplay | null {
+    const hash = table.wallHash;
+    return hash === null
+        ? null
+        : { copy: wallHashCopy?.hash === hash ? wallHashCopy.outcome : null, hash };
+}
+
+/** The panel the player opened over the board, which blocks it: the leave question, the controls' help, the game's info or a notice's sheet. */
 function openedPanel(
     state: LiveClient,
     ui: PlayUi,
@@ -493,10 +527,9 @@ function openedPanel(
     if (ui.controlsHelp) {
         return { input: ui.input, kind: "controls" };
     }
-    const hash = state.table.wallHash;
-    if (ui.wallHashOpen && hash !== null) {
-        const copy = ui.wallHashCopy?.hash === hash ? ui.wallHashCopy.outcome : null;
-        return { copy, hash, kind: "wall_hash" };
+    const rules = gameRulesDisplay(state);
+    if (ui.gameInfoOpen && rules !== null) {
+        return { kind: "game_info", rules, wallHash: wallHashDisplay(state, ui) };
     }
     const sheet = noticeSheet(state, ui, notices);
     return sheet === null ? null : { kind: "notice_sheet", sheet };
@@ -742,7 +775,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         motion: state.boardMotion,
         motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
         notices,
-        offersWallHash: table.wallHash !== null,
+        offersGameInfo: table.gameType !== null,
         openWaitId: openWaitIdOf(state),
         opening: openingControls(state),
         overlay,

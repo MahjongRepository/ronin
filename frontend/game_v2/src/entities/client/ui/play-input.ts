@@ -36,6 +36,8 @@ type CommandHandler = (command: PlayCommand) => void;
  */
 export const SHORTCUT_SETTLE_MS = 500;
 
+const DORA_BUTTON_SELECTOR = "button.board-dora__tiles";
+
 interface PointerPress {
     readonly revision: number;
     readonly pointerId: number;
@@ -48,8 +50,9 @@ interface KeyPress {
     readonly revision: number;
 }
 
-/** A double-click's first click: when it pressed, and what a double-click would have done then. */
+/** A double-click's first click: when it pressed, what a double-click would have done then, and whether it opened the game's info from the dora. */
 interface FirstClick {
+    readonly onDora: boolean;
     readonly pressedAt: number;
     readonly command: string;
 }
@@ -83,6 +86,14 @@ function isModified(event: MouseEvent): boolean {
 
 function inGameMenu(element: Element | null): boolean {
     return (element?.closest(GAME_MENU_SELECTOR) ?? null) !== null;
+}
+
+function besidePanel(target: EventTarget | null): boolean {
+    return target instanceof Element && target.matches(".board-overlay");
+}
+
+function onDora(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest(DORA_BUTTON_SELECTOR) !== null;
 }
 
 function consume(event: Event): void {
@@ -256,6 +267,8 @@ class PlayInput extends AsyncDirective {
     private blockClick = false;
     private liftingTap = false;
     private pressPointer = "";
+    private pressTarget: EventTarget | null = null;
+    private closedBesidePanel = false;
     private pressedAt = Number.NEGATIVE_INFINITY;
     private firstClick: FirstClick | null = null;
     private openingNotice: OpeningNotice | null = null;
@@ -800,7 +813,7 @@ class PlayInput extends AsyncDirective {
             isModified(event) ||
             isField(target) ||
             !(target instanceof Element) ||
-            target.closest("a, .wall-hash__value") !== null
+            target.closest("a, .game-info__hash-value") !== null
         ) {
             return false;
         }
@@ -812,11 +825,11 @@ class PlayInput extends AsyncDirective {
             command === "cancel_leave" ||
             command === "close_notice" ||
             command === "close_controls" ||
-            command === "close_wall_hash";
+            command === "close_game_info";
         return (
             closing ||
             target.closest(
-                "button:not(.board-dora__tiles), nav, .play-switches, summary, .board-sticker-picker",
+                `button:not(${DORA_BUTTON_SELECTOR}), nav, .play-switches, summary, .board-sticker-picker`,
             ) === null ||
             isPlayControl(target)
         );
@@ -836,6 +849,7 @@ class PlayInput extends AsyncDirective {
         this.blockClick = false;
         this.liftingTap = this.liftsOnTap(event.pointerType);
         this.pressPointer = event.pointerType;
+        this.pressTarget = event.target;
         this.pressedAt = this.pressTime(event);
         this.pointer = null;
         this.handDrag.cancel();
@@ -988,26 +1002,20 @@ class PlayInput extends AsyncDirective {
         this.liftingTap = false;
         if (event.detail <= 1) {
             this.firstClick = null;
+            this.closedBesidePanel = false;
         }
-        if (this.handDrag.dragging) {
+        if (this.dropsClick(event)) {
             consume(event);
             return;
         }
-        if (
-            this.blockClick ||
-            (this.activation !== null && this.activation.revision !== this.revision)
-        ) {
-            consume(event);
-            this.blockClick = false;
-            return;
-        }
-        if (this.missesNewControl(event)) {
+        if (this.finishedDoraDoubleClick(event) || this.closedGameInfoBeside(event)) {
             consume(event);
             return;
         }
         if (event.detail === 1 && this.pressPointer === "mouse") {
             this.firstClick = {
                 command: JSON.stringify(this.display?.shortcuts.doubleClick?.command ?? null),
+                onDora: onDora(event.target),
                 pressedAt: this.pressedAt,
             };
         }
@@ -1018,6 +1026,71 @@ class PlayInput extends AsyncDirective {
     };
 
     /**
+     * The dora opens the game's info on its first click at once, so a double-click's second lands on the panel: it
+     * closes the panel and does what the double-click would have done on the table, if that still stands.
+     */
+    private finishedDoraDoubleClick({ detail }: MouseEvent): boolean {
+        const first = this.firstClick;
+        if (
+            detail !== 2 ||
+            first?.onDora !== true ||
+            first.command === "null" ||
+            this.display?.overlay?.panel.kind !== "game_info"
+        ) {
+            return false;
+        }
+        this.firstClick = null;
+        this.onCommand?.({ kind: "close_game_info" });
+        this.runDoubleClick(first);
+        return true;
+    }
+
+    private runDoubleClick(first: FirstClick): boolean {
+        const shortcut = this.display?.shortcuts.doubleClick ?? null;
+        if (
+            shortcut === null ||
+            first.command !== JSON.stringify(shortcut.command) ||
+            !this.noticed(shortcut, first.pressedAt)
+        ) {
+            return false;
+        }
+        this.run(shortcut);
+        return true;
+    }
+
+    private dropsClick(event: MouseEvent): boolean {
+        if (this.handDrag.dragging || this.closedBesidePanel) {
+            return true;
+        }
+        if (
+            this.blockClick ||
+            (this.activation !== null && this.activation.revision !== this.revision)
+        ) {
+            this.blockClick = false;
+            return true;
+        }
+        return this.missesNewControl(event);
+    }
+
+    /**
+     * Close the game's info on a click whose press began beside the panel, wherever it was released, so
+     * selecting the hash past the panel's edge keeps it open, as does the second click of a double-click that opened it.
+     */
+    private closedGameInfoBeside({ detail, target }: MouseEvent): boolean {
+        if (
+            this.display?.overlay?.panel.kind !== "game_info" ||
+            detail > 1 ||
+            !besidePanel(this.pressTarget) ||
+            !besidePanel(target)
+        ) {
+            return false;
+        }
+        this.closedBesidePanel = true;
+        this.onCommand?.({ kind: "close_game_info" });
+        return true;
+    }
+
+    /**
      * A mouse's double-click on the table runs its shortcut, once, unless it is no longer what the first click would
      * have done (Escape stepped back in between) or the decision it would answer opened too recently for the first
      * click to be meant for it.
@@ -1025,21 +1098,19 @@ class PlayInput extends AsyncDirective {
     private readonly onDoubleClick = (event: MouseEvent): void => {
         const first = this.firstClick;
         this.firstClick = null;
-        const shortcut = this.display?.shortcuts.doubleClick ?? null;
         if (
-            shortcut === null ||
-            first?.command !== JSON.stringify(shortcut.command) ||
+            first === null ||
             this.pressPointer !== "mouse" ||
             event.button !== 0 ||
             isModified(event) ||
             !onTable(event.target) ||
-            this.overDecisionControls(event) ||
-            !this.noticed(shortcut, first.pressedAt)
+            this.overDecisionControls(event)
         ) {
             return;
         }
-        consume(event);
-        this.run(shortcut);
+        if (this.runDoubleClick(first)) {
+            consume(event);
+        }
     };
 
     /** Whether a press tapped a tile's first time only to lift it: a finger's, or a mouse's set to two clicks. */

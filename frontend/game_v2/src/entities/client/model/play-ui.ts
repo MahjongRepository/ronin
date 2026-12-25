@@ -81,8 +81,8 @@ export type PlayCommand =
     | { readonly kind: "close_notice" }
     | { readonly kind: "show_controls" }
     | { readonly kind: "close_controls" }
-    | { readonly kind: "show_wall_hash" }
-    | { readonly kind: "close_wall_hash" }
+    | { readonly kind: "show_game_info" }
+    | { readonly kind: "close_game_info" }
     | { readonly kind: "copy_wall_hash"; readonly hash: string }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
@@ -150,7 +150,7 @@ export interface PlayUi {
     readonly noticeSheet: NoticeKind | null;
     /** The player opened the controls' help over the board from the settings menu. */
     readonly controlsHelp: boolean;
-    readonly wallHashOpen: boolean;
+    readonly gameInfoOpen: boolean;
     readonly wallHashCopy: WallHashCopy | null;
     readonly settingsOpen: boolean;
     readonly settingsTab: SettingsTab;
@@ -185,6 +185,7 @@ export const NO_PLAY_UI: PlayUi = {
     confirmingLeave: false,
     controlsHelp: false,
     discardPreview: null,
+    gameInfoOpen: false,
     handOrder: null,
     hoveredTileId: null,
     input: DEFAULT_INPUT_SETTING,
@@ -205,7 +206,6 @@ export const NO_PLAY_UI: PlayUi = {
     switchNames: false,
     tileSprite: "loading",
     wallHashCopy: null,
-    wallHashOpen: false,
 };
 
 export function intentCommand(intent: LocalIntent): PlayCommand {

@@ -132,8 +132,8 @@ type PageControlCommand = Extract<
             | "close_notice"
             | "show_controls"
             | "close_controls"
-            | "show_wall_hash"
-            | "close_wall_hash"
+            | "show_game_info"
+            | "close_game_info"
             | "toggle_settings"
             | "close_settings"
             | "select_settings_tab"
@@ -223,15 +223,15 @@ function pageControlsUi(ui: PlayUi, command: PageControlCommand): PlayUi {
                 stickersOpen: false,
             };
         }
-        case "show_wall_hash":
-        case "close_wall_hash": {
+        case "show_game_info":
+        case "close_game_info": {
             return {
                 ...ui,
+                gameInfoOpen: command.kind === "show_game_info",
                 plateMenu: null,
                 settingsOpen: false,
                 stickersOpen: false,
                 wallHashCopy: null,
-                wallHashOpen: command.kind === "show_wall_hash",
             };
         }
         default: {
@@ -358,8 +358,8 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         case "close_notice":
         case "show_controls":
         case "close_controls":
-        case "show_wall_hash":
-        case "close_wall_hash":
+        case "show_game_info":
+        case "close_game_info":
         case "toggle_settings":
         case "close_settings":
         case "select_settings_tab":
@@ -440,7 +440,7 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
         }
         case "wall_hash_copy": {
             const { hash, outcome } = input;
-            return ui.wallHashOpen ? { ...ui, wallHashCopy: { hash, outcome } } : ui;
+            return ui.gameInfoOpen ? { ...ui, wallHashCopy: { hash, outcome } } : ui;
         }
         case "round_trip": {
             return settledPlayUi(state, { ...ui, roundTripMs: input.roundTripMs });

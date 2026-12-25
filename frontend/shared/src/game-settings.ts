@@ -22,7 +22,7 @@ export interface GameSettingsProps {
     readonly keepAutoWin: SwitchRowProps;
     readonly input: InputRowsProps;
     readonly controlsHelp?: TemplateResult;
-    readonly wallHash?: TemplateResult;
+    readonly gameInfo?: TemplateResult;
     readonly onLanguage: (locale: Locale) => void;
 }
 
@@ -112,7 +112,7 @@ function LanguageRow(onLanguage: (locale: Locale) => void): TemplateResult {
 }
 
 export function GameSettings(props: GameSettingsProps): TemplateResult {
-    const { animations, controlsHelp, input, keepAutoWin, onLanguage, sound, stickers, wallHash } =
+    const { animations, controlsHelp, gameInfo, input, keepAutoWin, onLanguage, sound, stickers } =
         props;
     return html`${SettingsGroup([
         SwitchRow(
@@ -131,5 +131,5 @@ export function GameSettings(props: GameSettingsProps): TemplateResult {
     ])}${SettingsGroup(MouseRows(input), t("settings.group.mouse"))}${SettingsGroup(
         [KeyHintsRow(input), controlsHelp ?? nothing],
         t("settings.group.keyboard"),
-    )}${SettingsGroup([wallHash ?? nothing])}${SettingsGroup([LanguageRow(onLanguage)])}`;
+    )}${SettingsGroup([gameInfo ?? nothing])}${SettingsGroup([LanguageRow(onLanguage)])}`;
 }

@@ -1093,6 +1093,27 @@ describe("live board gesture guards", () => {
     });
 });
 
+describe("live board game info", () => {
+    it("closes on a click on the board beside it, the double-click's second playing no tile, not on a selection dragged out of it", () => {
+        const state = checkpointState("own_turn_seat_1", "rinshan");
+        const { board, effects, host } = mountInput(state);
+        passTime(2 * NOTICE_MS);
+        element(host, "button.board-dora__tiles").click();
+        const overlay = element(host, ".board-overlay");
+
+        pointer(element(host, ".game-info__hash-value"), "pointerdown", { button: 0 });
+        pointer(overlay, "pointerup", { button: 0 });
+        overlay.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        expect(host.querySelector(".game-info")).not.toBeNull();
+
+        pointerClick(overlay, "mouse");
+        expect(host.querySelector(".game-info")).toBeNull();
+        const [tile] = discardableTiles(state);
+        pointerClick(tileButton(board, tile), "mouse", 2);
+        expect(messages(effects)).toEqual([]);
+    });
+});
+
 describe("live board double-click", () => {
     it("passes a call once on a double-click on the table, the dora included, not between the call buttons, nor one too soon after the call showed", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
@@ -1108,10 +1129,24 @@ describe("live board double-click", () => {
         expect(messages(effects)).toEqual([]);
 
         doubleClick(element(host, ".board-dora__tile"));
+        expect(host.querySelector(".game-info")).toBeNull();
         expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
         doubleClick(board);
         expect(messages(effects)).toEqual([buildPassAction(waitId(state))]);
-        expect(host.querySelector(".wall-hash")).toBeNull();
+    });
+
+    it("opens the game's info on the dora's first click, answering nothing, and closes it for a second that finds the call gone", () => {
+        const { effects, host, show } = mountInput(
+            checkpointState("call_prompt_seat_1", "prompt"),
+            DOUBLE_CLICK,
+        );
+        passTime(2 * NOTICE_MS);
+        pointerClick(element(host, ".board-dora__tile"), "mouse");
+        expect(host.querySelector(".game-info")).not.toBeNull();
+        show(checkpointState("call_prompt_seat_1", "dealt"));
+        pointerClick(element(host, ".game-info__close"), "mouse", 2);
+        expect(host.querySelector(".game-info")).toBeNull();
+        expect(messages(effects)).toEqual([]);
     });
 
     it("drops a mouse click on a call button that came up under it too soon to be noticed", () => {

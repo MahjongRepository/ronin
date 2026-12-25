@@ -36,7 +36,7 @@ interface GameMenuProps {
     readonly keepAutoWin: SwitchRowProps;
     readonly stickers: SwitchRowProps;
     readonly onShowControls?: () => void;
-    readonly onShowWallHash?: () => void;
+    readonly onShowGameInfo?: () => void;
     /** The way back to the lobby: a live game's leave, asking first when `asks`, or a replay's link. */
     readonly leave?:
         | { readonly kind: "leave"; readonly asks: boolean; readonly onLeave: () => void }
@@ -122,10 +122,11 @@ function ConnectionStatus(
 }
 
 function GameTab(props: GameMenuProps): TemplateResult {
-    const { input, keepAutoWin, onLanguage, onShowControls, onShowWallHash, stickers } = props;
+    const { input, keepAutoWin, onLanguage, onShowControls, onShowGameInfo, stickers } = props;
     return GameSettings({
         animations: { on: props.animationsOn, onToggle: props.onToggleAnimations },
         controlsHelp: onShowControls === undefined ? undefined : ControlsRow(onShowControls),
+        gameInfo: onShowGameInfo === undefined ? undefined : GameInfoRow(onShowGameInfo),
         input,
         keepAutoWin,
         onLanguage,
@@ -135,7 +136,6 @@ function GameTab(props: GameMenuProps): TemplateResult {
             onVolumeSample: props.onVolumeSample,
         },
         stickers,
-        wallHash: onShowWallHash === undefined ? undefined : WallHashRow(onShowWallHash),
     });
 }
 
@@ -223,13 +223,13 @@ function ControlsRow(onShowControls: () => void): TemplateResult {
         ><span class="settings__value" aria-hidden="true">›</span></button>`;
 }
 
-function WallHashRow(onShowWallHash: () => void): TemplateResult {
+function GameInfoRow(onShowGameInfo: () => void): TemplateResult {
     return html`<button
         type="button"
-        class="secondary settings__row game-menu__wall-hash"
+        class="secondary settings__row game-menu__info"
         aria-haspopup="dialog"
-        @click=${onShowWallHash}
-    ><span class="settings__name">${t("game.wall_hash.title")}</span
+        @click=${onShowGameInfo}
+    ><span class="settings__name">${t("game.info.title")}</span
         ><span class="settings__value" aria-hidden="true">›</span></button>`;
 }
 
