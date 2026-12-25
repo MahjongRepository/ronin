@@ -680,19 +680,21 @@ move and the centre the round. A replay has no decisions and no play switches.
   analysis page, download the game's log for AI review (a saved game read whole only), open the wall panel, and the
   switches hide hands, mark tsumogiri, show hints and show deal-in tiles.
 - **Wall panel.** Opens from the tools menu or a press on the dora, in the round list's place, also with the controls
-  hidden. From the top, as flat tiles: the draws in wall order, in rows of 12 in groups of 4, then the dead wall in
-  its parts: the replacement tiles in draw order and, beside them, the dora indicators over the ura dora indicators of
-  the same stacks, faint until revealed: an ura dora indicator only by a riichi win's result. A three-player game shows eight replacement tiles: the last four are the live
-  wall's last tiles, last first, which stand among the draws too. The dealt tiles are left out. The tiles the
-  viewpoint's seat is still to draw are green. They go on past the round's end, with no mark between, with those it
-  would have drawn in turn had nobody won, called or declared again. The tile drawn next is framed. Last, folded: the
-  wall hash, the wall code, the salt, one button that copies what was hashed, and a link to how to check it. Tiles
-  already taken at the step shown are greyed, a red five keeping its red, and those the viewpoint's seat took are
-  tinted too; a tile a replacement draw moved into the dead wall is greyed without a tint. A tile's title, for a
-  pointer and assistive technology, names the seat that took it or is still to draw it, or says it is retired. The
-  panel stays open while the reader steps, a round result's buttons included, or changes the viewpoint, and the tiles
-  follow; Escape closes it wherever the focus is. It floats over the board and scrolls inside itself. An observed game
-  has none, nor does a round whose replay holds no wall.
+  hidden. From the top, as flat tiles: the draws in wall order, in rows of 12 in groups of 4, then the dead wall in its
+  parts: the replacement tiles in draw order and, beside them, the dora indicators over the ura dora indicators of the
+  same stacks, faint until revealed: an ura dora indicator only by a riichi win's result. A three-player game shows
+  eight replacement tiles: the last four are the live wall's last tiles, last first, which stand among the draws too.
+  The dealt tiles are left out. The tiles the viewpoint's seat is still to draw are green. They go on past the round's
+  end, with no mark between, with those it would have drawn in turn had nobody won, called or declared again. Last,
+  folded: the wall hash, the wall code, the salt, one button that copies what was hashed, and a link to how to check it.
+  A taken tile is greyed at the next draw, a call, a kan, a North set aside or the round's end; after a discard, that is
+  when it stops lying apart (Rivers). Until then it looks undrawn, so the first tile not greyed in its part is the
+  latest drawn; a red five keeps its red, and those the viewpoint's seat took are tinted too; a tile a replacement draw
+  moved into the dead wall is greyed without a tint. A tile's title, for a pointer and assistive technology, names the
+  seat that took it or is still to draw it, or says it is retired. The panel stays open while the reader steps, a round
+  result's buttons included, or changes the viewpoint, and the tiles follow; Escape closes it wherever the focus is. It
+  floats over the board and scrolls inside itself. An observed game has none, nor does a round whose replay holds no
+  wall.
 - **Viewpoint.** It changes three ways: the view control (off a phone), pressing another seat's badge or its score in
   the centre, and pressing a seat's name on the seating.
 - **Tsumogiri.** While its switch is on a replay greys a discard of the tile just drawn and marks its corner (Never

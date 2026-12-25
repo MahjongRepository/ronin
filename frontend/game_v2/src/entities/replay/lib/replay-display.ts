@@ -30,6 +30,7 @@ import {
     type WallTile,
     drawsWithPossibleOnesAfterTheEnd,
     replacementsFromLiveWall,
+    unsettledDraw,
     wallProgress,
 } from "@/entities/replay/model/wall-progress";
 import {
@@ -173,7 +174,6 @@ export interface RevealedWallTile {
         | "gone_to_viewed_seat"
         | "coming_to_viewed_seat"
         | "unrevealed";
-    readonly next: boolean;
 }
 
 /** How an observed game's stream stands while it still matters to the page: live, or gone before its end. */
@@ -520,17 +520,25 @@ interface WallView {
     readonly bottomSeat: number;
     readonly comingDraws: readonly WallDraw[];
     readonly table: TableState;
+    readonly unsettled: number | null;
+}
+
+function drawnShade(settled: boolean, byViewedSeat: boolean): RevealedWallTile["shade"] {
+    if (settled) {
+        return byViewedSeat ? "gone_to_viewed_seat" : "gone";
+    }
+    return byViewedSeat ? "coming_to_viewed_seat" : "none";
 }
 
 function revealedTile(
     { state, tileId }: WallTile,
-    { bottomSeat, comingDraws, table }: WallView,
+    { bottomSeat, comingDraws, table, unsettled }: WallView,
     drawnAs: "draw" | "replacement",
 ): RevealedWallTile {
     const asReplacement = drawnAs === "replacement";
     const face = tile136toString(tileId, table.hasAkadora);
     const tile = spokenTileName(face);
-    const plain: RevealedWallTile = { face, next: false, shade: "none", title: tile };
+    const plain: RevealedWallTile = { face, shade: "none", title: tile };
     const retired: RevealedWallTile = {
         ...plain,
         shade: "gone",
@@ -543,8 +551,7 @@ function revealedTile(
         const next = coming === comingDraws[0];
         const name = seatName(table, coming.seat);
         return {
-            face,
-            next,
+            ...plain,
             shade: coming.seat === bottomSeat ? "coming_to_viewed_seat" : "none",
             title: t(next ? "replay.wall.tile_next" : "replay.wall.tile_later", { name, tile }),
         };
@@ -560,10 +567,10 @@ function revealedTile(
             if (state.asReplacement && !asReplacement) {
                 return retired;
             }
-            const byThisRow = state.asReplacement === asReplacement;
+            const byViewedSeat = state.asReplacement === asReplacement && state.seat === bottomSeat;
             return {
                 ...plain,
-                shade: byThisRow && state.seat === bottomSeat ? "gone_to_viewed_seat" : "gone",
+                shade: drawnShade(tileId !== unsettled, byViewedSeat),
                 title: t("replay.wall.tile_taken", { name: seatName(table, state.seat), tile }),
             };
         }
@@ -612,7 +619,12 @@ function wallSections(
     const drawnSoFar = eventsSoFar.filter(({ type }) => type === "draw").length;
     const comingDraws = drawsWithPossibleOnesAfterTheEnd(wholeRound).slice(drawnSoFar);
     const progress = wallProgress({ ...wholeRound, eventsFromDeal: eventsSoFar });
-    const view: WallView = { bottomSeat, comingDraws, table };
+    const view: WallView = {
+        bottomSeat,
+        comingDraws,
+        table,
+        unsettled: unsettledDraw(eventsSoFar),
+    };
     const laterReplacements = replacementsFromLiveWall(wholeRound).flatMap((tileId) =>
         progress
             .filter((tile) => tile.tileId === tileId)

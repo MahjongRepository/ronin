@@ -58,9 +58,9 @@ function WallTiles({ section, tiles }: RevealedWallSection): TemplateResult {
         <p class="replay-wall__label">${t(SECTION_NAMES[section])}</p>
         <div class="replay-wall__tiles">
             ${tiles.map(
-                ({ face, next, shade, title }) =>
+                ({ face, shade, title }) =>
                     html`<span
-                        class="replay-wall__tile ${SHADE_CLASSES[shade]} ${next ? "replay-wall__tile--next" : ""}"
+                        class="replay-wall__tile ${SHADE_CLASSES[shade]}"
                         role="img"
                         title=${title}
                         >${FlatTile(face)}</span

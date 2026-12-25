@@ -93,6 +93,18 @@ export function wallProgress(round: WallRound): WallTile[] {
     }));
 }
 
+const SETTLING_TYPES: ReadonlySet<StepEvent["type"]> = new Set([
+    "draw",
+    "meld",
+    "nuki",
+    "round_end",
+]);
+
+export function unsettledDraw(eventsSoFar: readonly StepEvent[]): number | null {
+    const latest = eventsSoFar.findLast(({ type }) => SETTLING_TYPES.has(type));
+    return latest?.type === "draw" ? latest.tileId : null;
+}
+
 export function replacementsFromLiveWall({
     seatCount,
     wall,

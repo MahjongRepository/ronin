@@ -604,6 +604,23 @@ describe("replayDisplay wall", () => {
         expect(atResult).toEqual(["none", ...atDeal.slice(1)]);
     });
 
+    test("greys a drawn tile only as its discard settles, at the next draw", () => {
+        const replay = replayOf(engineReplayBytes("exhaustive_tenpai"));
+        const [{ firstStop }] = replay.navigation.rounds;
+        const dealer = replay.events.find((event) => event.type === "draw");
+        assert(dealer !== undefined);
+
+        const shades = [0, 1, 2].map(
+            (step) => wallShades(replay, firstStop + step, "draws", dealer.seat)[0],
+        );
+
+        expect(shades).toEqual([
+            "coming_to_viewed_seat",
+            "coming_to_viewed_seat",
+            "gone_to_viewed_seat",
+        ]);
+    });
+
     test("tints sanma's last live tile for the seat that drew it in turn among the draws only", () => {
         const replay = replayOf(sanmaReplayBytes("exhaustive_draw"));
         const [{ resultStop }] = replay.navigation.rounds;
