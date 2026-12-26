@@ -175,11 +175,26 @@
         }
 
         > .settings__group > .settings__row.table-presets:not(.table-presets--pick-only) {
-            grid-template:
-                "name sets save" auto
-                / calc(9.5rem + var(--settings-inset) + 1px) minmax(0, 1fr) auto;
+            --name-width: calc(9.5rem + var(--settings-inset) + 1px);
+
+            display: flex;
+            flex-wrap: wrap;
             min-height: 0;
             padding: 0;
+
+            > .settings__name {
+                flex: 0 0 var(--name-width);
+            }
+
+            > .table-presets-save {
+                flex: none;
+                margin-inline-start: auto;
+            }
+
+            > .table-presets-failure {
+                flex: 1 0 100%;
+                padding-inline-start: calc(var(--name-width) + 1.25rem);
+            }
         }
 
         .settings__row.table-presets--pick-only {

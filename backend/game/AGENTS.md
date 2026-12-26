@@ -318,7 +318,7 @@ formats the lobby reads.
   a file in `internal/engine/internal/rules` with a four-player and a three-player constructor (`Ronin4P`, `Ronin3P`), and each
   of the two is a `play.Ruleset` of its own. Every constructor lists all its settings, which lint
   holds (`exhaustruct_v5`), and derives none from another ruleset. A new ruleset
-  gets both constructors, their cases in `rules.lookup`, their tables in `play.Ruleset.Table` and for each its
+  gets both constructors, their cases in `rules.lookupBase`, their tables in `play.Ruleset.Table` and for each its
   own replay profile ID in `internal/wire` (`rulesProfileOf`, `rulesetOfProfile`), so its replays verify under it.
   `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players, and
   `GameTypeOf` the only one to its `GAME_TYPE`, the length.
@@ -328,7 +328,7 @@ formats the lobby reads.
   through the table.
 * `play.Ruleset.Length` is the only statement of how many winds a ruleset plays. Ronin's two rulesets have a tonpusen
   form (`RulesetRonin4PTonpusen`, `RulesetRonin3PTonpusen`), a ruleset with its own replay profile that shares its hanchan's
-  settings in `rules.lookup`, so the two cannot drift apart.
+  settings in `rules.lookupBase`, so the two cannot drift apart.
 * A `play.Ruleset` is a base ruleset and the `play.Variations` on top of it, single rules a table changed
   (`Ruleset.With`); a switch over rulesets goes through `Base`. Only Ronin's four-player rulesets take any
   (`TakesVariations`), and `rules.lookup` applies them. A new one is a `Variations` bit, its case in `rules.varied`

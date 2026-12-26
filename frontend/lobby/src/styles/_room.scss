@@ -201,6 +201,10 @@
 
     &:not(.room-view--chat) :is(button, input) {
         scroll-margin-bottom: 9rem;
+
+        @media (width <= breakpoints.$tablet) {
+            scroll-margin-bottom: 11.5rem;
+        }
     }
 }
 

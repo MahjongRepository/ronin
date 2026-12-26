@@ -3,7 +3,13 @@ import { type TemplateResult, html, nothing } from "lit-html";
 
 import { GAME_LENGTHS, type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
-import { RULE_SWITCHES, STARTING_SCORES, UMAS, UMA_POINTS } from "@/table-rules";
+import {
+    RULE_SWITCHES,
+    STARTING_SCORES,
+    STARTING_SCORE_HINTS,
+    UMAS,
+    UMA_POINTS,
+} from "@/table-rules";
 import {
     LIVE_DELAYS,
     STANDARD_TABLE,
@@ -54,10 +60,12 @@ function liveDelayHint(table: TableSettings | null): TemplateResult {
 }
 
 function startingScoreHint(table: TableSettings | null): TemplateResult {
-    return hintVariantsTemplate([
-        { shown: table?.starting_score === 25_000, text: t("table_rules.starting_score_oka") },
-        { shown: table?.starting_score === 30_000, text: t("table_rules.starting_score_no_oka") },
-    ]);
+    return hintVariantsTemplate(
+        STARTING_SCORES.map((score) => ({
+            shown: score === table?.starting_score,
+            text: t(STARTING_SCORE_HINTS[score]),
+        })),
+    );
 }
 
 function umaHint(table: TableSettings | null): TemplateResult {

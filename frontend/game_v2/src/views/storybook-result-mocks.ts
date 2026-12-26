@@ -84,6 +84,7 @@ export function realisticDoubleRon(): RoundEndTable {
         result: extractRoundEndResult(event, { players, riichiStickValue: 1000 }),
         roundInWind: 2,
         roundWind: 1,
+        ruleChanges: {},
     };
 }
 

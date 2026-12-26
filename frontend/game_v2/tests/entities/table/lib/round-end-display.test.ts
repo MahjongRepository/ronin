@@ -98,6 +98,7 @@ function headBumpNotes(headBumpedSeats: number[]): readonly string[] {
         result,
         roundInWind: 1,
         roundWind: 0,
+        ruleChanges: {},
     };
     const { body } = roundEndDisplay(table, { bottomSeat: 0, page: 0, viewer: null });
     assert(body.kind === "win" && body.pages[0] !== undefined);
@@ -302,7 +303,7 @@ describe("roundEndDisplay - the server's facts, never the table's or arithmetic"
         expect(page.doraIndicators.length).toBeGreaterThan(0);
     });
 
-    test("tied scores place by seat distance from the game's first dealer, not the round's dealer", () => {
+    test("tied scores place by seat distance from the game's first dealer, not the round's dealer, and share it where the table's rules split ties", () => {
         const table = lastRoundEndTable("full_game");
 
         expect(table.firstDealerSeat).toBe(3);
@@ -315,6 +316,11 @@ describe("roundEndDisplay - the server's facts, never the table's or arithmetic"
             [25_000, "4th", "4th"],
             [25_000, "1st", "1st"],
         ]);
+        expect(
+            displayAt({ ...table, ruleChanges: { split_ties: true } }).seats.map(
+                (seat) => seat.rank,
+            ),
+        ).toEqual(["1st", "1st", "1st", "1st"]);
     });
 });
 

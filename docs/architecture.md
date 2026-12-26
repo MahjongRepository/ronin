@@ -264,7 +264,7 @@ for four players. The owner, the earliest arrival still seated, is the only one 
 Nothing starts automatically, and a room stays open while anyone is seated in it.
 What the rest of the system depends on:
 
-* A room holds its table settings (length, timer, live delay, hints and, for four players, the rules below): the standard set, or the one its creation names.
+* A room holds its table settings (length, timer, live delay, hints and the rules above, which only a four-player game uses): the standard set, or the one its creation names.
   The owner changes them with `change_settings`, which resets the ready flags; every room state message, the
   room's config and the lobby's list carry them.
 * The owner picks a bot (tsumogiri, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every

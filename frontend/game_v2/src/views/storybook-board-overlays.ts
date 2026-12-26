@@ -176,6 +176,7 @@ export function storyResultTable({
                   mode: FOUR_PLAYER,
                   roundInWind: 1,
                   roundWind: 0,
+                  ruleChanges: {},
               };
     return maxIndicators ? { ...table, result: withMaxIndicators(table.result) } : table;
 }

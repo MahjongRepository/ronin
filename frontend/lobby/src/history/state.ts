@@ -15,6 +15,8 @@ export interface HistoryPlayer {
     readonly isViewer: boolean;
     readonly isWinner: boolean;
     readonly name: string;
+    /** From 1; tied players share it where the table's rules split ties. */
+    readonly place: number;
     readonly score: number | null;
 }
 
@@ -203,10 +205,12 @@ function parsePlayer(value: unknown): HistoryPlayer | null {
         is_viewer: isViewer,
         is_winner: isWinner,
         name,
+        place,
         score,
     } = value;
     if (
         typeof name !== "string" ||
+        typeof place !== "number" ||
         !isNumberOrNull(score) ||
         !isNumberOrNull(finalScore) ||
         typeof isWinner !== "boolean" ||
@@ -219,6 +223,7 @@ function parsePlayer(value: unknown): HistoryPlayer | null {
         isViewer,
         isWinner,
         name,
+        place,
         score,
     };
 }

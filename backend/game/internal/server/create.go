@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"encoding/json"
 	"regexp"
 	"strconv"
@@ -152,10 +151,8 @@ func rulesetOf(fields map[string]json.RawMessage) (play.Ruleset, bool) {
 }
 
 func variationsOf(raw json.RawMessage) (play.Variations, bool) {
-	var rules map[string]any
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if err := decoder.Decode(&rules); err != nil || rules == nil {
+	var rules map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &rules); err != nil || rules == nil {
 		return 0, false
 	}
 
@@ -173,18 +170,18 @@ func variationsOf(raw json.RawMessage) (play.Variations, bool) {
 	return variations, true
 }
 
-func ruleValueOf(setting any) (wire.Value, bool) {
-	switch setting := setting.(type) {
-	case bool:
-		return wire.Bool(setting), true
-	case string:
-		return wire.Str(setting), true
-	case json.Number:
-		n, err := strconv.Atoi(setting.String())
+func ruleValueOf(raw json.RawMessage) (wire.Value, bool) {
+	if text, ok := stringOf(raw, 0, 0); ok {
+		return wire.Str(text), true
+	}
+
+	if strictInteger.Match(raw) {
+		n, err := strconv.Atoi(string(raw))
 		return wire.Int(n), err == nil
 	}
 
-	return nil, false
+	on, ok := boolOf(raw)
+	return wire.Bool(on), ok
 }
 
 func rulesetOfLength(length play.Length, hanchan, tonpusen play.Ruleset) play.Ruleset {

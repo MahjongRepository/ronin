@@ -445,6 +445,14 @@ func TestGameEndCause_WhenARuleIsVaried_ShouldEndOnlyAsThatRuleSays(t *testing.T
 			scores: [tile.MaxSeats]int{20000, 20000, 20000, 40000}, standard: endsBy(play.EndLength), underVaried: playsOn(),
 		},
 		{
+			name: "no agariyame in west", variation: play.VariationNoAgariyame, ended: at(t, 9, tile.West, 0, 0), winner: 0,
+			scores: [tile.MaxSeats]int{31000, 23000, 23000, 23000}, standard: endsBy(play.EndTargetReached), underVaried: playsOn(),
+		},
+		{
+			name: "split ties with the dealer tied for first", variation: play.VariationSplitTies, ended: at(t, 8, tile.South, 3, 0), winner: 3,
+			scores: [tile.MaxSeats]int{30000, 20000, 20000, 30000}, standard: playsOn(), underVaried: endsBy(play.EndLength),
+		},
+		{
 			name: "no extension", variation: play.VariationNoExtension, ended: at(t, 8, tile.South, 3, 0), winner: 0,
 			scores: [tile.MaxSeats]int{29900, 29900, 20100, 20100}, standard: playsOn(), underVaried: endsBy(play.EndLength),
 		},

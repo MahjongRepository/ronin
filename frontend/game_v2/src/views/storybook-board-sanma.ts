@@ -176,6 +176,7 @@ function northsStory(declarer: number, firstDealerSeat: number): TableState {
         riichiSticks: 2,
         roundInWind: 3,
         roundWind: 1,
+        ruleChanges: {},
     });
 }
 
@@ -203,6 +204,7 @@ function fullStory(firstDealerSeat: number): TableState {
         riichiSticks: 3,
         roundInWind: 3,
         roundWind: 1,
+        ruleChanges: {},
         tilesRemaining: 3,
     });
 }
@@ -356,5 +358,6 @@ export function sanmaResultTable(story: SanmaStory): RoundEndTable {
         result: extractRoundEndResult(event, { players, riichiStickValue: 1000 }),
         roundInWind: 3,
         roundWind: 1,
+        ruleChanges: {},
     };
 }

@@ -273,6 +273,7 @@ type historyEntry struct {
 
 type historyPlayer struct {
 	Name       string `json:"name"`
+	Place      int    `json:"place"`
 	Score      *int   `json:"score"`
 	FinalScore *int   `json:"final_score"`
 	IsWinner   bool   `json:"is_winner"`
@@ -392,6 +393,7 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 
 		view.Players = append(view.Players, historyPlayer{
 			Name:       s.Name,
+			Place:      place,
 			Score:      s.Score,
 			FinalScore: s.FinalScore,
 			IsWinner:   hasScores && place == 1,

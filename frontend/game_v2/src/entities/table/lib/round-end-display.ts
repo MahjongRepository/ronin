@@ -185,7 +185,14 @@ export interface NagashiPageDisplay {
 /** A round's result with the table it ended on that the panel reads: the names, the round and the first dealer. */
 export interface RoundEndTable extends Pick<
     TableState,
-    "players" | "mode" | "firstDealerSeat" | "roundWind" | "roundInWind" | "honbaSticks" | "inStep"
+    | "players"
+    | "mode"
+    | "firstDealerSeat"
+    | "roundWind"
+    | "roundInWind"
+    | "honbaSticks"
+    | "inStep"
+    | "ruleChanges"
 > {
     readonly result: RoundEndResult;
 }
@@ -611,11 +618,21 @@ function seatTags(
     return tags.every((tag) => tag === tags[0]) ? tags.map(() => null) : tags;
 }
 
-/** Each seat's placement at `scores`, ties ranked by seat distance from the game's first dealer. */
+/**
+ * Each seat's placement at `scores`: tied seats share the higher one where the table's rules split ties, and otherwise
+ * rank by seat distance from the game's first dealer.
+ */
 function ranks(
     scores: readonly number[],
-    { firstDealerSeat, mode }: Pick<RoundEndTable, "firstDealerSeat" | "mode">,
+    {
+        firstDealerSeat,
+        mode,
+        ruleChanges,
+    }: Pick<RoundEndTable, "firstDealerSeat" | "mode" | "ruleChanges">,
 ): number[] {
+    if (ruleChanges?.split_ties === true) {
+        return scores.map((score) => scores.filter((other) => other > score).length);
+    }
     const order = scores
         .map((score, seat) => ({ score, seat }))
         .toSorted(

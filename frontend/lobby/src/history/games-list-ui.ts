@@ -214,8 +214,12 @@ function gameCard(
                 ${tournamentTemplate(game.tournament)}
                 ${isRanked ? standingsLegend() : nothing}
             </div>
-            ${game.players.map((player, rank) =>
-                standingTemplate(player, isRanked ? rank + 1 : null, gameModeOfType(game.gameType)),
+            ${game.players.map((player) =>
+                standingTemplate(
+                    player,
+                    isRanked ? player.place : null,
+                    gameModeOfType(game.gameType),
+                ),
             )}
         </div>
 

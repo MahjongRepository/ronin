@@ -2,6 +2,13 @@ import { type MessageKey } from "@/i18n";
 
 const STARTING_SCORES = [25_000, 30_000] as const;
 
+type StartingScore = (typeof STARTING_SCORES)[number];
+
+const STARTING_SCORE_HINTS: Readonly<Record<StartingScore, MessageKey>> = {
+    25_000: "table_rules.starting_score_oka",
+    30_000: "table_rules.starting_score_no_oka",
+};
+
 const UMAS = ["20/10", "30/10"] as const;
 
 type Uma = (typeof UMAS)[number];
@@ -16,7 +23,7 @@ interface TableRules {
     readonly double_yakuman: boolean;
     readonly extra_round: boolean;
     readonly split_ties: boolean;
-    readonly starting_score: (typeof STARTING_SCORES)[number];
+    readonly starting_score: StartingScore;
     readonly tobi: boolean;
     readonly triple_ron_draw: boolean;
     readonly uma: Uma;
@@ -104,6 +111,7 @@ export {
     RULE_SWITCHES,
     STANDARD_RULES,
     STARTING_SCORES,
+    STARTING_SCORE_HINTS,
     TOURNAMENT_RULES,
     UMAS,
     UMA_POINTS,

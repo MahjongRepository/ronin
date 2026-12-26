@@ -115,9 +115,9 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		GameID: "game-sanma", StartedAt: "2026-11-19T10:00:00.123456Z", EndReason: "completed", RoundsPlayed: new(7), DurationSeconds: new(2526.876549),
 		GameType: "sanma_hanchan", Wind: new("南"),
 		Players: []historyPlayer{
-			{Name: "alice", Score: new(52300), FinalScore: new(473), IsWinner: true, IsViewer: true},
-			{Name: "Алиса <&>", Score: new(34700), FinalScore: new(-53)},
-			{Name: "Tsumogiri 1", Score: new(18000), FinalScore: new(-420)},
+			{Name: "alice", Place: 1, Score: new(52300), FinalScore: new(473), IsWinner: true, IsViewer: true},
+			{Name: "Алиса <&>", Place: 2, Score: new(34700), FinalScore: new(-53)},
+			{Name: "Tsumogiri 1", Place: 3, Score: new(18000), FinalScore: new(-420)},
 		},
 		ReplayURL: "/play/history/game-sanma", ViewerReplayURL: "/play/history/game-sanma?seat=0",
 		AIReviewURL: "/api/replays/game-sanma/tenhou.json",

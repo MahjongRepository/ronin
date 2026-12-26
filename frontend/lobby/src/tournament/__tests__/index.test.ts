@@ -53,6 +53,7 @@ function pastGame(gameId: string, endReason = "completed"): Record<string, unkno
             is_viewer: false,
             is_winner: isCompleted && index === 0,
             name,
+            place: index + 1,
             score: isCompleted ? 40_000 - index * 10_000 : null,
         })),
         started_at: "2026-12-18T09:00:00Z",

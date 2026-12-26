@@ -235,9 +235,10 @@ such a leaf.
   A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
   and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
   a leave there only marks the seat departed for the game being created.
-* The table settings (length, timer, live delay, hints) belong to the room, set at its creation and sent in every room
+* The table settings (length, timer, live delay, hints, the rules) belong to the room, set at its creation and sent in every room
   state message. `seating/table_settings.go` holds the closed choices and the standard set, and turns them into
-  the seconds `POST /games` takes; a bot game asked by level alone sends none. It is also the one model of a
+  the seconds `POST /games` takes; a bot game asked by level alone sends none. The rules' choices are `gameserver.Rules`
+  (`gameserver/rules.go`), sent as `rules` only for a mode that `TakesRules`. It is also the one model of a
   tournament's table settings (Tournaments), so a new setting is added there and reaches both. Only the owner changes them
   (`change_settings`), and the message names only the changed fields, so quick clicks never undo each other.
   A real change clears every ready flag, so nobody plays under settings they did not accept; a change to the

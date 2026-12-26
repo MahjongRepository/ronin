@@ -307,13 +307,21 @@ func goAroundGame(
 	dora tile.TileID,
 ) game.Game {
 	t.Helper()
+	return goAroundGameUnder(t, play.RulesetTenhou4P, hands, drawsAfter, start, dora)
+}
+
+func goAroundGameUnder(
+	t *testing.T, ruleset play.Ruleset, hands [tile.MaxSeats][]tile.TileID, drawsAfter []tile.TileID, start play.Option[play.StartPosition],
+	dora tile.TileID,
+) game.Game {
+	t.Helper()
 	w := testkit.StartWall{
 		Hands: hands,
 		Draws: slices.Concat(dragonFillers(t), drawsAfter),
 		Dora:  play.Some(dora),
 		Ura:   []tile.TileID{doraFreeUra(t)},
 	}
-	g, _ := discardDrawn(t, begun(t, w, start), tile.MaxSeats)
+	g, _ := discardDrawn(t, begunUnder(t, ruleset, w, start), tile.MaxSeats)
 	return g
 }
 

@@ -223,9 +223,16 @@ func TestHoutei_WhenTheRonIsOnTheLastDiscard_ShouldAwardHouteiNotHaitei(t *testi
 
 func seatOneTsumoAfterAGoAround(t *testing.T, hand []tile.TileID, winTile, dora tile.TileID) play.WinResult {
 	t.Helper()
+	return seatOneTsumoUnder(t, play.RulesetTenhou4P, hand, winTile, dora)
+}
+
+func seatOneTsumoUnder(
+	t *testing.T, ruleset play.Ruleset, hand []tile.TileID, winTile, dora tile.TileID,
+) play.WinResult {
+	t.Helper()
 	honorsFree := func(first int) []tile.TileID { return copies(t, first, "2468m2468p2468s1z") }
 	hands := [tile.MaxSeats][]tile.TileID{honorsFree(0), hand, honorsFree(1), honorsFree(2)}
-	g := goAroundGame(t, hands, []tile.TileID{tileOf(t, 3, "1z"), winTile}, noStart(), dora)
+	g := goAroundGameUnder(t, ruleset, hands, []tile.TileID{tileOf(t, 3, "1z"), winTile}, noStart(), dora)
 	g, _ = discardDrawn(t, g, 1)
 	return winOf(t, g, seat(t, 1), play.TsumoAction())
 }
@@ -236,6 +243,16 @@ func TestSuuankouTanki_ShouldCountAsASingleYakuman(t *testing.T) {
 	assertEqual(t, "yakuman", yakumanCount(win.Value), 1)
 	assertEqual(t, "limit", win.Limit, play.Some(play.LimitYakuman))
 	assertEqual(t, "score changes", win.ScoreChanges, [tile.MaxSeats]int{-16000, 32000, -8000, -8000})
+}
+
+func TestSuuankouTanki_WhenOnlyTheVariedRuleMakesItSingle_ShouldPayRoninsDoubleWithoutIt(t *testing.T) {
+	for ruleset, want := range map[play.Ruleset]int{
+		play.RulesetRonin4P: 2,
+		play.RulesetRonin4P.With(play.VariationSingleYakuman): 1,
+	} {
+		win := seatOneTsumoUnder(t, ruleset, copies(t, 0, "111m333p5557779s"), tileOf(t, 1, "9s"), quietDora(t))
+		assertEqual(t, "yakuman", yakumanCount(win.Value), want)
+	}
 }
 
 func TestYakumanHand_WhenItHoldsDora_ShouldAddNoHanAndCountNoDora(t *testing.T) {

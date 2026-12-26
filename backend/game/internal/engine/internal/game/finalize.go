@@ -87,12 +87,11 @@ func gameEndCause(
 	}
 
 	fullLengthDealers := winds * table.SeatCount()
-	if settings.Agariyame && next.dealer == ended.dealer && next.uniqueDealers >= fullLengthDealers {
+	if next.dealer == ended.dealer && next.uniqueDealers >= fullLengthDealers {
 		_, isAbortive := result.(play.Abortive)
-		first := placementOrder(scores, firstDealer, table)[0]
-		dealerFirstAtTarget := first == next.dealer &&
-			scores[first.Index()] >= settings.WinningScoreThreshold
-		if isAbortive || !dealerFirstAtTarget {
+		dealerFirstAtTarget := isFirst(next.dealer, scores, firstDealer, settings, table) &&
+			scores[next.dealer.Index()] >= settings.WinningScoreThreshold
+		if !settings.Agariyame || isAbortive || !dealerFirstAtTarget {
 			return 0, false
 		}
 
@@ -111,6 +110,13 @@ func gameEndCause(
 	}
 
 	return 0, false
+}
+
+func isFirst(
+	seat tile.Seat, scores [tile.MaxSeats]int, firstDealer tile.Seat, settings rules.Ruleset, table tile.Table,
+) bool {
+	first := placementOrder(scores, firstDealer, table)[0]
+	return first == seat || (settings.SplitTiedPlaces && scores[seat.Index()] == scores[first.Index()])
 }
 
 func finalStandings(

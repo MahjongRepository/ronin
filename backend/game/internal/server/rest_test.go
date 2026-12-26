@@ -454,11 +454,21 @@ func TestCreateGame_WhenTheLobbySendsVariedRules_ShouldStartUnderThemAndNameThem
 		return isGameStarted(m)
 	})
 
-	changes, _ := started.Get(wire.KeyRuleChanges)
+	again := h.dial(testGameID)
+	send(t, again, reconnectMessage(ticketFor(testGameID, "alice")))
+	var snapshot wire.Map
+	readUntil(t, again, func(m wire.Map) bool {
+		snapshot = m
+		return sessionType(m) == "game_reconnected"
+	})
+
 	want := wire.Array{
 		wire.Array{wire.Str("starting_score"), wire.Int(30000)}, wire.Array{wire.Str("tobi"), wire.Bool(false)},
 	}
-	if diff := cmp.Diff(wire.Value(want), changes); diff != "" {
-		t.Errorf("rules the player is told (-want +got):\n%s", diff)
+	for name, message := range map[string]wire.Map{"game start": started, "snapshot": snapshot} {
+		changes, _ := message.Get(wire.KeyRuleChanges)
+		if diff := cmp.Diff(wire.Value(want), changes); diff != "" {
+			t.Errorf("rules the %s names (-want +got):\n%s", name, diff)
+		}
 	}
 }
