@@ -143,6 +143,7 @@ describe("finishing the tournament", () => {
     it("keeps the past games when the earlier of its two page loads fails last", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         await joinOpenTournament();
+        await answer(requestsTo(GAMES_PATH)[0], gamesPage([pastGame("g1")]));
         host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
         host.querySelector<HTMLButtonElement>(".tournament-finish button")?.click();
         FakeWebSocket.latest?.receive({ message: "tournament_finished", type: "error" });
@@ -150,11 +151,12 @@ describe("finishing the tournament", () => {
         const [, earlier, later] = requestsTo(CONFIG_PATH);
 
         await answer(later, FINISHED_CONFIG);
-        await answer(requestsTo(GAMES_PATH).at(-1), gamesPage([pastGame("g1")]));
+        expect(replayLinks()).toEqual(["/play/history/g1"]);
+        await answer(requestsTo(GAMES_PATH)[1], gamesPage([pastGame("g2"), pastGame("g1")]));
         await answer(earlier, { error: "internal_error" }, 500);
 
         expect(earlier).toBeDefined();
-        expect(replayLinks()).toEqual(["/play/history/g1"]);
+        expect(replayLinks()).toEqual(["/play/history/g2", "/play/history/g1"]);
         expect(host.querySelector("[role='alert']")).toBeNull();
     });
 });
@@ -198,15 +200,18 @@ describe("the past games", () => {
 
     it("offer a retry instead of reading as empty when they fail to load", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        await joinOpenTournament();
-        await answer(requestsTo(GAMES_PATH)[0], { error: "internal_error" }, 500);
+        const socket = await joinOpenTournament();
+        await answer(requestsTo(GAMES_PATH)[0], gamesPage([]));
+        socket?.receive({ game_id: "g1", type: "game_ended" });
+        await vi.advanceTimersByTimeAsync(0);
+        await answer(requestsTo(GAMES_PATH)[1], { error: "internal_error" }, 500);
         expect(host.querySelector(".tournament-past")?.textContent).not.toContain(
             t("tournament.past.empty"),
         );
 
         host.querySelector<HTMLButtonElement>(".tournament-past [role='alert'] button")?.click();
         await vi.advanceTimersByTimeAsync(0);
-        await answer(requestsTo(GAMES_PATH)[1], gamesPage([pastGame("g1")]));
+        await answer(requestsTo(GAMES_PATH)[2], gamesPage([pastGame("g1")]));
 
         expect(replayLinks()).toEqual(["/play/history/g1"]);
         expect(host.querySelector(".tournament-past [role='alert']")).toBeNull();

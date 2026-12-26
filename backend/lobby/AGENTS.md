@@ -279,9 +279,11 @@ such a leaf.
   games the poller watches live only in memory, behind the `tournament.Tournaments` mutex. That mutex
   is never held across I/O or a seating call: a table's start runs `seating.StartGame` unlocked, then
   takes the started players offline and publishes `game_started` and the presence in one locked step.
-* The page's past games are the games history filtered by `tournament_id` (`games`), the one history answer that also
-  lists games that were abandoned or failed. It takes a game as ended from `tournament_games`, not `played_games`, so
-  a game leaves the page's current games and enters its past ones at the same `game_ended`.
+* The page's current games are the watched ones, read in the step that registers its socket, so no end is
+  missed. Its past games are the games history filtered by `tournament_id` (`games`), the one history answer
+  that also lists games that were abandoned or failed. It takes a game as ended from `tournament_games`, not
+  `played_games`, so a game leaves the page's current games and enters its past ones at the same
+  `game_ended`.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
   failing alone. A page holds one connection per user: a new one replaces the old with 4000.

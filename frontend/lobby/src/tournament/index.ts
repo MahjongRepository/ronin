@@ -3,6 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { redrawElapsedTimes } from "@/current-games";
 import { type GamesListActions } from "@/history/games-list-ui";
 import { createLogCopy } from "@/history/log-copy";
+import { type GamesPage } from "@/history/state";
 import { handleMessage } from "@/message-handlers";
 import { SocketSession } from "@/socket-session";
 import {
@@ -42,6 +43,10 @@ interface TournamentMount {
     readonly tournamentId: string;
 }
 
+interface TournamentView extends MountedView {
+    readonly shownPastGames: () => GamesPage | null;
+}
+
 const NO_ACTIONS: TournamentActions = {
     copyLog: () => {},
     deleteTournament: () => {},
@@ -54,7 +59,7 @@ const NO_ACTIONS: TournamentActions = {
     setChatOpen: () => {},
 };
 
-function showTournamentFrame(mount: TournamentMount, pageError: string | null): MountedView {
+function showTournamentFrame(mount: TournamentMount, pageError: string | null): TournamentView {
     const state = createTournamentState();
     state.pageError = pageError;
     function draw(): void {
@@ -67,7 +72,7 @@ function showTournamentFrame(mount: TournamentMount, pageError: string | null): 
         });
     }
     draw();
-    return { rerender: draw, unmount: () => {} };
+    return { rerender: draw, shownPastGames: () => null, unmount: () => {} };
 }
 
 function buildActions(
@@ -114,10 +119,15 @@ function createSession(
     return session;
 }
 
-function openTournament(mount: TournamentMount, config: TournamentConfig): MountedView {
+function openTournament(
+    mount: TournamentMount,
+    config: TournamentConfig,
+    shownPastGames: GamesPage | null,
+): TournamentView {
     const state = createTournamentState();
     state.name = config.name;
     state.finishedAt = config.finishedAt;
+    state.pastGames.page = shownPastGames;
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
     const pastGames = createPastGames(state, tournamentId, draw);
@@ -154,6 +164,7 @@ function openTournament(mount: TournamentMount, config: TournamentConfig): Mount
     }
     return {
         rerender: draw,
+        shownPastGames: () => state.pastGames.page,
         unmount: () => {
             disposed = true;
             session?.close();
@@ -164,10 +175,14 @@ function openTournament(mount: TournamentMount, config: TournamentConfig): Mount
     };
 }
 
-function showAnswer(mount: TournamentMount, answer: TournamentConfigAnswer): MountedView {
+function showAnswer(
+    mount: TournamentMount,
+    answer: TournamentConfigAnswer,
+    shownPastGames: GamesPage | null,
+): TournamentView {
     switch (answer.kind) {
         case "open": {
-            return openTournament(mount, answer.config);
+            return openTournament(mount, answer.config, shownPastGames);
         }
         case "gone": {
             return showTournamentFrame(mount, TOURNAMENT_NOT_FOUND);
@@ -196,7 +211,7 @@ export function mountTournamentView(
             return;
         }
         shown.unmount();
-        shown = showAnswer(mount, answer);
+        shown = showAnswer(mount, answer, shown.shownPastGames());
     }
 
     void load();

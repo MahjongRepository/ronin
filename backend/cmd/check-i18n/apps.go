@@ -36,8 +36,6 @@ var apps = []app{
 			"page.title.default",
 			"page.title.with_page",
 			"room.seat.bot_mark",
-			"tournament.played.breakdown_separator",
-			"tournament.section_count",
 		},
 	},
 	{

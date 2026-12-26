@@ -1,6 +1,7 @@
 package tournament
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,15 +51,6 @@ type currentGame struct {
 	GameType  string   `json:"game_type"`
 	Players   []string `json:"players"`
 	StartedAt float64  `json:"started_at"`
-}
-
-func currentGames(games []game) []currentGame {
-	current := make([]currentGame, len(games))
-	for i, g := range games {
-		current[i] = currentGame{GameID: g.GameID, GameType: gameType, Players: g.Players, StartedAt: g.CreatedAt}
-	}
-
-	return current
 }
 
 func publicResult(standings []standing) []resultEntry {
@@ -115,14 +107,6 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 		return false, false
 	}
 
-	games, err := listCurrentGames(ctx, t.db, tournamentID)
-	if err != nil {
-		t.log.Error("list the current games of a tournament page", "tournament_id", tournamentID, "error", err)
-		t.refuseSocket(c, tournamentID, internalError)
-		return false, false
-	}
-
-	joined := joinedMessage{Type: "joined", Games: currentGames(games)}
 	t.mu.Lock()
 	online := t.online[tournamentID]
 	if i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID }); i >= 0 {
@@ -133,14 +117,29 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	}
 
 	c.SendJSON(historyMessage{Type: "history", Messages: t.historyLocked(tournamentID)})
-	joined.Players = t.onlineNamesLocked(tournamentID)
-	c.SendJSON(joined)
+	c.SendJSON(joinedMessage{
+		Type: "joined", Players: t.onlineNamesLocked(tournamentID), Games: t.currentGamesLocked(tournamentID),
+	})
 	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
 	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
 	t.mu.Unlock()
 
 	t.log.Info("player online in tournament", "tournament_id", tournamentID, "username", c.Principal.Username)
 	return playing, true
+}
+
+func (t *Tournaments) currentGamesLocked(tournamentID string) []currentGame {
+	current := []currentGame{}
+	for _, g := range t.tracked {
+		if g.TournamentID == tournamentID {
+			current = append(current, currentGame{GameID: g.GameID, GameType: gameType, Players: g.Players, StartedAt: g.CreatedAt})
+		}
+	}
+
+	slices.SortFunc(current, func(a, b currentGame) int {
+		return cmp.Or(cmp.Compare(a.StartedAt, b.StartedAt), cmp.Compare(a.GameID, b.GameID))
+	})
+	return current
 }
 
 func (t *Tournaments) playsWatchedGameLocked(tournamentID, username string) bool {

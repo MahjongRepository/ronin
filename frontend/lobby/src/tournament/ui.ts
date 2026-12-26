@@ -115,6 +115,9 @@ function pastGamesBodyTemplate(
         return loadFailed ? nothing : listLoadingTemplate("cards", 4);
     }
     if (page.games.length === 0) {
+        if (loadFailed) {
+            return nothing;
+        }
         return html`<div class="lobby-empty lobby-empty--boxed">
             <p class="lobby-empty-title">${t("tournament.past.empty")}</p>
         </div>`;

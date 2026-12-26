@@ -195,10 +195,6 @@ func listGames(ctx context.Context, conn *sql.DB, tournamentID string) ([]game, 
 	return queryGames(ctx, conn, selectGameColumns+"WHERE tournament_id = ? ORDER BY created_at, rowid", tournamentID)
 }
 
-func listCurrentGames(ctx context.Context, conn *sql.DB, tournamentID string) ([]game, error) {
-	return queryGames(ctx, conn, selectGameColumns+"WHERE tournament_id = ? AND ended_at IS NULL ORDER BY created_at, rowid", tournamentID)
-}
-
 func listUnfinishedGames(ctx context.Context, conn *sql.DB) ([]game, error) {
 	return queryGames(ctx, conn, selectGameColumns+"WHERE ended_at IS NULL ORDER BY created_at, rowid")
 }
