@@ -36,8 +36,6 @@ type Placement struct {
 	FinalScore int
 }
 
-// Result is how a completed game ended: its placements from first to last, and each seat's stat
-// counters by seat. A nil SeatStats records the game without adding to any player's stats.
 type Result struct {
 	RoundsPlayed int
 	Placements   []Placement

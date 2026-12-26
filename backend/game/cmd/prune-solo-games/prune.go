@@ -147,7 +147,8 @@ func deleteAndRebuild(
 	r := stats.Rebuilder{Replays: replays, SkipUnreadable: skipUnreadable, Out: out}
 	written, err := r.Rebuild(ctx, db)
 	if err != nil {
-		return fmt.Errorf("the games are deleted, player_stats still counts them, run -apply again: %w", err)
+		return fmt.Errorf("the games are deleted, player_stats and player_achievements still count them, "+
+			"run -apply again: %w", err)
 	}
 
 	_, err = fmt.Fprintf(out, "player_stats: %d rows written\n", written)

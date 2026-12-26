@@ -24,7 +24,7 @@ const (
 	selectAchievementsSQL = "SELECT data FROM player_achievements WHERE user_id = ?"
 	upsertAchievementsSQL = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?) " +
 		"ON CONFLICT (user_id) DO UPDATE SET data = excluded.data"
-	selectCompletedGamesSQL = "SELECT id, data FROM played_games WHERE end_reason = 'completed' ORDER BY id"
+	selectCompletedGamesSQL = "SELECT id, data FROM played_games WHERE end_reason = 'completed'"
 	deletePlayerStatsSQL    = "DELETE FROM player_stats"
 	insertPlayerStatsSQL    = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)"
 	deleteAchievementsSQL   = "DELETE FROM player_achievements"

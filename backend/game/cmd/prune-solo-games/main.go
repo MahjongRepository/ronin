@@ -29,9 +29,11 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	dir := flags.String("replay-dir", getenv("GAME_REPLAY_DIR"), "directory of the stored replays")
 	database := flags.String("database", getenv("AUTH_DATABASE_PATH"), "SQLite database shared with the lobby")
 	apply := flags.Bool("apply", false,
-		"remove the listed games' replays, delete their rows and rebuild player_stats; without it nothing changes")
+		"remove the listed games' replays, delete their rows and rebuild player_stats and player_achievements; "+
+			"without it nothing changes")
 	skipUnreadable := flags.Bool("skip-unreadable", false,
-		"rebuild player_stats skipping the games whose replay is missing, of an old version or unreadable")
+		"rebuild player_stats and player_achievements skipping the games whose replay is missing, "+
+			"of an old version or unreadable")
 	err := flags.Parse(args)
 	if err != nil {
 		return exitUsage

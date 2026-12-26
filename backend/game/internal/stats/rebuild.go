@@ -24,8 +24,6 @@ type Rebuilder struct {
 	Out            io.Writer
 }
 
-// Rebuild replaces every player_stats row with the fold of every completed game's replay, all or
-// none, and returns the rows written. A game completing meanwhile is counted once.
 func (r Rebuilder) Rebuild(ctx context.Context, db *store.DB) (int, error) {
 	games, err := db.CompletedGames(ctx)
 	if err != nil {
@@ -52,8 +50,6 @@ func GameIDs(games []store.CompletedGame) []string {
 	return ids
 }
 
-// Fold sums the counters of games' replays per account and game type; every game failing it is
-// named in the joined error.
 func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.CompletedGame) (store.Totals, error) {
 	totals := store.Totals{Stats: store.StatsTotals{}, Achievements: map[string]achievements.Progress{}}
 	maps.Copy(totals.Stats, onto.Stats)
