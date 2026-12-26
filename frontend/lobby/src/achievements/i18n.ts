@@ -1,4 +1,5 @@
-import { createTranslator, reportI18nError } from "@ronin/shared/i18n";
+import { type Part, createTranslator, reportI18nError } from "@ronin/shared/i18n";
+import { type TemplateResult } from "lit-html";
 
 import en from "@/achievements/locales/en.json";
 import ja from "@/achievements/locales/ja.json";
@@ -19,5 +20,15 @@ function catalogueText(text: CatalogueText, id: number): string {
     return t("achievements.unknown", { id: String(id) });
 }
 
-export { catalogueText, t, tParts };
+function conditionNamesParts(id: number): boolean {
+    const key = `condition.${id}`;
+    return isMessageKey(key) && en[key].includes("{parts}");
+}
+
+function conditionWithParts(id: number, parts: TemplateResult): Part[] {
+    const key = `condition.${id}`;
+    return isMessageKey(key) ? tParts(key, { parts }) : [catalogueText("condition", id)];
+}
+
+export { catalogueText, conditionNamesParts, conditionWithParts, t, tParts };
 export type { MessageKey };

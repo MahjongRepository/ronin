@@ -40,12 +40,12 @@ interface Category {
     readonly tally: Tally;
 }
 
-function guestTemplate(): TemplateResult {
+function guestWarning(): TemplateResult {
     const next = new URLSearchParams({ next: window.location.pathname });
     const register = html`<a href="/register?${next.toString()}">${t("achievements.guest_register_link")}</a>`;
-    return html`<div class="lobby-empty lobby-empty--boxed">
-        <p class="lobby-empty-title">${t("achievements.guest_title")}</p>
-        <p class="lobby-empty-hint">${tParts("achievements.guest_hint", { register })}</p>
+    return html`<div class="lobby-alert warning" role="status">
+        <p>${t("achievements.guest_title")}</p>
+        <p>${tParts("achievements.guest_hint", { register })}</p>
     </div>`;
 }
 
@@ -131,66 +131,72 @@ function summaryTemplate(achievements: Achievements): TemplateResult {
     return html`${shelfTemplate(
         t("achievements.new"),
         fresh.length,
-        fresh.slice(0, NEW_SHOWN).map(earnedPlate),
+        fresh.slice(0, NEW_SHOWN).map((grade) => earnedPlate(achievements, grade)),
     )}
     ${shelfTemplate(
         t("achievements.almost_there"),
         null,
-        closestToUnlock(achievements, CLOSEST_SHOWN).map(entryPlate),
+        closestToUnlock(achievements, CLOSEST_SHOWN).map((entry) =>
+            entryPlate(achievements, entry),
+        ),
     )}
-    ${shelfTemplate(t("achievements.gold"), gold.length, gold.map(earnedPlate))}`;
+    ${shelfTemplate(
+        t("achievements.gold"),
+        gold.length,
+        gold.map((grade) => earnedPlate(achievements, grade)),
+    )}`;
 }
 
-function categoryTemplate(group: Group): TemplateResult {
+function groupShelf(achievements: Achievements, group: Group): TemplateResult | typeof nothing {
+    return shelfTemplate(catalogueText("group", group.id), null, [
+        ...group.series.map(seriesPlate),
+        ...group.singles.map((single) => singlePlate(achievements, single)),
+    ]);
+}
+
+function guestSummaryTemplate(achievements: Achievements): TemplateResult {
+    return html`${achievements.groups.map((group) => groupShelf(achievements, group))}`;
+}
+
+function categoryTemplate(achievements: Achievements, group: Group): TemplateResult {
     return html`<a class="achievements-back" href=${categoryAddress(null)}
             >${t("achievements.back")}</a
         >
-        ${shelfTemplate(catalogueText("group", group.id), null, [
-            ...group.series.map(seriesPlate),
-            ...group.singles.map(singlePlate),
-        ])}`;
+        ${groupShelf(achievements, group)}`;
 }
 
 function achievementsTemplate(achievements: Achievements, category: number | null): TemplateResult {
     const group = achievements.groups.find(({ id }) => id === category);
     const selected = group?.id ?? null;
+    const summary = achievements.isGuest ? guestSummaryTemplate : summaryTemplate;
     return html`<section
         class="lobby-section achievements-page"
         data-view=${group === undefined ? "summary" : "category"}
     >
-        ${bannerTemplate(achievements)}
+        ${achievements.isGuest ? guestWarning() : nothing} ${bannerTemplate(achievements)}
         <div class="achievements-layout">
             ${categoriesTemplate(achievements, selected)}
             <div class="achievements-content">
                 ${keyed(
                     selected,
-                    group === undefined ? summaryTemplate(achievements) : categoryTemplate(group),
+                    group === undefined
+                        ? summary(achievements)
+                        : categoryTemplate(achievements, group),
                 )}
             </div>
         </div>
     </section>`;
 }
 
-function guestPage(): TemplateResult {
-    return html`<section class="lobby-section achievements-page">
-        <header class="lobby-section-header"><h2>${t("achievements.title")}</h2></header>
-        ${guestTemplate()}
-    </section>`;
-}
-
 export function renderAchievements(host: HTMLElement, state: AchievementsState): void {
-    const { achievements, category, failure } = state;
-    if (achievements === null && failure === null) {
+    const { achievements, category, isFailed } = state;
+    if (achievements === null && !isFailed) {
         renderAchievementsLoading(host);
         return;
     }
     document.title = t("page.title.with_page", { page: t("achievements.title") });
-    if (failure === "failed") {
-        render(pageFailedView(), host);
-        return;
-    }
     render(
-        achievements === null ? guestPage() : achievementsTemplate(achievements, category),
+        achievements === null ? pageFailedView() : achievementsTemplate(achievements, category),
         host,
     );
 }

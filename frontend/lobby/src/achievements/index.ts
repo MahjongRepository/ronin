@@ -11,16 +11,10 @@ import { renderAchievements } from "@/achievements/ui";
 import { type ApiResult, apiGet, apiPost } from "@/api";
 import { fetchSession } from "@/app/session";
 
-const GUEST_ACCOUNT = "guest_account";
-
 function applyAnswer(state: AchievementsState, result: ApiResult): void {
-    if (!result.ok && result.error === GUEST_ACCOUNT) {
-        state.failure = "guest";
-        return;
-    }
     state.achievements = result.ok ? parseAchievements(result.data) : null;
     if (state.achievements === null) {
-        state.failure = "failed";
+        state.isFailed = true;
         console.error("achievements not loaded", result.ok ? "invalid answer" : result.error);
     }
 }

@@ -18,8 +18,12 @@ export interface Series {
     readonly value: number;
 }
 
-export interface OpenSingle extends Grade {
+export interface Part extends Grade {
     readonly value: number;
+}
+
+export interface OpenSingle extends Part {
+    readonly parts: readonly number[];
 }
 
 export type Single = OpenSingle | "locked_secret";
@@ -32,6 +36,7 @@ export interface Group {
 
 export interface Achievements {
     readonly groups: readonly Group[];
+    readonly isGuest: boolean;
     readonly total: number;
     readonly unlocked: number;
 }
@@ -39,7 +44,7 @@ export interface Achievements {
 export interface AchievementsState {
     achievements: Achievements | null;
     category: number | null;
-    failure: "failed" | "guest" | null;
+    isFailed: boolean;
 }
 
 export interface Tally {
@@ -59,7 +64,7 @@ export function categoryAddress(id: number | null): string {
 }
 
 export function createAchievementsState(url: URL): AchievementsState {
-    return { achievements: null, category: categoryOf(url), failure: null };
+    return { achievements: null, category: categoryOf(url), isFailed: false };
 }
 
 function parseAll<Item>(
@@ -109,7 +114,10 @@ function parseSingle(value: unknown): Single | null {
         return "locked_secret";
     }
     const grade = parseGrade(value);
-    return grade === null || !isCount(value.value) ? null : { ...grade, value: value.value };
+    const parts = parseAll(value.parts ?? [], (id) => (isCount(id) ? id : null));
+    return grade === null || parts === null || !isCount(value.value)
+        ? null
+        : { ...grade, parts, value: value.value };
 }
 
 function parseGroup(value: unknown): Group | null {
@@ -122,11 +130,18 @@ function parseGroup(value: unknown): Group | null {
 }
 
 export function parseAchievements(data: unknown): Achievements | null {
-    if (!isRecord(data) || !isCount(data.total) || !isCount(data.unlocked)) {
+    if (
+        !isRecord(data) ||
+        typeof data.guest !== "boolean" ||
+        !isCount(data.total) ||
+        !isCount(data.unlocked)
+    ) {
         return null;
     }
     const groups = parseAll(data.groups, parseGroup);
-    return groups === null ? null : { groups, total: data.total, unlocked: data.unlocked };
+    return groups === null
+        ? null
+        : { groups, isGuest: data.guest, total: data.total, unlocked: data.unlocked };
 }
 
 export function latestUnlockedGrade({ grades }: Series): Grade | null {
@@ -147,6 +162,17 @@ function openSingles({ singles }: Group): readonly OpenSingle[] {
 
 function gradesOf(group: Group): readonly Grade[] {
     return [...group.series.flatMap(({ grades }) => grades), ...openSingles(group)];
+}
+
+export function partsOf({ groups }: Achievements, id: number): readonly Part[] {
+    const parts = groups.flatMap(openSingles).find((single) => single.id === id)?.parts ?? [];
+    const known = groups.flatMap((group) => [
+        ...group.series.flatMap(({ grades, value }) =>
+            grades.map((grade) => ({ ...grade, value })),
+        ),
+        ...openSingles(group),
+    ]);
+    return parts.flatMap((partId) => known.find((part) => part.id === partId) ?? []);
 }
 
 export function groupTally(group: Group): Tally {

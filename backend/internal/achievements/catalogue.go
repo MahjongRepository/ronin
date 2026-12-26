@@ -28,6 +28,7 @@ type Single struct {
 	Target int
 	Tier   Tier
 	Secret bool
+	Parts  []int
 	rule   rule
 }
 
@@ -45,28 +46,17 @@ type ruleKind int
 
 const (
 	sum ruleKind = iota + 1
-	each
-	grades
 	visitDays
 	bestVisitStreak
 )
 
 type rule struct {
-	kind   ruleKind
-	slots  []Slot
-	grades []int
+	kind  ruleKind
+	slots []Slot
 }
 
 func sumOf(slots ...Slot) rule {
 	return rule{kind: sum, slots: slots}
-}
-
-func eachOf(slots ...Slot) rule {
-	return rule{kind: each, slots: slots}
-}
-
-func gradesOf(ids ...int) rule {
-	return rule{kind: grades, grades: ids}
 }
 
 var catalogue = []Group{
@@ -213,42 +203,14 @@ var catalogue = []Group{
 			{ID: 2076, Target: 1, Tier: Bronze, rule: sumOf(SlotUraDora)},
 			{ID: 2077, Target: 1, Tier: Bronze, rule: sumOf(SlotNorthDora)},
 			{ID: 2078, Target: 1, Tier: Bronze, rule: sumOf(SlotNagashiMangan)},
-			{ID: 2079, Target: 4, Tier: Gold, rule: gradesOf(2020, 2024, 2028, 2032)},
-			{ID: 2080, Target: 3, Tier: Gold, rule: gradesOf(2037, 2042, 2047)},
-			{ID: 2081, Target: 19, Tier: Gold, rule: eachOf(
-				SlotMenzenTsumo,
-				SlotRiichi,
-				SlotIppatsu,
-				SlotChankan,
-				SlotRinshan,
-				SlotHaitei,
-				SlotHoutei,
-				SlotPinfu,
-				SlotTanyao,
-				SlotIipeikou,
-				SlotHaku,
-				SlotHatsu,
-				SlotChun,
-				SlotAnySeatWind,
-				SlotAnyRoundWind,
-				SlotDora,
-				SlotAkaDora,
-				SlotUraDora,
-				SlotNorthDora,
-			)},
-			{ID: 2082, Target: 10, Tier: Gold, rule: eachOf(
-				SlotDoubleRiichi,
-				SlotSanshokuDoujun,
-				SlotIttsu,
-				SlotChanta,
-				SlotHonroutou,
-				SlotToitoi,
-				SlotSanankou,
-				SlotSanshokuDoukou,
-				SlotChiitoitsu,
-				SlotShousangen,
-			)},
-			{ID: 2083, Target: 4, Tier: Gold, rule: eachOf(SlotHonitsu, SlotJunchan, SlotRyanpeikou, SlotChinitsu)},
+			{ID: 2079, Target: 4, Tier: Gold, Parts: []int{2020, 2024, 2028, 2032}},
+			{ID: 2080, Target: 3, Tier: Gold, Parts: []int{2037, 2042, 2047}},
+			{ID: 2081, Target: 19, Tier: Gold, Parts: []int{
+				2055, 2001, 2004, 2056, 2057, 2058, 2059, 2007, 2010, 2062,
+				2034, 2039, 2044, 2060, 2061, 2074, 2075, 2076, 2077,
+			}},
+			{ID: 2082, Target: 10, Tier: Gold, Parts: []int{2066, 2065, 2064, 2063, 2071, 2049, 2069, 2067, 2052, 2070}},
+			{ID: 2083, Target: 4, Tier: Gold, Parts: []int{2013, 2072, 2073, 2016}},
 		},
 	},
 	{
@@ -420,7 +382,7 @@ var catalogue = []Group{
 			}},
 		},
 		Singles: []Single{
-			{ID: 4078, Target: 4, Tier: Gold, rule: gradesOf(4056, 4059, 4062, 4065)},
+			{ID: 4078, Target: 4, Tier: Gold, Parts: []int{4056, 4059, 4062, 4065}},
 			{ID: 4079, Target: 1, Tier: Bronze, Secret: true, rule: sumOf(SlotFinishedAtZero)},
 			{ID: 4089, Target: 1, Tier: Bronze, Secret: true, rule: sumOf(SlotYakumanDealIns)},
 		},

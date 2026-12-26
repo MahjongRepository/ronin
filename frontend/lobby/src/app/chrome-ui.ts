@@ -3,6 +3,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type PageMeta, readCsrfToken } from "@/app/page-meta";
 import { type Session, type SessionUser } from "@/app/session";
+import { chevronIcon } from "@/chevron";
 import { HAND_ANALYSIS_PATH } from "@/hand-analysis/state";
 import { pageLocale, t } from "@/i18n";
 
@@ -134,21 +135,6 @@ function personIcon(): TemplateResult {
     >
         <circle cx="8" cy="5.5" r="2.75" />
         <path d="M2.75 14c0-2.9 2.35-4.75 5.25-4.75s5.25 1.85 5.25 4.75" />
-    </svg>`;
-}
-
-function chevronIcon(): TemplateResult {
-    return html`<svg
-        class="lobby-menu-chevron"
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.75"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-    >
-        <path d="M4 6l4 4 4-4" />
     </svg>`;
 }
 

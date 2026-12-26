@@ -307,8 +307,8 @@
         --lobby-new-dot-size: 7px;
 
         position: absolute;
-        top: 7%;
-        left: 84%;
+        top: 0;
+        left: 100%;
         margin: calc(var(--lobby-new-dot-size) / -2) 0 0 calc(var(--lobby-new-dot-size) / -2);
         box-shadow: 0 0 0 1.5px var(--lobby-toggle-fill);
     }

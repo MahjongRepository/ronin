@@ -92,6 +92,7 @@ func recordVisit(ctx context.Context, conn *sql.DB, userID string, utcDay int64)
 }
 
 type achievementsAnswer struct {
+	Guest    bool                     `json:"guest"`
 	Unlocked int                      `json:"unlocked"`
 	Total    int                      `json:"total"`
 	Groups   []achievementGroupAnswer `json:"groups"`
@@ -120,7 +121,8 @@ type achievementGradeAnswer struct {
 type achievementSingleAnswer struct {
 	achievementGradeAnswer
 
-	Value int `json:"value"`
+	Value int   `json:"value"`
+	Parts []int `json:"parts,omitempty"`
 }
 
 type lockedSecretAnswer struct {
@@ -157,6 +159,7 @@ func achievementsAnswerOf(state accountState) achievementsAnswer {
 			singleAnswer := achievementSingleAnswer{
 				achievementGradeAnswer: gradeAnswer(single.ID, single.Target, single.Tier),
 				Value:                  evaluation.Values[single.ID],
+				Parts:                  single.Parts,
 			}
 			if single.Secret && !singleAnswer.Unlocked {
 				groupAnswer.Singles = append(groupAnswer.Singles, lockedSecretAnswer{Secret: true})
@@ -174,7 +177,10 @@ func achievementsAnswerOf(state accountState) achievementsAnswer {
 
 func (a *Accounts) achievements(w http.ResponseWriter, r *http.Request, p *Principal) {
 	if p.IsGuest {
-		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "guest_account"})
+		answer := achievementsAnswerOf(accountState{})
+		answer.Guest = true
+		web.NoStoreJSON(w, http.StatusOK, answer)
+
 		return
 	}
 

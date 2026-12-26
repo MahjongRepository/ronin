@@ -92,14 +92,15 @@ func TestAchievements_WhenSeenIDsArePosted_ShouldKeepOnlyTheOtherUnlockedOnesNew
 	checkNew("after another was unlocked", lockedID)
 }
 
-func TestAchievements_WhenTheCallerIsAGuest_ShouldRefuse(t *testing.T) {
+func TestAchievements_WhenTheCallerIsAGuest_ShouldShowEveryAchievementLocked(t *testing.T) {
 	l := lobbytest.New(t, lobbytest.Options{})
 	guest := l.NewClient(t)
 	guest.LoginAsGuest()
 
-	answer := guest.Get("/api/lobby/achievements", nil)
-	if answer.Status != http.StatusForbidden || answer.JSON(t)["error"] != "guest_account" {
-		t.Errorf("a guest's achievements = %d %s, want 403 guest_account", answer.Status, answer.Body)
+	answer := guest.Get("/api/lobby/achievements", nil).JSON(t)
+	if answer["guest"] != true || answer["unlocked"] != 0.0 || answer["total"] == 0.0 {
+		t.Errorf("a guest's achievements = guest %v, %v of %v unlocked, want a guest's 0 of all",
+			answer["guest"], answer["unlocked"], answer["total"])
 	}
 }
 

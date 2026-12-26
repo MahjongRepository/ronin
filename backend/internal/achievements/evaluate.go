@@ -52,58 +52,74 @@ type Evaluation struct {
 func Evaluate(progress Progress, visits Visits) Evaluation {
 	values := make(map[int]int)
 
-	var unlockedGrades []int
+	var reached []int
 
 	for _, group := range catalogue {
 		for _, series := range group.Series {
-			value := series.rule.value(progress, visits, nil)
+			value := series.rule.value(progress, visits)
 			values[series.ID()] = value
 
 			for _, grade := range series.Grades {
 				if value >= grade.Target {
-					unlockedGrades = append(unlockedGrades, grade.ID)
+					reached = append(reached, grade.ID)
 				}
 			}
 		}
-	}
 
-	gradeSet := IDSet{}.With(unlockedGrades...)
-
-	var unlockedSingles []int
-
-	for _, group := range catalogue {
 		for _, single := range group.Singles {
-			value := single.rule.value(progress, visits, gradeSet)
+			if len(single.Parts) > 0 {
+				continue
+			}
+
+			value := single.rule.value(progress, visits)
 			values[single.ID] = value
 
 			if value >= single.Target {
-				unlockedSingles = append(unlockedSingles, single.ID)
+				reached = append(reached, single.ID)
 			}
 		}
 	}
 
-	return Evaluation{Values: values, Unlocked: gradeSet.With(unlockedSingles...)}
+	unlocked := IDSet{}.With(reached...)
+
+	var completed []int
+
+	for _, group := range catalogue {
+		for _, single := range group.Singles {
+			if len(single.Parts) == 0 {
+				continue
+			}
+
+			value := unlocked.count(single.Parts)
+			values[single.ID] = value
+
+			if value >= single.Target {
+				completed = append(completed, single.ID)
+			}
+		}
+	}
+
+	return Evaluation{Values: values, Unlocked: unlocked.With(completed...)}
 }
 
-func (r rule) value(progress Progress, visits Visits, unlockedGrades IDSet) int {
+func (s IDSet) count(ids []int) int {
+	count := 0
+	for _, id := range ids {
+		if s.Has(id) {
+			count++
+		}
+	}
+
+	return count
+}
+
+func (r rule) value(progress Progress, visits Visits) int {
 	value := 0
 
 	switch r.kind {
 	case sum:
 		for _, slot := range r.slots {
 			value += progress[slot]
-		}
-	case each:
-		for _, slot := range r.slots {
-			if progress[slot] > 0 {
-				value++
-			}
-		}
-	case grades:
-		for _, id := range r.grades {
-			if unlockedGrades.Has(id) {
-				value++
-			}
 		}
 	case visitDays:
 		value = visits.Days

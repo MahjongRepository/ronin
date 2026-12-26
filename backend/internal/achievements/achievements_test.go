@@ -156,7 +156,7 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 	}
 }
 
-func TestCatalogue_ShouldGiveEveryAchievementItsOwnSeenBitAndRisingTargets(t *testing.T) {
+func TestCatalogue_ShouldGiveEveryAchievementItsOwnSeenBitRisingTargetsAndKnownParts(t *testing.T) {
 	taken := make(map[int]bool)
 	checkID := func(id int) {
 		category, suffix := id/1000, id%1000
@@ -182,6 +182,16 @@ func TestCatalogue_ShouldGiveEveryAchievementItsOwnSeenBitAndRisingTargets(t *te
 		}
 
 		for _, single := range group.Singles {
+			for _, part := range single.Parts {
+				if !taken[part] {
+					t.Errorf("achievement %d has the unknown part %d", single.ID, part)
+				}
+			}
+
+			if len(single.Parts) > 0 && single.Target != len(single.Parts) {
+				t.Errorf("achievement %d has target %d and %d parts", single.ID, single.Target, len(single.Parts))
+			}
+
 			checkID(single.ID)
 		}
 	}

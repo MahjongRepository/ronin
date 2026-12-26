@@ -30,13 +30,40 @@ const NEW_SINGLE = {
     value: 3,
 };
 
+const MADE_OF_PARTS = {
+    id: 2083,
+    new: false,
+    parts: [2017, 2003, 2055],
+    target: 3,
+    tier: "gold",
+    unlocked: false,
+    value: 2,
+};
+
+const NAMING_ITS_PARTS = { ...MADE_OF_PARTS, id: 2080, parts: [2003, 2055], target: 2, value: 1 };
+
 const ANSWER = {
     groups: [
-        { id: 2, series: [HALF_DONE, FINISHED], singles: [NEW_SINGLE] },
+        {
+            id: 2,
+            series: [HALF_DONE, FINISHED],
+            singles: [NEW_SINGLE, MADE_OF_PARTS, NAMING_ITS_PARTS],
+        },
         { id: 4, series: [], singles: [{ secret: true }] },
     ],
-    total: 7,
+    guest: false,
+    total: 9,
     unlocked: 4,
+};
+
+const GUEST_ANSWER = {
+    groups: [
+        { id: 2, series: [], singles: [{ ...NEW_SINGLE, new: false, unlocked: false, value: 0 }] },
+        { id: 4, series: [], singles: [{ secret: true }] },
+    ],
+    guest: true,
+    total: 2,
+    unlocked: 0,
 };
 
 const DEV_SESSION = { user: { character: 1, is_guest: false, username: "dev" } };
@@ -51,10 +78,10 @@ interface Request {
 
 const SLOW_SESSION: Request = { body: null, path: "the shell's session" };
 
-function stubApi(seenAnswer: Response): Request[] {
+function stubApi(seenAnswer: Response, answer: object = ANSWER): Request[] {
     const requests: Request[] = [];
     const answers: Readonly<Record<string, Response>> = {
-        "/api/lobby/achievements": Response.json(ANSWER),
+        "/api/lobby/achievements": Response.json(answer),
         "/api/lobby/session": Response.json(DEV_SESSION),
         [SEEN]: seenAnswer,
     };
@@ -99,7 +126,15 @@ describe("mountAchievementsView", () => {
 
         view.update?.(ARTS);
 
-        expect(host.querySelectorAll("details")).toHaveLength(2);
+        const opened = [...host.querySelectorAll("details")].map((card) =>
+            [...card.querySelectorAll("li")].map((row) => row.dataset.unlocked),
+        );
+        expect(opened).toEqual([
+            ["true", "false", "false"],
+            ["true", "true"],
+            ["true", "false", "true"],
+        ]);
+        expect(host.querySelectorAll('.achievement-part [role="tooltip"]')).toHaveLength(2);
         expect(reported).not.toHaveBeenCalled();
         expect(requests).toEqual([
             SLOW_SESSION,
@@ -107,6 +142,17 @@ describe("mountAchievementsView", () => {
             { body: { ids: [2001, 2017, 2055] }, path: SEEN },
             { body: null, path: "/api/lobby/session" },
         ]);
+    });
+
+    it("shows a guest the achievements of every category and where to register", async () => {
+        stubApi(Response.json({ error: "guest_account" }, { status: 403 }), GUEST_ANSWER);
+        const host = newHost();
+
+        mountAchievementsView(host, Promise.resolve(), SUMMARY);
+        await settled();
+
+        expect(host.querySelectorAll(".achievement-item")).toHaveLength(2);
+        expect(host.querySelector("a[href^='/register']")).not.toBeNull();
     });
 
     it("asks for no session when marking the new ids fails", async () => {
