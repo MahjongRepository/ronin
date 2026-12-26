@@ -1,13 +1,9 @@
 import { CloseIcon } from "@ronin/shared/settings-frame";
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import {
-    type GameRulesDisplay,
-    type PlayPanel,
-    type WallHashDisplay,
-} from "@/entities/client/model/play-display";
+import { type PlayPanel, type WallHashDisplay } from "@/entities/client/model/play-display";
 import { type PlayCommand, type WallHashCopyOutcome } from "@/entities/client/model/play-ui";
-import { PANEL_CONTROL_FOCUS_KEY } from "@/entities/table";
+import { GameRules, PANEL_CONTROL_FOCUS_KEY } from "@/entities/table";
 import { wallCheckUrl } from "@/shared/config";
 import { type MessageKey, t, tParts } from "@/shared/i18n";
 import { focusOnFirstRender, keepTabInside } from "@/shared/ui";
@@ -20,32 +16,6 @@ const COPY_NOTICES: Readonly<Record<WallHashCopyOutcome, MessageKey>> = {
 };
 
 type GameInfoDisplay = Extract<PlayPanel, { readonly kind: "game_info" }>;
-
-function RuleRow(name: MessageKey, value: string): TemplateResult {
-    return html`<dt>${t(name)}</dt><dd>${value}</dd>`;
-}
-
-function RulesSection({ gameLength, hints, timer }: GameRulesDisplay): TemplateResult {
-    return html`<section class="game-info__section">
-        <h3 class="game-info__heading">${t("game.info.rules")}</h3>
-        <dl class="game-info__rules">
-            ${RuleRow("game.info.ruleset", t("game.info.ruleset_standard"))}
-            ${RuleRow("game.info.game_type", gameLength)}
-            ${
-                timer === null
-                    ? nothing
-                    : RuleRow(
-                          "game.info.timer",
-                          t("game.info.timer_value", {
-                              bank: timer.bankSeconds,
-                              turn: timer.turnSeconds,
-                          }),
-                      )
-            }
-            ${hints === null ? nothing : RuleRow("game.info.hints", t(hints ? "game.info.hints_on" : "game.info.hints_off"))}
-        </dl>
-    </section>`;
-}
 
 function WallCheckLink(): TemplateResult {
     return html`<a href=${wallCheckUrl()} target="_blank" rel="noopener">${t("game.wall_hash.check_link")}</a>`;
@@ -99,7 +69,10 @@ export function GameInfo(
                 ${CloseIcon()}
             </button>
         </header>
-        ${RulesSection(rules)}
+        <section class="game-info__section">
+            <h3 class="game-info__heading">${t("game.info.rules")}</h3>
+            ${GameRules(rules)}
+        </section>
         ${wallHash === null ? nothing : WallHashSection(wallHash, onCommand)}
     </div>`;
 }

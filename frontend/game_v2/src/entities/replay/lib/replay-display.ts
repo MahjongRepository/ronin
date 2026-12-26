@@ -42,6 +42,7 @@ import {
     type BoardStickers,
     type BoardWaits,
     type Call,
+    type GameRulesDisplay,
     type PanelFade,
     type PlayerState,
     type ReplayLineError,
@@ -53,6 +54,7 @@ import {
     boardStickers,
     copiesLeft,
     formatRoundName,
+    gameRulesDisplay,
     handAfterDiscard,
     isFaceUp,
     isFuriten,
@@ -154,6 +156,7 @@ export interface ReplayDisplay {
 }
 
 export interface RevealedWall {
+    readonly rules: GameRulesDisplay | null;
     readonly code: string;
     readonly hash: string;
     readonly salt: string;
@@ -657,6 +660,7 @@ function revealedWall(source: ReplaySource, place: ReplayPlace): RevealedWall | 
         : {
               code: wallCode(wall, hasAkadora),
               hash: wallHash,
+              rules: gameRulesDisplay(table, null),
               salt: wallSalt,
               sections: place.wallOpen ? wallSections(source, place, table, wall) : [],
           };

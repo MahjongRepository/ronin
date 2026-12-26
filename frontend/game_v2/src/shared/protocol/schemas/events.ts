@@ -192,6 +192,7 @@ export const gameStartedSchema = z.pipe(
         gameId: raw[WIRE_KEY.GAME_ID],
         gameType: raw[WIRE_KEY.GAME_TYPE],
         hasAkadora: true,
+        hasStandardRules: true,
         mode: raw[WIRE_KEY.GAME_MODE],
         options: raw[WIRE_KEY.GAME_OPTIONS] ?? null,
         players: raw[WIRE_KEY.PLAYERS],

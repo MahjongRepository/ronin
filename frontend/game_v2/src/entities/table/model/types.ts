@@ -203,6 +203,7 @@ export interface TableState {
      */
     readonly riichiStickValue: number | null;
     readonly hasAkadora: boolean;
+    readonly hasStandardRules: boolean;
     /** The game's options, from its start or a reconnect's snapshot; null where neither names them, as in a replay. */
     readonly options: GameOptions | null;
     readonly doraIndicators: readonly number[];

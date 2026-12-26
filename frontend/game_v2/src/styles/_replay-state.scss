@@ -790,6 +790,25 @@ $round-list-clear: 8px;
     }
 }
 
+.replay-wall__rules {
+    display: block;
+    margin: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ronin-border);
+
+    > .replay-wall__label {
+        margin: 0 0 0.2rem;
+        font-weight: inherit;
+    }
+
+    > .game-rules {
+        grid-template-columns: auto auto auto 1fr;
+        gap: 0.25rem 0.6rem;
+        font-size: 0.8rem;
+        line-height: 1.4;
+    }
+}
+
 .replay-wall__label {
     font-size: 0.8rem;
     color: var(--ronin-text-secondary);

@@ -14,6 +14,7 @@ export function createInitialTableState(): TableState {
         gameId: "",
         gameType: null,
         hasAkadora: true,
+        hasStandardRules: true,
         honbaSticks: 0,
         inStep: true,
         lastDiscardSeat: null,

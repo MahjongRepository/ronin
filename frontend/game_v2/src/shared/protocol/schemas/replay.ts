@@ -53,6 +53,8 @@ const humanReturnSchema = z.pipe(
 
 const seedSchema = z.string().check(z.regex(/^[0-9a-f]{192}$/));
 
+const STANDARD_RULES_PROFILES: ReadonlySet<number> = new Set([5, 6, 8, 9]);
+
 const viewingSettingsShape = {
     [WIRE_KEY.HAS_AKADORA]: z.boolean(),
     [WIRE_KEY.GAME_SETTINGS]: z.strictObject({
@@ -177,7 +179,16 @@ export function parseReplayLine(
                 const parsed = recordedMessage(raw);
                 const [error, message] = parsed;
                 return error === null && message.type === "game_started"
-                    ? [null, { ...message, hasAkadora: viewing[WIRE_KEY.HAS_AKADORA] }]
+                    ? [
+                          null,
+                          {
+                              ...message,
+                              hasAkadora: viewing[WIRE_KEY.HAS_AKADORA],
+                              hasStandardRules: STANDARD_RULES_PROFILES.has(
+                                  viewing[WIRE_KEY.GAME_SETTINGS].id,
+                              ),
+                          },
+                      ]
                     : parsed;
             }
             case EVENT_TYPE.ROUND_STARTED: {

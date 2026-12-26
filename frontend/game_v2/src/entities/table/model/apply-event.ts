@@ -45,6 +45,7 @@ function applyGameStarted(state: TableState, event: GameStartedEvent): TableStat
         gameId: event.gameId,
         gameType: event.gameType,
         hasAkadora: event.hasAkadora,
+        hasStandardRules: event.hasStandardRules,
         mode: event.mode,
         options: event.options,
         phase: "pre_game",

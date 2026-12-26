@@ -48,6 +48,7 @@ export function makeGameStartedEvent(overrides: Partial<GameStartedEvent> = {}):
         gameId: "test-game-1",
         gameType: GAME_TYPE.HANCHAN,
         hasAkadora: true,
+        hasStandardRules: true,
         mode: FOUR_PLAYER,
         options: null,
         players: [

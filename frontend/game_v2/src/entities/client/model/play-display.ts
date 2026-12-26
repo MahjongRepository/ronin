@@ -11,6 +11,7 @@ import {
     type BoardStickerMute,
     type BoardStickers,
     type BoardWaits,
+    type GameRulesDisplay,
     type PanelFade,
     type SeatPosition,
     type StickerFace,
@@ -22,7 +23,7 @@ import {
     boardStickers,
     characterStickerFaces,
     copiesLeft,
-    gameLengthName,
+    gameRulesDisplay,
     handAfterDiscard,
     isViewerFuriten,
     panelFade,
@@ -103,13 +104,6 @@ export interface SwitchControl {
     readonly label: string;
     readonly on: boolean;
     readonly command: PlayCommand;
-}
-
-/** The rules the game is played under; its timer is each hand's full allowance, never what is left of the reserve. */
-export interface GameRulesDisplay {
-    readonly gameLength: string;
-    readonly timer: { readonly turnSeconds: number; readonly bankSeconds: number } | null;
-    readonly hints: boolean | null;
 }
 
 export interface WallHashDisplay {
@@ -494,18 +488,13 @@ function tableOverlay(
     return panel === null ? null : { blocksBoard: false, panel };
 }
 
-function gameRulesDisplay({ table, timer }: LiveClient): GameRulesDisplay | null {
-    const gameLength = gameLengthName(table);
-    return gameLength === null
-        ? null
-        : {
-              gameLength,
-              hints: table.options?.hints ?? null,
-              timer:
-                  timer === null
-                      ? null
-                      : { bankSeconds: timer.maxBankSeconds, turnSeconds: timer.baseTurnSeconds },
-          };
+function liveRulesDisplay({ table, timer }: LiveClient): GameRulesDisplay | null {
+    return gameRulesDisplay(
+        table,
+        timer === null
+            ? null
+            : { bankSeconds: timer.maxBankSeconds, turnSeconds: timer.baseTurnSeconds },
+    );
 }
 
 function wallHashDisplay({ table }: LiveClient, { wallHashCopy }: PlayUi): WallHashDisplay | null {
@@ -527,7 +516,7 @@ function openedPanel(
     if (ui.controlsHelp) {
         return { input: ui.input, kind: "controls" };
     }
-    const rules = gameRulesDisplay(state);
+    const rules = liveRulesDisplay(state);
     if (ui.gameInfoOpen && rules !== null) {
         return { kind: "game_info", rules, wallHash: wallHashDisplay(state, ui) };
     }

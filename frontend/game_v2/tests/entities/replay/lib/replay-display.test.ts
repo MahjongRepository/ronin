@@ -592,6 +592,22 @@ function wallShades(replay: LoadedReplay, stop: number, section: string, bottomS
 }
 
 describe("replayDisplay wall", () => {
+    test("names the rules the replay records, and no timer or hints, which it does not", () => {
+        const replay = replayOf(engineReplayBytes("exhaustive_tenpai"));
+
+        const { wall } = displayAt(replay, {
+            page: 0,
+            stop: replay.navigation.rounds[0].firstStop,
+        });
+
+        expect(wall?.rules).toEqual({
+            gameLength: "Hanchan",
+            hasStandardRules: true,
+            hints: null,
+            timer: null,
+        });
+    });
+
     test("keeps every ura dora indicator unrevealed until a riichi win's result turns its own", () => {
         const replay = replayOf(engineReplayBytes("ron_riichi_discard"));
         const [{ firstStop, resultStop }] = replay.navigation.rounds;

@@ -143,5 +143,7 @@ export { drawName } from "./lib/draw-name";
 export type { PanelAction } from "./ui/panel-actions";
 export { GameStartDisplay } from "./ui/game-start-display";
 export type { GameStartDisplayState, GameStartSeat } from "./lib/game-start-display";
-export { gameLengthName, observeSeatingDisplay } from "./lib/game-start-display";
+export { type GameRulesDisplay, gameRulesDisplay } from "./lib/game-rules-display";
+export { observeSeatingDisplay } from "./lib/game-start-display";
+export { GameRules } from "./ui/game-rules";
 export { formatRoundName, roundName } from "./lib/round-name";

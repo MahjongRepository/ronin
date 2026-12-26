@@ -1,4 +1,4 @@
-import { type TemplateResult, html } from "lit-html";
+import { type TemplateResult, html, nothing } from "lit-html";
 
 import {
     type RevealedWall,
@@ -6,6 +6,7 @@ import {
     type RevealedWallTile,
 } from "@/entities/replay/lib/replay-display";
 import { type ShownWallSection } from "@/entities/replay/model/wall-progress";
+import { GameRules } from "@/entities/table";
 import { FlatTile } from "@/entities/tile";
 import { wallCheckUrl } from "@/shared/config";
 import { type MessageKey, t } from "@/shared/i18n";
@@ -108,6 +109,14 @@ export function WallPanel({ onClose, onCopy, wall }: WallPanelProps): TemplateRe
             </button>
         </header>
         <div class="replay-wall__body">
+            ${
+                wall.rules === null
+                    ? nothing
+                    : html`<section class="replay-wall__rules">
+                          <h3 class="replay-wall__label">${t("game.info.rules")}</h3>
+                          ${GameRules(wall.rules)}
+                      </section>`
+            }
             <div class="replay-wall__sections">${wall.sections.map(WallTiles)}</div>
             ${WallCheck({ onCopy, wall })}
         </div>

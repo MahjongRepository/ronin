@@ -91,7 +91,9 @@ its own profile ID, and the Go server records the game's: `{"id": 5, "overrides"
 live four-player hanchan and `{"id": 6, "overrides": {}}` for a live sanma one, 8 and 9 for their tonpusen. Profile 1 marks a replay
 rewritten from `0.4-dev`: it keeps the rules it was played under, which no current ruleset reproduces, so it
 stays readable but the replay loader and `backend/game/cmd/verify` refuse it. The Go reader accepts a
-ruleset's ID and profile 1 only, and no overrides; the browser keeps the envelope opaque and has no registry.
+ruleset's ID and profile 1 only, and no overrides; the browser reads from the envelope only
+whether the profile is Ronin's own (5, 6, 8 or 9), to name the ruleset in the wall panel, so a new live profile joins its
+list (`STANDARD_RULES_PROFILES`).
 
 The game-start record independently carries the viewing fields `GAME_TYPE` (game length),
 `RIICHI_STICK_VALUE` (in wire score units) and `HAS_AKADORA` (boolean red-five setting). Playback uses
