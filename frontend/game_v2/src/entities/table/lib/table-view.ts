@@ -1,5 +1,4 @@
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
-import { LYING_BODY } from "@/entities/tile";
 
 import { FACE_FLOOR, LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry } from "./board-geometry";
@@ -27,10 +26,6 @@ const TABLE_PIECES = [
     "strip-top",
     "strip-right",
     "strip-left",
-    "norths-bottom",
-    "norths-right",
-    "norths-top",
-    "norths-left",
 ] as const;
 
 type TablePiece = (typeof TABLE_PIECES)[number];
@@ -95,10 +90,6 @@ function tablePieces(plane: BoardGeometry): Record<TablePiece, BoardRect> {
     return {
         centre: rect([cx - hx, cy - h, at("w"), at("c")]),
         dora: rect([at("counters-x"), at("counters-top"), at("counters-w"), at("counters-h")]),
-        "norths-bottom": plane.areas["norths-bottom"] ?? none,
-        "norths-left": plane.areas["norths-left"] ?? none,
-        "norths-right": plane.areas["norths-right"] ?? none,
-        "norths-top": plane.areas["norths-top"] ?? none,
         "river-bottom": rect([cx - hx, cy + h + gap, along, across]),
         "river-left": rect([cx - hx - gap - sideAcross, cy - h, sideAcross, sideAlong]),
         "river-right": rect([
@@ -120,10 +111,6 @@ function stillShifts(): Record<TablePiece, PlanePoint> {
     return {
         centre: still,
         dora: still,
-        "norths-bottom": still,
-        "norths-left": still,
-        "norths-right": still,
-        "norths-top": still,
         "river-bottom": still,
         "river-left": still,
         "river-right": still,
@@ -245,23 +232,7 @@ function waitsTile(plane: BoardGeometry): number {
 
 function waitsMiddle(plane: BoardGeometry, seat: SeatPosition): number {
     const { bottom, top } = pillBox(plane, seat);
-    const middle = (top + bottom) / 2;
-    const clear = WAITS_PLATE_GAP + (TILE_ASPECT * waitsTile(plane)) / 2;
-    const {
-        "norths-left": leftNorths,
-        "norths-right": rightNorths,
-        "norths-top": topNorths,
-    } = plane.areas;
-    const edge = LYING_BODY.edge * lengthOf(plane)("norths-tile");
-    if (seat === "right" && rightNorths !== undefined && topNorths !== undefined) {
-        const over = Math.min(middle, rightNorths.top - clear);
-        const roomOver = over - clear + WAITS_PLATE_GAP >= topNorths.bottom + edge;
-        return roomOver ? over : Math.max(middle, rightNorths.bottom + edge + clear);
-    }
-    if (seat === "left" && leftNorths !== undefined) {
-        return Math.max(middle, leftNorths.bottom + edge + clear);
-    }
-    return middle;
+    return (top + bottom) / 2;
 }
 
 function waitsSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
@@ -271,20 +242,6 @@ function waitsSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
         left: growsRight ? pill.right + WAITS_PLATE_GAP : pill.left - WAITS_PLATE_GAP,
         top: waitsMiddle(plane, seat),
     };
-}
-
-const NORTH_COUNTS = [1, 2, 3, 4];
-
-function waitsPastNorths(plane: BoardGeometry, seat: "bottom" | "top", laid: number): number {
-    const { left } = waitsSpot(plane, seat);
-    const rack = plane.areas[`norths-${seat}`];
-    if (rack === undefined) {
-        return left;
-    }
-    const taken = Math.min(laid * lengthOf(plane)("norths-tile"), rack.right - rack.left);
-    return seat === "bottom"
-        ? Math.max(left, rack.left + taken + WAITS_PLATE_GAP)
-        : Math.min(left, rack.right - taken - WAITS_PLATE_GAP);
 }
 
 interface PlacedSquare {
@@ -405,7 +362,7 @@ const TOP_BACK_SHOWN_ASPECT = 1.34;
 
 function topHandValues(view: TableView): [string, string][] {
     const depth = TILE_ASPECT + TOP_HAND_EDGE_SHARE;
-    const foot = depth * (view.plane.lengths["rw"] ?? 0);
+    const foot = depth * (view.plane.lengths["opponent-tile"] ?? view.plane.lengths["rw"] ?? 0);
     const concealedDown = Math.min(1, TOP_BACK_SHOWN_ASPECT / depth);
     function standingOnFoot(down: number): string {
         return `matrix(1, 0, 0, ${down}, 0, ${view.tableTop + foot * (1 - down)})`;
@@ -450,13 +407,6 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-waits-${seat}`, waitsSpot(view.plane, seat)),
         ),
-        ...NORTH_COUNTS.flatMap((laid): [string, string][] => [
-            [
-                `--geo-waits-bottom-norths-${laid}-x`,
-                px(waitsPastNorths(view.plane, "bottom", laid)),
-            ],
-            [`--geo-waits-top-norths-${laid}-x`, px(waitsPastNorths(view.plane, "top", laid))],
-        ]),
     ];
 }
 

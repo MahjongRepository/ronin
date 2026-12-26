@@ -125,9 +125,11 @@ Only the display is held back; the table's own values are settled at the round e
   (`docs/game-client-look.md`, Composition (decisions) and Proportions); how CSS reads it is `styles/AGENTS.md`'s.
 - `lib/strip-layout.ts`'s `stripLayout` lays out a strip's melds from what it holds. `sizeBoard` takes it beside
   the slots and never hands it to `boardGeometry`, so contents never move a place.
-- The racks of set-aside Norths are laid by `lib/board-geometry-norths.ts` over the finished `boardGeometry`, which
-  knows nothing of them, and only for a mode that sets Norths aside, so no other mode's board can move for them. They
-  are never `StripContent` melds, which would take their tiles off the hand's reserved reach.
+- The set-aside Norths' places are made by `lib/board-geometry-norths.ts` over the finished `boardGeometry`, which
+  knows nothing of them, and only for a mode that sets Norths aside, so no other mode's board can move for them: it
+  moves and lengthens the own row and the strips' lines, and `stripLayout` lays the tile on them (`keepsNorth`, laid or
+  not). They are never `StripContent` melds, which would take their tiles off the hand's reserved reach. Every North laid
+  stays drawn on the one place, so a new one flies in over the last.
 - A seat's side of the screen comes from `seatPosition` (`lib/seat-position.ts`, over `sidesApart` of
   `shared/game-mode`), never from its turn distance or an array's index: a mode with fewer seats leaves the last chairs
   from the first dealer vacant, on whichever side the viewpoint puts them. A board's `players` and `nameplates` name

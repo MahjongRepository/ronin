@@ -19,8 +19,8 @@
 .game-board > :is(.board-layout, .board-overlay),
 .game-board .board-surface {
     /* An opponent's hand is at the river tile's size. */
-    --bw: var(--rw);
-    --bh: var(--rh);
+    --bw: var(--geo-opponent-tile, var(--rw));
+    --bh: var(--geo-opponent-tile-h, var(--rh));
 
     /* What the stylesheets of the board's other parts count in: a river tile's sixtieth. */
     --board-table-unit: calc(var(--rw) / #{$tile-w});

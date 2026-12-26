@@ -234,6 +234,7 @@ function stripContent(player: BoardPlayerDisplay | null): StripContent {
     return {
         drawn,
         hand: (player?.hand.length ?? 0) + (drawn ? 1 : 0),
+        keepsNorth: player?.norths !== undefined,
         melds: meldShapes(player),
     };
 }
@@ -245,45 +246,43 @@ function seatPlayer(
     return state === null ? null : (atPosition(state.players, seat) ?? null);
 }
 
+/** A seat's set-aside Norths, in a mode that has them. */
+function NorthsArea(
+    seat: SeatPosition,
+    { player, source }: Readonly<{ player: BoardPlayerDisplay | null; source?: number }>,
+): TemplateResult | typeof nothing {
+    return player?.norths === undefined ? nothing : Norths(seat, player.norths, source);
+}
+
 /** The hand's input, which only the bottom seat's strip holds. */
 interface OwnRow {
     readonly input?: LocalHandInput;
 }
 
 /**
- * A seat's strip: its hand, then its melds newest first from the hand outward. An opponent's stands in its area, its
+ * A seat's strip: its hand, then its melds newest first from the hand outward, then its set-aside Norths. An opponent's stands in its area, its
  * frame turned to its seat from the area's corner at its hand's start, its melds in one line at `stripLayout`'s shared scale; the own row stands in the hand's slot, its melds scaled to
  * end before the board's edge.
  */
-function Strip(
-    seat: SeatPosition,
-    player: BoardPlayerDisplay | null,
-    own?: OwnRow,
-): TemplateResult {
+function Strip(seat: SeatPosition, state: BoardDisplayState | null, own?: OwnRow): TemplateResult {
+    const player = seatPlayer(state, seat);
+    const norths = NorthsArea(seat, { player, source: state?.sourceNorth });
     if (seat === "bottom") {
         return html`<div class="board-local">
-            ${HandArea(seat, player, own?.input)}${MeldsArea(seat, player)}
+            ${HandArea(seat, player, own?.input)}${MeldsArea(seat, player)}${norths}
         </div>`;
     }
     if (seat === "top") {
         return html`<div class="board-strip board-strip--top">
-                <div class="board-strip__frame">${MeldsArea(seat, player)}</div>
+                <div class="board-strip__frame">${MeldsArea(seat, player)}${norths}</div>
             </div>
             <div class="board-strip board-strip--top-hand${handRevealed(player) ? " board-strip--revealed" : ""}">
                 <div class="board-strip__frame">${HandArea(seat, player)}</div>
             </div>`;
     }
     return html`<div class="board-strip board-strip--${seat}">
-        <div class="board-strip__frame">${HandArea(seat, player)}${MeldsArea(seat, player)}</div>
+        <div class="board-strip__frame">${HandArea(seat, player)}${MeldsArea(seat, player)}${norths}</div>
     </div>`;
-}
-
-function NorthsRack(
-    seat: SeatPosition,
-    state: BoardDisplayState | null,
-): TemplateResult | typeof nothing {
-    const norths = seatPlayer(state, seat)?.norths;
-    return norths === undefined ? nothing : Norths(seat, norths, state?.sourceNorth);
 }
 
 const ZONE_SEATS: readonly SeatPosition[] = ["left", "right", "top"];
@@ -559,12 +558,8 @@ function Stickers(stickers: BoardStickers): TemplateResult {
     )}</div>`;
 }
 
-function WaitsRow(
-    { isFuriten, position, tiles }: BoardWaits,
-    state: BoardDisplayState | null,
-): TemplateResult {
-    const laid = seatPlayer(state, position)?.norths?.length ?? 0;
-    return html`<div class="board-waits board-waits--${position}${laid > 0 ? ` board-waits--norths-${laid}` : ""}">
+function WaitsRow({ isFuriten, position, tiles }: BoardWaits): TemplateResult {
+    return html`<div class="board-waits board-waits--${position}">
         <div class="board-waits__tiles">${tiles.map(
             ({ face, left }) =>
                 html`<div class="board-waits__tile" data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
@@ -648,7 +643,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 ${Zones(positions)}
                 <div class="board-table">
                     ${plates ? html`${plates.right ?? nothing}${plates.top ?? nothing}${plates.left ?? nothing}${plates.bottom}` : ""}
-                    ${props.waits?.map((row) => WaitsRow(row, state))}
+                    ${props.waits?.map(WaitsRow)}
                     ${props.stickers?.length ? Stickers(props.stickers) : ""}
                     <div class="board-surface">
                         <div class="board-rivers">
@@ -656,7 +651,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         </div>
                         ${state ? CenterInfo(state, onView, { compassDora, doraPress, liveDetail: props.replay?.liveDetail ?? null }) : EmptyCenterArea()}
                         <div class="board-strips">
-                            ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, seatPlayer(state, seat)))}${positions.map((seat) => NorthsRack(seat, state))}
+                            ${STRIP_SEATS.filter((seat) => positions.includes(seat)).map((seat) => Strip(seat, state))}
                         </div>
                         ${state && !compassDora ? DoraDisplay(state.center, false, doraPress) : ""}
                     </div>
@@ -670,7 +665,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                     ${props.notices || props.replay ? BoardNotices(props.notices ?? [], props.replay?.status) : ""}
                     ${props.callouts ? Callouts(props.callouts) : ""}
                 </div>
-                ${Strip("bottom", bottom, props.localHand ? { input: props.localHand } : {})}
+                ${Strip("bottom", state, props.localHand ? { input: props.localHand } : {})}
             </div>
             ${props.notices ? NoticeAnnouncements(props.notices) : ""}
             ${CalloutAnnouncements(props.callouts, state)}

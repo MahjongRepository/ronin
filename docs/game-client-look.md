@@ -63,8 +63,7 @@ furniture.
 Owner decisions. None is fixed by adding a gap, moving a control or displacing layout.
 
 - The call and pass buttons and the timer may cover the own river and the plates on every board, and on a phone also
-  the right seat's strip, its melds included. In sanma they may also cover the right seat's first set-aside North, and
-  on a phone the own ones, which only a row of four buttons on a small phone reaches. They never cover another seat's
+  the right seat's strip, its melds and set-aside Norths included. They never cover another seat's
   river tile. Covering the own river hides nothing a prompt needs: a call's source is never in the player's own river
   and the server never offers ron in furiten.
 - A sticker card stands above the tiles for its few seconds, under the controls and popups.
@@ -94,7 +93,7 @@ replay's controls never move with tile counts or with what a stop shows. No call
 long as a pon, and each seat's take one size per viewport, at which four fit beside its hand; only a window too tight for
 that at the face floor refits them. A strip reserves its full
 reach whatever it holds, and nothing else stands in that reach but a phone's decisions over the right strip. A sanma
-seat's rack of Norths is a fixed place too, empty or full, and no tile stands in it.
+seat's place for its set-aside Norths is fixed too, empty or full, and no other tile stands in it.
 
 ### Colour and material
 
@@ -166,30 +165,26 @@ Winds and turn order run round the three players, places on the screen round the
 past the vacant chair, at the top. A called tile lies toward the side its feeder sits at, as at a table of four, so
 East and West feed each other from across.
 
-- **Set-aside Norths.** Each seat's lie face up in one row by its own plate, on the field side, turned toward the owner,
-  the first where the plate's name starts and the next ones along it: the own ones over the own plate, flush with its
-  start, the right seat's beside its plate, down to the plate's foot, the top seat's under its plate, flush with its
-  right end, the left seat's beside its plate, down from the plate's top. Owned by the plate they touch, they never
-  stand by another seat's plate. A rack is a fixed place per viewport holding all four, so no North laid ever moves.
-- A rack gives way only where its row has no room. The own one rises over a squarish window's furiten mark. The right
-  one ends at its plate's foot unless the buttons of a ron on that seat's North would hide more than that first North,
-  and then rises just enough. Where that column would meet the right river, it stands under the plate (a tall window),
-  else two by two beside the plate, over the buttons (a short phone); only cramped phone windows, about 300px high or
-  less, let the buttons cover more. The top one is two by two where a small phone's right river reaches its row.
-- One tile size serves the four racks: three quarters of the river tile, smaller only where the own rack has no room for
-  it over a squarish window's furiten mark, never under the face floor, so in a cramped phone window it may touch the
-  left river's farthest reserve. The smaller tile and their place by a plate tell them from a river and a meld. Outside
-  that exception they keep clear of every river's twenty discards. Setting one aside resizes no hand, meld or river.
-  They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
-  while a ron on one is offered (Never marked). The waits by a plate keep clear of every North laid: the own and the
-  top seat's stand a plate's gap from their plate and move on only when a North laid would reach them, the fourth on a
-  large screen, the third already by a narrow plate.
+- **Set-aside Norths.** Decision: a seat's Norths are its rightmost meld, whenever they were set aside: one upright tile at
+  the far end of its line, past its oldest meld, at its melds' size and turned toward the owner. A second North lies on
+  the first, and from then on a small label beside the tile counts them (×2 to ×4), upright for every seat. The label
+  laps only its own tile; a phone's may touch a plate.
+- The place is held from the round's start, empty or full, so neither a North nor a call moves or resizes anything laid.
+- It stands in the corner at its owner's right, which the lines leave free. On a desktop the own one lies past the own
+  row, under the right strip, whose hand starts above it; the side seats' lie at their lanes' ends. On a phone the side lines
+  are full, so a side seat's Norths lie behind their line's end, on the felt past the table column, and only the smallest
+  phones keep them in line. A phone's felt widens a little into its rails for the own ones. The top hand slides toward
+  the right strip as far as its line needs.
+- Where that leaves too little room, the hands and the melds give up a little of their size together, never the rivers and
+  never more than a tenth.
+- They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
+  while a ron on one is offered (Never marked).
 
 ### Proportions
 
 The sizing rule is `boardGeometry`'s, its results per viewport pinned in
 `frontend/game_v2/tests/entities/table/lib/board-geometry.test.ts`. Every opponent hand and meld is exactly the river
-tile or within two pixels of it, except in a tight box: there a strip's melds are smaller, then close their gaps, to fit
+tile or within two pixels of it, except at a table of three, which makes room for the Norths, and in a tight box: there a strip's melds are smaller, then close their gaps, to fit
 beside the hand's full reach, and the concealed hand keeps its size and place (`strip-layout.ts`). The centre is a rectangle at least as wide
 as a six-tile discard row. A board is a phone's under `PHONE_HEIGHT`. The few derived ratios the visual check holds at
 the reference viewports are `DERIVED` in `frontend/game_v2/scripts/visual-check/surfaces/board-layout.ts`; this document keeps
@@ -334,7 +329,7 @@ instead.
   another face-up tenpai hand waits on, the bottom hand's included. In a hand the red wins; a river or meld tile takes
   the blue while it matches the pointed one. Live play never shows it.
 - **Dora shine.** A live game that gives hints, and a replay with Show hints on, mark every face-up dora in the hands,
-  the rivers, the melds and the racks of Norths: the kinds the turned indicators name and the red fives alike. A long
+  the rivers, the melds and the set-aside Norths: the kinds the turned indicators name and the red fives alike. A long
   streak of warm glaze light, soft at its edges and tapering at its ends, rises to the right across the face and sweeps from its upper left
   to its lower right over the ink, swelling and fading as it goes, in about 0.55 s every 2.1 s; between passes the face
   is plain. The pass briefly lightens the print. All visible dora reflections move together: a tile that becomes dora
@@ -581,7 +576,7 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
   settles into it from just above. The wall count drops as the draw appears, never with the discard before it, and
   stays put while a call on that discard is pending. A discard travels from hand to river. Calls assemble their meld
   from the tiles' original places while the caller's hand slides shut over the gap they leave; a face-down hand gives
-  adjacent tiles from its middle, which keep their order and land together. A set-aside North flies to its rack in a
+  adjacent tiles from its middle, which keep their order and land together. A set-aside North flies to its place in a
   time its distance sets, its hand sliding shut as for a call. The replacement tile of a kan or a kita shows once the
   laid tiles and the hand have settled. There is no drawn wall; starting hands and indicators appear at once at each deal, and the
   dealer's opening draw after a short hold, so the dealt tiles are seen alone first and the wall still counts that tile. Live play and a watched game show draws

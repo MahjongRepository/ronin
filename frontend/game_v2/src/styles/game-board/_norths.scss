@@ -1,53 +1,60 @@
+@use "@/styles/type" as type;
 @use "@/styles/game-board/grid" as *;
 
+/* A seat's Norths: one tile past its melds' far end, in its strip's turned frame or at the own row's end. */
 .board-norths {
-    --board-tile-w: var(--geo-norths-tile);
     --board-tile-h: calc(var(--board-tile-w) * 4 / 3);
 
-    position: relative;
+    position: absolute;
 }
 
-@each $seat, $turn, $corner-x,
-    $corner-y
-        in (
-            (bottom, 0deg, 100%, 100%),
-            (right, -90deg, 100%, 0),
-            (top, 180deg, 0, 0),
-            (left, 90deg, 0, 100%)
-        )
-{
+@each $seat in top, right, left {
     .board-norths--#{$seat} {
-        --norths-line: var(--geo-norths-#{$seat}-line);
+        --board-tile-w: var(--#{$seat}-north-tile);
 
-        grid-area: norths-#{$seat};
-        transform: var(--geo-camera-norths-#{$seat});
-
-        > .board-norths__frame {
-            left: $corner-x;
-            top: $corner-y;
-            transform: rotate($turn);
-        }
+        left: var(--#{$seat}-north-along);
+        bottom: var(--#{$seat}-north-rise);
     }
 }
 
-.board-norths__frame {
-    position: absolute;
-    width: 0;
-    height: 0;
-    transform-origin: 0 0;
+.board-norths--bottom {
+    --board-tile-w: var(--own-meld-w);
+
+    position: relative;
+    flex: none;
+    order: 4;
+    width: var(--board-tile-w);
+    margin: 0 0 var(--geo-own-meld-lift, 0) calc(var(--g) + 2px);
 }
 
 .norths {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: calc(var(--norths-line) + 1px);
-    display: flex;
-    flex-flow: row wrap-reverse;
+    display: grid;
 }
 
 .norths__tile {
-    position: relative;
-    flex: none;
+    grid-area: 1 / 1;
     line-height: 0;
+}
+
+.board-norths__count {
+    position: absolute;
+    width: 1.9em;
+    text-align: center;
+    border-radius: var(--ronin-corner-label);
+    background: var(--ronin-badge);
+    color: var(--ronin-text);
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    transform: translate(-50%, 50%) rotate(calc(-1 * var(--frame-turn, 0deg)));
+
+    @include type.figures;
+}
+
+@each $seat in bottom, right, top, left {
+    .board-norths--#{$seat} > .board-norths__count {
+        left: var(--geo-norths-count-#{$seat}-along);
+        bottom: var(--geo-norths-count-#{$seat}-inward);
+        font-size: var(--geo-norths-count-#{$seat}-text);
+    }
 }

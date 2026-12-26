@@ -4,7 +4,6 @@ import {
     DECISIONS_COVER_GROUPS,
     DECISIONS_COVER_SEAT,
     isFurnitureOverlap,
-    northsUnderDecisions,
     ownRiverUnderDecisions,
 } from "../board-measure.ts";
 import {
@@ -65,22 +64,18 @@ function boxGap(first: Box, second: Box): number {
 }
 
 const OWN_DISCARDS_UNDER_DECISIONS = "bottom-discards-under-decisions";
-const NORTHS_UNDER_DECISIONS = "norths-under-decisions";
 const ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
-    [
-        ["actions", OWN_DISCARDS_UNDER_DECISIONS],
-        ["actions", NORTHS_UNDER_DECISIONS],
-    ].map((pair) => pair.toSorted().join(" x ")),
+    [["actions", OWN_DISCARDS_UNDER_DECISIONS]].map((pair) => pair.toSorted().join(" x ")),
 );
 
-/** What a phone's decisions may also stand over: the right seat's strip, its backs and its melds. */
+/** What a phone's decisions may also stand over: the right seat's strip, its backs, its melds and its Norths. */
 const PHONE_ACCEPTED_OVERLAPS: ReadonlySet<string> = new Set(
     DECISIONS_COVER_GROUPS.map((group) => ["actions", group].toSorted().join(" x ")),
 );
 
 const OWN_HAND = "bottom-hand";
 const RIVER_AREA = /-discards$/u;
-const STRIP_AREA = /-(?:hand|melds)$/u;
+const STRIP_AREA = /-(?:hand|melds|norths)$/u;
 
 /** Whether the pair is a river and a seat's melds or an opponent's hand, which meet the latest discard only at rest. */
 function isStripRiverPair(pair: string): boolean {
@@ -97,19 +92,12 @@ function isStripRiverPair(pair: string): boolean {
  */
 function findAreaOverlaps(board: BoardMeasure): string[] {
     const ownUnderDecisions = ownRiverUnderDecisions(board);
-    const northsCovered = northsUnderDecisions(board);
     const grouped = board.grouped.map((entry) => {
         if (
             entry.group === "bottom-discards" &&
             ownUnderDecisions.some((tile) => sameBox(tile, entry.box))
         ) {
             return { ...entry, group: OWN_DISCARDS_UNDER_DECISIONS };
-        }
-        if (
-            entry.group.endsWith("-norths") &&
-            northsCovered.some((tile) => sameBox(tile, entry.box))
-        ) {
-            return { ...entry, group: NORTHS_UNDER_DECISIONS };
         }
         return entry;
     });
@@ -268,16 +256,24 @@ export function checkHandReach(board: BoardMeasure, report: PageReport): void {
     );
 }
 
-/** An opponent's concealed hand stands at the river tile's size (the spec's Proportions). */
+/** The least share of the river tile an opponent's hand keeps where the table also holds set-aside Norths. */
+const HAND_BESIDE_NORTHS = 0.9;
+
+/**
+ * An opponent's concealed hand stands at the river tile's size, or in a mode that sets Norths aside at one size for every
+ * seat, little under it (the spec's Proportions).
+ */
 export function checkHandScale(board: BoardMeasure, report: PageReport): void {
     const { hands, river } = board.tileScale;
     if (river === null) {
         return;
     }
-    const off = hands.filter((width) => Math.abs(width - river) > 0.5);
+    const [first = river] = hands;
+    const shared = board.keepsNorths && first >= HAND_BESIDE_NORTHS * river ? first : river;
+    const off = hands.filter((width) => Math.abs(width - shared) > 0.5);
     report.expect(
         off.length === 0,
-        `opponent hand tiles off the river tile's ${river}px width: ${off.slice(0, 3).join(", ")}px`,
+        `opponent hand tiles off the shared ${shared}px width beside a ${river}px river tile: ${off.slice(0, 3).join(", ")}px`,
     );
 }
 
@@ -418,6 +414,28 @@ export function checkNorthsFaces(board: BoardMeasure, report: PageReport): void 
     report.expect(
         small.length === 0,
         `set-aside Norths under ${MIN_FACE.width}px: ${small.map((width) => width.toFixed(1)).join(", ")}`,
+    );
+}
+
+/** A count of set-aside Norths laps its own tile alone, clear of every other tile, control and piece of the centre. */
+export function checkNorthsCounts(board: BoardMeasure, report: PageReport): void {
+    const covered = board.northsCounts.flatMap(({ box: count, group: seat }) => [
+        ...board.grouped
+            .filter(
+                ({ box, group }) =>
+                    group !== `${seat}-norths` &&
+                    !group.startsWith("nameplate") &&
+                    group !== "actions" &&
+                    intersects(count, box),
+            )
+            .map(({ group }) => `${seat} count x ${group}`),
+        ...board.menu
+            .filter((button) => intersects(count, button))
+            .map(() => `${seat} count x menu`),
+    ]);
+    report.expect(
+        covered.length === 0,
+        `counts of set-aside Norths over another piece: ${[...new Set(covered)].join(", ")}`,
     );
 }
 

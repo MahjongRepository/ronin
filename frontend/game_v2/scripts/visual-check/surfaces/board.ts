@@ -13,6 +13,7 @@ import {
     FULLSCREEN_PHONE,
     LAPTOPS,
     LAPTOP_WINDOW,
+    LARGE_DESKTOP,
     MID_DESKTOP,
     NARROW_DESKTOP,
     NOTCH_PHONE,
@@ -43,6 +44,7 @@ import {
     checkHandReach,
     checkHandScale,
     checkLocalHand,
+    checkNorthsCounts,
     checkNorthsFaces,
     checkPlacement,
     checkRiverGaps,
@@ -52,6 +54,12 @@ import {
 import { checkSeparatedHandDepth } from "./hand-depth.ts";
 
 const SANMA_VIEWPORTS: readonly string[] = [FLOOR, SAFARI_PHONE, CHROME_PHONE, MID_DESKTOP];
+const SANMA_DENSE_VIEWPORTS: readonly string[] = [
+    ...SANMA_VIEWPORTS,
+    NOTCH_PHONE,
+    SQUARE_DESKTOP,
+    LARGE_DESKTOP,
+];
 
 function sanmaCase(
     name: string,
@@ -67,12 +75,12 @@ function sanmaCase(
     };
 }
 
-function sanmaRackCase(rack: "bottom" | "left" | "right" | "top"): PageCase {
-    const holdsPrompt = rack !== "bottom";
+function sanmaNorthsCase(seat: "bottom" | "left" | "right" | "top"): PageCase {
+    const holdsPrompt = seat !== "bottom";
     return sanmaCase(
-        `rack-${rack}`,
-        `?state=sanma_rack_${rack}&offers=${holdsPrompt ? "no_chi" : "none"}&dora=corner`,
-        [...(holdsPrompt ? [ACTION] : []), `.board-norths--${rack} .tile`, ".meld .tile"],
+        `norths-${seat}`,
+        `?state=sanma_norths_${seat}&offers=${holdsPrompt ? "no_chi" : "none"}&dora=corner`,
+        [...(holdsPrompt ? [ACTION] : []), `.board-norths--${seat} .tile`, ".meld .tile"],
         { longNames: true },
     );
 }
@@ -84,27 +92,43 @@ function sanmaSpreadCase(name: string, state: string, taken: readonly string[]):
     ]);
 }
 
+/** Every seat's Norths at their densest: all closed hands at a turn, or four melds a seat, counted beside each. */
+function sanmaCountsCase(name: string, state: string): PageCase {
+    return {
+        ...sanmaCase(name, `?state=${state}`, [".board-norths--bottom .board-norths__count"], {
+            longNames: true,
+        }),
+        at: SANMA_DENSE_VIEWPORTS,
+    };
+}
+
 const PANEL = [".board-overlay__panel"];
 
 const SANMA_BOARD_PAGES: readonly PageCase[] = [
     sanmaSpreadCase("left-vacant", "sanma_spread", ["right", "top"]),
     sanmaSpreadCase("top-vacant", "sanma_spread_top_vacant", ["right", "left"]),
     sanmaSpreadCase("right-vacant", "sanma_spread_right_vacant", ["top", "left"]),
-    sanmaRackCase("bottom"),
-    sanmaRackCase("right"),
-    sanmaRackCase("top"),
-    sanmaRackCase("left"),
+    sanmaNorthsCase("bottom"),
+    sanmaNorthsCase("right"),
+    sanmaNorthsCase("top"),
+    sanmaNorthsCase("left"),
+    sanmaCountsCase("closed", "sanma_closed"),
+    sanmaCountsCase("closed-top-vacant", "sanma_closed_top_vacant"),
+    sanmaCountsCase("full-top-vacant", "sanma_full_top_vacant"),
+    sanmaCountsCase("full-right-vacant", "sanma_full_right_vacant"),
     sanmaCase("callouts", "?state=sanma_spread_right_vacant&callout=riichi", [".board-callout"], {
         showsCallouts: true,
     }),
-    sanmaCase("round-end", "?state=sanma_rack_right&overlay=round_end", PANEL, { longNames: true }),
-    sanmaCase("round-end-top-vacant", "?state=sanma_rack_left&overlay=round_end", PANEL, {
+    sanmaCase("round-end", "?state=sanma_norths_right&overlay=round_end", PANEL, {
         longNames: true,
     }),
-    sanmaCase("round-end-right-vacant", "?state=sanma_rack_top&overlay=round_end", PANEL, {
+    sanmaCase("round-end-top-vacant", "?state=sanma_norths_left&overlay=round_end", PANEL, {
         longNames: true,
     }),
-    sanmaCase("game-end", "?state=sanma_rack_right&overlay=game_end", PANEL, { longNames: true }),
+    sanmaCase("round-end-right-vacant", "?state=sanma_norths_top&overlay=round_end", PANEL, {
+        longNames: true,
+    }),
+    sanmaCase("game-end", "?state=sanma_norths_right&overlay=game_end", PANEL, { longNames: true }),
 ];
 
 /**
@@ -309,6 +333,7 @@ async function checkBoard({
     checkSettingsCog(board, screen, report);
     checkFaces(board, viewport, report);
     checkNorthsFaces(board, report);
+    checkNorthsCounts(board, report);
     checkHandReach(board, report);
     checkHandScale(board, report);
     checkDerivedProportions(board, viewport.name, report);

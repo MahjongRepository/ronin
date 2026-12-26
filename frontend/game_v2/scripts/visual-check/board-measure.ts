@@ -124,7 +124,11 @@ export interface BoardMeasure {
         readonly hands: readonly number[];
         readonly own: number | null;
     };
+    /** Whether the board keeps a place for set-aside Norths, laid or not. */
+    readonly keepsNorths: boolean;
     readonly northsTileWidths: readonly number[];
+    /** The labels counting a seat's set-aside Norths, by seat. */
+    readonly northsCounts: readonly GroupedBox[];
     readonly center: Box | null;
     /** The centre's corners as the table's camera shows them, clockwise from its top left. */
     readonly centerQuad: readonly Point[] | null;
@@ -453,6 +457,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
                         visibilityProperty: true,
                     }),
             ).length,
+            keepsNorths: board.querySelector(".board-norths") !== null,
             localTileSizes: localTileElements.map((tile) => {
                 const slot = tile.closest(".hand-tile");
                 return slot === null ? { height: Number.NaN, width: Number.NaN } : box(slot);
@@ -460,6 +465,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             localTiles: localTileElements.map(box),
             menu,
             nameplates: nameplates.map((plate) => plate.box),
+            northsCounts: bySeat(board, ".board-norths__count", ".board-norths"),
             northsTileWidths: [...board.querySelectorAll<HTMLElement>(".board-norths .tile")].map(
                 tileWidth,
             ),
@@ -588,11 +594,12 @@ export function isFurnitureOverlap(pair: string): boolean {
     return others.length === 1 && others.every((group) => !PLATE_KEPT_CLEAR_OF.has(group));
 }
 
-/** The seat whose strip a phone's calls and timer may stand over, its concealed backs and its melds alike. */
+/** The seat whose strip a phone's calls and timer may stand over, its concealed backs, its melds and its Norths alike. */
 export const DECISIONS_COVER_SEAT = "right";
 export const DECISIONS_COVER_GROUPS: readonly string[] = [
     `${DECISIONS_COVER_SEAT}-hand`,
     `${DECISIONS_COVER_SEAT}-melds`,
+    `${DECISIONS_COVER_SEAT}-norths`,
 ];
 
 /** The right seat's strip's tiles a phone's decisions may cover (`DECISIONS_COVER_GROUPS`); none off a phone. */
@@ -608,17 +615,6 @@ export function rightStripTiles(board: BoardMeasure): readonly Box[] {
 /** The own river's tiles, which the decision controls stand over: no decision's source lies in them. */
 export function ownRiverUnderDecisions(board: BoardMeasure): readonly Box[] {
     return board.riverTiles.filter((tile) => tile.group === "bottom").map((tile) => tile.box);
-}
-
-export function northsOf(board: BoardMeasure, seat: string): readonly Box[] {
-    return board.grouped.filter(({ group }) => group === `${seat}-norths`).map(({ box }) => box);
-}
-
-export function northsUnderDecisions(board: BoardMeasure): readonly Box[] {
-    return [
-        ...northsOf(board, DECISIONS_COVER_SEAT).slice(0, 1),
-        ...(board.family === "phone" ? northsOf(board, "bottom") : []),
-    ];
 }
 
 /** The board's line in the page's summary: its box and content, the own tile, the decision's buttons, the least text. */

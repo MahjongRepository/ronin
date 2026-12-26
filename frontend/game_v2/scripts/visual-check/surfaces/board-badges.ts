@@ -145,10 +145,7 @@ export function checkPlatesClear(board: BoardMeasure, report: PageReport): void 
     function touching(parts: readonly GroupedBox[], gap: number, part: string): string[] {
         return parts.flatMap(({ box: shown, group }) =>
             board.tilesClearOfPlates
-                .filter(
-                    ({ box: tile, group: area }) =>
-                        area !== `${group}-norths` && near(shown, tile, gap),
-                )
+                .filter(({ box: tile }) => near(shown, tile, gap))
                 .map((tile) => `${group} ${part} x ${tile.group} tile`),
         );
     }

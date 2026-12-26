@@ -344,7 +344,7 @@ describe("planTileMotion", () => {
         const drawn = tile("own-9", { drawn: true, id: "9", rect: { ...rect, left: 400 } });
         const sorted = tile("own-9", { id: "9", rect });
         function laid(left: number): MotionTile {
-            return tile("rack-120", {
+            return tile("laid-120", {
                 id: "120",
                 rect: { height: 20, left, top: 700, width: 15 },
                 region: "norths",

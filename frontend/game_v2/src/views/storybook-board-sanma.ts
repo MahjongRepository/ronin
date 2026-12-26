@@ -17,25 +17,30 @@ export const SANMA_STORIES = [
     "sanma_spread",
     "sanma_spread_top_vacant",
     "sanma_spread_right_vacant",
-    "sanma_rack_bottom",
-    "sanma_rack_right",
-    "sanma_rack_top",
-    "sanma_rack_left",
+    "sanma_norths_bottom",
+    "sanma_norths_right",
+    "sanma_norths_top",
+    "sanma_norths_left",
     "sanma_full",
     "sanma_full_top_vacant",
     "sanma_full_right_vacant",
+    "sanma_closed",
+    "sanma_closed_top_vacant",
 ] as const;
 
 export type SanmaStory = (typeof SANMA_STORIES)[number];
 
 export const SANMA_STORY_LABELS: Readonly<Record<SanmaStory, string>> = {
+    sanma_closed: "Sanma: closed hands with their drawn tile, four Norths a seat, left vacant",
+    sanma_closed_top_vacant:
+        "Sanma: closed hands with their drawn tile, four Norths a seat, top vacant",
     sanma_full: "Sanma: everything full, four Norths a seat, left vacant",
     sanma_full_right_vacant: "Sanma: everything full, four Norths a seat, right vacant",
     sanma_full_top_vacant: "Sanma: everything full, four Norths a seat, top vacant",
-    sanma_rack_bottom: "Sanma: four Norths, own seat",
-    sanma_rack_left: "Sanma: four Norths, left seat, top vacant",
-    sanma_rack_right: "Sanma: four Norths, right seat",
-    sanma_rack_top: "Sanma: four Norths, top seat, right vacant",
+    sanma_norths_bottom: "Sanma: four Norths, own seat",
+    sanma_norths_left: "Sanma: four Norths, left seat, top vacant",
+    sanma_norths_right: "Sanma: four Norths, right seat",
+    sanma_norths_top: "Sanma: four Norths, top seat, right vacant",
     sanma_spread: "Sanma: Norths at every seat, left vacant",
     sanma_spread_right_vacant: "Sanma: Norths at every seat, right vacant",
     sanma_spread_top_vacant: "Sanma: Norths at every seat, top vacant",
@@ -94,15 +99,15 @@ interface MeldKinds {
     readonly pon: number;
 }
 
-const RACK_MELDS: MeldKinds = { added: 18, closed: 8, open: 13, pon: 33 };
+const DECLARER_MELDS: MeldKinds = { added: 18, closed: 8, open: 13, pon: 33 };
 
 const FULL_TABLE_MELDS: readonly MeldKinds[] = [
-    RACK_MELDS,
+    DECLARER_MELDS,
     { added: 9, closed: 0, open: 22, pon: 32 },
     { added: 26, closed: 31, open: 17, pon: 27 },
 ];
 
-function fourMelds(seat: number, kinds: MeldKinds = RACK_MELDS): readonly MeldRecord[] {
+function fourMelds(seat: number, kinds: MeldKinds = DECLARER_MELDS): readonly MeldRecord[] {
     const closed = tileTypeCopies(kinds.closed);
     const added = tileTypeCopies(kinds.added);
     const pon = tileTypeCopies(kinds.pon).slice(0, 3);
@@ -147,7 +152,7 @@ function table(state: Partial<TableState>): TableState {
     return { ...createInitialTableState(), mode: SANMA, ...state };
 }
 
-function rackStory(rackSeat: number, firstDealerSeat: number): TableState {
+function northsStory(declarer: number, firstDealerSeat: number): TableState {
     return table({
         dealerSeat: (firstDealerSeat + PREVIOUS_SEAT) % SANMA.seatCount,
         doraIndicators: [0, 32, 72, 108, 128],
@@ -155,16 +160,16 @@ function rackStory(rackSeat: number, firstDealerSeat: number): TableState {
         lastDiscardSeat: PREVIOUS_SEAT,
         players: LONG_NAMES.map((seated) => {
             const { seat } = seated;
-            const holdsRack = seat === rackSeat;
+            const isDeclarer = seat === declarer;
             return {
                 ...seated,
                 concealedCount: 0,
                 discards: river(seat, LONGEST_RIVER, 15),
                 drawnTileId: DRAWN_TILE,
-                isRiichi: !holdsRack,
-                melds: holdsRack ? fourMelds(seat) : [],
-                norths: holdsRack ? NORTHS : [],
-                tiles: holdsRack ? [40, DRAWN_TILE] : [...OPEN_HAND, DRAWN_TILE],
+                isRiichi: !isDeclarer,
+                melds: isDeclarer ? fourMelds(seat) : [],
+                norths: isDeclarer ? NORTHS : [],
+                tiles: isDeclarer ? [40, DRAWN_TILE] : [...OPEN_HAND, DRAWN_TILE],
             };
         }),
         revealedSeats: [0, 1, 2],
@@ -237,14 +242,32 @@ function spreadStory(firstDealerSeat: number): TableState {
     return { ...SPREAD, dealerSeat: firstDealerSeat, firstDealerSeat };
 }
 
+function withClosedHand(seated: PlayerState): PlayerState {
+    const isViewer = seated.seat === 0;
+    return {
+        ...seated,
+        concealedCount: isViewer ? 0 : 13,
+        drawnConcealed: !isViewer,
+        melds: [],
+        tiles: isViewer ? [...OPEN_HAND, DRAWN_TILE] : [],
+    };
+}
+
+function closedStory(firstDealerSeat: number): TableState {
+    const full = fullStory(firstDealerSeat);
+    return { ...full, players: full.players.map(withClosedHand) };
+}
+
 export const SANMA_TABLES: Readonly<Record<SanmaStory, TableState>> = {
+    sanma_closed: closedStory(FIRST_DEALER_FOR.leftVacant),
+    sanma_closed_top_vacant: closedStory(FIRST_DEALER_FOR.topVacant),
     sanma_full: fullStory(FIRST_DEALER_FOR.leftVacant),
     sanma_full_right_vacant: fullStory(FIRST_DEALER_FOR.rightVacant),
     sanma_full_top_vacant: fullStory(FIRST_DEALER_FOR.topVacant),
-    sanma_rack_bottom: rackStory(0, FIRST_DEALER_FOR.leftVacant),
-    sanma_rack_left: rackStory(PREVIOUS_SEAT, FIRST_DEALER_FOR.topVacant),
-    sanma_rack_right: rackStory(NEXT_SEAT, FIRST_DEALER_FOR.leftVacant),
-    sanma_rack_top: rackStory(NEXT_SEAT, FIRST_DEALER_FOR.rightVacant),
+    sanma_norths_bottom: northsStory(0, FIRST_DEALER_FOR.leftVacant),
+    sanma_norths_left: northsStory(PREVIOUS_SEAT, FIRST_DEALER_FOR.topVacant),
+    sanma_norths_right: northsStory(NEXT_SEAT, FIRST_DEALER_FOR.leftVacant),
+    sanma_norths_top: northsStory(NEXT_SEAT, FIRST_DEALER_FOR.rightVacant),
     sanma_spread: SPREAD,
     sanma_spread_right_vacant: spreadStory(FIRST_DEALER_FOR.rightVacant),
     sanma_spread_top_vacant: spreadStory(FIRST_DEALER_FOR.topVacant),

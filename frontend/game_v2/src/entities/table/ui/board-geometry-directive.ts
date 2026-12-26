@@ -241,6 +241,7 @@ class SizeBoard extends AsyncDirective {
         const ownTile = ownMeldTile({
             cap: lengths["own-meld-tile"] ?? 0,
             gap: lengths["g"] ?? 0,
+            keepsNorth: this.setsNorthsAside,
             ow: lengths["ow"] ?? 0,
             width: lengths["own-row-w"] ?? 0,
         });
