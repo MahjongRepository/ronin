@@ -106,11 +106,6 @@ func readGameStart(record wire.Map) (Replay, error) {
 		return r, errors.New("the second record is no game start")
 	}
 
-	gameType, _ := record.Get(wire.KeyGameType)
-	if gameType != wire.Int(wire.GameHanchan) {
-		return r, errors.New("the game is no hanchan")
-	}
-
 	scheme, _ := record.Get(wire.KeyRNGVersion)
 	if scheme != wire.Str(engine.RNGVersion) {
 		return r, fmt.Errorf("the game's randomness is not %s", engine.RNGVersion)
@@ -125,6 +120,11 @@ func readGameStart(record wire.Map) (Replay, error) {
 	}
 
 	r.Ruleset = ruleset
+
+	gameType, _ := record.Get(wire.KeyGameType)
+	if gameType != wire.Int(wire.GameTypeOf(ruleset)) {
+		return r, errors.New("the game start's type is not the one its rules profile plays")
+	}
 
 	recordedMode, hasMode := record.Int(wire.KeyGameMode)
 	mode := wire.GameModeOf(ruleset)

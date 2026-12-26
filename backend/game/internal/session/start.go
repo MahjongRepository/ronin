@@ -158,10 +158,19 @@ func (g *game) recordStart() error {
 }
 
 func gameTypeOf(ruleset play.Ruleset) string {
+	isTonpusen := ruleset.Length() == play.Tonpusen
 	switch ruleset.Table() {
 	case tile.ThreePlayer:
+		if isTonpusen {
+			return store.GameTypeSanmaTonpusen
+		}
+
 		return store.GameTypeSanmaHanchan
 	case tile.FourPlayer:
+	}
+
+	if isTonpusen {
+		return store.GameTypeTonpusen
 	}
 
 	return store.GameTypeHanchan

@@ -88,7 +88,7 @@ gives. Both readers refuse any other mix.
 
 `GAME_SETTINGS` contains an integer profile `id` and an empty `overrides` map. Each engine ruleset has
 its own profile ID, and the Go server records the game's: `{"id": 5, "overrides": {}}` for a
-live four-player game and `{"id": 6, "overrides": {}}` for a live sanma game. Profile 1 marks a replay
+live four-player hanchan and `{"id": 6, "overrides": {}}` for a live sanma one, 8 and 9 for their tonpusen. Profile 1 marks a replay
 rewritten from `0.4-dev`: it keeps the rules it was played under, which no current ruleset reproduces, so it
 stays readable but the replay loader and `backend/game/cmd/verify` refuse it. The Go reader accepts a
 ruleset's ID and profile 1 only, and no overrides; the browser keeps the envelope opaque and has no registry.
@@ -99,8 +99,8 @@ recorded events and these fields; it needs neither the profile nor a running rul
 export takes its game type from `GAME_TYPE` and `HAS_AKADORA`.
 
 `GAME_MODE` in the game start names the mode: `1` is sanma. Its absence means a four-player game, which never
-writes it. It is apart from `GAME_TYPE`, which names the game's length. The replay loader refuses an unknown
-mode and one that is not the mode of the recorded rules profile.
+writes it. It is apart from `GAME_TYPE`, which names the game's length. `GAME_TYPE` is `0` for a
+hanchan and `1` for a tonpusen. The replay loader refuses a type or a mode that is not the recorded rules profile's.
 
 | Profile | Ruleset |
 |---|---|
@@ -110,6 +110,8 @@ mode and one that is not the mode of the recorded rules profile.
 | 5 | Ronin, four players |
 | 6 | Ronin, three players |
 | 7 | RRC, three players |
+| 8 | Ronin, four players, tonpusen |
+| 9 | Ronin, three players, tonpusen |
 
 ## Migration
 

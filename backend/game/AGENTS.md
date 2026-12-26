@@ -288,7 +288,7 @@ formats the lobby reads.
   them, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
-  A row's game type (`store/game_types.go`) keeps each mode's `player_stats` rows and history apart and says how many
+  A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart and says how many
   standings the row holds, so a new mode takes its own type there; a type it does not name is a four-player one.
   `Places` is four long for every type, its last slot 0 where three play.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
@@ -320,11 +320,15 @@ formats the lobby reads.
   holds (`exhaustruct_v5`), and derives none from another ruleset. A new ruleset
   gets both constructors, their cases in `rules.lookup`, their tables in `play.Ruleset.Table` and for each its
   own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
-  `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players.
+  `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players, and
+  `GameTypeOf` the only one to its `GAME_TYPE`, the length.
 * `play.Ruleset.Table` is the only statement of how many seats a ruleset plays. Engine code takes seats and
   seat arithmetic from that table, never from `tile.FourPlayer`; `tile.MaxSeats` is only the capacity of per-seat arrays.
   At a three-player table slot 3 of such an array is unused and stays zero, so a loop over a per-seat array goes
   through the table.
+* `play.Ruleset.Length` is the only statement of how many winds a ruleset plays. Ronin's two rulesets have a tonpusen
+  form (`RulesetRonin4PTonpusen`, `RulesetRonin3PTonpusen`), a ruleset with its own replay profile that shares its hanchan's
+  settings in `rules.lookup`, so the two cannot drift apart.
 * The table also picks the tiles (`tile.Table.Kinds`: 136, or 108 without 2m to 8m for `tile.ThreePlayer`), the
   wall's shape, the domains of the seed's randomness (`docs/rng.md`) and the step from an indicator to its dora. Each is one switch over the table
   in the package that owns it, and everything else about a mode is a `rules.Ruleset` field. Code asks the ruleset or the
@@ -346,7 +350,7 @@ formats the lobby reads.
 * A North set aside (`rules.Ruleset.Nuki`, `internal/engine/internal/round/nuki.go`) is its own action, event and call source,
   neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
   that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
-* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetRonin4P`, `"sanma"` is `RulesetRonin3P`, and
+* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetRonin4P`, `"sanma"` is `RulesetRonin3P`, `length` picks the tonpusen form of either, and
   `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends
   `mode` for a sanma room only, and no body selects a Tenhou or an RRC ruleset.
 

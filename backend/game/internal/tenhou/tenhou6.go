@@ -15,15 +15,16 @@ import (
 )
 
 const (
-	tenhou6Version        = 2.3
-	ratingFourPlayer      = "PF4"
-	ratingThreePlayer     = "PF3"
-	tenhou6RuleWithoutAka = "般南喰"
-	redFivesSuffix        = "赤"
-	threePlayerPrefix     = "三"
-	neutralDan            = "新人"
-	neutralRate           = 1500
-	neutralSex            = "M"
+	tenhou6Version            = 2.3
+	ratingFourPlayer          = "PF4"
+	ratingThreePlayer         = "PF3"
+	tenhou6HanchanWithoutAka  = "般南喰"
+	tenhou6TonpusenWithoutAka = "般東喰"
+	redFivesSuffix            = "赤"
+	threePlayerPrefix         = "三"
+	neutralDan                = "新人"
+	neutralRate               = 1500
+	neutralSex                = "M"
 
 	tsumogiriCode       = 60
 	openKanDiscardCode  = 0
@@ -130,10 +131,6 @@ func (c *jsonConverter) gameStarted(event wire.Map) {
 	c.firstDealer = c.r.seat(event, wire.KeyDealer)
 	c.started = true
 	c.table = c.tableOf(event)
-	if c.r.int(event, wire.KeyGameType) != int(wire.GameHanchan) {
-		c.r.fail(errors.New("only a hanchan has a Tenhou game type"))
-	}
-
 	c.aka = tile.AkaDoraDisabled
 	if c.r.boolean(event, wire.KeyHasAkadora) {
 		c.aka = tile.AkaDoraEnabled
@@ -144,7 +141,7 @@ func (c *jsonConverter) gameStarted(event wire.Map) {
 		Ref:     c.r.str(event, wire.KeyGameID),
 		Log:     [][]any{},
 		RatingC: ratingClass(c.table),
-		Rule:    ruleOf(c.table, c.aka),
+		Rule:    ruleOf(c.table, c.gameType(event), c.aka),
 	}
 	for s, player := range c.bySeat(c.r.objects(event, wire.KeyPlayers)) {
 		c.log.PlayerName[s] = c.r.str(player, wire.KeyName)
@@ -172,10 +169,15 @@ func ratingClass(table tile.Table) string {
 	return ratingFourPlayer
 }
 
-func ruleOf(table tile.Table, aka tile.AkaDora) tenhou6Rule {
-	rule := tenhou6Rule{Disp: tenhou6RuleWithoutAka}
+func ruleOf(table tile.Table, gameType wire.GameType, aka tile.AkaDora) tenhou6Rule {
+	withoutAka := tenhou6HanchanWithoutAka
+	if gameType == wire.GameTonpusen {
+		withoutAka = tenhou6TonpusenWithoutAka
+	}
+
+	rule := tenhou6Rule{Disp: withoutAka}
 	if aka == tile.AkaDoraEnabled {
-		rule = tenhou6Rule{Disp: tenhou6RuleWithoutAka + redFivesSuffix, Aka53: 1, Aka52: 1, Aka51: 1}
+		rule = tenhou6Rule{Disp: withoutAka + redFivesSuffix, Aka53: 1, Aka52: 1, Aka51: 1}
 	}
 
 	if table == tile.ThreePlayer {

@@ -93,7 +93,7 @@ func endsBy(cause play.GameEndCause) ending {
 
 func causeAfter(t *testing.T, ended position, result play.RoundResult, scores [tile.MaxSeats]int) ending {
 	t.Helper()
-	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou4P(), tile.FourPlayer)
+	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), play.RulesetTenhou4P)
 	return ending{cause: cause, ends: ends}
 }
 
@@ -205,12 +205,12 @@ func TestGameEndCause_WhenSouthEndsWithNoSeatAtTheThreshold_ShouldPlayWestOnlyWh
 	result := draw(t, nil)
 	scores := [tile.MaxSeats]int{29900, 29900, 29900, 29900}
 
-	westCause, westEnds := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.Tenhou4P(), tile.FourPlayer)
+	westCause, westEnds := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), play.RulesetTenhou4P)
 	if got := (ending{cause: westCause, ends: westEnds}); got != playsOn() {
 		t.Errorf("end with a West round = %+v, want play on", got)
 	}
 
-	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), rules.RRC4P(), tile.FourPlayer)
+	cause, ends := gameEndCause(ended, ended.after(result, tile.FourPlayer), result, scores, seat(t, 0), play.RulesetRRC4P)
 	if got := (ending{cause: cause, ends: ends}); got != endsBy(play.EndLength) {
 		t.Errorf("end without a West round = %+v, want by length", got)
 	}
@@ -388,6 +388,41 @@ func TestGameEndCause_WhenTheWestFourDealerWinsAtTheThreshold_ShouldEndByTarget(
 	got := causeAfter(t, at(t, 12, tile.West, 3, 0), tsumo(t, 3), [tile.MaxSeats]int{23000, 23000, 24000, 30000})
 	if got != endsBy(play.EndTargetReached) {
 		t.Errorf("end = %+v, want by target", got)
+	}
+}
+
+func TestGameEndCause_WhenTheGameIsATonpusen_ShouldEndAfterEastOrInASuddenDeathSouth(t *testing.T) {
+	fourPlayer, threePlayer := play.RulesetRonin4PTonpusen, play.RulesetRonin3PTonpusen
+	cases := []struct {
+		name          string
+		ruleset       play.Ruleset
+		uniqueDealers int
+		dealer        int
+		winner        int
+		scores        [tile.MaxSeats]int
+		want          ending
+	}{
+		{name: "east 3 with a seat at the threshold", ruleset: fourPlayer, uniqueDealers: 3, dealer: 2, winner: 0, scores: [tile.MaxSeats]int{40000, 20000, 20000, 20000}, want: playsOn()},
+		{name: "east 4 with a seat at the threshold", ruleset: fourPlayer, uniqueDealers: 4, dealer: 3, winner: 0, scores: [tile.MaxSeats]int{30000, 24000, 23000, 23000}, want: endsBy(play.EndLength)},
+		{name: "east 4 with nobody at the threshold", ruleset: fourPlayer, uniqueDealers: 4, dealer: 3, winner: 0, scores: [tile.MaxSeats]int{29900, 24100, 23000, 23000}, want: playsOn()},
+		{name: "east 4 won by the leading dealer", ruleset: fourPlayer, uniqueDealers: 4, dealer: 3, winner: 3, scores: [tile.MaxSeats]int{24000, 23000, 23000, 30000}, want: endsBy(play.EndLength)},
+		{name: "east 4 won by a dealer in second place", ruleset: fourPlayer, uniqueDealers: 4, dealer: 3, winner: 3, scores: [tile.MaxSeats]int{31000, 20000, 19000, 30000}, want: playsOn()},
+		{name: "south 1 with a seat at the threshold", ruleset: fourPlayer, uniqueDealers: 5, dealer: 0, winner: 1, scores: [tile.MaxSeats]int{24000, 30000, 23000, 23000}, want: endsBy(play.EndTargetReached)},
+		{name: "south 4 with nobody at the threshold", ruleset: fourPlayer, uniqueDealers: 8, dealer: 3, winner: 0, scores: [tile.MaxSeats]int{25000, 25000, 25000, 25000}, want: endsBy(play.EndExtensionLimit)},
+		{name: "sanma east 3 with a seat at the threshold", ruleset: threePlayer, uniqueDealers: 3, dealer: 2, winner: 0, scores: [tile.MaxSeats]int{40000, 33000, 32000}, want: endsBy(play.EndLength)},
+		{name: "sanma east 3 with nobody at the threshold", ruleset: threePlayer, uniqueDealers: 3, dealer: 2, winner: 0, scores: [tile.MaxSeats]int{39000, 33000, 33000}, want: playsOn()},
+		{name: "sanma south 3 with nobody at the threshold", ruleset: threePlayer, uniqueDealers: 6, dealer: 2, winner: 0, scores: [tile.MaxSeats]int{35000, 35000, 35000}, want: endsBy(play.EndExtensionLimit)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			table := tc.ruleset.Table()
+			ended := at(t, tc.uniqueDealers, windOf(tc.uniqueDealers, table), tc.dealer, 0)
+			result := tsumo(t, tc.winner)
+			cause, ends := gameEndCause(ended, ended.after(result, table), result, tc.scores, seat(t, 0), tc.ruleset)
+			if got := (ending{cause: cause, ends: ends}); got != tc.want {
+				t.Errorf("end with %v = %+v, want %+v", tc.scores, got, tc.want)
+			}
+		})
 	}
 }
 

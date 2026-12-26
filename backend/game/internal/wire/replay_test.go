@@ -67,6 +67,8 @@ func TestReplaySettings_ShouldNameEachRulesetsProfileWithoutOverridesAndLoadItBa
 		{name: "tenhou 3p", ruleset: play.RulesetTenhou3P, want: "82a2696404a96f7665727269646573" + "80"},
 		{name: "rrc 4p", ruleset: play.RulesetRRC4P, want: "82a2696403a96f7665727269646573" + "80"},
 		{name: "rrc 3p", ruleset: play.RulesetRRC3P, want: "82a2696407a96f7665727269646573" + "80"},
+		{name: "ronin 4p tonpusen", ruleset: play.RulesetRonin4PTonpusen, want: "82a2696408a96f7665727269646573" + "80"},
+		{name: "ronin 3p tonpusen", ruleset: play.RulesetRonin3PTonpusen, want: "82a2696409a96f7665727269646573" + "80"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

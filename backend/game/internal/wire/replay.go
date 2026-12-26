@@ -20,12 +20,14 @@ const replayBytesPerRecord = 12
 const MigratedRulesProfileID = 1
 
 const (
-	Tenhou4PRulesProfileID = 2
-	RRC4PRulesProfileID    = 3
-	Tenhou3PRulesProfileID = 4
-	Ronin4PRulesProfileID  = 5
-	Ronin3PRulesProfileID  = 6
-	RRC3PRulesProfileID    = 7
+	Tenhou4PRulesProfileID        = 2
+	RRC4PRulesProfileID           = 3
+	Tenhou3PRulesProfileID        = 4
+	Ronin4PRulesProfileID         = 5
+	Ronin3PRulesProfileID         = 6
+	RRC3PRulesProfileID           = 7
+	Ronin4PTonpusenRulesProfileID = 8
+	Ronin3PTonpusenRulesProfileID = 9
 )
 
 const noRulesProfile = 0
@@ -46,6 +48,10 @@ func RulesProfileOf(ruleset play.Ruleset) Int {
 		return RRC4PRulesProfileID
 	case play.RulesetRRC3P:
 		return RRC3PRulesProfileID
+	case play.RulesetRonin4PTonpusen:
+		return Ronin4PTonpusenRulesProfileID
+	case play.RulesetRonin3PTonpusen:
+		return Ronin3PTonpusenRulesProfileID
 	}
 
 	return noRulesProfile
@@ -67,9 +73,21 @@ func RulesetOfProfile(id Value) (play.Ruleset, bool) {
 		return play.RulesetRRC4P, true
 	case Int(RRC3PRulesProfileID):
 		return play.RulesetRRC3P, true
+	case Int(Ronin4PTonpusenRulesProfileID):
+		return play.RulesetRonin4PTonpusen, true
+	case Int(Ronin3PTonpusenRulesProfileID):
+		return play.RulesetRonin3PTonpusen, true
 	}
 
 	return 0, false
+}
+
+func GameTypeOf(ruleset play.Ruleset) GameType {
+	if ruleset.Length() == play.Tonpusen {
+		return GameTonpusen
+	}
+
+	return GameHanchan
 }
 
 func GameModeOf(ruleset play.Ruleset) play.Option[GameMode] {

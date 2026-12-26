@@ -16,6 +16,8 @@ import (
 
 const (
 	modeSanma       = "sanma"
+	lengthHanchan   = "hanchan"
+	lengthTonpusen  = "tonpusen"
 	maxNameLength   = 50
 	maxUserIDLength = 100
 	maxTicketLength = 2000
@@ -37,7 +39,7 @@ type createGameRequest struct {
 }
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "mode",
+	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "mode", "length",
 		"turn_seconds", "bank_seconds", "observe_delay_seconds", "hints")
 	if !ok {
 		return createGameRequest{}, false
@@ -123,13 +125,43 @@ func hintsOf(fields map[string]json.RawMessage) (play.Option[bool], bool) {
 }
 
 func rulesetOf(fields map[string]json.RawMessage) (play.Ruleset, bool) {
+	length, ok := lengthOf(fields)
+	if !ok {
+		return 0, false
+	}
+
 	raw, present := fields["mode"]
 	if !present {
-		return play.RulesetRonin4P, true
+		return rulesetOfLength(length, play.RulesetRonin4P, play.RulesetRonin4PTonpusen), true
 	}
 
 	mode, ok := stringOf(raw, 0, 0)
-	return play.RulesetRonin3P, ok && mode == modeSanma
+	return rulesetOfLength(length, play.RulesetRonin3P, play.RulesetRonin3PTonpusen), ok && mode == modeSanma
+}
+
+func rulesetOfLength(length play.Length, hanchan, tonpusen play.Ruleset) play.Ruleset {
+	if length == play.Tonpusen {
+		return tonpusen
+	}
+
+	return hanchan
+}
+
+func lengthOf(fields map[string]json.RawMessage) (play.Length, bool) {
+	raw, present := fields["length"]
+	if !present {
+		return play.Hanchan, true
+	}
+
+	length, ok := stringOf(raw, 0, 0)
+	switch {
+	case ok && length == lengthHanchan:
+		return play.Hanchan, true
+	case ok && length == lengthTonpusen:
+		return play.Tonpusen, true
+	}
+
+	return play.Hanchan, false
 }
 
 func boolOf(raw json.RawMessage) (value, ok bool) {

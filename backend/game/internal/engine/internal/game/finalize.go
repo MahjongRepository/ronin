@@ -10,8 +10,6 @@ import (
 )
 
 const (
-	hanchanWinds   = 2
-	extensionWinds = 3
 	scorePerTenth  = 100
 	tenthsPerPoint = 10
 )
@@ -60,10 +58,10 @@ func (p position) afterWins(wins []play.WinResult) (honba int, dealerStays bool)
 }
 
 func windOf(uniqueDealers int, table tile.Table) tile.Wind {
-	switch {
-	case uniqueDealers <= table.SeatCount():
+	switch (uniqueDealers - 1) / table.SeatCount() {
+	case int(tile.East):
 		return tile.East
-	case uniqueDealers <= hanchanWinds*table.SeatCount():
+	case int(tile.South):
 		return tile.South
 	default:
 		return tile.West
@@ -75,25 +73,25 @@ func gameEndCause(
 	result play.RoundResult,
 	scores [tile.MaxSeats]int,
 	firstDealer tile.Seat,
-	ruleset rules.Ruleset,
-	table tile.Table,
+	ruleset play.Ruleset,
 ) (play.GameEndCause, bool) {
+	settings, table, winds := rules.Of(ruleset), ruleset.Table(), ruleset.Length().Winds()
 	playing := scores[:table.SeatCount()]
-	if slices.ContainsFunc(playing, ruleset.Tobi.Busts) {
+	if slices.ContainsFunc(playing, settings.Tobi.Busts) {
 		return play.EndTobi, true
 	}
 
 	targetCause := play.EndTargetReached
-	if ended.wind == tile.East || ended.wind == tile.South {
+	if int(ended.wind) < winds {
 		targetCause = play.EndLength
 	}
 
-	hanchanDealers := hanchanWinds * table.SeatCount()
-	if ruleset.Agariyame && next.dealer == ended.dealer && next.uniqueDealers >= hanchanDealers {
+	fullLengthDealers := winds * table.SeatCount()
+	if settings.Agariyame && next.dealer == ended.dealer && next.uniqueDealers >= fullLengthDealers {
 		_, isAbortive := result.(play.Abortive)
 		first := placementOrder(scores, firstDealer, table)[0]
 		dealerFirstAtTarget := first == next.dealer &&
-			scores[first.Index()] >= ruleset.WinningScoreThreshold
+			scores[first.Index()] >= settings.WinningScoreThreshold
 		if isAbortive || !dealerFirstAtTarget {
 			return 0, false
 		}
@@ -102,13 +100,13 @@ func gameEndCause(
 	}
 
 	hasWinner := slices.ContainsFunc(playing, func(score int) bool {
-		return score >= ruleset.WinningScoreThreshold
+		return score >= settings.WinningScoreThreshold
 	})
-	if next.uniqueDealers > hanchanDealers && (hasWinner || !ruleset.WestRound) {
+	if next.uniqueDealers > fullLengthDealers && (hasWinner || !settings.Extension) {
 		return targetCause, true
 	}
 
-	if next.uniqueDealers > extensionWinds*table.SeatCount() {
+	if next.uniqueDealers > fullLengthDealers+table.SeatCount() {
 		return play.EndExtensionLimit, true
 	}
 

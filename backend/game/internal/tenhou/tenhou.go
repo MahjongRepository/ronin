@@ -186,11 +186,11 @@ func (c *converter) gameStarted(event wire.Map) {
 
 	seed := c.r.bin(event, wire.KeySeed)
 	rngVersion := c.r.str(event, wire.KeyRNGVersion)
-	if c.r.int(event, wire.KeyGameType) != int(wire.GameHanchan) {
-		c.r.fail(errors.New("only a hanchan has a Tenhou game type"))
+	goType := goVsHuman
+	if c.gameType(event) == wire.GameHanchan {
+		goType |= goHanchan
 	}
 
-	goType := goVsHuman | goHanchan
 	if !c.r.boolean(event, wire.KeyHasAkadora) {
 		goType |= goNoAkadora
 	}
@@ -206,6 +206,15 @@ func (c *converter) gameStarted(event wire.Map) {
 	c.add(`<UN n0="` + names[0] + `" n1="` + names[1] + `" n2="` + names[2] + `" n3="` + names[3] +
 		`" dan="0,0,0,0" rate="1500.00,1500.00,1500.00,1500.00" sx="M,M,M,M"/>`)
 	c.add(`<TAIKYOKU oya="` + strconv.Itoa(c.seat(c.firstDealer)) + `"/>`)
+}
+
+func (c *seatedReader) gameType(event wire.Map) wire.GameType {
+	gameType := c.r.int(event, wire.KeyGameType)
+	if gameType != int(wire.GameHanchan) && gameType != int(wire.GameTonpusen) {
+		c.r.fail(fmt.Errorf("game type %d has no Tenhou length", gameType))
+	}
+
+	return wire.GameType(gameType)
 }
 
 func (c *seatedReader) bySeat(entries []wire.Map) []wire.Map {

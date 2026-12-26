@@ -16,7 +16,7 @@ type Ruleset struct {
 	WinningScoreThreshold int
 	Tobi                  Tobi
 	Agariyame             bool // the last hand's dealer, leading after a win or tenpai, ends the game instead of repeating
-	WestRound             bool
+	Extension             bool
 
 	Uma                         [tile.MaxSeats]int // placement bonus
 	LeftoverRiichiSticksToFirst bool
@@ -104,9 +104,9 @@ func Of(ruleset play.Ruleset) Ruleset {
 
 func lookup(ruleset play.Ruleset) (Ruleset, bool) {
 	switch ruleset {
-	case play.RulesetRonin4P:
+	case play.RulesetRonin4P, play.RulesetRonin4PTonpusen:
 		return Ronin4P(), true
-	case play.RulesetRonin3P:
+	case play.RulesetRonin3P, play.RulesetRonin3PTonpusen:
 		return Ronin3P(), true
 	case play.RulesetTenhou4P:
 		return Tenhou4P(), true

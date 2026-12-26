@@ -76,13 +76,9 @@ type NegativeStartCountError = game.NegativeStartCountError
 // every game holds.
 type StartPointsOffTotalError = game.StartPointsOffTotalError
 
-// StartInNorthError reports a start in North, which a hanchan never reaches, or past it.
-type StartInNorthError = game.StartInNorthError
+type StartInUnplayedWindError = game.StartInUnplayedWindError
 
 type StartOutsideTableError = game.StartOutsideTableError
-
-// StartInWestError reports a start in West under a ruleset that plays no West round.
-type StartInWestError = game.StartInWestError
 
 // Act applies one answer of seat and returns the game after it and the events it caused. A
 // refusal returns the receiver unchanged and no events.

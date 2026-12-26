@@ -19,11 +19,13 @@
     "turn_seconds": 60,
     "bank_seconds": 0,
     "observe_delay_seconds": 0,
-    "hints": false
+    "hints": false,
+    "length": "hanchan"
   },
   "sanma_request": {
     "game_id": "game-0001",
     "mode": "sanma",
+    "length": "tonpusen",
     "players": [
       {
         "name": "alice",

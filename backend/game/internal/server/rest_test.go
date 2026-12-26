@@ -107,6 +107,7 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
 		{"unknown mode", map[string]any{"game_id": testGameID, "players": []any{alice}, "mode": "tonpusen"}, "Invalid request body"},
+		{"unknown length", map[string]any{"game_id": testGameID, "players": []any{alice}, "length": "ikkyoku"}, "Invalid request body"},
 		{"sanma with the AI players of four seats", map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": []any{alice}, "mode": "sanma"}, "Invalid request body"},
 		{"name too long", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 	}
@@ -212,7 +213,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	}
 }
 
-func TestCreateGame_WhenTheModeIsSanma_ShouldSeatThreeFromItsFirstDealerAndListThemUnderItsOwnType(t *testing.T) {
+func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromItsFirstDealerAndListThemUnderItsOwnType(t *testing.T) {
 	content, err := os.ReadFile(createGamePath)
 	if err != nil {
 		t.Fatalf("read %s: %v", createGamePath, err)
@@ -240,6 +241,10 @@ func TestCreateGame_WhenTheModeIsSanma_ShouldSeatThreeFromItsFirstDealerAndListT
 		return isGameStarted(m)
 	})
 
+	if gameType, _ := started.Int(wire.KeyGameType); wire.GameType(gameType) != wire.GameTonpusen {
+		t.Errorf("game start type = %d, want a tonpusen", gameType)
+	}
+
 	dealer, _ := started.Int(wire.KeyDealer)
 	if seat, _ := started.Int(wire.KeySeat); seat != dealer {
 		t.Errorf("alice, first in fixed order, sits at %d, want the first dealer's seat %d", seat, dealer)
@@ -251,14 +256,14 @@ func TestCreateGame_WhenTheModeIsSanma_ShouldSeatThreeFromItsFirstDealerAndListT
 		t.Fatalf("GET /games = %v, want the one started game", games)
 	}
 	listed, _ := games[0].(map[string]any)
-	if listed["game_type"] != "sanma_hanchan" || !cmp.Equal(listed["players"], any(names)) {
-		t.Errorf("GET /games = %v, want sanma_hanchan with %v", listed, names)
+	if listed["game_type"] != "sanma_tonpusen" || !cmp.Equal(listed["players"], any(names)) {
+		t.Errorf("GET /games = %v, want sanma_tonpusen with %v", listed, names)
 	}
 
 	seen := readObserved(t, h.dial(testGameID+"/observe"))
 	wantPlayers := wire.Array{wire.Str("alice"), wire.Str("bob"), wire.Str("ai-tsumogiri-1")}
-	if seen.gameType != "sanma_hanchan" || !cmp.Equal(seen.players, wantPlayers) {
-		t.Errorf("observe = %v %v, want sanma_hanchan with %v", seen.gameType, seen.players, wantPlayers)
+	if seen.gameType != "sanma_tonpusen" || !cmp.Equal(seen.players, wantPlayers) {
+		t.Errorf("observe = %v %v, want sanma_tonpusen with %v", seen.gameType, seen.players, wantPlayers)
 	}
 }
 

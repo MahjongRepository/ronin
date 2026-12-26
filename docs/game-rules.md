@@ -3,7 +3,7 @@
 Standard Japanese Riichi Mahjong for four players, and for three (sanma), as the Go game server (`backend/game`) plays it. This document records Ronin's choices among rule variants and its decided edge cases; a rule every Riichi reference gives the same way is left out. Its rules are of three kinds:
 
 - Fixed rules: the same in every game. The engine holds them as constants or logic, and no ruleset can change them. Some are still written as "Enabled" or "Allowed" under Ruleset Settings, to record the variant chosen.
-- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Ronin, the default, Tenhou or RRC, each with a four-player and a three-player form). Only an entry with a field there is a setting. The values shown are Ronin's four-player ones, and the Tenhou, RRC and Sanma sections list where those differ. The text describes a four-player table; the Sanma section says what a three-player table changes.
+- Ruleset settings: the fields of `backend/game/internal/engine/internal/rules.Ruleset`, set by the ruleset a game plays under (Ronin, the default, Tenhou or RRC, each with a four-player and a three-player form, Ronin's two also in a tonpuu form). Only an entry with a field there is a setting. The values shown are Ronin's four-player ones, and the Tenhou, RRC and Sanma sections list where those differ. The text describes a four-player table; the Sanma section says what a three-player table changes.
 - Session timing: the decision clocks under Time Controls. They belong to the game session (`backend/game/internal/session`), not to the engine or a ruleset.
 
 ---
@@ -124,9 +124,9 @@ When the caller declares another quad on the replacement tile instead of discard
 - Dealer rotates: On a win with no dealer among the winners, or when dealer is noten at exhaustive draw
 - Honba counter: Increments by 1 on dealer repeat, exhaustive draw, and abortive draw. Resets to 0 only when the dealer is not among the winners. If dealer wins (even as one of multiple winners in a double or triple ron), honba increments (renchan).
 
-### West Round (Sudden Death)
+### Extra Wind (Sudden Death)
 
-Applies when the game type and winning score threshold settings allow the game to extend past the primary wind rounds (e.g., Hanchan with 30,000 threshold: if no player reaches 30,000 after South round ends, the game enters West wind).
+Applies when no player has reached the winning score threshold at the end of the game's last wind: a hanchan plays on into West, a tonpuu into South. The text describes a hanchan's West; a tonpuu's South follows the same rules, with South-1 to South-4 in place of West-1 to West-4.
 
 - End condition: Once the dealer has rotated, the game ends if any player's score has reached the winning score threshold (checked after every hand result: win, draw, or noten payments).
 - Dealer renchan in West round: A repeat takes priority over the threshold. The game ends only if the dealer wins or is tenpai at exhaustive draw and places first with the threshold reached; otherwise renchan applies, even when another player has reached the threshold. An abortive draw always repeats.
@@ -144,13 +144,13 @@ Applies when the game type and winning score threshold settings allow the game t
 ## Ruleset Settings
 
 A game is set up with a ruleset: Ronin, the default and the one every live game plays, Tenhou or RRC. Each has a
-four-player and a three-player (sanma) form. The values shown are Ronin's for four players; the differences are listed at
+four-player and a three-player (sanma) form, and Ronin's two also come as a tonpuu, which differs in length only. The values shown are Ronin's for four players; the differences are listed at
 the end of this section. The settings a ruleset can change are the fields of
 `rules.Ruleset`; an entry below with no field there is a fixed rule, the same in every ruleset.
 
 ### Game Structure
 
-- Game type: Hanchan (East + South rounds) only
+- Game type: Hanchan (East + South rounds), or Tonpuu (the East round only), chosen in the table settings. The scores, target, uma and every other setting are the same in both. All-last is South 4 in a hanchan and East 4 in a tonpuu
 - Number of players: 4 (3 in sanma)
 - Starting score: 25,000
 - Target score: 30,000
@@ -158,8 +158,8 @@ the end of this section. The settings a ruleset can change are the fields of
 - Uma: +20/+10/−10/−20 (first to fourth, in thousands of points)
 - Oka: Enabled (25,000/30,000): each player contributes (target_score - starting_score) = 5,000 points; total oka of 20,000 goes to 1st place
 - Tobi (negative score): Game ends immediately. Tobi threshold: Below 0 points (0 points does not end the game)
-- Agariyame (dealer stops in all-last while leading): Enabled and automatic. One setting covers both the dealer's win (agariyame) and the dealer's tenpai at an exhaustive draw (tenpaiyame). From South-4 on, a dealer who wins and places first with at least the winning score threshold ends the game. Ties for first follow the final standings. A dealer tenpai at an exhaustive draw stops the game under the same conditions, nagashi mangan with a tenpai dealer included. An abortive draw never stops the game.
-- West round: Enabled. A hanchan with no player at the winning score threshold after South 4 plays on into West in sudden death, up to West 4. When disabled, the game ends after South 4.
+- Agariyame (dealer stops in all-last while leading): Enabled and automatic. One setting covers both the dealer's win (agariyame) and the dealer's tenpai at an exhaustive draw (tenpaiyame). From all-last on, a dealer who wins and places first with at least the winning score threshold ends the game. Ties for first follow the final standings. A dealer tenpai at an exhaustive draw stops the game under the same conditions, nagashi mangan with a tenpai dealer included. An abortive draw never stops the game.
+- Extra wind: Enabled. A hanchan with no player at the winning score threshold after South 4 plays on into West in sudden death, up to West 4, and a tonpuu after East 4 into South, up to South 4. When disabled, the game ends after all-last.
 - Leftover riichi sticks: Awarded to 1st place at game end, in every ruleset. The setting cannot be turned off as the engine stands: the sticks would then belong to no player, and the engine's check of a finished game requires the final scores to sum to the table's total.
 - Tied places: Disabled; equal final scores rank by seat (Tie-breaking, above). When enabled, players with equal scores before the leftover sticks share the higher place (1, 1, 3, 4) and split evenly the uma and oka of the places they cover and, when tied for first, the leftover riichi sticks. An indivisible remainder goes one unit at a time (a tenth of a point, or 100 points of sticks) to the tied players closest counter-clockwise to the starting dealer: three leaders splitting 1,000 points get 400, 300 and 300.
 - Final points rounding: Disabled; the points sum to zero without adjustment. When enabled, 2nd to 4th place are rounded to a whole point, halves away from zero (+10.5 to +11, −20.5 to −21), and 1st place takes what keeps the total unchanged.
@@ -233,7 +233,7 @@ variation. They differ from Ronin's values above in these settings, and in no ot
 | Uma | +20/+10/−10/−20 | +30/+10/−10/−30 |
 | Tobi | Below 0 | Off |
 | Agariyame (tenpaiyame included) | On | Off |
-| West round | On | Off: the game ends after South 4 |
+| Extra wind | On | Off: the game ends after South 4 |
 | Shakkin riichi | Off | On: riichi at any score |
 | Kan dora for an open kan (immediate for a concealed kan in both) | Deferred | Immediate |
 | Multiple ron sticks | Every stick and the honba bonus to the closest winner | Each winner receives the honba bonus and their own riichi stick, the closest the other sticks |
@@ -273,7 +273,7 @@ own choice, so that there is no oka. No live game plays RRC sanma.
 
 A three-player table also changes what follows from the number of seats and the tiles. The text gives Ronin's and Tenhou's
 values. RRC sanma differs where the RRC section above does: no abortive draws (four kans after a nuki included), no nagashi
-mangan, no West round and tied places split. Its noten penalty moves 1,500 where the text says 1,000.
+mangan, no extra wind and tied places split. Its noten penalty moves 1,500 where the text says 1,000.
 
 - Seats: East, South and West, in that turn order. The missing North's chair stays empty for the whole game, so the players who started as East and West sit across from each other.
 - Tiles: 2m to 8m are not used, which leaves 27 kinds and 108 tiles with two red fives, 5p and 5s. A 1m dora indicator points to 9m; every other indicator points as in a four-player game, a West indicator to North.
@@ -283,7 +283,7 @@ mangan, no West round and tied places split. Its noten penalty moves 1,500 where
 - Pao on a tsumo: the liable player pays what the tsumo brings with tsumo loss, 24,000 for a non-dealer's yakuman and 32,000 for the dealer's, and the whole honba bonus.
 - Noten penalty: one tenpai player receives 1,000 from each of the others; two tenpai players receive 1,000 each from the third.
 - Nagashi mangan: paid as a mangan tsumo with tsumo loss, so a non-dealer receives 4,000 from the dealer and 2,000 from the other player, and the dealer 4,000 from each.
-- Length: each wind has three hands. A hanchan is East 1 to 3 and South 1 to 3; with nobody at 40,000 after South 3 it plays on into West, up to West 3. The all-last rules that name South 4 and West 4 above apply from South 3 and to West 3.
+- Length: each wind has three hands. A hanchan is East 1 to 3 and South 1 to 3; with nobody at 40,000 after South 3 it plays on into West, up to West 3. The all-last rules that name South 4 and West 4 above apply from South 3 and to West 3. A tonpuu is East 1 to 3, and plays on into South, up to South 3.
 - Three riichi do not end the hand. Kyuushu kyuuhai and four kans by two or more players are the only abortive draws.
 - A finished game has three places; a tie goes to the player closest counter-clockwise to the starting dealer, as at a four-player table.
 

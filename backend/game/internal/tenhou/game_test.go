@@ -12,9 +12,9 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/replay"
 )
 
-func defaultActionGame(t *testing.T, seed engine.Seed) []replay.Step {
+func defaultActionGame(t *testing.T, seed engine.Seed, ruleset play.Ruleset) []replay.Step {
 	t.Helper()
-	g, events, err := engine.NewGame(engine.Setup{Walls: play.Seeded{Seed: seed}})
+	g, events, err := engine.NewGame(engine.Setup{Ruleset: ruleset, Walls: play.Seeded{Seed: seed}})
 	if err != nil {
 		t.Fatalf("NewGame error = %v", err)
 	}
@@ -60,7 +60,7 @@ func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCount
 		t.Fatalf("seed's first dealer = %d, want 1", firstDealer.Index())
 	}
 
-	content := recordedReplay(t, seed, defaultActionGame(t, seed))
+	content := recordedReplay(t, seed, defaultActionGame(t, seed, play.RulesetRonin4P))
 	xml := converted(t, content)
 	if got := tags(xml, unTags); !slices.Equal(got, []string{`<UN n0="P1" n1="P2" n2="P3" n3="P0"`}) {
 		t.Errorf("UN = %q, want the players from the first dealer", got)
@@ -117,4 +117,18 @@ func TestConvert_WhenTheFirstDealerIsNotSeat0_ShouldSeatThePlayersFromItAndCount
 	}
 
 	assertJSON(t, "final result", log.Log[11][resultSlot], `["全員不聴"]`)
+}
+
+func TestConvert_WhenTheGameIsATonpusen_ShouldNameItsLengthInBothLogs(t *testing.T) {
+	seed := engine.Seed{0x5a, 17}
+	content := recordedReplay(t, seed, defaultActionGame(t, seed, play.RulesetRonin4PTonpusen))
+	if xml := converted(t, content); !strings.Contains(xml, `<GO type="1" lobby="0"/>`) {
+		t.Errorf("log = %.400q, want an east-only GO type", xml)
+	}
+
+	log := convertedJSON(t, content)
+	assertJSON(t, "rule", log.Rule, `{"disp":"般東喰赤","aka53":1,"aka52":1,"aka51":1}`)
+	if len(log.Log) != 8 {
+		t.Errorf("%d kyokus, want East and a South nobody ends", len(log.Log))
+	}
 }

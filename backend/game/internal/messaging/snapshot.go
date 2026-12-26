@@ -19,7 +19,7 @@ func ReconnectionPayload(
 	header := record.Header
 	m := wire.Map{
 		{Key: wire.KeyGameID, Value: wire.Str(roster.GameID)},
-		{Key: wire.KeyGameType, Value: wire.Int(wire.GameHanchan)},
+		{Key: wire.KeyGameType, Value: wire.Int(wire.GameTypeOf(record.Ruleset))},
 		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, standIns, table)},
 		{Key: wire.KeyDealer, Value: seatValue(header.Dealer)},
 		{Key: wire.KeyFirstDealer, Value: seatValue(record.FirstDealer)},

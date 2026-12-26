@@ -10,7 +10,7 @@ func Tenhou4P() Ruleset {
 		WinningScoreThreshold: 30000,
 		Tobi:                  TobiBelowZero,
 		Agariyame:             true,
-		WestRound:             true,
+		Extension:             true,
 
 		Uma:                         [tile.MaxSeats]int{20, 10, -10, -20},
 		LeftoverRiichiSticksToFirst: true,
@@ -60,7 +60,7 @@ func Tenhou3P() Ruleset {
 		WinningScoreThreshold: 40000,
 		Tobi:                  TobiBelowZero,
 		Agariyame:             true,
-		WestRound:             true,
+		Extension:             true,
 
 		Uma:                         [tile.MaxSeats]int{20, 0, -20},
 		LeftoverRiichiSticksToFirst: true,

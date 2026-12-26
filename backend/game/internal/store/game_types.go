@@ -1,8 +1,10 @@
 package store
 
 const (
-	GameTypeHanchan      = "hanchan"
-	GameTypeSanmaHanchan = "sanma_hanchan"
+	GameTypeHanchan       = "hanchan"
+	GameTypeTonpusen      = "tonpusen"
+	GameTypeSanmaHanchan  = "sanma_hanchan"
+	GameTypeSanmaTonpusen = "sanma_tonpusen"
 )
 
 const (
@@ -11,7 +13,7 @@ const (
 )
 
 func seatsOf(gameType string) int {
-	if gameType == GameTypeSanmaHanchan {
+	if gameType == GameTypeSanmaHanchan || gameType == GameTypeSanmaTonpusen {
 		return threePlayerSeats
 	}
 

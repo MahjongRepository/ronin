@@ -67,24 +67,16 @@ func (StartPointsOffTotalError) Error() string {
 	return "the start scores and riichi sticks are off the table total"
 }
 
-// StartInNorthError reports a start in North, which a hanchan never reaches, or past it.
-type StartInNorthError struct{}
+type StartInUnplayedWindError struct{}
 
-func (StartInNorthError) Error() string {
-	return "a start is in North"
+func (StartInUnplayedWindError) Error() string {
+	return "a start is in a wind the ruleset never plays"
 }
 
 type StartOutsideTableError struct{}
 
 func (StartOutsideTableError) Error() string {
 	return "a start gives the deal or points to a seat that does not play"
-}
-
-// StartInWestError reports a start in West under a ruleset that plays no West round.
-type StartInWestError struct{}
-
-func (StartInWestError) Error() string {
-	return "a start is in West, which the ruleset never plays"
 }
 
 type OwnershipError struct {

@@ -136,7 +136,7 @@ func TestNew_WhenTheWallIsFixedWithAStartPosition_ShouldDealTheStagedHandsFromIt
 }
 
 func TestNew_WhenTheRulesetIsUnknown_ShouldRefuseIt(t *testing.T) {
-	unknown := play.RulesetRRC3P + 1
+	unknown := play.RulesetRonin3PTonpusen + 1
 
 	_, _, err := game.New(unknown, seeded(t), noStart())
 	if !errors.Is(err, play.UnknownRulesetError{Ruleset: unknown}) {
@@ -223,18 +223,24 @@ func TestNew_WhenTheHonbaCountIsNegative_ShouldRefuseIt(t *testing.T) {
 	}
 }
 
-func TestNew_WhenTheStartIsInNorthOrPastIt_ShouldRefuseIt(t *testing.T) {
-	for _, wind := range []tile.Wind{tile.North, tile.North + 1} {
-		if err := startError(t, [tile.MaxSeats]int{25000, 25000, 25000, 25000}, 0, wind); !errors.Is(err, game.StartInNorthError{}) {
-			t.Errorf("wind %d error = %v, want StartInNorthError", wind, err)
-		}
-	}
-}
-
-func TestNew_WhenTheRulesetPlaysNoWestRound_ShouldRefuseAWestStart(t *testing.T) {
-	err := startErrorUnder(t, play.RulesetRRC4P, [tile.MaxSeats]int{30000, 30000, 30000, 30000}, 0, tile.West)
-	if !errors.Is(err, game.StartInWestError{}) {
-		t.Errorf("error = %v, want StartInWestError", err)
+func TestNew_WhenTheStartIsInAWindTheRulesetNeverPlays_ShouldRefuseIt(t *testing.T) {
+	even, evenRRC := [tile.MaxSeats]int{25000, 25000, 25000, 25000}, [tile.MaxSeats]int{30000, 30000, 30000, 30000}
+	for _, tc := range []struct {
+		name    string
+		ruleset play.Ruleset
+		scores  [tile.MaxSeats]int
+		wind    tile.Wind
+	}{
+		{name: "north", ruleset: play.RulesetTenhou4P, scores: even, wind: tile.North},
+		{name: "past north", ruleset: play.RulesetTenhou4P, scores: even, wind: tile.North + 1},
+		{name: "west without an extension", ruleset: play.RulesetRRC4P, scores: evenRRC, wind: tile.West},
+		{name: "west in a tonpusen", ruleset: play.RulesetRonin4PTonpusen, scores: even, wind: tile.West},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := startErrorUnder(t, tc.ruleset, tc.scores, 0, tc.wind); !errors.Is(err, game.StartInUnplayedWindError{}) {
+				t.Errorf("error = %v, want StartInUnplayedWindError", err)
+			}
+		})
 	}
 }
 

@@ -16,14 +16,47 @@ const (
 	RulesetTenhou3P
 	RulesetRRC4P
 	RulesetRRC3P
+	RulesetRonin4PTonpusen
+	RulesetRonin3PTonpusen
 )
 
 func (r Ruleset) Table() tile.Table {
 	switch r {
-	case RulesetRonin4P, RulesetTenhou4P, RulesetRRC4P:
+	case RulesetRonin4P, RulesetTenhou4P, RulesetRRC4P, RulesetRonin4PTonpusen:
 		return tile.FourPlayer
-	case RulesetRonin3P, RulesetTenhou3P, RulesetRRC3P:
+	case RulesetRonin3P, RulesetTenhou3P, RulesetRRC3P, RulesetRonin3PTonpusen:
 		return tile.ThreePlayer
+	default:
+		panic(EngineFaultError{Err: UnknownRulesetError{Ruleset: r}})
+	}
+}
+
+type Length uint8
+
+const (
+	Hanchan Length = iota
+	Tonpusen
+)
+
+const (
+	hanchanWinds  = 2
+	tonpusenWinds = 1
+)
+
+func (l Length) Winds() int {
+	if l == Tonpusen {
+		return tonpusenWinds
+	}
+
+	return hanchanWinds
+}
+
+func (r Ruleset) Length() Length {
+	switch r {
+	case RulesetRonin4P, RulesetRonin3P, RulesetTenhou4P, RulesetTenhou3P, RulesetRRC4P, RulesetRRC3P:
+		return Hanchan
+	case RulesetRonin4PTonpusen, RulesetRonin3PTonpusen:
+		return Tonpusen
 	default:
 		panic(EngineFaultError{Err: UnknownRulesetError{Ruleset: r}})
 	}

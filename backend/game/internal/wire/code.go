@@ -80,7 +80,10 @@ const (
 
 type GameType uint8
 
-const GameHanchan GameType = 0
+const (
+	GameHanchan  GameType = 0
+	GameTonpusen GameType = 1
+)
 
 type GameMode uint8
 

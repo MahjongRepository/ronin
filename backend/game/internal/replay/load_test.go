@@ -48,6 +48,7 @@ func TestLoad_WhenTheGameStartIsNotOfThisServersRules_ShouldRefuseItsRecord(t *t
 		{"another randomness scheme", with(start, wire.KeyRNGVersion, wire.Str("mt19937"))},
 		{"a seat named twice", with(start, wire.KeyPlayers, twiceSeated)},
 		{"a draw in its place", messaging.ReplayDrawPayload(play.Drew{}, 0)},
+		{"a hanchan profile with a tonpusen's type", with(start, wire.KeyGameType, wire.Int(wire.GameTonpusen))},
 		{"an unknown game mode", with(sanma, wire.KeyGameMode, wire.Int(2))},
 		{"a sanma profile without its mode", withoutMode},
 		{"a four-player profile with a mode", append(slices.Clone(start), wire.Field{Key: wire.KeyGameMode, Value: wire.Int(wire.GameModeSanma)})},

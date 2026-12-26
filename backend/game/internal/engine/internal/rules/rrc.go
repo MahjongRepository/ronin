@@ -11,7 +11,7 @@ func RRC4P() Ruleset {
 		WinningScoreThreshold: 30000,
 		Tobi:                  TobiOff,
 		Agariyame:             false,
-		WestRound:             false,
+		Extension:             false,
 
 		Uma:                         [tile.MaxSeats]int{30, 10, -10, -30},
 		LeftoverRiichiSticksToFirst: true,
@@ -63,7 +63,7 @@ func RRC3P() Ruleset {
 		WinningScoreThreshold: 35000,
 		Tobi:                  TobiOff,
 		Agariyame:             false,
-		WestRound:             false,
+		Extension:             false,
 
 		Uma:                         [tile.MaxSeats]int{15, 0, -15},
 		LeftoverRiichiSticksToFirst: true,

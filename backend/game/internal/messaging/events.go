@@ -118,7 +118,7 @@ func gameStartedPayload(e play.GameStarted, roster Roster) wire.Map {
 	return gameModeField(wire.Map{
 		{Key: wire.KeyEventType, Value: wire.Int(wire.EventGameStarted)},
 		{Key: wire.KeyGameID, Value: wire.Str(roster.GameID)},
-		{Key: wire.KeyGameType, Value: wire.Int(wire.GameHanchan)},
+		{Key: wire.KeyGameType, Value: wire.Int(wire.GameTypeOf(e.Ruleset))},
 		{Key: wire.KeyPlayers, Value: rosterPlayers(roster, [tile.MaxSeats]play.Option[wire.SeatControlReason]{}, e.Ruleset.Table())},
 		{Key: wire.KeyDealer, Value: seatValue(e.FirstDealer)},
 		{Key: wire.KeyDealerDice, Value: dealerDice(e.Dice)},

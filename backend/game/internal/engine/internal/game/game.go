@@ -73,7 +73,7 @@ func New(
 	}
 
 	if start.OK {
-		if err := checkStart(start.Value, settings, g.table()); err != nil {
+		if err := checkStart(start.Value, ruleset); err != nil {
 			return Game{}, nil, err
 		}
 	}
@@ -156,12 +156,15 @@ func (g *Game) table() tile.Table {
 	return g.ruleset.Table()
 }
 
-func checkStart(start play.StartPosition, ruleset rules.Ruleset, table tile.Table) error {
+func checkStart(start play.StartPosition, ruleset play.Ruleset) error {
+	settings, table, winds := rules.Of(ruleset), ruleset.Table(), ruleset.Length().Winds()
+	if settings.Extension {
+		winds++
+	}
+
 	switch {
-	case start.Wind >= tile.North:
-		return StartInNorthError{}
-	case start.Wind == tile.West && !ruleset.WestRound:
-		return StartInWestError{}
+	case int(start.Wind) >= winds:
+		return StartInUnplayedWindError{}
 	case start.Dealer.Index() >= table.SeatCount(),
 		slices.ContainsFunc(start.Scores[table.SeatCount():], func(score int) bool { return score != 0 }):
 		return StartOutsideTableError{}
@@ -173,7 +176,7 @@ func checkStart(start play.StartPosition, ruleset rules.Ruleset, table tile.Tabl
 			return StartScoreOffHundredsError{Seat: seat}
 		}
 
-		if ruleset.Tobi.Busts(score) {
+		if settings.Tobi.Busts(score) {
 			return StartScoreBelowTobiError{Seat: seat}
 		}
 	}
@@ -183,12 +186,12 @@ func checkStart(start play.StartPosition, ruleset rules.Ruleset, table tile.Tabl
 	}
 
 	var found wideSum
-	found.hi, found.lo = bits.Mul64(uint64(start.RiichiSticks), uint64(ruleset.RiichiStickValue))
+	found.hi, found.lo = bits.Mul64(uint64(start.RiichiSticks), uint64(settings.RiichiStickValue))
 	for _, score := range start.Scores {
 		found = found.plus(score)
 	}
 
-	if expected := tablePoints(ruleset, table); found != (wideSum{}).plus(expected) {
+	if expected := tablePoints(settings, table); found != (wideSum{}).plus(expected) {
 		return StartPointsOffTotalError{Found: found.saturated(), Expected: expected}
 	}
 
@@ -462,7 +465,7 @@ func (g *Game) finishRound(events []play.Emitted, result play.RoundResult) []pla
 	}
 
 	next := ended.after(result, g.table())
-	cause, ends := gameEndCause(ended, next, result, g.points.Scores(), g.firstDealer, g.settings(), g.table())
+	cause, ends := gameEndCause(ended, next, result, g.points.Scores(), g.firstDealer, g.ruleset)
 
 	var riichiSeats []tile.Seat
 	for seat := range g.table().Seats() {
