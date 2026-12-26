@@ -232,6 +232,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/internal/replayfile$
             - github.com/MahjongRepository/ronin/backend/internal/character$
             - github.com/MahjongRepository/ronin/backend/internal/playerstats$
+            - github.com/MahjongRepository/ronin/backend/internal/achievements$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: session sits under the server and over messaging and the stats fold, using the store and replayfile leaves; it never imports the replay runner or the server
@@ -263,9 +264,10 @@ linters:
           allow:
             - github.com/MahjongRepository/ronin/backend/internal/dbfile$
             - github.com/MahjongRepository/ronin/backend/internal/playerstats$
+            - github.com/MahjongRepository/ronin/backend/internal/achievements$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: store is a leaf the session and the server use, so it imports of the module only the shared database file helpers and the persisted player stats
+              desc: store is a leaf the session and the server use, so it imports of the module only the shared database file helpers, the persisted player stats and the achievement progress
         auth-leaf:
           files:
             - "**/backend/game/internal/auth/**"

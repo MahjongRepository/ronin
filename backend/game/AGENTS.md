@@ -224,12 +224,17 @@ run brings a replay of any older version up.
 ## Stats rebuild
 
 `cmd/stats-rebuild` (`make rebuild-stats` locally, `deploy/AGENTS.md` on production) recomputes every
-`player_stats` row from the completed games' replays with the live path's fold, which takes the number of seats from
-the replay's game start. Run it to backfill and after any
-change of a counter's definition, since rows merged under the old one look like genuine data.
+`player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
+achievement reader, which take the number of seats from the replay's game start. Run it to backfill and after any
+change of a counter's definition or of what an achievement slot counts, since rows merged under the old one look like
+genuine data.
 
+* A player's achievement progress is one array read by position (`backend/internal/achievements`): a new slot is
+  appended after the whole array, and none is ever moved or removed.
+* Streaks depend on the games' order: the rebuild adds the games by end time, and those that completed since its
+  snapshot on top of the snapshot's progress. Two progress sums never merge.
 * `cmd/prune-solo-games` (`make prune-solo-games PRUNE_ARGS=-apply` locally, `deploy/AGENTS.md` on production)
-  removes the finished solo games and rebuilds `player_stats` (its `-apply` help). Each step leaves a state a rerun of `-apply` finishes.
+  removes the finished solo games and rebuilds both tables (its `-apply` help). Each step leaves a state a rerun of `-apply` finishes.
 * `stats-rebuild` holds the write lock only for its final replace, so the game server's writes never wait past their
   busy timeout.
 
@@ -275,17 +280,17 @@ change of a counter's definition, since rows merged under the old one look like 
 
 ## Persistence and credentials
 
-The lobby reads what the game server writes, so `store` and the shared `replayfile` and `playerstats` keep the
+The lobby reads what the game server writes, so `store` and the shared `replayfile`, `playerstats` and `achievements` keep the
 formats the lobby reads.
 
-* The SQLite file is shared. The game server creates only `played_games`, its index and `player_stats`, in the
+* The SQLite file is shared. The game server creates only `played_games`, its index, `player_stats` and `player_achievements`, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   It reads the lobby's data for one thing, through the lobby's `registered_accounts` view: which seats are accounts,
-  human or bot, whose stats it keeps (none while the file has no such view: a finish then warns that `stats-rebuild` must count it later, and
+  human or bot, whose stats and achievement progress it keeps (none while the file has no such view: a finish then warns that `stats-rebuild` must count it later, and
   `stats-rebuild` and `prune-solo-games -apply` refuse to run;
   guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
-  `player_stats` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats fail to fold is recorded without
-  them, for `stats-rebuild` to count.
+  `player_stats` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
+  achievements cannot be read from its records is recorded without that one of the two, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart and says how many

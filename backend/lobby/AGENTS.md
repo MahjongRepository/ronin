@@ -23,12 +23,12 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   numbered file, which converts the existing data, and extends
   `TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData` over the Python-written
   fixture in `db/testdata/` (`python_lobby.sql`, its raw credentials in `python_lobby_secrets.json`).
-* The game server's tables (`played_games`, `player_stats`, `played_game_players` and its triggers) and
+* The game server's tables (`played_games`, `player_stats`, `player_achievements`, `played_game_players` and its triggers) and
   the replay files stay as they are unless a change migrates them on purpose. The game server creates
-  `played_games` and `player_stats` on its own and may start first, so `0000_initial` and
-  `0003_player_stats` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
-  each game, is kept by triggers on `played_games`, and `player_stats` is written only by the game
-  server: lobby code writes neither.
+  `played_games`, `player_stats` and `player_achievements` on its own and may start first, so `0000_initial`,
+  `0003_player_stats` and `0010_player_achievements` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
+  each game, is kept by triggers on `played_games`, and `player_stats` and `player_achievements` are written only by the game
+  server: lobby code writes none of them.
 * The `registered_accounts(id)` view is the game server's only read of lobby data: the ids whose stats
   it counts. Its columns and meaning change only with the game server's, and
   `internal/testdata/lobby_accounts.sql` must match the migrated schema, which the migration test holds.

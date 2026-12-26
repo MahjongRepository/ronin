@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
@@ -41,6 +42,7 @@ type Result struct {
 	RoundsPlayed int
 	Placements   []Placement
 	SeatStats    []playerstats.Stats
+	Achievements []achievements.Game
 }
 
 type endReason string
@@ -139,11 +141,11 @@ func (db *DB) RecordCompleted(ctx context.Context, start GameStart, endedAt time
 		return err
 	}
 
-	return db.recordCompleted(ctx, start, end, data, result.SeatStats)
+	return db.recordCompleted(ctx, start, end, data, result)
 }
 
 func (db *DB) recordCompleted(
-	ctx context.Context, start GameStart, end finish, data string, seatStats []playerstats.Stats,
+	ctx context.Context, start GameStart, end finish, data string, result Result,
 ) (err error) {
 	tx, err := db.conn.BeginTx(ctx, nil)
 	if err != nil {
@@ -166,9 +168,9 @@ func (db *DB) recordCompleted(
 		return nil
 	}
 
-	err = db.addPlayerStats(ctx, tx, start, seatStats)
+	err = db.addPlayerTotals(ctx, tx, start, result)
 	if err != nil {
-		return fmt.Errorf("record stats of game %s: %w", start.GameID, err)
+		return fmt.Errorf("record player totals of game %s: %w", start.GameID, err)
 	}
 
 	err = tx.Commit()

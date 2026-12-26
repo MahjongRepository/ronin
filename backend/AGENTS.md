@@ -34,8 +34,8 @@ Both servers open one SQLite file, and each table has one writer:
 * The lobby runs every migration (`lobby/internal/db`) and owns the accounts (`players`), sessions,
   rooms' and tournaments' tables. The game server never reads a lobby table, only the lobby's
   `registered_accounts` view (`game/AGENTS.md`, `lobby/AGENTS.md`).
-* The game server owns the writes of `played_games` and `player_stats` (`game/internal/store`), and
-  creates both itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
+* The game server owns the writes of `played_games`, `player_stats` and `player_achievements`
+  (`game/internal/store`), and creates all three itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
 * Fixtures in `internal/testdata`, read by tests on both sides, pin these seams.
 

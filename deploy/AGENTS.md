@@ -176,10 +176,10 @@ the user's request.
 ## Stats rebuild
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a
-  deploy that changes the stat counters (`backend/game/AGENTS.md`, Stats rebuild); it is safe while
-  games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
+  deploy that changes the stat counters or what an achievement slot counts (`backend/game/AGENTS.md`,
+  Stats rebuild). It rewrites `player_stats` and `player_achievements`, and is safe while games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
 * `/app/prune-solo-games` in the same container lists the stored solo games (one player, every other
-  seat an AI player's); `-apply` removes them and rebuilds `player_stats`. The user runs it once, after the deploy
+  seat an AI player's); `-apply` removes them and rebuilds `player_stats` and `player_achievements`. The user runs it once, after the deploy
   that stops recording them, and reruns `-apply` after any failure. Not alongside `stats-rebuild`,
   which then fails with nothing written.

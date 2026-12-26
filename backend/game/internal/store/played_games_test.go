@@ -20,6 +20,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
@@ -122,7 +123,7 @@ func readRows(t *testing.T, path string) map[string]playedGameRow {
 	return byID
 }
 
-func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesAndPlayerStatsWithOwnerOnlyFiles(t *testing.T) {
+func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyTheGameServersTablesWithOwnerOnlyFiles(t *testing.T) {
 	_, path := openDB(t, &bytes.Buffer{})
 
 	conn, err := sql.Open("sqlite", path)
@@ -148,7 +149,8 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyPlayedGamesAndPlayerStatsWith
 		names = append(names, name)
 	}
 
-	if want := []string{"idx_played_games_started_at", "played_games", "player_stats"}; !slices.Equal(names, want) {
+	want := []string{"idx_played_games_started_at", "played_games", "player_achievements", "player_stats"}
+	if !slices.Equal(names, want) {
 		t.Errorf("schema objects = %v, want %v", names, want)
 	}
 
@@ -197,6 +199,12 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 				{Places: [4]int{1, 0, 0, 0}, Rounds: 9},
 				{Places: [4]int{0, 0, 1, 0}, Rounds: 9},
 			}
+			result.Achievements = []achievements.Game{
+				{Counts: achievementCounts(achievements.SlotHanchanGames, achievements.SlotRon, achievements.SlotRiichi), Place: 2},
+				{Counts: achievementCounts(achievements.SlotHanchanGames), Place: 4},
+				{Counts: achievementCounts(achievements.SlotHanchanGames), Place: 1},
+				{Counts: achievementCounts(achievements.SlotHanchanGames), Place: 3},
+			}
 			return errors.Join(db.RecordStart(ctx, start), db.RecordCompleted(ctx, start, fixtureEndedAt, result))
 		},
 		"abandoned_whole_seconds": func() error {
@@ -226,6 +234,14 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 
 	recordSanmaGame(t, db)
 	checkGameServerRows(t, path)
+}
+
+func achievementCounts(slots ...achievements.Slot) (counts [achievements.SlotCount]int) {
+	for _, slot := range slots {
+		counts[slot]++
+	}
+
+	return counts
 }
 
 func recordSanmaGame(t *testing.T, db *store.DB) {
@@ -265,13 +281,15 @@ func checkGameServerRows(t *testing.T, path string) {
 
 	var dump strings.Builder
 	for _, q := range []string{
-		"SELECT sql || ';' FROM sqlite_master WHERE name IN ('played_games', 'idx_played_games_started_at', 'player_stats') " +
-			"ORDER BY rowid",
+		"SELECT sql || ';' FROM sqlite_master WHERE name IN " +
+			"('played_games', 'idx_played_games_started_at', 'player_stats', 'player_achievements') ORDER BY rowid",
 		"SELECT 'INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (' || " +
 			"quote(id) || ', ' || quote(started_at) || ', ' || quote(ended_at) || ', ' || quote(end_reason) || ', ' || " +
 			"quote(data) || ');' FROM played_games ORDER BY id",
 		"SELECT 'INSERT INTO player_stats (user_id, game_type, data) VALUES (' || " +
 			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(data) || ');' FROM player_stats ORDER BY user_id, game_type",
+		"SELECT 'INSERT INTO player_achievements (user_id, data) VALUES (' || " +
+			"quote(user_id) || ', ' || quote(data) || ');' FROM player_achievements ORDER BY user_id",
 	} {
 		for _, statement := range queryStrings(t, conn, q) {
 			dump.WriteString(statement + "\n")
@@ -352,13 +370,14 @@ func TestRecordStart_WhenTheGameIsAlreadyRecorded_ShouldRefuseItWithErrGameRecor
 	}
 }
 
-func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsStatsAndWarn(t *testing.T) {
+func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsTotalsAndWarn(t *testing.T) {
 	var logs bytes.Buffer
 	db, path := openDB(t, &logs)
 	migrateLobbyAccounts(t, path, map[string]string{fixtureSeats[0].UserID: "human"})
 	start := fixtureStart("game-done", fixtureStartedAt)
 	result := fixtureResult
 	result.SeatStats = []playerstats.Stats{{Places: [4]int{0, 1, 0, 0}, Rounds: 9}, {}, {}, {}}
+	result.Achievements = []achievements.Game{{Place: 2}, {Place: 4}, {Place: 1}, {Place: 3}}
 
 	err := errors.Join(
 		db.RecordStart(t.Context(), start),
@@ -373,6 +392,11 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsS
 	want := map[string]string{fixtureSeats[0].UserID + " hanchan": `{"places":[0,1,0,0],"rounds":9}`}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
+	}
+
+	wantAchievements := map[string]string{fixtureSeats[0].UserID: progressJSON(t, result.Achievements[0])}
+	if diff := cmp.Diff(wantAchievements, playerAchievementsRows(t, path)); diff != "" {
+		t.Errorf("player_achievements differ (-want +got):\n%s", diff)
 	}
 
 	row := rowOf(t, path, "game-done")
@@ -408,6 +432,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		{Places: [4]int{0, 1, 0, 0}},
 		{Places: [4]int{0, 0, 1, 0}},
 	}
+	result.Achievements = []achievements.Game{{Place: 1}, {Place: 4}, {Place: 2}, {Place: 3}}
 
 	next := fixtureStart("game-mixed-next", fixtureWholeSecond)
 	next.Seats = start.Seats
@@ -424,6 +449,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		{},
 		{},
 	}
+	nextResult.Achievements = []achievements.Game{{Place: 2}, {Place: 1}, {Place: 3}, {Place: 4}}
 
 	early := fixtureStart("game-before-the-lobby", fixtureStartedAt)
 	early.Seats = start.Seats
@@ -434,6 +460,9 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 
 	if got := playerStatsRows(t, path); len(got) != 0 {
 		t.Errorf("player_stats before the lobby migrated = %v, want none", got)
+	}
+	if got := playerAchievementsRows(t, path); len(got) != 0 {
+		t.Errorf("player_achievements before the lobby migrated = %v, want none", got)
 	}
 	if row := rowOf(t, path, early.GameID); row.EndReason == nil || *row.EndReason != "completed" {
 		t.Errorf("row before the lobby migrated = %+v, want it completed", row)
@@ -466,6 +495,29 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
 	}
+
+	wantAchievements := map[string]string{
+		"bot-id":   progressJSON(t, result.Achievements[0], nextResult.Achievements[0]),
+		"human-id": progressJSON(t, result.Achievements[1], nextResult.Achievements[1]),
+	}
+	if diff := cmp.Diff(wantAchievements, playerAchievementsRows(t, path)); diff != "" {
+		t.Errorf("player_achievements differ (-want +got):\n%s", diff)
+	}
+}
+
+func progressJSON(t *testing.T, games ...achievements.Game) string {
+	t.Helper()
+	var progress achievements.Progress
+	for _, game := range games {
+		progress = progress.Add(game)
+	}
+
+	data, err := json.Marshal(progress)
+	if err != nil {
+		t.Fatalf("encode progress: %v", err)
+	}
+
+	return string(data)
 }
 
 func migrateLobbyAccounts(t *testing.T, path string, accountTypeByID map[string]string) {
@@ -497,30 +549,40 @@ func migrateLobbyAccounts(t *testing.T, path string, accountTypeByID map[string]
 
 func playerStatsRows(t *testing.T, path string) map[string]string {
 	t.Helper()
+	return dataByKey(t, path, "SELECT user_id || ' ' || game_type, data FROM player_stats")
+}
+
+func playerAchievementsRows(t *testing.T, path string) map[string]string {
+	t.Helper()
+	return dataByKey(t, path, "SELECT user_id, data FROM player_achievements")
+}
+
+func dataByKey(t *testing.T, path, query string) map[string]string {
+	t.Helper()
 	conn, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
 	defer closeChecked(t, conn)
 
-	rows, err := conn.QueryContext(t.Context(), "SELECT user_id, game_type, data FROM player_stats")
+	rows, err := conn.QueryContext(t.Context(), query)
 	if err != nil {
-		t.Fatalf("select player_stats: %v", err)
+		t.Fatalf("%s: %v", query, err)
 	}
 	defer closeChecked(t, rows)
 
 	byKey := map[string]string{}
 	for rows.Next() {
-		var userID, gameType, data string
-		err = rows.Scan(&userID, &gameType, &data)
+		var key, data string
+		err = rows.Scan(&key, &data)
 		if err != nil {
-			t.Fatalf("scan player_stats: %v", err)
+			t.Fatalf("%s: scan: %v", query, err)
 		}
-		byKey[userID+" "+gameType] = data
+		byKey[key] = data
 	}
 
 	if rows.Err() != nil {
-		t.Fatalf("read player_stats: %v", rows.Err())
+		t.Fatalf("%s: read: %v", query, rows.Err())
 	}
 
 	return byKey

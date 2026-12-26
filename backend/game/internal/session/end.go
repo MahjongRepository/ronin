@@ -10,6 +10,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/stats"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
@@ -114,6 +115,7 @@ func (g *game) finish() {
 
 	if e.keepReplay && reason == endCompleted && e.result.OK {
 		e.result.Value.SeatStats = g.foldStats(e.records)
+		e.result.Value.Achievements = g.readAchievements(e.records)
 	}
 
 	if g.startRecorded {
@@ -163,6 +165,21 @@ func (g *game) foldStats(records []wire.Map) []playerstats.Stats {
 	}
 
 	return folded.Seats
+}
+
+func (g *game) readAchievements(records []wire.Map) []achievements.Game {
+	var seats []achievements.Game
+	err := protect(func() error {
+		var readErr error
+		seats, readErr = stats.ReadAchievements(records)
+		return readErr
+	})
+	if err != nil {
+		g.log.Error("read the achievements of a completed game, recording it without them; run stats-rebuild", "error", err)
+		return nil
+	}
+
+	return seats
 }
 
 func (g *game) saveReplay(records []wire.Map) error {

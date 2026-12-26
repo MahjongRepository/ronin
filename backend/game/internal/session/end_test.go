@@ -20,6 +20,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/stats"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
@@ -88,6 +89,16 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 		wantStats := map[string]playerstats.Stats{"user-Alice": folded.Seats[0]}
 		if diff := cmp.Diff(wantStats, h.playerStats(t)); diff != "" {
 			t.Errorf("player_stats differ from the saved replay's fold (-want +got):\n%s", diff)
+		}
+
+		facts, err := stats.ReadAchievements(h.replay(t)[1:])
+		if err != nil {
+			t.Fatalf("stats.ReadAchievements of the saved replay: %v", err)
+		}
+
+		wantProgress := map[string]achievements.Progress{"user-Alice": achievements.Progress{}.Add(facts[0])}
+		if diff := cmp.Diff(wantProgress, h.playerAchievements(t)); diff != "" {
+			t.Errorf("player_achievements differ from the saved replay's facts (-want +got):\n%s", diff)
 		}
 
 		var kinds []wire.EventType

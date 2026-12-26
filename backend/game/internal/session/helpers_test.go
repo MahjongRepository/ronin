@@ -25,6 +25,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
@@ -373,35 +374,45 @@ func (h *harness) createHumanPlayers(t *testing.T, userIDs ...string) {
 
 func (h *harness) playerStats(t *testing.T) map[string]playerstats.Stats {
 	t.Helper()
-	rows, err := h.openDB(t).QueryContext(t.Context(), "SELECT user_id, data FROM player_stats")
+	return storedByUser[playerstats.Stats](t, h, "SELECT user_id, data FROM player_stats")
+}
+
+func (h *harness) playerAchievements(t *testing.T) map[string]achievements.Progress {
+	t.Helper()
+	return storedByUser[achievements.Progress](t, h, "SELECT user_id, data FROM player_achievements")
+}
+
+func storedByUser[T any](t *testing.T, h *harness, query string) map[string]T {
+	t.Helper()
+	rows, err := h.openDB(t).QueryContext(t.Context(), query)
 	if err != nil {
-		t.Fatalf("select player_stats error = %v", err)
+		t.Fatalf("%s error = %v", query, err)
 	}
 	defer func() {
 		closeErr := rows.Close()
 		if closeErr != nil {
-			t.Errorf("close player_stats rows: %v", closeErr)
+			t.Errorf("close rows: %v", closeErr)
 		}
 	}()
 
-	byUser := map[string]playerstats.Stats{}
+	byUser := map[string]T{}
 	for rows.Next() {
 		var userID, data string
 		err = rows.Scan(&userID, &data)
 		if err != nil {
-			t.Fatalf("scan player_stats error = %v", err)
+			t.Fatalf("%s: scan error = %v", query, err)
 		}
 
-		var counters playerstats.Stats
+		var counters T
 		err = json.Unmarshal([]byte(data), &counters)
 		if err != nil {
-			t.Fatalf("decode player_stats of %s error = %v", userID, err)
+			t.Fatalf("%s: decode the row of %s error = %v", query, userID, err)
 		}
 		byUser[userID] = counters
 	}
 
 	if rows.Err() != nil {
-		t.Fatalf("read player_stats error = %v", rows.Err())
+		t.Fatalf("%s: read error = %v", query, rows.Err())
 	}
 
 	return byUser

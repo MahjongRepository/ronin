@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
@@ -19,9 +21,14 @@ const (
 	selectPlayerStatsSQL  = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ?"
 	upsertPlayerStatsSQL  = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?) " +
 		"ON CONFLICT (user_id, game_type) DO UPDATE SET data = excluded.data"
+	selectAchievementsSQL = "SELECT data FROM player_achievements WHERE user_id = ?"
+	upsertAchievementsSQL = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?) " +
+		"ON CONFLICT (user_id) DO UPDATE SET data = excluded.data"
 	selectCompletedGamesSQL = "SELECT id, data FROM played_games WHERE end_reason = 'completed' ORDER BY id"
 	deletePlayerStatsSQL    = "DELETE FROM player_stats"
 	insertPlayerStatsSQL    = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)"
+	deleteAchievementsSQL   = "DELETE FROM player_achievements"
+	insertAchievementsSQL   = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?)"
 )
 
 var ErrNoAccountsView = errors.New("the database has no registered_accounts view: the lobby has not migrated it")
@@ -31,6 +38,7 @@ var ErrSnapshotChanged = errors.New("a completed game of the snapshot is no long
 type CompletedGame struct {
 	GameID   string
 	GameType string
+	EndedAt  time.Time
 	UserIDs  map[int]string
 }
 
@@ -41,10 +49,15 @@ type StatsKey struct {
 
 type StatsTotals map[StatsKey]playerstats.Stats
 
-type FoldGames func(games []CompletedGame) (StatsTotals, error)
+type Totals struct {
+	Stats        StatsTotals
+	Achievements map[string]achievements.Progress
+}
 
-func (db *DB) addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, seatStats []playerstats.Stats) error {
-	if seatStats == nil {
+type FoldGames func(onto Totals, games []CompletedGame) (Totals, error)
+
+func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, result Result) error {
+	if result.SeatStats == nil && result.Achievements == nil {
 		return nil
 	}
 
@@ -55,7 +68,7 @@ func (db *DB) addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, s
 
 	accounts, err := registeredAccounts(ctx, tx, userIDs)
 	if errors.Is(err, ErrNoAccountsView) {
-		db.logger.Warn("no registered_accounts view, the game's stats are not counted: "+
+		db.logger.Warn("no registered_accounts view, the game's stats and achievements are not counted: "+
 			"run stats-rebuild once the lobby migrates the database", "game_id", start.GameID)
 		return nil
 	}
@@ -68,9 +81,18 @@ func (db *DB) addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, s
 			continue
 		}
 
-		err = addSeatStats(ctx, tx, player.UserID, start.GameType, seatStats[seat])
-		if err != nil {
-			return err
+		if result.SeatStats != nil {
+			err = addSeatStats(ctx, tx, player.UserID, start.GameType, result.SeatStats[seat])
+			if err != nil {
+				return err
+			}
+		}
+
+		if result.Achievements != nil {
+			err = addSeatAchievements(ctx, tx, player.UserID, result.Achievements[seat])
+			if err != nil {
+				return err
+			}
 		}
 	}
 
@@ -79,17 +101,9 @@ func (db *DB) addPlayerStats(ctx context.Context, tx *sql.Tx, start GameStart, s
 
 func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game playerstats.Stats) error {
 	var stored playerstats.Stats
-	var data string
-	err := tx.QueryRowContext(ctx, selectPlayerStatsSQL, userID, gameType).Scan(&data)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-	case err != nil:
+	err := decodeStored(tx.QueryRowContext(ctx, selectPlayerStatsSQL, userID, gameType), &stored)
+	if err != nil {
 		return fmt.Errorf("read stats of %s: %w", userID, err)
-	default:
-		err = json.Unmarshal([]byte(data), &stored)
-		if err != nil {
-			return fmt.Errorf("decode stats of %s: %w", userID, err)
-		}
 	}
 
 	merged, err := json.Marshal(stored.Merge(game))
@@ -103,6 +117,39 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game
 	}
 
 	return nil
+}
+
+func addSeatAchievements(ctx context.Context, tx *sql.Tx, userID string, game achievements.Game) error {
+	var stored achievements.Progress
+	err := decodeStored(tx.QueryRowContext(ctx, selectAchievementsSQL, userID), &stored)
+	if err != nil {
+		return fmt.Errorf("read achievements of %s: %w", userID, err)
+	}
+
+	added, err := json.Marshal(stored.Add(game))
+	if err != nil {
+		return fmt.Errorf("encode achievements of %s: %w", userID, err)
+	}
+
+	_, err = tx.ExecContext(ctx, upsertAchievementsSQL, userID, string(added))
+	if err != nil {
+		return fmt.Errorf("write achievements of %s: %w", userID, err)
+	}
+
+	return nil
+}
+
+func decodeStored(row *sql.Row, into any) error {
+	var data string
+	err := row.Scan(&data)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	return json.Unmarshal([]byte(data), into)
 }
 
 func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (accounts map[string]bool, err error) {
@@ -179,31 +226,60 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 			return nil, fmt.Errorf("read completed game %s: %w", row.id, decodeErr)
 		}
 
+		endedAt, timeErr := endTimeOf(game)
+		if timeErr != nil {
+			return nil, fmt.Errorf("read completed game %s: %w", row.id, timeErr)
+		}
+
 		userIDs := make(map[int]string, len(game.Standings))
 		for _, standing := range game.Standings {
 			userIDs[standing.Seat] = standing.UserID
 		}
 
-		games = append(games, CompletedGame{GameID: row.id, GameType: game.GameType, UserIDs: userIDs})
+		games = append(games, CompletedGame{GameID: row.id, GameType: game.GameType, EndedAt: endedAt, UserIDs: userIDs})
 	}
+
+	slices.SortFunc(games, func(a, b CompletedGame) int {
+		return cmp.Or(a.EndedAt.Compare(b.EndedAt), cmp.Compare(a.GameID, b.GameID))
+	})
 
 	return games, nil
 }
 
-// ReplacePlayerStats writes totals plus foldLate's games completed since the snapshot as every row;
-// a snapshot game deleted since fails it with ErrSnapshotChanged, writing nothing.
-func (db *DB) ReplacePlayerStats(
-	ctx context.Context, snapshot []string, totals StatsTotals, foldLate FoldGames,
+const offsetFreeISOLayout = "2006-01-02T15:04:05.999999999"
+
+var errNoEndTime = errors.New("the row has no ended_at")
+
+func endTimeOf(game playedGameJSON) (time.Time, error) {
+	if game.EndedAt == nil {
+		return time.Time{}, errNoEndTime
+	}
+
+	endedAt, err := time.Parse(time.RFC3339Nano, *game.EndedAt)
+	if err == nil {
+		return endedAt, nil
+	}
+
+	endedAt, offsetFreeErr := time.ParseInLocation(offsetFreeISOLayout, *game.EndedAt, time.UTC)
+	if offsetFreeErr != nil {
+		return time.Time{}, err
+	}
+
+	return endedAt, nil
+}
+
+func (db *DB) ReplacePlayerTotals(
+	ctx context.Context, snapshot []string, totals Totals, foldLate FoldGames,
 ) (written int, err error) {
 	conn, err := db.conn.Conn(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("replace player stats: %w", err)
+		return 0, fmt.Errorf("replace player totals: %w", err)
 	}
 	defer func() { err = errors.Join(err, conn.Close()) }()
 
 	_, err = conn.ExecContext(ctx, "BEGIN IMMEDIATE")
 	if err != nil {
-		return 0, fmt.Errorf("replace player stats: %w", err)
+		return 0, fmt.Errorf("replace player totals: %w", err)
 	}
 
 	committed := false
@@ -214,14 +290,14 @@ func (db *DB) ReplacePlayerStats(
 		}
 	}()
 
-	written, err = replacePlayerStats(ctx, conn, snapshot, totals, foldLate)
+	written, err = replacePlayerTotals(ctx, conn, snapshot, totals, foldLate)
 	if err != nil {
 		return 0, err
 	}
 
 	_, err = conn.ExecContext(ctx, "COMMIT")
 	if err != nil {
-		return 0, fmt.Errorf("replace player stats: %w", err)
+		return 0, fmt.Errorf("replace player totals: %w", err)
 	}
 
 	committed = true
@@ -229,8 +305,8 @@ func (db *DB) ReplacePlayerStats(
 	return written, nil
 }
 
-func replacePlayerStats(
-	ctx context.Context, conn *sql.Conn, snapshot []string, totals StatsTotals, foldLate FoldGames,
+func replacePlayerTotals(
+	ctx context.Context, conn *sql.Conn, snapshot []string, totals Totals, foldLate FoldGames,
 ) (int, error) {
 	hasView, err := hasAccountsView(ctx, conn)
 	if err != nil {
@@ -257,29 +333,28 @@ func replacePlayerStats(
 
 	for _, id := range snapshot {
 		if !stored[id] {
-			return 0, fmt.Errorf("replace player stats: game %s: %w", id, ErrSnapshotChanged)
+			return 0, fmt.Errorf("replace player totals: game %s: %w", id, ErrSnapshotChanged)
 		}
 	}
 
 	late := slices.DeleteFunc(games, func(game CompletedGame) bool { return known[game.GameID] })
-	all := StatsTotals{}
-	maps.Copy(all, totals)
 	if len(late) > 0 {
-		lateTotals, foldErr := foldLate(late)
-		if foldErr != nil {
-			return 0, foldErr
-		}
-
-		for key, game := range lateTotals {
-			all[key] = all[key].Merge(game)
+		totals, err = foldLate(totals, late)
+		if err != nil {
+			return 0, err
 		}
 	}
 
-	keys := slices.SortedFunc(maps.Keys(all), func(a, b StatsKey) int {
+	return writePlayerTotals(ctx, conn, totals)
+}
+
+func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int, error) {
+	statsKeys := slices.SortedFunc(maps.Keys(totals.Stats), func(a, b StatsKey) int {
 		return cmp.Or(cmp.Compare(a.UserID, b.UserID), cmp.Compare(a.GameType, b.GameType))
 	})
-	userIDs := make([]string, 0, len(keys))
-	for _, key := range keys {
+	achievers := slices.Sorted(maps.Keys(totals.Achievements))
+	userIDs := slices.Clone(achievers)
+	for _, key := range statsKeys {
 		userIDs = append(userIDs, key.UserID)
 	}
 
@@ -288,18 +363,16 @@ func replacePlayerStats(
 		return 0, err
 	}
 
+	statsKeys = slices.DeleteFunc(statsKeys, func(key StatsKey) bool { return !accounts[key.UserID] })
+	achievers = slices.DeleteFunc(achievers, func(userID string) bool { return !accounts[userID] })
+
 	_, err = conn.ExecContext(ctx, deletePlayerStatsSQL)
 	if err != nil {
 		return 0, fmt.Errorf("delete player stats: %w", err)
 	}
 
-	written := 0
-	for _, key := range keys {
-		if !accounts[key.UserID] {
-			continue
-		}
-
-		data, encodeErr := json.Marshal(all[key])
+	for _, key := range statsKeys {
+		data, encodeErr := json.Marshal(totals.Stats[key])
 		if encodeErr != nil {
 			return 0, fmt.Errorf("encode stats of %s: %w", key.UserID, encodeErr)
 		}
@@ -308,9 +381,24 @@ func replacePlayerStats(
 		if err != nil {
 			return 0, fmt.Errorf("write stats of %s: %w", key.UserID, err)
 		}
-
-		written++
 	}
 
-	return written, nil
+	_, err = conn.ExecContext(ctx, deleteAchievementsSQL)
+	if err != nil {
+		return 0, fmt.Errorf("delete player achievements: %w", err)
+	}
+
+	for _, userID := range achievers {
+		data, encodeErr := json.Marshal(totals.Achievements[userID])
+		if encodeErr != nil {
+			return 0, fmt.Errorf("encode achievements of %s: %w", userID, encodeErr)
+		}
+
+		_, err = conn.ExecContext(ctx, insertAchievementsSQL, userID, string(data))
+		if err != nil {
+			return 0, fmt.Errorf("write achievements of %s: %w", userID, err)
+		}
+	}
+
+	return len(statsKeys), nil
 }

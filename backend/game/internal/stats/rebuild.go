@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
@@ -30,13 +32,15 @@ func (r Rebuilder) Rebuild(ctx context.Context, db *store.DB) (int, error) {
 		return 0, err
 	}
 
-	totals, err := r.Fold(ctx, games)
+	totals, err := r.Fold(ctx, store.Totals{}, games)
 	if err != nil {
 		return 0, err
 	}
 
-	foldLate := func(late []store.CompletedGame) (store.StatsTotals, error) { return r.Fold(ctx, late) }
-	return db.ReplacePlayerStats(ctx, GameIDs(games), totals, foldLate)
+	foldLate := func(onto store.Totals, late []store.CompletedGame) (store.Totals, error) {
+		return r.Fold(ctx, onto, late)
+	}
+	return db.ReplacePlayerTotals(ctx, GameIDs(games), totals, foldLate)
 }
 
 func GameIDs(games []store.CompletedGame) []string {
@@ -50,21 +54,23 @@ func GameIDs(games []store.CompletedGame) []string {
 
 // Fold sums the counters of games' replays per account and game type; every game failing it is
 // named in the joined error.
-func (r Rebuilder) Fold(ctx context.Context, games []store.CompletedGame) (store.StatsTotals, error) {
-	totals := store.StatsTotals{}
+func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.CompletedGame) (store.Totals, error) {
+	totals := store.Totals{Stats: store.StatsTotals{}, Achievements: map[string]achievements.Progress{}}
+	maps.Copy(totals.Stats, onto.Stats)
+	maps.Copy(totals.Achievements, onto.Achievements)
 	var refused []error
 	for _, game := range games {
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return store.Totals{}, ctx.Err()
 		}
 
-		seats, err := r.foldGame(game)
+		seatStats, seatAchievements, err := r.foldGame(game)
 		switch {
 		case err == nil:
 		case r.SkipUnreadable && errors.Is(err, ErrUnreadable):
 			_, err = fmt.Fprintf(r.Out, "skipped game %s: %v\n", game.GameID, err)
 			if err != nil {
-				return nil, err
+				return store.Totals{}, err
 			}
 
 			continue
@@ -79,47 +85,53 @@ func (r Rebuilder) Fold(ctx context.Context, games []store.CompletedGame) (store
 			}
 
 			key := store.StatsKey{UserID: userID, GameType: game.GameType}
-			totals[key] = totals[key].Merge(seats[seat])
+			totals.Stats[key] = totals.Stats[key].Merge(seatStats[seat])
+			totals.Achievements[userID] = totals.Achievements[userID].Add(seatAchievements[seat])
 		}
 	}
 
 	if len(refused) > 0 {
-		return nil, errors.Join(refused...)
+		return store.Totals{}, errors.Join(refused...)
 	}
 
 	return totals, nil
 }
 
-func (r Rebuilder) foldGame(game store.CompletedGame) ([]playerstats.Stats, error) {
+func (r Rebuilder) foldGame(game store.CompletedGame) ([]playerstats.Stats, []achievements.Game, error) {
 	compressed, err := r.Replays.Read(game.GameID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
 
 	content, err := replayfile.Decompress(compressed, wire.MaxReplayBytes)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
 
 	records, err := wire.DecodeReplay(content)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
 
 	folded, err := Fold(records[1:])
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+
+	facts, err := ReadAchievements(records[1:])
+	if err != nil {
+		return nil, nil, err
 	}
 
 	if folded.GameID != game.GameID {
-		return nil, fmt.Errorf("the replay holds game %s", folded.GameID)
+		return nil, nil, fmt.Errorf("the replay holds game %s", folded.GameID)
 	}
 
 	for seat := range game.UserIDs {
 		if seat < 0 || seat >= len(folded.Seats) {
-			return nil, fmt.Errorf("standings seat %d is not in the replay", seat)
+			return nil, nil, fmt.Errorf("standings seat %d is not in the replay", seat)
 		}
 	}
 
-	return folded.Seats, nil
+	return folded.Seats, facts, nil
 }

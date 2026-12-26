@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS player_stats (
     data TEXT NOT NULL,
     PRIMARY KEY (user_id, game_type)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS player_achievements (
+    user_id TEXT PRIMARY KEY,
+    data TEXT NOT NULL
+) WITHOUT ROWID;
 `
 
 // DB is the shared SQLite database, open for the game server's writes. It is safe for concurrent
