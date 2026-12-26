@@ -102,8 +102,11 @@ describe("startChrome", () => {
         chrome.showSession({ user: { ...user, hasNewAchievements: true } });
         expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(2);
 
+        const toggle = nav.querySelector<HTMLButtonElement>(".lobby-account-toggle");
+        toggle?.click();
         chrome.showSession({ user });
         expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(0);
+        expect(toggle?.getAttribute("aria-expanded")).toBe("true");
     });
 
     it("closes a menu once the keyboard's focus leaves it, not while it moves inside", () => {

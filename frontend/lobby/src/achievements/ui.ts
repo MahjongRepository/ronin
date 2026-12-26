@@ -144,8 +144,12 @@ function contentTemplate({ achievements, failure }: AchievementsState): Template
         : html`${achievements.groups.map(groupTemplate)}`;
 }
 
+export function pageTitle(): string {
+    return t("page.title.with_page", { page: t("achievements.title") });
+}
+
 export function renderAchievements(host: HTMLElement, state: AchievementsState): void {
-    document.title = t("page.title.with_page", { page: t("achievements.title") });
+    document.title = pageTitle();
     if (state.failure === "failed") {
         render(pageFailedView(), host);
         return;
