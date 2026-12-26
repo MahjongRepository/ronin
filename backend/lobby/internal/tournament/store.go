@@ -14,15 +14,15 @@ import (
 )
 
 type tournamentSettings struct {
-	Name  string                `json:"name"`
-	Chat  bool                  `json:"chat"`
-	Table seating.TableSettings `json:"table"`
+	Name           string                `json:"name"`
+	PlayersCanChat bool                  `json:"players_can_chat"`
+	Table          seating.TableSettings `json:"table"`
 }
 
 type settingsChange struct {
-	Name  *string              `json:"name"`
-	Chat  *bool                `json:"chat"`
-	Table *seating.TableChange `json:"table"`
+	Name           *string              `json:"name"`
+	PlayersCanChat *bool                `json:"players_can_chat"`
+	Table          *seating.TableChange `json:"table"`
 }
 
 func (c settingsChange) mergedOnto(settings tournamentSettings) tournamentSettings {
@@ -30,8 +30,8 @@ func (c settingsChange) mergedOnto(settings tournamentSettings) tournamentSettin
 		settings.Name = *c.Name
 	}
 
-	if c.Chat != nil {
-		settings.Chat = *c.Chat
+	if c.PlayersCanChat != nil {
+		settings.PlayersCanChat = *c.PlayersCanChat
 	}
 
 	if c.Table != nil {
@@ -91,8 +91,8 @@ const selectGameColumns = "SELECT game_id, tournament_id, table_settings, player
 func Create(ctx context.Context, conn *sql.DB, ownerUserID, name string) (string, error) {
 	id := uuid.New().String()
 	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO tournaments (id, name, owner_user_id, created_at) VALUES (?, ?, ?, ?)",
-			id, name, ownerUserID, epochSeconds(time.Now()))
+		_, err := tx.ExecContext(ctx, "INSERT INTO tournaments (id, name, owner_user_id, created_at, players_can_chat) "+
+			"VALUES (?, ?, ?, ?, FALSE)", id, name, ownerUserID, epochSeconds(time.Now()))
 		return err
 	})
 	if err != nil {
@@ -104,9 +104,9 @@ func Create(ctx context.Context, conn *sql.DB, ownerUserID, name string) (string
 
 func findTournament(ctx context.Context, conn *sql.DB, id string) (*tournament, error) {
 	var t tournament
-	err := conn.QueryRowContext(ctx, "SELECT id, name, owner_user_id, created_at, finished_at, chat_enabled, table_settings "+
+	err := conn.QueryRowContext(ctx, "SELECT id, name, owner_user_id, created_at, finished_at, players_can_chat, table_settings "+
 		"FROM tournaments WHERE id = ?", id).
-		Scan(&t.ID, &t.Name, &t.OwnerUserID, &t.CreatedAt, &t.FinishedAt, &t.Chat, &t.Table)
+		Scan(&t.ID, &t.Name, &t.OwnerUserID, &t.CreatedAt, &t.FinishedAt, &t.PlayersCanChat, &t.Table)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -161,12 +161,13 @@ func countGames(ctx context.Context, conn *sql.DB) (map[string]gameCounts, error
 	return counts, rows.Err()
 }
 
-func changeSettings(ctx context.Context, conn *sql.DB, id string, change settingsChange) (*tournamentSettings, error) {
-	var changed *tournamentSettings
+func changeSettings(ctx context.Context, conn *sql.DB, id string, change settingsChange) (*tournamentSettings, bool, error) {
+	var saved *tournamentSettings
+	var isChanged bool
 	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
 		var settings tournamentSettings
-		err := tx.QueryRowContext(ctx, "SELECT name, chat_enabled, table_settings FROM tournaments WHERE id = ?", id).
-			Scan(&settings.Name, &settings.Chat, &settings.Table)
+		err := tx.QueryRowContext(ctx, "SELECT name, players_can_chat, table_settings FROM tournaments WHERE id = ?", id).
+			Scan(&settings.Name, &settings.PlayersCanChat, &settings.Table)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -175,17 +176,17 @@ func changeSettings(ctx context.Context, conn *sql.DB, id string, change setting
 			return err
 		}
 
-		settings = change.mergedOnto(settings)
-		changed = &settings
-		_, err = tx.ExecContext(ctx, "UPDATE tournaments SET name = ?, chat_enabled = ?, table_settings = ? WHERE id = ?",
-			settings.Name, settings.Chat, settings.Table, id)
+		merged := change.mergedOnto(settings)
+		saved, isChanged = &merged, merged != settings
+		_, err = tx.ExecContext(ctx, "UPDATE tournaments SET name = ?, players_can_chat = ?, table_settings = ? WHERE id = ?",
+			merged.Name, merged.PlayersCanChat, merged.Table, id)
 		return err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("change the settings of tournament %s: %w", id, err)
+		return nil, false, fmt.Errorf("change the settings of tournament %s: %w", id, err)
 	}
 
-	return changed, nil
+	return saved, isChanged, nil
 }
 
 func finishTournament(ctx context.Context, conn *sql.DB, id string, finishedAt float64) (bool, error) {

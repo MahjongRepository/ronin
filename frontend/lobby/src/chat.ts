@@ -5,7 +5,9 @@ import { formatTime, t } from "@/i18n";
 const IME_PROCESS_KEY_CODE = 229;
 const CHAT_LOG_ID = "room-chat-messages";
 
-type ChatLine = { kind: "player"; sender: string; text: string } | { kind: "system"; text: string };
+type ChatLine =
+    | { kind: "player"; sender: string; text: string; isOwner?: boolean }
+    | { kind: "system"; text: string };
 
 type ChatEntry = ChatLine & { sentAt: Date };
 
@@ -15,11 +17,22 @@ interface ChatComposer {
     send: (text: string) => boolean;
 }
 
+function senderTemplate({
+    isOwner,
+    sender,
+}: Extract<ChatLine, { kind: "player" }>): TemplateResult {
+    return html`<span class="room-chat-sender">${sender}</span>${
+        isOwner === true
+            ? html`<span class="room-chat-owner">${t("tournament.chat.owner")}</span>`
+            : nothing
+    }`;
+}
+
 function chatEntryTemplate(entry: ChatEntry): TemplateResult {
     return html`
         <div class="room-chat-entry ${entry.kind === "system" ? "system" : ""}">
             <span class="room-chat-time">${formatTime(entry.sentAt)}</span>
-            ${entry.kind === "system" ? nothing : html`<span class="room-chat-sender">${entry.sender}</span>`}
+            ${entry.kind === "system" ? nothing : senderTemplate(entry)}
             <span class="room-chat-text">${entry.text}</span>
         </div>
     `;

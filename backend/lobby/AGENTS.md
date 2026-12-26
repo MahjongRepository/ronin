@@ -287,8 +287,10 @@ such a leaf.
   `game_ended`.
 * A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
   its socket and the store (`tournamentSettings`). The owner changes any subset in one request (`.../settings`), and
-  everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. A chat turned off
-  refuses a line as `chat_disabled` and keeps its history for when it is on again.
+  everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. Everyone
+  reads the chat and its owner always writes in it; with the switch off, as in a new tournament, a player's line is
+  refused as `chat_owner_only`. Tournaments older than the switch have it on. The chat's history also holds notices
+  (a game's start and end, a change of settings), sent to the page as they happen; the client words them.
 * A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON
   column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
   migration, while removing a choice does. A batch of starts plays on the settings read with its request, and each

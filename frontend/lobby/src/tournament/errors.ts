@@ -6,7 +6,7 @@ const TOURNAMENT_DELETED = "tournament_deleted";
 const TOURNAMENT_FINISHED = "tournament_finished";
 
 const TOURNAMENT_ERROR_CODES = [
-    "chat_disabled",
+    "chat_owner_only",
     "rate_limited",
     TOURNAMENT_NOT_FOUND,
     TOURNAMENT_DELETED,

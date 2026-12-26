@@ -44,6 +44,16 @@
     color: var(--pico-primary);
 }
 
+.room-chat-owner {
+    margin-right: 0.4rem;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-label);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--ronin-text-secondary);
+}
+
 .room-chat-input {
     margin-bottom: 0;
 

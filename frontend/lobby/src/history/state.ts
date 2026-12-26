@@ -5,6 +5,10 @@ import { type CopyOutcome } from "@/games-history";
 /** The history API sends a standing's uma/oka-adjusted final score in whole tenths of a point: 523 for +52.3. */
 const FINAL_SCORE_TENTHS = 10;
 
+export function finalScorePoints(tenths: number): number {
+    return tenths / FINAL_SCORE_TENTHS;
+}
+
 export interface HistoryPlayer {
     /** The uma/oka-adjusted final score in points, to its tenth; null while the game is in progress. */
     readonly finalScore: number | null;
@@ -211,7 +215,7 @@ function parsePlayer(value: unknown): HistoryPlayer | null {
         return null;
     }
     return {
-        finalScore: finalScore === null ? null : finalScore / FINAL_SCORE_TENTHS,
+        finalScore: finalScore === null ? null : finalScorePoints(finalScore),
         isViewer,
         isWinner,
         name,

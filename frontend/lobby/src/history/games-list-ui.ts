@@ -5,6 +5,7 @@ import { formatDuration } from "@/format-duration";
 import { type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
 import { type CopyOutcome } from "@/games-history";
+import { finalScoreText } from "@/history/final-score";
 import {
     type CopyStatus,
     type GamesListState,
@@ -39,11 +40,6 @@ function finalScoreClass(finalScore: number): string {
         return "games-pts games-pts--positive";
     }
     return finalScore < 0 ? "games-pts games-pts--negative" : "games-pts";
-}
-
-function finalScoreText(finalScore: number): string {
-    const text = formatNumber(finalScore, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-    return finalScore > 0 ? `+${text}` : text;
 }
 
 function standingClass(player: HistoryPlayer): string {

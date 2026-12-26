@@ -166,19 +166,23 @@
             }
         }
 
-        > .settings__group:has(> .table-presets) {
+        > .settings__group:has(> .table-presets:not(.table-presets--pick-only)) {
             overflow: visible;
             background: transparent;
             border-color: transparent;
             border-inline-width: 0;
         }
 
-        > .settings__group > .settings__row.table-presets {
+        > .settings__group > .settings__row.table-presets:not(.table-presets--pick-only) {
             grid-template:
                 "name sets save" auto
                 / calc(9.5rem + var(--settings-inset) + 1px) minmax(0, 1fr) auto;
             min-height: 0;
             padding: 0;
+        }
+
+        .settings__row.table-presets--pick-only {
+            grid-template-areas: "name sets";
         }
 
         .table-presets-save {
@@ -198,6 +202,12 @@
                 / minmax(0, 1fr) auto;
             padding-block-start: 0.15rem;
             row-gap: 0;
+        }
+
+        .settings__row.table-presets--pick-only {
+            grid-template: "name" auto "sets" auto / minmax(0, 1fr);
+            padding-block-start: 0.65rem;
+            row-gap: 0.4rem;
         }
 
         .table-presets-failure {

@@ -30,15 +30,10 @@
 }
 
 .tournament-summary {
-    margin-block: -0.5rem 0.5rem;
-
-    .room-table-summary {
-        min-height: 2rem;
-    }
+    margin-block: -0.875rem 0.125rem;
 
     .room-table-summary-line {
         justify-content: flex-start;
-        min-height: 2rem;
         text-align: start;
     }
 }
@@ -62,6 +57,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.5rem 0.75rem;
     margin-top: 0.875rem;
 
@@ -92,6 +88,10 @@
     margin: 0.5rem 0 0;
     color: var(--ronin-danger-text);
     font-size: 0.875rem;
+
+    .tournament-form-actions > & {
+        text-align: end;
+    }
 }
 
 .settings .tournament-name-row {
@@ -110,7 +110,8 @@
 
     @media (width <= breakpoints.$phone) {
         flex-wrap: wrap;
-        padding-block: 0.65rem 0.9rem;
+        row-gap: 0.4rem;
+        padding-block: 0.65rem;
 
         > * {
             flex: 1 0 100%;
@@ -122,7 +123,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.2rem 1.25rem;
-    padding-block: 0.875rem;
+    padding-block: 0.65rem;
 
     @media (width <= breakpoints.$phone) {
         padding-inline: 0.9rem;
@@ -285,6 +286,18 @@
         width: calc(100% - 2rem);
         margin: 0 1rem 1rem;
     }
+}
+
+.tournament-chat-mode {
+    color: var(--pico-muted-color);
+    font-size: 0.875rem;
+}
+
+.tournament-chat-note {
+    margin: 0;
+    padding: 0 1rem 1rem;
+    color: var(--ronin-text-secondary);
+    font-size: 0.875rem;
 }
 
 @media (width <= breakpoints.$tablet) {

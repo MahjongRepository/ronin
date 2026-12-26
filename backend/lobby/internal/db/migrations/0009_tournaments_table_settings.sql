@@ -1,4 +1,4 @@
-ALTER TABLE tournaments ADD COLUMN chat_enabled INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE tournaments ADD COLUMN players_can_chat INTEGER NOT NULL DEFAULT 1;
 
 ALTER TABLE tournaments ADD COLUMN table_settings TEXT;
 

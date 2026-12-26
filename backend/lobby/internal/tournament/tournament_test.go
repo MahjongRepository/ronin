@@ -13,6 +13,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/tournament"
@@ -316,6 +317,19 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		t.Fatalf("second poll pass: %v", err)
 	}
 
+	history, _ := readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "history")["messages"].([]any)
+	wantHistory := []any{
+		map[string]any{"type": "notice", "notice": "game_started", "players": toAny(tables[0])},
+		map[string]any{"type": "notice", "notice": "game_started", "players": toAny(tables[1])},
+		map[string]any{
+			"type": "notice", "notice": "game_ended", "players": toAny(tables[0]), "end_reason": "completed", "result": result,
+		},
+	}
+	withoutTime := cmpopts.IgnoreMapEntries(func(key string, _ any) bool { return key == "time" })
+	if diff := cmp.Diff(wantHistory, history, withoutTime); diff != "" {
+		t.Errorf("chat a later visitor is sent (-want +got):\n%s", diff)
+	}
+
 	if finished := owner.PostJSON("/api/lobby/tournaments/"+tournamentID+"/finish", map[string]any{}); finished.Status != http.StatusOK {
 		t.Fatalf("finish answered %d %s, want 200", finished.Status, finished.Body)
 	}
@@ -368,8 +382,10 @@ func TestTournamentPage_WhenAPlayerOfALiveGameReconnects_ShouldHandBackTheLiveGa
 func TestTournamentPage_WhenAPlayersLiveGameIsAnotherTournaments_ShouldKeepThePage(t *testing.T) {
 	gameServer := &fakeGameServer{}
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
-	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	owner := signedIn(t, lobby, "owner")
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
 	cup, league := newTournament(t, lobby), newTournament(t, lobby)
+	changeSettings(t, owner, cup, map[string]any{"players_can_chat": true})
 	players := []string{"alice", "bob", "carol", "dave"}
 	table := map[string]any{"games": [][]string{players}}
 	gameServer.hideSeats(true)
@@ -468,7 +484,7 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 
 	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0}})
 	want := map[string]any{
-		"name": "Spring Cup", "chat": true,
+		"name": "Spring Cup", "players_can_chat": false,
 		"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false},
 	}
 	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
@@ -509,35 +525,74 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 	}
 }
 
-func TestTournamentChat_WhenTheOwnerTurnsItOff_ShouldRefuseALineUntilItIsOnAgain(t *testing.T) {
+func TestTournamentChat_ShouldTakeAPlayersLineOnlyWhenTheOwnerAllowsIt(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	owner := signedIn(t, lobby, "owner")
 	tournamentID := newTournament(t, lobby)
 	goOnline(t, lobby, tournamentID, "alice")
 	page := openPage(t, lobby, tournamentID, "alice")
-	line := map[string]any{"type": "chat", "text": "hello"}
-
-	changeSettings(t, owner, tournamentID, map[string]any{"name": " Summer Cup ", "chat": false})
-	if err := wsjson.Write(t.Context(), page, line); err != nil {
-		t.Fatal(err)
+	sendLine := func() {
+		t.Helper()
+		if err := wsjson.Write(t.Context(), page, map[string]any{"type": "chat", "text": "hello"}); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	if refusal := readMessageOfType(t, page, "error"); refusal["message"] != "chat_disabled" {
-		t.Errorf("a line in a chat turned off answered %v, want chat_disabled", refusal)
+	changeSettings(t, owner, tournamentID, map[string]any{"name": " Summer Cup "})
+	sendLine()
+	if refusal := readMessageOfType(t, page, "error"); refusal["message"] != "chat_owner_only" {
+		t.Errorf("a player's line in a new tournament's chat answered %v, want chat_owner_only", refusal)
 	}
 
-	changed := changeSettings(t, owner, tournamentID, map[string]any{"chat": true}).JSON(t)
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"players_can_chat": true}).JSON(t)
 	settings, _ := changed["settings"].(map[string]any)
 	if settings["name"] != "Summer Cup" {
 		t.Errorf("settings %v after only the chat changed, want the name saved before", settings)
 	}
 
-	if err := wsjson.Write(t.Context(), page, line); err != nil {
+	sendLine()
+	if chat := readMessageOfType(t, page, "chat"); chat["text"] != "hello" || chat["is_owner"] == true {
+		t.Errorf("chat %v once turned on, want the line, not marked as the owner's", chat)
+	}
+
+	changeSettings(t, owner, tournamentID, map[string]any{"players_can_chat": false})
+	sendLine()
+	if refusal := readMessageOfType(t, page, "error"); refusal["message"] != "chat_owner_only" {
+		t.Errorf("a player's line in a chat turned off again answered %v, want chat_owner_only", refusal)
+	}
+
+	changeSettings(t, owner, tournamentID, map[string]any{"players_can_chat": false})
+	ownerPage := openPage(t, lobby, tournamentID, "owner")
+	history, _ := readMessageOfType(t, ownerPage, "history")["messages"].([]any)
+	notices := 0
+	for _, entry := range history {
+		if line, _ := entry.(map[string]any); line["notice"] == "settings_changed" {
+			notices++
+		}
+	}
+
+	if notices != 3 {
+		t.Errorf("chat history %v has %d settings notices after 3 changes and a save that changed nothing, want 3", history, notices)
+	}
+
+	if err := wsjson.Write(t.Context(), ownerPage, map[string]any{"type": "chat", "text": "round 2 at noon"}); err != nil {
 		t.Fatal(err)
 	}
 
-	if chat := readMessageOfType(t, page, "chat"); chat["text"] != "hello" {
-		t.Errorf("chat %v once turned on again, want the line", chat)
+	if chat := readMessageOfType(t, page, "chat"); chat["text"] != "round 2 at noon" || chat["is_owner"] != true {
+		t.Errorf("a player was sent %v in a chat only the owner writes in, want the owner's line, marked as theirs", chat)
+	}
+
+	if _, err := lobby.DB.ExecContext(t.Context(), "UPDATE tournaments SET finished_at = 1 WHERE id = ?", tournamentID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := wsjson.Write(t.Context(), ownerPage, map[string]any{"type": "chat", "text": "too late"}); err != nil {
+		t.Fatal(err)
+	}
+
+	if refusal := readMessageOfType(t, ownerPage, "error"); refusal["message"] != "tournament_finished" {
+		t.Errorf("a line on a page that outlived the finish answered %v, want tournament_finished", refusal)
 	}
 }
 

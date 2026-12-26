@@ -77,10 +77,12 @@ The nav bar fits one row at every width in every language; a new nav item folds 
 visitor, 769px signed in.
 
 The tournament page (`tournament/`) holds no seat. Its settings (name, chat, table) come with
-the config, in `joined` and in `settings_changed`. The owner's Settings tab edits drafts, which hold only what differs
-from the saved settings and survive a settings change made elsewhere; Save and Apply send one form's draft, Revert
-drops the table's. Switching its tabs keeps the socket, so the owner
-stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
+the config, in `joined` and in `settings_changed`. Everyone has the Settings tab, once it finishes only the owner:
+players read the table settings there, as in a room, and the owner's edits drafts, which hold only what differs
+from the saved settings and survive a settings change made elsewhere; each form's save sends only its own
+draft. Switching its tabs keeps the socket, so the user
+stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. The chat starts open
+above 768px and folded below. Every join
 hands it the current games (`joined`) and the chat (`history`). Its lists are the lobby's own: the home page's current games
 (`current-games.ts`) and the games history's cards (`history/games-list-ui.ts`), whose data comes from the history API
 filtered by the tournament. They are asked for again after every join and `game_ended`, as many as were shown, so a
@@ -157,7 +159,8 @@ A table opened from the list hands over only its mode (`room/joined-mode.ts`), s
 a direct link, a reload or a follow room, which a redirect opens, shows four seats until the config arrives.
 
 The table settings' model, rows and summary (`table-settings.ts`, `table-settings-ui.ts`) are one for the room and the
-tournament page, so a new setting is added there and shows on both. The saved preset below is the room's alone.
+tournament page, so a new setting is added there and shows on both. The
+tournament page offers the presets too, but only the room saves one.
 
 The host's one saved set of table settings lives in this browser (`savedTableStore`, `table-settings.ts`), since a
 guest can host and has no account to keep it on. Only the create request applies it, so the new room's first paint

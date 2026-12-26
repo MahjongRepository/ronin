@@ -200,7 +200,7 @@ func (t *Tournaments) changeTournamentSettings(w http.ResponseWriter, r *http.Re
 		change.Name = &name
 	}
 
-	settings, err := changeSettings(r.Context(), t.db, found.ID, change)
+	settings, isChanged, err := changeSettings(r.Context(), t.db, found.ID, change)
 	switch {
 	case err != nil:
 		t.fail(w, "change a tournament's settings", err)
@@ -210,7 +210,10 @@ func (t *Tournaments) changeTournamentSettings(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	t.announceSettings(found.ID, *settings)
+	if isChanged {
+		t.announceSettings(found.ID, *settings)
+	}
+
 	t.log.Info("tournament settings changed", "tournament_id", found.ID, "owner", p.Username, "settings", *settings)
 	web.NoStoreJSON(w, http.StatusOK, settingsAnswer{Settings: *settings})
 }

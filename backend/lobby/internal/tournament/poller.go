@@ -89,10 +89,14 @@ func (t *Tournaments) endTracked(g game, end gameEnd, finished bool) {
 		return
 	}
 
+	result := publicResult(end.Standings)
 	t.publishLocked(g.TournamentID, gameEnded{
 		Type: "game_ended", GameID: g.GameID, Players: g.Players, EndedAt: end.EndedAt, EndReason: end.EndReason,
-		Result: publicResult(end.Standings),
+		Result: result,
 	}, nil)
+	t.sayLocked(g.TournamentID, chatEntry{
+		Type: "notice", Notice: "game_ended", Players: g.Players, EndReason: end.EndReason, Result: result,
+	})
 }
 
 func (t *Tournaments) untrackTournament(tournamentID string) {

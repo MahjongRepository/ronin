@@ -80,13 +80,17 @@ interface PresetSaving {
     readonly justSaved: boolean;
     readonly save: () => void;
     readonly saveFailed: boolean;
+}
+
+interface TablePresets {
     readonly saved: TableSettings | null;
+    readonly saving: PresetSaving | null;
 }
 
 interface TableEditing {
     readonly change: (change: Partial<TableSettings>) => void;
     readonly enabled: boolean;
-    readonly presets: PresetSaving | null;
+    readonly presets: TablePresets;
 }
 
 interface TableOption {
@@ -106,7 +110,8 @@ function optionTemplate({ change, enabled }: TableEditing, option: TableOption):
 
 function savePresetTemplate(
     table: TableSettings,
-    { justSaved, save, saved }: PresetSaving,
+    saved: TableSettings | null,
+    { justSaved, save, saveFailed }: PresetSaving,
 ): TemplateResult {
     const [label, done] = isSameTable(table, STANDARD_TABLE)
         ? [t("table_settings.presets.delete"), t("table_settings.presets.deleted")]
@@ -125,21 +130,25 @@ function savePresetTemplate(
                 : nothing
         }
         <span class="lobby-visually-hidden" role="status">${confirmation ?? nothing}</span>
+        ${
+            saveFailed
+                ? html`<p class="table-presets-failure" role="alert">${t("table_settings.presets.save_failed")}</p>`
+                : nothing
+        }
     `;
 }
 
-function presetsTemplate(
-    table: TableSettings,
-    editing: TableEditing,
-    saving: PresetSaving,
-): TemplateResult {
+function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
+    const { saved, saving } = editing.presets;
     const presets = [{ label: t("table_settings.presets.standard"), set: STANDARD_TABLE }];
-    if (saving.saved !== null) {
-        presets.push({ label: t("table_settings.presets.mine"), set: saving.saved });
+    if (saved !== null) {
+        presets.push({ label: t("table_settings.presets.mine"), set: saved });
     }
     const name = t("table_settings.presets");
+    const single = saved === null ? "table-presets--single" : "";
+    const pickOnly = saving === null ? "table-presets--pick-only" : "";
     return html`
-        <div class="settings__row table-presets ${saving.saved === null ? "table-presets--single" : ""}" data-setting="presets" role="group" aria-label=${name}>
+        <div class="settings__row table-presets ${single} ${pickOnly}" data-setting="presets" role="group" aria-label=${name}>
             <span class="settings__name" aria-hidden="true">${name}</span>
             <span class="settings__choices">
                 ${presets.map(({ label, set }) =>
@@ -150,26 +159,20 @@ function presetsTemplate(
                     }),
                 )}
             </span>
-            ${savePresetTemplate(table, saving)}
-            ${
-                saving.saveFailed
-                    ? html`<p class="table-presets-failure" role="alert">${t("table_settings.presets.save_failed")}</p>`
-                    : nothing
-            }
+            ${saving === null ? nothing : savePresetTemplate(table, saved, saving)}
         </div>
     `;
 }
 
 function tableControlsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
     const disabled = !editing.enabled;
+    const presets = presetsTemplate(table, editing);
+    const canSavePreset = editing.presets.saving !== null;
     return html`
         <div class="settings table-settings">
-            ${
-                editing.presets === null
-                    ? nothing
-                    : SettingsGroup([presetsTemplate(table, editing, editing.presets)])
-            }
+            ${canSavePreset ? SettingsGroup([presets]) : nothing}
             ${SettingsGroup([
+                canSavePreset ? nothing : presets,
                 ChoiceRow({
                     choices: TABLE_TIMERS.map((timer) =>
                         optionTemplate(editing, {

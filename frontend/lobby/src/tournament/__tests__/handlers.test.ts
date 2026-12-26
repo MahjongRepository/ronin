@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
-import { t } from "@/i18n";
+import { finalScoreText } from "@/history/final-score";
+import { formatList, t } from "@/i18n";
 import { LobbySocket } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { handleMessage } from "@/message-handlers";
@@ -25,7 +26,7 @@ import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
 vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: vi.fn() }));
 
-const SETTINGS = { chat: true, name: "Cup", table: STANDARD_TABLE };
+const SETTINGS = { name: "Cup", players_can_chat: true, table: STANDARD_TABLE };
 
 const NO_ACTIONS: TournamentActions = {
     askDelete: () => {},
@@ -34,7 +35,6 @@ const NO_ACTIONS: TournamentActions = {
     edit: () => {},
     loadMore: () => {},
     refreshPastGames: () => {},
-    revertTable: () => {},
     save: () => {},
     selectTab: () => {},
     sendChat: () => false,
@@ -114,7 +114,7 @@ describe("buildMessageHandlers", () => {
         ]);
     });
 
-    test("appends a chat message with its sender, counts it unread only while the chat is folded and sounds every line", () => {
+    test("appends a chat message with its sender, counts it unread only while the chat is folded and sounds every line but a notice", () => {
         vi.mocked(playChatSound).mockClear();
         const { handlers, state } = buildTournament();
 
@@ -124,6 +124,12 @@ describe("buildMessageHandlers", () => {
         handleMessage(handlers, { player_name: "Alice", text: "you too", type: "chat" });
 
         expect(state.chatMessages.at(-1)).toMatchObject({ sender: "Alice", text: "you too" });
+        expect(state.chatUnread).toBe(1);
+        expect(playChatSound).toHaveBeenCalledTimes(3);
+
+        state.chatOpen = false;
+        handleMessage(handlers, { notice: "settings_changed", time: 1, type: "notice" });
+        expect(state.chatMessages.filter(({ kind }) => kind === "system")).toHaveLength(1);
         expect(state.chatUnread).toBe(1);
         expect(playChatSound).toHaveBeenCalledTimes(3);
     });
@@ -136,7 +142,25 @@ describe("buildMessageHandlers", () => {
         handleMessage(handlers, {
             messages: [
                 { player_name: "Bob", text: "good luck", time: 1_794_393_060, type: "chat" },
-                { player_name: "Carol", text: "thanks", time: 1_794_395_460, type: "chat" },
+                {
+                    is_owner: true,
+                    player_name: "Carol",
+                    text: "thanks",
+                    time: 1_794_395_460,
+                    type: "chat",
+                },
+                {
+                    end_reason: "completed",
+                    notice: "game_ended",
+                    players: ["Bob", "Carol"],
+                    result: [
+                        { final_score: 423, name: "Carol" },
+                        { final_score: -423, name: "Bob" },
+                    ],
+                    time: 1_794_395_470,
+                    type: "notice",
+                },
+                { notice: "from_a_newer_server", time: 1_794_395_480, type: "notice" },
             ],
             type: "history",
         });
@@ -146,9 +170,18 @@ describe("buildMessageHandlers", () => {
             entry.querySelector(".room-chat-sender")?.textContent,
             entry.querySelector(".room-chat-text")?.textContent,
         ]);
+        const marked = [...container.querySelectorAll(".room-chat-entry:has(.room-chat-owner)")];
+        expect(
+            marked.map((entry) => entry.querySelector(".room-chat-sender")?.textContent),
+        ).toEqual(["Carol"]);
+        const standings = formatList([
+            `Carol\u00a0${finalScoreText(42.3)}`,
+            `Bob\u00a0${finalScoreText(-42.3)}`,
+        ]);
         expect(entries).toEqual([
             ["Bob", "good luck"],
             ["Carol", "thanks"],
+            [undefined, t("tournament.notice.game_ended", { result: standings })],
         ]);
     });
 
@@ -281,22 +314,36 @@ describe("renderTournament", () => {
         return container;
     }
 
-    test("shows the owner a settings tab with its settings and delete and a disabled start game, and nobody else", () => {
+    test("lets the owner change the settings and delete the tournament, and a player only read its table settings", () => {
         const ownerTournament = renderWith(true, "tournament");
         const ownerSettings = renderWith(true, "settings");
         const player = renderWith(false, "settings");
 
-        expect(ownerTournament.querySelectorAll('[role="tab"]')).toHaveLength(2);
         expect(ownerTournament.querySelector("[data-setting=delete]")).toBeNull();
         expect(
             ownerTournament.querySelector<HTMLButtonElement>(".tournament-start-game")?.disabled,
         ).toBe(true);
         expect(ownerSettings.querySelector("[data-setting=delete]")).not.toBeNull();
         expect(ownerSettings.querySelector(".tournament:not(.inactive)")).toBeNull();
-        expect(player.querySelector('[role="tab"]')).toBeNull();
-        expect(player.querySelector("[data-setting=delete]")).toBeNull();
+        expect(
+            [
+                ...player.querySelectorAll<HTMLElement>(
+                    "#tournament-tabpanel-settings [data-setting]",
+                ),
+            ].map(({ dataset }) => dataset.setting),
+        ).toEqual(["timer", "liveDelay", "hints"]);
+        expect(player.querySelector("#tournament-tabpanel-settings :is(button, input)")).toBeNull();
         expect(player.querySelector(".tournament-start-game")).toBeNull();
         expect(player.querySelector(".tournament-chat")).not.toBeNull();
+    });
+
+    test("shows a player the game history when the tournament finishes while they read its settings", () => {
+        const finished = renderWith(false, "settings", (state) => {
+            state.finishedAt = new Date();
+        });
+
+        expect(finished.querySelector('[role="tab"]')).toBeNull();
+        expect(finished.querySelector(".tournament.inactive")).toBeNull();
     });
 
     test("names the page only once the config loads, and the fallback only for a page error", () => {

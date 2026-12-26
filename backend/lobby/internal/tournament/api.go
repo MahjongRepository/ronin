@@ -280,4 +280,5 @@ func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 		gameStarted: event, ObserveDelaySeconds: started.Table.ObserveDelaySeconds(),
 	}, nil)
 	t.publishLocked(started.TournamentID, t.presenceLocked(started.TournamentID), nil)
+	t.sayLocked(started.TournamentID, chatEntry{Type: "notice", Notice: "game_started", Players: started.Players})
 }

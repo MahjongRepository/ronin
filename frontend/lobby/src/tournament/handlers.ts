@@ -1,7 +1,7 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet, apiPost, isRecord, readString } from "@/api";
-import { type ChatEntry, type ChatLine } from "@/chat";
+import { type ChatEntry } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
@@ -14,6 +14,7 @@ import {
     TOURNAMENT_FINISHED,
     describeTournamentError,
 } from "@/tournament/errors";
+import { describeNotice } from "@/tournament/notices";
 import {
     PAGE_ERROR,
     type SettingsForm,
@@ -51,24 +52,24 @@ type TournamentMessageType =
     | "game_starting"
     | "history"
     | "joined"
+    | "notice"
     | "presence"
     | "settings_changed";
 
-function readHistoryChat(entry: unknown): ChatEntry | null {
-    if (!isRecord(entry) || typeof entry.time !== "number") {
+function readChatEntry(message: unknown): ChatEntry | null {
+    if (!isRecord(message)) {
         return null;
     }
-    const sender = readString(entry, "player_name");
-    const text = readString(entry, "text");
-    if (sender === null || text === null) {
-        return null;
+    const sentAt = readEpochTime(message.time);
+    if (message.type === "notice") {
+        const notice = describeNotice(message);
+        return notice === null ? null : { kind: "system", sentAt, text: notice };
     }
-    return {
-        kind: "player",
-        sender,
-        sentAt: new Date(entry.time * 1000),
-        text,
-    };
+    const sender = readString(message, "player_name");
+    const text = readString(message, "text");
+    return sender === null || text === null
+        ? null
+        : { isOwner: message.is_owner === true, kind: "player", sender, sentAt, text };
 }
 
 function buildStatusHandler(
@@ -94,7 +95,7 @@ function showHistory(
         return;
     }
     state.chatMessages = messages
-        .map(readHistoryChat)
+        .map(readChatEntry)
         .filter((entry): entry is ChatEntry => entry !== null);
     render();
 }
@@ -116,10 +117,6 @@ function buildMessageHandlers(
     session: SocketSession,
     { refreshPastGames, reload }: TournamentLoads,
 ): MessageHandlers<TournamentMessageType> {
-    function appendChat(line: ChatLine, sentAt = new Date()): void {
-        state.chatMessages.push({ ...line, sentAt });
-    }
-
     function endPage(code: string): void {
         session.cancelRetry();
         state.pageError = code;
@@ -154,21 +151,24 @@ function buildMessageHandlers(
     }
 
     function onChat(message: Record<string, unknown>): void {
-        const sender = readString(message, "player_name");
-        const text = readString(message, "text");
-        if (sender === null || text === null) {
+        const entry = readChatEntry(message);
+        if (entry === null) {
             return;
         }
-        const { time } = message;
-        appendChat(
-            { kind: "player", sender, text },
-            typeof time === "number" ? new Date(time * 1000) : new Date(),
-        );
+        state.chatMessages.push(entry);
         if (!isChatShown(state)) {
             state.chatUnread += 1;
         }
         render();
         playChatSound();
+    }
+
+    function onNotice(message: Record<string, unknown>): void {
+        const entry = readChatEntry(message);
+        if (entry !== null) {
+            state.chatMessages.push(entry);
+            render();
+        }
     }
 
     function onError(message: Record<string, unknown>): void {
@@ -182,7 +182,11 @@ function buildMessageHandlers(
             endPage(String(code));
             return;
         }
-        appendChat({ kind: "system", text: describeTournamentError(code) });
+        state.chatMessages.push({
+            kind: "system",
+            sentAt: new Date(),
+            text: describeTournamentError(code),
+        });
         render();
     }
 
@@ -240,6 +244,7 @@ function buildMessageHandlers(
             showHistory(state, render, message);
         },
         joined: onJoined,
+        notice: onNotice,
         presence: onPresence,
         settings_changed: onSettingsChanged,
     };
@@ -258,6 +263,7 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
         return;
     }
     Object.assign(state, createTournamentState(), {
+        chatOpen: state.chatOpen,
         drafts: state.drafts,
         pastGames: state.pastGames,
         settings: state.settings,

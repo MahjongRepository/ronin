@@ -22,16 +22,23 @@ const (
 	historyMaxEntries = 1000
 )
 
-type chatMessage struct {
-	Type       string  `json:"type"`
-	PlayerName string  `json:"player_name"`
-	Text       string  `json:"text"`
-	Time       float64 `json:"time"`
+type chatEntry struct {
+	Type string  `json:"type"`
+	Time float64 `json:"time"`
+
+	PlayerName string `json:"player_name,omitempty"`
+	IsOwner    bool   `json:"is_owner,omitempty"`
+	Text       string `json:"text,omitempty"`
+
+	Notice    string        `json:"notice,omitempty"`
+	Players   []string      `json:"players,omitempty"`
+	EndReason string        `json:"end_reason,omitempty"`
+	Result    []resultEntry `json:"result,omitempty"`
 }
 
 type historyMessage struct {
-	Type     string        `json:"type"`
-	Messages []chatMessage `json:"messages"`
+	Type     string      `json:"type"`
+	Messages []chatEntry `json:"messages"`
 }
 
 type joinedMessage struct {
@@ -234,28 +241,37 @@ func (t *Tournaments) serveChat(ctx context.Context, c *socket.Conn, tournamentI
 			continue
 		}
 
-		if refusal := t.chatRefusal(ctx, tournamentID); refusal != "" {
+		isOwner, refusal := t.chatRight(ctx, tournamentID, c.Principal.UserID)
+		if refusal != "" {
 			c.SendJSON(errorMessage{Type: "error", Message: refusal})
 			continue
 		}
 
-		t.chat(c, tournamentID, *chat.Text)
+		t.say(tournamentID, chatEntry{Type: "chat", PlayerName: c.Principal.Username, IsOwner: isOwner, Text: *chat.Text})
 	}
 }
 
-func (t *Tournaments) chatRefusal(ctx context.Context, tournamentID string) string {
+func (t *Tournaments) chatRight(ctx context.Context, tournamentID, userID string) (bool, string) {
 	found, err := findTournament(ctx, t.db, tournamentID)
-	switch {
-	case err != nil:
+	if err != nil {
 		t.log.Error("read the chat setting of a tournament", "tournament_id", tournamentID, "error", err)
-		return internalError
-	case found == nil:
-		return tournamentNotFound
-	case !found.Chat:
-		return chatDisabled
+		return false, internalError
 	}
 
-	return ""
+	if found == nil {
+		return false, tournamentNotFound
+	}
+
+	if found.FinishedAt != nil {
+		return false, tournamentFinished
+	}
+
+	isOwner := found.OwnerUserID == userID
+	if !isOwner && !found.PlayersCanChat {
+		return false, chatOwnerOnly
+	}
+
+	return isOwner, ""
 }
 
 func (t *Tournaments) announceSettings(tournamentID string, settings tournamentSettings) {
@@ -263,14 +279,18 @@ func (t *Tournaments) announceSettings(tournamentID string, settings tournamentS
 	defer t.mu.Unlock()
 
 	t.sendToPlayersLocked(tournamentID, settingsChangedMessage{Type: "settings_changed", Settings: settings}, nil)
+	t.sayLocked(tournamentID, chatEntry{Type: "notice", Notice: "settings_changed"})
 }
 
-func (t *Tournaments) chat(c *socket.Conn, tournamentID, text string) {
+func (t *Tournaments) say(tournamentID string, entry chatEntry) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	message := t.recordLocked(tournamentID, chatMessage{Type: "chat", PlayerName: c.Principal.Username, Text: text})
-	t.sendToPlayersLocked(tournamentID, message, nil)
+	t.sayLocked(tournamentID, entry)
+}
+
+func (t *Tournaments) sayLocked(tournamentID string, entry chatEntry) {
+	t.sendToPlayersLocked(tournamentID, t.recordLocked(tournamentID, entry), nil)
 }
 
 func (t *Tournaments) leave(c *socket.Conn, tournamentID string) {
@@ -402,7 +422,7 @@ func (t *Tournaments) sendToPlayersLocked(tournamentID string, message any, exce
 	}
 }
 
-func (t *Tournaments) recordLocked(tournamentID string, message chatMessage) chatMessage {
+func (t *Tournaments) recordLocked(tournamentID string, entry chatEntry) chatEntry {
 	now := time.Now()
 	cutoff := epochSeconds(now.Add(-historyMaxAge))
 	for id, entries := range t.history {
@@ -411,8 +431,8 @@ func (t *Tournaments) recordLocked(tournamentID string, message chatMessage) cha
 		}
 	}
 
-	message.Time = epochSeconds(now)
-	t.history[tournamentID] = append(t.history[tournamentID], message)
+	entry.Time = epochSeconds(now)
+	t.history[tournamentID] = append(t.history[tournamentID], entry)
 	entries := t.history[tournamentID]
 	start := max(0, len(entries)-historyMaxEntries)
 	for start < len(entries) && entries[start].Time < cutoff {
@@ -420,12 +440,12 @@ func (t *Tournaments) recordLocked(tournamentID string, message chatMessage) cha
 	}
 
 	t.history[tournamentID] = entries[start:]
-	return message
+	return entry
 }
 
-func (t *Tournaments) historyLocked(tournamentID string) []chatMessage {
+func (t *Tournaments) historyLocked(tournamentID string) []chatEntry {
 	cutoff := epochSeconds(time.Now().Add(-historyMaxAge))
-	kept := []chatMessage{}
+	kept := []chatEntry{}
 	for _, m := range t.history[tournamentID] {
 		if m.Time >= cutoff {
 			kept = append(kept, m)

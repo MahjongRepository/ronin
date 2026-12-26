@@ -21,7 +21,7 @@ const (
 	tournamentFinished = "tournament_finished"
 	tournamentDeleted  = "tournament_deleted"
 	internalError      = "internal_error"
-	chatDisabled       = "chat_disabled"
+	chatOwnerOnly      = "chat_owner_only"
 
 	defaultPollInterval = 3 * time.Second
 )
@@ -40,7 +40,7 @@ type Tournaments struct {
 	mu          sync.Mutex
 	online      map[string][]*socket.Conn
 	subscribers map[string]map[*socket.Conn]struct{}
-	history     map[string][]chatMessage
+	history     map[string][]chatEntry
 	tracked     map[string]game
 }
 
@@ -74,7 +74,7 @@ func New(ctx context.Context, deps Deps, logger *slog.Logger) (*Tournaments, err
 		log:          logger,
 		online:       map[string][]*socket.Conn{},
 		subscribers:  map[string]map[*socket.Conn]struct{}{},
-		history:      map[string][]chatMessage{},
+		history:      map[string][]chatEntry{},
 		tracked:      map[string]game{},
 	}
 	for _, g := range unfinished {

@@ -19,8 +19,8 @@ const FINISH_PATH = `${CONFIG_PATH}/finish`;
 const FINISHED_AT = 1_700_000_300;
 
 const SETTINGS = {
-    chat: true,
     name: "Spring Cup",
+    players_can_chat: true,
     table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
 };
 
@@ -95,8 +95,8 @@ async function answer(
     await vi.advanceTimersByTimeAsync(0);
 }
 
-async function joinOpenTournament(): Promise<FakeWebSocket | null> {
-    await answer(requestsTo(CONFIG_PATH)[0], OPEN_CONFIG);
+async function joinOpenTournament(config = OPEN_CONFIG): Promise<FakeWebSocket | null> {
+    await answer(requestsTo(CONFIG_PATH)[0], config);
     FakeWebSocket.latest?.dispatchEvent(new Event("open"));
     FakeWebSocket.latest?.receive({ players: [], type: "joined" });
     return FakeWebSocket.latest;
@@ -270,7 +270,7 @@ describe("the owner's settings", () => {
         press("[data-setting='chat'] [role='switch']");
         press(SAVE);
         expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
-            { chat: false, name: "Summer Cup" },
+            { name: "Summer Cup", players_can_chat: false },
         ]);
         expect(isHeld(SAVE)).toBe(true);
         expect(isHeld("[data-setting='delete'] button")).toBe(true);
@@ -279,28 +279,26 @@ describe("the owner's settings", () => {
 
         press(SAVE);
         await answer(requestsTo(SETTINGS_PATH)[1], {
-            settings: { ...SETTINGS, chat: false, name: "Summer Cup" },
+            settings: { ...SETTINGS, name: "Summer Cup", players_can_chat: false },
         });
 
         expect(host.querySelector(".tournament-name")?.textContent).toBe("Summer Cup");
         expect(failure("profile")).toBeUndefined();
         expect(isHeld(SAVE)).toBe(true);
-        expect(host.querySelector(".tournament-chat")).toBeNull();
+        expect(isHeld("#chat-input")).toBe(false);
     });
 
-    it("change the tables only once applied, and go back to the applied ones on Revert, keeping a change made while applying", async () => {
+    it("change the tables only once saved, keeping a change made while saving", async () => {
         const socket = await openSettings();
         press("[data-form='table'] [data-setting='timer'] .settings__option");
-        press("[data-form='table'] [data-setting='hints'] [role='switch']");
-        press(".tournament-revert");
-        expect(pressedTimer()).toBe("10+20");
-        expect(isHeld(".tournament-apply")).toBe(true);
+        press("[data-form='table'] [data-setting='timer'] .settings__option:nth-of-type(3)");
+        expect(isHeld(".tournament-save-table")).toBe(true);
 
         press("[data-form='table'] [data-setting='timer'] .settings__option");
         const elsewhere = { ...SETTINGS, table: { ...SETTINGS.table, hints: false } };
         socket?.receive({ settings: elsewhere, type: "settings_changed" });
         expect(pressedTimer()).toBe("3+5");
-        press(".tournament-apply");
+        press(".tournament-save-table");
 
         expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
             { table: { timer: "3+5" } },
@@ -311,7 +309,7 @@ describe("the owner's settings", () => {
         socket?.receive({ settings: applied, type: "settings_changed" });
         await answer(requestsTo(SETTINGS_PATH)[0], { settings: applied });
         expect(pressedTimer()).toBe("10+20");
-        expect(isHeld(".tournament-apply")).toBe(false);
+        expect(isHeld(".tournament-save-table")).toBe(false);
     });
 
     it("say why the tournament was not finished and free its buttons", async () => {
@@ -364,8 +362,6 @@ describe("the tournament's socket", () => {
 describe("the owner's chat", () => {
     it("keeps its draft while Settings is open and counts a line received there as unread until the chat shows again", async () => {
         const socket = await joinOpenTournament();
-        host.querySelector<HTMLElement>(".tournament-chat summary")?.click();
-        await vi.advanceTimersByTimeAsync(0);
         expect(host.querySelector<HTMLDetailsElement>(".tournament-chat")?.open).toBe(true);
         const draft = host.querySelector<HTMLInputElement>("#chat-input");
         if (draft !== null) {
@@ -379,6 +375,26 @@ describe("the owner's chat", () => {
         host.querySelector<HTMLButtonElement>("#tournament-tab-tournament")?.click();
         expect(host.querySelector<HTMLInputElement>("#chat-input")?.value).toBe("half a thought");
         expect(unreadLabel()).toBeUndefined();
+    });
+});
+
+describe("a player's chat", () => {
+    it("holds the box while only the owner may write and gives its draft back afterwards", async () => {
+        const socket = await joinOpenTournament({ ...OPEN_CONFIG, is_owner: false });
+        const draft = host.querySelector<HTMLInputElement>("#chat-input");
+        if (draft !== null) {
+            draft.value = "half a thought";
+        }
+
+        socket?.receive({
+            settings: { ...SETTINGS, players_can_chat: false },
+            type: "settings_changed",
+        });
+        expect(isHeld("#chat-input")).toBe(true);
+
+        socket?.receive({ settings: SETTINGS, type: "settings_changed" });
+        expect(isHeld("#chat-input")).toBe(false);
+        expect(host.querySelector<HTMLInputElement>("#chat-input")?.value).toBe("half a thought");
     });
 });
 

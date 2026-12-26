@@ -9,7 +9,11 @@ import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/hist
 import { type GamesListState } from "@/history/state";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
-import { tableControlsTemplate, tableSummaryTemplate } from "@/table-settings-ui";
+import {
+    tableControlsTemplate,
+    tableSettingsTemplate,
+    tableSummaryTemplate,
+} from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
 import {
@@ -33,7 +37,6 @@ interface TournamentActions extends GamesListActions {
     readonly askFinish: () => void;
     readonly edit: (change: Partial<SettingsDrafts>) => void;
     readonly refreshPastGames: () => void;
-    readonly revertTable: () => void;
     readonly save: (form: SettingsForm) => void;
     readonly selectTab: (tab: TournamentTab) => void;
     readonly sendChat: (text: string) => boolean;
@@ -182,10 +185,16 @@ function chatTemplate(page: TournamentPage): TemplateResult {
             actions.setChatOpen(event.currentTarget.open);
         }
     }
+    const canWrite = config?.isOwner === true || state.settings?.players_can_chat === true;
     const humanLines = state.chatMessages.filter((entry) => entry.kind === "player");
     return html`<details class="tournament-fold tournament-chat" ?open=${state.chatOpen} @toggle=${toggle}>
         <summary>
             <span class="tournament-fold-title">${t("tournament.chat_title")}</span>
+            ${
+                state.chatOpen && config?.isOwner && state.settings?.players_can_chat === false
+                    ? html`<span class="tournament-chat-mode">${t("tournament.chat.only_you")}</span>`
+                    : nothing
+            }
             ${
                 state.chatUnread === 0
                     ? nothing
@@ -194,14 +203,21 @@ function chatTemplate(page: TournamentPage): TemplateResult {
             ${state.chatOpen ? nothing : chatPeekTemplate(humanLines.at(-1))}
         </summary>
         ${chatLogTemplate(state.chatMessages)}
-        ${chatComposerTemplate({ chatMaxLength: config?.chatMaxLength ?? 0, enabled: isLive(state), send: actions.sendChat })}
+        <div ?hidden=${!canWrite}>
+            ${chatComposerTemplate({
+                chatMaxLength: config?.chatMaxLength ?? 0,
+                enabled: canWrite && isLive(state),
+                send: actions.sendChat,
+            })}
+        </div>
+        ${canWrite ? nothing : html`<p class="tournament-chat-note">${t("tournament.error.chat_owner_only")}</p>`}
     </details>`;
 }
 
 function sideTemplate(page: TournamentPage): TemplateResult {
     return html`<div class="tournament-side">
         ${isConnectionLost(page.state) ? nothing : onlineTemplate(page.state)}
-        ${page.state.settings?.chat === false ? nothing : chatTemplate(page)}
+        ${chatTemplate(page)}
     </div>`;
 }
 
@@ -252,9 +268,17 @@ const TAB_LABELS: Record<TournamentTab, MessageKey> = {
     tournament: "tournament.tab.tournament",
 };
 
+function hasTabs({ config, state }: TournamentPage): boolean {
+    return state.pageError === null && (config?.isOwner === true || !isFinished(state));
+}
+
+function isSettingsShown(page: TournamentPage): boolean {
+    return hasTabs(page) && page.state.tab === "settings";
+}
+
 function tabsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
     const { actions, config, state } = page;
-    if (config === null || !config.isOwner || state.pageError) {
+    if (!hasTabs(page)) {
         return nothing;
     }
     return html`
@@ -265,6 +289,7 @@ function tabsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
                             aria-controls=${tab === "settings" && tab !== state.tab ? nothing : `tournament-tabpanel-${tab}`}
                             aria-selected=${tab === state.tab ? "true" : "false"}
                             tabindex=${tab === state.tab ? "0" : "-1"}
+                            ?disabled=${config === null}
                             @click=${() => actions.selectTab(tab)}>
                         ${t(TAB_LABELS[tab])}
                     </button>
@@ -290,6 +315,17 @@ function nameTemplate(state: TournamentState): TemplateResult | string {
     return t("tournament.fallback_name");
 }
 
+function summaryTemplate(page: TournamentPage): TemplateResult {
+    const { actions, config, container, state } = page;
+    function open(): void {
+        actions.selectTab("settings");
+        container.querySelector<HTMLElement>("#tournament-tab-settings")?.focus();
+    }
+    const link =
+        config === null || isSettingsShown(page) ? null : { editable: config.isOwner, open };
+    return html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, link)}</div>`;
+}
+
 function headerTemplate(page: TournamentPage): TemplateResult {
     const { state } = page;
     return html`
@@ -298,11 +334,7 @@ function headerTemplate(page: TournamentPage): TemplateResult {
                 <h2 class="tournament-name">${nameTemplate(state)}</h2>
                 ${connectingTemplate(state)}
             </div>
-            ${
-                state.pageError || isFinished(state)
-                    ? nothing
-                    : html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, null)}</div>`
-            }
+            ${state.pageError || isFinished(state) ? nothing : summaryTemplate(page)}
             ${tabsTemplate(page)}
         </section>
     `;
@@ -326,7 +358,7 @@ function profileTemplate(
     config: TournamentConfig,
     settings: TournamentSettings,
 ): TemplateResult {
-    const { chat, name } = { ...settings, ...state.drafts.profile };
+    const { name, players_can_chat: playersCanChat } = { ...settings, ...state.drafts.profile };
     const canSave = hasUnsaved(state, "profile") && !state.ownerBusy;
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -357,15 +389,18 @@ function profileTemplate(
                                   setting: "chat",
                               },
                               {
-                                  on: chat,
-                                  onToggle: () => actions.edit({ profile: { chat: !chat } }),
+                                  on: playersCanChat,
+                                  onToggle: () =>
+                                      actions.edit({
+                                          profile: { players_can_chat: !playersCanChat },
+                                      }),
                               },
                           ),
                 ])}
             </div>
             <div class="tournament-form-actions">
-                <button type="submit" aria-disabled=${canSave ? "false" : "true"}>${t("tournament.settings.save")}</button>
                 ${savedTemplate(state, "profile", t("tournament.settings.saved"))}
+                <button type="submit" aria-disabled=${canSave ? "false" : "true"}>${t("tournament.settings.save")}</button>
                 ${failureTemplate(state, "profile")}
             </div>
         </form>
@@ -385,14 +420,16 @@ function tableTemplate(
             <h3 id="tournament-table-title">${t("table_settings.title")}</h3>
             ${tableControlsTemplate(
                 { ...settings.table, ...state.drafts.table },
-                { change: (table) => actions.edit({ table }), enabled: true, presets: null },
+                {
+                    change: (table) => actions.edit({ table }),
+                    enabled: true,
+                    presets: { saved: state.savedTable, saving: null },
+                },
             )}
             <div class="tournament-form-actions">
-                <button type="button" class="tournament-apply" aria-disabled=${isChanged ? "false" : "true"}
-                        @click=${isChanged ? () => actions.save("table") : nothing}>${t("tournament.settings.apply")}</button>
-                <button type="button" class="secondary tournament-revert" aria-disabled=${isChanged ? "false" : "true"}
-                        @click=${isChanged ? actions.revertTable : nothing}>${t("tournament.settings.revert")}</button>
-                ${savedTemplate(state, "table", t("tournament.settings.applied"))}
+                ${savedTemplate(state, "table", t("tournament.settings.saved_table"))}
+                <button type="button" class="tournament-save-table" aria-disabled=${isChanged ? "false" : "true"}
+                        @click=${isChanged ? () => actions.save("table") : nothing}>${t("tournament.settings.save_table")}</button>
                 ${failureTemplate(state, "table")}
             </div>
         </section>
@@ -427,14 +464,14 @@ function endingTemplate({ actions, state }: TournamentPage): TemplateResult {
                         ? nothing
                         : endingRowTemplate(state, {
                               ask: actions.askFinish,
-                              button: t("tournament.owner.finish.open"),
+                              button: t("tournament.owner.finish.answer"),
                               hint: t("tournament.owner.finish.hint"),
                               name: t("tournament.owner.finish.confirm"),
                               setting: "finish",
                           }),
                     endingRowTemplate(state, {
                         ask: actions.askDelete,
-                        button: t("tournament.owner.delete.open"),
+                        button: t("tournament.owner.delete.answer"),
                         hint: t("tournament.owner.delete.hint"),
                         name: t("tournament.owner.delete.confirm"),
                         setting: "delete",
@@ -442,6 +479,15 @@ function endingTemplate({ actions, state }: TournamentPage): TemplateResult {
                 ])}
             </div>
             ${failureTemplate(state, "ending")}
+        </section>
+    `;
+}
+
+function sharedTableTemplate(settings: TournamentSettings): TemplateResult {
+    return html`
+        <section class="tournament-form" data-form="table" aria-labelledby="tournament-table-title">
+            <h3 id="tournament-table-title">${t("table_settings.title")}</h3>
+            ${tableSettingsTemplate(settings.table)}
         </section>
     `;
 }
@@ -454,9 +500,15 @@ function settingsTemplate(
     return html`
         <section class="lobby-section tournament-settings" id="tournament-tabpanel-settings" role="tabpanel" aria-labelledby="tournament-tab-settings">
             ${noticeTemplate(page.state)}
-            ${profileTemplate(page, config, settings)}
-            ${tableTemplate(page, settings)}
-            ${endingTemplate(page)}
+            ${
+                config.isOwner
+                    ? html`
+                          ${profileTemplate(page, config, settings)}
+                          ${tableTemplate(page, settings)}
+                          ${endingTemplate(page)}
+                      `
+                    : sharedTableTemplate(settings)
+            }
         </section>
     `;
 }
@@ -464,7 +516,7 @@ function settingsTemplate(
 function tournamentPanelTemplate(page: TournamentPage, shown: boolean): TemplateResult {
     const { state } = page;
     return html`
-        <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${page.config?.isOwner ? "tabpanel" : nothing} aria-labelledby=${page.config?.isOwner ? "tournament-tab-tournament" : nothing}>
+        <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${hasTabs(page) ? "tabpanel" : nothing} aria-labelledby=${hasTabs(page) ? "tournament-tab-tournament" : nothing}>
             ${noticeTemplate(state)}
             ${state.pageError ? nothing : panelsTemplate(page)}
         </div>
@@ -474,7 +526,7 @@ function tournamentPanelTemplate(page: TournamentPage, shown: boolean): Template
 function bodyTemplate(page: TournamentPage): TemplateResult {
     const { config, state } = page;
     const settings =
-        state.tab === "settings" && config?.isOwner && state.settings !== null && !state.pageError
+        isSettingsShown(page) && config !== null && state.settings !== null
             ? settingsTemplate(page, config, state.settings)
             : null;
     return html`${settings} ${tournamentPanelTemplate(page, settings === null)}`;

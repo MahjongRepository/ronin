@@ -40,6 +40,8 @@ export interface TournamentViewDeps {
     readonly navigate: Navigate;
 }
 
+const WIDE_CHAT = "(width > 768px)";
+
 interface TournamentMount {
     readonly host: HTMLElement;
     readonly navigate: Navigate;
@@ -58,7 +60,6 @@ const NO_ACTIONS: TournamentActions = {
     edit: () => {},
     loadMore: () => {},
     refreshPastGames: () => {},
-    revertTable: () => {},
     save: () => {},
     selectTab: () => {},
     sendChat: () => false,
@@ -107,11 +108,6 @@ function buildActions(
             editSettings(state, change);
             owner.render();
         },
-        revertTable: () => {
-            state.drafts = { ...state.drafts, table: {} };
-            state.ownerFailure = null;
-            owner.render();
-        },
         save: (form) => void saveSettings(state, owner, form),
         selectTab: (tab) => {
             state.tab = tab;
@@ -156,6 +152,7 @@ function openTournament(
     const state = createTournamentState();
     showSettings(state, config.settings);
     state.finishedAt = config.finishedAt;
+    state.chatOpen = window.matchMedia(WIDE_CHAT).matches;
     state.pastGames.page = shownPastGames;
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;

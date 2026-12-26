@@ -576,10 +576,12 @@ function settingsTemplate(state: RoomState, actions: ActionCallbacks): TemplateR
               change: actions.handleChangeSettings,
               enabled: canEditSeats(state),
               presets: {
-                  justSaved: state.tableJustSaved,
-                  save: actions.handleSaveTable,
-                  saveFailed: state.tableSaveFailed,
                   saved: state.savedTable,
+                  saving: {
+                      justSaved: state.tableJustSaved,
+                      save: actions.handleSaveTable,
+                      saveFailed: state.tableSaveFailed,
+                  },
               },
           })
         : tableSettingsTemplate(state.table);

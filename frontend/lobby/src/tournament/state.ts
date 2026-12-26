@@ -4,7 +4,7 @@ import { type CurrentGame } from "@/current-games";
 import { type GamesListState, createGamesListState } from "@/history/state";
 import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
-import { type TableSettings, readTableSettings } from "@/table-settings";
+import { type TableSettings, readTableSettings, savedTableStore } from "@/table-settings";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -18,8 +18,8 @@ const TOURNAMENT_TABS = ["tournament", "settings"] as const;
 type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 
 interface TournamentProfile {
-    readonly chat: boolean;
     readonly name: string;
+    readonly players_can_chat: boolean;
 }
 
 interface TournamentSettings extends TournamentProfile {
@@ -62,6 +62,7 @@ interface TournamentState {
     ownerBusy: boolean;
     ownerFailure: OwnerFailure | null;
     savedForm: SettingsForm | null;
+    readonly savedTable: TableSettings | null;
     settings: TournamentSettings | null;
     connectionStatus: ConnectionStatus;
     finishedAt: Date | null;
@@ -95,6 +96,7 @@ function createTournamentState(): TournamentState {
         players: [],
         reconnecting: false,
         savedForm: null,
+        savedTable: savedTableStore.load(),
         settings: null,
         tab: "tournament",
     };
@@ -195,12 +197,14 @@ function readTournamentSettings(data: unknown): TournamentSettings | null {
     if (
         !isRecord(settings) ||
         !isFilledString(settings.name) ||
-        typeof settings.chat !== "boolean"
+        typeof settings.players_can_chat !== "boolean"
     ) {
         return null;
     }
     const table = readTableSettings(settings.table);
-    return table === null ? null : { chat: settings.chat, name: settings.name, table };
+    return table === null
+        ? null
+        : { name: settings.name, players_can_chat: settings.players_can_chat, table };
 }
 
 function parseTournamentConfig(data: unknown): TournamentConfig | null {
