@@ -42,7 +42,7 @@ How a hand plays. These rules are fixed unless an entry names a ruleset setting;
 - Riichi bet on interrupted declaration: Not paid (void if the discard is ronned, draws a triple ron, or ends the hand in four winds)
 - Riichi discard claimed for a meld: Riichi stands. Ippatsu is lost.
 - Riichi at exactly 1,000 points: Allowed (player goes to 0 points; game continues unless another player wins and triggers tobi).
-- Shakkin riichi (a ruleset setting): Disabled; a riichi needs at least the riichi stick's value in points. When enabled, riichi is allowed at any score, which may then go negative.
+- Shakkin riichi (a ruleset setting): Disabled; a riichi needs at least the riichi stick's value in points. When enabled, riichi is allowed at any score, which may then go negative. A table that turns tobi off enables it (Table rules, below).
 - Minimum wall tiles for declaration: 4 (a ruleset setting, 3 in sanma)
 - After riichi is established, every discard must be the tile just drawn. The player may instead declare a legal win or a permitted concealed kan. The declaration discard itself may be any tile that keeps the hand tenpai.
 - Concealed quad during riichi (ankan): allowed only when the tile just drawn is the kan tile (no okurikan: a quad held before the draw cannot be declared) and the kan changes neither the waits nor the structure of the hand, in every ruleset. Applies to concealed kan only: shouminkan is blocked during riichi.
@@ -227,7 +227,7 @@ any they type, each of the others to one other value. A three-player table alway
 | Starting score | 25,000 | 10,000 to 100,000 in whole hundreds |
 | Uma | +20/+10/−10/−20 | +30/+10/−10/−30 |
 | Oka | 20,000, 5,000 from each player | Off |
-| Tobi | Below 0 | Off |
+| Tobi | Below 0 | Off, with riichi at any score (shakkin riichi) |
 | Agariyame (tenpaiyame included) | On | Off |
 | Extra wind | On | Off: the game ends after all-last |
 | Tied places | Ranked by seat | Split |
@@ -242,7 +242,7 @@ where that is higher. Under 10,000 the four players hold too few points for anyo
 The "Tournament" preset starts at 30,000 without an oka, sets all the others but the triple ron to their other value and turns the hints off, for the online tournaments of the Mahjong Portal
 (mahjong.click, Регламент онлайн-турниров, as of 24 December 2026); the rest of that regulation is Ronin's own values. It
 applies abortive draws without listing them; a triple ron is not one, so all three win. It says nothing of a riichi below 1,000 points,
-which stays refused with tobi off.
+which tobi off allows, as in a Tenhou lobby without tobi.
 
 ### Tenhou
 

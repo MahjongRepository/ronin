@@ -35,8 +35,10 @@ func TestRiichiDiscards_WhenBelowTheRiichiCost_ShouldOfferNone(t *testing.T) {
 		t.Error("riichi not offered at 1000 points, want offered")
 	}
 
-	if len(offer.RiichiDiscards(hand, nil, false, -500, 70, play.RulesetRRC4P)) == 0 {
-		t.Error("riichi not offered at -500 points under a ruleset with no riichi cost check, want offered")
+	for _, ruleset := range []play.Ruleset{play.RulesetRRC4P, play.RulesetRonin4P.With(play.VariationNoTobi)} {
+		if len(offer.RiichiDiscards(hand, nil, false, -500, 70, ruleset)) == 0 {
+			t.Errorf("riichi not offered at -500 points under ruleset %d, which has no tobi, want offered", ruleset)
+		}
 	}
 }
 

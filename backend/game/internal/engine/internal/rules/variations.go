@@ -22,6 +22,7 @@ func varied(settings Ruleset, variations play.Variations) Ruleset {
 
 	if variations.Has(play.VariationNoTobi) {
 		settings.Tobi = TobiOff
+		settings.ShakkinRiichi = true
 	}
 
 	if variations.Has(play.VariationNoAgariyame) {
