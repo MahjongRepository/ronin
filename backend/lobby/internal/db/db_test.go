@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -89,7 +90,7 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 			"0000_initial", "0001_tournaments_finished_at", "0002_played_game_players", "0003_player_stats",
 			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
 			"0007_registered_accounts", "0008_count_indexes", "0009_tournaments_table_settings",
-			"0010_player_achievements",
+			"0010_player_achievements", "0011_achievement_marks",
 		),
 		"SELECT id FROM registered_accounts ORDER BY id": rowsOf(accountIDs...),
 		"SELECT id, username, password_hash IS NULL, account_type, api_key_hash, is_admin, character FROM players ORDER BY username": {
@@ -115,6 +116,42 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 		if diff := cmp.Diff(rows, query(t, conn, q)); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", q, diff)
 		}
+	}
+}
+
+func TestMigrate_WhenPlayersHaveCompletedGames_ShouldSeedTheirVisitDaysFromThem(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "python.db")
+	loadSQL(t, path, filepath.Join("testdata", "python_lobby.sql"))
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	games := [][]any{
+		{"day-14", "2026-12-14T23:59:59.5+00:00", "completed"},
+		{"day-15", "2026-12-15T00:10:00+00:00", "completed"},
+		{"day-15-again", "2026-12-15T20:00:00+00:00", "completed"},
+		{"day-16", "2026-12-16T20:00:00+00:00", "completed"},
+		{"day-19", "2026-12-19T20:00:00+00:00", "completed"},
+		{"day-20-abandoned", "2026-12-20T20:00:00+00:00", "abandoned"},
+	}
+	for _, game := range games {
+		_, err = conn.ExecContext(t.Context(), "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) "+
+			"SELECT ?1, ?2, ?2, ?3, data FROM played_games WHERE id = 'e16642c3-cfb6-42dd-9986-89800375aa30'", game...)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	closeDB(t, conn)
+
+	conn = open(t, path)
+	defer closeDB(t, conn)
+
+	dec19 := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC).Unix() / 86400
+	want := [][]any{{readSecrets(t).Human.UserID, dec19, int64(5), int64(2), int64(3), int64(0)}}
+	got := query(t, conn, "SELECT user_id, last_visit_day, visit_days, visit_streak, best_visit_streak, length(seen) FROM achievement_marks")
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("seeded visits (-want +got):\n%s", diff)
 	}
 }
 

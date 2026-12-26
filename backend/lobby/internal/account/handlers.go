@@ -51,6 +51,26 @@ func (b jsonBody) strings(fields ...string) ([]string, bool) {
 	return values, true
 }
 
+func (b jsonBody) integers(field string) ([]int, bool) {
+	values, ok := b[field].([]any)
+	if !ok {
+		return nil, false
+	}
+
+	integers := make([]int, 0, len(values))
+	for _, value := range values {
+		number, _ := value.(json.Number)
+		integer, err := strconv.Atoi(string(number))
+		if err != nil {
+			return nil, false
+		}
+
+		integers = append(integers, integer)
+	}
+
+	return integers, true
+}
+
 func (a *Accounts) readCredentials(w http.ResponseWriter, r *http.Request, fields ...string) (jsonBody, []string, bool) {
 	body, ok := readJSONObject(w, r)
 	if !ok {
@@ -254,9 +274,10 @@ func (a *Accounts) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 type sessionUser struct {
-	Username  string `json:"username"`
-	IsGuest   bool   `json:"is_guest"`
-	Character *int64 `json:"character"`
+	Username           string `json:"username"`
+	IsGuest            bool   `json:"is_guest"`
+	Character          *int64 `json:"character"`
+	HasNewAchievements bool   `json:"has_new_achievements,omitempty"`
 }
 
 type accountLimits struct {
@@ -284,12 +305,18 @@ func (a *Accounts) describe(r *http.Request, p *Principal) (sessionDescription, 
 
 	user := &sessionUser{Username: p.Username, IsGuest: p.IsGuest}
 	if !p.IsGuest {
-		saved, err := scanCharacter(a.readCharacter.QueryRowContext(r.Context(), p.UserID))
+		read := a.accountStateAfterVisit
+		if p.ByAPIKey {
+			read = a.accountState
+		}
+
+		state, err := read(r.Context(), p.UserID)
 		if err != nil {
 			return described, err
 		}
 
-		user.Character = saved
+		user.Character = state.Character
+		user.HasNewAchievements = state.hasNewAchievements()
 	}
 
 	described.User = user

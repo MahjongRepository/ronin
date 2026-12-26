@@ -29,6 +29,8 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   `0003_player_stats` and `0010_player_achievements` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
   each game, is kept by triggers on `played_games`, and `player_stats` and `player_achievements` are written only by the game
   server: lobby code writes none of them.
+* `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC) and the unlocked ids
+  their page has shown. Unlocks are never stored: they are derived on read from it and `player_achievements`.
 * The `registered_accounts(id)` view is the game server's only read of lobby data: the ids whose stats
   it counts. Its columns and meaning change only with the game server's, and
   `internal/testdata/lobby_accounts.sql` must match the migrated schema, which the migration test holds.
@@ -66,7 +68,8 @@ package only when one is needed.
   per-socket rate limits.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
-  registry.
+  registry, the visits and the achievements. Building the session answer for a registered player signed in by cookie
+  records the day's visit; an API key never does.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
   count and whether a bot account may join its rooms as a member. Code asks the mode for the property, never which mode it is.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
@@ -88,7 +91,7 @@ package only when one is needed.
 ## Layers
 
 The lobby imports of the module only its own packages and the shared leaves under `backend/internal`
-(replay files, the persisted player stats, the character catalogue, the database file's permissions,
+(replay files, the persisted player stats, achievement progress and its catalogue, the character catalogue, the database file's permissions,
 the log file, the run profiles), never a game server package; nothing outside `backend/lobby` imports it
 (`backend/AGENTS.md`, Layout and boundaries). What it needs of the game server's code is extracted into
 such a leaf.

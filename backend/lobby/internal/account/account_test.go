@@ -45,7 +45,7 @@ func TestCredentials_WhenTheDataCameFromPython_ShouldStillAuthenticateAfterMigra
 	}
 
 	path := filepath.Join(t.TempDir(), "python.db")
-	loadPythonFixture(t, path)
+	loadDump(t, path, filepath.Join("..", "db", "testdata", "python_lobby.sql"))
 	l := lobbytest.New(t, lobbytest.Options{
 		DatabasePath: path,
 		Start:        time.Unix(int64(secrets.CreatedAt), 0).Add(time.Minute),
@@ -56,7 +56,7 @@ func TestCredentials_WhenTheDataCameFromPython_ShouldStillAuthenticateAfterMigra
 		t.Errorf("login with the Python password = %d %s, want 200", login.Status, login.Body)
 	}
 
-	human := map[string]any{"username": "fixture_human", "is_guest": false, "character": float64(1)}
+	human := map[string]any{"username": "fixture_human", "is_guest": false, "character": float64(1), "has_new_achievements": true}
 	cases := []struct {
 		name   string
 		cookie string
@@ -165,9 +165,11 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 	password := strings.Repeat("p", 72)
 	c.Register("csrf_user", password)
 	c.CSRFToken()
+	c.Get("/api/lobby/session", nil)
 
 	sideEffects := "SELECT (SELECT count(*) FROM players), (SELECT count(*) FROM sessions), " +
-		"(SELECT api_key_hash IS NULL AND character IS NULL FROM players WHERE username = 'csrf_user')"
+		"(SELECT api_key_hash IS NULL AND character IS NULL FROM players WHERE username = 'csrf_user'), " +
+		"(SELECT count(*) FROM achievement_marks WHERE length(seen) > 0)"
 	jsonPost := func(path, body string) func(http.Header) lobbytest.Response {
 		return func(header http.Header) lobbytest.Response {
 			header.Set("Content-Type", "application/json")
@@ -185,6 +187,7 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 		{name: "guest", send: jsonPost("/api/lobby/auth/guest", `{}`)},
 		{name: "api token", send: jsonPost("/api/lobby/api-token", `{}`)},
 		{name: "character", send: jsonPost("/api/lobby/character", `{"character": 2}`)},
+		{name: "achievements seen", send: jsonPost("/api/lobby/achievements/seen", `{"ids": [5001]}`)},
 		{name: "logout", form: true, send: func(header http.Header) lobbytest.Response {
 			header.Set("Content-Type", "application/x-www-form-urlencoded")
 			header.Set("Accept", "text/html")
@@ -312,9 +315,9 @@ func TestPolicies_WhenTheCallerLacksTheCredential_ShouldRefuseWithoutServing(t *
 	}
 }
 
-func loadPythonFixture(t *testing.T, path string) {
+func loadDump(t *testing.T, path, dumpPath string) {
 	t.Helper()
-	dump, err := os.ReadFile(filepath.Join("..", "db", "testdata", "python_lobby.sql"))
+	dump, err := os.ReadFile(dumpPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,17 +329,17 @@ func loadPythonFixture(t *testing.T, path string) {
 	defer func() { _ = conn.Close() }()
 
 	if _, err = conn.ExecContext(t.Context(), string(dump)); err != nil {
-		t.Fatalf("load the Python dump: %v", err)
+		t.Fatalf("load %s: %v", dumpPath, err)
 	}
 }
 
 func query(t *testing.T, conn *sql.DB, q string) []any {
 	t.Helper()
-	var players, sessions int
+	var players, sessions, seen int
 	var untouched bool
-	if err := conn.QueryRowContext(t.Context(), q).Scan(&players, &sessions, &untouched); err != nil {
+	if err := conn.QueryRowContext(t.Context(), q).Scan(&players, &sessions, &untouched, &seen); err != nil {
 		t.Fatalf("%s: %v", q, err)
 	}
 
-	return []any{players, sessions, untouched}
+	return []any{players, sessions, untouched, seen}
 }

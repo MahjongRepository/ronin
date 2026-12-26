@@ -26,8 +26,8 @@ type Accounts struct {
 	sockets *Sockets
 	guests  *keyedRateLimiter
 
-	readSession   *sql.Stmt
-	readCharacter *sql.Stmt
+	readSession      *sql.Stmt
+	readAccountState *sql.Stmt
 }
 
 func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config) (*Accounts, error) {
@@ -40,9 +40,9 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 		return nil, fmt.Errorf("prepare the session read: %w", err)
 	}
 
-	readCharacter, err := conn.PrepareContext(ctx, selectCharacterSQL)
+	readAccountState, err := conn.PrepareContext(ctx, selectAccountStateSQL)
 	if err != nil {
-		return nil, fmt.Errorf("prepare the character read: %w", err)
+		return nil, fmt.Errorf("prepare the account state read: %w", err)
 	}
 
 	return &Accounts{
@@ -52,8 +52,8 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 		sockets: sockets,
 		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
 
-		readSession:   readSession,
-		readCharacter: readCharacter,
+		readSession:      readSession,
+		readAccountState: readAccountState,
 	}, nil
 }
 
@@ -81,6 +81,8 @@ func (a *Accounts) Register(router *Router) {
 	router.ProtectedJSON("GET /api/lobby/api-token", a.apiTokenState)
 	router.ProtectedJSON("POST /api/lobby/api-token", a.issueAPIToken)
 	router.ProtectedJSON("POST /api/lobby/character", a.setCharacter)
+	router.ProtectedJSON("GET /api/lobby/achievements", a.achievements)
+	router.ProtectedJSON("POST /api/lobby/achievements/seen", a.achievementsSeen)
 }
 
 func (a *Accounts) now() float64 {
