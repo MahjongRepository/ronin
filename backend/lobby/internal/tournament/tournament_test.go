@@ -404,10 +404,27 @@ func TestTournamentPage_WhenAPlayersLiveGameIsAnotherTournaments_ShouldKeepThePa
 	}
 }
 
-func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEveryLaterGame(t *testing.T) {
+func changeSettings(t *testing.T, client *lobbytest.Client, tournamentID string, change map[string]any) lobbytest.Response {
+	t.Helper()
+	return client.PostJSON("/api/lobby/tournaments/"+tournamentID+"/settings", change)
+}
+
+func currentDelay(t *testing.T, joined map[string]any) any {
+	t.Helper()
+	games, _ := joined["games"].([]any)
+	if len(games) != 1 {
+		t.Fatalf("current games %v, want the one started", games)
+	}
+
+	live, _ := games[0].(map[string]any)
+	return live["observe_delay_seconds"]
+}
+
+func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEveryLaterGame(t *testing.T) {
 	gameServer := &fakeGameServer{}
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
-	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	owner := signedIn(t, lobby, "owner")
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
 	tournamentID := newTournament(t, lobby)
 	storedBeforeTheOtherSettingsExisted := `{"hints":false}`
 	if _, err := lobby.DB.ExecContext(t.Context(), "UPDATE tournaments SET table_settings = ? WHERE id = ?",
@@ -417,30 +434,30 @@ func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEvery
 
 	players := []string{"alice", "bob", "carol", "dave"}
 	goOnline(t, lobby, tournamentID, players...)
-	owner, guest := openPage(t, lobby, tournamentID, "owner"), openPage(t, lobby, tournamentID, "alice")
+	guest := openPage(t, lobby, tournamentID, "alice")
 	readMessageOfType(t, guest, "joined")
+	stranger := signedIn(t, lobby, "mallory")
 
-	refusedChange := map[string]any{"type": "change_settings", "table": map[string]any{"timer": "60+0"}}
-	if err := wsjson.Write(t.Context(), guest, refusedChange); err != nil {
-		t.Fatal(err)
+	refused := changeSettings(t, stranger, tournamentID, map[string]any{"table": map[string]any{"timer": "60+0"}})
+	if refused.Status != http.StatusNotFound {
+		t.Errorf("another user's change answered %d %s, want 404", refused.Status, refused.Body)
 	}
 
-	if refused := readMessageOfType(t, guest, "error"); refused["message"] != "not_owner" {
-		t.Errorf("a player's change answered %v, want not_owner", refused)
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0}})
+	want := map[string]any{
+		"name": "Spring Cup", "chat": true,
+		"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false},
+	}
+	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
+		t.Errorf("settings the owner is answered (-want +got):\n%s", diff)
 	}
 
-	change := map[string]any{"type": "change_settings", "table": map[string]any{"live_delay_minutes": 0}}
-	if err := wsjson.Write(t.Context(), owner, change); err != nil {
-		t.Fatal(err)
-	}
-
-	want := map[string]any{"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false}}
 	if diff := cmp.Diff(want, readMessageOfType(t, guest, "settings_changed")["settings"]); diff != "" {
 		t.Errorf("settings a player on the page is told (-want +got):\n%s", diff)
 	}
 
-	owner = openPage(t, lobby, tournamentID, "owner")
-	if diff := cmp.Diff(want, readMessageOfType(t, owner, "joined")["settings"]); diff != "" {
+	page := openPage(t, lobby, tournamentID, "owner")
+	if diff := cmp.Diff(want, readMessageOfType(t, page, "joined")["settings"]); diff != "" {
 		t.Errorf("settings a later join is told (-want +got):\n%s", diff)
 	}
 
@@ -455,23 +472,46 @@ func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEvery
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}
 
-	if started := readMessageOfType(t, owner, "game_started"); started["observe_delay_seconds"] != float64(0) {
+	if started := readMessageOfType(t, page, "game_started"); started["observe_delay_seconds"] != float64(0) {
 		t.Errorf("a game spectators watch live was announced as %v, want observe_delay_seconds 0", started)
 	}
 
-	change["table"] = map[string]any{"live_delay_minutes": 5}
-	if err := wsjson.Write(t.Context(), owner, change); err != nil {
+	changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 5}})
+	joined := readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "joined")
+	if delay := currentDelay(t, joined); delay != float64(0) {
+		t.Errorf("a live game is listed with delay %v after the tournament's changed, want its own 0", delay)
+	}
+}
+
+func TestTournamentChat_WhenTheOwnerTurnsItOff_ShouldRefuseALineUntilItIsOnAgain(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	owner := signedIn(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
+	goOnline(t, lobby, tournamentID, "alice")
+	page := openPage(t, lobby, tournamentID, "alice")
+	line := map[string]any{"type": "chat", "text": "hello"}
+
+	changeSettings(t, owner, tournamentID, map[string]any{"name": " Summer Cup ", "chat": false})
+	if err := wsjson.Write(t.Context(), page, line); err != nil {
 		t.Fatal(err)
 	}
 
-	readMessageOfType(t, owner, "settings_changed")
-	games, _ := readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "joined")["games"].([]any)
-	if len(games) != 1 {
-		t.Fatalf("current games %v, want the one started", games)
+	if refusal := readMessageOfType(t, page, "error"); refusal["message"] != "chat_disabled" {
+		t.Errorf("a line in a chat turned off answered %v, want chat_disabled", refusal)
 	}
 
-	if live, _ := games[0].(map[string]any); live["observe_delay_seconds"] != float64(0) {
-		t.Errorf("a live game is listed as %v after the tournament's delay changed, want its own delay 0", live)
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"chat": true}).JSON(t)
+	settings, _ := changed["settings"].(map[string]any)
+	if settings["name"] != "Summer Cup" {
+		t.Errorf("settings %v after only the chat changed, want the name saved before", settings)
+	}
+
+	if err := wsjson.Write(t.Context(), page, line); err != nil {
+		t.Fatal(err)
+	}
+
+	if chat := readMessageOfType(t, page, "chat"); chat["text"] != "hello" {
+		t.Errorf("chat %v once turned on again, want the line", chat)
 	}
 }
 

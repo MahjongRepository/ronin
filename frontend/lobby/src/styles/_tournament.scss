@@ -43,14 +43,119 @@
     }
 }
 
-.tournament-table {
+.tournament-form {
     max-width: 48rem;
-    margin-bottom: 2rem;
+    margin-bottom: 2.5rem;
 
     > h3 {
-        margin-bottom: 0.5rem;
-        font-size: 1rem;
-        font-weight: 400;
+        margin-bottom: 0.625rem;
+        font-size: 1.0625rem;
+        font-weight: 600;
+    }
+}
+
+.tournament-form > .settings {
+    max-width: none;
+}
+
+.tournament-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.875rem;
+
+    button {
+        width: auto;
+        min-width: 7rem;
+        min-height: var(--ronin-touch-target);
+        margin: 0;
+        padding: 0.4rem 1.25rem;
+        font-size: 0.9375rem;
+    }
+}
+
+.tournament-form-saved {
+    color: var(--ronin-text-secondary);
+    font-size: 0.875rem;
+
+    &:not(:empty)::before {
+        content: "✓";
+        content: "✓" / "";
+        margin-inline-end: 0.4em;
+        color: var(--ronin-success);
+    }
+}
+
+.tournament-form-failure {
+    flex: 1 0 100%;
+    margin: 0.5rem 0 0;
+    color: var(--ronin-danger-text);
+    font-size: 0.875rem;
+}
+
+.settings .tournament-name-row {
+    input {
+        flex: 1 1 14rem;
+        min-width: 0;
+        height: var(--ronin-touch-target);
+        margin: 0;
+        padding-block: 0;
+        font-size: 0.9375rem;
+    }
+
+    label {
+        margin: 0;
+    }
+
+    @media (width <= breakpoints.$phone) {
+        flex-wrap: wrap;
+        padding-block: 0.65rem 0.9rem;
+
+        > * {
+            flex: 1 0 100%;
+        }
+    }
+}
+
+.settings .tournament-ending-row.settings__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.2rem 1.25rem;
+    padding-block: 0.875rem;
+
+    @media (width <= breakpoints.$phone) {
+        padding-inline: 0.9rem;
+    }
+
+    .settings__name {
+        font-weight: 600;
+    }
+
+    .settings__hint {
+        grid-column: 1;
+    }
+}
+
+.settings .tournament-ending-button {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    width: auto;
+    min-width: 7rem;
+    min-height: var(--ronin-touch-target);
+    margin: 0;
+    padding: 0.4rem 1.25rem;
+    font-size: 0.9375rem;
+}
+
+.settings [data-setting="delete"] {
+    .settings__name {
+        color: var(--ronin-danger-text);
+    }
+
+    .tournament-ending-button {
+        color: var(--ronin-danger-text);
+        border-color: var(--ronin-danger-strong);
     }
 }
 
@@ -85,6 +190,10 @@
     align-items: start;
     gap: 1rem;
     margin-bottom: 2.5rem;
+
+    > :only-child {
+        grid-column: 1 / -1;
+    }
 }
 
 .tournament-fold {

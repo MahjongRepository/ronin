@@ -14,7 +14,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
@@ -33,10 +32,6 @@ type chatMessage struct {
 type historyMessage struct {
 	Type     string        `json:"type"`
 	Messages []chatMessage `json:"messages"`
-}
-
-type tournamentSettings struct {
-	Table seating.TableSettings `json:"table"`
 }
 
 type joinedMessage struct {
@@ -87,7 +82,7 @@ func (t *Tournaments) pageSocket(w http.ResponseWriter, r *http.Request, p *acco
 			t.handBackLiveGame(r.Context(), c, tournamentID)
 		}
 
-		t.servePageRequests(r.Context(), c, tournamentID)
+		t.serveChat(r.Context(), c, tournamentID)
 		t.leave(c, tournamentID)
 	})
 }
@@ -133,7 +128,7 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	c.SendJSON(historyMessage{Type: "history", Messages: t.historyLocked(tournamentID)})
 	c.SendJSON(joinedMessage{
 		Type: "joined", Players: t.onlineNamesLocked(tournamentID), Games: t.currentGamesLocked(tournamentID),
-		Settings: tournamentSettings{Table: found.Table},
+		Settings: found.tournamentSettings,
 	})
 	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
 	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
@@ -212,24 +207,7 @@ func (t *Tournaments) takeOffPageLocked(c *socket.Conn, tournamentID string) boo
 	return true
 }
 
-type pageRequest struct {
-	Type  string               `json:"type"`
-	Text  *string              `json:"text"`
-	Table *seating.TableChange `json:"table"`
-}
-
-func (req pageRequest) isValid() bool {
-	switch req.Type {
-	case "chat":
-		return req.Text != nil && socket.IsChatText(*req.Text)
-	case "change_settings":
-		return req.Table != nil && req.Table.IsApplicable()
-	default:
-		return false
-	}
-}
-
-func (t *Tournaments) servePageRequests(ctx context.Context, c *socket.Conn, tournamentID string) {
+func (t *Tournaments) serveChat(ctx context.Context, c *socket.Conn, tournamentID string) {
 	limit := socket.NewRateLimit()
 	for {
 		data, err := c.Receive()
@@ -247,41 +225,38 @@ func (t *Tournaments) servePageRequests(ctx context.Context, c *socket.Conn, tou
 			continue
 		}
 
-		var req pageRequest
-		if json.Unmarshal(data, &req) != nil || !req.isValid() {
+		var chat struct {
+			Type string  `json:"type"`
+			Text *string `json:"text"`
+		}
+		if json.Unmarshal(data, &chat) != nil || chat.Type != "chat" || chat.Text == nil || !socket.IsChatText(*chat.Text) {
 			c.SendJSON(errorMessage{Type: "error", Message: socket.InvalidMessage})
 			continue
 		}
 
-		switch req.Type {
-		case "chat":
-			t.chat(c, tournamentID, *req.Text)
-		case "change_settings":
-			t.changeSettings(ctx, c, tournamentID, *req.Table)
+		if t.isChatOff(ctx, tournamentID) {
+			c.SendJSON(errorMessage{Type: "error", Message: chatDisabled})
+			continue
 		}
+
+		t.chat(c, tournamentID, *chat.Text)
 	}
 }
 
-func (t *Tournaments) changeSettings(ctx context.Context, c *socket.Conn, tournamentID string, change seating.TableChange) {
-	table, err := changeTable(ctx, t.db, tournamentID, c.Principal.UserID, change)
-	switch {
-	case err != nil:
-		t.log.Error("change a tournament's settings", "tournament_id", tournamentID, "error", err)
-		c.SendJSON(errorMessage{Type: "error", Message: internalError})
-		return
-	case table == nil:
-		c.SendJSON(errorMessage{Type: "error", Message: notOwner})
-		return
+func (t *Tournaments) isChatOff(ctx context.Context, tournamentID string) bool {
+	found, err := findTournament(ctx, t.db, tournamentID)
+	if err != nil {
+		t.log.Error("read the chat setting of a tournament", "tournament_id", tournamentID, "error", err)
 	}
 
-	t.log.Info("tournament settings changed", "tournament_id", tournamentID, "owner", c.Principal.Username, "table", *table)
+	return found == nil || !found.Chat
+}
 
+func (t *Tournaments) announceSettings(tournamentID string, settings tournamentSettings) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.sendToPlayersLocked(tournamentID, settingsChangedMessage{
-		Type: "settings_changed", Settings: tournamentSettings{Table: *table},
-	}, nil)
+	t.sendToPlayersLocked(tournamentID, settingsChangedMessage{Type: "settings_changed", Settings: settings}, nil)
 }
 
 func (t *Tournaments) chat(c *socket.Conn, tournamentID, text string) {

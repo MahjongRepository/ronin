@@ -13,13 +13,40 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 )
 
+type tournamentSettings struct {
+	Name  string                `json:"name"`
+	Chat  bool                  `json:"chat"`
+	Table seating.TableSettings `json:"table"`
+}
+
+type settingsChange struct {
+	Name  *string              `json:"name"`
+	Chat  *bool                `json:"chat"`
+	Table *seating.TableChange `json:"table"`
+}
+
+func (c settingsChange) mergedOnto(settings tournamentSettings) tournamentSettings {
+	if c.Name != nil {
+		settings.Name = *c.Name
+	}
+
+	if c.Chat != nil {
+		settings.Chat = *c.Chat
+	}
+
+	if c.Table != nil {
+		settings.Table = c.Table.MergedOnto(settings.Table)
+	}
+
+	return settings
+}
+
 type tournament struct {
+	tournamentSettings
 	ID          string
-	Name        string
 	OwnerUserID string
 	CreatedAt   float64
 	FinishedAt  *float64
-	Table       seating.TableSettings
 }
 
 type resultEntry struct {
@@ -77,9 +104,9 @@ func Create(ctx context.Context, conn *sql.DB, ownerUserID, name string) (string
 
 func findTournament(ctx context.Context, conn *sql.DB, id string) (*tournament, error) {
 	var t tournament
-	err := conn.QueryRowContext(ctx, "SELECT id, name, owner_user_id, created_at, finished_at, table_settings "+
+	err := conn.QueryRowContext(ctx, "SELECT id, name, owner_user_id, created_at, finished_at, chat_enabled, table_settings "+
 		"FROM tournaments WHERE id = ?", id).
-		Scan(&t.ID, &t.Name, &t.OwnerUserID, &t.CreatedAt, &t.FinishedAt, &t.Table)
+		Scan(&t.ID, &t.Name, &t.OwnerUserID, &t.CreatedAt, &t.FinishedAt, &t.Chat, &t.Table)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -134,21 +161,12 @@ func countGames(ctx context.Context, conn *sql.DB) (map[string]gameCounts, error
 	return counts, rows.Err()
 }
 
-func renameTournament(ctx context.Context, conn *sql.DB, id, name string) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "UPDATE tournaments SET name = ? WHERE id = ?", name, id)
-		return err
-	})
-}
-
-func changeTable(
-	ctx context.Context, conn *sql.DB, id, ownerUserID string, change seating.TableChange,
-) (*seating.TableSettings, error) {
-	var changed *seating.TableSettings
+func changeSettings(ctx context.Context, conn *sql.DB, id string, change settingsChange) (*tournamentSettings, error) {
+	var changed *tournamentSettings
 	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
-		var table seating.TableSettings
-		err := tx.QueryRowContext(ctx, "SELECT table_settings FROM tournaments "+
-			"WHERE id = ? AND owner_user_id = ? AND finished_at IS NULL", id, ownerUserID).Scan(&table)
+		var settings tournamentSettings
+		err := tx.QueryRowContext(ctx, "SELECT name, chat_enabled, table_settings FROM tournaments WHERE id = ?", id).
+			Scan(&settings.Name, &settings.Chat, &settings.Table)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -157,13 +175,14 @@ func changeTable(
 			return err
 		}
 
-		table = change.MergedOnto(table)
-		changed = &table
-		_, err = tx.ExecContext(ctx, "UPDATE tournaments SET table_settings = ? WHERE id = ?", table, id)
+		settings = change.mergedOnto(settings)
+		changed = &settings
+		_, err = tx.ExecContext(ctx, "UPDATE tournaments SET name = ?, chat_enabled = ?, table_settings = ? WHERE id = ?",
+			settings.Name, settings.Chat, settings.Table, id)
 		return err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("change the table settings of tournament %s: %w", id, err)
+		return nil, fmt.Errorf("change the settings of tournament %s: %w", id, err)
 	}
 
 	return changed, nil

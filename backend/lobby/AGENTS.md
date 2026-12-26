@@ -285,12 +285,15 @@ such a leaf.
   that also lists games that were abandoned or failed. It takes a game as ended from `tournament_games`, not
   `played_games`, so a game leaves the page's current games and enters its past ones at the same
   `game_ended`.
+* A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
+  its socket and the store (`tournamentSettings`). The owner changes any subset in one request (`.../settings`), and
+  everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. A chat turned off
+  refuses a line as `chat_disabled` and keeps its history for when it is on again.
 * A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON
   column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
-  migration, while removing a choice does. The owner changes them on the page's socket with the room's
-  `change_settings`; the players on the page get `settings_changed`, the events sockets nothing. A batch
-  of starts plays on the settings read with its request, and each `tournament_games` row keeps the set its game
-  started with, so a live game stays marked live after the owner changes the delay.
+  migration, while removing a choice does. A batch of starts plays on the settings read with its request, and each
+  `tournament_games` row keeps the set its game started with, so a live game stays marked live after the owner
+  changes the delay.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
   failing alone. A page holds one connection per user: a new one replaces the old with 4000.
@@ -304,8 +307,7 @@ such a leaf.
   maintenance mode or when there is none. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload
   on the end screen still finds it.
 * A tournament's page, the shareable link, opens for anyone signed in, guests included. Being online
-  on it holds no occupancy place. `tournament_games` lists the players East to North. A rename reaches
-  no other open page: no event carries it.
+  on it holds no occupancy place. `tournament_games` lists the players East to North.
 * Creation from the lobby stays closed (`tournamentCreationClosed`), and a guest never creates one;
   `tournament.Create` is the storage step the admin CLI calls.
 

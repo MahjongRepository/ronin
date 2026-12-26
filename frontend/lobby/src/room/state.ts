@@ -5,7 +5,6 @@ import { type ConnectionStatus } from "@/socket-session";
 import {
     type TableSettings,
     isSameTable,
-    readMessageTable,
     readTableSettings,
     savedTableStore,
 } from "@/table-settings";
@@ -374,7 +373,7 @@ function parsePlayers(data: unknown): PlayerInfo[] | null {
 function parseRoomSnapshot(message: Record<string, unknown>): RoomSnapshot | null {
     const { can_start: canStart, settings } = message;
     const players = parsePlayers(message.players);
-    const table = readMessageTable(message);
+    const table = isRecord(settings) ? readTableSettings(settings.table) : null;
     if (
         players === null ||
         typeof canStart !== "boolean" ||

@@ -4,7 +4,7 @@ import { type CurrentGame } from "@/current-games";
 import { type GamesListState, createGamesListState } from "@/history/state";
 import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
-import { type TableSettings } from "@/table-settings";
+import { type TableSettings, readTableSettings } from "@/table-settings";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -17,12 +17,35 @@ const TOURNAMENT_TABS = ["tournament", "settings"] as const;
 
 type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 
+interface TournamentProfile {
+    readonly chat: boolean;
+    readonly name: string;
+}
+
+interface TournamentSettings extends TournamentProfile {
+    readonly table: TableSettings;
+}
+
+interface SettingsDrafts {
+    readonly profile: Partial<TournamentProfile>;
+    readonly table: Partial<TableSettings>;
+}
+
+type SettingsForm = keyof SettingsDrafts;
+
+type OwnerSection = SettingsForm | "ending";
+
+interface OwnerFailure {
+    readonly message: MessageKey;
+    readonly section: OwnerSection;
+}
+
 interface TournamentConfig {
     readonly chatMaxLength: number;
     readonly finishedAt: Date | null;
     readonly isOwner: boolean;
-    readonly name: string;
     readonly nameMaxLength: number;
+    readonly settings: TournamentSettings;
     readonly wsUrl: string;
 }
 
@@ -35,9 +58,11 @@ interface TournamentState {
     chatMessages: ChatEntry[];
     chatOpen: boolean;
     chatUnread: number;
-    name: string | null;
+    drafts: SettingsDrafts;
     ownerBusy: boolean;
-    ownerError: MessageKey | null;
+    ownerFailure: OwnerFailure | null;
+    savedForm: SettingsForm | null;
+    settings: TournamentSettings | null;
     connectionStatus: ConnectionStatus;
     finishedAt: Date | null;
     games: CurrentGame[];
@@ -48,8 +73,9 @@ interface TournamentState {
     players: string[];
     reconnecting: boolean;
     tab: TournamentTab;
-    table: TableSettings | null;
 }
+
+const NO_DRAFTS: SettingsDrafts = { profile: {}, table: {} };
 
 function createTournamentState(): TournamentState {
     return {
@@ -57,19 +83,20 @@ function createTournamentState(): TournamentState {
         chatOpen: false,
         chatUnread: 0,
         connectionStatus: "connecting",
+        drafts: NO_DRAFTS,
         finishedAt: null,
         games: [],
         handedOff: false,
         joined: false,
-        name: null,
         ownerBusy: false,
-        ownerError: null,
+        ownerFailure: null,
         pageError: null,
         pastGames: createGamesListState(),
         players: [],
         reconnecting: false,
+        savedForm: null,
+        settings: null,
         tab: "tournament",
-        table: null,
     };
 }
 
@@ -99,6 +126,47 @@ function isConnectionLost(state: TournamentState): boolean {
     );
 }
 
+function withoutSaved<Values extends object>(
+    draft: Partial<Values>,
+    saved: Values,
+): Partial<Values> {
+    const kept = { ...draft };
+    for (const key in kept) {
+        if (kept[key] === saved[key]) {
+            delete kept[key];
+        }
+    }
+    return kept;
+}
+
+function draftsBeyond(drafts: SettingsDrafts, settings: TournamentSettings): SettingsDrafts {
+    return {
+        profile: withoutSaved<TournamentProfile>(drafts.profile, settings),
+        table: withoutSaved(drafts.table, settings.table),
+    };
+}
+
+function showSettings(state: TournamentState, settings: TournamentSettings): void {
+    state.settings = settings;
+    state.drafts = draftsBeyond(state.drafts, settings);
+}
+
+function editSettings(state: TournamentState, edit: Partial<SettingsDrafts>): void {
+    if (state.settings === null) {
+        return;
+    }
+    const { profile, table } = state.drafts;
+    state.drafts = draftsBeyond(
+        { profile: { ...profile, ...edit.profile }, table: { ...table, ...edit.table } },
+        state.settings,
+    );
+    state.savedForm = null;
+}
+
+function hasUnsaved(state: TournamentState, form: SettingsForm): boolean {
+    return Object.keys(state.drafts[form]).length > 0;
+}
+
 function isPositiveInteger(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
@@ -113,6 +181,19 @@ function parseFinishedAt(data: unknown): Date | null {
         : null;
 }
 
+function readTournamentSettings(data: unknown): TournamentSettings | null {
+    const settings = isRecord(data) ? data.settings : null;
+    if (
+        !isRecord(settings) ||
+        !isFilledString(settings.name) ||
+        typeof settings.chat !== "boolean"
+    ) {
+        return null;
+    }
+    const table = readTableSettings(settings.table);
+    return table === null ? null : { chat: settings.chat, name: settings.name, table };
+}
+
 function parseTournamentConfig(data: unknown): TournamentConfig | null {
     if (!isRecord(data)) {
         return null;
@@ -121,12 +202,12 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         chat_max_length: chatMaxLength,
         finished_at: finishedAt,
         is_owner: isOwner,
-        name,
         name_max_length: nameMaxLength,
         ws_url: wsUrl,
     } = data;
+    const settings = readTournamentSettings(data);
     if (
-        !isFilledString(name) ||
+        settings === null ||
         !isFilledString(wsUrl) ||
         typeof isOwner !== "boolean" ||
         (finishedAt !== null && typeof finishedAt !== "number") ||
@@ -139,8 +220,8 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         chatMaxLength,
         finishedAt: parseFinishedAt(data),
         isOwner,
-        name,
         nameMaxLength,
+        settings,
         wsUrl,
     };
 }
@@ -151,10 +232,6 @@ function readTournamentConfigAnswer(result: ApiResult): TournamentConfigAnswer {
     }
     const config = parseTournamentConfig(result.data);
     return config === null ? { kind: "failed" } : { config, kind: "open" };
-}
-
-function parseRenamedName(data: unknown): string | null {
-    return isRecord(data) && isFilledString(data.name) ? data.name : null;
 }
 
 export {
@@ -168,7 +245,20 @@ export {
     isFinished,
     isLive,
     parseFinishedAt,
-    parseRenamedName,
+    editSettings,
+    hasUnsaved,
     readTournamentConfigAnswer,
+    readTournamentSettings,
+    showSettings,
 };
-export type { TournamentConfig, TournamentConfigAnswer, TournamentState, TournamentTab };
+export type {
+    SettingsDrafts,
+    TournamentSettings,
+    OwnerSection,
+    SettingsForm,
+    TournamentProfile,
+    TournamentConfig,
+    TournamentConfigAnswer,
+    TournamentState,
+    TournamentTab,
+};

@@ -18,12 +18,18 @@ const CONFIG_PATH = "/api/lobby/tournaments/cup";
 const FINISH_PATH = `${CONFIG_PATH}/finish`;
 const FINISHED_AT = 1_700_000_300;
 
+const SETTINGS = {
+    chat: true,
+    name: "Spring Cup",
+    table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
+};
+
 const OPEN_CONFIG = {
     chat_max_length: 1000,
     finished_at: null,
     is_owner: true,
-    name: "Spring Cup",
     name_max_length: 50,
+    settings: SETTINGS,
     ws_url: "ws://lobby/cup",
 };
 
@@ -67,6 +73,7 @@ function gamesPage(
 }
 
 interface SentRequest {
+    readonly body: unknown;
     readonly path: string;
     readonly settle: (response: Response) => void;
 }
@@ -95,14 +102,40 @@ async function joinOpenTournament(): Promise<FakeWebSocket | null> {
     return FakeWebSocket.latest;
 }
 
+async function openSettings(): Promise<FakeWebSocket | null> {
+    const socket = await joinOpenTournament();
+    press("#tournament-tab-settings");
+    return socket;
+}
+
 function replayLinks(): (string | null)[] {
     return [...host.querySelectorAll(".games-card-link")].map((link) => link.getAttribute("href"));
 }
 
-function ownerButtonsDisabled(): boolean[] {
-    return [
-        ...host.querySelectorAll<HTMLButtonElement>(".tournament-settings button[type='submit']"),
-    ].map((button) => button.disabled);
+function press(selector: string): void {
+    host.querySelector<HTMLElement>(selector)?.click();
+}
+
+function confirmEnding(ending: "delete" | "finish"): void {
+    press(`[data-setting="${ending}"] button`);
+    document.querySelector<HTMLButtonElement>(".lobby-question__confirm")?.click();
+}
+
+function typeName(name: string): void {
+    const input = host.querySelector<HTMLInputElement>("#tournament-name");
+    if (input !== null) {
+        input.value = name;
+        input.dispatchEvent(new Event("input"));
+    }
+}
+
+function failure(form: string): string | null | undefined {
+    return host.querySelector(`[data-form="${form}"] [role='alert']`)?.textContent;
+}
+
+function isHeld(selector: string): boolean {
+    const button = host.querySelector<HTMLButtonElement>(selector);
+    return button?.disabled === true || button?.getAttribute("aria-disabled") === "true";
 }
 
 function unreadLabel(): string | null | undefined {
@@ -110,7 +143,7 @@ function unreadLabel(): string | null | undefined {
 }
 
 function pressedTimer(): string | null | undefined {
-    return host.querySelector(".tournament-table [data-setting='timer'] [aria-pressed='true']")
+    return host.querySelector("[data-form='table'] [data-setting='timer'] [aria-pressed='true']")
         ?.textContent;
 }
 
@@ -120,9 +153,10 @@ beforeEach(() => {
     vi.stubGlobal(
         "fetch",
         vi.fn(
-            (path: string) =>
+            (path: string, init?: RequestInit) =>
                 new Promise<Response>((settle) => {
-                    requests.push({ path, settle });
+                    const body = typeof init?.body === "string" ? JSON.parse(init.body) : null;
+                    requests.push({ body, path, settle });
                 }),
         ),
     );
@@ -150,7 +184,7 @@ describe("finishing the tournament", () => {
         await joinOpenTournament();
         await answer(requestsTo(GAMES_PATH)[0], gamesPage([pastGame("g1")]));
         host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
-        host.querySelector<HTMLButtonElement>(".tournament-finish button")?.click();
+        confirmEnding("finish");
         FakeWebSocket.latest?.receive({ message: "tournament_finished", type: "error" });
         await answer(requestsTo(FINISH_PATH)[0], { finished_at: FINISHED_AT });
         const [, earlier, later] = requestsTo(CONFIG_PATH);
@@ -223,64 +257,66 @@ describe("the past games", () => {
     });
 });
 
-describe("the owner's controls", () => {
-    it.each([
-        {
-            action: "finish",
-            error: "tournament.owner.finish_failed",
-            submit: ".tournament-finish button",
-        },
-        {
-            action: "rename",
-            error: "tournament.owner.rename_failed",
-            submit: ".lobby-tournament-form button",
-        },
-    ] as const)(
-        "are held while a $action runs and freed with its error once it fails",
-        async ({ action, error, submit }) => {
-            vi.spyOn(console, "error").mockImplementation(() => {});
-            await joinOpenTournament();
-            host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
+describe("the owner's settings", () => {
+    const SAVE = "[data-form='profile'] [type='submit']";
+    const SETTINGS_PATH = `${CONFIG_PATH}/settings`;
 
-            host.querySelector<HTMLButtonElement>(submit)?.click();
-            expect(ownerButtonsDisabled()).toEqual([true, true, true]);
-            await answer(
-                requestsTo(`${CONFIG_PATH}/${action}`)[0],
-                { error: "internal_error" },
-                500,
-            );
-
-            expect(ownerButtonsDisabled()).toEqual([false, false, false]);
-            expect(host.querySelector("[role='alert']")?.textContent).toBe(t(error));
-        },
-    );
-});
-
-describe("the table settings", () => {
-    const TABLE = { hints: true, live_delay_minutes: 5, timer: "10+20" };
-
-    it("are changed by the owner one at a time and show what the server confirms, or that it refused", async () => {
+    it("save the name and the chat together, holding every request meanwhile and keeping the edits of a failed one", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        const socket = await joinOpenTournament();
-        socket?.receive({ players: [], settings: { table: TABLE }, type: "joined" });
-        host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
-        host.querySelector<HTMLButtonElement>("[data-setting='timer'] .settings__option")?.click();
+        await openSettings();
+        expect(isHeld(SAVE)).toBe(true);
 
-        expect(socket?.send).toHaveBeenCalledExactlyOnceWith(
-            JSON.stringify({ table: { timer: "3+5" }, type: "change_settings" }),
-        );
-        socket?.receive({ message: "internal_error", type: "error" });
-        expect(pressedTimer()).toBe("10+20");
-        expect(host.querySelector(".tournament-settings [role='alert']")?.textContent).toBe(
-            t("tournament.owner.settings_failed"),
-        );
+        typeName(" Summer Cup ");
+        press("[data-setting='chat'] [role='switch']");
+        press(SAVE);
+        expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
+            { chat: false, name: "Summer Cup" },
+        ]);
+        expect(isHeld(SAVE)).toBe(true);
+        expect(isHeld("[data-setting='delete'] button")).toBe(true);
+        await answer(requestsTo(SETTINGS_PATH)[0], { error: "internal_error" }, 500);
+        expect(failure("profile")).toBe(t("tournament.owner.save_failed"));
 
-        socket?.receive({
-            settings: { table: { ...TABLE, timer: "3+5" } },
-            type: "settings_changed",
+        press(SAVE);
+        await answer(requestsTo(SETTINGS_PATH)[1], {
+            settings: { ...SETTINGS, chat: false, name: "Summer Cup" },
         });
+
+        expect(host.querySelector(".tournament-name")?.textContent).toBe("Summer Cup");
+        expect(failure("profile")).toBeUndefined();
+        expect(isHeld(SAVE)).toBe(true);
+        expect(host.querySelector(".tournament-chat")).toBeNull();
+    });
+
+    it("change the tables only once applied, and go back to the applied ones on Revert", async () => {
+        const socket = await openSettings();
+        press("[data-form='table'] [data-setting='timer'] .settings__option");
+        press("[data-form='table'] [data-setting='hints'] [role='switch']");
+        press(".tournament-revert");
+        expect(pressedTimer()).toBe("10+20");
+        expect(isHeld(".tournament-apply")).toBe(true);
+
+        press("[data-form='table'] [data-setting='timer'] .settings__option");
+        const elsewhere = { ...SETTINGS, table: { ...SETTINGS.table, hints: false } };
+        socket?.receive({ settings: elsewhere, type: "settings_changed" });
         expect(pressedTimer()).toBe("3+5");
-        expect(host.querySelector(".tournament-settings [role='alert']")).toBeNull();
+        press(".tournament-apply");
+
+        expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
+            { table: { timer: "3+5" } },
+        ]);
+    });
+
+    it("say why the tournament was not finished and free its buttons", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await openSettings();
+
+        confirmEnding("finish");
+        expect(isHeld("[data-setting='finish'] button")).toBe(true);
+        await answer(requestsTo(FINISH_PATH)[0], { error: "internal_error" }, 500);
+
+        expect(isHeld("[data-setting='finish'] button")).toBe(false);
+        expect(failure("ending")).toBe(t("tournament.owner.finish_failed"));
     });
 });
 

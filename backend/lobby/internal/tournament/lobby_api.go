@@ -36,16 +36,16 @@ type tournamentsAnswer struct {
 }
 
 type pageAnswer struct {
-	Name          string   `json:"name"`
-	FinishedAt    *float64 `json:"finished_at"`
-	WSURL         string   `json:"ws_url"`
-	ChatMaxLength int      `json:"chat_max_length"`
-	NameMaxLength int      `json:"name_max_length"`
-	IsOwner       bool     `json:"is_owner"`
+	Settings      tournamentSettings `json:"settings"`
+	FinishedAt    *float64           `json:"finished_at"`
+	WSURL         string             `json:"ws_url"`
+	ChatMaxLength int                `json:"chat_max_length"`
+	NameMaxLength int                `json:"name_max_length"`
+	IsOwner       bool               `json:"is_owner"`
 }
 
-type nameBody struct {
-	Name *string `json:"name"`
+type settingsAnswer struct {
+	Settings tournamentSettings `json:"settings"`
 }
 
 func parseName(raw *string) (string, bool) {
@@ -95,21 +95,21 @@ func (t *Tournaments) listTournaments(w http.ResponseWriter, r *http.Request, p 
 	web.NoStoreJSON(w, http.StatusOK, answer)
 }
 
-func (t *Tournaments) readCheckedBody(w http.ResponseWriter, r *http.Request) (nameBody, bool) {
+func (t *Tournaments) readCheckedBody(w http.ResponseWriter, r *http.Request) (settingsChange, bool) {
 	raw, ok := web.ReadBody(w, r)
 	if !ok {
-		return nameBody{}, false
+		return settingsChange{}, false
 	}
 
-	var body nameBody
+	var body settingsChange
 	if json.Unmarshal(raw, &body) != nil {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
-		return nameBody{}, false
+		return settingsChange{}, false
 	}
 
 	if !web.ValidCSRF(r, "") {
 		t.site.RejectCSRF(w, r)
-		return nameBody{}, false
+		return settingsChange{}, false
 	}
 
 	return body, true
@@ -157,7 +157,7 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, pageAnswer{
-		Name:          found.Name,
+		Settings:      found.tournamentSettings,
 		FinishedAt:    found.FinishedAt,
 		WSURL:         web.LobbyWebSocketURL(r, "/ws/tournaments/"+url.PathEscape(found.ID)),
 		ChatMaxLength: socket.ChatMaxLength,
@@ -180,8 +180,8 @@ func (t *Tournaments) ownedTournament(w http.ResponseWriter, r *http.Request, p 
 	return found, true
 }
 
-func (t *Tournaments) renameTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) {
-	body, ok := t.readCheckedBody(w, r)
+func (t *Tournaments) changeTournamentSettings(w http.ResponseWriter, r *http.Request, p *account.Principal) {
+	change, ok := t.readCheckedBody(w, r)
 	if !ok {
 		return
 	}
@@ -191,18 +191,34 @@ func (t *Tournaments) renameTournament(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 
-	name, valid := parseName(body.Name)
-	if !valid {
-		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_name"})
+	if change == (settingsChange{}) || (change.Table != nil && !change.Table.IsApplicable()) {
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
 		return
 	}
 
-	if err := renameTournament(r.Context(), t.db, found.ID, name); err != nil {
-		t.fail(w, "rename a tournament", err)
+	if change.Name != nil {
+		name, valid := parseName(change.Name)
+		if !valid {
+			web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_name"})
+			return
+		}
+
+		change.Name = &name
+	}
+
+	settings, err := changeSettings(r.Context(), t.db, found.ID, change)
+	switch {
+	case err != nil:
+		t.fail(w, "change a tournament's settings", err)
+		return
+	case settings == nil:
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: tournamentNotFound})
 		return
 	}
 
-	web.NoStoreJSON(w, http.StatusOK, map[string]string{"name": name})
+	t.announceSettings(found.ID, *settings)
+	t.log.Info("tournament settings changed", "tournament_id", found.ID, "owner", p.Username, "settings", *settings)
+	web.NoStoreJSON(w, http.StatusOK, settingsAnswer{Settings: *settings})
 }
 
 func (t *Tournaments) finishTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) {

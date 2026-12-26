@@ -76,8 +76,10 @@ The nav bar fits one row at every width in every language; a new nav item folds 
 (`app/chrome-ui.ts`, `styles/lobby/_nav.scss`). Russian is the longest and tightest just above each fold: 577px for a
 visitor, 769px signed in.
 
-The tournament page (`tournament/`) holds no seat. Its table settings come only over the socket, in `joined` and
-`settings_changed`, and the owner's Settings tab changes them there, so its controls lock while the socket is down. Switching its tabs keeps the socket, so the owner
+The tournament page (`tournament/`) holds no seat. Its settings (name, chat, table) come with
+the config, in `joined` and in `settings_changed`. The owner's Settings tab edits drafts, which hold only what differs
+from the saved settings and survive a settings change made elsewhere; Save and Apply send one form's draft, Revert
+drops the table's. Switching its tabs keeps the socket, so the owner
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
 hands it the current games (`joined`) and the chat (`history`). Its lists are the lobby's own: the home page's current games
 (`current-games.ts`) and the games history's cards (`history/games-list-ui.ts`), whose data comes from the history API

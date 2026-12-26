@@ -1,4 +1,6 @@
+import { SettingsGroup, SwitchRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing, render } from "lit-html";
+import { live } from "lit-html/directives/live.js";
 
 import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { currentGamesTemplate } from "@/current-games";
@@ -7,31 +9,32 @@ import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/hist
 import { type GamesListState } from "@/history/state";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
-import { type TableSettings } from "@/table-settings";
-import {
-    tableControlsTemplate,
-    tableSettingsTemplate,
-    tableSummaryTemplate,
-} from "@/table-settings-ui";
+import { tableControlsTemplate, tableSummaryTemplate } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
 import {
+    type OwnerSection,
     PAGE_ERROR,
+    type SettingsDrafts,
+    type SettingsForm,
     TOURNAMENT_TABS,
     type TournamentConfig,
+    type TournamentSettings,
     type TournamentState,
     type TournamentTab,
+    hasUnsaved,
     isConnectionLost,
     isFinished,
     isLive,
 } from "@/tournament/state";
 
 interface TournamentActions extends GamesListActions {
-    readonly changeTable: (change: Partial<TableSettings>) => void;
-    readonly deleteTournament: () => void;
-    readonly finishTournament: () => void;
+    readonly askDelete: () => void;
+    readonly askFinish: () => void;
+    readonly edit: (change: Partial<SettingsDrafts>) => void;
     readonly refreshPastGames: () => void;
-    readonly renameTournament: (name: string) => void;
+    readonly revertTable: () => void;
+    readonly save: (form: SettingsForm) => void;
     readonly selectTab: (tab: TournamentTab) => void;
     readonly sendChat: (text: string) => boolean;
     readonly setChatOpen: (open: boolean) => void;
@@ -198,7 +201,7 @@ function chatTemplate(page: TournamentPage): TemplateResult {
 function sideTemplate(page: TournamentPage): TemplateResult {
     return html`<div class="tournament-side">
         ${isConnectionLost(page.state) ? nothing : onlineTemplate(page.state)}
-        ${chatTemplate(page)}
+        ${page.state.settings?.chat === false ? nothing : chatTemplate(page)}
     </div>`;
 }
 
@@ -278,8 +281,8 @@ function isEntering(state: TournamentState): boolean {
 }
 
 function nameTemplate(state: TournamentState): TemplateResult | string {
-    if (state.name !== null) {
-        return state.name;
+    if (state.settings !== null) {
+        return state.settings.name;
     }
     if (state.pageError === null) {
         return html`<span class="list-loading-bar tournament-name-loading" aria-hidden="true"></span>`;
@@ -298,100 +301,162 @@ function headerTemplate(page: TournamentPage): TemplateResult {
             ${
                 state.pageError || isFinished(state)
                     ? nothing
-                    : html`<div class="tournament-summary">${tableSummaryTemplate(state.table, FOUR_PLAYER, null)}</div>`
+                    : html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, null)}</div>`
             }
             ${tabsTemplate(page)}
         </section>
     `;
 }
 
-function renameFormTemplate(page: TournamentPage, config: TournamentConfig): TemplateResult {
-    const { actions, state } = page;
-    function submitRename(event: SubmitEvent): void {
+function failureTemplate(
+    state: TournamentState,
+    section: OwnerSection,
+): TemplateResult | typeof nothing {
+    return state.ownerFailure?.section === section
+        ? html`<p class="tournament-form-failure" role="alert">${t(state.ownerFailure.message)}</p>`
+        : nothing;
+}
+
+function savedTemplate(state: TournamentState, form: SettingsForm, text: string): TemplateResult {
+    return html`<span class="tournament-form-saved" role="status">${state.savedForm === form ? text : nothing}</span>`;
+}
+
+function profileTemplate(
+    { actions, state }: TournamentPage,
+    config: TournamentConfig,
+    settings: TournamentSettings,
+): TemplateResult {
+    const { chat, name } = { ...settings, ...state.drafts.profile };
+    const canSave = hasUnsaved(state, "profile") && !state.ownerBusy;
+    function submit(event: SubmitEvent): void {
         event.preventDefault();
-        const form = event.currentTarget;
-        const input = form instanceof HTMLFormElement ? form.elements.namedItem("name") : null;
-        if (input instanceof HTMLInputElement) {
-            actions.renameTournament(input.value);
+        if (canSave) {
+            actions.save("profile");
+        }
+    }
+    function editName(event: Event): void {
+        if (event.currentTarget instanceof HTMLInputElement) {
+            actions.edit({ profile: { name: event.currentTarget.value } });
         }
     }
     return html`
-        <label for="tournament-rename-name">${t("tournaments.name_label")}</label>
-        <form class="lobby-tournament-form" @submit=${submitRename}>
-            <input type="text" id="tournament-rename-name" name="name" .value=${state.name ?? config.name} required maxlength=${config.nameMaxLength} autocomplete="off" />
-            <button type="submit" ?disabled=${state.ownerBusy}>${t("tournament.owner.rename")}</button>
+        <form class="tournament-form" data-form="profile" aria-labelledby="tournament-profile-title" @submit=${submit}>
+            <h3 id="tournament-profile-title">${t("tournament.settings.title")}</h3>
+            <div class="settings table-settings">
+                ${SettingsGroup([
+                    html`<div class="settings__row tournament-name-row" data-setting="name">
+                        <label class="settings__name" for="tournament-name">${t("tournament.settings.name")}</label>
+                        <input type="text" id="tournament-name" name="name" .value=${live(name)} required pattern=".*\\S.*" maxlength=${config.nameMaxLength} autocomplete="off" @input=${editName} />
+                    </div>`,
+                    isFinished(state)
+                        ? nothing
+                        : SwitchRow(
+                              {
+                                  hint: t("tournament.settings.chat_hint"),
+                                  name: t("tournament.settings.chat"),
+                                  setting: "chat",
+                              },
+                              {
+                                  on: chat,
+                                  onToggle: () => actions.edit({ profile: { chat: !chat } }),
+                              },
+                          ),
+                ])}
+            </div>
+            <div class="tournament-form-actions">
+                <button type="submit" aria-disabled=${canSave ? "false" : "true"}>${t("tournament.settings.save")}</button>
+                ${savedTemplate(state, "profile", t("tournament.settings.saved"))}
+                ${failureTemplate(state, "profile")}
+            </div>
         </form>
     `;
 }
 
-function tableTemplate({ actions, state }: TournamentPage): TemplateResult | typeof nothing {
+function tableTemplate(
+    { actions, state }: TournamentPage,
+    settings: TournamentSettings,
+): TemplateResult | typeof nothing {
     if (isFinished(state)) {
         return nothing;
     }
+    const isChanged = hasUnsaved(state, "table") && !state.ownerBusy;
     return html`
-        <section class="tournament-table" aria-labelledby="tournament-table-title">
+        <section class="tournament-form" data-form="table" aria-labelledby="tournament-table-title">
             <h3 id="tournament-table-title">${t("table_settings.title")}</h3>
-            ${
-                state.table === null
-                    ? tableSettingsTemplate(null)
-                    : tableControlsTemplate(state.table, {
-                          change: actions.changeTable,
-                          enabled: isLive(state),
-                          presets: null,
-                      })
-            }
+            ${tableControlsTemplate(
+                { ...settings.table, ...state.drafts.table },
+                { change: (table) => actions.edit({ table }), enabled: true, presets: null },
+            )}
+            <div class="tournament-form-actions">
+                <button type="button" class="tournament-apply" aria-disabled=${isChanged ? "false" : "true"}
+                        @click=${isChanged ? () => actions.save("table") : nothing}>${t("tournament.settings.apply")}</button>
+                <button type="button" class="secondary tournament-revert" aria-disabled=${isChanged ? "false" : "true"}
+                        @click=${isChanged ? actions.revertTable : nothing}>${t("tournament.settings.revert")}</button>
+                ${savedTemplate(state, "table", t("tournament.settings.applied"))}
+                ${failureTemplate(state, "table")}
+            </div>
         </section>
     `;
 }
 
-function deleteTemplate(page: TournamentPage): TemplateResult {
-    const { actions, state } = page;
-    function submitDelete(event: SubmitEvent): void {
-        event.preventDefault();
-        actions.deleteTournament();
-    }
+interface EndingRow {
+    readonly ask: () => void;
+    readonly button: string;
+    readonly hint: string;
+    readonly name: string;
+    readonly setting: string;
+}
+
+function endingRowTemplate(state: TournamentState, row: EndingRow): TemplateResult {
+    return html`<div class="settings__row tournament-ending-row" data-setting=${row.setting}>
+        <span class="settings__name">${row.name}</span>
+        <span class="settings__hint">${row.hint}</span>
+        <button type="button" class="secondary tournament-ending-button" ?disabled=${state.ownerBusy} @click=${row.ask}>${row.button}</button>
+    </div>`;
+}
+
+function endingTemplate({ actions, state }: TournamentPage): TemplateResult {
     return html`
-        <details class="tournament-delete">
-            <summary>${t("tournament.owner.delete.open")}</summary>
-            <form @submit=${submitDelete}>
-                <p>${t("tournament.owner.delete.warning")}</p>
-                <button type="submit" ?disabled=${state.ownerBusy}>${t("tournament.owner.delete.confirm")}</button>
-            </form>
-        </details>
+        <section class="tournament-form" data-form="ending" aria-labelledby="tournament-ending-title">
+            <h3 id="tournament-ending-title">
+                ${isFinished(state) ? t("tournament.owner.delete.confirm") : t("tournament.settings.ending")}
+            </h3>
+            <div class="settings">
+                ${SettingsGroup([
+                    isFinished(state)
+                        ? nothing
+                        : endingRowTemplate(state, {
+                              ask: actions.askFinish,
+                              button: t("tournament.owner.finish.open"),
+                              hint: t("tournament.owner.finish.hint"),
+                              name: t("tournament.owner.finish.confirm"),
+                              setting: "finish",
+                          }),
+                    endingRowTemplate(state, {
+                        ask: actions.askDelete,
+                        button: t("tournament.owner.delete.open"),
+                        hint: t("tournament.owner.delete.hint"),
+                        name: t("tournament.owner.delete.confirm"),
+                        setting: "delete",
+                    }),
+                ])}
+            </div>
+            ${failureTemplate(state, "ending")}
+        </section>
     `;
 }
 
-function finishTemplate(page: TournamentPage): TemplateResult | typeof nothing {
-    const { actions, state } = page;
-    if (isFinished(state)) {
-        return nothing;
-    }
-    function submitFinish(event: SubmitEvent): void {
-        event.preventDefault();
-        actions.finishTournament();
-    }
-    return html`
-        <details class="tournament-finish">
-            <summary>${t("tournament.owner.finish.open")}</summary>
-            <form @submit=${submitFinish}>
-                <p>${t("tournament.owner.finish.warning")}</p>
-                <button type="submit" ?disabled=${state.ownerBusy}>${t("tournament.owner.finish.confirm")}</button>
-            </form>
-        </details>
-    `;
-}
-
-function settingsTemplate(page: TournamentPage, config: TournamentConfig): TemplateResult {
-    const { state } = page;
+function settingsTemplate(
+    page: TournamentPage,
+    config: TournamentConfig,
+    settings: TournamentSettings,
+): TemplateResult {
     return html`
         <section class="lobby-section tournament-settings" id="tournament-tabpanel-settings" role="tabpanel" aria-labelledby="tournament-tab-settings">
-            ${
-                state.ownerError === null
-                    ? nothing
-                    : html`<div class="lobby-alert" role="alert"><p>${t(state.ownerError)}</p></div>`
-            }
-            ${noticeTemplate(state)}
-            ${renameFormTemplate(page, config)} ${tableTemplate(page)} ${finishTemplate(page)} ${deleteTemplate(page)}
+            ${noticeTemplate(page.state)}
+            ${profileTemplate(page, config, settings)}
+            ${tableTemplate(page, settings)}
+            ${endingTemplate(page)}
         </section>
     `;
 }
@@ -409,8 +474,8 @@ function tournamentPanelTemplate(page: TournamentPage, shown: boolean): Template
 function bodyTemplate(page: TournamentPage): TemplateResult {
     const { config, state } = page;
     const settings =
-        state.tab === "settings" && config?.isOwner && !state.pageError
-            ? settingsTemplate(page, config)
+        state.tab === "settings" && config?.isOwner && state.settings !== null && !state.pageError
+            ? settingsTemplate(page, config, state.settings)
             : null;
     return html`${settings} ${tournamentPanelTemplate(page, settings === null)}`;
 }
@@ -418,7 +483,7 @@ function bodyTemplate(page: TournamentPage): TemplateResult {
 function renderTournament(page: TournamentPage): void {
     const { container, state } = page;
     document.title = t("page.title.with_page", {
-        page: state.name ?? t("tournament.fallback_name"),
+        page: state.settings?.name ?? t("tournament.fallback_name"),
     });
     render(
         html`<div class="tournament-page ${isEntering(state) ? "tournament-page--entering" : ""}">

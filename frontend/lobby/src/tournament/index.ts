@@ -1,9 +1,11 @@
 import { type MountedView } from "@ronin/shared/router";
 
+import { askQuestion, dismissQuestion } from "@/app/question";
 import { redrawElapsedTimes } from "@/current-games";
 import { type GamesListActions } from "@/history/games-list-ui";
 import { createLogCopy } from "@/history/log-copy";
 import { type GamesPage } from "@/history/state";
+import { t } from "@/i18n";
 import { handleMessage } from "@/message-handlers";
 import { SocketSession } from "@/socket-session";
 import {
@@ -12,12 +14,11 @@ import {
     type TournamentLoads,
     buildMessageHandlers,
     buildStatusHandler,
-    changeTable,
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
     rejoinOnPageShow,
-    renameTournament,
+    saveSettings,
     sendChat,
 } from "@/tournament/handlers";
 import { createPastGames } from "@/tournament/past-games";
@@ -28,8 +29,10 @@ import {
     type TournamentConfigAnswer,
     type TournamentState,
     createTournamentState,
+    editSettings,
     hasEnded,
     isChatShown,
+    showSettings,
 } from "@/tournament/state";
 import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
@@ -49,13 +52,14 @@ interface TournamentView extends MountedView {
 }
 
 const NO_ACTIONS: TournamentActions = {
-    changeTable: () => {},
+    askDelete: () => {},
+    askFinish: () => {},
     copyLog: () => {},
-    deleteTournament: () => {},
-    finishTournament: () => {},
+    edit: () => {},
     loadMore: () => {},
     refreshPastGames: () => {},
-    renameTournament: () => {},
+    revertTable: () => {},
+    save: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},
@@ -83,14 +87,32 @@ function buildActions(
     session: SocketSession | null,
 ): Omit<TournamentActions, keyof GamesListActions | "refreshPastGames"> {
     return {
-        changeTable: (change) => {
-            if (session !== null) {
-                changeTable(state, session, change);
-            }
+        askDelete: () =>
+            askQuestion({
+                confirm: t("tournament.owner.delete.answer"),
+                detail: t("tournament.owner.delete.warning"),
+                onConfirm: () => void deleteTournament(state, owner),
+                refuse: t("tournament.owner.cancel"),
+                title: t("tournament.owner.delete.question"),
+            }),
+        askFinish: () =>
+            askQuestion({
+                confirm: t("tournament.owner.finish.answer"),
+                detail: t("tournament.owner.finish.warning"),
+                onConfirm: () => void finishTournament(state, owner),
+                refuse: t("tournament.owner.cancel"),
+                title: t("tournament.owner.finish.question"),
+            }),
+        edit: (change) => {
+            editSettings(state, change);
+            owner.render();
         },
-        deleteTournament: () => void deleteTournament(state, owner),
-        finishTournament: () => void finishTournament(state, owner),
-        renameTournament: (name) => void renameTournament(state, owner, name),
+        revertTable: () => {
+            state.drafts = { ...state.drafts, table: {} };
+            state.ownerFailure = null;
+            owner.render();
+        },
+        save: (form) => void saveSettings(state, owner, form),
         selectTab: (tab) => {
             state.tab = tab;
             if (isChatShown(state)) {
@@ -132,7 +154,7 @@ function openTournament(
     shownPastGames: GamesPage | null,
 ): TournamentView {
     const state = createTournamentState();
-    state.name = config.name;
+    showSettings(state, config.settings);
     state.finishedAt = config.finishedAt;
     state.pastGames.page = shownPastGames;
     let disposed = false;
@@ -174,6 +196,7 @@ function openTournament(
         shownPastGames: () => state.pastGames.page,
         unmount: () => {
             disposed = true;
+            dismissQuestion();
             session?.close();
             stopRedraws?.();
             pastGames.dispose();

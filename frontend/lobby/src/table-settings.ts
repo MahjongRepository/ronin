@@ -32,10 +32,6 @@ function readTableSettings(data: unknown): TableSettings | null {
     return { hints: data.hints, live_delay_minutes: liveDelay, timer };
 }
 
-function readMessageTable({ settings }: Record<string, unknown>): TableSettings | null {
-    return isRecord(settings) ? readTableSettings(settings.table) : null;
-}
-
 function isSameTable(left: TableSettings, right: TableSettings): boolean {
     return (
         left.timer === right.timer &&
@@ -89,7 +85,6 @@ export {
     hintsLabel,
     isSameTable,
     liveDelayLabel,
-    readMessageTable,
     readTableSettings,
     savedTableStore,
     tableLabelParts,

@@ -21,7 +21,7 @@ const (
 	tournamentFinished = "tournament_finished"
 	tournamentDeleted  = "tournament_deleted"
 	internalError      = "internal_error"
-	notOwner           = "not_owner"
+	chatDisabled       = "chat_disabled"
 
 	defaultPollInterval = 3 * time.Second
 )
@@ -88,7 +88,7 @@ func (t *Tournaments) Register(router *account.Router) {
 	router.ProtectedJSON("GET /api/lobby/tournaments", t.listTournaments)
 	router.ProtectedJSON("POST /api/lobby/tournaments", t.createTournament)
 	router.ProtectedJSON("GET /api/lobby/tournaments/{tournament_id}", t.tournamentPage)
-	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/rename", t.renameTournament)
+	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/settings", t.changeTournamentSettings)
 	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/finish", t.finishTournament)
 	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/delete", t.deleteTournament)
 	router.APIKeyJSON("GET /api/tournaments/{tournament_id}", t.snapshot)

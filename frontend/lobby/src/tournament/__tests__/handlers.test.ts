@@ -6,6 +6,7 @@ import { LobbySocket } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { handleMessage } from "@/message-handlers";
 import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
+import { STANDARD_TABLE } from "@/table-settings";
 import {
     type TournamentLoads,
     buildMessageHandlers,
@@ -20,9 +21,25 @@ import {
     isConnectionLost,
     readTournamentConfigAnswer,
 } from "@/tournament/state";
-import { renderTournament } from "@/tournament/ui";
+import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
 vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: vi.fn() }));
+
+const SETTINGS = { chat: true, name: "Cup", table: STANDARD_TABLE };
+
+const NO_ACTIONS: TournamentActions = {
+    askDelete: () => {},
+    askFinish: () => {},
+    copyLog: () => {},
+    edit: () => {},
+    loadMore: () => {},
+    refreshPastGames: () => {},
+    revertTable: () => {},
+    save: () => {},
+    selectTab: () => {},
+    sendChat: () => false,
+    setChatOpen: () => {},
+};
 
 function buildLoads(): TournamentLoads {
     return { refreshPastGames: vi.fn(), reload: vi.fn() };
@@ -41,18 +58,7 @@ function mountPage(state: ReturnType<typeof createTournamentState>) {
         container,
         render: () =>
             renderTournament({
-                actions: {
-                    changeTable: () => {},
-                    copyLog: () => {},
-                    deleteTournament: () => {},
-                    finishTournament: () => {},
-                    loadMore: () => {},
-                    refreshPastGames: () => {},
-                    renameTournament: () => {},
-                    selectTab: () => {},
-                    sendChat: () => false,
-                    setChatOpen: () => {},
-                },
+                actions: NO_ACTIONS,
                 config: null,
                 container,
                 state,
@@ -248,8 +254,8 @@ describe("renderTournament", () => {
         chatMaxLength: 100,
         finishedAt: null,
         isOwner: true,
-        name: "Cup",
         nameMaxLength: 80,
+        settings: SETTINGS,
         wsUrl: "wss://ronin.test/ws/tournaments/cup",
     };
 
@@ -259,25 +265,14 @@ describe("renderTournament", () => {
         setUp: (state: TournamentState) => void = () => {},
     ): HTMLElement {
         const state = createTournamentState();
-        state.name = "Cup";
+        state.settings = SETTINGS;
         state.tab = tab;
         state.joined = true;
         state.connectionStatus = "connected";
         setUp(state);
         const container = document.createElement("div");
         renderTournament({
-            actions: {
-                changeTable: () => {},
-                copyLog: () => {},
-                deleteTournament: () => {},
-                finishTournament: () => {},
-                loadMore: () => {},
-                refreshPastGames: () => {},
-                renameTournament: () => {},
-                selectTab: () => {},
-                sendChat: () => false,
-                setChatOpen: () => {},
-            },
+            actions: NO_ACTIONS,
             config: { ...config, isOwner },
             container,
             state,
@@ -286,20 +281,20 @@ describe("renderTournament", () => {
         return container;
     }
 
-    test("shows the owner a settings tab with rename and delete and a disabled start game, and nobody else", () => {
+    test("shows the owner a settings tab with its settings and delete and a disabled start game, and nobody else", () => {
         const ownerTournament = renderWith(true, "tournament");
         const ownerSettings = renderWith(true, "settings");
         const player = renderWith(false, "settings");
 
         expect(ownerTournament.querySelectorAll('[role="tab"]')).toHaveLength(2);
-        expect(ownerTournament.querySelector(".tournament-delete")).toBeNull();
+        expect(ownerTournament.querySelector("[data-setting=delete]")).toBeNull();
         expect(
             ownerTournament.querySelector<HTMLButtonElement>(".tournament-start-game")?.disabled,
         ).toBe(true);
-        expect(ownerSettings.querySelector(".tournament-delete")).not.toBeNull();
+        expect(ownerSettings.querySelector("[data-setting=delete]")).not.toBeNull();
         expect(ownerSettings.querySelector(".tournament:not(.inactive)")).toBeNull();
         expect(player.querySelector('[role="tab"]')).toBeNull();
-        expect(player.querySelector(".tournament-delete")).toBeNull();
+        expect(player.querySelector("[data-setting=delete]")).toBeNull();
         expect(player.querySelector(".tournament-start-game")).toBeNull();
         expect(player.querySelector(".tournament-chat")).not.toBeNull();
     });

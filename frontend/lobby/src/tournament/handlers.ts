@@ -9,7 +9,6 @@ import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
-import { type TableSettings, readMessageTable } from "@/table-settings";
 import {
     TOURNAMENT_DELETED,
     TOURNAMENT_FINISHED,
@@ -17,15 +16,18 @@ import {
 } from "@/tournament/errors";
 import {
     PAGE_ERROR,
+    type SettingsForm,
     type TournamentConfigAnswer,
     type TournamentState,
     createTournamentState,
+    hasUnsaved,
     isChatShown,
     isFinished,
     isLive,
     parseFinishedAt,
-    parseRenamedName,
     readTournamentConfigAnswer,
+    readTournamentSettings,
+    showSettings,
 } from "@/tournament/state";
 
 type RenderTournament = () => void;
@@ -123,13 +125,20 @@ function buildMessageHandlers(
         render();
     }
 
+    function updateSettings(message: Record<string, unknown>): void {
+        const settings = readTournamentSettings(message);
+        if (settings !== null) {
+            showSettings(state, settings);
+        }
+    }
+
     function onJoined(message: Record<string, unknown>): void {
         state.reconnecting = false;
         session.resetAttempts();
         state.joined = true;
         state.players = readNames(message) ?? [];
         state.games = readCurrentGames(message);
-        state.table = readMessageTable(message);
+        updateSettings(message);
         render();
         refreshPastGames();
     }
@@ -172,18 +181,12 @@ function buildMessageHandlers(
             endPage(String(code));
             return;
         }
-        if (state.tab === "settings") {
-            console.error("tournament settings not changed", code);
-            state.ownerError = "tournament.owner.settings_failed";
-        } else {
-            appendChat({ kind: "system", text: describeTournamentError(code) });
-        }
+        appendChat({ kind: "system", text: describeTournamentError(code) });
         render();
     }
 
     function onSettingsChanged(message: Record<string, unknown>): void {
-        state.table = readMessageTable(message);
-        state.ownerError = null;
+        updateSettings(message);
         render();
     }
 
@@ -241,16 +244,6 @@ function buildMessageHandlers(
     };
 }
 
-function changeTable(
-    state: TournamentState,
-    session: SocketSession,
-    change: Partial<TableSettings>,
-): void {
-    if (isLive(state)) {
-        session.send({ table: change, type: "change_settings" });
-    }
-}
-
 function sendChat(state: TournamentState, session: SocketSession, text: string): boolean {
     const trimmed = text.trim();
     if (!trimmed || !isLive(state)) {
@@ -264,8 +257,9 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
         return;
     }
     Object.assign(state, createTournamentState(), {
-        name: state.name,
+        drafts: state.drafts,
         pastGames: state.pastGames,
+        settings: state.settings,
         tab: state.tab,
     });
     rejoin();
@@ -289,35 +283,50 @@ function startOwnerAction(state: TournamentState, render: RenderTournament): boo
         return false;
     }
     state.ownerBusy = true;
-    state.ownerError = null;
+    state.ownerFailure = null;
+    state.savedForm = null;
     render();
     return true;
 }
 
-async function renameTournament(
+const SAVE_FAILED = {
+    profile: "tournament.owner.save_failed",
+    table: "tournament.owner.settings_failed",
+} as const;
+
+async function saveSettings(
     state: TournamentState,
     context: OwnerContext,
-    name: string,
+    form: SettingsForm,
 ): Promise<void> {
-    if (!startOwnerAction(state, context.render)) {
+    if (!hasUnsaved(state, form) || !startOwnerAction(state, context.render)) {
         return;
     }
-    const result = await apiPost(`${tournamentApiPath(context.tournamentId)}/rename`, { name });
+    if (state.drafts.profile.name !== undefined) {
+        const name = state.drafts.profile.name.trim();
+        state.drafts = { ...state.drafts, profile: { ...state.drafts.profile, name } };
+    }
+    const { profile, table } = state.drafts;
+    const result = await apiPost(
+        `${tournamentApiPath(context.tournamentId)}/settings`,
+        form === "table" ? { table } : profile,
+    );
     if (!context.isDisposed()) {
-        showRenamed(state, result);
+        showSaved(state, form, result);
         context.render();
     }
 }
 
-function showRenamed(state: TournamentState, result: ApiResult): void {
+function showSaved(state: TournamentState, form: SettingsForm, result: ApiResult): void {
     state.ownerBusy = false;
-    const renamed = result.ok ? parseRenamedName(result.data) : null;
-    if (renamed === null) {
-        console.error("tournament not renamed", result.ok ? "invalid answer" : result.error);
-        state.ownerError = "tournament.owner.rename_failed";
+    const settings = result.ok ? readTournamentSettings(result.data) : null;
+    if (settings === null) {
+        console.error("tournament settings not saved", result.ok ? "invalid answer" : result.error);
+        state.ownerFailure = { message: SAVE_FAILED[form], section: form };
         return;
     }
-    state.name = renamed;
+    showSettings(state, settings);
+    state.savedForm = hasUnsaved(state, form) ? null : form;
 }
 
 async function finishTournament(state: TournamentState, context: OwnerContext): Promise<void> {
@@ -335,7 +344,7 @@ function showFinishAnswer(state: TournamentState, context: OwnerContext, result:
     const finishedAt = result.ok ? parseFinishedAt(result.data) : null;
     if (finishedAt === null) {
         console.error("tournament not finished", result.ok ? "invalid answer" : result.error);
-        state.ownerError = "tournament.owner.finish_failed";
+        state.ownerFailure = { message: "tournament.owner.finish_failed", section: "ending" };
         context.render();
         return;
     }
@@ -361,19 +370,18 @@ function leaveDeleted(state: TournamentState, context: OwnerContext, result: Api
         return;
     }
     console.error("tournament not deleted", result.error);
-    state.ownerError = "tournament.owner.delete_failed";
+    state.ownerFailure = { message: "tournament.owner.delete_failed", section: "ending" };
     context.render();
 }
 
 export {
     buildMessageHandlers,
     buildStatusHandler,
-    changeTable,
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
     rejoinOnPageShow,
-    renameTournament,
+    saveSettings,
     sendChat,
 };
 export type { Navigate, OwnerContext, TournamentLoads };
