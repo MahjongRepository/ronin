@@ -9,7 +9,7 @@ import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
-import { type TableSettings, changesTable, readMessageTable } from "@/table-settings";
+import { type TableSettings, readMessageTable } from "@/table-settings";
 import {
     TOURNAMENT_DELETED,
     TOURNAMENT_FINISHED,
@@ -173,6 +173,7 @@ function buildMessageHandlers(
             return;
         }
         if (state.tab === "settings") {
+            console.error("tournament settings not changed", code);
             state.ownerError = "tournament.owner.settings_failed";
         } else {
             appendChat({ kind: "system", text: describeTournamentError(code) });
@@ -245,7 +246,7 @@ function changeTable(
     session: SocketSession,
     change: Partial<TableSettings>,
 ): void {
-    if (isLive(state) && state.table !== null && changesTable(state.table, change)) {
+    if (isLive(state)) {
         session.send({ table: change, type: "change_settings" });
     }
 }

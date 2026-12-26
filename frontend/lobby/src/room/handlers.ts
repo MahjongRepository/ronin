@@ -49,7 +49,7 @@ import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/s
 import { type SessionStatus, type SocketSession } from "@/socket-session";
 import {
     type TableSettings,
-    changesTable,
+    isSameTable,
     savedTableStore,
     withoutStandard,
 } from "@/table-settings";
@@ -529,7 +529,7 @@ function buildActionCallbacks(state: RoomState, context: ActionContext): ActionC
                 !state.isOwner ||
                 !canEditSeats(state) ||
                 table === null ||
-                !changesTable(table, change)
+                isSameTable(table, { ...table, ...change })
             ) {
                 return;
             }

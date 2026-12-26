@@ -44,10 +44,6 @@ function isSameTable(left: TableSettings, right: TableSettings): boolean {
     );
 }
 
-function changesTable(table: TableSettings, change: Partial<TableSettings>): boolean {
-    return !isSameTable(table, { ...table, ...change });
-}
-
 function withoutStandard(table: TableSettings | null): TableSettings | null {
     return table !== null && isSameTable(table, STANDARD_TABLE) ? null : table;
 }
@@ -90,7 +86,6 @@ export {
     LIVE_DELAYS,
     STANDARD_TABLE,
     TABLE_TIMERS,
-    changesTable,
     hintsLabel,
     isSameTable,
     liveDelayLabel,

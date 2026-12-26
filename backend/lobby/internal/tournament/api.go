@@ -52,6 +52,11 @@ type gameStarted struct {
 	Players  []string `json:"players"`
 }
 
+type pageGameStarted struct {
+	gameStarted
+	ObserveDelaySeconds int `json:"observe_delay_seconds"`
+}
+
 func (t *Tournaments) apiOwnedTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) (*tournament, bool) {
 	found, err := findTournament(r.Context(), t.db, r.PathValue("tournament_id"))
 	switch {
@@ -204,7 +209,10 @@ func (t *Tournaments) startTable(ctx context.Context, playing *tournament, names
 		return tableResult{Error: reason}
 	}
 
-	started := game{GameID: gameID, TournamentID: tournamentID, Players: socket.Usernames(players), CreatedAt: epochSeconds(time.Now())}
+	started := game{
+		GameID: gameID, TournamentID: tournamentID, Table: playing.Table,
+		Players: socket.Usernames(players), CreatedAt: epochSeconds(time.Now()),
+	}
 	if err = addGame(context.WithoutCancel(ctx), t.db, started); err != nil {
 		t.log.Error("record a tournament game", "tournament_id", tournamentID, "game_id", gameID, "error", err)
 	}
@@ -266,8 +274,10 @@ func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 	}
 
 	t.tracked[started.GameID] = started
-	t.publishLocked(started.TournamentID, gameStarted{
-		Type: "game_started", GameID: started.GameID, GameType: gameType, Players: started.Players,
+	event := gameStarted{Type: "game_started", GameID: started.GameID, GameType: gameType, Players: started.Players}
+	t.sendToSubscribersLocked(started.TournamentID, event)
+	t.sendToPlayersLocked(started.TournamentID, pageGameStarted{
+		gameStarted: event, ObserveDelaySeconds: started.Table.ObserveDelaySeconds(),
 	}, nil)
 	t.publishLocked(started.TournamentID, t.presenceLocked(started.TournamentID), nil)
 }

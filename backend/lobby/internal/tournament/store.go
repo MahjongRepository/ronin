@@ -36,13 +36,14 @@ type standing struct {
 }
 
 type game struct {
-	GameID       string     `json:"game_id"`
-	TournamentID string     `json:"-"`
-	Players      []string   `json:"players"`
-	CreatedAt    float64    `json:"created_at"`
-	EndedAt      *float64   `json:"ended_at"`
-	EndReason    *string    `json:"end_reason"`
-	Result       []standing `json:"result"`
+	GameID       string                `json:"game_id"`
+	TournamentID string                `json:"-"`
+	Table        seating.TableSettings `json:"-"`
+	Players      []string              `json:"players"`
+	CreatedAt    float64               `json:"created_at"`
+	EndedAt      *float64              `json:"ended_at"`
+	EndReason    *string               `json:"end_reason"`
+	Result       []standing            `json:"result"`
 }
 
 type gameCounts struct {
@@ -56,7 +57,8 @@ type gameEnd struct {
 	Standings []standing
 }
 
-const selectGameColumns = "SELECT game_id, tournament_id, players, created_at, ended_at, end_reason, result FROM tournament_games "
+const selectGameColumns = "SELECT game_id, tournament_id, table_settings, players, created_at, ended_at, end_reason, result " +
+	"FROM tournament_games "
 
 // Create stores a new tournament the user owns and answers its id; the name is stored as given.
 func Create(ctx context.Context, conn *sql.DB, ownerUserID, name string) (string, error) {
@@ -202,8 +204,8 @@ func addGame(ctx context.Context, conn *sql.DB, g game) error {
 	}
 
 	return db.Write(ctx, conn, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO tournament_games (game_id, tournament_id, players, created_at) VALUES (?, ?, ?, ?)",
-			g.GameID, g.TournamentID, string(players), g.CreatedAt)
+		_, err := tx.ExecContext(ctx, "INSERT INTO tournament_games (game_id, tournament_id, table_settings, players, created_at) "+
+			"VALUES (?, ?, ?, ?, ?)", g.GameID, g.TournamentID, g.Table, string(players), g.CreatedAt)
 		return err
 	})
 }
@@ -254,7 +256,7 @@ func scanGame(rows *sql.Rows) (game, error) {
 	var g game
 	var players string
 	var result sql.NullString
-	err := rows.Scan(&g.GameID, &g.TournamentID, &players, &g.CreatedAt, &g.EndedAt, &g.EndReason, &result)
+	err := rows.Scan(&g.GameID, &g.TournamentID, &g.Table, &players, &g.CreatedAt, &g.EndedAt, &g.EndReason, &result)
 	if err != nil {
 		return game{}, fmt.Errorf("read a tournament game: %w", err)
 	}

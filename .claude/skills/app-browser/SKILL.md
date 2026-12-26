@@ -102,7 +102,7 @@ element id, class or `snapshot -i` refs.
   `/play/history/<game_id>`. Replay controls are described below.
 - **Observed game:** `/play/observe/<game_id>` watches a game in progress, no login needed; `/` lists the
   games with a link to it (`.current-game a`). It shows the table's live delay behind, 5 minutes unless the room
-  was set to 0, and nothing before the game has started. To film one, use the `flow-video` skill.
+  or the tournament was set to 0, and nothing before the game has started. To film one, use the `flow-video` skill.
 - **Lobby storybook:** `/storybook` shows lobby styles in development.
 
 ## The game client

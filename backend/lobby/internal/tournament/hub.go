@@ -62,6 +62,8 @@ type currentGame struct {
 	GameType  string   `json:"game_type"`
 	Players   []string `json:"players"`
 	StartedAt float64  `json:"started_at"`
+
+	ObserveDelaySeconds int `json:"observe_delay_seconds"`
 }
 
 func publicResult(standings []standing) []resultEntry {
@@ -145,7 +147,10 @@ func (t *Tournaments) currentGamesLocked(tournamentID string) []currentGame {
 	current := []currentGame{}
 	for _, g := range t.tracked {
 		if g.TournamentID == tournamentID {
-			current = append(current, currentGame{GameID: g.GameID, GameType: gameType, Players: g.Players, StartedAt: g.CreatedAt})
+			current = append(current, currentGame{
+				GameID: g.GameID, GameType: gameType, Players: g.Players, StartedAt: g.CreatedAt,
+				ObserveDelaySeconds: g.Table.ObserveDelaySeconds(),
+			})
 		}
 	}
 
@@ -386,8 +391,14 @@ func (t *Tournaments) presenceLocked(tournamentID string) presenceMessage {
 }
 
 func (t *Tournaments) publishLocked(tournamentID string, event any, except *socket.Conn) {
-	data := t.sendToPlayersLocked(tournamentID, event, except)
-	if data == nil {
+	t.sendToPlayersLocked(tournamentID, event, except)
+	t.sendToSubscribersLocked(tournamentID, event)
+}
+
+func (t *Tournaments) sendToSubscribersLocked(tournamentID string, event any) {
+	data, err := json.Marshal(event)
+	if err != nil {
+		t.log.Error("encode a tournament event", "tournament_id", tournamentID, "error", err)
 		return
 	}
 
@@ -396,11 +407,11 @@ func (t *Tournaments) publishLocked(tournamentID string, event any, except *sock
 	}
 }
 
-func (t *Tournaments) sendToPlayersLocked(tournamentID string, message any, except *socket.Conn) []byte {
+func (t *Tournaments) sendToPlayersLocked(tournamentID string, message any, except *socket.Conn) {
 	data, err := json.Marshal(message)
 	if err != nil {
 		t.log.Error("encode a tournament message", "tournament_id", tournamentID, "error", err)
-		return nil
+		return
 	}
 
 	for _, c := range t.online[tournamentID] {
@@ -408,8 +419,6 @@ func (t *Tournaments) sendToPlayersLocked(tournamentID string, message any, exce
 			c.Send(data)
 		}
 	}
-
-	return data
 }
 
 func (t *Tournaments) recordLocked(tournamentID string, message chatMessage) chatMessage {

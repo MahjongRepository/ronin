@@ -260,6 +260,7 @@ describe("the table settings", () => {
     const TABLE = { hints: true, live_delay_minutes: 5, timer: "10+20" };
 
     it("are changed by the owner one at a time and show what the server confirms, or that it refused", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
         const socket = await joinOpenTournament();
         socket?.receive({ players: [], settings: { table: TABLE }, type: "joined" });
         host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();

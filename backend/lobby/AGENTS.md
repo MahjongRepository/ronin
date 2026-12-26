@@ -289,7 +289,8 @@ such a leaf.
   column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
   migration, while removing a choice does. The owner changes them on the page's socket with the room's
   `change_settings`; the players on the page get `settings_changed`, the events sockets nothing. A batch
-  of starts plays on the settings read with its request.
+  of starts plays on the settings read with its request, and each `tournament_games` row keeps the set its game
+  started with, so a live game stays marked live after the owner changes the delay.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
   failing alone. A page holds one connection per user: a new one replaces the old with 4000.

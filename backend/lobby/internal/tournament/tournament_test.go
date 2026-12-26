@@ -264,6 +264,11 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		if diff := cmp.Diff(tables[i], names); diff != "" || !created.FixedSeats || created.NumAIPlayers != 0 {
 			t.Errorf("creation %d %+v, want the submitted seats fixed with no AI (-want +got):\n%s", i, created, diff)
 		}
+
+		standard := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true)}
+		if diff := cmp.Diff(standard, created.tableOptions); diff != "" {
+			t.Errorf("settings of creation %d in a tournament that never set any (-want +got):\n%s", i, diff)
+		}
 	}
 
 	endedAt := time.Date(2026, 12, 18, 10, 0, 0, 250_000_000, time.UTC)
@@ -415,8 +420,8 @@ func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEvery
 	owner, guest := openPage(t, lobby, tournamentID, "owner"), openPage(t, lobby, tournamentID, "alice")
 	readMessageOfType(t, guest, "joined")
 
-	change := map[string]any{"type": "change_settings", "table": map[string]any{"timer": "3+5"}}
-	if err := wsjson.Write(t.Context(), guest, change); err != nil {
+	refusedChange := map[string]any{"type": "change_settings", "table": map[string]any{"timer": "60+0"}}
+	if err := wsjson.Write(t.Context(), guest, refusedChange); err != nil {
 		t.Fatal(err)
 	}
 
@@ -424,16 +429,18 @@ func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEvery
 		t.Errorf("a player's change answered %v, want not_owner", refused)
 	}
 
+	change := map[string]any{"type": "change_settings", "table": map[string]any{"live_delay_minutes": 0}}
 	if err := wsjson.Write(t.Context(), owner, change); err != nil {
 		t.Fatal(err)
 	}
 
-	want := map[string]any{"table": map[string]any{"timer": "3+5", "live_delay_minutes": float64(5), "hints": false}}
+	want := map[string]any{"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false}}
 	if diff := cmp.Diff(want, readMessageOfType(t, guest, "settings_changed")["settings"]); diff != "" {
 		t.Errorf("settings a player on the page is told (-want +got):\n%s", diff)
 	}
 
-	if diff := cmp.Diff(want, readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "joined")["settings"]); diff != "" {
+	owner = openPage(t, lobby, tournamentID, "owner")
+	if diff := cmp.Diff(want, readMessageOfType(t, owner, "joined")["settings"]); diff != "" {
 		t.Errorf("settings a later join is told (-want +got):\n%s", diff)
 	}
 
@@ -443,9 +450,28 @@ func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEvery
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	options := tableOptions{TurnSeconds: new(3), BankSeconds: new(5), ObserveDelaySeconds: new(300), Hints: new(false)}
+	options := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false)}
 	if diff := cmp.Diff(options, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
+	}
+
+	if started := readMessageOfType(t, owner, "game_started"); started["observe_delay_seconds"] != float64(0) {
+		t.Errorf("a game spectators watch live was announced as %v, want observe_delay_seconds 0", started)
+	}
+
+	change["table"] = map[string]any{"live_delay_minutes": 5}
+	if err := wsjson.Write(t.Context(), owner, change); err != nil {
+		t.Fatal(err)
+	}
+
+	readMessageOfType(t, owner, "settings_changed")
+	games, _ := readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "joined")["games"].([]any)
+	if len(games) != 1 {
+		t.Fatalf("current games %v, want the one started", games)
+	}
+
+	if live, _ := games[0].(map[string]any); live["observe_delay_seconds"] != float64(0) {
+		t.Errorf("a live game is listed as %v after the tournament's delay changed, want its own delay 0", live)
 	}
 }
 

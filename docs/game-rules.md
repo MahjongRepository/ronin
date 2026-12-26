@@ -12,7 +12,7 @@ Standard Japanese Riichi Mahjong for four players, and for three (sanma), as the
 
 Session timing, the same under every ruleset.
 
-- By default, turns and calls (including ron and chankan) each receive 10 seconds of free decision time, then draw from the same 20-second reserve. A custom table can change both.
+- By default, turns and calls (including ron and chankan) each receive 10 seconds of free decision time, then draw from the same 20-second reserve. A custom table and a tournament can change both.
 - Every hand starts with the full reserve, including the first hand and seats temporarily played by AI. Unused time does not carry over, and quick decisions do not replenish it.
 - Elapsed time beyond the free allowance is charged when a decision ends, including a call resolved by another player. Reconnecting within a hand preserves the bank and any running deadline.
 - A timeout declares a win when one is offered (tsumo on a turn, ron or chankan on a call), so a completed hand is never lost to the clock; otherwise it passes a call and discards on a turn (the drawn tile when there is one). A seat whose player is disconnected is played the same way. To decline a win, the player passes or discards before the time runs out.

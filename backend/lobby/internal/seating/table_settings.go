@@ -65,11 +65,15 @@ func (t *TableSettings) Scan(stored any) error {
 	return nil
 }
 
+func (t TableSettings) ObserveDelaySeconds() int {
+	return t.LiveDelayMinutes * secondsPerMinute
+}
+
 func (t TableSettings) applyTo(game *gameserver.NewGame) {
 	timer := tableTimers[t.Timer]
 	game.TurnSeconds = new(timer.turn)
 	game.BankSeconds = new(timer.bank)
-	game.ObserveDelaySeconds = new(t.LiveDelayMinutes * secondsPerMinute)
+	game.ObserveDelaySeconds = new(t.ObserveDelaySeconds())
 	game.Hints = new(t.Hints)
 }
 
