@@ -314,6 +314,11 @@ function storybookTemplate(): TemplateResult {
                         <div class="settings table-settings">
                             <div class="settings__group">
                                 <div class="settings__row">
+                                    <span class="settings__name">Length</span>
+                                    <span class="settings__value">Hanchan</span>
+                                    <span class="settings__hint">Hanchan: East and South rounds. Tonpuu: East only.</span>
+                                </div>
+                                <div class="settings__row">
                                     <span class="settings__name">Timer</span>
                                     <span class="settings__value">10+20s</span>
                                     <span class="settings__hint">Seconds per turn + time bank per round.</span>
