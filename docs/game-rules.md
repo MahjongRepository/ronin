@@ -240,14 +240,22 @@ where that is higher. Under 10,000 the four players hold too few points for anyo
 30,000 in a normal game.
 
 The "Tournament" preset starts at 30,000 without an oka, sets all the others but the triple ron to their other value and turns the hints off, for the online tournaments of the Mahjong Portal
-(mahjong.click, Регламент онлайн-турниров, as of 24 December 2026); the rest of that regulation is Ronin's own values. It
-applies abortive draws without listing them; a triple ron is not one, so all three win. It says nothing of a riichi below 1,000 points,
-which tobi off allows, as in a Tenhou lobby without tobi.
+(mahjong.click, Регламент онлайн-турниров, as of 26 December 2026); the rest of that regulation is Ronin's own values. It
+lists four abortive draws (kyuushu kyuuhai, four winds, four riichi, four kans); a triple ron is not one, so all three win. It
+allows a riichi below 1,000 points, which tobi off brings with it, as in a Tenhou lobby without tobi.
 
 ### Tenhou
 
-The rules of tenhou.net's hanchan with red fives. They differ from Ronin's in two settings: double
+The rules of tenhou.net's hanchan with red fives. The ruleset differs from Ronin's in two settings: double
 yakuman is off, with four players or three, and with four players a triple ron is an abortive draw.
+
+Three of Ronin's fixed rules differ from tenhou.net's on purpose. They hold in every ruleset, this one included:
+
+| Rule | Ronin | tenhou.net |
+|---|---|---|
+| Kokushi Musou robbing a concealed kan | Allowed | Not allowed |
+| A wait whose 4 copies the player holds | No wait; copies in the player's melds count | No wait only when the concealed hand holds all 4 |
+| Concealed kan in riichi | Must keep the waits and the structure of the hand | Must keep the waits only |
 
 ### RRC
 
