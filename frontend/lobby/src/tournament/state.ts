@@ -1,9 +1,9 @@
 import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type CurrentGame } from "@/current-games";
+import { type GamesListState, createGamesListState } from "@/history/state";
 import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
-import { type PlayedGame, readPlayedGames } from "@/tournament/played-games";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -16,14 +16,9 @@ const TOURNAMENT_TABS = ["tournament", "settings"] as const;
 
 type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 
-interface TournamentFinish {
-    readonly finishedAt: Date;
-    readonly played: readonly PlayedGame[];
-}
-
 interface TournamentConfig {
     readonly chatMaxLength: number;
-    readonly finish: TournamentFinish | null;
+    readonly finishedAt: Date | null;
     readonly isOwner: boolean;
     readonly name: string;
     readonly nameMaxLength: number;
@@ -48,8 +43,7 @@ interface TournamentState {
     handedOff: boolean;
     joined: boolean;
     pageError: string | null;
-    played: readonly PlayedGame[];
-    playedExpanded: boolean;
+    readonly pastGames: GamesListState;
     players: string[];
     reconnecting: boolean;
     tab: TournamentTab;
@@ -69,8 +63,7 @@ function createTournamentState(): TournamentState {
         ownerBusy: false,
         ownerError: null,
         pageError: null,
-        played: [],
-        playedExpanded: false,
+        pastGames: createGamesListState(),
         players: [],
         reconnecting: false,
         tab: "tournament",
@@ -117,11 +110,6 @@ function parseFinishedAt(data: unknown): Date | null {
         : null;
 }
 
-function parseTournamentFinish(data: Record<string, unknown>): TournamentFinish | null {
-    const finishedAt = parseFinishedAt(data);
-    return finishedAt === null ? null : { finishedAt, played: readPlayedGames(data) };
-}
-
 function parseTournamentConfig(data: unknown): TournamentConfig | null {
     if (!isRecord(data)) {
         return null;
@@ -146,7 +134,7 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
     }
     return {
         chatMaxLength,
-        finish: parseTournamentFinish(data),
+        finishedAt: parseFinishedAt(data),
         isOwner,
         name,
         nameMaxLength,
@@ -180,10 +168,4 @@ export {
     parseRenamedName,
     readTournamentConfigAnswer,
 };
-export type {
-    TournamentConfig,
-    TournamentConfigAnswer,
-    TournamentFinish,
-    TournamentState,
-    TournamentTab,
-};
+export type { TournamentConfig, TournamentConfigAnswer, TournamentState, TournamentTab };

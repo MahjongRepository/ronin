@@ -1,23 +1,21 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet } from "@/api";
-import { copyAiReviewLog } from "@/games-history";
+import { createLogCopy } from "@/history/log-copy";
 import {
     type HistoryFilters,
     type HistoryPage,
     type HistoryState,
-    appendHistoryPage,
+    appendGamesPage,
     createHistoryState,
     historyFilters,
     historyQuery,
     historyUrl,
-    parseHistory,
+    parseGamesPage,
     withGameType,
     withTournamentsToggled,
 } from "@/history/state";
 import { type HistoryActions, renderHistory } from "@/history/ui";
-
-const COPY_STATUS_MS = 2000;
 
 export interface HistoryViewDeps {
     readonly navigate: (url: string) => void;
@@ -33,11 +31,12 @@ function historyApiPath(filters: HistoryFilters, before: string | null): string 
 }
 
 function loadedPage(result: ApiResult, filters: HistoryFilters): HistoryPage | null {
-    const page = result.ok ? parseHistory(result.data, filters) : null;
+    const page = result.ok ? parseGamesPage(result.data) : null;
     if (page === null) {
         console.error("history not loaded", result.ok ? "invalid answer" : result.error);
+        return null;
     }
-    return page;
+    return { ...page, filters };
 }
 
 function historyFilterActions(
@@ -59,14 +58,17 @@ function historyFilterActions(
 
 export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewDeps): MountedView {
     const state = createHistoryState(historyFilters(url));
+    const logCopy = createLogCopy((status) => {
+        state.copyStatus = status;
+        render();
+    });
     const actions: HistoryActions = {
         ...historyFilterActions(state, deps.navigate),
-        copyLog: (aiReviewUrl, gameId) => void copyLog(aiReviewUrl, gameId),
+        copyLog: logCopy.copy,
         loadMore: () => void loadMore(),
     };
     let disposed = false;
     let firstPageRequest = 0;
-    let copyStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
     function render(): void {
         renderHistory(host, state, actions);
@@ -106,7 +108,10 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
     }
 
     function showMorePage(current: HistoryPage, next: HistoryPage | null): void {
-        state.page = next === null ? current : appendHistoryPage(current, next);
+        state.page =
+            next === null
+                ? current
+                : { ...appendGamesPage(current, next), filters: current.filters };
         state.moreGames = next === null ? "failed" : "idle";
         render();
     }
@@ -125,35 +130,13 @@ export function mountHistoryView(host: HTMLElement, url: URL, deps: HistoryViewD
         }
     }
 
-    function cancelCopyStatusTimer(): void {
-        if (copyStatusTimer !== null) {
-            clearTimeout(copyStatusTimer);
-            copyStatusTimer = null;
-        }
-    }
-
-    async function copyLog(aiReviewUrl: string, gameId: string): Promise<void> {
-        const outcome = await copyAiReviewLog(aiReviewUrl);
-        if (disposed) {
-            return;
-        }
-        cancelCopyStatusTimer();
-        state.copyStatus = { gameId, outcome };
-        copyStatusTimer = setTimeout(() => {
-            copyStatusTimer = null;
-            state.copyStatus = null;
-            render();
-        }, COPY_STATUS_MS);
-        render();
-    }
-
     render();
     void loadFirstPage();
     return {
         rerender: render,
         unmount: () => {
             disposed = true;
-            cancelCopyStatusTimer();
+            logCopy.dispose();
         },
         update,
     };

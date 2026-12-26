@@ -143,6 +143,9 @@
     "history.more_failed": "対局を読み込めませんでした。もう一度お試しください。",
     "history.more_games": "以前の対局を表示",
     "history.no_matches_title": "条件に合う対局はありません",
+    "history.outcome.abandoned": "放棄",
+    "history.outcome.error": "エラーで終了",
+    "history.outcome.unknown": "結果なし",
     "history.recent_games": "最近の対局",
     "history.rounds": {
         "other": "{count}局"
@@ -527,7 +530,6 @@
     "tournament.chat_title": "チャット",
     "tournament.connecting": "接続中…",
     "tournament.connection_lost": "大会との接続が切れました。ページを再読み込みしてオンラインに戻ってください。",
-    "tournament.current.empty": "現在進行中の対局はありません。",
     "tournament.error.game_start_invalid": "対局は始まりましたが、開けませんでした。ページを再読み込みして参加してください。",
     "tournament.error.page_setup_failed": "この大会を読み込めませんでした。ページを再読み込みしてください。",
     "tournament.error.rate_limited": "メッセージの送信が速すぎます。少し待ってください。",
@@ -550,31 +552,9 @@
     "tournament.owner.rename": "名前を変更",
     "tournament.owner.rename_failed": "大会の名前を変更できませんでした。もう一度お試しください。",
     "tournament.owner.start_game": "対局開始",
-    "tournament.played.abandoned_count": {
-        "other": "放棄 {count}"
-    },
-    "tournament.played.breakdown_separator": "・",
-    "tournament.played.completed_count": {
-        "other": "終局 {count}"
-    },
-    "tournament.played.empty": "終了した対局はまだありません。",
-    "tournament.played.ended": "終了",
-    "tournament.played.error_count": {
-        "other": "エラーで終了 {count}"
-    },
-    "tournament.played.outcome.abandoned": "放棄",
-    "tournament.played.outcome.error": "エラーで終了",
-    "tournament.played.outcome.unknown": "結果なし",
-    "tournament.played.place.first": "1位",
-    "tournament.played.place.fourth": "4位",
-    "tournament.played.place.second": "2位",
-    "tournament.played.place.third": "3位",
-    "tournament.played.replay": "牌譜",
-    "tournament.played.show_all": {
-        "other": "すべて表示（{count}）"
-    },
-    "tournament.played.title": "対局履歴",
-    "tournament.section_count": "（{total}）",
+    "tournament.past.empty": "終了した対局はまだありません",
+    "tournament.past.load_failed": "最新の対局を読み込めませんでした",
+    "tournament.past.title": "対局履歴",
     "tournament.tab.settings": "設定",
     "tournament.tab.tournament": "大会",
     "tournaments.create": "大会を作成",

@@ -36,13 +36,12 @@ type tournamentsAnswer struct {
 }
 
 type pageAnswer struct {
-	Name          string       `json:"name"`
-	FinishedAt    *float64     `json:"finished_at"`
-	Played        []playedGame `json:"played"`
-	WSURL         string       `json:"ws_url"`
-	ChatMaxLength int          `json:"chat_max_length"`
-	NameMaxLength int          `json:"name_max_length"`
-	IsOwner       bool         `json:"is_owner"`
+	Name          string   `json:"name"`
+	FinishedAt    *float64 `json:"finished_at"`
+	WSURL         string   `json:"ws_url"`
+	ChatMaxLength int      `json:"chat_max_length"`
+	NameMaxLength int      `json:"name_max_length"`
+	IsOwner       bool     `json:"is_owner"`
 }
 
 type nameBody struct {
@@ -157,25 +156,14 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 		return
 	}
 
-	answer := pageAnswer{
+	web.NoStoreJSON(w, http.StatusOK, pageAnswer{
 		Name:          found.Name,
 		FinishedAt:    found.FinishedAt,
 		WSURL:         web.LobbyWebSocketURL(r, "/ws/tournaments/"+url.PathEscape(found.ID)),
 		ChatMaxLength: socket.ChatMaxLength,
 		NameMaxLength: nameMaxLength,
 		IsOwner:       found.OwnerUserID == p.UserID,
-	}
-	if found.FinishedAt != nil {
-		games, listErr := listGames(r.Context(), t.db, found.ID)
-		if listErr != nil {
-			t.fail(w, "list a tournament's games", listErr)
-			return
-		}
-
-		answer.Played = playedGames(games)
-	}
-
-	web.NoStoreJSON(w, http.StatusOK, answer)
+	})
 }
 
 func (t *Tournaments) ownedTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) (*tournament, bool) {

@@ -22,6 +22,7 @@ export interface HistoryTournament {
 export interface HistoryGame {
     readonly aiReviewUrl: string;
     readonly durationSeconds: number | null;
+    readonly endReason: string;
     readonly gameId: string;
     readonly gameType: string;
     readonly numRoundsPlayed: number | null;
@@ -32,14 +33,17 @@ export interface HistoryGame {
     readonly wind: string | null;
 }
 
-export interface HistoryPage {
-    readonly filters: HistoryFilters;
+export interface GamesPage {
     readonly games: readonly HistoryGame[];
     /** The id the next page starts after; null on the last page. */
     readonly nextBefore: string | null;
     readonly scopeTotal: number;
     /** Every game the filters match, on all pages. */
     readonly total: number;
+}
+
+export interface HistoryPage extends GamesPage {
+    readonly filters: HistoryFilters;
 }
 
 export type HistoryScope = "mine" | "all";
@@ -61,15 +65,23 @@ export interface CopyStatus {
 
 export type MoreGamesStatus = "idle" | "loading" | "failed";
 
-export interface HistoryState {
+export interface GamesListState {
     copyStatus: CopyStatus | null;
-    fadingEmpty: HistoryPage | null;
-    filters: HistoryFilters;
     loadFailed: boolean;
     moreGames: MoreGamesStatus;
+    page: GamesPage | null;
+}
+
+export interface HistoryState extends GamesListState {
+    fadingEmpty: HistoryPage | null;
+    filters: HistoryFilters;
     page: HistoryPage | null;
     /** The page shown is of the previous filters while the current filters' first page loads. */
     updating: boolean;
+}
+
+export function createGamesListState(): GamesListState {
+    return { copyStatus: null, loadFailed: false, moreGames: "idle", page: null };
 }
 
 export function createHistoryState(filters: HistoryFilters): HistoryState {
@@ -161,9 +173,8 @@ export function hasNarrowingFilters(filters: HistoryFilters): boolean {
 }
 
 /** The page after `page`: its games appended, the total and the cursor `next`'s. */
-export function appendHistoryPage(page: HistoryPage, next: HistoryPage): HistoryPage {
+export function appendGamesPage(page: GamesPage, next: GamesPage): GamesPage {
     return {
-        filters: page.filters,
         games: [...page.games, ...next.games],
         nextBefore: next.nextBefore,
         scopeTotal: next.scopeTotal,
@@ -233,6 +244,7 @@ function parseGame(value: unknown): HistoryGame | null {
     const {
         ai_review_url: aiReviewUrl,
         duration_seconds: durationSeconds,
+        end_reason: endReason,
         game_id: gameId,
         game_type: gameType,
         num_rounds_played: numRoundsPlayed,
@@ -245,6 +257,7 @@ function parseGame(value: unknown): HistoryGame | null {
     if (
         startedAt === null ||
         tournament === undefined ||
+        typeof endReason !== "string" ||
         typeof gameId !== "string" ||
         typeof gameType !== "string" ||
         !isStringOrNull(wind) ||
@@ -259,6 +272,7 @@ function parseGame(value: unknown): HistoryGame | null {
     return {
         aiReviewUrl,
         durationSeconds,
+        endReason,
         gameId,
         gameType,
         numRoundsPlayed,
@@ -270,7 +284,7 @@ function parseGame(value: unknown): HistoryGame | null {
     };
 }
 
-export function parseHistory(data: unknown, filters: HistoryFilters): HistoryPage | null {
+export function parseGamesPage(data: unknown): GamesPage | null {
     if (!isRecord(data) || !Array.isArray(data.games)) {
         return null;
     }
@@ -285,7 +299,6 @@ export function parseHistory(data: unknown, filters: HistoryFilters): HistoryPag
         return null;
     }
     return {
-        filters,
         games: games.filter((game) => game !== null),
         nextBefore,
         scopeTotal,

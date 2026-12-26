@@ -5,6 +5,7 @@ import { mountHistoryView } from "@/history";
 const VIEWER_GAME = {
     ai_review_url: "/api/replays/g1/tenhou.json",
     duration_seconds: 2700,
+    end_reason: "completed",
     game_id: "g1",
     game_type: "hanchan",
     num_rounds_played: 8,

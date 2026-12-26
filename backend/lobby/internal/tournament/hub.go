@@ -1,7 +1,6 @@
 package tournament
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -38,7 +37,6 @@ type joinedMessage struct {
 	Type    string        `json:"type"`
 	Players []string      `json:"players"`
 	Games   []currentGame `json:"games"`
-	Played  []playedGame  `json:"played"`
 }
 
 type presenceMessage struct {
@@ -49,41 +47,18 @@ type presenceMessage struct {
 
 type currentGame struct {
 	GameID    string   `json:"game_id"`
+	GameType  string   `json:"game_type"`
 	Players   []string `json:"players"`
 	StartedAt float64  `json:"started_at"`
 }
 
-type playedGame struct {
-	GameID    string        `json:"game_id"`
-	Players   []string      `json:"players"`
-	EndedAt   float64       `json:"ended_at"`
-	EndReason *string       `json:"end_reason"`
-	Result    []resultEntry `json:"result"`
-}
-
 func currentGames(games []game) []currentGame {
-	current := []currentGame{}
-	for _, g := range games {
-		if g.EndedAt == nil {
-			current = append(current, currentGame{GameID: g.GameID, Players: g.Players, StartedAt: g.CreatedAt})
-		}
+	current := make([]currentGame, len(games))
+	for i, g := range games {
+		current[i] = currentGame{GameID: g.GameID, GameType: gameType, Players: g.Players, StartedAt: g.CreatedAt}
 	}
 
 	return current
-}
-
-func playedGames(games []game) []playedGame {
-	played := []playedGame{}
-	for _, g := range games {
-		if g.EndedAt != nil {
-			played = append(played, playedGame{
-				GameID: g.GameID, Players: g.Players, EndedAt: *g.EndedAt, EndReason: g.EndReason, Result: publicResult(g.Result),
-			})
-		}
-	}
-
-	slices.SortStableFunc(played, func(a, b playedGame) int { return cmp.Compare(b.EndedAt, a.EndedAt) })
-	return played
 }
 
 func publicResult(standings []standing) []resultEntry {
@@ -140,14 +115,14 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 		return false, false
 	}
 
-	games, err := listGames(ctx, t.db, tournamentID)
+	games, err := listCurrentGames(ctx, t.db, tournamentID)
 	if err != nil {
-		t.log.Error("list the games of a tournament page", "tournament_id", tournamentID, "error", err)
+		t.log.Error("list the current games of a tournament page", "tournament_id", tournamentID, "error", err)
 		t.refuseSocket(c, tournamentID, internalError)
 		return false, false
 	}
 
-	joined := joinedMessage{Type: "joined", Games: currentGames(games), Played: playedGames(games)}
+	joined := joinedMessage{Type: "joined", Games: currentGames(games)}
 	t.mu.Lock()
 	online := t.online[tournamentID]
 	if i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID }); i >= 0 {

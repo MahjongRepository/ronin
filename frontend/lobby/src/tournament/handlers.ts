@@ -14,7 +14,6 @@ import {
     TOURNAMENT_FINISHED,
     describeTournamentError,
 } from "@/tournament/errors";
-import { addPlayedGame, readPlayedGame, readPlayedGames } from "@/tournament/played-games";
 import {
     PAGE_ERROR,
     type TournamentConfigAnswer,
@@ -101,11 +100,16 @@ function showFinished(state: TournamentState, render: RenderTournament, reload: 
     reload();
 }
 
+interface TournamentLoads {
+    readonly refreshPastGames: () => void;
+    readonly reload: () => void;
+}
+
 function buildMessageHandlers(
     state: TournamentState,
     render: RenderTournament,
     session: SocketSession,
-    reload: () => void,
+    { refreshPastGames, reload }: TournamentLoads,
 ): MessageHandlers<TournamentMessageType> {
     function appendChat(line: ChatLine, sentAt = new Date()): void {
         state.chatMessages.push({ ...line, sentAt });
@@ -123,8 +127,8 @@ function buildMessageHandlers(
         state.joined = true;
         state.players = readNames(message) ?? [];
         state.games = readCurrentGames(message);
-        state.played = readPlayedGames(message);
         render();
+        refreshPastGames();
     }
 
     function onPresence(message: Record<string, unknown>): void {
@@ -184,11 +188,8 @@ function buildMessageHandlers(
 
     function onGameEnded(message: Record<string, unknown>): void {
         state.games = state.games.filter((game) => game.gameId !== message.game_id);
-        const played = readPlayedGame(message);
-        if (played !== null) {
-            state.played = addPlayedGame(state.played, played);
-        }
         render();
+        refreshPastGames();
     }
 
     function onGameStarting(message: Record<string, unknown>): void {
@@ -239,6 +240,7 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
     }
     Object.assign(state, createTournamentState(), {
         name: state.name,
+        pastGames: state.pastGames,
         tab: state.tab,
     });
     rejoin();
@@ -348,4 +350,4 @@ export {
     renameTournament,
     sendChat,
 };
-export type { Navigate, OwnerContext };
+export type { Navigate, OwnerContext, TournamentLoads };

@@ -117,7 +117,7 @@ four; the page's chat never reaches it:
 
 - `{"type": "presence", "players": [...], "count": n}`: who is online. Sent first on connect, then on
   every change.
-- `{"type": "game_started", "game_id": "...", "players": [east, south, west, north]}`.
+- `{"type": "game_started", "game_id": "...", "game_type": "hanchan", "players": [east, south, west, north]}`.
 - `{"type": "game_ended", "game_id": "...", "players": [east, south, west, north], "ended_at": ...,
   "end_reason": "...", "result": [...]}`, with `ended_at`, `end_reason` and `result` as in the snapshot, except that
   `result` entries carry no `user_id`. It arrives within a few seconds of the game's end.

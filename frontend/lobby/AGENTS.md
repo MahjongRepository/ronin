@@ -78,7 +78,10 @@ visitor, 769px signed in.
 
 The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
-hands it the whole game history (`joined`) and chat (`history`), so a reload or reconnect loses nothing.
+hands it the current games (`joined`) and the chat (`history`). Its lists are the lobby's own: the home page's current games
+(`current-games.ts`) and the games history's cards (`history/games-list-ui.ts`), whose data comes from the history API
+filtered by the tournament. They are asked for again after every join and `game_ended`, as many as were shown, so a
+reload or reconnect loses nothing. The history grows without end, so it stays last on the page, below the chat.
 
 A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which
 owns the socket, the pending retry, the attempt count and the one binding to `page-lifetime.ts`, and reports its status

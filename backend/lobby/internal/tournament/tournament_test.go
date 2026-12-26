@@ -237,7 +237,7 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		}
 
 		event := readMessageOfType(t, events, "game_started")
-		want := map[string]any{"type": "game_started", "game_id": result.GameID, "players": toAny(tables[i])}
+		want := map[string]any{"type": "game_started", "game_id": result.GameID, "game_type": "hanchan", "players": toAny(tables[i])}
 		if diff := cmp.Diff(want, event); diff != "" {
 			t.Errorf("game_started of table %d (-want +got):\n%s", i, diff)
 		}

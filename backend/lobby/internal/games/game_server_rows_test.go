@@ -39,7 +39,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 
 	endedAt := "2026-11-19T10:42:07.000005Z"
 	wantGame := &playedGame{
-		GameID: "game-completed", StartedAt: "2026-11-19T10:00:00.123456Z", EndedAt: &endedAt, GameType: "hanchan",
+		GameID: "game-completed", StartedAt: "2026-11-19T10:00:00.123456Z", EndedAt: &endedAt, EndReason: "completed", GameType: "hanchan",
 		RoundsPlayed: new(9),
 		Standings: []standing{
 			{Name: "Алиса <&>", Seat: 2, UserID: "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", Score: new(42300), FinalScore: new(523), Place: new(1)},
@@ -52,7 +52,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Errorf("completed game (-want +got):\n%s", diff)
 	}
 
-	sanmaPage, err := completedGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, aliceID), "")
+	sanmaPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, aliceID), "")
 	if err != nil || len(sanmaPage.games) != 1 {
 		t.Fatalf("sanma history = %+v, %v; want the one sanma game", sanmaPage, err)
 	}
@@ -61,9 +61,30 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Errorf("alice's sanma games = %d of %d, want 1 of 2", sanmaPage.total, sanmaPage.scopeTotal)
 	}
 
-	strangerPage, err := completedGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, "stranger"), "")
+	strangerPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, "stranger"), "")
 	if err != nil || strangerPage.total != 0 || strangerPage.scopeTotal != 0 {
 		t.Errorf("a stranger's sanma games = %d of %d, %v; want 0 of 0", strangerPage.total, strangerPage.scopeTotal, err)
+	}
+
+	_, err = conn.ExecContext(t.Context(), "INSERT INTO tournament_games (game_id, tournament_id, players, created_at, ended_at) VALUES "+
+		"('game-completed', 'cup', '[]', 1, 2), ('game-abandoned', 'cup', '[]', 1, 2), ('game-failed', 'cup', '[]', 1, NULL)")
+	if err != nil {
+		t.Fatalf("insert tournament games: %v", err)
+	}
+
+	cupPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"scope": {"all"}, "tournament_id": {"cup"}}, aliceID), "")
+	if err != nil {
+		t.Fatalf("tournament history: %v", err)
+	}
+
+	cupEnds := map[string]string{}
+	for _, entry := range cupPage.games {
+		cupEnds[entry.game.GameID] = entry.game.EndReason
+	}
+
+	wantEnds := map[string]string{"game-completed": "completed", "game-abandoned": "abandoned"}
+	if diff := cmp.Diff(wantEnds, cupEnds); diff != "" || cupPage.total != len(wantEnds) {
+		t.Errorf("cup history counts %d, want its ended games however they ended (-want +got):\n%s", cupPage.total, diff)
 	}
 
 	sanmaEntry, err := historyEntryOf(sanmaPage.games[0], aliceID)
@@ -72,7 +93,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	}
 
 	wantEntry := historyEntry{
-		GameID: "game-sanma", StartedAt: "2026-11-19T10:00:00.123456Z", RoundsPlayed: new(7), DurationSeconds: new(2526.876549),
+		GameID: "game-sanma", StartedAt: "2026-11-19T10:00:00.123456Z", EndReason: "completed", RoundsPlayed: new(7), DurationSeconds: new(2526.876549),
 		GameType: "sanma_hanchan", Wind: new("南"),
 		Players: []historyPlayer{
 			{Name: "alice", Score: new(52300), FinalScore: new(473), IsWinner: true, IsViewer: true},

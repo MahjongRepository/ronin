@@ -6,7 +6,11 @@ import { LobbySocket } from "@/lobby-socket";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { handleMessage } from "@/message-handlers";
 import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
-import { buildMessageHandlers, buildStatusHandler } from "@/tournament/handlers";
+import {
+    type TournamentLoads,
+    buildMessageHandlers,
+    buildStatusHandler,
+} from "@/tournament/handlers";
 import {
     TOURNAMENT_NOT_FOUND,
     type TournamentState,
@@ -20,9 +24,13 @@ import { renderTournament } from "@/tournament/ui";
 
 vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: vi.fn() }));
 
+function buildLoads(): TournamentLoads {
+    return { refreshPastGames: vi.fn(), reload: vi.fn() };
+}
+
 function buildTournament() {
     const state = createTournamentState();
-    const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
+    const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), buildLoads());
     handleMessage(handlers, { players: ["Alice", "Bob"], type: "joined" });
     return { handlers, state };
 }
@@ -34,13 +42,15 @@ function mountPage(state: ReturnType<typeof createTournamentState>) {
         render: () =>
             renderTournament({
                 actions: {
+                    copyLog: () => {},
                     deleteTournament: () => {},
                     finishTournament: () => {},
+                    loadMore: () => {},
+                    refreshPastGames: () => {},
                     renameTournament: () => {},
                     selectTab: () => {},
                     sendChat: () => false,
                     setChatOpen: () => {},
-                    showAllPlayed: () => {},
                 },
                 config: null,
                 container,
@@ -55,59 +65,18 @@ function squeezedText(element: Element | null | undefined): string | undefined {
 }
 
 describe("buildMessageHandlers", () => {
-    test("keeps the ended games from the join and adds an ended game once, latest end first, with completed results in points", () => {
-        const state = createTournamentState();
-        const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
-        const players = ["Dave", "Carol", "Bob", "Alice"];
-        handleMessage(handlers, {
-            played: [
-                {
-                    end_reason: "abandoned",
-                    ended_at: 1_700_000_200,
-                    game_id: "g1",
-                    players,
-                    result: [],
-                },
-            ],
-            players: [],
-            type: "joined",
-        });
-        const ended = {
-            end_reason: "completed",
-            ended_at: 1_700_000_100,
-            game_id: "g2",
-            players,
-            result: [
-                { final_score: 200, name: "Bob", place: 1, score: 40_000, seat: 2 },
-                { final_score: 200, name: "Dave", place: 1, score: 40_000, seat: 0 },
-                { final_score: -110, name: "Alice", place: 3, score: 24_000, seat: 3 },
-                { final_score: -290, name: "Carol", place: 4, score: 16_000, seat: 1 },
-            ],
-            type: "game_ended",
-        };
-
-        handleMessage(handlers, ended);
-        handleMessage(handlers, ended);
-
-        expect(state.played.map((game) => [game.gameId, game.ranked])).toEqual([
-            ["g1", null],
-            [
-                "g2",
-                [
-                    { finalScore: 20, name: "Bob", place: 1 },
-                    { finalScore: 20, name: "Dave", place: 1 },
-                    { finalScore: -11, name: "Alice", place: 3 },
-                    { finalScore: -29, name: "Carol", place: 4 },
-                ],
-            ],
-        ]);
-    });
-
     test("keeps the current games from the join, shows started ones on top and drops ended ones", () => {
         const state = createTournamentState();
-        const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), vi.fn());
+        const handlers = buildMessageHandlers(state, vi.fn(), buildSession(), buildLoads());
         handleMessage(handlers, {
-            games: [{ game_id: "g1", players: ["A", "B", "C", "D"], started_at: 1_700_000_000 }],
+            games: [
+                {
+                    game_id: "g1",
+                    game_type: "hanchan",
+                    players: ["A", "B", "C", "D"],
+                    started_at: 1_700_000_000,
+                },
+            ],
             players: [],
             type: "joined",
         });
@@ -194,7 +163,10 @@ function joinOverSocket() {
         hasEnded: () => hasEnded(state),
         onStatus: buildStatusHandler(state, render),
     });
-    const handlers = buildMessageHandlers(state, vi.fn(), session, reload);
+    const handlers = buildMessageHandlers(state, vi.fn(), session, {
+        refreshPastGames: vi.fn(),
+        reload,
+    });
     session.connect();
     const rejoin = vi.spyOn(LobbySocket.prototype, "connect").mockClear();
     FakeWebSocket.latest?.dispatchEvent(new Event("open"));
@@ -214,7 +186,7 @@ afterEach(() => {
 });
 
 describe("a finished tournament", () => {
-    test("stops reconnecting, reloads once and keeps only the game history when the owner finishes it", () => {
+    test("stops reconnecting, reloads once and keeps only the past games when the owner finishes it", () => {
         const { container, handlers, rejoin, reload } = joinOverSocket();
 
         handleMessage(handlers, { message: "tournament_finished", type: "error" });
@@ -224,42 +196,15 @@ describe("a finished tournament", () => {
         expect(reload).toHaveBeenCalledOnce();
         expect(rejoin).not.toHaveBeenCalled();
         for (const gone of [
-            ".tournament-current",
+            ".current-games",
             ".tournament-online",
             ".tournament-chat",
             "[role=alert]",
         ]) {
             expect(container.querySelector(gone), gone).toBeNull();
         }
-        expect(container.querySelector(".tournament-played")).not.toBeNull();
+        expect(container.querySelector(".tournament-past")).not.toBeNull();
         expect(container.querySelector(".tournament-finished")).not.toBeNull();
-    });
-
-    test("reads its finish and ended games from the config", () => {
-        const answer = readTournamentConfigAnswer({
-            data: {
-                chat_max_length: 100,
-                finished_at: 1_800_000_000,
-                is_owner: false,
-                name: "Cup",
-                name_max_length: 80,
-                played: [
-                    {
-                        end_reason: "abandoned",
-                        ended_at: 1_799_999_000,
-                        game_id: "g1",
-                        players: ["Dave", "Carol", "Bob", "Alice"],
-                        result: [],
-                    },
-                ],
-                ws_url: "wss://ronin.test/ws/tournaments/cup",
-            },
-            ok: true,
-        });
-
-        const finish = answer.kind === "open" ? answer.config.finish : undefined;
-        expect(finish?.finishedAt).toEqual(new Date(1_800_000_000 * 1000));
-        expect(finish?.played.map((game) => game.gameId)).toEqual(["g1"]);
     });
 });
 
@@ -271,7 +216,7 @@ describe("buildStatusHandler", () => {
 
         expect(rejoin).not.toHaveBeenCalled();
         expect(container.querySelector(".tournament-online")).not.toBeNull();
-        expect(container.querySelector(".tournament-played")).not.toBeNull();
+        expect(container.querySelector(".tournament-past")).not.toBeNull();
         expect(
             container.querySelector(".tournament-header [role=status] .connection-status-label")
                 ?.textContent,
@@ -300,7 +245,7 @@ describe("buildStatusHandler", () => {
 describe("renderTournament", () => {
     const config = {
         chatMaxLength: 100,
-        finish: null,
+        finishedAt: null,
         isOwner: true,
         name: "Cup",
         nameMaxLength: 80,
@@ -321,13 +266,15 @@ describe("renderTournament", () => {
         const container = document.createElement("div");
         renderTournament({
             actions: {
+                copyLog: () => {},
                 deleteTournament: () => {},
                 finishTournament: () => {},
+                loadMore: () => {},
+                refreshPastGames: () => {},
                 renameTournament: () => {},
                 selectTab: () => {},
                 sendChat: () => false,
                 setChatOpen: () => {},
-                showAllPlayed: () => {},
             },
             config: { ...config, isOwner },
             container,

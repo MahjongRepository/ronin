@@ -148,6 +148,9 @@
     "history.more_failed": "Couldn't load more games. Try again.",
     "history.more_games": "Show older games",
     "history.no_matches_title": "No games match these filters",
+    "history.outcome.abandoned": "Abandoned",
+    "history.outcome.error": "Ended on an error",
+    "history.outcome.unknown": "No result",
     "history.recent_games": "Recent games",
     "history.rounds": {
         "one": "{count} round",
@@ -547,7 +550,6 @@
     "tournament.chat_title": "Chat",
     "tournament.connecting": "Connecting…",
     "tournament.connection_lost": "The connection to the tournament was lost. Reload the page to come back online.",
-    "tournament.current.empty": "No games in play right now.",
     "tournament.error.game_start_invalid": "Your game started, but it couldn't be opened. Reload the page to join it.",
     "tournament.error.page_setup_failed": "This tournament couldn't be loaded. Reload the page to try again.",
     "tournament.error.rate_limited": "You're sending messages too fast. Wait a moment.",
@@ -570,35 +572,9 @@
     "tournament.owner.rename": "Rename",
     "tournament.owner.rename_failed": "The tournament could not be renamed. Try again.",
     "tournament.owner.start_game": "Start game",
-    "tournament.played.abandoned_count": {
-        "one": "{count} abandoned",
-        "other": "{count} abandoned"
-    },
-    "tournament.played.breakdown_separator": " · ",
-    "tournament.played.completed_count": {
-        "one": "{count} completed",
-        "other": "{count} completed"
-    },
-    "tournament.played.empty": "No games have finished yet.",
-    "tournament.played.ended": "Ended",
-    "tournament.played.error_count": {
-        "one": "{count} ended on an error",
-        "other": "{count} ended on an error"
-    },
-    "tournament.played.outcome.abandoned": "Abandoned",
-    "tournament.played.outcome.error": "Ended on an error",
-    "tournament.played.outcome.unknown": "No result",
-    "tournament.played.place.first": "1st",
-    "tournament.played.place.fourth": "4th",
-    "tournament.played.place.second": "2nd",
-    "tournament.played.place.third": "3rd",
-    "tournament.played.replay": "Replay",
-    "tournament.played.show_all": {
-        "one": "Show all {count}",
-        "other": "Show all {count}"
-    },
-    "tournament.played.title": "Game history",
-    "tournament.section_count": "({total})",
+    "tournament.past.empty": "No games have finished yet",
+    "tournament.past.load_failed": "The latest games couldn't be loaded",
+    "tournament.past.title": "Game history",
     "tournament.tab.settings": "Settings",
     "tournament.tab.tournament": "Tournament",
     "tournaments.create": "Create tournament",

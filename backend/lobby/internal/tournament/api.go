@@ -24,6 +24,7 @@ import (
 const (
 	maxTablesPerStart = 40
 	tableSize         = 4
+	gameType          = "hanchan"
 	invalidGames      = "games must be 1 to 40 tables of 4 distinct non-empty usernames"
 	maintenanceMode   = "maintenance_mode"
 	playersNotOnline  = "players_not_online"
@@ -45,9 +46,10 @@ type tableResult struct {
 }
 
 type gameStarted struct {
-	Type    string   `json:"type"`
-	GameID  string   `json:"game_id"`
-	Players []string `json:"players"`
+	Type     string   `json:"type"`
+	GameID   string   `json:"game_id"`
+	GameType string   `json:"game_type"`
+	Players  []string `json:"players"`
 }
 
 func (t *Tournaments) apiOwnedTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) (*tournament, bool) {
@@ -261,6 +263,8 @@ func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 	}
 
 	t.tracked[started.GameID] = started
-	t.publishLocked(started.TournamentID, gameStarted{Type: "game_started", GameID: started.GameID, Players: started.Players}, nil)
+	t.publishLocked(started.TournamentID, gameStarted{
+		Type: "game_started", GameID: started.GameID, GameType: gameType, Players: started.Players,
+	}, nil)
 	t.publishLocked(started.TournamentID, t.presenceLocked(started.TournamentID), nil)
 }

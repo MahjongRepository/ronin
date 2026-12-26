@@ -1,4 +1,4 @@
-import { type TemplateResult, html } from "lit-html";
+import { type TemplateResult, html, nothing } from "lit-html";
 
 import { t } from "@/i18n";
 
@@ -28,4 +28,14 @@ export function listLoadingTemplate(shape: ListLoadingShape, count: number): Tem
         <span class="lobby-visually-hidden">${t("common.loading")}</span>
         <div class="list-loading-items" aria-hidden="true">${items}</div>
     </div>`;
+}
+
+export function lateLoadingLabel(label: string, isLoading: boolean): TemplateResult {
+    return html`<span class="late-loading${isLoading ? " late-loading--on" : ""}"
+        ><span class="late-loading-label">${label}</span>${
+            isLoading
+                ? html`<span class="late-loading-text">${t("common.loading")}</span>`
+                : nothing
+        }</span
+    >`;
 }

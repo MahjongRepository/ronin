@@ -113,7 +113,7 @@ function newestFirst(games: readonly CurrentGame[]): CurrentGame[] {
     return games.toSorted((left, right) => right.startedAt.getTime() - left.startedAt.getTime());
 }
 
-export function currentGameRowsTemplate(games: readonly CurrentGame[]): TemplateResult {
+function currentGameRowsTemplate(games: readonly CurrentGame[]): TemplateResult {
     const now = new Date();
     return html`<ul class="current-games-list">
         ${repeat(
@@ -164,11 +164,12 @@ export function currentGamesTemplate(
     games: readonly CurrentGame[] | null,
     titleId: string,
     retryUnavailable: (() => void) | null = null,
+    headerAction: TemplateResult | typeof nothing = nothing,
 ): TemplateResult {
     return html`<section class="lobby-section current-games" aria-labelledby=${titleId}>
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
-            ${hintControl(t("current_games.delay_hint"))}
+            ${hintControl(t("current_games.delay_hint"))} ${headerAction}
         </div>
         ${games === null ? unknownGamesTemplate(retryUnavailable) : gamesListTemplate(games)}
     </section>`;

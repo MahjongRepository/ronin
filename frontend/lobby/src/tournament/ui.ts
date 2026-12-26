@@ -1,12 +1,13 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
-import { currentGameRowsTemplate } from "@/current-games";
+import { currentGamesTemplate } from "@/current-games";
+import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
+import { type GamesListState } from "@/history/state";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
-import { playedGamesTemplate } from "@/tournament/played-games";
 import {
     PAGE_ERROR,
     TOURNAMENT_TABS,
@@ -18,14 +19,14 @@ import {
     isLive,
 } from "@/tournament/state";
 
-interface TournamentActions {
+interface TournamentActions extends GamesListActions {
     readonly deleteTournament: () => void;
     readonly finishTournament: () => void;
+    readonly refreshPastGames: () => void;
     readonly renameTournament: (name: string) => void;
     readonly selectTab: (tab: TournamentTab) => void;
     readonly sendChat: (text: string) => boolean;
     readonly setChatOpen: (open: boolean) => void;
-    readonly showAllPlayed: () => void;
 }
 
 interface TournamentPage {
@@ -85,10 +86,6 @@ function noticeTemplate(state: TournamentState): TemplateResult | typeof nothing
     return nothing;
 }
 
-function sectionCount(count: number): TemplateResult {
-    return html`<span class="tournament-section-count">${t("tournament.section_count", { total: count })}</span>`;
-}
-
 function startGameTemplate(config: TournamentConfig | null): TemplateResult | typeof nothing {
     if (!config?.isOwner) {
         return nothing;
@@ -98,26 +95,46 @@ function startGameTemplate(config: TournamentConfig | null): TemplateResult | ty
     </button>`;
 }
 
-function currentGamesBodyTemplate(state: TournamentState): TemplateResult {
-    if (!state.joined) {
-        return listLoadingTemplate("rows", 2);
-    }
-    if (state.games.length === 0) {
-        return html`<p class="tournament-quiet">${t("tournament.current.empty")}</p>`;
-    }
-    return currentGameRowsTemplate(state.games);
+function pastGamesFailedTemplate(retry: () => void): TemplateResult {
+    return html`<div class="lobby-empty lobby-empty--boxed" role="alert">
+        <p class="lobby-empty-title">${t("tournament.past.load_failed")}</p>
+        <p class="lobby-empty-hint">
+            <button type="button" class="lobby-empty-retry" @click=${retry}>
+                ${t("current_games.retry")}
+            </button>
+        </p>
+    </div>`;
 }
 
-function currentGamesTemplate(page: TournamentPage): TemplateResult {
-    const { config, state } = page;
-    return html`<section class="lobby-section tournament-current" aria-labelledby="tournament-games-title">
-        <div class="lobby-section-header tournament-current-header">
-            <h2 id="tournament-games-title">
-                ${t("current_games.title")} ${state.games.length === 0 ? nothing : sectionCount(state.games.length)}
-            </h2>
-            ${startGameTemplate(config)}
+function pastGamesBodyTemplate(
+    list: GamesListState,
+    actions: TournamentActions,
+): TemplateResult | typeof nothing {
+    const { loadFailed, page } = list;
+    if (page === null) {
+        return loadFailed ? nothing : listLoadingTemplate("cards", 4);
+    }
+    if (page.games.length === 0) {
+        return html`<div class="lobby-empty lobby-empty--boxed">
+            <p class="lobby-empty-title">${t("tournament.past.empty")}</p>
+        </div>`;
+    }
+    return gamesListTemplate(list, page, actions);
+}
+
+function pastGamesTemplate({ actions, state }: TournamentPage): TemplateResult {
+    const { loadFailed, page } = state.pastGames;
+    return html`<section class="lobby-section tournament-past" aria-labelledby="tournament-past-title">
+        <div class="lobby-section-header">
+            <h2 id="tournament-past-title">${t("tournament.past.title")}</h2>
+            ${
+                page === null || page.games.length === 0
+                    ? nothing
+                    : html`<small class="lobby-table-count">${shownGamesText(page)}</small>`
+            }
         </div>
-        ${currentGamesBodyTemplate(state)}
+        ${loadFailed ? pastGamesFailedTemplate(actions.refreshPastGames) : nothing}
+        ${pastGamesBodyTemplate(state.pastGames, actions)}
     </section>`;
 }
 
@@ -167,6 +184,13 @@ function chatTemplate(page: TournamentPage): TemplateResult {
     </details>`;
 }
 
+function sideTemplate(page: TournamentPage): TemplateResult {
+    return html`<div class="tournament-side">
+        ${isConnectionLost(page.state) ? nothing : onlineTemplate(page.state)}
+        ${chatTemplate(page)}
+    </div>`;
+}
+
 function finishedTemplate(finishedAt: Date): TemplateResult {
     return html`<span class="tournament-finished">
         ${t("tournament.finished_on", { date: formatDate(finishedAt) })}
@@ -190,22 +214,22 @@ function connectingTemplate(state: TournamentState): TemplateResult | typeof not
 }
 
 function panelsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
-    const { actions, state } = page;
+    const { config, state } = page;
     if (isFinished(state)) {
-        return playedGamesTemplate(state.played, state.playedExpanded, actions.showAllPlayed);
+        return pastGamesTemplate(page);
     }
-    if (!state.joined) {
-        return isConnectionLost(state)
-            ? nothing
-            : html`${currentGamesTemplate(page)} ${playedGamesTemplate(null, false, actions.showAllPlayed)}`;
+    if (!state.joined && isConnectionLost(state)) {
+        return nothing;
     }
     return html`
-        ${currentGamesTemplate(page)}
-        ${playedGamesTemplate(state.played, state.playedExpanded, actions.showAllPlayed)}
-        <div class="tournament-side">
-            ${isConnectionLost(state) ? nothing : onlineTemplate(state)}
-            ${chatTemplate(page)}
-        </div>
+        ${currentGamesTemplate(
+            state.joined ? state.games : null,
+            "tournament-games-title",
+            null,
+            startGameTemplate(config),
+        )}
+        ${state.joined ? sideTemplate(page) : nothing}
+        ${pastGamesTemplate(page)}
     `;
 }
 

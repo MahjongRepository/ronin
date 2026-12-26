@@ -27,24 +27,44 @@ const OPEN_CONFIG = {
     ws_url: "ws://lobby/cup",
 };
 
-const FINISHED_CONFIG = {
-    ...OPEN_CONFIG,
-    finished_at: FINISHED_AT,
-    played: [
-        {
-            end_reason: "completed",
-            ended_at: 1_700_000_100,
-            game_id: "game-1",
-            players: ["Dave", "Carol", "Bob", "Alice"],
-            result: [
-                { final_score: 450, name: "Bob", place: 1 },
-                { final_score: 50, name: "Dave", place: 2 },
-                { final_score: -150, name: "Alice", place: 3 },
-                { final_score: -350, name: "Carol", place: 4 },
-            ],
-        },
-    ],
-};
+const FINISHED_CONFIG = { ...OPEN_CONFIG, finished_at: FINISHED_AT };
+
+const GAMES_PATH = "/api/lobby/history?scope=all&tournament_id=cup";
+
+function pastGame(gameId: string, endReason = "completed"): Record<string, unknown> {
+    const isCompleted = endReason === "completed";
+    return {
+        ai_review_url: `/api/replays/${gameId}/tenhou.json`,
+        duration_seconds: 2700,
+        end_reason: endReason,
+        game_id: gameId,
+        game_type: "hanchan",
+        num_rounds_played: isCompleted ? 8 : null,
+        players: ["Bob", "Dave", "Alice", "Carol"].map((name, index) => ({
+            final_score: isCompleted ? 450 - index * 300 : null,
+            is_viewer: false,
+            is_winner: isCompleted && index === 0,
+            name,
+            score: isCompleted ? 40_000 - index * 10_000 : null,
+        })),
+        started_at: "2026-12-18T09:00:00Z",
+        tournament: { name: "Spring Cup", url: "/tournaments/cup" },
+        viewer_replay_url: `/play/history/${gameId}`,
+        wind: "南",
+    };
+}
+
+function gamesPage(
+    games: readonly Record<string, unknown>[],
+    total = games.length,
+): Record<string, unknown> {
+    return {
+        games,
+        next_before: total > games.length ? games.at(-1)?.game_id : null,
+        scope_total: total,
+        total,
+    };
+}
 
 interface SentRequest {
     readonly path: string;
@@ -75,8 +95,8 @@ async function joinOpenTournament(): Promise<FakeWebSocket | null> {
     return FakeWebSocket.latest;
 }
 
-function standings(): (string | null)[] {
-    return [...host.querySelectorAll(".played-game-name")].map((name) => name.textContent);
+function replayLinks(): (string | null)[] {
+    return [...host.querySelectorAll(".games-card-link")].map((link) => link.getAttribute("href"));
 }
 
 function ownerButtonsDisabled(): boolean[] {
@@ -120,7 +140,7 @@ afterEach(() => {
 });
 
 describe("finishing the tournament", () => {
-    it("keeps the final standings when the earlier of its two page loads fails last", async () => {
+    it("keeps the past games when the earlier of its two page loads fails last", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         await joinOpenTournament();
         host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
@@ -130,11 +150,66 @@ describe("finishing the tournament", () => {
         const [, earlier, later] = requestsTo(CONFIG_PATH);
 
         await answer(later, FINISHED_CONFIG);
+        await answer(requestsTo(GAMES_PATH).at(-1), gamesPage([pastGame("g1")]));
         await answer(earlier, { error: "internal_error" }, 500);
 
         expect(earlier).toBeDefined();
-        expect(standings()).toEqual(["Bob", "Dave", "Alice", "Carol"]);
+        expect(replayLinks()).toEqual(["/play/history/g1"]);
         expect(host.querySelector("[role='alert']")).toBeNull();
+    });
+});
+
+describe("the past games", () => {
+    it("keep every game shown when a game ends, asking for the list once more for a burst of ends", async () => {
+        const socket = await joinOpenTournament();
+        await answer(requestsTo(GAMES_PATH)[0], gamesPage([pastGame("g3"), pastGame("g2")], 3));
+        host.querySelector<HTMLButtonElement>(".games-more button")?.click();
+        await vi.advanceTimersByTimeAsync(0);
+        await answer(requestsTo(`${GAMES_PATH}&before=g2`)[0], gamesPage([pastGame("g1")]));
+        expect(replayLinks()).toEqual(["g3", "g2", "g1"].map((id) => `/play/history/${id}`));
+
+        socket?.receive({ game_id: "g4", type: "game_ended" });
+        socket?.receive({ game_id: "g5", type: "game_ended" });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(requestsTo(GAMES_PATH)).toHaveLength(2);
+        await answer(requestsTo(GAMES_PATH)[1], gamesPage([pastGame("g5"), pastGame("g4")], 5));
+        await answer(
+            requestsTo(`${GAMES_PATH}&before=g4`)[0],
+            gamesPage([pastGame("g3"), pastGame("g2")], 3),
+        );
+
+        expect(replayLinks()).toEqual(["g5", "g4", "g3", "g2"].map((id) => `/play/history/${id}`));
+        expect(host.querySelector(".games-more button")).not.toBeNull();
+    });
+
+    it("say how an unfinished game ended in place of ranks and a replay", async () => {
+        await joinOpenTournament();
+        await answer(requestsTo(GAMES_PATH)[0], gamesPage([pastGame("g1", "abandoned")]));
+
+        const card = host.querySelector(".games-card");
+        expect(card?.querySelector(".games-outcome")?.textContent).toBe(
+            t("history.outcome.abandoned"),
+        );
+        expect(
+            [...(card?.querySelectorAll(".games-rank") ?? [])].map((rank) => rank.textContent),
+        ).toEqual(["", "", "", ""]);
+        expect(replayLinks()).toEqual([]);
+    });
+
+    it("offer a retry instead of reading as empty when they fail to load", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await joinOpenTournament();
+        await answer(requestsTo(GAMES_PATH)[0], { error: "internal_error" }, 500);
+        expect(host.querySelector(".tournament-past")?.textContent).not.toContain(
+            t("tournament.past.empty"),
+        );
+
+        host.querySelector<HTMLButtonElement>(".tournament-past [role='alert'] button")?.click();
+        await vi.advanceTimersByTimeAsync(0);
+        await answer(requestsTo(GAMES_PATH)[1], gamesPage([pastGame("g1")]));
+
+        expect(replayLinks()).toEqual(["/play/history/g1"]);
+        expect(host.querySelector(".tournament-past [role='alert']")).toBeNull();
     });
 });
 

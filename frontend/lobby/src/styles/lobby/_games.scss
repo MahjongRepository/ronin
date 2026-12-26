@@ -424,6 +424,12 @@
     }
 }
 
+.games-outcome {
+    padding: 0.5rem;
+    color: var(--ronin-warning);
+    font-size: 0.8125rem;
+}
+
 .games-copy-status {
     position: absolute;
     top: 50%;

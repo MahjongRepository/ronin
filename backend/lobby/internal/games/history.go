@@ -52,6 +52,7 @@ type playedGame struct {
 	GameID       string     `json:"game_id"`
 	StartedAt    string     `json:"started_at"`
 	EndedAt      *string    `json:"ended_at"`
+	EndReason    string     `json:"end_reason"`
 	GameType     string     `json:"game_type"`
 	RoundsPlayed *int       `json:"num_rounds_played"`
 	Standings    []standing `json:"standings"`
@@ -101,6 +102,7 @@ type historyFilter struct {
 	playerNameExact bool
 	gameType        string
 	tournamentOnly  bool
+	tournamentID    string
 }
 
 func historyFilterOf(query url.Values, userID string) historyFilter {
@@ -108,6 +110,7 @@ func historyFilterOf(query url.Values, userID string) historyFilter {
 		playerName:      strings.TrimSpace(query.Get("player")),
 		playerNameExact: query.Get("exact") == "1",
 		tournamentOnly:  query.Get("tournament") == "1",
+		tournamentID:    query.Get("tournament_id"),
 	}
 	if query.Get("scope") != "all" {
 		filter.userID = userID
@@ -121,14 +124,22 @@ func historyFilterOf(query url.Values, userID string) historyFilter {
 }
 
 func (f historyFilter) wholeScope() historyFilter {
-	return historyFilter{userID: f.userID}
+	return historyFilter{userID: f.userID, tournamentID: f.tournamentID}
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func (f historyFilter) where() (string, []any) {
-	conditions := []string{"played_games.end_reason = 'completed'"}
+	var conditions []string
 	var args []any
+	if f.tournamentID == "" {
+		conditions = append(conditions, "played_games.end_reason = 'completed'")
+	} else {
+		conditions = append(conditions,
+			"played_games.id IN (SELECT game_id FROM tournament_games WHERE tournament_id = ? AND ended_at IS NOT NULL)")
+		args = append(args, f.tournamentID)
+	}
+
 	if f.userID != "" {
 		conditions = append(conditions, "played_games.id IN (SELECT game_id FROM played_game_players WHERE user_id = ?)")
 		args = append(args, f.userID)
@@ -171,7 +182,7 @@ type historyPage struct {
 	hasMore    bool
 }
 
-func countCompletedGames(ctx context.Context, conn *sql.DB, filter historyFilter) (int, error) {
+func countHistoryGames(ctx context.Context, conn *sql.DB, filter historyFilter) (int, error) {
 	where, args := filter.where()
 	var count int
 	err := conn.QueryRowContext(ctx, "SELECT count(*) FROM played_games WHERE "+where, args...).Scan(&count)
@@ -182,15 +193,15 @@ func countCompletedGames(ctx context.Context, conn *sql.DB, filter historyFilter
 	return count, nil
 }
 
-func completedGames(ctx context.Context, conn *sql.DB, filter historyFilter, beforeGameID string) (page historyPage, err error) {
-	page.total, err = countCompletedGames(ctx, conn, filter)
+func listHistoryGames(ctx context.Context, conn *sql.DB, filter historyFilter, beforeGameID string) (page historyPage, err error) {
+	page.total, err = countHistoryGames(ctx, conn, filter)
 	if err != nil {
 		return historyPage{}, err
 	}
 
 	page.scopeTotal = page.total
 	if filter != filter.wholeScope() {
-		page.scopeTotal, err = countCompletedGames(ctx, conn, filter.wholeScope())
+		page.scopeTotal, err = countHistoryGames(ctx, conn, filter.wholeScope())
 		if err != nil {
 			return historyPage{}, err
 		}
@@ -245,6 +256,7 @@ type historyAnswer struct {
 type historyEntry struct {
 	GameID          string             `json:"game_id"`
 	StartedAt       string             `json:"started_at"`
+	EndReason       string             `json:"end_reason"`
 	RoundsPlayed    *int               `json:"num_rounds_played"`
 	DurationSeconds *float64           `json:"duration_seconds"`
 	GameType        string             `json:"game_type"`
@@ -271,7 +283,7 @@ type historyTournament struct {
 
 func (g *Games) history(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	query := r.URL.Query()
-	page, err := completedGames(r.Context(), g.db, historyFilterOf(query, p.UserID), query.Get("before"))
+	page, err := listHistoryGames(r.Context(), g.db, historyFilterOf(query, p.UserID), query.Get("before"))
 	if err != nil {
 		g.site.Fail(w, r, err)
 		return
@@ -338,6 +350,7 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 	view := historyEntry{
 		GameID:       game.GameID,
 		StartedAt:    startedAt.Format(time.RFC3339Nano),
+		EndReason:    game.EndReason,
 		RoundsPlayed: game.RoundsPlayed,
 		GameType:     game.GameType,
 		Players:      make([]historyPlayer, 0, len(game.Standings)),

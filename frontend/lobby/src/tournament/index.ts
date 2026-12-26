@@ -1,11 +1,14 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { redrawElapsedTimes } from "@/current-games";
+import { type GamesListActions } from "@/history/games-list-ui";
+import { createLogCopy } from "@/history/log-copy";
 import { handleMessage } from "@/message-handlers";
 import { SocketSession } from "@/socket-session";
 import {
     type Navigate,
     type OwnerContext,
+    type TournamentLoads,
     buildMessageHandlers,
     buildStatusHandler,
     deleteTournament,
@@ -15,6 +18,7 @@ import {
     renameTournament,
     sendChat,
 } from "@/tournament/handlers";
+import { createPastGames } from "@/tournament/past-games";
 import {
     PAGE_ERROR,
     TOURNAMENT_NOT_FOUND,
@@ -39,13 +43,15 @@ interface TournamentMount {
 }
 
 const NO_ACTIONS: TournamentActions = {
+    copyLog: () => {},
     deleteTournament: () => {},
     finishTournament: () => {},
+    loadMore: () => {},
+    refreshPastGames: () => {},
     renameTournament: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},
-    showAllPlayed: () => {},
 };
 
 function showTournamentFrame(mount: TournamentMount, pageError: string | null): MountedView {
@@ -68,7 +74,7 @@ function buildActions(
     state: TournamentState,
     owner: OwnerContext,
     session: SocketSession | null,
-): TournamentActions {
+): Omit<TournamentActions, keyof GamesListActions | "refreshPastGames"> {
     return {
         deleteTournament: () => void deleteTournament(state, owner),
         finishTournament: () => void finishTournament(state, owner),
@@ -89,10 +95,6 @@ function buildActions(
             state.chatUnread = 0;
             owner.render();
         },
-        showAllPlayed: () => {
-            state.playedExpanded = true;
-            owner.render();
-        },
     };
 }
 
@@ -100,7 +102,7 @@ function createSession(
     state: TournamentState,
     wsUrl: string,
     draw: () => void,
-    reload: () => void,
+    loads: TournamentLoads,
 ): SocketSession {
     const session: SocketSession = new SocketSession(wsUrl, {
         hasEnded: () => hasEnded(state),
@@ -108,30 +110,45 @@ function createSession(
         onStatus: buildStatusHandler(state, draw),
         restore: () => rejoinOnPageShow(state, () => session.connect()),
     });
-    const handlers = buildMessageHandlers(state, draw, session, reload);
+    const handlers = buildMessageHandlers(state, draw, session, loads);
     return session;
 }
 
 function openTournament(mount: TournamentMount, config: TournamentConfig): MountedView {
     const state = createTournamentState();
     state.name = config.name;
-    state.finishedAt = config.finish?.finishedAt ?? null;
-    state.played = config.finish?.played ?? [];
+    state.finishedAt = config.finishedAt;
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
+    const pastGames = createPastGames(state, tournamentId, draw);
+    const logCopy = createLogCopy((status) => {
+        state.pastGames.copyStatus = status;
+        draw();
+    });
     const session =
-        config.finish === null ? createSession(state, config.wsUrl, draw, reload) : null;
-    const actions = buildActions(
-        state,
-        { isDisposed: () => disposed, navigate, reload, render: draw, tournamentId },
-        session,
-    );
+        config.finishedAt === null
+            ? createSession(state, config.wsUrl, draw, {
+                  refreshPastGames: pastGames.refresh,
+                  reload,
+              })
+            : null;
+    const actions: TournamentActions = {
+        ...buildActions(
+            state,
+            { isDisposed: () => disposed, navigate, reload, render: draw, tournamentId },
+            session,
+        ),
+        copyLog: logCopy.copy,
+        loadMore: pastGames.loadMore,
+        refreshPastGames: pastGames.refresh,
+    };
     function draw(): void {
         renderTournament({ actions, config, container: mount.host, state, tournamentId });
     }
     const stopRedraws = session === null ? null : redrawElapsedTimes(draw);
     if (session === null) {
         draw();
+        pastGames.refresh();
     } else {
         session.connect();
     }
@@ -141,6 +158,8 @@ function openTournament(mount: TournamentMount, config: TournamentConfig): Mount
             disposed = true;
             session?.close();
             stopRedraws?.();
+            pastGames.dispose();
+            logCopy.dispose();
         },
     };
 }
