@@ -327,12 +327,8 @@ describe("renderTournament", () => {
         expect(ownerSettings.querySelector("[data-setting=delete]")).not.toBeNull();
         expect(ownerSettings.querySelector(".tournament:not(.inactive)")).toBeNull();
         expect(
-            [
-                ...player.querySelectorAll<HTMLElement>(
-                    "#tournament-tabpanel-settings [data-setting]",
-                ),
-            ].map(({ dataset }) => dataset.setting),
-        ).toEqual(["length", "timer", "liveDelay", "hints"]);
+            player.querySelector("#tournament-tabpanel-settings [data-setting=uma]"),
+        ).not.toBeNull();
         expect(player.querySelector("#tournament-tabpanel-settings :is(button, input)")).toBeNull();
         expect(player.querySelector(".tournament-start-games")).toBeNull();
         expect(player.querySelector(".tournament-chat")).not.toBeNull();

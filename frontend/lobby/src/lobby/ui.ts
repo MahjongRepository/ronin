@@ -201,7 +201,7 @@ function lastTableTemplate(
                 >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
             >
             ${roomLabelTemplate([
-                ...tableSummaryParts(last.table),
+                ...tableSummaryParts(last.table, mode),
                 ...(warning === null
                     ? []
                     : [html`<span class="room-live-warning">${warning}</span>`]),
@@ -327,7 +327,7 @@ function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): Te
             <span class="lobby-room-title">
                 <span class="lobby-table-name">${room.name}</span>
             </span>
-            ${roomLabelTemplate(tableLabelParts(room.table))}
+            ${roomLabelTemplate(tableLabelParts(room.table, room.mode))}
         </span>
         ${seatNamesTemplate(
             room.players.map((player) => (player.isBot ? null : player.name)),

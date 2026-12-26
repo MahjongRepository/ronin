@@ -17,6 +17,7 @@ import {
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { canAct, createRoomState, hasEnded, isConnectionLost } from "@/room/state";
 import { MAX_RECONNECT_ATTEMPTS, RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
+import { STANDARD_TABLE } from "@/table-settings";
 
 function buildRoom(mode: GameMode = FOUR_PLAYER) {
     vi.stubGlobal("WebSocket", FakeWebSocket);
@@ -226,7 +227,7 @@ describe("the last table", () => {
     const guest = { is_bot: false, is_owner: false, name: "Bob", ready: true };
     const hardBot = { bot: "hard", is_bot: true, is_owner: false, name: "ai", ready: true };
     const tsumogiriBot = { ...hardBot, bot: "tsumogiri" };
-    const hintsOn = { hints: true, length: "hanchan", live_delay_minutes: 5, timer: "10+20" };
+    const hintsOn = STANDARD_TABLE;
     const hintsOff = { ...hintsOn, hints: false, length: "tonpusen" };
 
     function startTable(
@@ -303,7 +304,13 @@ describe("the last table", () => {
     test("is kept when a table with a guest or one a home page tile starts is started, or a start is refused", () => {
         const previous: LastTable = {
             bots: { medium: 3 },
-            table: { hints: true, length: "hanchan", live_delay_minutes: 0, timer: "60+0" },
+            table: {
+                ...STANDARD_TABLE,
+                hints: true,
+                length: "hanchan",
+                live_delay_minutes: 0,
+                timer: "60+0",
+            },
             tsumogiri: 0,
         };
         lastTableStore.save(previous);

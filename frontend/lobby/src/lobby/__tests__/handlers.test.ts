@@ -5,7 +5,12 @@ import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeCreatedRoom } from "@/room/created-room";
-import { STANDARD_TABLE, type TableSettings, savedTableStore } from "@/table-settings";
+import {
+    STANDARD_TABLE,
+    TOURNAMENT_TABLE,
+    type TableSettings,
+    savedTableStore,
+} from "@/table-settings";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -187,7 +192,7 @@ describe("createRoom", () => {
                 chatMaxLength: 1000,
                 mode: FOUR_PLAYER,
                 roomName: "Starry Bonsai",
-                table: { hints: true, length: "hanchan", live_delay_minutes: 5, timer: "10+20" },
+                table: STANDARD_TABLE,
                 wsUrl: "ws://lobby/ws/rooms/r2",
             },
             preview: { playerName: "Nanashi-1089" },
@@ -196,6 +201,7 @@ describe("createRoom", () => {
 
     it("sends the set of settings saved on this device with the next new table", () => {
         const saved: TableSettings = {
+            ...TOURNAMENT_TABLE,
             hints: false,
             length: "tonpusen",
             live_delay_minutes: 0,

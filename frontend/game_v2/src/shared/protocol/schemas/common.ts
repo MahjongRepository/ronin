@@ -143,6 +143,40 @@ export const gameOptionsSchema = z.pipe(
     z.transform((raw) => ({ hints: raw[WIRE_KEY.HINTS] })),
 );
 
+const STANDARD_RULES_PROFILES: ReadonlySet<number> = new Set([5, 6, 8, 9]);
+
+/** The rules a table changed from Ronin's own, each under its one other value. */
+const ruleChangesSchema = z.strictObject({
+    agariyame: z.optional(z.literal(false)),
+    double_yakuman: z.optional(z.literal(false)),
+    extra_round: z.optional(z.literal(false)),
+    split_ties: z.optional(z.literal(true)),
+    starting_score: z.optional(z.literal(30_000)),
+    tobi: z.optional(z.literal(false)),
+    triple_ron_draw: z.optional(z.literal(true)),
+    uma: z.optional(z.literal("30/10")),
+});
+
+export type RuleChanges = z.output<typeof ruleChangesSchema>;
+
+/** A game's rules as what it changes from Ronin's own; null under an older ruleset or another one. */
+export const gameSettingsSchema = z.pipe(
+    z.strictObject({ id: z.int().check(z.minimum(1)), overrides: ruleChangesSchema }),
+    z.transform(({ id, overrides }) => (STANDARD_RULES_PROFILES.has(id) ? overrides : null)),
+);
+
+/** The same changes on a live message, as pairs of a rule and its value; absent under Ronin's own rules. */
+export const liveRuleChangesSchema = z.pipe(
+    z.pipe(
+        z.optional(z.array(z.tuple([z.string(), z.unknown()]))),
+        z.transform((changes) => Object.fromEntries(changes ?? [])),
+    ),
+    z.pipe(
+        ruleChangesSchema,
+        z.transform((changes): RuleChanges | null => changes),
+    ),
+);
+
 export const timerSettingsSchema = z.pipe(
     z.object({
         [WIRE_KEY.BANK_SECONDS]: secondsSchema,

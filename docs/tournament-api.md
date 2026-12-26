@@ -71,7 +71,7 @@ request that got no answer.
 
 ### Settings and answer
 
-The games play on the tournament's table settings (length, timer, live delay, hints), which the owner changes on its page; a
+The games play on the tournament's table settings (length, timer, live delay, hints, rules), which the owner changes on its page; a
 change reaches the games of the next request. The API takes none of them and reports only the length, as the
 `game_type` of `game_started`.
 

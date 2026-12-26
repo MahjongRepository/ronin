@@ -1,6 +1,7 @@
 import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
+import { SANMA } from "@/game-modes";
 import { formatList, t } from "@/i18n";
 import { handleMessage } from "@/message-handlers";
 import { withFocus } from "@/room/focus";
@@ -13,7 +14,7 @@ import {
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
 import { describeStartBlocker, renderRoom } from "@/room/ui";
 import { type SocketSession } from "@/socket-session";
-import { STANDARD_TABLE, savedTableStore } from "@/table-settings";
+import { STANDARD_TABLE, TOURNAMENT_TABLE, savedTableStore } from "@/table-settings";
 
 const ROOM_NAME = "Jade Crane";
 const ROOM_URL = "https://ronin.example/rooms/r1";
@@ -478,7 +479,12 @@ describe("renderRoom table settings", () => {
             can_start: false,
             players: state.players,
             settings: {
-                table: { hints: false, length: "tonpusen", live_delay_minutes: 0, timer: "600+0" },
+                table: {
+                    ...TOURNAMENT_TABLE,
+                    length: "tonpusen",
+                    live_delay_minutes: 0,
+                    timer: "600+0",
+                },
             },
             type: "settings_changed",
         });
@@ -495,6 +501,11 @@ describe("renderRoom table settings", () => {
             t("table_settings.timer_value", { timer: "600+0" }),
             t("table_settings.live_delay_value", { minutes: 0 }),
             t("table_settings.hints_value_off"),
+            "30,000",
+            "30/10",
+            ...["off", "off", "off", "on", "off", "on"].map((value) =>
+                t(value === "on" ? "table_rules.on" : "table_rules.off"),
+            ),
         ]);
         expect(panel?.querySelectorAll("button, [role=switch]")).toHaveLength(0);
     });
@@ -564,7 +575,31 @@ describe("renderRoom table settings", () => {
         });
     });
 
-    test("goes back to the Standard preset alone once the host deletes their own", () => {
+    test("sends the tournament preset whole from a four-player table, and offers a sanma one no rules at all", () => {
+        const { container, draw, send, state } = mountOwnerWithGuest();
+        state.table = STANDARD_TABLE;
+        draw();
+
+        click(container, "[data-setting=presets] .settings__option:nth-of-type(2)");
+
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            table: TOURNAMENT_TABLE,
+            type: "change_settings",
+        });
+
+        const sanma = createRoomState(true, null, TOURNAMENT_TABLE, SANMA);
+        sanma.isOwner = true;
+        const { container: sanmaRoom } = mountDrawn(sanma, buildSession());
+
+        expect(sanmaRoom.querySelector("[data-setting=timer]")).not.toBeNull();
+        expect(sanmaRoom.querySelector("[data-setting=uma]")).toBeNull();
+        expect(sanmaRoom.querySelectorAll("[data-setting=presets] .settings__option")).toHaveLength(
+            1,
+        );
+        expect(sanmaRoom.textContent).not.toContain(t("table_rules.summary.tournament"));
+    });
+
+    test("drops the Mine preset once the host deletes their own", () => {
         onTestFinished(() => localStorage.clear());
         savedTableStore.save({ ...STANDARD_TABLE, timer: "3+5" });
         const { container, draw, state } = mountOwnerWithGuest();
@@ -577,7 +612,7 @@ describe("renderRoom table settings", () => {
             [...container.querySelectorAll("[data-setting=presets] .settings__option")].map(
                 (preset) => preset.textContent,
             ),
-        ).toEqual([t("table_settings.presets.standard")]);
+        ).toEqual([t("table_settings.presets.standard"), t("table_settings.presets.tournament")]);
         expect(savedTableStore.load()).toBeNull();
     });
 

@@ -27,6 +27,7 @@ interface GameModeShape {
     readonly playersKey: MessageKey;
     readonly roomMode: string | undefined;
     readonly seatCount: number;
+    readonly takesRules: boolean;
     readonly unusedFaces: readonly TileFace[];
 }
 
@@ -38,6 +39,7 @@ export const FOUR_PLAYER = {
     playersKey: "game_mode.four_players",
     roomMode: undefined,
     seatCount: 4,
+    takesRules: true,
     unusedFaces: [],
 } as const satisfies GameModeShape;
 
@@ -49,6 +51,7 @@ export const SANMA = {
     playersKey: "game_mode.three_players",
     roomMode: "sanma",
     seatCount: 3,
+    takesRules: false,
     unusedFaces: ["2m", "3m", "4m", "5m", "6m", "7m", "8m"],
 } as const satisfies GameModeShape;
 

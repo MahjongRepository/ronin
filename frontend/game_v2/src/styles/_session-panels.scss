@@ -175,6 +175,11 @@
         margin: 0;
         color: var(--ronin-text);
     }
+
+    .game-rules__changes {
+        grid-column: 2 / -1;
+        text-wrap: pretty;
+    }
 }
 
 .game-info__hash-head {

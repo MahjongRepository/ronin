@@ -95,6 +95,7 @@ export const WIRE_KEY = {
     ROUND_IN_WIND: 49,
     ROUND_NUMBER: 30,
     ROUND_RESULT: 99,
+    RULE_CHANGES: 133,
     SCORE: 51,
     SCORES: 53,
     SCORE_CHANGES: 52,

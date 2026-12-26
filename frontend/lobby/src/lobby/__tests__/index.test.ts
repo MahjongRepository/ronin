@@ -9,6 +9,7 @@ import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
 import { type ModeBotCounts } from "@/lobby/state";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
+import { TOURNAMENT_TABLE } from "@/table-settings";
 
 type ShowGames = (games: [], bots: ModeBotCounts) => void;
 
@@ -44,7 +45,13 @@ function tile(): HTMLButtonElement | null {
 
 const LAST_TABLE: LastTable = {
     bots: { medium: 2 },
-    table: { hints: false, length: "tonpusen", live_delay_minutes: 0, timer: "3+5" },
+    table: {
+        ...TOURNAMENT_TABLE,
+        hints: false,
+        length: "tonpusen",
+        live_delay_minutes: 0,
+        timer: "3+5",
+    },
     tsumogiri: 1,
 };
 

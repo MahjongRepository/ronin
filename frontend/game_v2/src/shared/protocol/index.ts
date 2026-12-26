@@ -102,6 +102,7 @@ export type {
     PaoAssignedEvent,
     GameEndEvent,
     GameOptions,
+    RuleChanges,
     TimerSettings,
     TurnEvent,
     ChankanPromptEvent,

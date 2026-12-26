@@ -99,6 +99,7 @@ export function applyGameReconnected(
         roundInWind: snapshot.roundInWind,
         roundNumber: snapshot.roundNumber,
         roundWind: snapshot.wind,
+        ruleChanges: snapshot.ruleChanges,
         tileOpenToRon: null,
         tilesRemaining: snapshot.tilesRemaining,
         wallHash: snapshot.wallHash,

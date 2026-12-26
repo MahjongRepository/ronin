@@ -73,3 +73,5 @@ export type { GameReconnectedEvent } from "./schemas/reconnect";
 // --- Aggregate types ---
 
 export type { GameEvent, ParsedServerMessage, ParseResult } from "./schemas/message";
+
+export type { RuleChanges } from "./schemas/common";

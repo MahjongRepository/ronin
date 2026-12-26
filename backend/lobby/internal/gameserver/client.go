@@ -149,6 +149,7 @@ type NewGame struct {
 	ObserveDelaySeconds *int        `json:"observe_delay_seconds,omitempty"`
 	Hints               *bool       `json:"hints,omitempty"`
 	Length              *GameLength `json:"length,omitempty"`
+	Rules               *Rules      `json:"rules,omitempty"`
 }
 
 // CreateGame asks for a pending game: nil on 201, ErrSecretRefused on 401, a *RefusedError on another

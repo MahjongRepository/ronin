@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"sync"
@@ -35,11 +36,25 @@ type createdGame struct {
 }
 
 type tableOptions struct {
-	TurnSeconds         *int    `json:"turn_seconds"`
-	BankSeconds         *int    `json:"bank_seconds"`
-	ObserveDelaySeconds *int    `json:"observe_delay_seconds"`
-	Hints               *bool   `json:"hints"`
-	Length              *string `json:"length"`
+	TurnSeconds         *int           `json:"turn_seconds"`
+	BankSeconds         *int           `json:"bank_seconds"`
+	ObserveDelaySeconds *int           `json:"observe_delay_seconds"`
+	Hints               *bool          `json:"hints"`
+	Length              *string        `json:"length"`
+	Rules               map[string]any `json:"rules"`
+}
+
+func standardRules() map[string]any {
+	return map[string]any{
+		"starting_score": float64(25000), "uma": "20/10", "tobi": true, "agariyame": true,
+		"extra_round": true, "split_ties": false, "double_yakuman": true, "triple_ron_draw": false,
+	}
+}
+
+func standardRulesBut(changed map[string]any) map[string]any {
+	rules := standardRules()
+	maps.Copy(rules, changed)
+	return rules
 }
 
 type fakeGameServer struct {
@@ -289,7 +304,7 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 			t.Errorf("creation %d %+v, want the submitted seats fixed with no AI (-want +got):\n%s", i, created, diff)
 		}
 
-		standard := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true), Length: new("hanchan")}
+		standard := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true), Length: new("hanchan"), Rules: standardRules()}
 		if diff := cmp.Diff(standard, created.tableOptions); diff != "" {
 			t.Errorf("settings of creation %d in a tournament that never set any (-want +got):\n%s", i, diff)
 		}
@@ -504,10 +519,12 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Errorf("another user's change answered %d %s, want 404", refused.Status, refused.Body)
 	}
 
-	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0, "length": "tonpusen"}})
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0, "length": "tonpusen", "uma": "30/10", "tobi": false}})
 	want := map[string]any{
 		"name": "Spring Cup", "players_can_chat": false,
-		"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"},
+		"table": standardRulesBut(map[string]any{
+			"timer": "10+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "uma": "30/10", "tobi": false,
+		}),
 	}
 	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
 		t.Errorf("settings the owner is answered (-want +got):\n%s", diff)
@@ -528,7 +545,7 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen")}
+	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"uma": "30/10", "tobi": false})}
 	if diff := cmp.Diff(sent, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}

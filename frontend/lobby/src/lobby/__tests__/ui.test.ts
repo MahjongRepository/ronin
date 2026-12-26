@@ -5,6 +5,7 @@ import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { type LobbyRooms, type LobbyState, createLobbyState, roomPath } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeJoinedMode } from "@/room/joined-mode";
+import { STANDARD_TABLE } from "@/table-settings";
 
 const NO_ACTIONS = {
     createRoom: () => {},
@@ -38,7 +39,13 @@ function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
             { isBot: true, name: "ai-4" },
         ],
         roomId,
-        table: { hints: false, length: "tonpusen", live_delay_minutes: 0, timer: "600+0" },
+        table: {
+            ...STANDARD_TABLE,
+            hints: false,
+            length: "tonpusen",
+            live_delay_minutes: 0,
+            timer: "600+0",
+        },
     };
 }
 

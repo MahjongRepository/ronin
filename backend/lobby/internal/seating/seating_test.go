@@ -2,6 +2,7 @@ package seating_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"sync"
 	"testing"
@@ -23,12 +24,33 @@ type createdGame struct {
 		UserID     string `json:"user_id"`
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
-	NumAIPlayers        int     `json:"num_ai_players"`
-	TurnSeconds         *int    `json:"turn_seconds"`
-	BankSeconds         *int    `json:"bank_seconds"`
-	ObserveDelaySeconds *int    `json:"observe_delay_seconds"`
-	Hints               *bool   `json:"hints"`
-	Length              *string `json:"length"`
+	NumAIPlayers        int            `json:"num_ai_players"`
+	TurnSeconds         *int           `json:"turn_seconds"`
+	BankSeconds         *int           `json:"bank_seconds"`
+	ObserveDelaySeconds *int           `json:"observe_delay_seconds"`
+	Hints               *bool          `json:"hints"`
+	Length              *string        `json:"length"`
+	Rules               map[string]any `json:"rules"`
+}
+
+func standardRules() map[string]any {
+	return map[string]any{
+		"starting_score": float64(25000), "uma": "20/10", "tobi": true, "agariyame": true,
+		"extra_round": true, "split_ties": false, "double_yakuman": true, "triple_ron_draw": false,
+	}
+}
+
+func portalTournamentRules() map[string]any {
+	return map[string]any{
+		"starting_score": float64(30000), "uma": "30/10", "tobi": false, "agariyame": false,
+		"extra_round": false, "split_ties": true, "double_yakuman": false, "triple_ron_draw": true,
+	}
+}
+
+func tableOn(rules, settings map[string]any) map[string]any {
+	table := maps.Clone(rules)
+	maps.Copy(table, settings)
+	return table
 }
 
 type fakeGameServer struct {

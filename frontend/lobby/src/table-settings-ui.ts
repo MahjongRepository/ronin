@@ -1,17 +1,21 @@
 import { ChoiceRow, SettingsGroup, SwitchRow, ValueRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { GAME_LENGTHS } from "@/game-modes";
+import { GAME_LENGTHS, type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
+import { RULE_SWITCHES, STARTING_SCORES, UMAS, UMA_POINTS } from "@/table-rules";
 import {
     LIVE_DELAYS,
     STANDARD_TABLE,
     TABLE_TIMERS,
+    TOURNAMENT_TABLE,
     type TableSettings,
     hintsLabel,
     isSameTable,
     lengthLabel,
     liveDelayLabel,
+    startingScoreLabel,
+    switchLabel,
     tableSummaryParts,
     timerLabel,
 } from "@/table-settings";
@@ -49,7 +53,51 @@ function liveDelayHint(table: TableSettings | null): TemplateResult {
     ]);
 }
 
-function tableSettingsTemplate(table: TableSettings | null): TemplateResult {
+function startingScoreHint(table: TableSettings | null): TemplateResult {
+    return hintVariantsTemplate([
+        { shown: table?.starting_score === 25_000, text: t("table_rules.starting_score_oka") },
+        { shown: table?.starting_score === 30_000, text: t("table_rules.starting_score_no_oka") },
+    ]);
+}
+
+function umaHint(table: TableSettings | null): TemplateResult {
+    return hintVariantsTemplate(
+        UMAS.map((uma) => ({
+            shown: uma === table?.uma,
+            text: t("table_rules.uma_hint", UMA_POINTS[uma]),
+        })),
+    );
+}
+
+function ruleValuesTemplate(table: TableSettings | null): TemplateResult | typeof nothing {
+    return SettingsGroup(
+        [
+            ValueRow({
+                hint: startingScoreHint(table),
+                name: t("table_rules.starting_score"),
+                setting: "startingScore",
+                value: table === null ? UNKNOWN_VALUE : startingScoreLabel(table.starting_score),
+            }),
+            ValueRow({
+                hint: umaHint(table),
+                name: t("table_rules.uma"),
+                setting: "uma",
+                value: table?.uma ?? UNKNOWN_VALUE,
+            }),
+            ...RULE_SWITCHES.map(({ hint, name, rule }) =>
+                ValueRow({
+                    hint: t(hint),
+                    name: t(name),
+                    setting: rule,
+                    value: table === null ? UNKNOWN_VALUE : switchLabel(table[rule]),
+                }),
+            ),
+        ],
+        t("table_rules.title"),
+    );
+}
+
+function tableSettingsTemplate(table: TableSettings | null, mode: GameMode): TemplateResult {
     return html`
         <div class="settings table-settings">
             ${SettingsGroup([
@@ -79,6 +127,7 @@ function tableSettingsTemplate(table: TableSettings | null): TemplateResult {
                     value: table === null ? UNKNOWN_VALUE : hintsLabel(table.hints),
                 }),
             ])}
+            ${mode.takesRules ? ruleValuesTemplate(table) : nothing}
         </div>
     `;
 }
@@ -97,6 +146,7 @@ interface TablePresets {
 interface TableEditing {
     readonly change: (change: Partial<TableSettings>) => void;
     readonly enabled: boolean;
+    readonly mode: GameMode;
     readonly presets: TablePresets;
 }
 
@@ -148,11 +198,14 @@ function savePresetTemplate(
 function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
     const { saved, saving } = editing.presets;
     const presets = [{ label: t("table_settings.presets.standard"), set: STANDARD_TABLE }];
+    if (editing.mode.takesRules) {
+        presets.push({ label: t("table_settings.presets.tournament"), set: TOURNAMENT_TABLE });
+    }
     if (saved !== null) {
         presets.push({ label: t("table_settings.presets.mine"), set: saved });
     }
     const name = t("table_settings.presets");
-    const single = saved === null ? "table-presets--single" : "";
+    const single = presets.length === 1 ? "table-presets--single" : "";
     const pickOnly = saving === null ? "table-presets--pick-only" : "";
     return html`
         <div class="settings__row table-presets ${single} ${pickOnly}" data-setting="presets" role="group" aria-label=${name}>
@@ -169,6 +222,54 @@ function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateR
             ${saving === null ? nothing : savePresetTemplate(table, saved, saving)}
         </div>
     `;
+}
+
+function ruleControlsTemplate(
+    table: TableSettings,
+    editing: TableEditing,
+): TemplateResult | typeof nothing {
+    const disabled = !editing.enabled;
+    return SettingsGroup(
+        [
+            ChoiceRow({
+                choices: STARTING_SCORES.map((score) =>
+                    optionTemplate(editing, {
+                        change: { starting_score: score },
+                        label: startingScoreLabel(score),
+                        selected: score === table.starting_score,
+                    }),
+                ),
+                disabled,
+                hint: startingScoreHint(table),
+                name: t("table_rules.starting_score"),
+                setting: "startingScore",
+            }),
+            ChoiceRow({
+                choices: UMAS.map((uma) =>
+                    optionTemplate(editing, {
+                        change: { uma },
+                        label: uma,
+                        selected: uma === table.uma,
+                    }),
+                ),
+                disabled,
+                hint: umaHint(table),
+                name: t("table_rules.uma"),
+                setting: "uma",
+            }),
+            ...RULE_SWITCHES.map(({ hint, name, rule }) =>
+                SwitchRow(
+                    { hint: t(hint), name: t(name), setting: rule },
+                    {
+                        disabled,
+                        on: table[rule],
+                        onToggle: () => editing.change({ [rule]: !table[rule] }),
+                    },
+                ),
+            ),
+        ],
+        t("table_rules.title"),
+    );
 }
 
 function tableControlsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
@@ -232,6 +333,7 @@ function tableControlsTemplate(table: TableSettings, editing: TableEditing): Tem
                     },
                 ),
             ])}
+            ${editing.mode.takesRules ? ruleControlsTemplate(table, editing) : nothing}
         </div>
     `;
 }
@@ -241,10 +343,14 @@ interface SummaryLink {
     readonly open: () => void;
 }
 
-function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): TemplateResult {
+function summaryLineTemplate(
+    table: TableSettings,
+    mode: GameMode,
+    link: SummaryLink | null,
+): TemplateResult {
     const warning = liveWarningText(table);
     const parts = html`
-        ${tableSummaryParts(table).map(
+        ${tableSummaryParts(table, mode).map(
             (part) => html`<span class="room-table-summary-part">${part}</span>`,
         )}
         ${
@@ -272,11 +378,12 @@ function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): Te
 
 function tableSummaryTemplate(
     table: TableSettings | null,
+    mode: GameMode,
     link: SummaryLink | null,
 ): TemplateResult {
     return html`
         <div class="room-table-summary">
-            ${table === null ? nothing : summaryLineTemplate(table, link)}
+            ${table === null ? nothing : summaryLineTemplate(table, mode, link)}
         </div>
         <div class="lobby-visually-hidden" role="status">${liveWarningText(table) ?? nothing}</div>
     `;

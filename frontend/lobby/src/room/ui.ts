@@ -511,7 +511,7 @@ function actionBarTemplate(page: RoomPage): TemplateResult {
             : { editable: isHosting(state), open: actions.handleOpenTableSettings };
     return html`
         <div class="room-action">
-            ${tableSummaryTemplate(state.table, summaryLink)}
+            ${tableSummaryTemplate(state.table, pageMode(page), summaryLink)}
             ${actionButtonTemplate(state, actions, hint)}
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}
@@ -571,11 +571,14 @@ function tabsTemplate(page: RoomPage): TemplateResult {
     `;
 }
 
-function settingsTemplate(state: RoomState, actions: ActionCallbacks): TemplateResult {
+function settingsTemplate(page: RoomPage): TemplateResult {
+    const { actions, state } = page;
+    const mode = pageMode(page);
     return isHosting(state) && state.table !== null
         ? tableControlsTemplate(state.table, {
               change: actions.handleChangeSettings,
               enabled: canEditSeats(state),
+              mode,
               presets: {
                   saved: state.savedTable,
                   saving: {
@@ -585,7 +588,7 @@ function settingsTemplate(state: RoomState, actions: ActionCallbacks): TemplateR
                   },
               },
           })
-        : tableSettingsTemplate(state.table);
+        : tableSettingsTemplate(state.table, mode);
 }
 
 function viewClass(tab: RoomTab, shown: boolean): string {
@@ -611,7 +614,7 @@ function viewsTemplate(page: RoomPage): TemplateResult {
                 </div>
             </div>
             <div class=${viewClass("settings", shown === "settings")} id="room-tabpanel-settings" role="tabpanel" aria-labelledby="room-tab-settings">
-                ${settingsTemplate(state, actions)}
+                ${settingsTemplate(page)}
             </div>
         </div>
     `;

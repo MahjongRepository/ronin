@@ -36,6 +36,10 @@ func (m Mode) SeatCount() int {
 	return 4
 }
 
+func (m Mode) TakesRules() bool {
+	return m == FourPlayer
+}
+
 func (m Mode) SeatsBotMembers() bool {
 	return m == FourPlayer
 }

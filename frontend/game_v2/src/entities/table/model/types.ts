@@ -22,6 +22,7 @@ import {
     type RiichiDeclaredEvent,
     type RoundEndEvent,
     type RoundStartedEvent,
+    type RuleChanges,
     type SeatControlLine,
     type SeatControlReason,
 } from "@/shared/protocol";
@@ -203,7 +204,8 @@ export interface TableState {
      */
     readonly riichiStickValue: number | null;
     readonly hasAkadora: boolean;
-    readonly hasStandardRules: boolean;
+    /** What the game's rules change from Ronin's own; null in a game older than Ronin's rulesets. */
+    readonly ruleChanges: RuleChanges | null;
     /** The game's options, from its start or a reconnect's snapshot; null where neither names them, as in a replay. */
     readonly options: GameOptions | null;
     readonly doraIndicators: readonly number[];

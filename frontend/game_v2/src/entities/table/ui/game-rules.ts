@@ -9,12 +9,13 @@ function RuleRow(name: MessageKey, value: string): TemplateResult {
 
 export function GameRules({
     gameLength,
-    hasStandardRules,
     hints,
+    ruleChanges,
+    ruleset,
     timer,
 }: GameRulesDisplay): TemplateResult {
     return html`<dl class="game-rules">
-        ${hasStandardRules ? RuleRow("game.info.ruleset", t("game.info.ruleset_standard")) : nothing}
+        ${ruleset === null ? nothing : RuleRow("game.info.ruleset", ruleset)}
         ${RuleRow("game.info.game_type", gameLength)}
         ${
             timer === null
@@ -28,5 +29,10 @@ export function GameRules({
                   )
         }
         ${hints === null ? nothing : RuleRow("game.info.hints", t(hints ? "game.info.hints_on" : "game.info.hints_off"))}
+        ${
+            ruleChanges === null
+                ? nothing
+                : html`<dt>${t("game.info.rule_changes")}</dt><dd class="game-rules__changes">${ruleChanges}</dd>`
+        }
     </dl>`;
 }

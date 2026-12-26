@@ -143,7 +143,7 @@ Applies when no player has reached the winning score threshold at the end of the
 
 ## Ruleset Settings
 
-A game is set up with a ruleset: Ronin, the default and the one every live game plays, Tenhou or RRC. Each has a
+A game is set up with a ruleset: Ronin, the default and the one every live game plays, with the changes of its table (Table rules, below), Tenhou or RRC. Each has a
 four-player and a three-player (sanma) form, and Ronin's two also come as a tonpuu, which differs in length only. The values shown are Ronin's for four players; the differences are listed at
 the end of this section. The settings a ruleset can change are the fields of
 `rules.Ruleset`; an entry below with no field there is a fixed rule, the same in every ruleset.
@@ -216,6 +216,27 @@ the end of this section. The settings a ruleset can change are the fields of
 - Pinfu tsumo: 0 fu (no additional fu for pinfu tsumo)
 - Open pinfu: 2 fu (fu added for open pinfu hands)
 - Kiriage Mangan (rounded mangan): Disabled. 4-han/30-fu and 3-han/60-fu hands score their exact values (7,700/11,600), not mangan (8,000/12,000).
+
+### Table rules
+
+The host of a four-player custom table and the owner of a tournament can change eight of Ronin's settings, each to one other
+value. A three-player table always plays Ronin's own.
+
+| Setting | Ronin | The other value |
+|---|---|---|
+| Starting score (target and winning score threshold 30,000 in both) | 25,000, so an oka of 20,000 | 30,000, so no oka |
+| Uma | +20/+10/−10/−20 | +30/+10/−10/−30 |
+| Tobi | Below 0 | Off |
+| Agariyame (tenpaiyame included) | On | Off |
+| Extra wind | On | Off: the game ends after all-last |
+| Tied places | Ranked by seat | Split |
+| Double yakuman | On | Off |
+| Triple ron | All three win | Abortive draw |
+
+The "Tournament" preset sets all eight to the other value and turns the hints off, for the online tournaments of the Mahjong Portal
+(mahjong.click, Регламент онлайн-турниров, as of 24 December 2026); the rest of that regulation is Ronin's own values. It
+applies abortive draws without listing them, and we count the triple ron among them. It says nothing of a riichi below 1,000 points,
+which stays refused with tobi off.
 
 ### Tenhou
 

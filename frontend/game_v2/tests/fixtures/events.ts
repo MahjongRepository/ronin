@@ -48,7 +48,6 @@ export function makeGameStartedEvent(overrides: Partial<GameStartedEvent> = {}):
         gameId: "test-game-1",
         gameType: GAME_TYPE.HANCHAN,
         hasAkadora: true,
-        hasStandardRules: true,
         mode: FOUR_PLAYER,
         options: null,
         players: [
@@ -82,6 +81,7 @@ export function makeGameStartedEvent(overrides: Partial<GameStartedEvent> = {}):
             },
         ],
         riichiStickValue: 1000,
+        ruleChanges: {},
         seat: null,
         timer: null,
         type: "game_started",

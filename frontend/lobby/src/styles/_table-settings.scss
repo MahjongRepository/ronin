@@ -151,7 +151,8 @@
     }
 
     @container (width >= 38rem) {
-        > .settings__group > .settings__row {
+        > .settings__group > .settings__row,
+        > .settings__section > .settings__group > .settings__row {
             display: grid;
             grid-template-columns: 9.5rem minmax(0, 1fr);
             gap: 0.35rem 1.25rem;
@@ -227,7 +228,9 @@
         }
 
         .table-presets .settings__option {
-            --option-inset: 0.9rem;
+            --option-inset: clamp(0.35rem, 2.4cqi, 0.9rem);
+
+            flex-basis: 5rem;
         }
     }
 }

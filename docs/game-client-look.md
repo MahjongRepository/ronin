@@ -639,9 +639,9 @@ motion; its word is the cog's title. While the server stops answering, the notic
   game the Game info row, and last the language; Board holds the tile indices, the winds and the dora's
   place, then the tiles, then the table, then the reset. Every change applies at once.
 - The Game info row opens a dialog with the game's rules and, where the server sent one, the hash of the round's wall, a
-  button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (always
-  Standard for now), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole time bank give,
-  and whether hints are on. It blocks the board as Help does while the game goes on behind it, so it takes the focus
+  button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (Standard, or
+  Custom at a table that changed any), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole
+  time bank give, whether hints are on and, across the full width below them, what a custom ruleset changes. It blocks the board as Help does while the game goes on behind it, so it takes the focus
   itself, its cross one Tab away with no ring until then; a click or tap on the board beside it closes it too, and does
   nothing else. If the next deal comes while it is open, it shows the new round's hash.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared
@@ -691,7 +691,7 @@ move and the centre the round. A replay has no decisions and no play switches.
   switches hide hands, mark tsumogiri, show hints and show deal-in tiles.
 - **Wall panel.** Opens from the tools menu or a press on the dora, in the round list's place, also with the controls
   hidden. On top, the game's rules as the live game's Game info names them: the ruleset, left out for a game older than
-  Ronin's own rulesets, and the length. A replay records no timer and no hints, so they are not there. Then, as flat
+  Ronin's own rulesets, the length and what a custom ruleset changes. A replay records no timer and no hints, so they are not there. Then, as flat
   tiles: the draws in wall order, in rows of 12 in groups of 4, then the dead wall in its parts: the replacement tiles
   in draw order and, beside them, the dora indicators over the ura dora indicators of the same stacks, faint until
   revealed: an ura dora indicator only by a riichi win's result. A three-player game shows eight replacement tiles: the

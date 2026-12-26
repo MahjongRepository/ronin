@@ -1,8 +1,22 @@
 import { localStore } from "@ronin/shared/local-store";
 
 import { isRecord } from "@/api";
-import { GAME_LENGTHS, GAME_LENGTH_NAMES, type GameLength, HANCHAN, TONPUSEN } from "@/game-modes";
-import { t } from "@/i18n";
+import {
+    GAME_LENGTHS,
+    GAME_LENGTH_NAMES,
+    type GameLength,
+    type GameMode,
+    HANCHAN,
+    TONPUSEN,
+} from "@/game-modes";
+import { formatNumber, t } from "@/i18n";
+import {
+    STANDARD_RULES,
+    TOURNAMENT_RULES,
+    type TableRules,
+    hasSameRules,
+    readTableRules,
+} from "@/table-rules";
 
 const TABLE_TIMERS = ["3+5", "5+10", "10+20", "60+0", "600+0"] as const;
 
@@ -12,7 +26,7 @@ const LIVE_DELAYS = [0, 5] as const;
 
 type LiveDelay = (typeof LIVE_DELAYS)[number];
 
-interface TableSettings {
+interface TableSettings extends TableRules {
     readonly length: GameLength;
     readonly timer: TableTimer;
     readonly live_delay_minutes: LiveDelay;
@@ -20,10 +34,17 @@ interface TableSettings {
 }
 
 const STANDARD_TABLE: TableSettings = {
+    ...STANDARD_RULES,
     hints: true,
     length: HANCHAN,
     live_delay_minutes: 5,
     timer: "10+20",
+};
+
+const TOURNAMENT_TABLE: TableSettings = {
+    ...STANDARD_TABLE,
+    ...TOURNAMENT_RULES,
+    hints: false,
 };
 
 function readLength(savedBeforeTheChoice: unknown): GameLength | undefined {
@@ -37,10 +58,11 @@ function readTableSettings(data: unknown): TableSettings | null {
     const timer = TABLE_TIMERS.find((known) => known === data.timer);
     const liveDelay = LIVE_DELAYS.find((known) => known === data.live_delay_minutes);
     const length = readLength(data.length);
-    if (length === undefined || timer === undefined || liveDelay === undefined) {
+    const rules = readTableRules(data);
+    if (length === undefined || timer === undefined || liveDelay === undefined || rules === null) {
         return null;
     }
-    return { hints: data.hints, length, live_delay_minutes: liveDelay, timer };
+    return { ...rules, hints: data.hints, length, live_delay_minutes: liveDelay, timer };
 }
 
 function isSameTable(left: TableSettings, right: TableSettings): boolean {
@@ -48,7 +70,8 @@ function isSameTable(left: TableSettings, right: TableSettings): boolean {
         left.length === right.length &&
         left.timer === right.timer &&
         left.live_delay_minutes === right.live_delay_minutes &&
-        left.hints === right.hints
+        left.hints === right.hints &&
+        hasSameRules(left, right)
     );
 }
 
@@ -78,20 +101,41 @@ function hintsLabel(hints: boolean): string {
     return hints ? t("table_settings.hints_value_on") : t("table_settings.hints_value_off");
 }
 
-function tableSummaryParts(table: TableSettings): string[] {
+function startingScoreLabel(score: TableRules["starting_score"]): string {
+    return formatNumber(score);
+}
+
+function switchLabel(on: boolean): string {
+    return on ? t("table_rules.on") : t("table_rules.off");
+}
+
+function rulesLabelParts(table: TableSettings, mode: GameMode): string[] {
+    if (!mode.takesRules || hasSameRules(table, STANDARD_RULES)) {
+        return [];
+    }
+    return [
+        hasSameRules(table, TOURNAMENT_RULES)
+            ? t("table_rules.summary.tournament")
+            : t("table_rules.summary.custom"),
+    ];
+}
+
+function tableSummaryParts(table: TableSettings, mode: GameMode): string[] {
     return [
         lengthLabel(table.length),
         timerLabel(table.timer),
         table.hints ? t("table_settings.summary.hints_on") : t("table_settings.summary.hints_off"),
+        ...rulesLabelParts(table, mode),
     ];
 }
 
-function tableLabelParts(table: TableSettings): string[] {
+function tableLabelParts(table: TableSettings, mode: GameMode): string[] {
     return [
         ...(table.length === TONPUSEN ? [lengthLabel(table.length)] : []),
         timerLabel(table.timer),
         ...(table.live_delay_minutes === 0 ? [t("current_games.live")] : []),
         ...(table.hints ? [] : [t("table_settings.summary.hints_off")]),
+        ...rulesLabelParts(table, mode),
     ];
 }
 
@@ -99,12 +143,15 @@ export {
     LIVE_DELAYS,
     STANDARD_TABLE,
     TABLE_TIMERS,
+    TOURNAMENT_TABLE,
     hintsLabel,
     isSameTable,
     lengthLabel,
     liveDelayLabel,
     readTableSettings,
     savedTableStore,
+    startingScoreLabel,
+    switchLabel,
     tableLabelParts,
     tableSummaryParts,
     timerLabel,

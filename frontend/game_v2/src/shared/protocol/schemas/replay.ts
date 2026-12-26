@@ -5,6 +5,7 @@ import { EVENT_TYPE, REPLAY_LINE_TYPE } from "@/shared/protocol/constants";
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
 import {
+    gameSettingsSchema,
     seatControlReasonSchema,
     seatSchema,
     tileIdSchema,
@@ -53,14 +54,9 @@ const humanReturnSchema = z.pipe(
 
 const seedSchema = z.string().check(z.regex(/^[0-9a-f]{192}$/));
 
-const STANDARD_RULES_PROFILES: ReadonlySet<number> = new Set([5, 6, 8, 9]);
-
 const viewingSettingsShape = {
     [WIRE_KEY.HAS_AKADORA]: z.boolean(),
-    [WIRE_KEY.GAME_SETTINGS]: z.strictObject({
-        id: z.int().check(z.minimum(1)),
-        overrides: z.record(z.string(), z.unknown()),
-    }),
+    [WIRE_KEY.GAME_SETTINGS]: gameSettingsSchema,
     [WIRE_KEY.RNG_VERSION]: z.string(),
 };
 
@@ -184,9 +180,7 @@ export function parseReplayLine(
                           {
                               ...message,
                               hasAkadora: viewing[WIRE_KEY.HAS_AKADORA],
-                              hasStandardRules: STANDARD_RULES_PROFILES.has(
-                                  viewing[WIRE_KEY.GAME_SETTINGS].id,
-                              ),
+                              ruleChanges: viewing[WIRE_KEY.GAME_SETTINGS],
                           },
                       ]
                     : parsed;

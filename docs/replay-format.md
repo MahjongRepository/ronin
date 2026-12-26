@@ -86,14 +86,24 @@ gives. Both readers refuse any other mix.
 
 ## Rules profile and viewing fields
 
-`GAME_SETTINGS` contains an integer profile `id` and an empty `overrides` map. Each engine ruleset has
+`GAME_SETTINGS` contains an integer profile `id` and an `overrides` map. Each engine ruleset has
 its own profile ID, and the Go server records the game's: `{"id": 5, "overrides": {}}` for a
 live four-player hanchan and `{"id": 6, "overrides": {}}` for a live sanma one, 8 and 9 for their tonpusen. Profile 1 marks a replay
 rewritten from `0.4-dev`: it keeps the rules it was played under, which no current ruleset reproduces, so it
 stays readable but the replay loader and `backend/game/cmd/verify` refuse it. The Go reader accepts a
-ruleset's ID and profile 1 only, and no overrides; the browser reads from the envelope only
-whether the profile is Ronin's own (5, 6, 8 or 9), to name the ruleset in the wall panel, so a new live profile joins its
-list (`STANDARD_RULES_PROFILES`).
+ruleset's ID and profile 1 only; the browser reads whether the profile is Ronin's own (5, 6, 8 or 9), so a new live
+profile joins its list (`STANDARD_RULES_PROFILES`), and the overrides, to name the rules in the wall panel.
+
+`overrides` holds the rules a table changed (`docs/game-rules.md`, Table rules), and is empty when it changed none. Only
+profiles 5 and 8 take any. A rule is recorded only under its other value, so both readers refuse an unknown rule and any
+other value, the profile's own included:
+
+| Rule | Value |
+|---|---|
+| `starting_score` | `30000` (points, not wire score units) |
+| `uma` | `"30/10"` |
+| `tobi`, `agariyame`, `extra_round`, `double_yakuman` | `false` |
+| `split_ties`, `triple_ron_draw` | `true` |
 
 The game-start record independently carries the viewing fields `GAME_TYPE` (game length),
 `RIICHI_STICK_VALUE` (in wire score units) and `HAS_AKADORA` (boolean red-five setting). Playback uses

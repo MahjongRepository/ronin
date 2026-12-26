@@ -168,7 +168,9 @@ a direct link, a reload or a follow room, which a redirect opens, shows four sea
 
 The table settings' model, rows and summary (`table-settings.ts`, `table-settings-ui.ts`) are one for the room and the
 tournament page, so a new setting is added there and shows on both. The
-tournament page offers the presets too, but only the room saves one.
+tournament page offers the presets too, but only the room saves one. The rules a four-player table can change are in
+`table-rules.ts`, a list of switches beside the starting score and the uma; a mode whose descriptor has no `takesRules` shows neither them nor the
+Tournament preset.
 
 The host's one saved set of table settings lives in this browser (`savedTableStore`, `table-settings.ts`), since a
 guest can host and has no account to keep it on. Only the create request applies it, so the new room's first paint

@@ -334,6 +334,21 @@ function storybookTemplate(): TemplateResult {
                                     <span class="settings__hint">Marks waits, dora and matching tiles.</span>
                                 </div>
                             </div>
+                            <section class="settings__section" aria-label="Rules">
+                                <h3 class="settings__heading" aria-hidden="true">Rules</h3>
+                                <div class="settings__group">
+                                    <div class="settings__row">
+                                        <span class="settings__name">Uma</span>
+                                        <span class="settings__value">30/10</span>
+                                        <span class="settings__hint">1st to 4th place: +30, +10, −10, −30.</span>
+                                    </div>
+                                    <div class="settings__row">
+                                        <span class="settings__name">Busting</span>
+                                        <span class="settings__value">Off</span>
+                                        <span class="settings__hint">The game ends as soon as a player falls below 0 points.</span>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
                     </div>
                 </div>

@@ -302,7 +302,7 @@ func TestChangeSettings_WhenTheOwnerChangesOneField_ShouldReachTheGuestAndClearR
 	send(t, owner, map[string]any{"type": "change_settings", "table": map[string]any{"timer": "3+5"}})
 
 	changed := readMessageOfType(t, guest, "settings_changed")
-	want := map[string]any{"timer": "3+5", "live_delay_minutes": float64(5), "hints": true, "length": "hanchan"}
+	want := tableOn(standardRules(), map[string]any{"timer": "3+5", "live_delay_minutes": float64(5), "hints": true, "length": "hanchan"})
 	if diff := cmp.Diff(want, tableOf(changed)); diff != "" {
 		t.Errorf("table the guest is told (-want +got):\n%s", diff)
 	}
@@ -334,7 +334,7 @@ func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t
 	gameServer := newFakeGameServer()
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	alice := signedIn(t, lobby, "alice")
-	table := map[string]any{"timer": "60+0", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"}
+	table := tableOn(portalTournamentRules(), map[string]any{"timer": "60+0", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"})
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]any{"table": table}))
 
 	for seat := 1; seat <= 3; seat++ {
@@ -346,10 +346,10 @@ func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t
 	gameServer.mu.Lock()
 	created := gameServer.created[0]
 	gameServer.mu.Unlock()
-	want := createdGame{TurnSeconds: new(60), BankSeconds: new(0), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen")}
+	want := createdGame{TurnSeconds: new(60), BankSeconds: new(0), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: portalTournamentRules()}
 	got := createdGame{
 		TurnSeconds: created.TurnSeconds, BankSeconds: created.BankSeconds,
-		ObserveDelaySeconds: created.ObserveDelaySeconds, Hints: created.Hints, Length: created.Length,
+		ObserveDelaySeconds: created.ObserveDelaySeconds, Hints: created.Hints, Length: created.Length, Rules: created.Rules,
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
@@ -390,8 +390,9 @@ func TestSanmaRoom_WhenOneHumanStartsWithTsumogiriSeats_ShouldCreateAThreeSeatSa
 	gameServer.mu.Lock()
 	game := gameServer.created[0]
 	gameServer.mu.Unlock()
-	if game.Mode != "sanma" || len(game.Players) != 1 || game.NumAIPlayers != 2 {
-		t.Errorf("created mode %q with %d players and %d AI seats, want sanma with 1 and 2", game.Mode, len(game.Players), game.NumAIPlayers)
+	if game.Mode != "sanma" || len(game.Players) != 1 || game.NumAIPlayers != 2 || game.Rules != nil {
+		t.Errorf("created mode %q with %d players, %d AI seats and rules %v, want sanma with 1, 2 and none",
+			game.Mode, len(game.Players), game.NumAIPlayers, game.Rules)
 	}
 
 	awaitRoomGone(t, alice)

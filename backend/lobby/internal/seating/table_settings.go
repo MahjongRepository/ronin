@@ -27,7 +27,11 @@ var (
 	}
 	liveDelaysInMinutes = []int{0, 5}
 	errStoredTable      = errors.New("not table settings the lobby knows")
-	standardTable       = TableSettings{Length: gameserver.Hanchan, Timer: "10+20", LiveDelayMinutes: 5, Hints: true}
+	standardTable       = TableSettings{
+		Length: gameserver.Hanchan, Timer: "10+20", LiveDelayMinutes: 5, Hints: true,
+		StartingScore: gameserver.StartingScoreWithOka, Uma: gameserver.NarrowUma, Tobi: true, Agariyame: true,
+		ExtraRound: true, SplitTies: false, DoubleYakuman: true, TripleRonDraw: false,
+	}
 )
 
 type TableSettings struct {
@@ -35,6 +39,7 @@ type TableSettings struct {
 	Timer            string                `json:"timer"`
 	LiveDelayMinutes int                   `json:"live_delay_minutes"`
 	Hints            bool                  `json:"hints"`
+	gameserver.Rules
 }
 
 func (t TableSettings) Value() (driver.Value, error) {
@@ -77,6 +82,9 @@ func (t TableSettings) applyTo(game *gameserver.NewGame) {
 	game.ObserveDelaySeconds = new(t.ObserveDelaySeconds())
 	game.Hints = new(t.Hints)
 	game.Length = new(t.Length)
+	if game.Mode.TakesRules() {
+		game.Rules = new(t.Rules)
+	}
 }
 
 type TableChange struct {
@@ -84,6 +92,14 @@ type TableChange struct {
 	Timer            *string                `json:"timer"`
 	LiveDelayMinutes *int                   `json:"live_delay_minutes"`
 	Hints            *bool                  `json:"hints"`
+	StartingScore    *int                   `json:"starting_score"`
+	Uma              *string                `json:"uma"`
+	Tobi             *bool                  `json:"tobi"`
+	Agariyame        *bool                  `json:"agariyame"`
+	ExtraRound       *bool                  `json:"extra_round"`
+	SplitTies        *bool                  `json:"split_ties"`
+	DoubleYakuman    *bool                  `json:"double_yakuman"`
+	TripleRonDraw    *bool                  `json:"triple_ron_draw"`
 }
 
 func (c TableChange) isEmpty() bool {
@@ -95,39 +111,48 @@ func (c TableChange) IsApplicable() bool {
 }
 
 func (c TableChange) isComplete() bool {
-	return c.Length != nil && c.Timer != nil && c.LiveDelayMinutes != nil && c.Hints != nil
+	return c.Length != nil && c.Timer != nil && c.LiveDelayMinutes != nil && c.Hints != nil && c.namesEveryRule()
+}
+
+func (c TableChange) namesEveryRule() bool {
+	return c.StartingScore != nil && c.Uma != nil && c.Tobi != nil && c.Agariyame != nil && c.ExtraRound != nil &&
+		c.SplitTies != nil && c.DoubleYakuman != nil && c.TripleRonDraw != nil
 }
 
 func (c TableChange) isValid() bool {
-	if c.Length != nil && !c.Length.IsKnown() {
-		return false
+	isKnownTimer := func(timer string) bool {
+		_, known := tableTimers[timer]
+		return known
 	}
+	isKnownDelay := func(minutes int) bool { return slices.Contains(liveDelaysInMinutes, minutes) }
 
-	if c.Timer != nil {
-		if _, known := tableTimers[*c.Timer]; !known {
-			return false
-		}
-	}
+	return isAbsentOr(c.Length, gameserver.GameLength.IsKnown) && isAbsentOr(c.Timer, isKnownTimer) &&
+		isAbsentOr(c.LiveDelayMinutes, isKnownDelay) &&
+		isAbsentOr(c.StartingScore, gameserver.IsKnownStartingScore) && isAbsentOr(c.Uma, gameserver.IsKnownUma)
+}
 
-	return c.LiveDelayMinutes == nil || slices.Contains(liveDelaysInMinutes, *c.LiveDelayMinutes)
+func isAbsentOr[T any](change *T, isKnown func(T) bool) bool {
+	return change == nil || isKnown(*change)
 }
 
 func (c TableChange) MergedOnto(table TableSettings) TableSettings {
-	if c.Length != nil {
-		table.Length = *c.Length
-	}
-
-	if c.Timer != nil {
-		table.Timer = *c.Timer
-	}
-
-	if c.LiveDelayMinutes != nil {
-		table.LiveDelayMinutes = *c.LiveDelayMinutes
-	}
-
-	if c.Hints != nil {
-		table.Hints = *c.Hints
-	}
-
+	merge(&table.Length, c.Length)
+	merge(&table.Timer, c.Timer)
+	merge(&table.LiveDelayMinutes, c.LiveDelayMinutes)
+	merge(&table.Hints, c.Hints)
+	merge(&table.StartingScore, c.StartingScore)
+	merge(&table.Uma, c.Uma)
+	merge(&table.Tobi, c.Tobi)
+	merge(&table.Agariyame, c.Agariyame)
+	merge(&table.ExtraRound, c.ExtraRound)
+	merge(&table.SplitTies, c.SplitTies)
+	merge(&table.DoubleYakuman, c.DoubleYakuman)
+	merge(&table.TripleRonDraw, c.TripleRonDraw)
 	return table
+}
+
+func merge[T any](setting, change *T) {
+	if change != nil {
+		*setting = *change
+	}
 }

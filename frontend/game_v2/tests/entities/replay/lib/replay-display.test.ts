@@ -602,8 +602,9 @@ describe("replayDisplay wall", () => {
 
         expect(wall?.rules).toEqual({
             gameLength: "Hanchan",
-            hasStandardRules: true,
             hints: null,
+            ruleChanges: null,
+            ruleset: "Standard",
             timer: null,
         });
     });

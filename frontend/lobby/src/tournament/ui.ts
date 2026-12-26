@@ -4,6 +4,7 @@ import { live } from "lit-html/directives/live.js";
 
 import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { currentGamesTemplate } from "@/current-games";
+import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
@@ -328,7 +329,7 @@ function summaryTemplate(page: TournamentPage): TemplateResult {
         config === null || shownTab(page) === "settings"
             ? null
             : { editable: config.isOwner, open };
-    return html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, link)}</div>`;
+    return html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, link)}</div>`;
 }
 
 function headerTemplate(page: TournamentPage): TemplateResult {
@@ -428,6 +429,7 @@ function tableTemplate(
                 {
                     change: (table) => actions.edit({ table }),
                     enabled: true,
+                    mode: FOUR_PLAYER,
                     presets: { saved: state.savedTable, saving: null },
                 },
             )}
@@ -492,7 +494,7 @@ function sharedTableTemplate(settings: TournamentSettings): TemplateResult {
     return html`
         <section class="tournament-form" data-form="table" aria-labelledby="tournament-table-title">
             <h3 id="tournament-table-title">${t("table_settings.title")}</h3>
-            ${tableSettingsTemplate(settings.table)}
+            ${tableSettingsTemplate(settings.table, FOUR_PLAYER)}
         </section>
     `;
 }
