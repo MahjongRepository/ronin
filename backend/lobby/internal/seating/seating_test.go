@@ -40,7 +40,7 @@ func standardRules() map[string]any {
 	}
 }
 
-func portalTournamentRules() map[string]any {
+func everyRuleChanged() map[string]any {
 	return map[string]any{
 		"starting_score": float64(30000), "uma": "30/10", "tobi": false, "agariyame": false,
 		"extra_round": false, "split_ties": true, "double_yakuman": false, "triple_ron_draw": true,

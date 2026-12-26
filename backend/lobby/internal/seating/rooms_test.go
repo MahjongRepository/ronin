@@ -334,7 +334,7 @@ func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t
 	gameServer := newFakeGameServer()
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	alice := signedIn(t, lobby, "alice")
-	table := tableOn(portalTournamentRules(), map[string]any{"timer": "60+0", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"})
+	table := tableOn(everyRuleChanged(), map[string]any{"timer": "60+0", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"})
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]any{"table": table}))
 
 	for seat := 1; seat <= 3; seat++ {
@@ -346,7 +346,7 @@ func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t
 	gameServer.mu.Lock()
 	created := gameServer.created[0]
 	gameServer.mu.Unlock()
-	want := createdGame{TurnSeconds: new(60), BankSeconds: new(0), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: portalTournamentRules()}
+	want := createdGame{TurnSeconds: new(60), BankSeconds: new(0), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: everyRuleChanged()}
 	got := createdGame{
 		TurnSeconds: created.TurnSeconds, BankSeconds: created.BankSeconds,
 		ObserveDelaySeconds: created.ObserveDelaySeconds, Hints: created.Hints, Length: created.Length, Rules: created.Rules,

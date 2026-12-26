@@ -121,7 +121,7 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 	}
 
 	started := alice.PostJSON(botGamesPath, map[string]any{
-		"table": tableOn(portalTournamentRules(), map[string]any{"timer": "5+10", "live_delay_minutes": 5, "hints": false, "length": "tonpusen"}),
+		"table": tableOn(everyRuleChanged(), map[string]any{"timer": "5+10", "live_delay_minutes": 5, "hints": false, "length": "tonpusen"}),
 		"bots":  map[string]int{"medium": 1, "hard": 2}, "tsumogiri": 0,
 	})
 	if started.Status != http.StatusCreated {
@@ -140,7 +140,7 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 		t.Errorf("players sent to the game server (-want +got):\n%s", diff)
 	}
 	created.Authorization, created.Players = "", nil
-	want := createdGame{TurnSeconds: new(5), BankSeconds: new(10), ObserveDelaySeconds: new(300), Hints: new(false), Length: new("tonpusen"), Rules: portalTournamentRules()}
+	want := createdGame{TurnSeconds: new(5), BankSeconds: new(10), ObserveDelaySeconds: new(300), Hints: new(false), Length: new("tonpusen"), Rules: everyRuleChanged()}
 	if diff := cmp.Diff(want, created); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}

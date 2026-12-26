@@ -58,7 +58,7 @@ const TOURNAMENT_RULES: TableRules = {
     split_ties: true,
     starting_score: 30_000,
     tobi: false,
-    triple_ron_draw: true,
+    triple_ron_draw: false,
     uma: "30/10",
 };
 

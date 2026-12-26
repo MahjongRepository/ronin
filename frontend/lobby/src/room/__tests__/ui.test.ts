@@ -512,7 +512,7 @@ describe("renderRoom table settings", () => {
             t("table_settings.hints_value_off"),
             "30,000",
             "30/10",
-            ...["off", "off", "off", "on", "off", "on"].map((value) =>
+            ...["off", "off", "off", "on", "off", "off"].map((value) =>
                 t(value === "on" ? "table_rules.on" : "table_rules.off"),
             ),
         ]);

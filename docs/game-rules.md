@@ -237,9 +237,9 @@ The target and the winning score threshold stay 30,000 up to a start of 30,000, 
 start, since a target below it would make the oka negative. Under 10,000 the four players hold too few points for anyone to reach
 30,000 in a normal game.
 
-The "Tournament" preset starts at 30,000, sets the other seven to their other value and turns the hints off, for the online tournaments of the Mahjong Portal
+The "Tournament" preset starts at 30,000, sets all the others but the triple ron to their other value and turns the hints off, for the online tournaments of the Mahjong Portal
 (mahjong.click, Регламент онлайн-турниров, as of 24 December 2026); the rest of that regulation is Ronin's own values. It
-applies abortive draws without listing them, and we count the triple ron among them. It says nothing of a riichi below 1,000 points,
+applies abortive draws without listing them; a triple ron is not one, so all three win. It says nothing of a riichi below 1,000 points,
 which stays refused with tobi off.
 
 ### Tenhou
