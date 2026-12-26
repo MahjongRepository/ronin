@@ -67,6 +67,8 @@ func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {
 	stranger := signedIn(t, lobby, "mallory")
 	online := []string{"alice", "bob", "carol", "dave", "erin", "frank", "grace"}
 	goOnline(t, lobby, tournamentID, online...)
+	goOnline(t, lobby, tournamentID, "judy")
+	gameServer.busyUserID = lobby.UserID(t, "judy")
 
 	cases := []struct {
 		name    string
@@ -83,6 +85,10 @@ func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {
 		{
 			"a player who left", owner, "manual", append(online[:7:7], "heidi"), http.StatusConflict,
 			`{"error":"players_not_online","players":["heidi"]}`,
+		},
+		{
+			"a player of another game", owner, "manual", append(online[:7:7], "judy"), http.StatusConflict,
+			`{"error":"players_in_game","players":["judy"]}`,
 		},
 	}
 	for _, tc := range cases {
@@ -109,6 +115,28 @@ func TestStartRound_WhenManual_ShouldKeepTheOwnersTablesAndWinds(t *testing.T) {
 
 	if diff := cmp.Diff([][]string{seats[:4], seats[4:]}, createdTables(gameServer)); answer.Status != http.StatusOK || diff != "" {
 		t.Errorf("start answered %d %s, created tables (-want +got):\n%s", answer.Status, answer.Body, diff)
+	}
+}
+
+func TestStartRound_WhenATableFails_ShouldTellThePlayersLeftOnThePage(t *testing.T) {
+	gameServer := &fakeGameServer{isFull: true}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	owner := signedIn(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
+	players := []string{"alice", "bob", "carol", "dave"}
+	goOnline(t, lobby, tournamentID, players...)
+	page := openPage(t, lobby, tournamentID, "alice")
+
+	answer := startRound(t, owner, tournamentID, "manual", players...)
+
+	want := `{"tables":[{"players":["alice","bob","carol","dave"],"error":"game_server_full"}]}`
+	if answer.Status != http.StatusOK || answer.Body != want {
+		t.Errorf("start answered %d %s, want 200 %s", answer.Status, answer.Body, want)
+	}
+
+	notice := readMessageOfType(t, page, "notice")
+	if diff := cmp.Diff(toAny(players), notice["players"]); notice["notice"] != "game_not_started" || diff != "" {
+		t.Errorf("a waiting player was told %v, want game_not_started for their table", notice)
 	}
 }
 

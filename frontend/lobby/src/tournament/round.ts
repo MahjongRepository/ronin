@@ -13,9 +13,14 @@ export interface LadderRow {
     readonly position: number;
 }
 
+export interface UnstartedTable {
+    readonly code: string;
+    readonly players: readonly string[];
+}
+
 export type RoundFailure =
     | { readonly kind: "refused"; readonly code: string; readonly players: readonly string[] }
-    | { readonly kind: "unstarted"; readonly tables: readonly (readonly string[])[] };
+    | { readonly kind: "unstarted"; readonly tables: readonly UnstartedTable[] };
 
 /** The owner's choices for the next games; `ladder` keeps its numbers while the dialog is open, so typed ones never change their player. */
 export interface RoundDraft {
@@ -163,4 +168,18 @@ export function tablesOf(players: readonly string[]): readonly (readonly string[
     return Array.from({ length: Math.ceil(players.length / SEATS_PER_TABLE) }, (_table, index) =>
         players.slice(index * SEATS_PER_TABLE, (index + 1) * SEATS_PER_TABLE),
     );
+}
+
+export function hasTypedPositions({ positions }: RoundDraft): boolean {
+    return positions.trim() !== "";
+}
+
+export function positionsOf(
+    ladder: readonly LadderRow[],
+    tables: readonly UnstartedTable[],
+): string {
+    const positions = new Map(ladder.map(({ name, position }) => [name, position]));
+    return tables
+        .map(({ players }) => players.map((name) => positions.get(name) ?? "").join("-"))
+        .join("\n");
 }

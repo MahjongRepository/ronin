@@ -6,7 +6,7 @@ import { finalScoreText } from "@/history/final-score";
 import { type MessageKey, formatList, formatNumber, t } from "@/i18n";
 import { listLoadingTemplate, loadFailedTemplate } from "@/list-loading";
 import { segmentsTemplate } from "@/mode-switch";
-import { describeRoundRefusal } from "@/tournament/errors";
+import { describeRoundRefusal, describeUnstartedReason } from "@/tournament/errors";
 import {
     type LadderRow,
     type RoundDraft,
@@ -76,11 +76,11 @@ function describeProblem(problem: RoundProblem): string {
 }
 
 function describeFailure(failure: RoundFailure): string {
-    return failure.kind === "refused"
-        ? describeRoundRefusal(failure.code, failure.players)
-        : t("tournament.round.unstarted", {
-              tables: failure.tables.map((table) => table.join(", ")).join(" / "),
-          });
+    if (failure.kind === "refused") {
+        return describeRoundRefusal(failure.code, failure.players);
+    }
+    const tables = failure.tables.map(({ players }) => formatList(players)).join(" / ");
+    return `${t("tournament.round.unstarted", { tables })} ${describeUnstartedReason(failure.tables[0]?.code)}`;
 }
 
 function scoreTemplate({ finalScore }: LadderRow): TemplateResult {
@@ -150,7 +150,7 @@ function positionsTemplate({ actions, state }: RoundView, plan: RoundPlan): Temp
             plan.players.length === 0
                 ? nothing
                 : html`<ol class="round-tables">
-                      ${tablesOf(plan.players).map((table) => html`<li>${table.join(", ")}</li>`)}
+                      ${tablesOf(plan.players).map((table) => html`<li>${formatList(table)}</li>`)}
                   </ol>`
         }
     `;
@@ -161,7 +161,7 @@ function statusTemplate(draft: RoundDraft, plan: RoundPlan): TemplateResult {
     if (draft.failure !== null) {
         return html`<p class="round-failure" role="alert">${describeFailure(draft.failure)}</p>`;
     }
-    const problem = draft.ladder === null || isBlank ? null : plan.problem;
+    const problem = draft.starting || draft.ladder === null || isBlank ? null : plan.problem;
     return html`<p class="round-status" role="status">${problem === null ? nothing : describeProblem(problem)}</p>`;
 }
 

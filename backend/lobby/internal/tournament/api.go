@@ -16,6 +16,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/pairing"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -23,7 +24,6 @@ import (
 
 const (
 	maxTablesPerStart = 40
-	tableSize         = 4
 	gameType          = "hanchan"
 	invalidGames      = "games must be 1 to 40 tables of 4 distinct non-empty usernames"
 	maintenanceMode   = "maintenance_mode"
@@ -111,7 +111,7 @@ func parseTables(raw []byte) ([][]string, bool) {
 	}
 
 	for _, table := range body.Games {
-		if len(table) != tableSize {
+		if len(table) != pairing.TableSize {
 			return nil, false
 		}
 

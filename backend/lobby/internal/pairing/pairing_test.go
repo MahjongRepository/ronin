@@ -45,6 +45,34 @@ func countRepeats(tables, earlier [][]string) int {
 	return repeats
 }
 
+func TestRandom_ShouldSeatEveryoneOnceInADrawnOrder(t *testing.T) {
+	players := rankedPlayers(160)
+
+	seated := slices.Concat(pairing.Random(players)...)
+
+	if diff := cmp.Diff(players, slices.Sorted(slices.Values(seated))); diff != "" {
+		t.Errorf("seated players (-want +got):\n%s", diff)
+	}
+
+	if slices.Equal(players, seated) {
+		t.Error("the players sit in the order they were given, want a draw")
+	}
+}
+
+func TestSwiss_WhenTheSearchCannotBeExhausted_ShouldStillSeatEveryone(t *testing.T) {
+	players := rankedPlayers(24)
+	var earlier [][]string
+	for range 8 {
+		earlier = append(earlier, pairing.Random(players)...)
+	}
+
+	seated := slices.Concat(pairing.Swiss(players, earlier)...)
+
+	if diff := cmp.Diff(players, slices.Sorted(slices.Values(seated))); diff != "" {
+		t.Errorf("seated players (-want +got):\n%s", diff)
+	}
+}
+
 func TestSwiss_ShouldSeatNeighboursInTheRankingWhoHaveMetLeast(t *testing.T) {
 	players := rankedPlayers(16)
 	cases := []struct {

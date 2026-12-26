@@ -255,6 +255,7 @@
     width: min(30rem, 100% - 2rem);
     margin: 0;
     padding: 1.25rem;
+    overflow-y: auto;
 
     h2 {
         margin: 0;
@@ -313,6 +314,11 @@
         font-size: 1rem;
         line-height: 1.5;
         resize: vertical;
+
+        &::placeholder {
+            color: var(--pico-form-element-placeholder-color);
+            opacity: 1;
+        }
     }
 }
 
@@ -410,6 +416,8 @@ label.round-player {
 .round-failure {
     flex: none;
     min-height: 1.3125rem;
+    max-height: 6.5625rem;
+    overflow-y: auto;
     margin: 0;
     color: var(--ronin-text-secondary);
     font-size: 0.875rem;

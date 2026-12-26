@@ -54,11 +54,20 @@ function describeRoundRefusal(code: string, players: readonly string[]): string 
         : t(`tournament.round.refused.${code}`, { players: formatList(players) });
 }
 
+function describeUnstartedReason(code: string | undefined): string {
+    if (code === "maintenance_mode") {
+        return t("tournament.round.refused.maintenance_mode");
+    }
+    return code === "game_server_full"
+        ? t("tournament.round.refused.game_server_full")
+        : t("tournament.round.try_again");
+}
+
 export {
-    ROUND_REFUSAL_CODES,
     TOURNAMENT_DELETED,
     TOURNAMENT_ERROR_CODES,
     TOURNAMENT_FINISHED,
     describeRoundRefusal,
     describeTournamentError,
+    describeUnstartedReason,
 };

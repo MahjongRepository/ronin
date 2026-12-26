@@ -7,11 +7,17 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/pairing"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
+)
+
+const (
+	roundTimeoutWithinShutdownDrain = 10 * time.Second
+	startTimedOut                   = "start_timed_out"
 )
 
 type seatingMode string
@@ -50,7 +56,7 @@ func (r roundRequest) isValid() bool {
 		return false
 	}
 
-	if len(r.Players) == 0 || len(r.Players)%tableSize != 0 || len(r.Players) > maxTablesPerStart*tableSize {
+	if len(r.Players) == 0 || len(r.Players)%pairing.TableSize != 0 || len(r.Players) > maxTablesPerStart*pairing.TableSize {
 		return false
 	}
 
@@ -63,7 +69,7 @@ func (r roundRequest) isValid() bool {
 }
 
 // startRound starts nothing unless every named player is free to play; from then on each table fails alone. It
-// outlives the request, since an owner who plays leaves the page as soon as their own table starts.
+// outlives the request, within its own deadline: an owner who plays leaves the page at their own table's start.
 func (t *Tournaments) startRound(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	var round roundRequest
 	if !t.decodeCheckedBody(w, r, &round) {
@@ -85,7 +91,9 @@ func (t *Tournaments) startRound(w http.ResponseWriter, r *http.Request, p *acco
 		return
 	}
 
-	ctx := context.WithoutCancel(r.Context())
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), roundTimeoutWithinShutdownDrain)
+	defer cancel()
+
 	players, refusal := t.findFreePlayers(ctx, found.ID, round.Players)
 	if refusal != nil {
 		web.NoStoreJSON(w, http.StatusConflict, refusal)
@@ -102,11 +110,24 @@ func (t *Tournaments) startRound(w http.ResponseWriter, r *http.Request, p *acco
 		"seating", string(round.Seating), "tables", len(tables))
 	answer := roundAnswer{Tables: make([]roundTable, len(tables))}
 	for i, names := range tables {
-		result := t.startTable(ctx, found, names)
-		answer.Tables[i] = roundTable{Players: names, GameID: result.GameID, Error: result.Error}
+		answer.Tables[i] = t.startRoundTable(ctx, found, names)
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, answer)
+}
+
+func (t *Tournaments) startRoundTable(ctx context.Context, playing *tournament, names []string) roundTable {
+	result := tableResult{Error: startTimedOut}
+	if ctx.Err() == nil {
+		result = t.startTable(ctx, playing, names)
+	}
+
+	if result.Error != "" {
+		t.log.Warn("tournament round table not started", "tournament_id", playing.ID, "players", names, "reason", result.Error)
+		t.say(playing.ID, chatEntry{Type: "notice", Notice: "game_not_started", Players: names})
+	}
+
+	return roundTable{Players: names, GameID: result.GameID, Error: result.Error}
 }
 
 func (t *Tournaments) findFreePlayers(ctx context.Context, tournamentID string, names []string) ([]*socket.Conn, *roundRefusal) {
@@ -134,6 +155,10 @@ func (t *Tournaments) seatRound(
 	case seatingRandom:
 		return pairing.Random(names), nil
 	case seatingSwiss:
+		if err := t.PollOnce(ctx); err != nil {
+			t.log.Warn("poll the game ends before a Swiss draw", "tournament_id", tournamentID, "error", err)
+		}
+
 		games, err := listGames(ctx, t.db, tournamentID)
 		if err != nil {
 			return nil, err
@@ -143,7 +168,7 @@ func (t *Tournaments) seatRound(
 	case seatingManual:
 	}
 
-	return slices.Collect(slices.Chunk(names, tableSize)), nil
+	return slices.Collect(slices.Chunk(names, pairing.TableSize)), nil
 }
 
 func seatSwiss(games []game, players []*socket.Conn) [][]string {

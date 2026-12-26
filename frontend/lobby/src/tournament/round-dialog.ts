@@ -3,7 +3,16 @@ import { readNames } from "@/current-games";
 import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 import { tournamentApiPath } from "@/tournament/handlers";
 import { fetchResults } from "@/tournament/results-loader";
-import { type RoundDraft, type RoundFailure, buildLadder, planRound } from "@/tournament/round";
+import {
+    type RoundDraft,
+    type RoundFailure,
+    type Seating,
+    type UnstartedTable,
+    buildLadder,
+    hasTypedPositions,
+    planRound,
+    positionsOf,
+} from "@/tournament/round";
 import { type RoundActions, drawRoundDialog } from "@/tournament/round-dialog-ui";
 import { type TournamentConfig, type TournamentState, hasEnded, isLive } from "@/tournament/state";
 
@@ -11,6 +20,7 @@ export interface RoundDialog {
     readonly close: () => void;
     readonly open: () => void;
     readonly redraw: () => void;
+    readonly refreshLadder: () => void;
 }
 
 interface RoundDialogDeps {
@@ -27,18 +37,18 @@ function dismiss(): void {
 
 registerDialogDismissal(dismiss);
 
-function readUnstarted(data: unknown): readonly (readonly string[])[] | null {
+function readUnstarted(data: unknown): readonly UnstartedTable[] | null {
     if (!isRecord(data) || !Array.isArray(data.tables)) {
         return null;
     }
-    const tables: string[][] = [];
+    const tables: UnstartedTable[] = [];
     for (const table of data.tables) {
         const players = isRecord(table) ? readNames(table) : null;
         if (!isRecord(table) || players === null) {
             return null;
         }
         if (typeof table.game_id !== "string") {
-            tables.push(players);
+            tables.push({ code: String(table.error), players });
         }
     }
     return tables;
@@ -66,9 +76,10 @@ export function createRoundDialog({ config, state, tournamentId }: RoundDialogDe
 
     async function loadLadder(): Promise<void> {
         const opened = dialog;
-        change({ ladder: null, ladderFailed: false });
         const results = await fetchResults(tournamentId);
-        if (dialog !== null && dialog === opened) {
+        const isKept =
+            state.round.ladder !== null && (results === null || hasTypedPositions(state.round));
+        if (dialog !== null && dialog === opened && !isKept) {
             change({
                 ladder: results === null ? null : buildLadder(results, state.players),
                 ladderFailed: results === null,
@@ -91,21 +102,33 @@ export function createRoundDialog({ config, state, tournamentId }: RoundDialogDe
             }),
         );
         change({ failure, starting: false });
+        if (failure?.kind === "unstarted" && seating === "manual") {
+            change({ positions: positionsOf(state.round.ladder ?? [], failure.tables) });
+        }
         if (failure === null) {
-            change({ positions: "" });
             dialog?.close();
         } else {
             console.error("tournament games not started", failure);
         }
     }
 
+    function loadFromScratch(): void {
+        change({ ladder: null, ladderFailed: false });
+        void loadLadder();
+    }
+
+    function chooseSeating(seating: Seating): void {
+        change({ failure: null, seating });
+        dialog?.querySelector(".round-body")?.scrollTo(0, 0);
+    }
+
     const actions: RoundActions = {
         cancel: () => dialog?.close(),
-        chooseSeating: (seating) => change({ failure: null, seating }),
+        chooseSeating,
         editPositions: (positions) => change({ failure: null, positions }),
         pick: (name, picked) =>
             change({ failure: null, picks: new Map([...state.round.picks, [name, picked]]) }),
-        retry: () => void loadLadder(),
+        retry: loadFromScratch,
         start: () => void start(),
     };
 
@@ -129,12 +152,17 @@ export function createRoundDialog({ config, state, tournamentId }: RoundDialogDe
                 onClose: () => {
                     dialog = null;
                     shown = null;
-                    state.round = { ...state.round, failure: null };
+                    state.round = { ...state.round, failure: null, positions: "" };
                 },
             });
             shown = dialog;
-            void loadLadder();
+            loadFromScratch();
         },
         redraw,
+        refreshLadder: () => {
+            if (dialog !== null) {
+                void loadLadder();
+            }
+        },
     };
 }

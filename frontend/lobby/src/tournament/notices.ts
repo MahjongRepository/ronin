@@ -24,6 +24,9 @@ function describeNotice(message: Record<string, unknown>): string | null {
         case "game_started": {
             return t("tournament.notice.game_started", { players });
         }
+        case "game_not_started": {
+            return t("tournament.notice.game_not_started", { players });
+        }
         case "game_ended": {
             const result = readResult(message);
             return result === null

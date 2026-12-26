@@ -46,11 +46,18 @@ type fakeGameServer struct {
 	created     []createdGame
 	seatsHidden bool
 	onCreate    func()
+	busyUserID  string
+	isFull      bool
 }
 
 func (f *fakeGameServer) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /players/{user_id}", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /players/{user_id}", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("user_id") == f.busyUserID {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
 		w.WriteHeader(http.StatusNotFound)
 	})
 	mux.HandleFunc("GET /players/{user_id}/game-session", func(w http.ResponseWriter, r *http.Request) {
@@ -64,6 +71,11 @@ func (f *fakeGameServer) handler() http.Handler {
 		_ = json.NewEncoder(w).Encode(seat)
 	})
 	mux.HandleFunc("POST /games", func(w http.ResponseWriter, r *http.Request) {
+		if f.isFull {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+
 		var game createdGame
 		if err := json.NewDecoder(r.Body).Decode(&game); err != nil {
 			w.WriteHeader(http.StatusBadRequest)

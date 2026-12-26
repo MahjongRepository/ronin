@@ -294,7 +294,7 @@ such a leaf.
   everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. Everyone
   reads the chat and its owner always writes in it; with the switch off, as in a new tournament, a player's line is
   refused as `chat_owner_only`. Tournaments older than the switch have it on. The chat's history also holds notices
-  (a game's start and end, a change of settings), sent to the page as they happen; the client words them.
+  (a game's start, failed start and end, a change of settings), sent to the page as they happen; the client words them.
 * A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON
   column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
   migration, while removing a choice does. A batch of starts plays on the settings read with its request, and each
@@ -306,7 +306,8 @@ such a leaf.
 * The owner also starts games from the page (`.../games`, `round.go`): the request names who plays and a seating
   (`random`, `swiss`, or `manual`, the players listed table by table, East to North). Unlike the external API it starts
   nothing unless every named player is online and free; then each table starts through the same `startTable` and fails
-  alone. It ignores the request's cancellation, since an owner who plays leaves the page at their own table's start.
+  alone, which a `game_not_started` notice tells its players. It ignores the request's cancellation, since an owner who
+  plays leaves the page at their own table's start, but keeps its own deadline within the shutdown drain.
 * The Swiss draw (`pairing.Swiss`) orders the players by total result, ties by lot, seats neighbours who have met least
   over the tournament's completed games, and gives each the winds they had least. Its search stops at a fixed amount of
   work and keeps the best seating found, so a big or late round may repeat a meeting an endless search would avoid.

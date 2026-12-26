@@ -2,7 +2,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeWebSocket } from "@/__tests__/test-helpers";
-import { type MessageKey, t } from "@/i18n";
+import { type MessageKey, formatList, t } from "@/i18n";
 import { mountTournamentView } from "@/tournament";
 
 let finishStartSound: (() => void) | null = null;
@@ -572,6 +572,47 @@ describe("starting the games", () => {
         });
     });
 
+    it("offers only the failed tables again after a part of the typed ones started", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const names = ["Amy", "Bob", "Cid", "Dan", "Eve", "Fay", "Gus", "Hal"];
+        const socket = await openDialog(names, names);
+        chooseSeating("tournament.round.manual");
+        typePositions("1-2-3-4\n8-7-6-5");
+        await submit();
+        socket?.receive({ players: names.slice(4), type: "presence" });
+        const unstarted = ["Hal", "Gus", "Fay", "Eve"];
+        await answer(requestsTo(START_PATH)[0], {
+            tables: [
+                { game_id: "g1", players: names.slice(0, 4) },
+                { error: "game_server_full", players: unstarted },
+            ],
+        });
+        await submit();
+
+        expect(requestsTo(START_PATH)[1]?.body).toEqual({ players: unstarted, seating: "manual" });
+    });
+
+    it("follows a game's end until a number is typed", async () => {
+        const online = ["Amy", "Bob", "Cid", "Dan"];
+        const socket = await openDialog(online, online);
+        chooseSeating("tournament.round.manual");
+        socket?.receive({ game_id: "g1", type: "game_ended" });
+        await answer(requestsTo(RESULTS_PATH)[1], {
+            results: ["Dan", "Amy", "Bob", "Cid"].map((name, index) => rankedPlayer(name, index)),
+        });
+        typePositions("1-2-3-4");
+        socket?.receive({ game_id: "g2", type: "game_ended" });
+        await answer(requestsTo(RESULTS_PATH)[2], {
+            results: online.map((name, index) => rankedPlayer(name, index)),
+        });
+        await submit();
+
+        expect(requestsTo(START_PATH)[0]?.body).toEqual({
+            players: ["Dan", "Amy", "Bob", "Cid"],
+            seating: "manual",
+        });
+    });
+
     it("leaves out an owner who has not played, holds an incomplete round, and names the tables that failed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const socket = await openDialog(["Owner", "Amy", "Bob", "Cid"], []);
@@ -589,7 +630,7 @@ describe("starting the games", () => {
         await answer(requestsTo(START_PATH)[0], {
             tables: [{ error: "game_server_full", players }],
         });
-        expect(dialogPart("[role='alert']")?.textContent).toContain("Amy, Bob, Cid, Dan");
+        expect(dialogPart("[role='alert']")?.textContent).toContain(formatList(players));
 
         await submit();
         await answer(requestsTo(START_PATH)[1], { tables: [{ game_id: "g1", players }] });

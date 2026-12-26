@@ -218,6 +218,7 @@ function openTournament(
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
     const lists = createLists(state, tournamentId, draw);
+    const roundDialog = createRoundDialog({ config, state, tournamentId });
     const logCopy = createLogCopy((status) => {
         state.pastGames.copyStatus = status;
         draw();
@@ -225,11 +226,13 @@ function openTournament(
     const session =
         config.finishedAt === null
             ? createSession(state, config.wsUrl, draw, {
-                  refreshLists: lists.refresh,
+                  refreshLists: () => {
+                      lists.refresh();
+                      roundDialog.refreshLadder();
+                  },
                   reload,
               })
             : null;
-    const roundDialog = createRoundDialog({ config, state, tournamentId });
     const actions: TournamentActions = {
         ...buildActions(
             state,
