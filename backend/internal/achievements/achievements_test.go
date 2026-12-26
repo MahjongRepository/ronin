@@ -214,7 +214,7 @@ func TestCatalogue_ShouldHaveExactlyTheTextsOfTheLobbyPage(t *testing.T) {
 	}
 
 	for _, group := range achievements.Catalogue() {
-		want = append(want, fmt.Sprintf("group.%d", group.ID))
+		want = append(want, fmt.Sprintf("group.%d", group.ID), fmt.Sprintf("group_about.%d", group.ID))
 		for _, series := range group.Series {
 			want = append(want, fmt.Sprintf("series.%d", series.ID()))
 			for _, grade := range series.Grades {
@@ -230,7 +230,7 @@ func TestCatalogue_ShouldHaveExactlyTheTextsOfTheLobbyPage(t *testing.T) {
 	var got []string
 	for key := range texts {
 		namespace, _, _ := strings.Cut(key, ".")
-		if slices.Contains([]string{"group", "series", "name", "condition"}, namespace) {
+		if slices.Contains([]string{"group", "group_about", "series", "name", "condition"}, namespace) {
 			got = append(got, key)
 		}
 	}

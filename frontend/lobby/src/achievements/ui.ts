@@ -34,6 +34,7 @@ import { playerNotFoundTemplate } from "@/stats/ui";
 const NEW_SHOWN = 6;
 const CLOSEST_SHOWN = 6;
 const BEST_SHOWN = 6;
+const VISITS_GROUP = 5;
 
 interface Place {
     readonly path: string;
@@ -41,6 +42,7 @@ interface Place {
 }
 
 interface Category {
+    readonly about: string | null;
     readonly id: number | null;
     readonly isNew: boolean;
     readonly name: string;
@@ -75,6 +77,11 @@ function categoryLink(category: Category, { path, selected }: Place): TemplateRe
         >
             ${categoryIcon(category.id)}
             <span class="achievements-category-name">${category.name}${newMark(category.isNew)}</span>
+            ${
+                category.about === null
+                    ? nothing
+                    : html`<span class="achievements-category-about">${category.about}</span>`
+            }
             ${barTemplate(unlocked, total)}
             <span class="achievement-count">${formatNumber(unlocked)} / ${formatNumber(total)}</span>
         </a>
@@ -83,12 +90,14 @@ function categoryLink(category: Category, { path, selected }: Place): TemplateRe
 
 function categoriesTemplate(achievements: Achievements, place: Place): TemplateResult {
     const summary: Category = {
+        about: null,
         id: null,
         isNew: false,
         name: t("achievements.summary"),
         tally: achievements,
     };
     const categories = achievements.groups.map((group) => ({
+        about: catalogueText("group_about", group.id),
         id: group.id,
         isNew: hasNew(group),
         name: catalogueText("group", group.id),
@@ -105,6 +114,7 @@ function shelfTemplate(
     title: string,
     note: string | null,
     plates: readonly TemplateResult[],
+    remarks: readonly string[] = [],
 ): TemplateResult | typeof nothing {
     return plates.length === 0
         ? nothing
@@ -113,6 +123,7 @@ function shelfTemplate(
                   ${title}
                   ${note === null ? nothing : html`<span class="lobby-table-count">${note}</span>`}
               </h3>
+              ${remarks.map((remark) => html`<p class="achievements-shelf-remark">${remark}</p>`)}
               ${platesTemplate(plates)}
           </section>`;
 }
@@ -151,11 +162,19 @@ function ownSummaryTemplate(achievements: Achievements): TemplateResult {
 
 function groupShelf(achievements: Achievements, group: Group): TemplateResult | typeof nothing {
     const isHiddenFromOthers = group.isPrivate && !achievements.isGuest;
-    const note = isHiddenFromOthers ? t("achievements.private_category") : null;
-    return shelfTemplate(catalogueText("group", group.id), note, [
-        ...group.series.map(seriesPlate),
-        ...group.singles.map((single) => singlePlate(achievements, single)),
-    ]);
+    const remarks = [
+        ...(isHiddenFromOthers ? [t("achievements.private_category")] : []),
+        ...(group.id === VISITS_GROUP ? [t("achievements.visit_day")] : []),
+    ];
+    return shelfTemplate(
+        catalogueText("group", group.id),
+        catalogueText("group_about", group.id),
+        [
+            ...group.series.map(seriesPlate),
+            ...group.singles.map((single) => singlePlate(achievements, single)),
+        ],
+        remarks,
+    );
 }
 
 function guestSummaryTemplate(achievements: Achievements): TemplateResult {

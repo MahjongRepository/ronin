@@ -44,7 +44,7 @@ var apps = []app{
 		catalogDir:      "frontend/lobby/src/achievements/locales",
 		sourceRoots:     []string{"frontend/lobby/src/achievements"},
 		sourceSuffixes:  []string{".ts"},
-		dynamicPrefixes: []string{"condition.", "group.", "name.", "series."},
+		dynamicPrefixes: []string{"condition.", "group.", "group_about.", "name.", "series."},
 		identicalKeys:   []string{"page.title.with_page"},
 	},
 	{

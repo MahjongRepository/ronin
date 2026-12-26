@@ -43,7 +43,7 @@
     .list-loading--rows .list-loading-row {
         grid-template: auto / 2.125rem minmax(0, 1fr);
         gap: 0.625rem;
-        min-height: 3.1875rem;
+        min-height: 4.25rem;
         padding: 0.4375rem 0.5rem;
         border: 0;
 
@@ -196,13 +196,13 @@
 }
 
 .achievements-category-icon {
-    grid-row: 1 / 3;
+    grid-row: 1 / span 3;
     width: 2.125rem;
     height: 2.125rem;
     fill: currentcolor;
 
     [aria-current="page"] > & {
-        color: var(--ronin-gold);
+        color: var(--pico-primary);
     }
 }
 
@@ -224,6 +224,14 @@
         inset-inline-end: 0;
         margin: 0;
     }
+}
+
+.achievements-category-about {
+    grid-column: 2 / -1;
+    min-width: 0;
+    color: var(--pico-muted-color);
+    font-size: 0.75rem;
+    line-height: 1.35;
 }
 
 .achievements-back,
@@ -281,6 +289,16 @@
         > .lobby-table-count {
             font-weight: 400;
         }
+    }
+}
+
+.achievements-shelf-remark {
+    margin-bottom: 0.25rem;
+    color: var(--pico-muted-color);
+    font-size: 0.8125rem;
+
+    + .achievement-plates {
+        margin-top: 0.625rem;
     }
 }
 
