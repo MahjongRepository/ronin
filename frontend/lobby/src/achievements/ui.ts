@@ -1,123 +1,44 @@
 import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing, render } from "lit-html";
-import { styleMap } from "lit-html/directives/style-map.js";
+import { keyed } from "lit-html/directives/keyed.js";
 
-import { type MessageKey, catalogueText, t, tParts } from "@/achievements/i18n";
+import { SUMMARY_EMBLEM, categoryEmblem } from "@/achievements/emblems";
+import { catalogueText, t, tParts } from "@/achievements/i18n";
+import {
+    TIER_NAMES,
+    barTemplate,
+    earnedPlate,
+    entryPlate,
+    newMark,
+    pip,
+    platesTemplate,
+    seriesPlate,
+    singlePlate,
+} from "@/achievements/plates-ui";
 import {
     type Achievements,
     type AchievementsState,
-    type Grade,
     type Group,
-    type Series,
-    type Single,
-    type Tier,
-    hasNewGrade,
-    latestUnlockedGrade,
-    nextOrLastGrade,
+    type Tally,
+    categoryAddress,
+    closestToUnlock,
+    earnedOfTier,
+    groupTally,
+    hasNew,
+    newGrades,
 } from "@/achievements/state";
 import { renderAchievementsLoading } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
 
-const TIER_NAMES: Readonly<Record<Tier, MessageKey>> = {
-    bronze: "tier.bronze",
-    gold: "tier.gold",
-    silver: "tier.silver",
-};
+const NEW_SHOWN = 6;
+const CLOSEST_SHOWN = 6;
 
-function progressText(value: number, target: number): string {
-    return `${formatNumber(value)} / ${formatNumber(target)}`;
-}
-
-function pip({ tier, unlocked }: Grade): TemplateResult {
-    return html`<span
-        class="achievement-pip achievement-pip--${tier}"
-        data-unlocked=${unlocked ? "true" : "false"}
-        aria-hidden="true"
-    ></span>`;
-}
-
-function newMark(isNew: boolean): TemplateResult | typeof nothing {
-    return isNew
-        ? html`<span class="lobby-new-dot"
-              ><span class="lobby-visually-hidden">${t("achievements.new")}</span></span
-          >`
-        : nothing;
-}
-
-function unlockedText(unlocked: boolean): TemplateResult | typeof nothing {
-    return unlocked
-        ? html`<span class="lobby-visually-hidden">${t("achievements.unlocked")}</span>`
-        : nothing;
-}
-
-function gradeTemplate(grade: Grade): TemplateResult {
-    return html`<li data-unlocked=${grade.unlocked ? "true" : "false"}>
-        ${pip(grade)}
-        <span class="achievement-name">${catalogueText("name", grade.id)}${newMark(grade.isNew)}</span>
-        <span class="achievement-condition">${catalogueText("condition", grade.id)}</span>
-        <span class="achievement-tier">${t(TIER_NAMES[grade.tier])}${unlockedText(grade.unlocked)}</span>
-    </li>`;
-}
-
-function seriesTemplate(series: Series): TemplateResult {
-    const latest = latestUnlockedGrade(series);
-    const next = nextOrLastGrade(series);
-    const name =
-        latest === null ? catalogueText("series", series.id) : catalogueText("name", latest.id);
-    const filled = `${String(Math.min(series.value / next.target, 1) * 100)}%`;
-    return html`<details class="achievement-series">
-        <summary data-unlocked=${latest === null ? "false" : "true"}>
-            <span class="achievement-name">${name}${newMark(hasNewGrade(series))}</span>
-            <span class="achievement-condition">${catalogueText("condition", next.id)}</span>
-            <span class="achievement-bar" aria-hidden="true"
-                ><span class="achievement-bar-fill" style=${styleMap({ width: filled })}></span
-            ></span>
-            <span class="achievement-progress">${progressText(series.value, next.target)}</span>
-            <span class="achievement-pips">${series.grades.map(pip)}</span>
-        </summary>
-        <ol class="achievement-grades">
-            ${series.grades.map(gradeTemplate)}
-        </ol>
-    </details>`;
-}
-
-function singleTemplate(single: Single): TemplateResult {
-    if (single === "locked_secret") {
-        return html`<li data-unlocked="false">
-            <span class="achievement-pip" data-unlocked="false" aria-hidden="true"></span>
-            <span class="achievement-name">${t("achievements.secret")}</span>
-        </li>`;
-    }
-    return html`<li data-unlocked=${single.unlocked ? "true" : "false"}>
-        ${pip(single)}
-        <span class="achievement-name"
-            >${catalogueText("name", single.id)}${newMark(single.isNew)}<span class="lobby-visually-hidden"
-                >${t(TIER_NAMES[single.tier])}</span
-            >${unlockedText(single.unlocked)}</span
-        >
-        ${
-            single.target > 1
-                ? html`<span class="achievement-progress">${progressText(single.value, single.target)}</span>`
-                : nothing
-        }
-        <span class="achievement-condition">${catalogueText("condition", single.id)}</span>
-    </li>`;
-}
-
-function groupTemplate(group: Group): TemplateResult {
-    return html`<section class="achievement-group">
-        <h3>${catalogueText("group", group.id)}</h3>
-        <div class="achievement-panel">
-            ${group.series.map(seriesTemplate)}
-            ${
-                group.singles.length === 0
-                    ? nothing
-                    : html`<ul class="achievement-singles">
-                          ${group.singles.map(singleTemplate)}
-                      </ul>`
-            }
-        </div>
-    </section>`;
+interface Category {
+    readonly emblem: string;
+    readonly id: number | null;
+    readonly isNew: boolean;
+    readonly name: string;
+    readonly tally: Tally;
 }
 
 function guestTemplate(): TemplateResult {
@@ -129,12 +50,139 @@ function guestTemplate(): TemplateResult {
     </div>`;
 }
 
-function totalTemplate({ total, unlocked }: Achievements): TemplateResult {
-    return html`<span class="lobby-table-count">${t("achievements.total", { total, unlocked })}</span>`;
+function medalsTemplate(achievements: Achievements): TemplateResult {
+    return html`<ul class="achievements-medals">
+        ${(["gold", "silver", "bronze"] as const).map(
+            (tier) => html`<li>
+                ${pip({ tier, unlocked: true })}
+                <b>${formatNumber(earnedOfTier(achievements, tier).length)}</b> ${t(TIER_NAMES[tier])}
+            </li>`,
+        )}
+    </ul>`;
+}
+
+function bannerTemplate(achievements: Achievements): TemplateResult {
+    const { total, unlocked } = achievements;
+    return html`<header class="achievements-banner">
+        <h2>${t("achievements.title")}</h2>
+        <span class="lobby-table-count">${t("achievements.total", { total, unlocked })}</span>
+        ${medalsTemplate(achievements)} ${barTemplate(unlocked, total)}
+    </header>`;
+}
+
+function categoryLink(category: Category, selected: number | null): TemplateResult {
+    const { total, unlocked } = category.tally;
+    return html`<li>
+        <a
+            class="achievements-category"
+            href=${categoryAddress(category.id)}
+            aria-current=${category.id === selected ? "page" : nothing}
+        >
+            <span class="achievement-emblem" lang="ja" aria-hidden="true">${category.emblem}</span>
+            <span class="achievements-category-name">${category.name}${newMark(category.isNew)}</span>
+            ${barTemplate(unlocked, total)}
+            <span class="achievement-count">${formatNumber(unlocked)} / ${formatNumber(total)}</span>
+        </a>
+    </li>`;
+}
+
+function categoriesTemplate(achievements: Achievements, selected: number | null): TemplateResult {
+    const summary: Category = {
+        emblem: SUMMARY_EMBLEM,
+        id: null,
+        isNew: false,
+        name: t("achievements.summary"),
+        tally: achievements,
+    };
+    const categories = achievements.groups.map((group) => ({
+        emblem: categoryEmblem(group.id),
+        id: group.id,
+        isNew: hasNew(group),
+        name: catalogueText("group", group.id),
+        tally: groupTally(group),
+    }));
+    return html`<nav class="achievements-categories" aria-label=${t("achievements.categories")}>
+        <ul>
+            ${[summary, ...categories].map((category) => categoryLink(category, selected))}
+        </ul>
+    </nav>`;
+}
+
+function shelfTemplate(
+    title: string,
+    count: number | null,
+    plates: readonly TemplateResult[],
+): TemplateResult | typeof nothing {
+    return plates.length === 0
+        ? nothing
+        : html`<section class="achievements-shelf">
+              <h3>
+                  ${title}
+                  ${
+                      count === null
+                          ? nothing
+                          : html`<span class="lobby-table-count">${formatNumber(count)}</span>`
+                  }
+              </h3>
+              ${platesTemplate(plates)}
+          </section>`;
+}
+
+function summaryTemplate(achievements: Achievements): TemplateResult {
+    const fresh = newGrades(achievements);
+    const gold = earnedOfTier(achievements, "gold");
+    return html`${shelfTemplate(
+        t("achievements.new"),
+        fresh.length,
+        fresh.slice(0, NEW_SHOWN).map(earnedPlate),
+    )}
+    ${shelfTemplate(
+        t("achievements.almost_there"),
+        null,
+        closestToUnlock(achievements, CLOSEST_SHOWN).map(entryPlate),
+    )}
+    ${shelfTemplate(t("achievements.gold"), gold.length, gold.map(earnedPlate))}`;
+}
+
+function categoryTemplate(group: Group): TemplateResult {
+    return html`<a class="achievements-back" href=${categoryAddress(null)}
+            >${t("achievements.back")}</a
+        >
+        ${shelfTemplate(catalogueText("group", group.id), null, [
+            ...group.series.map(seriesPlate),
+            ...group.singles.map(singlePlate),
+        ])}`;
+}
+
+function achievementsTemplate(achievements: Achievements, category: number | null): TemplateResult {
+    const group = achievements.groups.find(({ id }) => id === category);
+    const selected = group?.id ?? null;
+    return html`<section
+        class="lobby-section achievements-page"
+        data-view=${group === undefined ? "summary" : "category"}
+    >
+        ${bannerTemplate(achievements)}
+        <div class="achievements-layout">
+            ${categoriesTemplate(achievements, selected)}
+            <div class="achievements-content">
+                ${keyed(
+                    selected,
+                    group === undefined ? summaryTemplate(achievements) : categoryTemplate(group),
+                )}
+            </div>
+        </div>
+    </section>`;
+}
+
+function guestPage(): TemplateResult {
+    return html`<section class="lobby-section achievements-page">
+        <header class="lobby-section-header"><h2>${t("achievements.title")}</h2></header>
+        ${guestTemplate()}
+    </section>`;
 }
 
 export function renderAchievements(host: HTMLElement, state: AchievementsState): void {
-    const { achievements, failure } = state;
+    const { achievements, category, failure } = state;
     if (achievements === null && failure === null) {
         renderAchievementsLoading(host);
         return;
@@ -145,13 +193,7 @@ export function renderAchievements(host: HTMLElement, state: AchievementsState):
         return;
     }
     render(
-        html`<section class="lobby-section achievements-page">
-            <header class="lobby-section-header">
-                <h2>${t("achievements.title")}</h2>
-                ${achievements === null ? nothing : totalTemplate(achievements)}
-            </header>
-            ${achievements === null ? guestTemplate() : achievements.groups.map(groupTemplate)}
-        </section>`,
+        achievements === null ? guestPage() : achievementsTemplate(achievements, category),
         host,
     );
 }

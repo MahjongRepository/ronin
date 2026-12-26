@@ -2,6 +2,7 @@ import { type MountedView } from "@ronin/shared/router";
 
 import {
     type AchievementsState,
+    categoryOf,
     createAchievementsState,
     newIds,
     parseAchievements,
@@ -36,8 +37,9 @@ async function markSeen(ids: readonly number[]): Promise<void> {
 export function mountAchievementsView(
     host: HTMLElement,
     sessionLoaded: Promise<unknown>,
+    url: URL,
 ): MountedView {
-    const state = createAchievementsState();
+    const state = createAchievementsState(url);
     let disposed = false;
     function render(): void {
         renderAchievements(host, state);
@@ -66,6 +68,10 @@ export function mountAchievementsView(
         rerender: render,
         unmount: () => {
             disposed = true;
+        },
+        update: (next) => {
+            state.category = categoryOf(next);
+            render();
         },
     };
 }

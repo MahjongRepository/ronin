@@ -41,6 +41,8 @@ const ANSWER = {
 
 const DEV_SESSION = { user: { character: 1, is_guest: false, username: "dev" } };
 const SEEN = "/api/lobby/achievements/seen";
+const SUMMARY = new URL("http://localhost/achievements");
+const ARTS = new URL("http://localhost/achievements?category=2");
 
 interface Request {
     readonly body: unknown;
@@ -85,15 +87,17 @@ afterEach(() => {
 });
 
 describe("mountAchievementsView", () => {
-    it("waits for the session, draws, marks exactly the new ids and only then asks for the session again", async () => {
+    it("waits for the session, marks exactly the new ids, asks for the session again and changes category in place", async () => {
         const requests = stubApi(Response.json({ has_new_achievements: false }));
         const reported = vi.spyOn(console, "error");
         const host = newHost();
         const sessionLoaded = settled().then(() => requests.push(SLOW_SESSION));
 
-        mountAchievementsView(host, sessionLoaded);
+        const view = mountAchievementsView(host, sessionLoaded, SUMMARY);
         await sessionLoaded;
         await settled();
+
+        view.update?.(ARTS);
 
         expect(host.querySelectorAll("details")).toHaveLength(2);
         expect(reported).not.toHaveBeenCalled();
@@ -109,7 +113,7 @@ describe("mountAchievementsView", () => {
         const requests = stubApi(Response.json({ error: "http_500" }, { status: 500 }));
         vi.spyOn(console, "error").mockImplementation(() => {});
 
-        mountAchievementsView(newHost(), Promise.resolve());
+        mountAchievementsView(newHost(), Promise.resolve(), SUMMARY);
         await settled();
 
         expect(requests.at(-1)?.path).toBe(SEEN);

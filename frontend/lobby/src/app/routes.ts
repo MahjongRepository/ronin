@@ -61,18 +61,31 @@ function mountSignedInOnly(
 function achievementsRoute(deps: RouteDeps): Route {
     const pattern = /^\/achievements\/?$/;
     return {
-        mount: (host, params, url) =>
-            mountSignedInOnly(url, deps, (sessionLoaded) => {
+        mount: (host, params, url) => {
+            let latestUrl = url;
+            let view: MountedView | null = null;
+            const mounted = mountSignedInOnly(url, deps, (sessionLoaded) => {
                 renderAchievementsLoading(host);
                 return lazyRoute(
                     pattern,
                     async () => {
                         const { mountAchievementsView } = await import("@/achievements");
-                        return (viewHost) => mountAchievementsView(viewHost, sessionLoaded);
+                        return (viewHost) => {
+                            view = mountAchievementsView(viewHost, sessionLoaded, latestUrl);
+                            return view;
+                        };
                     },
                     pageFailedView,
                 ).mount(host, params, url);
-            }),
+            });
+            return {
+                ...mounted,
+                update: (next) => {
+                    latestUrl = next;
+                    view?.update?.(next);
+                },
+            };
+        },
         pattern,
     };
 }

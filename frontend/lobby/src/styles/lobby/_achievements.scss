@@ -1,110 +1,328 @@
 @use "@/styles/breakpoints";
 
-.achievements-page .list-loading--rows .list-loading-row {
-    min-height: 1.9rem;
-
-    @media (width <= breakpoints.$laptop) {
-        min-height: 4rem;
+.achievements-page {
+    :where(ul, ol, li) {
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
-    @media (width <= breakpoints.$phone) {
-        min-height: 5rem;
+    [data-tier="bronze"] {
+        --achievement-tier: var(--ronin-bronze);
+    }
+
+    [data-tier="silver"] {
+        --achievement-tier: var(--ronin-silver);
+    }
+
+    [data-tier="gold"] {
+        --achievement-tier: var(--ronin-gold);
+    }
+
+    .list-loading-items {
+        max-width: 15rem;
+        padding: 0.375rem;
+
+        @media (width <= breakpoints.$laptop) {
+            max-width: 14rem;
+        }
+
+        @media (width <= breakpoints.$tablet) {
+            max-width: none;
+
+            > :first-child {
+                display: none;
+            }
+        }
+    }
+
+    .list-loading--rows .list-loading-row {
+        grid-template: auto / 2.125rem minmax(0, 1fr);
+        gap: 0.625rem;
+        min-height: 3.1875rem;
+        padding: 0.4375rem 0.5rem;
+        border: 0;
+
+        .list-loading-bar--lead {
+            grid-area: auto;
+            width: 2.125rem;
+            height: 2.125rem;
+        }
+
+        .list-loading-bar--body {
+            grid-area: auto;
+        }
+
+        .list-loading-bar--tail {
+            display: none;
+        }
     }
 }
 
-.achievement-group {
-    margin-top: 1.5rem;
+.achievements-banner {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 0.625rem;
+    margin-bottom: 1.25rem;
 
-    h3 {
-        margin-bottom: 0.5rem;
+    h2 {
+        margin-bottom: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .achievement-bar {
+        grid-column: 1 / -1;
+        height: 0.375rem;
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        [data-view="category"] > & {
+            display: none;
+        }
+    }
+
+    @media (width <= breakpoints.$phone) {
+        .achievements-medals {
+            grid-area: 2 / 1 / auto / -1;
+        }
+    }
+}
+
+.achievements-medals {
+    display: flex;
+    align-self: center;
+    gap: 1.125rem;
+    min-height: 1.25rem;
+    color: var(--pico-muted-color);
+    font-size: 0.8125rem;
+
+    > li {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    b {
+        color: var(--ronin-text);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .achievement-pip {
+        width: 0.625rem;
+        height: 0.625rem;
+    }
+}
+
+.achievements-layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1.25rem;
+
+    @media (width <= breakpoints.$laptop) {
+        grid-template-columns: 14rem minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+}
+
+.achievements-categories {
+    position: sticky;
+    top: 1rem;
+    display: block;
+    padding: 0.375rem;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+
+    > ul:first-of-type {
+        display: grid;
+        gap: 0.125rem;
+        margin: 0;
+    }
+
+    li {
+        padding: 0;
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        position: static;
+
+        [data-view="category"] & {
+            display: none;
+        }
+
+        li:first-child {
+            display: none;
+        }
+    }
+}
+
+.achievements-category {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.625rem;
+    margin: 0;
+    padding: 0.4375rem 0.5rem;
+    border-radius: var(--ronin-corner-label);
+    color: var(--ronin-text-secondary);
+    text-decoration: none;
+
+    .achievement-emblem {
+        grid-row: 1 / 3;
+        width: 2.125rem;
+        height: 2.125rem;
+        font-size: 1.125rem;
+    }
+
+    &:hover {
+        background: var(--ronin-surface-elevated);
+        color: var(--ronin-text);
+    }
+
+    &[aria-current="page"] {
+        --achievement-tier: var(--ronin-gold);
+
+        background: var(--ronin-surface-overlay);
+        color: var(--ronin-text);
+    }
+}
+
+.achievements-category-name {
+    grid-column: 2 / -1;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+
+    &:has(> .lobby-new-dot) {
+        padding-inline-end: 1rem;
+    }
+}
+
+.achievements-back {
+    display: none;
+
+    @media (width <= breakpoints.$tablet) {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--ronin-touch-target);
+        text-decoration: none;
+
+        &::before {
+            content: "";
+            width: 0.5rem;
+            height: 0.5rem;
+            margin-inline: 0.125rem 0.375rem;
+            border-bottom: 1.5px solid;
+            border-left: 1.5px solid;
+            transform: rotate(45deg);
+        }
+    }
+}
+
+.achievements-shelf {
+    & + & {
+        margin-top: 1.5rem;
+    }
+
+    > h3 {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-bottom: 0.625rem;
         font-size: 1.05rem;
     }
 }
 
-.achievement-panel {
-    --name-width: clamp(14rem, 24vw, 19rem);
+.achievement-plates {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0.5rem;
 
+    &:has(details[open]) {
+        align-items: start;
+    }
+}
+
+.achievement-item {
+    --achievement-tier: var(--ronin-control-border);
+
+    display: grid;
     border: 1px solid var(--ronin-edge);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-surface);
-    line-height: 1.35;
-}
 
-.achievement-series {
-    margin: 0;
-
-    &:not(:last-child) {
-        border-bottom: 1px solid var(--ronin-border-subtle);
+    &[data-tier="none"] {
+        background: none;
+        border-color: var(--ronin-border-subtle);
     }
 
-    > summary {
+    > details {
         display: grid;
-        grid-template-columns: 0.5rem var(--name-width) minmax(0, 1fr) 4.5rem 5.25rem 7rem;
-        align-items: center;
-        gap: 0.75rem;
         margin: 0;
-        padding: 0.325rem 1rem;
+        border: 0;
+    }
+}
+
+.achievement-plate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 0 0.625rem;
+    min-height: 3.75rem;
+    margin: 0;
+    padding: 0.5625rem 0.625rem 0.5625rem 0.5625rem;
+    border-radius: inherit;
+    line-height: 1.35;
+    list-style: none;
+
+    summary#{&} {
         cursor: pointer;
-        list-style: none;
 
-        &::-webkit-details-marker {
+        &::-webkit-details-marker,
+        &::after {
             display: none;
-        }
-
-        &::before {
-            content: "";
-            width: 0.375rem;
-            height: 0.375rem;
-            border-right: 1.5px solid var(--pico-muted-color);
-            border-bottom: 1.5px solid var(--pico-muted-color);
-            transform: rotate(-45deg);
         }
 
         &:hover {
             background: var(--ronin-surface-elevated);
         }
-
-        &:focus-visible {
-            outline-offset: -2px;
-        }
-
-        @media (width <= breakpoints.$laptop) {
-            grid-template:
-                "marker name pips" auto
-                ". condition progress" auto
-                ". bar bar" auto / 0.5rem minmax(0, 1fr) auto;
-            gap: 0.125rem 0.75rem;
-            padding: 0.5rem 0.75rem;
-
-            .achievement-condition {
-                grid-area: condition;
-            }
-
-            .achievement-pips {
-                grid-area: pips;
-            }
-
-            .achievement-progress {
-                grid-area: progress;
-                align-self: end;
-            }
-
-            .achievement-bar {
-                grid-area: bar;
-                margin-top: 0.25rem;
-            }
-        }
     }
+}
 
-    &[open] > summary {
-        &::before {
-            transform: rotate(45deg);
-        }
+.achievement-emblem {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1.5px solid var(--achievement-tier, var(--ronin-control-border));
+    border-radius: var(--ronin-corner-label);
+    background: color-mix(in srgb, var(--achievement-tier, transparent) 14%, transparent);
+    color: var(--achievement-tier, var(--ronin-text-secondary));
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+    font-size: 1.375rem;
+    line-height: 1;
 
-        .lobby-new-dot {
-            display: none;
-        }
+    [data-tier="none"] & {
+        background: none;
+        border-color: var(--ronin-border);
     }
+}
+
+.achievement-plate > .achievement-emblem {
+    grid-row: 1 / span 3;
+    align-self: start;
 }
 
 .achievement-name {
@@ -117,27 +335,34 @@
         padding-inline-end: 1rem;
     }
 
-    [data-unlocked="false"] > & {
-        color: var(--pico-muted-color);
-        font-weight: 400;
+    [data-tier="none"] & {
+        color: var(--ronin-text-secondary);
     }
 }
 
 .achievement-condition {
-    min-width: 0;
+    grid-column: 2 / -1;
     color: var(--ronin-text-secondary);
     font-size: 0.75rem;
 
-    li[data-unlocked="false"] > & {
+    [data-tier="none"] & {
         color: var(--pico-muted-color);
     }
 }
 
 .achievement-progress {
-    color: var(--ronin-text-secondary);
+    display: grid;
+    grid-column: 2 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.achievement-count {
+    color: var(--pico-muted-color);
     font-size: 0.75rem;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
-    text-align: right;
     white-space: nowrap;
 }
 
@@ -147,6 +372,10 @@
     overflow: hidden;
     border-radius: var(--ronin-corner-label);
     background: var(--ronin-surface-overlay);
+
+    [aria-current="page"] > & {
+        background: var(--ronin-border);
+    }
 }
 
 .achievement-bar-fill {
@@ -155,100 +384,51 @@
     background: var(--pico-primary);
 }
 
+.achievement-tier {
+    color: var(--achievement-tier);
+    font-size: 0.75rem;
+}
+
 .achievement-pips {
     display: flex;
+    flex-wrap: wrap;
+    align-self: start;
     justify-content: flex-end;
-    gap: 0.15rem;
+    gap: 0.1875rem;
+    max-width: 5.25rem;
+    padding-top: 0.375rem;
 }
 
 .achievement-pip {
-    --achievement-tier: var(--ronin-text-muted);
-
     flex: none;
-    width: 0.4rem;
-    height: 0.4rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
     border: 1px solid var(--achievement-tier);
     border-radius: 50%;
 
     &[data-unlocked="true"] {
         background: var(--achievement-tier);
     }
-}
 
-.achievement-pip--bronze {
-    --achievement-tier: var(--ronin-bronze);
-}
-
-.achievement-pip--silver {
-    --achievement-tier: var(--ronin-silver);
-}
-
-.achievement-pip--gold {
-    --achievement-tier: var(--ronin-gold);
-}
-
-.achievement-grades,
-.achievement-singles {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    > li {
-        margin: 0;
-        list-style: none;
+    &[data-unlocked="false"] {
+        opacity: 0.6;
     }
 }
 
 .achievement-grades {
-    padding: 0.125rem 1rem 0.625rem 2.25rem;
+    padding: 0 0.625rem 0.5rem 3.625rem;
 
     > li {
         display: grid;
-        grid-template-columns: 0.5rem calc(var(--name-width) - 1.25rem) minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.5rem;
         padding-block: 0.1875rem;
-    }
+        font-size: 0.8125rem;
+        line-height: 1.35;
 
-    @media (width <= breakpoints.$tablet) {
-        padding: 0 0.75rem 0.625rem 1.875rem;
-
-        > li {
-            grid-template-columns: 0.5rem minmax(0, 1fr) auto;
-            gap: 0 0.5rem;
-
-            > .achievement-condition {
-                grid-area: 2 / 2 / auto / -1;
-            }
-        }
-    }
-}
-
-.achievement-tier {
-    color: var(--pico-muted-color);
-    font-size: 0.75rem;
-}
-
-.achievement-singles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: 0.75rem 1.5rem;
-    padding: 0.75rem 1rem;
-
-    @media (width <= breakpoints.$tablet) {
-        gap: 0.5rem 1.5rem;
-        padding: 0.625rem 0.75rem;
-    }
-
-    > li {
-        display: grid;
-        grid-template-columns: 0.5rem minmax(0, 1fr) auto;
-        align-items: center;
-        align-content: start;
-        gap: 0 0.625rem;
-
-        > .achievement-condition {
-            grid-area: 2 / 2 / auto / -1;
+        &[data-unlocked="false"] {
+            color: var(--pico-muted-color);
         }
     }
 }
