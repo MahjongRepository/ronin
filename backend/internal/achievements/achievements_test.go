@@ -25,7 +25,7 @@ func unmarshalProgress(t *testing.T, data []byte) achievements.Progress {
 	return progress
 }
 
-func TestProgressAdd_WhenAnotherModeInterruptsAStreak_ShouldKeepItUntilAWorsePlace(t *testing.T) {
+func TestProgressAdd_WhenModesAlternate_ShouldKeepAStreakUntilAWorsePlaceAndTheBestFourPlayerScore(t *testing.T) {
 	var tonpuu, hanchan [achievements.SlotCount]int
 
 	tonpuu[achievements.SlotTonpuuGames] = 1
@@ -33,9 +33,9 @@ func TestProgressAdd_WhenAnotherModeInterruptsAStreak_ShouldKeepItUntilAWorsePla
 
 	var progress achievements.Progress
 	for _, game := range []achievements.Game{
-		{Counts: hanchan, Place: 1},
-		{Counts: tonpuu, Place: 1},
-		{Counts: hanchan, Sanma: true, Place: 2},
+		{Counts: hanchan, Place: 1, Score: 52_000},
+		{Counts: tonpuu, Place: 1, Score: 41_000},
+		{Counts: hanchan, Sanma: true, Place: 2, Score: 70_000},
 		{Counts: hanchan, Place: 1},
 		{Counts: hanchan, Place: 4},
 	} {
@@ -53,6 +53,7 @@ func TestProgressAdd_WhenAnotherModeInterruptsAStreak_ShouldKeepItUntilAWorsePla
 		achievements.SlotFourPlayerThirdOrBetterStreakBest:  3,
 		achievements.SlotSanmaSecondOrBetterStreak:          1,
 		achievements.SlotSanmaSecondOrBetterStreakBest:      1,
+		achievements.SlotFourPlayerBestScore:                52_000,
 	}
 	if progress != want {
 		t.Errorf("progress = %v, want %v", progress, want)
@@ -61,10 +62,10 @@ func TestProgressAdd_WhenAnotherModeInterruptsAStreak_ShouldKeepItUntilAWorsePla
 
 func TestEvaluate_WhenAchievementsHaveParts_ShouldCountThePartsReached(t *testing.T) {
 	missingOneEastHand := achievements.Progress{
-		achievements.SlotEastHand:  39,
-		achievements.SlotSouthHand: 30,
-		achievements.SlotWestHand:  15,
-		achievements.SlotNorthHand: 15,
+		achievements.SlotEastHand:  9,
+		achievements.SlotSouthHand: 10,
+		achievements.SlotWestHand:  4,
+		achievements.SlotNorthHand: 4,
 	}
 	allWinds := missingOneEastHand
 	allWinds[achievements.SlotEastHand]++
@@ -141,7 +142,7 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 		4001: 29, 4005: 31, 4009: 4, 4015: 33, 4020: 46, 4025: 1, 4030: 3,
 		4035: 6, 4038: 7, 4041: 9, 4044: 11, 4046: 14, 4049: 15, 4052: 17,
 		4054: 19, 4057: 21, 4060: 23, 4063: 25, 4066: 33, 4069: 35, 4072: 37, 4075: 39,
-		4078: 0, 4079: 27,
+		4078: 4, 4079: 27, 4080: 173, 4083: 175, 4086: 60_000, 4089: 177,
 
 		5001: 700, 5014: 500,
 	}

@@ -12,6 +12,7 @@ import (
 
 type seatFacts struct {
 	Place  int
+	Score  int
 	Sanma  bool
 	Counts map[achievements.Slot]int
 }
@@ -32,7 +33,7 @@ func readFacts(t *testing.T, records []wire.Map) []seatFacts {
 			}
 		}
 
-		facts = append(facts, seatFacts{Place: game.Place, Sanma: game.Sanma, Counts: counted})
+		facts = append(facts, seatFacts{Place: game.Place, Score: game.Score, Sanma: game.Sanma, Counts: counted})
 	}
 
 	return facts
@@ -58,6 +59,12 @@ func TestReadAchievements_WhenAWholeGameIsRead_ShouldGivePlacesOneHanchanAndTheW
 		}
 		if got := facts[s].Counts[achievements.SlotRon]; got != wins-stats.Tsumo {
 			t.Errorf("seat %d has %d ron wins, want Fold's %d", s, got, wins-stats.Tsumo)
+		}
+		if got := facts[s].Counts[achievements.SlotDamaten]; got != stats.WinsDama {
+			t.Errorf("seat %d has %d damaten wins, want Fold's %d", s, got, stats.WinsDama)
+		}
+		if got := facts[s].Counts[achievements.SlotHanchanWithoutDealIn] == 1; got != (stats.DealIns == 0) {
+			t.Errorf("seat %d finished without dealing in = %v, but Fold has %d deal-ins", s, got, stats.DealIns)
 		}
 		if got := facts[s].Counts[achievements.SlotHanchanGames]; got != 1 {
 			t.Errorf("seat %d has %d hanchan games, want 1", s, got)
@@ -85,17 +92,23 @@ func TestReadAchievements_WhenANagashiAndAKazoeAreScored_ShouldCountThemForTheir
 	facts := readFacts(t, records)
 
 	want := []seatFacts{
-		{Place: 1, Counts: map[achievements.Slot]int{
+		{Place: 1, Score: 70_000, Counts: map[achievements.Slot]int{
 			achievements.SlotHanchanGames: 1, achievements.SlotFirstFromEast: 1, achievements.SlotTsumo: 1,
 			achievements.SlotYakumanHands: 1, achievements.SlotKazoeYakuman: 1, achievements.SlotMenzenTsumo: 1,
 			achievements.SlotIppatsu: 1, achievements.SlotDoubleRiichi: 1, achievements.SlotPinfu: 1,
 			achievements.SlotTanyao: 1, achievements.SlotRyanpeikou: 1, achievements.SlotChinitsu: 1,
+			achievements.SlotHanchanWithoutDealIn: 1,
 		}},
-		{Place: 2, Counts: map[achievements.Slot]int{
+		{Place: 2, Score: 15_000, Counts: map[achievements.Slot]int{
 			achievements.SlotHanchanGames: 1, achievements.SlotNagashiMangan: 1,
+			achievements.SlotHanchanWithoutDealIn: 1,
 		}},
-		{Place: 3, Counts: map[achievements.Slot]int{achievements.SlotHanchanGames: 1}},
-		{Place: 4, Counts: map[achievements.Slot]int{achievements.SlotHanchanGames: 1}},
+		{Place: 3, Score: 10_000, Counts: map[achievements.Slot]int{
+			achievements.SlotHanchanGames: 1, achievements.SlotHanchanWithoutDealIn: 1,
+		}},
+		{Place: 4, Score: 5_000, Counts: map[achievements.Slot]int{
+			achievements.SlotHanchanGames: 1, achievements.SlotHanchanWithoutDealIn: 1,
+		}},
 	}
 	if diff := cmp.Diff(want, facts); diff != "" {
 		t.Errorf("facts mismatch (-want +got):\n%s", diff)
@@ -123,18 +136,79 @@ func TestReadAchievements_WhenAHandHasBothEastWinds_ShouldCountOneEastHandAndThe
 	facts := readFacts(t, records)
 
 	want := []seatFacts{
-		{Place: 2, Counts: map[achievements.Slot]int{achievements.SlotHanchanGames: 1}},
-		{Place: 1, Counts: map[achievements.Slot]int{
+		{Place: 2, Score: 30_000, Counts: map[achievements.Slot]int{
+			achievements.SlotHanchanGames: 1, achievements.SlotHanchanWithoutDealIn: 1,
+		}},
+		{Place: 1, Score: 50_000, Counts: map[achievements.Slot]int{
 			achievements.SlotHanchanGames: 1, achievements.SlotFirstFromWest: 1, achievements.SlotTsumo: 1,
 			achievements.SlotEastHand: 1, achievements.SlotAnySeatWind: 1, achievements.SlotAnyRoundWind: 1,
+			achievements.SlotDamaten: 1, achievements.SlotHanchanWithoutDealIn: 1,
 		}},
 		{Place: 4, Counts: map[achievements.Slot]int{
 			achievements.SlotHanchanGames: 1, achievements.SlotFinishedAtZero: 1,
+			achievements.SlotHanchanWithoutDealIn: 1,
 		}},
-		{Place: 3, Counts: map[achievements.Slot]int{achievements.SlotHanchanGames: 1}},
+		{Place: 3, Score: 20_000, Counts: map[achievements.Slot]int{
+			achievements.SlotHanchanGames: 1, achievements.SlotHanchanWithoutDealIn: 1,
+		}},
 	}
 	if diff := cmp.Diff(want, facts); diff != "" {
 		t.Errorf("facts mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestReadAchievements_WhenWinsFollowARiichiACallAndNeither_ShouldCountOneDamatenAndTheYakumanDealIn(t *testing.T) {
+	seat, called := seatAndTile(t, 1, 4)
+	from, _ := seatAndTile(t, 0, 4)
+	chi, err := wire.PackMeld(wire.Meld{
+		Caller: seat, From: play.Some(from), Kind: play.MeldChi,
+		Tiles: tileIDs(t, 0, 4, 8), Called: play.Some(called),
+	})
+	if err != nil {
+		t.Fatalf("PackMeld() error = %v", err)
+	}
+
+	ron := func(loser int, limit string) wire.Map {
+		win := wire.Map{
+			{Key: wire.KeyWinnerSeat, Value: wire.Int(1)},
+			{Key: wire.KeyHandResult, Value: wire.Map{
+				{Key: wire.KeyYaku, Value: wire.Array{}},
+				{Key: wire.KeyHandLimit, Value: wire.Str(limit)},
+			}},
+		}
+
+		return event(wire.EventRoundEnd,
+			wire.Field{Key: wire.KeyResultType, Value: wire.Int(wire.ResultRon)},
+			wire.Field{Key: wire.KeyLoserSeat, Value: wire.Int(loser)},
+			wire.Field{Key: wire.KeyWinners, Value: wire.Array{win}})
+	}
+	records := []wire.Map{
+		gameStartFrom(4, 0, wire.GameHanchan),
+		event(wire.EventRoundStarted),
+		event(wire.EventRiichiDeclared, wire.Field{Key: wire.KeySeat, Value: wire.Int(1)}),
+		ron(0, wire.HandLimitNone),
+		event(wire.EventRoundStarted),
+		event(wire.EventMeld, wire.Field{Key: wire.KeyPackedMeld, Value: wire.Int(chi)}),
+		ron(0, wire.HandLimitNone),
+		event(wire.EventRoundStarted),
+		ron(2, play.LimitYakuman.String()),
+		gameEnd("length",
+			standing(1, 1, 700, 900), standing(3, 2, 250, 50), standing(0, 3, 150, -250), standing(2, 4, -100, -700)),
+	}
+
+	facts := readFacts(t, records)
+
+	type dealing struct{ Damaten, YakumanDealIns, WithoutDealIn int }
+	var got []dealing
+	for _, seat := range facts {
+		got = append(got, dealing{
+			seat.Counts[achievements.SlotDamaten],
+			seat.Counts[achievements.SlotYakumanDealIns],
+			seat.Counts[achievements.SlotHanchanWithoutDealIn],
+		})
+	}
+	if diff := cmp.Diff([]dealing{{0, 0, 0}, {1, 0, 1}, {0, 1, 0}, {0, 0, 1}}, got); diff != "" {
+		t.Errorf("damaten, yakuman deal-ins and games without a deal-in by seat mismatch (-want +got):\n%s", diff)
 	}
 }
 

@@ -89,6 +89,10 @@ const (
 	SlotSanmaFirstStreakBest
 	SlotSanmaSecondOrBetterStreak
 	SlotSanmaSecondOrBetterStreakBest
+	SlotDamaten
+	SlotHanchanWithoutDealIn
+	SlotYakumanDealIns
+	SlotFourPlayerBestScore
 	SlotCount
 )
 
@@ -98,6 +102,7 @@ type Game struct {
 	Counts [SlotCount]int
 	Sanma  bool
 	Place  int
+	Score  int
 }
 
 func (p Progress) Add(game Game) Progress {
@@ -111,6 +116,10 @@ func (p Progress) Add(game Game) Progress {
 	}
 
 	p[first+Slot(game.Place-1)]++
+
+	if !game.Sanma {
+		p[SlotFourPlayerBestScore] = max(p[SlotFourPlayerBestScore], game.Score)
+	}
 
 	for worstPlace := 1; worstPlace < seats; worstPlace++ {
 		current := streaks + Slot(2*(worstPlace-1))

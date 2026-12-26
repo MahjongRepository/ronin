@@ -80,6 +80,8 @@ type achievementReader struct {
 	folder
 	games       []achievements.Game
 	firstDealer int
+	isHanchan   bool
+	hasDealtIn  [tile.MaxSeats]bool
 }
 
 func ReadAchievements(records []wire.Map) ([]achievements.Game, error) {
@@ -111,12 +113,17 @@ func (r *achievementReader) read(record wire.Map) {
 	switch code {
 	case wire.EventGameStarted:
 		r.readGameStart(record)
+	case wire.EventRoundStarted:
+		r.round = round{}
+	case wire.EventRiichiDeclared:
+		r.round.riichi[r.seat(record, wire.KeySeat)] = true
+	case wire.EventMeld:
+		r.readMeld(record)
 	case wire.EventRoundEnd:
 		r.readRoundEnd(record)
 	case wire.EventGameEnd:
 		r.readGameEnd(record)
-	case wire.EventRoundStarted, wire.EventDraw, wire.EventDiscard, wire.EventRiichiDeclared, wire.EventMeld,
-		wire.EventNuki, wire.EventCallPrompt, wire.EventDoraRevealed, wire.EventError, wire.EventFuriten,
+	case wire.EventDraw, wire.EventDiscard, wire.EventNuki, wire.EventCallPrompt, wire.EventDoraRevealed, wire.EventError, wire.EventFuriten,
 		wire.EventTurn, wire.EventDrawNotice, wire.EventPaoAssigned, wire.EventSeatControl:
 	}
 }
@@ -125,9 +132,11 @@ func (r *achievementReader) readGameStart(record wire.Map) {
 	r.gameStarted(record)
 	r.firstDealer = r.seat(record, wire.KeyDealer)
 
-	length := achievements.SlotHanchanGames
-	if wire.GameType(r.int(record, wire.KeyGameType)) == wire.GameTonpusen {
-		length = achievements.SlotTonpuuGames
+	r.isHanchan = wire.GameType(r.int(record, wire.KeyGameType)) != wire.GameTonpusen
+
+	length := achievements.SlotTonpuuGames
+	if r.isHanchan {
+		length = achievements.SlotHanchanGames
 	}
 
 	r.games = make([]achievements.Game, len(r.game.Seats))
@@ -137,14 +146,24 @@ func (r *achievementReader) readGameStart(record wire.Map) {
 	}
 }
 
+func (r *achievementReader) readMeld(record wire.Map) {
+	meld, err := wire.UnpackMeld(r.int(record, wire.KeyPackedMeld))
+	if err != nil {
+		r.fail(err)
+		return
+	}
+
+	if meld.Called.OK {
+		r.round.called[r.seatOf(meld.Caller.Index(), wire.KeyPackedMeld)] = true
+	}
+}
+
 func (r *achievementReader) readRoundEnd(record wire.Map) {
 	switch wire.ResultType(r.int(record, wire.KeyResultType)) {
 	case wire.ResultTsumo:
 		r.readWin(record, achievements.SlotTsumo)
 	case wire.ResultRon:
-		for _, win := range r.objects(record, wire.KeyWinners) {
-			r.readWin(win, achievements.SlotRon)
-		}
+		r.readRon(record)
 	case wire.ResultExhaustiveDraw:
 		if _, isNagashi := record.Get(wire.KeyQualifyingSeats); !isNagashi {
 			return
@@ -157,9 +176,27 @@ func (r *achievementReader) readRoundEnd(record wire.Map) {
 	}
 }
 
+func (r *achievementReader) readRon(record wire.Map) {
+	loser := r.seat(record, wire.KeyLoserSeat)
+	r.hasDealtIn[loser] = true
+
+	for _, win := range r.objects(record, wire.KeyWinners) {
+		r.readWin(win, achievements.SlotRon)
+
+		switch r.str(r.object(win, wire.KeyHandResult), wire.KeyHandLimit) {
+		case play.LimitYakuman.String(), wire.HandLimitKazoeYakuman:
+			r.games[loser].Counts[achievements.SlotYakumanDealIns]++
+		}
+	}
+}
+
 func (r *achievementReader) readWin(win wire.Map, kind achievements.Slot) {
+	winner := r.seat(win, wire.KeyWinnerSeat)
 	hand := r.object(win, wire.KeyHandResult)
-	slots := map[achievements.Slot]bool{kind: true}
+	slots := map[achievements.Slot]bool{
+		kind:                     true,
+		achievements.SlotDamaten: !r.round.riichi[winner] && !r.round.called[winner],
+	}
 	for _, slot := range limitSlots[r.str(hand, wire.KeyHandLimit)] {
 		slots[slot] = true
 	}
@@ -170,9 +207,10 @@ func (r *achievementReader) readWin(win wire.Map, kind achievements.Slot) {
 		}
 	}
 
-	game := &r.games[r.seat(win, wire.KeyWinnerSeat)]
-	for slot := range slots {
-		game.Counts[slot]++
+	for slot, isScored := range slots {
+		if isScored {
+			r.games[winner].Counts[slot]++
+		}
 	}
 }
 
@@ -189,8 +227,14 @@ func (r *achievementReader) readGameEnd(record wire.Map) {
 			game.Counts[achievements.SlotFirstFromEast+achievements.Slot(startingSeat)]++
 		}
 
-		if r.int(standing, wire.KeyScore) == 0 {
+		score := r.int(standing, wire.KeyScore)
+		game.Score = score * wire.ScoreDivisor
+		if score == 0 {
 			game.Counts[achievements.SlotFinishedAtZero]++
+		}
+
+		if r.isHanchan && !r.hasDealtIn[s] {
+			game.Counts[achievements.SlotHanchanWithoutDealIn]++
 		}
 	}
 

@@ -128,7 +128,7 @@ func newAchievementIDs(t *testing.T, c *lobbytest.Client) []int {
 		}
 	}
 
-	if diff := cmp.Diff([]any{map[string]any{"secret": true}}, secrets); diff != "" {
+	if diff := cmp.Diff([]any{map[string]any{"secret": true}, map[string]any{"secret": true}}, secrets); diff != "" {
 		t.Errorf("locked secret singles (-want +got):\n%s", diff)
 	}
 
