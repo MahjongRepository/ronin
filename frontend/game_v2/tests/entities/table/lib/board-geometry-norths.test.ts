@@ -6,11 +6,9 @@ import {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
     MELD_UNITS,
-    OWN_DRAWN_GAP,
     PAGE_GUTTER,
     STACKED_DEPTH,
     TILE_ASPECT,
-    TILE_UNITS,
 } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
@@ -298,8 +296,8 @@ describe("norths", () => {
                 slots,
             );
             const ow = lengths["ow"]!;
-            const thirteenth = lengths["own-start"]! + 13 * ow + (12 * ow) / TILE_UNITS;
-            const drawn = thirteenth + ow / TILE_UNITS + OWN_DRAWN_GAP * ow + ow / 2;
+            const thirteenth = lengths["own-start"]! + 13 * ow + 12 * lengths["own-gap"]!;
+            const drawn = thirteenth + lengths["own-gap"]! + lengths["own-drawn-gap"]! + ow / 2;
             const timerRight = areas["actions"]!.right + lengths["timer-shift"]!;
 
             expect(areas["actions"]!.right).toBeCloseTo(thirteenth, 6);

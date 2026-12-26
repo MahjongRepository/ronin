@@ -468,6 +468,7 @@ $result-large-panel-width: 47rem;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+    will-change: transform;
 }
 
 .round-end-result__wall-row,
@@ -1082,6 +1083,7 @@ $result-large-panel-width: 47rem;
     flex-direction: column;
     gap: 0.15rem;
     list-style: none;
+    will-change: transform;
 }
 
 .round-end-result__hand-name {

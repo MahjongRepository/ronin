@@ -21,7 +21,7 @@
 
 .game-board:not(.game-board--replay, :has(.board-local .meld)) .board-actions {
     @include desktop-board {
-        --hand-end: calc(var(--geo-own-start) + 13 * var(--ow) + 12 * var(--ow) / #{$tile-w});
+        --hand-end: calc(var(--geo-own-start) + 13 * var(--ow) + 12 * var(--geo-own-gap));
         --hand-end-inset: calc(100cqw - var(--geo-actions-right) - var(--hand-end));
         --slot-room: calc(var(--hand-end-inset) + var(--right-lane-room, 0px));
         --action-min-w: min(

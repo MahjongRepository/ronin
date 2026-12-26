@@ -17,7 +17,7 @@ import {
     switchRows,
     switchesForm,
 } from "./board-geometry-controls";
-import { ownThirteenthEnd, phoneActions, phoneTimer } from "./board-geometry-decisions";
+import { phoneActions, phoneCallsEnd, phoneTimer } from "./board-geometry-decisions";
 import {
     type BoardShell,
     PANEL_GAP,
@@ -80,7 +80,7 @@ function phoneSwitches({
             bottom: railFoot,
             columns: railColumns,
             form: switchesForm(railColumns),
-            left: railRight - railColumns * switchH,
+            left: Math.floor(railRight - railColumns * switchH),
             top: railTop,
         };
     }
@@ -160,7 +160,7 @@ function phoneControls(room: ShellRoom): ControlSlots {
         right: width - m,
     };
     const replay = phoneReplayColumn(place, width - m);
-    const band = { ...phoneActions(at), right: ownThirteenthEnd(at) };
+    const band = { ...phoneActions(at), right: phoneCallsEnd(at) };
     const actions = replaying ? replay.rect : band;
     const counters = phoneCounters({
         barRight: leftBarRight,

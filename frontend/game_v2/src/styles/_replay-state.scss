@@ -823,14 +823,14 @@ $round-list-clear: 8px;
 }
 
 .replay-wall__tiles {
-    --board-tile-w: 1.55rem;
+    --board-tile-w: round(1.55rem, 1px);
 
     display: grid;
     grid-template-columns:
         repeat(3, var(--board-tile-w)) calc(var(--board-tile-w) + #{$wall-group-gap})
         repeat(3, var(--board-tile-w)) calc(var(--board-tile-w) + #{$wall-group-gap})
         repeat(4, var(--board-tile-w));
-    gap: 0.15rem;
+    gap: round(0.15rem, 1px);
     margin-top: 0.2rem;
 }
 

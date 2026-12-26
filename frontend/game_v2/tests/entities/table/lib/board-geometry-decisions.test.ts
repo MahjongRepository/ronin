@@ -45,7 +45,7 @@ function bandPlace(geometry: BoardGeometry): Record<string, boolean> {
 /** The own hand's thirteenth tile's right edge, where a phone's calls end. */
 function ownThirteenthEnd(lengths: BoardGeometry["lengths"]): number {
     const ow = lengths["ow"] ?? Number.NaN;
-    return (lengths["own-start"] ?? Number.NaN) + 13 * ow + (12 * ow) / 60;
+    return (lengths["own-start"] ?? Number.NaN) + 13 * ow + 12 * (lengths["own-gap"] ?? Number.NaN);
 }
 
 function callRowWidth(lengths: BoardGeometry["lengths"], slots: number): number {
@@ -130,6 +130,7 @@ describe("boardGeometry's decisions", () => {
         { height: 331, insets: NO_INSETS, width: 891 },
         { height: 236, insets: NO_INSETS, width: 667 },
         { height: 420, insets: NO_INSETS, width: 902 },
+        { height: 250, insets: { ...NO_INSETS, left: 44, right: 44 }, width: 812 },
     ])(
         "stands a seated $width x $height phone's timer over the own drawn tile, at least the cog wide, level with the calls' bottom row, clear of Pass, inside the felt, the calls at most 16px apart",
         ({ height, insets, width }) => {
@@ -144,7 +145,11 @@ describe("boardGeometry's decisions", () => {
             const band = areas["actions"] ?? UNPLACED;
             const right = band.right + length("timer-shift");
             const left = right - length("timer-w");
-            const drawnCentre = ownThirteenthEnd(lengths) + length("ow") * (1 / 60 + 0.35 + 0.5);
+            const drawnCentre =
+                ownThirteenthEnd(lengths) +
+                length("own-gap") +
+                length("own-drawn-gap") +
+                length("ow") / 2;
 
             expect({
                 callsClose: length("call-gap") <= 16,

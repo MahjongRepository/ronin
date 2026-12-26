@@ -256,15 +256,21 @@ describe("boardGeometry in a phone's browser", () => {
             const foot = box.height - length("m");
 
             expect({
-                leftLaneShortOfRow: areas["strip-left"]?.[2],
+                leftLaneShortOfRow: Math.round(
+                    length("own-start") - (areas["strip-left"]?.[2] ?? Number.NaN),
+                ),
                 leftLine: strips?.left.line,
-                rightLaneShortOfRow: areas["strip-right"]?.[0],
+                rightLaneShortOfRow: Math.round(
+                    (areas["strip-right"]?.[0] ?? Number.NaN) -
+                        length("own-start") -
+                        length("own-row-w"),
+                ),
                 rightLine: strips?.right.line,
                 switchesFoot: areas["switches"]?.[3],
             }).toEqual({
-                leftLaneShortOfRow: tenths([length("own-start") - 6])[0],
+                leftLaneShortOfRow: 6,
                 leftLine: foot - length("m"),
-                rightLaneShortOfRow: tenths([length("own-start") + length("own-row-w") + 6])[0],
+                rightLaneShortOfRow: 6,
                 rightLine: foot - length("m"),
                 switchesFoot: tenths([foot])[0],
             });

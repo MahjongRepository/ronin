@@ -170,10 +170,12 @@ button.board-dora__tiles {
     }
 
     .board-center__info > .board-dora--compass {
-        --device-pixel: 1px;
-        --board-tile-w: round(down, var(--compass-dora-w), var(--device-pixel));
+        --board-tile-w: round(var(--compass-dora-w), 1px);
+        --centred-left: calc(var(--cx) - 2.5 * var(--board-tile-w));
 
-        position: static;
+        position: relative;
+        top: 0;
+        left: calc(round(var(--centred-left), 1px) - var(--centred-left));
         width: auto;
         margin-bottom: calc(var(--compass-dora-w) * 0.17);
         height: auto;
@@ -183,14 +185,6 @@ button.board-dora__tiles {
 
         > button.board-dora__tiles {
             --dora-hit-above: var(--info-pad);
-        }
-
-        @media (resolution >= 2dppx) {
-            --device-pixel: 0.5px;
-        }
-
-        @media (resolution >= 3dppx) {
-            --device-pixel: calc(1px / 3);
         }
     }
 

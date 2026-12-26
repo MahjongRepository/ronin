@@ -92,6 +92,14 @@ below).
   which would flip the family at the threshold (desktop gutter, phone box, no gutter, desktop box). `.board-page`
   holds the gutter and the raw safe insets as registered lengths the directive reads in px
   (`board-geometry-directive.ts`), so the geometry classifies from the page's raw box, not the padding applied.
+- **What stands unturned over the table starts on a whole CSS pixel.** WebKit on an iPhone draws a piece at its exact
+  place while the board rests and at a rounded one while another tile's animation gives it a layer of its own, so a
+  fractional start shakes the piece by up to a device pixel at every discard. The own row (`own-start`, its tile and
+  its gaps, `own-hand.ts`) and a phone's play switches are whole in the geometry; the compass's dora strip, whose tile
+  a container query sizes, rounds its tile and its place in `_dora.scss`; the replay's wall panel rounds its tile and
+  gaps; the shell's lines stand on the browser's 1/64px layout unit (`shellTracks`), or each fractional track before a
+  slot, rounded down, moves it off its pixel. A result's tiles keep a layer of their own (`will-change`) instead,
+  since nothing resizes them; the own row cannot, because a lifted tile resizes the layer and shakes the row again.
 - Every tile's box is `_tile.scss`'s base `.tile` rule; each region sets `--board-tile-w`. The own hand's standing
   body runs past its box by whole pixels the own row reserves, so on a phone its foot may be clipped by up to 1px at
   the board's bottom edge, which is accepted.

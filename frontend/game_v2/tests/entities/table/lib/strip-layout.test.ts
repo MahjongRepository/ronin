@@ -10,6 +10,7 @@ import {
 } from "@/entities/table/lib/board-constants";
 import { boardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardBox } from "@/entities/table/lib/board-geometry-frame";
+import { wholePixelGaps } from "@/entities/table/lib/own-hand";
 import {
     type StripContent,
     type StripRooms,
@@ -337,14 +338,12 @@ describe("ownMeldTile", () => {
     it("shrinks the own melds from their cap to one size at which any count of them ends within the row beside the hand at its fullest, drawn tile and gap counted", () => {
         const width = 900;
         const tile = ownMeldTile({ ...ROW, width });
+        const gaps = wholePixelGaps(ROW.ow);
         const ends = [1, 2, 3, 4].map((count) => {
             const tiles = 14 - 3 * count;
-            const handWithDrawn = tiles * ROW.ow + ((tiles - 1) * ROW.ow) / 60 + 0.35 * ROW.ow;
+            const handWithDrawn = tiles * ROW.ow + (tiles - 1) * gaps.tile + gaps.drawn;
             return (
-                handWithDrawn +
-                0.35 * ROW.ow +
-                count * MELD_UNITS * tile +
-                (count - 1) * (ROW.gap + 2)
+                handWithDrawn + gaps.drawn + count * MELD_UNITS * tile + (count - 1) * (ROW.gap + 2)
             );
         });
 

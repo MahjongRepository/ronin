@@ -79,6 +79,12 @@ interface GridLine {
     readonly names: readonly string[];
 }
 
+const LAYOUT_UNITS_PER_PX = 64;
+
+function onLayoutUnit(length: number): number {
+    return Math.round(length * LAYOUT_UNITS_PER_PX) / LAYOUT_UNITS_PER_PX;
+}
+
 /** A grid template whose lines stand at each named edge and the board's edges, merged where edges meet. */
 function lineTemplate(edges: readonly GridEdge[], extent: number): string {
     const lines = new Map<string, GridLine>([
@@ -108,8 +114,8 @@ function axisEdges(
     [start, end]: readonly [number, number],
     extent: number,
 ): GridEdge[] {
-    const from = Math.min(extent, Math.max(0, start));
-    const to = Math.min(extent, Math.max(from, end));
+    const from = Math.min(extent, Math.max(0, onLayoutUnit(start)));
+    const to = Math.min(extent, Math.max(from, onLayoutUnit(end)));
     return [
         [`${name}-start`, from, false],
         [`${name}-end`, to, to === from],

@@ -73,6 +73,7 @@ import {
     sideRiverReach,
     tightMeldsReach,
 } from "./board-geometry-table";
+import { ownGapLengths } from "./own-hand";
 import { ownMeldFit } from "./strip-layout";
 
 /** No phone's river tile passes this share of its height, nor goes under `PHONE_SMALLEST_RIVER` (px). */
@@ -224,7 +225,7 @@ function phoneLayout(
     const centreWidth = Math.max(RIVER_ROW_SIZE * rw, PHONE_CENTRE_MIN_WIDTH);
     const column = phoneColumn({ barLeast, beside, width }, { centreWidth, ow, rw });
     const felt = phoneFelt({ beside, column, height, rail, width });
-    const ownStart = (width - FULL_HAND * ow) / 2;
+    const ownStart = Math.round((width - FULL_HAND * ow) / 2);
     const ownEnd = beside ? width - ownStart : felt.right - FELT_AIR;
     const { handTop, oh, ownMeldLift, ownMeldRise, ownMeldTile } = ownRow({
         height,
@@ -290,6 +291,7 @@ function phoneLayout(
             ["m", m],
             ["oh", oh],
             ["ow", ow],
+            ...ownGapLengths(ow),
             ["own-end", ownEnd],
             ["own-meld-lift", ownMeldLift],
             ["own-meld-rise", ownMeldRise],

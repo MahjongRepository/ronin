@@ -12,11 +12,11 @@
     }
 
     .board-local .hand {
-        gap: calc(var(--ow) / #{$tile-w});
+        gap: var(--geo-own-gap);
     }
 
-    .hand-drawn-gap {
-        margin-left: calc(#{$drawn-gap} * var(--board-tile-w));
+    .board-local .hand-drawn-gap {
+        margin-left: var(--geo-own-drawn-gap);
     }
 
     .board-strip .hand-drawn-gap {

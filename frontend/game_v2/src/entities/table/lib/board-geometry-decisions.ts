@@ -1,23 +1,12 @@
-import {
-    LYING_Y_SHARE,
-    MENU_MIN,
-    OWN_DRAWN_GAP,
-    TILE_EDGE_SHARE,
-    TILE_UNITS,
-    type TierChrome,
-} from "./board-constants";
+import { LYING_Y_SHARE, MENU_MIN, TILE_EDGE_SHARE, type TierChrome } from "./board-constants";
 import {
     type BoardLengths,
     type BoardRect,
     PHONE_CALL_W,
     type ShellRoom,
 } from "./board-geometry-frame";
-import {
-    HAND_TILES,
-    ROW_BEFORE_SIDEWAYS,
-    STRIP_CONTROL_CLEAR,
-    sideLane,
-} from "./board-geometry-table";
+import { ROW_BEFORE_SIDEWAYS, STRIP_CONTROL_CLEAR, sideLane } from "./board-geometry-table";
+import { HAND_TILES, ownTilesWidth, wholePixelGaps } from "./own-hand";
 
 /**
  * A desktop tier with its decision control’s width set from its height;
@@ -130,19 +119,25 @@ function phoneActions(at: (name: string) => number): BoardRect {
     };
 }
 
-/** The own hand's thirteenth tile's right edge: fourteen tiles' hairlines between them, the drawn tile's gap aside (px). */
+/** The own hand's thirteenth tile's right edge: their hairlines between them, the drawn tile's gap aside (px). */
 function ownThirteenthEnd(at: (name: string) => number): number {
-    const ow = at("ow");
-    return at("own-start") + (HAND_TILES - 1) * ow + ((HAND_TILES - 2) * ow) / TILE_UNITS;
+    return at("own-start") + ownTilesWidth(at("ow"), HAND_TILES - 1);
 }
 
 /** A phone's timer's column: over the own drawn tile, centred on it, never narrower than the cog (px). */
 function phoneTimer(at: (name: string) => number): Readonly<Record<"left" | "right", number>> {
     const ow = at("ow");
-    const drawnLeft = ownThirteenthEnd(at) + ow / TILE_UNITS + OWN_DRAWN_GAP * ow;
+    const { drawn, tile } = wholePixelGaps(ow);
+    const drawnLeft = ownThirteenthEnd(at) + tile + drawn;
     const centre = drawnLeft + ow / 2;
     const width = Math.max(ow, MENU_MIN);
     return { left: centre - width / 2, right: centre + width / 2 };
+}
+
+const PASS_TO_TIMER = 4;
+
+function phoneCallsEnd(at: (name: string) => number): number {
+    return Math.min(ownThirteenthEnd(at), phoneTimer(at).left - PASS_TO_TIMER);
 }
 
 const BASE_CALL_SCALE = { gap: 1, size: 1 };
@@ -242,9 +237,9 @@ export {
     bandHoldsPrompt,
     desktopActions,
     fitCallButtons,
-    ownThirteenthEnd,
     phoneActions,
     phoneBandHoldsPrompt,
+    phoneCallsEnd,
     phoneDecisionHeight,
     phonePromptHeight,
     phoneTimer,

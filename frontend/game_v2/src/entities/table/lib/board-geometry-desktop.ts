@@ -67,6 +67,7 @@ import {
     sideRiverReach,
     sideStripReach,
 } from "./board-geometry-table";
+import { ownGapLengths } from "./own-hand";
 
 /**
  * A desktop's table, centred: the own row of a full hand at the own tile between the side strips' lanes, never narrower
@@ -395,6 +396,7 @@ function desktopAt(
         ["m", 0],
         ["oh", oh],
         ["ow", ow],
+        ...ownGapLengths(ow),
         ["own-meld-rise", ownMeldRise],
         ["own-meld-tile", ownMeldTile],
         ["river-foot", coreTop + core + edge],

@@ -27,13 +27,11 @@ import {
     WRAP_LAST_ROW_TILES,
 } from "./board-constants";
 import { type BoardRect, type BoardShell, type ShellRoom } from "./board-geometry-frame";
+import { HAND_TILES } from "./own-hand";
 import { type SideStripRoom, type StripSeat, drawnGap, handLength } from "./strip-layout";
 
 /** The switches step in this far past an opponent's tile height (px). */
 const STEP_IN_GAP = 6;
-
-/** An opponent's full hand's tiles. */
-const HAND_TILES = 14;
 
 /**
  * The latest discard's reserve along the light off a phone (px): the gap and a tile edge, deeper than the painted lip
@@ -498,7 +496,6 @@ function stripFacts(rw: number): [string, number][] {
 }
 
 export {
-    HAND_TILES,
     ROW_BEFORE_SIDEWAYS,
     STEP_IN_GAP,
     STRIP_CONTROL_CLEAR,

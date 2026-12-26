@@ -13,6 +13,7 @@ import {
 } from "#tests/fixtures/board-geometry";
 import { TILE_EDGE_SHARE } from "@/entities/table/lib/board-constants";
 import { boardGeometry, shellTracks } from "@/entities/table/lib/board-geometry";
+import { norths } from "@/entities/table/lib/board-geometry-norths";
 import { ownMeldTile } from "@/entities/table/lib/strip-layout";
 import { STANDING_BODY, STANDING_OVERHANG } from "@/entities/tile";
 
@@ -59,6 +60,44 @@ describe("boardGeometry's shell tracks", () => {
             rows: "20px [kept-start] 30px [inverted-start] 0px [inverted-end] 10px [kept-end] 40px",
         });
     });
+});
+
+/** Where a browser that floors every track to its 1/64px layout unit starts a slot (px from the grid's start). */
+function flooredStart(columns: string, slot: string): number {
+    const before = columns.slice(0, columns.search(new RegExp(`\\b${slot}-start\\b`, "u")));
+    return [...before.matchAll(/(?<size>[\d.e+-]+)px/gu)]
+        .map(({ groups }) => Math.floor(Number(groups?.["size"]) * 64) / 64)
+        .reduce((sum, size) => sum + size, 0);
+}
+
+describe("boardGeometry's own row", () => {
+    it.each([
+        [956, 440],
+        [956, 363],
+        [932, 430],
+        [852, 393],
+        [844, 340],
+        [896, 275],
+        [667, 375],
+        [1280, 720],
+        [1512, 860],
+    ])(
+        "starts and spaces its tiles on whole pixels in a browser's own layout of a %ix%i window, with and without places for Norths, so they are drawn alike whether or not another tile moves",
+        (width, height) => {
+            const insets = { bottom: 21, left: 47, right: 47, top: 0 };
+            const seated = [NO_INSETS, insets].map((edges) =>
+                boardGeometry({ ...windowInput({ height, width }, 0, edges), slots: SEATED_SLOTS }),
+            );
+            const boards = seated.flatMap((board) => [board, norths(board, SEATED_SLOTS)]);
+            for (const { lengths, tracks } of boards) {
+                const start = flooredStart(tracks.columns, "hand");
+
+                expect(start).toBe(lengths["own-start"]);
+                const steps = [start, lengths["ow"], lengths["own-gap"], lengths["own-drawn-gap"]];
+                expect(steps.every(Number.isInteger)).toBe(true);
+            }
+        },
+    );
 });
 
 describe("boardGeometry's stickers button", () => {

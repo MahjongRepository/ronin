@@ -7,13 +7,12 @@ import {
     MELD_GAP_TIGHT,
     MELD_UNITS,
     OPPONENT_DRAWN_GAP,
-    OWN_DRAWN_GAP,
     SIDE_DRAWN_GAP,
     SIDE_EDGE_SHARE,
     STACKED_DEPTH,
-    TILE_UNITS,
     UPRIGHT_DEPTH,
 } from "./board-constants";
+import { ownTilesWidth, wholePixelGaps } from "./own-hand";
 
 /** An opponent's strip seat: the own row is the hand's slot, its melds scaled by their container. */
 type StripSeat = "left" | "top" | "right";
@@ -543,7 +542,7 @@ function ownMeldFit(
     { count, units }: Readonly<Record<"count" | "units", number>>,
 ): number {
     const tiles = FULL_HAND_TILES - TILES_PER_MELD * count;
-    const hand = tiles * ow + (tiles - 1) * (ow / TILE_UNITS) + 2 * OWN_DRAWN_GAP * ow;
+    const hand = ownTilesWidth(ow, tiles) + 2 * wholePixelGaps(ow).drawn;
     const north = keepsNorth === true ? NORTH_SHAPE.units : 0;
     const gaps = (count - 1 + north) * (gap + MELD_GAP_EXTRA) + OWN_MELDS_SLACK;
     return Math.max(FACE_FLOOR, Math.min(cap, (width - hand - gaps) / (count * units + north)));

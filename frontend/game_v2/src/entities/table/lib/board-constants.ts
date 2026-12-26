@@ -52,7 +52,7 @@ const TILE_UNITS = 60;
 const OPPONENT_DRAWN_GAP = 0.15;
 const SIDE_LANE_GAP = 4;
 
-/** An own hand's drawn tile's gap, and its melds' lead past it, in own tiles; the stylesheet's `$drawn-gap` mirrors it. */
+/** An own hand's drawn tile's gap, and its melds' lead past it, in own tiles, before `own-hand.ts` makes it whole pixels. */
 const OWN_DRAWN_GAP = 0.35;
 
 /** The gap between a strip's melds past the river gap (px). */

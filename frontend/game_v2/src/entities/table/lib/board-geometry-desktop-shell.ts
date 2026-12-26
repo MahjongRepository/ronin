@@ -469,7 +469,7 @@ function desktopShell(room: ShellRoom, arrangement: DesktopArrangement): BoardSh
     const { at } = room;
     const lane = sideLane(at("rw"));
     const halfRow = (FULL_HAND * at("ow")) / 2;
-    const ownStart = Math.max(at("col-left") + lane, at("cx") - halfRow);
+    const ownStart = Math.ceil(Math.max(at("col-left") + lane, at("cx") - halfRow));
     const ownEnd = Math.min(at("col-right") - lane, at("cx") + halfRow);
     const lines = desktopSideLines(room);
     const place = desktopCountersPlace(room, arrangement);

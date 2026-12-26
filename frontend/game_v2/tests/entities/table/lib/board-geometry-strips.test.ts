@@ -8,7 +8,6 @@ import {
     windowGeometry,
 } from "#tests/fixtures/board-geometry";
 import {
-    FULL_HAND,
     LYING_Y_SHARE,
     MELD_UNITS,
     PAGE_GUTTER,
@@ -18,6 +17,7 @@ import {
     UPRIGHT_DEPTH,
 } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry } from "@/entities/table/lib/board-geometry";
+import { ownHandWidth } from "@/entities/table/lib/own-hand";
 import { type StripRooms, type StripSeat, stripLayout } from "@/entities/table/lib/strip-layout";
 import { LYING_BODY } from "@/entities/tile";
 
@@ -141,7 +141,7 @@ function ownRowPlace({ box, lengths, strips, tracks }: BoardGeometry): Record<st
         lanesDeep: Math.min(leftInner - leftOuter, rightOuter - rightInner) >= 2 * length("rw"),
         linesCentred: centred(left) && centred(right),
         rowBetweenLanes: (hand[0] ?? 0) >= leftInner && (hand[2] ?? Infinity) <= rightInner,
-        rowHoldsHand: (hand[2] ?? 0) - (hand[0] ?? 0) >= FULL_HAND * length("ow") - 0.1,
+        rowHoldsHand: (hand[2] ?? 0) - (hand[0] ?? 0) >= ownHandWidth(length("ow")) - 0.1,
         topBetweenLanes: (top[0] ?? 0) >= leftInner && (top[2] ?? Infinity) <= rightInner,
     };
 }
@@ -243,7 +243,8 @@ describe("boardGeometry's strips", () => {
                 inRail:
                     foot !== "rail" ||
                     (switchesLeft >= length("m") &&
-                        Math.abs(switchesRight - (length("felt-left") - 4)) <= 0.1),
+                        switchesRight <= length("felt-left") - 4 + 0.1 &&
+                        switchesRight > length("felt-left") - 5 - 0.1),
             }).toEqual({
                 atFoot: true,
                 countersAbove: true,

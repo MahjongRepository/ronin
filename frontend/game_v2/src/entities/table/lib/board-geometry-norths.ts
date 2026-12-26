@@ -2,17 +2,16 @@ import {
     FACE_FLOOR,
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
-    OWN_DRAWN_GAP,
     SIDE_EDGE_SHARE,
     SIDE_LANE_GAP,
     TILE_ASPECT,
-    TILE_UNITS,
 } from "./board-constants";
 import { type BoardGeometry, shellTracks } from "./board-geometry";
 import { PLATE_GAP } from "./board-geometry-controls";
-import { fitCallButtons, ownThirteenthEnd, phoneTimer } from "./board-geometry-decisions";
+import { fitCallButtons, phoneCallsEnd, phoneTimer } from "./board-geometry-decisions";
 import { type BoardRect, type BoardSlots } from "./board-geometry-frame";
-import { HAND_TILES, fullReach, sideLane } from "./board-geometry-table";
+import { fullReach, sideLane } from "./board-geometry-table";
+import { ownGapLengths, ownHandWidth, ownTileWithin } from "./own-hand";
 import {
     type SideStripRoom,
     type StripRooms,
@@ -27,9 +26,6 @@ import {
 
 type SideSeat = Exclude<StripSeat, "top">;
 type Areas = BoardGeometry["areas"];
-
-/** A full own hand's width in own tiles, its drawn tile apart. */
-const OWN_HAND = HAND_TILES + (HAND_TILES - 1) / TILE_UNITS + OWN_DRAWN_GAP;
 
 /** What a North keeps clear of a control or the felt's edge, and at least where the room is short (px). */
 const AIR = 4;
@@ -81,7 +77,7 @@ function widenFelt(board: BoardGeometry): BoardGeometry {
     const left = at("felt-left");
     const right = at("felt-right");
     const railSwitches = switches !== undefined && switches.right <= left ? switches : null;
-    const short = OWN_HAND * at("ow") + ownNorthLength(board) + 2 * AIR - (right - left);
+    const short = ownHandWidth(at("ow")) + ownNorthLength(board) + 2 * AIR - (right - left);
     const past = Math.max(
         0,
         Math.min(
@@ -90,6 +86,7 @@ function widenFelt(board: BoardGeometry): BoardGeometry {
             board.box.width - AIR - at("menu-size") - AIR - right,
         ),
     );
+    const switchesLeft = Math.floor((railSwitches?.left ?? left) - past);
     return {
         ...board,
         areas:
@@ -99,8 +96,8 @@ function widenFelt(board: BoardGeometry): BoardGeometry {
                       ...board.areas,
                       switches: {
                           ...railSwitches,
-                          left: railSwitches.left - past,
-                          right: railSwitches.right - past,
+                          left: switchesLeft,
+                          right: switchesLeft + railSwitches.right - railSwitches.left,
                       },
                   },
         lengths: { ...board.lengths, "felt-left": left - past, "felt-right": right + past },
@@ -111,7 +108,7 @@ function widenFelt(board: BoardGeometry): BoardGeometry {
 function ownRowSpan(board: BoardGeometry): Readonly<Record<"from" | "to", number>> {
     const at = lengthsOf(board);
     if (board.family === "phone") {
-        return { from: at("felt-left") + LEAST_AIR, to: at("felt-right") - LEAST_AIR };
+        return { from: Math.ceil(at("felt-left") + LEAST_AIR), to: at("felt-right") - LEAST_AIR };
     }
     const stickers = board.lengths["stickers-top"];
     const button =
@@ -119,7 +116,7 @@ function ownRowSpan(board: BoardGeometry): Readonly<Record<"from" | "to", number
         stickers !== undefined &&
         stickers < at("hand-top") + at("oh");
     return {
-        from: at("own-start") - SIDE_LANE_GAP,
+        from: Math.ceil(at("own-start") - SIDE_LANE_GAP),
         to: button ? at("stickers-left") - LEAST_AIR : at("col-right") - AIR,
     };
 }
@@ -129,8 +126,9 @@ function extendOwnRow(board: BoardGeometry, hand: BoardRect): BoardGeometry {
     const at = lengthsOf(board);
     const { from, to } = ownRowSpan(board);
     const north = ownNorthLength(board);
-    const ow = Math.min(at("ow"), Math.floor((to - from - north) / OWN_HAND));
-    const left = Math.max(from, Math.min(at("own-start"), to - north - OWN_HAND * ow));
+    const ow = ownTileWithin(to - from - north, at("ow"));
+    const wanted = Math.min(at("own-start"), to - north - ownHandWidth(ow));
+    const left = Math.max(from, Math.floor(wanted));
     const oh = ow * TILE_ASPECT;
     const top = hand.bottom - oh;
     return {
@@ -138,6 +136,7 @@ function extendOwnRow(board: BoardGeometry, hand: BoardRect): BoardGeometry {
         areas: { ...board.areas, hand: { bottom: hand.bottom, left, right: to, top } },
         lengths: {
             ...board.lengths,
+            ...Object.fromEntries(ownGapLengths(ow)),
             "hand-top": top,
             oh,
             ow,
@@ -304,7 +303,7 @@ function moveDecisions(board: BoardGeometry, slots: BoardSlots): BoardGeometry {
         return board;
     }
     const at = lengthsOf(board);
-    const right = ownThirteenthEnd(at);
+    const right = phoneCallsEnd(at);
     const laneEnd = at("col-left") + sideLane(at("rw"));
     const left = Math.min(actions.left, Math.max(laneEnd, actions.left + right - actions.right));
     const band = { ...actions, left, right };
