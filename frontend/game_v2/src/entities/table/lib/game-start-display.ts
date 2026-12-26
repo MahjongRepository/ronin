@@ -74,7 +74,14 @@ export function gameTypeName(table: TableState): string | null {
 }
 
 function gameName({ nameKey }: GameMode, gameType: GameType | null): string | null {
-    return gameType === null ? null : t(nameKey ?? GAME_TYPE_NAMES[gameType]);
+    if (gameType === null) {
+        return null;
+    }
+    const length = t(GAME_TYPE_NAMES[gameType]);
+    if (nameKey === null) {
+        return length;
+    }
+    return gameType === GAME_TYPE.HANCHAN ? t(nameKey) : `${t(nameKey)} · ${length}`;
 }
 
 /**

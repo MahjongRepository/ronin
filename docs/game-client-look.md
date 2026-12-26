@@ -522,7 +522,7 @@ beneath, each one flat opaque surface. At the primary sizes every panel fits who
 No notice changes a panel's box or its tile size. Off a phone a panel stands in the table column, so the bars stay
 usable beside it.
 
-- **Opening seating.** The game's length and round, every seat's wind, player and score, the dealer, AI players and the
+- **Opening seating.** The game's length (a sanma game's name, with Tonpuu beside it when it is one) and round, every seat's wind, player and score, the dealer, AI players and the
   viewer. Live, it stands over the dealt table until play starts, its one OK the seat's start confirm. A page that joins
   a game in play shows it once, briefly (`OPENING_SCREEN_MS`); a reconnect on a page that already showed it brings none.
 - **Leave question.** Modal: it says that an AI takes the seat over and makes staying the clear default. The live board

@@ -241,7 +241,7 @@ but for the yakuman list.
 
 Setting a North aside has files of its own, named `nuki` or `norths`, in the engine and in the client.
 
-Tournaments and the home page's bot games play four players only. Sanma games have the
+Tournaments play four players only. Sanma games have the
 tenhou.net/6 JSON log, so an AI review too, but no tenhou.net XML log.
 
 A new option is a new `rules.Ruleset` field, with a descriptor field where a page shows it; a new mode is a new ruleset
